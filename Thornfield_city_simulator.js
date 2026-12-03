@@ -2585,8 +2585,25 @@ function resolvePath(fmx, base, rel) {
   }
   return cur;
 }
+// عند التشغيل من GitHub (عبر ThornfieldLoader) تُقرأ الصور من المستودع مباشرة
+async function readRemote(name, mime) {
+  if (typeof THORNFIELD_REMOTE === "undefined" || !THORNFIELD_REMOTE) return null;
+  const R = THORNFIELD_REMOTE, norm = s => s.split("/").map(x => x.trim().toLowerCase()).filter(x => x).join("/");
+  const cands = [R.root + "/" + R.imageSub + "/" + name, R.root + "/" + name];
+  for (const c of cands) {
+    const url = R.files ? R.files[norm(c)] : (R.base + c.split("/").map(encodeURIComponent).join("/"));
+    if (!url) continue;
+    try {
+      const r = new Request(url), data = await r.load();
+      if (r.response && r.response.statusCode >= 400) continue;
+      return "data:" + mime + ";base64," + data.toBase64String();
+    } catch (e) {}
+  }
+  return null;
+}
 async function readImage(name) {
   const mime = /\.jpe?g$/i.test(name) ? "image/jpeg" : (/\.webp$/i.test(name) ? "image/webp" : "image/png");
+  const rem = await readRemote(name, mime); if (rem) return rem;
   for (const d of imageDirs()) {
     try {
       const p = resolvePath(d.fm, d.dir, name);
@@ -2615,12 +2632,10 @@ const IMAGES = {}, MISSING = [];
 const optionalImgs = [];
 Object.keys(INTERIOR.floor || {}).forEach(k => optionalImgs.push(INTERIOR.floor[k]));
 ["wallInner", "wallOuter", "windowLight"].forEach(k => { if (INTERIOR[k]) optionalImgs.push(INTERIOR[k]); });
-for (const f of optionalImgs) { if (IMAGES[f]) continue; const d = await readImage(f); if (d) IMAGES[f] = d; }
-for (const f of wanted) {
-  if (IMAGES[f] || MISSING.indexOf(f) >= 0) continue;
-  const d = await readImage(f);
-  if (d) IMAGES[f] = d; else MISSING.push(f);
-}
+// تُحمَّل كل الصور معًا (أسرع بكثير عند التحميل من الإنترنت)
+const uniq = a => a.filter((f, i) => f && a.indexOf(f) === i);
+await Promise.all(uniq(optionalImgs).map(async f => { const d = await readImage(f); if (d) IMAGES[f] = d; }));
+await Promise.all(uniq(wanted).filter(f => !IMAGES[f]).map(async f => { const d = await readImage(f); if (d) IMAGES[f] = d; else MISSING.push(f); }));
 
 let savedJSON = "null";
 try { if (fm.fileExists(SAVE_PATH)) { const s = fm.readString(SAVE_PATH); JSON.parse(s); savedJSON = s; } } catch (e) { savedJSON = "null"; }

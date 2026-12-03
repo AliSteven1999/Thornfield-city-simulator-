@@ -8,8 +8,9 @@
 | `ThornfieldBehavior.js` | تصرفات الشخصيات والحوارات (يُحمّل تلقائيًا بـ `importModule`) |
 | `Thornfield_lorebook.js` | اللوربوك |
 | `Thornfield/` | الصور (الأشجار، الأرضيات، الديكور، تفاصيل الفصول) |
-| `ThornfieldUpdater.js` | سكربت التحديث: الصقه في Scriptable وشغّله لينزّل كل الملفات أعلاه |
+| `ThornfieldLoader.js` | المشغّل: الصقه وحده في Scriptable، يجلب كل ما سبق من GitHub ويشغّل المدينة مباشرة |
 
-## التحديث على الآيفون
-1. أنشئ سكربت جديد في Scriptable باسم `ThornfieldUpdater` والصق فيه محتوى `ThornfieldUpdater.js`.
-2. شغّله؛ ينزّل السكربتات ومجلد `Thornfield/` إلى مجلد Scriptable، ويتخطى الملفات التي لم تتغير.
+## التشغيل على الآيفون
+1. أنشئ سكربت جديد في Scriptable (مثلًا `Thornfield`) والصق فيه محتوى `ThornfieldLoader.js`.
+2. شغّله: يجلب السكربت والتصرفات والصور من المستودع ويفتح المدينة مباشرة، بدون حفظ ملفات.
+3. أي تعديل يُرفع على GitHub يظهر في التشغيل التالي.

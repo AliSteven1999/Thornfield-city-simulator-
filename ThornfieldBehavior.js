@@ -8,7 +8,8 @@
 // Thornfield Behavior — تصرفات الشخصيات والحوارات (بدون ذكاء اصطناعي)
 // احفظ هذا الملف في Scriptable باسم:  ThornfieldBehavior
 // (الملف الرئيسي يحمّله تلقائيًا إن وُجد، ولا يعدّل المدينة الأصلية: يُحقن في الصفحة وقت التشغيل)
-// فيه الآن: عصا تحريك ستيفن، زر الدرج، مسارات المشي بين الغرف والشوارع، وأماكن جاهزة
+// فيه الآن: عصا تحريك ستيفن + زر Run، زر الدرج، مسارات المشي بين الغرف والشوارع،
+// جسد ستيفن (طاقة، جوع، نعاس، حمام، عطش، دم، جروح وألم) وانفنتوري اليدين والالتقاط، وأماكن جاهزة
 // لـ BEH_HOOKS.onTick (جدول الحياة) و BEH_HOOKS.onDialogue (الحوارات) لنبنيهما لاحقًا.
 // ======================================================
 
@@ -154,6 +155,7 @@ function bhMove(dt) {
 
 
 // ---------- ربط الصفحة الأصلية ----------
+var SPEED = 8;   // سرعة مشي السكان: وحدة عالم/ثانية (الخانة 10 وحدات = مترين → تقريبًا 1.6 م/ث)
 var joyV = { x: 0, y: 0 };
 var PUBT = { living: 1, shop: 1, cafe: 1, hall: 1, bar: 1, stationhall: 1, ward: 1, reception: 1, corridor: 1, kitchen: 1 };
 var player = null;
@@ -224,7 +226,7 @@ function bhStepTo(e, x, y) {
   return bhOutOK(Math.floor(x / CS), Math.floor(y / CS)) ? 0 : -1;
 }
 function bhJoyMove(dt) {
-  var p = player, sp = SPEED * 1.3 * dt, nx = p.x + joyV.x * sp, ny = p.y + joyV.y * sp, f;
+  var p = player, sp = plSpeed() * dt, nx = p.x + joyV.x * sp, ny = p.y + joyV.y * sp, f;
   p.path = null;
   f = bhStepTo(p, nx, p.y); if (f >= 0) { p.x = nx; p.floor = f; }
   f = bhStepTo(p, p.x, ny); if (f >= 0) { p.y = ny; p.floor = f; }
@@ -250,6 +252,7 @@ function joySet(t) {
   var r = joy.getBoundingClientRect(), dx = t.clientX - (r.left + r.width / 2), dy = t.clientY - (r.top + r.height / 2), d = Math.hypot(dx, dy), R = 40;
   if (d > R) { dx = dx / d * R; dy = dy / d * R; }
   knob.style.left = (32 + dx) + "px"; knob.style.top = (32 + dy) + "px";
+  if (frozen && Math.hypot(dx, dy) > 8) { frozen = false; setBtn(); log("▶ استمر العالم من " + fmtTime()); }
   joyV = (Math.hypot(dx, dy) / R < 0.2) ? { x: 0, y: 0 } : { x: dx / R, y: dy / R };
 }
 function joyEnd() { joyId = null; joyV = { x: 0, y: 0 }; knob.style.left = "32px"; knob.style.top = "32px"; }
@@ -257,13 +260,507 @@ joy.addEventListener("touchstart", function (ev) { ev.preventDefault(); ev.stopP
 joy.addEventListener("touchmove", function (ev) { ev.preventDefault(); var i; for (i = 0; i < ev.changedTouches.length; i++) if (ev.changedTouches[i].identifier === joyId) joySet(ev.changedTouches[i]); }, { passive: false });
 joy.addEventListener("touchend", function (ev) { ev.preventDefault(); joyEnd(); }, { passive: false });
 joy.addEventListener("touchcancel", joyEnd, { passive: false });
+
+// ======================================================================
+// جسد ستيفن: الاحتياجات، الجروح والألم، الركض واللهاث، وانفنتوري اليدين
+// كل الأشرطة من 0 إلى 100، و100 = الحالة الطبيعية (شبعان، مرتاح، ما يحتاج حمام...)
+// الوقت: كل ثانية حقيقية = دقيقة في اللعبة، والاحتياجات تتغير بوقت اللعبة.
+// ======================================================================
+var PS = {
+  energy: 100, hunger: 100, sleep: 100, bladder: 100, thirst: 100, blood: 100,
+  pain: 0,            // ألم عام (0 = لا ألم) — يُضاف له ألم الجروح
+  injuries: [],       // جروح: { part: "الساق اليسرى", type: "جرح", sev: 0-100, bleed: 0-1 } — فاضية حاليًا
+  hands: { R: null, L: null },   // { key: "small_rock", id: "small_rock_1" }
+  run: false, pant: 0, hr: 72, br: 14, moving: false, blinkT: 0, blinkA: 0, sleepFx: 0
+};
+var PBARS = [
+  ["energy", "⚡", "الطاقة"], ["hunger", "🍞", "الجوع"], ["sleep", "😴", "النعاس"],
+  ["bladder", "🚽", "الحمام"], ["thirst", "💧", "العطش"], ["blood", "🩸", "الدم"]
+];
+// سرعة النقص لكل دقيقة لعبة (100 ÷ عدد الدقائق حتى يفرغ الشريط)
+var PRATE = { hunger: 100 / (16 * 60), thirst: 100 / (10 * 60), sleep: 100 / (18 * 60), bladder: 100 / (6 * 60) };
+var PWALK = 8, PRUN = 19;
+function pClamp(v) { return Math.max(0, Math.min(100, v)); }
+
+// ---------- الجروح والألم (جاهزة للمستقبل) ----------
+function plPain() {
+  var p = PS.pain;
+  PS.injuries.forEach(function (j) { p += j.sev * 0.6; });
+  return Math.min(100, p);
+}
+function plLegHurt() {
+  var h = 0;
+  PS.injuries.forEach(function (j) { if (/ساق|قدم|ركبة|فخذ/.test(j.part)) h += j.sev; });
+  return Math.min(100, h);
+}
+// للاستعمال لاحقًا: plAddInjury("الساق اليسرى", "جرح", 40, 0.2)
+function plAddInjury(part, type, sev, bleed) { PS.injuries.push({ part: part, type: type || "جرح", sev: sev || 20, bleed: bleed || 0 }); plHudT = 0; }
+
+// ---------- الطاقة القصوى والسرعة ----------
+function plEnergyCap() {
+  var c = 100;
+  if (PS.sleep < 40) c -= (40 - PS.sleep) * 1.0;
+  if (PS.hunger < 25) c -= (25 - PS.hunger) * 1.2;
+  if (PS.thirst < 25) c -= (25 - PS.thirst) * 1.2;
+  if (PS.blood < 90) c -= (90 - PS.blood) * 0.8;
+  c -= plPain() * 0.3;
+  return Math.max(10, c);
+}
+// البدء بالركض يحتاج طاقة فوق 12، والاستمرار فيه إلى أن تخلص الطاقة
+function plCanRun(start) { return PS.energy > (start ? 12 : 0.5) && plLegHurt() < 60 && PS.blood > 40; }
+function plSpeed() {
+  var mag = Math.min(1, Math.hypot(joyV.x, joyV.y));
+  var running = PS.run && plCanRun(false) && mag > 0.5;
+  var v = running ? PRUN * (0.75 + 0.25 * PS.energy / 100) : PWALK;
+  var m = 1 - plPain() / 100 * 0.5;
+  m *= 1 - plLegHurt() / 100 * 0.6;
+  if (PS.blood < 70) m *= 0.5 + 0.5 * PS.blood / 70;
+  if (PS.energy < 15) m *= 0.75;
+  if (PS.sleep < 15) m *= 0.85;
+  if (PS.bladder < 10) m *= 0.85;
+  if (PS.pant > 0.85 && !running) m *= 0.85;
+  PS.isRunning = running;
+  return v * Math.max(0.25, m) * Math.max(0.35, mag);
+}
+
+// ---------- رسائل الحالة (مرة وحدة عند عبور الحد) ----------
+var PWARN = [
+  ["hunger", 30, "🍞 ستيفن بدأ يجوع."], ["hunger", 10, "🍞 بطن ستيفن يقرقر... يحتاج ياكل ضروري."],
+  ["thirst", 30, "💧 ستيفن عطشان."], ["thirst", 10, "💧 حلق ستيفن ناشف، يحتاج يشرب الحين."],
+  ["sleep", 30, "😴 ستيفن نعسان، عيونه ثقيلة."], ["sleep", 12, "😴 ستيفن بالكاد يفتح عيونه..."],
+  ["bladder", 30, "🚽 ستيفن يحتاج الحمام."], ["bladder", 10, "🚽 ستيفن محتاج الحمام ضروري!"],
+  ["energy", 20, "⚡ ستيفن تعبان."]
+];
+var PWSEEN = {};
+function plWarn() {
+  PWARN.forEach(function (w, i) {
+    var v = PS[w[0]];
+    if (v < w[1] && !PWSEEN[i]) { PWSEEN[i] = 1; log(w[2]); }
+    else if (v > w[1] + 8) PWSEEN[i] = 0;
+  });
+}
+
+// ---------- تحديث الجسد كل إطار ----------
+var plHudT = 0, plLastB = null, plActT = 0;
+function plTick(dt, moved) {
+  var min = dt;   // دقيقة لعبة لكل ثانية
+  var running = PS.isRunning && moved;
+  PS.moving = moved;
+  var exert = running ? 2.5 : (moved ? 1.15 : 1);
+  PS.hunger = pClamp(PS.hunger - PRATE.hunger * min * exert);
+  PS.thirst = pClamp(PS.thirst - PRATE.thirst * min * (running ? 3 : exert));
+  PS.sleep = pClamp(PS.sleep - PRATE.sleep * min * (running ? 1.5 : 1));
+  PS.bladder = pClamp(PS.bladder - PRATE.bladder * min);
+  // الطاقة: الركض يستهلكها، الوقوف يرجّعها، والمشي يرجّعها ببطء
+  var rec = (PS.hunger < 15 || PS.thirst < 15) ? 0.4 : 1;
+  if (PS.pant > 0.6) rec *= 0.6;
+  if (running) PS.energy -= 2.6 * dt;
+  else if (moved) PS.energy += 0.35 * rec * dt;
+  else PS.energy += 1.4 * rec * dt;
+  PS.energy = Math.max(0, Math.min(plEnergyCap(), PS.energy));
+  if (PS.run && PS.energy <= 1) { PS.run = false; plRunBtn(); log("😮‍💨 ستيفن انهد حيله! وقف ركض وصار يلهث بقوة."); PS.pant = 1; }
+  // اللهاث: يزيد مع الركض (أكثر لما الطاقة قليلة) وينزل ببطء بعد ما يوقف
+  var pt = running ? Math.min(1, 0.35 + (100 - PS.energy) / 90) : (PS.energy < 10 && moved ? 0.5 : 0);
+  if (pt > PS.pant) PS.pant = Math.min(pt, PS.pant + 0.22 * dt);
+  else PS.pant = Math.max(pt, PS.pant - (moved ? 0.06 : 0.12) * dt);
+  if (PS.pant > 0.55 && !PS.pantSaid) { PS.pantSaid = 1; log("😮‍💨 ستيفن يلهث..."); }
+  if (PS.pant < 0.2) PS.pantSaid = 0;
+  // النزيف من الجروح (لو فيه)
+  PS.injuries.forEach(function (j) { if (j.bleed) PS.blood = pClamp(PS.blood - j.bleed * dt * 0.1); });
+  // نبض القلب والتنفس
+  var hrT = 72 + (moved ? 22 : 0) + (running ? 60 : 0) + PS.pant * 25 + plPain() * 0.35 + (100 - PS.blood) * 0.9 + (PS.energy < 15 ? 8 : 0);
+  var brT = 14 + (moved ? 4 : 0) + (running ? 14 : 0) + PS.pant * 16 + plPain() * 0.08 + (100 - PS.blood) * 0.15;
+  PS.hr += (hrT - PS.hr) * Math.min(1, dt * (hrT > PS.hr ? 0.8 : 0.25));
+  PS.br += (brT - PS.br) * Math.min(1, dt * 0.6);
+  // رمش النعاس: لما النعاس شديد عيونه تتسكّر لحظات
+  if (PS.sleep < 20) {
+    PS.blinkT -= dt;
+    if (PS.blinkT <= 0) { PS.blinkT = 4 + Math.random() * (4 + PS.sleep * 0.4); PS.blinkA = 1; }
+  }
+  plWarn();
+  plRespawn(min);
+}
+
+// ---------- أغراض الأرض: الالتقاط والإسقاط وإعادة النبات ----------
+var PK = (OUTD && OUTD.pickups) || {}, PKDEF = {}, PKBY = {}, PKWANT = {}, PKTIME = {}, PKDROP = {};
+(OUTD && OUTD.items || []).forEach(function (it) {
+  if (!it.item || !PK[it.item]) return;
+  PKDEF[it.id] = it;
+  (PKBY[it.item] = PKBY[it.item] || []).push(it);
+  PKWANT[it.item] = (PKWANT[it.item] || 0) + (it.count || 1);
+  PKDROP[it.id] = { id: it.id, item: it.item, size: it.size, img: { other: it.img.other, winter: it.img.other } };
+});
+function plItemImg(id) { var d = PKDEF[id]; return d && IIMG[d.img.other] && imgOK(IIMG[d.img.other]) ? IIMG[d.img.other] : null; }
+function plItemName(h) { return h ? (PK[h.key] ? PK[h.key].name : h.key) : "فاضية"; }
+function plWinterHidden(key) { return season == 3 && PK[key] && PK[key].winter === false; }
+// هل الغرض ظاهر الحين (الفطر يختفي بالشتاء، والمرمي داخل البيت يُرى بدوره فقط)
+function plObjShown(o) {
+  if (!o.b) return true;
+  var m = mode(); if (m == 0) return false;
+  return shownFloor(o.b, m) === o.f;
+}
+var _drawObj = drawObj;
+drawObj = function (o) { if (o.b && !plObjShown(o)) return; _drawObj(o); };
+function plNearItem() {
+  var best = null, bd = 9, pb = bAt(player.x, player.y);
+  OBJS.forEach(function (o) {
+    if (!o.it.item) return;
+    if (!seasonImg(o.it.img)) return;
+    if ((o.b || null) !== pb || (o.b && o.f !== player.floor)) return;
+    var d = Math.hypot(o.x - player.x, o.y - 2 - player.y);
+    if (d < bd) { bd = d; best = o; }
+  });
+  return best;
+}
+function plFreeHand() { return !PS.hands.R ? "R" : (!PS.hands.L ? "L" : null); }
+function plPick(o) {
+  var h = plFreeHand();
+  if (!h) { log("✋ يدين ستيفن ممتلئة. أسقط شيء من الانفنتوري أولًا."); return; }
+  var i = OBJS.indexOf(o); if (i < 0) return;
+  OBJS.splice(i, 1);
+  PS.hands[h] = { key: o.it.item, id: o.it.id };
+  log("✋ ستيفن التقط " + plItemName(PS.hands[h]) + " بيده " + (h == "R" ? "اليمنى" : "اليسرى") + ".");
+  plHudT = 0; plActT = 0;
+}
+function plDrop(h) {
+  var it = PS.hands[h]; if (!it) return;
+  var b = bAt(player.x, player.y), d = PKDROP[it.id] || PKDROP[(PKBY[it.key] || [{}])[0].id];
+  PS.hands[h] = null;
+  if (d) OBJS.push({ it: d, x: player.x + (h == "R" ? 3 : -3), y: player.y + 5, b: b || null, f: b ? player.floor : 0, drop: 1 });
+  log("⬇️ ستيفن أسقط " + plItemName(it) + ".");
+  plHudT = 0; plActT = 0;
+}
+function plCount(key) { var n = 0; OBJS.forEach(function (o) { if (o.it.item == key && !o.drop) n++; }); return n; }
+// مكان عشوائي بعيد عن البيوت والشوارع والممرات والأشجار والملعب (نفس قواعد التوزيع الأصلي)
+function plFreeSpot(rad) {
+  for (var t = 0; t < 500; t++) {
+    var c = 3 + Math.floor(Math.random() * (GW - 6)), r = 9 + Math.floor(Math.random() * 210), bad = false, dc, dr;
+    if (!baseWalk(c, r) || (c >= 2 && c <= 8)) continue;
+    if (c * CS > FIELD.x - 20 && c * CS < FIELD.x + FIELD.w + 20 && r * CS > FIELD.y - 20 && r * CS < FIELD.y + FIELD.h + 20) continue;
+    for (dr = -rad; dr <= rad && !bad; dr++) for (dc = -rad; dc <= rad && !bad; dc++) {
+      if (!inB(c + dc, r + dr)) { bad = true; break; }
+      var j = ix(c + dc, r + dr);
+      if (bgrid[j] || roadId[j] || pathG[j] || blockG[j]) bad = true;
+    }
+    if (bad) continue;
+    var x = c * CS + 5 + (Math.random() - 0.5) * 4, y = r * CS + 8 + (Math.random() - 0.5) * 4;
+    if (player && Math.hypot(x - player.x, y - player.y) < 90) continue;
+    for (var k = 0; k < OBJS.length && !bad; k++) if (Math.abs(OBJS[k].x - x) < 14 && Math.abs(OBJS[k].y - y) < 14) bad = true;
+    if (!bad) return { x: x, y: y };
+  }
+  return null;
+}
+function plSpawn(key) {
+  var defs = PKBY[key]; if (!defs) return false;
+  var it = defs[Math.floor(Math.random() * defs.length)], p = plFreeSpot(it.size >= 20 ? 3 : (it.size >= 12 ? 2 : 1));
+  if (!p) return false;
+  OBJS.push({ it: it, x: p.x, y: p.y });
+  return true;
+}
+function plRespawn(min) {
+  Object.keys(PKWANT).forEach(function (key) {
+    PKTIME[key] = (PKTIME[key] || 0) + min;
+    if (PKTIME[key] < (PK[key].respawn || 60)) return;
+    PKTIME[key] = 0;
+    if (plWinterHidden(key)) return;
+    if (plCount(key) < PKWANT[key]) plSpawn(key);
+  });
+}
+
+// ---------- أفعال حسب المكان (حمام، مطبخ، غرفة ستيفن) ----------
+function plLeaf() {
+  var b = bAt(player.x, player.y); if (!b) return null;
+  var f = Math.min(player.floor, b.fl - 1), c = Math.floor((player.x - b.x) / CS), r = Math.floor((player.y - b.y) / CS);
+  var li = b.ri[f][r * b.w + c];
+  return li >= 0 ? b.lv[f][li] : null;
+}
+function plAdvance(mins) {
+  clockMin += mins;
+  while (clockMin >= 1440) { clockMin -= 1440; dayN = (dayN + 1) % YEAR_DAYS; syncSeason(true); }
+  updateClock(); hud();
+}
+function plActions() {
+  var a = [], l = plLeaf(), it = plNearItem();
+  if (it) a.push([plFreeHand() ? "✋ التقط " + PK[it.it.item].name : "✋ يدينك ممتلئة", function () { plPick(plNearItem() || it); }, !plFreeHand()]);
+  if (l && l.t == "bath") a.push(["🚽 استخدم الحمام", function () { PS.bladder = 100; plAdvance(4); log("🚽 ستيفن استخدم الحمام وغسل يديه."); }, PS.bladder > 90]);
+  if (l && (l.t == "bath" || l.t == "kitchen")) a.push(["🚰 اشرب ماء", function () { PS.thirst = pClamp(PS.thirst + 35); PS.bladder = pClamp(PS.bladder - 5); plAdvance(1); log("🚰 ستيفن شرب ماء."); }, PS.thirst > 95]);
+  if (l && l.k == "bro") a.push(["🛏️ نام", plSleep, PS.sleep > 85]);
+  return a;
+}
+var actsEl = document.getElementById("acts"), plActKey = "";
+function plActBtns() {
+  var a = plActions(), key = a.map(function (x) { return x[0] + (x[2] ? 0 : 1); }).join("|");
+  if (key == plActKey) return;
+  plActKey = key; actsEl.innerHTML = "";
+  a.forEach(function (x) {
+    var b = document.createElement("button"); b.textContent = x[0]; b.disabled = !!x[2];
+    var go = function (ev) { ev.preventDefault(); ev.stopPropagation(); if (!b.disabled) { x[1](); plActKey = ""; } };
+    b.addEventListener("touchstart", go, { passive: false }); b.onclick = go;
+    actsEl.appendChild(b);
+  });
+}
+function plSleep() {
+  var hrs = Math.max(1, Math.ceil((100 - PS.sleep) / 12.5)), mins = hrs * 60;
+  PS.hunger = pClamp(PS.hunger - PRATE.hunger * mins * 0.45);
+  PS.thirst = pClamp(PS.thirst - PRATE.thirst * mins * 0.45);
+  PS.bladder = pClamp(PS.bladder - PRATE.bladder * mins * 0.4);
+  PS.sleep = 100; PS.pant = 0; PS.energy = 100; PS.energy = Math.min(plEnergyCap(), 100);
+  PS.sleepFx = 1.6;
+  plAdvance(mins);
+  log("🛏️ ستيفن نام " + hrs + " ساعات وصحى الساعة " + fmtTime() + ".");
+}
+
+// ---------- زر Run ----------
+var runBtn = document.getElementById("runbtn");
+function plRunBtn() { runBtn.className = PS.run ? "on" : ""; runBtn.textContent = PS.run ? "Run ✓" : "Run"; }
+function plRunToggle(ev) {
+  if (ev) { ev.preventDefault(); ev.stopPropagation(); }
+  if (!PS.run && !plCanRun(true)) { log(PS.energy <= 12 ? "😮‍💨 ستيفن تعبان مرة، ما يقدر يركض الحين." : "🩹 ستيفن ما يقدر يركض بهالحالة."); return; }
+  PS.run = !PS.run; plRunBtn();
+}
+runBtn.addEventListener("touchstart", plRunToggle, { passive: false });
+runBtn.onclick = plRunToggle;
+
+// ---------- لوحة الأشرطة ----------
+var pstEl = document.getElementById("pst"), pstMin = false;
+pstEl.onclick = function () { pstMin = !pstMin; plHudT = 0; };
+function pCol(v) { return v > 60 ? "#7fcf8f" : (v > 30 ? "#e8c45a" : "#e8645a"); }
+function plHud() {
+  var h = "";
+  PBARS.forEach(function (b) {
+    var v = PS[b[0]], cap = b[0] == "energy" ? plEnergyCap() : 100;
+    h += '<div class="pr"><span class="pi">' + b[1] + '</span>' + (pstMin ? "" : '<span class="pn">' + b[2] + '</span>') +
+      '<span class="pb"><i style="width:' + v.toFixed(1) + '%;background:' + pCol(v) + '"></i>' + (cap < 100 ? '<u style="left:' + cap.toFixed(1) + '%"></u>' : "") + '</span>' +
+      '<span class="pv">' + Math.round(v) + '</span></div>';
+  });
+  var pain = plPain();
+  if (!pstMin) {
+    h += '<div class="px">🩹 ' + (PS.injuries.length ? PS.injuries.length + " جروح" : "بلا جروح") + ' · ' + (pain > 0 ? "ألم " + Math.round(pain) + "%" : "بلا ألم") + '</div>';
+    h += '<div class="px">❤️ ' + Math.round(PS.hr) + ' نبضة · 🫁 ' + Math.round(PS.br) + (PS.pant > 0.4 ? " 😮‍💨" : "") + '</div>';
+    h += '<div class="px">🤚 ' + plItemName(PS.hands.L) + ' | ✋ ' + plItemName(PS.hands.R) + '</div>';
+  }
+  pstEl.innerHTML = h;
+}
+
+// ---------- تأثيرات الشاشة: الألم والجروح والدم بالزوايا، النعاس، اللهاث ----------
+var plFilter = "", plFlOn = false;
+function plOverlay() {
+  var p = player; if (!p) return;
+  var s = scale(), m = mode(), t = performance.now() / 1000;
+  var px = VW / 2 + (p.x - cam.x) * s, py = VH / 2 + (p.y - cam.y) * s;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (visible(p, m)) {
+    // حلقة تحت ستيفن عشان تعرفه
+    ctx.strokeStyle = "rgba(169,214,180,0.9)"; ctx.lineWidth = Math.max(1, s * 0.6);
+    ctx.beginPath(); ctx.ellipse(px, py + 5 * s, 6 * s, 2.4 * s, 0, 0, 6.3); ctx.stroke();
+    // الأغراض باليدين
+    ["L", "R"].forEach(function (h) {
+      var it = PS.hands[h]; if (!it) return;
+      var im = plItemImg(it.id); if (!im) return;
+      var w = 5 * s, hh = w * im.naturalHeight / im.naturalWidth, ox = (h == "R" ? 6 : -6) * s;
+      ctx.drawImage(im, px + ox - w / 2, py + 3 * s - hh, w, hh);
+    });
+    // فقاعة اللهاث
+    if (PS.pant > 0.4) {
+      ctx.fillStyle = "#fff"; ctx.globalAlpha = Math.min(1, (PS.pant - 0.3) * 1.6) * (0.6 + 0.4 * Math.sin(t * PS.br / 6));
+      emoji("😮‍💨", px + 7 * s, py - 10 * s, Math.max(10, 6 * s));
+      ctx.globalAlpha = 1;
+    }
+  }
+  var pain = plPain(), dark = 0, red = 0;
+  if (PS.sleep < 35) dark += (35 - PS.sleep) / 35 * 0.55;
+  if (PS.energy < 15) dark += (15 - PS.energy) / 15 * 0.2;
+  if (PS.blood < 85) dark += (85 - PS.blood) / 85 * 0.7;
+  if (PS.pant > 0.3) dark += (PS.pant - 0.3) * 0.35 * (0.6 + 0.4 * Math.sin(t * PS.br / 9.5));
+  red = pain / 100 * 0.75 + Math.min(0.3, PS.injuries.length * 0.06);
+  function vig(r, g, b, a) {
+    if (a <= 0.01) return;
+    // تدرج بيضاوي بشكل الشاشة: يبدأ من الزوايا والحواف ويزحف للوسط كل ما زادت الشدة
+    var R0 = Math.max(0.12, 0.62 - a * 0.4);
+    ctx.save(); ctx.setTransform(dpr * VW / 2, 0, 0, dpr * VH / 2, dpr * VW / 2, dpr * VH / 2);
+    var gr = ctx.createRadialGradient(0, 0, R0, 0, 0, 1.42);
+    gr.addColorStop(0, "rgba(" + r + "," + g + "," + b + ",0)");
+    gr.addColorStop(1, "rgba(" + r + "," + g + "," + b + "," + Math.min(0.95, a) + ")");
+    ctx.fillStyle = gr; ctx.fillRect(-1, -1, 2, 2); ctx.restore();
+  }
+  vig(0, 0, 0, dark);
+  vig(150, 0, 0, red * (0.85 + 0.15 * Math.sin(t * PS.hr / 30)));
+  // رمش النعاس / النوم
+  if (PS.blinkA > 0) {
+    var ba = PS.blinkA > 0.5 ? (1 - PS.blinkA) * 2 : PS.blinkA * 2;
+    ctx.fillStyle = "rgba(0,0,0," + Math.min(0.95, ba * (0.5 + (20 - PS.sleep) / 30)) + ")"; ctx.fillRect(0, 0, VW, VH);
+  }
+  if (PS.sleepFx > 0) { ctx.fillStyle = "rgba(0,0,0," + Math.min(1, PS.sleepFx) + ")"; ctx.fillRect(0, 0, VW, VH); }
+  // تغبيش الرؤية مع الألم الشديد، وشحوب الألوان مع فقد الدم
+  var bl = pain > 45 ? (pain - 45) / 55 * 2.2 : 0, gs2 = PS.blood < 75 ? (75 - PS.blood) / 75 : 0;
+  if (PS.sleep < 10) bl += (10 - PS.sleep) / 10 * 0.8;
+  var f = (bl > 0.05 ? "blur(" + bl.toFixed(1) + "px) " : "") + (gs2 > 0.02 ? "grayscale(" + gs2.toFixed(2) + ")" : "");
+  if (f != plFilter) { plFilter = f; cv.style.filter = f || "none"; }
+}
+var _drawP = draw;
+draw = function () {
+  _drawP(); plOverlay();
+  var b = player && bAt(player.x, player.y), m = mode();
+  if (b && m > 0) {
+    var txt = "🧍 " + b.n.split("«")[0].trim() + "<br>الدور " + flName(b, Math.min(player.floor, b.fl - 1)) + " · x" + zoom.toFixed(1);
+    if (flEl.innerHTML != txt) flEl.innerHTML = txt;
+    lastZs = zoom.toFixed(1) + "|" + m; plFlOn = true;
+  } else if (plFlOn) { plFlOn = false; lastZs = ""; }
+};
+
+// ---------- ستيفن يُرى بدوره دائمًا، والكاميرا تدخل معه البيت ----------
+var _shownFloor = shownFloor;
+shownFloor = function (b, m) {
+  if (player && m > 0 && bAt(player.x, player.y) === b) return Math.max(0, Math.min(player.floor, b.fl - 1));
+  return _shownFloor(b, m);
+};
+
+// ---------- ربطه بالتحديث ----------
+var _upP = update;
+update = function (dt) {
+  var x0 = player ? player.x : 0, y0 = player ? player.y : 0;
+  _upP(dt);
+  if (!player) return;
+  var moved = Math.hypot(player.x - x0, player.y - y0) > 0.01;
+  if (!joyV.x && !joyV.y) PS.isRunning = false;
+  if (!frozen) plTick(dt, moved);
+  if (PS.blinkA > 0) PS.blinkA = Math.max(0, PS.blinkA - dt * 2.8);
+  if (PS.sleepFx > 0) PS.sleepFx = Math.max(0, PS.sleepFx - dt * 0.8);
+  var b = bAt(player.x, player.y);
+  if (b && b !== plLastB && moved && mode() == 0) setZoom(ZT[2] + 1);
+  plLastB = b;
+  plHudT -= dt; if (plHudT <= 0) { plHudT = 0.25; plHud(); }
+  plActT -= dt; if (plActT <= 0) { plActT = 0.2; plActBtns(); }
+};
+
+// ---------- النقر على الأغراض ----------
+var _htP = hitTest;
+hitTest = function (x, y) {
+  var r = _htP(x, y);
+  if (r && r.ent) return r;
+  var best = null, bd = Math.max(6, 14 / scale());
+  OBJS.forEach(function (o) {
+    if (!o.it.item || !seasonImg(o.it.img) || (o.b && !plObjShown(o))) return;
+    var d = Math.hypot(o.x - x, o.y - 3 - y); if (d < bd) { bd = d; best = o; }
+  });
+  if (best) { var pk = PK[best.it.item]; return { t: pk.name, l: [pk.info, "✋ اقترب منه بستيفن وبيظهر لك زر الالتقاط."], x: best.x, y: best.y - 3, r: 6 }; }
+  return r;
+};
+
+// ---------- القائمة: الانفنتوري وحالة ستيفن ----------
+function plSlot(h) {
+  var it = PS.hands[h], d = document.createElement("div"); d.className = "slot";
+  var im = it ? plItemImg(it.id) : null;
+  d.innerHTML = '<div class="sh">' + (h == "R" ? "✋ اليد اليمنى" : "🤚 اليد اليسرى") + '</div>' +
+    '<div class="si">' + (im ? '<img src="' + im.src + '">' : '<span>' + (it ? "📦" : "—") + '</span>') + '</div>' +
+    '<div class="sn">' + (it ? plItemName(it) : "فاضية") + '</div>';
+  if (it) {
+    var info = document.createElement("div"); info.className = "sd"; info.textContent = PK[it.key] ? PK[it.key].info : ""; d.appendChild(info);
+    var b = document.createElement("button"); b.className = "it"; b.textContent = "⬇️ إسقاط";
+    b.onclick = function () { plDrop(h); buildMenu("inv"); }; d.appendChild(b);
+  }
+  return d;
+}
+var _bmP = buildMenu;
+buildMenu = function (page) {
+  if (page == "inv") {
+    items.innerHTML = ""; setTitle("🎒 انفنتوري ستيفن");
+    var row = document.createElement("div"); row.className = "slots";
+    row.appendChild(plSlot("R")); row.appendChild(plSlot("L"));
+    items.appendChild(row);
+    addItem("🔄 بدّل بين اليدين", function () { var t = PS.hands.R; PS.hands.R = PS.hands.L; PS.hands.L = t; plHudT = 0; buildMenu("inv"); }, !PS.hands.R && !PS.hands.L);
+    addItem("رجوع", function () { buildMenu(); }, false, "cancel");
+    return;
+  }
+  if (page == "body") {
+    items.innerHTML = ""; setTitle("🧍 حالة ستيفن نجيم");
+    var d = document.createElement("div"); d.className = "body";
+    var txt = PBARS.map(function (b) { return b[1] + " " + b[2] + ": <b>" + Math.round(PS[b[0]]) + "%</b>"; }).join("<br>");
+    txt += "<br>⚡ أقصى طاقة الحين: <b>" + Math.round(plEnergyCap()) + "%</b>";
+    txt += "<br>❤️ النبض: <b>" + Math.round(PS.hr) + "</b> نبضة/د · 🫁 التنفس: <b>" + Math.round(PS.br) + "</b>/د";
+    txt += "<br>😮‍💨 اللهاث: <b>" + (PS.pant > 0.6 ? "شديد" : (PS.pant > 0.3 ? "خفيف" : "لا")) + "</b>";
+    txt += "<br>🩹 الألم: <b>" + Math.round(plPain()) + "%</b>";
+    txt += "<br>🩸 الجروح: " + (PS.injuries.length ? PS.injuries.map(function (j) { return "<br>• " + j.type + " في " + j.part + " (" + j.sev + "%)"; }).join("") : "<b>لا يوجد</b>");
+    txt += '<br><br><span style="color:#aaa;font-size:12px">100% = حالة طبيعية (شبعان، مرتاح، ما يحتاج حمام...). كل ما نزل الشريط زاد الاحتياج.</span>';
+    d.innerHTML = txt; items.appendChild(d);
+    addItem("رجوع", function () { buildMenu(); }, false, "cancel");
+    return;
+  }
+  _bmP(page);
+  if (!page) {
+    [["🎒 الانفنتوري", "inv"], ["🧍 حالة ستيفن", "body"]].reverse().forEach(function (x) {
+      var b = document.createElement("button"); b.className = "it"; b.textContent = x[0]; b.onclick = function () { buildMenu(x[1]); };
+      items.insertBefore(b, items.firstChild);
+    });
+  }
+};
+
+// ---------- الحفظ والتحميل (يُحفظ جسد ستيفن ويديه وأغراض الأرض) ----------
+saveState = function () {
+  var st = { v: 4, t: clockMin, d: dayN, z: zoom, cx: cam.x, cy: cam.y, p: ents.map(function (e) { return [e.floor, Math.round(e.x * 10) / 10, Math.round(e.y * 10) / 10]; }) };
+  var ps = {}; ["energy", "hunger", "sleep", "bladder", "thirst", "blood", "pain"].forEach(function (k) { ps[k] = Math.round(PS[k] * 10) / 10; });
+  st.pl = { s: ps, inj: PS.injuries, h: PS.hands, run: PS.run ? 1 : 0,
+    g: OBJS.filter(function (o) { return o.it.item; }).map(function (o) { var g = [o.it.id, Math.round(o.x * 10) / 10, Math.round(o.y * 10) / 10]; if (o.drop) g.push(1, o.b ? o.b.id : "", o.f || 0); return g; }) };
+  var s = JSON.stringify(st);
+  try { localStorage.setItem("thornfield_save", s); } catch (e) {}
+  try { window.location.href = "thornsave://" + encodeURIComponent(s); } catch (e2) {}
+};
+var _resetP = reset;
+reset = function () {
+  _resetP();
+  var saved = SAVED;
+  if (!saved) { try { var ls = localStorage.getItem("thornfield_save"); if (ls) saved = JSON.parse(ls); } catch (e) { saved = null; } }
+  var pl = saved && saved.pl;
+  if (pl) {
+    if (pl.s) for (var k in pl.s) if (typeof pl.s[k] == "number") PS[k] = pl.s[k];
+    if (pl.inj) PS.injuries = pl.inj;
+    if (pl.h) PS.hands = { R: pl.h.R && PKDEF[pl.h.R.id] ? pl.h.R : null, L: pl.h.L && PKDEF[pl.h.L.id] ? pl.h.L : null };
+    PS.run = !!pl.run;
+    if (pl.g) {
+      for (var i = OBJS.length - 1; i >= 0; i--) if (OBJS[i].it.item) OBJS.splice(i, 1);
+      pl.g.forEach(function (g) {
+        if (!PKDEF[g[0]]) return;
+        if (g[3]) OBJS.push({ it: PKDROP[g[0]], x: g[1], y: g[2], b: BID[g[4]] || null, f: g[5] || 0, drop: 1 });
+        else OBJS.push({ it: PKDEF[g[0]], x: g[1], y: g[2] });
+      });
+    }
+  }
+  if (!saved || typeof saved.cx != "number") { cam.x = player.x; cam.y = player.y; setZoom(ZT[2] + 1); }
+  plRunBtn(); plHud();
+};
 `;
 
 const PAGE_CSS = `#joy{position:fixed;left:18px;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);width:104px;height:104px;border-radius:50%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.3);z-index:15;touch-action:none}
 #knob{position:absolute;left:32px;top:32px;width:40px;height:40px;border-radius:50%;background:rgba(169,214,180,.85);pointer-events:none}
-#stbtn{display:none;position:fixed;left:134px;bottom:calc(env(safe-area-inset-bottom,0px) + 100px);z-index:15;border:0;border-radius:14px;background:#e7d9a8;color:#111;font-size:22px;padding:10px 14px}`;
+#stbtn{display:none;position:fixed;left:134px;bottom:calc(env(safe-area-inset-bottom,0px) + 146px);z-index:15;border:0;border-radius:14px;background:#e7d9a8;color:#111;font-size:22px;padding:10px 14px}
+#runbtn{position:fixed;left:134px;bottom:calc(env(safe-area-inset-bottom,0px) + 92px);z-index:15;border:2px solid rgba(255,255,255,.35);border-radius:14px;background:#343a50;color:#fff;font-size:16px;font-weight:bold;padding:12px 16px;touch-action:none}
+#runbtn.on{background:#e8873a;border-color:#ffd2a8;color:#111}
+#pst{position:fixed;right:8px;top:calc(env(safe-area-inset-top,0px) + 60px);z-index:11;background:rgba(28,31,43,.82);border-radius:12px;padding:6px 8px;font-size:11px;line-height:1.3;min-width:62px;max-width:170px}
+#pst .pr{display:flex;align-items:center;gap:4px;margin:2px 0}
+#pst .pi{width:16px;text-align:center}
+#pst .pn{width:38px;color:#ddd;white-space:nowrap}
+#pst .pb{position:relative;flex:1;min-width:46px;height:7px;border-radius:4px;background:rgba(255,255,255,.15);overflow:hidden;direction:ltr}
+#pst .pb i{position:absolute;left:0;top:0;bottom:0;border-radius:4px}
+#pst .pb u{position:absolute;top:0;bottom:0;width:2px;background:rgba(255,255,255,.7)}
+#pst .pv{width:22px;text-align:left;color:#e7d9a8;font-variant-numeric:tabular-nums}
+#pst .px{margin-top:3px;color:#ccc;font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#log{right:182px}
+#acts{position:fixed;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 92px);z-index:15;display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+#acts button{border:0;border-radius:14px;background:#A9D6B4;color:#111;font-size:15px;font-weight:bold;padding:11px 14px;touch-action:none}
+#acts button:disabled{opacity:.45}
+.slots{display:flex;gap:8px}
+.slot{flex:1;background:#343a50;border-radius:12px;padding:8px;text-align:center}
+.slot .sh{font-size:13px;color:#A9D6B4;font-weight:bold}
+.slot .si{height:64px;display:flex;align-items:center;justify-content:center;margin:6px 0;background:rgba(0,0,0,.2);border-radius:10px;font-size:26px}
+.slot .si img{width:52px;height:52px;object-fit:contain;image-rendering:pixelated}
+.slot .sn{font-size:14px}
+.slot .sd{font-size:11px;color:#bbb;margin-top:4px;line-height:1.5}
+.slot .it{padding:9px;font-size:14px}
+.body{font-size:14px;line-height:1.9;padding:4px 2px}
+.body b{color:#A9D6B4}`;
 
-const PAGE_HTML = `<div id="joy"><div id="knob"></div></div><button id="stbtn">🪜</button>`;
+const PAGE_HTML = `<div id="joy"><div id="knob"></div></div><button id="stbtn">🪜</button><button id="runbtn">Run</button>
+<div id="pst"></div><div id="acts"></div>`;
 
 function patch(html) {
   const reps = [

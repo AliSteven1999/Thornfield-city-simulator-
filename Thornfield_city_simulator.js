@@ -98,13 +98,25 @@ const OUTDOOR = {
       img: { other: "other_sesons/details/huge_rock_1.png", winter: "in_winter/details/huge_rock_1.png" } },
     { id: "big_rock", count: 20, size: 22,
       img: { other: "other_sesons/details/big_rock_1.png", winter: "in_winter/details/big_rock_1.png" } },
-    { id: "small_rock_1", count: 25, size: 22, img: { other: "other_sesons/details/small_rock_1.png" } },
-    { id: "small_rock_2", count: 25, size: 22, img: { other: "other_sesons/details/small_rock_2.png" } },
-    { id: "brown_mushroom", count: 20, size: 8, img: { other: "other_sesons/details/brown_mushroom.png" } },
-    { id: "white_mushrooms", count: 20, size: 8, img: { other: "other_sesons/details/white_mushrooms.png" } },
+    // item = نوع الغرض لو ستيفن يقدر يلتقطه (معرّف من pickups تحت)
+    { id: "small_rock_1", item: "small_rock", count: 25, size: 22, img: { other: "other_sesons/details/small_rock_1.png" } },
+    { id: "small_rock_2", item: "small_rock", count: 25, size: 22, img: { other: "other_sesons/details/small_rock_2.png" } },
+    { id: "brown_mushroom", item: "brown_mushrooms", count: 20, size: 8, img: { other: "other_sesons/details/brown_mushroom.png" } },
+    { id: "white_mushrooms", item: "white_mushrooms", count: 20, size: 8, img: { other: "other_sesons/details/white_mushrooms.png" } },
     { id: "dog_footprints", count: 12, size: 9, flat: true, img: { other: "other_sesons/details/dog_footprints.png" } },
     { id: "water_hole", count: 10, size: 9, flat: true, img: { other: "other_sesons/details/hole_full_of_water.png" } }
-  ]
+  ],
+  // الأغراض اللي يقدر ستيفن يلتقطها من الأرض ويحملها بيده (يد يمنى + يد يسرى).
+  // تنبت بأماكن عشوائية بعيدًا عن البيوت والشوارع والممرات، ولما تنلقط ترجع تنبت بمكان عشوائي ثاني.
+  //   name    : الاسم بالانفنتوري
+  //   info    : الوصف
+  //   respawn : كل كم دقيقة (بوقت اللعبة) ينبت واحد جديد بدل اللي انلقط
+  //   winter  : false = ما ينبت ولا يُرى في الشتاء
+  pickups: {
+    small_rock: { name: "حجر صغير", info: "حجر صغير بحجم الكف، أملس من المطر.", respawn: 45 },
+    white_mushrooms: { name: "فطر أبيض", info: "عنقود فطر أبيض صغير ينبت في العشب الرطب. لا تأكله قبل ما تتأكد إنه آمن.", respawn: 90, winter: false },
+    brown_mushrooms: { name: "فطر بني", info: "فطر بني بقبعة عريضة، ينبت في الظل تحت الأشجار.", respawn: 90, winter: false }
+  }
 };
 
 const HTML = `<!DOCTYPE html>
@@ -2393,13 +2405,13 @@ var gs = { n: 0, x: 0, y: 0, d: 0 }, tap = { t: 0, x: 0, y: 0, ok: false };
 function td(t) { var a = P(t[0]), b = P(t[1]); return Math.hypot(a.x - b.x, a.y - b.y); }
 cv.addEventListener("touchstart", function (ev) {
   ev.preventDefault(); updRect();
-  var t = ev.touches, a;
+  var t = ev.targetTouches, a;
   if (t.length == 1) { a = P(t[0]); gs.n = 1; gs.x = a.x; gs.y = a.y; tap.t = Date.now(); tap.x = a.x; tap.y = a.y; tap.ok = true; }
   else if (t.length >= 2) { var p0 = P(t[0]), p1 = P(t[1]); gs.n = 2; gs.d = td(t); gs.x = (p0.x + p1.x) / 2; gs.y = (p0.y + p1.y) / 2; tap.ok = false; }
 }, { passive: false });
 cv.addEventListener("touchmove", function (ev) {
   ev.preventDefault();
-  var t = ev.touches, a;
+  var t = ev.targetTouches, a;
   if (t.length == 1 && gs.n == 1) {
     a = P(t[0]);
     if (Math.hypot(a.x - tap.x, a.y - tap.y) > 8) tap.ok = false;
@@ -2418,7 +2430,7 @@ cv.addEventListener("touchmove", function (ev) {
 }, { passive: false });
 function tend(ev) {
   ev.preventDefault();
-  var t = ev.touches;
+  var t = ev.targetTouches;
   if (t.length == 0) { if (gs.n == 1 && tap.ok && Date.now() - tap.t < 450) doTap(tap.x, tap.y); gs.n = 0; }
   else if (t.length == 1) { var a = P(t[0]); gs.n = 1; gs.x = a.x; gs.y = a.y; tap.ok = false; }
 }

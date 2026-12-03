@@ -12,7 +12,7 @@
 
 const OWNER = "AliSteven1999";
 const REPO = "Thornfield-city-simulator-";
-const BRANCH = "claude/charming-tesla-bs0sw5";   // غيّرها إلى "main" إذا دمجت الفرع في main
+const BRANCH = "main";   // الفرع اللي ينزّل منه المشغّل
 const MAIN_FILE = "Thornfield_city_simulator.js";
 const MODULES = { ThornfieldBehavior: "ThornfieldBehavior.js" };  // ملفات importModule تُقرأ من النسخة أيضًا
 const SKIP = ["README.md", ".gitignore", "ThornfieldLoader.js"];

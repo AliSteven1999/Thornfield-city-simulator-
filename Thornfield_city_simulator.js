@@ -98,11 +98,11 @@ const OUTDOOR = {
       img: { other: "other_sesons/details/huge_rock_1.png", winter: "in_winter/details/huge_rock_1.png" } },
     { id: "big_rock", count: 20, size: 22,
       img: { other: "other_sesons/details/big_rock_1.png", winter: "in_winter/details/big_rock_1.png" } },
-    // item = نوع الغرض لو ستيفن يقدر يلتقطه (معرّف من pickups تحت)
-    { id: "small_rock_1", item: "small_rock", count: 25, size: 22, img: { other: "other_sesons/details/small_rock_1.png" } },
-    { id: "small_rock_2", item: "small_rock", count: 25, size: 22, img: { other: "other_sesons/details/small_rock_2.png" } },
-    { id: "brown_mushroom", item: "brown_mushrooms", count: 20, size: 8, img: { other: "other_sesons/details/brown_mushroom.png" } },
-    { id: "white_mushrooms", item: "white_mushrooms", count: 20, size: 8, img: { other: "other_sesons/details/white_mushrooms.png" } },
+    // item = نوع الغرض لو ستيفن يقدر يلتقطه (معرّف من pickups تحت). للأغراض هذي size = عرض الجزء المرئي فقط (بدون الهوامش الشفافة)
+    { id: "small_rock_1", item: "small_rock", count: 25, size: 20, img: { other: "other_sesons/details/small_rock_1.png" } },
+    { id: "small_rock_2", item: "small_rock", count: 25, size: 20, img: { other: "other_sesons/details/small_rock_2.png" } },
+    { id: "brown_mushroom", item: "brown_mushrooms", count: 20, size: 9, img: { other: "other_sesons/details/brown_mushroom.png" } },
+    { id: "white_mushrooms", item: "white_mushrooms", count: 20, size: 11, img: { other: "other_sesons/details/white_mushrooms.png" } },
     { id: "dog_footprints", count: 12, size: 9, flat: true, img: { other: "other_sesons/details/dog_footprints.png" } },
     { id: "water_hole", count: 10, size: 9, flat: true, img: { other: "other_sesons/details/hole_full_of_water.png" } }
   ],
@@ -117,6 +117,23 @@ const OUTDOOR = {
     white_mushrooms: { name: "فطر أبيض", info: "عنقود فطر أبيض صغير ينبت في العشب الرطب. لا تأكله قبل ما تتأكد إنه آمن.", respawn: 90, winter: false },
     brown_mushrooms: { name: "فطر بني", info: "فطر بني بقبعة عريضة، ينبت في الظل تحت الأشجار.", respawn: 90, winter: false }
   }
+};
+
+// ---------- الأصوات ----------
+// كل الأصوات تتولد بالكود تلقائيًا. لو تبي صوت حقيقي بداله: حط الملف في مجلد Thornfield/sounds
+// واكتب اسمه هنا (mp3 أو m4a أو wav). الفاضي = الصوت المولّد.
+//   step_*  : صوت خطوة واحدة (يتكرر مع كل خطوة بنبرة مختلفة شوي)
+//   river / wind / night : أصوات مستمرة (تتكرر بلا توقف) — النهر يعلو كل ما قربت، والرياح أقوى بالخريف
+const SOUNDS = {
+  step_grass: "",    // المشي على العشب      مثال: "sounds/step_grass.mp3"
+  step_gravel: "",   // المشي على الحصى (ملعب الحصى وممرات البيوت)
+  step_snow: "",     // المشي على الثلج
+  step_wood: "",     // الأرضيات الخشبية (مثل غرفة ستيفن وأمير)
+  step_stone: "",    // الرصيف والأسفلت والأزقة
+  step_tile: "",     // بلاط الحمام والمطبخ
+  river: "",         // نهر الطين
+  wind: "",          // الرياح
+  night: ""          // أجواء الليل (بدل الصراصير المولّدة)
 };
 
 const HTML = `<!DOCTYPE html>
@@ -151,14 +168,15 @@ const HTML = `<!DOCTYPE html>
  .it.cur{background:#A9D6B4;color:#111;font-weight:bold}
  .cg{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;direction:ltr;margin-top:6px}
  .cg .it{margin:0;padding:11px 0;font-size:14px;text-align:center}
+ .pxi{image-rendering:pixelated;image-rendering:crisp-edges;vertical-align:middle}
  .tsel{flex:1;padding:12px;border:0;border-radius:12px;background:#343a50;color:#fff;font-size:20px;text-align:center}
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="top"><div id="clk">00:00</div><div id="l1"></div><div id="l2"></div></div>
-<button id="sv">💾 Save at this moment</button>
-<div id="log">⏳ جاري بناء ثورنفيلد...</div>
+<button id="sv">Save at this moment</button>
+<div id="log">جاري بناء ثورنفيلد...</div>
 <div id="info"></div>
-<div id="bar"><button id="open">☰ القائمة</button><button class="sq" id="zo">➖</button><div id="fl"></div><button class="sq" id="zi">➕</button></div>
+<div id="bar"><button id="open">القائمة</button><button class="sq" id="zo">-</button><div id="fl"></div><button class="sq" id="zi">+</button></div>
 <div id="ov"><div id="card"><h3 id="ctitle">ثورنفيلد</h3><div id="items"></div></div></div>
 
 <script>
@@ -173,9 +191,58 @@ var PLACED = __PLACED__;
 var MISSING = __MISSING__;
 var INTR = __INTERIOR__;
 var OUTD = __OUTDOOR__;
+var SOUNDS = __SOUNDS__;
 </script>
 
 <script>
+// ---------- أيقونات بكسلية (بدل الإيموجي — كل شيء بكسلات) ----------
+//   PXI(اسم، مقياس) → <img> بكسلي حاد. الحروف: . شفاف، والباقي من لوحة الألوان PXC
+var PXC = { k: "#1c1a22", w: "#f4f2ea", g: "#b8b4aa", y: "#f6d04a", Y: "#fff0a0", o: "#e08a2a", b: "#4a9ae8", B: "#a8d8ff", r: "#d8343a", R: "#ff8a8a",
+  s: "#e8b48a", S: "#c48a62", n: "#c9883a", N: "#f0c070", d: "#8a5a2a", p: "#e8b890", P: "#f8dcc0", G: "#5ab84a", L: "#2f7a34", m: "#c8d0e8", M: "#8a94b8", z: "#6a6a78", c: "#3a3a48" };
+var PXD = {
+  energy: ["....kkk", "...kYyk", "..kYyk.", ".kYyykk", "kyyyyyk", "kkkyyk.", "..kyk..", ".kyk...", ".kk...."],
+  hunger: ["..kkkkk..", ".knNnNnk.", "knnnnnnnk", "knNnNnNnk", "knnnnnnnk", ".kdddddk.", "..kkkkk.."],
+  sleep: ["..kkk...", ".kYyk...", "kYyk....", "kyyk..kk", "kyyk..kY", "kyyyk.kk", ".kyyyykk", "..kkkkk."],
+  bladder: [".kkkk...", ".kwgk...", ".kwgkkkk", ".kwwwwgk", "kwwwwwwk", "kgwwwwgk", ".kgwwgk.", "..kwwk..", ".kkkkkk."],
+  thirst: ["...k...", "..kBk..", ".kbBbk.", ".kbbbk.", "kbBbbbk", "kbBbbbk", "kbbbbbk", ".kbbbk.", "..kkk.."],
+  blood: ["...k...", "..kRk..", ".krRrk.", ".krrrk.", "krRrrrk", "krRrrrk", "krrrrrk", ".krrrk.", "..kkk.."],
+  injury: [".kkkkkkk.", "kpppPpppk", "kpPpPpPpk", "kpppPpppk", ".kkkkkkk."],
+  heart: [".kk.kk.", "kRrkrrk", "kRrrrrk", "krrrrrk", ".krrrk.", "..krk..", "...k..."],
+  lungs: ["...k...", "..kmk..", ".kkmkk.", "kRrkrRk", "kRrkrrk", "krrkrrk", ".kk.kk."],
+  handR: ["..k.k.k..", ".kskskk..", ".kskskskk", ".kskskskk", "kkssssssk", "kSksssssk", "kSssssssk", ".kSssssk.", "..kSSSk..", "..kkkkk.."],
+  handL: ["..k.k.k..", "..kkskskk", "kkskskskk", "kkskskskk", "kssssssskk", "ksssssskSk", "kssssssSk", ".kssssSk.", "..kSSSk..", "..kkkkk.."],
+  stairs: ["......kkk", "......kwk", "....kkkwk", "....kwwgk", "..kkkwwgk", "..kwwwwgk", "kkkwwwwgk", "kwwwwwwgk", "kkkkkkkkk"],
+  toilet: [".kkkk...", ".kwgk...", ".kwgkkkk", ".kwwwwgk", "kwwwwwwk", "kgwwwwgk", ".kgwwgk.", "..kwwk..", ".kkkkkk."],
+  bed: ["k........", "kkkkkkkkk", "kwwkMMMMk", "kwwkMmMmk", "kkkkkkkkk", "k.......k"],
+  save: ["kkkkkkkk", "kmwwwwmk", "kmwwwwmk", "kmmmmmmk", "kmMkkMmk", "kmMkkMmk", "kkkkkkkk"],
+  play: ["kk.....", "kGkk...", "kGGGkk.", "kGGGGGk", "kGGGkk.", "kGkk...", "kk....."],
+  pause: ["kkk.kkk", "kwk.kwk", "kwk.kwk", "kwk.kwk", "kwk.kwk", "kkk.kkk"],
+  menu: ["kkkkkkk", "kwwwwwk", "kkkkkkk", "kwwwwwk", "kkkkkkk", "kwwwwwk", "kkkkkkk"],
+  plus: ["..kkk..", "..kwk..", "kkkwkkk", "kwwwwwk", "kkkwkkk", "..kwk..", "..kkk.."],
+  minus: ["kkkkkkk", "kwwwwwk", "kkkkkkk"],
+  flower: [".kk.kk.", "kRkkkRk", ".kkykk.", "kRkkkRk", ".kkGkk.", "..kGk..", "..kLk.."],
+  sun: ["k..k..k", ".kyyyk.", ".kyYyk.", "kyYYyyk", ".kyyyk.", ".kkkkk.", "k..k..k"],
+  leaf: ["....kkk", "..kkook", ".koonok", "konook.", "knook..", "kok....", "kk....."],
+  snow: ["k..k..k", ".k.k.k.", "..kBk..", "kkBBBkk", "..kBk..", ".k.k.k.", "k..k..k"],
+  bag: ["..kkkk..", ".kd..dk.", "kkkkkkkk", "knnnnnnk", "knNkkNnk", "knnkknnk", "knnnnnnk", "kkkkkkkk"],
+  body: ["..kkk..", ".kssk..", "..kkk..", ".kbbbk.", "kbbbbbk", "kskbksk", ".kbkbk.", ".kckck.", ".kk.kk."]
+};
+var PXCACHE = {};
+function pxIconURL(name) {
+  if (PXCACHE[name]) return PXCACHE[name];
+  var rows = PXD[name]; if (!rows) return "";
+  var W = 0; rows.forEach(function (r) { W = Math.max(W, r.length); });
+  var c = document.createElement("canvas"); c.width = W; c.height = rows.length;
+  var g = c.getContext("2d");
+  rows.forEach(function (r, y) { for (var x = 0; x < r.length; x++) { var ch = r.charAt(x); if (ch != "." && PXC[ch]) { g.fillStyle = PXC[ch]; g.fillRect(x, y, 1, 1); } } });
+  return (PXCACHE[name] = { u: c.toDataURL(), w: W, h: rows.length });
+}
+function PXI(name, sc) {
+  var d = pxIconURL(name); if (!d) return "";
+  sc = sc || 2;
+  return '<img class="pxi" src="' + d.u + '" width="' + d.w * sc + '" height="' + d.h * sc + '">';
+}
+
 // ---------- صور الصفصاف والأرضيات (الربيع، الصيف، الخريف، الشتاء) ----------
 var TMETA = TCFG.map(function (t) { return [t.w, t.h, t.trunk]; });
 
@@ -187,7 +254,7 @@ var OL = "#2a1c18";
 
 // ---------- الفصول والتقويم: 4 أشهر، كل شهر 30 يومًا، اسم الشهر = اسم الفصل ----------
 var SEASONS = ["الربيع", "الصيف", "الخريف", "الشتاء"];
-var SEA_ICON = ["🌸", "☀️", "🍂", "❄️"];
+var SEA_ICON = ["flower", "sun", "leaf", "snow"];   // أسماء أيقونات بكسلية (PXI)
 var MD = 30, YEAR_DAYS = 120;
 var BGCOL = ["#4b8a3a", "#3f7a32", "#b8832a", "#e8eef2"];
 
@@ -290,116 +357,116 @@ var BD = [
   { id: "g1", n: "سوبر ماركت «سلة الجيران»", k: "shop", c: 64, r: 12, w: 14, h: 11, fl: 2, tp: null, cm: "g1", dr: 0.3, dw: 2,
     st: { wc: "#a8503a", wp: "b", rc: "#6e4b3a", tc: "#efe6d2", dc: "#2f6b45", aw: ["#3d8a55", "#efe6d2"], sg: ["سلة الجيران", "#2f7d4a", "#f4f1e8"], ch: 1, shop: 1 },
     yd: [["crates", 4, 1], ["crates", 7, 1], ["bench", -4, 1]],
-    inf: ["🏪 متجر بقالة من طابقين [غ1]", "🕗 مفتوح 08:00 – 21:00 يوميًا", "📍 شارع الخبز — الجانب الغربي، أول مبنى من الشمال", "نافذة زجاجية بملصقات عروض، لافتة خضراء حرف السين فيها مكسور، صناديق خضار أمام الباب."] },
+    inf: ["متجر بقالة من طابقين [غ1]", "مفتوح 08:00 – 21:00 يوميًا", "شارع الخبز — الجانب الغربي، أول مبنى من الشمال", "نافذة زجاجية بملصقات عروض، لافتة خضراء حرف السين فيها مكسور، صناديق خضار أمام الباب."] },
   { id: "g2", n: "محل الزهور «ورد الرصيف»", k: "shop", c: 64, r: 27, w: 14, h: 10, fl: 2, tp: "shop2", dr: 0.3, dw: 2,
     st: { wc: "#7fb8d8", wp: "s", rc: "#8a6a52", tc: "#f4f0e6", dc: "#4f8aa0", sg: ["ورد الرصيف", "#f4f0e6", "#3d7a58"], fl: 1, shop: 1 },
     yd: [["flowers", 4, 1], ["flowers", 7, 1], ["flowers", -4, 1]],
-    inf: ["💐 محل زهور [غ2]", "🕘 يفتح للزبائن 09:00 ويغلق 18:00", "📍 شارع الخبز — الجانب الغربي", "خشب أزرق سماوي متقشر وسلال زهور معلقة، لافتة «لأن الورد حق للجميع»."] },
+    inf: ["محل زهور [غ2]", "يفتح للزبائن 09:00 ويغلق 18:00", "شارع الخبز — الجانب الغربي", "خشب أزرق سماوي متقشر وسلال زهور معلقة، لافتة «لأن الورد حق للجميع»."] },
   { id: "g3", n: "بيت عائلة هيل", k: "house", c: 64, r: 41, w: 14, h: 10, fl: 2, tp: "house2", dr: 0.45, dw: 1,
     st: { wc: "#a24b38", wp: "b", rc: "#7b7e84", tc: "#f1ead8", dc: "#244a35", ch: 1 },
     yd: [["chairs", 3, 1], ["mint", -3, 1], ["laundry", 5, 2]],
-    inf: ["🏠 بيت من طابقين [غ3]", "📍 زاوية الصفصاف الشمالية الغربية", "طوب أحمر وسقف قرميد رمادي، باب أخضر داكن، شرفة بكرسيين وحوض نعناع، حبل غسيل في الخلف."] },
+    inf: ["بيت من طابقين [غ3]", "زاوية الصفصاف الشمالية الغربية", "طوب أحمر وسقف قرميد رمادي، باب أخضر داكن، شرفة بكرسيين وحوض نعناع، حبل غسيل في الخلف."] },
   { id: "g4", n: "مقهى «فنجان الفجر»", k: "cafe", c: 64, r: 62, w: 14, h: 11, fl: 2, tp: "cafe2", dr: 0.3, dw: 2,
     st: { wc: "#7a5a42", wp: "s", rc: "#5a4636", tc: "#e8f0e0", dc: "#3d8a55", sh: "#3d8a55", aw: ["#c9473f", "#f4f1e8"], sg: ["فنجان الفجر", "#3d8a55", "#f4f1e8"], shop: 1 },
     yd: [["table", 4, 1], ["table", 7, 2], ["table", -4, 1]],
-    inf: ["☕ مقهى من طابقين [غ4]", "🕡 يفتح 06:30 ويغلق 22:00", "📍 شارع الخبز — الجانب الغربي، جنوب تقاطع الصفصاف", "ثماني طاولات داخلية، رفوف كتب مستعملة، آلة قهوة اسمها «ماريا»، ثلاث طاولات خارجية تحت مظلة مخططة."] },
+    inf: ["مقهى من طابقين [غ4]", "يفتح 06:30 ويغلق 22:00", "شارع الخبز — الجانب الغربي، جنوب تقاطع الصفصاف", "ثماني طاولات داخلية، رفوف كتب مستعملة، آلة قهوة اسمها «ماريا»، ثلاث طاولات خارجية تحت مظلة مخططة."] },
   { id: "g5", n: "بيت الخالة هيلغا", k: "house", c: 64, r: 88, w: 14, h: 10, fl: 2, tp: "house2", dr: 0.45, dw: 1,
     st: { wc: "#a9c4e0", wp: "p", rc: "#7d718c", tc: "#f4f0f8", dc: "#8a5aa8", curt: 1 },
     yd: [["birdcage", 3, 1], ["flowers", -3, 1]],
-    inf: ["🏠 بيت من طابقين [غ5]", "📍 شارع الخبز — زاوية الفحم الشمالية الغربية", "أزرق باهت، ستائر دانتيل، قفص عصافير فارغ، باب بنفسجي. صالة مليئة بالتحف والخزف."] },
+    inf: ["بيت من طابقين [غ5]", "شارع الخبز — زاوية الفحم الشمالية الغربية", "أزرق باهت، ستائر دانتيل، قفص عصافير فارغ، باب بنفسجي. صالة مليئة بالتحف والخزف."] },
   { id: "s1", n: "مستشفى «الرحمة الأهلي الصغير»", k: "hospital", c: 88, r: 12, w: 18, h: 12, fl: 2, tp: "hosp2", dr: 0.4, dw: 2,
     st: { wc: "#ece8cf", wp: "p", rc: "#c9cdb5", rt: "f", tc: "#ffffff", dc: "#4a9a6a", band: "#4a9a6a", cross: 1, shop: 1 },
-    yd: [["ambulance", 6, 1], ["bench", -4, 1]],
-    inf: ["🏥 مستشفى صغير [ش1]", "🕛 يعمل 24 ساعة بنوبات متبدلة", "📍 شارع الخبز — الجانب الشرقي، أول مبنى", "استقبال، غرفة كشف، طوارئ بسريرين، صيدلية صغيرة، عنبر بأربعة أسرّة. الحالات الخطرة تنقل إلى كاليدور."] },
+    yd: [["bench", -4, 1]],
+    inf: ["مستشفى صغير [ش1]", "يعمل 24 ساعة بنوبات متبدلة", "شارع الخبز — الجانب الشرقي، أول مبنى", "استقبال، غرفة كشف، طوارئ بسريرين، صيدلية صغيرة، عنبر بأربعة أسرّة. الحالات الخطرة تنقل إلى كاليدور."] },
   { id: "s2", n: "مخبز «الدفء»", k: "bakery", c: 88, r: 28, w: 14, h: 9, fl: 1, tp: "bakery1", dr: 0.3, dw: 2,
     st: { wc: "#d9a66b", wp: "b", rc: "#8a4a30", tc: "#f4e9c9", dc: "#7a4a2a", aw: ["#d9a63b", "#f4e9c9"], sg: ["مخبز الدفء", "#8a4a30", "#f4e9c9"], ch: 1, shop: 1 },
     yd: [["crates", 4, 1], ["bench", -4, 1]],
-    inf: ["🥖 مخبز [ش2]", "🕒 يعمل من 03:00 إلى 06:00 فجرًا", "📍 شارع الخبز — الجانب الشرقي", "رائحة الخبز تملأ شارع الخبز عند السادسة. خلفه زقاق الجرس وحائط الأمنيات."] },
+    inf: ["مخبز [ش2]", "يعمل من 03:00 إلى 06:00 فجرًا", "شارع الخبز — الجانب الشرقي", "رائحة الخبز تملأ شارع الخبز عند السادسة. خلفه زقاق الجرس وحائط الأمنيات."] },
   { id: "s3", n: "بيت عائلة دالتون", k: "house", c: 88, r: 41, w: 14, h: 10, fl: 2, tp: "house2", dr: 0.45, dw: 1,
     st: { wc: "#8a8d92", wp: "b", rc: "#5a5f66", tc: "#f4f1ea", dc: "#f4f1ea" },
     yd: [["roses", 3, 1], ["roses", -3, 1], ["chairs", 5, 2]],
-    inf: ["🏠 بيت من طابقين [ش3]", "📍 زاوية الصفصاف الشمالية الشرقية", "طوب رمادي، حديقة صغيرة نظيفة بوردة، شرفة قش، باب أبيض. مكتبة ضخمة في الصالة."] },
+    inf: ["بيت من طابقين [ش3]", "زاوية الصفصاف الشمالية الشرقية", "طوب رمادي، حديقة صغيرة نظيفة بوردة، شرفة قش، باب أبيض. مكتبة ضخمة في الصالة."] },
   { id: "s4", n: "بيت عائلة نجيم", k: "house", c: 88, r: 62, w: 16, h: 23, fl: 2, tp: null, cm: "s4", dr: 0.8, dw: 2,
     sh: [[7, 0, 9, 9], [0, 9, 16, 14]], wing: { x: 7, w: 9, h: 9 },
     st: { wc: "#7a5538", wp: "b", rc: "#c86a2f", tc: "#f1ead8", dc: "#2f7a45", sh: "#3d8a55", aw: ["#e8b84a", "#f4f1e8"] },
     yd: [["cart", -6, 0], ["lamp", 3, 0]],
-    inf: ["🏠 بيت من طابقين [ش4]", "📍 شارع الخبز — الجانب الشرقي، جنوب تقاطع الصفصاف", "طوب بني وسقف قرميد برتقالي ونوافذ خضراء، عربة فلافل صغيرة تحت مظلة أمام الباب، باب أخضر.", "المقابل: مقهى فنجان الفجر.", "الشكل على حرف L: جناح خلفي أضيق في الزاوية اليمنى، والباب الرئيسي في الزاوية اليمنى السفلية."] },
+    inf: ["بيت من طابقين [ش4]", "شارع الخبز — الجانب الشرقي، جنوب تقاطع الصفصاف", "طوب بني وسقف قرميد برتقالي ونوافذ خضراء، عربة فلافل صغيرة تحت مظلة أمام الباب، باب أخضر.", "المقابل: مقهى فنجان الفجر.", "الشكل على حرف L: جناح خلفي أضيق في الزاوية اليمنى، والباب الرئيسي في الزاوية اليمنى السفلية."] },
   { id: "s5", n: "محل الأقراص «ذاكرة الأشرطة»", k: "shop", c: 64, r: 76, w: 14, h: 10, fl: 2, tp: "shop2", dr: 0.3, dw: 2,
     st: { wc: "#2c2c33", wp: "b", rc: "#3a3a44", tc: "#d9d2e0", dc: "#6a2f6a", nn: ["ذاكرة الأ رطة", "#ff5fa8"], shop: 1 },
     yd: [["posters", 4, 1], ["bench", -4, 1]],
-    inf: ["💿 محل أقراص وأفلام [ش5]", "🕚 يفتح 11:00 ويغلق 21:00", "📍 شارع الخبز — الجانب الشرقي", "طوب أسود، نيون وردي حرف الشين فيه مطفأ، ملصقات أفلام. رفوف حتى السقف بتصنيفات: رعب، دراما، أنمي، قديم."] },
+    inf: ["محل أقراص وأفلام [ش5]", "يفتح 11:00 ويغلق 21:00", "شارع الخبز — الجانب الشرقي", "طوب أسود، نيون وردي حرف الشين فيه مطفأ، ملصقات أفلام. رفوف حتى السقف بتصنيفات: رعب، دراما، أنمي، قديم."] },
   { id: "yam", n: "بيت عائلة ياماموتو", k: "house", c: 48, r: 41, w: 14, h: 10, fl: 2, tp: "house2", dr: 0.45, dw: 1,
     st: { wc: "#9ea3a8", wp: "s", rc: "#6a6e74", tc: "#f1f1ee", dc: "#8a6a4a" },
     yd: [["gravel", 3, 1], ["lamp", -3, 1]],
-    inf: ["🏠 بيت من طابقين", "📍 شارع الصفصاف — غرب الجرس، الجهة الشمالية", "رمادي مع حديقة يابانية صغيرة."] },
+    inf: ["بيت من طابقين", "شارع الصفصاف — غرب الجرس، الجهة الشمالية", "رمادي مع حديقة يابانية صغيرة."] },
   { id: "ade", n: "بيت عائلة أديبايو", k: "house", c: 48, r: 62, w: 14, h: 10, fl: 2, tp: "house2", dr: 0.45, dw: 1,
     st: { wc: "#f2cd4a", wp: "s", rc: "#b5473a", tc: "#fff6d8", dc: "#b5473a", sh: "#d94a3c", bal: 1, fl: 1 },
     yd: [["laundry", 4, 1], ["flowers", -3, 1]],
-    inf: ["🏠 بيت من طابقين", "📍 شارع الصفصاف — غرب الجرس، الجهة الجنوبية", "أصفر زاهٍ بنوافذ حمراء، شرفة بنباتات وغسيل ملون."] },
+    inf: ["بيت من طابقين", "شارع الصفصاف — غرب الجرس، الجهة الجنوبية", "أصفر زاهٍ بنوافذ حمراء، شرفة بنباتات وغسيل ملون."] },
   { id: "hs", n: "ثانوية الصفصاف", k: "school", c: 104, r: 40, w: 17, h: 12, fl: 2, tp: "school2", dr: 0.4, dw: 2,
     st: { wc: "#7a3b30", wp: "b", rc: "#4a4a52", tc: "#d8cfc0", dc: "#3a2f2a", cl: 1, shop: 1 },
     yd: [["fence", -4, 1, 26], ["hoop", 6, 3]],
-    inf: ["🏫 مدرسة ثانوية (الصف 7 إلى 12)", "🕗 الدوام 08:00 – 10:45", "📍 شارع الصفصاف — شرق الجرس، الجهة الشمالية", "طوب أحمر مسود وسور حديدي، ساعة معطلة عند 3:15. الجرس الكهربائي يدق عند بداية كل حصة وفرصة."] },
+    inf: ["مدرسة ثانوية (الصف 7 إلى 12)", "الدوام 08:00 – 10:45", "شارع الصفصاف — شرق الجرس، الجهة الشمالية", "طوب أحمر مسود وسور حديدي، ساعة معطلة عند 3:15. الجرس الكهربائي يدق عند بداية كل حصة وفرصة."] },
   { id: "jul", n: "بيت جوليان وهانا", k: "house", c: 106, r: 62, w: 14, h: 10, fl: 2, tp: "house2", dr: 0.45, dw: 1,
     st: { wc: "#d98a6a", wp: "p", rc: "#5a8a8a", tc: "#f4e6c0", dc: "#7a4a9a", mural: 1 },
     yd: [["flowers", 3, 1], ["bike", -3, 1]],
-    inf: ["🏠 بيت من طابقين", "📍 شارع الصفصاف — شرق الجرس، الجهة الجنوبية", "ألوان غير متناسقة، جدارية قطة سوداء، وبيانو في الداخل."] },
+    inf: ["بيت من طابقين", "شارع الصفصاف — شرق الجرس، الجهة الجنوبية", "ألوان غير متناسقة، جدارية قطة سوداء، وبيانو في الداخل."] },
   { id: "nei", n: "دار الجيران", k: "hall", c: 106, r: 77, w: 14, h: 9, fl: 1, tp: "hall1", dr: 0.4, dw: 2,
     st: { wc: "#d9c9a6", wp: "p", rc: "#6a7a8a", tc: "#ffffff", dc: "#6a7a8a", sg: ["دار الجيران", "#6a7a8a", "#ffffff"], shop: 1 },
     yd: [["chairs", 4, 1], ["chairs", 7, 1], ["lamp", -3, 1]],
-    inf: ["🏘️ دار الجيران [م-غ]", "🕙 تفتح 10:00 – 16:00، وعشاء الجمعة المجاني 19:00", "📍 شارع المدرسة — الجانب الغربي", "طابق واحد، قاعة كراسي بلاستيكية، مطبخ جماعي، غرفة في الخلف."] },
+    inf: ["دار الجيران [م-غ]", "تفتح 10:00 – 16:00، وعشاء الجمعة المجاني 19:00", "شارع المدرسة — الجانب الغربي", "طابق واحد، قاعة كراسي بلاستيكية، مطبخ جماعي، غرفة في الخلف."] },
   { id: "ele", n: "المدرسة الابتدائية «النحلة الصغيرة»", k: "school", c: 130, r: 62, w: 14, h: 9, fl: 1, tp: "elem1", dr: 0.4, dw: 2,
     st: { wc: "#e8c94a", wp: "b", rc: "#c5603a", tc: "#ffffff", dc: "#6a4a2a", sg: ["النحلة الصغيرة", "#e8a63a", "#ffffff"], shop: 1 },
     yd: [["swing", 5, 2], ["fence", -5, 1, 20]],
-    inf: ["🏫 مدرسة ابتدائية (الصف 1 إلى 6)", "📍 شارع المدرسة — الجانب الشرقي [م-ش1]", "طابق واحد من الطوب الأصفر، فناء بأرجوحة، غرفة ملحقة بالمديرة."] },
+    inf: ["مدرسة ابتدائية (الصف 1 إلى 6)", "شارع المدرسة — الجانب الشرقي [م-ش1]", "طابق واحد من الطوب الأصفر، فناء بأرجوحة، غرفة ملحقة بالمديرة."] },
   { id: "del", n: "بيت عائلة ديلاني", k: "house", c: 130, r: 77, w: 14, h: 11, fl: 3, tp: "house3", dr: 0.45, dw: 1,
     st: { wc: "#b8432f", wp: "b", rc: "#7a2f25", tc: "#f1ead8", dc: "#3a2a24", flag: 1 },
-    yd: [["truck", 4, 1], ["lamp", -3, 1]],
-    inf: ["🏠 بيت من ثلاثة طوابق [م-ش2]", "📍 شارع المدرسة — الجانب الشرقي", "أحمر، شاحنة حمراء في الأمام وعلم أيرلندي صغير."] },
+    yd: [["lamp", -3, 1]],
+    inf: ["بيت من ثلاثة طوابق [م-ش2]", "شارع المدرسة — الجانب الشرقي", "أحمر، وعلم أيرلندي صغير في الأمام."] },
   { id: "hut", n: "كوخ الخردة", k: "hut", c: 107, r: 22, w: 8, h: 7, fl: 1, tp: "hut1", dr: 0.4, dw: 1,
     st: { wc: "#7a6a55", wp: "s", rc: "#5a4d3d", tc: "#4a3d30", dc: "#3a2f26" },
     yd: [["crates", 2, 1], ["barrels", -2, 1]],
-    inf: ["🛖 مخزن خشبي مهجور [ز2]", "📍 آخر زقاق الجرس، قرب حائط الأمنيات", "فراش وأغطية في الداخل."] },
+    inf: ["مخزن خشبي مهجور [ز2]", "آخر زقاق الجرس، قرب حائط الأمنيات", "فراش وأغطية في الداخل."] },
   { id: "tav", n: "حانة «الغراب الأعور»", k: "tavern", c: 96, r: 118, w: 16, h: 11, fl: 2, tp: "tavern2", dr: 0.3, dw: 2,
     st: { wc: "#3d2f2a", wp: "s", rc: "#2f2622", tc: "#b8a58c", dc: "#6a2f2a", nn: ["الغراب الأعور", "#ff3d3d"] },
     yd: [["barrels", 4, 1], ["barrels", 6, 2], ["table", -4, 1]],
-    inf: ["🍺 حانة [ر1]", "🕔 تفتح 17:00 وتغلق 03:00", "📍 آخر زقاق الغراب", "بار طويل من خشب داكن، ثماني كراسي عالية، لافتة نيون غراب أحمر."] },
+    inf: ["حانة [ر1]", "تفتح 17:00 وتغلق 03:00", "آخر زقاق الغراب", "بار طويل من خشب داكن، ثماني كراسي عالية، لافتة نيون غراب أحمر."] },
   { id: "sta", n: "محطة القطار القديمة", k: "station", c: 8, r: 62, w: 14, h: 9, fl: 1, tp: "station1", dr: 0.4, dw: 2,
     st: { wc: "#8a7a60", wp: "s", rc: "#6a4f3a", tc: "#e0d4b8", dc: "#4a3a2c", sg: ["محطة ثورنفيلد", "#5a4a3a", "#e0d4b8"], shop: 1 },
     yd: [["bench", 4, 1], ["bench", 7, 1]],
-    inf: ["🚉 محطة مهجورة [س]", "📍 شارع السكة — الجانب الغربي بجوار السكة المهجورة", "قاعة مقاعد خشبية، شباك تذاكر مكسور، وغرفة المراقب."] },
+    inf: ["محطة مهجورة [س]", "شارع السكة — الجانب الغربي بجوار السكة المهجورة", "قاعة مقاعد خشبية، شباك تذاكر مكسور، وغرفة المراقب."] },
   { id: "r1", n: "بيت بريا ناير", k: "house", c: 31, r: 12, w: 14, h: 10, fl: 2, tp: "house2", dr: 0.45, dw: 1,
     st: { wc: "#d9958a", wp: "b", rc: "#8a4a3a", tc: "#f4f0e6", dc: "#25406a" },
     yd: [["basil", 3, 1], ["basil", -3, 1]],
-    inf: ["🏠 بيت من طابقين [س1]", "📍 شارع السكة — الجانب الشرقي", "طوب أحمر فاتح، باب أزرق داكن، أحواض ريحان وياسمين."] },
+    inf: ["بيت من طابقين [س1]", "شارع السكة — الجانب الشرقي", "طوب أحمر فاتح، باب أزرق داكن، أحواض ريحان وياسمين."] },
   { id: "r2", n: "بيت أوسوالد", k: "house", c: 31, r: 26, w: 14, h: 9, fl: 1, tp: "house1b", dr: 0.45, dw: 1,
     st: { wc: "#8a8f94", wp: "k", rc: "#5f666d", tc: "#e8ece8", dc: "#9ab89a", narrow: 1 },
     yd: [["lamp", 3, 1]],
-    inf: ["🏠 بيت حجري من طابق واحد [س2]", "📍 شارع السكة — الجانب الشرقي", "حجر رمادي، نوافذ ضيقة، باب أخضر باهت، وغرفة عمل بمجهر قديم."] },
+    inf: ["بيت حجري من طابق واحد [س2]", "شارع السكة — الجانب الشرقي", "حجر رمادي، نوافذ ضيقة، باب أخضر باهت، وغرفة عمل بمجهر قديم."] },
   { id: "r3", n: "بيت ماري-كلير ديبوا", k: "house", c: 31, r: 38, w: 14, h: 10, fl: 2, tp: "house2", dr: 0.45, dw: 1,
     st: { wc: "#7f95aa", wp: "s", rc: "#7a5a4a", tc: "#f1f1ee", dc: "#4a5f7a" },
     yd: [["fence", -5, 2, 22]],
-    inf: ["🏠 بيت من طابقين [س3]", "📍 شارع السكة — الجانب الشرقي", "أزرق رمادي بسقف قرميدي، شجرتا تفاح وسياج خشبي منخفض."] },
+    inf: ["بيت من طابقين [س3]", "شارع السكة — الجانب الشرقي", "أزرق رمادي بسقف قرميدي، شجرتا تفاح وسياج خشبي منخفض."] },
   { id: "r4", n: "بيت بيتر كوالسكي", k: "house", c: 31, r: 64, w: 14, h: 9, fl: 1, tp: "house1", dr: 0.45, dw: 1,
     st: { wc: "#8a6246", wp: "b", rc: "#5a4030", tc: "#f1ead8", dc: "#4a3a2c" },
     yd: [["bench", 3, 1], ["bike", 6, 2]],
-    inf: ["🏠 بيت من طابق واحد [س4]", "📍 شارع السكة — الجانب الشرقي", "طوب بني، مقعد خشبي ودراجة قديمة."] },
+    inf: ["بيت من طابق واحد [س4]", "شارع السكة — الجانب الشرقي", "طوب بني، مقعد خشبي ودراجة قديمة."] },
   { id: "r5", n: "بيت لوكاس وتوماس", k: "house", c: 31, r: 78, w: 14, h: 10, fl: 2, tp: "house2", dr: 0.45, dw: 1,
     st: { wc: "#efe6cf", wp: "p", rc: "#7a7f86", tc: "#ffffff", dc: "#5a8a6a", bal: 1, vine: 1 },
     yd: [["flowers", 3, 1]],
-    inf: ["🏠 بيت من طابقين [س5]", "📍 شارع السكة — الجانب الشرقي", "لون عاجي وسقف رمادي، شرفة صغيرة ونباتات متسلقة عند المدخل."] },
+    inf: ["بيت من طابقين [س5]", "شارع السكة — الجانب الشرقي", "لون عاجي وسقف رمادي، شرفة صغيرة ونباتات متسلقة عند المدخل."] },
   { id: "sut", n: "بيت برنارد سوتر", k: "house", c: 48, r: 90, w: 14, h: 10, fl: 2, tp: "house2", dr: 0.45, dw: 1,
     st: { wc: "#4a3a35", wp: "b", rc: "#3a2f2c", tc: "#c8b8a0", dc: "#2a2220" },
     yd: [["chairs", 3, 0], ["coal", -3, 0]],
-    inf: ["🏠 بيت قديم من طابقين", "📍 شارع الفحم — الجهة الشمالية", "طوب داكن، شرفة بكراسي، أكياس فحم."] },
+    inf: ["بيت قديم من طابقين", "شارع الفحم — الجهة الشمالية", "طوب داكن، شرفة بكراسي، أكياس فحم."] },
   { id: "dot", n: "بيت دوت", k: "house", c: 106, r: 90, w: 14, h: 10, fl: 1, tp: null, cm: "dot", dr: 0.45, dw: 1,
     st: { wc: "#f0c4d0", wp: "p", rc: "#8a5a68", tc: "#ffffff", dc: "#c46a8a", curt: 1 },
     yd: [["roses", 3, 0], ["roses", -3, 0]],
-    inf: ["🏠 بيت وردي من طابقين", "📍 شارع الفحم — الجهة الشمالية", "وردي باهت بحديقة ورد شديدة الترتيب وستائر دانتيل."] },
+    inf: ["بيت وردي من طابقين", "شارع الفحم — الجهة الشمالية", "وردي باهت بحديقة ورد شديدة الترتيب وستائر دانتيل."] },
   { id: "hor", n: "بيت عائلة هورتون", k: "house", c: 64, r: 110, w: 14, h: 10, fl: 2, tp: "house2", dr: 0.45, dw: 1,
     st: { wc: "#9a9ea3", wp: "s", rc: "#4a5560", tc: "#f1f1ee", dc: "#3a6aa8" },
-    yd: [["car", 4, 1], ["lamp", -3, 1]],
-    inf: ["🏠 بيت من طابقين", "📍 شارع الفحم — الجهة الجنوبية", "رمادي، باب أزرق، سيارة رمادية في الممر."] }
+    yd: [["lamp", -3, 1]],
+    inf: ["بيت من طابقين", "شارع الفحم — الجهة الجنوبية", "رمادي، باب أزرق."] }
 ];
 
 // ---------- القوالب (الواجهة الأمامية = الأسفل، ثم تُدار حسب اتجاه الباب) ----------
@@ -535,7 +602,7 @@ var STREETS = [
 var RIVER_S = 2240, GATE_X = 1035;
 var FIELD = { x: 1110, y: 1480, w: 200, h: 160 };
 var LM = [
-  { id: "bell", x: 1035, y: 890, r: 12, t: "الجرس النحاسي", l: ["يُقرع كل يوم الساعة 18:00 مساءً.", "إعلان نهاية يوم العمل في المدينة.", "📍 تقاطع شارع الخبز وشارع الصفصاف"] },
+  { id: "bell", x: 1035, y: 890, r: 12, t: "الجرس النحاسي", l: ["يُقرع كل يوم الساعة 18:00 مساءً.", "إعلان نهاية يوم العمل في المدينة.", "تقاطع شارع الخبز وشارع الصفصاف"] },
   { id: "gate", x: GATE_X, y: 95, r: 50, t: "قوس بوابة الصدأ", l: ["قوس حديدي صدئ مكتوب عليه «أهلًا بكم في ثورنفيلد»،", "وقد سقط حرف الألف من أول كلمة فصارت «هلًا».", "آخر محطة للحافلة رقم 9 عند البوابة."] },
   { id: "bridge", x: GATE_X, y: 62, r: 40, t: "جسر الحديد", l: ["جسر حديدي قديم يفصل ثورنفيلد عن العاصمة كاليدور.", "حراس الجسر يفتشون العابرين."] },
   { id: "sky", x: GATE_X, y: 22, r: 600, t: "أبراج كاليدور", l: ["العاصمة الغنية. أبراجها الزجاجية تُرى من كل شارع في ثورنفيلد.", "يسميها سكانها بسخرية: «الظل»."] },
@@ -904,33 +971,9 @@ function objHit(wx, wy) {
 // ======================= الرسم البكسلي =======================
 // كل الرسم هنا بوحدات "بكسل فني" (البكسل الفني = AR وحدة عالم)، ثم يُكبَّر بدون تنعيم
 var YS = { crates: [22, 10], flowers: [20, 9], bench: [18, 7], chairs: [16, 8], mint: [10, 8], laundry: [29, 10], table: [18, 12], birdcage: [12, 12],
-  ambulance: [26, 14], roses: [12, 12], gravel: [24, 14], cart: [18, 15], posters: [18, 11], hoop: [12, 12], swing: [22, 14], truck: [30, 15],
-  barrels: [20, 12], basil: [21, 9], bike: [17, 10], coal: [17, 10], car: [26, 14], lamp: [8, 11], fence: [20, 7] };
-var YD = {
-  crates: function (g, x, y) { for (var i = 0; i < 2; i++) { var xx = x + i * 11; rr(g, xx, y + 2, 10, 8, "#a8854f"); rr(g, xx, y + 2, 10, 1, "#c9a56a"); rr(g, xx + 1, y, 8, 3, i ? "#e8a53a" : "#c94a3a"); rr(g, xx, y + 9, 10, 1, "#6b5030"); rr(g, xx + 4, y + 3, 1, 6, "#6b5030"); } },
-  flowers: function (g, x, y) { rr(g, x, y + 4, 20, 5, "#5a4030"); rr(g, x, y + 4, 20, 1, "#7a5a3a"); for (var i = 0; i < 9; i++) rr(g, x + 1 + i * 2, y + 1 + (i % 3), 2, 3, ["#e8506a", "#f4d03a", "#e87aa0", "#ffffff", "#9a6ad8"][i % 5]); },
-  bench: function (g, x, y) { rr(g, x, y, 18, 2, "#6f5230"); rr(g, x, y + 2, 18, 2, "#8a6a40"); rr(g, x + 1, y + 4, 2, 3, "#4a3820"); rr(g, x + 15, y + 4, 2, 3, "#4a3820"); },
-  chairs: function (g, x, y) { for (var i = 0; i < 2; i++) { rr(g, x + i * 9, y, 7, 2, "#c9c4b4"); rr(g, x + i * 9, y + 2, 7, 6, "#e6e2d6"); rr(g, x + i * 9, y + 7, 7, 1, "#a8a496"); } },
-  mint: function (g, x, y) { rr(g, x + 1, y + 4, 8, 4, "#7a5a3a"); rr(g, x + 1, y + 4, 8, 1, "#9a7a52"); for (var i = 0; i < 6; i++) rr(g, x + 1 + i * 1.3 | 0, y + (i % 2) * 2, 2, 4, "#5aa85a"); },
-  laundry: function (g, x, y) { rr(g, x, y, 1, 10, "#4a3a2a"); rr(g, x + 28, y, 1, 10, "#4a3a2a"); rr(g, x, y + 1, 29, 1, "#cfcfcf"); ["#e8506a", "#4a8ad8", "#f4d03a", "#ffffff", "#5ac86a"].forEach(function (c, i) { rr(g, x + 3 + i * 5, y + 2, 4, 5, c); }); },
-  table: function (g, x, y) { rr(g, x + 5, y + 3, 8, 7, "#f2efe6"); rr(g, x + 4, y + 4, 10, 5, "#f2efe6"); rr(g, x + 6, y + 3, 6, 1, "#c9c4b4"); rr(g, x, y + 4, 4, 5, "#e6e2d6"); rr(g, x + 14, y + 4, 4, 5, "#e6e2d6"); rr(g, x + 8, y + 5, 2, 2, "#8a5a3a"); },
-  birdcage: function (g, x, y) { rr(g, x + 3, y, 6, 1, "#d8b84a"); rr(g, x + 1, y + 1, 10, 10, "#d8b84a"); rr(g, x + 2, y + 2, 8, 8, "#7aa4c8"); for (var i = 0; i < 4; i++) rr(g, x + 3 + i * 2, y + 2, 1, 8, "#d8b84a"); },
-  ambulance: function (g, x, y) { rr(g, x, y, 26, 14, "#f2f2f2"); rr(g, x + 17, y, 9, 14, "#d9dfe4"); rr(g, x + 18, y + 2, 7, 4, "#7fa6b8"); rr(g, x + 7, y + 6, 7, 2, "#d93a3a"); rr(g, x + 9, y + 4, 3, 6, "#d93a3a"); rr(g, x + 3, y + 12, 5, 2, "#222"); rr(g, x + 19, y + 12, 5, 2, "#222"); rr(g, x, y, 26, 1, "#c9d0d6"); },
-  roses: function (g, x, y) { disc(g, x + 6, y + 6, 5, "#2f6a2f"); disc(g, x + 5, y + 5, 3, "#3f8a3f"); for (var i = 0; i < 7; i++) rr(g, x + 2 + (i * 5) % 9, y + 2 + (i * 3) % 7, 2, 2, "#e0405a"); },
-  gravel: function (g, x, y) { rr(g, x, y, 24, 14, "#c9c0a8"); for (var i = 2; i < 14; i += 3) rr(g, x, y + i, 24, 1, "#b0a68c"); rr(g, x + 5, y + 4, 4, 3, "#7a766c"); rr(g, x + 15, y + 8, 3, 3, "#8a867a"); },
-  cart: function (g, x, y) { rr(g, x, y + 6, 18, 6, "#c9a25a"); rr(g, x + 1, y + 7, 16, 2, "#e8c47a"); for (var i = 0; i < 4; i++) rr(g, x + i * 4.5 | 0, y, 5, 5, i % 2 ? "#f4f1e8" : "#d9534f"); rr(g, x + 2, y + 12, 3, 3, "#333"); rr(g, x + 13, y + 12, 3, 3, "#333"); },
-  posters: function (g, x, y) { rr(g, x, y, 8, 11, "#3a2f4a"); rr(g, x + 1, y + 1, 6, 9, "#d94a8a"); rr(g, x + 10, y, 8, 11, "#2f4a5a"); rr(g, x + 11, y + 1, 6, 9, "#e8c04a"); },
-  hoop: function (g, x, y) { rr(g, x + 5, y + 2, 2, 10, "#555"); rr(g, x, y, 12, 4, "#eee"); rr(g, x + 3, y + 4, 6, 2, "#e8873a"); },
-  swing: function (g, x, y) { rr(g, x, y, 2, 14, "#8a6a3a"); rr(g, x + 20, y, 2, 14, "#8a6a3a"); rr(g, x, y, 22, 2, "#8a6a3a"); rr(g, x + 5, y + 2, 1, 8, "#999"); rr(g, x + 14, y + 2, 1, 8, "#999"); rr(g, x + 4, y + 10, 4, 2, "#d94a4a"); rr(g, x + 13, y + 10, 4, 2, "#4a8ad8"); },
-  truck: function (g, x, y) { rr(g, x, y, 30, 15, "#b8322a"); rr(g, x + 22, y, 8, 15, "#d9453a"); rr(g, x + 23, y + 2, 6, 5, "#7fa6b8"); rr(g, x + 2, y + 2, 18, 11, "#a02a24"); rr(g, x + 3, y + 13, 5, 2, "#222"); rr(g, x + 22, y + 13, 5, 2, "#222"); },
-  barrels: function (g, x, y) { for (var i = 0; i < 2; i++) { var xx = x + i * 10; rr(g, xx + 1, y, 8, 12, "#7a5230"); rr(g, xx, y + 2, 10, 8, "#7a5230"); rr(g, xx, y + 4, 10, 1, "#3a2a1a"); rr(g, xx, y + 8, 10, 1, "#3a2a1a"); rr(g, xx + 2, y + 1, 2, 10, "#9a6a40"); } },
-  basil: function (g, x, y) { for (var i = 0; i < 3; i++) { rr(g, x + i * 7, y + 5, 6, 4, "#a8543a"); disc(g, x + i * 7 + 3, y + 3, 3, "#4aa84a"); } },
-  bike: function (g, x, y) { rr(g, x, y + 4, 5, 5, "#333"); rr(g, x + 1, y + 5, 3, 3, "#aaa"); rr(g, x + 12, y + 4, 5, 5, "#333"); rr(g, x + 13, y + 5, 3, 3, "#aaa"); rr(g, x + 3, y + 3, 10, 1, "#c93a3a"); rr(g, x + 6, y, 2, 4, "#c93a3a"); },
-  coal: function (g, x, y) { for (var i = 0; i < 2; i++) { rr(g, x + i * 9, y + 2, 8, 8, "#2a2a30"); rr(g, x + i * 9 + 1, y + 2, 6, 2, "#4a4a52"); } },
-  car: function (g, x, y) { rr(g, x, y + 1, 26, 11, "#8a8f96"); rr(g, x + 5, y + 3, 14, 7, "#6f93a8"); rr(g, x + 5, y + 3, 14, 1, "#a9c4d4"); rr(g, x + 2, y + 11, 4, 3, "#222"); rr(g, x + 20, y + 11, 4, 3, "#222"); },
-  lamp: function (g, x, y) { rr(g, x + 3, y + 3, 2, 8, "#3a3a40"); rr(g, x + 1, y, 6, 4, "#ffe08a"); rr(g, x + 1, y, 6, 1, "#fff2b8"); },
-  fence: function (g, x, y, L) { L = L || 20; rr(g, x, y + 2, L, 1, "#cfcabc"); rr(g, x, y + 5, L, 1, "#cfcabc"); for (var i = 0; i <= L - 2; i += 3) rr(g, x + i, y, 2, 7, "#e6e2d6"); }
-};
+  roses: [12, 12], gravel: [24, 14], cart: [18, 15], posters: [18, 11], hoop: [12, 12], swing: [22, 14],
+  barrels: [20, 12], basil: [21, 9], bike: [17, 10], coal: [17, 10], lamp: [8, 11], fence: [20, 7] };
+// (YD القديم منخفض الدقة استُبدل بـ YD2 بدقة أعلى — انظر "أثاث الساحات بدقة بكسل أعلى")
 function propPos(b, name, t, n, extra) {
   var sz = YS[name] || [10, 8], sw = sz[0], sh = sz[1], m0 = b.main[0], m1 = b.main[b.main.length - 1];
   if (name == "fence") sw = extra || 20;
@@ -956,7 +999,7 @@ function loadImgs(done) {
   function addSet(o) { if (o) for (var sk in o) if (o[sk]) iFiles.push(o[sk]); }
   if (OUTD) { addSet(OUTD.treeShadow); (OUTD.items || []).forEach(function (it) { addSet(it.img); addSet(it.shadow); }); }
   iFiles.forEach(function (fn) { if (!seen["i:" + fn]) { seen["i:" + fn] = 1; jobs.push([fn, function (im) { IIMG[fn] = im; }]); } });
-  if (MISSING.length) log("⚠️ صور ناقصة في مجلد الصور: " + MISSING.join("، "));
+  if (MISSING.length) log("صور ناقصة في مجلد الصور: " + MISSING.join("، "));
   function ok() { cnt++; if (cnt >= jobs.length) done(); }
   if (!jobs.length) { done(); return; }
   jobs.forEach(function (j) {
@@ -1293,13 +1336,8 @@ function bakeGround() {
   for (i = 0; i < 900; i++) RW(30 + rng() * 40, 80 + rng() * (RIVER_S - 120), 2, 4, "#5a9a3c");
   // الشوارع صارت طبقة مستقلة بدقة عالية (انظر bakeStreetChunk)
   // ممرات الأبواب
-  for (i = 0; i < N; i++) if (pathG[i]) {
-    var pc = (i % GW) * CS, pr = Math.floor(i / GW) * CS;
-    RW(pc, pr, CS, CS, "#b5a888");
-    for (k = 0; k < 3; k++) RW(pc + Math.floor(rng() * 4) * 2, pr + Math.floor(rng() * 4) * 2, 4, 2, "#c9bd9f");
-    for (k = 0; k < 3; k++) RW(pc + Math.floor(rng() * 4) * 2, pr + Math.floor(rng() * 4) * 2, 4, 2, "#9a8d70");
-    RW(pc, pr + CS - 2, CS, 2, "#a09372");
-  }
+  // (صارت بدقة عالية مع الشوارع: pxPath) — نستهلك نفس الأرقام العشوائية كي يبقى الباقي كما هو
+  for (i = 0; i < N; i++) if (pathG[i]) for (k = 0; k < 12; k++) rng();
   // ملعب الحصى
   // ملعب الحصى صار بدقة عالية (pxField / goalPx / benchPx)
   if (!hasObjImg("well")) { disc(g, 600, 770, 9, "#6a6a6a"); disc(g, 600, 770, 6, "#6a4a2a"); rr(g, 595, 769, 10, 1, "#3a2a1a"); }
@@ -1315,14 +1353,7 @@ function bakeGround() {
   for (i = 0; i < 14; i++) RW(GATE_X - 32 + i * 5, 76, 3, 3, "#e8d8c0");
   for (i = 0; i < 34; i++) RW(GATE_X - 50 + rng() * 100, 68 + rng() * 40, 2, 4, "rgba(150,70,30,0.6)");
   RW(GATE_X + 56, 96, 26, 14, "#7a7468"); RW(GATE_X + 54, 94, 30, 4, "#5a5448");
-  // أثاث الساحات
-  BD.forEach(function (b) {
-    (b.yd || []).forEach(function (d) {
-      if (!YD[d[0]]) return;
-      var p = propPos(b, d[0], d[1], d[2], d[3]);
-      YD[d[0]](g, p[0], p[1], d[3]);
-    });
-  });
+  // أثاث الساحات صار بدقة أعلى داخل طبقة الشوارع (YD2 / propPaint)
   return cvs;
 }
 var OVER = bakeGround();
@@ -1389,11 +1420,24 @@ STREETS.forEach(function (v) {
     for (var dr = -1; dr <= 1; dr++) for (var dc = -1; dc <= 1; dc++) if (inB(c + dc, r + dr)) NOP[ix(c + dc, r + dr)] = 1;
   }
 })();
+// ممر الباب: نوع 5. الحافة مع العشب غير منتظمة (نتوءات وتراجعات) بدل مربع حاد
+function pathOpen(c, r) { if (!inB(c, r)) return true; var i = ix(c, r); return !pathG[i] && !SG[i] && !bgrid[i]; }
+function pathCls(c, r, wx, wy) {
+  var fx = wx - c * CS, fy = wy - r * CS, m = 0.2 + vn(wx / 2.3, wy / 2.3, 101) * 1.0 + vn(wx / 7, wy / 7, 102) * 0.7;
+  if (pathOpen(c - 1, r) && fx < m) return 0;
+  if (pathOpen(c + 1, r) && CS - fx < m) return 0;
+  if (pathOpen(c, r - 1) && fy < m) return 0;
+  if (pathOpen(c, r + 1) && CS - fy < m) return 0;
+  return 5;
+}
 function sgAt(c, r) { return (c < 0 || r < 0 || c >= GW || r >= GH) ? 0 : SG[r * GW + c]; }
 // نوع النقطة بدقة البكسل، مع زوايا أرصفة مدوّرة
 function clsAt(wx, wy) {
   var c = Math.floor(wx / CS), r = Math.floor(wy / CS), t = sgAt(c, r);
-  if (t == 0) return inField(wx, wy) ? 4 : 0;
+  if (t == 0) {
+    if (inB(c, r) && pathG[ix(c, r)]) return pathCls(c, r, wx, wy);
+    return inField(wx, wy) ? 4 : 0;
+  }
   if (t != 1) return t;
   var fx = wx - c * CS, fy = wy - r * CS, R = 6;
   for (var dx = -1; dx <= 1; dx += 2) for (var dy = -1; dy <= 1; dy += 2) {
@@ -1406,7 +1450,7 @@ function clsAt(wx, wy) {
 }
 
 // ---- عناصر الشارع (شقوق، رقع، حفر، بالوعات، أغطية، إنارة...) ----
-var SFEAT = [], SFIDX = {}, STHAS = {};
+var SFEAT = [], SFIDX = {}, STHAS = {}, LAMPS = []; // LAMPS = أعمدة الإنارة (للإضاءة في الليل)
 (function () {
   var rng = mul(7171);
   function add(x0, y0, x1, y1, f, z) { SFEAT.push({ x0: x0, y0: y0, x1: x1, y1: y1, f: f, z: z || 0 }); }
@@ -1543,7 +1587,8 @@ var SFEAT = [], SFIDX = {}, STHAS = {};
     } else for (k = 50; k < L; k += 110) lamps.push([A.x + k, (s.r + s.h - 1) * CS + 3.5]);
     lamps.forEach(function (lp) {
       if (clsAt(lp[0], lp[1]) != 1 || NOP[ix(Math.floor(lp[0] / CS), Math.floor(lp[1] / CS))]) return;
-      var broken = rng() < 0.2;
+      var broken = rng() < 0.2, sd = h2(Math.round(lp[0]), Math.round(lp[1]), 301);
+      LAMPS.push({ x: lp[0], y: lp[1], broken: broken, seed: sd, buzz: broken && sd < 0.45, old: !broken && sd > 0.75 });
       add(lp[0] - 8, lp[1] - 26, lp[0] + 20, lp[1] + 10, (function (fx, fy, broken) {
         return function (B) { lampPx(B, Math.round(fx * SR), Math.round(fy * SR), broken); };
       })(lp[0], lp[1], broken), 9);
@@ -1554,7 +1599,7 @@ var SFEAT = [], SFIDX = {}, STHAS = {};
   SFEAT.forEach(function (f) {
     for (var cy = Math.floor(f.y0 / CK); cy <= Math.floor(f.y1 / CK); cy++) for (var cx = Math.floor(f.x0 / CK); cx <= Math.floor(f.x1 / CK); cx++) reg(cx, cy, f);
   });
-  for (var r = 0; r < GH; r++) for (var c = 0; c < GW; c++) if (SG[ix(c, r)]) {
+  for (var r = 0; r < GH; r++) for (var c = 0; c < GW; c++) if (SG[ix(c, r)] || pathG[ix(c, r)]) {
     // الخانة قد تلمس قطعتين بسبب الوجه والظلال
     reg(Math.floor(c * CS / CK), Math.floor(r * CS / CK)); reg(Math.floor((c * CS + CS - 1) / CK), Math.floor((r * CS + CS + 4) / CK));
   }
@@ -1609,6 +1654,7 @@ function bakeStreetChunk(cx, cy) {
     if (k == 2) pxAsphalt(x, y, wx, wy, gx, gy, cl, sea);
     else if (k == 1) pxWalk(x, y, wx, wy, gx, gy, cl, sea);
     else if (k == 3) pxCobble(x, y, wx, wy, gx, gy, cl, sea);
+    else if (k == 5) pxPath(x, y, wx, wy, gx, gy, cl, sea);
     else pxField(x, y, wx, wy, gx, gy, cl, sea);
     D[p] = CR; D[p + 1] = CG; D[p + 2] = CB; D[p + 3] = 255;
   }
@@ -1798,6 +1844,150 @@ function pxCobble(x, y, wx, wy, gx, gy, cl, sea) {
   if (win) { CR *= 0.82; CG *= 0.82; CB *= 0.86; if (vn(wx / 6, wy / 6, 38) > 0.6) { CR = 214; CG = 220; CB = 232; } }
 }
 
+// ---- ممرات الأبواب (من الرصيف إلى باب البيت): حجارة مسطحة غير منتظمة في تراب مدكوك ----
+//   فواصل التراب يطلع فيها عشب (عدا الشتاء)، والحافة تذوب في العشب.
+//   الربيع: تراب أغمق ورطب وبرك صغيرة · الصيف: أفتح وجاف · الخريف: أوراق (من طبقة الشارع)
+//   الشتاء: ثلج يغطيه وأثر أقدام مدكوك في الوسط والحجارة تطل منه
+function pathStone(wx, wy) { // أقرب بذرتين (Worley) لشكل الحجارة
+  var S = 4.6, ci = Math.floor(wx / S), cj = Math.floor(wy / S), d1 = 99, d2 = 99, id = 0, a, b;
+  for (b = -1; b <= 1; b++) for (a = -1; a <= 1; a++) {
+    var X = ci + a, Y = cj + b, sx = (X + 0.15 + h2(X, Y, 111) * 0.7) * S, sy = (Y + 0.15 + h2(X, Y, 112) * 0.7) * S;
+    var d = Math.sqrt((wx - sx) * (wx - sx) + (wy - sy) * (wy - sy));
+    if (d < d1) { d2 = d1; d1 = d; id = X * 7919 + Y; } else if (d < d2) d2 = d;
+  }
+  return { e: d2 - d1, id: id, d1: d1 };
+}
+function pxPath(x, y, wx, wy, gx, gy, cl, sea) {
+  var n = h2(gx, gy, 113), big = vn(wx / 14, wy / 14, 114), win = sea == 3;
+  // قرب حافة العشب
+  var ed = 0, d; for (d = 1; d <= 4; d++) if (cl(x - d, y) == 0 || cl(x + d, y) == 0 || cl(x, y - d) == 0 || cl(x, y + d) == 0) { ed = d; break; }
+  // التراب المدكوك
+  var v = (big - 0.5) * 14 + (n - 0.5) * 10, dr = [138, 116, 88];
+  if (sea == 0) dr = [112, 92, 70]; else if (sea == 1) dr = [158, 136, 104]; else if (sea == 2) dr = [128, 104, 78];
+  CR = dr[0] + v; CG = dr[1] + v; CB = dr[2] + v;
+  if (n < 0.07) { CR += 22; CG += 20; CB += 16; } else if (n > 0.95) { CR -= 24; CG -= 22; CB -= 18; }
+  var st = pathStone(wx, wy), hs2 = h2(st.id, 0, 115), stoneOn = st.e > 0.55 && hs2 > 0.12;
+  if (stoneOn) {
+    var t = (hs2 - 0.5) * 22 + (h2(gx, gy, 116) - 0.5) * 8 + (vn(wx / 3, wy / 3, 117) - 0.5) * 10;
+    var r0 = 150, g0 = 144, b0 = 136; if (hs2 < 0.35) { r0 = 136; g0 = 134; b0 = 138; } else if (hs2 > 0.8) { r0 = 164; g0 = 150; b0 = 128; }
+    CR = r0 + t; CG = g0 + t; CB = b0 + t;
+    // ضوء من أعلى اليسار وظل أسفل اليمين على حافة كل حجر
+    var up = pathStone(wx - 0.6, wy - 0.6), dn = pathStone(wx + 0.6, wy + 0.6);
+    if (up.id != st.id || up.e < 0.55) { CR += 20; CG += 20; CB += 18; }
+    else if (dn.id != st.id || dn.e < 0.55) { CR -= 26; CG -= 26; CB -= 22; }
+    if (h2(st.id, 1, 118) < 0.15 && Math.abs(st.d1 - 1.6) < 0.25) { CR -= 30; CG -= 30; CB -= 26; } // شق
+    if (sea == 0 && vn(wx / 2, wy / 2, 119) > 0.72) { CR = CR * 0.7 + 70 * 0.3; CG = CG * 0.7 + 110 * 0.3; CB = CB * 0.7 + 60 * 0.3; } // طحلب
+  } else if (st.e < 0.55 && !win) {
+    // عشب في الفواصل
+    if (h2(gx, Math.floor(gy / 2), 120) < (sea == 1 ? 0.35 : 0.55)) {
+      var G = [[78, 120, 58], [92, 128, 60], [142, 128, 62]][sea] || [78, 120, 58];
+      var gt = h2(gx, gy, 121) < 0.4 ? 18 : 0; CR = G[0] + gt; CG = G[1] + gt; CB = G[2] + gt * 0.5;
+    }
+  }
+  // حافة العشب: خصلات تزحف على الممر
+  if (ed && !win && h2(gx, Math.floor(gy / 2), 122) < 0.5 - ed * 0.11) {
+    var GE = [[84, 128, 60], [74, 116, 54], [150, 132, 64]][sea]; CR = GE[0]; CG = GE[1]; CB = GE[2];
+    if (h2(gx, gy, 123) < 0.3) { CR += 22; CG += 26; CB += 10; }
+  }
+  // الربيع: بركة صغيرة في المنخفضات
+  if (sea == 0 && !stoneOn && vn(wx / 8, wy / 8, 124) > 0.8) { CR = 92; CG = 104; CB = 122; if (n < 0.05) { CR = 184; CG = 194; CB = 210; } }
+  if (win) {
+    // أثر الأقدام: خط مدكوك وسط الممر (الثلج فيه رمادي ومضغوط)
+    var c = Math.floor(wx / CS), r = Math.floor(wy / CS), vert = !pathOpen(c, r - 1) || !pathOpen(c, r + 1);
+    var cen = vert ? (wx - c * CS) : (wy - r * CS), trod = Math.abs(cen - 5) < 1.6 + vn(wx / 4, wy / 4, 125) * 1.2;
+    var cov = vn(wx / 9, wy / 9, 126) * 0.6 + vn(wx / 2.6, wy / 2.6, 127) * 0.4 + (ed ? 0.25 : 0);
+    if (trod) {
+      if (cov > 0.62 || !stoneOn) { var tw = 186 + (n - 0.5) * 10; CR = tw - 6; CG = tw - 2; CB = tw + 8; if (h2(Math.floor(gx / 3), Math.floor(gy / 5), 128) < 0.2) { CR -= 18; CG -= 16; CB -= 10; } }
+      else { CR *= 0.8; CG *= 0.82; CB *= 0.9; }
+    } else if (cov > 0.28 || !stoneOn) {
+      var sw = 232 + (h2(gx, gy, 129) - 0.5) * 8; if (cov < 0.34 && stoneOn) sw -= 22; CR = sw - 6; CG = sw - 2; CB = sw + 8;
+    } else { CR *= 0.84; CG *= 0.84; CB *= 0.9; }
+  }
+}
+
+// ======================================================================
+// ---- الليل: ظلام، والضوء فقط من أعمدة الإنارة (بعضها مكسور) ----
+//   القناع يُرسم بدقة البكسل (بكسل = وحدة عالم) ثم يُكبَّر بدون تنعيم → ضوء بحواف بكسلية متدرجة.
+//   NIGHT_LIGHTS: مصادر ضوء إضافية لاحقًا (مثل نوافذ البيوت المضاءة):
+//     { x, y, r, col: [r,g,b], on: function(t){ return 0..1 } }
+// ======================================================================
+var NIGHT_LIGHTS = [];
+var NIGHT = { cv: null, lc: null };
+// شروق وغروب كل فصل (ساعات): الشتاء نهاره قصير والصيف طويل
+var SUN = [[6, 19.5], [5, 20.75], [6.5, 18.5], [7.5, 16.75]];
+function nightAmt() {
+  var h = (clockMin % 1440) / 60, rise = SUN[season][0], set = SUN[season][1];
+  if (h >= rise + 1 && h <= set - 0.5) return 0;
+  if (h > set - 0.5 && h < set + 1) return (h - (set - 0.5)) / 1.5;
+  if (h > rise - 0.5 && h < rise + 1) return 1 - (h - (rise - 0.5)) / 1.5;
+  return 1;
+}
+// شدة إضاءة العمود الآن: السليم ثابت (والقديم يرتجف أحيانًا)، والمكسور مطفأ أو يومض ويطفى
+function lampLevel(L, t) {
+  if (L.broken) {
+    if (!L.buzz) return 0;
+    var ph = Math.floor(t * 9 + L.seed * 50), on = h2(ph, Math.floor(L.seed * 1e4), 303) < (Math.sin(t * 0.7 + L.seed * 9) > 0.4 ? 0.55 : 0.04);
+    return on ? 0.75 : 0;
+  }
+  if (L.old && h2(Math.floor(t * 12), Math.floor(L.seed * 1e4), 304) < 0.04) return 0.55;
+  return 1;
+}
+function drawNight(s) {
+  var n = nightAmt(); if (n <= 0.01) return;
+  var t = performance.now() / 1000, u = Math.max(1, 1 / s);
+  var vx0 = cam.x - VW / 2 / s, vy0 = cam.y - VH / 2 / s, ox = Math.floor(vx0 / u) * u - u, oy = Math.floor(vy0 / u) * u - u;
+  var W = Math.ceil(VW / s / u) + 3, H = Math.ceil(VH / s / u) + 3;
+  if (!NIGHT.cv) { NIGHT.cv = mk(W, H); NIGHT.lc = mk(W, H); }
+  var cv2 = NIGHT.cv, lc = NIGHT.lc;
+  if (cv2.width != W || cv2.height != H) { cv2.width = W; cv2.height = H; lc.width = W; lc.height = H; }
+  var g = cv2.getContext("2d"), gl = lc.getContext("2d");
+  g.globalCompositeOperation = "source-over"; g.clearRect(0, 0, W, H);
+  g.fillStyle = "rgba(5,8,26," + (0.91 * n).toFixed(3) + ")"; g.fillRect(0, 0, W, H);
+  gl.clearRect(0, 0, W, H);
+  g.globalCompositeOperation = "destination-out";
+  // حلقات متدرجة (4 مستويات) بدل تدرّج ناعم: شكل بكسلي
+  var RING = [[1, 0.28], [0.74, 0.3], [0.5, 0.34], [0.3, 0.4]];
+  var lights = [];
+  LAMPS.concat(YLAMPS).forEach(function (L) {
+    var R = L.yard ? 28 : 54;
+    if (L.x + R < vx0 || L.x - R > vx0 + VW / s || L.y + R < vy0 || L.y - R - 30 > vy0 + VH / s) return;
+    var lv = lampLevel(L, t); if (lv <= 0) { lights.push([L, 0, R]); return; }
+    lights.push([L, lv, R]);
+    var cx = (L.x + (L.yard ? 0 : 3) - ox) / u, cy = (L.y - (L.yard ? 2 : 4) - oy) / u;
+    RING.forEach(function (q) {
+      g.fillStyle = "rgba(0,0,0," + (q[1] * lv) + ")"; g.beginPath(); g.ellipse(cx, cy, R * q[0] / u, R * q[0] * 0.82 / u, 0, 0, 6.3); g.fill();
+      gl.fillStyle = "rgba(255,170,80," + (0.05 * lv) + ")"; gl.beginPath(); gl.ellipse(cx, cy, R * q[0] / u, R * q[0] * 0.82 / u, 0, 0, 6.3); gl.fill();
+    });
+  });
+  NIGHT_LIGHTS.forEach(function (L) {
+    var lv = L.on ? L.on(t) : 1; if (lv <= 0) return;
+    var cx = (L.x - ox) / u, cy = (L.y - oy) / u, c = L.col || [255, 200, 120];
+    RING.forEach(function (q) {
+      g.fillStyle = "rgba(0,0,0," + (q[1] * lv) + ")"; g.beginPath(); g.arc(cx, cy, L.r * q[0] / u, 0, 6.3); g.fill();
+      gl.fillStyle = "rgba(" + c[0] + "," + c[1] + "," + c[2] + "," + (0.05 * lv) + ")"; gl.beginPath(); gl.arc(cx, cy, L.r * q[0] / u, 0, 6.3); gl.fill();
+    });
+  });
+  ctx.save();
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.imageSmoothingEnabled = false;
+  var sx = VW / 2 + (ox - cam.x) * s, sy = VH / 2 + (oy - cam.y) * s, sw = W * u * s, sh = H * u * s;
+  ctx.drawImage(cv2, sx, sy, sw, sh);
+  ctx.globalCompositeOperation = "lighter";
+  ctx.drawImage(lc, sx, sy, sw, sh);
+  // زجاج الفانوس يتوهج (مربعات بكسلية)
+  lights.forEach(function (q) {
+    var L = q[0], lv = q[1]; if (lv <= 0) return;
+    var hx = VW / 2 + (L.x - cam.x) * s, hy = VH / 2 + ((L.yard ? L.hy : L.y - 20) - cam.y) * s, a = 0.55 * lv * n;
+    [[5, 0.25], [3, 0.45], [1.6, 0.9]].forEach(function (r) {
+      var w = Math.max(2, Math.round(r[0] * s * (L.yard ? 0.6 : 1)));
+      ctx.fillStyle = "rgba(255,214,140," + (a * r[1]) + ")"; ctx.fillRect(Math.round(hx - w), Math.round(hy - w), w * 2, w * 2);
+    });
+  });
+  ctx.restore();
+  // الغروب والشروق: مسحة برتقالية خفيفة
+  var dusk = n > 0 && n < 1 ? Math.sin(n * Math.PI) * 0.16 : 0;
+  if (dusk > 0.01) { ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = "rgba(255,120,40," + dusk.toFixed(3) + ")"; ctx.globalCompositeOperation = "soft-light"; ctx.fillRect(0, 0, VW, VH); ctx.restore(); }
+}
+
 
 // ======================================================================
 // ---- ملعب الحصى بدقة عالية: أرض حصى وعشب، مرمى بلا شباك، مقعد خشبي ----
@@ -1821,6 +2011,242 @@ function inField(wx, wy) {
   reg({ x0: GOAL.x - 26, y0: GOAL.y - 20, x1: GOAL.x + 40, y1: GOAL.y + 12, z: 9, f: goalPx });
   reg({ x0: FIELD.x + 70, y0: FIELD.y + FIELD.h - 26, x1: FIELD.x + 110, y1: FIELD.y + FIELD.h, z: 9, f: function (B) { benchPx(B, Math.round((FIELD.x + 90) * SR), Math.round((FIELD.y + FIELD.h - 8) * SR)); } });
   SFEAT.sort(function (a, b) { return a.z - b.z; });
+  Object.keys(SFIDX).forEach(function (k) { SFIDX[k].sort(function (a, b) { return a.z - b.z; }); });
+})();
+
+// ======================================================================
+// ---- أثاث الساحات بدقة بكسل أعلى (البكسل = وحدة عالم، ضعف الدقة القديمة) ----
+//   كل عنصر يُرسم مرة لكل فصل في صورة صغيرة، ثم: حدود بكسلية داكنة تلقائية،
+//   وثلج على الأسطح العلوية في الشتاء. يُخبز داخل طبقة الشوارع (حادّ بدون تنعيم).
+//   YS = الحجم القديم بالبكسل الفني (للتموضع فقط) — الصورة الجديدة ضعفه.
+// ======================================================================
+function px1(g, x, y, c) { g.fillStyle = c; g.fillRect(x, y, 1, 1); }
+function hl(g, x0, x1, y, c) { rr(g, x0, y, x1 - x0 + 1, 1, c); }
+function vl(g, x, y0, y1, c) { rr(g, x, y0, 1, y1 - y0 + 1, c); }
+// لوح خشب أفقي بعروق
+function plank(g, x, y, w, h, c, rng) {
+  rr(g, x, y, w, h, c); hl(g, x, x + w - 1, y, shade(c, 0.18)); hl(g, x, x + w - 1, y + h - 1, shade(c, -0.25));
+  for (var i = 0; i < w / 5; i++) { var gx = x + 1 + Math.floor(rng() * (w - 3)); if (h > 2) px1(g, gx, y + 1 + Math.floor(rng() * (h - 2)), shade(c, -0.15)); }
+}
+function leafBlob(g, cx, cy, r, cols, rng, n) { // كتلة أوراق بكسلية
+  for (var i = 0; i < (n || r * r * 3); i++) {
+    var a = rng() * 6.283, d = Math.sqrt(rng()) * r, x = Math.round(cx + Math.cos(a) * d), y = Math.round(cy + Math.sin(a) * d * 0.85);
+    var t = (y - cy) / r; px1(g, x, y, t < -0.3 ? cols[2] : (t < 0.35 ? cols[1] : cols[0]));
+  }
+}
+var YD2 = {
+  crates: function (g, w, h, sea, rng) {
+    for (var i = 0; i < 2; i++) {
+      var x = 2 + i * 21, y = 7, c = i ? "#b08a52" : "#a27c48";
+      for (var k = 0; k < 3; k++) plank(g, x, y + k * 4, 19, 4, k == 1 ? shade(c, -0.06) : c, rng);
+      vl(g, x, y, y + 11, shade(c, -0.3)); vl(g, x + 18, y, y + 11, shade(c, -0.3)); vl(g, x + 9, y, y + 11, shade(c, -0.2));
+      px1(g, x + 1, y + 1, "#5a5048"); px1(g, x + 17, y + 1, "#5a5048"); px1(g, x + 1, y + 9, "#5a5048"); px1(g, x + 17, y + 9, "#5a5048");
+      if (sea == 3) continue;
+      var fr = i ? ["#e8a53a", "#c97a22", "#f4c45a"] : ["#c9443a", "#8a2a24", "#e8705a"]; if (sea == 2 && i) fr = ["#d8b84a", "#a88a2a", "#f0d878"];
+      for (var j = 0; j < 7; j++) { var fx = x + 1 + j * 2.6 | 0, fy = y - 3 - (j % 2); disc(g, fx + 1.5, fy + 1.5, 1.6, fr[0]); px1(g, fx + 1, fy + 2, fr[1]); px1(g, fx + 1, fy + 1, fr[2]); }
+      if (!i) for (var q = 0; q < 3; q++) px1(g, x + 4 + q * 5, y - 5, "#4a7a2a");
+    }
+  },
+  flowers: function (g, w, h, sea, rng) {
+    var by = h - 8; plank(g, 1, by, w - 2, 7, "#6a4a30", rng); rr(g, 2, by - 1, w - 4, 2, "#4a3424");
+    var cols = sea == 2 ? ["#c46a2a", "#a8542a", "#d8a040", "#8a6a3a"] : ["#e8506a", "#f4d03a", "#e87aa0", "#ffffff", "#9a6ad8", "#f08a3a"];
+    for (var i = 0; i < 13; i++) {
+      var x = 3 + i * 3, top = by - 4 - Math.floor(rng() * 6);
+      if (sea == 3) { if (i % 3 == 0) { vl(g, x, by - 3 - (i % 2) * 2, by - 1, "#6a5a42"); px1(g, x + 1, by - 4, "#6a5a42"); } continue; }
+      vl(g, x, top + 2, by - 1, sea == 2 ? "#7a7a3a" : "#3f8a3f"); px1(g, x - 1, top + 4 + (i % 2), sea == 2 ? "#8a8040" : "#5aa85a");
+      var c = cols[i % cols.length];
+      if (sea == 2 && rng() < 0.4) { px1(g, x, top + 1, "#7a5a32"); continue; }
+      px1(g, x, top, c); px1(g, x - 1, top + 1, c); px1(g, x + 1, top + 1, c); px1(g, x, top + 2, c); px1(g, x, top + 1, sea == 2 ? "#5a3a20" : "#f4e48a");
+    }
+  },
+  bench: function (g, w, h, sea, rng) {
+    var C = "#8a6236";
+    plank(g, 1, 1, w - 2, 3, C, rng); plank(g, 1, 5, w - 2, 3, shade(C, -0.05), rng);
+    vl(g, 4, 1, 12, "#3a3430"); vl(g, w - 5, 1, 12, "#3a3430");
+    plank(g, 0, 9, w, 3, shade(C, 0.08), rng); rr(g, 0, 12, w, 1, shade(C, -0.35));
+    rr(g, 3, 13, 3, h - 13, "#2e2a28"); rr(g, w - 6, 13, 3, h - 13, "#2e2a28"); px1(g, 3, 13, "#5a5450"); px1(g, w - 6, 13, "#5a5450");
+  },
+  chairs: function (g, w, h, sea, rng) {
+    for (var i = 0; i < 2; i++) {
+      var x = 1 + i * 17, W = "#ecebe4", S = "#c9c6ba";
+      rr(g, x, 1, 13, 7, W); hl(g, x, x + 12, 1, "#ffffff"); for (var k = 0; k < 3; k++) rr(g, x + 2 + k * 4, 3, 2, 4, S);
+      rr(g, x - 1, 8, 15, 4, W); hl(g, x - 1, x + 13, 11, S); hl(g, x - 1, x + 13, 8, "#ffffff");
+      vl(g, x, 12, h - 1, S); vl(g, x + 12, 12, h - 1, S); vl(g, x + 3, 12, h - 2, "#b0ada0"); vl(g, x + 9, 12, h - 2, "#b0ada0");
+    }
+  },
+  mint: function (g, w, h, sea, rng) {
+    var py = h - 8; rr(g, 3, py, 14, 8, "#a8543a"); rr(g, 2, py, 16, 2, "#c46a48"); hl(g, 3, 16, py + 7, "#7a3a28"); vl(g, 4, py + 2, py + 6, "#c4705a");
+    rr(g, 4, py, 12, 1, "#4a3424");
+    if (sea == 3) { for (var s2 = 0; s2 < 4; s2++) vl(g, 6 + s2 * 3, py - 3 - (s2 % 2), py - 1, "#6a5a42"); return; }
+    var L = sea == 2 ? ["#6a6a2a", "#8a8a3a", "#a8a24a"] : ["#2f7a3a", "#4aa84a", "#7ad06a"];
+    leafBlob(g, 10, py - 4, 6, L, rng, 70);
+  },
+  laundry: function (g, w, h, sea, rng) {
+    vl(g, 1, 0, h - 1, "#4a3a2a"); vl(g, 2, 0, h - 1, "#6a5240"); vl(g, w - 3, 0, h - 1, "#4a3a2a"); vl(g, w - 2, 0, h - 1, "#6a5240");
+    hl(g, 2, w - 3, 2, "#d8d8d0");
+    var cl = [["#d84a5a", "shirt"], ["#4a7ac8", "pants"], ["#f2d24a", "towel"], ["#f4f4ee", "shirt"], ["#5aa86a", "sock"], ["#e88a3a", "towel"]];
+    var x = 5; if (sea == 3) cl = cl.slice(0, 2);
+    cl.forEach(function (c) {
+      var col = c[0], d = shade(col, -0.25);
+      px1(g, x, 2, "#e8e0c8"); // ملقط
+      if (c[1] == "shirt") { rr(g, x - 1, 3, 9, 3, col); rr(g, x + 1, 5, 5, 8, col); vl(g, x + 5, 5, 12, d); hl(g, x + 1, x + 5, 12, d); px1(g, x + 3, 3, d); x += 11; }
+      else if (c[1] == "pants") { rr(g, x, 3, 7, 3, col); rr(g, x, 6, 3, 8, col); rr(g, x + 4, 6, 3, 8, col); vl(g, x + 2, 6, 13, d); vl(g, x + 6, 6, 13, d); x += 10; }
+      else if (c[1] == "towel") { rr(g, x, 3, 6, 10, col); hl(g, x, x + 5, 11, d); hl(g, x, x + 5, 12, "#ffffff"); vl(g, x + 5, 3, 12, d); x += 9; }
+      else { rr(g, x, 3, 2, 6, col); rr(g, x, 8, 4, 2, col); x += 6; }
+    });
+  },
+  table: function (g, w, h, sea, rng) {
+    // طاولة مقهى مستديرة وكرسيين
+    disc(g, w / 2, 9, 8.5, "#7a6a5a"); disc(g, w / 2, 8, 8.5, "#f2efe6"); disc(g, w / 2 - 2, 6, 3, "#ffffff");
+    rr(g, w / 2 - 1, 16, 2, h - 18, "#4a4440"); rr(g, w / 2 - 4, h - 2, 8, 2, "#3a3430");
+    if (sea != 3) { rr(g, w / 2 + 1, 5, 4, 3, "#ffffff"); rr(g, w / 2 + 2, 5, 2, 1, "#6a3a20"); px1(g, w / 2 + 5, 6, "#ffffff"); }
+    [1, w - 8].forEach(function (x) { rr(g, x, 7, 7, 3, "#c9c4b4"); rr(g, x, 10, 7, 5, "#e6e2d6"); hl(g, x, x + 6, 14, "#a8a496"); vl(g, x + 1, 15, h - 2, "#8a8478"); vl(g, x + 5, 15, h - 2, "#8a8478"); });
+  },
+  birdcage: function (g, w, h, sea, rng) {
+    var G = "#d8b84a", Gd = "#9a7a2a";
+    vl(g, w / 2, 0, 2, Gd); disc(g, w / 2, 9, 9, G); disc(g, w / 2, 9, 8, "rgba(0,0,0,0)");
+    g.clearRect(3, 9, w - 6, h - 12);
+    rr(g, 3, 9, w - 6, h - 12, "rgba(120,160,200,0.35)");
+    for (var x = 3; x < w - 3; x += 3) { vl(g, x, 5 + Math.abs(x - w / 2) * 0.35 | 0, h - 4, x < w / 2 ? G : Gd); }
+    hl(g, 2, w - 3, 9, G); rr(g, 2, h - 4, w - 4, 3, Gd); hl(g, 2, w - 3, h - 4, G);
+    hl(g, 6, w - 7, h - 9, "#8a6a3a"); // عصا الجلوس (القفص فارغ)
+  },
+  roses: function (g, w, h, sea, rng) {
+    var L = sea == 3 ? null : (sea == 2 ? ["#3a4a24", "#5a6a2a", "#7a7a34"] : ["#1f5a2a", "#2f7a34", "#4a9a44"]);
+    if (!L) { // شجيرة عارية بأشواك
+      for (var i = 0; i < 7; i++) {
+        var a = -0.95 + i * 0.32, x = w / 2, y = h - 1, len = 8 + (i % 3) * 2;
+        for (var k = 0; k < len; k++) { x += Math.sin(a) * 1.05; y -= Math.cos(a) * 1.05; a += (rng() - 0.5) * 0.25; px1(g, Math.round(x), Math.round(y), k < 3 ? "#4a3424" : "#5a4030"); if (k % 3 == 2) px1(g, Math.round(x) + (a > 0 ? 1 : -1), Math.round(y) - 1, "#7a5a40"); }
+      }
+      return;
+    }
+    leafBlob(g, w / 2, h / 2 + 1, w / 2 - 1, L, rng, 360);
+    var n = sea == 2 ? 3 : 9;
+    for (var r = 0; r < n; r++) { var rx = 4 + Math.floor(rng() * (w - 8)), ry = 3 + Math.floor(rng() * (h - 9)); rr(g, rx, ry, 3, 3, "#c8283a"); px1(g, rx + 1, ry + 1, "#8a1a2a"); px1(g, rx, ry, "#f05a6a"); }
+  },
+  gravel: function (g, w, h, sea, rng) {
+    for (var y = 2; y < h - 1; y++) for (var x = 1; x < w - 1; x++) {
+      var e = Math.min(x, y - 2, w - 1 - x, h - 1 - y) + rng() * 2; if (e < 1) continue;
+      var r = rng(); px1(g, x, y, r < 0.2 ? "#a89c84" : (r < 0.5 ? "#c9c0a8" : (r < 0.8 ? "#b8ae96" : "#dcd4c0")));
+    }
+    for (var i = 0; i < 9; i++) { var sx = 3 + Math.floor(rng() * (w - 8)), sy = 5 + Math.floor(rng() * (h - 9)); rr(g, sx, sy, 3, 2, "#8a8476"); px1(g, sx, sy, "#b4ae9e"); }
+  },
+  cart: function (g, w, h, sea, rng) {
+    // عربة سوق بمظلة مخططة
+    vl(g, 3, 6, h - 9, "#6a4a2a"); vl(g, w - 4, 6, h - 9, "#6a4a2a");
+    for (var x = 0; x < w; x++) { var c = Math.floor(x / 5) % 2 ? "#f4f1e8" : "#d9534f"; vl(g, x, 1, 6, c); px1(g, x, 7, x % 5 == 2 ? c : "rgba(0,0,0,0)"); }
+    hl(g, 0, w - 1, 0, "#8a2a24");
+    plank(g, 1, h - 14, w - 2, 4, "#c9a25a", rng); plank(g, 1, h - 10, w - 2, 4, "#b08a48", rng);
+    if (sea != 3) for (var i = 0; i < 8; i++) disc(g, 4 + i * 4, h - 15, 1.6, ["#e8a53a", "#c9443a", "#7ab84a"][i % 3]);
+    [5, w - 8].forEach(function (cx) { disc(g, cx + 1.5, h - 4, 3.5, "#2a2624"); disc(g, cx + 1.5, h - 4, 1.5, "#8a8078"); });
+  },
+  posters: function (g, w, h, sea, rng) {
+    rr(g, 0, 0, w, h - 3, "#4a3a2a"); vl(g, 2, h - 3, h - 1, "#3a2a1a"); vl(g, w - 3, h - 3, h - 1, "#3a2a1a");
+    var P = [["#d94a8a", "#f4d03a"], ["#2f6a8a", "#e8e0c8"], ["#e8c04a", "#3a2f4a"]];
+    for (var i = 0; i < 3; i++) {
+      var x = 2 + i * 11, c = P[i]; rr(g, x, 2, 10, h - 7, c[0]); rr(g, x + 2, 4, 6, 4, c[1]); hl(g, x + 2, x + 7, 10, c[1]); hl(g, x + 2, x + 5, 12, c[1]);
+      if (rng() < 0.6) { px1(g, x + 9, 2, "#e8e0c8"); px1(g, x + 8, 2, "#e8e0c8"); } // زاوية ممزقة
+    }
+  },
+  hoop: function (g, w, h, sea, rng) {
+    rr(g, w / 2 - 1, 7, 3, h - 7, "#5a5a60"); vl(g, w / 2 - 1, 7, h - 1, "#7a7a80");
+    rr(g, 1, 0, w - 2, 8, "#f0f0ec"); rr(g, 2, 1, w - 4, 6, "#ffffff"); rr(g, w / 2 - 4, 2, 8, 4, "#d93a3a"); rr(g, w / 2 - 3, 3, 6, 2, "#ffffff");
+    hl(g, w / 2 - 5, w / 2 + 4, 8, "#e8732a"); hl(g, w / 2 - 4, w / 2 + 3, 9, "#b85a1a");
+    for (var y = 10; y < 15; y++) for (var x = w / 2 - 4 + (y - 10) / 2; x <= w / 2 + 3 - (y - 10) / 2; x += 2) px1(g, Math.round(x + (y % 2)), y, "#e8e8e0");
+  },
+  swing: function (g, w, h, sea, rng) {
+    var W2 = "#8a6a3a", Wd = "#5a4428";
+    for (var y = 0; y < h; y++) { px1(g, 3 - (y / 6 | 0), y, W2); px1(g, 4 - (y / 6 | 0), y, Wd); px1(g, w - 4 + (y / 6 | 0), y, W2); px1(g, w - 5 + (y / 6 | 0), y, Wd); }
+    plank(g, 1, 0, w - 2, 3, W2, rng);
+    [[10, "#d94a4a"], [w - 16, "#4a8ad8"]].forEach(function (s) { vl(g, s[0], 3, h - 7, "#a8a8a0"); vl(g, s[0] + 6, 3, h - 7, "#a8a8a0"); rr(g, s[0] - 1, h - 7, 9, 3, s[1]); hl(g, s[0] - 1, s[0] + 7, h - 7, shade(s[1], 0.25)); hl(g, s[0] - 1, s[0] + 7, h - 5, shade(s[1], -0.3)); });
+    if (sea != 3) { rr(g, 9, h - 2, 9, 2, "#8a7058"); rr(g, w - 17, h - 2, 9, 2, "#8a7058"); } // تراب محفور تحت الأرجوحة
+  },
+  barrels: function (g, w, h, sea, rng) {
+    for (var i = 0; i < 2; i++) {
+      var x = 1 + i * 20, C = "#7a5230";
+      rr(g, x + 2, 1, 14, h - 2, C); rr(g, x + 1, 3, 16, h - 6, C); rr(g, x, 5, 18, h - 10, C);
+      for (var k = 0; k < 5; k++) vl(g, x + 3 + k * 3, 2, h - 3, shade(C, k % 2 ? -0.12 : 0.1));
+      vl(g, x + 1, 4, h - 5, shade(C, 0.25));
+      [4, h / 2 | 0, h - 5].forEach(function (y) { hl(g, x, x + 17, y, "#3a3434"); hl(g, x + 1, x + 16, y - 1, "#5a5250"); });
+      rr(g, x + 3, 0, 12, 2, "#5a3a22"); hl(g, x + 4, x + 13, 0, "#9a6a40");
+    }
+  },
+  basil: function (g, w, h, sea, rng) {
+    for (var i = 0; i < 3; i++) {
+      var x = 1 + i * 14, py = h - 7; rr(g, x + 1, py, 11, 7, "#b05a3a"); rr(g, x, py, 13, 2, "#c86e4a"); hl(g, x + 1, x + 11, py + 6, "#7a3a24");
+      if (sea == 3) { vl(g, x + 6, py - 3, py - 1, "#6a5a42"); continue; }
+      leafBlob(g, x + 6.5, py - 4, 5, sea == 2 ? ["#5a6a2a", "#7a8a3a", "#9aa24a"] : ["#2a8a3a", "#4ab84a", "#8ae06a"], rng, 60);
+    }
+  },
+  bike: function (g, w, h, sea, rng) {
+    // دراجة قديمة صدئة (من اللوربوك)
+    function wheel(cx) { for (var a = 0; a < 6.283; a += 0.2) px1(g, Math.round(cx + Math.cos(a) * 6), Math.round(h - 7 + Math.sin(a) * 6), "#2a2624"); for (var s2 = 0; s2 < 4; s2++) { var an = s2 * 0.785; for (var d = 1; d < 6; d++) px1(g, Math.round(cx + Math.cos(an) * d), Math.round(h - 7 + Math.sin(an) * d), "#9a948c"); } px1(g, cx, h - 7, "#5a5450"); }
+    wheel(7); wheel(w - 8);
+    var F = "#a8402a", R = "#7a5a3a";
+    for (var t = 0; t <= 1; t += 0.06) { px1(g, Math.round(7 + t * 9), Math.round(h - 7 - t * 6), F); px1(g, Math.round(16 + t * 9), Math.round(h - 13 + t * 0), F); px1(g, Math.round(16 + t * 4), Math.round(h - 13 + t * 6), F); px1(g, Math.round(w - 8 - t * 5), Math.round(h - 7 - t * 7), F); }
+    px1(g, 13, h - 10, R); px1(g, 20, h - 12, R);
+    rr(g, 13, h - 15, 5, 2, "#2a2420"); vl(g, 15, h - 13, h - 12, "#555"); hl(g, w - 14, w - 10, h - 15, "#555"); px1(g, w - 14, h - 16, "#2a2420");
+  },
+  coal: function (g, w, h, sea, rng) {
+    for (var i = 0; i < 2; i++) {
+      var x = 1 + i * 17; rr(g, x + 1, 4, 14, h - 5, "#8a7a5a"); rr(g, x, 6, 16, h - 8, "#8a7a5a"); hl(g, x + 2, x + 13, 5, "#a8986e"); vl(g, x + 14, 6, h - 3, "#6a5a40");
+      for (var k = 0; k < 14; k++) { var cx = x + 2 + Math.floor(rng() * 12), cy = 1 + Math.floor(rng() * 5); rr(g, cx, cy, 2, 2, "#22222a"); px1(g, cx, cy, "#4a4a56"); }
+    }
+  },
+  lamp: function (g, w, h, sea, rng) {
+    // فانوس حديقة صغير (يضيء في الليل)
+    rr(g, w / 2 - 1, 8, 3, h - 10, "#2e2e34"); vl(g, w / 2 - 1, 8, h - 3, "#4a4a52"); rr(g, w / 2 - 3, h - 2, 7, 2, "#2a2a30");
+    rr(g, w / 2 - 4, 1, 9, 7, "#2e2e34"); rr(g, w / 2 - 3, 2, 7, 5, "#ffe08a"); rr(g, w / 2 - 3, 2, 3, 2, "#fff6c8"); vl(g, w / 2, 2, 6, "#2e2e34");
+    hl(g, w / 2 - 5, w / 2 + 5, 0, "#3a3a42"); px1(g, w / 2, -1, "#3a3a42");
+  },
+  fence: function (g, w, h, sea, rng) {
+    rr(g, 0, 5, w, 2, "#d8d2c2"); rr(g, 0, 10, w, 2, "#d8d2c2"); hl(g, 0, w - 1, 6, "#b4ae9e"); hl(g, 0, w - 1, 11, "#b4ae9e");
+    for (var x = 0; x <= w - 3; x += 5) { rr(g, x, 2, 3, h - 2, "#f2eee2"); px1(g, x + 1, 1, "#f2eee2"); vl(g, x + 2, 2, h - 1, "#c4beae"); if (rng() < 0.25) px1(g, x + 1, 4 + Math.floor(rng() * 6), "#a8a294"); }
+  }
+};
+var PSPR = {};
+// صورة العنصر لفصل معيّن: رسم + ثلج على الأسطح (الشتاء) + حدود بكسلية داكنة
+function propSprite(name, sea, L) {
+  var key = name + ":" + sea + ":" + (L || 0);
+  if (PSPR[key]) return PSPR[key];
+  var sz = YS[name], w = (name == "fence" ? (L || 20) : sz[0]) * 2, h = sz[1] * 2, P = 1;
+  var cv = mk(w + 2 * P, h + 2 * P), g = cv.getContext("2d");
+  g.translate(P, P); YD2[name](g, w, h, sea, mul(hs(name) + (L || 0))); g.setTransform(1, 0, 0, 1, 0, 0);
+  var W = cv.width, H = cv.height, im = g.getImageData(0, 0, W, H), D = im.data, x, y, p;
+  for (p = 3; p < D.length; p += 4) D[p] = D[p] > 40 ? 255 : 0;  // بدون شفافية جزئية: بكسلات حادة
+  function A(x, y) { return x >= 0 && y >= 0 && x < W && y < H && D[(y * W + x) * 4 + 3] > 0; }
+  if (sea == 3) { // ثلج على الأسطح العلوية
+    var cap = new Uint8Array(W * H);
+    for (y = 0; y < H; y++) for (x = 0; x < W; x++) if (A(x, y) && !A(x, y - 1) && A(x, y + 1) && A(x - 1, y) + A(x + 1, y) + A(x - 1, y + 1) + A(x + 1, y + 1) >= 3) { cap[y * W + x] = 2; if (A(x, y + 1) && (x * 7 + y * 3) % 5 != 0) cap[(y + 1) * W + x] = 1; }
+    for (p = 0; p < W * H; p++) if (cap[p]) { var q = p * 4, s = cap[p] == 2 ? 238 : 214; D[q] = s - 6; D[q + 1] = s - 2; D[q + 2] = s + 10; }
+  }
+  var out = new Uint8ClampedArray(D);
+  for (y = 0; y < H; y++) for (x = 0; x < W; x++) if (!A(x, y)) {
+    var best = null, bl = 999;
+    [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) { if (A(x + d[0], y + d[1])) { var q = ((y + d[1]) * W + x + d[0]) * 4, l = D[q] + D[q + 1] + D[q + 2]; if (l < bl) { bl = l; best = q; } } });
+    if (best != null) { var o = (y * W + x) * 4; out[o] = D[best] * 0.32 + 10; out[o + 1] = D[best + 1] * 0.3 + 8; out[o + 2] = D[best + 2] * 0.34 + 12; out[o + 3] = 255; }
+  }
+  return (PSPR[key] = { w: W, h: H, d: out });
+}
+// رسمه في قطعة الشارع: كل بكسل عنصر = 2×2 بكسل شارع، مع ظل على الأرض نحو أسفل اليمين
+function propPaint(B, name, wx, wy, L) {
+  var sp = propSprite(name, season, L), gx0 = Math.round(wx * SR) - 2, gy0 = Math.round(wy * SR) - 2, x, y, k, d = sp.d;
+  for (y = 0; y < sp.h; y++) for (x = 0; x < sp.w; x++) if (d[(y * sp.w + x) * 4 + 3] && y > sp.h * 0.45)
+    for (k = 0; k < 4; k++) B.shade(gx0 + x * 2 + 3 + (k & 1), gy0 + y * 2 + 2 + (k >> 1), 0.3);
+  for (y = 0; y < sp.h; y++) for (x = 0; x < sp.w; x++) { var p = (y * sp.w + x) * 4; if (!d[p + 3]) continue; for (k = 0; k < 4; k++) B.set(gx0 + x * 2 + (k & 1), gy0 + y * 2 + (k >> 1), d[p], d[p + 1], d[p + 2]); }
+}
+var YLAMPS = [];
+(function () { // تسجيل أثاث الساحات في طبقة الشوارع
+  BD.forEach(function (b) {
+    (b.yd || []).forEach(function (d) {
+      if (!YD2[d[0]]) return;
+      var p = propPos(b, d[0], d[1], d[2], d[3]), wx = p[0] * AR, wy = p[1] * AR, sz = YS[d[0]], w = (d[0] == "fence" ? (d[3] || 20) : sz[0]) * AR, h = sz[1] * AR;
+      if (d[0] == "lamp") YLAMPS.push({ x: wx + w / 2, y: wy + h, hy: wy + 3, yard: 1 });
+      var f = { x0: wx - 2, y0: wy - 2, x1: wx + w + 4, y1: wy + h + 4, z: 8, f: (function (nm, x, y, L) { return function (B) { propPaint(B, nm, x, y, L); }; })(d[0], wx, wy, d[3]) };
+      SFEAT.push(f);
+      for (var cy = Math.floor(f.y0 / CK); cy <= Math.floor(f.y1 / CK); cy++) for (var cx = Math.floor(f.x0 / CK); cx <= Math.floor(f.x1 / CK); cx++) { var key = cx + "," + cy; STHAS[key] = 1; (SFIDX[key] = SFIDX[key] || []).push(f); }
+    });
+  });
   Object.keys(SFIDX).forEach(function (k) { SFIDX[k].sort(function (a, b) { return a.z - b.z; }); });
 })();
 
@@ -2161,7 +2587,7 @@ var clockMin = 0, frozen = false, dayN = 0, season = 0;
 function log(msg) { logs.push(msg); if (logs.length > 2) logs.shift(); logEl.innerHTML = logs.join("<br>"); }
 function mode() { return zoom < ZT[0] ? 0 : (zoom < ZT[1] ? 1 : (zoom < ZT[2] ? 2 : 3)); }
 var MF = [-1, 2, 1, 0];
-var MODE_NAMES = ["🏠 الواجهات", "🔝 الدور العلوي", "2️⃣ الدور الأول", "1️⃣ الدور الأرضي"];
+var MODE_NAMES = ["الواجهات", "الدور العلوي", "الدور الأول", "الدور الأرضي"];
 function shownFloor(b, m) { return Math.max(0, Math.min(MF[m], b.fl - 1)); }
 
 // ---------- الساعة والتقويم ----------
@@ -2169,15 +2595,15 @@ function pad2(n) { return (n < 10 ? "0" : "") + n; }
 function fmtTime() { var t = Math.floor(clockMin) % 1440; return pad2(Math.floor(t / 60)) + ":" + pad2(t % 60); }
 function updateClock() { var s = fmtTime(); if (s !== lastClk) { lastClk = s; clk.textContent = s; } }
 function onTimeChanged() { /* لاحقًا: نقل السكان إلى أماكنهم حسب الوقت */ }
-function dateStr() { return SEA_ICON[season] + " " + SEASONS[season] + " " + (dayN % MD + 1) + "/" + MD; }
+function dateStr() { return SEASONS[season] + " " + (dayN % MD + 1) + "/" + MD; }
 // عند دخول شهر جديد يتبدل الفصل: شكل الصفصاف + الأرضية
 function syncSeason(announce) {
   var m = Math.floor(dayN / MD);
-  if (m !== season) { season = m; if (announce) log(SEA_ICON[m] + " دخلنا شهر " + SEASONS[m] + " — تغيّرت الأشجار والأرضية."); }
+  if (m !== season) { season = m; if (announce) log(PXI(SEA_ICON[m]) + " دخلنا شهر " + SEASONS[m] + " — تغيّرت الأشجار والأرضية."); }
 }
 function setDate(m, d) {
   dayN = m * MD + d; syncSeason(true); updateClock(); hud();
-  log("📅 تم ضبط التاريخ: " + SEASONS[m] + " — يوم " + (d + 1)); closeMenu();
+  log("تم ضبط التاريخ: " + SEASONS[m] + " — يوم " + (d + 1)); closeMenu();
 }
 
 // ---------- السكان (52 من اللوربوك) ----------
@@ -2222,13 +2648,13 @@ function saveState() {
   try { window.location.href = "thornsave://" + encodeURIComponent(s); } catch (e2) {}
 }
 function setBtn() {
-  sv.textContent = frozen ? "▶ Play" : "💾 Save at this moment";
+  sv.innerHTML = frozen ? PXI("play") + "Play" : PXI("save") + "Save at this moment";
   sv.className = frozen ? "play" : "";
   clk.className = frozen ? "fz" : "";
 }
 sv.onclick = function () {
-  if (!frozen) { frozen = true; saveState(); log("💾 تم الحفظ عند " + fmtTime() + " — " + dateStr() + " — العالم متجمّد. اضغط Play للمتابعة."); }
-  else { frozen = false; log("▶ استمر العالم من " + fmtTime()); }
+  if (!frozen) { frozen = true; saveState(); log("تم الحفظ عند " + fmtTime() + " — " + dateStr() + " — العالم متجمّد. اضغط Play للمتابعة."); }
+  else { frozen = false; log("استمر العالم من " + fmtTime()); }
   setBtn();
 };
 function setZoom(z) { zoom = Math.max(Z_MIN, Math.min(Z_MAX, z)); }
@@ -2243,16 +2669,16 @@ function reset() {
     if (typeof saved.d == "number") dayN = Math.max(0, Math.min(YEAR_DAYS - 1, Math.floor(saved.d)));
     if (saved.z) setZoom(saved.z);
     if (typeof saved.cx == "number") { cam.x = saved.cx; cam.y = saved.cy; }
-    log("💾 تم تحميل آخر حفظ عند " + pad2(Math.floor(clockMin / 60)) + ":" + pad2(Math.floor(clockMin % 60)) + " — اضغط Play للمتابعة.");
-  } else log("🏘️ ثورنفيلد: " + BD.length + " مبنى و" + ents.length + " ساكنًا. انقر على أي شيء لمعلوماته.");
+    log("تم تحميل آخر حفظ عند " + pad2(Math.floor(clockMin / 60)) + ":" + pad2(Math.floor(clockMin % 60)) + " — اضغط Play للمتابعة.");
+  } else log("ثورنفيلد: " + BD.length + " مبنى و" + ents.length + " ساكنًا. انقر على أي شيء لمعلوماته.");
   season = Math.floor(dayN / MD);
   setBtn(); updateClock(); hud();
 }
 
 // ---------- القوائم ----------
 function hud() {
-  l1.innerHTML = "👥 سكان ثورنفيلد: <b>" + ents.length + "</b>" + (frozen ? " &nbsp; ⏸ متجمّد" : "");
-  l2.innerHTML = "<b>" + dateStr() + "</b> · 🌳 " + TREEL.length + " · 🏘️ " + BD.length;
+  l1.innerHTML = "سكان ثورنفيلد: <b>" + ents.length + "</b>" + (frozen ? " &nbsp; " + PXI("pause") + " متجمّد" : "");
+  l2.innerHTML = PXI(SEA_ICON[season]) + " <b>" + dateStr() + "</b> · " + TREEL.length + " شجرة · " + BD.length + " مبنى";
 }
 function setTitle(t) { document.getElementById("ctitle").textContent = t; }
 function addItem(label, fn, disabled, cls) {
@@ -2262,7 +2688,7 @@ function addItem(label, fn, disabled, cls) {
 }
 function goTo(b) { cam.x = b.x + b.pw / 2; cam.y = b.y + b.ph / 2; setZoom(2.8); closeMenu(); }
 function buildTime() {
-  items.innerHTML = ""; setTitle("🕒 ضبط الوقت");
+  items.innerHTML = ""; setTitle("ضبط الوقت");
   var row = document.createElement("div");
   row.style.cssText = "display:flex;gap:8px;direction:ltr;margin-top:6px";
   var selH = document.createElement("select"), selM = document.createElement("select"), i;
@@ -2272,9 +2698,9 @@ function buildTime() {
   var cur = Math.floor(clockMin) % 1440;
   selH.value = Math.floor(cur / 60); selM.value = cur % 60;
   row.appendChild(selH); row.appendChild(selM); items.appendChild(row);
-  addItem("✅ تطبيق الوقت", function () {
+  addItem("تطبيق الوقت", function () {
     clockMin = parseInt(selH.value, 10) * 60 + parseInt(selM.value, 10);
-    updateClock(); onTimeChanged(); log("🕒 تم ضبط الوقت على " + fmtTime()); closeMenu();
+    updateClock(); onTimeChanged(); log("تم ضبط الوقت على " + fmtTime()); closeMenu();
   });
   addItem("رجوع", function () { buildMenu(); }, false, "cancel");
 }
@@ -2283,14 +2709,14 @@ function buildCal(m) {
   items.innerHTML = "";
   var cm = Math.floor(dayN / MD), cd = dayN % MD, i;
   if (m === undefined) {
-    setTitle("📅 التقويم — 4 أشهر");
+    setTitle("التقويم — 4 أشهر");
     SEASONS.forEach(function (nm, mi) {
-      addItem(SEA_ICON[mi] + " " + nm + " — 30 يومًا" + (mi == cm ? "  ◀ الحالي" : ""), function () { buildCal(mi); }, false, mi == cm ? "cur" : "");
+      addItem(nm + " — 30 يومًا" + (mi == cm ? "  ◂ الحالي" : ""), function () { buildCal(mi); }, false, mi == cm ? "cur" : "");
     });
     addItem("رجوع", function () { buildMenu(); }, false, "cancel");
     return;
   }
-  setTitle(SEA_ICON[m] + " شهر " + SEASONS[m]);
+  setTitle("شهر " + SEASONS[m]);
   var grid = document.createElement("div"); grid.className = "cg";
   for (i = 0; i < MD; i++) (function (d) {
     var b = document.createElement("button");
@@ -2308,20 +2734,23 @@ function buildMenu(page) {
     addItem("رجوع", function () { buildMenu(); }, false, "cancel");
     return;
   }
-  addItem("🕒 Set the time", function () { buildTime(); }, frozen);
-  addItem("📅 التقويم (" + dateStr() + ")", function () { buildCal(); });
-  addItem("📍 اذهب إلى مكان…", function () { buildMenu("places"); });
-  addItem("🏠 زوم: الواجهات", function () { setZoom(2.4); closeMenu(); });
-  addItem("🔝 زوم: الدور العلوي", function () { setZoom(ZT[0] + 0.4); closeMenu(); });
-  addItem("2️⃣ زوم: الدور الأول", function () { setZoom(ZT[1] + 0.4); closeMenu(); });
-  addItem("1️⃣ زوم: الدور الأرضي", function () { setZoom(ZT[2] + 1); closeMenu(); });
-  addItem(showReds ? "🟥 إخفاء الحدود الحمراء" : "🟥 إظهار الحدود الحمراء", function () { showReds = !showReds; closeMenu(); });
-  addItem(showLabels ? "🏷️ إخفاء الأسماء" : "🏷️ إظهار الأسماء", function () { showLabels = !showLabels; closeMenu(); });
+  addItem("Set the time", function () { buildTime(); }, frozen);
+  addItem("التقويم (" + dateStr() + ")", function () { buildCal(); });
+  addItem("اذهب إلى مكان…", function () { buildMenu("places"); });
+  addItem("زوم: الواجهات", function () { setZoom(2.4); closeMenu(); });
+  addItem("زوم: الدور العلوي", function () { setZoom(ZT[0] + 0.4); closeMenu(); });
+  addItem("زوم: الدور الأول", function () { setZoom(ZT[1] + 0.4); closeMenu(); });
+  addItem("زوم: الدور الأرضي", function () { setZoom(ZT[2] + 1); closeMenu(); });
+  addItem(showReds ? "إخفاء الحدود الحمراء" : "إظهار الحدود الحمراء", function () { showReds = !showReds; closeMenu(); });
+  addItem(showLabels ? "إخفاء الأسماء" : "إظهار الأسماء", function () { showLabels = !showLabels; closeMenu(); });
   addItem("إغلاق", closeMenu, false, "cancel");
 }
 function openMenu() { paused = true; buildMenu(); ov.className = "show"; }
 function closeMenu() { paused = false; ov.className = ""; }
 document.getElementById("open").onclick = openMenu;
+document.getElementById("open").innerHTML = PXI("menu") + " القائمة";
+document.getElementById("zo").innerHTML = PXI("minus", 3);
+document.getElementById("zi").innerHTML = PXI("plus", 3);
 
 // ---------- النقر للمعلومات ----------
 function showInfo(title, lines, x, y, r) {
@@ -2331,8 +2760,8 @@ function showInfo(title, lines, x, y, r) {
 }
 infoEl.onclick = function () { infoEl.style.display = "none"; sel = null; };
 function treeInfo(t) {
-  var l = ["🌳 النوع: " + t.sp.n, "العمر: " + t.age + " سنة", "الارتفاع التقريبي: " + t.ht + " م", "غير مثمرة"];
-  if (t.ex == "بيت شجرة") l.push("🏡 عليها بيت شجرة في ملعب الحصى.");
+  var l = ["النوع: " + t.sp.n, "العمر: " + t.age + " سنة", "الارتفاع التقريبي: " + t.ht + " م", "غير مثمرة"];
+  if (t.ex == "بيت شجرة") l.push("عليها بيت شجرة في ملعب الحصى.");
   if (t.ex == "صفصاف الشارع") l.push("من شجرات الصفصاف الثلاث الباقية في شارع الصفصاف.");
   return l;
 }
@@ -2349,7 +2778,7 @@ function bHit(b, m, wx, wy) {
   if (ch == "S") return { t: "درج", l: ["يربط بين طوابق " + b.n + ".", fn], x: cx, y: cy, r: 8 };
   if (ch == "D") return { t: "الباب الخارجي", l: [b.n], x: cx, y: cy, r: 8 };
   if (ch == "d") return { t: "باب داخلي", l: [b.n + " — " + fn], x: cx, y: cy, r: 7 };
-  return { t: rn || b.n, l: ["🏠 " + b.n, fn], x: cx, y: cy, r: 9 };
+  return { t: rn || b.n, l: ["" + b.n, fn], x: cx, y: cy, r: 9 };
 }
 function visible(e, m) {
   var b = bAt(e.x, e.y);
@@ -2525,6 +2954,7 @@ function draw() {
     ctx.strokeStyle = "rgba(255,230,120," + Math.min(1, sel.t) + ")"; ctx.lineWidth = 1.6 / Math.max(0.3, s * 3);
     ctx.beginPath(); ctx.arc(sel.x, sel.y, sel.r + 2 + Math.sin(sel.t * 6) * 1.5, 0, 6.3); ctx.stroke();
   }
+  drawNight(s);
   // نصوص فوق الشاشة (واضحة)
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   if (showLabels) {
@@ -2548,7 +2978,7 @@ function draw() {
     }
   }
   var zs = zoom.toFixed(1) + "|" + m;
-  if (zs !== lastZs) { lastZs = zs; flEl.innerHTML = MODE_NAMES[m] + "<br>🔍 x" + zoom.toFixed(1); }
+  if (zs !== lastZs) { lastZs = zs; flEl.innerHTML = MODE_NAMES[m] + "<br>x" + zoom.toFixed(1); }
 }
 var last = 0;
 function frame(ts) {
@@ -2607,7 +3037,8 @@ async function readRemote(name, mime) {
   return null;
 }
 async function readImage(name) {
-  const mime = /\.jpe?g$/i.test(name) ? "image/jpeg" : (/\.webp$/i.test(name) ? "image/webp" : "image/png");
+  const MIMES = { jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp", mp3: "audio/mpeg", m4a: "audio/mp4", aac: "audio/aac", wav: "audio/wav", caf: "audio/x-caf" };
+  const ext = (name.split(".").pop() || "").toLowerCase(), mime = MIMES[ext] || "image/png";
   const rem = await readRemote(name, mime); if (rem) return rem;
   for (const d of imageDirs()) {
     try {
@@ -2642,6 +3073,10 @@ const uniq = a => a.filter((f, i) => f && a.indexOf(f) === i);
 await Promise.all(uniq(optionalImgs).map(async f => { const d = await readImage(f); if (d) IMAGES[f] = d; }));
 await Promise.all(uniq(wanted).filter(f => !IMAGES[f]).map(async f => { const d = await readImage(f); if (d) IMAGES[f] = d; else MISSING.push(f); }));
 
+// ملفات الأصوات (اختيارية)
+const SOUND_DATA = {};
+await Promise.all(Object.keys(SOUNDS).filter(k => SOUNDS[k]).map(async k => { const d = await readImage(SOUNDS[k]); if (d) SOUND_DATA[k] = d; else MISSING.push(SOUNDS[k]); }));
+
 let savedJSON = "null";
 try { if (fm.fileExists(SAVE_PATH)) { const s = fm.readString(SAVE_PATH); JSON.parse(s); savedJSON = s; } } catch (e) { savedJSON = "null"; }
 
@@ -2654,7 +3089,7 @@ try {
 
 const subs = {
   "__IMAGES__": jsonForHtml(IMAGES), "__TREES__": jsonForHtml(TREES), "__TILES__": jsonForHtml(TILES),
-  "__PLACED__": jsonForHtml(PLACED), "__INTERIOR__": jsonForHtml(INTERIOR), "__OUTDOOR__": jsonForHtml(OUTDOOR), "__MISSING__": jsonForHtml(MISSING), "__SAVED__": savedJSON
+  "__PLACED__": jsonForHtml(PLACED), "__INTERIOR__": jsonForHtml(INTERIOR), "__OUTDOOR__": jsonForHtml(OUTDOOR), "__MISSING__": jsonForHtml(MISSING), "__SOUNDS__": jsonForHtml(SOUND_DATA), "__SAVED__": savedJSON
 };
 for (const k in subs) html = html.replace(k, () => subs[k]);
 

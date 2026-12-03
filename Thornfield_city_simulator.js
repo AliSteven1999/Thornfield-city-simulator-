@@ -248,7 +248,7 @@ var TMETA = TCFG.map(function (t) { return [t.w, t.h, t.trunk]; });
 
 // ---------- إعدادات ----------
 var CS = 10, AR = 2, AP = CS / AR, GW = 204, GH = 244, WW = GW * CS, WH = GH * CS, N = GW * GH;
-var Z_MIN = 1, Z_MAX = 16, FHP = 12;
+var Z_MIN = 1, Z_MAX = 24, FHP = 12;
 var ZT = [3.6, 5.2, 7.4];
 var OL = "#2a1c18";
 
@@ -892,6 +892,8 @@ addTree(124, 151, 1, 41, "بيت شجرة"); addTree(40, 52, 2, 14, null); addTr
       if (bgrid[j] || (blockG[j] && Math.abs(dc) < 2 && Math.abs(dr) < 2)) bad = true;
       if (pathG[j] && Math.abs(dc) <= 1 && Math.abs(dr) <= 1) bad = true;
     }
+    // بعيدة عن الشارع: تاج الشجرة (فوق الجذع وعلى جانبيه) ما يدخل على الرصيف أو الأسفلت
+    for (dr = -5; dr <= 1 && !bad; dr++) for (dc = -4; dc <= 4 && !bad; dc++) if (inB(c + dc, r + dr) && roadId[ix(c + dc, r + dr)]) bad = true;
     if (bad) continue;
     addTree(c, r, Math.floor(trng() * 8), 4 + Math.floor(trng() * 80), null);
   }
@@ -947,7 +949,7 @@ function drawGroundObjs(vt, vx0, vy0, vx1, vy1) {
   if (tsh) vt.forEach(function (t) {
     if (t.ex == "بيت شجرة") return;
     var m = TMETA[season], k = t.k, sc = 0.75 * m[0] * k / 52;
-    ctx.drawImage(tsh, t.x - 68 * sc + 3 * k, t.y + 6 - 105 * sc, 128 * sc, 128 * sc);
+    ctx.drawImage(tsh, t.x - 68 * sc + 3 * k, t.y + 1 - 105 * sc, 128 * sc, 128 * sc);
   });
   OBJS.forEach(function (o) {
     if (o.x < vx0 - 40 || o.x > vx1 + 40 || o.y < vy0 - 10 || o.y > vy1 + 60) return;
@@ -974,16 +976,6 @@ var YS = { crates: [22, 10], flowers: [20, 9], bench: [18, 7], chairs: [16, 8], 
   roses: [12, 12], gravel: [24, 14], cart: [18, 15], posters: [18, 11], hoop: [12, 12], swing: [22, 14],
   barrels: [20, 12], basil: [21, 9], bike: [17, 10], coal: [17, 10], lamp: [8, 11], fence: [20, 7] };
 // (YD القديم منخفض الدقة استُبدل بـ YD2 بدقة أعلى — انظر "أثاث الساحات بدقة بكسل أعلى")
-function propPos(b, name, t, n, extra) {
-  var sz = YS[name] || [10, 8], sw = sz[0], sh = sz[1], m0 = b.main[0], m1 = b.main[b.main.length - 1];
-  if (name == "fence") sw = extra || 20;
-  var cx = (b.c + (m0.x + m1.x) / 2 + 0.5) * AP, cy = (b.r + (m0.y + m1.y) / 2 + 0.5) * AP;
-  n = Math.min(n, 1);
-  if (b.face == "S") return [Math.round(cx + t * AP - sw / 2), (b.r + b.h) * AP + 1 + n * AP, sw];
-  if (b.face == "N") return [Math.round(cx - t * AP - sw / 2), b.r * AP - 1 - n * AP - sh, sw];
-  if (b.face == "E") return [(b.c + b.w) * AP + 1 + n * AP, Math.round(cy + t * AP - sh / 2), sw];
-  return [b.c * AP - 1 - n * AP - sw, Math.round(cy + t * AP - sh / 2), sw];
-}
 
 // ---- الصفصاف (صورة واحدة لكل فصل) ----
 var TIMG = [], GIMG = [], PIMG = {}, IIMG = {};
@@ -1017,7 +1009,7 @@ function placedRect(p) {
 function placedVisible(p, m) {
   var q = placedRect(p);
   if (!q.b) return true;
-  return m > 0 && shownFloor(q.b, m) === (p.floor || 0);
+  return q.b === viewB() && shownFloor(q.b, m) === (p.floor || 0);
 }
 function drawPlaced(m) {
   PLACED.forEach(function (p) {
@@ -1907,7 +1899,7 @@ function pxPath(x, y, wx, wy, gx, gy, cl, sea) {
 
 // ======================================================================
 // ---- الليل: ظلام، والضوء فقط من أعمدة الإنارة (بعضها مكسور) ----
-//   القناع يُرسم بدقة البكسل (بكسل = وحدة عالم) ثم يُكبَّر بدون تنعيم → ضوء بحواف بكسلية متدرجة.
+//   ضوء ناعم متلاشٍ، ويُرسم تحت طبقة البيوت (ما يضيء الأسطح ولا داخل البيت).
 //   NIGHT_LIGHTS: مصادر ضوء إضافية لاحقًا (مثل نوافذ البيوت المضاءة):
 //     { x, y, r, col: [r,g,b], on: function(t){ return 0..1 } }
 // ======================================================================
@@ -1934,53 +1926,67 @@ function lampLevel(L, t) {
 }
 function drawNight(s) {
   var n = nightAmt(); if (n <= 0.01) return;
-  var t = performance.now() / 1000, u = Math.max(1, 1 / s);
+  // القناع بدقة متوسطة ثم يُكبَّر بتنعيم → ضوء ناعم يتلاشى تدريجيًا (مثل ضوء الشمس الداخل من نافذة)
+  var t = performance.now() / 1000, u = Math.max(2, 2 / s);
   var vx0 = cam.x - VW / 2 / s, vy0 = cam.y - VH / 2 / s, ox = Math.floor(vx0 / u) * u - u, oy = Math.floor(vy0 / u) * u - u;
   var W = Math.ceil(VW / s / u) + 3, H = Math.ceil(VH / s / u) + 3;
   if (!NIGHT.cv) { NIGHT.cv = mk(W, H); NIGHT.lc = mk(W, H); }
   var cv2 = NIGHT.cv, lc = NIGHT.lc;
   if (cv2.width != W || cv2.height != H) { cv2.width = W; cv2.height = H; lc.width = W; lc.height = H; }
-  var g = cv2.getContext("2d"), gl = lc.getContext("2d");
+  var g = cv2.getContext("2d"), gl = lc.getContext("2d"), dk = "rgba(5,8,26," + (0.91 * n).toFixed(3) + ")";
   g.globalCompositeOperation = "source-over"; g.clearRect(0, 0, W, H);
-  g.fillStyle = "rgba(5,8,26," + (0.91 * n).toFixed(3) + ")"; g.fillRect(0, 0, W, H);
-  gl.clearRect(0, 0, W, H);
+  g.fillStyle = dk; g.fillRect(0, 0, W, H);
+  gl.globalCompositeOperation = "source-over"; gl.clearRect(0, 0, W, H);
   g.globalCompositeOperation = "destination-out";
-  // حلقات متدرجة (4 مستويات) بدل تدرّج ناعم: شكل بكسلي
-  var RING = [[1, 0.28], [0.74, 0.3], [0.5, 0.34], [0.3, 0.4]];
+  // تلاشي ناعم: قوي في المركز ثم ينزل بمنحنى ناعم حتى يختفي
+  var FALL = [[0, 1], [0.15, 0.93], [0.35, 0.7], [0.55, 0.42], [0.75, 0.17], [0.9, 0.05], [1, 0]];
+  function glow(cx, cy, R, ry, lv, col) {
+    var k = ry / R;
+    g.save(); g.translate(cx, cy); g.scale(1, k);
+    var gr = g.createRadialGradient(0, 0, 0, 0, 0, R);
+    FALL.forEach(function (f) { gr.addColorStop(f[0], "rgba(0,0,0," + (f[1] * lv * 0.97).toFixed(3) + ")"); });
+    g.fillStyle = gr; g.fillRect(-R, -R, 2 * R, 2 * R); g.restore();
+    gl.save(); gl.translate(cx, cy); gl.scale(1, k);
+    var g2 = gl.createRadialGradient(0, 0, 0, 0, 0, R * 0.85);
+    FALL.forEach(function (f) { g2.addColorStop(f[0], "rgba(" + col + "," + (f[1] * lv * 0.2).toFixed(3) + ")"); });
+    gl.fillStyle = g2; gl.fillRect(-R, -R, 2 * R, 2 * R); gl.restore();
+  }
   var lights = [];
   LAMPS.concat(YLAMPS).forEach(function (L) {
-    var R = L.yard ? 28 : 54;
+    var R = L.yard ? 30 : 60;
     if (L.x + R < vx0 || L.x - R > vx0 + VW / s || L.y + R < vy0 || L.y - R - 30 > vy0 + VH / s) return;
-    var lv = lampLevel(L, t); if (lv <= 0) { lights.push([L, 0, R]); return; }
-    lights.push([L, lv, R]);
-    var cx = (L.x + (L.yard ? 0 : 3) - ox) / u, cy = (L.y - (L.yard ? 2 : 4) - oy) / u;
-    RING.forEach(function (q) {
-      g.fillStyle = "rgba(0,0,0," + (q[1] * lv) + ")"; g.beginPath(); g.ellipse(cx, cy, R * q[0] / u, R * q[0] * 0.82 / u, 0, 0, 6.3); g.fill();
-      gl.fillStyle = "rgba(255,170,80," + (0.05 * lv) + ")"; gl.beginPath(); gl.ellipse(cx, cy, R * q[0] / u, R * q[0] * 0.82 / u, 0, 0, 6.3); gl.fill();
-    });
+    var lv = lampLevel(L, t); lights.push([L, lv, R]); if (lv <= 0) return;
+    glow((L.x + (L.yard ? 0 : 3) - ox) / u, (L.y - (L.yard ? 2 : 4) - oy) / u, R / u, R * 0.82 / u, lv, "255,170,80");
   });
   NIGHT_LIGHTS.forEach(function (L) {
     var lv = L.on ? L.on(t) : 1; if (lv <= 0) return;
-    var cx = (L.x - ox) / u, cy = (L.y - oy) / u, c = L.col || [255, 200, 120];
-    RING.forEach(function (q) {
-      g.fillStyle = "rgba(0,0,0," + (q[1] * lv) + ")"; g.beginPath(); g.arc(cx, cy, L.r * q[0] / u, 0, 6.3); g.fill();
-      gl.fillStyle = "rgba(" + c[0] + "," + c[1] + "," + c[2] + "," + (0.05 * lv) + ")"; gl.beginPath(); gl.arc(cx, cy, L.r * q[0] / u, 0, 6.3); gl.fill();
+    var c = L.col || [255, 200, 120];
+    glow((L.x - ox) / u, (L.y - oy) / u, L.r / u, L.r / u, lv, c[0] + "," + c[1] + "," + c[2]);
+  });
+  // ضوء الشارع تحت طبقة البيوت: ما ينزل على الأسطح ولا يدخل داخل البيت
+  g.globalCompositeOperation = "source-over"; g.fillStyle = dk; gl.globalCompositeOperation = "destination-out"; gl.fillStyle = "#000";
+  BD.forEach(function (b) {
+    var top = b.y - WALLH * AR - 2;
+    if (b.x > vx0 + VW / s || b.x + b.pw < vx0 || b.y + b.ph < vy0 || top > vy0 + VH / s) return;
+    var rs = b.sh ? b.sh.map(function (q) { return [b.x + q[0] * CS, b.y + q[1] * CS, q[2] * CS, q[3] * CS]; }) : [[b.x, b.y, b.pw, b.ph]];
+    rs.forEach(function (q) {
+      var y0 = q[1] - (q[1] <= b.y + 1 ? WALLH * AR : 0), x0 = (q[0] - ox) / u, yy = (y0 - oy) / u, w = q[2] / u, h = (q[1] + q[3] - y0) / u;
+      g.clearRect(x0, yy, w, h); g.fillRect(x0, yy, w, h); gl.fillRect(x0, yy, w, h);
     });
   });
   ctx.save();
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.imageSmoothingEnabled = false;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.imageSmoothingEnabled = true;
   var sx = VW / 2 + (ox - cam.x) * s, sy = VH / 2 + (oy - cam.y) * s, sw = W * u * s, sh = H * u * s;
   ctx.drawImage(cv2, sx, sy, sw, sh);
   ctx.globalCompositeOperation = "lighter";
   ctx.drawImage(lc, sx, sy, sw, sh);
-  // زجاج الفانوس يتوهج (مربعات بكسلية)
+  // زجاج الفانوس يتوهج (هالة ناعمة صغيرة)
   lights.forEach(function (q) {
     var L = q[0], lv = q[1]; if (lv <= 0) return;
-    var hx = VW / 2 + (L.x - cam.x) * s, hy = VH / 2 + ((L.yard ? L.hy : L.y - 20) - cam.y) * s, a = 0.55 * lv * n;
-    [[5, 0.25], [3, 0.45], [1.6, 0.9]].forEach(function (r) {
-      var w = Math.max(2, Math.round(r[0] * s * (L.yard ? 0.6 : 1)));
-      ctx.fillStyle = "rgba(255,214,140," + (a * r[1]) + ")"; ctx.fillRect(Math.round(hx - w), Math.round(hy - w), w * 2, w * 2);
-    });
+    var hx = VW / 2 + (L.x - cam.x) * s, hy = VH / 2 + ((L.yard ? L.hy : L.y - 20) - cam.y) * s, a = 0.6 * lv * n, r = Math.max(3, 6 * s * (L.yard ? 0.6 : 1));
+    var gg = ctx.createRadialGradient(hx, hy, 0, hx, hy, r);
+    gg.addColorStop(0, "rgba(255,228,170," + a + ")"); gg.addColorStop(0.4, "rgba(255,200,120," + a * 0.45 + ")"); gg.addColorStop(1, "rgba(255,180,90,0)");
+    ctx.fillStyle = gg; ctx.fillRect(hx - r, hy - r, r * 2, r * 2);
   });
   ctx.restore();
   // الغروب والشروق: مسحة برتقالية خفيفة
@@ -2081,18 +2087,20 @@ var YD2 = {
     var L = sea == 2 ? ["#6a6a2a", "#8a8a3a", "#a8a24a"] : ["#2f7a3a", "#4aa84a", "#7ad06a"];
     leafBlob(g, 10, py - 4, 6, L, rng, 70);
   },
-  laundry: function (g, w, h, sea, rng) {
+  laundry: function (g, w, h, sea, rng) { // حبل غسيل: 6 أماكن، الملابس حسب LNDRY (فاضي افتراضيًا)
     vl(g, 1, 0, h - 1, "#4a3a2a"); vl(g, 2, 0, h - 1, "#6a5240"); vl(g, w - 3, 0, h - 1, "#4a3a2a"); vl(g, w - 2, 0, h - 1, "#6a5240");
-    hl(g, 2, w - 3, 2, "#d8d8d0");
-    var cl = [["#d84a5a", "shirt"], ["#4a7ac8", "pants"], ["#f2d24a", "towel"], ["#f4f4ee", "shirt"], ["#5aa86a", "sock"], ["#e88a3a", "towel"]];
-    var x = 5; if (sea == 3) cl = cl.slice(0, 2);
-    cl.forEach(function (c) {
-      var col = c[0], d = shade(col, -0.25);
-      px1(g, x, 2, "#e8e0c8"); // ملقط
-      if (c[1] == "shirt") { rr(g, x - 1, 3, 9, 3, col); rr(g, x + 1, 5, 5, 8, col); vl(g, x + 5, 5, 12, d); hl(g, x + 1, x + 5, 12, d); px1(g, x + 3, 3, d); x += 11; }
-      else if (c[1] == "pants") { rr(g, x, 3, 7, 3, col); rr(g, x, 6, 3, 8, col); rr(g, x + 4, 6, 3, 8, col); vl(g, x + 2, 6, 13, d); vl(g, x + 6, 6, 13, d); x += 10; }
-      else if (c[1] == "towel") { rr(g, x, 3, 6, 10, col); hl(g, x, x + 5, 11, d); hl(g, x, x + 5, 12, "#ffffff"); vl(g, x + 5, 3, 12, d); x += 9; }
-      else { rr(g, x, 3, 2, 6, col); rr(g, x, 8, 4, 2, col); x += 6; }
+    hl(g, 0, 3, 1, "#3a2a1a"); hl(g, w - 4, w - 1, 1, "#3a2a1a");
+    for (var x0 = 3; x0 < w - 3; x0++) px1(g, x0, 2 + (Math.abs(x0 - w / 2) < w / 2 - 8 ? 1 : 0), "#d8d8d0"); // الحبل يرتخي بالنص
+    (LNDRY || []).forEach(function (it, i) {
+      if (!it) return;
+      var x = 5 + Math.round(i * 8.4), col = it.col || "#d84a5a", d = shade(col, -0.25), ty = 3;
+      px1(g, x + 1, ty, "#e8e0c8"); px1(g, x + 5, ty, "#e8e0c8"); // ملاقط
+      ty++;
+      if (it.type == "pants") { rr(g, x, ty, 7, 3, col); rr(g, x, ty + 3, 3, 8, col); rr(g, x + 4, ty + 3, 3, 8, col); vl(g, x + 2, ty + 3, ty + 10, d); vl(g, x + 6, ty + 3, ty + 10, d); }
+      else if (it.type == "towel") { rr(g, x, ty, 7, 10, col); hl(g, x, x + 6, ty + 8, d); hl(g, x, x + 6, ty + 9, "#ffffff"); vl(g, x + 6, ty, ty + 9, d); }
+      else if (it.type == "sock") { rr(g, x + 2, ty, 2, 6, col); rr(g, x + 2, ty + 5, 4, 2, col); px1(g, x + 2, ty, d); }
+      else if (it.type == "dress") { rr(g, x + 1, ty, 5, 4, col); rr(g, x, ty + 4, 7, 4, col); rr(g, x - 1, ty + 8, 9, 4, col); vl(g, x + 6, ty + 4, ty + 11, d); }
+      else { rr(g, x - 1, ty, 9, 3, col); rr(g, x + 1, ty + 2, 5, 8, col); vl(g, x + 5, ty + 2, ty + 9, d); hl(g, x + 1, x + 5, ty + 9, d); px1(g, x + 3, ty, d); }
     });
   },
   table: function (g, w, h, sea, rng) {
@@ -2204,14 +2212,14 @@ var YD2 = {
     for (var x = 0; x <= w - 3; x += 5) { rr(g, x, 2, 3, h - 2, "#f2eee2"); px1(g, x + 1, 1, "#f2eee2"); vl(g, x + 2, 2, h - 1, "#c4beae"); if (rng() < 0.25) px1(g, x + 1, 4 + Math.floor(rng() * 6), "#a8a294"); }
   }
 };
-var PSPR = {};
+var PSPR = {}, LNDRY = null; // LNDRY: ملابس حبل الغسيل وقت رسمه
 // صورة العنصر لفصل معيّن: رسم + ثلج على الأسطح (الشتاء) + حدود بكسلية داكنة
 function propSprite(name, sea, L) {
   var key = name + ":" + sea + ":" + (L || 0);
   if (PSPR[key]) return PSPR[key];
   var sz = YS[name], w = (name == "fence" ? (L || 20) : sz[0]) * 2, h = sz[1] * 2, P = 1;
   var cv = mk(w + 2 * P, h + 2 * P), g = cv.getContext("2d");
-  g.translate(P, P); YD2[name](g, w, h, sea, mul(hs(name) + (L || 0))); g.setTransform(1, 0, 0, 1, 0, 0);
+  g.translate(P, P); YD2[name](g, w, h, sea, mul(hs(name) + (typeof L == "number" ? L : 0))); g.setTransform(1, 0, 0, 1, 0, 0);
   var W = cv.width, H = cv.height, im = g.getImageData(0, 0, W, H), D = im.data, x, y, p;
   for (p = 3; p < D.length; p += 4) D[p] = D[p] > 40 ? 255 : 0;  // بدون شفافية جزئية: بكسلات حادة
   function A(x, y) { return x >= 0 && y >= 0 && x < W && y < H && D[(y * W + x) * 4 + 3] > 0; }
@@ -2228,27 +2236,115 @@ function propSprite(name, sea, L) {
   }
   return (PSPR[key] = { w: W, h: H, d: out });
 }
-// رسمه في قطعة الشارع: كل بكسل عنصر = 2×2 بكسل شارع، مع ظل على الأرض نحو أسفل اليمين
-function propPaint(B, name, wx, wy, L) {
-  var sp = propSprite(name, season, L), gx0 = Math.round(wx * SR) - 2, gy0 = Math.round(wy * SR) - 2, x, y, k, d = sp.d;
-  for (y = 0; y < sp.h; y++) for (x = 0; x < sp.w; x++) if (d[(y * sp.w + x) * 4 + 3] && y > sp.h * 0.45)
-    for (k = 0; k < 4; k++) B.shade(gx0 + x * 2 + 3 + (k & 1), gy0 + y * 2 + 2 + (k >> 1), 0.3);
-  for (y = 0; y < sp.h; y++) for (x = 0; x < sp.w; x++) { var p = (y * sp.w + x) * 4; if (!d[p + 3]) continue; for (k = 0; k < 4; k++) B.set(gx0 + x * 2 + (k & 1), gy0 + y * 2 + (k >> 1), d[p], d[p + 1], d[p + 2]); }
+// ---- أثاث الساحات كأجسام حقيقية ----
+//   بكسل العنصر = نصف وحدة عالم (نفس كثافة بكسلات الشارع)، فالحجم بالعالم = YS بالوحدات (الوحدة = 20 سم).
+//   لكل عنصر: hitbox (ما ينمشى فيه ولا فوقه) + أماكن جلوس (seats) لو فيه كراسي.
+var PPX = 0.5; // وحدة عالم لكل بكسل عنصر
+var PNAME = { crates: "صناديق خشب", flowers: "حوض زهور", bench: "مقعد خشبي", chairs: "كرسيين بلاستيك", mint: "نعناع بأصيص", laundry: "حبل غسيل",
+  table: "طاولة وكرسيين", birdcage: "قفص عصافير", roses: "شجيرة ورد", gravel: "حصى", cart: "عربة خضار", posters: "لوحة إعلانات", hoop: "سلة كرة",
+  swing: "أرجوحة", barrels: "براميل", basil: "ريحان بأصص", bike: "دراجة قديمة", coal: "أكياس فحم", lamp: "مصباح الساحة", fence: "سياج أبيض" };
+// عمق القاعدة (hitbox) بالبكسل من أسفل الصورة، 0 = يمشى فوقه (مسطح)
+var PFOOT = { crates: 8, flowers: 6, bench: 7, chairs: 8, mint: 5, laundry: 3, table: 12, birdcage: 4, roses: 9, gravel: 0, cart: 10, posters: 4, hoop: 4,
+  swing: 8, barrels: 10, basil: 5, bike: 6, coal: 8, lamp: 4, fence: 3 };
+// أماكن الجلوس: [x بكسل، اتجاه النظر]
+var PSEAT = { bench: [[9, "S"], [18, "S"], [27, "S"]], chairs: [[7.5, "S"], [24.5, "S"]], table: [[4.5, "E"], [31.5, "W"]], swing: [[13.5, "S"], [32, "S"]] };
+var PROPS = [], PCAN = {};
+function propCanvas(name, sea, L) {
+  var key = name + ":" + sea + ":" + (L || 0);
+  if (PCAN[key]) return PCAN[key];
+  var sp = propSprite(name, sea, L), c = mk(sp.w, sp.h);
+  c.getContext("2d").putImageData(new ImageData(sp.d, sp.w, sp.h), 0, 0);
+  return (PCAN[key] = c);
 }
-var YLAMPS = [];
-(function () { // تسجيل أثاث الساحات في طبقة الشوارع
+// حبل الغسيل يُرسم حسب الملابس المعلّقة عليه (pr.slots)
+function laundryCanvas(pr) {
+  var sig = (pr.slots || []).map(function (it) { return it ? (it.type || "shirt") + (it.col || "") : "-"; }).join(",");
+  LNDRY = (pr.slots || []).map(function (it) { return it && (typeof PK != "undefined" && PK[it.key] && PK[it.key].cloth) ? PK[it.key].cloth : (it ? { type: "shirt" } : null); });
+  var c = propCanvas("laundry", season, sig == "-,-,-,-,-,-" ? 0 : "L" + sig);
+  LNDRY = null; return c;
+}
+function drawProp(pr) {
+  var c = pr.name == "laundry" ? laundryCanvas(pr) : propCanvas(pr.name, season, pr.L);
+  var sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(c, pr.x - PPX, pr.y - PPX, c.width * PPX, c.height * PPX);
+  ctx.imageSmoothingEnabled = sm;
+  if (showReds && pr.hit) { ctx.strokeStyle = "rgba(255,40,40,0.9)"; ctx.lineWidth = 0.4; ctx.strokeRect(pr.hit[0], pr.hit[1], pr.hit[2], pr.hit[3]); }
+}
+// ظل العنصر على الأرض (يُخبز في طبقة الشارع)، والعنصر نفسه يُرسم مع الأجسام حسب العمق
+function propPaint(B, name, wx, wy, L) {
+  var sp = propSprite(name, season, L), gx0 = Math.round(wx * SR) - 1, gy0 = Math.round(wy * SR) - 1, x, y, d = sp.d;
+  if (!PFOOT[name]) { for (y = 0; y < sp.h; y++) for (x = 0; x < sp.w; x++) { var p = (y * sp.w + x) * 4; if (d[p + 3]) B.set(gx0 + x, gy0 + y, d[p], d[p + 1], d[p + 2]); } return; }
+  for (y = 0; y < sp.h; y++) for (x = 0; x < sp.w; x++) if (d[(y * sp.w + x) * 4 + 3] && y > sp.h * 0.4) B.shade(gx0 + x + 2, gy0 + y + 1, 0.3);
+}
+// مكان العنصر قدام البيت (بالوحدات): t = إزاحة بالخانات على طول الواجهة، n = كم خانة بعيد عن الجدار
+function propPosW(b, name, t, n, L) {
+  var sz = YS[name], w = name == "fence" ? (L || 20) : sz[0], h = sz[1], m0 = b.main[0], m1 = b.main[b.main.length - 1];
+  var cx = (b.c + (m0.x + m1.x) / 2 + 0.5) * CS, cy = (b.r + (m0.y + m1.y) / 2 + 0.5) * CS, g = 3 + Math.min(n, 1) * 6;
+  if (b.face == "S") return [Math.round(cx + t * CS - w / 2), b.y + b.ph + g, w, h];
+  if (b.face == "N") return [Math.round(cx - t * CS - w / 2), b.y - g - h, w, h];
+  if (b.face == "E") return [b.x + b.pw + g, Math.round(cy + t * CS - h / 2), w, h];
+  return [b.x - g - w, Math.round(cy + t * CS - h / 2), w, h];
+}
+function propFree(x, y, w, h) { // ما يغطي ممر الباب ولا الشارع ولا المباني ولا الأشجار
+  for (var yy = y - 2; yy <= y + h + 2; yy += 2) for (var xx = x - 2; xx <= x + w + 2; xx += 2) {
+    var c = Math.floor(xx / CS), r = Math.floor(yy / CS); if (!inB(c, r)) return false;
+    var i = ix(c, r); if (pathG[i] || roadId[i] || bgrid[i] || blockG[i]) return false;
+  }
+  for (var k = 0; k < PROPS.length; k++) { var q = PROPS[k]; if (x < q.x + q.w + 3 && x + w + 3 > q.x && y < q.y + q.h + 3 && y + h + 3 > q.y) return false; }
+  return true;
+}
+// يدور على مكان حول البيت كله (الجانبين ثم الخلف) لو ما في مكان قدامه
+function propAround(b, nm, L, t0) {
+  var sz = YS[nm], w = nm == "fence" ? (L || 20) : sz[0], h = sz[1], gs = [3, 8, 14], sides = { S: ["S", "E", "W", "N"], N: ["N", "W", "E", "S"], E: ["E", "S", "N", "W"], W: ["W", "N", "S", "E"] }[b.face];
+  var bias = (t0 || 0) >= 0 ? 1 : -1, gi, si, k;
+  for (si = 0; si < 4; si++) for (gi = 0; gi < gs.length; gi++) {
+    var sd = sides[si], g = gs[gi], horiz = sd == "S" || sd == "N", len = horiz ? b.pw : b.ph, steps = Math.ceil(len / 4) + 4;
+    for (k = 0; k <= steps * 2; k++) {
+      var off = (k % 2 ? -1 : 1) * Math.ceil(k / 2) * 4 * bias, x, y;
+      if (horiz) { x = Math.round(b.x + b.pw / 2 + off - w / 2); y = sd == "S" ? b.y + b.ph + g : b.y - g - h; }
+      else { y = Math.round(b.y + b.ph / 2 + off - h / 2); x = sd == "E" ? b.x + b.pw + g : b.x - g - w; }
+      if (propFree(x, y, w, h)) return [x, y, w, h];
+    }
+  }
+  return null;
+}
+var YLAMPS = [], PBLK = new Uint8Array(N); // PBLK: خانات تحت الأثاث (ممنوعة على مسارات السكان فقط)
+(function () { // تسجيل أثاث الساحات
   BD.forEach(function (b) {
     (b.yd || []).forEach(function (d) {
       if (!YD2[d[0]]) return;
-      var p = propPos(b, d[0], d[1], d[2], d[3]), wx = p[0] * AR, wy = p[1] * AR, sz = YS[d[0]], w = (d[0] == "fence" ? (d[3] || 20) : sz[0]) * AR, h = sz[1] * AR;
-      if (d[0] == "lamp") YLAMPS.push({ x: wx + w / 2, y: wy + h, hy: wy + 3, yard: 1 });
-      var f = { x0: wx - 2, y0: wy - 2, x1: wx + w + 4, y1: wy + h + 4, z: 8, f: (function (nm, x, y, L) { return function (B) { propPaint(B, nm, x, y, L); }; })(d[0], wx, wy, d[3]) };
+      var nm = d[0], p = null, tries = [0, 1, -1, 2, -2, 3, -3, 4, -4], k, nn;
+      for (nn = d[2]; nn <= d[2] + 1 && !p; nn++) for (k = 0; k < tries.length && !p; k++) {
+        var q = propPosW(b, nm, d[1] + tries[k] * 0.6, nn, d[3]);
+        if (propFree(q[0], q[1], q[2], q[3])) p = q;
+      }
+      if (!p) p = propAround(b, nm, d[3], d[1]); // الساحة الأمامية ضيقة: جنب البيت أو وراه
+      if (!p) { warns.push("no room for prop " + nm + " @" + b.id); return; }
+      var wx = p[0], wy = p[1], w = p[2], h = p[3], ft = PFOOT[nm] * PPX;
+      var pr = { name: nm, L: d[3], b: b, x: wx, y: wy, w: w, h: h, by: wy + h, x0: wx - 1, y0: wy - 1, x1: wx + w + 1, y1: wy + h + 1, n: PNAME[nm] || nm };
+      if (ft) pr.hit = [wx + 0.5, wy + h - ft, w - 1, ft];
+      if (PSEAT[nm]) pr.seats = PSEAT[nm].map(function (q2) { return { x: wx + q2[0] * PPX, y: wy + h - 1, face: q2[1], pr: pr, who: null }; });
+      if (nm == "laundry") pr.slots = [null, null, null, null, null, null];
+      if (nm == "lamp") YLAMPS.push({ x: wx + w / 2, y: wy + h, hy: wy + 2.5, yard: 1 });
+      PROPS.push(pr);
+      // الخانات اللي تحت القاعدة ممنوعة على مسارات السكان
+      if (pr.hit) for (var yy = pr.hit[1]; yy < pr.hit[1] + pr.hit[3]; yy += 2) for (var xx = pr.hit[0]; xx < pr.hit[0] + pr.hit[2]; xx += 2) { var c = Math.floor(xx / CS), r = Math.floor(yy / CS); if (inB(c, r) && Math.abs((c + 0.5) * CS - xx) < 3 && Math.abs((r + 0.5) * CS - yy) < 3) PBLK[ix(c, r)] = 1; }
+      var f = { x0: wx - 2, y0: wy - 2, x1: wx + w + 4, y1: wy + h + 4, z: 8, f: (function (nm2, x, y, L) { return function (B) { propPaint(B, nm2, x, y, L); }; })(nm, wx, wy, d[3]) };
       SFEAT.push(f);
       for (var cy = Math.floor(f.y0 / CK); cy <= Math.floor(f.y1 / CK); cy++) for (var cx = Math.floor(f.x0 / CK); cx <= Math.floor(f.x1 / CK); cx++) { var key = cx + "," + cy; STHAS[key] = 1; (SFIDX[key] = SFIDX[key] || []).push(f); }
     });
   });
   Object.keys(SFIDX).forEach(function (k) { SFIDX[k].sort(function (a, b) { return a.z - b.z; }); });
 })();
+// هل النقطة داخل hitbox عنصر؟
+function propBlock(x, y) {
+  for (var i = 0; i < PROPS.length; i++) { var h = PROPS[i].hit; if (h && x > h[0] - 1.5 && x < h[0] + h[2] + 1.5 && y > h[1] - 0.5 && y < h[1] + h[3] + 1) return PROPS[i]; }
+  return null;
+}
+function propAt(x, y) {
+  for (var i = PROPS.length - 1; i >= 0; i--) { var p = PROPS[i]; if (x >= p.x && x <= p.x + p.w && y >= p.y && y <= p.y + p.h) return p; }
+  return null;
+}
 
 // أرضية الملعب: حصى بأحجام وألوان، بقع عشب، تراب مكشوف أمام المرمى
 function pxField(x, y, wx, wy, gx, gy, cl, sea) {
@@ -2492,16 +2588,34 @@ function drawWalnut(t) {
 }
 
 // ---- رسم القطع الظاهرة (مع ميزانية زمنية وحد للذاكرة) ----
+//   عند التصغير الشديد نرسم من "نسخة مصغّرة" للمدينة كلها (OVW) بدل القطع — كانت القطع تنحذف وتنخبز كل إطار فتومض.
 var STC = {}, STN = 0, STS = -1, STF = true, STT = 0;
+var OVR = 0.5, OVW = null, OVD = {}; // OVR = بكسل لكل وحدة عالم بالنسخة المصغّرة
 function drawStreets(vx0, vy0, vx1, vy1, s) {
-  if (STS !== season) { STC = {}; STN = 0; STS = season; STF = true; }
+  if (STS !== season) { STC = {}; STN = 0; STS = season; STF = true; OVD = {}; if (OVW) OVW.getContext("2d").clearRect(0, 0, OVW.width, OVW.height); }
   STT++;
   var c0 = Math.floor(vx0 / CK), c1 = Math.floor(vx1 / CK), r0 = Math.floor(vy0 / CK), r1 = Math.floor(vy1 / CK), t0 = Date.now();
-  var sm = ctx.imageSmoothingEnabled;
+  var sm = ctx.imageSmoothingEnabled, cy, cx, key, e;
+  if (s * dpr < OVR * 1.6) { // بعيد: النسخة المصغّرة
+    if (!OVW) OVW = mk(Math.ceil(WW * OVR), Math.ceil(WH * OVR));
+    var og = OVW.getContext("2d"); og.imageSmoothingEnabled = true;
+    for (cy = r0; cy <= r1; cy++) for (cx = c0; cx <= c1; cx++) {
+      key = cx + "," + cy; if (!STHAS[key] || OVD[key]) continue;
+      if (!STF && Date.now() - t0 > 14) continue;
+      e = STC[key]; var cvk = e ? e.cv : bakeStreetChunk(cx, cy);
+      og.drawImage(cvk, cx * CK * OVR, cy * CK * OVR, CK * OVR, CK * OVR); OVD[key] = 1;
+    }
+    STF = false;
+    ctx.imageSmoothingEnabled = true;
+    var x0 = Math.max(0, Math.floor(vx0)), y0 = Math.max(0, Math.floor(vy0)), x1 = Math.min(WW, Math.ceil(vx1)), y1 = Math.min(WH, Math.ceil(vy1));
+    if (x1 > x0 && y1 > y0) ctx.drawImage(OVW, x0 * OVR, y0 * OVR, (x1 - x0) * OVR, (y1 - y0) * OVR, x0, y0, x1 - x0, y1 - y0);
+    ctx.imageSmoothingEnabled = sm;
+    return;
+  }
   ctx.imageSmoothingEnabled = (s * dpr / SR) < 0.95;
-  for (var cy = r0; cy <= r1; cy++) for (var cx = c0; cx <= c1; cx++) {
-    var key = cx + "," + cy; if (!STHAS[key]) continue;
-    var e = STC[key];
+  for (cy = r0; cy <= r1; cy++) for (cx = c0; cx <= c1; cx++) {
+    key = cx + "," + cy; if (!STHAS[key]) continue;
+    e = STC[key];
     if (!e) {
       if (!STF && Date.now() - t0 > 12) continue;
       e = STC[key] = { cv: bakeStreetChunk(cx, cy), t: 0 }; STN++;
@@ -2511,9 +2625,9 @@ function drawStreets(vx0, vy0, vx1, vy1, s) {
   }
   STF = false;
   ctx.imageSmoothingEnabled = sm;
-  if (STN > 90) { // نحذف الأبعد استعمالًا
-    var ks = Object.keys(STC).sort(function (a, b) { return STC[a].t - STC[b].t; });
-    for (var i = 0; i < ks.length - 70; i++) { delete STC[ks[i]]; STN--; }
+  if (STN > 110) { // نحذف الأبعد استعمالًا (أبدًا الظاهر الحين)
+    var ks = Object.keys(STC).filter(function (k) { return STC[k].t < STT; }).sort(function (a, b) { return STC[a].t - STC[b].t; });
+    for (var i = 0; i < ks.length && STN > 80; i++) { delete STC[ks[i]]; STN--; }
   }
 }
 
@@ -2585,10 +2699,12 @@ var showReds = false, showLabels = true, paused = false;
 var clockMin = 0, frozen = false, dayN = 0, season = 0;
 
 function log(msg) { logs.push(msg); if (logs.length > 2) logs.shift(); logEl.innerHTML = logs.join("<br>"); }
-function mode() { return zoom < ZT[0] ? 0 : (zoom < ZT[1] ? 1 : (zoom < ZT[2] ? 2 : 3)); }
+// العرض حسب مكان ستيفن (مو حسب التكبير): بالخارج نشوف أسطح كل البيوت، وداخل بيت نشوف دوره الحالي فقط
+function viewB() { var p = (typeof player != "undefined" && player) || null; return p ? bAt(p.x, p.y) : null; }
+function mode() { return viewB() ? 1 : 0; }
 var MF = [-1, 2, 1, 0];
-var MODE_NAMES = ["الواجهات", "الدور العلوي", "الدور الأول", "الدور الأرضي"];
-function shownFloor(b, m) { return Math.max(0, Math.min(MF[m], b.fl - 1)); }
+var MODE_NAMES = ["الخارج", "داخل"];
+function shownFloor(b, m) { var p = (typeof player != "undefined" && player) || null; return Math.max(0, Math.min(p ? p.floor : 0, b.fl - 1)); }
 
 // ---------- الساعة والتقويم ----------
 function pad2(n) { return (n < 10 ? "0" : "") + n; }
@@ -2729,6 +2845,14 @@ function buildCal(m) {
 }
 function buildMenu(page) {
   items.innerHTML = ""; setTitle("ثورنفيلد");
+  if (page == "settings") {
+    setTitle("الإعدادات");
+    addItem(showLabels ? "الأسماء: ظاهرة (اضغط للإخفاء)" : "الأسماء: مخفية (اضغط للإظهار)", function () { showLabels = !showLabels; saveSettings(); buildMenu("settings"); });
+    addItem(showReds ? "الحدود والـ hitbox: ظاهرة" : "الحدود والـ hitbox: مخفية", function () { showReds = !showReds; saveSettings(); buildMenu("settings"); });
+    if (typeof SETTINGS_EXTRA == "function") SETTINGS_EXTRA();
+    addItem("رجوع", function () { buildMenu(); }, false, "cancel");
+    return;
+  }
   if (page == "places") {
     BD.forEach(function (b) { addItem(b.n, function () { goTo(b); }); });
     addItem("رجوع", function () { buildMenu(); }, false, "cancel");
@@ -2737,14 +2861,16 @@ function buildMenu(page) {
   addItem("Set the time", function () { buildTime(); }, frozen);
   addItem("التقويم (" + dateStr() + ")", function () { buildCal(); });
   addItem("اذهب إلى مكان…", function () { buildMenu("places"); });
-  addItem("زوم: الواجهات", function () { setZoom(2.4); closeMenu(); });
-  addItem("زوم: الدور العلوي", function () { setZoom(ZT[0] + 0.4); closeMenu(); });
-  addItem("زوم: الدور الأول", function () { setZoom(ZT[1] + 0.4); closeMenu(); });
-  addItem("زوم: الدور الأرضي", function () { setZoom(ZT[2] + 1); closeMenu(); });
-  addItem(showReds ? "إخفاء الحدود الحمراء" : "إظهار الحدود الحمراء", function () { showReds = !showReds; closeMenu(); });
-  addItem(showLabels ? "إخفاء الأسماء" : "إظهار الأسماء", function () { showLabels = !showLabels; closeMenu(); });
+  addItem("الإعدادات", function () { buildMenu("settings"); });
   addItem("إغلاق", closeMenu, false, "cancel");
 }
+// الإعدادات تنحفظ على الجهاز
+var SET = {};
+try { SET = JSON.parse(localStorage.getItem("thornfield_settings") || "{}") || {}; } catch (e) { SET = {}; }
+if (typeof SET.labels == "boolean") showLabels = SET.labels;
+if (typeof SET.reds == "boolean") showReds = SET.reds;
+var SETTINGS_EXTRA = null; // وحدة التصرفات تضيف إعداداتها هنا
+function saveSettings() { SET.labels = showLabels; SET.reds = showReds; try { localStorage.setItem("thornfield_settings", JSON.stringify(SET)); } catch (e) {} }
 function openMenu() { paused = true; buildMenu(); ov.className = "show"; }
 function closeMenu() { paused = false; ov.className = ""; }
 document.getElementById("open").onclick = openMenu;
@@ -2767,7 +2893,7 @@ function treeInfo(t) {
 }
 function leafLabel(l) { return (l.k && KL[l.k]) || (RM[l.t] || RM.room)[0]; }
 function bHit(b, m, wx, wy) {
-  if (m == 0) return { t: b.n, l: b.inf, x: b.x + b.pw / 2, y: b.y + b.ph / 2, r: b.pw / 2 };
+  if (m == 0 || b !== viewB()) return { t: b.n, l: b.inf, x: b.x + b.pw / 2, y: b.y + b.ph / 2, r: b.pw / 2 };
   var f = shownFloor(b, m), c = Math.floor((wx - b.x) / CS), r = Math.floor((wy - b.y) / CS);
   var ch = (b.maps[f][r] && c >= 0 && c < b.w) ? b.maps[f][r].charAt(c) : "#";
   var li = b.ri[f][r * b.w + c], rn = li >= 0 ? leafLabel(b.lv[f][li]) : "";
@@ -2783,7 +2909,7 @@ function bHit(b, m, wx, wy) {
 function visible(e, m) {
   var b = bAt(e.x, e.y);
   if (!b) return true;
-  if (m == 0) return false;
+  if (b !== viewB()) return false;
   return e.floor === shownFloor(b, m);
 }
 function hitTest(wx, wy) {
@@ -2793,8 +2919,9 @@ function hitTest(wx, wy) {
   var ph = placedHit(wx, wy, m); if (ph) return ph;
   var oh = objHit(wx, wy); if (oh) return oh;
   var b = bAt(wx, wy), pick = null, pd = -1;
-  if (b) { pick = { k: "b" }; pd = m == 0 ? b.y + b.ph : 1e9; }
-  if (!(m > 0 && b)) {
+  var ins = b && b === viewB();
+  if (b) { pick = { k: "b" }; pd = ins ? 1e9 : b.y + b.ph; }
+  if (!ins) {
     TREEL.forEach(function (t) {
       var cr = treeCrown(t), dx = wx - cr.x, dy = wy - cr.y;
       if (dx * dx + dy * dy < cr.r * cr.r || (Math.abs(wx - t.x) < 4 && wy > cr.y && wy < t.y + 7)) { var d = t.y + 6; if (d > pd) { pd = d; pick = { k: "t", t: t, cr: cr }; } }
@@ -2876,9 +3003,154 @@ function update(dt) {
   if (sel) { sel.t -= dt; if (sel.t <= 0) sel = null; }
   hudT += dt;
   if (hudT > 0.5) { hudT = 0; hud(); }
+  ents.forEach(function (e) { chAnim(e, dt); });
 }
 
 // ---------- الرسم ----------
+// ---------- الشخصيات: شخص بكسلي واحد بسيط لكل السكان (الألوان فقط تختلف) ----------
+//   البكسل = نصف وحدة عالم. الاتجاهات: S جنوب، N شمال، E شرق، W غرب (مرآة الشرق)
+//   الحركات: idle وقوف، walk مشي، run ركض. الوضعيات: sit جلوس على كرسي، sitf جلوس على الأرض،
+//   lie تمدد على الأرض، bed تمدد على السرير (ببطانية)، dance رقص.
+//   e.x, e.y = مكان القدمين على الأرض.
+var CHW = 24, CHH = 23, CHAX = 12, CHAY = 21; // حجم اللوحة ونقطة القدمين
+var CHPAL = {
+  skin: ["#f1c9a5", "#e0ac84", "#c68a5e", "#9a6440", "#6e4428", "#f6d8bc"],
+  hair: ["#2a1c14", "#4a2e1a", "#7a4a24", "#c8a050", "#e8d8a0", "#8a2e1a", "#1a1a20", "#9a9a98"],
+  shirt: ["#c84a4a", "#4a7ac8", "#4a9a5a", "#d8a83a", "#7a4ab0", "#e8e4d8", "#3a3a48", "#d87a3a", "#3a8a9a", "#b84a7a"],
+  pants: ["#2e3a5a", "#3a3a40", "#5a4a3a", "#4a5a3a", "#6a6a72", "#22283a"],
+  shoe: ["#2a2220", "#5a3a24", "#e8e8e0", "#3a3a48"]
+};
+function chPal(name) {
+  if (name == "ستيفن نجيم") return { s: "#e0ac84", h: "#2a1c14", t: "#3a8a6a", p: "#2e3a5a", o: "#2a2220", long: 0 };
+  var r = mul(hs(name) + 7), P = CHPAL;
+  function pick(a) { return a[Math.floor(r() * a.length)]; }
+  return { s: pick(P.skin), h: pick(P.hair), t: pick(P.shirt), p: pick(P.pants), o: pick(P.shoe), long: r() < 0.45 ? 1 : 0 };
+}
+var CHC = {};
+// يرسم إطارًا واحدًا: dir, act (idle/walk/run/sit/sitf/lie/bed/dance), fr = رقم الإطار
+function chFrame(pal, dir, act, fr) {
+  var key = [pal.s, pal.h, pal.t, pal.p, pal.o, pal.long, dir, act, fr].join("|");
+  if (CHC[key]) return CHC[key];
+  var c = mk(CHW, CHH), g = c.getContext("2d"), flip = dir == "W", d = flip ? "E" : dir;
+  var S = pal.s, Sd = shade(pal.s, -0.18), H = pal.h, Hh = shade(pal.h, 0.25), T = pal.t, Td = shade(pal.t, -0.25), Tl = shade(pal.t, 0.18), Pp = pal.p, Pd = shade(pal.p, -0.3), O = pal.o, EY = "#1a1418";
+  function R(x, y, w, h, col) { g.fillStyle = col; g.fillRect(x, y, w, h); }
+  function px(x, y, col) { R(x, y, 1, 1, col); }
+  // ---- أجزاء ----
+  function head(x, y, dd) { // x,y = أعلى يسار الرأس (6×6)
+    if (dd == "S") {
+      R(x, y, 6, 6, S); R(x, y + 5, 6, 1, Sd);
+      R(x, y - 1, 6, 2, H); R(x - 1, y, 1, 3 + pal.long * 3, H); R(x + 6, y, 1, 3 + pal.long * 3, H); px(x + 1, y - 1, Hh); px(x + 2, y - 1, Hh);
+      if (!pal.long) { px(x, y + 1, H); px(x + 5, y + 1, H); }
+      px(x + 1, y + 3, EY); px(x + 4, y + 3, EY);
+    } else if (dd == "N") {
+      R(x, y, 6, 6, S); R(x - 1, y - 1, 8, 6 + pal.long * 2, H); R(x, y - 1, 6, 1, H); px(x + 2, y, Hh); px(x + 3, y, Hh);
+      R(x, y + 5 + pal.long * 2, 6, 1 - pal.long, Sd);
+    } else { // E
+      R(x, y, 6, 6, S); R(x + 6, y + 2, 1, 2, S); R(x, y + 5, 6, 1, Sd);
+      R(x - 1, y - 1, 7, 2, H); R(x - 1, y, 3, 4 + pal.long * 3, H); px(x + 3, y - 1, Hh);
+      px(x + 4, y + 3, EY);
+    }
+  }
+  function torso(x, y, dd, h) { h = h || 6;
+    if (dd == "E") { R(x + 1, y, 4, h, T); R(x + 1, y, 1, h, Td); }
+    else { R(x, y, 6, h, T); R(x + 5, y, 1, h, Td); R(x, y, 6, 1, Tl); if (dd == "S") { px(x + 2, y, S); px(x + 3, y, S); } }
+  }
+  function arm(x, y, len, col) { R(x, y, 1, len, col || T); px(x, y + len, S); }
+  function leg(x, y, len, col, toe) { R(x, y, 3 - (toe ? 1 : 0), len, col || Pp); R(x, y + len, 3, 1, O); if (toe) px(x + 2, y + len, O); }
+  function legE(x, y, len, col) { R(x, y, 2, len, col || Pp); R(x, y + len, 3, 1, O); }
+  var X = 9; // يسار الجسم (عرض 6)
+  if (act == "idle" || act == "walk" || act == "run") {
+    var run = act == "run", step = act == "idle" ? 0 : [0, 1, 0, -1][fr % 4], bob = act == "idle" ? 0 : (fr % 2 ? -1 : 0);
+    var Y = 1 + bob + (run ? 1 : 0);
+    if (d == "S" || d == "N") {
+      var a = step * (run ? 2 : 1);
+      // الرجلين: وحدة ترتفع مع الخطوة
+      leg(X, 13 + Y - 1, 6 - Math.max(0, a), Pp); leg(X + 3, 13 + Y - 1, 6 - Math.max(0, -a), Pd);
+      torso(X, 7 + Y - 1, d);
+      if (d == "N") head(X, 1 + Y - 1, "N");
+      // الذراعين تتأرجح عكس الرجلين
+      if (run) { R(X - 1, 8 + Y - 1 - Math.max(0, -a), 1, 3, T); px(X - 1, 11 + Y - 1 - Math.max(0, -a), S); R(X + 6, 8 + Y - 1 - Math.max(0, a), 1, 3, Td); px(X + 6, 11 + Y - 1 - Math.max(0, a), S); }
+      else { arm(X - 1, 7 + Y - 1, 5 - Math.max(0, -a)); arm(X + 6, 7 + Y - 1, 5 - Math.max(0, a), Td); }
+      if (d == "S") head(X, 1 + Y - 1, "S");
+    } else { // E
+      var sp = step * (run ? 3 : 2), lean = run ? 1 : 0;
+      if (step == 0) { legE(X + 2, 13 + Y - 1, 6, Pd); legE(X + 2, 13 + Y - 1, 6, Pp); }
+      else { legE(X + 2 - sp, 13 + Y - 1, 6 - (run ? 1 : 0), Pd); legE(X + 2 + sp, 13 + Y - 1, 6 - (run ? 1 : 0), Pp); }
+      torso(X + lean, 7 + Y - 1, "E");
+      head(X + lean, 1 + Y - 1, "E");
+      // الذراع القريبة تتأرجح
+      if (run) { R(X + 2 + lean + step, 8 + Y - 1, 2, 2, Td); R(X + 3 + lean + step * 2, 9 + Y - 1, 1, 2, Td); px(X + 3 + lean + step * 2, 11 + Y - 1, S); }
+      else { R(X + 2 + step, 7 + Y - 1, 2, 4, Td); px(X + 2 + step * 2, 11 + Y - 1, S); px(X + 3 + step * 2, 11 + Y - 1, S); }
+    }
+  } else if (act == "sit") { // جلوس على كرسي (الوركين على ارتفاع الكرسي)
+    if (d == "S") {
+      R(X, 15, 6, 2, Pp); R(X, 15, 6, 1, shade(Pp, 0.15)); leg(X, 17, 3, Pp); leg(X + 3, 17, 3, Pd);
+      torso(X, 9, "S"); arm(X - 1, 9, 5); arm(X + 6, 9, 5, Td); head(X, 3, "S");
+    } else if (d == "N") {
+      R(X, 15, 6, 2, Pp); torso(X, 9, "N"); arm(X - 1, 9, 5); arm(X + 6, 9, 5, Td); head(X, 3, "N");
+    } else {
+      R(X + 1, 15, 6, 2, Pp); R(X + 1, 15, 6, 1, shade(Pp, 0.15)); legE(X + 5, 17, 3, Pp);
+      torso(X, 9, "E"); R(X + 2, 10, 2, 4, Td); R(X + 4, 13, 2, 1, Td); px(X + 6, 13, S); head(X, 3, "E");
+    }
+  } else if (act == "sitf") { // جلوس على الأرض (رجلين متربعة)
+    if (d == "E") {
+      R(X, 18, 8, 2, Pp); R(X + 7, 19, 2, 1, O); torso(X, 12, "E"); R(X + 2, 13, 2, 4, Td); px(X + 4, 17, S); head(X, 6, "E");
+    } else {
+      R(X - 2, 18, 10, 2, Pp); R(X - 2, 18, 10, 1, shade(Pp, 0.15)); px(X - 2, 19, O); px(X + 7, 19, O);
+      torso(X, 12, d); arm(X - 1, 12, 5); arm(X + 6, 12, 5, Td); head(X, 6, d);
+    }
+  } else if (act == "lie" || act == "bed") { // تمدد على الظهر (من فوق)، الرأس جهة الغرب
+    var by2 = 13;
+    R(2, by2 + 1, 6, 6, S); R(1, by2, 3, 8, H); R(1, by2 + 1, 2, 6, H); px(5, by2 + 2, EY); px(5, by2 + 5, EY);
+    R(8, by2, 7, 8, T); R(8, by2, 7, 1, Tl); R(8, by2 + 7, 7, 1, Td);
+    R(15, by2 + 1, 6, 3, Pp); R(15, by2 + 4, 6, 3, Pd); R(21, by2 + 1, 1, 3, O); R(21, by2 + 4, 1, 3, O);
+    if (act == "lie") { R(8, by2 - 1, 4, 1, T); px(12, by2 - 1, S); R(8, by2 + 8, 4, 1, Td); px(12, by2 + 8, S); }
+    else { var BL = "#6a8ac8"; R(9, by2 - 1, 14, 10, BL); R(9, by2 - 1, 14, 2, "#f2efe6"); R(9, by2 + 8, 14, 1, shade(BL, -0.3)); for (var q = 0; q < 3; q++) R(12 + q * 4, by2 + 2, 1, 6, shade(BL, -0.12)); }
+    if (dir == "E") { var c2 = mk(CHW, CHH), g2 = c2.getContext("2d"); g2.translate(CHW, 0); g2.scale(-1, 1); g2.drawImage(c, 0, 0); c = c2; g = g2; flip = false; }
+    else flip = false;
+  } else if (act == "dance") {
+    var f4 = fr % 4, hx = [0, 1, 0, -1][f4], up = f4 % 2 == 0;
+    if (f4 == 1) { leg(X + hx, 13, 6, Pp); R(X + 4, 14, 3, 3, Pd); R(X + 6, 16, 2, 1, O); }
+    else if (f4 == 3) { leg(X + 3 + hx, 13, 6, Pd); R(X - 1, 14, 3, 3, Pp); R(X - 2, 16, 2, 1, O); }
+    else { leg(X + hx, 13, 6, Pp); leg(X + 3 + hx, 13, 6, Pd); }
+    torso(X + hx, 7, "S");
+    if (up) { R(X - 1 + hx, 3, 1, 5, T); px(X - 1 + hx, 2, S); R(X + 6 + hx, 3, 1, 5, Td); px(X + 6 + hx, 2, S); }
+    else { R(X - 2 + hx, 8, 2, 1, T); px(X - 3 + hx, 7, S); R(X + 6 + hx, 8, 2, 1, Td); px(X + 8 + hx, 9, S); }
+    head(X + hx, 1, "S");
+  }
+  // حدود داكنة بكسلية حول الجسم
+  var im = g.getImageData(0, 0, CHW, CHH), D = im.data, out = new Uint8ClampedArray(D), x, y;
+  function A(x, y) { return x >= 0 && y >= 0 && x < CHW && y < CHH && D[(y * CHW + x) * 4 + 3] > 100; }
+  for (y = 0; y < CHH; y++) for (x = 0; x < CHW; x++) if (!A(x, y) && (A(x + 1, y) || A(x - 1, y) || A(x, y + 1) || A(x, y - 1))) { var o = (y * CHW + x) * 4; out[o] = 26; out[o + 1] = 20; out[o + 2] = 26; out[o + 3] = 255; }
+  var c3 = mk(CHW, CHH), g3 = c3.getContext("2d"); g3.putImageData(new ImageData(out, CHW, CHH), 0, 0);
+  if (flip) { var c4 = mk(CHW, CHH), g4 = c4.getContext("2d"); g4.translate(CHW, 0); g4.scale(-1, 1); g4.drawImage(c3, 0, 0); c3 = c4; }
+  return (CHC[key] = c3);
+}
+// حالة الحركة لكل شخصية (تُحدّث كل إطار من فرق المكان)
+function chAnim(e, dt) {
+  var dx = e.x - (e.lx == null ? e.x : e.lx), dy = e.y - (e.ly == null ? e.y : e.ly), d = Math.hypot(dx, dy);
+  e.lx = e.x; e.ly = e.y;
+  if (e.pose) { e.act = e.pose; e.ft = (e.ft || 0) + dt; return; }
+  if (d > 0.01 && dt > 0) {
+    if (Math.abs(dx) > Math.abs(dy) * 0.8) e.dir = dx > 0 ? "E" : "W"; else e.dir = dy > 0 ? "S" : "N";
+    var sp = d / dt; e.act = sp > 20 ? "run" : "walk";
+    e.dist = (e.dist || 0) + d; e.still = 0;
+  } else { e.still = (e.still || 0) + dt; if (e.still > 0.12) e.act = "idle"; }
+}
+function chDraw(e) {
+  if (!e.pal) e.pal = chPal(e.name);
+  var act = e.act || "idle", fr = 0;
+  if (act == "walk") fr = Math.floor((e.dist || 0) / 2.2) % 4;
+  else if (act == "run") fr = Math.floor((e.dist || 0) / 3) % 4;
+  else if (act == "dance") fr = Math.floor((e.ft || 0) * 4) % 4;
+  var c = chFrame(e.pal, e.dir || "S", act, fr), lying = act == "lie" || act == "bed";
+  ctx.fillStyle = "rgba(0,0,0,0.25)"; ctx.beginPath();
+  if (lying) ctx.ellipse(e.x, e.y - 1.5, 5.5, 2.2, 0, 0, 6.3); else ctx.ellipse(e.x, e.y - 0.2, act == "sitf" ? 4 : 2.8, 1.1, 0, 0, 6.3);
+  ctx.fill();
+  var sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(c, e.x - CHAX * PPX, e.y - CHAY * PPX, CHW * PPX, CHH * PPX);
+  ctx.imageSmoothingEnabled = sm;
+}
 function emoji(t, x, y, size) { ctx.font = size + "px -apple-system"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(t, x, y); }
 function shadow(x, y, rx, ry) { ctx.fillStyle = "rgba(0,0,0,0.25)"; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); ctx.fill(); }
 function resize() {
@@ -2913,42 +3185,41 @@ function draw() {
   var vb = BD.filter(function (b) { return b.x < vx1 && b.x + b.pw > vx0 && b.y < vy1 && b.y + b.ph > vy0; });
   var vt = TREEL.filter(function (t) { return t.x > vx0 - 40 && t.x < vx1 + 40 && t.y > vy0 - 40 && t.y < vy1 + 100; });
   var ve = ents.filter(function (e) { return visible(e, m); });
-  function hasNear(t) {
-    for (var i = 0; i < vb.length; i++) { var b = vb[i]; if (t.x > b.x - 14 && t.x < b.x + b.pw + 14 && t.y > b.y - 14 && t.y < b.y + b.ph + 14) return true; }
-    return false;
-  }
   drawGroundObjs(vt, vx0, vy0, vx1, vy1);
   var vo = OBJS.filter(function (o) { return o.x > vx0 - 40 && o.x < vx1 + 40 && o.y > vy0 - 10 && o.y < vy1 + 60; });
-  if (m == 0) {
-    var dl = [];
-    vb.forEach(function (b) { dl.push({ y: b.y + b.ph, b: b }); });
-    vt.forEach(function (t) { dl.push({ y: t.y + 6, t: t }); });
-    vo.forEach(function (o) { dl.push({ y: o.y, o: o }); });
-    dl.sort(function (a, b2) { return a.y - b2.y; });
-    dl.forEach(function (d) {
-      if (d.b) {
-        var b = d.b;
-        ctx.fillStyle = "rgba(0,0,0,0.28)";
-        if (b.sh) b.sh.forEach(function (q) { ctx.fillRect(b.x + q[0] * CS + 4, b.y + q[1] * CS + 6, q[2] * CS, q[3] * CS); });
-        else ctx.fillRect(b.x + 4, b.y + 6, b.pw, b.ph);
-        ctx.drawImage(getExt(b), b.x, b.y, b.pw, b.ph);
-      } else if (d.o) drawObj(d.o);
-      else drawTree(d.t);
-    });
-  } else {
-    vb.forEach(function (b) {
-      var f = shownFloor(b, m);
-      ctx.drawImage(getFloor(b, f), b.x, b.y - WALLH * AR, b.pw, b.ph + WALLH * AR);
-      if (showReds) { ctx.fillStyle = "rgba(255,30,30,0.6)"; b.wr[f].forEach(function (r) { ctx.fillRect(b.x + r[0], b.y + r[1], r[2], r[3]); }); }
-    });
-    vo.forEach(drawObj);
-    vt.forEach(function (t) { ctx.globalAlpha = hasNear(t) ? 0.3 : 1; drawTree(t); ctx.globalAlpha = 1; });
-  }
+  var IB = viewB();
+  var dl = [];
+  vb.forEach(function (b) { dl.push({ y: b === IB ? -1e9 : b.y + b.ph, b: b }); });
+  vt.forEach(function (t) { dl.push({ y: t.y + 6, t: t }); });
+  vo.forEach(function (o) { dl.push({ y: o.y, o: o }); });
+  if (typeof PROPS != "undefined") PROPS.forEach(function (pr) { if (pr.x1 > vx0 && pr.x0 < vx1 && pr.y1 > vy0 && pr.y0 < vy1 + 20) dl.push({ y: pr.by, p: pr }); });
+  ve.forEach(function (e) { dl.push({ y: e.seat ? e.seat.pr.by + 0.1 : e.y, e: e }); });
+  dl.sort(function (a, b2) { return a.y - b2.y; });
+  dl.forEach(function (d) {
+    if (d.e) { chDraw(d.e); return; }
+    if (d.b) {
+      var b = d.b;
+      if (b === IB) { // البيت اللي فيه ستيفن: نشوف دوره من الداخل
+        var f = shownFloor(b, m);
+        ctx.drawImage(getFloor(b, f), b.x, b.y - WALLH * AR, b.pw, b.ph + WALLH * AR);
+        if (showReds) { ctx.fillStyle = "rgba(255,30,30,0.6)"; b.wr[f].forEach(function (r) { ctx.fillRect(b.x + r[0], b.y + r[1], r[2], r[3]); }); }
+        return;
+      }
+      ctx.fillStyle = "rgba(0,0,0,0.28)";
+      if (b.sh) b.sh.forEach(function (q) { ctx.fillRect(b.x + q[0] * CS + 4, b.y + q[1] * CS + 6, q[2] * CS, q[3] * CS); });
+      else ctx.fillRect(b.x + 4, b.y + 6, b.pw, b.ph);
+      ctx.drawImage(getExt(b), b.x, b.y, b.pw, b.ph);
+    } else if (d.o) drawObj(d.o);
+    else if (d.p) drawProp(d.p);
+    else {
+      var fade = IB && d.t.x > IB.x - 30 && d.t.x < IB.x + IB.pw + 30 && d.t.y > IB.y - 10 && d.t.y < IB.y + IB.ph + 80;
+      if (fade) ctx.globalAlpha = 0.3; drawTree(d.t); ctx.globalAlpha = 1;
+    }
+  });
   drawPlaced(m);
-  ve.sort(function (a, b2) { return a.y - b2.y; }).forEach(function (e) {
-    shadow(e.x, e.y + 5, 5, 2);
-    ctx.fillStyle = "#fff"; emoji("🧑", e.x, e.y, 13);
-    if (zoom >= 7) { ctx.font = "5px -apple-system"; ctx.lineWidth = 1.2; ctx.strokeStyle = "#000"; ctx.strokeText(e.name, e.x, e.y - 10); ctx.fillStyle = "#fff"; ctx.fillText(e.name, e.x, e.y - 10); }
+  if (zoom >= 7 && (typeof SET == "undefined" || SET.names !== false)) ve.forEach(function (e) {
+    var ty = e.y - (e.act == "lie" || e.act == "bed" ? 6 : (e.act == "sitf" ? 9 : 12));
+    ctx.font = "5px -apple-system"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineWidth = 1.2; ctx.strokeStyle = "#000"; ctx.strokeText(e.name, e.x, ty); ctx.fillStyle = "#fff"; ctx.fillText(e.name, e.x, ty);
   });
   if (sel) {
     ctx.strokeStyle = "rgba(255,230,120," + Math.min(1, sel.t) + ")"; ctx.lineWidth = 1.6 / Math.max(0.3, s * 3);
@@ -2959,15 +3230,17 @@ function draw() {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   if (showLabels) {
     ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
-    if (m == 0 && zoom >= 2.2) {
+    if (zoom >= 2.2) {
       ctx.font = "bold 11px -apple-system"; ctx.lineWidth = 3;
       vb.forEach(function (b) {
+        if (b === IB) return;
         var px = VW / 2 + (b.x + b.pw / 2 - cam.x) * s, py = VH / 2 + (b.y - cam.y) * s - 7;
         ctx.strokeStyle = "rgba(0,0,0,0.75)"; ctx.strokeText(b.n, px, py); ctx.fillStyle = "#fff"; ctx.fillText(b.n, px, py);
       });
-    } else if (m > 0) {
+    }
+    if (IB) {
       ctx.font = "bold 10px -apple-system"; ctx.lineWidth = 3;
-      vb.forEach(function (b) {
+      [IB].forEach(function (b) {
         var f = shownFloor(b, m);
         b.lv[f].forEach(function (l) {
           if (l.nl || l.w * CS * s < 70 || l.h * CS * s < 26) return;

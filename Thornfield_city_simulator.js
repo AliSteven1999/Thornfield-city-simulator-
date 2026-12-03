@@ -2585,19 +2585,12 @@ function resolvePath(fmx, base, rel) {
   }
   return cur;
 }
-// عند التشغيل من GitHub (عبر ThornfieldLoader) تُقرأ الصور من المستودع مباشرة
+// عند التشغيل عبر ThornfieldLoader تُقرأ الصور من نسخة المستودع المحفوظة على الجهاز
 async function readRemote(name, mime) {
-  if (typeof THORNFIELD_REMOTE === "undefined" || !THORNFIELD_REMOTE) return null;
+  if (typeof THORNFIELD_REMOTE === "undefined" || !THORNFIELD_REMOTE || !THORNFIELD_REMOTE.read) return null;
   const R = THORNFIELD_REMOTE, norm = s => s.split("/").map(x => x.trim().toLowerCase()).filter(x => x).join("/");
-  const cands = [R.root + "/" + R.imageSub + "/" + name, R.root + "/" + name];
-  for (const c of cands) {
-    const url = R.files ? R.files[norm(c)] : (R.base + c.split("/").map(encodeURIComponent).join("/"));
-    if (!url) continue;
-    try {
-      const r = new Request(url), data = await r.load();
-      if (r.response && r.response.statusCode >= 400) continue;
-      return "data:" + mime + ";base64," + data.toBase64String();
-    } catch (e) {}
+  for (const c of [R.root + "/" + R.imageSub + "/" + name, R.root + "/" + name]) {
+    try { const b64 = await R.read(norm(c)); if (b64) return "data:" + mime + ";base64," + b64; } catch (e) {}
   }
   return null;
 }

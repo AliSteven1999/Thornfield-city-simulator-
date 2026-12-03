@@ -163,7 +163,7 @@ var BEH_HOOKS = {
   // هنا لاحقًا: جدول حياة الشخصيات (متى تنام/تدرس/تعمل وأين) حسب اللوربوك
   onTick: function (dt) {},
   // هنا لاحقًا: نظام الحوارات
-  onDialogue: function (e) { showInfo(e.name, ["💬 الحوارات لم تُبنَ بعد."], e.x, e.y, 10); }
+  onDialogue: function (e) { showInfo(e.name, ["الحوارات لم تُبنَ بعد."], e.x, e.y, 10); }
 };
 function bhSame(a, b) { var x = bAt(a.x, a.y), y = bAt(b.x, b.y); if (x !== y) return false; if (x && a.floor !== b.floor) return false; return true; }
 function bhDist(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
@@ -193,7 +193,7 @@ doTap = function (sx, sy) {
   var w = toWorld(sx, sy), h = hitTest(w.x, w.y);
   if (h && h.ent && !h.ent.player) {
     if (bhSame(h.ent, player) && bhDist(h.ent, player) <= 60) { BEH_HOOKS.onDialogue(h.ent); return; }
-    showInfo(h.ent.name, ["بعيد عنك. اقترب منه (بالعصا 🕹️) حتى تتحدث معه."], h.x, h.y, h.r); return;
+    showInfo(h.ent.name, ["بعيد عنك. اقترب منه بالعصا حتى تتحدث معه."], h.x, h.y, h.r); return;
   }
   if (h) showInfo(h.t, h.l.filter(function (s) { return s; }), h.x, h.y, h.r);
   else { infoEl.style.display = "none"; sel = null; }
@@ -201,15 +201,15 @@ doTap = function (sx, sy) {
 var _bm = buildMenu;
 buildMenu = function (page) {
   if (page == "walk") {
-    items.innerHTML = ""; setTitle("🚶 تحريك ستيفن إلى…");
-    BD.forEach(function (b) { addItem(b.n, function () { log(bhStartGo(player, { place: b.id, room: "" }) ? "🚶 ستيفن يتجه إلى " + b.n : "لا يوجد طريق إلى " + b.n); closeMenu(); }); });
-    STREETS.forEach(function (s) { addItem("🛣️ " + s.n, function () { log(bhStartGo(player, { place: "street:" + s.id }) ? "🚶 ستيفن يتجه إلى " + s.n : "لا يوجد طريق"); closeMenu(); }); });
+    items.innerHTML = ""; setTitle("تحريك ستيفن إلى…");
+    BD.forEach(function (b) { addItem(b.n, function () { log(bhStartGo(player, { place: b.id, room: "" }) ? "ستيفن يتجه إلى " + b.n : "لا يوجد طريق إلى " + b.n); closeMenu(); }); });
+    STREETS.forEach(function (s) { addItem(s.n, function () { log(bhStartGo(player, { place: "street:" + s.id }) ? "ستيفن يتجه إلى " + s.n : "لا يوجد طريق"); closeMenu(); }); });
     addItem("رجوع", function () { buildMenu(); }, false, "cancel");
     return;
   }
   _bm(page);
   if (!page) {
-    var wb = document.createElement("button"); wb.className = "it"; wb.textContent = "🚶 تحريك ستيفن إلى…"; wb.onclick = function () { buildMenu("walk"); };
+    var wb = document.createElement("button"); wb.className = "it"; wb.textContent = "تحريك ستيفن إلى…"; wb.onclick = function () { buildMenu("walk"); };
     items.insertBefore(wb, items.lastChild);
   }
 };
@@ -233,6 +233,7 @@ function bhJoyMove(dt) {
   cam.x = p.x; cam.y = p.y; clampCam();
 }
 var stb = document.getElementById("stbtn");
+stb.innerHTML = PXI("stairs", 3);
 function bhStairBtn() {
   var b = bAt(player.x, player.y), on = false;
   if (b && b.fl > 1) {
@@ -252,7 +253,7 @@ function joySet(t) {
   var r = joy.getBoundingClientRect(), dx = t.clientX - (r.left + r.width / 2), dy = t.clientY - (r.top + r.height / 2), d = Math.hypot(dx, dy), R = 40;
   if (d > R) { dx = dx / d * R; dy = dy / d * R; }
   knob.style.left = (32 + dx) + "px"; knob.style.top = (32 + dy) + "px";
-  if (frozen && Math.hypot(dx, dy) > 8) { frozen = false; setBtn(); log("▶ استمر العالم من " + fmtTime()); }
+  if (frozen && Math.hypot(dx, dy) > 8) { frozen = false; setBtn(); log("استمر العالم من " + fmtTime()); }
   joyV = (Math.hypot(dx, dy) / R < 0.2) ? { x: 0, y: 0 } : { x: dx / R, y: dy / R };
 }
 function joyEnd() { joyId = null; joyV = { x: 0, y: 0 }; knob.style.left = "32px"; knob.style.top = "32px"; }
@@ -274,8 +275,8 @@ var PS = {
   run: false, pant: 0, hr: 72, br: 14, moving: false, blinkT: 0, blinkA: 0, sleepFx: 0
 };
 var PBARS = [
-  ["energy", "⚡", "الطاقة"], ["hunger", "🍞", "الجوع"], ["sleep", "😴", "النعاس"],
-  ["bladder", "🚽", "الحمام"], ["thirst", "💧", "العطش"], ["blood", "🩸", "الدم"]
+  ["energy", "energy", "الطاقة"], ["hunger", "hunger", "الجوع"], ["sleep", "sleep", "النعاس"],
+  ["bladder", "bladder", "الحمام"], ["thirst", "thirst", "العطش"], ["blood", "blood", "الدم"]
 ];
 // سرعة النقص لكل دقيقة لعبة (100 ÷ عدد الدقائق حتى يفرغ الشريط)
 var PRATE = { hunger: 100 / (16 * 60), thirst: 100 / (10 * 60), sleep: 100 / (18 * 60), bladder: 100 / (6 * 60) };
@@ -325,11 +326,11 @@ function plSpeed() {
 
 // ---------- رسائل الحالة (مرة وحدة عند عبور الحد) ----------
 var PWARN = [
-  ["hunger", 30, "🍞 ستيفن بدأ يجوع."], ["hunger", 10, "🍞 بطن ستيفن يقرقر... يحتاج ياكل ضروري."],
-  ["thirst", 30, "💧 ستيفن عطشان."], ["thirst", 10, "💧 حلق ستيفن ناشف، يحتاج يشرب الحين."],
-  ["sleep", 30, "😴 ستيفن نعسان، عيونه ثقيلة."], ["sleep", 12, "😴 ستيفن بالكاد يفتح عيونه..."],
-  ["bladder", 30, "🚽 ستيفن يحتاج الحمام."], ["bladder", 10, "🚽 ستيفن محتاج الحمام ضروري!"],
-  ["energy", 20, "⚡ ستيفن تعبان."]
+  ["hunger", 30, "ستيفن بدأ يجوع."], ["hunger", 10, "بطن ستيفن يقرقر... يحتاج ياكل ضروري."],
+  ["thirst", 30, "ستيفن عطشان."], ["thirst", 10, "حلق ستيفن ناشف، يحتاج يشرب الحين."],
+  ["sleep", 30, "ستيفن نعسان، عيونه ثقيلة."], ["sleep", 12, "ستيفن بالكاد يفتح عيونه..."],
+  ["bladder", 30, "ستيفن يحتاج الحمام."], ["bladder", 10, "ستيفن محتاج الحمام ضروري!"],
+  ["energy", 20, "ستيفن تعبان."]
 ];
 var PWSEEN = {};
 function plWarn() {
@@ -341,7 +342,7 @@ function plWarn() {
 }
 
 // ---------- تحديث الجسد كل إطار ----------
-var plHudT = 0, plLastB = null, plActT = 0;
+var plHudT = 0, plLastB = null, plActT = 0, plLastStep = 0;
 function plTick(dt, moved) {
   var min = dt;   // دقيقة لعبة لكل ثانية
   var running = PS.isRunning && moved;
@@ -358,12 +359,12 @@ function plTick(dt, moved) {
   else if (moved) PS.energy += 0.35 * rec * dt;
   else PS.energy += 1.4 * rec * dt;
   PS.energy = Math.max(0, Math.min(plEnergyCap(), PS.energy));
-  if (PS.run && PS.energy <= 1) { PS.run = false; plRunBtn(); log("😮‍💨 ستيفن انهد حيله! وقف ركض وصار يلهث بقوة."); PS.pant = 1; }
+  if (PS.run && PS.energy <= 1) { PS.run = false; plRunBtn(); log("ستيفن انهد حيله! وقف ركض وصار يلهث بقوة."); PS.pant = 1; }
   // اللهاث: يزيد مع الركض (أكثر لما الطاقة قليلة) وينزل ببطء بعد ما يوقف
   var pt = running ? Math.min(1, 0.35 + (100 - PS.energy) / 90) : (PS.energy < 10 && moved ? 0.5 : 0);
   if (pt > PS.pant) PS.pant = Math.min(pt, PS.pant + 0.22 * dt);
   else PS.pant = Math.max(pt, PS.pant - (moved ? 0.06 : 0.12) * dt);
-  if (PS.pant > 0.55 && !PS.pantSaid) { PS.pantSaid = 1; log("😮‍💨 ستيفن يلهث..."); }
+  if (PS.pant > 0.55 && !PS.pantSaid) { PS.pantSaid = 1; log("ستيفن يلهث..."); }
   if (PS.pant < 0.2) PS.pantSaid = 0;
   // النزيف من الجروح (لو فيه)
   PS.injuries.forEach(function (j) { if (j.bleed) PS.blood = pClamp(PS.blood - j.bleed * dt * 0.1); });
@@ -437,11 +438,11 @@ function plNearItem() {
 function plFreeHand() { return !PS.hands.R ? "R" : (!PS.hands.L ? "L" : null); }
 function plPick(o) {
   var h = plFreeHand();
-  if (!h) { log("✋ يدين ستيفن ممتلئة. أسقط شيء من الانفنتوري أولًا."); return; }
+  if (!h) { log("يدين ستيفن ممتلئة. أسقط شيء من الانفنتوري أولًا."); return; }
   var i = OBJS.indexOf(o); if (i < 0) return;
   OBJS.splice(i, 1);
   PS.hands[h] = { key: o.it.item, id: o.it.id };
-  log("✋ ستيفن التقط " + plItemName(PS.hands[h]) + " بيده " + (h == "R" ? "اليمنى" : "اليسرى") + ".");
+  log("ستيفن التقط " + plItemName(PS.hands[h]) + " بيده " + (h == "R" ? "اليمنى" : "اليسرى") + ".");
   plHudT = 0; plActT = 0;
 }
 function plDrop(h) {
@@ -449,7 +450,7 @@ function plDrop(h) {
   var b = bAt(player.x, player.y), d = PKDROP[it.id] || PKDROP[(PKBY[it.key] || [{}])[0].id];
   PS.hands[h] = null;
   if (d) OBJS.push({ it: d, x: player.x + (h == "R" ? 3 : -3), y: player.y + 5, b: b || null, f: b ? player.floor : 0, drop: 1 });
-  log("⬇️ ستيفن أسقط " + plItemName(it) + ".");
+  log("ستيفن أسقط " + plItemName(it) + ".");
   plHudT = 0; plActT = 0;
 }
 function plCount(key) { var n = 0; OBJS.forEach(function (o) { if (o.it.item == key && !o.drop) n++; }); return n; }
@@ -503,10 +504,10 @@ function plAdvance(mins) {
 }
 function plActions() {
   var a = [], l = plLeaf(), it = plNearItem();
-  if (it) a.push([plFreeHand() ? "✋ التقط " + PK[it.it.item].name : "✋ يدينك ممتلئة", function () { plPick(plNearItem() || it); }, !plFreeHand()]);
-  if (l && l.t == "bath") a.push(["🚽 استخدم الحمام", function () { PS.bladder = 100; plAdvance(4); log("🚽 ستيفن استخدم الحمام وغسل يديه."); }, PS.bladder > 90]);
-  if (l && (l.t == "bath" || l.t == "kitchen")) a.push(["🚰 اشرب ماء", function () { PS.thirst = pClamp(PS.thirst + 35); PS.bladder = pClamp(PS.bladder - 5); plAdvance(1); log("🚰 ستيفن شرب ماء."); }, PS.thirst > 95]);
-  if (l && l.k == "bro") a.push(["🛏️ نام", plSleep, PS.sleep > 85]);
+  if (it) a.push([plFreeHand() ? "التقط " + PK[it.it.item].name : "يدينك ممتلئة", function () { plPick(plNearItem() || it); }, !plFreeHand(), "handR"]);
+  if (l && l.t == "bath") a.push(["استخدم الحمام", function () { PS.bladder = 100; plAdvance(4); log("ستيفن استخدم الحمام وغسل يديه."); }, PS.bladder > 90, "toilet"]);
+  if (l && (l.t == "bath" || l.t == "kitchen")) a.push(["اشرب ماء", function () { PS.thirst = pClamp(PS.thirst + 35); PS.bladder = pClamp(PS.bladder - 5); plAdvance(1); log("ستيفن شرب ماء."); }, PS.thirst > 95, "thirst"]);
+  if (l && l.k == "bro") a.push(["نام", plSleep, PS.sleep > 85, "bed"]);
   return a;
 }
 var actsEl = document.getElementById("acts"), plActKey = null;
@@ -515,7 +516,7 @@ function plActBtns() {
   if (key == plActKey) return;
   plActKey = key; actsEl.innerHTML = "";
   a.forEach(function (x) {
-    var b = document.createElement("button"); b.textContent = x[0]; b.disabled = !!x[2];
+    var b = document.createElement("button"); b.innerHTML = (x[3] ? PXI(x[3]) + " " : "") + x[0]; b.disabled = !!x[2];
     var go = function (ev) { ev.preventDefault(); ev.stopPropagation(); if (!b.disabled) { x[1](); plActKey = null; plActBtns(); } };
     b.addEventListener("touchstart", go, { passive: false }); b.onclick = go;
     actsEl.appendChild(b);
@@ -529,15 +530,15 @@ function plSleep() {
   PS.sleep = 100; PS.pant = 0; PS.energy = 100; PS.energy = Math.min(plEnergyCap(), 100);
   PS.sleepFx = 1.6;
   plAdvance(mins);
-  log("🛏️ ستيفن نام " + hrs + " ساعات وصحى الساعة " + fmtTime() + ".");
+  log("ستيفن نام " + hrs + " ساعات وصحى الساعة " + fmtTime() + ".");
 }
 
 // ---------- زر Run ----------
 var runBtn = document.getElementById("runbtn");
-function plRunBtn() { runBtn.className = PS.run ? "on" : ""; runBtn.textContent = PS.run ? "Run ✓" : "Run"; }
+function plRunBtn() { runBtn.className = PS.run ? "on" : ""; runBtn.textContent = "Run"; }
 function plRunToggle(ev) {
   if (ev) { ev.preventDefault(); ev.stopPropagation(); }
-  if (!PS.run && !plCanRun(true)) { log(PS.energy <= 12 ? "😮‍💨 ستيفن تعبان مرة، ما يقدر يركض الحين." : "🩹 ستيفن ما يقدر يركض بهالحالة."); return; }
+  if (!PS.run && !plCanRun(true)) { log(PS.energy <= 12 ? "ستيفن تعبان مرة، ما يقدر يركض الحين." : "ستيفن ما يقدر يركض بهالحالة."); return; }
   PS.run = !PS.run; plRunBtn();
 }
 runBtn.addEventListener("touchstart", plRunToggle, { passive: false });
@@ -546,20 +547,25 @@ runBtn.onclick = plRunToggle;
 // ---------- لوحة الأشرطة ----------
 var pstEl = document.getElementById("pst"), pstMin = false;
 pstEl.onclick = function () { pstMin = !pstMin; plHudT = 0; };
+// اليد: رسم يد بكسلي، وفوقه صورة الغرض لو ماسك شيء
+function plHandHtml(h) {
+  var it = PS.hands[h], im = it ? plItemImg(it.id) : null;
+  return '<span class="hd">' + PXI(h == "R" ? "handR" : "handL") + (im ? '<img class="hi" src="' + plCrop(im).url + '">' : '<i>فاضية</i>') + '</span>';
+}
 function pCol(v) { return v > 60 ? "#7fcf8f" : (v > 30 ? "#e8c45a" : "#e8645a"); }
 function plHud() {
   var h = "";
   PBARS.forEach(function (b) {
     var v = PS[b[0]], cap = b[0] == "energy" ? plEnergyCap() : 100;
-    h += '<div class="pr"><span class="pi">' + b[1] + '</span>' + (pstMin ? "" : '<span class="pn">' + b[2] + '</span>') +
+    h += '<div class="pr"><span class="pi">' + PXI(b[1]) + '</span>' + (pstMin ? "" : '<span class="pn">' + b[2] + '</span>') +
       '<span class="pb"><i style="width:' + v.toFixed(1) + '%;background:' + pCol(v) + '"></i>' + (cap < 100 ? '<u style="left:' + cap.toFixed(1) + '%"></u>' : "") + '</span>' +
       '<span class="pv">' + Math.round(v) + '</span></div>';
   });
   var pain = plPain();
   if (!pstMin) {
-    h += '<div class="px">🩹 ' + (PS.injuries.length ? PS.injuries.length + " جروح" : "بلا جروح") + ' · ' + (pain > 0 ? "ألم " + Math.round(pain) + "%" : "بلا ألم") + '</div>';
-    h += '<div class="px">❤️ ' + Math.round(PS.hr) + ' نبضة · 🫁 ' + Math.round(PS.br) + (PS.pant > 0.4 ? " 😮‍💨" : "") + '</div>';
-    h += '<div class="px">🤚 ' + plItemName(PS.hands.L) + ' | ✋ ' + plItemName(PS.hands.R) + '</div>';
+    h += '<div class="px">' + PXI("injury") + " " + (PS.injuries.length ? PS.injuries.length + " جروح" : "بلا جروح") + ' · ' + (pain > 0 ? "ألم " + Math.round(pain) + "%" : "بلا ألم") + '</div>';
+    h += '<div class="px">' + PXI("heart") + " " + Math.round(PS.hr) + ' نبضة · ' + PXI("lungs") + " " + Math.round(PS.br) + (PS.pant > 0.4 ? " يلهث" : "") + '</div>';
+    h += '<div class="px ph">' + plHandHtml("L") + plHandHtml("R") + '</div>';
   }
   pstEl.innerHTML = h;
 }
@@ -583,12 +589,14 @@ function plOverlay() {
       if (hh > 6 * s) { w *= 6 * s / hh; hh = 6 * s; }
       ctx.drawImage(im, q.x, q.y, q.w, q.h, px + ox - w / 2, py + 3 * s - hh, w, hh);
     });
-    // فقاعة اللهاث
-    if (PS.pant > 0.4) {
-      ctx.fillStyle = "#fff"; ctx.globalAlpha = Math.min(1, (PS.pant - 0.3) * 1.6) * (0.6 + 0.4 * Math.sin(t * PS.br / 6));
-      emoji("😮‍💨", px + 7 * s, py - 10 * s, Math.max(10, 6 * s));
-      ctx.globalAlpha = 1;
-    }
+    // أنفاس اللهاث (وبخار النفس في البرد): جزيئات هواء أبيض شفاف بكسلية
+    var na = 1 - nightAmt() * 0.75;
+    BREATH.forEach(function (q) {
+      var k = q.t / q.life, a = q.a * (1 - k) * na, sz = k < 0.5 ? 1 : 2;
+      var bx = Math.floor(q.x), by = Math.floor(q.y);
+      ctx.fillStyle = "rgba(236,242,250," + a.toFixed(3) + ")";
+      ctx.fillRect(Math.round(VW / 2 + (bx - cam.x) * s), Math.round(VH / 2 + (by - cam.y) * s), Math.ceil(sz * s), Math.ceil(sz * s));
+    });
   }
   var pain = plPain(), dark = 0, red = 0;
   if (PS.sleep < 35) dark += (35 - PS.sleep) / 35 * 0.55;
@@ -625,7 +633,7 @@ draw = function () {
   _drawP(); plOverlay();
   var b = player && bAt(player.x, player.y), m = mode();
   if (b && m > 0) {
-    var txt = "🧍 " + b.n.split("«")[0].trim() + "<br>الدور " + flName(b, Math.min(player.floor, b.fl - 1)) + " · x" + zoom.toFixed(1);
+    var txt = b.n.split("«")[0].trim() + "<br>الدور " + flName(b, Math.min(player.floor, b.fl - 1)) + " · x" + zoom.toFixed(1);
     if (flEl.innerHTML != txt) flEl.innerHTML = txt;
     lastZs = zoom.toFixed(1) + "|" + m; plFlOn = true;
   } else if (plFlOn) { plFlOn = false; lastZs = ""; }
@@ -638,15 +646,196 @@ shownFloor = function (b, m) {
   return _shownFloor(b, m);
 };
 
+// ---------- النَّفَس: مع كل زفرة تطلع نفخة هواء أبيض (كثيرة مع اللهاث، وخفيفة في البرد) ----------
+var BREATH = [], brPh = 0;
+function plBreath(dt) {
+  if (joyV.x) PS.face = joyV.x > 0 ? 1 : -1;
+  var f = PS.face || 1, cold = season == 3 || (season != 1 && nightAmt() > 0.6), i;
+  brPh += dt * PS.br / 60;
+  if (brPh >= 1) {
+    brPh -= Math.floor(brPh); sndBreath();
+    var k = PS.pant > 0.3 ? 3 + Math.round(PS.pant * 5) : (cold ? 3 : 0);
+    for (i = 0; i < k; i++) BREATH.push({ x: player.x + f * 8 + (Math.random() - 0.5), y: player.y + 2 + (Math.random() - 0.5), vx: f * (2 + Math.random() * 5), vy: -2.2 + Math.random() * 3, t: 0, life: 0.7 + Math.random() * 0.8, a: PS.pant > 0.3 ? 0.45 + PS.pant * 0.35 : 0.3 });
+  }
+  BREATH.forEach(function (q) { q.t += dt; q.x += q.vx * dt; q.y += q.vy * dt; q.vx *= 0.97; });
+  BREATH = BREATH.filter(function (q) { return q.t < q.life; });
+}
+// ======================================================================
+// الأصوات: كلها مولّدة بالكود (Web Audio) بدون ملفات، ويمكن استبدال أي صوت بملف حقيقي
+// من SOUNDS في أعلى الملف الرئيسي. تبدأ بعد أول لمسة للشاشة (شرط iOS).
+//   خطوات: عشب، حصى، ثلج، خشب، حجر/رصيف، بلاط، ثلج ذائب على الأسفلت
+//   أجواء: نهر الطين (يعلو كل ما قربت منه)، الرياح (أقوى في الخريف)، صراصير وبومة بالليل، عصافير بالنهار
+//   اللهاث: صوت نَفَس مع كل زفرة
+// ======================================================================
+var SND = { ctx: null, on: true, files: (typeof SOUNDS != "undefined" && SOUNDS) || {}, buf: {}, amb: {}, stepD: 0, stepN: 0, t: 0, next: {} };
+try { SND.on = localStorage.getItem("thornfield_sound") !== "0"; } catch (e) {}
+function sndInit() {
+  if (SND.ctx) { if (SND.ctx.state != "running") try { SND.ctx.resume(); } catch (e) {} return; }
+  var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+  var c; try { c = SND.ctx = new AC(); } catch (e) { return; }
+  SND.master = c.createGain(); SND.master.gain.value = SND.on ? 0.9 : 0; SND.master.connect(c.destination);
+  var comp = c.createDynamicsCompressor(); comp.connect(SND.master); SND.out = comp;
+  var len = c.sampleRate * 3, i, last = 0;
+  SND.white = c.createBuffer(1, len, c.sampleRate); var w = SND.white.getChannelData(0); for (i = 0; i < len; i++) w[i] = Math.random() * 2 - 1;
+  SND.brown = c.createBuffer(1, len, c.sampleRate); var br = SND.brown.getChannelData(0);
+  for (i = 0; i < len; i++) { last = (last + 0.02 * (Math.random() * 2 - 1)) / 1.02; br[i] = last * 3.5; }
+  // ملفات المستخدم (لو موجودة) تحل محل الصوت المولّد
+  Object.keys(SND.files).forEach(function (k) {
+    var d = SND.files[k]; if (!d) return;
+    try {
+      var b64 = d.split(",")[1], bin = atob(b64), arr = new Uint8Array(bin.length);
+      for (var j = 0; j < bin.length; j++) arr[j] = bin.charCodeAt(j);
+      c.decodeAudioData(arr.buffer, function (buf) { SND.buf[k] = buf; if (k == "river" || k == "wind" || k == "night") sndAmbBuild(k); }, function () {});
+    } catch (e2) {}
+  });
+  ["river", "wind"].forEach(sndAmbBuild);
+}
+document.addEventListener("touchend", sndInit, true);
+document.addEventListener("click", sndInit, true);
+function sndSetOn(on) {
+  SND.on = on; try { localStorage.setItem("thornfield_sound", on ? "1" : "0"); } catch (e) {}
+  if (SND.ctx) SND.master.gain.setTargetAtTime(on ? 0.9 : 0, SND.ctx.currentTime, 0.1);
+}
+// حلقة صوت مستمرة: ملف المستخدم إن وُجد، وإلا ضجيج مفلتر
+function sndAmbBuild(k) {
+  var c = SND.ctx; if (!c || (SND.amb[k] && !SND.buf[k])) return;
+  if (SND.amb[k]) { try { SND.amb[k].src.stop(); } catch (e) {} }
+  var g = c.createGain(); g.gain.value = 0; g.connect(SND.out);
+  var a = { g: g, f: null };
+  if (SND.buf[k]) { var s0 = c.createBufferSource(); s0.buffer = SND.buf[k]; s0.loop = true; s0.connect(g); s0.start(); a.src = s0; a.file = 1; }
+  else if (k == "river") {
+    var s1 = c.createBufferSource(); s1.buffer = SND.brown; s1.loop = true;
+    var lp = c.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 650;
+    var s2 = c.createBufferSource(); s2.buffer = SND.white; s2.loop = true;
+    var bp = c.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 900; bp.Q.value = 0.8;
+    var g2 = c.createGain(); g2.gain.value = 0.05;
+    s1.connect(lp); lp.connect(g); s2.connect(bp); bp.connect(g2); g2.connect(g); s1.start(); s2.start(0, 1.3);
+    a.src = s1; a.f = bp; a.g2 = g2;
+  } else if (k == "wind") {
+    var s3 = c.createBufferSource(); s3.buffer = SND.white; s3.loop = true;
+    var bw = c.createBiquadFilter(); bw.type = "bandpass"; bw.frequency.value = 500; bw.Q.value = 1.2;
+    var lw = c.createBiquadFilter(); lw.type = "lowpass"; lw.frequency.value = 1400;
+    s3.connect(bw); bw.connect(lw); lw.connect(g); s3.start(0, 0.7);
+    a.src = s3; a.f = bw;
+  }
+  SND.amb[k] = a;
+}
+function sndAmb(k, v) { var a = SND.amb[k]; if (a) a.g.gain.setTargetAtTime(v, SND.ctx.currentTime, 0.5); }
+// ---- أدوات توليد ----
+function sNoise(t0, dur, type, f, q, vol, att, src) {
+  var c = SND.ctx, s = c.createBufferSource(); s.buffer = src || SND.white;
+  var fl = c.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q;
+  var g = c.createGain(); g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(vol, t0 + att); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  s.connect(fl); fl.connect(g); g.connect(SND.out); s.start(t0, Math.random() * 2.5, dur + 0.05);
+}
+function sTone(t0, dur, f0, f1, vol, type, att) {
+  var c = SND.ctx, o = c.createOscillator(); o.type = type || "sine"; o.frequency.setValueAtTime(f0, t0); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t0 + dur);
+  var g = c.createGain(); g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(vol, t0 + (att || 0.005)); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.connect(g); g.connect(SND.out); o.start(t0); o.stop(t0 + dur + 0.05);
+}
+function sFile(k, vol, rate) {
+  var c = SND.ctx, s = c.createBufferSource(); s.buffer = SND.buf[k]; s.playbackRate.value = rate || (0.92 + Math.random() * 0.16);
+  var g = c.createGain(); g.gain.value = vol; s.connect(g); g.connect(SND.out); s.start();
+}
+// ---- الخطوات ----
+function sndSurface() {
+  var p = player, b = bAt(p.x, p.y);
+  if (b) {
+    var l = plLeaf(), t = l ? l.t : "";
+    if (t == "bath" || t == "kitchen" || t == "ward" || t == "clinic" || t == "emergency" || t == "lab") return "tile";
+    if (t == "garden") return season == 3 ? "snow" : "grass";
+    if (t == "roof" || t == "terrace") return season == 3 ? "snow" : "stone";
+    return "wood";
+  }
+  var k = clsAt(p.x, p.y + 3);
+  if (k == 4 || k == 5) return season == 3 ? "snow" : "gravel";
+  if (season == 3) return k == 2 ? "slush" : "snow";
+  if (k == 1 || k == 2 || k == 3) return "stone";
+  return "grass";
+}
+function sndStep(run) {
+  var c = SND.ctx, t = c.currentTime + 0.005, v = run ? 1.25 : 0.85, sf = sndSurface(), i, r = Math.random;
+  if (SND.buf["step_" + sf]) { sFile("step_" + sf, v * 0.7); return; }
+  if (sf == "grass") {
+    sNoise(t, 0.17, "bandpass", 2600 + r() * 900, 0.7, 0.16 * v, 0.03);
+    sNoise(t + 0.02, 0.12, "highpass", 5200, 0.6, 0.07 * v, 0.02);
+    sNoise(t, 0.08, "lowpass", 260, 1, 0.22 * v, 0.004);
+  } else if (sf == "gravel") {
+    for (i = 0; i < 10; i++) sNoise(t + r() * 0.09, 0.03, "bandpass", 1600 + r() * 3000, 1.6, (0.1 + r() * 0.14) * v, 0.002);
+    sNoise(t, 0.09, "lowpass", 300, 1, 0.24 * v, 0.004);
+  } else if (sf == "snow") {
+    for (i = 0; i < 13; i++) sNoise(t + i * 0.011 + r() * 0.008, 0.035, "bandpass", 700 + r() * 1500, 2.2, (0.09 + r() * 0.1) * v, 0.003);
+    sNoise(t, 0.2, "lowpass", 1100, 0.7, 0.1 * v, 0.05);
+  } else if (sf == "wood") {
+    sTone(t, 0.1, 150 + r() * 20, 75, 0.38 * v);
+    sNoise(t, 0.05, "bandpass", 650 + r() * 200, 2, 0.16 * v, 0.002);
+    if (r() < 0.12) sTone(t + 0.06, 0.22, 380 + r() * 80, 330, 0.035 * v, "sawtooth", 0.05); // صرير لوح خشب
+  } else if (sf == "tile") {
+    sNoise(t, 0.045, "highpass", 2600, 0.7, 0.16 * v, 0.001);
+    sTone(t, 0.06, 330, 190, 0.12 * v);
+  } else if (sf == "slush") {
+    sNoise(t, 0.16, "lowpass", 900, 1, 0.22 * v, 0.01);
+    sNoise(t + 0.02, 0.11, "bandpass", 2400, 3, 0.07 * v, 0.01);
+  } else { // حجر / رصيف / أسفلت
+    sNoise(t, 0.055, "highpass", 1400, 0.7, 0.15 * v, 0.002);
+    sTone(t, 0.05, 210, 110, 0.18 * v);
+  }
+}
+// ---- صوت النَّفَس مع اللهاث (يُستدعى مع كل زفرة) ----
+function sndBreath() {
+  if (!SND.ctx || !SND.on || PS.pant < 0.35) return;
+  var t = SND.ctx.currentTime, v = PS.pant;
+  sNoise(t, 0.32, "bandpass", 1000 + v * 300, 0.9, 0.07 * v, 0.06);
+  sNoise(t + 0.38, 0.26, "bandpass", 1700, 1.1, 0.035 * v, 0.1); // شهيق
+}
+// ---- أصوات متقطعة ----
+function sndCricket(vol) {
+  var c = SND.ctx, t = c.currentTime + Math.random() * 0.2, f = 4300 + Math.random() * 600, n = 2 + Math.floor(Math.random() * 3), rep = 1 + Math.floor(Math.random() * 3);
+  for (var r = 0; r < rep; r++) for (var i = 0; i < n; i++) sTone(t + r * 0.32 + i * 0.045, 0.028, f, f * 0.98, vol, "sine", 0.004);
+}
+function sndOwl(vol) {
+  var t = SND.ctx.currentTime;
+  sTone(t, 0.42, 390, 340, vol, "sine", 0.06); sTone(t + 0.6, 0.3, 370, 345, vol * 0.7, "sine", 0.05); sTone(t + 0.95, 0.55, 385, 330, vol, "sine", 0.07);
+}
+function sndBird(vol) {
+  var t = SND.ctx.currentTime, n = 2 + Math.floor(Math.random() * 4), f = 2400 + Math.random() * 1600;
+  for (var i = 0; i < n; i++) sTone(t + i * (0.09 + Math.random() * 0.05), 0.07, f * (0.9 + Math.random() * 0.25), f * (1.25 + Math.random() * 0.3), vol, "sine", 0.008);
+}
+// ---- تحديث كل إطار ----
+function sndTick(dt, moved) {
+  if (!SND.ctx || !SND.on || !player) return;
+  var c = SND.ctx, nt = nightAmt(), b = bAt(player.x, player.y), inside = b ? 0.3 : 1, t = (SND.t += dt);
+  // الخطوات حسب المسافة المقطوعة
+  if (moved && !frozen) {
+    var run = PS.isRunning;
+    SND.stepD += plLastStep; if (SND.stepD >= (run ? 11 : 7.5)) { SND.stepD = 0; sndStep(run); }
+  } else SND.stepD = 4;
+  // النهر: يعلو كلما اقتربت من الجنوب
+  var dR = Math.max(0, RIVER_S - player.y), rv = Math.pow(Math.max(0, 1 - dR / 420), 2) * 0.55 * inside;
+  sndAmb("river", rv);
+  var ar = SND.amb.river; if (ar && ar.f) { ar.f.frequency.setTargetAtTime(700 + Math.sin(t * 1.7) * 250 + Math.sin(t * 4.3) * 120, c.currentTime, 0.2); }
+  // الرياح: أقوى بالخريف، وتهب على شكل دفعات
+  var base = [0.035, 0.02, 0.2, 0.11][season], gust = 0.45 + 0.55 * Math.max(0, Math.sin(t * 0.21) * 0.6 + Math.sin(t * 0.53 + 1) * 0.4);
+  sndAmb("wind", base * gust * (b ? 0.35 : 1));
+  var aw = SND.amb.wind; if (aw && aw.f) aw.f.frequency.setTargetAtTime(320 + gust * 520, c.currentTime, 0.4);
+  // الليل: صراصير وبومة (عدا الشتاء) · النهار: عصافير (الربيع والصيف)
+  if (SND.buf.night) sndAmb("night", (season == 3 ? 0.4 : 1) * nt * 0.4 * inside);
+  if (!SND.buf.night && nt > 0.4 && season != 3 && Math.random() < dt * 3.2 * nt) sndCricket(0.012 * inside * (0.4 + Math.random() * 0.6));
+  if (nt > 0.8 && Math.random() < dt / 45) sndOwl(0.05 * inside);
+  if (nt < 0.2 && (season == 0 || season == 1) && Math.random() < dt / 4) sndBird(0.02 * inside);
+}
+
 // ---------- ربطه بالتحديث ----------
 var _upP = update;
 update = function (dt) {
   var x0 = player ? player.x : 0, y0 = player ? player.y : 0;
   _upP(dt);
   if (!player) return;
-  var moved = Math.hypot(player.x - x0, player.y - y0) > 0.01;
+  plLastStep = Math.hypot(player.x - x0, player.y - y0);
+  var moved = plLastStep > 0.01;
   if (!joyV.x && !joyV.y) PS.isRunning = false;
-  if (!frozen) plTick(dt, moved);
+  if (!frozen) { plTick(dt, moved); plBreath(dt); }
+  sndTick(dt, moved);
   if (PS.blinkA > 0) PS.blinkA = Math.max(0, PS.blinkA - dt * 2.8);
   if (PS.sleepFx > 0) PS.sleepFx = Math.max(0, PS.sleepFx - dt * 0.8);
   var b = bAt(player.x, player.y);
@@ -666,7 +855,7 @@ hitTest = function (x, y) {
     if (!o.it.item || !seasonImg(o.it.img) || (o.b && !plObjShown(o))) return;
     var d = Math.hypot(o.x - x, o.y - 3 - y); if (d < bd) { bd = d; best = o; }
   });
-  if (best) { var pk = PK[best.it.item]; return { t: pk.name, l: [pk.info, "✋ اقترب منه بستيفن وبيظهر لك زر الالتقاط."], x: best.x, y: best.y - 3, r: 6 }; }
+  if (best) { var pk = PK[best.it.item]; return { t: pk.name, l: [pk.info, "اقترب منه بستيفن وبيظهر لك زر الالتقاط."], x: best.x, y: best.y - 3, r: 6 }; }
   return r;
 };
 
@@ -674,12 +863,12 @@ hitTest = function (x, y) {
 function plSlot(h) {
   var it = PS.hands[h], d = document.createElement("div"); d.className = "slot";
   var im = it ? plItemImg(it.id) : null;
-  d.innerHTML = '<div class="sh">' + (h == "R" ? "✋ اليد اليمنى" : "🤚 اليد اليسرى") + '</div>' +
-    '<div class="si">' + (im ? '<img src="' + plCrop(im).url + '">' : '<span>' + (it ? "📦" : "—") + '</span>') + '</div>' +
+  d.innerHTML = '<div class="sh">' + (h == "R" ? "اليد اليمنى" : "اليد اليسرى") + '</div>' +
+    '<div class="si">' + (im ? '<img src="' + plCrop(im).url + '">' : PXI(h == "R" ? "handR" : "handL", 5)) + '</div>' +
     '<div class="sn">' + (it ? plItemName(it) : "فاضية") + '</div>';
   if (it) {
     var info = document.createElement("div"); info.className = "sd"; info.textContent = PK[it.key] ? PK[it.key].info : ""; d.appendChild(info);
-    var b = document.createElement("button"); b.className = "it"; b.textContent = "⬇️ إسقاط";
+    var b = document.createElement("button"); b.className = "it"; b.textContent = "إسقاط";
     b.onclick = function () { plDrop(h); buildMenu("inv"); }; d.appendChild(b);
   }
   return d;
@@ -687,23 +876,23 @@ function plSlot(h) {
 var _bmP = buildMenu;
 buildMenu = function (page) {
   if (page == "inv") {
-    items.innerHTML = ""; setTitle("🎒 انفنتوري ستيفن");
+    items.innerHTML = ""; setTitle("انفنتوري ستيفن");
     var row = document.createElement("div"); row.className = "slots";
     row.appendChild(plSlot("R")); row.appendChild(plSlot("L"));
     items.appendChild(row);
-    addItem("🔄 بدّل بين اليدين", function () { var t = PS.hands.R; PS.hands.R = PS.hands.L; PS.hands.L = t; plHudT = 0; buildMenu("inv"); }, !PS.hands.R && !PS.hands.L);
+    addItem("بدّل بين اليدين", function () { var t = PS.hands.R; PS.hands.R = PS.hands.L; PS.hands.L = t; plHudT = 0; buildMenu("inv"); }, !PS.hands.R && !PS.hands.L);
     addItem("رجوع", function () { buildMenu(); }, false, "cancel");
     return;
   }
   if (page == "body") {
-    items.innerHTML = ""; setTitle("🧍 حالة ستيفن نجيم");
+    items.innerHTML = ""; setTitle("حالة ستيفن نجيم");
     var d = document.createElement("div"); d.className = "body";
-    var txt = PBARS.map(function (b) { return b[1] + " " + b[2] + ": <b>" + Math.round(PS[b[0]]) + "%</b>"; }).join("<br>");
-    txt += "<br>⚡ أقصى طاقة الحين: <b>" + Math.round(plEnergyCap()) + "%</b>";
-    txt += "<br>❤️ النبض: <b>" + Math.round(PS.hr) + "</b> نبضة/د · 🫁 التنفس: <b>" + Math.round(PS.br) + "</b>/د";
-    txt += "<br>😮‍💨 اللهاث: <b>" + (PS.pant > 0.6 ? "شديد" : (PS.pant > 0.3 ? "خفيف" : "لا")) + "</b>";
-    txt += "<br>🩹 الألم: <b>" + Math.round(plPain()) + "%</b>";
-    txt += "<br>🩸 الجروح: " + (PS.injuries.length ? PS.injuries.map(function (j) { return "<br>• " + j.type + " في " + j.part + " (" + j.sev + "%)"; }).join("") : "<b>لا يوجد</b>");
+    var txt = PBARS.map(function (b) { return PXI(b[1]) + " " + b[2] + ": <b>" + Math.round(PS[b[0]]) + "%</b>"; }).join("<br>");
+    txt += "<br>أقصى طاقة الحين: <b>" + Math.round(plEnergyCap()) + "%</b>";
+    txt += "<br>النبض: <b>" + Math.round(PS.hr) + "</b> نبضة/د · التنفس: <b>" + Math.round(PS.br) + "</b>/د";
+    txt += "<br>اللهاث: <b>" + (PS.pant > 0.6 ? "شديد" : (PS.pant > 0.3 ? "خفيف" : "لا")) + "</b>";
+    txt += "<br>الألم: <b>" + Math.round(plPain()) + "%</b>";
+    txt += "<br>الجروح: " + (PS.injuries.length ? PS.injuries.map(function (j) { return "<br>• " + j.type + " في " + j.part + " (" + j.sev + "%)"; }).join("") : "<b>لا يوجد</b>");
     txt += '<br><br><span style="color:#aaa;font-size:12px">100% = حالة طبيعية (شبعان، مرتاح، ما يحتاج حمام...). كل ما نزل الشريط زاد الاحتياج.</span>';
     d.innerHTML = txt; items.appendChild(d);
     addItem("رجوع", function () { buildMenu(); }, false, "cancel");
@@ -711,7 +900,9 @@ buildMenu = function (page) {
   }
   _bmP(page);
   if (!page) {
-    [["🎒 الانفنتوري", "inv"], ["🧍 حالة ستيفن", "body"]].reverse().forEach(function (x) {
+    var sb = document.createElement("button"); sb.className = "it"; sb.textContent = SND.on ? "الأصوات: تشتغل (اضغط للإيقاف)" : "الأصوات: موقفة (اضغط للتشغيل)";
+    sb.onclick = function () { sndInit(); sndSetOn(!SND.on); buildMenu(); }; items.insertBefore(sb, items.lastChild);
+    [["الانفنتوري", "inv"], ["حالة ستيفن", "body"]].reverse().forEach(function (x) {
       var b = document.createElement("button"); b.className = "it"; b.textContent = x[0]; b.onclick = function () { buildMenu(x[1]); };
       items.insertBefore(b, items.firstChild);
     });
@@ -766,6 +957,10 @@ const PAGE_CSS = `#joy{position:fixed;left:18px;bottom:calc(env(safe-area-inset-
 #pst .pb i{position:absolute;left:0;top:0;bottom:0;border-radius:4px}
 #pst .pb u{position:absolute;top:0;bottom:0;width:2px;background:rgba(255,255,255,.7)}
 #pst .pv{width:22px;text-align:left;color:#e7d9a8;font-variant-numeric:tabular-nums}
+#pst .ph{display:flex;gap:8px;justify-content:space-between;direction:ltr}
+#pst .hd{display:inline-flex;align-items:center;gap:3px}
+#pst .hd i{font-style:normal;color:#aaa}
+#pst .hi{width:14px;height:14px;object-fit:contain;image-rendering:pixelated}
 #pst .px{margin-top:3px;color:#ccc;font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #log{right:182px}
 #acts{position:fixed;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 92px);z-index:15;display:flex;flex-direction:column;gap:8px;align-items:flex-end}
@@ -782,7 +977,7 @@ const PAGE_CSS = `#joy{position:fixed;left:18px;bottom:calc(env(safe-area-inset-
 .body{font-size:14px;line-height:1.9;padding:4px 2px}
 .body b{color:#A9D6B4}`;
 
-const PAGE_HTML = `<div id="joy"><div id="knob"></div></div><button id="stbtn">🪜</button><button id="runbtn">Run</button>
+const PAGE_HTML = `<div id="joy"><div id="knob"></div></div><button id="stbtn"></button><button id="runbtn">Run</button>
 <div id="pst"></div><div id="acts"></div>`;
 
 function patch(html) {

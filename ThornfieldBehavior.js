@@ -279,7 +279,7 @@ var PBARS = [
 ];
 // سرعة النقص لكل دقيقة لعبة (100 ÷ عدد الدقائق حتى يفرغ الشريط)
 var PRATE = { hunger: 100 / (16 * 60), thirst: 100 / (10 * 60), sleep: 100 / (18 * 60), bladder: 100 / (6 * 60) };
-var PWALK = 8, PRUN = 19;
+var PWALK = 13, PRUN = 30;   // مشي ≈ 2.6 م/ث، ركض ≈ 6 م/ث (الخانة 10 وحدات = مترين)
 function pClamp(v) { return Math.max(0, Math.min(100, v)); }
 
 // ---------- الجروح والألم (جاهزة للمستقبل) ----------
@@ -391,6 +391,22 @@ var PK = (OUTD && OUTD.pickups) || {}, PKDEF = {}, PKBY = {}, PKWANT = {}, PKTIM
   PKDROP[it.id] = { id: it.id, item: it.item, size: it.size, img: { other: it.img.other, winter: it.img.other } };
 });
 function plItemImg(id) { var d = PKDEF[id]; return d && IIMG[d.img.other] && imgOK(IIMG[d.img.other]) ? IIMG[d.img.other] : null; }
+// صور الأغراض فيها هوامش شفافة كبيرة (الفطر البني مثلًا 16 بكسل داخل صورة 64)، فنقصّها على الجزء المرئي.
+// لهذا size في pickups = عرض الجزء المرئي من الغرض.
+var PCROP = [];
+function plCrop(im) {
+  for (var i = 0; i < PCROP.length; i++) if (PCROP[i].im === im) return PCROP[i];
+  var W = im.naturalWidth, H = im.naturalHeight, c = mk(W, H), g = c.getContext("2d"), x0 = W, y0 = H, x1 = -1, y1 = -1, d, x, y;
+  g.drawImage(im, 0, 0);
+  try { d = g.getImageData(0, 0, W, H).data; } catch (e) { d = null; }
+  if (d) for (y = 0; y < H; y++) for (x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3] > 10) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  if (x1 < 0) { x0 = 0; y0 = 0; x1 = W - 1; y1 = H - 1; }
+  var r = { im: im, x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
+  var cc = mk(r.w, r.h); cc.getContext("2d").drawImage(im, r.x, r.y, r.w, r.h, 0, 0, r.w, r.h);
+  try { r.url = cc.toDataURL(); } catch (e2) { r.url = im.src; }
+  PCROP.push(r); return r;
+}
+function plObjRect(o, im) { var q = plCrop(im), w = o.it.size, h = w * q.h / q.w; return { x: o.x - w / 2, y: o.y - h, w: w, h: h, q: q }; }
 function plItemName(h) { return h ? (PK[h.key] ? PK[h.key].name : h.key) : "فاضية"; }
 function plWinterHidden(key) { return season == 3 && PK[key] && PK[key].winter === false; }
 // هل الغرض ظاهر الحين (الفطر يختفي بالشتاء، والمرمي داخل البيت يُرى بدوره فقط)
@@ -400,7 +416,13 @@ function plObjShown(o) {
   return shownFloor(o.b, m) === o.f;
 }
 var _drawObj = drawObj;
-drawObj = function (o) { if (o.b && !plObjShown(o)) return; _drawObj(o); };
+drawObj = function (o) {
+  if (o.b && !plObjShown(o)) return;
+  if (!o.it.item) { _drawObj(o); return; }
+  var im = seasonImg(o.it.img); if (!im) return;
+  var r = plObjRect(o, im);
+  ctx.drawImage(im, r.q.x, r.q.y, r.q.w, r.q.h, r.x, r.y, r.w, r.h);
+};
 function plNearItem() {
   var best = null, bd = 9, pb = bAt(player.x, player.y);
   OBJS.forEach(function (o) {
@@ -487,14 +509,14 @@ function plActions() {
   if (l && l.k == "bro") a.push(["🛏️ نام", plSleep, PS.sleep > 85]);
   return a;
 }
-var actsEl = document.getElementById("acts"), plActKey = "";
+var actsEl = document.getElementById("acts"), plActKey = null;
 function plActBtns() {
   var a = plActions(), key = a.map(function (x) { return x[0] + (x[2] ? 0 : 1); }).join("|");
   if (key == plActKey) return;
   plActKey = key; actsEl.innerHTML = "";
   a.forEach(function (x) {
     var b = document.createElement("button"); b.textContent = x[0]; b.disabled = !!x[2];
-    var go = function (ev) { ev.preventDefault(); ev.stopPropagation(); if (!b.disabled) { x[1](); plActKey = ""; } };
+    var go = function (ev) { ev.preventDefault(); ev.stopPropagation(); if (!b.disabled) { x[1](); plActKey = null; plActBtns(); } };
     b.addEventListener("touchstart", go, { passive: false }); b.onclick = go;
     actsEl.appendChild(b);
   });
@@ -557,8 +579,9 @@ function plOverlay() {
     ["L", "R"].forEach(function (h) {
       var it = PS.hands[h]; if (!it) return;
       var im = plItemImg(it.id); if (!im) return;
-      var w = 5 * s, hh = w * im.naturalHeight / im.naturalWidth, ox = (h == "R" ? 6 : -6) * s;
-      ctx.drawImage(im, px + ox - w / 2, py + 3 * s - hh, w, hh);
+      var q = plCrop(im), w = 5 * s, hh = w * q.h / q.w, ox = (h == "R" ? 6 : -6) * s;
+      if (hh > 6 * s) { w *= 6 * s / hh; hh = 6 * s; }
+      ctx.drawImage(im, q.x, q.y, q.w, q.h, px + ox - w / 2, py + 3 * s - hh, w, hh);
     });
     // فقاعة اللهاث
     if (PS.pant > 0.4) {
@@ -652,7 +675,7 @@ function plSlot(h) {
   var it = PS.hands[h], d = document.createElement("div"); d.className = "slot";
   var im = it ? plItemImg(it.id) : null;
   d.innerHTML = '<div class="sh">' + (h == "R" ? "✋ اليد اليمنى" : "🤚 اليد اليسرى") + '</div>' +
-    '<div class="si">' + (im ? '<img src="' + im.src + '">' : '<span>' + (it ? "📦" : "—") + '</span>') + '</div>' +
+    '<div class="si">' + (im ? '<img src="' + plCrop(im).url + '">' : '<span>' + (it ? "📦" : "—") + '</span>') + '</div>' +
     '<div class="sn">' + (it ? plItemName(it) : "فاضية") + '</div>';
   if (it) {
     var info = document.createElement("div"); info.className = "sd"; info.textContent = PK[it.key] ? PK[it.key].info : ""; d.appendChild(info);

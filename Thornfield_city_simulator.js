@@ -98,11 +98,11 @@ const OUTDOOR = {
       img: { other: "other_sesons/details/huge_rock_1.png", winter: "in_winter/details/huge_rock_1.png" } },
     { id: "big_rock", count: 20, size: 22,
       img: { other: "other_sesons/details/big_rock_1.png", winter: "in_winter/details/big_rock_1.png" } },
-    // item = نوع الغرض لو ستيفن يقدر يلتقطه (معرّف من pickups تحت)
-    { id: "small_rock_1", item: "small_rock", count: 25, size: 22, img: { other: "other_sesons/details/small_rock_1.png" } },
-    { id: "small_rock_2", item: "small_rock", count: 25, size: 22, img: { other: "other_sesons/details/small_rock_2.png" } },
-    { id: "brown_mushroom", item: "brown_mushrooms", count: 20, size: 8, img: { other: "other_sesons/details/brown_mushroom.png" } },
-    { id: "white_mushrooms", item: "white_mushrooms", count: 20, size: 8, img: { other: "other_sesons/details/white_mushrooms.png" } },
+    // item = نوع الغرض لو ستيفن يقدر يلتقطه (معرّف من pickups تحت). للأغراض هذي size = عرض الجزء المرئي فقط (بدون الهوامش الشفافة)
+    { id: "small_rock_1", item: "small_rock", count: 25, size: 20, img: { other: "other_sesons/details/small_rock_1.png" } },
+    { id: "small_rock_2", item: "small_rock", count: 25, size: 20, img: { other: "other_sesons/details/small_rock_2.png" } },
+    { id: "brown_mushroom", item: "brown_mushrooms", count: 20, size: 9, img: { other: "other_sesons/details/brown_mushroom.png" } },
+    { id: "white_mushrooms", item: "white_mushrooms", count: 20, size: 11, img: { other: "other_sesons/details/white_mushrooms.png" } },
     { id: "dog_footprints", count: 12, size: 9, flat: true, img: { other: "other_sesons/details/dog_footprints.png" } },
     { id: "water_hole", count: 10, size: 9, flat: true, img: { other: "other_sesons/details/hole_full_of_water.png" } }
   ],

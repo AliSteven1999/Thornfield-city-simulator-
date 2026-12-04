@@ -142,8 +142,9 @@ function bhStartGo(e, go) {
 }
 function bhMove(dt) {
   ents.forEach(function (e) {
+    if (e !== player) e.shiv = WX.ev && WX.ev.id == "blizzard" ? wxStormAt(e.x, e.y) * (bAt(e.x, e.y) ? 0 : 1) : 0; // السكان يرتجفون بالعاصفة الثلجية
     if (!e.path || e.chatting) return;
-    var left = SPEED * dt;
+    var left = SPEED * dt * wxSlowAt(e.x, e.y);
     while (left > 0 && e.path && e.path.length) {
       var w = e.path[0], dx = w.x - e.x, dy = w.y - e.y, d = Math.hypot(dx, dy);
       if (d <= left) { e.x = w.x; e.y = w.y; e.floor = w.f; left -= d; e.path.shift(); }
@@ -275,7 +276,10 @@ var PS = {
   pain: 0,            // ألم عام (0 = لا ألم) — يُضاف له ألم الجروح
   injuries: [],       // جروح: { part: "الساق اليسرى", type: "جرح", sev: 0-100, bleed: 0-1 } — فاضية حاليًا
   hands: { R: null, L: null },   // { key: "small_rock", id: "small_rock_1" }
-  run: false, pant: 0, hr: 72, br: 14, moving: false, blinkT: 0, blinkA: 0, sleepFx: 0
+  run: false, pant: 0, hr: 72, br: 14, moving: false, blinkT: 0, blinkA: 0, sleepFx: 0,
+  bt: 37,             // حرارة الجسم (سيلزي)
+  wear: "",           // "winter" = لابس ملابس شتوية
+  cold: 0, heat: 0    // 0..1 تأثير البرد (رجفة، تنفس أسرع، تجمد حواف الشاشة) والحر (عرق، عطش)
 };
 var PBARS = [
   ["energy", "energy", "الطاقة"], ["hunger", "hunger", "الجوع"], ["sleep", "sleep", "النعاس"],
@@ -323,6 +327,7 @@ function plSpeed() {
   if (PS.sleep < 15) m *= 0.85;
   if (PS.bladder < 10) m *= 0.85;
   if (PS.pant > 0.85 && !running) m *= 0.85;
+  m *= wxSlowAt(player.x, player.y) * (1 - 0.15 * PS.cold); // العواصف والبرد يبطّئون
   PS.isRunning = running;
   return v * Math.max(0.25, m) * Math.max(0.35, mag);
 }
@@ -376,9 +381,35 @@ function plTick(dt, moved) {
   if (PS.pant < 0.2) PS.pantSaid = 0;
   // النزيف من الجروح (لو فيه)
   PS.injuries.forEach(function (j) { if (j.bleed) PS.blood = pClamp(PS.blood - j.bleed * dt * 0.1); });
+  // ---- حرارة الجسم: تتبع حرارة المكان (داخل البيت أو برا) والملابس والطقس ----
+  var bIn = bAt(player.x, player.y), Ta = tempAt(player.x, player.y), warm = PS.wear == "winter";
+  var felt = Ta + (warm ? 13 : 0) - (bIn ? 0 : 4 * wxIs("gale") + 2 * wxIs("breeze") + 3 * wxIs("thunder"));
+  var bz = bIn ? 0 : (WX.ev && WX.ev.id == "blizzard" ? wxStormAt(player.x, player.y) : 0);
+  var btT = 37 + (felt < 16 ? (felt - 16) * 0.07 : 0) + (felt > 29 ? (felt - 29) * 0.07 : 0) + (running ? 0.5 : (moved ? 0.12 : 0)) - bz * 1.2;
+  btT = Math.max(34.5, Math.min(39.5, btT));
+  PS.bt += (btT - PS.bt) * Math.min(1, dt * 0.02);
+  // البرد: العاصفة الثلجية، أو طالع برا بالشتاء بدون ملابس شتوية، أو حرارة جسمه نازلة
+  var coldT = Math.max(bz * (warm ? 0.75 : 1), (!bIn && season == 3 && !warm) ? Math.min(1, 0.45 + (4 - Ta) / 14) : 0, (36.5 - PS.bt) / 1.2);
+  coldT = Math.max(0, Math.min(1, coldT));
+  PS.cold += (coldT - PS.cold) * Math.min(1, dt * (coldT > PS.cold ? 0.25 : 0.12));
+  var heatT = Math.max(0, Math.min(1, (PS.bt - 37.3) / 1.2 + (warm && Ta > 18 ? 0.35 : 0)));
+  PS.heat += (heatT - PS.heat) * Math.min(1, dt * 0.15);
+  if (PS.heat > 0.05) PS.thirst = pClamp(PS.thirst - PRATE.thirst * min * PS.heat * 1.5);
+  if (PS.cold > 0.05) PS.energy = Math.max(0, PS.energy - PS.cold * 0.15 * dt);
+  player.shiv = PS.cold;
+  // البرَد يوجع لو ستيفن برا
+  var hlI = bIn ? 0 : wxIs("hail");
+  if (hlI > 0.3 && !frozen) {
+    PS.energy = Math.max(0, PS.energy - hlI * 0.25 * dt);
+    if (!PS.hailSaid) { PS.hailSaid = 1; log("حبات البرَد تضرب ستيفن! أحسن يدخل مكان مغطى."); }
+  } else if (!wxIs("hail")) PS.hailSaid = 0;
+  if (PS.cold > 0.5 && !PS.coldSaid) { PS.coldSaid = 1; log(warm ? "ستيفن يرتجف من البرد..." : "ستيفن يرتجف من البرد... يحتاج ملابس شتوية."); }
+  if (PS.cold < 0.2) PS.coldSaid = 0;
+  if (PS.heat > 0.5 && !PS.heatSaid) { PS.heatSaid = 1; log("ستيفن يتصبب عرق من الحر."); }
+  if (PS.heat < 0.2) PS.heatSaid = 0;
   // نبض القلب والتنفس
-  var hrT = 72 + (pz.hr || 0) + (moved ? 22 : 0) + (running ? 60 : 0) + PS.pant * 25 + plPain() * 0.35 + (100 - PS.blood) * 0.9 + (PS.energy < 15 ? 8 : 0);
-  var brT = 14 + (pz.br || 0) + (moved ? 4 : 0) + (running ? 14 : 0) + PS.pant * 16 + plPain() * 0.08 + (100 - PS.blood) * 0.15;
+  var hrT = PS.cold * 10 + PS.heat * 12 + 72 + (pz.hr || 0) + (moved ? 22 : 0) + (running ? 60 : 0) + PS.pant * 25 + plPain() * 0.35 + (100 - PS.blood) * 0.9 + (PS.energy < 15 ? 8 : 0);
+  var brT = 14 + PS.cold * 8 + PS.heat * 5 + (pz.br || 0) + (moved ? 4 : 0) + (running ? 14 : 0) + PS.pant * 16 + plPain() * 0.08 + (100 - PS.blood) * 0.15;
   PS.hr += (hrT - PS.hr) * Math.min(1, dt * (hrT > PS.hr ? 0.8 : 0.25));
   PS.br += (brT - PS.br) * Math.min(1, dt * 0.6);
   // رمش النعاس: لما النعاس شديد عيونه تتسكّر لحظات
@@ -517,6 +548,7 @@ function plActions() {
   if (l && l.t == "bath") a.push(["استخدم الحمام", function () { PS.bladder = 100; plAdvance(4); log("ستيفن استخدم الحمام وغسل يديه."); }, PS.bladder > 90, "toilet"]);
   if (l && (l.t == "bath" || l.t == "kitchen")) a.push(["اشرب ماء", function () { PS.thirst = pClamp(PS.thirst + 35); PS.bladder = pClamp(PS.bladder - 5); plAdvance(1); log("ستيفن شرب ماء."); }, PS.thirst > 95, "thirst"]);
   if (l && l.k == "bro") a.push(["نام", plSleep, PS.sleep > 85, "bed"]);
+  if (l && l.k == "bro") a.push([PS.wear ? "اخلع الملابس الشتوية" : "البس ملابس شتوية", plWearToggle, false, "coat"]);
   if (player.pose) a.push([player.seat ? "قوم" : "وقوف", plStand, false, "body"]);
   else {
     var st = plNearSeat(); if (st) a.push(["اجلس على " + st.pr.n, function () { var s2 = plNearSeat(); if (s2) plSit(s2); }, false, "body"]);
@@ -535,6 +567,13 @@ function plActBtns() {
     b.addEventListener("touchstart", go, { passive: false }); b.onclick = go;
     actsEl.appendChild(b);
   });
+}
+// ---------- الملابس الشتوية (من غرفة ستيفن): تحمي من البرد، بس تحرّ لو الجو دافي ----------
+var PL_WINTER_PAL = { s: "#e0ac84", h: "#a83a34", t: "#6a4a32", p: "#2e3a5a", o: "#3a2a20", long: 0 }; // طاقية حمراء + معطف بني
+function plWearApply() { player.pal = PS.wear == "winter" ? PL_WINTER_PAL : chPal(player.name); }
+function plWearToggle() {
+  PS.wear = PS.wear ? "" : "winter"; plWearApply(); plAdvance(3);
+  log(PS.wear ? "ستيفن لبس المعطف والطاقية." : "ستيفن خلع الملابس الشتوية.");
 }
 // ---------- النوم: مدته تعتمد على حال ستيفن ----------
 // كل شيء ممتاز = نوم قصير وعشوائي، وبالليل يصحى الصباح غالبًا.
@@ -679,6 +718,8 @@ function plHud() {
   var pain = plPain();
   if (!pstMin) {
     h += '<div class="px">' + PXI("injury") + " " + (PS.injuries.length ? PS.injuries.length + " جروح" : "بلا جروح") + ' · ' + (pain > 0 ? "ألم " + Math.round(pain) + "%" : "بلا ألم") + '</div>';
+    var Ta2 = Math.round(tempAt(player.x, player.y));
+    h += '<div class="px">' + PXI("temp") + " الجسم " + PS.bt.toFixed(1) + "° · المكان " + Ta2 + "°C" + (PS.cold > 0.3 ? " يرتجف" : (PS.heat > 0.3 ? " يعرق" : "")) + (PS.wear ? " · " + PXI("coat") : "") + '</div>';
     h += '<div class="px">' + PXI("heart") + " " + Math.round(PS.hr) + ' نبضة · ' + PXI("lungs") + " " + Math.round(PS.br) + (PS.pant > 0.4 ? " يلهث" : "") + '</div>';
     h += '<div class="px ph">' + plHandHtml("L") + plHandHtml("R") + '</div>';
   }
@@ -735,6 +776,24 @@ function plOverlay() {
   }
   if (SET.fx === false) { dark *= 0.35; red *= 0.5; }
   vig(0, 0, 0, dark);
+  // الحر: حواف دافية · العاصفة الترابية: حواف غبار · البرد: حواف تتجمد وبلورات ثلج تزحف من الأطراف
+  if (PS.heat > 0.03) vig(255, 140, 50, PS.heat * 0.35);
+  var dz = WX.ev && WX.ev.id == "dust" && !bAt(p.x, p.y) ? wxStormAt(p.x, p.y) : 0;
+  if (dz > 0.03) vig(170, 128, 70, dz * 0.6);
+  if (PS.cold > 0.03) {
+    var fc = PS.cold * (SET.fx === false ? 0.5 : 1);
+    vig(205, 228, 250, fc * 0.6);
+    var cs = 5, fy0, fx0;
+    for (fy0 = 0; fy0 < VH; fy0 += cs) for (fx0 = 0; fx0 < VW; fx0 += cs) {
+      var ed = Math.min(fx0, fy0, VW - fx0, VH - fy0) / (Math.min(VW, VH) * 0.5), th = fc * 0.3 - ed;
+      if (th <= 0) continue;
+      var hv = h2(fx0, fy0, 771); if (hv > th * 4) continue;
+      ctx.fillStyle = hv < th * 1.5 ? "rgba(250,253,255,0.85)" : "rgba(214,232,250,0.7)";
+      var ox = Math.floor(h2(fx0, fy0, 772) * 4), oy = Math.floor(h2(fx0, fy0, 773) * 4);
+      ctx.fillRect(fx0 + ox, fy0 + oy, 1, 1);
+      if (hv < th * 2) { ctx.fillRect(fx0 + ox - 1, fy0 + oy, 3, 1); ctx.fillRect(fx0 + ox, fy0 + oy - 1, 1, 3); } // بلورة صغيرة +
+    }
+  }
   vig(150, 0, 0, red * (0.85 + 0.15 * Math.sin(t * PS.hr / 30)));
   // رمش النعاس / النوم
   if (PS.blinkA > 0) {
@@ -779,7 +838,7 @@ function plMouth() {
 // ---------- النَّفَس: مع كل زفرة تطلع نفخة هواء أبيض (كثيرة مع اللهاث، وخفيفة في البرد) ----------
 var BREATH = [], brPh = 0;
 function plBreath(dt) {
-  var M = plMouth(), cold = season == 3 || (season != 1 && nightAmt() > 0.6), i;
+  var M = plMouth(), cold = tempAt(player.x, player.y) < 8, i;
   brPh += dt * PS.br / 60;
   if (brPh >= 1) {
     brPh -= Math.floor(brPh); sndBreath();
@@ -826,6 +885,9 @@ function sndInit() {
   var c; try { c = SND.ctx = new AC(); } catch (e) { return; }
   SND.master = c.createGain(); SND.master.gain.value = SND.on ? 0.9 * (SET.vol == null ? 1 : SET.vol) : 0; SND.master.connect(c.destination);
   var comp = c.createDynamicsCompressor(); comp.connect(SND.master); SND.out = comp;
+  // مسار أصوات الخارج (نهر، رياح، مطر، رعد، جرس، حشرات...): لما ستيفن داخل بيت يخف ويكتم (lowpass)
+  SND.ob = c.createGain(); SND.oblp = c.createBiquadFilter(); SND.oblp.type = "lowpass"; SND.oblp.frequency.value = 18000;
+  SND.ob.connect(SND.oblp); SND.oblp.connect(comp);
   var len = c.sampleRate * 3, i, last = 0;
   SND.white = c.createBuffer(1, len, c.sampleRate); var w = SND.white.getChannelData(0); for (i = 0; i < len; i++) w[i] = Math.random() * 2 - 1;
   SND.brown = c.createBuffer(1, len, c.sampleRate); var br = SND.brown.getChannelData(0);
@@ -839,7 +901,7 @@ function sndInit() {
       c.decodeAudioData(arr.buffer, function (buf) { SND.buf[k] = buf; if (k == "river" || k == "wind" || k == "night") sndAmbBuild(k); }, function () {});
     } catch (e2) {}
   });
-  ["river", "wind"].forEach(sndAmbBuild);
+  ["river", "wind", "rain", "storm"].forEach(sndAmbBuild);
 }
 document.addEventListener("touchend", sndInit, true);
 document.addEventListener("touchstart", sndInit, true);
@@ -854,7 +916,7 @@ function sndSetOn(on) {
 function sndAmbBuild(k) {
   var c = SND.ctx; if (!c || (SND.amb[k] && !SND.buf[k])) return;
   if (SND.amb[k]) { try { SND.amb[k].src.stop(); } catch (e) {} }
-  var g = c.createGain(); g.gain.value = 0; g.connect(SND.out);
+  var g = c.createGain(); g.gain.value = 0; g.connect(SND.ob || SND.out);
   var a = { g: g, f: null };
   if (SND.buf[k]) { var s0 = c.createBufferSource(); s0.buffer = SND.buf[k]; s0.loop = true; s0.connect(g); s0.start(); a.src = s0; a.file = 1; }
   else if (k == "river") {
@@ -871,6 +933,22 @@ function sndAmbBuild(k) {
     var lw = c.createBiquadFilter(); lw.type = "lowpass"; lw.frequency.value = 1400;
     s3.connect(bw); bw.connect(lw); lw.connect(g); s3.start(0, 0.7);
     a.src = s3; a.f = bw;
+  } else if (k == "rain") { // مطر: خشخشة عالية + هدير خفيف تحت
+    var s4 = c.createBufferSource(); s4.buffer = SND.white; s4.loop = true;
+    var hp = c.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 1100;
+    var lp2 = c.createBiquadFilter(); lp2.type = "lowpass"; lp2.frequency.value = 7500;
+    var s5 = c.createBufferSource(); s5.buffer = SND.brown; s5.loop = true;
+    var lp3 = c.createBiquadFilter(); lp3.type = "lowpass"; lp3.frequency.value = 420;
+    var g3 = c.createGain(); g3.gain.value = 0.5;
+    s4.connect(hp); hp.connect(lp2); lp2.connect(g); s5.connect(lp3); lp3.connect(g3); g3.connect(g); s4.start(0, 1.9); s5.start(0, 0.4);
+    a.src = s4;
+  } else if (k == "storm") { // عاصفة: عويل ريح قوي
+    var s6 = c.createBufferSource(); s6.buffer = SND.white; s6.loop = true;
+    var b6 = c.createBiquadFilter(); b6.type = "bandpass"; b6.frequency.value = 650; b6.Q.value = 2.2;
+    var s7 = c.createBufferSource(); s7.buffer = SND.brown; s7.loop = true;
+    var l7 = c.createBiquadFilter(); l7.type = "lowpass"; l7.frequency.value = 300;
+    s6.connect(b6); b6.connect(g); s7.connect(l7); l7.connect(g); s6.start(0, 2.3); s7.start(0, 1.1);
+    a.src = s6; a.f = b6;
   }
   SND.amb[k] = a;
 }
@@ -880,16 +958,26 @@ function sNoise(t0, dur, type, f, q, vol, att, src) {
   var c = SND.ctx, s = c.createBufferSource(); s.buffer = src || SND.white;
   var fl = c.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q;
   var g = c.createGain(); g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(vol, t0 + att); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-  s.connect(fl); fl.connect(g); g.connect(SND.out); s.start(t0, Math.random() * 2.5, dur + 0.05);
+  s.connect(fl); fl.connect(g); g.connect(SND.cur || SND.out); s.start(t0, Math.random() * 2.5, dur + 0.05);
 }
 function sTone(t0, dur, f0, f1, vol, type, att) {
   var c = SND.ctx, o = c.createOscillator(); o.type = type || "sine"; o.frequency.setValueAtTime(f0, t0); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t0 + dur);
   var g = c.createGain(); g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(vol, t0 + (att || 0.005)); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-  o.connect(g); g.connect(SND.out); o.start(t0); o.stop(t0 + dur + 0.05);
+  o.connect(g); g.connect(SND.cur || SND.out); o.start(t0); o.stop(t0 + dur + 0.05);
 }
 function sFile(k, vol, rate) {
   var c = SND.ctx, s = c.createBufferSource(); s.buffer = SND.buf[k]; s.playbackRate.value = rate || (0.92 + Math.random() * 0.16);
-  var g = c.createGain(); g.gain.value = vol; s.connect(g); g.connect(SND.out); s.start();
+  var g = c.createGain(); g.gain.value = vol; s.connect(g); g.connect(SND.cur || SND.out); s.start();
+}
+// يشغّل أصوات الخارج على مسار الخارج (يخف ويكتم لما ستيفن داخل بيت)
+function sOut(fn) { SND.cur = SND.ob || null; try { fn(); } finally { SND.cur = null; } }
+// الرعد: طقة (لو قريب) + هدير منخفض طويل
+function sndThunder(near) {
+  var t = SND.ctx.currentTime + 0.02;
+  if (near > 0.5) sNoise(t, 0.35, "highpass", 1500, 0.6, 0.3 * near, 0.004);
+  sNoise(t + 0.05, 3.2 + near, "lowpass", 180 + near * 120, 0.8, 0.55 + near * 0.3, 0.12, SND.brown);
+  sNoise(t + 0.4, 2.4, "lowpass", 90, 1, 0.45, 0.3, SND.brown);
+  sNoise(t + 1.1, 2, "lowpass", 140, 1, 0.3, 0.4, SND.brown);
 }
 // ---- الخطوات ----
 function sndSurface() {
@@ -901,6 +989,7 @@ function sndSurface() {
     if (t == "roof" || t == "terrace") return season == 3 ? "snow" : "stone";
     return "wood";
   }
+  if (wxPuddleAt(p.x, p.y + 2)) return "puddle"; // بقعة ماء بعد المطر
   var k = clsAt(p.x, p.y + 3);
   if (k == 4 || k == 5) return season == 3 ? "snow" : "gravel";
   if (season == 3) return k == 2 ? "slush" : "snow";
@@ -927,6 +1016,11 @@ function sndStep(run) {
   } else if (sf == "tile") {
     sNoise(t, 0.045, "highpass", 2600, 0.7, 0.16 * v, 0.001);
     sTone(t, 0.06, 330, 190, 0.12 * v);
+  } else if (sf == "puddle") { // طبطبة ماء: لطمة + رشة + قطرات
+    sNoise(t, 0.08, "lowpass", 700, 1, 0.34 * v, 0.003);
+    sNoise(t + 0.008, 0.2, "bandpass", 1300 + r() * 700, 1.3, 0.24 * v, 0.01);
+    sNoise(t + 0.03, 0.14, "highpass", 3800, 0.7, 0.08 * v, 0.02);
+    for (i = 0; i < 5; i++) { var tq = t + 0.05 + r() * 0.16, f0 = 700 + r() * 1100; sTone(tq, 0.05, f0, f0 * 1.6, 0.05 * v, "sine", 0.003); }
   } else if (sf == "slush") {
     sNoise(t, 0.16, "lowpass", 900, 1, 0.22 * v, 0.01);
     sNoise(t + 0.02, 0.11, "bandpass", 2400, 3, 0.07 * v, 0.01);
@@ -966,17 +1060,17 @@ function sndBellStrike(t, vol) {
     var o2 = c.createOscillator(); o2.type = "sine"; o2.frequency.value = fr * 1.0035; // نبض بطيء (wobble) مثل الجرس الحقيقي
     var g2 = c.createGain(); g2.gain.value = 0.5;
     g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol * p[1], t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + p[2]);
-    o.connect(g); o2.connect(g2); g2.connect(g); g.connect(SND.out);
+    o.connect(g); o2.connect(g2); g2.connect(g); g.connect(SND.cur || SND.out);
     o.start(t); o2.start(t); o.stop(t + p[2] + 0.1); o2.stop(t + p[2] + 0.1);
   });
   sNoise(t, 0.08, "bandpass", 2400, 1.2, vol * 0.5, 0.002); // ضربة المطرقة
 }
 function sndBell() {
   var d = Math.hypot(player.x - BELL.x, player.y - BELL.y), b = bAt(player.x, player.y);
-  var vol = 0.26 * Math.max(0.12, 1 - d / 1500) * (b ? 0.4 : 1), t = SND.ctx.currentTime + 0.05;
+  var vol = 0.26 * Math.max(0.12, 1 - d / 1500), t = SND.ctx.currentTime + 0.05;
   for (var i = 0; i < BELL.n; i++) {
-    if (SND.buf.bell) { (function (k) { setTimeout(function () { sFile("bell", vol * 2.5, 1); }, k * BELL.gap * 1000); })(i); }
-    else sndBellStrike(t + i * BELL.gap, vol);
+    if (SND.buf.bell) { (function (k) { setTimeout(function () { sOut(function () { sFile("bell", vol * 2.5, 1); }); }, k * BELL.gap * 1000); })(i); }
+    else sOut(function () { sndBellStrike(t + i * BELL.gap, vol); });
   }
 }
 function bellTick() {
@@ -993,8 +1087,24 @@ function bellTick() {
 // ---- تحديث كل إطار ----
 function sndTick(dt, moved) {
   if (player) bellTick();
+  if (SND.ctx && SND.fz !== frozen) { SND.fz = frozen; sndVol(); } // الحفظ (تجميد العالم) يوقف الأصوات
   if (!SND.ctx || !SND.on || !player) return;
-  var c = SND.ctx, nt = nightAmt(), b = bAt(player.x, player.y), inside = b ? 0.3 : 1, t = (SND.t += dt);
+  var c = SND.ctx, nt = nightAmt(), b = bAt(player.x, player.y), inside = 1, t = (SND.t += dt);
+  if (SND.ob) { SND.ob.gain.setTargetAtTime(b ? 0.28 : 1, c.currentTime, 0.2); SND.oblp.frequency.setTargetAtTime(b ? 480 : 18000, c.currentTime, 0.2); }
+  // الطقس: مطر، عاصفة، رعد
+  var hl = wxIs("hail"), rainV = 0.08 * wxIs("drizzle") + 0.34 * wxIs("thunder") + 0.1 * hl;
+  sndAmb("rain", rainV);
+  if (hl > 0.05 && !frozen) { // البرَد: طقطقة حبات على الأرض والأسطح
+    var nh = Math.floor(dt * 34 * hl + Math.random());
+    sOut(function () { for (var hi = 0; hi < nh; hi++) sNoise(c.currentTime + Math.random() * 0.05, 0.025, "bandpass", 2500 + Math.random() * 3500, 2, (0.05 + Math.random() * 0.08) * (b ? 1.6 : 1), 0.001); });
+  }
+  var stA = 0, stI = WX.ev && WXDEF[WX.ev.id].storm ? wxInt() : 0;
+  if (stI) stA = Math.max(0.12 * stI, wxStormAt(player.x, player.y)) * 0.5;
+  sndAmb("storm", stA);
+  var as = SND.amb.storm; if (as && as.f) as.f.frequency.setTargetAtTime(520 + 380 * Math.max(0, Math.sin(t * 0.7) * 0.6 + Math.sin(t * 1.9) * 0.4), c.currentTime, 0.3);
+  var nowS = performance.now() / 1000;
+  WX.boom = WX.boom.filter(function (q) { if (nowS < q.at) return true; sOut(function () { sndThunder(q.near); }); return false; });
+  var calm = 1 - Math.min(1, rainV * 3 + stA * 2); // الحشرات والعصافير تسكت بالمطر والعواصف
   // الخطوات حسب المسافة المقطوعة
   if (moved && !frozen) {
     var run = PS.isRunning;
@@ -1006,13 +1116,13 @@ function sndTick(dt, moved) {
   var ar = SND.amb.river; if (ar && ar.f) { ar.f.frequency.setTargetAtTime(700 + Math.sin(t * 1.7) * 250 + Math.sin(t * 4.3) * 120, c.currentTime, 0.2); }
   // الرياح: أقوى بالخريف، وتهب على شكل دفعات
   var base = [0.035, 0.02, 0.2, 0.11][season], gust = 0.45 + 0.55 * Math.max(0, Math.sin(t * 0.21) * 0.6 + Math.sin(t * 0.53 + 1) * 0.4);
-  sndAmb("wind", base * gust * (b ? 0.35 : 1));
+  sndAmb("wind", (base + 0.05 * wxIs("breeze") + 0.3 * wxIs("gale") + 0.15 * wxIs("thunder")) * gust);
   var aw = SND.amb.wind; if (aw && aw.f) aw.f.frequency.setTargetAtTime(320 + gust * 520, c.currentTime, 0.4);
   // الليل: صراصير وبومة (عدا الشتاء) · النهار: عصافير (الربيع والصيف)
   if (SND.buf.night) sndAmb("night", (season == 3 ? 0.4 : 1) * nt * 0.4 * inside);
-  if (!SND.buf.night && nt > 0.4 && season != 3 && Math.random() < dt * 3.2 * nt) sndCricket(0.012 * inside * (0.4 + Math.random() * 0.6));
-  if (nt > 0.8 && Math.random() < dt / 45) sndOwl(0.05 * inside);
-  if (nt < 0.2 && (season == 0 || season == 1) && Math.random() < dt / 4) sndBird(0.02 * inside);
+  if (!SND.buf.night && nt > 0.4 && season != 3 && Math.random() < dt * 3.2 * nt * calm) sOut(function () { sndCricket(0.012 * (0.4 + Math.random() * 0.6)); });
+  if (nt > 0.8 && Math.random() < dt / 45 * calm) sOut(function () { sndOwl(0.05); });
+  if (nt < 0.2 && (season == 0 || season == 1) && Math.random() < dt / 4 * calm) sOut(function () { sndBird(0.02); });
 }
 
 // ---------- ربطه بالتحديث ----------
@@ -1160,14 +1270,14 @@ SETTINGS_EXTRA = function () {
   tg("رسائل الأحداث", SET.log !== false, function () { SET.log = SET.log === false; });
   tg("تأثيرات الشاشة (التعب والألم)", SET.fx !== false, function () { SET.fx = SET.fx === false; });
 };
-function sndVol() { if (SND.ctx) SND.master.gain.setTargetAtTime(SND.on ? 0.9 * (SET.vol == null ? 1 : SET.vol) : 0, SND.ctx.currentTime, 0.1); }
+function sndVol() { if (SND.ctx) SND.master.gain.setTargetAtTime(SND.on && !frozen ? 0.9 * (SET.vol == null ? 1 : SET.vol) : 0, SND.ctx.currentTime, 0.1); }
 plApplySet();
 
 // ---------- الحفظ والتحميل (يُحفظ جسد ستيفن ويديه وأغراض الأرض) ----------
 saveState = function () {
   var st = { v: 4, t: clockMin, d: dayN, z: zoom, cx: cam.x, cy: cam.y, p: ents.map(function (e) { return [e.floor, Math.round(e.x * 10) / 10, Math.round(e.y * 10) / 10]; }) };
   var ps = {}; ["energy", "hunger", "sleep", "bladder", "thirst", "blood", "pain"].forEach(function (k) { ps[k] = Math.round(PS[k] * 10) / 10; });
-  st.pl = { s: ps, inj: PS.injuries, h: PS.hands, run: PS.run ? 1 : 0,
+  st.pl = { s: ps, inj: PS.injuries, h: PS.hands, run: PS.run ? 1 : 0, bt: Math.round(PS.bt * 100) / 100, wear: PS.wear, wx: { ev: WX.ev, next: WX.next, oc: WX.oc, pend: WX.pend, wet: Math.round(WX.wet * 1000) / 1000, dust: WX.dust, dry: WX.dry || 0 },
     ln: PROPS.map(function (pr, i) { return pr.slots && pr.slots.some(function (x) { return x; }) ? [i, pr.slots] : null; }).filter(function (x) { return x; }),
     g: OBJS.filter(function (o) { return o.it.item; }).map(function (o) { var g = [o.it.id, Math.round(o.x * 10) / 10, Math.round(o.y * 10) / 10]; if (o.drop) g.push(1, o.b ? o.b.id : "", o.f || 0); return g; }) };
   var s = JSON.stringify(st);
@@ -1185,6 +1295,14 @@ reset = function () {
     if (pl.inj) PS.injuries = pl.inj;
     if (pl.h) PS.hands = { R: pl.h.R && PKDEF[pl.h.R.id] ? pl.h.R : null, L: pl.h.L && PKDEF[pl.h.L.id] ? pl.h.L : null };
     PS.run = !!pl.run;
+    if (typeof pl.bt == "number") PS.bt = pl.bt;
+    PS.wear = pl.wear == "winter" ? "winter" : ""; plWearApply();
+    if (pl.wx) {
+      WX.ev = pl.wx.ev && WXDEF[pl.wx.ev.id] ? pl.wx.ev : null; WX.next = typeof pl.wx.next == "number" ? pl.wx.next : -1;
+      WX.oc = pl.wx.oc && typeof pl.wx.oc.t0 == "number" ? pl.wx.oc : null;
+      WX.pend = pl.wx.pend && WXDEF[pl.wx.pend.id] ? pl.wx.pend : null;
+      WX.wet = typeof pl.wx.wet == "number" ? pl.wx.wet : 0; WX.dust = pl.wx.dust && typeof pl.wx.dust.a == "number" ? pl.wx.dust : null; WX.dry = pl.wx.dry || 0;
+    }
     if (pl.ln) pl.ln.forEach(function (q) { var pr = PROPS[q[0]]; if (pr && pr.slots) pr.slots = q[1].map(function (it) { return it && PKDEF[it.id] ? it : null; }); });
     if (pl.g) {
       var fieldNew = OBJS.filter(function (o) { return o.it.zone == "field"; });

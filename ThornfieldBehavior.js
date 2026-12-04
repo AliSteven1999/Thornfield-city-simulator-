@@ -299,7 +299,7 @@ var PBARS = [
 ];
 // سرعة النقص لكل دقيقة لعبة (100 ÷ عدد الدقائق حتى يفرغ الشريط)
 var PRATE = { hunger: 100 / (16 * 60), thirst: 100 / (10 * 60), sleep: 100 / (18 * 60), bladder: 100 / (6 * 60) };
-var PWALK = 13, PRUN = 30;   // مشي ≈ 2.6 م/ث، ركض ≈ 6 م/ث (الخانة 10 وحدات = مترين)
+var PWALK = 17, PRUN = 40;   // مشي ≈ 3.4 م/ث، ركض ≈ 8 م/ث (الخانة 10 وحدات = مترين)
 function pClamp(v) { return Math.max(0, Math.min(100, v)); }
 
 // ---------- الجروح والألم (جاهزة للمستقبل) ----------
@@ -444,7 +444,7 @@ var PK = (OUTD && OUTD.pickups) || {}, PKDEF = {}, PKBY = {}, PKWANT = {}, PKTIM
 });
 function plItemImg(id) { var d = PKDEF[id]; if (d && d.fu) return fuIcon(d.item); return d && IIMG[d.img.other] && imgOK(IIMG[d.img.other]) ? IIMG[d.img.other] : null; }
 // صورة غرض على الأرض (أغراض الأثاث أيقونات مرسومة بالكود)
-function plObjImg(o) { return o.it.fu ? fuIcon(o.it.item) : seasonImg(o.it.img); }
+function plObjImg(o) { return o.it.fu ? (typeof fuIco == "function" && fuIco(o.it.id) || fuIcon(o.it.item)) : seasonImg(o.it.img); }
 // صور الأغراض فيها هوامش شفافة كبيرة (الفطر البني مثلًا 16 بكسل داخل صورة 64)، فنقصّها على الجزء المرئي.
 // لهذا size في pickups = عرض الجزء المرئي من الغرض.
 var PCROP = [];
@@ -640,7 +640,6 @@ function sndDoor(k, d) {
 }
 function plActions() {
   var a = [], l = plLeaf(), it = plNearItem();
-  if (it) a.push([plFreeHand() ? "التقط " + PK[it.it.item].name : "يدينك ممتلئة", function () { plPick(plNearItem() || it); }, !plFreeHand(), "handR"]);
   if (l && l.t == "bath") a.push(["استخدم الحمام", function () { PS.bladder = 100; plAdvance(4); log("ستيفن استخدم الحمام وغسل يديه."); }, PS.bladder > 90, "toilet"]);
   if (l && (l.t == "bath" || l.t == "kitchen")) a.push(["اشرب ماء", function () { PS.thirst = pClamp(PS.thirst + 35); PS.bladder = pClamp(PS.bladder - 5); plAdvance(1); log("ستيفن شرب ماء."); }, PS.thirst > 95, "thirst"]);
   fuActions(a); // أثاث الغرف (السرير، الخزانة، المكتب...)
@@ -1266,8 +1265,11 @@ hitTest = function (x, y) {
   var te = tapEntTight(x, y);
   if (te) return { t: te.name, l: [], x: te.x, y: te.y, r: 10, ent: te };
   // الأغراض على الأرض (قريب من النقرة بالضبط)
-  var gb = null, gd = 4;
-  OBJS.forEach(function (o) { if (!o.it.item || !plObjImg(o) || (o.b && !plObjShown(o))) return; var d = Math.hypot(o.x - x, o.y - 3 - y); if (d < gd) { gd = d; gb = o; } });
+  var gb = plGroundAt(x, y);
+  if (gb) { // لمس غرض على الأرض: لو قريب ياخذه، لو بعيد يقول اقترب
+    if (plGroundNear(gb)) { plTapPick(gb); return null; }
+    var gk = PK[gb.it.item]; return { t: gk ? fuItName(gb.it.id) : "", l: ["بعيد. اقترب منه بستيفن والمسه عشان تاخذه."], x: gb.x, y: gb.y - 3, r: 5 };
+  }
   // الأثاث: أي نقرة على رسمه (مع هامش)
   var fo0 = gb ? null : fuTapAt(x, y);
   if (fo0) {
@@ -1281,7 +1283,7 @@ hitTest = function (x, y) {
     if (!o.it.item || !plObjImg(o) || (o.b && !plObjShown(o))) return;
     var d = Math.hypot(o.x - x, o.y - 3 - y); if (d < bd) { bd = d; best = o; }
   });
-  if (best) { var pk = PK[best.it.item]; return { t: pk.name, l: [pk.info, "اقترب منه بستيفن وبيظهر لك زر الالتقاط."], x: best.x, y: best.y - 3, r: 6 }; }
+  if (best) { var pk = PK[best.it.item]; return { t: pk.name, l: [pk.info, "بعيد. اقترب منه بستيفن والمسه عشان تاخذه."], x: best.x, y: best.y - 3, r: 6 }; }
   var fo = fuTapAt(x, y);
   if (fo) {
     if (fuDist(fo, player.x, player.y) < 8) { fuTouch(fo); return null; }
@@ -1419,7 +1421,7 @@ plApplySet();
 var FR = 4;
 var FU = [], FUID = {}, FUC = {};
 // حالات الغرفة: الأنوار، الحاسوب، الستارة، سجادة اليوغا، سقاية الأصص، المنبه...
-var FUS = { mx: 0, my: 0, mb: "s4", mf: 1, pwOff: 0, pwHr: -1, ceil: 0, lampS: 0, lampA: 0, night: 1, pc: 0, lap: 0, curtain: 1, mat: 0, water: -9, alarmA: 1, alarmS: 1, cup: 1, tea: 1, cupDay: -1 };
+var FUS = { mx: 0, my: 0, mb: "s4", mf: 1, pwOff: 0, pwHr: -1, ceil: 0, lampS: 0, lampA: 0, night: 1, pc: 0, lap: 0, curtain: 1, mat: 0, water: -9, alarmA: 1, alarmS: 1, cup: 0, tea: 1, cupDay: -1 };
 var FU_HOOKS = {
   onBedJoin: [],   // function (bed, who, others) — أحد استلقى بسرير فيه أحد ثاني
   onBedLeave: [],  // function (bed, who)
@@ -1503,9 +1505,9 @@ IT.d1 = [].concat(
 );
 // الدرج الثاني: جوارب وفانيلات وملابس نوم وملابس داخلية
 IT.d2 = [].concat(
-  fuIt("st_sock_w", "socks", "جوارب بيضاء (ستيفن)", W_, 3, { cloth: { type: "sock", col: W_ } }),
-  fuIt("st_sock_sky", "socks", "جوارب سماوية (ستيفن)", SKY, 2, { cloth: { type: "sock", col: SKY } }),
-  fuIt("st_sock_br", "socks", "جوارب بنية (ستيفن)", "#7a5236", 2, { cloth: { type: "sock", col: "#7a5236" } }),
+  fuIt("st_sock_w", "socks", "جورب أبيض (ستيفن)", W_, 6, { cloth: { type: "sock", col: W_ } }),
+  fuIt("st_sock_sky", "socks", "جورب سماوي (ستيفن)", SKY, 4, { cloth: { type: "sock", col: SKY } }),
+  fuIt("st_sock_br", "socks", "جورب بني (ستيفن)", "#7a5236", 4, { cloth: { type: "sock", col: "#7a5236" } }),
   fuIt("st_vest", "vest", "فانيلة قطنية بيضاء (ستيفن)", W_, 3, { cloth: { type: "shirt", col: W_ } }),
   fuIt("st_pj_sky", "pajama", "بيجاما سماوية مخططة (ستيفن)", SKY, 1, { c2: W_, cloth: { type: "shirt", col: SKY } }),
   fuIt("st_pj_w", "pajama", "بيجاما بيضاء (ستيفن)", W_, 1, { cloth: { type: "shirt", col: W_ } }),
@@ -1517,8 +1519,8 @@ IT.d2 = [].concat(
   fuIt("st_u_brn", "under", "سروال داخلي بني (ستيفن)", "#7a5236", 1, { cloth: { type: "under", col: "#7a5236" } }),
   fuIt("st_u_pink", "under", "سروال داخلي وردي فاتح (ستيفن)", "#f4b8c8", 1, { cloth: { type: "under", col: "#f4b8c8" } }),
   fuIt("st_u_w", "under", "سروال داخلي أبيض (ستيفن)", W_, 1, { cloth: { type: "under", col: W_ } }),
-  fuIt("am_sock_g", "socks", "جوارب رمادية (أمير)", "#8a8c92", 2, { cloth: { type: "sock", col: "#8a8c92" }, info: "بعضها مثقوب قليلًا." }),
-  fuIt("am_sock_b", "socks", "جوارب سوداء (أمير)", "#26262c", 2, { cloth: { type: "sock", col: "#26262c" }, info: "بعضها مثقوب قليلًا." }),
+  fuIt("am_sock_g", "socks", "جورب رمادي (أمير)", "#8a8c92", 4, { cloth: { type: "sock", col: "#8a8c92" }, info: "بعضها مثقوب قليلًا." }),
+  fuIt("am_sock_b", "socks", "جورب أسود (أمير)", "#26262c", 4, { cloth: { type: "sock", col: "#26262c" }, info: "بعضها مثقوب قليلًا." }),
   fuIt("am_pj", "pajama", "بيجاما كحلية (أمير)", "#24305a", 1, { c2: "#3a4a7a", cloth: { type: "shirt", col: "#24305a" } }),
   fuIt("am_u_red", "under", "سروال داخلي أحمر داكن (أمير)", "#7a1e24", 1, { cloth: { type: "under", col: "#7a1e24" } }),
   fuIt("am_u_blue", "under", "سروال داخلي أزرق داكن (أمير)", "#1e2e5a", 1, { cloth: { type: "under", col: "#1e2e5a" } }),
@@ -1767,7 +1769,7 @@ fuCt("ward", "الخزانة المشتركة", [
   ["الأرضية السفلية · صناديق الأحذية", "shoe", IT.shoes, 7], ["الرف العلوي المشترك", null, IT.top, 7]
 ]);
 fuCt("drs1", "الدرج الأول: عناية ستيفن بالبشرة", [["الدرج الأول", null, IT.d1, 14]]);
-fuCt("drs2", "الدرج الثاني: جوارب وملابس نوم", [["ستيفن", "wear", IT.d2.slice(0, 15), 18], ["أمير", "wear", IT.d2.slice(15), 14]]);
+fuCt("drs2", "الدرج الثاني: جوارب وملابس نوم", [["ستيفن", "wear", IT.d2.filter(function (z) { return z.indexOf("st_") == 0; }), 18], ["أمير", "wear", IT.d2.filter(function (z) { return z.indexOf("am_") == 0; }), 14]]);
 fuCt("drs3", "الدرج الثالث: أغراض عشوائية", [["الدرج الثالث", null, IT.d3, 16]]);
 fuCt("drtop", "فوق الجرار", [["فوق الجرار", null, IT.dtop, 4]]);
 fuCt("desk", "المكتب", [["جهة ستيفن", null, IT.deskS, 9], ["جهة أمير", null, IT.deskA, 10]]);
@@ -2546,7 +2548,6 @@ function fuTick(dt) {
   fuTickT -= dt; if (fuTickT > 0) return; fuTickT = 0.5;
   fuPowerTick();
   var t = Math.floor(clockMin) % 1440, am = fuNPC("أمير نجيم");
-  if (FUS.cupDay != dayN && t >= 360) { FUS.cupDay = dayN; if (!FUS.cup) { FUS.cup = 1; fuClearCache("dresser"); } }
   if (am && !am.path && fuInBro(am)) {
     var night = t >= 22 * 60 || t < 6 * 60 + 45;
     if (night && !am.fuBed) { if (fuBedLie(am, FUID.bedA, ["back", "side", "sideN", "belly"][Math.floor(Math.random() * 4)], true)) { am.asleep = true; var c = FUC.bedA; if (!c.s[1].slots[0] && c.s[2].slots[0]) { c.s[1].slots[0] = c.s[2].slots[0]; c.s[2].slots[0] = null; } am.fuBed.q.cov = !!c.s[1].slots[0]; fuBedPlace(FUID.bedA); } }
@@ -2670,13 +2671,13 @@ function fuUnstick(e) {
 //   FUST[id]: حالة النسخة (الورقة مجعدة؟ عليها كتابة؟ ممزقة؟ طول قلم الرصاص وحدّته، سحاب الشنطة...)
 //   FUPOS[id]: مكان الغرض داخل صورة الحاوية (لو ستيفن حطه بنفسه بمكان معيّن)
 var FUVOL = { shirt: 2, tee: 1.5, vest: 1, sweater: 3, hoodie: 3.5, jacket: 4, blazer: 3.5, coat: 6, scarf: 1.5, tie: 0.4, pants: 2.5, under: 0.5,
-  socks: 0.5, pajama: 3, hat: 1.2, sneaker: 4, shoe: 4, sandal: 3, book: 3, notebook: 1.5, paper: 1, sheet: 0.2, crumple: 0.3, wrapper: 0.1,
+  socks: 0.25, pajama: 3, hat: 1.2, sneaker: 4, shoe: 4, sandal: 3, book: 3, notebook: 1.5, paper: 1, sheet: 0.2, crumple: 0.3, wrapper: 0.1,
   tissue: 0.1, tissuebox: 2, dropper: 0.4, oil: 0.6, jar: 0.8, tube: 0.5, mask: 0.2, pen: 1, pencil: 1, penbox: 22, smallbox: 2.5, eraser: 0.4,
   sharpener: 0.3, stapler: 1.5, scissors: 1, blanket: 8, duvet: 14, pillow: 6, bag: 10, backpack: 12, prayer: 3, cup: 1.5, teacup: 1.5,
   phones: 3, yogamat: 4, calc: 1, ruler: 0.6, photo: 1, organizer: 4, spray: 2, suitcase: 30, shoebox: 10 };
 var FUST = {}, FUPOS = {};
 function fuIK(id) { var d = PKDEF[id], p = d && PK[d.item]; return p && p.fu ? p.fu.k : ""; } // نوع الرسم
-function fuVol(id) { var v = FUVOL[fuIK(id)]; return v == null ? 1 : v; }
+function fuVol(id) { var v = FUVOL[fuIK(id)], d = PKDEF[id], f = d && PK[d.item] && PK[d.item].vf || 1; return v == null ? 1 : v * f; }
 function fuSt(id) { return FUST[id] || (FUST[id] = {}); }
 
 // ---- أغراض جديدة: أوراق منفصلة، أقلام رصاص، مساحات، مبارٍ، ملابس الشتاء ----
@@ -2759,18 +2760,28 @@ function fuWarmth() {
   ["R", "L"].forEach(function (h) { var it = PS.hands[h]; if (it && FUST[it.id] && FUST[it.id].wrap) w += fuIK(it.id) == "duvet" ? 8 : 6; }); // متلحّف
   return w;
 }
-// يلبس غرض (ويرجّع اللي انشال لو مكانه مليان)
+// يلبس غرض (ويرجّع اللي انشال). الطبقات بترتيبها الطبيعي: فانيلة < تيشيرت < قميص/بيجاما < كنزة/هودي < جاكيت/بليزر < معطف
+//   البيجاما طقم نوم: لما تنلبس، قميص وبنطلون النهار (وأي شي فوقها) ينشالون. والقميص أو البنطلون يشيلون البيجاما.
+//   الجوارب: جورب واحد ينلبس بس دفاه نص، ولو لابس جورب واحد ولبس جورب من نفس النوع يصيرون زوج.
+var FURANK = { under: 0, vest: 0, tee: 1, shirt: 2, pajama: 2, sweater: 3, hoodie: 3, blazer: 4, jacket: 4, coat: 5 };
 function fuWear(id) {
   var k = fuIK(id), sl = fuSlotOfKind(k); if (!sl) return { ok: false, why: "هذا ما ينلبس." };
-  var out = null;
+  var outs = [], E = PS.eq;
+  function off(list, fn) { list.slice().forEach(function (q) { if (fn(q)) { outs.push(q); list.splice(list.indexOf(q), 1); } }); }
   if (sl == "top" || sl == "bot") {
-    var L = PS.eq[sl]; if (L.indexOf(id) >= 0) return { ok: false };
-    if (L.length >= FUEQMAX[sl]) return { ok: false, why: "ستيفن لابس " + FUEQMAX[sl] + " طبقات. اخلع وحدة أول." };
-    if (sl == "bot" && k == "pants" && L.some(function (q) { return fuIK(q) == "pants"; })) { out = L.filter(function (q) { return fuIK(q) == "pants"; })[0]; L.splice(L.indexOf(out), 1); }
-    if (sl == "bot" && k == "under") { var ou = L.filter(function (q) { return fuIK(q) == "under"; })[0]; if (ou) { out = ou; L.splice(L.indexOf(ou), 1); } L.push(id); }
-    else L.unshift(id); // الجديد يصير الطبقة الخارجية
-  } else { out = PS.eq[sl]; PS.eq[sl] = id; }
-  fuEqChanged(); return { ok: true, out: out };
+    var L = E[sl]; if (L.indexOf(id) >= 0) return { ok: false };
+    if (k == "pajama") { off(E.top, function (q) { return FURANK[fuIK(q)] >= 2; }); off(E.bot, function (q) { return fuIK(q) == "pants"; }); }
+    else if (k == "pants") { off(E.bot, function (q) { return fuIK(q) == "pants"; }); off(E.top, function (q) { return fuIK(q) == "pajama"; }); }
+    else if (k == "under") off(E.bot, function (q) { return fuIK(q) == "under"; });
+    else if (FURANK[k] == 2) off(E.top, function (q) { return fuIK(q) == "pajama"; }); // قميص بدل البيجاما (بس المعطف ينلبس فوقها عادي)
+    if (L.length >= FUEQMAX[sl]) { outs.forEach(function (q) { var s2 = fuSlotOfKind(fuIK(q)); E[s2].push(q); }); return { ok: false, why: "ستيفن لابس " + FUEQMAX[sl] + " طبقات. اخلع وحدة أول." }; }
+    var rk = FURANK[k] != null ? FURANK[k] : (k == "pants" ? 1 : 0), i = 0;
+    while (i < L.length && (FURANK[fuIK(L[i])] != null ? FURANK[fuIK(L[i])] : (fuIK(L[i]) == "pants" ? 1 : 0)) > rk) i++;
+    L.splice(i, 0, id);
+  } else if (sl == "socks" && E.socks && E.socks != id && fuSameKind(E.socks, id) && !fuStk(E.socks).length && !fuStk(id).length) {
+    fuSt(E.socks).stk = [id]; fuEqChanged(); return { ok: true, out: null, outs: [], pair: 1 };
+  } else { if (E[sl]) outs.push(E[sl]); E[sl] = id; }
+  fuEqChanged(); return { ok: true, out: outs[0] || null, outs: outs };
 }
 function fuUnwear(id) {
   ["hat", "neck", "socks", "shoes"].forEach(function (k) { if (PS.eq[k] == id) PS.eq[k] = null; });
@@ -2804,7 +2815,7 @@ function fuEqDefault(winter) {
 var FUICO2 = {};
 function fuSig(id) { // حالة النسخة اللي تغيّر شكلها
   var s = FUST[id]; if (!s) return "";
-  return (s.stk && s.stk.length ? "k" + Math.min(s.stk.length, 9) + (s.stp ? "s" : "") : "") + (s.cut ? "c" : "") + (s.cr || 0) + ":" + (s.len ? Math.round(s.len) : "") + ":" + (s.pg && Object.keys(s.pg).length ? 1 : 0) + ":" + (s.holes ? s.holes.length : 0) + ":" + (s.open ? 1 : 0);
+  return (s.stk && s.stk.length ? "k" + Math.min(s.stk.length, 9) + (s.stp ? "s" : "") : "") + (s.crop ? "p" + s.crop.join("_") + s.shape + (s.tri || 0) + (s.jag || 0) : "") + (s.used ? "u" : "") + (s.cr || 0) + ":" + (s.len ? Math.round(s.len) : "") + ":" + (s.pg && Object.keys(s.pg).length ? 1 : 0) + ":" + (s.holes ? s.holes.length : 0) + ":" + (s.open ? 1 : 0);
 }
 function fuIco(id) {
   var d = PKDEF[id]; if (!d) return null; var p = PK[d.item]; if (!p || !p.fu) return null;
@@ -2813,7 +2824,7 @@ function fuIco(id) {
   if ((k == "sheet" || k == "paper") && st.cr == 1) k = "crumple";
   var src = mk(32, 32), g = src.getContext("2d");
   fuIco2Paint(g, k, p.fu.c, p.fu.c2 || shade(p.fu.c, -0.25), mul(hs(d.item)), st, d.item);
-  if (st.cut) g.clearRect(0, 16, 32, 16); // نص ورقة
+  if (st.crop) src = fuPieceIco(src, k, st); // قطعة مقصوصة (نص، مربع، مثلث، دائرة)
   var T = FUTILT[k] || FUTILT._;
   var ang = (T[0] + ((hs(d.item) % 7) - 3) * 1.5) * Math.PI / 180, ic = fuTilt(src, ang, T[1], T[2]);
   var n = st.stk ? st.stk.length : 0;
@@ -2830,14 +2841,15 @@ function fuIco(id) {
 function fuStk(id) { return (FUST[id] && FUST[id].stk) || []; }
 // ---- مساحة اليد: كل يد تشيل 5 (اليدين 10). نفس الغرض يتكوّم باليد (25 ورقة، 5 أقلام...) ----
 //   غرض واحد أكبر من 5 (شنطة، بطانية) ياخذ اليد كلها، وأي شي أكبر من 15 كبير مرة وما ينشال
-var HANDCAP = 5, HANDMAX = 15;
+var HANDCAP = 5, HANDMAX = 40;
 function fuHVol(id) { return PKDEF[id] && PKDEF[id].fu ? fuVol(id) : 1; }
 function fuHandLoad(h) { var it = PS.hands[h]; return it ? fuHVol(it.id) : 0; }
-function fuCanStack(id) { var s2 = FUST[id] || {}; return !!(PKDEF[id] && PKDEF[id].fu) && !fuICt(id) && !fuSlotOfKind(fuIK(id)) && s2.cr != 1 && !s2.cut && !s2.wrap; }
+function fuCanStack(id) { var s2 = FUST[id] || {}, k = fuIK(id); if (!(PKDEF[id] && PKDEF[id].fu) || fuICt(id) || s2.cr == 1 || s2.wrap || s2.used) return false; return k == "socks" || !fuSlotOfKind(k); }
 function fuSameKind(a, b) { return PKDEF[a] && PKDEF[b] && PKDEF[a].item == PKDEF[b].item; }
 function fuStackHand(id) { // يد فيها نفس الغرض وفيها مكان له
   if (!fuCanStack(id) || fuStk(id).length) return null;
-  var r = null; ["R", "L"].forEach(function (h) { var it = PS.hands[h]; if (!r && it && it.id != id && fuSameKind(it.id, id) && fuCanStack(it.id) && !(FUST[it.id] || {}).stp && fuHandLoad(h) + fuHVol(id) <= HANDCAP + 0.001) r = h; }); return r;
+  var sk = fuIK(id) == "socks"; // الجوارب: جورب + جورب = زوج (ما تتكوّم أكثر)
+  var r = null; ["R", "L"].forEach(function (h) { var it = PS.hands[h]; if (!r && it && it.id != id && fuSameKind(it.id, id) && fuCanStack(it.id) && !(FUST[it.id] || {}).stp && (!sk || !fuStk(it.id).length) && fuHandLoad(h) + fuHVol(id) <= HANDCAP + 0.001) r = h; }); return r;
 }
 function fuStackAdd(h, id) { var t = fuSt(PS.hands[h].id); t.stk = t.stk || []; t.stk.push(id); fuSnd(fuIK(id) == "sheet" ? "paper" : "cloth"); log("ستيفن ضم " + fuItName(id) + " للي بيده (" + (t.stk.length + 1) + " · " + fuCalcFmt(fuHandLoad(h)) + "/" + HANDCAP + ")."); plHudT = 0; plActT = 0; }
 // كم حبة من هذا الغرض تقدر اليدين تشيل الحين؟
@@ -2846,15 +2858,16 @@ function fuHandRoom(id) {
   if (v > HANDMAX) return 0;
   ["R", "L"].forEach(function (h) {
     var it = PS.hands[h];
-    if (!it) n += v > HANDCAP ? 1 : Math.max(1, Math.floor((HANDCAP + 0.001) / v));
-    else if (fuSameKind(it.id, id) && fuCanStack(it.id) && fuCanStack(id) && !(FUST[it.id] || {}).stp) n += Math.max(0, Math.floor((HANDCAP - fuHandLoad(h) + 0.001) / v));
+    var sk = fuIK(id) == "socks";
+    if (!it) n += v > HANDCAP ? 1 : (sk ? 2 : Math.max(1, Math.floor((HANDCAP + 0.001) / v)));
+    else if (fuSameKind(it.id, id) && fuCanStack(it.id) && fuCanStack(id) && !(FUST[it.id] || {}).stp) n += sk ? (fuStk(it.id).length ? 0 : 1) : Math.max(0, Math.floor((HANDCAP - fuHandLoad(h) + 0.001) / v));
   });
   return n;
 }
 var _plItemNameF = plItemName;
-plItemName = function (it) { var n = _plItemNameF(it), k = it && it.id ? fuStk(it.id).length : 0; return k ? n + " ×" + (k + 1) + ((FUST[it.id] || {}).stp ? " (مدبّسة)" : "") : n; };
+plItemName = function (it) { var n = _plItemNameF(it), k = it && it.id ? fuStk(it.id).length : 0; if (it && it.id && PKDEF[it.id] && PKDEF[it.id].fu) n = fuItName(it.id); if (it && it.id && fuIK(it.id) == "socks") return n; return k ? n + " ×" + (k + 1) + ((FUST[it.id] || {}).stp ? " (مدبّسة)" : "") : n; };
 var _fuVolF = fuVol;
-fuVol = function (id) { var n = fuStk(id).length, v = _fuVolF(id); if (FUST[id] && FUST[id].cut) v /= 2; return Math.round(v * (1 + n) * 100) / 100; };
+fuVol = function (id) { var n = fuStk(id).length, v = _fuVolF(id); return Math.round(v * (1 + n) * 100) / 100; };
 // [زاوية الميلان، ضغط المنظور، السماكة]
 var FUTILT = { _: [-14, 0.8, 2], sheet: [-12, 0.74, 1], paper: [-8, 0.76, 2], crumple: [0, 0.9, 1], book: [-16, 0.76, 4], notebook: [-14, 0.76, 2],
   pen: [0, 0.85, 1], pencil: [0, 0.85, 1], shirt: [-6, 0.8, 2], tee: [-6, 0.8, 2], blanket: [-8, 0.78, 4], duvet: [-8, 0.78, 5], pillow: [-10, 0.8, 4],
@@ -2912,7 +2925,7 @@ function fuIco2Paint(g, k, c, c2, rng, st, key) {
     R(6, 9, 20, 4, c); R(6, 9, 20, 1, ll); R(6, 12, 20, 1, l); R(6, 13, 7, 8, c); R(19, 13, 7, 8, c); R(11, 13, 10, 5, c); R(13, 17, 6, 5, c);
     R(6, 20, 7, 1, d); R(19, 20, 7, 1, d); R(13, 21, 6, 1, d); R(16, 14, 1, 5, d);
   } else if (k == "socks") {
-    [[5, 3, c], [16, 6, shade(c, -0.07)]].forEach(function (s) { var x = s[0], y = s[1], cc = s[2]; R(x, y, 7, 15, cc); R(x, y + 13, 12, 7, cc); R(x, y, 7, 3, shade(cc, 0.12)); for (var r = x; r < x + 7; r += 2) P(r, y + 1, shade(cc, -0.12)); R(x + 6, y + 3, 1, 11, shade(cc, -0.2)); R(x + 9, y + 18, 3, 2, shade(cc, -0.1)); R(x, y + 18, 3, 2, shade(cc, -0.1)); });
+    [[10, 5, c]].forEach(function (s) { var x = s[0], y = s[1], cc = s[2]; R(x, y, 7, 15, cc); R(x, y + 13, 12, 7, cc); R(x, y, 7, 3, shade(cc, 0.12)); for (var r = x; r < x + 7; r += 2) P(r, y + 1, shade(cc, -0.12)); R(x + 6, y + 3, 1, 11, shade(cc, -0.2)); R(x + 9, y + 18, 3, 2, shade(cc, -0.1)); R(x, y + 18, 3, 2, shade(cc, -0.1)); });
   } else if (k == "scarf") {
     R(4, 6, 24, 9, c); R(4, 6, 24, 2, l); for (var sx = 6; sx < 28; sx += 5) R(sx, 6, 1, 9, d); R(18, 13, 8, 13, c); R(18, 13, 8, 1, l); R(25, 13, 1, 13, d);
     for (var fx = 18; fx < 26; fx += 2) { P(fx, 26, c); P(fx, 27, d); } for (var fx2 = 4; fx2 < 10; fx2 += 2) P(fx2, 15, d);
@@ -3327,7 +3340,7 @@ function fuPutAt(ct, si, hh, x, y) {
 }
 // رزمة غير مدبّسة: لما تنحط، كل ورقة ترجع لحالها بنفس المكان
 function fuStkSpread(ct, top, stk) {
-  if (!stk.length) return; var C = FUC[ct];
+  if (!stk.length || fuIK(top) == "socks") return; var C = FUC[ct]; // زوج الجوارب يبقى زوج
   C.s.forEach(function (s2) { var i = s2.slots.indexOf(top); if (i < 0) return; s2.slots.splice.apply(s2.slots, [i + 1, 0].concat(stk)); });
   stk.forEach(function (z) { if (FUPOS[top]) FUPOS[z] = FUPOS[top].slice(); }); FUST[top].stk = []; fuAfter(ct);
 }
@@ -3381,7 +3394,7 @@ function fuSceneTap(C, x, y) {
     if (h.id) {
       var wm = FU_UI.wmode && fuSlotOfKind(fuIK(h.id)) && C.id != "trash";
       if (wm) { fuWearFrom(C.id, h.si, h.id); buildMenu("fu"); return; }
-      if (h.ids && h.ids.length > 1) { fuQty(h); return; }
+      if ((h.ids && h.ids.length > 1) || fuRetHands(h.id, h.ct, h.si).length) { fuQty(h); return; }
       fuTakeId(h.ct, h.si, h.id); buildMenu("fu"); return;
     }
   }
@@ -3427,9 +3440,9 @@ function fuWearFrom(ct, si, id) {
   sec.slots.splice(i, 1); delete FUPOS[id];
   var r = fuWear(id);
   if (!r.ok) { sec.slots.splice(i, 0, id); if (r.why) log(r.why); return; }
-  if (r.out) sec.slots.splice(i, 0, r.out);
+  (r.outs || []).forEach(function (q) { sec.slots.splice(i, 0, q); });
   fuAfter(ct); plAdvance(1); fuSnd("cloth");
-  log("ستيفن لبس " + fuItName(id) + (r.out ? " ورجّع " + fuItName(r.out) + " مكانه." : "."));
+  log(r.pair ? "ستيفن لبس الجورب الثاني. صار لابس زوج." : "ستيفن لبس " + fuItName(id) + (r.outs && r.outs.length ? " ورجّع " + r.outs.map(fuItName).join(" و") + " مكانه." : (fuIK(id) == "socks" && !fuStk(id).length ? " (جورب واحد بس!)" : ".")));
 }
 function fuBuildUI() {
   var o = FU_UI && FU_UI.o; if (!o) { closeMenu(); return; }
@@ -3552,25 +3565,30 @@ function fuPaperSave() {
 }
 function fuPaperDraw() {
   var el = document.getElementById("fupc"); if (!el || !FU_PAPER) return; var P = FU_PAPER, st = fuSt(P.id), L = fuPaperLayers(), g = el.getContext("2d");
-  g.imageSmoothingEnabled = false; fuPaperBg(g, P.id, P.p); g.drawImage(L.pc, 0, 0); g.drawImage(L.ink, 0, 0);
+  g.imageSmoothingEnabled = false; g.setTransform(1, 0, 0, 1, -(P.ox || 0), -(P.oy || 0)); fuPaperBg(g, P.id, P.p); g.drawImage(L.pc, 0, 0); g.drawImage(L.ink, 0, 0);
   if (st.cr == 2) fuCreases(g, P.id);
-  if (st.cut) { g.fillStyle = "#262a3a"; g.fillRect(0, (el.height / 2) | 0, el.width, el.height); for (var cx2 = 0; cx2 < el.width; cx2 += 3) g.fillRect(cx2, (el.height / 2 | 0) - (cx2 % 2), 3, 1); }
   (st.holes || []).forEach(function (h) { if (h[0] != P.p) return; var rng = mul(h[1] * 7 + h[2]); g.fillStyle = "#262a3a"; g.beginPath(); for (var a = 0; a < 6.3; a += 0.5) { var r = h[3] * (0.7 + rng() * 0.5); g.lineTo(h[1] + Math.cos(a) * r, h[2] + Math.sin(a) * r); } g.fill(); });
+  fuPaperMask(g, st); g.setTransform(1, 0, 0, 1, 0, 0);
 }
 function fuPaperStroke(x0, y0, x1, y1) {
   var P = FU_PAPER, T = fuTool(P.h), st = fuSt(P.id), L = fuPaperLayers(); if (!T) return;
   var len = Math.hypot(x1 - x0, y1 - y0); if (len < 0.3) return;
   if (T.k == "eraser") {
     [[L.pc, 1], [L.ink, 0.3]].forEach(function (q) { var g = q[0].getContext("2d"); g.globalCompositeOperation = "destination-out"; g.strokeStyle = "rgba(0,0,0," + q[1] + ")"; g.lineWidth = 7; g.lineCap = "round"; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); g.globalCompositeOperation = "source-over"; });
-    var risk = len / 700 * (st.cr ? 3.2 : 1) * (1 + (st.rub || 0) / 600) * (fuIK(P.id) == "book" ? 0.5 : 1);
+    // التمزيق نادر: يصير غالبًا لو مسحت بسرعة وبقوة، أو الورقة مجعّدة، أو نفس المكان انمسح كثير
+    var now = performance.now(), dt = Math.max(8, now - (P.et || 0)), sp = len / dt; P.et = now;
+    var risk = len * (1 / 90000 + (sp > 1.6 ? (sp - 1.6) / 1400 : 0)) * (st.cr ? 3 : 1) * (1 + (st.rub || 0) / 30000) * (fuIK(P.id) == "book" ? 0.5 : 1);
     st.rub = (st.rub || 0) + len;
-    if (Math.random() < risk) { st.holes = st.holes || []; st.holes.push([P.p, Math.round(x1), Math.round(y1), 3 + Math.round(Math.random() * 4)]); fuSnd("paper"); log("انمزقت الورقة من كثر المسح!" + (st.cr ? " (الورق المجعّد يتمزق أسرع)" : "")); }
+    if (Math.random() < risk) { st.holes = st.holes || []; st.holes.push([P.p, Math.round(x1), Math.round(y1), 2 + Math.round(Math.random() * 2)]); fuSnd("paper"); log("انمزقت الورقة شوي!" + (sp > 1.6 ? " (مسحت بسرعة وبقوة)" : "") + (st.cr ? " (الورق المجعّد يتمزق أسرع)" : "")); }
   } else if (T.k == "pencil") {
     var ps = fuSt(T.id); if (ps.lead == null) ps.lead = 0.8;
     var w = 1 + (1 - ps.lead) * 2.6, gp = L.pc.getContext("2d"); gp.strokeStyle = "rgba(58,58,66," + (0.55 + ps.lead * 0.35).toFixed(2) + ")"; gp.lineWidth = w; gp.lineCap = "round"; gp.beginPath(); gp.moveTo(x0, y0); gp.lineTo(x1, y1); gp.stroke();
     ps.lead = Math.max(0, ps.lead - len / 2200);
   } else {
-    var gi = L.ink.getContext("2d"); gi.strokeStyle = fuCol(T.id); gi.lineWidth = 1.1; gi.lineCap = "round"; gi.beginPath(); gi.moveTo(x0, y0); gi.lineTo(x1, y1); gi.stroke();
+    var ns = fuSt(T.id); if (ns.ink == null) ns.ink = 100;
+    if (ns.ink <= 0) { if (!P.inkMsg) { P.inkMsg = 1; log(fuItName(T.id) + ": خلص الحبر! ما يكتب."); } return; }
+    ns.ink = Math.max(0, ns.ink - len / 2600); // القلم الجاف يطول كثير (أكثر من 100 مرة من حدة قلم الرصاص)
+    var gi = L.ink.getContext("2d"); gi.globalAlpha = ns.ink < 4 ? 0.45 : 1; gi.strokeStyle = fuCol(T.id); gi.lineWidth = 1.1; gi.lineCap = "round"; gi.beginPath(); gi.moveTo(x0, y0); gi.lineTo(x1, y1); gi.stroke(); gi.globalAlpha = 1;
   }
   P.dirty = true;
 }
@@ -3579,12 +3597,12 @@ function fuPaperUI() {
   fuWideCard(true); items.innerHTML = ""; setTitle(fuItName(P.id)); var st = fuSt(P.id), np = fuPages(P.id);
   var wrap = document.createElement("div"); wrap.className = "fuw2";
   var left = document.createElement("div"); left.className = "fucvw fupw";
-  var el = document.createElement("canvas"); el.id = "fupc"; el.width = FUPW; el.height = FUPH; el.className = "fupc"; left.appendChild(el);
+  var el = document.createElement("canvas"); el.id = "fupc"; el.width = FUPW; el.height = FUPH; el.className = "fupc"; fuPaperCrop(P, st, el); left.appendChild(el);
   var side = document.createElement("div"); side.className = "fuside"; side.id = "fuside";
   wrap.appendChild(left); wrap.appendChild(side); items.appendChild(wrap);
   P.L = null; fuPaperDraw();
   var last = null;
-  function pos(ev) { var rc = el.getBoundingClientRect(); return [(ev.clientX - rc.left) / rc.width * FUPW, (ev.clientY - rc.top) / rc.height * FUPH]; }
+  function pos(ev) { var rc = el.getBoundingClientRect(); return [(P.ox || 0) + (ev.clientX - rc.left) / rc.width * el.width, (P.oy || 0) + (ev.clientY - rc.top) / rc.height * el.height]; }
   el.addEventListener("pointerdown", function (ev) { ev.preventDefault(); if (!fuTool(P.h)) { log("خذ قلم أو قلم رصاص أو مساحة باليد الثانية."); return; } last = pos(ev); el.setPointerCapture(ev.pointerId); });
   el.addEventListener("pointermove", function (ev) { if (!last) return; ev.preventDefault(); var q = pos(ev); fuPaperStroke(last[0], last[1], q[0], q[1]); last = q; fuPaperDraw(); });
   function up() { if (!last) return; last = null; fuPaperSave(); fuPaperInfo(); }
@@ -3596,7 +3614,7 @@ function fuPaperUI() {
     if (!T) s = "باليد الثانية: لا شيء. خذ قلم (تكتب) أو قلم رصاص (ترسم) أو مساحة (تمسح).";
     else if (T.k == "pencil") { var ps = fuSt(T.id); s = "باليد الثانية: قلم رصاص · طوله " + (ps.len || 17.5).toFixed(1) + " سم · حدّته " + Math.round((ps.lead == null ? 0.8 : ps.lead) * 100) + "% (كل ما خفّت الحدة صار الخط أعرض)"; }
     else if (T.k == "eraser") s = "باليد الثانية: مساحة. المسح الكثير يمزّق الورقة" + (st.cr ? "، وهذي مجعّدة فتتمزق أسرع!" : ".");
-    else s = "باليد الثانية: " + fuItName(T.id) + ". الحبر ما ينمسح كامل.";
+    else { var ink = fuSt(T.id).ink; ink = ink == null ? 100 : ink; s = "باليد الثانية: " + fuItName(T.id) + " · " + (ink <= 0 ? "خلص الحبر، ما يكتب" : (ink < 10 ? "الحبر قرب يخلص" : "الحبر يطول كثير")) + ". الحبر ما ينمسح كامل."; }
     if (st.holes && st.holes.length) s += " · فيها " + st.holes.length + " شق";
     var e2 = document.getElementById("fupinfo"); if (e2) e2.textContent = s;
   }
@@ -3716,9 +3734,8 @@ function fuUseActs(h, id, k, st, o, ok, a) {
     s2.amt = Math.max(0, s2.amt - (k == "mask" ? 100 : 6)); plAdvance(FUCARE[k][1]); fuSnd("cloth");
     log("ستيفن " + (k == "tube" ? "استعمل " + nm : FUCARE[k][0]) + "." + (s2.amt <= 0 ? " (خلص)" : " (باقي " + s2.amt + "%)"));
   }]);
-  if (k == "cup" && id.indexOf("cup_water") == 0) a.push(["اشرب الماء", function () { if (!FUS.cup) { log("الكوب فاضي. يتعبى الصبح."); return; } FUS.cup = 0; PS.thirst = pClamp(PS.thirst + 22); PS.bladder = pClamp(PS.bladder - 3); plAdvance(1); fuSnd("pour"); fuClearCache("dresser"); log("ستيفن شرب كوب الماء."); }]);
+  if (k == "cup" && id.indexOf("cup_water") == 0) a.push(["اشرب الماء", function () { if (!FUS.cup) { log("الكوب فاضي. تعبّيه من حوض المطبخ (قريبًا)."); return; } FUS.cup = 0; PS.thirst = pClamp(PS.thirst + 22); PS.bladder = pClamp(PS.bladder - 3); plAdvance(1); fuSnd("pour"); fuClearCache("dresser"); log("ستيفن شرب كوب الماء."); }]);
   if (k == "teacup") a.push(["اشرب رشفة شاي", function () { PS.thirst = pClamp(PS.thirst + 8); fuSnd("pour"); log("ستيفن شرب رشفة من شاي أمير البارد… والكوب ما زال ممتلئ كالعادة."); }]);
-  if (k == "tissuebox") a.push(["خذ منديل", function () { var s2 = fuSt(id); if (s2.n == null) s2.n = 60; if (s2.n <= 0) { log("علبة المناديل فاضية."); return; } s2.n--; fuSnd("cloth"); log("ستيفن مسح وجهه بمنديل. (باقي " + s2.n + ")"); }]);
   if (k == "phones") a.push(["اسمع موسيقى", function () { fuSnd("tune"); plAdvance(15); PS.energy = pClamp(PS.energy + 2); log("ستيفن لبس السماعات السماوية وسمع أغنيتين."); }]);
   if (k == "photo") a.push(["طالع الصورة", function () { plAdvance(1); log("صورة وردة وردية بإطار أبيض… ستيفن يحبها من زمان."); }]);
   if (k == "prayer") a.push(["افرد السجادة وصلِّ", function () { plAdvance(6); fuSnd("cloth"); log("سجادة أمير: ستيفن فردها شوي ورجّع طواها بعناية."); }]);
@@ -3726,7 +3743,6 @@ function fuUseActs(h, id, k, st, o, ok, a) {
   if (k == "blanket" || k == "duvet") a.push([st.wrap ? "فك " + nm : "تلحّف بـ" + nm, function () { var s2 = fuSt(id); s2.wrap = s2.wrap ? 0 : 1; fuSnd("cloth"); plHudT = 0; log(s2.wrap ? "ستيفن تلحّف بـ" + nm + ". صار أدفى." : "ستيفن فك " + nm + "."); }]);
   if (k == "spray") a.push(["رش الأصص", function () { if (fuHere(FUID.win) && fuDist(FUID.win, player.x, player.y) < 8) fuWater(); else { fuSnd("spray"); log("ستيفن رش ماء بالهوا… الأصص عند النافذة."); } }]);
   if (k == "ruler") a.push([ok == "pencil" ? "قِس قلم الرصاص" : "قِس بالمسطرة", function () { log(ok == "pencil" ? "طول قلم الرصاص " + (fuSt(o.id).len || 17.5).toFixed(1) + " سم." : "المسطرة المعدنية طولها 30 سم."); }]);
-  if (k == "scissors" && ok == "sheet" && !(FUST[o.id] || {}).cut && !fuStk(o.id).length) a.push(["قص الورقة نصين", function () { var s2 = fuSt(o.id); s2.cut = 1; fuSnd("paper"); log("ستيفن قص الورقة. صارت نص ورقة."); }]);
   if (k == "stapler") {
     if (ok == "sheet" && fuStk(o.id).length) a.push([(FUST[o.id] || {}).stp ? "فك الدبوس" : "دبّس الأوراق", function () { var s2 = fuSt(o.id); s2.stp = s2.stp ? 0 : 1; fuSnd("click"); log(s2.stp ? "ستيفن دبّس " + (fuStk(o.id).length + 1) + " أوراق مع بعض." : "ستيفن فك الدبوس."); }]);
     else a.push(["طقطق الكابسة", function () { fuSnd("click"); log("طق! الكابسة فيها دبابيس."); }]);
@@ -3745,7 +3761,7 @@ function fuHandActs(h) {
   if (fuStk(id).length && !PS.hands[h == "R" ? "L" : "R"] && !st.stp) a.push([k == "sheet" ? "افصل ورقة من الرزمة" : "افصل واحد لليد الثانية", function () { var t = fuSt(id), z = t.stk.pop(); PS.hands[h == "R" ? "L" : "R"] = { key: PKDEF[z].item, id: z }; fuSnd("paper"); log("ستيفن نقل " + fuItName(z) + " لليد الثانية (باقي " + (t.stk.length + 1) + ")."); plHudT = 0; plActT = 0; }]);
   fuUseActs(h, id, k, st, o, ok, a);
   if (k == "sharpener" && ok == "pencil") a.push(["برِ القلم", function () { fuSharpen(o.id); }]);
-  if (fuSlotOfKind(k)) a.push(["البس " + fuItName(id), function () { var r = fuWear(id); if (!r.ok) { if (r.why) log(r.why); return; } PS.hands[h] = r.out ? { key: PKDEF[r.out].item, id: r.out } : null; fuSnd("cloth"); plAdvance(1); log("ستيفن لبس " + fuItName(id) + (r.out ? " وشال " + fuItName(r.out) + " بيده." : ".")); }]);
+  if (fuSlotOfKind(k)) a.push(["البس " + fuItName(id), function () { var r = fuWear(id); if (!r.ok) { if (r.why) log(r.why); return; } PS.hands[h] = null; fuOutsToHands(h, r.outs || []); fuSnd("cloth"); plAdvance(1); log(r.pair ? "ستيفن لبس الجورب الثاني. صار لابس زوج." : "ستيفن لبس " + fuItName(id) + (r.outs && r.outs.length ? " وشال " + r.outs.map(fuItName).join(" و") + "." : ".")); }]);
   return a;
 }
 function fuSharpen(id) {
@@ -3807,7 +3823,7 @@ function fuInvUI() {
       if (!id) { // خانة فاضية: يلبس من اليد
         var hs2 = ["R", "L"].filter(function (h) { return PS.hands[h] && fuSlotOfKind(fuIK(PS.hands[h].id)) == sl; });
         if (!hs2.length) { log("خذ " + FUEQN[sl] + " بيدك أول (من الخزانة أو الدرج)."); return; }
-        var go = function (h) { var it = PS.hands[h], r = fuWear(it.id); if (!r.ok) { if (r.why) log(r.why); return; } PS.hands[h] = r.out ? { key: PKDEF[r.out].item, id: r.out } : null; fuSnd("cloth"); log("ستيفن لبس " + fuItName(it.id) + "."); buildMenu("inv"); };
+        var go = function (h) { var it = PS.hands[h], r = fuWear(it.id); if (!r.ok) { if (r.why) log(r.why); return; } PS.hands[h] = null; fuOutsToHands(h, r.outs || []); fuSnd("cloth"); log(r.pair ? "ستيفن لبس الجورب الثاني. صار لابس زوج." : "ستيفن لبس " + fuItName(it.id) + "."); buildMenu("inv"); };
         if (hs2.length == 1) go(hs2[0]); else fuChoose(hs2, go, "وش يلبس؟");
         return;
       }
@@ -3816,7 +3832,6 @@ function fuInvUI() {
       var b1 = document.createElement("button"); b1.className = "it"; b1.textContent = "اخلعه وخذه بيدك";
       b1.onclick = function () { var h = plFreeHand(); if (!h) { log("يدين ستيفن ممتلئة."); return; } fuUnwear(id); PS.hands[h] = { key: PKDEF[id].item, id: id }; fuSnd("cloth"); log("ستيفن خلع " + fuItName(id) + "."); buildMenu("inv"); };
       d.appendChild(b1);
-      if (idx > 0) { var b2 = document.createElement("button"); b2.className = "it"; b2.textContent = "خلّه الطبقة الخارجية (هو اللي يبان)"; b2.onclick = function () { var Lr = PS.eq[sl]; Lr.splice(Lr.indexOf(id), 1); Lr.unshift(id); fuEqChanged(); fuSnd("cloth"); buildMenu("inv"); }; d.appendChild(b2); }
       var b3 = document.createElement("button"); b3.className = "it cancel"; b3.textContent = "إلغاء"; b3.onclick = function () { d.remove(); }; d.appendChild(b3);
       R.prepend(d);
     };
@@ -3884,8 +3899,375 @@ function fuReconcile() {
   OBJS.forEach(function (o) { if (o.it && o.it.id) seen[o.it.id] = 1; });
   Object.keys(FUST).forEach(function (k) { if (FUST[k].stk) FUST[k].stk = FUST[k].stk.filter(function (z) { if (seen[z] || !PKDEF[z]) return false; seen[z] = 1; return true; }); });
   Object.keys(FUC).forEach(function (k) { FUC[k].s.forEach(function (s) { s.slots = s.slots.filter(function (id) { if (!id) return k == "hang"; if (seen[id]) return false; seen[id] = 1; return true; }); }); });
-  Object.keys(FUDEFLOC).forEach(function (id) { if (seen[id]) return; var q = FUDEFLOC[id], C = FUC[q[0]]; if (C && C.s[q[1]]) C.s[q[1]].slots.push(id); });
+  Object.keys(FUDEFLOC).forEach(function (id) { if (seen[id] || FUGONE[id]) return; var q = FUDEFLOC[id], C = FUC[q[0]]; if (C && C.s[q[1]]) C.s[q[1]].slots.push(id); });
 }
+// ================= قص الورق والمناديل، الجوارب الفردية، الكومات المرصوصة، حبر الأقلام =================
+//   قطع ديناميكية: أي قطعة تنقص بالمقص تصير غرض جديد (id = key#dN) ينحفظ بالحفظ (FUDYN)
+//   والأصل اللي انقص ينشال للأبد (FUGONE) عشان ما يرجع للدرج.
+var FUGONE = {}, FUDYN = {};
+FUS.dynN = 0; FUS.v5 = 1; FUS.lapBat = 100; FUS.lapT = -1;
+FUVOL.tissuef = 0.1; FUTILT.tissuef = [-10, 0.8, 1];
+fuIt("tissue_n", "tissuef", "منديل", "#fbfbf8", 0, { info: "منديل ورقي ناعم من العلبة. ينقص بالمقص بعد." });
+// الأشكال: نص ← ربع (مربع) ← مثلث أو دائرة. vf = نسبة المساحة من الأصل
+var FUPIECE = { h: 0.5, q: 0.25, t: 0.125, c: 0.2 };
+[["sheet", "sheet", "#fbfaf4", ["نص ورقة", "ربع ورقة (مربع)", "ورقة مثلثة", "ورقة دائرية"]], ["tissue_n", "tissuef", "#fbfbf8", ["نص منديل", "ربع منديل", "منديل مثلث", "منديل دائري"]]].forEach(function (m) {
+  ["h", "q", "t", "c"].forEach(function (sh, i) {
+    var key = m[0] + "_" + sh; fuIt(key, m[1], m[3][i], m[2], 0, { info: "قطعة مقصوصة. حوافها المقصوصة مو مثالية." });
+    PK[key].vf = FUPIECE[sh]; PK[key].pm = m[0]; PK[key].ps = sh;
+  });
+});
+function fuDynMake(id, key) { if (!PK[key]) return; var d = { id: id, item: key, size: 5, fu: 1 }; PKDEF[id] = d; PKDROP[id] = d; d.size = Math.max(2.2, Math.min(7, 1.6 + Math.sqrt(fuVol(id)) * 1.4)); }
+function fuDynNew(key) { FUS.dynN = (FUS.dynN || 0) + 1; var id = key + "#d" + FUS.dynN; fuDynMake(id, key); FUDYN[id] = key; return id; }
+function fuDynKill(id) { delete FUDYN[id]; delete FUST[id]; delete FUPOS[id]; }
+function fuDynRestore(m) { if (!m) return; Object.keys(m).forEach(function (id) { if (!PK[m[id]]) return; FUDYN[id] = m[id]; fuDynMake(id, m[id]); var n = +(id.split("#d")[1]) || 0; if (n > (FUS.dynN || 0)) FUS.dynN = n; }); }
+// نقاط شكل القطعة داخل مستطيل الورقة (X,Y,W,H). الحواف الأصلية مستقيمة، والمقصوصة متعرّجة شوي
+function fuOrigEdge(a, b, X, Y, W, H) { function on(v, t, s) { return Math.abs(v - t) < 0.01 * s; } return (on(a[0], X, W) && on(b[0], X, W)) || (on(a[0], X + W, W) && on(b[0], X + W, W)) || (on(a[1], Y, H) && on(b[1], Y, H)) || (on(a[1], Y + H, H) && on(b[1], Y + H, H)); }
+function fuPiecePoly(st, X, Y, W, H) {
+  var c = st.crop, x0 = X + c[0] * W, y0 = Y + c[1] * H, w = c[2] * W, h = c[3] * H, rng = mul(st.jag || 7), amp = Math.max(0.3, Math.min(W, H) / 110), i;
+  if (st.shape == "c") {
+    var pts = [], r = Math.min(w, h) / 2 * 0.92, cx = x0 + w / 2, cy = y0 + h / 2, n = Math.max(18, Math.round(r * 1.3)), wob = 0, sq = (rng() - 0.5) * 0.1;
+    for (i = 0; i < n; i++) { wob = wob * 0.65 + (rng() - 0.5) * 0.09; var a = i / n * 6.2832, rr = r * (1 + wob); pts.push([cx + Math.cos(a) * rr * (1 + sq), cy + Math.sin(a) * rr * (1 - sq)]); }
+    return pts;
+  }
+  var P = [[x0, y0], [x0 + w, y0], [x0 + w, y0 + h], [x0, y0 + h]], out = [];
+  if (st.shape == "t") P.splice(st.tri || 0, 1);
+  for (i = 0; i < P.length; i++) {
+    var a0 = P[i], a1 = P[(i + 1) % P.length]; out.push(a0);
+    if (fuOrigEdge(a0, a1, X, Y, W, H)) continue;
+    var L = Math.hypot(a1[0] - a0[0], a1[1] - a0[1]), n2 = Math.max(2, Math.floor(L / Math.max(1.4, W / 42))), nx = -(a1[1] - a0[1]) / L, ny = (a1[0] - a0[0]) / L, dr = 0;
+    for (var k = 1; k < n2; k++) { dr = dr * 0.7 + (rng() - 0.5) * amp; var t = k / n2; out.push([a0[0] + (a1[0] - a0[0]) * t + nx * dr, a0[1] + (a1[1] - a0[1]) * t + ny * dr]); }
+  }
+  return out;
+}
+function fuPath(g, pts) { g.beginPath(); pts.forEach(function (p, i) { if (i) g.lineTo(p[0], p[1]); else g.moveTo(p[0], p[1]); }); g.closePath(); }
+// أيقونة القطعة: نقص رسم الورقة/المنديل على الشكل ونوسّطه
+function fuPieceIco(src, k, st) {
+  if (k == "crumple" || st.used) return src;
+  var R = k == "tissuef" ? [5, 5, 22, 22] : [6, 2, 20, 28], pts = fuPiecePoly(st, R[0], R[1], R[2], R[3]), bx0 = 99, by0 = 99, bx1 = -99, by1 = -99;
+  pts.forEach(function (p) { bx0 = Math.min(bx0, p[0]); by0 = Math.min(by0, p[1]); bx1 = Math.max(bx1, p[0]); by1 = Math.max(by1, p[1]); });
+  var dx = Math.round(16 - (bx0 + bx1) / 2), dy = Math.round(16 - (by0 + by1) / 2), m = mk(32, 32), g = m.getContext("2d");
+  g.translate(dx, dy); fuPath(g, pts); g.fillStyle = "#000"; g.fill(); g.setTransform(1, 0, 0, 1, 0, 0);
+  g.globalCompositeOperation = "source-in"; g.drawImage(src, dx, dy); g.globalCompositeOperation = "source-over";
+  return m;
+}
+// رسم المنديل (مفرود: مربع ناعم بطيات، ومستعمل: مكرمش)
+var _fuIco2PaintV5 = fuIco2Paint;
+fuIco2Paint = function (g, k, c, c2, rng, st, key) {
+  if (k == "tissuef") {
+    if (st && st.used) return _fuIco2PaintV5(g, "tissue", "#f2f2ec", c2, rng, st, key);
+    fR(g, 5, 5, 22, 22, c); fR(g, 5, 5, 22, 1, "#ffffff"); fR(g, 26, 5, 1, 22, "#e4e4dc"); fR(g, 5, 26, 22, 1, "#dcdcd4");
+    fR(g, 15, 5, 1, 22, "#ececE4"); fR(g, 5, 15, 22, 1, "#ececE4");
+    for (var i = 0; i < 14; i++) fP(g, 6 + (rng() * 20 | 0), 6 + (rng() * 20 | 0), "#f0f0ea");
+    return;
+  }
+  return _fuIco2PaintV5(g, k, c, c2, rng, st, key);
+};
+var _fuIconPaintV5 = fuIconPaint;
+fuIconPaint = function (g, k, c, c2, rng) { return _fuIconPaintV5(g, k == "tissuef" ? "tissue" : k, c, c2, rng); };
+// صورة الغرض باليد = نفس الأيقونة المفصلة
+var _plItemImgV5 = plItemImg;
+plItemImg = function (id) { var d = PKDEF[id]; if (d && d.fu) return fuIco(id) || _plItemImgV5(id); return _plItemImgV5(id); };
+// الأسماء: زوج الجوارب، حبر القلم، منديل مستعمل
+var _fuItNameV5 = fuItName;
+fuItName = function (id) {
+  var n = _fuItNameV5(id), k = fuIK(id), s2 = FUST[id] || {};
+  if (k == "socks" && fuStk(id).length) return "زوج " + n;
+  if (k == "pen") return n + " (حبر " + Math.ceil(s2.ink == null ? 100 : s2.ink) + "%)";
+  if (k == "tissuef" && s2.used) return n + " مستعمل";
+  return n;
+};
+// الدفء: جورب واحد = نص دفا الزوج
+var _fuWarmthV5 = fuWarmth;
+fuWarmth = function () { return _fuWarmthV5() - (PS.eq.socks && !fuStk(PS.eq.socks).length ? (FUWARM.socks || 1) / 2 : 0); };
+// اللبس اللي انشال (لما يلبس شي من اليد): الأول بنفس اليد، الباقي باليد الثانية أو على الأرض
+function fuOutsToHands(h, outs) {
+  outs.forEach(function (q) {
+    var hh = !PS.hands[h] ? h : plFreeHand();
+    if (hh) PS.hands[hh] = { key: PKDEF[q].item, id: q };
+    else { var b = bAt(player.x, player.y); OBJS.push({ it: PKDROP[q], x: player.x + (Math.random() * 6 - 3), y: player.y + 5, b: b || null, f: b ? player.floor : 0, drop: 1 }); log(fuItName(q) + " طاح على الأرض (يدينك ممتلئة)."); }
+  });
+  plHudT = 0; plActT = 0;
+}
+
+// ---- الجوارب: كل جورب لحاله، 1+2 و3+4… أزواج ----
+var FUSOCKK = ["st_sock_w", "st_sock_sky", "st_sock_br", "am_sock_g", "am_sock_b"];
+function fuInCt(id) { return Object.keys(FUC).some(function (k) { return fuHas(k, id); }); }
+function fuInStk(id) { return Object.keys(FUST).some(function (k) { return FUST[k].stk && FUST[k].stk.indexOf(id) >= 0; }); }
+function fuSockPair() {
+  FUSOCKK.forEach(function (k) {
+    for (var i = 1; PKDEF[k + "#" + (i + 1)]; i += 2) {
+      var a = k + "#" + i, b = k + "#" + (i + 1);
+      if (fuStk(a).length || fuStk(b).length || fuInStk(a) || fuInStk(b)) continue;
+      if (!fuInCt(b) || !(fuInCt(a) || PS.eq.socks == a)) continue;
+      fuTakeOut(b); fuSt(a).stk = [b];
+    }
+  });
+}
+var _fuInitItemsV5 = fuInitItems;
+fuInitItems = function () { _fuInitItemsV5(); fuSockPair(); };
+var _fuHandRoomV5 = fuHandRoom; // زوج جوارب ياخذ يد (ما يتكوّم مع زوج ثاني)
+fuHandRoom = function (id) {
+  if (fuIK(id) != "socks" || !fuStk(id).length) return _fuHandRoomV5(id);
+  return ["R", "L"].filter(function (h) { return !PS.hands[h]; }).length;
+};
+
+// ---- القص بالمقص ----
+function fuCutActs(tid, a) {
+  var d = PKDEF[tid], st = FUST[tid] || {}; if (!d || fuStk(tid).length || st.cr == 1 || st.used) return;
+  var key = d.item, p = PK[key], sh = p.ps || (key == "sheet" || key == "tissue_n" ? "f" : null); if (!sh) return;
+  var nm = fuItName(tid);
+  if (sh == "f") a.push(["قص " + nm + " نصين", function () { fuCut(tid, "h"); }]);
+  if (sh == "h") a.push(["قص " + nm + " مربعين", function () { fuCut(tid, "q"); }]);
+  if (sh == "q") { a.push(["قص " + nm + " مثلثين", function () { fuCut(tid, "t"); }]); a.push(["قص " + nm + " دائرة", function () { fuCut(tid, "c"); }]); }
+}
+function fuCut(tid, to) {
+  var hh = PS.hands.R && PS.hands.R.id == tid ? "R" : (PS.hands.L && PS.hands.L.id == tid ? "L" : null); if (!hh) return;
+  var d = PKDEF[tid], key = d.item, m = PK[key].pm || key, st = FUST[tid] || {}, c = st.crop || [0, 0, 1, 1], parts;
+  if (to == "h") parts = [[[c[0], c[1], c[2], c[3] / 2], "r"], [[c[0], c[1] + c[3] / 2, c[2], c[3] / 2], "r"]];
+  else if (to == "q") parts = [[[c[0], c[1], c[2] / 2, c[3]], "r"], [[c[0] + c[2] / 2, c[1], c[2] / 2, c[3]], "r"]];
+  else if (to == "t") parts = [[c, "t", 1], [c, "t", 3]];
+  else parts = [[c, "c"]];
+  var ids = parts.map(function (q) {
+    var id = fuDynNew(m + "_" + to), s2 = fuSt(id);
+    s2.crop = q[0].slice(); s2.shape = q[1]; if (q[2]) s2.tri = q[2]; s2.jag = (Math.random() * 1e6) | 0;
+    if (st.pg) { s2.pg = {}; Object.keys(st.pg).forEach(function (p2) { s2.pg[p2] = st.pg[p2].slice(); }); }
+    if (st.holes) s2.holes = st.holes.map(function (z) { return z.slice(); });
+    if (st.cr) s2.cr = st.cr; if (st.rub) s2.rub = st.rub;
+    return id;
+  });
+  if (FUDYN[tid]) fuDynKill(tid); else { FUGONE[tid] = 1; delete FUST[tid]; }
+  PS.hands[hh] = { key: PKDEF[ids[0]].item, id: ids[0] };
+  if (ids[1]) fuSt(ids[0]).stk = [ids[1]];
+  fuSnd("paper"); plAdvance(1); plHudT = 0; plActT = 0;
+  var v = fuCalcFmt(_fuVolF(ids[0]));
+  log(to == "c" ? "ستيفن قص دائرة (مو مثالية) والزوايا الصغيرة راحت." : "ستيفن قص القطعة لقطعتين (كل وحدة " + v + "). الثنتين بيده فوق بعض.");
+}
+// ---- المناديل ----
+function fuTissueTake(box) {
+  var s2 = fuSt(box); if (s2.n == null) s2.n = 60;
+  if (s2.n <= 0) { log("علبة المناديل فاضية."); return; }
+  var id = fuDynNew("tissue_n"), sh = fuStackHand(id), h = sh ? null : plFreeHand();
+  if (!sh && !h) { delete PKDEF[id]; delete PKDROP[id]; fuDynKill(id); FUS.dynN--; log("يدين ستيفن ممتلئة. ما يقدر ياخذ منديل."); return; }
+  s2.n--; fuSnd("cloth");
+  if (sh) fuStackAdd(sh, id); else { PS.hands[h] = { key: "tissue_n", id: id }; log("ستيفن سحب منديل من العلبة (باقي " + s2.n + ")."); }
+  plHudT = 0; plActT = 0;
+}
+var _fuUseActsV5 = fuUseActs;
+fuUseActs = function (h, id, k, st, o, ok, a) {
+  _fuUseActsV5(h, id, k, st, o, ok, a);
+  if (k == "tissuebox") { var tn = st.n == null ? 60 : st.n; a.push(["خذ منديل (باقي " + tn + ")", function () { fuTissueTake(id); }]); }
+  if (k == "tissuef" && !st.used && !fuStk(id).length) a.push(["امسح وجهك بالمنديل", function () { fuSt(id).used = 1; fuSnd("cloth"); plAdvance(1); log("ستيفن مسح وجهه. المنديل صار مستعمل… مكانه الزبالة."); }]);
+  if (k == "scissors" && o) fuCutActs(o.id, a);
+};
+
+// ---- الكومة: نفس الغرض يترص جنب بعض (أو فوق بعض لو ورق مسطح) بدون رقم ----
+var FUFLAT = { sheet: 1, tissuef: 1, paper: 1, photo: 1 };
+var FUSTEP = { pen: 4, pencil: 4, ruler: 4, tie: 6, scarf: 8 };
+function fuIcoBB(im) {
+  if (im._bb) return im._bb;
+  var x0 = 99, y0 = 99, x1 = -1, y1 = -1, W = im.width, H = im.height, d;
+  try { d = im.getContext("2d").getImageData(0, 0, W, H).data; } catch (e) { d = null; }
+  if (d) for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3] > 60) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  if (x1 < 0) { x0 = 7; y0 = 7; x1 = 38; y1 = 38; }
+  return (im._bb = { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 });
+}
+function fuIcoEdge(im, col) { // الجزء الصلب من الأيقونة (بدون الظل) بلون واحد
+  im._ed = im._ed || {}; if (im._ed[col]) return im._ed[col];
+  var c = mk(im.width, im.height), g = c.getContext("2d"); g.drawImage(im, 0, 0);
+  try { var d = g.getImageData(0, 0, c.width, c.height); for (var i = 3; i < d.data.length; i += 4) if (d.data[i] < 200) d.data[i] = 0; g.putImageData(d, 0, 0); } catch (e) {}
+  g.globalCompositeOperation = "source-in"; g.fillStyle = col; g.fillRect(0, 0, c.width, c.height);
+  return (im._ed[col] = c);
+}
+function fuGroupKey(id) { var s2 = FUST[id] || {}; return PKDEF[id].item + "|" + (s2.cr == 1 ? "c" : "") + (s2.used ? "u" : "") + (fuStk(id).length ? (s2.stp ? "s" + id : "p") : ""); }
+fuFreeLayout = function (sec, r) {
+  var groups = [], byK = {};
+  sec.slots.forEach(function (id) { if (!id || !PKDEF[id]) return; var k = fuGroupKey(id); if (!byK[k]) { byK[k] = { ids: [] }; groups.push(byK[k]); } byK[k].ids.push(id); });
+  groups.forEach(function (gq) {
+    var id0 = gq.ids[gq.ids.length - 1], im = fuIco(id0), bb = im ? fuIcoBB(im) : { x: 7, y: 7, w: 32, h: 32 }, k = fuIK(id0), n = gq.ids.length;
+    gq.bb = bb; gq.flat = !!FUFLAT[k] && (FUST[id0] || {}).cr != 1;
+    if (gq.flat) { gq.dz = n > 1 ? Math.min(0.9, 16 / n) : 0; gq.w = bb.w; gq.h = Math.round(bb.h + (n - 1) * gq.dz); }
+    else {
+      var stp = FUSTEP[k] || Math.max(3, bb.w - 1), per = Math.min(n, Math.max(1, Math.floor((r[2] - bb.w) / stp) + 1)), rows = Math.ceil(n / per);
+      gq.step = stp; gq.per = per; gq.rs = Math.max(4, Math.round(bb.h * 0.55)); gq.w = (per - 1) * stp + bb.w; gq.h = (rows - 1) * gq.rs + bb.h;
+    }
+    gq.fp = null; gq.ids.forEach(function (z) { if (FUPOS[z]) gq.fp = FUPOS[z]; });
+  });
+  var x = r[0] + 2, rowsL = [], cur = [], rowH = 0;
+  groups.forEach(function (gq) {
+    if (gq.fp) return;
+    if (cur.length && x + gq.w > r[0] + r[2]) { rowsL.push({ g: cur, h: rowH }); cur = []; x = r[0] + 2; rowH = 0; }
+    gq.x0 = x; cur.push(gq); x += gq.w + 2; rowH = Math.max(rowH, gq.h);
+  });
+  if (cur.length) rowsL.push({ g: cur, h: rowH });
+  var tot = 0; rowsL.forEach(function (q) { tot += q.h; });
+  var last = rowsL.length ? rowsL[rowsL.length - 1].h : 0, f = tot > r[3] && rowsL.length > 1 ? Math.max(0.3, (r[3] - last) / (tot - last)) : 1, y = r[1] + 1;
+  rowsL.forEach(function (q) { q.g.forEach(function (gq) { gq.y0 = y + q.h - gq.h; }); y += q.h * f; });
+  groups.forEach(function (gq) {
+    if (!gq.fp) return;
+    gq.x0 = Math.max(r[0], Math.min(r[0] + r[2] - gq.w, gq.fp[0] - gq.w / 2)); gq.y0 = Math.max(r[1], Math.min(r[1] + r[3] - gq.h, gq.fp[1] - gq.h / 2));
+  });
+  return groups.sort(function (a, b) { return (a.y0 + a.h) - (b.y0 + b.h); });
+};
+function fuDrawGroup(g, gq) {
+  var bb = gq.bb, n = gq.ids.length;
+  function at(id, lx, ly) { var im = fuIco(id); if (im) g.drawImage(im, Math.round(lx - bb.x), Math.round(ly - bb.y)); }
+  if (gq.flat) { // رزمة: الظل مرة وحدة تحت، وحواف الأوراق فاتحة، والورقة اللي فوق كاملة
+    if (n == 1) { at(gq.ids[0], gq.x0, gq.y0); return; }
+    var top = fuIco(gq.ids[n - 1]); if (!top) return;
+    var H = (n - 1) * gq.dz, ox = Math.round(gq.x0 - bb.x), oy = Math.round(gq.y0 - bb.y);
+    g.drawImage(top, ox, Math.round(oy + H));
+    var e1 = fuIcoEdge(top, "#dedad0"), e2 = fuIcoEdge(top, "#c4c0b4");
+    for (var i = 1; i < n - 1; i++) g.drawImage(i % 4 == 0 ? e2 : e1, ox, Math.round(oy + H - i * gq.dz));
+    g.drawImage(top, ox, oy); return;
+  }
+  for (var j = 0; j < n; j++) at(gq.ids[j], gq.x0 + (j % gq.per) * gq.step, gq.y0 + Math.floor(j / gq.per) * gq.rs);
+}
+var _fuDrawSecV5 = fuDrawSec;
+fuDrawSec = function (g, C, sec, si, q) {
+  if (q.lay != "free") return _fuDrawSecV5(g, C, sec, si, q);
+  if (C.scene == "bag" && !fuSt(C.item).open) return; // الشنطة مسكّرة: ما يبان اللي داخلها
+  fuFreeLayout(sec, q.r).forEach(function (gq) {
+    fuDrawGroup(g, gq);
+    fuHit(gq.x0 - 2, gq.y0 - 2, gq.w + 4, gq.h + 4, { id: gq.ids[gq.ids.length - 1], ids: gq.ids, ct: C.id, si: si });
+  });
+};
+
+// ---- نافذة الكمية: لو بيدك من نفس الغرض تسألك ترجّع ولا تاخذ، وبعدين الكمية ----
+function fuRetHands(id, ct, si) {
+  var sec = FUC[ct] && FUC[ct].s[si];
+  return ["R", "L"].filter(function (hh) { var it = PS.hands[hh]; return it && it.id != id && fuSameKind(it.id, id) && !(FUST[it.id] || {}).stp && (!sec || fuAccept(sec, it.id)); });
+}
+function fuRetCount(hs2) { var n = 0; hs2.forEach(function (hh) { var id = PS.hands[hh].id; n += fuIK(id) == "socks" ? 1 : 1 + fuStk(id).length; }); return n; }
+function fuReturnN(ct, si, hs2, n) {
+  var C = FUC[ct], sec = C.s[si], done = 0, full = false;
+  hs2.forEach(function (hh) {
+    while (done < n && !full && PS.hands[hh]) {
+      var it = PS.hands[hh], t = FUST[it.id], z = fuIK(it.id) != "socks" && t && t.stk && t.stk.length ? t.stk[t.stk.length - 1] : it.id;
+      if (fuUsed(C) + fuVol(z) > fuCap(C) + 0.001) { full = true; break; }
+      if (z == it.id) PS.hands[hh] = null; else t.stk.pop();
+      sec.slots.push(z); delete FUPOS[z]; done++;
+    }
+  });
+  fuAfter(ct); plHudT = 0; plActT = 0;
+  if (done) { fuSnd(FUWEAR[fuK(sec.slots[sec.slots.length - 1])] ? "cloth" : "paper"); log("ستيفن رجّع " + done + " لـ" + C.n + "." + (full ? " (ما في مساحة لأكثر)" : "")); }
+  else log("ما في مساحة: " + C.n + ".");
+}
+function fuQtyBar(html) {
+  var old = document.getElementById("fuqty"); if (old) old.remove();
+  var box = document.createElement("div"); box.id = "fuqty"; box.className = "fuqty"; box.innerHTML = html; document.body.appendChild(box); return box;
+}
+function fuQtyImg(id) { var im = fuIco(id); return im ? '<img src="' + im.toDataURL() + '">' : ""; }
+function fuQtyBox(h, ids, ret) {
+  var hs2 = ret ? fuRetHands(ids[0], h.ct, h.si) : null, room = ret ? fuRetCount(hs2) : Math.min(ids.length, fuHandRoom(ids[0]));
+  if (room <= 0) { log(ret ? "ما بيدك شي منه." : (fuHVol(ids[0]) > HANDMAX ? "كبير مرة، ما ينشال." : "يدين ستيفن ما فيها مكان (كل يد " + HANDCAP + ").")); return; }
+  var n = 1, box = fuQtyBar(fuQtyImg(ids[0]) + '<div class="fuqt"><b>' + fuItName(ids[0]) + '</b><span>' + (ret ? "كم ترجّع؟ (بيدك " + room + ")" : "كم تاخذ؟ (موجود " + ids.length + " · يدك تشيل " + room + ")") + '</span></div>' +
+    '<button data-q="-">−</button><b class="fuqn">1</b><button data-q="+">+</button><button data-q="max">الكل</button><button data-q="ok" class="ok">' + (ret ? "رجّع" : "خذ") + '</button><button data-q="x" class="x">✕</button>');
+  var nb = box.querySelector(".fuqn");
+  box.onclick = function (ev) {
+    var q = ev.target.getAttribute && ev.target.getAttribute("data-q"); if (!q) return;
+    if (q == "-") n = Math.max(1, n - 1); else if (q == "+") n = Math.min(room, n + 1); else if (q == "max") n = room;
+    else if (q == "x") { box.remove(); return; }
+    else if (q == "ok") {
+      box.remove();
+      if (ret) fuReturnN(h.ct, h.si, fuRetHands(ids[0], h.ct, h.si), n);
+      else { var got = 0; for (var i = ids.length - 1; i >= 0 && got < n; i--) { if (fuHas(h.ct, ids[i]) && fuTakeId(h.ct, h.si, ids[i])) got++; else break; } }
+      buildMenu("fu"); return;
+    }
+    fuSnd("key"); nb.textContent = n;
+  };
+}
+fuQty = function (h) {
+  var ids = h.ids ? h.ids.slice() : [h.id], hs2 = fuRetHands(ids[ids.length - 1], h.ct, h.si);
+  if (!hs2.length) { if (ids.length == 1) { fuTakeId(h.ct, h.si, ids[0]); buildMenu("fu"); } else fuQtyBox(h, ids, false); return; }
+  var box = fuQtyBar(fuQtyImg(ids[0]) + '<div class="fuqt"><b>' + fuItName(ids[0]) + '</b><span>بيدك منه ' + fuRetCount(hs2) + ' وهنا ' + ids.length + '. ترجّع ولا تاخذ؟</span></div>' +
+    '<button data-q="ret" class="ok">↩ رجّع</button><button data-q="take" class="ok">✋ خذ</button><button data-q="x" class="x">✕</button>');
+  box.onclick = function (ev) {
+    var q = ev.target.getAttribute && ev.target.getAttribute("data-q"); if (!q) return;
+    box.remove(); if (q == "x") return;
+    fuSnd("key"); fuQtyBox(h, ids, q == "ret");
+  };
+};
+
+// ---- الأغراض على الأرض: المسها وستيفن ياخذها (ولو يدينه ممتلئة يسألك وش يرمي) ----
+function plGroundAt(x, y) {
+  var best = null, bd = 1e9;
+  OBJS.forEach(function (o) {
+    if (!o.it.item || (o.b && !plObjShown(o))) return; var im = plObjImg(o); if (!im) return;
+    var r = plObjRect(o, im), m = 1.5;
+    if (x < r.x - m || x > r.x + r.w + m || y < r.y - m || y > r.y + r.h + m) return;
+    var d = Math.hypot(o.x - x, o.y - r.h / 2 - y); if (d < bd) { bd = d; best = o; }
+  });
+  return best;
+}
+function plGroundNear(o) { var pb = bAt(player.x, player.y); if ((o.b || null) !== (pb || null) || (o.b && o.f !== player.floor)) return false; return Math.hypot(o.x - player.x, o.y - 2 - player.y) < 13; }
+function plTapPick(o) {
+  var id = o.it.id;
+  if (id && PKDEF[id] && PKDEF[id].fu && fuStackHand(id)) { plPick(o); return; }
+  if (plFreeHand() || (id && PKDEF[id] && PKDEF[id].fu && fuHVol(id) > HANDMAX)) { plPick(o); return; }
+  var nm = PKDEF[id] && PKDEF[id].fu ? fuItName(id) : (PK[o.it.item] ? PK[o.it.item].name : "");
+  var box = fuQtyBar('<div class="fuqt"><b>' + nm + '</b><span>يدينك ممتلئة. وش ترمي عشان تاخذه؟</span></div>');
+  ["R", "L"].forEach(function (h) {
+    var it = PS.hands[h]; if (!it) return; var im = plItemImg(it.id), b = document.createElement("button"); b.className = "sw";
+    b.innerHTML = (im ? '<img src="' + plCrop(im).url + '">' : "") + "<span>" + (h == "R" ? "ارمِ اليمنى: " : "ارمِ اليسرى: ") + plItemName(it) + "</span>";
+    b.onclick = function () { box.remove(); if (OBJS.indexOf(o) < 0 || !plGroundNear(o)) { log("الغرض بعيد الحين."); return; } plDrop(h); plPick(o); };
+    box.appendChild(b);
+  });
+  var x = document.createElement("button"); x.className = "x"; x.textContent = "✕"; x.onclick = function () { box.remove(); }; box.appendChild(x);
+}
+if (PKDEF[YOGAMAT[0]]) PKDEF[YOGAMAT[0]].size = 9;
+
+// ---- إغلاق أي نافذة بلمس أي مكان برّاها ----
+ov.addEventListener("click", function (ev) { if (ev.target === ov) closeMenu(); });
+
+// ---- بطارية لابتوب أمير: تخلص وقت انقطاع الكهرباء، وتنشحن لما ترجع ----
+var _fuTickV5 = fuTick;
+fuTick = function (dt) {
+  _fuTickV5(dt);
+  var m = absMin(); if (FUS.lapT < 0 || FUS.lapT > m || m - FUS.lapT > 600) FUS.lapT = m;
+  var dm = m - FUS.lapT; if (dm < 1) return; FUS.lapT = m;
+  if (!fuPower()) { if (FUS.lap) { FUS.lapBat = Math.max(0, FUS.lapBat - dm * 0.8); if (FUS.lapBat <= 0) { FUS.lap = 0; log("لابتوب أمير انطفى: البطارية خلصت."); } } }
+  else FUS.lapBat = Math.min(100, FUS.lapBat + dm * 1.2);
+};
+var _fuSceneActV5 = fuSceneAct;
+fuSceneAct = function (C, a) {
+  if (a == "screenA" && !FUS.lap && !fuPower() && FUS.lapBat <= 1) { log("الكهرباء مقطوعة وبطارية اللابتوب خالصة."); return; }
+  if (a == "screenA" && !FUS.lap && !fuPower()) log("الكهرباء مقطوعة… اللابتوب شغال على البطارية (" + Math.round(FUS.lapBat) + "%).");
+  return _fuSceneActV5(C, a);
+};
+
+// ---- الورق المقصوص بنافذة الكتابة: نعرض القطعة بس (والباقي مقصوص) ----
+function fuPaperCrop(P, st, el) {
+  P.ox = 0; P.oy = 0; if (!st.crop) return;
+  var pts = fuPiecePoly(st, 0, 0, FUPW, FUPH), x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  pts.forEach(function (p) { x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]); });
+  x0 = Math.max(0, Math.floor(x0) - 3); y0 = Math.max(0, Math.floor(y0) - 3); x1 = Math.min(FUPW, Math.ceil(x1) + 3); y1 = Math.min(FUPH, Math.ceil(y1) + 3);
+  P.ox = x0; P.oy = y0; el.width = x1 - x0; el.height = y1 - y0;
+  el.style.height = "min(" + Math.round(el.height * 1.6) + "px, calc(100vh - 150px))"; // القطعة الصغيرة تنعرض أكبر شوي
+}
+function fuPaperMask(g, st) {
+  if (!st.crop) return;
+  var pts = fuPiecePoly(st, 0, 0, FUPW, FUPH); g.beginPath(); g.rect(-4, -4, FUPW + 8, FUPH + 8);
+  pts.forEach(function (p, i) { if (i) g.lineTo(p[0], p[1]); else g.moveTo(p[0], p[1]); }); g.closePath();
+  g.fillStyle = "#262a3a"; g.fill("evenodd");
+}
+
+// ---- ترقية الحفظ القديم ----
+var _fuSaveV5 = fuSave;
+fuSave = function () { var s = _fuSaveV5(); s.dyn = FUDYN; s.gone = Object.keys(FUGONE); return s; };
+var _fuLoadV5 = fuLoad;
+fuLoad = function (d) {
+  if (!d) return;
+  fuDynRestore(d.dyn); (d.gone || []).forEach(function (z) { FUGONE[z] = 1; });
+  _fuLoadV5(d);
+  if (!(d.s && d.s.v5)) {
+    FUS.cup = 0; // الكوب فاضي: يتعبّى من حوض المطبخ (لاحقًا)
+    // ملابس ستيفن الداخلية كانت بقسم أمير بالدرج الثاني
+    var S0 = FUC.drs2.s[0], S1 = FUC.drs2.s[1];
+    S1.slots.slice().forEach(function (z) { if (z && z.indexOf("st_") == 0) { S1.slots.splice(S1.slots.indexOf(z), 1); S0.slots.push(z); delete FUPOS[z]; } });
+    S0.slots.slice().forEach(function (z) { if (z && z.indexOf("am_") == 0) { S0.slots.splice(S0.slots.indexOf(z), 1); S1.slots.push(z); delete FUPOS[z]; } });
+    fuSockPair(); fuReconcile(); FUS.v5 = 1; FSPR = {}; FUICO2 = {};
+  }
+};
 fuInitItems();
 fuEqDefault(false);
 if (player) player.pal = fuEqPal();
@@ -3908,6 +4290,7 @@ reset = function () {
   var saved = SAVED;
   if (!saved) { try { var ls = localStorage.getItem("thornfield_save"); if (ls) saved = JSON.parse(ls); } catch (e) { saved = null; } }
   var pl = saved && saved.pl;
+  if (pl && pl.fu) { fuDynRestore(pl.fu.dyn); (pl.fu.gone || []).forEach(function (z) { FUGONE[z] = 1; }); }
   if (pl) {
     if (pl.s) for (var k in pl.s) if (typeof pl.s[k] == "number") PS[k] = pl.s[k];
     if (pl.inj) PS.injuries = pl.inj;
@@ -3983,6 +4366,8 @@ const PAGE_CSS = `#joy{position:fixed;left:18px;bottom:calc(env(safe-area-inset-
 .fuqty button{border:0;border-radius:9px;background:#343a50;color:#fff;font-size:16px;font-weight:bold;min-width:34px;height:34px;padding:0 8px}
 .fuqty button.ok{background:#A9D6B4;color:#111;font-size:13px}
 .fuqty button.x{background:#4a3038;font-size:12px}
+.fuqty button.sw{display:flex;align-items:center;gap:4px;font-size:11px;font-weight:normal;height:auto;min-height:40px;max-width:36vw;text-align:right;background:#4a3a2a}
+.fuqty button.sw img{width:28px;height:28px;image-rendering:pixelated}
 .fuqn{font-size:16px;min-width:22px;text-align:center}
 .hd .hl{font-size:8px;color:#A9D6B4;margin-inline-start:2px}
 .fucap{font-size:12px;color:#ddd;margin:4px 0 8px}

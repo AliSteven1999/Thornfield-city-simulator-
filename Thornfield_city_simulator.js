@@ -4715,10 +4715,6 @@ function draw() {
     var ty = e.y - (e.act == "lie" || e.act == "bed" ? 6 : (e.act == "sitf" ? 9 : 12));
     ctx.font = "5px -apple-system"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineWidth = 1.2; ctx.strokeStyle = "#000"; ctx.strokeText(e.name, e.x, ty); ctx.fillStyle = "#fff"; ctx.fillText(e.name, e.x, ty);
   });
-  if (sel) {
-    ctx.strokeStyle = "rgba(255,230,120," + Math.min(1, sel.t) + ")"; ctx.lineWidth = 1.6 / Math.max(0.3, s * 3);
-    ctx.beginPath(); ctx.arc(sel.x, sel.y, sel.r + 2 + Math.sin(sel.t * 6) * 1.5, 0, 6.3); ctx.stroke();
-  }
   drawWeather(s, vb, vx0, vy0, vx1, vy1);
   drawSky(s);
   drawNight(s);

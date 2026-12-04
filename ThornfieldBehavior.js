@@ -397,6 +397,12 @@ function plTick(dt, moved) {
   if (PS.heat > 0.05) PS.thirst = pClamp(PS.thirst - PRATE.thirst * min * PS.heat * 1.5);
   if (PS.cold > 0.05) PS.energy = Math.max(0, PS.energy - PS.cold * 0.15 * dt);
   player.shiv = PS.cold;
+  // البرَد يوجع لو ستيفن برا
+  var hlI = bIn ? 0 : wxIs("hail");
+  if (hlI > 0.3 && !frozen) {
+    PS.energy = Math.max(0, PS.energy - hlI * 0.25 * dt);
+    if (!PS.hailSaid) { PS.hailSaid = 1; log("حبات البرَد تضرب ستيفن! أحسن يدخل مكان مغطى."); }
+  } else if (!wxIs("hail")) PS.hailSaid = 0;
   if (PS.cold > 0.5 && !PS.coldSaid) { PS.coldSaid = 1; log(warm ? "ستيفن يرتجف من البرد..." : "ستيفن يرتجف من البرد... يحتاج ملابس شتوية."); }
   if (PS.cold < 0.2) PS.coldSaid = 0;
   if (PS.heat > 0.5 && !PS.heatSaid) { PS.heatSaid = 1; log("ستيفن يتصبب عرق من الحر."); }
@@ -983,6 +989,7 @@ function sndSurface() {
     if (t == "roof" || t == "terrace") return season == 3 ? "snow" : "stone";
     return "wood";
   }
+  if (wxPuddleAt(p.x, p.y + 2)) return "puddle"; // بقعة ماء بعد المطر
   var k = clsAt(p.x, p.y + 3);
   if (k == 4 || k == 5) return season == 3 ? "snow" : "gravel";
   if (season == 3) return k == 2 ? "slush" : "snow";
@@ -1009,6 +1016,11 @@ function sndStep(run) {
   } else if (sf == "tile") {
     sNoise(t, 0.045, "highpass", 2600, 0.7, 0.16 * v, 0.001);
     sTone(t, 0.06, 330, 190, 0.12 * v);
+  } else if (sf == "puddle") { // طبطبة ماء: لطمة + رشة + قطرات
+    sNoise(t, 0.08, "lowpass", 700, 1, 0.34 * v, 0.003);
+    sNoise(t + 0.008, 0.2, "bandpass", 1300 + r() * 700, 1.3, 0.24 * v, 0.01);
+    sNoise(t + 0.03, 0.14, "highpass", 3800, 0.7, 0.08 * v, 0.02);
+    for (i = 0; i < 5; i++) { var tq = t + 0.05 + r() * 0.16, f0 = 700 + r() * 1100; sTone(tq, 0.05, f0, f0 * 1.6, 0.05 * v, "sine", 0.003); }
   } else if (sf == "slush") {
     sNoise(t, 0.16, "lowpass", 900, 1, 0.22 * v, 0.01);
     sNoise(t + 0.02, 0.11, "bandpass", 2400, 3, 0.07 * v, 0.01);
@@ -1080,8 +1092,12 @@ function sndTick(dt, moved) {
   var c = SND.ctx, nt = nightAmt(), b = bAt(player.x, player.y), inside = 1, t = (SND.t += dt);
   if (SND.ob) { SND.ob.gain.setTargetAtTime(b ? 0.28 : 1, c.currentTime, 0.2); SND.oblp.frequency.setTargetAtTime(b ? 480 : 18000, c.currentTime, 0.2); }
   // الطقس: مطر، عاصفة، رعد
-  var rainV = 0.08 * wxIs("drizzle") + 0.34 * wxIs("thunder");
+  var hl = wxIs("hail"), rainV = 0.08 * wxIs("drizzle") + 0.34 * wxIs("thunder") + 0.1 * hl;
   sndAmb("rain", rainV);
+  if (hl > 0.05 && !frozen) { // البرَد: طقطقة حبات على الأرض والأسطح
+    var nh = Math.floor(dt * 34 * hl + Math.random());
+    sOut(function () { for (var hi = 0; hi < nh; hi++) sNoise(c.currentTime + Math.random() * 0.05, 0.025, "bandpass", 2500 + Math.random() * 3500, 2, (0.05 + Math.random() * 0.08) * (b ? 1.6 : 1), 0.001); });
+  }
   var stA = 0, stI = WX.ev && WXDEF[WX.ev.id].storm ? wxInt() : 0;
   if (stI) stA = Math.max(0.12 * stI, wxStormAt(player.x, player.y)) * 0.5;
   sndAmb("storm", stA);
@@ -1261,7 +1277,7 @@ plApplySet();
 saveState = function () {
   var st = { v: 4, t: clockMin, d: dayN, z: zoom, cx: cam.x, cy: cam.y, p: ents.map(function (e) { return [e.floor, Math.round(e.x * 10) / 10, Math.round(e.y * 10) / 10]; }) };
   var ps = {}; ["energy", "hunger", "sleep", "bladder", "thirst", "blood", "pain"].forEach(function (k) { ps[k] = Math.round(PS[k] * 10) / 10; });
-  st.pl = { s: ps, inj: PS.injuries, h: PS.hands, run: PS.run ? 1 : 0, bt: Math.round(PS.bt * 100) / 100, wear: PS.wear, wx: { ev: WX.ev, next: WX.next },
+  st.pl = { s: ps, inj: PS.injuries, h: PS.hands, run: PS.run ? 1 : 0, bt: Math.round(PS.bt * 100) / 100, wear: PS.wear, wx: { ev: WX.ev, next: WX.next, oc: WX.oc, pend: WX.pend, wet: Math.round(WX.wet * 1000) / 1000, dust: WX.dust, dry: WX.dry || 0 },
     ln: PROPS.map(function (pr, i) { return pr.slots && pr.slots.some(function (x) { return x; }) ? [i, pr.slots] : null; }).filter(function (x) { return x; }),
     g: OBJS.filter(function (o) { return o.it.item; }).map(function (o) { var g = [o.it.id, Math.round(o.x * 10) / 10, Math.round(o.y * 10) / 10]; if (o.drop) g.push(1, o.b ? o.b.id : "", o.f || 0); return g; }) };
   var s = JSON.stringify(st);
@@ -1281,7 +1297,12 @@ reset = function () {
     PS.run = !!pl.run;
     if (typeof pl.bt == "number") PS.bt = pl.bt;
     PS.wear = pl.wear == "winter" ? "winter" : ""; plWearApply();
-    if (pl.wx) { WX.ev = pl.wx.ev && WXDEF[pl.wx.ev.id] ? pl.wx.ev : null; WX.next = typeof pl.wx.next == "number" ? pl.wx.next : -1; }
+    if (pl.wx) {
+      WX.ev = pl.wx.ev && WXDEF[pl.wx.ev.id] ? pl.wx.ev : null; WX.next = typeof pl.wx.next == "number" ? pl.wx.next : -1;
+      WX.oc = pl.wx.oc && typeof pl.wx.oc.t0 == "number" ? pl.wx.oc : null;
+      WX.pend = pl.wx.pend && WXDEF[pl.wx.pend.id] ? pl.wx.pend : null;
+      WX.wet = typeof pl.wx.wet == "number" ? pl.wx.wet : 0; WX.dust = pl.wx.dust && typeof pl.wx.dust.a == "number" ? pl.wx.dust : null; WX.dry = pl.wx.dry || 0;
+    }
     if (pl.ln) pl.ln.forEach(function (q) { var pr = PROPS[q[0]]; if (pr && pr.slots) pr.slots = q[1].map(function (it) { return it && PKDEF[it.id] ? it : null; }); });
     if (pl.g) {
       var fieldNew = OBJS.filter(function (o) { return o.it.zone == "field"; });

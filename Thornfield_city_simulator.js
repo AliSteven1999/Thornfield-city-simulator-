@@ -3341,37 +3341,123 @@ function drawRiver(vx0, vy0, vx1, vy1, s) {
 var WXDEF = {
   dust:     { n: "عاصفة ترابية", sea: 1, w: 1,   d: [35, 90],  dT: 4,  storm: 1, R: 430, col: [190, 150, 96] },
   sun:      { n: "إشعاع شمسي", sea: 1, w: 1.4, d: [70, 200], dT: 5,  day: 1 },
+  haze:     { n: "تموّج حراري وسراب", sea: 1, w: 1.2, d: [100, 230], dT: 3, day: 1, noon: 1 },
   blizzard: { n: "عاصفة ثلجية", sea: 3, w: 1,   d: [35, 90],  dT: -9, storm: 1, R: 460, col: [222, 232, 244] },
-  snow:     { n: "ثلج خفيف", sea: 3, w: 1.6, d: [60, 240], dT: -2 },
-  drizzle:  { n: "مطر خفيف", sea: 0, w: 1.3, d: [40, 160], dT: -2 },
+  snow:     { n: "ثلج خفيف", sea: 3, w: 1.6, d: [60, 240], dT: -2, oc: 1 },
+  frost:    { n: "صقيع الصباح", sea: 3, w: 1.3, d: [90, 200], dT: -3, morn: 1 },
+  fog:      { n: "ضباب", sea: [2, 3], w: 1, d: [80, 220], dT: -1, morn: 1 },
+  drizzle:  { n: "مطر خفيف", sea: 0, w: 1.3, d: [40, 160], dT: -2, oc: 1 },
+  hail:     { n: "برَد", sea: 0, w: 0.6, d: [15, 45], dT: -4, oc: 1 },
   breeze:   { n: "رياح خفيفة", sea: 0, w: 1.2, d: [60, 200], dT: -2 },
+  rainbow:  { n: "قوس قزح", sea: [0, 1, 2], w: 0, d: [40, 90], day: 1 },
   gale:     { n: "رياح قوية", sea: 2, w: 1.1, d: [40, 130], dT: -3 },
-  thunder:  { n: "مطر قوي ورعد", sea: 2, w: 1,   d: [35, 110], dT: -5 }
+  thunder:  { n: "مطر قوي ورعد", sea: 2, w: 1,   d: [35, 110], dT: -5, oc: 1 }
 };
-var WX = { ev: null, next: -1, flash: 0, bolt: null, boom: [] };
+// oc = يسبقه جو غائم (الغيوم تجي قبله بنص يوم ليومين وتبقى لين يخلص)
+// WX.oc = {t0, t1}: فترة الغيوم (t1 = وقت بداية انقشاعها، null = باقية) · WX.pend = طقس منتظر بعد الغيوم
+// WX.wet = بلل الأرض (بقع الماء) · WX.dust = تراب باقي بعد العاصفة الترابية
+var WX = { ev: null, next: -1, flash: 0, bolt: null, boom: [], oc: null, pend: null, wet: 0, dust: null };
 function absMin() { return dayN * 1440 + clockMin; }
+function wxSeas(D) { return Array.isArray(D.sea) ? D.sea : [D.sea]; }
+function wxHour() { return (clockMin % 1440) / 60; }
 function wxPick() {
-  var ids = Object.keys(WXDEF).filter(function (k) { return WXDEF[k].sea == season; }), tot = 0, r;
+  var h = wxHour(), oc = wxOC() > 0.2 || WX.pend, tot = 0, r;
+  var ids = Object.keys(WXDEF).filter(function (k) {
+    var D = WXDEF[k];
+    if (!D.w || wxSeas(D).indexOf(season) < 0) return false;
+    if (D.morn && (h < 4 || h > 8.5)) return false;
+    if (D.noon && (h < 10 || h > 15)) return false;
+    if (oc && (D.day || D.oc || D.storm)) return false; // الغيوم تحجب الشمس، والمطر المنتظر يجي بوقته
+    if (D.oc && absMin() < (WX.dry || 0)) return false; // بعد المطر يصحى الجو فترة قبل غيوم جديدة
+    return true;
+  });
+  if (!ids.length) return null;
   ids.forEach(function (k) { tot += WXDEF[k].w; }); r = Math.random() * tot;
   for (var i = 0; i < ids.length; i++) { r -= WXDEF[ids[i]].w; if (r <= 0) return ids[i]; }
   return ids[0];
 }
-function wxStart(id, dur) {
+function wxStart(id, dur, man) {
   var D = WXDEF[id]; if (!D) return;
-  if (D.day && nightAmt() > 0.3) { WX.next = absMin() + 45; return; }
-  WX.ev = { id: id, t0: absMin(), dur: dur || D.d[0] + Math.random() * (D.d[1] - D.d[0]), y: 350 + Math.random() * 1700, dy: (Math.random() - 0.5) * 500 };
+  if (D.day && !man && nightAmt() > 0.3) { WX.next = absMin() + 45; return; }
+  WX.ev = { id: id, t0: absMin(), dur: dur || D.d[0] + Math.random() * (D.d[1] - D.d[0]), y: 350 + Math.random() * 1700, dy: (Math.random() - 0.5) * 500, man: man ? 1 : 0 };
   log("الطقس: " + D.n + (D.storm ? " جاية من الشرق." : "."));
 }
-function wxEnd(quiet) {
-  if (WX.ev && !quiet) log("انتهى الطقس: " + WXDEF[WX.ev.id].n + ".");
-  WX.ev = null; WX.next = absMin() + 90 + Math.random() * 420;
+function wxEnd(quiet, noRb) {
+  var now = absMin(), ev = WX.ev;
+  if (ev && !quiet) log("انتهى الطقس: " + WXDEF[ev.id].n + ".");
+  WX.ev = null; WX.next = now + 90 + Math.random() * 420;
+  if (!ev) return;
+  if (WXDEF[ev.id].oc) WX.dry = now + 900 + Math.random() * 1800;
+  if (WXDEF[ev.id].oc && WX.oc && WX.oc.t1 == null && !(WX.pend && WXDEF[WX.pend.id].oc)) WX.oc.t1 = now; // الغيوم تبدأ تنقشع
+  // بعد المطر بالنهار: أحيانًا يطلع قوس قزح
+  if (!noRb && (ev.id == "drizzle" || ev.id == "thunder") && season != 3 && nightAmt() < 0.2 && Math.random() < 0.6) WX.pend = { id: "rainbow", at: now + 3 };
+}
+// الجو الغائم قبل المطر (أو الثلج): الغيوم تتجمع وبعد مدة ينزل
+function wxCloud(id) {
+  var now = absMin(), lead = 600 + Math.random() * 2280;
+  WX.oc = { t0: now, t1: null }; WX.pend = { id: id, at: now + lead };
+  log(id == "snow" ? "الجو بدأ يغيّم... شكلها بتثلج قريب." : "الجو بدأ يغيّم... شكلها بتمطر خلال يوم أو يومين.");
+}
+// كمية الغيوم 0..1 (تتجمع بساعة ونص وتنقشع بساعتين)
+function wxOC() {
+  var o = WX.oc; if (!o) return 0;
+  var now = absMin(), a = Math.max(0, Math.min(1, (now - o.t0) / 90)), b = o.t1 == null ? 1 : Math.max(0, Math.min(1, 1 - (now - o.t1) / 120));
+  var r = Math.min(a, b); return r * r * (3 - 2 * r);
+}
+// اختيار الطقس من القائمة
+function wxSet(v) {
+  var now = absMin();
+  WX.pend = null;
+  if (WX.ev) wxEnd(true, 1);
+  if (v == "clear") {
+    if (WX.oc) WX.oc.t1 = Math.min(WX.oc.t1 == null ? now : WX.oc.t1, now - 50);
+    WX.next = now + 120 + Math.random() * 300; log("الطقس: صافي."); return;
+  }
+  if (v == "overcast") { WX.oc = { t0: now - 40, t1: now + 1440 }; log("الطقس: غائم."); return; }
+  var D = WXDEF[v]; if (!D) return;
+  if (D.oc) WX.oc = { t0: WX.oc && WX.oc.t1 == null ? Math.min(WX.oc.t0, now - 50) : now - 50, t1: null };
+  else if (D.day && WX.oc) WX.oc.t1 = Math.min(WX.oc.t1 == null ? now : WX.oc.t1, now - 80);
+  wxStart(v, null, 1);
 }
 function wxTick(dt) {
   var now = absMin();
-  if (WX.ev && (now < WX.ev.t0 - 1 || now > WX.ev.t0 + WX.ev.dur || !WXDEF[WX.ev.id] || WXDEF[WX.ev.id].sea != season)) wxEnd(now > WX.ev.t0 + WX.ev.dur + 30);
+  if (WX.ev) {
+    var D0 = WXDEF[WX.ev.id];
+    if (now < WX.ev.t0 - 1 || now > WX.ev.t0 + WX.ev.dur || !D0 || (!WX.ev.man && wxSeas(D0).indexOf(season) < 0)) wxEnd(now > WX.ev.t0 + WX.ev.dur + 30);
+  }
+  if (WX.pend) {
+    var P = WXDEF[WX.pend.id];
+    if (!P || wxSeas(P).indexOf(season) < 0 || now - WX.pend.at > 2000) WX.pend = null; // تغيّر الفصل أو فات وقته
+    else if (!WX.ev && now >= WX.pend.at && !frozen) { var pid = WX.pend.id; WX.pend = null; wxStart(pid); }
+  }
+  if (WX.oc) {
+    if (WX.oc.t1 == null && !WX.pend && !(WX.ev && WXDEF[WX.ev.id].oc)) WX.oc.t1 = now;
+    if (WX.oc.t1 != null && now > WX.oc.t1 + 125) WX.oc = null;
+    else if (now < WX.oc.t0 - 5) WX.oc = null; // رجع الوقت لورا
+  }
   if (!WX.ev) {
     if (WX.next < 0 || WX.next - now > 3000) WX.next = now + 40 + Math.random() * 300;
-    if (now >= WX.next && !frozen) wxStart(wxPick());
+    if (now >= WX.next && !frozen) {
+      var id = wxPick();
+      if (!id) WX.next = now + 30;
+      else if (WXDEF[id].oc && !WX.oc) wxCloud(id);
+      else wxStart(id);
+    }
+  }
+  if (!frozen) {
+    // البلل: يزيد مع المطر ويجف ببطء (أسرع بالصيف والشمس)
+    var rw = 0.9 * wxIs("thunder") + 0.45 * wxIs("drizzle") + 0.35 * wxIs("hail");
+    if (rw > 0) WX.wet = Math.min(1, WX.wet + dt * rw / 40);
+    else if (WX.wet > 0) WX.wet = Math.max(0, WX.wet - dt / (season == 1 ? 200 : 460) * (1 + 2 * wxIs("sun") + 2 * wxIs("haze") - 0.6 * wxOC()));
+    // التراب: يترسب ورا العاصفة الترابية ويبقى يوم تقريبًا (والمطر يغسله)
+    var st = wxStorm();
+    if (st && st.id == "dust") {
+      if (!WX.dust || WX.dust.t0 != WX.ev.t0) WX.dust = { t0: WX.ev.t0, y: WX.ev.y, dy: WX.ev.dy, R: st.R, a: 0, xm: st.x + st.R };
+      WX.dust.xm = Math.min(WX.dust.xm, st.x + st.R * 0.3); WX.dust.a = Math.max(WX.dust.a, Math.min(1, wxInt() * 1.2));
+    } else if (WX.dust) {
+      WX.dust.a -= dt / 1440 + rw * dt / 25;
+      if (WX.dust.a <= 0) WX.dust = null;
+    }
   }
   if (WX.flash > 0) WX.flash = Math.max(0, WX.flash - dt * 2.6);
   if (WX.ev && WX.ev.id == "thunder" && !frozen && Math.random() < dt / 11 * wxInt()) {
@@ -3405,7 +3491,7 @@ function wxSlowAt(x, y) {
   if (typeof bAt == "function" && bAt(x, y)) return 1;
   var m = 1, st = wxStorm();
   if (st) m *= 1 - (st.id == "blizzard" ? 0.45 : 0.25) * wxStormAt(x, y);
-  m *= 1 - 0.12 * wxIs("thunder") - 0.1 * wxIs("gale");
+  m *= 1 - 0.12 * wxIs("thunder") - 0.1 * wxIs("gale") - 0.1 * wxIs("frost") - 0.08 * wxIs("hail"); // الصقيع يزلّق
   return m;
 }
 // ---- درجة الحرارة (سيلزي) ----
@@ -3419,8 +3505,9 @@ function tempOut(x, y) {
   var T = b[0] + (b[1] - b[0]) * day + (dayR(1) - 0.5) * 6;
   if (WX.ev) {
     var D = WXDEF[WX.ev.id], i = wxInt();
-    T += D.storm ? D.dT * Math.max(i * 0.25, x == null ? 0 : wxStormAt(x, y)) : D.dT * i;
+    T += D.storm ? D.dT * Math.max(i * 0.25, x == null ? 0 : wxStormAt(x, y)) : (D.dT || 0) * i;
   }
+  T -= 2 * wxOC(); // الغيوم تحجب الشمس
   return T;
 }
 function tempIn() {
@@ -3433,14 +3520,16 @@ function tempIn() {
 function tempAt(x, y) { return (typeof bAt == "function" && bAt(x, y)) ? tempIn() : tempOut(x, y); }
 
 // ---- رسم الطقس ----
-var WXP = { list: [], last: 0 };
+var WXP = { list: [], sp: [], last: 0 };
 function wxRand(a, b) { return a + Math.random() * (b - a); }
 function drawWeather(s, vb, vx0, vy0, vx1, vy1) {
   var now = performance.now() / 1000, dt = Math.min(0.1, now - (WXP.last || now)); WXP.last = now;
   if (frozen) dt = 0;
   var ev = WX.ev, I = wxInt(), st = wxStorm();
-  if (!ev || I <= 0.01) { WXP.list.length = 0; return; }
+  if (!ev || I <= 0.01) { WXP.list.length = 0; WXP.sp.length = 0; return; }
   var id = ev.id;
+  if (id == "fog" || id == "frost" || id == "rainbow" || id == "haze") { WXP.list.length = 0; return; } // تنرسم بطبقات ثانية
+  if (WXP.id != id) { WXP.list.length = 0; WXP.sp.length = 0; WXP.id = id; }
   ctx.save();
   // قص: الطقس ما ينرسم فوق البيوت (أسطحها أو داخلها)
   ctx.beginPath(); ctx.rect(vx0 - 50, vy0 - 50, vx1 - vx0 + 100, vy1 - vy0 + 100);
@@ -3467,26 +3556,60 @@ function drawWeather(s, vb, vx0, vy0, vx1, vy1) {
   // ---- الجزيئات بإحداثيات الشاشة ----
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   var L = WXP.list, want = 0, px = Math.max(1, Math.round(s * 0.5));
-  if (id == "drizzle") want = 110; else if (id == "thunder") want = 380; else if (id == "snow") want = 140;
+  if (id == "drizzle") want = 110; else if (id == "thunder") want = 380; else if (id == "hail") want = 170; else if (id == "snow") want = 140;
   else if (id == "breeze") want = 26; else if (id == "gale") want = 110; else if (id == "blizzard" || id == "dust") want = 420;
   want = Math.round(want * I);
   while (L.length < want) L.push({ x: Math.random() * (VW + 80), y: Math.random() * VH, r: Math.random(), z: 0.6 + Math.random() * 0.6 });
   if (L.length > want) L.length = want;
   function W2(x, y) { return { x: cam.x + (x - VW / 2) / s, y: cam.y + (y - VH / 2) / s }; }
   if (id == "drizzle" || id == "thunder") {
-    var heavy = id == "thunder", vx = heavy ? -160 : -60, vy = heavy ? 620 : 380;
+    var heavy = id == "thunder", vx = heavy ? -160 : -60, vy = heavy ? 620 : 380, SP = WXP.sp;
     ctx.strokeStyle = heavy ? "rgba(226,236,250,0.8)" : "rgba(220,232,248,0.7)"; ctx.lineWidth = heavy ? 1.4 : 1; ctx.beginPath();
     L.forEach(function (p) {
+      if (p.ly == null) p.ly = p.y + Math.random() * (VH - p.y); // وين بتطيح القطرة
       p.x += vx * p.z * dt; p.y += vy * p.z * dt;
-      if (p.y > VH || p.x < -20) { p.y = -10 - Math.random() * 40; p.x = Math.random() * (VW + 120); p.splash = 0; }
+      if (p.y >= p.ly) { // وصلت الأرض: تتناثر
+        if (SP.length < 320) SP.push({ x: p.x, y: p.ly, t: 0, k: Math.random(), h: heavy ? 1 : 0.7 });
+        p.y = -10 - Math.random() * 40; p.x = Math.random() * (VW + 120); p.ly = Math.random() * VH;
+      }
+      if (p.x < -20) { p.x = VW + Math.random() * 40; }
       var len = (heavy ? 0.042 : 0.03) * p.z;
       ctx.moveTo(Math.round(p.x), Math.round(p.y)); ctx.lineTo(Math.round(p.x + vx * len), Math.round(p.y + vy * len));
     });
     ctx.stroke();
-    ctx.fillStyle = "rgba(220,230,242,0.6)"; // رشات على الأرض
-    var nsp = heavy ? 40 : 14, tt = Math.floor(now * 8);
-    for (var j = 0; j < nsp * I; j++) { var sx = h2(j, tt, 931) * VW, sy = h2(j, tt, 932) * VH; ctx.fillRect(sx - 1, sy, 1, 1); ctx.fillRect(sx + 1, sy, 1, 1); ctx.fillRect(sx, sy - 1, 1, 1); }
+    // التناثر: تاج صغير يتوسع + قطيرات تطير وترجع تطيح
+    ctx.fillStyle = "rgba(226,236,248,0.85)"; ctx.strokeStyle = "rgba(220,232,246,0.55)"; ctx.lineWidth = 1;
+    for (var q = SP.length - 1; q >= 0; q--) {
+      var sp = SP[q]; sp.t += dt; var u = sp.t / 0.34;
+      if (u >= 1) { SP.splice(q, 1); continue; }
+      ctx.globalAlpha = 1 - u;
+      if (u < 0.45) { var rx = 1 + u * 9 * sp.h; ctx.beginPath(); ctx.ellipse(sp.x, sp.y, rx, rx * 0.35, 0, 0, 6.3); ctx.stroke(); }
+      var nd = heavy ? 6 : 4, tt2 = sp.t;
+      for (var j = 0; j < nd; j++) {
+        var an = Math.PI * (0.12 + 0.76 * j / (nd - 1)) + (h2(j, Math.floor(sp.k * 1e4), 933) - 0.5) * 0.5;
+        var v0 = (34 + h2(j, Math.floor(sp.k * 1e4), 934) * 36) * sp.h;
+        var dx = Math.cos(an) * v0 * tt2, dy = -Math.sin(an) * v0 * 1.2 * tt2 + 330 * tt2 * tt2;
+        if (dy > 1.5) continue; // رجعت للأرض
+        ctx.fillRect(Math.round(sp.x + dx), Math.round(sp.y + dy), 1, 1);
+      }
+    }
+    ctx.globalAlpha = 1;
     ctx.fillStyle = "rgba(24,30,44," + ((heavy ? 0.36 : 0.15) * I).toFixed(3) + ")"; ctx.fillRect(0, 0, VW, VH);
+  } else if (id == "hail") {
+    // البرَد: حبات بيضاء تنزل بسرعة وتنط على الأرض مرتين ثم تختفي
+    L.forEach(function (p) {
+      if (p.ly == null) { p.ly = p.y + Math.random() * (VH - p.y); p.vy = 520 + Math.random() * 200; p.bn = 0; }
+      p.x -= 70 * dt; p.vy += (p.bn ? 900 : 0) * dt; p.y += p.vy * dt;
+      if (p.y >= p.ly && p.vy > 0) {
+        if (p.bn < 2) { p.bn++; p.y = p.ly; p.vy = -(p.bn == 1 ? 90 : 40) * (0.6 + p.r * 0.6); }
+        else { p.y = -10 - Math.random() * 60; p.x = Math.random() * (VW + 80); p.ly = Math.random() * VH; p.vy = 520 + Math.random() * 200; p.bn = 0; }
+      }
+      var X = Math.round(p.x), Y = Math.round(p.y), q2 = p.z > 0.9 ? 2 : 1;
+      if (!p.bn) { ctx.fillStyle = "rgba(230,238,248,0.35)"; ctx.fillRect(X + 1, Y - 6, 1, 6); }
+      ctx.fillStyle = "rgba(150,165,185,0.8)"; ctx.fillRect(X + 1, Y + 1, q2, q2);
+      ctx.fillStyle = "rgba(250,252,255,0.95)"; ctx.fillRect(X, Y, q2, q2);
+    });
+    ctx.fillStyle = "rgba(30,36,50," + (0.2 * I).toFixed(3) + ")"; ctx.fillRect(0, 0, VW, VH);
   } else if (id == "snow") {
     ctx.fillStyle = "rgba(244,248,255,0.9)";
     L.forEach(function (p) {
@@ -3533,6 +3656,281 @@ function drawWeather(s, vb, vx0, vy0, vx1, vy1) {
     ctx.globalCompositeOperation = "source-over";
     ctx.fillStyle = "rgba(255,196,100," + (0.12 * I).toFixed(3) + ")"; ctx.fillRect(0, 0, VW, VH);
   }
+  ctx.restore();
+}
+// ======================================================================
+// ---- طبقات الجو: الأرض المبلولة وبقع الماء، التراب، الصقيع، الضباب، ظل الغيوم، قوس قزح، السراب، الغيوم ----
+// ======================================================================
+function wxSm(a, b, x) { var t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
+// بقع الماء: أماكن ثابتة عشوائية بالمدينة (برا البيوت والنهر)، تبان أكثر كل ما زاد البلل
+var PUD = null, PUDS = null;
+function pudBuild() {
+  PUD = []; var G = 64, gx, gy;
+  for (gy = 40; gy < RIVER_S - 60; gy += G) for (gx = 20; gx < WW - 20; gx += G) {
+    var cx = gx / G | 0, cy = gy / G | 0;
+    if (h2(cx, cy, 951) > 0.4) continue;
+    var x = gx + 8 + h2(cx, cy, 952) * (G - 16), y = gy + 8 + h2(cx, cy, 953) * (G - 16), sz = 0.55 + h2(cx, cy, 956) * 0.75;
+    if (bAt(x, y) || bAt(x - 16 * sz, y) || bAt(x + 16 * sz, y) || bAt(x, y - 9) || bAt(x, y + 9)) continue;
+    PUD.push({ x: x, y: y, th: h2(cx, cy, 954), v: Math.floor(h2(cx, cy, 955) * 6), sz: sz, fl: h2(cx, cy, 957) < 0.5, ph: h2(cx, cy, 958) * 9 });
+  }
+  // أشكال البقع بكسلات (بكسل = وحدة): تراب مبلول حولها + حافة غامقة + ماء يعكس السما + لمعات
+  PUDS = [];
+  for (var k = 0; k < 6; k++) {
+    var W = 40, H = 22, c = mk(W, H), g = c.getContext("2d"), im = g.createImageData(W, H), d = im.data;
+    var bl = [[20, 11, 14, 6.5]];
+    for (var j = 0; j < 3; j++) bl.push([9 + h2(k, j, 961) * 22, 7 + h2(k, j, 962) * 8, 5 + h2(k, j, 963) * 8, 3 + h2(k, j, 964) * 3.5]);
+    for (var y2 = 0; y2 < H; y2++) for (var x2 = 0; x2 < W; x2++) {
+      var f = -9;
+      bl.forEach(function (e) { var ex = (x2 + 0.5 - e[0]) / e[2], ey = (y2 + 0.5 - e[1]) / e[3], q = 1 - ex * ex - ey * ey; if (q > f) f = q; });
+      f += (h2(x2, y2 + k * 50, 965) - 0.5) * 0.16;
+      var o = (y2 * W + x2) * 4, r, gg, b, a;
+      if (f <= 0) { if (f > -0.25) { r = 34; gg = 40; b = 36; a = 60; } else continue; }
+      else if (f < 0.13) { r = 62; gg = 76; b = 90; a = 200; }
+      else { var sky = Math.max(0, Math.min(1, 1 - (y2 + x2 * 0.25) / (H * 0.95))); r = 92 + sky * 74; gg = 110 + sky * 76; b = 134 + sky * 74; a = 210; }
+      if (f > 0.22 && h2(x2, y2, 966 + k) > 0.972) { r = 236; gg = 243; b = 252; a = 235; }
+      d[o] = r; d[o + 1] = gg; d[o + 2] = b; d[o + 3] = a;
+    }
+    g.putImageData(im, 0, 0); PUDS.push(c);
+  }
+}
+function pudVis(P) { return wxSm(P.th * 0.75, P.th * 0.75 + 0.25, WX.wet); }
+// هل النقطة داخل بقعة ماء؟ (لصوت الخطوات)
+function wxPuddleAt(x, y) {
+  if (WX.wet < 0.05) return false;
+  if (!PUD) pudBuild();
+  for (var i = 0; i < PUD.length; i++) {
+    var P = PUD[i]; if (Math.abs(P.x - x) > 30 || Math.abs(P.y - y) > 16) continue;
+    var v = pudVis(P); if (v < 0.3) continue;
+    var k = P.sz * (0.55 + 0.45 * v), dx = (x - P.x) / (15 * k), dy = (y - P.y) / (7.5 * k);
+    if (dx * dx + dy * dy < 1) return true;
+  }
+  return false;
+}
+// ---- طبقة الأرض (تحت البيوت والأشجار) ----
+function drawWxGround(s, vx0, vy0, vx1, vy1) {
+  var t = performance.now() / 1000, I, x, y;
+  if (WX.wet > 0.02) {
+    ctx.fillStyle = "rgba(18,26,34," + (0.12 * WX.wet).toFixed(3) + ")"; ctx.fillRect(vx0, vy0, vx1 - vx0, vy1 - vy0); // أرض مبلولة أغمق
+    if (!PUD) pudBuild();
+    var rain = Math.min(1, wxIs("drizzle") + wxIs("thunder") + wxIs("hail"));
+    PUD.forEach(function (P) {
+      if (P.x < vx0 - 30 || P.x > vx1 + 30 || P.y < vy0 - 20 || P.y > vy1 + 20) return;
+      var v = pudVis(P); if (v <= 0.01) return;
+      var k = P.sz * (0.55 + 0.45 * v), w = 40 * k, h = 22 * k;
+      ctx.globalAlpha = Math.min(1, v * 1.4);
+      if (P.fl) { ctx.save(); ctx.translate(P.x, P.y); ctx.scale(-1, 1); ctx.drawImage(PUDS[P.v], -w / 2, -h / 2, w, h); ctx.restore(); }
+      else ctx.drawImage(PUDS[P.v], P.x - w / 2, P.y - h / 2, w, h);
+      if (rain > 0.05) { // حلقات قطرات المطر على البقعة
+        ctx.strokeStyle = "rgba(222,234,248,0.7)"; ctx.lineWidth = 0.5;
+        for (var j = 0; j < 3; j++) {
+          var ph = t * 1.7 + P.ph + j * 0.33, u = ph % 1, cyc = Math.floor(ph);
+          var rx = (h2(cyc, j, P.v * 7 + 970) - 0.5) * 16 * k, ry = (h2(cyc, j, 971) - 0.5) * 5 * k;
+          ctx.globalAlpha = (1 - u) * rain * v; ctx.beginPath(); ctx.ellipse(P.x + rx, P.y + ry, 0.6 + u * 4, 0.25 + u * 1.6, 0, 0, 6.3); ctx.stroke();
+        }
+      }
+    });
+    ctx.globalAlpha = 1;
+  }
+  I = wxIs("hail");
+  if (I > 0.05) { // حبات البرَد متجمعة على الأرض
+    var G = Math.max(5, 3 / s);
+    ctx.fillStyle = "rgba(246,250,255,0.92)";
+    for (y = Math.floor(vy0 / G) * G; y < vy1; y += G) for (x = Math.floor(vx0 / G) * G; x < vx1; x += G) {
+      var cx = Math.round(x / G), cy = Math.round(y / G); if (h2(cx, cy, 975) > I * 0.4) continue;
+      ctx.fillRect(x + h2(cx, cy, 976) * G, y + h2(cx, cy, 977) * G, Math.max(0.8, 1 / s), Math.max(0.8, 1 / s));
+    }
+  }
+  I = wxIs("haze");
+  if (I > 0.05) { // السراب: لمعة كأنها ماء على الأسفلت تتموج
+    var G2 = 110;
+    for (y = Math.floor(vy0 / G2) * G2; y < vy1; y += G2) for (x = Math.floor(vx0 / G2) * G2; x < vx1; x += G2) {
+      var mx0 = Math.round(x / G2), my0 = Math.round(y / G2); if (h2(mx0, my0, 980) > 0.6) continue;
+      var mx = x + h2(mx0, my0, 981) * G2, my = y + h2(mx0, my0, 982) * G2;
+      if (clsAt(mx, my) != 2) continue;
+      var a = I * (0.34 + 0.16 * Math.sin(t * 2.3 + mx0 * 3 + my0 * 5));
+      ctx.save(); ctx.translate(mx, my); ctx.scale(1, 0.3);
+      var gr = ctx.createRadialGradient(0, 0, 0, 0, 0, 28);
+      gr.addColorStop(0, "rgba(200,218,240," + a.toFixed(3) + ")"); gr.addColorStop(1, "rgba(200,218,240,0)");
+      ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(0, 0, 28, 0, 6.3); ctx.fill(); ctx.restore();
+      ctx.fillStyle = "rgba(238,244,252," + (a * 0.8).toFixed(3) + ")";
+      for (var j2 = 0; j2 < 3; j2++) { var wv = Math.sin(t * 5 + j2 * 2 + mx0) * 3; ctx.fillRect(mx - 12 + wv, my - 3 + j2 * 3, 24 - Math.abs(wv) * 2, 0.6); }
+    }
+  }
+}
+// ---- طبقة الجو (فوق الأرض والأسطح، بس مو داخل البيت المفتوح) ----
+function drawAtmos(s, vb, vx0, vy0, vx1, vy1) {
+  var D = WX.dust, fr = wxIs("frost"), fg = wxIs("fog"), oc = wxOC();
+  if (!(D && D.a > 0.01) && fr < 0.01 && fg < 0.01 && oc < 0.01) return;
+  var t = performance.now() / 1000, iv = vb.filter(inView), x, y;
+  ctx.save(); ctx.imageSmoothingEnabled = true;
+  if (iv.length) {
+    ctx.beginPath(); ctx.rect(vx0 - 50, vy0 - 50, vx1 - vx0 + 100, vy1 - vy0 + 100);
+    iv.forEach(function (b) { var r = [b.x, b.y - WALLH * AR, b.pw, b.ph + WALLH * AR]; ctx.moveTo(r[0], r[1]); ctx.lineTo(r[0], r[1] + r[3]); ctx.lineTo(r[0] + r[2], r[1] + r[3]); ctx.lineTo(r[0] + r[2], r[1]); ctx.closePath(); });
+    ctx.clip();
+  }
+  if (D && D.a > 0.01) wxDrawDust(D, vx0, vy0, vx1, vy1);
+  if (fr > 0.01) { // صقيع: كل شيء مغطى بطبقة بيضاء مزرقة تلمع
+    ctx.fillStyle = "rgba(216,232,252," + (0.28 * fr).toFixed(3) + ")"; ctx.fillRect(vx0, vy0, vx1 - vx0, vy1 - vy0);
+    var G = Math.max(8, 4 / s), z = Math.max(0.5, 1 / s);
+    ctx.fillStyle = "#ffffff";
+    for (y = Math.floor(vy0 / G) * G; y < vy1; y += G) for (x = Math.floor(vx0 / G) * G; x < vx1; x += G) {
+      var cx = Math.round(x / G), cy = Math.round(y / G), ph = h2(cx, cy, 995), a = Math.sin(t * (0.8 + ph * 2) + ph * 40);
+      if (a < 0.75) continue;
+      ctx.globalAlpha = fr * (a - 0.75) * 4; var sx = x + h2(cx, cy, 996) * G, sy = y + h2(cx, cy, 997) * G;
+      ctx.fillRect(sx - z, sy, z * 3, z); ctx.fillRect(sx, sy - z, z, z * 3);
+    }
+    ctx.globalAlpha = 1;
+  }
+  if (oc > 0.01) wxCloudShade(oc, vx0, vy0, vx1, vy1);
+  if (fg > 0.01) wxFog(fg, vx0, vy0, vx1, vy1);
+  ctx.restore();
+}
+// التراب بعد العاصفة الترابية: يبقى بالشريط اللي مرت فيه (على الأرض والحشيش والأسطح) ويخف لين يروح
+var DUSTP = null;
+function wxDrawDust(D, vx0, vy0, vx1, vy1) {
+  if (!DUSTP) {
+    var N = 96, c = mk(N, N), g = c.getContext("2d"), im = g.createImageData(N, N), d = im.data;
+    for (var i = 0; i < N * N; i++) {
+      var x = i % N, y = i / N | 0, n = h2(x, y, 990), o = i * 4, a = 46 + h2(x >> 3, y >> 3, 991) * 34;
+      if (n > 0.85) { d[o] = 216; d[o + 1] = 186; d[o + 2] = 132; a = 160; }
+      else if (n < 0.07) { d[o] = 146; d[o + 1] = 112; d[o + 2] = 70; a = 130; }
+      else { d[o] = 198; d[o + 1] = 162; d[o + 2] = 108; }
+      d[o + 3] = a;
+    }
+    g.putImageData(im, 0, 0); DUSTP = ctx.createPattern(c, "repeat");
+  }
+  var R = D.R, x0 = WW + R + 250, x1 = -R - 250, SW = 40;
+  ctx.fillStyle = DUSTP;
+  for (var xx = Math.floor(Math.max(vx0, D.xm) / SW) * SW; xx < vx1; xx += SW) {
+    var k = (xx + SW / 2 - x0) / (x1 - x0), yc = D.y + D.dy * k, fe = wxSm(D.xm, D.xm + 240, xx) * Math.min(1, D.a);
+    for (var q = 0; q < 3; q++) {
+      var hh = R * [1, 0.72, 0.45][q]; if (yc + hh < vy0 || yc - hh > vy1) continue;
+      ctx.globalAlpha = fe * [0.34, 0.34, 0.36][q]; ctx.fillRect(xx, yc - hh, SW + 0.5, hh * 2);
+    }
+  }
+  ctx.globalAlpha = 1;
+}
+// الضباب: نسيج ناعم يتكرر ويمشي ببطء لليسار، أكثف قرب النهر
+var FOGT = null;
+function wxFog(I, vx0, vy0, vx1, vy1) {
+  if (!FOGT) {
+    var N = 64; FOGT = mk(N, N); var g = FOGT.getContext("2d"), im = g.createImageData(N, N), d = im.data;
+    for (var y = 0; y < N; y++) for (var x = 0; x < N; x++) {
+      var u = x / N * 6.2832, v = y / N * 6.2832;
+      var n = 0.5 + 0.24 * Math.sin(u + 2 * Math.sin(v)) + 0.18 * Math.sin(2 * v + Math.cos(2 * u) * 1.5) + 0.1 * Math.sin(3 * u + 2 * v + 1);
+      var o = (y * N + x) * 4; d[o] = 224; d[o + 1] = 229; d[o + 2] = 235; d[o + 3] = Math.max(0, Math.min(255, (n - 0.15) * 290));
+    }
+    g.putImageData(im, 0, 0);
+  }
+  var am = absMin();
+  if (!FOGT.pat) FOGT.pat = ctx.createPattern(FOGT, "repeat");
+  function tile(sz, off, a, ya, yb) { // نمط يتكرر بدون خطوط بين القطع
+    var y0 = Math.max(vy0, ya), y1 = Math.min(vy1, yb); if (y1 <= y0) return;
+    var k = sz / 64; ctx.save(); ctx.globalAlpha = a; ctx.translate(-off, 0); ctx.scale(k, k);
+    ctx.fillStyle = FOGT.pat; ctx.fillRect((vx0 + off) / k, y0 / k, (vx1 - vx0) / k, (y1 - y0) / k); ctx.restore();
+  }
+  tile(700, (am * 3) % 700, 0.5 * I, -1e5, 1e5);
+  tile(1088, (am * 5.5) % 1088, 0.35 * I, -1e5, 1e5);
+  var ry = RIVER_S - 520;
+  if (vy1 > ry) {
+    var g2 = ctx.createLinearGradient(0, ry, 0, RIVER_S + 60);
+    g2.addColorStop(0, "rgba(222,228,234,0)"); g2.addColorStop(0.75, "rgba(222,228,234," + (0.5 * I).toFixed(3) + ")"); g2.addColorStop(1, "rgba(222,228,234," + (0.62 * I).toFixed(3) + ")");
+    ctx.globalAlpha = 1; ctx.fillStyle = g2; ctx.fillRect(vx0, Math.max(vy0, ry), vx1 - vx0, vy1 - Math.max(vy0, ry));
+  }
+  ctx.globalAlpha = 1; ctx.fillStyle = "rgba(214,220,228," + (0.22 * I).toFixed(3) + ")"; ctx.fillRect(vx0, vy0, vx1 - vx0, vy1 - vy0);
+}
+// ---- الغيوم: حقل غيوم ثابت يمشي من اليمين لليسار (مع وقت اللعبة) ----
+var CLD = null, CLD_X0 = -MX - 900, CLD_SPAN = WW + 2 * MX + 1800, CLD_Y0 = -MYT - 300, CLD_H = WH + MYT + MYB + 600;
+function cldBuild() {
+  CLD = { spr: [], sh: [], list: [] };
+  for (var k = 0; k < 5; k++) {
+    var W = 200, H = 110, c = mk(W, H), g = c.getContext("2d");
+    for (var j = 0; j < 26; j++) {
+      var e = h2(k, j, 1001), px = 28 + e * (W - 56), py = 34 + h2(k, j, 1002) * (H - 66) + Math.abs(e - 0.5) * 22, r = 12 + h2(k, j, 1003) * 24 * (1 - Math.abs(e - 0.5));
+      var gr = g.createRadialGradient(px, py, 0, px, py, r);
+      gr.addColorStop(0, "rgba(255,255,255,0.8)"); gr.addColorStop(0.6, "rgba(255,255,255,0.45)"); gr.addColorStop(1, "rgba(255,255,255,0)");
+      g.fillStyle = gr; g.beginPath(); g.arc(px, py, r, 0, 6.3); g.fill();
+    }
+    g.globalCompositeOperation = "source-atop"; // أسفل الغيمة أغمق
+    var lg = g.createLinearGradient(0, 0, 0, H);
+    lg.addColorStop(0, "rgba(255,255,255,0)"); lg.addColorStop(0.55, "rgba(150,160,178,0.28)"); lg.addColorStop(1, "rgba(104,114,134,0.6)");
+    g.fillStyle = lg; g.fillRect(0, 0, W, H);
+    CLD.spr.push(c);
+    var c2 = mk(W, H), g2 = c2.getContext("2d"); g2.drawImage(c, 0, 0); g2.globalCompositeOperation = "source-in"; g2.fillStyle = "#0a1222"; g2.fillRect(0, 0, W, H);
+    CLD.sh.push(c2);
+  }
+  for (var i = 0; i < 40; i++) CLD.list.push({ bx: h2(i, 1, 1010), by: h2(i, 2, 1011), sc: 0.75 + h2(i, 3, 1012) * 0.9, v: i % 5, o: h2(i, 4, 1013) * 0.85 });
+}
+function cldPos(c, oc) {
+  var x = CLD_X0 + (((c.bx * CLD_SPAN - absMin() * 6) % CLD_SPAN) + CLD_SPAN) % CLD_SPAN;
+  return { x: x, y: CLD_Y0 + c.by * CLD_H, w: 800 * c.sc, h: 440 * c.sc, a: wxSm(c.o, c.o + 0.15, oc) };
+}
+// ظل الغيوم: خفيف، لليسار ونازل (الشمس من اليمين)، يمشي معها على الأرض وعلى البيوت من برا
+function wxCloudShade(oc, vx0, vy0, vx1, vy1) {
+  if (!CLD) cldBuild();
+  var day = 1 - nightAmt(); if (day < 0.02) return;
+  CLD.list.forEach(function (c) {
+    var p = cldPos(c, oc); if (p.a <= 0) return;
+    var sx = p.x - 140, sy = p.y + 90;
+    if (sx > vx1 || sx + p.w < vx0 || sy > vy1 || sy + p.h < vy0) return;
+    ctx.globalAlpha = 0.36 * p.a * day; ctx.drawImage(CLD.sh[c.v], sx, sy, p.w, p.h);
+  });
+  ctx.globalAlpha = 1;
+}
+// ---- طبقة السما (فوق كل شيء، قبل الليل) ----
+function drawSky(s) {
+  var oc = wxOC(), hz = wxIs("haze"), rb = wxIs("rainbow");
+  if (hz > 0.02) wxHaze(hz);
+  if (oc > 0.01) { // الشمس اختفت: الألوان أبهت والإضاءة أخف
+    ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.globalCompositeOperation = "saturation"; ctx.fillStyle = "rgba(128,128,128," + (0.38 * oc).toFixed(3) + ")"; ctx.fillRect(0, 0, VW, VH);
+    ctx.globalCompositeOperation = "multiply"; ctx.fillStyle = "rgba(168,176,192," + (0.5 * oc).toFixed(3) + ")"; ctx.fillRect(0, 0, VW, VH);
+    ctx.restore();
+  }
+  if (rb > 0.01) wxRainbow(rb, s);
+  if (oc > 0.01 && zoom < 2.15) wxSkyClouds(oc, s);
+}
+// قوس قزح شفاف يمتد فوق المدينة (بعكس الشمس: جهة الغرب)
+function wxRainbow(I, s) {
+  var cx = WW * 0.4, cy = WH + 460, R0 = 1560, BW = 22, NS = 56, A0 = Math.PI + 0.1, A1 = 2 * Math.PI - 0.1;
+  var COL = ["255,64,64", "255,150,44", "255,234,84", "84,214,96", "72,150,255", "92,84,224", "166,84,222"];
+  ctx.save(); ctx.lineWidth = BW + 0.6; ctx.lineCap = "butt";
+  for (var ci = 0; ci < 7; ci++) {
+    var r = R0 + (6 - ci) * BW;
+    for (var k = 0; k < NS; k++) {
+      var m = Math.sin((k + 0.5) / NS * Math.PI);
+      ctx.strokeStyle = "rgba(" + COL[ci] + "," + (0.2 * I * Math.pow(m, 0.7)).toFixed(3) + ")";
+      ctx.beginPath(); ctx.arc(cx, cy, r, A0 + (A1 - A0) * k / NS, A0 + (A1 - A0) * (k + 1) / NS); ctx.stroke();
+    }
+  }
+  ctx.globalCompositeOperation = "screen"; ctx.lineWidth = 140; // السما داخل القوس أفتح شوي
+  ctx.strokeStyle = "rgba(255,255,255," + (0.05 * I).toFixed(3) + ")"; ctx.beginPath(); ctx.arc(cx, cy, R0 - 80, A0, A1); ctx.stroke();
+  ctx.restore();
+}
+// التموّج الحراري: شرائح أفقية من الشاشة تتزحزح يمين ويسار (أقوى تحت)
+function wxHaze(I) {
+  var W = cv.width, H = cv.height, st = Math.max(2, Math.round(3 * dpr)), y0 = Math.floor(H * 0.15), t = performance.now() / 1000;
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false;
+  for (var y = y0; y < H; y += st) {
+    var yy = y / dpr, dx = Math.round(Math.sin(yy * 0.09 + t * 7) * (0.6 + 0.4 * Math.sin(yy * 0.013 - t * 1.3)) * 1.6 * dpr * I * (0.3 + 0.7 * (y - y0) / (H - y0)));
+    if (dx) ctx.drawImage(cv, 0, y, W, st, dx, y, W, st);
+  }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = "rgba(255,206,140," + (0.07 * I).toFixed(3) + ")"; ctx.fillRect(0, 0, VW, VH);
+  ctx.restore();
+}
+// الغيوم من فوق: لما تبعد الكاميرا (Zoom out) تدخل بالغيوم تدريجيًا (ضباب أبيض) ثم تطلع فوقها وتشوفها تحتك
+function wxSkyClouds(oc, s) {
+  if (!CLD) cldBuild();
+  var ZC = 2.15, P = ZC / (ZC - zoom), app = wxSm(ZC, 1.8, zoom), inside = oc * Math.exp(-Math.pow((zoom - 1.86) / 0.17, 2));
+  ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.imageSmoothingEnabled = true;
+  var k = s * P;
+  CLD.list.forEach(function (c) {
+    var p = cldPos(c, oc); if (p.a <= 0) return;
+    var sx = VW / 2 + (p.x - cam.x) * k, sy = VH / 2 + (p.y - cam.y) * k, w = p.w * k, h = p.h * k;
+    if (sx > VW || sx + w < 0 || sy > VH || sy + h < 0) return;
+    ctx.globalAlpha = Math.min(1, 0.9 * p.a * app); ctx.drawImage(CLD.spr[c.v], sx, sy, w, h);
+  });
+  if (inside > 0.01) { ctx.globalAlpha = 1; ctx.fillStyle = "rgba(228,232,238," + (0.78 * inside).toFixed(3) + ")"; ctx.fillRect(0, 0, VW, VH); }
   ctx.restore();
 }
 // وميض البرق (فوق كل شيء حتى بالليل)
@@ -3658,7 +4056,7 @@ function reset() {
 // ---------- القوائم ----------
 function hud() {
   var pp = (typeof player != "undefined" && player) || cam, T = Math.round(tempAt(pp.x, pp.y));
-  l1.innerHTML = "سكان ثورنفيلد: <b>" + ents.length + "</b> · " + PXI("temp") + " <b>" + T + "°C</b>" + (WX.ev && wxInt() > 0.05 ? " · " + WXDEF[WX.ev.id].n : "") + (frozen ? " &nbsp; " + PXI("pause") + " متجمّد" : "");
+  l1.innerHTML = "سكان ثورنفيلد: <b>" + ents.length + "</b> · " + PXI("temp") + " <b>" + T + "°C</b>" + (WX.ev && wxInt() > 0.05 ? " · " + WXDEF[WX.ev.id].n : (wxOC() > 0.3 ? " · غائم" : "")) + (frozen ? " &nbsp; " + PXI("pause") + " متجمّد" : "");
   l2.innerHTML = PXI(SEA_ICON[season]) + " <b>" + dateStr() + "</b> · " + TREEL.length + " شجرة · " + BD.length + " مبنى";
 }
 function setTitle(t) { document.getElementById("ctitle").textContent = t; }
@@ -3683,6 +4081,27 @@ function buildTime() {
     clockMin = parseInt(selH.value, 10) * 60 + parseInt(selM.value, 10);
     updateClock(); onTimeChanged(); log("تم ضبط الوقت على " + fmtTime()); closeMenu();
   });
+  addItem("رجوع", function () { buildMenu(); }, false, "cancel");
+}
+// تغيير الطقس: قائمة اختيار (نفس عجلة الآيفون مثل ضبط الوقت)
+function wxCurName() { return WX.ev ? WXDEF[WX.ev.id].n : (wxOC() > 0.3 ? "غائم" : "صافي"); }
+function buildWeather() {
+  items.innerHTML = ""; setTitle("تغيير الطقس");
+  var row = document.createElement("div");
+  row.style.cssText = "display:flex;gap:8px;margin-top:6px";
+  var sel = document.createElement("select"); sel.className = "tsel";
+  function opt(par, v, t) { var o = document.createElement("option"); o.value = v; o.textContent = t; par.appendChild(o); }
+  opt(sel, "clear", "صافي"); opt(sel, "overcast", "غائم");
+  var g1 = document.createElement("optgroup"), g2 = document.createElement("optgroup");
+  g1.label = "طقس " + SEASONS[season]; g2.label = "طقس الفصول الثانية";
+  Object.keys(WXDEF).forEach(function (k) {
+    var D = WXDEF[k], ss = wxSeas(D);
+    opt(ss.indexOf(season) >= 0 ? g1 : g2, k, D.n + (ss.indexOf(season) >= 0 ? "" : " (" + ss.map(function (i) { return SEASONS[i]; }).join("، ") + ")"));
+  });
+  sel.appendChild(g1); sel.appendChild(g2);
+  sel.value = WX.ev ? WX.ev.id : (wxOC() > 0.3 ? "overcast" : "clear");
+  row.appendChild(sel); items.appendChild(row);
+  addItem("تطبيق الطقس", function () { wxSet(sel.value); closeMenu(); });
   addItem("رجوع", function () { buildMenu(); }, false, "cancel");
 }
 // التقويم: 4 أشهر (الربيع، الصيف، الخريف، الشتاء) × 30 يومًا
@@ -3729,6 +4148,7 @@ function buildMenu(page) {
   }
   addItem("Set the time", function () { buildTime(); }, frozen);
   addItem("التقويم (" + dateStr() + ")", function () { buildCal(); });
+  addItem("تغيير الطقس (" + wxCurName() + ")", function () { buildWeather(); });
   addItem("اذهب إلى مكان…", function () { buildMenu("places"); });
   addItem("الإعدادات", function () { buildMenu("settings"); });
   addItem("إغلاق", closeMenu, false, "cancel");
@@ -4061,13 +4481,14 @@ function draw() {
   drawRiver(vx0, vy0, vx1, vy1, s);
   drawStreets(vx0, vy0, vx1, vy1, s);
   layer(OVER, 0, 0);
+  drawWxGround(s, vx0, vy0, vx1, vy1);
   var vb = BD.filter(function (b) { return b.x < vx1 && b.x + b.pw > vx0 && b.y < vy1 && b.y + b.ph > vy0; });
   var vt = TREEL.filter(function (t) { return t.x > vx0 - 40 && t.x < vx1 + 40 && t.y > vy0 - 40 && t.y < vy1 + 100; });
   var ve = ents.filter(function (e) { return visible(e, m); });
   drawGroundObjs(vt, vx0, vy0, vx1, vy1);
   var vo = OBJS.filter(function (o) { return o.x > vx0 - 40 && o.x < vx1 + 40 && o.y > vy0 - 10 && o.y < vy1 + 60; });
   var IB = viewB();
-  var dl = [];
+  var dl = [], shCol = "rgba(0,0,0," + (0.28 * (1 - 0.75 * wxOC()) * (1 - 0.6 * wxIs("fog"))).toFixed(3) + ")";
   vb.forEach(function (b) { dl.push({ y: inView(b) ? -1e9 : b.y + b.ph, b: b }); });
   vt.forEach(function (t) { dl.push({ y: t.y + 6, t: t }); });
   vo.forEach(function (o) { dl.push({ y: o.y, o: o }); });
@@ -4084,7 +4505,7 @@ function draw() {
         if (showReds) { ctx.fillStyle = "rgba(255,30,30,0.6)"; b.wr[f].forEach(function (r) { ctx.fillRect(b.x + r[0], b.y + r[1], r[2], r[3]); }); }
         return;
       }
-      ctx.fillStyle = "rgba(0,0,0,0.28)";
+      ctx.fillStyle = shCol; // (الغيوم والضباب يخففون الظل)
       // الظل لليسار ونازل شوي (الشمس من اليمين، مثل ظل الجرس النحاسي)
       if (b.sh) b.sh.forEach(function (q) { ctx.fillRect(b.x + q[0] * CS - 9, b.y + q[1] * CS + 4, q[2] * CS, q[3] * CS); });
       else ctx.fillRect(b.x - 9, b.y + 4, b.pw, b.ph);
@@ -4097,6 +4518,7 @@ function draw() {
     }
   });
   drawPlaced(m);
+  drawAtmos(s, vb, vx0, vy0, vx1, vy1);
   if (zoom >= 7 && (typeof SET == "undefined" || SET.names !== false)) ve.forEach(function (e) {
     var ty = e.y - (e.act == "lie" || e.act == "bed" ? 6 : (e.act == "sitf" ? 9 : 12));
     ctx.font = "5px -apple-system"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineWidth = 1.2; ctx.strokeStyle = "#000"; ctx.strokeText(e.name, e.x, ty); ctx.fillStyle = "#fff"; ctx.fillText(e.name, e.x, ty);
@@ -4106,6 +4528,7 @@ function draw() {
     ctx.beginPath(); ctx.arc(sel.x, sel.y, sel.r + 2 + Math.sin(sel.t * 6) * 1.5, 0, 6.3); ctx.stroke();
   }
   drawWeather(s, vb, vx0, vy0, vx1, vy1);
+  drawSky(s);
   drawNight(s);
   drawFlash();
   // نصوص فوق الشاشة (واضحة)

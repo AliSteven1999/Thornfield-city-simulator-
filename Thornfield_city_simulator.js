@@ -228,6 +228,8 @@ var PXD = {
   leaf: ["....kkk", "..kkook", ".koonok", "konook.", "knook..", "kok....", "kk....."],
   snow: ["k..k..k", ".k.k.k.", "..kBk..", "kkBBBkk", "..kBk..", ".k.k.k.", "k..k..k"],
   bag: ["..kkkk..", ".kd..dk.", "kkkkkkkk", "knnnnnnk", "knNkkNnk", "knnkknnk", "knnnnnnk", "kkkkkkkk"],
+  temp: ["..kk...", ".kwwk..", ".kwgk..", ".krwk..", ".krgk..", ".krwk..", "krrrrk.", "krRrrk.", ".kkkk.."],
+  coat: [".kk.kk.", "kddkddk", "kdnnndk", "kdnknd.", "kdnnndk", "kdnknd.", "kdnnndk", "kkkkkkk"],
   body: ["..kkk..", ".kssk..", "..kkk..", ".kbbbk.", "kbbbbbk", "kskbksk", ".kbkbk.", ".kckck.", ".kk.kk."]
 };
 var PXCACHE = {};
@@ -3329,6 +3331,223 @@ function drawRiver(vx0, vy0, vx1, vy1, s) {
   });
 }
 
+// ======================================================================
+// ---- الطقس ودرجة الحرارة ----
+//   كل فصل له طقس يجي بأوقات عشوائية (بوقت اللعبة) ويستمر فترة ثم يروح.
+//   الهواء دائمًا من اليمين (الشرق) لليسار (الغرب): العواصف دوائر شفافة متلاشية الحواف تعبر المدينة بهالاتجاه.
+//   storm = عاصفة دائرية (R = نصف قطرها)، dT = تأثيرها على درجة الحرارة، day = بالنهار فقط
+//   الطقس يُرسم فوق كل شيء ما عدا البيوت (لا يغطي الأسطح ولا داخل البيت)
+// ======================================================================
+var WXDEF = {
+  dust:     { n: "عاصفة ترابية", sea: 1, w: 1,   d: [35, 90],  dT: 4,  storm: 1, R: 430, col: [190, 150, 96] },
+  sun:      { n: "إشعاع شمسي", sea: 1, w: 1.4, d: [70, 200], dT: 5,  day: 1 },
+  blizzard: { n: "عاصفة ثلجية", sea: 3, w: 1,   d: [35, 90],  dT: -9, storm: 1, R: 460, col: [222, 232, 244] },
+  snow:     { n: "ثلج خفيف", sea: 3, w: 1.6, d: [60, 240], dT: -2 },
+  drizzle:  { n: "مطر خفيف", sea: 0, w: 1.3, d: [40, 160], dT: -2 },
+  breeze:   { n: "رياح خفيفة", sea: 0, w: 1.2, d: [60, 200], dT: -2 },
+  gale:     { n: "رياح قوية", sea: 2, w: 1.1, d: [40, 130], dT: -3 },
+  thunder:  { n: "مطر قوي ورعد", sea: 2, w: 1,   d: [35, 110], dT: -5 }
+};
+var WX = { ev: null, next: -1, flash: 0, bolt: null, boom: [] };
+function absMin() { return dayN * 1440 + clockMin; }
+function wxPick() {
+  var ids = Object.keys(WXDEF).filter(function (k) { return WXDEF[k].sea == season; }), tot = 0, r;
+  ids.forEach(function (k) { tot += WXDEF[k].w; }); r = Math.random() * tot;
+  for (var i = 0; i < ids.length; i++) { r -= WXDEF[ids[i]].w; if (r <= 0) return ids[i]; }
+  return ids[0];
+}
+function wxStart(id, dur) {
+  var D = WXDEF[id]; if (!D) return;
+  if (D.day && nightAmt() > 0.3) { WX.next = absMin() + 45; return; }
+  WX.ev = { id: id, t0: absMin(), dur: dur || D.d[0] + Math.random() * (D.d[1] - D.d[0]), y: 350 + Math.random() * 1700, dy: (Math.random() - 0.5) * 500 };
+  log("الطقس: " + D.n + (D.storm ? " جاية من الشرق." : "."));
+}
+function wxEnd(quiet) {
+  if (WX.ev && !quiet) log("انتهى الطقس: " + WXDEF[WX.ev.id].n + ".");
+  WX.ev = null; WX.next = absMin() + 90 + Math.random() * 420;
+}
+function wxTick(dt) {
+  var now = absMin();
+  if (WX.ev && (now < WX.ev.t0 - 1 || now > WX.ev.t0 + WX.ev.dur || !WXDEF[WX.ev.id] || WXDEF[WX.ev.id].sea != season)) wxEnd(now > WX.ev.t0 + WX.ev.dur + 30);
+  if (!WX.ev) {
+    if (WX.next < 0 || WX.next - now > 3000) WX.next = now + 40 + Math.random() * 300;
+    if (now >= WX.next && !frozen) wxStart(wxPick());
+  }
+  if (WX.flash > 0) WX.flash = Math.max(0, WX.flash - dt * 2.6);
+  if (WX.ev && WX.ev.id == "thunder" && !frozen && Math.random() < dt / 11 * wxInt()) {
+    WX.flash = 1; WX.bolt = { x: cam.x + (Math.random() - 0.5) * 700, y: cam.y + (Math.random() - 0.3) * 600, sd: Math.random() * 1e5 };
+    WX.boom.push({ at: performance.now() / 1000 + 0.4 + Math.random() * 2.2, near: Math.random() });
+  }
+}
+// شدة الطقس الحالي 0..1 (يقوى بالبداية ويخف بالنهاية)
+function wxInt() {
+  if (!WX.ev) return 0;
+  var k = (absMin() - WX.ev.t0) / WX.ev.dur, r = Math.max(0, Math.min(1, k / 0.12, (1 - k) / 0.12));
+  r = r * r * (3 - 2 * r);
+  if (WXDEF[WX.ev.id].day) r *= 1 - nightAmt();
+  return r;
+}
+function wxIs(id) { return WX.ev && WX.ev.id == id ? wxInt() : 0; }
+// مكان العاصفة الدائرية: تدخل من اليمين وتطلع من اليسار
+function wxStorm() {
+  if (!WX.ev || !WXDEF[WX.ev.id].storm) return null;
+  var D = WXDEF[WX.ev.id], k = (absMin() - WX.ev.t0) / WX.ev.dur, x0 = WW + D.R + 250, x1 = -D.R - 250;
+  return { x: x0 + (x1 - x0) * k, y: WX.ev.y + WX.ev.dy * k, R: D.R, i: Math.max(0.35, wxInt()), id: WX.ev.id, D: D };
+}
+// قوة العاصفة عند نقطة (1 بقلبها، تتلاشى للحواف)
+function wxStormAt(x, y) {
+  var s = wxStorm(); if (!s) return 0;
+  var d = Math.hypot(x - s.x, y - s.y), f = Math.max(0, Math.min(1, (s.R - d) / (s.R * 0.6)));
+  return f * f * (3 - 2 * f) * s.i;
+}
+// بطء الحركة بسبب الطقس (للسكان وستيفن، برا البيوت بس)
+function wxSlowAt(x, y) {
+  if (typeof bAt == "function" && bAt(x, y)) return 1;
+  var m = 1, st = wxStorm();
+  if (st) m *= 1 - (st.id == "blizzard" ? 0.45 : 0.25) * wxStormAt(x, y);
+  m *= 1 - 0.12 * wxIs("thunder") - 0.1 * wxIs("gale");
+  return m;
+}
+// ---- درجة الحرارة (سيلزي) ----
+//   برا: حسب الفصل والساعة (أبرد الفجر وأحر الساعة 3 العصر) + عشوائية لكل يوم + الطقس
+//   داخل البيت: فرق ثابت طول اليوم (يتغير باليوم اللي بعده): بالشتاء أدفأ من برا بدرجتين لأربع بس،
+//   وبالصيف أحر من برا لأن الحرارة محبوسة (وتزيد مع الإشعاع الشمسي والعاصفة الترابية)
+var TBASE = [[9, 19], [22, 33], [6, 15], [-8, 2]];
+function dayR(k) { return h2(dayN, k, 913); }
+function tempOut(x, y) {
+  var b = TBASE[season], h = (clockMin % 1440) / 60, day = (Math.cos((h - 15) / 24 * 6.2832) + 1) / 2;
+  var T = b[0] + (b[1] - b[0]) * day + (dayR(1) - 0.5) * 6;
+  if (WX.ev) {
+    var D = WXDEF[WX.ev.id], i = wxInt();
+    T += D.storm ? D.dT * Math.max(i * 0.25, x == null ? 0 : wxStormAt(x, y)) : D.dT * i;
+  }
+  return T;
+}
+function tempIn() {
+  var T = tempOut(), d;
+  if (season == 3) d = 2 + Math.floor(dayR(2) * 3);
+  else if (season == 1) d = 1 + Math.floor(dayR(2) * 3) + 2.5 * (wxIs("sun") + wxIs("dust"));
+  else d = Math.floor(dayR(2) * 3) - 1;
+  return T + d;
+}
+function tempAt(x, y) { return (typeof bAt == "function" && bAt(x, y)) ? tempIn() : tempOut(x, y); }
+
+// ---- رسم الطقس ----
+var WXP = { list: [], last: 0 };
+function wxRand(a, b) { return a + Math.random() * (b - a); }
+function drawWeather(s, vb, vx0, vy0, vx1, vy1) {
+  var now = performance.now() / 1000, dt = Math.min(0.1, now - (WXP.last || now)); WXP.last = now;
+  if (frozen) dt = 0;
+  var ev = WX.ev, I = wxInt(), st = wxStorm();
+  if (!ev || I <= 0.01) { WXP.list.length = 0; return; }
+  var id = ev.id;
+  ctx.save();
+  // قص: الطقس ما ينرسم فوق البيوت (أسطحها أو داخلها)
+  ctx.beginPath(); ctx.rect(vx0 - 50, vy0 - 50, vx1 - vx0 + 100, vy1 - vy0 + 100);
+  vb.forEach(function (b) {
+    var rs = inView(b) ? [[b.x, b.y - WALLH * AR, b.pw, b.ph + WALLH * AR]] : (b.sh ? b.sh.map(function (q) { return [b.x + q[0] * CS, b.y + q[1] * CS, q[2] * CS, q[3] * CS]; }) : [[b.x, b.y, b.pw, b.ph]]);
+    rs.forEach(function (r) { ctx.moveTo(r[0], r[1]); ctx.lineTo(r[0], r[1] + r[3]); ctx.lineTo(r[0] + r[2], r[1] + r[3]); ctx.lineTo(r[0] + r[2], r[1]); ctx.closePath(); });
+  });
+  ctx.clip();
+  // العاصفة: دائرة شفافة متلاشية الحواف + دوامات خفيفة داخلها
+  if (st) {
+    var C = st.D.col, gr = ctx.createRadialGradient(st.x, st.y, 0, st.x, st.y, st.R);
+    gr.addColorStop(0, "rgba(" + C + "," + (0.62 * st.i).toFixed(3) + ")");
+    gr.addColorStop(0.45, "rgba(" + C + "," + (0.5 * st.i).toFixed(3) + ")");
+    gr.addColorStop(0.8, "rgba(" + C + "," + (0.18 * st.i).toFixed(3) + ")");
+    gr.addColorStop(1, "rgba(" + C + ",0)");
+    ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(st.x, st.y, st.R, 0, 6.3); ctx.fill();
+    ctx.lineWidth = 6; ctx.lineCap = "round";
+    for (var k = 0; k < 7; k++) { // أذرع الدوامة تدور عكس عقارب الساعة
+      var a0 = now * 0.25 + k * 0.9, rr = st.R * (0.25 + k * 0.09);
+      ctx.strokeStyle = "rgba(" + C + "," + (0.16 * st.i).toFixed(3) + ")";
+      ctx.beginPath(); ctx.arc(st.x, st.y, rr, -a0, -a0 + 1.4, false); ctx.stroke();
+    }
+  }
+  // ---- الجزيئات بإحداثيات الشاشة ----
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  var L = WXP.list, want = 0, px = Math.max(1, Math.round(s * 0.5));
+  if (id == "drizzle") want = 110; else if (id == "thunder") want = 380; else if (id == "snow") want = 140;
+  else if (id == "breeze") want = 26; else if (id == "gale") want = 110; else if (id == "blizzard" || id == "dust") want = 420;
+  want = Math.round(want * I);
+  while (L.length < want) L.push({ x: Math.random() * (VW + 80), y: Math.random() * VH, r: Math.random(), z: 0.6 + Math.random() * 0.6 });
+  if (L.length > want) L.length = want;
+  function W2(x, y) { return { x: cam.x + (x - VW / 2) / s, y: cam.y + (y - VH / 2) / s }; }
+  if (id == "drizzle" || id == "thunder") {
+    var heavy = id == "thunder", vx = heavy ? -160 : -60, vy = heavy ? 620 : 380;
+    ctx.strokeStyle = heavy ? "rgba(226,236,250,0.8)" : "rgba(220,232,248,0.7)"; ctx.lineWidth = heavy ? 1.4 : 1; ctx.beginPath();
+    L.forEach(function (p) {
+      p.x += vx * p.z * dt; p.y += vy * p.z * dt;
+      if (p.y > VH || p.x < -20) { p.y = -10 - Math.random() * 40; p.x = Math.random() * (VW + 120); p.splash = 0; }
+      var len = (heavy ? 0.042 : 0.03) * p.z;
+      ctx.moveTo(Math.round(p.x), Math.round(p.y)); ctx.lineTo(Math.round(p.x + vx * len), Math.round(p.y + vy * len));
+    });
+    ctx.stroke();
+    ctx.fillStyle = "rgba(220,230,242,0.6)"; // رشات على الأرض
+    var nsp = heavy ? 40 : 14, tt = Math.floor(now * 8);
+    for (var j = 0; j < nsp * I; j++) { var sx = h2(j, tt, 931) * VW, sy = h2(j, tt, 932) * VH; ctx.fillRect(sx - 1, sy, 1, 1); ctx.fillRect(sx + 1, sy, 1, 1); ctx.fillRect(sx, sy - 1, 1, 1); }
+    ctx.fillStyle = "rgba(24,30,44," + ((heavy ? 0.36 : 0.15) * I).toFixed(3) + ")"; ctx.fillRect(0, 0, VW, VH);
+  } else if (id == "snow") {
+    ctx.fillStyle = "rgba(244,248,255,0.9)";
+    L.forEach(function (p) {
+      p.x += (-18 + Math.sin(now * 1.3 + p.r * 9) * 12) * p.z * dt; p.y += 34 * p.z * dt;
+      if (p.y > VH) { p.y = -4; p.x = Math.random() * (VW + 60); } if (p.x < -6) p.x = VW + 4;
+      var q = p.z > 0.95 ? 2 : 1; ctx.fillRect(Math.round(p.x), Math.round(p.y), q, q);
+    });
+  } else if (id == "breeze" || id == "gale") {
+    var strong = id == "gale", sp = strong ? 230 : 70;
+    var LC = season == 2 ? ["#c8702c", "#d8a640", "#9a4a24", "#e0c060"] : ["#7ab84a", "#a8d86a", "#f2b8c8", "#ffffff"];
+    L.forEach(function (p, i) {
+      p.x -= sp * p.z * dt; p.y += (Math.sin(now * 2 + p.r * 20) * (strong ? 40 : 14) + (strong ? 10 : 6)) * dt;
+      if (p.x < -10) { p.x = VW + 10 + Math.random() * 60; p.y = Math.random() * VH; }
+      if (strong && i % 3 == 0) { ctx.fillStyle = "rgba(220,210,190,0.35)"; ctx.fillRect(Math.round(p.x), Math.round(p.y), 10 + p.r * 16, 1); return; } // خطوط هواء وغبار
+      ctx.fillStyle = LC[Math.floor(p.r * 4)];
+      var fl = Math.floor(now * 8 + p.r * 10) % 2;
+      ctx.fillRect(Math.round(p.x), Math.round(p.y), fl ? 3 : 2, fl ? 2 : 3);
+    });
+    if (strong) { ctx.fillStyle = "rgba(60,50,40," + (0.08 * I).toFixed(3) + ")"; ctx.fillRect(0, 0, VW, VH); }
+  } else if (id == "blizzard" || id == "dust") {
+    var bz = id == "blizzard", pc = bz ? "236,242,252" : "206,170,112";
+    L.forEach(function (p) {
+      p.x -= (bz ? 320 : 280) * p.z * dt; p.y += (bz ? 60 : 10) * p.z * dt + Math.sin(now * 3 + p.r * 30) * 20 * dt;
+      if (p.x < -20 || p.y > VH + 5) { p.x = VW + Math.random() * 80; p.y = Math.random() * VH; }
+      var w = W2(p.x, p.y), a = wxStormAt(w.x, w.y); if (a < 0.03) return;
+      var lw = bz ? (p.z > 1 ? 7 : 4) : 2 + Math.floor(p.r * 6), lh = bz && p.z > 1 ? 2 : 1;
+      if (bz) { ctx.fillStyle = "rgba(120,140,170," + (0.5 * a).toFixed(3) + ")"; ctx.fillRect(Math.round(p.x) + 1, Math.round(p.y) + lh, lw, 1); } // ظل خفيف يبيّن الثلج على الأبيض
+      ctx.fillStyle = "rgba(" + pc + "," + (0.9 * a).toFixed(3) + ")";
+      ctx.fillRect(Math.round(p.x), Math.round(p.y), lw, lh);
+    });
+    var c0 = W2(VW / 2, VH / 2), a0 = wxStormAt(c0.x, c0.y); // لما تكون بقلب العاصفة: الشاشة كلها تغبر
+    if (a0 > 0) { ctx.fillStyle = "rgba(" + st.D.col + "," + (0.35 * a0).toFixed(3) + ")"; ctx.fillRect(0, 0, VW, VH); }
+  } else if (id == "sun") {
+    // خيوط الشمس تنزل من الشرق (اليمين فوق) مائلة لليسار
+    ctx.globalCompositeOperation = "lighter";
+    for (var k2 = 0; k2 < 6; k2++) {
+      var ph = h2(k2, 0, 940), wdt = 30 + h2(k2, 1, 941) * 70, a1 = (0.17 + 0.08 * Math.sin(now * 0.4 + ph * 6)) * I;
+      var x0 = VW * (0.15 + k2 * 0.22) + Math.sin(now * 0.05 + ph * 5) * 30, dx = -VH * 0.6;
+      var g2 = ctx.createLinearGradient(x0, 0, x0 + dx, VH);
+      g2.addColorStop(0, "rgba(255,236,170," + a1.toFixed(3) + ")"); g2.addColorStop(0.7, "rgba(255,226,150," + (a1 * 0.5).toFixed(3) + ")"); g2.addColorStop(1, "rgba(255,220,140,0)");
+      ctx.fillStyle = g2; ctx.beginPath();
+      ctx.moveTo(x0, 0); ctx.lineTo(x0 + wdt, 0); ctx.lineTo(x0 + wdt + dx, VH); ctx.lineTo(x0 + dx, VH); ctx.closePath(); ctx.fill();
+    }
+    ctx.globalCompositeOperation = "source-over";
+    ctx.fillStyle = "rgba(255,196,100," + (0.12 * I).toFixed(3) + ")"; ctx.fillRect(0, 0, VW, VH);
+  }
+  ctx.restore();
+}
+// وميض البرق (فوق كل شيء حتى بالليل)
+function drawFlash() {
+  if (WX.flash <= 0) return;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = "rgba(228,236,255," + (WX.flash * 0.5).toFixed(3) + ")"; ctx.fillRect(0, 0, VW, VH);
+  if (WX.flash > 0.75 && WX.bolt) { // صاعقة متعرجة
+    var s = scale(), bx = VW / 2 + (WX.bolt.x - cam.x) * s, by = VH / 2 + (WX.bolt.y - cam.y) * s, x = bx + 60, y = -10, i = 0;
+    ctx.strokeStyle = "rgba(255,255,255,0.95)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, y);
+    while (y < by && i < 40) { y += 14 + h2(i, 1, WX.bolt.sd) * 16; x += (h2(i, 2, WX.bolt.sd) - 0.65) * 22; ctx.lineTo(x, y); i++; }
+    ctx.stroke();
+  }
+}
+
 // ---------- عناصر الصفحة والحالة ----------
 var cv = document.getElementById("c"), ctx = cv.getContext("2d");
 var l1 = document.getElementById("l1"), l2 = document.getElementById("l2"), logEl = document.getElementById("log");
@@ -3438,7 +3657,8 @@ function reset() {
 
 // ---------- القوائم ----------
 function hud() {
-  l1.innerHTML = "سكان ثورنفيلد: <b>" + ents.length + "</b>" + (frozen ? " &nbsp; " + PXI("pause") + " متجمّد" : "");
+  var pp = (typeof player != "undefined" && player) || cam, T = Math.round(tempAt(pp.x, pp.y));
+  l1.innerHTML = "سكان ثورنفيلد: <b>" + ents.length + "</b> · " + PXI("temp") + " <b>" + T + "°C</b>" + (WX.ev && wxInt() > 0.05 ? " · " + WXDEF[WX.ev.id].n : "") + (frozen ? " &nbsp; " + PXI("pause") + " متجمّد" : "");
   l2.innerHTML = PXI(SEA_ICON[season]) + " <b>" + dateStr() + "</b> · " + TREEL.length + " شجرة · " + BD.length + " مبنى";
 }
 function setTitle(t) { document.getElementById("ctitle").textContent = t; }
@@ -3656,6 +3876,7 @@ function update(dt) {
     if (clockMin >= 1440) { clockMin -= 1440; dayN = (dayN + 1) % YEAR_DAYS; syncSeason(true); }
   }
   updateClock();
+  wxTick(dt);
   if (sel) { sel.t -= dt; if (sel.t <= 0) sel = null; }
   hudT += dt;
   if (hudT > 0.5) { hudT = 0; hud(); }
@@ -3804,7 +4025,8 @@ function chDraw(e) {
   if (lying) ctx.ellipse(e.x, e.y - 1.5, 5.5, 2.2, 0, 0, 6.3); else ctx.ellipse(e.x - 1.3, e.y - 0.1, act == "sitf" ? 4 : 3, 1.1, 0, 0, 6.3);
   ctx.fill();
   var sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(c, e.x - CHAX * PPX, e.y - CHAY * PPX, CHW * PPX, CHH * PPX);
+  var jx = e.shiv > 0.05 ? (Math.floor(performance.now() / 45) % 2 ? 0.22 : -0.22) * Math.min(1, e.shiv * 1.5) : 0; // رجفة البرد
+  ctx.drawImage(c, e.x - CHAX * PPX + jx, e.y - CHAY * PPX, CHW * PPX, CHH * PPX);
   ctx.imageSmoothingEnabled = sm;
 }
 function emoji(t, x, y, size) { ctx.font = size + "px -apple-system"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(t, x, y); }
@@ -3883,7 +4105,9 @@ function draw() {
     ctx.strokeStyle = "rgba(255,230,120," + Math.min(1, sel.t) + ")"; ctx.lineWidth = 1.6 / Math.max(0.3, s * 3);
     ctx.beginPath(); ctx.arc(sel.x, sel.y, sel.r + 2 + Math.sin(sel.t * 6) * 1.5, 0, 6.3); ctx.stroke();
   }
+  drawWeather(s, vb, vx0, vy0, vx1, vy1);
   drawNight(s);
+  drawFlash();
   // نصوص فوق الشاشة (واضحة)
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   if (showLabels) {

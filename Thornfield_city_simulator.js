@@ -70,9 +70,10 @@ const INTERIOR = {
   res: 4,   // دقة رسم الأدوار اللي فيها غرف مخصصة (أعلى = أوضح وأثقل)
   rooms: {
     "s4/bro": { // غرفة ستيفن وأمير
-      floor: "decorate/walls and floors /light_brown_wood_floor.png",
+      floor: "decorate/walls and floors /light_brown_wood_planks_128.png", // 128×128 seamless
       wall: "decorate/walls and floors /beige_wall.png",
-      tiles: 2
+      tiles: 3.2,
+      res: 8
     }
   }
 };
@@ -2379,6 +2380,8 @@ function pxPath(x, y, wx, wy, gx, gy, cl, sea) {
 //     { x, y, r, col: [r,g,b], on: function(t){ return 0..1 } }
 // ======================================================================
 var NIGHT_LIGHTS = [];
+// أثاث الغرف (يعبّيها ThornfieldBehavior): رسم بقائمة العمق + أضواء داخلية (لمبة السقف/المكتب)
+var FU_DL = null, FU_DRAW = null, INDOOR_LIGHTS = null;
 var NIGHT = { cv: null, lc: null };
 // شروق وغروب كل فصل (ساعات): الشتاء نهاره قصير والصيف طويل
 var SUN = [[6, 19.5], [5, 20.75], [6.5, 18.5], [7.5, 16.75]];
@@ -2450,6 +2453,16 @@ function drawNight(s) {
       var y0 = q[1] - (q[1] <= b.y + 1 ? WALLH * AR : 0), x0 = (q[0] - ox) / u, yy = (y0 - oy) / u, w = q[2] / u, h = (q[1] + q[3] - y0) / u;
       g.clearRect(x0, yy, w, h); g.fillRect(x0, yy, w, h); gl.fillRect(x0, yy, w, h);
     });
+  });
+  // أضواء داخل الغرف (مقصوصة على حدود الغرفة حتى ما تطلع برا الجدار)
+  if (INDOOR_LIGHTS) INDOOR_LIGHTS().forEach(function (L) {
+    var lv = L.lv != null ? L.lv : 1; if (lv <= 0) return;
+    var q = L.clip, c = L.col || [255, 220, 170];
+    [g, gl].forEach(function (cx) { cx.save(); cx.beginPath(); cx.rect((q[0] - ox) / u, (q[1] - oy) / u, q[2] / u, q[3] / u); cx.clip(); });
+    g.globalCompositeOperation = "destination-out"; gl.globalCompositeOperation = "source-over";
+    glow((L.x - ox) / u, (L.y - oy) / u, L.r / u, (L.ry || L.r) / u, lv, typeof c == "string" ? c : c.join(","));
+    g.restore(); gl.restore();
+    g.globalCompositeOperation = "source-over"; gl.globalCompositeOperation = "destination-out";
   });
   ctx.save();
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.imageSmoothingEnabled = true;
@@ -2689,6 +2702,8 @@ var YD2 = {
       if (it.type == "pants") { rr(g, x, ty, 7, 3, col); rr(g, x, ty + 3, 3, 8, col); rr(g, x + 4, ty + 3, 3, 8, col); vl(g, x + 2, ty + 3, ty + 10, d); vl(g, x + 6, ty + 3, ty + 10, d); }
       else if (it.type == "towel") { rr(g, x, ty, 7, 10, col); hl(g, x, x + 6, ty + 8, d); hl(g, x, x + 6, ty + 9, "#ffffff"); vl(g, x + 6, ty, ty + 9, d); }
       else if (it.type == "sock") { rr(g, x + 2, ty, 2, 6, col); rr(g, x + 2, ty + 5, 4, 2, col); px1(g, x + 2, ty, d); }
+      else if (it.type == "under") { rr(g, x, ty, 7, 2, col); rr(g, x, ty + 2, 3, 3, col); rr(g, x + 4, ty + 2, 3, 3, col); hl(g, x, x + 6, ty, d); }
+      else if (it.type == "scarf") { rr(g, x + 2, ty, 3, 12, col); hl(g, x + 2, x + 4, ty + 3, d); hl(g, x + 2, x + 4, ty + 7, d); px1(g, x + 2, ty + 12, d); px1(g, x + 4, ty + 12, d); }
       else if (it.type == "dress") { rr(g, x + 1, ty, 5, 4, col); rr(g, x, ty + 4, 7, 4, col); rr(g, x - 1, ty + 8, 9, 4, col); vl(g, x + 6, ty + 4, ty + 11, d); }
       else { rr(g, x - 1, ty, 9, 3, col); rr(g, x + 1, ty + 2, 5, 8, col); vl(g, x + 5, ty + 2, ty + 9, d); hl(g, x + 1, x + 5, ty + 9, d); px1(g, x + 3, ty, d); }
     });
@@ -4615,8 +4630,10 @@ function draw() {
   vo.forEach(function (o) { dl.push({ y: o.y, o: o }); });
   if (typeof PROPS != "undefined") PROPS.forEach(function (pr) { if (pr.x1 > vx0 && pr.x0 < vx1 && pr.y1 > vy0 && pr.y0 < vy1 + 20) dl.push({ y: pr.by, p: pr }); });
   ve.forEach(function (e) { dl.push({ y: e.seat ? e.seat.pr.by + 0.1 : e.y, e: e }); });
+  if (FU_DL) FU_DL(dl);
   dl.sort(function (a, b2) { return a.y - b2.y; });
   dl.forEach(function (d) {
+    if (d.u) { FU_DRAW(d.u); return; }
     if (d.e) { chDraw(d.e); return; }
     if (d.b) {
       var b = d.b;
@@ -4643,6 +4660,7 @@ function draw() {
   drawPlaced(m);
   drawAtmos(s, vb, vx0, vy0, vx1, vy1);
   if (zoom >= 7 && (typeof SET == "undefined" || SET.names !== false)) ve.forEach(function (e) {
+    if (e.fuBed) return; // اللي نايم بالسرير ما نغطيه باسمه
     var ty = e.y - (e.act == "lie" || e.act == "bed" ? 6 : (e.act == "sitf" ? 9 : 12));
     ctx.font = "5px -apple-system"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineWidth = 1.2; ctx.strokeStyle = "#000"; ctx.strokeText(e.name, e.x, ty); ctx.fillStyle = "#fff"; ctx.fillText(e.name, e.x, ty);
   });

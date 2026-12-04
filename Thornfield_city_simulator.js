@@ -2382,7 +2382,19 @@ function pxPath(x, y, wx, wy, gx, gy, cl, sea) {
 var NIGHT_LIGHTS = [];
 // أثاث الغرف (يعبّيها ThornfieldBehavior): رسم بقائمة العمق + أضواء داخلية (لمبة السقف/المكتب)
 var FU_DL = null, FU_DRAW = null, INDOOR_LIGHTS = null;
-var WALL_SEE = 0.25; // شفافية الجدار فوق اللي وراه (0.25 = يختفي 75%)
+var WALL_SEE = 0.35; // لو ستيفن ورا جدار/أثاث/بيت: يصير شفاف 65% (وإلا يغطي اللي وراه بالكامل)
+var SEE_F = {}, SEE_T = 0;
+// هل جسم ستيفن (مستطيل تقريبي) ورا شي مرسوم بالمستطيل (x, y, w, h) وعمقه dy؟
+function seeBehind(x, y, w, h, dy) {
+  var p = typeof player != "undefined" && player; if (!p || p.fuBed) return false;
+  var py = p.seat ? p.seat.pr.by : p.y;
+  return py < dy && p.x + 3 > x && p.x - 3 < x + w && py > y && py - 13 < y + h;
+}
+// شفافية ناعمة (تتلاشى تدريجيًا بدل ما تختفي فجأة)
+function seeA(key, behind) {
+  var v = SEE_F[key] == null ? 1 : SEE_F[key], t = behind ? WALL_SEE : 1;
+  v += (t - v) * Math.min(1, SEE_T * 9); if (Math.abs(v - t) < 0.01) v = t; SEE_F[key] = v; return v;
+}
 var NIGHT = { cv: null, lc: null };
 // شروق وغروب كل فصل (ساعات): الشتاء نهاره قصير والصيف طويل
 var SUN = [[6, 19.5], [5, 20.75], [6.5, 18.5], [7.5, 16.75]];
@@ -4662,11 +4674,13 @@ function draw() {
     }
   });
   dl.sort(function (a, b2) { return a.y - b2.y; });
+  var tNow = performance.now(); SEE_T = Math.min(0.1, (tNow - (draw.lt || tNow)) / 1000); draw.lt = tNow;
   dl.forEach(function (d) {
     if (d.u) { FU_DRAW(d.u); return; }
     if (d.wr) {
       var q = d.wr, wb = q[0], wim = getFloor(wb, q[1]), IRr = wim.width / (wb.w * AP), nC = q[4] - q[3] + 1;
-      ctx.globalAlpha = WALL_SEE;
+      var wx0 = wb.x + q[3] * CS, wy0 = wb.y + q[2] * CS - WALLH * AR;
+      ctx.globalAlpha = seeA("w" + wb.id + ":" + q[1] + ":" + q[2] + ":" + q[3], seeBehind(wx0, wy0, nC * CS, (AP + WALLH) * AR, d.y));
       ctx.drawImage(wim, q[3] * AP * IRr, q[2] * AP * IRr, nC * AP * IRr, (AP + WALLH) * IRr, wb.x + q[3] * CS, wb.y + q[2] * CS - WALLH * AR, nC * CS, (AP + WALLH) * AR);
       ctx.globalAlpha = 1; return;
     }
@@ -4684,8 +4698,9 @@ function draw() {
       // الظل لليسار ونازل شوي (الشمس من اليمين، مثل ظل الجرس النحاسي)
       if (b.sh) b.sh.forEach(function (q) { ctx.fillRect(b.x + q[0] * CS - 9, b.y + q[1] * CS + 4, q[2] * CS, q[3] * CS); });
       else ctx.fillRect(b.x - 9, b.y + 4, b.pw, b.ph);
+      ctx.globalAlpha = seeA("b" + b.id, seeBehind(b.x, b.y, b.pw, b.ph, b.y + b.ph));
       ctx.drawImage(getExt(b), b.x, b.y, b.pw, b.ph);
-      drawExtDoor(b);
+      drawExtDoor(b); ctx.globalAlpha = 1;
     } else if (d.o) drawObj(d.o);
     else if (d.p) drawProp(d.p);
     else {

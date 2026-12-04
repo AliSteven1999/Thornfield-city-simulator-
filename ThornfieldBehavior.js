@@ -421,7 +421,7 @@ function plWinterHidden(key) { return season == 3 && PK[key] && PK[key].winter =
 // هل الغرض ظاهر الحين (الفطر يختفي بالشتاء، والمرمي داخل البيت يُرى بدوره فقط)
 function plObjShown(o) {
   if (!o.b) return true;
-  return o.b === viewB() && o.f === Math.min(player.floor, o.b.fl - 1);
+  return inView(o.b) && o.f === shownFloor(o.b, 1);
 }
 var _drawObj = drawObj;
 drawObj = function (o) {
@@ -482,7 +482,9 @@ function plFreeSpot(rad) {
 }
 function plSpawn(key) {
   var defs = PKBY[key]; if (!defs) return false;
-  var it = defs[Math.floor(Math.random() * defs.length)], p = plFreeSpot(it.size >= 20 ? 3 : (it.size >= 12 ? 2 : 1));
+  var it = defs[Math.floor(Math.random() * defs.length)], p = null, t;
+  if (it.zone == "field") { for (t = 0; t < 60 && !p; t++) { p = fieldSpot(Math.random); if (p && player && Math.hypot(p.x - player.x, p.y - player.y) < 40) p = null; } }
+  else p = plFreeSpot(it.size >= 20 ? 3 : (it.size >= 12 ? 2 : 1));
   if (!p) return false;
   OBJS.push({ it: it, x: p.x, y: p.y });
   return true;
@@ -534,15 +536,53 @@ function plActBtns() {
     actsEl.appendChild(b);
   });
 }
+// ---------- النوم: مدته تعتمد على حال ستيفن ----------
+// كل شيء ممتاز = نوم قصير وعشوائي، وبالليل يصحى الصباح غالبًا.
+// كل شيء سيئ (تعب، جوع، عطش، حمام، نبض عالي، ألم) = نوم أطول ويصحى متأخر.
+// PL_WAKERS: عوامل خارجية لاحقًا (منبه، أحد يصحّيه...). كل عنصر دالة (بداية, نهاية) بالدقائق من بداية النوم
+//   ترجع { at: دقيقة الصحيان (من بداية النوم), why: "رن المنبه" } أو null.
+var PL_WAKERS = [];
+function plSleepBad() {
+  var b = 0;
+  b += Math.max(0, 50 - PS.energy) / 50 * 0.2;
+  b += Math.max(0, 55 - PS.sleep) / 55 * 0.3;
+  b += Math.max(0, 60 - PS.hunger) / 60 * 0.18;
+  b += Math.max(0, 60 - PS.thirst) / 60 * 0.15;
+  b += Math.max(0, 50 - PS.bladder) / 50 * 0.12;
+  b += Math.min(1, Math.max(0, PS.hr - 80) / 50) * 0.15;
+  b += Math.min(1, plPain() / 60) * 0.2;
+  b += Math.min(1, PS.pant) * 0.05;
+  return Math.min(1, b);
+}
+function plSleepPlan() {
+  var t = Math.floor(clockMin) % 1440, bad = plSleepBad(), need = (100 - PS.sleep) / 100, R = Math.random, dur;
+  var night = t >= 20 * 60 || t < 5 * 60;
+  if (night) {
+    var wake = 6 * 60 + R() * 80 - 20 + bad * 270 + need * 40; // الصباح، ومتأخر أكثر كل ما ساءت حاله
+    dur = (wake - t + 1440) % 1440;
+    if (bad < 0.2 && R() < 0.2) dur = Math.min(dur, 100 + R() * 140); // أحيانًا يصحى بنص الليل وهو مرتاح
+  } else if (bad < 0.3) dur = 20 + R() * 70 + need * 120;            // قيلولة قصيرة عشوائية
+  else dur = 90 + need * 360 + bad * 300 + R() * 60;                    // تعبان: نوم طويل حتى بالنهار
+  dur = Math.round(Math.max(20, Math.min(15 * 60, dur)));
+  var why = null;
+  PL_WAKERS.forEach(function (f) { var w = f(0, dur); if (w && w.at > 5 && w.at < dur) { dur = Math.round(w.at); why = w.why || null; } });
+  return { mins: dur, bad: bad, why: why };
+}
 function plSleep() {
-  var hrs = Math.max(1, Math.ceil((100 - PS.sleep) / 12.5)), mins = hrs * 60;
+  var P = plSleepPlan(), mins = P.mins, hrs = mins / 60, q = 1 - P.bad * 0.35;
   PS.hunger = pClamp(PS.hunger - PRATE.hunger * mins * 0.45);
   PS.thirst = pClamp(PS.thirst - PRATE.thirst * mins * 0.45);
   PS.bladder = pClamp(PS.bladder - PRATE.bladder * mins * 0.4);
-  PS.sleep = 100; PS.pant = 0; PS.energy = 100; PS.energy = Math.min(plEnergyCap(), 100);
+  PS.sleep = pClamp(PS.sleep + hrs * 16 * q);
+  PS.pant = 0;
+  PS.energy = Math.min(plEnergyCap(), pClamp(PS.energy + hrs * 30 * q));
   PS.sleepFx = 1.6;
   plAdvance(mins);
-  log("ستيفن نام " + hrs + " ساعات وصحى الساعة " + fmtTime() + ".");
+  var h = Math.floor(mins / 60), m = mins % 60;
+  var hs = h == 1 ? "ساعة" : h == 2 ? "ساعتين" : h > 2 && h < 11 ? h + " ساعات" : h ? h + " ساعة" : "";
+  var dt = hs + (h && m ? " و" : "") + (m == 1 ? "دقيقة" : m == 2 ? "دقيقتين" : m > 2 && m < 11 ? m + " دقائق" : m ? m + " دقيقة" : "");
+  var how = P.bad > 0.55 ? "نام نوم ثقيل وهو منهك" : P.bad > 0.25 ? "نام وهو تعبان" : "نام مرتاح";
+  log("ستيفن " + how + " " + dt + " وصحى الساعة " + fmtTime() + (P.why ? " (" + P.why + ")" : "") + ".");
 }
 
 // ---------- الوضعيات ----------
@@ -915,8 +955,44 @@ function sndBird(vol) {
   var t = SND.ctx.currentTime, n = 2 + Math.floor(Math.random() * 4), f = 2400 + Math.random() * 1600;
   for (var i = 0; i < n; i++) sTone(t + i * (0.09 + Math.random() * 0.05), 0.07, f * (0.9 + Math.random() * 0.25), f * (1.25 + Math.random() * 0.3), vol, "sine", 0.008);
 }
+// ---- الجرس النحاسي: يدق 6 دقات الساعة 18:00 (ملف "bell" لو موجود يحل محله) ----
+//   نغمات غير متناسقة (مثل أجراس الكنائس) بذيل طويل، أعلى كل ما قربت من الجرس، ومكتوم داخل البيوت
+var BELL = { x: 1035, y: 907, at: 18 * 60, n: 6, gap: 2.3, last: null };
+function sndBellStrike(t, vol) {
+  var f = 392, P = [[0.5, 0.5, 7], [1, 1, 5.5], [1.19, 0.55, 4], [1.5, 0.4, 3.4], [2, 0.6, 3], [2.51, 0.25, 2], [2.99, 0.2, 1.6], [4.17, 0.12, 1.1], [5.43, 0.07, 0.8]];
+  P.forEach(function (p) {
+    var c = SND.ctx, o = c.createOscillator(), g = c.createGain(), fr = f * p[0] * (1 + (Math.random() - 0.5) * 0.002);
+    o.type = "sine"; o.frequency.value = fr;
+    var o2 = c.createOscillator(); o2.type = "sine"; o2.frequency.value = fr * 1.0035; // نبض بطيء (wobble) مثل الجرس الحقيقي
+    var g2 = c.createGain(); g2.gain.value = 0.5;
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol * p[1], t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + p[2]);
+    o.connect(g); o2.connect(g2); g2.connect(g); g.connect(SND.out);
+    o.start(t); o2.start(t); o.stop(t + p[2] + 0.1); o2.stop(t + p[2] + 0.1);
+  });
+  sNoise(t, 0.08, "bandpass", 2400, 1.2, vol * 0.5, 0.002); // ضربة المطرقة
+}
+function sndBell() {
+  var d = Math.hypot(player.x - BELL.x, player.y - BELL.y), b = bAt(player.x, player.y);
+  var vol = 0.26 * Math.max(0.12, 1 - d / 1500) * (b ? 0.4 : 1), t = SND.ctx.currentTime + 0.05;
+  for (var i = 0; i < BELL.n; i++) {
+    if (SND.buf.bell) { (function (k) { setTimeout(function () { sFile("bell", vol * 2.5, 1); }, k * BELL.gap * 1000); })(i); }
+    else sndBellStrike(t + i * BELL.gap, vol);
+  }
+}
+function bellTick() {
+  var m = Math.floor(clockMin) % 1440, last = BELL.last; BELL.last = m;
+  if (last == null || m == last) return;
+  var dm = (m - last + 1440) % 1440;
+  if (dm > 20) return; // قفزة وقت (نوم/تغيير الساعة): ما يدق
+  var k = (BELL.at - last + 1440) % 1440;
+  if (k > 0 && k <= dm) { // عبرنا الساعة 18:00
+    log("الجرس النحاسي دق " + BELL.n + " دقات: الساعة 6 المسا.");
+    if (SND.ctx && SND.on) sndBell();
+  }
+}
 // ---- تحديث كل إطار ----
 function sndTick(dt, moved) {
+  if (player) bellTick();
   if (!SND.ctx || !SND.on || !player) return;
   var c = SND.ctx, nt = nightAmt(), b = bAt(player.x, player.y), inside = b ? 0.3 : 1, t = (SND.t += dt);
   // الخطوات حسب المسافة المقطوعة
@@ -1111,7 +1187,10 @@ reset = function () {
     PS.run = !!pl.run;
     if (pl.ln) pl.ln.forEach(function (q) { var pr = PROPS[q[0]]; if (pr && pr.slots) pr.slots = q[1].map(function (it) { return it && PKDEF[it.id] ? it : null; }); });
     if (pl.g) {
+      var fieldNew = OBJS.filter(function (o) { return o.it.zone == "field"; });
+      var hadField = pl.g.some(function (g) { return PKDEF[g[0]] && PKDEF[g[0]].zone == "field"; });
       for (var i = OBJS.length - 1; i >= 0; i--) if (OBJS[i].it.item) OBJS.splice(i, 1);
+      if (!hadField) fieldNew.forEach(function (o) { OBJS.push(o); }); // حفظ قديم قبل حصى الملعب
       pl.g.forEach(function (g) {
         if (!PKDEF[g[0]]) return;
         if (g[3]) OBJS.push({ it: PKDROP[g[0]], x: g[1], y: g[2], b: BID[g[4]] || null, f: g[5] || 0, drop: 1 });

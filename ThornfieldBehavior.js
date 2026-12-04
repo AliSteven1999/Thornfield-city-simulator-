@@ -8680,12 +8680,15 @@ fuDrawRaw0 = function (o) {
   fuBlit(sp, fuBX(o) + o.x, fuBY(o) + o.y - o.H);
   if (!wet0) return;
   var bx = fuBX(o) + o.x - 0.25, by = fuBY(o) + o.y - o.H - 0.25, t = performance.now(), left = (PR_DRIP - t) / 25000;
-  ctx.fillStyle = "rgba(40,60,80," + (0.12 * Math.min(1, left * 2)).toFixed(3) + ")"; ctx.beginPath(); ctx.ellipse(bx + 17 / FR, by + 57.5 / FR, 3, 0.55, 0, 0, 6.3); ctx.fill();
+  var PX = 1 / FR, sn = function (v) { return Math.round(v * FR) / FR; }; // كل شي على شبكة البكسل
+  ctx.fillStyle = "rgba(40,60,80," + (0.14 * Math.min(1, left * 2)).toFixed(3) + ")"; // بقعة الماء بالصحن: صفوف بكسل
+  [[-10, 10, 0], [-12, 12, 1], [-9, 9, 2]].forEach(function (r) { ctx.fillRect(sn(bx) + (17 + r[0]) * PX, sn(by) + (57 + r[2]) * PX, (r[1] - r[0]) * PX, PX); });
   PR_LEAVES.forEach(function (L, i) {
     if (i % 3 != 0) return;
     var tx = L[0] + Math.cos(L[3]) * L[2] * 1.3, ty = L[1] + Math.sin(L[3]) * L[2] * 1.3, ph = ((t / (520 + i * 37)) + i * 0.29) % 1, end = Math.max(ty + 3, Math.abs(tx - 17) < 10 ? 55 : 58), yy = ty + (end - ty) * ph * ph;
-    if (ph < 0.18) { ctx.fillStyle = "rgba(200,235,255,0.95)"; ctx.fillRect(bx + tx / FR, by + ty / FR, 0.3, 0.3 + ph); }
-    else { ctx.fillStyle = "rgba(170,215,245,0.85)"; ctx.fillRect(bx + tx / FR, by + yy / FR, 0.22, 0.4); }
+    var px = sn(bx) + Math.round(tx) * PX;
+    if (ph < 0.18) { ctx.fillStyle = "rgba(200,235,255,0.95)"; ctx.fillRect(px, sn(by) + Math.round(ty) * PX, PX, PX * (ph < 0.09 ? 1 : 2)); }
+    else { ctx.fillStyle = "rgba(170,215,245,0.85)"; ctx.fillRect(px, sn(by) + Math.round(yy) * PX, PX, PX * 2); }
   });
 };
 function prMistPlant(id) {
@@ -8746,25 +8749,7 @@ prBgChest = function (g, S, C, rng) {
     fuHit(12, 40, W - 24, 136, { act: "chO" }); fuLabel(g, "انقر الغطا يرتفع", W / 2, 32, "#3a2414");
   }
 };
-// ---------- 10) لوحة الخط: أعرض وكلامها كامل داخل الإطار ----------
-FUID.prCalli.x = 31.5; FUID.prCalli.w = 17;
-prPaintCalli = function (o, g) {
-  var W = o.w * FR, D = o.d * FR, t = "وجعل بينكم مودة ورحمة";
-  fR(g, 0, 0, W, D, "#3a2010"); fR(g, 1, 1, W - 2, D - 2, "#8a5a32"); fR(g, 2, 2, W - 4, 1, "#c8a050"); fR(g, 2, D - 3, W - 4, 1, "#c8a050"); fR(g, 3, 3, W - 6, D - 6, "#1e3a2e");
-  for (var y = 4; y < D - 4; y += 2) fR(g, 3, y, W - 6, 1, "rgba(255,255,255,0.03)"); // نعومة المخمل
-  fEl(g, 5, D / 2, 1.2, 1.2, "#d8b860"); fEl(g, W - 5, D / 2, 1.2, 1.2, "#d8b860");
-};
-
-// الكلام نفسه ينكتب بالعالم بخط حقيقي (مو بكسلات) عشان يكون مقروء وكامل داخل الإطار
-var _fuDrawRaw0R4c = fuDrawRaw0;
-fuDrawRaw0 = function (o) {
-  _fuDrawRaw0R4c(o); if (o.kind != "calli") return;
-  var t = "وجعل بينكم مودة ورحمة", x = fuBX(o) + o.x + o.w / 2, y = fuBY(o) + o.y + o.d / 2 + 0.15, fs = 2.6;
-  ctx.save(); ctx.textAlign = "center"; ctx.textBaseline = "middle"; try { ctx.direction = "rtl"; } catch (e) {}
-  do { ctx.font = "bold " + fs.toFixed(2) + "px 'Geeza Pro','Damascus','Noto Naskh Arabic','Noto Sans Arabic',serif"; } while (ctx.measureText(t).width > o.w - 3 && (fs -= 0.1) > 1);
-  ctx.fillStyle = "rgba(60,40,10,0.8)"; ctx.fillText(t, x + 0.12, y + 0.12); ctx.fillStyle = "#e4c46a"; ctx.fillText(t, x, y);
-  ctx.restore();
-};
+// ---------- 10) لوحة الخط انشالت (الجولة 5): مكانها ساعة جدارية بكسل بـ p6 ----------
 
 // ---------- 11) كريم اليدين: صورة ليدين ستيفن (الكف لفوق)، تختار كم غرام، يطلع بوسط الكفين، وتفركه بإصبعك ----------
 //   الكريم طبقة سماكة لكل بكسل: الكتلة بيضاء، واللي تفركه ينفرد طبقة بيضاء خفيفة جدًا، ومع الوقت يتشرّب بالجلد
@@ -8884,6 +8869,326 @@ fuUseActs = (function (prev) { return function (h, id, k, st, o, ok, a) {
     if (!hmUse(id, 3)) { fuSnd("spray"); log("الرشاش فاضي… يطلع هوا بس."); return; } fuSnd("spray"); log("ستيفن رش ماء بالهوا. (باقي " + hmAmt(id) + " مل)");
   }];
 }; })(fuUseActs);
+// ================= الجولة 5: ساعة جدارية بكسل، سلة الغسيل، نوافذ ما توقف الوقت، المقبس والشاحن وبطارية الجوال =================
+//   قاعدة: كل شي بالعالم بكسل (fuSprite) — ممنوع رسم vector أو نص خط بالعالم.
+
+// ---------- 1) لوحة «وجعل بينكم مودة» انشالت، ومكانها ساعة جدارية خشب ----------
+(function () {
+  var o = FUID.prCalli; o.kind = "wclock"; o.n = "ساعة جدارية"; o.w = 4.5; o.d = 4.5; o.x = 37.75; o.y = 135.3;
+})();
+function prClockT() { return Math.floor(clockMin) % 1440; }
+function prPaintWClock(o, g) {
+  // دائرة بكسل بكسل: إطار خشب جوز، وجه كريمي، 12 علامة، عقربين نحاس غامق. كل شي على شبكة 18×18
+  var N = 18, c = 9, t = prClockT();
+  for (var y = 0; y < N; y++) for (var x = 0; x < N; x++) {
+    var dx = x + 0.5 - c, dy = y + 0.5 - c, r = Math.sqrt(dx * dx + dy * dy), col = null;
+    if (r <= 9) col = "#3a2214";
+    if (r <= 8.2) col = (dx + dy < -3) ? "#8a5a34" : (dx + dy > 4 ? "#5a361e" : "#6e4428"); // ضوء من فوق يسار
+    if (r <= 7) col = (dx + dy > 5) ? "#e6dcc4" : "#f4ecd6";
+    if (r <= 7 && r > 6.3) col = "#d8ccb0"; // ظل داخلي على حافة الوجه
+    if (col) fP(g, x, y, col);
+  }
+  for (var k = 0; k < 12; k++) { // العلامات: 12 و3 و6 و9 أوضح
+    var a = k / 12 * Math.PI * 2, rr = 5.6, tx = Math.round(c - 0.5 + Math.sin(a) * rr), ty = Math.round(c - 0.5 - Math.cos(a) * rr);
+    fP(g, tx, ty, k % 3 == 0 ? "#2a2018" : "#8a7a64");
+  }
+  function hand(ang, len, col) { // خط بكسل (بريزنهام تقريبي) من المركز
+    for (var s = 0; s <= len * 2; s++) { var L = s / 2, px = Math.round(c - 0.5 + Math.sin(ang) * L), py = Math.round(c - 0.5 - Math.cos(ang) * L); fP(g, px, py, col); }
+  }
+  var hA = ((t / 60) % 12) / 12 * Math.PI * 2, mA = (t % 60) / 60 * Math.PI * 2;
+  hand(hA, 3.4, "#2a2018"); hand(mA, 5.2, "#3a2c20");
+  fP(g, 8, 8, "#c8a050"); fP(g, 5, 4, "rgba(255,255,255,0.75)"); fP(g, 4, 5, "rgba(255,255,255,0.45)"); // المحور + لمعة الزجاج
+}
+var _fuDrawRaw0R5 = fuDrawRaw0;
+fuDrawRaw0 = function (o) {
+  if (o.kind == "wclock") {
+    var t = prClockT(); if (o._ck !== t) { fuClearCache(o.id); o._ck = t; }
+    fuBlit(fuSprite(o, "c" + t, function (g) { prPaintWClock(o, g); }, o.w, o.d), fuBX(o) + o.x, fuBY(o) + o.y); return;
+  }
+  if (o.kind == "hamper") { prDrawHamper(o); return; }
+  if (o.kind == "socket") { prDrawSocket(o); return; }
+  _fuDrawRaw0R5(o);
+};
+function prClockSay(t) {
+  var h = Math.floor(t / 60), m = t % 60, h12 = h % 12 || 12;
+  var part = h < 4 ? "بالليل" : h < 6 ? "الفجر" : h < 12 ? "الصبح" : h < 15 ? "الظهر" : h < 18 ? "العصر" : h < 20 ? "المغرب" : "بالليل";
+  return h12 + ":" + ("0" + m).slice(-2) + " " + part;
+}
+
+// ---------- 2) سلة الغسيل: مربعة بالعالم وبالنافذة، والغطا يتسند على جنبها لما ينفتح ----------
+prPaintHamp = function (o, g, rng) {
+  var W = o.w * FR, D = o.d * FR, HH = o.H * FR, w1 = "#c8a46a", w2 = "#a8844a", w3 = "#8a6a38";
+  fR(g, 1, D, W - 2, HH, w2);
+  for (var y = D; y < D + HH; y += 3) for (var x = 1; x < W - 1; x += 4) { var off = ((y - D) / 3) % 2 ? 2 : 0; fR(g, x + off, y, 3, 2, w1); fP(g, x + off + 1, y, shade(w1, 0.15)); }
+  fR(g, 1, D, W - 2, 2, w3); fR(g, 1, D + HH - 2, W - 2, 2, w3); fR(g, 1, D, 1, HH, shade(w2, -0.25)); fR(g, W - 2, D, 1, HH, shade(w2, -0.3));
+  fR(g, 3, D + 4, 4, 2, w3); fR(g, W - 7, D + 4, 4, 2, w3);
+  if (FUS.hmpO) {
+    fR(g, 0, 0, W, D + 1, w3); fR(g, 2, 2, W - 4, D - 3, "#2a1e10"); fR(g, 2, 2, W - 4, 3, "#4a3620"); // الحافة + الداخل الغامق + جدار السلة الخلفي
+    FUC.prHamp.s[0].slots.filter(function (z) { return z; }).slice(0, 4).forEach(function (id, i) { var c = fuCol(id); fR(g, 4 + (i % 2) * 9, 6 + Math.floor(i / 2) * 6, 8, 4, c); fR(g, 5 + (i % 2) * 9, 6 + Math.floor(i / 2) * 6, 5, 1, shade(c, 0.15)); });
+  } else {
+    fR(g, 0, 0, W, D + 1, w1); for (var yy = 2; yy < D; yy += 3) for (var xx = 2; xx < W - 2; xx += 4) fR(g, xx + ((yy / 3) % 2 ? 2 : 0), yy, 2, 1, w2);
+    fR(g, 0, 0, W, 1, shade(w1, 0.3)); fR(g, 0, D, W, 1, w3); fR(g, W / 2 - 3, D / 2 - 1, 6, 2, w3);
+  }
+};
+// الغطا المسنود على الجنب اليسار (بالعالم): شريحة خوص مايلة من حافة السلة للأرض
+function prPaintHampLid(o, g) {
+  var D = o.d * FR, HH = o.H * FR, R = 11, L = 1, w1 = "#c8a46a", w2 = "#a8844a", w3 = "#8a6a38";
+  for (var y = 0; y < D + HH; y++) {
+    var xr = y <= D ? R : R - (y - D) * (R - L) / HH, xl = y >= HH ? L : R - y * (R - L) / HH;
+    xl = Math.round(xl); xr = Math.round(xr); if (xr - xl < 1) continue;
+    for (var x = xl; x < xr; x++) fP(g, x, y, y % 3 == 2 ? w3 : ((((x + (Math.floor(y / 3) % 2) * 2) >> 1) % 2) ? w1 : w2));
+    fP(g, xl, y, w3); fP(g, xr - 1, y, shade(w1, 0.2));
+  }
+}
+function prDrawHamper(o) {
+  var bx = fuBX(o), by = fuBY(o);
+  if (FUS.hmpO) fuBlit(fuSprite(o, "lid", function (g) { prPaintHampLid(o, g); }, 3, o.d + o.H + 1), bx + o.x - 2.75, by + o.y - o.H);
+  var c = fuSprite(o, hmSl("prHamp") + "|" + FUS.hmpO + "r5", function (g, r) { g.translate(0, 8); prPaintHamp(o, g, r); }, o.w, o.d + o.H + 2);
+  fuBlit(c, bx + o.x, by + o.y - o.H - 2);
+}
+// النافذة: نفس السلة المربعة من فوق بزاوية، خوص مجدول حقيقي، والغطا يتسند على جنبها اليمين (انقره يتسكّر)
+function prWeave(g, x0, y0, w, h, c1, c2, c3, cell) {
+  cell = cell || 6;
+  for (var y = y0; y < y0 + h; y += cell / 2) for (var x = x0; x < x0 + w; x += cell) {
+    var off = (Math.round((y - y0) / (cell / 2)) % 2) ? cell / 2 : 0, xx = x + off - cell / 2, ww = Math.min(cell - 1, x0 + w - xx);
+    if (xx < x0) { ww -= x0 - xx; xx = x0; } if (ww <= 0) continue;
+    fR(g, xx, y, ww, cell / 2 - 1, c1); fR(g, xx, y, ww, 1, shade(c1, 0.18)); fR(g, xx + ww - 1, y, 1, cell / 2 - 1, c3);
+  }
+  for (var yy = y0 + cell / 2 - 1; yy < y0 + h; yy += cell / 2) fR(g, x0, yy, w, 1, c2);
+}
+function prBgHampR5(g, S, C, rng) {
+  // أرضية خشب مثل الغرفة
+  fR(g, 0, 0, S.W, S.H, "#a8602f");
+  for (var py = 0; py < S.H; py += 14) { fR(g, 0, py, S.W, 1, "#7a4220"); for (var px = (py / 14 % 2) * 40; px < S.W; px += 80) fR(g, px, py, 1, 14, "#7a4220"); fR(g, 0, py + 1, S.W, 1, "#b8703a"); }
+  var w1 = "#c8a46a", w2 = "#8a6a38", w3 = "#a8844a", X0 = 34, X1 = 190, Y0 = 18, Y1 = 126, YB = 184;
+  fR(g, X0 + 4, YB, X1 - X0, 6, "rgba(0,0,0,0.28)"); fR(g, X1, Y1 + 8, 6, YB - Y1 - 2, "rgba(0,0,0,0.22)"); // ظل السلة على الأرض
+  // الواجهة الأمامية: أعواد قائمة وخوص أفقي
+  prWeave(g, X0, Y1, X1 - X0, YB - Y1, w1, w2, w3, 8);
+  for (var sx = X0 + 6; sx < X1; sx += 16) fR(g, sx, Y1, 2, YB - Y1, "rgba(90,60,30,0.35)");
+  fR(g, X0, YB - 5, X1 - X0, 5, w2); fR(g, X0, YB - 5, X1 - X0, 1, shade(w2, 0.2)); fR(g, X0, Y1, 2, YB - Y1, shade(w3, -0.3)); fR(g, X1 - 2, Y1, 2, YB - Y1, shade(w3, -0.35));
+  fR(g, X0 + 18, Y1 + 18, 16, 5, w2); fR(g, X1 - 34, Y1 + 18, 16, 5, w2); fR(g, X0 + 20, Y1 + 19, 12, 2, "#2a1e10"); fR(g, X1 - 32, Y1 + 19, 12, 2, "#2a1e10"); // فتحات المقابض
+  if (FUS.hmpO) {
+    // الحافة العلوية (سميكة) والداخل: جدار خلفي بخوص يغمق لتحت، والجوانب أغمق، والقاع
+    fR(g, X0, Y0, X1 - X0, Y1 - Y0, w2);
+    fR(g, X0 + 6, Y0 + 6, X1 - X0 - 12, Y1 - Y0 - 10, "#2a1e10");
+    prWeave(g, X0 + 6, Y0 + 6, X1 - X0 - 12, 26, "#6a5030", "#3a2a18", "#4a3820", 8);
+    fR(g, X0 + 6, Y0 + 6, X1 - X0 - 12, 26, "rgba(20,12,4,0.25)"); fR(g, X0 + 6, Y0 + 22, X1 - X0 - 12, 10, "rgba(20,12,4,0.35)");
+    fR(g, X0 + 6, Y0 + 6, 6, Y1 - Y0 - 10, "rgba(20,12,4,0.45)"); fR(g, X1 - 12, Y0 + 6, 6, Y1 - Y0 - 10, "rgba(20,12,4,0.45)");
+    prWeave(g, X0, Y0, X1 - X0, 6, w1, w2, w3, 6); prWeave(g, X0, Y1 - 4, X1 - X0, 6, w1, w2, w3, 6);
+    fR(g, X0, Y0, 6, Y1 - Y0, w3); fR(g, X1 - 6, Y0, 6, Y1 - Y0, shade(w3, -0.1)); fR(g, X0, Y0, X1 - X0, 1, shade(w1, 0.3));
+    // الغطا مسنود على الجنب اليمين: طرفه فوق على الحافة وطرفه تحت على الأرض
+    var LX0 = X1 + 1, LX1 = X1 + 34;
+    for (var y = Y0; y <= YB + 2; y++) {
+      var xl = y <= Y1 ? LX0 : LX0 + (y - Y1) * (LX1 - LX0) / (YB + 2 - Y1), xr = y >= Y0 + 62 ? LX1 : LX0 + (y - Y0) * (LX1 - LX0) / 62;
+      xl = Math.round(xl); xr = Math.round(xr); if (xr - xl < 1) continue;
+      for (var x = xl; x < xr; x++) { var row = Math.floor((y - Y0) / 4), sx = x - xl + (row % 2) * 4; fP(g, x, y, (y - Y0) % 4 == 3 ? "#7a5a30" : ((sx >> 3) % 2 ? "#b8945a" : "#c8a468")); if ((y - Y0) % 4 == 0 && sx % 8 == 0) fP(g, x, y, "#8a6a3a"); }
+      fP(g, xl, y, "#6a4e28"); fP(g, xr - 1, y, "#d0ae74");
+    }
+    fR(g, X1 + 2, YB + 2, 34, 3, "rgba(0,0,0,0.25)");
+    fuHit(X1, Y0, 40, YB - Y0 + 6, { act: "hmpO" });
+  } else {
+    // الغطا مسكّر: أعرض شوي من السلة، خوص منسوج، ومقبض بالنص
+    fR(g, X0 - 2, Y0 - 2, X1 - X0 + 4, Y1 - Y0 + 6, w2);
+    prWeave(g, X0, Y0, X1 - X0, Y1 - Y0, w1, w3, w2, 8);
+    fR(g, X0 - 2, Y0 - 2, X1 - X0 + 4, 2, shade(w1, 0.3)); fR(g, X0 - 2, Y1 + 2, X1 - X0 + 4, 2, shade(w2, -0.2));
+    var cx = (X0 + X1) / 2, cy = (Y0 + Y1) / 2; fR(g, cx - 14, cy - 4, 28, 8, w2); fR(g, cx - 12, cy - 3, 24, 3, shade(w1, 0.1)); fR(g, cx - 12, cy + 1, 24, 2, "#5a4020");
+    fuHit(X0 - 2, Y0 - 2, X1 - X0 + 4, Y1 - Y0 + 6, { act: "hmpO" });
+  }
+}
+var _fuSceneR5 = fuScene;
+fuScene = function (C) {
+  if (C.id == "prHamp") return { W: 240, H: 200, bg: prBgHampR5, secs: [{ r: [46, 40, 132, 76], lay: "free", door: "hmpO" }] };
+  return _fuSceneR5(C);
+};
+
+// ---------- 3) نوافذ الصور (خزائن، حمام، جوال، ورق...) ما توقف الوقت: الوقت يمشي عادي ----------
+var PR_LIVE = { fu: 1, calc: 1, hcream: 1, inv: 1, laundry: 1, paper: 1, phone: 1, screen: 1 };
+var _bmR5 = buildMenu;
+buildMenu = function (page) { var r = _bmR5.apply(this, arguments); if (PR_LIVE[page]) paused = false; return r; };
+var _updR5 = update;
+update = function (dt) {
+  if (ov.className == "show") { joyV.x = 0; joyV.y = 0; } // النافذة مفتوحة: ستيفن واقف مكانه بس الدنيا تمشي
+  _updR5(dt);
+  prSockTick();
+};
+
+// ---------- 4) المقبس والشاحن وبطارية الجوال ----------
+//   مقبس بمفتاح بجنب مفتاح النور. الشاحن ينشبك فيه (الواير نازل لتحت)، والجوال يتسند عرضي على الشاحن والواير يلف من تحته لفوق لمدخل الشحن.
+//   البطارية حقيقية: تنزل مع الوقت (أسرع لما الشاشة شغالة)، وتشحن بس لو المقبس شغال والكهرباء موجودة والوصلة تركب.
+fuIt("pr_chargerL", "cable", "شاحن", "#f8f8f6", 1, { c2: "#e0e0dc", info: "شاحن آيفون أبيض بوصلة لايتننغ، رأسه مصفّر شوي. حق ليلى." });
+FUC.prNsL.s[1].slots.push("pr_chargerL#1"); FUC.prNsL.s[1].def = FUC.prNsL.s[1].slots.slice();
+PK.pr_charger.info = "شاحن أبيض بوصلة USB-C وواير طويل ملفوف. حق كريم. كريم يشحن جواله بالليل.";
+var PR_PORT = { pr_phoneK: "usbc", pr_phoneL: "light", pr_charger: "usbc", pr_chargerL: "light" };
+var PR_PORTN = { usbc: "USB-C", light: "لايتننغ" };
+fuCt("prSock", "المقبس", [["الشاحن", "cable", [], 1], ["الجوال", "phone", [], 1]]);
+fuAdd({ id: "prSock", kind: "socket", n: "مقبس كهرباء", f: 1, x: 93.6, y: 143.2, w: 4, d: 7.4, H: 0, wall: "N", sy: 150.12, near: [86, 150, 16, 10] });
+FUS.sockOn = 0;
+function prSockC() { return FUC.prSock.s[0].slots.filter(function (z) { return z; })[0] || null; }
+function prSockP() { return FUC.prSock.s[1].slots.filter(function (z) { return z; })[0] || null; }
+function prPortOf(id) { return id ? PR_PORT[PKDEF[id] ? PKDEF[id].item : id] : null; }
+function prSockLive() { var c = prSockC(), p = prSockP(); return !!(c && p && FUS.sockOn && fuPower() && prPortOf(c) == prPortOf(p)); }
+// البطارية: FUS.bat[w] = {b: %, t: الدقيقة}. w = K أو L
+function prBatW(id) { return prPhWho(id); }
+function prBat(w) {
+  FUS.bat = FUS.bat || {}; var now = absMin(), B = FUS.bat[w];
+  if (!B) { var t = Math.floor(clockMin) % 1440, since = (t - 6 * 60 + 1440) % 1440; B = FUS.bat[w] = { b: Math.max(6, 100 - since / (w == "K" ? 11 : 15)), t: now }; }
+  var dm = now - B.t; if (dm < 0) { B.t = now; return B.b; } if (dm == 0) return B.b; B.t = now; dm = Math.min(dm, 4320);
+  var pid = "pr_phone" + w + "#1", chg = prSockLive() && prSockP() == pid, scr = (ov.className == "show" && FU_PH.id == pid && FU_UI_PG == "phone");
+  var drain = (w == "K" ? 1 / 11 : 1 / 15) + (scr ? 0.35 : 0);
+  if (chg) { var rate = B.b < 80 ? (w == "K" ? 1.1 : 0.8) : (w == "K" ? 0.35 : 0.25); B.b = Math.min(100, B.b + dm * (rate - (scr ? 0.35 : 0))); }
+  else B.b = Math.max(0, B.b - dm * drain);
+  return B.b;
+}
+prPhBat = function (w) { return Math.round(prBat(w)); };
+var FU_UI_PG = null;
+var _bmR5b = buildMenu;
+buildMenu = function (page) { FU_UI_PG = page || null; return _bmR5b.apply(this, arguments); };
+var PR_SGLOW = 0, PR_SGLOWP = null;
+function prChgStart(pid) { // الشاشة تنور ثانيتين وصوت بدء الشحن
+  PR_SGLOW = performance.now() + 2600; PR_SGLOWP = pid; fuClearCache("prSock");
+  var v = prHearVol(prItemPos(pid) || { x: player.x, y: player.y, f: player.floor }, 30);
+  if (SND.ctx && SND.on && v > 0.02) { var t = SND.ctx.currentTime + 0.02; if (prPhWho(pid) == "L") sTone(t, 0.5, 1568, 1568, 0.09 * v, "sine", 0.004); else { sTone(t, 0.09, 988, 988, 0.08 * v, "square", 0.003); sTone(t + 0.11, 0.14, 1319, 1319, 0.08 * v, "square", 0.003); } }
+}
+function prSockTick() {
+  var k = (prSockC() || "") + (prSockP() || "") + FUS.sockOn + (fuPower() ? 1 : 0) + (PR_SGLOW > performance.now() ? "g" : "");
+  if (k !== prSockTick.k) { prSockTick.k = k; fuClearCache("prSock"); }
+  if (!prSockTick.n || performance.now() - prSockTick.n > 1000) { prSockTick.n = performance.now(); prBat("K"); prBat("L"); }
+  var sh = document.getElementById("prSheet"); if (sh && sh._sock && Math.hypot(player.x - (BID.s4.x + 95.6), player.y - (BID.s4.y + 151)) > 12) prSheetClose();
+}
+// الرسم: بكسل بكسل. أصل السبرايت = (x 93.6، y 143.2) بالغرفة، 16×30 بكسل
+function prPaintSocket(o, g) {
+  var c = prSockC(), p = prSockP(), on = FUS.sockOn, live = prSockLive(), glow = PR_SGLOW > performance.now() && p == PR_SGLOWP;
+  var pl = "#f4f2ea", ps = "#d4d0c4", ch = "#fafaf8", chs = "#d8d6d0", cab = c && prPortOf(c) == "light" ? "#f0f0ee" : "#e4e2dc", cabS = "#a8a69e";
+  // لوحة المقبس: فتحتين ومفتاح صغير (أحمر لما يشتغل)
+  fR(g, 3, 14, 11, 7, pl); fR(g, 3, 14, 11, 1, "#ffffff"); fR(g, 3, 20, 11, 1, ps); fR(g, 13, 14, 1, 7, ps);
+  fR(g, 5, 16, 1, 2, "#3a3630"); fR(g, 8, 16, 1, 2, "#3a3630");
+  fR(g, 10, 15, 2, 4, "#e4e0d4"); if (on) { fR(g, 10, 15, 2, 2, "#c8443a"); fR(g, 10, 17, 2, 2, "#cfcabd"); } else { fR(g, 10, 15, 2, 2, "#cfcabd"); fR(g, 10, 17, 2, 2, "#b8b4a8"); }
+  if (!c) return;
+  // رأس الشاحن مشبوك: مكعب أبيض يغطي الفتحتين
+  fR(g, 4, 15, 5, 6, ch); fR(g, 4, 15, 5, 1, "#ffffff"); fR(g, 8, 15, 1, 6, chs); fR(g, 4, 20, 5, 1, chs);
+  fR(g, 5, 21, 3, 1, "#c8c6c0"); // مخرج الواير من تحت (الواير نفسه ينرسم برا السبرايت بدون حدود)
+  if (!p) return;
+  // الجوال: عرضي متسند على الجدار فوق الشاحن، ومدخله يمين
+  var K = prPhWho(p) == "K", body = K ? "#1e1e22" : "#d890a8", edge = K ? "#3a3a40" : "#f0b8c8";
+  fR(g, 0, 7, 16, 8, body); fR(g, 0, 7, 16, 1, edge); fR(g, 0, 14, 16, 1, shade(body, -0.25));
+  fR(g, 1, 8, 13, 6, glow ? "#b8e0ff" : "#121216");
+  if (glow) { fR(g, 2, 9, 11, 4, "#9ad0f8"); var bb = prBat(K ? "K" : "L"); fR(g, 5, 10, 4, 2, "#ffffff"); fR(g, 9, 10, 1, 2, "#ffffff"); fR(g, 5, 10, Math.max(1, Math.round(bb / 25)), 2, "#5ac86a"); }
+  else { fP(g, 2, 9, "rgba(255,255,255,0.18)"); fP(g, 3, 9, "rgba(255,255,255,0.1)"); }
+  if (live && !glow) fP(g, 13, 8, "#ffb040"); // لمبة شحن صغيرة
+  fR(g, 15, 10, 1, 2, "#6a6a70"); // مدخل الشحن
+  // الواير: من تحت الشاحن لتحت، يلف يمين ويطلع لفوق لمدخل الجوال
+  fR(g, 15, 10, 1, 2, "#8a8a86");
+}
+// مسار الواير بالبكسل (نفس إحداثيات السبرايت)
+var PR_CAB0 = [[6, 22], [6, 23], [6, 24], [6, 25], [6, 26], [7, 27], [8, 28], [9, 28], [10, 28], [11, 27], [11, 26], [10, 26], [9, 27]];
+var PR_CAB1 = [[6, 22], [6, 23], [6, 24], [7, 25], [8, 26], [9, 26], [10, 26], [11, 26], [12, 26], [13, 25], [14, 24], [15, 23], [16, 22], [16, 21], [17, 20], [17, 19], [17, 18], [17, 17], [17, 16], [17, 15], [17, 14], [17, 13], [17, 12], [16, 11]];
+function prDrawSocket(o) {
+  var bx = fuBX(o), by = fuBY(o), key = "s" + prSockTick.k;
+  var X0 = bx + o.x, Y0 = by + o.y, c = prSockC();
+  fuBlit(fuSprite(o, key, function (g) { prPaintSocket(o, g); }, 4.5, 7.6), X0, Y0);
+  if (!c) return;
+  var P = 1 / FR, light = prPortOf(c) == "light", pts = prSockP() ? PR_CAB1 : PR_CAB0;
+  pts.forEach(function (q, i) {
+    ctx.fillStyle = "rgba(60,50,40,0.22)"; ctx.fillRect(X0 + (q[0] + 1) * P, Y0 + (q[1] + 1) * P, P, P); // ظل الواير على الجدار
+    ctx.fillStyle = light ? "#fbfbf9" : (i % 3 == 0 ? "#e2e0da" : "#f2f1ec"); ctx.fillRect(X0 + q[0] * P, Y0 + q[1] * P, P, P);
+  });
+  if (!prSockP()) { ctx.fillStyle = "#9a9892"; ctx.fillRect(X0 + 9 * P, Y0 + 27 * P, P, P); } // رأس الوصلة على الأرض
+}
+// نافذة اختيارات صغيرة تحت بالشاشة (مو UI PIC)
+(function () { var st = document.createElement("style"); st.textContent = "#prSheet{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 92px);z-index:30;background:#1c2030;border:2px solid #A9D6B4;border-radius:14px;padding:8px;width:min(92vw,380px);color:#fff;direction:rtl}#prSheet .t{font-size:13px;margin:2px 4px 8px;opacity:.9}#prSheet .r{display:flex;flex-wrap:wrap;gap:6px}#prSheet button{flex:1 1 45%;border:0;border-radius:11px;background:#A9D6B4;color:#111;font-weight:bold;font-size:14px;padding:10px 8px;touch-action:none;display:flex;align-items:center;justify-content:center;gap:6px}#prSheet button img{width:28px;height:28px;image-rendering:pixelated}#prSheet button.x{background:#3a3f55;color:#fff;flex-basis:100%}"; document.head.appendChild(st); })();
+function prSheetClose() { var s = document.getElementById("prSheet"); if (s) s.remove(); var a = document.getElementById("acts"); if (a) a.style.visibility = ""; }
+function prSheet(title, opts, sock) {
+  prSheetClose(); var d = document.createElement("div"); d.id = "prSheet"; d._sock = !!sock;
+  d.innerHTML = '<div class="t">' + title + "</div>"; var r = document.createElement("div"); r.className = "r";
+  opts.forEach(function (q) {
+    var b = document.createElement("button"); if (q[2]) { var im = fuIco(q[2]); if (im) b.innerHTML = '<img src="' + im.toDataURL() + '">'; }
+    b.appendChild(document.createTextNode(q[0]));
+    var go = function (ev) { ev.preventDefault(); ev.stopPropagation(); prSheetClose(); q[1](); plActKey = null; };
+    b.addEventListener("touchstart", go, { passive: false }); b.onclick = go; r.appendChild(b);
+  });
+  var x = document.createElement("button"); x.className = "x"; x.textContent = "إلغاء";
+  var cx = function (ev) { ev.preventDefault(); ev.stopPropagation(); prSheetClose(); }; x.addEventListener("touchstart", cx, { passive: false }); x.onclick = cx; r.appendChild(x);
+  d.appendChild(r); document.body.appendChild(d); var a = document.getElementById("acts"); if (a) a.style.visibility = "hidden";
+}
+function prHandsOf(k) { return ["R", "L"].filter(function (h) { var it = PS.hands[h]; return it && fuIK(it.id) == k; }); }
+function prSockPut(si, h) { var id = PS.hands[h].id; PS.hands[h] = null; FUC.prSock.s[si].slots = [id]; fuClearCache("prSock"); plHudT = 0; return id; }
+function prSockTake(si) { var id = FUC.prSock.s[si].slots.filter(function (z) { return z; })[0], h = plFreeHand(); if (!id || !h) return false; FUC.prSock.s[si].slots = []; PS.hands[h] = { key: PKDEF[id].item, id: id }; fuClearCache("prSock"); plHudT = 0; return true; }
+function prPlugCharger(h) { var id = prSockPut(0, h); fuSnd("click"); plAdvance(0.2); log("ستيفن شبك " + fuItName(id) + " بالمقبس. الواير نازل لتحت."); }
+function prPlugPhone(h) {
+  var c = prSockC(), pid = PS.hands[h].id;
+  if (prPortOf(c) != prPortOf(pid)) { fuSnd("drop"); log("الوصلة ما تدخل: الشاحن " + PR_PORTN[prPortOf(c)] + " والهاتف مدخله " + PR_PORTN[prPortOf(pid)] + "."); return; }
+  prSockPut(1, h); fuSnd("click"); plAdvance(0.2);
+  if (prSockLive()) { prChgStart(pid); log("ستيفن شبك الهاتف وسنده على الجدار. الشاشة نورت… بدأ يشحن."); }
+  else log("ستيفن شبك الهاتف وسنده على الجدار فوق الشاحن." + (FUS.sockOn ? " بس الكهرباء مقطوعة." : " المقبس مطفي."));
+}
+function prSockToggle() {
+  FUS.sockOn = 1 - FUS.sockOn; fuSnd("click"); fuClearCache("prSock");
+  if (FUS.sockOn && !fuPower()) { log("ستيفن شغّل المقبس… بس الكهرباء مقطوعة."); return; }
+  if (FUS.sockOn && prSockLive()) { prChgStart(prSockP()); log("ستيفن شغّل المقبس. شاشة الهاتف نورت… بدأ يشحن."); return; }
+  log(FUS.sockOn ? "ستيفن شغّل المقبس." : "ستيفن طفّى المقبس.");
+}
+function prSockTouch() {
+  var c = prSockC(), p = prSockP(), chs = prHandsOf("cable"), phs = prHandsOf("phone"), O = [];
+  var tog = [FUS.sockOn ? "طفّ المقبس" : "شغّل المقبس", prSockToggle];
+  if (!c) {
+    if (chs.length == 1) { prPlugCharger(chs[0]); return; }
+    if (chs.length == 2) { prSheet("أي شاحن تشبك؟", chs.map(function (h) { return [(h == "R" ? "اليمنى: " : "اليسرى: ") + fuItName(PS.hands[h].id) + " " + PR_PORTN[prPortOf(PS.hands[h].id)], function () { prPlugCharger(h); }, PS.hands[h].id]; }), 1); return; }
+    if (phs.length) log("الهاتف ما يتشبك بالمقبس على طول. يحتاج شاحن.");
+    prSheet("مقبس كهرباء (" + (FUS.sockOn ? "شغال" : "مطفي") + ")، ما عليه شي.", [tog], 1); return;
+  }
+  if (!p) {
+    O.push(["خذ الشاحن", function () { if (!prSockTake(0)) { log("يدين ستيفن ممتلئة."); return; } fuSnd("click"); log("ستيفن فك الشاحن من المقبس."); }, c]);
+    O.push(tog);
+    if (phs.length == 1) O.push(["اشبك الهاتف بالشاحن", function () { prPlugPhone(phs[0]); }, PS.hands[phs[0]].id]);
+    else if (phs.length == 2) phs.forEach(function (h) { O.push(["اشبك " + (h == "R" ? "هاتف اليمنى" : "هاتف اليسرى"), function () { prPlugPhone(h); }, PS.hands[h].id]); });
+    prSheet(fuItName(c) + " مشبوك بالمقبس (" + (FUS.sockOn ? "شغال" : "مطفي") + ").", O, 1); return;
+  }
+  O.push(["خذ الشاحن والهاتف", function () {
+    var fr = ["R", "L"].filter(function (h) { return !PS.hands[h]; }).length; if (fr < 2) { log("ستيفن يحتاج يدينه الثنتين فاضية عشان ياخذ الشاحن والهاتف."); return; }
+    prSockTake(1); prSockTake(0); fuSnd("click"); log("ستيفن فك الهاتف من الشاحن، وشال الشاحن من المقبس.");
+  }, p]);
+  O.push(["خذ الهاتف بس", function () { if (!prSockTake(1)) { log("يدين ستيفن ممتلئة."); return; } fuSnd("click"); log("ستيفن فك الهاتف من الشاحن (" + prPhBat(prPhWho(p)) + "%)."); }, p]);
+  O.push(tog);
+  O.push(["استعمل الهاتف وهو بالشاحن", function () { prOpenPhone(p); }, p]);
+  prSheet(prSockLive() ? "الهاتف يشحن (" + prPhBat(prPhWho(p)) + "%)." : "الهاتف مشبوك بس ما يشحن" + (!FUS.sockOn ? " (المقبس مطفي)." : !fuPower() ? " (الكهرباء مقطوعة)." : "."), O, 1);
+}
+var _fuTouchR5 = fuTouch;
+fuTouch = function (o) {
+  if (o.kind == "socket") { prSockTouch(); return; }
+  if (o.kind == "wclock") { plAdvance(0.05); log("ستيفن طالع الساعة الجدارية: " + prClockSay(prClockT()) + "."); return; }
+  _fuTouchR5(o);
+};
+// الجوال: البطارية بكسل (مو إيموجي)، وصاعقة لو يشحن، والهاتف الطافي شاشته سودا
+var _prPhonePaintR5 = prPhonePaint;
+prPhonePaint = function (cv) {
+  var w = prPhWho(FU_PH.id), b = prBat(w), chg = prSockLive() && prSockP() == FU_PH.id, g = cv.getContext("2d"), W = cv.width, H = cv.height;
+  if (b <= 0) {
+    g.clearRect(0, 0, W, H); fR(g, 4, 2, W - 8, H - 4, w == "K" ? "#1e1e22" : "#e8b8c8"); fR(g, 8, 8, W - 16, H - 16, "#050506");
+    if (chg) { fR(g, W / 2 - 22, H / 2 - 10, 40, 20, "#3a3a3a"); fR(g, W / 2 + 18, H / 2 - 4, 4, 8, "#3a3a3a"); fR(g, W / 2 - 19, H / 2 - 7, 3, 14, "#d84030"); fR(g, W / 2 - 4, H / 2 - 9, 6, 4, "#f0c040"); fR(g, W / 2 - 6, H / 2 - 5, 6, 4, "#f0c040"); fR(g, W / 2 - 8, H / 2 - 1, 6, 4, "#f0c040"); }
+    return;
+  }
+  _prPhonePaintR5(cv);
+  // نغطي الإيموجي القديم ونرسم بطارية بكسل
+  var bx = W - 46, by = 13;
+  var grd = w == "K" ? "#2a4a6a" : "#5a2a4a"; fR(g, bx - 24, by - 4, W - 10 - (bx - 24), 13, grd);
+  g.fillStyle = "#ffffff"; g.font = "9px -apple-system,sans-serif"; g.textAlign = "right"; g.fillText(Math.round(b) + "%", bx - 2, by + 6); g.textAlign = "center";
+  fR(g, bx, by, 18, 8, "#ffffff"); fR(g, bx + 1, by + 1, 16, 6, grd); fR(g, bx + 18, by + 2, 2, 4, "#ffffff");
+  fR(g, bx + 2, by + 2, Math.max(1, Math.round(14 * b / 100)), 4, b < 20 ? "#e84a3a" : (chg ? "#5ac86a" : "#ffffff"));
+  if (chg) { fR(g, bx + 8, by - 1, 2, 3, "#ffd040"); fR(g, bx + 7, by + 2, 4, 2, "#ffd040"); fR(g, bx + 8, by + 4, 2, 3, "#ffd040"); fR(g, bx + 7, by - 1, 1, 1, "#000"); }
+  if (chg) { g.fillStyle = "rgba(255,255,255,0.8)"; g.font = "8px -apple-system,sans-serif"; g.fillText("يشحن · " + Math.round(b) + "%", W / 2, 66); }
+};
+// الجوال الطافي ما ينفتح بالأزرار، والوقت على الشاشة يمشي والنافذة مفتوحة
+var _prPhKeyR5 = prPhKey;
+prPhKey = function (k) { if (prBat(prPhWho(FU_PH.id)) <= 0) { fuSnd("key"); return; } _prPhKeyR5(k); };
+var _prPhoneUIR5 = prPhoneUI;
+prPhoneUI = function () {
+  _prPhoneUIR5(); var cv = items.querySelector("canvas"), id = FU_PH.id;
+  if (prBat(prPhWho(id)) <= 0) log(prSockLive() && prSockP() == id ? "الهاتف طافي… بس يشحن. شوي ويشتغل." : "الهاتف طافي. البطارية خالصة.");
+  var iv = setInterval(function () { if (ov.className != "show" || FU_UI_PG != "phone" || !cv.isConnected) { clearInterval(iv); return; } prPhonePaint(cv); }, 1000);
+};
+// الجوال اللي بالمقبس ينفتح لما تنقر المقبس (بدون ما تشيله): prOpenPhone يشتغل على أي id
+// الحفظ: المقبس وحالته
+FUS.v10 = 1;
 
 fuInitItems();
 fuEqDefault(false);

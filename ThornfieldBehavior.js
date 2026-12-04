@@ -465,7 +465,7 @@ function plCount(key) { var n = 0; OBJS.forEach(function (o) { if (o.it.item == 
 function plFreeSpot(rad) {
   for (var t = 0; t < 500; t++) {
     var c = 3 + Math.floor(Math.random() * (GW - 6)), r = 9 + Math.floor(Math.random() * 210), bad = false, dc, dr;
-    if (!baseWalk(c, r) || (c >= 2 && c <= 8)) continue;
+    if (!baseWalk(c, r) || (c >= 2 && c <= 8) || c > 195) continue;
     if (c * CS > FIELD.x - 20 && c * CS < FIELD.x + FIELD.w + 20 && r * CS > FIELD.y - 20 && r * CS < FIELD.y + FIELD.h + 20) continue;
     for (dr = -rad; dr <= rad && !bad; dr++) for (dc = -rad; dc <= rad && !bad; dc++) {
       if (!inB(c + dc, r + dr)) { bad = true; break; }

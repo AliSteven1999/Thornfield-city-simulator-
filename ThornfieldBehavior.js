@@ -364,7 +364,7 @@ function plWarn() {
 // ---------- تحديث الجسد كل إطار ----------
 var plHudT = 0, plLastB = null, plActT = 0, plLastStep = 0;
 function plTick(dt, moved) {
-  var min = dt;   // دقيقة لعبة لكل ثانية
+  var min = dt * GAME_MPS;   // دقائق اللعبة اللي مرت (كل 5 ثواني = دقيقة)
   var running = PS.isRunning && moved;
   PS.moving = moved;
   var exert = running ? 2.5 : (moved ? 1.15 : 1);
@@ -375,7 +375,7 @@ function plTick(dt, moved) {
   // الطاقة: الركض يستهلكها، الوقوف يرجّعها، والمشي يرجّعها ببطء
   var rec = (PS.hunger < 15 || PS.thirst < 15) ? 0.4 : 1, pz = POSES[player.pose || ""] || POSES[""];
   if (PS.pant > 0.6) rec *= 0.6;
-  if (running) { PS.energy -= 2.6 * dt; PS.sleep = pClamp(PS.sleep + 0.22 * dt); } // الركض يتعب بس يطيّر النعاس شوي
+  if (running) { PS.energy -= 1.3 * dt; PS.sleep = pClamp(PS.sleep + 0.22 * dt); } // الركض يتعب بس يطيّر النعاس شوي
   else if (moved) PS.energy += 0.35 * rec * dt;
   else PS.energy += pz.en * (pz.en > 0 ? rec : 1) * dt;
   // تأثير الوضعية: الجلوس والتمدد يريّحون (والتمدد يجيب النعاس)، الرقص يتعب ويعطّش بس يصحّي
@@ -407,7 +407,7 @@ function plTick(dt, moved) {
   var heatT = Math.max(0, Math.min(1, (PS.bt - 37.3) / 1.2 + (Wm > 12 && Ta > 18 ? Math.min(0.6, (Wm - 12) / 12 + 0.15) : 0)));
   PS.heat += (heatT - PS.heat) * Math.min(1, dt * 0.15);
   if (PS.heat > 0.05) PS.thirst = pClamp(PS.thirst - PRATE.thirst * min * PS.heat * 1.5);
-  if (PS.cold > 0.05) PS.energy = Math.max(0, PS.energy - PS.cold * 0.15 * dt);
+  if (PS.cold > 0.05) PS.energy = Math.max(0, PS.energy - PS.cold * 0.08 * dt);
   player.shiv = PS.cold;
   // البرَد يوجع لو ستيفن برا
   var hlI = bIn ? 0 : wxIs("hail");
@@ -735,7 +735,7 @@ var POSES = {
   sitf: { n: "جالس على الأرض", en: 2.1, sl: 1.15, calm: 1.8, hr: -5, br: -2 },
   lie: { n: "متمدد على الأرض", en: 2.6, sl: 1.5, calm: 2.3, hr: -10, br: -3 },
   bed: { n: "متمدد على السرير", en: 3.2, sl: 1.8, calm: 2.6, hr: -12, br: -4 },
-  dance: { n: "يرقص", en: -1.3, sl: 1, wake: 0.3, th: 1.2, calm: 0.5, hr: 38, br: 9 },
+  dance: { n: "يرقص", en: -0.7, sl: 1, wake: 0.3, th: 1.2, calm: 0.5, hr: 38, br: 9 },
   yoga: { n: "يمارس اليوغا", en: 2, sl: 0.9, wake: 0.12, calm: 2.6, hr: -4, br: -3 }
 };
 function plSetPose(k) {
@@ -824,13 +824,14 @@ function plHud() {
     var v = PS[b[0]], cap = b[0] == "energy" ? plEnergyCap() : 100;
     h += '<div class="pr"><span class="pi">' + PXI(b[1]) + '</span>' + (pstMin ? "" : '<span class="pn">' + b[2] + '</span>') +
       '<span class="pb"><i style="width:' + v.toFixed(1) + '%;background:' + pCol(v) + '"></i>' + (cap < 100 ? '<u style="left:' + cap.toFixed(1) + '%"></u>' : "") + '</span>' +
-      '<span class="pv">' + Math.round(v) + '</span></div>';
+      '<span class="pv">' + plUnit(b[0], v) + '</span></div>';
   });
   var pain = plPain();
   if (!pstMin) {
     h += '<div class="px">' + PXI("injury") + " " + (PS.injuries.length ? PS.injuries.length + " جروح" : "بلا جروح") + ' · ' + (pain > 0 ? "ألم " + Math.round(pain) + "%" : "بلا ألم") + '</div>';
     var Ta2 = Math.round(tempAt(player.x, player.y));
     h += '<div class="px">' + PXI("temp") + " الجسم " + PS.bt.toFixed(1) + "° · المكان " + Ta2 + "°C" + (PS.cold > 0.3 ? " يرتجف" : (PS.heat > 0.3 ? " يعرق" : "")) + " · " + PXI("coat") + " " + Math.round(fuWarmth()) + '</div>';
+    h += '<div class="px">' + PXI("body") + " الوزن " + PL_BODY.kg + " كغ · الطول " + PL_BODY.cm + ' سم</div>';
     h += '<div class="px">' + PXI("heart") + " " + Math.round(PS.hr) + ' نبضة · ' + PXI("lungs") + " " + Math.round(PS.br) + (PS.pant > 0.4 ? " يلهث" : "") + '</div>';
     h += '<div class="px ph">' + plHandHtml("L") + plHandHtml("R") + '</div>';
   }
@@ -1970,7 +1971,6 @@ function fuPaintBooks(o, g, rng) { // مكتبة ستيفن واقفة (2.5D): �
       if (hs(String(id) + "w") % 3 == 0) fR(g, x, by - bh + (bh >> 1), 1, 2, shade(bc, 0.35)); // كعب مهترئ
       x += bw + (hs(String(id) + "g") % 4 == 0 ? 1 : 0);
     });
-    if (t == 2 && x < W - SW - 10) { fR(g, W - SW - 10, by - 6, 8, 6, "#c8a070"); fR(g, W - SW - 10, by - 6, 8, 1, "#dcb888"); } // صندوق صغير
     fWood(g, 0, by, W, 3, wd, rng); fR(g, 0, by, W, 1, shade(wd, 0.3)); fR(g, 0, by + 2, W, 1, shade(wd, -0.3));
   }
   fWood(g, 0, y0, SW, H, shade(wd, 0.02), rng, 1); fWood(g, W - SW, y0, SW, H, shade(wd, -0.16), rng, 1); // الجوانب (اليمين بالظل)
@@ -2027,7 +2027,7 @@ function fuPaintDesk(o, g, rng) {
   fR(g, 1, D + 4, 3, HH - 4, "#5a3e26"); fR(g, W - 4, D + 4, 3, HH - 4, "#5a3e26"); fR(g, 4, D + 4, W - 8, 3, "#3a2a1c");
   // --- جهة ستيفن ---
   // مصباح المكتب الأبيض
-  fEl(g, 6, 9, 3.5, 2.5, "#e8e6e0"); fLine(g, 6, 8, 12, 3, "#d8d6d0"); fEl(g, 14, 4, 4.5, 3, fuLit("lampS") ? "#fff2b0" : "#f4f2ec"); fEl(g, 14, 4, 2, 1.2, fuLit("lampS") ? "#fffbe0" : "#ffffff");
+  fEl(g, 6, 9, 3.5, 2.5, "#e8e6e0"); fLine(g, 6, 8, 12, 3, "#d8d6d0"); fEl(g, 14, 4, 4.5, 3, fuLit("lampS") ? "#ffe680" : "#e4e2dc"); fEl(g, 14, 4, 2, 1.2, fuLit("lampS") ? "#fffbe0" : "#9a9a96");
   // الشاشة 24 بوصة (تواجه الشرق) والقاعدة
   fR(g, 8, 26, 5, 10, "#3a3a42"); fR(g, 8, 26, 5, 1, "#5a5a64");
   fR(g, 2, 13, 4, 36, "#1e1e24"); fR(g, 2, 13, 4, 1, "#4a4a54"); fR(g, 5, 14, 2, 34, FUS.pc ? "#9ae0ff" : "#2a3040"); if (FUS.pc) { fR(g, 6, 16, 1, 6, "#ffffff"); fR(g, 6, 26, 1, 10, "#d8f4ff"); }
@@ -2466,7 +2466,7 @@ function fuActions(a) {
   // ستيفن على السرير
   if (player.fuBed) {
     o = player.fuBed.o; c = FUC[o.ct]; var me = player.fuBed.q, i = FU_HOW.indexOf(me.how), nx = FU_HOW[(i + 1) % 4];
-    a.push(["نام", plSleep, PS.sleep > 85, "bed"]);
+    a.push(["نام", plSleepStart, !!PL_SEQ, "bed"]);
     if (c.s[1].slots[0]) a.push([me.cov ? "اكشف الغطاء" : "تغطّى بـ" + fuItName(c.s[1].slots[0]), function () { me.cov = !me.cov; fuClearCache(o.id); fuSnd("cloth"); }, false, "bed"]);
     else if (c.s[2].slots[0]) a.push(["افرد " + fuItName(c.s[2].slots[0]) + " وتغطّى", function () { c.s[1].slots[0] = c.s[2].slots[0]; c.s[2].slots[0] = null; me.cov = true; fuClearCache(o.id); fuSnd("cloth"); }, false, "bed"]);
   }
@@ -2844,7 +2844,7 @@ function fuStk(id) { return (FUST[id] && FUST[id].stk) || []; }
 var HANDCAP = 5, HANDMAX = 40;
 function fuHVol(id) { return PKDEF[id] && PKDEF[id].fu ? fuVol(id) : 1; }
 function fuHandLoad(h) { var it = PS.hands[h]; return it ? fuHVol(it.id) : 0; }
-function fuCanStack(id) { var s2 = FUST[id] || {}, k = fuIK(id); if (!(PKDEF[id] && PKDEF[id].fu) || fuICt(id) || s2.cr == 1 || s2.wrap || s2.used) return false; return k == "socks" || !fuSlotOfKind(k); }
+function fuCanStack(id) { var s2 = FUST[id] || {}, k = fuIK(id); if (!(PKDEF[id] && PKDEF[id].fu) || fuICt(id) || s2.cr == 1 || s2.wrap || s2.used || k == "book" || k == "notebook" || k == "paper") return false; return k == "socks" || !fuSlotOfKind(k); }
 function fuSameKind(a, b) { return PKDEF[a] && PKDEF[b] && PKDEF[a].item == PKDEF[b].item; }
 function fuStackHand(id) { // يد فيها نفس الغرض وفيها مكان له
   if (!fuCanStack(id) || fuStk(id).length) return null;
@@ -3190,12 +3190,15 @@ function fuBgDesk(g, S, C, rng) {
   fR(g, 70, 60, 12, 6, "#3a3a42"); fR(g, 62, 65, 28, 3, "#3a3a42");
   fR(g, 40, 72, 64, 12, "#f4f2ea"); for (var ky = 74; ky < 83; ky += 3) for (var kx = 42; kx < 102; kx += 4) fR(g, kx, ky, 3, 2, "#d8d8d0");
   fEl(g, 116, 77, 4, 6, "#f4f2ea"); fR(g, 116, 72, 1, 4, "#c8c8c0");
-  fEl(g, 14, 20, 10, 8, fuLit("lampS") ? "#fff6d8" : "#f4f2ea"); fR(g, 12, 26, 4, 30, "#e8e8e0"); fEl(g, 14, 58, 8, 4, "#e0e0d8");
+  if (fuLit("lampS")) { var lg = g.createRadialGradient(14, 30, 2, 14, 30, 34); lg.addColorStop(0, "rgba(255,226,140,0.85)"); lg.addColorStop(1, "rgba(255,226,140,0)"); g.fillStyle = lg; g.fillRect(0, 0, 50, 70); }
+  fEl(g, 14, 20, 10, 8, fuLit("lampS") ? "#fff6d0" : "#f4f2ea"); fEl(g, 14, 21, 9, 6, fuLit("lampS") ? "#ffeaa0" : "#d0cec6"); fEl(g, 14, 26, 6, 2.5, fuLit("lampS") ? "#ffe680" : "#8a8a86"); if (fuLit("lampS")) fEl(g, 14, 26, 3, 1.2, "#fffbe0");
+  fR(g, 12, 28, 4, 28, "#e8e8e0"); fEl(g, 14, 58, 8, 4, "#e0e0d8");
   fR(g, 149, 6, 2, S.H - 12, "rgba(0,0,0,0.12)");
   // أمير: اللابتوب الرمادي والمصباح الأسود
   fR(g, 186, 10, 72, 46, "#6a6c74"); fR(g, 189, 13, 66, 40, FUS.lap ? "#2a6ab8" : "#1e2026"); if (FUS.lap) { fR(g, 189, 47, 66, 6, "#1a2438"); fR(g, 191, 48, 4, 4, "#8fc8ec"); }
   fR(g, 182, 56, 80, 16, "#8a8c94"); fR(g, 182, 56, 80, 1, "#a8aab2"); for (var lk = 58; lk < 68; lk += 3) for (var lx = 186; lx < 258; lx += 4) fR(g, lx, lk, 3, 2, "#5a5c64"); fR(g, 210, 68, 22, 3, "#6a6c74");
-  fEl(g, 284, 20, 10, 8, fuLit("lampA") ? "#fff2c8" : "#26262c"); fR(g, 282, 26, 4, 30, "#1e1e22"); fEl(g, 284, 58, 8, 4, "#2a2a30");
+  if (fuLit("lampA")) { var la = g.createRadialGradient(284, 30, 2, 284, 30, 34); la.addColorStop(0, "rgba(255,226,140,0.85)"); la.addColorStop(1, "rgba(255,226,140,0)"); g.fillStyle = la; g.fillRect(250, 0, 50, 70); }
+  fEl(g, 284, 20, 10, 8, "#26262c"); fEl(g, 284, 26, 6, 2.5, fuLit("lampA") ? "#ffe680" : "#4a4a4e"); fR(g, 282, 26, 4, 30, "#1e1e22"); fEl(g, 284, 58, 8, 4, "#2a2a30");
   FU_HITS.length = 0; fuHit(30, 8, 92, 52, { act: "screenS" }); fuHit(186, 10, 72, 46, { act: "screenA" }); fuHit(2, 10, 26, 50, { act: "lampS" }); fuHit(272, 10, 26, 50, { act: "lampA" });
 }
 function fuBgTrash(g, S, C, rng) {
@@ -3207,8 +3210,6 @@ function fuBgBooks(g, S, C, rng) {
   fWood(g, 0, 0, S.W, S.H, "#5a3a24", rng, 1); fR(g, 0, 0, 6, S.H, "#7a5232"); fR(g, S.W - 6, 0, 6, S.H, "#6a4428");
   [56, 112, 168].forEach(function (y) { fR(g, 0, y, S.W, 8, "#9a6a40"); fR(g, 0, y, S.W, 1, "#c08a58"); fR(g, 0, y + 7, S.W, 1, "#4a2e1a"); });
   fR(g, 0, 0, S.W, 4, "#9a6a40");
-  // حامل مستند معدني وصندوق كتب صغير (ديكور)
-  fR(g, 222, 20, 3, 36, "#9a9ea6"); fR(g, 214, 52, 20, 3, "#9a9ea6"); fR(g, 212, 92, 30, 20, "#c8a070"); fR(g, 212, 92, 30, 3, "#dcb888");
 }
 function fuBgShelfA(g, S, C, rng) {
   fR(g, 0, 0, S.W, S.H, "#d8c8a8"); for (var i = 0; i < 30; i++) fP(g, rng() * S.W, rng() * S.H, "#cfbf9e");
@@ -4078,7 +4079,8 @@ function fuIcoEdge(im, col) { // الجزء الصلب من الأيقونة (ب
   g.globalCompositeOperation = "source-in"; g.fillStyle = col; g.fillRect(0, 0, c.width, c.height);
   return (im._ed[col] = c);
 }
-function fuGroupKey(id) { var s2 = FUST[id] || {}; return PKDEF[id].item + "|" + (s2.cr == 1 ? "c" : "") + (s2.used ? "u" : "") + (fuStk(id).length ? (s2.stp ? "s" + id : "p") : ""); }
+var FUNOGROUP = { book: 1, notebook: 1, paper: 1 };
+function fuGroupKey(id) { var s2 = FUST[id] || {}; if (FUNOGROUP[fuIK(id)] || (s2.pg && Object.keys(s2.pg).length) || (s2.holes && s2.holes.length)) return "1|" + id; return PKDEF[id].item + "|" + (s2.cr == 1 ? "c" : "") + (s2.used ? "u" : "") + (fuStk(id).length ? (s2.stp ? "s" + id : "p") : ""); }
 fuFreeLayout = function (sec, r) {
   var groups = [], byK = {};
   sec.slots.forEach(function (id) { if (!id || !PKDEF[id]) return; var k = fuGroupKey(id); if (!byK[k]) { byK[k] = { ids: [] }; groups.push(byK[k]); } byK[k].ids.push(id); });
@@ -4268,6 +4270,114 @@ fuLoad = function (d) {
     fuSockPair(); fuReconcile(); FUS.v5 = 1; FSPR = {}; FUICO2 = {};
   }
 };
+// ================= جسد ستيفن (من اللوربوك) ووحدات اللوحة =================
+var PL_BODY = { kg: 53, cm: 177 };
+//   الطاقة بالكيلوجول (طاقة العضلات السريعة)، الجوع بالسعرات المخزّنة، النعاس بساعات الصحو الباقية،
+//   الحمام بكمية البول بالمثانة، العطش بماء الجسم المتاح، والدم بحجمه (حوالي 70 مل لكل كغ)
+function plUnit(k, v) {
+  if (k == "energy") return Math.round(v * 6) + " kJ";
+  if (k == "hunger") return Math.round(v * 22) + " kcal";
+  if (k == "sleep") return (v * 0.18).toFixed(1) + " h";
+  if (k == "bladder") return Math.round((100 - v) * 4.5) + " ml";
+  if (k == "thirst") return Math.round(v * PL_BODY.kg * 0.35) + " ml";
+  if (k == "blood") return (v / 100 * PL_BODY.kg * 0.07).toFixed(2) + " L";
+  return Math.round(v);
+}
+
+// ================= النوم: جودة النوم تحدد كم ينام ومتى يصحى =================
+//   ينام بس لو نعسان (النعاس 30% أو أقل) أو بالليل (9 بالليل لين 6 الصبح).
+//   جودة عالية = يكتفي بنوم أقل ويصحى قبل المنبه. جودة سيئة = يحتاج نوم أطول، وممكن يسكّت المنبه ويصحى تعبان.
+var PL_SEQ = null;
+function plNightNow() { var t = Math.floor(clockMin) % 1440; return t >= 21 * 60 || t < 6 * 60; }
+function plCanSleep() { return PS.sleep <= 30 || plNightNow(); }
+function plSleepQual() {
+  var q = 1, why = [], good = [];
+  function add(v, txt) { if (v > 0.005) { q -= v; why.push([v, txt]); } }
+  var bq = fuSleepQ(); add(1 - bq, !player.fuBed ? "مو على سرير" : "السرير ناقصه وسادة أو غطاء");
+  // الأنوار والشاشات بالغرفة
+  var lit = 0;
+  if (fuLit("ceil")) { add(0.16, "لمبة السقف شغالة"); lit++; }
+  if (fuLit("lampS")) { add(0.08, "مصباح ستيفن شغال"); lit++; }
+  if (fuLit("lampA")) { add(0.08, "مصباح أمير شغال"); lit++; }
+  if (fuLit("night")) { add(0.03, "المصباح الليلي شغال"); lit++; }
+  if (FUS.pc && fuPower()) { add(0.05, "شاشة الحاسوب شغالة"); lit++; }
+  if (FUS.lap) { add(0.07, "لابتوب أمير شغال (ضوء وصوت مروحة)"); lit++; }
+  var t = Math.floor(clockMin) % 1440;
+  if (t > 7 * 60 && t < 18 * 60 && FUS.curtain) add(0.06, "الستارة مفتوحة والشمس داخلة");
+  if (!lit) good.push("كل الأنوار مطفية");
+  // الجسد
+  if (PS.energy >= 45) good.push("جسمه مو منهك"); else add((45 - PS.energy) / 45 * 0.12, "جسمه منهك");
+  add(Math.max(0, 50 - PS.hunger) / 50 * 0.12, "جوعان");
+  add(Math.max(0, 50 - PS.thirst) / 50 * 0.1, "عطشان");
+  add(Math.max(0, 45 - PS.bladder) / 45 * 0.14, "يحتاج الحمام");
+  add(Math.min(1, plPain() / 60) * 0.2, "يتألم");
+  add(Math.min(1, Math.max(0, PS.hr - 85) / 50) * 0.1, "قلبه يدق بسرعة");
+  add(PS.cold * 0.15, "بردان"); add(PS.heat * 0.12, "حران");
+  // الجو والضجة
+  add(wxIs("thunder") * 0.07, "رعد برا");
+  // يوغا قبل النوم بشوي تهدّي الجسم
+  if (PS.yogaT && absMin() - PS.yogaT < 60) { q += 0.06; good.push("سوّى يوغا قبل النوم"); }
+  if (PS.thirst >= 50 && PS.hunger >= 50 && PS.bladder >= 45) good.push("مرتاح (مو جوعان ولا عطشان ولا يحتاج الحمام)");
+  q = Math.max(0.15, Math.min(1, q));
+  why.sort(function (a, b) { return b[0] - a[0]; });
+  return { q: q, why: why.map(function (z) { return z[1]; }), good: good.filter(function (z) { return z; }) };
+}
+plSleepPlan = function () {
+  var Q = plSleepQual(), q = Q.q, rate = 8 + 5 * q; // كم يرجع من شريط النعاس بالساعة
+  var deficit = Math.max(8, 100 - PS.sleep), nat = deficit / rate * 60 + (Math.random() * 20 - 10);
+  nat = Math.round(Math.max(20, Math.min(14 * 60, nat)));
+  var dur = nat, why = null, early = false, snooze = 0;
+  PL_WAKERS.forEach(function (f) {
+    var w = f(0, dur); if (!w || w.at <= 5 || w.at >= dur) return;
+    dur = Math.round(w.at); why = w.why || null;
+  });
+  if (why) {
+    // نوم سيئ: ممكن يسكّت المنبه ويرجع ينام
+    if (q < 0.55 && Math.random() < (0.55 - q) * 1.8) { snooze = Math.round(10 + Math.random() * 35); dur = Math.min(nat, dur + snooze); }
+  } else if (nat < 14 * 60) early = true;
+  return { mins: dur, nat: nat, q: q, Q: Q, why: why, early: early, snooze: snooze, rate: rate };
+};
+plSleep = function () {
+  var P = plSleepPlan(), mins = P.mins, hrs = mins / 60, q = P.q;
+  player.asleep = true;
+  PS.hunger = pClamp(PS.hunger - PRATE.hunger * mins * 0.45);
+  PS.thirst = pClamp(PS.thirst - PRATE.thirst * mins * 0.45);
+  PS.bladder = pClamp(PS.bladder - PRATE.bladder * mins * 0.4);
+  PS.sleep = pClamp(PS.sleep + hrs * P.rate);
+  PS.pant = 0;
+  PS.energy = Math.min(plEnergyCap(), pClamp(PS.energy + hrs * 30 * (0.4 + 0.6 * q)));
+  plAdvance(mins);
+  var h = Math.floor(mins / 60), m = mins % 60;
+  var hs = h == 1 ? "ساعة" : h == 2 ? "ساعتين" : h > 2 && h < 11 ? h + " ساعات" : h ? h + " ساعة" : "";
+  var ds = hs + (h && m ? " و" : "") + (m == 1 ? "دقيقة" : m == 2 ? "دقيقتين" : m > 2 && m < 11 ? m + " دقائق" : m ? m + " دقيقة" : "");
+  var ql = q >= 0.85 ? "ممتازة" : q >= 0.65 ? "جيدة" : q >= 0.45 ? "متوسطة" : "سيئة";
+  var tired = PS.sleep < 60;
+  var tail = P.early ? "، صحى لحاله قبل المنبه وهو مرتاح." : (P.snooze ? " (" + P.why + "، بس سكّته ورجع نام " + P.snooze + " دقيقة)" : (P.why ? " (" + P.why + ")" : ""));
+  log("ستيفن نام " + ds + " وصحى الساعة " + fmtTime() + tail + " · جودة النوم: " + ql + "." + (tired ? " صحى تعبان، النوم ما كفاه." : ""));
+  if (P.Q.why.length) log("اللي خرّب نومه: " + P.Q.why.slice(0, 3).join("، ") + ".");
+  else if (P.Q.good.length) log("ساعده ينام: " + P.Q.good.slice(0, 3).join("، ") + ".");
+};
+// زر النوم: الشاشة تسوّد تدريجيًا، وبعد 3 ثواني يصحى وهو بالسرير (ما ينزل منه)
+function plSleepStart() {
+  if (PL_SEQ) return;
+  if (!player.fuBed) { log("ستيفن لازم يكون على السرير عشان ينام."); return; }
+  if (!plCanSleep()) { log("ستيفن مو نعسان (النعاس " + Math.round(PS.sleep) + "%). ينام لما ينزل النعاس لـ30% أو بالليل من 9."); return; }
+  var bed = player.fuBed, t0 = performance.now(), wasP = paused, slept = false;
+  PL_SEQ = { t0: t0 }; paused = true; joyV.x = 0; joyV.y = 0;
+  function step() {
+    var e = (performance.now() - t0) / 1000;
+    PS.sleepFx = e < 1.4 ? e / 1.4 : (e < 3 ? 1 : Math.max(0, 1 - (e - 3) / 1.2));
+    if (e >= 1.4 && !slept) {
+      slept = true; plSleep();
+      if (!player.fuBed && bed && FUID[bed.o.id]) fuBedLie(player, bed.o, bed.q.how, bed.q.cov); // يبقى بالسرير
+    }
+    if (e < 4.2) { requestAnimationFrame(step); return; }
+    PS.sleepFx = 0; PL_SEQ = null; paused = wasP && ov.className == "show"; plHudT = 0; plActT = 0;
+  }
+  requestAnimationFrame(step);
+}
+var _plTickV6 = plTick;
+plTick = function (dt, moved) { _plTickV6(dt, moved); if (player.pose == "yoga") PS.yogaT = absMin(); };
 fuInitItems();
 fuEqDefault(false);
 if (player) player.pal = fuEqPal();
@@ -4332,14 +4442,14 @@ const PAGE_CSS = `#joy{position:fixed;left:18px;bottom:calc(env(safe-area-inset-
 #stbtn{display:none;position:fixed;left:134px;bottom:calc(env(safe-area-inset-bottom,0px) + 146px);z-index:15;border:0;border-radius:14px;background:#e7d9a8;color:#111;font-size:22px;padding:10px 14px}
 #runbtn{position:fixed;left:134px;bottom:calc(env(safe-area-inset-bottom,0px) + 92px);z-index:15;border:2px solid rgba(255,255,255,.35);border-radius:14px;background:#343a50;color:#fff;font-size:16px;font-weight:bold;padding:12px 16px;touch-action:none}
 #runbtn.on{background:#e8873a;border-color:#ffd2a8;color:#111}
-#pst{position:fixed;right:8px;top:calc(env(safe-area-inset-top,0px) + 60px);z-index:11;background:rgba(28,31,43,.82);border-radius:12px;padding:6px 8px;font-size:11px;line-height:1.3;min-width:62px;max-width:170px}
+#pst{position:fixed;right:8px;top:calc(env(safe-area-inset-top,0px) + 60px);z-index:11;background:rgba(28,31,43,.82);border-radius:12px;padding:6px 8px;font-size:11px;line-height:1.3;min-width:62px;max-width:196px}
 #pst .pr{display:flex;align-items:center;gap:4px;margin:2px 0}
 #pst .pi{width:16px;text-align:center}
 #pst .pn{width:38px;color:#ddd;white-space:nowrap}
 #pst .pb{position:relative;flex:1;min-width:46px;height:7px;border-radius:4px;background:rgba(255,255,255,.15);overflow:hidden;direction:ltr}
 #pst .pb i{position:absolute;left:0;top:0;bottom:0;border-radius:4px}
 #pst .pb u{position:absolute;top:0;bottom:0;width:2px;background:rgba(255,255,255,.7)}
-#pst .pv{width:22px;text-align:left;color:#e7d9a8;font-variant-numeric:tabular-nums}
+#pst .pv{width:46px;text-align:left;color:#e7d9a8;font-variant-numeric:tabular-nums;font-size:10px;white-space:nowrap;direction:ltr;unicode-bidi:isolate}
 #pst .ph{display:flex;gap:8px;justify-content:space-between;direction:ltr}
 #pst .hd{display:inline-flex;align-items:center;gap:3px}
 #pst .hd i{font-style:normal;color:#aaa}

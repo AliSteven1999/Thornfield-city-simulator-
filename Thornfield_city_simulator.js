@@ -4439,9 +4439,10 @@ cv.addEventListener("touchend", tend, { passive: false });
 cv.addEventListener("touchcancel", function (ev) { tap.ok = false; tend(ev); }, { passive: false });
 
 // ---------- التحديث ----------
+var GAME_MPS = 0.2; // دقائق لعبة لكل ثانية حقيقية: كل 5 ثواني = دقيقة وحدة
 function update(dt) {
   if (!frozen) {
-    clockMin += dt;
+    clockMin += dt * GAME_MPS;
     if (clockMin >= 1440) { clockMin -= 1440; dayN = (dayN + 1) % YEAR_DAYS; syncSeason(true); }
   }
   updateClock();

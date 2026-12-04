@@ -230,6 +230,9 @@ var PXD = {
   bag: ["..kkkk..", ".kd..dk.", "kkkkkkkk", "knnnnnnk", "knNkkNnk", "knnkknnk", "knnnnnnk", "kkkkkkkk"],
   temp: ["..kk...", ".kwwk..", ".kwgk..", ".krwk..", ".krgk..", ".krwk..", "krrrrk.", "krRrrk.", ".kkkk.."],
   coat: [".kk.kk.", "kddkddk", "kdnnndk", "kdnknd.", "kdnnndk", "kdnknd.", "kdnnndk", "kkkkkkk"],
+  door: ["kkkkkkk", "kdnnndk", "kdnnndk", "kdnnndk", "kdnnnyk", "kdnnndk", "kdnnndk", "kkkkkkk"],
+  key: [".kkk......", "kyYyk.....", "ky.ykkkkkk", "kyYyyyyyyk", "kyyyk.kyk.", ".kkk...kk."],
+  knock: [".kkkk..", "kskskk.", "kssssk.", "kSsssk.", "kSssskk", ".kSSSk.", "..kkk.."],
   body: ["..kkk..", ".kssk..", "..kkk..", ".kbbbk.", "kbbbbbk", "kskbksk", ".kbkbk.", ".kckck.", ".kk.kk."]
 };
 var PXCACHE = {};
@@ -1087,6 +1090,121 @@ function bAt(x, y) {
 }
 function flName(b, f) { return (b.roofAccess && f == b.fl - 1) ? "السطح" : ["الأرضي", "الأول", "الثاني"][f]; }
 
+// ======================================================================
+// ---- الأبواب: كل مدخل (باب داخلي d أو الباب الرئيسي D) باب حقيقي ينفتح وينسد وينقفل ----
+//   o = "h": الباب بجدار أفقي (تعبره شمال/جنوب) · o = "v": بجدار طولي (تعبره شرق/غرب)
+//   a = حركة الباب (0 مسكّر ← 1 مفتوح) · key = اسم مفتاحه (المفاتيح تنضاف لاحقًا مع الأغراض)
+//   الباب المسكّر ما ينعبر، والمقفول ما ينفتح إلا بمفتاحه (doorHasKey)
+// ======================================================================
+var DOORS = [], DOORAT = [];
+BD.forEach(function (b) {
+  DOORAT[b.i] = [];
+  for (var f = 0; f < b.fl; f++) {
+    var map = {}, rows = b.maps[f], r, c;
+    DOORAT[b.i][f] = map;
+    var ch = function (c2, r2) { return (c2 < 0 || r2 < 0 || c2 >= b.w || r2 >= b.h) ? " " : rows[r2].charAt(c2); };
+    var isW = function (x) { return x == "#" || x == "w"; };
+    var lt = function (c2, r2) { if (c2 < 0 || r2 < 0 || c2 >= b.w || r2 >= b.h) return "out"; var li = b.ri[f][r2 * b.w + c2]; return li >= 0 ? b.lv[f][li].t : "out"; };
+    for (r = 0; r < b.h; r++) for (c = 0; c < b.w; c++) {
+      var k = ch(c, r); if ((k != "d" && k != "D") || map[r * b.w + c]) continue;
+      var o = isW(ch(c - 1, r)) || isW(ch(c + 1, r)) ? "h" : "v", n = 1;
+      if (o == "h") while (n < 3 && ch(c + n, r) == k) n++; else while (n < 3 && ch(c, r + n) == k) n++;
+      var hs0 = h2(b.i * 7 + f, c * 31 + r, 1201), main = k == "D";
+      // يفتح لجهة الغرفة (مو للممر)، والرئيسي يفتح لداخل البيت
+      // sw = 1: يفتح لجهة A (شمال/غرب) · sw = -1: لجهة B (جنوب/شرق)
+      var A = o == "h" ? lt(c, r - 1) : lt(c - 1, r), B2 = o == "h" ? lt(c, r + 1) : lt(c + 1, r), sw;
+      if (A == "out" || A == "garden") sw = -1; else if (B2 == "out" || B2 == "garden") sw = 1;
+      else if (A == "corridor" && B2 != "corridor") sw = -1; else if (B2 == "corridor" && A != "corridor") sw = 1;
+      else sw = hs0 < 0.5 ? -1 : 1;
+      var d = { i: DOORS.length, b: b, f: f, c: c, r: r, n: n, o: o, main: main, sw: sw, hinge: h2(c, r + b.i * 13, 1202) < 0.5 ? 0 : 1,
+        open: !main && hs0 < 0.65, locked: false, key: "key:" + b.id + (main ? ":main" : ":" + f + ":" + c + ":" + r) };
+      d.a = d.open ? 1 : 0;
+      for (var q = 0; q < n; q++) map[o == "h" ? r * b.w + c + q : (r + q) * b.w + c] = d;
+      DOORS.push(d);
+    }
+  }
+});
+function doorAt(b, f, c, r) { var m = b && DOORAT[b.i] && DOORAT[b.i][Math.min(f, b.fl - 1)]; return m ? m[r * b.w + c] || null : null; }
+function doorAtW(x, y, f) { var b = bAt(x, y); return b ? doorAt(b, f || 0, Math.floor((x - b.x) / CS), Math.floor((y - b.y) / CS)) : null; }
+function doorCenter(d) { return { x: d.b.x + (d.c + (d.o == "h" ? d.n / 2 : 0.5)) * CS, y: d.b.y + (d.r + (d.o == "v" ? d.n / 2 : 0.5)) * CS }; }
+// أحد واقف بفتحة الباب؟ (ما ينسكر عليه)
+function doorFree(d) { return !ents.some(function (e) { return doorAtW(e.x, e.y, e.floor) === d && bAt(e.x, e.y) === d.b && (e.floor || 0) == d.f; }); }
+// المفاتيح تنضاف لاحقًا: الحين أي أحد يقدر يقفل ويفتح القفل
+function doorHasKey(d, who) { return true; }
+function doorSet(d, open, who) {
+  if (d.open == open) return true;
+  if (open && d.locked) return false;
+  if (!open && !doorFree(d)) return false;
+  d.open = open;
+  if (typeof sndDoor == "function") sndDoor(open ? "open" : "close", d);
+  return true;
+}
+// يتحرك الباب بنعومة، والسكان يسكّرون (ويقفلون) الباب وراهم
+function doorTick(dt) {
+  DOORS.forEach(function (d) {
+    var tg = d.open ? 1 : 0;
+    if (d.a != tg) d.a = d.a < tg ? Math.min(tg, d.a + dt * 3.2) : Math.max(tg, d.a - dt * 4);
+    if (d.npc && !frozen) {
+      var e = d.npc.e, p = doorCenter(d);
+      if (!e || ents.indexOf(e) < 0) { d.npc = null; return; }
+      if (Math.hypot(e.x - p.x, e.y - p.y) > 15 + d.n * 5 && doorFree(d)) {
+        var lk = d.npc.lock; d.npc = null;
+        if (doorSet(d, false, e) && lk) { d.locked = true; if (typeof sndDoor == "function") sndDoor("lock", d); }
+      }
+    }
+  });
+}
+// رسم الباب (لوح بسماكة يدور حول المفصلة) داخل البيت المفتوح
+function drawDoors(b, f) {
+  var m = DOORAT[b.i] && DOORAT[b.i][f]; if (!m) return;
+  var TH = WALLH * AR, seen = {};
+  for (var k in m) {
+    var d = m[k]; if (seen[d.i]) continue; seen[d.i] = 1;
+    var col = d.main ? b.st.dc : "#8a5a2e", P0, P1, U1;
+    if (d.o == "h") { var yy = b.y + (d.r + 1) * CS - TH - 2.4, x0 = b.x + d.c * CS + AR, x1 = b.x + (d.c + d.n) * CS - AR; P0 = [x0, yy]; P1 = [x1, yy]; U1 = [0, -d.sw]; }
+    else { var xx = b.x + (d.c + 0.5) * CS, y0 = b.y + d.r * CS - TH + AR, y1 = b.y + (d.r + d.n) * CS - TH - AR; P0 = [xx, y0]; P1 = [xx, y1]; U1 = [-d.sw, 0]; }
+    var th = d.a * d.a * (3 - 2 * d.a) * 1.45; // زاوية الفتح (تقريبًا 83 درجة)
+    if (d.n >= 2) { // باب بضلفتين
+      var mid = [(P0[0] + P1[0]) / 2, (P0[1] + P1[1]) / 2];
+      doorLeaf(P0, mid, U1, th, col, TH);
+      doorLeaf(P1, mid, U1, th, col, TH);
+    } else if (d.hinge) doorLeaf(P1, P0, U1, th, col, TH);
+    else doorLeaf(P0, P1, U1, th, col, TH);
+  }
+}
+function doorLeaf(H, F, U1, th, col, TH) {
+  var L = Math.hypot(F[0] - H[0], F[1] - H[1]), u0 = [(F[0] - H[0]) / L, (F[1] - H[1]) / L];
+  var u = [u0[0] * Math.cos(th) + U1[0] * Math.sin(th), u0[1] * Math.cos(th) + U1[1] * Math.sin(th)];
+  var E = [H[0] + u[0] * L, H[1] + u[1] * L], t = [-u[1] * 2.4, u[0] * 2.4];
+  if (t[1] < 0 || (t[1] == 0 && t[0] < 0)) { t[0] = -t[0]; t[1] = -t[1]; } // السماكة جهة الكاميرا
+  function quad(a, b, c, d2, fill) { ctx.fillStyle = fill; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.lineTo(c[0], c[1]); ctx.lineTo(d2[0], d2[1]); ctx.closePath(); ctx.fill(); }
+  function add(p, q) { return [p[0] + q[0], p[1] + q[1]]; }
+  var dn = [0, TH], Ht = add(H, t), Et = add(E, t);
+  quad(H, E, add(E, dn), add(H, dn), shade(col, -0.35));          // الوجه الخلفي
+  quad(Ht, Et, add(Et, dn), add(Ht, dn), shade(col, Math.abs(u[0]) > 0.5 ? 0 : -0.15)); // الوجه الأمامي
+  if (Math.abs(u[0]) > 0.5) { // باب شبه مسكّر بجدار أفقي: حشوات ومقبض
+    var ix0 = Math.min(Ht[0], Et[0]) + 1.6, ix1 = Math.max(Ht[0], Et[0]) - 1.6, iy = Ht[1] + 2.4, ih = TH - 4.6;
+    ctx.fillStyle = shade(col, -0.22); ctx.fillRect(ix0, iy, ix1 - ix0, 0.8); ctx.fillRect(ix0, iy + ih / 2, ix1 - ix0, 0.8); ctx.fillRect(ix0, iy, 0.8, ih); ctx.fillRect(ix1 - 0.8, iy, 0.8, ih);
+    ctx.fillStyle = "#e8c96a"; ctx.fillRect(Et[0] - u[0] * 2.6 - 0.9, Ht[1] + TH * 0.55, 1.8, 1.8);
+  }
+  quad(H, E, Et, Ht, shade(col, 0.22));                           // حافة الباب من فوق
+}
+// الباب الرئيسي على الواجهة (من برا): لما ينفتح تبان فتحة غامقة والضلفة تدور لداخل
+function drawExtDoor(b) {
+  if (!b.extDR || !b.extDR.length || !b.ext) return;
+  var d = null; for (var i = 0; i < DOORS.length; i++) if (DOORS[i].b === b && DOORS[i].main && DOORS[i].a > 0.01) { d = DOORS[i]; break; }
+  if (!d) return;
+  var kx = b.pw / b.ext.width, ky = b.ph / b.ext.height, e = d.a * d.a * (3 - 2 * d.a);
+  b.extDR.forEach(function (q) {
+    var x = b.x + q[0] * kx, y = b.y + q[1] * ky, w = q[2] * kx, h = q[3] * ky;
+    ctx.fillStyle = "#1c1612"; ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = "rgba(255,220,150,0.18)"; ctx.fillRect(x, y + h * 0.6, w, h * 0.4); // ضوء البيت من جوا
+    var lw = Math.max(AR, w * (1 - e) * (q[2] >= 6 ? 0.5 : 1));
+    ctx.fillStyle = shade(b.st.dc, -0.25 * e);
+    if (q[2] >= 6) { ctx.fillRect(x, y, lw, h); ctx.fillRect(x + w - lw, y, lw, h); } else ctx.fillRect(x + (d.hinge ? w - lw : 0), y, lw, h);
+  });
+}
+
 // ---------- ممرات الأبواب إلى الشوارع ----------
 BD.forEach(function (b) {
   var fv = FV[b.face], d0 = b.main[0], sc = b.c + d0.x + fv[0], sr = b.r + d0.y + fv[1];
@@ -1364,6 +1482,7 @@ function plaquePx(g, x, y, w, sg) {
 // واجهة البيوت اللي شكلها مو مستطيل: كل مستطيل من الشكل له سقف، والجدار الأمامي يبان بس لو ما وراه بيت
 function bakeExtShape(b) {
   var st = b.st, W = b.w * AP, H = b.h * AP, cvs = mk(W, H), g = cvs.getContext("2d"), nf = b.nf, rng = mul(hs(b.id) + 5), i;
+  b.extDR = [];
   var rs = b.sh.slice().sort(function (p, q) { return (p[1] + p[3]) - (q[1] + q[3]) || p[0] - q[0]; });
   function inS(c, r) { for (var k = 0; k < b.sh.length; k++) { var q = b.sh[k]; if (c >= q[0] && c < q[0] + q[2] && r >= q[1] && r < q[1] + q[3]) return true; } return false; }
   var big = rs.reduce(function (a, q) { return q[2] * q[3] > a[2] * a[3] ? q : a; }, rs[0]);
@@ -1387,7 +1506,7 @@ function bakeExtShape(b) {
       }
     }
     var l0 = b.maps[0][row] || "";
-    for (c = q[0]; c < q[0] + q[2]; c++) if (l0.charAt(c) == "D") { var d0 = c; while (c + 1 < q[0] + q[2] && l0.charAt(c + 1) == "D") c++; doorPx(g, d0 * AP + 1, Y + h - Math.min(11, Math.round(fh) - 1), (c - d0 + 1) * AP - 2, Math.min(11, Math.round(fh) - 1), st); }
+    for (c = q[0]; c < q[0] + q[2]; c++) if (l0.charAt(c) == "D") { var d0 = c; while (c + 1 < q[0] + q[2] && l0.charAt(c + 1) == "D") c++; var dh0 = Math.min(11, Math.round(fh) - 1); doorPx(g, d0 * AP + 1, Y + h - dh0, (c - d0 + 1) * AP - 2, dh0, st); b.extDR.push([d0 * AP + 1, Y + h - dh0, (c - d0 + 1) * AP - 2, dh0]); }
     rr(g, X, Y + h - 2, w, 2, "#46423c");
     if (q === big) {
       if (st.vine) for (i = 0; i < 20; i++) rr(g, X + 2 + Math.floor(rng() * 9), Y + RH + 4 + Math.floor(rng() * (wh - 6)), 2, 2, i % 2 ? "#3a8a3a" : "#4aa84a");
@@ -1441,7 +1560,8 @@ function bakeExt(b) {
   }
   var gTop = RH + (nf - 1) * FHP, sRuns = [], cur = null;
   b.dcells.forEach(function (d) { if (d.y == b.h - 1) { if (cur && d.x == cur[1] + 1) cur[1] = d.x; else { cur = [d.x, d.x]; sRuns.push(cur); } } });
-  sRuns.forEach(function (rn) { doorPx(g, rn[0] * AP + 1, H - 12, (rn[1] - rn[0] + 1) * AP - 2, 11, st); });
+  b.extDR = [];
+  sRuns.forEach(function (rn) { doorPx(g, rn[0] * AP + 1, H - 12, (rn[1] - rn[0] + 1) * AP - 2, 11, st); b.extDR.push([rn[0] * AP + 1, H - 12, (rn[1] - rn[0] + 1) * AP - 2, 11]); });
   if (st.aw && b.face == "S") awningPx(g, 2, gTop + 1, W - 4, st.aw);
   var m0 = b.main[0], m1 = b.main[b.main.length - 1], dxp = ((m0.x + m1.x) / 2 + 0.5) * AP;
   if (st.sg && b.face == "S") plaquePx(g, dxp < W / 2 ? W - 6 - Math.min(26, Math.floor(W * 0.35)) : 6, gTop, Math.min(26, Math.floor(W * 0.35)), st.sg);
@@ -1595,7 +1715,6 @@ function bakeFloor(b, f) {
         rr(g, x2, fy, AP, 2, wood);
         if (isW(ch(c - 1, r))) rr(g, x2, fy, 1, T, wood);
         if (isW(ch(c + 1, r))) rr(g, x2 + AP - 1, fy, 1, T, wood);
-        if (k2 == "D") { rr(g, x2 + 1, fy + 2, AP - 2, T - 2, st.dc); rr(g, x2 + AP - 2, fy + 4, 1, 1, "#e8c96a"); }
       } else { rr(g, x2, cy0, AP, 1, wood); rr(g, x2, cy0 + AP - 1, AP, 1, wood); }
     } else if (k2 == "f") {
       rr(g, x2 + 2, y2 - 1, 1, 5, "#8a7048"); rr(g, x2, y2, AP, 1, "#cdb98c"); rr(g, x2, y2 + 2, AP, 1, "#cdb98c");
@@ -4191,8 +4310,10 @@ function bHit(b, m, wx, wy) {
   if (ch == "#") return { t: "جدار", l: [b.n + " — " + fn], x: cx, y: cy, r: 7 };
   if (ch == "w") return { t: "نافذة", l: [b.n + " — " + fn], x: cx, y: cy, r: 7 };
   if (ch == "S") return { t: "درج", l: ["يربط بين طوابق " + b.n + ".", fn], x: cx, y: cy, r: 8 };
-  if (ch == "D") return { t: "الباب الخارجي", l: [b.n], x: cx, y: cy, r: 8 };
-  if (ch == "d") return { t: "باب داخلي", l: [b.n + " — " + fn], x: cx, y: cy, r: 7 };
+  if (ch == "D" || ch == "d") {
+    var dd = doorAt(b, f, c, r), ds = !dd ? "" : (dd.locked ? "مقفول" : (dd.open ? "مفتوح" : "مسكّر"));
+    return ch == "D" ? { t: "الباب الخارجي", l: [b.n, ds], x: cx, y: cy, r: 8 } : { t: "باب داخلي", l: [b.n + " — " + fn, ds], x: cx, y: cy, r: 7 };
+  }
   return { t: rn || b.n, l: ["" + b.n, fn], x: cx, y: cy, r: 9 };
 }
 function visible(e, m) {
@@ -4296,7 +4417,7 @@ function update(dt) {
     if (clockMin >= 1440) { clockMin -= 1440; dayN = (dayN + 1) % YEAR_DAYS; syncSeason(true); }
   }
   updateClock();
-  wxTick(dt);
+  wxTick(dt); doorTick(dt);
   if (sel) { sel.t -= dt; if (sel.t <= 0) sel = null; }
   hudT += dt;
   if (hudT > 0.5) { hudT = 0; hud(); }
@@ -4502,6 +4623,7 @@ function draw() {
       if (inView(b)) { // البيت اللي فيه ستيفن (أو كل البيوت من الإعدادات): نشوف الدور من الداخل
         var f = shownFloor(b, m);
         ctx.drawImage(getFloor(b, f), b.x, b.y - WALLH * AR, b.pw, b.ph + WALLH * AR);
+        drawDoors(b, f);
         if (showReds) { ctx.fillStyle = "rgba(255,30,30,0.6)"; b.wr[f].forEach(function (r) { ctx.fillRect(b.x + r[0], b.y + r[1], r[2], r[3]); }); }
         return;
       }
@@ -4510,6 +4632,7 @@ function draw() {
       if (b.sh) b.sh.forEach(function (q) { ctx.fillRect(b.x + q[0] * CS - 9, b.y + q[1] * CS + 4, q[2] * CS, q[3] * CS); });
       else ctx.fillRect(b.x - 9, b.y + 4, b.pw, b.ph);
       ctx.drawImage(getExt(b), b.x, b.y, b.pw, b.ph);
+      drawExtDoor(b);
     } else if (d.o) drawObj(d.o);
     else if (d.p) drawProp(d.p);
     else {

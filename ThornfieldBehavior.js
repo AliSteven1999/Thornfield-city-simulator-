@@ -147,6 +147,11 @@ function bhMove(dt) {
     var left = SPEED * dt * wxSlowAt(e.x, e.y);
     while (left > 0 && e.path && e.path.length) {
       var w = e.path[0], dx = w.x - e.x, dy = w.y - e.y, d = Math.hypot(dx, dy);
+      var dw = doorAtW(w.x, w.y, w.f);
+      if (dw && !dw.open) { // الباب بطريقه: يفتحه (والساكن معه مفتاح لو مقفول) ويسكّره وراه
+        if (e === player) { if (dw.locked) { doorPush(dw, e); e.path = null; break; } doorSet(dw, true, e); }
+        else { var wl = dw.locked; if (wl) { dw.locked = false; sndDoor("unlock", dw); } doorSet(dw, true, e); dw.npc = { e: e, lock: wl }; }
+      }
       if (d <= left) { e.x = w.x; e.y = w.y; e.floor = w.f; left -= d; e.path.shift(); }
       else { e.x += dx / d * left; e.y += dy / d * left; left = 0; }
     }
@@ -222,6 +227,7 @@ function bhStepTo(e, x, y) {
     c = Math.floor((x - b.x) / CS); r = Math.floor((y - b.y) / CS);
     row = b.maps[f][r]; if (!row) return -1;
     var ch = row.charAt(c);
+    if (ch == "d" || ch == "D") { var dd = doorAt(b, f, c, r); if (dd && !dd.open) { if (e === player) plBump = dd; return -1; } } // باب مسكّر
     return (ch == "." || ch == "d" || ch == "D" || ch == "S") ? f : -1;
   }
   if (propBlock(x, y)) return -1; // أثاث الساحات له hitbox
@@ -231,9 +237,10 @@ function bhJoyMove(dt) {
   if (player.pose) plStand();
   if (Math.abs(joyV.x) > Math.abs(joyV.y) * 0.8) player.dir = joyV.x > 0 ? "E" : "W"; else player.dir = joyV.y > 0 ? "S" : "N";
   var p = player, sp = plSpeed() * dt, nx = p.x + joyV.x * sp, ny = p.y + joyV.y * sp, f;
-  p.path = null;
+  p.path = null; plBump = null;
   f = bhStepTo(p, nx, p.y); if (f >= 0) { p.x = nx; p.floor = f; }
   f = bhStepTo(p, p.x, ny); if (f >= 0) { p.y = ny; p.floor = f; }
+  if (plBump) doorPush(plBump, p); // دفع الباب المسكّر: ينفتح، ولو مقفول يرج بس
   cam.x = p.x; cam.y = p.y; clampCam();
 }
 var stb = document.getElementById("stbtn");
@@ -542,6 +549,85 @@ function plAdvance(mins) {
   while (clockMin >= 1440) { clockMin -= 1440; dayN = (dayN + 1) % YEAR_DAYS; syncSeason(true); }
   updateClock(); hud();
 }
+// ---------- الأبواب: الفتح والتسكير والقفل والطرق ----------
+var plBump = null;
+// أقرب باب لستيفن يقدر يوصله (داخل البيت: أبواب نفس الدور · برا: الأبواب الرئيسية)
+function plNearDoor() {
+  var b = bAt(player.x, player.y), f = b ? Math.min(player.floor, b.fl - 1) : 0, best = null, bd = 14;
+  DOORS.forEach(function (d) {
+    if (b ? (d.b !== b || d.f != f) : !(d.main && d.f == 0)) return;
+    var p = doorCenter(d), half = (d.n - 1) * CS / 2;
+    var dx = Math.max(0, Math.abs(player.x - p.x) - (d.o == "h" ? half : 0)), dy = Math.max(0, Math.abs(player.y - p.y) - (d.o == "v" ? half : 0));
+    var dist = Math.hypot(dx, dy); if (dist < bd) { bd = dist; best = d; }
+  });
+  return best;
+}
+// دفع باب مسكّر وأنت ماشي: ينفتح، والمقفول يرج بدون ما ينفتح
+function doorPush(d, who) {
+  var now = performance.now();
+  if (d.locked) {
+    if (now - (d.rattleT || 0) < 1300) return;
+    d.rattleT = now; sndDoor("rattle", d);
+    if (who === player) log("الباب مقفول.");
+    return;
+  }
+  doorSet(d, true, who);
+}
+function doorUse(d, act) {
+  if (act == "open") { if (d.locked) { d.rattleT = 0; doorPush(d, player); } else doorSet(d, true, player); }
+  else if (act == "close") { if (!doorSet(d, false, player)) log("في أحد واقف بالباب."); }
+  else if (act == "lock" || act == "unlock") {
+    if (d.open) return;
+    if (!doorHasKey(d, player)) { log("ستيفن ما عنده مفتاح هالباب."); sndDoor("rattle", d); return; }
+    d.locked = act == "lock"; sndDoor(act, d);
+    log(d.locked ? "ستيفن قفل الباب." : "ستيفن فتح قفل الباب.");
+  }
+}
+// الطرق على الباب: أي أحد (ستيفن أو السكان لاحقًا). يسمعه ستيفن لو كان قريب بس
+//   DOOR_KNOCK_HOOKS: لاحقًا تصرفات الشخصيات لما أحد يطرق بابهم — كل عنصر دالة (الباب، الطارق)
+var DOOR_KNOCK_HOOKS = [];
+function doorKnock(d, who) {
+  var heard = sndDoor("knock", d);
+  if (who === player) log("ستيفن طرق الباب.");
+  else if (heard > 0.05) log(bAt(player.x, player.y) === d.b ? "أحد يطرق الباب!" : "تسمع أحد يطرق باب " + d.b.n + ".");
+  DOOR_KNOCK_HOOKS.forEach(function (fn) { try { fn(d, who); } catch (e) {} });
+}
+// أصوات الباب: تخف مع البعد (وبعيد جدًا ما تنسمع)، وتنكتم شوي لو بينك وبينه جدران
+function sndDoor(k, d) {
+  if (!player) return 0;
+  var p = doorCenter(d), dist = Math.hypot(p.x - player.x, p.y - player.y), v = Math.pow(Math.max(0, 1 - dist / 300), 1.6);
+  var pb = bAt(player.x, player.y);
+  if (pb ? pb !== d.b : !d.main) v *= 0.3; else if (pb && (player.floor || 0) != d.f) v *= 0.45; // جدران بينك وبين الباب
+  if (v < 0.02 || !SND.ctx || !SND.on) return v;
+  if (SND.buf["door_" + k]) { sFile("door_" + k, v); return v; }
+  var t = SND.ctx.currentTime + 0.01, r = Math.random, i;
+  if (k == "open") {
+    sNoise(t, 0.04, "bandpass", 2600, 3, 0.2 * v, 0.002);                       // الأكرة
+    sTone(t + 0.05, 0.5, 250 + r() * 60, 370 + r() * 90, 0.03 * v, "sawtooth", 0.1); // صرير المفصلة
+    sNoise(t + 0.05, 0.45, "bandpass", 850 + r() * 200, 6, 0.06 * v, 0.12);
+  } else if (k == "close") {
+    sNoise(t, 0.13, "lowpass", 260, 1, 0.5 * v, 0.003); sTone(t, 0.15, 120, 68, 0.32 * v);   // ضربة الباب
+    sNoise(t + 0.03, 0.04, "bandpass", 2800, 3, 0.18 * v, 0.002);                // الطقة
+  } else if (k == "rattle") { // رج الأكرة والباب بدون ما ينفتح
+    for (i = 0; i < 6; i++) {
+      var tq = t + i * 0.085 + r() * 0.02;
+      sNoise(tq, 0.035, "bandpass", 2100 + r() * 900, 4, 0.18 * v, 0.002);
+      sNoise(tq + 0.01, 0.07, "lowpass", 300, 1, 0.25 * v, 0.003); sTone(tq + 0.01, 0.06, 150, 100, 0.12 * v);
+    }
+  } else if (k == "lock" || k == "unlock") {
+    sNoise(t, 0.12, "bandpass", 3500, 2, 0.07 * v, 0.02);                       // المفتاح يدخل
+    sTone(t + 0.15, 0.03, k == "lock" ? 1900 : 2300, 1600, 0.12 * v, "square", 0.001);
+    sTone(t + 0.24, 0.04, k == "lock" ? 1500 : 1800, 1200, 0.14 * v, "square", 0.001);
+    sNoise(t + 0.24, 0.03, "highpass", 4000, 1, 0.1 * v, 0.001);
+  } else if (k == "knock") {
+    for (i = 0; i < 3; i++) {
+      var tk = t + i * 0.24 + r() * 0.03;
+      sNoise(tk, 0.09, "lowpass", 520, 1.2, 0.6 * v, 0.002); sTone(tk, 0.1, 170, 105, 0.5 * v, "sine", 0.002);
+      sNoise(tk, 0.03, "bandpass", 1500, 2, 0.13 * v, 0.001);
+    }
+  }
+  return v;
+}
 function plActions() {
   var a = [], l = plLeaf(), it = plNearItem();
   if (it) a.push([plFreeHand() ? "التقط " + PK[it.it.item].name : "يدينك ممتلئة", function () { plPick(plNearItem() || it); }, !plFreeHand(), "handR"]);
@@ -552,6 +638,16 @@ function plActions() {
   if (player.pose) a.push([player.seat ? "قوم" : "وقوف", plStand, false, "body"]);
   else {
     var st = plNearSeat(); if (st) a.push(["اجلس على " + st.pr.n, function () { var s2 = plNearSeat(); if (s2) plSit(s2); }, false, "body"]);
+  }
+  var dr = plNearDoor();
+  if (dr) {
+    var nm = "الباب";
+    if (dr.open) a.push(["سكّر " + nm, function () { var d2 = plNearDoor(); if (d2) doorUse(d2, "close"); }, !doorFree(dr), "door"]);
+    else {
+      a.push(["افتح " + nm, function () { var d2 = plNearDoor(); if (d2) doorUse(d2, "open"); }, false, "door"]);
+      a.push(["اطرق " + nm, function () { var d2 = plNearDoor(); if (d2) doorKnock(d2, player); }, false, "knock"]);
+    }
+    a.push([dr.locked ? "افتح القفل" : "اقفل " + nm, function () { var d2 = plNearDoor(); if (d2) doorUse(d2, d2.locked ? "unlock" : "lock"); }, dr.open, "key"]);
   }
   var ln = plNearProp("laundry"); if (ln) a.push(["حبل الغسيل", function () { var l2 = plNearProp("laundry"); if (l2) plLaundryUI(l2); }, false, "bag"]);
   return a;
@@ -1277,7 +1373,7 @@ plApplySet();
 saveState = function () {
   var st = { v: 4, t: clockMin, d: dayN, z: zoom, cx: cam.x, cy: cam.y, p: ents.map(function (e) { return [e.floor, Math.round(e.x * 10) / 10, Math.round(e.y * 10) / 10]; }) };
   var ps = {}; ["energy", "hunger", "sleep", "bladder", "thirst", "blood", "pain"].forEach(function (k) { ps[k] = Math.round(PS[k] * 10) / 10; });
-  st.pl = { s: ps, inj: PS.injuries, h: PS.hands, run: PS.run ? 1 : 0, bt: Math.round(PS.bt * 100) / 100, wear: PS.wear, wx: { ev: WX.ev, next: WX.next, oc: WX.oc, pend: WX.pend, wet: Math.round(WX.wet * 1000) / 1000, dust: WX.dust, dry: WX.dry || 0 },
+  st.pl = { s: ps, inj: PS.injuries, h: PS.hands, run: PS.run ? 1 : 0, bt: Math.round(PS.bt * 100) / 100, wear: PS.wear, wx: { ev: WX.ev, next: WX.next, oc: WX.oc, pend: WX.pend, wet: Math.round(WX.wet * 1000) / 1000, dust: WX.dust, dry: WX.dry || 0 }, dr: DOORS.map(function (d) { return (d.open ? 1 : 0) + (d.locked ? 2 : 0); }).join(""),
     ln: PROPS.map(function (pr, i) { return pr.slots && pr.slots.some(function (x) { return x; }) ? [i, pr.slots] : null; }).filter(function (x) { return x; }),
     g: OBJS.filter(function (o) { return o.it.item; }).map(function (o) { var g = [o.it.id, Math.round(o.x * 10) / 10, Math.round(o.y * 10) / 10]; if (o.drop) g.push(1, o.b ? o.b.id : "", o.f || 0); return g; }) };
   var s = JSON.stringify(st);
@@ -1297,6 +1393,7 @@ reset = function () {
     PS.run = !!pl.run;
     if (typeof pl.bt == "number") PS.bt = pl.bt;
     PS.wear = pl.wear == "winter" ? "winter" : ""; plWearApply();
+    if (typeof pl.dr == "string" && pl.dr.length == DOORS.length) DOORS.forEach(function (d, i) { var v = +pl.dr.charAt(i); d.open = !!(v & 1); d.locked = !!(v & 2); d.a = d.open ? 1 : 0; d.npc = null; });
     if (pl.wx) {
       WX.ev = pl.wx.ev && WXDEF[pl.wx.ev.id] ? pl.wx.ev : null; WX.next = typeof pl.wx.next == "number" ? pl.wx.next : -1;
       WX.oc = pl.wx.oc && typeof pl.wx.oc.t0 == "number" ? pl.wx.oc : null;

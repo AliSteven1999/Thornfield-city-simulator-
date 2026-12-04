@@ -74,6 +74,12 @@ const INTERIOR = {
       wall: "decorate/walls and floors /beige_wall.png",
       tiles: 6.4, // 128 بكسل = 64 وحدة → بكسلين لكل وحدة (نفس دقة الشوارع)
       res: 4
+    },
+    "s4/nadine": { // غرفة نادين: جدران وردية فاتحة هادئة + أرضية خشب بني دافئ
+      floor: "decorate/walls and floors /warm_brown_wood_planks_128.png",
+      wall: "decorate/walls and floors /light_pink_wall.png",
+      tiles: 6.4,
+      res: 4
     }
   }
 };
@@ -769,7 +775,7 @@ var CM = {
        "########..######", "#.....#...SSSSS#", "#.....d...SSSSS#", "#.....#...####S#", "#######......#S#", "#..............#", "#..............#", "w..............#", "w..............#",
        "w..............#", "w..............#", "w..............#", "#..............#", "##wwww##wwwwwDD#"],
       ["       #########", "       #.......#", "       #.......#", "       w.......#", "       w.......#", "       w.......#", "       w.......#", "       #.......#", "       #.......#",
-       "########dd######", "w......d..SSSSS#", "w......d..SSSSS#", "w......#..####S#", "#......#.....#S#", "########dd######", "#..............#", "#..............#", "#..............#",
+       "########dd######", "w......#..SSSSS#", "w......#..SSSSS#", "w......d..####S#", "#......d.....#S#", "########dd######", "#..............#", "#..............#", "#..............#",
        "w......#.......#", "w......#.......#", "w......#.......#", "#......#.......#", "###www####wwww##"]
     ],
     leaves: [
@@ -4439,9 +4445,10 @@ cv.addEventListener("touchend", tend, { passive: false });
 cv.addEventListener("touchcancel", function (ev) { tap.ok = false; tend(ev); }, { passive: false });
 
 // ---------- التحديث ----------
+var GAME_MPS = 0.2; // دقائق لعبة لكل ثانية حقيقية: كل 5 ثواني = دقيقة وحدة
 function update(dt) {
   if (!frozen) {
-    clockMin += dt;
+    clockMin += dt * GAME_MPS;
     if (clockMin >= 1440) { clockMin -= 1440; dayN = (dayN + 1) % YEAR_DAYS; syncSeason(true); }
   }
   updateClock();

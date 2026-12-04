@@ -7479,8 +7479,8 @@ plActions = function () {
   var wl = H("wallet") || H("envel"); if (wl) A("عدّ الفلوس اللي بـ" + fuItName(wl.id).split(" (")[0], function () { var C = fuItemCt(wl.id); fuSnd("paper"); plAdvance(1); log("ستيفن عدّ الفلوس: " + prFmt(prMoney(C)) + "."); });
   ["R", "L"].forEach(function (h) { if (prHasMoney(h)) { var id = PS.hands[h].id; A("عدّ اللي بيدك", function () { var c = PR_CENTS[PKDEF[id].item] * (1 + fuStk(id).length); log("بيد ستيفن " + prFmt(c) + "."); }); } });
   // المنبه
-  var nearL = hmNear("prNsL", 8) && player.floor == 1, clk = H("aclock");
-  if (clk || (nearL && FUC.prNsL.s[0].slots.indexOf("pr_clock#1") >= 0)) {
+  var clk = H("aclock"); // أزرار المنبه بس لو ستيفن ماسكه بيده
+  if (clk) {
     A("شوف المنبه", function () { log("المنبه: " + prTimeTxt(clockMin) + ". " + (FUS.almOn ? "مضبوط يرن " + prTimeTxt(FUS.almT) + "." : "التنبيه طافي.")); }, false, "sleep");
     if (FUS.almR) A("طفّ رنين المنبه", function () { FUS.almR = 0; fuSnd("click"); log("ستيفن ضغط زر المنبه وسكت."); }, false, "sleep");
     A(FUS.almOn ? "طفّ التنبيه" : "شغّل التنبيه (4:40 الفجر)", function () { FUS.almOn = 1 - FUS.almOn; fuSnd("click"); log(FUS.almOn ? "رجّع ستيفن تنبيه المنبه على الفجر." : "ستيفن طفّى تنبيه أمه… ممكن تفوتها صلاة الفجر."); }, false, "sleep");
@@ -7497,10 +7497,12 @@ plActions = function () {
   var mw = H("miswak"); if (mw) A("استاك بالمسواك", function () { if (!hmUse(mw.id, 0.3)) { log("المسواك قصر مرة… يبيله قص."); return; } FUS.teeth = absMin(); plAdvance(2); log("ستيفن استاك بمسواك أبوه. طعمه حرّاق شوي."); }, false, "wash");
   var od = H("oud"); if (od) A("تعطّر بدهن العود", function () { if (!hmUse(od.id, 0.2)) { log("دهن العود خلص."); return; } FUS.perfT = absMin(); fuSnd("spray"); log("ستيفن حط نقطة عود على رقبته ومعصمه. الريحة ثقيلة… تغطي العرق شوي بس ما تنظّف."); }, false, "spray");
   var pl = H("pills"); if (pl) A("خذ حبة من " + fuItName(pl.id), function () { if (!hmUse(pl.id, 1)) { log("الشريط فاضي."); return; } FUICO2 = {}; PS.thirst = pClamp(PS.thirst - 1); log("ستيفن بلع حبة " + (pl.id.indexOf("pr_pain") == 0 ? "مسكّن. بعد ربع ساعة يخف أي صداع." : "حموضة. معدته ارتاحت.") + " (باقي " + hmAmt(pl.id) + ")"); }, false, "food");
-  var hc = ktHand(function (id) { return id.indexOf("pr_hcream") == 0 || id.indexOf("pr_mkrem") == 0; }); if (hc) A(hc.id.indexOf("pr_hcream") == 0 ? "حط كريم يدين" : "امسح المكياج بالمزيل", function () { if (!hmUse(hc.id, 2)) { log("خلص."); return; } fuSnd("cloth"); if (hc.id.indexOf("pr_mkrem") == 0) { FUS.mkK = 0; FUS.mkL = 0; log("ستيفن مسح وجهه بقطنة ومزيل المكياج. راح الكحل والأحمر."); } else log("ستيفن دهن يدينه بكريم أمه. ريحتهم ورد."); }, false, "wash");
-  var rg = ktHand(function (id, k) { return k == "prayerK"; }); if (rg) A("افرد " + fuItName(rg.id), function () { fuSnd("cloth"); plAdvance(1); log("ستيفن فرد " + fuItName(rg.id) + " على الأرض باتجاه القبلة… وقف شوي، وبعدين رجّع طواها بعناية زي ما أمه تحب."); });
-  var rd = H("radio"); var rdNear = hmNear("prSide", 7) && FUC.prSide.s[0].slots.some(function (z) { return z && z.indexOf("pr_radio") == 0; });
-  if (rd || rdNear) { A(FUS.prRad ? "طفّ الراديو" : "شغّل الراديو القديم", function () { if (!fuPower()) { log("الكهربا مقطوعة… الراديو ما يشتغل."); return; } FUS.prRad = 1 - FUS.prRad; fuSnd("click"); fuClearCache("prSide"); log(FUS.prRad ? (FUS.prRadCh == 1 ? "الراديو: إذاعة القرآن، صوت الشيخ هادي وفيه خشخشة خفيفة." : "الراديو: أخبار المدينة وأغاني قديمة.") : "ستيفن طفّى الراديو."); }, false, "tv");
+  var hc = ktHand(function (id) { return id.indexOf("pr_hcream") == 0 || id.indexOf("pr_mkrem") == 0; }); if (hc) A(hc.id.indexOf("pr_hcream") == 0 ? "حط كريم يدين" : "امسح المكياج بالمزيل", function () { if (hc.id.indexOf("pr_hcream") == 0) { prOpenCream(hc.id); return; } if (!hmUse(hc.id, 2)) { log("خلص."); return; } fuSnd("cloth"); if (hc.id.indexOf("pr_mkrem") == 0) { FUS.mkK = 0; FUS.mkL = 0; log("ستيفن مسح وجهه بقطنة ومزيل المكياج. راح الكحل والأحمر."); } else log("ستيفن دهن يدينه بكريم أمه. ريحتهم ورد."); }, false, "wash");
+  var rg = ktHand(function (id) { return prIsRug(id); }); if (rg) A("افرد " + fuItName(rg.id) + " هنا", function () { prSpread(rg.h); }, false, "cloth");
+  var onSp = prOnSp(); if (onSp) A("صلِّ على السجادة", function () { player.dir = "N"; plAdvance(7); PS.energy = pClamp(PS.energy + 1); log("ستيفن وقف على " + fuItName(prSpItem(onSp.sp)) + " وصلّى ركعتين بهدوء."); }, false, "sleep");
+  var sp = prSprayHand(); if (sp && hmNear("prPlant", 8) && player.floor == 1) A("رش النبتة بالرشاش", function () { prMistPlant(sp.id); }, hmAmt(sp.id) < 10, "drop");
+  var rd = H("radio"); // أزرار الراديو بس لو ستيفن ماسكه بيده
+  if (rd) { A(FUS.prRad ? "طفّ الراديو" : "شغّل الراديو القديم", function () { if (!fuPower()) { log("الكهربا مقطوعة… الراديو ما يشتغل."); return; } FUS.prRad = 1 - FUS.prRad; fuSnd("click"); fuClearCache("prSide"); log(FUS.prRad ? (FUS.prRadCh == 1 ? "الراديو: إذاعة القرآن، صوت الشيخ هادي وفيه خشخشة خفيفة." : "الراديو: أخبار المدينة وأغاني قديمة.") : "ستيفن طفّى الراديو."); }, false, "tv");
     if (FUS.prRad) A("قلّب الموجة", function () { FUS.prRadCh = FUS.prRadCh == 1 ? 2 : 1; fuSnd("key"); log(FUS.prRadCh == 1 ? "إذاعة القرآن." : "موجة الأخبار والأغاني القديمة."); }, false, "tv"); }
   // مكياج: يحتاج مراية (التسريحة أو مراية الحمام)
   var mir = (hmNear("prVan", 9) && player.floor == 1) || hmInBath();
@@ -7555,9 +7557,14 @@ fuTick = function (dt) {
   if ((FUS.mkK || FUS.mkL) && FUS.face > (FUS.mkT || 0)) { FUS.mkK = 0; FUS.mkL = 0; }
   // المنبه
   var t = Math.floor(clockMin) % 1440, day = Math.floor(clockMin / 1440);
-  if (FUS.almOn && prAlarmHere() && t >= FUS.almT && t < FUS.almT + 10 && FUS.almD != day) { FUS.almD = day; FUS.almR = 1;
-    var lay = fuNPC("ليلى نجيم"); if (lay && lay.fuBed && prInRoom(lay)) { FUS.almR = 0; fuLeave(lay); if (player.floor == 1) log("رنّ منبه ليلى… ليلى طفّته على طول وقامت تتوضأ للفجر."); }
-    else if (player.floor == 1 && bAt(player.x, player.y) === BID.s4) log("المنبه يرن بغرفة الوالدين! ترررن…"); }
+  if (FUS.almOn && hmWhere("pr_clock#1") && t >= FUS.almT && t < FUS.almT + 10 && FUS.almD != day) { FUS.almD = day; FUS.almR = 1;
+    // المنبه يرن وين ما كان. ليلى تطفيه على طول لو كان على الكومودينو جنبها، ولو بمكان ثاني بالغرفة تقوم تدوّره
+    var lay = fuNPC("ليلى نجيم"), ap = prItemPos("pr_clock#1");
+    if (lay && lay.fuBed && prInRoom(lay) && prAlarmHere()) { FUS.almR = 0; fuLeave(lay); if (player.floor == 1) log("رنّ منبه ليلى… ليلى طفّته على طول وقامت تتوضأ للفجر."); }
+    else if (lay && lay.fuBed && ap && prInRoom({ x: ap.x, y: ap.y, floor: ap.f })) { FUS.almLay = t + 2; fuLeave(lay); }
+    else if (prHearVol(ap, 70) > 0.05) log("منبه يرن" + (prHearVol(ap, 70) > 0.5 ? " قريب! ترررن…" : " بمكان بعيد… ترررن."));
+  }
+  if (FUS.almR && FUS.almLay && t >= FUS.almLay) { FUS.almLay = 0; FUS.almR = 0; if (player.floor == 1) log("ليلى قامت تدوّر المنبه… لقته بغير مكانه وطفّته وهي تتمتم: «مين حرّكه؟»"); }
   if (FUS.almR && t > FUS.almT + 15) FUS.almR = 0;
   // الراديو: صوت خفيف لو ستيفن بالغرفة
   if (FUS.prRad && (!fuPower() || hmWhere("pr_radio#1") == null && !ktHand(function (z) { return z.indexOf("pr_radio") == 0; }))) { FUS.prRad = 0; fuClearCache("prSide"); }
@@ -8285,6 +8292,598 @@ fuTapAt = function (x, y) {
   if (best) best._in = bl >= 3 ? 2 : (bl >= 2 ? 1 : 0);
   return best;
 };
+
+// ======================================================================
+// ---------- الجولة 4: أسماء الأغراض، المساحات، السرير، الجزدان، سجادة الصلاة، الرشاش، كريم اليدين، الصندوق، النبتة ----------
+// ======================================================================
+
+// ---------- 1) الاسم = الشي نفسه بس. اللون والمادة واللي يملكه يروحون للوصف ----------
+var PR_PPL = ["ستيفن", "أمير", "كريم", "ليلى", "نادين"];
+var PR_NM = {
+  small_rock: "حجر", white_mushrooms: "فطر", brown_mushrooms: "فطر",
+  st_shirt_w: "قميص", st_shirt_sky: "قميص", st_cardigan: "سترة", st_hoodie: "هودي", st_leather: "جاكيت", st_scarf: "وشاح",
+  st_jeans_blk: "جينز", st_jeans_blue: "جينز", st_pants_beige: "بنطال", st_pants_brown: "بنطال", st_tee_w: "تيشيرت", st_tee_sky: "تيشيرت", st_jumper: "كنزة",
+  am_shirt_blue: "قميص", am_uni: "جاكيت", am_blazer: "سترة رسمية", am_tie_navy: "ربطة عنق", am_tie_red: "ربطة عنق", am_jeans: "جينز", am_pants_grey: "بنطال", am_sweater: "سترة",
+  st_sneak: "حذاء رياضي", st_shoe: "حذاء", st_sandal: "صندل", am_shoe: "حذاء", am_sneak: "حذاء رياضي",
+  win_blanket: "بطانية", st_backpack: "حقيبة ظهر", am_backpack: "حقيبة ظهر", am_prayer: "سجادة صلاة",
+  sk_niac: "سيروم", sk_almond: "زيت لوز", sk_coco: "زيت جوز هند", sk_snail: "مرطب", sk_orchid: "لوشن جسم", sk_m_cucum: "ماسك", sk_m_apri: "ماسك", sk_m_peach: "ماسك", sk_m_aloe: "ماسك", sk_clean: "غسول وجه", sk_sun: "واقي شمس",
+  st_sock_w: "جورب", st_sock_sky: "جورب", st_sock_br: "جورب", st_vest: "فانيلة", st_pj_sky: "بيجاما", st_pj_w: "بيجاما", st_sleeptee: "تيشيرت",
+  st_u_sky: "سروال داخلي", st_u_yel: "سروال داخلي", st_u_grn: "سروال داخلي", st_u_olv: "سروال داخلي", st_u_brn: "سروال داخلي", st_u_pink: "سروال داخلي", st_u_w: "سروال داخلي",
+  am_sock_g: "جورب", am_sock_b: "جورب", am_pj: "بيجاما", am_u_red: "سروال داخلي", am_u_blue: "سروال داخلي", am_u_yw: "سروال داخلي", am_u_blk: "سروال داخلي", am_u_grey: "سروال داخلي",
+  pp_pens20: "علبة أقلام رصاص", pp_erasers: "علبة مساحات", pp_sharp: "علبة مبريات", pp_stapler: "دباسة",
+  pp_pen_blue: "قلم جاف", pp_pen_red: "قلم جاف", pp_pen_sky: "قلم جاف", pp_pen_or: "قلم جاف", pp_pen_yel: "قلم جاف", pp_pen_grn: "قلم جاف",
+  st_book_bed: "كتاب", cup_water: "كوب ماء", st_phones: "سماعات رأس", st_nb_code: "دفتر", st_nb_idea: "دفتر", st_nb_hr: "دفتر", st_milk: "كوب", st_rose: "صورة", st_org: "منظم أقلام",
+  am_papers: "أوراق", am_calc: "آلة حاسبة", am_ruler: "مسطرة", am_pen: "قلم", am_tea: "كوب شاي", tr_draft: "ورقة مكرمشة", tr_code: "ورقة مكرمشة",
+  bk_b1: "كتاب", bk_b2: "كتاب", bk_b3: "كتاب", bk_b4: "كتاب", bk_b5: "كتاب", bk_b6: "كتاب", bk_s1: "كتاب", bk_s2: "كتاب", bk_s3: "كتاب", bk_s4: "كتاب", bk_s5: "كتاب", bk_s6: "كتاب",
+  bk_w1: "كتاب", bk_w2: "كتاب", bk_w3: "كتاب", bk_w4: "كتاب", bk_w5: "كتاب", bk_w6: "كتاب", old_book: "كتاب", old_nb: "دفتر",
+  am_suitcase: "حقيبة سفر", am_shoebox: "صندوق أحذية", am_book1: "كتاب", am_book2: "كتاب", am_book3: "كتاب", am_book4: "كتاب", st_bag: "حقيبة", am_bag: "حقيبة",
+  spray: "رشاش ماء", pillow_w: "وسادة", pillow_b: "وسادة", duvet_w: "لحاف", blanket_br: "بطانية", pillow_aw: "وسادة", blanket_navy: "بطانية", yoga_mat: "سجادة يوغا",
+  sheet: "ورقة", sharp: "مبراة", st_coat: "معطف", st_hat: "طاقية", sch_math: "كتاب", sch_sci: "كتاب", sch_nb: "دفتر", am_lect: "دفتر", am_penb: "قلم جاف", sheet_q: "ربع ورقة",
+  nd_dress_pink: "فستان", nd_dress_flow: "فستان", nd_dress_yel: "فستان", nd_dress_sky: "فستان", nd_pina: "مريلة", nd_schshirt: "قميص", nd_tee_pink: "تيشيرت", nd_tee_yel: "تيشيرت", nd_tee_mint: "تيشيرت",
+  nd_sw_lilac: "كنزة", nd_cardi: "سترة", nd_jeans: "جينز", nd_leg: "بنطال", nd_sock_w: "جورب", nd_sock_pk: "جورب", nd_pj: "بيجاما", nd_pj2: "بيجاما", nd_shoe: "حذاء", nd_sneak: "حذاء رياضي", nd_sandal: "صندل",
+  nd_sachet: "كيس لافندر", nd_scarf: "وشاح", nd_blanket: "بطانية", nd_letters: "دفتر", nd_pen_pk: "قلم تلوين", nd_pen_pu: "قلم تلوين", nd_pen_gr: "قلم تلوين", nd_pen_or: "قلم تلوين", nd_pen_bl: "قلم تلوين", nd_pen_ye: "قلم تلوين",
+  nd_tin: "علبة معدنية", nd_perfume: "عطر", nd_bk1: "كتاب", nd_bk2: "كتاب", nd_bk3: "كتاب", nd_rib_pk: "شريطة شعر", nd_rib_w: "شريطة شعر", nd_rib_r: "شريطة شعر",
+  nd_stk_star: "ورقة ملصقات", nd_stk_heart: "ورقة ملصقات", nd_stk_anim: "ورقة ملصقات", nd_doll1: "دمية", nd_doll2: "دمية", nd_doll3: "دمية", nd_bag: "حقيبة ظهر", nd_teddy: "دبدوب",
+  nd_sch_math: "كتاب", nd_sch_sci: "كتاب", nd_sch_en: "كتاب", nd_nb_sch: "دفتر", nd_pcase: "مقلمة", nd_pencil: "قلم رصاص", nd_eraser: "مساحة", nd_pil_bun: "وسادة", nd_pil_cat: "وسادة", nd_pil_bear: "وسادة",
+  nd_duvet: "لحاف", nd_drawbox: "صندوق", nd_slip: "شبشب", nd_draw: "رسمة",
+  gb_tb_k: "فرشاة أسنان", gb_tb_l: "فرشاة أسنان", gb_tb_s: "فرشاة أسنان", gb_tb_a: "فرشاة أسنان", gb_tb_n: "فرشاة أسنان", gb_paste: "معجون أسنان", gb_lsoap: "صابون سائل", gb_bar: "صابونة", gb_sun: "واقي شمس",
+  gb_fwash: "غسول وجه", gb_shamp: "شامبو", gb_bwash: "جل استحمام", gb_loofah: "ليفة", gb_ft_w: "منشفة وجه", gb_ft_n: "منشفة وجه", gb_btowel: "منشفة استحمام", gb_roll: "لفة ورق حمام", gb_bleach: "مطهر",
+  ln_pegbag: "كيس ملاقط", ln_det: "مسحوق غسيل", ln_peg_w: "ملقط غسيل", ln_peg_b: "ملقط غسيل", ln_peg_p: "ملقط غسيل", ln_apron: "مريلة", ln_ktowel: "منشفة مطبخ", ln_k_vest: "فانيلة", ln_a_sock: "جورب", gb_fresh: "معطّر جو",
+  kt_peas: "كيس بازلاء", kt_fbread: "خبز عربي", kt_falmix: "عجينة فلافل", kt_milk: "حليب", kt_carton: "كرتونة بيض", kt_cheese: "جبنة", kt_olives: "مرطبان زيتون", kt_water: "قنينة ماء",
+  kt_whisk: "مخفقة", kt_spat: "مقلّب", kt_dsoap: "سائل جلي", kt_sponge: "إسفنجة", kt_pot: "قدر", kt_ladle: "مغرفة", kt_rice: "كيس رز", kt_sugar: "كيس سكر", kt_flour: "كيس طحين", kt_sunoil: "زيت قلي", kt_lembowl: "صحن ليمون", kt_olive: "زيت زيتون",
+  kt_sp_cori: "كزبرة", kt_sp_card: "هيل", kt_sp_garlic: "ثوم بودرة", kt_sp_mint: "نعناع مجفف", kt_sp_nutmeg: "جوزة الطيب",
+  lv_teapot: "إبريق شاي", lv_cup: "فنجان", lv_remote: "ريموت", lv_ph_kids: "صورة", lv_ph_sea: "صورة", lv_souv1: "مجسم جمل", lv_souv2: "صحن نحاس", lv_rose: "ماء ورد", lv_cushR: "وسادة", lv_cushG: "وسادة",
+  lv_kshoe: "حذاء", lv_lsand: "صندل", lv_nshoe: "حذاء",
+  pr_quran: "مصحف", pr_kglass: "نظارة قراءة", pr_wglass: "كاسة ماء", pk_thobe_w: "ثوب", pk_thobe_g: "ثوب", pk_shirt: "قميص", pk_vest: "فانيلة",
+  pl_dress_g: "فستان", pl_dress_b: "فستان", pl_abaya: "عباية", pl_hijab1: "حجاب", pl_hijab2: "حجاب", pl_scarf: "وشاح", pr_comb1: "مشط", pr_rwater: "ماء ورد",
+  pr_th_gold: "بكرة خيط", pr_th_red: "بكرة خيط", pr_th_blk: "بكرة خيط", pr_th_wht: "بكرة خيط", pr_th_blu: "بكرة خيط", pr_th_grn: "بكرة خيط", pr_th_gry: "بكرة خيط", pr_th_bge: "بكرة خيط",
+  pr_fabric: "قطعة قماش", pr_sciss: "مقص", pr_pins: "مخدة دبابيس", pr_tape: "متر قياس", pr_pil: "مخدة", pr_duv: "لحاف",
+  pr_idK: "بطاقة هوية", pr_rcpt: "إيصال", pr_wallet: "محفظة", pr_tasbihK: "مسبحة", pr_oud: "دهن عود", pr_antac: "حبوب حموضة", pr_debt: "دفتر", pr_cartkey: "مفاتيح", pr_charger: "شاحن", pr_penK: "قلم جاف", pr_rkey: "مفتاح",
+  pr_env: "ظرف", pr_hcream: "كريم يدين", pr_tasbihL: "مسبحة", pr_pain: "مسكّن", pr_exp: "دفتر", pr_cpurse: "جزدان", pr_pencilL: "قلم رصاص", pr_kidsph: "صورة",
+  pr_phoneK: "هاتف", pr_clock: "منبه", pr_phoneL: "هاتف", pr_kohl: "قلم كحل", pr_lips: "أحمر شفاه", pr_brow: "قلم حواجب", pr_bsciss: "مقص حواجب", pr_hbrush: "فرشاة شعر", pr_hpins: "دبابيس حجاب", pr_mkrem: "مزيل مكياج",
+  pr_radio: "راديو", pr_teag: "كاسة شاي", pr_rugK: "سجادة صلاة", pr_rugL: "سجادة صلاة", pr_wbl1: "بطانية", pr_wbl2: "بطانية", pr_isdal: "إسدال صلاة", pr_eid: "قطعة قماش", pr_lav: "كيس لافندر",
+  pr_scrap0: "قصاصة قماش", pr_scrap1: "قصاصة قماش", pr_scrap2: "قصاصة قماش", pr_scrap3: "قصاصة قماش", pr_scrap4: "قصاصة قماش", pr_scrap5: "قصاصة قماش", pr_scrap6: "قصاصة قماش", pr_scrap7: "قصاصة قماش", pr_scrap8: "قصاصة قماش",
+  pr_needle: "علبة إبر", pr_bk_riyad: "كتاب", pr_bk_hisn: "كتيّب", pr_bk_cook: "كتاب", pr_bk_sew: "مجلة", pr_bk_album: "ألبوم صور", pr_bk_bills: "ملف",
+  pk_wshirt: "قميص", pl_hdress: "جلابية", pk_sweat: "منشفة"
+};
+// وصف إضافي لما الاسم القديم ما يكفي
+var PR_DSC = {
+  pr_phoneL: "هاتف آيفون قديم بكفر وردي وشاشته فيها خدش صغير. حق ليلى. مقفول برمز.",
+  pr_phoneK: "هاتف أندرويد رخيص بكفر جلد أسود، أطرافه مقشّرة. حق كريم. مقفول برمز.",
+  spray: "رشاش ماء صغير باللون الأزرق، يشيل 300 مل. حق ستيفن، يرش فيه أصصه كل صباح. يتعبّى من أي حنفية أو الدش أو النهر أو بقع المطر.",
+  pr_hcream: "علبة كريم يدين بريحة الورد (75 غ). حق ليلى، يدينها تنشف من الخياطة والغسيل."
+};
+var PR_KEEPI = { lv_ph_kids: 1, pr_kidsph: 1, pr_idK: 1, lv_ph_sea: 1 };
+function prOwnerOf(n) { var o = null; PR_PPL.forEach(function (p) { if (n.indexOf(p) >= 0 && !o) o = p; }); return o; }
+function prDescOf(n) {
+  // يشيل اسم الشخص وأقواس الملكية، ويخلي باقي الوصف (اللون، المادة، النوع)
+  var own = prOwnerOf(n), d = n, i = d.lastIndexOf(" ("), mid = false;
+  if (i > 0 && d.charAt(d.length - 1) == ")") { var inside = d.slice(i + 2, -1); if (PR_PPL.indexOf(inside) >= 0) d = d.slice(0, i); else if (inside.indexOf(" ") < 0 && own && inside.indexOf(own) >= 0) d = d.slice(0, i); }
+  if (own) { var w = d.split(" "), j = w.indexOf(own); if (j > 0) { mid = true; w.splice(j, 1); if (j < w.length) for (var q = j; q < w.length; q++) if (w[q].indexOf("ال") == 0 && w[q].length > 3) w[q] = w[q].slice(2); } d = w.join(" "); }
+  return { d: d.split("كتاب: ").join("").split("كتاب جامعي: ").join("كتاب جامعي: ").trim(), own: own };
+}
+function prRenameAll() {
+  Object.keys(PR_NM).forEach(function (k) {
+    var P = PK[k]; if (!P || P._on) return;
+    var old = P.name, nw = PR_NM[k]; P._on = old; P.name = nw;
+    if (PR_DSC[k]) { P.info = PR_DSC[k]; return; }
+    if (PR_KEEPI[k]) { if (old.indexOf(":") > 0 && (P.info || "").indexOf(old.split(":")[1].trim()) < 0) P.info = old.split(":")[1].trim() + ". " + (P.info || ""); return; }
+    var q = prDescOf(old), info = P.info || "", pre = "";
+    if (q.d && q.d != nw && info.indexOf(q.d) != 0) pre = q.d + ".";
+    if (q.own && info.indexOf("حق " + q.own) < 0) pre += (pre ? " " : "") + "حق " + q.own + ".";
+    P.info = (pre + (pre && info ? " " : "") + info).trim();
+  });
+}
+prRenameAll();
+
+// ---------- 2) المساحة: ما تكون أصغر من اللي فيها أصلًا (الرف والطاولة كانوا يرفضون يرجع لهم غرضهم) ----------
+FUC.prBook.cap = 30; FUC.prSide.cap = 10;
+Object.keys(FUC).forEach(function (k) { var C = FUC[k]; if (C.cap == null) return; var u = fuUsed(C); if (u > C.cap) C.cap = Math.ceil(u * 1.2); });
+// قسم «الغطاء» يقبل لحاف وبطانية، و«الوسائد» تقبل أي مخدة (الاسم القديم blanket كان يرفض اللحاف)
+var _fuAcceptR4 = fuAccept;
+fuAccept = function (sec, id) {
+  var k = fuK(id);
+  if (sec.a == "blanket") return k == "blanket" || k == "duvet";
+  if (sec.a == "pillow") return k == "pillow" || k == "apillow" || k == "cushion";
+  return _fuAcceptR4(sec, id);
+};
+
+// ---------- 3) سرير الوالدين بالصورة: بالطول (الراس فوق والرجول تحت) ----------
+var _fuSceneR4 = fuScene;
+fuScene = function (C) {
+  if (C.id == "prBed") return { W: 210, H: 300, bg: prBgBedV, secs: [{ r: [44, 40, 122, 40], lay: "vpil" }, { r: [40, 86, 130, 122], lay: "fill" }, { r: [40, 210, 130, 22], lay: "fill", feet: 1 }, { r: [14, 252, 182, 40], lay: "free" }] };
+  return _fuSceneR4(C);
+};
+function prBgBedV(g, S, C, rng) {
+  var wd = "#5a3420", W = S.W; fWood(g, 0, 0, W, S.H, "#3a2a1e", rng); g.fillStyle = "rgba(0,0,0,0.25)"; g.fillRect(0, 0, W, S.H);
+  // ظل السرير على الأرض
+  g.fillStyle = "rgba(0,0,0,0.35)"; g.fillRect(30, 12, 156, 232);
+  // اللوح المنحوت (الراس) فوق
+  fWood(g, 26, 4, 158, 30, wd, rng); fR(g, 26, 4, 158, 2, shade(wd, 0.3)); fR(g, 26, 32, 158, 2, shade(wd, -0.35));
+  g.strokeStyle = shade(wd, 0.25); g.lineWidth = 1; g.beginPath(); g.moveTo(40, 26); g.quadraticCurveTo(105, 2, 170, 26); g.stroke();
+  for (var i = 0; i < 9; i++) { var x = 46 + i * 15; fEl(g, x, 20, 2.4, 2.4, shade(wd, -0.25)); fP(g, x - 1, 19, shade(wd, 0.3)); }
+  fEl(g, 105, 15, 6, 5, shade(wd, -0.3)); fEl(g, 105, 15, 3.4, 2.6, "#c8a050");
+  fR(g, 22, 2, 8, 34, shade(wd, -0.15)); fR(g, 180, 2, 8, 34, shade(wd, -0.15)); fEl(g, 26, 4, 4, 3, shade(wd, 0.2)); fEl(g, 184, 4, 4, 3, shade(wd, 0.2));
+  // الإطار الجانبي والمرتبة بالملاءة البيج
+  fR(g, 32, 34, 6, 206, shade(wd, -0.1)); fR(g, 172, 34, 6, 206, shade(wd, -0.1)); fR(g, 32, 34, 1, 206, shade(wd, 0.25)); fR(g, 177, 34, 1, 206, shade(wd, -0.4));
+  var sh = "#e8dcc0"; fR(g, 38, 34, 134, 202, sh); fR(g, 38, 34, 134, 2, "#f6eedc");
+  for (var y = 40; y < 234; y += 7) fR(g, 38, y, 134, 1, "rgba(200,184,150,0.35)"); // نسيج الملاءة
+  fR(g, 38, 34, 2, 202, "#f4ead6"); fR(g, 170, 34, 2, 202, "#cfc0a0");
+  // اللوح التحتي (الرجول)
+  fWood(g, 26, 236, 158, 10, wd, rng); fR(g, 26, 236, 158, 1, shade(wd, 0.3)); fR(g, 22, 234, 8, 14, shade(wd, -0.15)); fR(g, 180, 234, 8, 14, shade(wd, -0.15));
+  // تحت السرير: ظلمة وغبار
+  fR(g, 10, 250, W - 20, 46, "#1e1612"); fR(g, 10, 250, W - 20, 2, "#3a2a1e"); for (var d = 0; d < 26; d++) fP(g, 14 + rng() * (W - 28), 256 + rng() * 36, "rgba(160,140,110,0.4)");
+  fuLabel(g, "تحت السرير", W / 2, 298, "#8a7a68");
+}
+function prPillowV(g, x, y, w, h, c) {
+  var d = shade(c, -0.16), l = shade(c, 0.1);
+  g.fillStyle = "rgba(0,0,0,0.18)"; g.fillRect(x + 2, y + 3, w, h);
+  g.fillStyle = c; g.beginPath(); g.moveTo(x + 3, y); g.quadraticCurveTo(x + w / 2, y + 3, x + w - 3, y); g.quadraticCurveTo(x + w + 1, y + h / 2, x + w - 3, y + h); g.quadraticCurveTo(x + w / 2, y + h - 3, x + 3, y + h); g.quadraticCurveTo(x - 1, y + h / 2, x + 3, y); g.fill();
+  fEl(g, x + w / 2, y + h / 2, w / 2 - 6, h / 2 - 5, l); fEl(g, x + w / 2 + 2, y + h / 2 + 2, w / 2 - 12, h / 2 - 9, c);
+  fR(g, x + 6, y + h - 4, w - 12, 1, d); fP(g, x + 2, y + 1, d); fP(g, x + w - 3, y + 1, d); fP(g, x + 2, y + h - 2, d); fP(g, x + w - 3, y + h - 2, d);
+}
+var _fuDrawSecR4 = fuDrawSec;
+fuDrawSec = function (g, C, sec, si, q) {
+  if (C.id != "prBed") { _fuDrawSecR4(g, C, sec, si, q); return; }
+  var r = q.r, ct = C.id, L = sec.slots.filter(function (z) { return z; });
+  if (q.lay == "vpil") { L.slice(0, 3).forEach(function (id, i) { var n = Math.min(2, L.length), w = n == 1 ? 60 : 58, x = n == 1 ? r[0] + r[2] / 2 - 30 : r[0] + i * (r[2] - w) / Math.max(1, n - 1); if (i > 1) x = r[0] + r[2] / 2 - 29; prPillowV(g, x, r[1] + (i > 1 ? 6 : 0), w, 30, fuCol(id)); fuHit(x, r[1], w, 32, { id: id, ct: ct, si: si }); }); return; }
+  if (q.lay == "fill") {
+    var id2 = L[0]; if (!id2) return; var c = fuCol(id2), c2 = fuCol2(id2) || shade(c, 0.3), dk = shade(c, -0.22), lt = shade(c, 0.12), k = fuIK(id2);
+    if (q.feet) { // بطانية مطوية عرضيًا عند الرجول
+      fR(g, r[0] - 2, r[1], r[2] + 4, r[3], c); fR(g, r[0] - 2, r[1], r[2] + 4, 2, lt); fR(g, r[0] - 2, r[1] + r[3] - 2, r[2] + 4, 2, dk);
+      fR(g, r[0] - 2, r[1] + 7, r[2] + 4, 1, dk); fR(g, r[0] - 2, r[1] + 14, r[2] + 4, 1, dk); fuHit(r[0], r[1], r[2], r[3], { id: id2, ct: ct, si: si }); return;
+    }
+    // لحاف يغطي المرتبة وينسدل على الجانبين، وطرفه فوق مطوي يبين الملاءة
+    g.fillStyle = "rgba(0,0,0,0.2)"; g.fillRect(r[0] - 6, r[1] + 4, r[2] + 12, r[3]);
+    fR(g, r[0] - 6, r[1], r[2] + 12, r[3], c); fR(g, r[0] - 6, r[1], 4, r[3], dk); fR(g, r[0] + r[2] + 2, r[1], 4, r[3], dk);
+    fR(g, r[0] - 6, r[1], r[2] + 12, 12, lt); fR(g, r[0] - 6, r[1] + 11, r[2] + 12, 1, dk); fR(g, r[0] - 6, r[1], r[2] + 12, 1, shade(c, 0.25)); // الطية
+    if (k == "duvet") { // تطريز وخياطة اللحاف
+      for (var qy = r[1] + 24; qy < r[1] + r[3] - 4; qy += 20) for (var qx = r[0] + 12; qx < r[0] + r[2]; qx += 22) { fR(g, qx - 5, qy, 11, 1, shade(c, -0.08)); fR(g, qx, qy - 5, 1, 11, shade(c, -0.08)); fP(g, qx, qy, c2); fP(g, qx - 2, qy - 2, c2); fP(g, qx + 2, qy + 2, c2); fP(g, qx - 2, qy + 2, c2); fP(g, qx + 2, qy - 2, c2); }
+      fR(g, r[0] - 6, r[1] + r[3] - 6, r[2] + 12, 2, c2);
+    } else for (var sy = r[1] + 18; sy < r[1] + r[3]; sy += 12) fR(g, r[0] - 4, sy, r[2] + 8, 1, c2);
+    for (var f = 0; f < 4; f++) fR(g, r[0] + 20 + f * 26, r[1] + 30 + (f % 2) * 30, 1, 26, shade(c, -0.06)); // تجاعيد خفيفة
+    fuHit(r[0] - 6, r[1], r[2] + 12, r[3], { id: id2, ct: ct, si: si }); return;
+  }
+  _fuDrawSecR4(g, C, sec, si, q);
+};
+FUC.prBed.cap = 40;
+
+// ---------- 4) جزدان ليلى: قفل «طق» ينفتح وينسد. مسكّر = ما تشوف ولا تلمس اللي داخله ----------
+var _prDrawPurseOpen = prDrawPurse;
+function prPurseOpen(C) { return !!fuSt(C.item).open; }
+prDrawPurse = function (g, C, sec, si, q) {
+  var cx = 100, c = "#8a3a4a";
+  if (prPurseOpen(C)) { _prDrawPurseOpen(g, C, sec, si, q); fuHit(cx - 66, 40, 132, 16, { act: "kiss" }); fuHit(cx - 12, 36, 24, 14, { act: "kiss" }); fuLabel(g, "انقر الإطار يسكّر", cx, 162, "#e8d8c0"); return; }
+  // مسكّر: الجسم منفوخ شوي، الإطار المعدني مقفول والكرتين متشابكات فوق
+  g.fillStyle = "rgba(0,0,0,0.3)"; g.beginPath(); g.ellipse(cx + 3, 150, 64, 8, 0, 0, 6.3); g.fill();
+  g.fillStyle = shade(c, -0.25); g.beginPath(); g.moveTo(40, 78); g.quadraticCurveTo(26, 150, cx, 152); g.quadraticCurveTo(174, 150, 160, 78); g.closePath(); g.fill();
+  g.fillStyle = c; g.beginPath(); g.moveTo(43, 80); g.quadraticCurveTo(31, 146, cx, 148); g.quadraticCurveTo(169, 146, 157, 80); g.closePath(); g.fill();
+  for (var y = 88; y < 146; y += 4) for (var x = 46; x < 156; x += 4) if ((x + y) % 8 == 0) fP(g, x, y, shade(c, -0.08)); // نسيج القماش
+  fEl(g, cx - 18, 112, 26, 26, shade(c, 0.06)); // انتفاخ من الفكة
+  [[70, 116], [100, 128], [130, 116]].forEach(function (p, k) { var pc = k % 2 ? "#e8d8c0" : "#d8b860"; for (var a = 0; a < 6.28; a += 1.2566) fEl(g, p[0] + Math.cos(a) * 3, p[1] + Math.sin(a) * 3, 1.6, 1.6, pc); fEl(g, p[0], p[1], 1.2, 1.2, "#c84a3a"); fEl(g, p[0] + 6, p[1] + 2, 2, 1, "#4a8a4a"); fEl(g, p[0] - 6, p[1] + 2, 2, 1, "#4a8a4a"); });
+  // الإطار المعدني المقفول (قوس واحد) والقماش مكشكش تحته
+  for (var x2 = 44; x2 < 157; x2 += 3) fP(g, x2, 82 + Math.sin(x2 * 0.4), shade(c, 0.2));
+  g.strokeStyle = "#8a8e96"; g.lineWidth = 4; g.beginPath(); g.moveTo(40, 82); g.quadraticCurveTo(cx, 66, 160, 82); g.stroke();
+  g.strokeStyle = "#d8dce2"; g.lineWidth = 2; g.beginPath(); g.moveTo(41, 81); g.quadraticCurveTo(cx, 65, 159, 81); g.stroke();
+  g.strokeStyle = "#f4f6f8"; g.lineWidth = 1; g.beginPath(); g.moveTo(52, 77); g.quadraticCurveTo(cx - 20, 70, cx - 8, 70); g.stroke();
+  fEl(g, 40, 83, 3, 3, "#a8acb4"); fEl(g, 160, 83, 3, 3, "#a8acb4"); // المفصلات
+  fEl(g, cx - 3.5, 66, 4.2, 4.2, "#9a9ea6"); fEl(g, cx + 3.5, 66, 4.2, 4.2, "#b8bcc4"); fEl(g, cx - 4.4, 65, 1.6, 1.6, "#f4f6f8"); fEl(g, cx + 2.6, 65, 1.6, 1.6, "#ffffff"); // الكرتين متشابكات
+  fuHit(cx - 66, 56, 132, 34, { act: "kiss" }); fuLabel(g, "مسكّر · انقر القفل يفتح", cx, 162, "#e8d8c0");
+};
+var _fuSceneActR4 = fuSceneAct;
+fuSceneAct = function (C, a) {
+  if (a == "kiss" && C.item) { var st = fuSt(C.item); st.open = st.open ? 0 : 1; fuSnd("click"); FUICO2 = {}; log(st.open ? "ستيفن فتح قفل الجزدان… «طق»." : "ستيفن سكّر الجزدان… «طق»."); buildMenu("fu"); return; }
+  _fuSceneActR4(C, a);
+};
+var _fuSceneTapR4 = fuSceneTap;
+fuSceneTap = function (C, x, y) {
+  if (C.scene == "purse" && !prPurseOpen(C)) {
+    var onAct = FU_HITS.some(function (h) { return h.act && x >= h.x && y >= h.y && x <= h.x + h.w && y <= h.y + h.h; });
+    if (!onAct) { log("الجزدان مسكّر. افتح القفل أول."); return; }
+  }
+  _fuSceneTapR4(C, x, y);
+};
+
+// ---------- 5) سجادة الصلاة: تنفرد على الأرض بأي مكان (مثل سجادة اليوغا)، والمحراب لجهة القبلة، والمسها تنطوي وترجع بيدك ----------
+//   كل سجادة مفرودة تنحفظ بحاوية خفية (prSp0..2) عشان ما تضيع ولا ترجع لمكانها بالغلط، ومكانها بـ FUS (أرقام بس)
+var PR_SPN = 3;
+for (var _s = 0; _s < PR_SPN; _s++) {
+  fuCt("prSp" + _s, "سجادة صلاة مفروشة", [["على الأرض", "prayer", [], 1]]); FUC["prSp" + _s].cap = 3;
+  fuAdd({ id: "prSp" + _s, kind: "psprd", n: "سجادة صلاة مفروشة", f: 1, x: 0, y: 0, w: 7, d: 11, H: 0, flat: 1, hit: false, sp: _s });
+  FUS["sp" + _s + "x"] = 0; FUS["sp" + _s + "y"] = 0; FUS["sp" + _s + "f"] = 1; FUS["sp" + _s + "b"] = BID.s4.i;
+}
+function prIsRug(id) { return id && PKDEF[id] && PK[PKDEF[id].item] && PK[PKDEF[id].item].fu && PK[PKDEF[id].item].fu.k == "prayer"; }
+function prSpItem(i) { return FUC["prSp" + i].s[0].slots.filter(function (z) { return z; })[0] || null; }
+function prSpSync(i) { var o = FUID["prSp" + i], b = BD[FUS["sp" + i + "b"]] || BID.s4; o.b = b.id; o.f = FUS["sp" + i + "f"]; o.x = FUS["sp" + i + "x"]; o.y = FUS["sp" + i + "y"]; }
+function prSpread(h) {
+  var it = PS.hands[h], b = bAt(player.x, player.y); if (!it) return;
+  if (!b) { log("افرد السجادة داخل البيت، على أرض نظيفة."); return; }
+  var i = -1; for (var k = 0; k < PR_SPN; k++) if (!prSpItem(k)) { i = k; break; } if (i < 0) return;
+  FUS["sp" + i + "b"] = b.i; FUS["sp" + i + "f"] = Math.min(player.floor, b.fl - 1); FUS["sp" + i + "x"] = Math.round((player.x - b.x - 3.5) * 2) / 2; FUS["sp" + i + "y"] = Math.round((player.y - b.y - 10) * 2) / 2;
+  FUC["prSp" + i].s[0].slots = [it.id]; PS.hands[h] = null; prSpSync(i); fuClearCache("prSp" + i);
+  plAdvance(1); fuSnd("cloth"); player.dir = "N"; plHudT = 0; plActT = 0;
+  log("ستيفن فرد " + fuItName(it.id) + " على الأرض، والمحراب لجهة القبلة.");
+}
+function prSpFold(o) {
+  var i = o.sp, id = prSpItem(i), h = plFreeHand(); if (!id) return;
+  if (!h) { log("يدين ستيفن ممتلئة. فضّ يد عشان تطوي السجادة."); return; }
+  FUC["prSp" + i].s[0].slots = [null]; PS.hands[h] = { key: PKDEF[id].item, id: id }; fuSnd("cloth"); plAdvance(1); plHudT = 0; plActT = 0;
+  log("ستيفن طوى " + fuItName(id) + " بعناية، طيّة على طيّة، وشالها.");
+}
+function prOnSp() { for (var i = 0; i < PR_SPN; i++) { if (!prSpItem(i)) continue; var o = FUID["prSp" + i], b = BID[o.b]; if (player.floor == o.f && player.x > b.x + o.x - 1 && player.x < b.x + o.x + o.w + 1 && player.y > b.y + o.y - 1 && player.y < b.y + o.y + o.d + 2) return o; } return null; }
+var _fuShownR4 = fuShown;
+fuShown = function (o) { if (o.kind == "psprd") { if (!prSpItem(o.sp)) return false; prSpSync(o.sp); } return _fuShownR4(o); };
+function prPaintPrayerRug(g, W, D, c, c2) {
+  var dk = shade(c, -0.3), lt = shade(c, 0.18);
+  fR(g, 0, 2, W, D - 4, c); fR(g, 0, 2, W, 1, lt); fR(g, 0, D - 3, W, 1, dk);
+  for (var x = 1; x < W; x += 2) { fR(g, x, 0, 1, 2, "#e8dcc0"); fR(g, x, D - 2, 1, 2, "#e8dcc0"); } // الشراشيب
+  // الإطار: خطين ذهبي وزخرفة مكررة
+  g.strokeStyle = c2; g.lineWidth = 1; g.strokeRect(2.5, 4.5, W - 5, D - 9); g.strokeStyle = shade(c2, -0.25); g.strokeRect(4.5, 6.5, W - 9, D - 13);
+  for (var y = 8; y < D - 8; y += 4) { fP(g, 3, y, c2); fP(g, W - 4, y, c2); }
+  // المحراب (قوس مدبب) لجهة القبلة + قنديل معلّق
+  var mx = W / 2, top = 9; g.fillStyle = dk; g.beginPath(); g.moveTo(7, D - 9); g.lineTo(7, top + 10); g.quadraticCurveTo(7, top + 2, mx, top); g.quadraticCurveTo(W - 7, top + 2, W - 7, top + 10); g.lineTo(W - 7, D - 9); g.closePath(); g.fill();
+  g.strokeStyle = c2; g.beginPath(); g.moveTo(7, D - 9); g.lineTo(7, top + 10); g.quadraticCurveTo(7, top + 2, mx, top); g.quadraticCurveTo(W - 7, top + 2, W - 7, top + 10); g.lineTo(W - 7, D - 9); g.stroke();
+  fR(g, mx, top + 2, 1, 4, c2); fEl(g, mx + 0.5, top + 8, 1.6, 2, c2); fP(g, mx, top + 7, "#f4e8b0");
+  for (var r = 0; r < 4; r++) { var yy = top + 16 + r * 7; fP(g, mx, yy, c2); fP(g, mx - 2, yy + 2, c2); fP(g, mx + 2, yy + 2, c2); fP(g, mx, yy + 4, c2); }
+  fR(g, 8, D - 13, W - 16, 1, shade(c, -0.12)); // أثر الطي بالنص
+  fR(g, 2, Math.round(D / 2), W - 4, 1, shade(c, -0.08));
+}
+var _fuDrawRaw0R4 = fuDrawRaw0;
+fuDrawRaw0 = function (o) {
+  if (o.kind == "psprd") {
+    var id = prSpItem(o.sp); if (!id) return; var bx = fuBX(o), by = fuBY(o);
+    var c = fuSprite(o, PKDEF[id].item, function (g) { prPaintPrayerRug(g, o.w * FR, o.d * FR, fuCol(id), fuCol2(id) || "#d8b860"); }, o.w, o.d);
+    ctx.fillStyle = "rgba(0,0,0,0.12)"; ctx.fillRect(bx + o.x + 0.3, by + o.y + 0.4, o.w, o.d); fuBlit(c, bx + o.x, by + o.y); return;
+  }
+  _fuDrawRaw0R4(o);
+};
+var _FU_DLR4 = FU_DL;
+FU_DL = function (dl) { var n0 = dl.length; _FU_DLR4(dl); for (var i = n0; i < dl.length; i++) { var u = dl[i].u; if (u && u.kind == "psprd") { dl[i].y = -6e8 + 2; u.by = dl[i].y; } } };
+var _fuTouchR4 = fuTouch;
+fuTouch = function (o) { if (o.kind == "psprd") { prSpFold(o); return; } _fuTouchR4(o); };
+
+// ---------- 6) مكان أي غرض بالعالم (عشان صوت المنبه والراديو يطلع من مكانهم الحقيقي) ----------
+//   يرجع {x, y, f, muf}: muf = قد إيش الصوت مكتوم (داخل درج أو شنطة أو صندوق مسكّر)
+function prItemPos(id, depth) {
+  depth = depth || 0; var w = hmWhere(id);
+  if (w == "hand" || w == "worn") return { x: player.x, y: player.y, f: player.floor, muf: 1 };
+  if (w == "ground") { var g = null; OBJS.forEach(function (o) { if (o.it && o.it.id == id) g = o; }); if (g) return { x: g.x, y: g.y, f: g.b ? g.f : 0, muf: 1 }; }
+  if (!w) return null;
+  var C = FUC[w]; if (C && C.item && depth < 4) { var p = prItemPos(C.item, depth + 1); if (p) p.muf *= 0.45; return p; }
+  var o = FUID[w]; if (!o) { var fo = null; FU.forEach(function (q) { if (!fo && q.ct == w) fo = q; }); o = fo; }
+  if (!o) return null; var b = BID[o.b], muf = 1;
+  var sec = null; C && C.s.forEach(function (s, si) { if (s.slots.indexOf(id) >= 0) sec = si; });
+  if (/* أقسام بباب: مسكّرة = صوت مكتوم */ (w == "prNsK" && sec == 1 && !FUS.nsKd) || (w == "prNsL" && sec == 1 && !FUS.nsLd) || (w == "prChest" && !FUS.chO) || (w == "prHamp" && !FUS.hmpO) || w == "prWard" || w == "ward") muf = 0.3;
+  return { x: b.x + o.x + o.w / 2, y: b.y + o.y + o.d / 2, f: o.f, b: b, muf: muf };
+}
+// قوة الصوت عند ستيفن: المسافة، والدور، والجدران (برا البيت يخف كثير)
+function prHearVol(p, far) {
+  if (!p) return 0; var d = Math.hypot(player.x - p.x, player.y - p.y), bp = bAt(p.x, p.y), bs = bAt(player.x, player.y);
+  var v = Math.max(0, 1 - Math.max(0, d - 4) / (far || 50));
+  if (bp !== bs) v *= 0.15; else if (bp && player.floor != p.f) v *= 0.25; else if (bp && hmRoomK(player) != hmRoomK({ x: p.x, y: p.y, floor: p.f })) v *= 0.45;
+  return v * (p.muf == null ? 1 : p.muf);
+}
+prRadPos = function () { return prItemPos("pr_radio#1") || { x: player.x, y: player.y, f: player.floor, muf: 1 }; };
+prRadTick = (function (prev) { return function () {
+  prev(); if (!PR_RAD || !SND.ctx) return;
+  try { PR_RAD.out.gain.setTargetAtTime(0.26 * prHearVol(prRadPos(), 48), SND.ctx.currentTime, 0.15); } catch (e) {}
+}; })(prRadTick);
+prAlmTick = function () {
+  if (!FUS.almR || !SND.ctx || !SND.on) return; var c = SND.ctx, now = c.currentTime;
+  var vol = Math.max(0.015, prHearVol(prItemPos("pr_clock#1"), 70));
+  if (PR_ALM.next < now) PR_ALM.next = now + 0.02; var guard = 0;
+  while (PR_ALM.next < now + 0.4 && guard++ < 60) {
+    var t = PR_ALM.next, k = Math.floor((t * 1000) % 2100); if (k > 1500) { PR_ALM.next += 0.1; continue; }
+    var hi = Math.floor(t * 18) % 2; try { sTone(t, 0.09, hi ? 2950 : 2380, hi ? 2930 : 2370, 0.05 * vol, "sine", 0.001); sTone(t, 0.06, hi ? 7200 : 5900, hi ? 7100 : 5850, 0.015 * vol, "sine", 0.001); } catch (e) {}
+    PR_ALM.next += 1 / 18;
+  }
+};
+
+// ---------- 7) رشاش الماء: 300 مل، كل رشة تنقص، ويتعبّى من الحنفيات والدش والنهر وبقع المطر ----------
+HM_AMT.spray = [300, 180, "مل"];
+var PR_SPRAY = IT.sill[0];
+function prSprayHand() { return ktHand(function (id, k) { return k == "spray"; }); }
+var _fuWaterR4 = fuWater;
+fuWater = function () {
+  var h = prSprayHand(), id = h ? h.id : (fuHas("sill", PR_SPRAY) ? PR_SPRAY : null);
+  if (!id) { _fuWaterR4(); return; }
+  if (hmAmt(id) < 20) { fuSnd("spray"); log("الرشاش فاضي تقريبًا… يطلع هوا مع قطرات. عبّه من حنفية أو من الدش."); return; }
+  hmUse(id, 30); _fuWaterR4(); log("(باقي بالرشاش " + hmAmt(id) + " مل)");
+};
+function prRefill(id, src) {
+  var A = HM_AMT.spray, a = hmAmt(id); if (a >= A[0] - 1) { log("الرشاش مليان أصلًا."); return; }
+  fuSt(id).amt = A[0]; if (src == "puddle") fuSt(id).muddy = 1; else if (src != "river") fuSt(id).muddy = 0; else fuSt(id).muddy = 1;
+  FUICO2 = {}; fuSnd("pour"); plAdvance(1); plHudT = 0; plActT = 0;
+  log({ ksink: "ستيفن فك راس الرشاش وعبّاه من حنفية المطبخ (300 مل).", bsink: "ستيفن عبّى الرشاش من حنفية المغسلة (300 مل).", shower: "ستيفن فتح الدش شوي وعبّى الرشاش… ورجّع سكّره.", river: "ستيفن غطّس الرشاش بنهر الطين… الماء بني وريحته مو حلوة.", puddle: "ستيفن عبّى الرشاش من بقعة مطر. الماء فيه شوية طين." }[src] || "ستيفن عبّى الرشاش.");
+}
+// لمس الحنفية / المغسلة / الدش والرشاش باليد = يتعبّى
+var _fuTouchR4b = fuTouch;
+fuTouch = function (o) {
+  var h = prSprayHand();
+  if (h && (o.id == "ktSinkC" || o.id == "gbSink" || o.id == "gbShower")) { prRefill(h.id, o.id == "ktSinkC" ? "ksink" : (o.id == "gbSink" ? "bsink" : "shower")); return; }
+  _fuTouchR4b(o);
+};
+// لمس النهر أو بقعة ماء بعد المطر والرشاش باليد
+var _hitTestR4 = hitTest;
+hitTest = function (x, y) {
+  var h = prSprayHand();
+  if (h && !bAt(x, y)) {
+    var dp = Math.hypot(player.x - x, player.y - y);
+    if (y > RIVER_S - 4 && player.y > RIVER_S - 40 && dp < 34) { prRefill(h.id, "river"); return null; }
+    if (typeof wxPuddleAt == "function" && wxPuddleAt(x, y) && dp < 14) { prRefill(h.id, "puddle"); return null; }
+  }
+  return _hitTestR4(x, y);
+};
+// أيقونة الرشاش: بلاستيك أزرق شفاف يبين مستوى الماء
+hmK("spray");
+var _hmIcoR4 = hmIco;
+hmIco = function (g, k, c, c2, rng, st, key) {
+  if (k == "spray") {
+    var A = HM_AMT.spray, a = st && st.amt != null ? st.amt : A[1], lv = Math.max(0, Math.min(1, a / A[0])), top = 14, bot = 29, wy = Math.round(bot - (bot - top) * lv);
+    fR(g, 10, top, 13, bot - top + 1, "rgba(58,138,216,0.55)"); fR(g, 10, top, 1, bot - top, "rgba(200,230,255,0.8)"); fR(g, 22, top, 1, bot - top, shade(c, -0.35));
+    if (lv > 0) { fR(g, 11, wy, 11, bot - wy + 1, st && st.muddy ? "rgba(120,96,60,0.75)" : "rgba(120,190,240,0.85)"); fR(g, 11, wy, 11, 1, "rgba(230,245,255,0.9)"); }
+    fR(g, 10, bot, 13, 1, shade(c, -0.4)); fR(g, 12, 11, 9, 3, "#e8e8e0"); fR(g, 13, 6, 7, 5, "#f4f4f0"); fR(g, 19, 7, 6, 3, "#f4f4f0"); fP(g, 25, 8, "#8a8a80"); fR(g, 11, 9, 2, 5, "#d8d8d0"); fR(g, 16, 14, 1, 13, "rgba(255,255,255,0.35)");
+    return true;
+  }
+  return _hmIcoR4(g, k, c, c2, rng, st, key);
+};
+
+// ---------- 8) نبتة البوتس: أوراق قلبية مبرقشة على عمود طحلب، وعروق متدلية على الأصيص الفخار، وصحن تحته ----------
+//   بعد الرش: قطرات تلمع على الورق وتنقط من أطرافه على الصحن (دليل إنها ارتوت)
+var PR_DRIP = 0;
+FUID.prPlant.x = 138.5; FUID.prPlant.w = 8.5; FUID.prPlant.H = 10;
+var PR_LEAVES = (function () { // [x, y, حجم, زاوية الطرف، متدلية؟، عمق]
+  var r = mul(4242), L = [], cx = 17, cy = 27;
+  for (var i = 0; i < 17; i++) { var a = -Math.PI * (0.05 + 0.9 * r()), rx = 3 + r() * 9, ry = 2 + r() * 10, x = cx + Math.cos(a) * rx, y = cy + Math.sin(a) * ry * 0.9 + 6 * r();
+    L.push([x, y, 3.6 + r() * 1.1, a + (r() - 0.5) * 0.9, 0, y]); }
+  [[9, 41, 3.1, 2.2], [6, 46, 2.9, 2.0], [4, 51, 2.7, 1.9], [3.5, 56, 2.5, 1.7], [25, 41, 3.1, 0.9], [28, 46, 2.9, 1.1], [29.5, 51.5, 2.6, 1.3], [14, 44, 2.9, 1.7], [12.5, 49, 2.6, 1.5]].forEach(function (p) { L.push([p[0], p[1], p[2], p[3], 1, 60]); });
+  return L.sort(function (a, b) { return a[5] - b[5]; });
+})();
+function prLeaf(g, x, y, s, a, c, dk, hl, va, ol) {
+  g.save(); g.translate(x, y); g.rotate(a);
+  function shape(k) { g.beginPath(); g.moveTo(s * 1.45 * k, 0); g.bezierCurveTo(s * 0.9 * k, -s * 0.95 * k, -s * 0.2, -s * 1.0 * k, -s * 0.35, -s * 0.25); g.lineTo(-s * 0.05, 0); g.lineTo(-s * 0.35, s * 0.25); g.bezierCurveTo(-s * 0.2, s * 1.0 * k, s * 0.9 * k, s * 0.95 * k, s * 1.45 * k, 0); g.fill(); }
+  g.fillStyle = ol; shape(1.12); g.fillStyle = c; shape(1);
+  g.fillStyle = dk; g.globalAlpha = 0.35; g.beginPath(); g.moveTo(s * 1.4, 0); g.bezierCurveTo(s * 0.9, s * 0.9, -s * 0.2, s * 0.95, -s * 0.3, s * 0.2); g.lineTo(s * 0.2, 0); g.fill(); g.globalAlpha = 1; // نص الورقة بالظل
+  g.strokeStyle = dk; g.lineWidth = 0.55; g.beginPath(); g.moveTo(-s * 0.1, 0); g.quadraticCurveTo(s * 0.6, -s * 0.06, s * 1.3, 0); g.stroke();
+  if (va) { g.strokeStyle = va; g.lineWidth = 0.6; g.beginPath(); g.moveTo(s * 0.15, -s * 0.2); g.quadraticCurveTo(s * 0.55, -s * 0.55, s * 0.95, -s * 0.3); g.stroke(); g.beginPath(); g.moveTo(s * 0.3, s * 0.15); g.lineTo(s * 0.7, s * 0.35); g.stroke(); }
+  g.fillStyle = hl; g.fillRect(s * 0.35, -s * 0.55, 1, 1); g.fillRect(s * 0.75, -s * 0.5, 1, 1);
+  g.restore();
+}
+prPaintPlant = function (o, g, rng) {
+  var w = FUS.prPlW, wet = PR_DRIP > performance.now(), dry = w < 0.25, dead = w < 0.08, cx = 17;
+  var c = dead ? "#a8904a" : (dry ? "#8a9a3a" : "#3f8f3c"), c0 = dead ? "#8a7a3a" : (dry ? "#6f7f30" : "#2f7430"), dk = dead ? "#6a4a20" : (dry ? "#55621f" : "#1f5a22"), hl = dry ? "#d0c878" : "#9ae07a", va = dead ? null : (dry ? "#d8c860" : "#e6df78"), ol = dead ? "#5a3a1a" : "#163f18";
+  // الصحن والأصيص الفخار: حافة مضلعة، لمعة، وأثر الماء
+  g.fillStyle = "rgba(0,0,0,0.25)"; g.beginPath(); g.ellipse(cx + 1, 57.5, 12, 2.4, 0, 0, 6.3); g.fill();
+  fEl(g, cx, 56, 11, 2.2, "#8a3e22"); fEl(g, cx, 55.4, 10, 1.6, "#c8704a"); if (wet || w > 0.75) fEl(g, cx, 55.6, 7, 0.9, "rgba(120,170,210,0.6)");
+  g.fillStyle = "#b85a3a"; g.beginPath(); g.moveTo(cx - 9, 41); g.lineTo(cx + 9, 41); g.lineTo(cx + 6.5, 55); g.lineTo(cx - 6.5, 55); g.closePath(); g.fill();
+  fR(g, cx - 10, 38.5, 20, 3.5, "#c86a4a"); fR(g, cx - 10, 38.5, 20, 1, "#e8946a"); fR(g, cx - 10, 41.5, 20, 1, "#7a3018");
+  fR(g, cx - 7, 43, 2, 11, "#d88058"); fR(g, cx + 5, 43, 1.5, 11, "#8a3c22"); for (var i = 0; i < 8; i++) fP(g, cx - 5 + rng() * 10, 44 + rng() * 9, "#a85032");
+  if (w > 0.5) { g.fillStyle = "rgba(70,30,15,0.28)"; g.fillRect(cx - 7, 50, 14, 5); }
+  fR(g, cx - 9, 39.3, 18, 1.4, dead ? "#7a6a4a" : (w > 0.3 ? "#3a2414" : "#6a4a30"));
+  // السيقان (تطلع من التربة وتتدلى على الحافة)
+  g.strokeStyle = shade(c0, -0.2); g.lineWidth = 0.7; g.beginPath();
+  g.moveTo(cx - 6, 40); g.quadraticCurveTo(cx - 12, 44, cx - 13.5, 57); g.moveTo(cx + 6, 40); g.quadraticCurveTo(cx + 13, 44, cx + 12.5, 53); g.moveTo(cx - 2, 40); g.quadraticCurveTo(cx - 4, 45, cx - 4.5, 50);
+  for (var s = 0; s < 6; s++) { g.moveTo(cx - 4 + s * 1.6, 40); g.lineTo(cx - 8 + s * 3, 30 - (s % 3) * 3); } g.stroke();
+  PR_LEAVES.forEach(function (L, i) {
+    var dr = dry ? (L[4] ? 0.25 : 0.55) : 0, a = L[3] + (Math.cos(L[3]) > 0 ? dr : -dr) * (L[4] ? 1 : 1), y = L[1] + (dry && !L[4] ? 2 : 0);
+    var back = !L[4] && L[5] < 24, cc = back ? c0 : c; if (dead && i % 3 == 0) cc = "#8a6a3a";
+    prLeaf(g, L[0], y, L[2] * (dead ? 0.85 : 1), a, cc, dk, hl, (i % 3 != 1) ? va : null, ol);
+    if (wet && i % 2 == 0) { var tx = L[0] + Math.cos(a) * L[2] * 0.7, ty = y + Math.sin(a) * L[2] * 0.7 - 1; fP(g, tx, ty, "#e8f8ff"); fP(g, tx + 1, ty + 1, "rgba(150,205,240,0.9)"); }
+  });
+  if (dead) { fEl(g, 4, 57, 1.8, 0.9, "#8a6a3a"); fEl(g, 30, 57.5, 1.6, 0.8, "#9a7a4a"); }
+};
+// قطرات تنقط من أطراف الورق على الصحن وتلمع
+var _fuDrawRaw0R4b = fuDrawRaw0;
+fuDrawRaw0 = function (o) {
+  if (o.kind != "pplant") { _fuDrawRaw0R4b(o); return; }
+  var wet0 = PR_DRIP > performance.now(), sp = fuSprite(o, "q" + Math.round(FUS.prPlW * 10) + (wet0 ? "w" : ""), function (g, r) { prPaintPlant(o, g, r); }, o.w, o.d + o.H);
+  fuBlit(sp, fuBX(o) + o.x, fuBY(o) + o.y - o.H);
+  if (!wet0) return;
+  var bx = fuBX(o) + o.x - 0.25, by = fuBY(o) + o.y - o.H - 0.25, t = performance.now(), left = (PR_DRIP - t) / 25000;
+  ctx.fillStyle = "rgba(40,60,80," + (0.12 * Math.min(1, left * 2)).toFixed(3) + ")"; ctx.beginPath(); ctx.ellipse(bx + 17 / FR, by + 57.5 / FR, 3, 0.55, 0, 0, 6.3); ctx.fill();
+  PR_LEAVES.forEach(function (L, i) {
+    if (i % 3 != 0) return;
+    var tx = L[0] + Math.cos(L[3]) * L[2] * 1.3, ty = L[1] + Math.sin(L[3]) * L[2] * 1.3, ph = ((t / (520 + i * 37)) + i * 0.29) % 1, end = Math.max(ty + 3, Math.abs(tx - 17) < 10 ? 55 : 58), yy = ty + (end - ty) * ph * ph;
+    if (ph < 0.18) { ctx.fillStyle = "rgba(200,235,255,0.95)"; ctx.fillRect(bx + tx / FR, by + ty / FR, 0.3, 0.3 + ph); }
+    else { ctx.fillStyle = "rgba(170,215,245,0.85)"; ctx.fillRect(bx + tx / FR, by + yy / FR, 0.22, 0.4); }
+  });
+};
+function prMistPlant(id) {
+  if (hmAmt(id) < 10) { fuSnd("spray"); log("الرشاش فاضي… عبّه من الحنفية أو المغسلة أو الدش."); return; }
+  hmUse(id, 15); FUS.prPlW = Math.min(1, FUS.prPlW + 0.22); PR_DRIP = performance.now() + 25000; FUS.prMistT = absMin();
+  fuSnd("spray"); fuClearCache("prPlant"); plAdvance(1); plHudT = 0; plActT = 0;
+  log("ستيفن رش نبتة أمه " + (fuSt(id).muddy ? "بماء فيه طين… " : "") + "رشات خفيفة على الورق والتربة. الماء ينقط من أطراف الورق على الصحن. (باقي " + hmAmt(id) + " مل)");
+}
+var _fuTouchR4c = fuTouch;
+fuTouch = function (o) { var h = prSprayHand(); if (o.id == "prPlant" && h) { prMistPlant(h.id); return; } _fuTouchR4c(o); };
+
+// ---------- 9) صندوق البطانيات: نفس خشب الجوز ونفس النحاس برا وبالصورة ----------
+//   غطا من ثلاث ألواح، زوايا نحاس، شريطين نحاس بمسامير، قفل بلسان ومفتاح، وبطانة أرز محمّرة من جوا
+var PR_CW = "#7a4a2a", PR_BR = "#c8a050", PR_BRL = "#ecd28a", PR_BRD = "#8a6a2a";
+function prChestLid(g, x, y, W, D, rng, s) { // s = مقياس البكسل (1 بالعالم، 2.5 بالصورة)
+  fWood(g, x, y, W, D, shade(PR_CW, 0.12), rng);
+  for (var p = 1; p < 3; p++) fR(g, x, y + Math.round(D * p / 3), W, Math.max(1, s * 0.6), shade(PR_CW, -0.35)); // فواصل الألواح
+  fR(g, x, y, W, Math.max(1, s * 0.6), shade(PR_CW, 0.4)); fR(g, x, y + D - Math.max(1, s * 0.6), W, Math.max(1, s * 0.6), shade(PR_CW, -0.4));
+  [0.24, 0.76].forEach(function (f) { var sx = x + Math.round(W * f - s * 1.5); fR(g, sx, y, Math.round(s * 3), D, PR_BR); fR(g, sx, y, Math.max(1, s * 0.6), D, PR_BRL); fR(g, sx + Math.round(s * 3) - 1, y, 1, D, PR_BRD); for (var k = 0; k < 4; k++) { var ry = y + Math.round((k + 0.5) * D / 4); fEl(g, sx + s * 1.5, ry, s * 0.7, s * 0.7, PR_BRD); fP(g, sx + s * 1.2, ry - s * 0.3, PR_BRL); } });
+  [[x, y, 1, 1], [x + W, y, -1, 1], [x, y + D, 1, -1], [x + W, y + D, -1, -1]].forEach(function (c) { var L = Math.round(s * 5), T = Math.max(1, Math.round(s * 1.4)); fR(g, c[2] > 0 ? c[0] : c[0] - L, c[3] > 0 ? c[1] : c[1] - T, L, T, PR_BR); fR(g, c[2] > 0 ? c[0] : c[0] - T, c[3] > 0 ? c[1] : c[1] - L, T, L, PR_BR); fP(g, c[0] + c[2] * s * 2, c[1] + c[3] * s * 0.7, PR_BRL); });
+}
+function prChestFront(g, x, y, W, H, rng, s, lockUp) {
+  fWood(g, x, y, W, H, PR_CW, rng); fR(g, x, y, W, Math.max(1, s * 0.8), shade(PR_CW, 0.3)); fR(g, x, y + H - Math.max(1, s), W, Math.max(1, s), shade(PR_CW, -0.45));
+  fR(g, x, y + Math.round(H * 0.5), W, Math.max(1, s * 0.5), shade(PR_CW, -0.3)); // فاصل لوحين
+  [0.24, 0.76].forEach(function (f) { var sx = x + Math.round(W * f - s * 1.5); fR(g, sx, y, Math.round(s * 3), H, PR_BR); fR(g, sx, y, Math.max(1, s * 0.6), H, PR_BRL); fEl(g, sx + s * 1.5, y + H * 0.3, s * 0.7, s * 0.7, PR_BRD); fEl(g, sx + s * 1.5, y + H * 0.75, s * 0.7, s * 0.7, PR_BRD); });
+  fR(g, x, y, Math.round(s * 1.4), H, PR_BR); fR(g, x + W - Math.round(s * 1.4), y, Math.round(s * 1.4), H, PR_BR); // زوايا
+  var lx = x + W / 2 - s * 2.5; fR(g, lx, y + (lockUp ? s : 0), Math.round(s * 5), Math.round(s * 6), PR_BR); fR(g, lx, y + (lockUp ? s : 0), Math.round(s * 5), Math.max(1, s * 0.6), PR_BRL); fR(g, lx + s * 5 - 1, y, 1, Math.round(s * 6), PR_BRD);
+  fEl(g, x + W / 2, y + s * 3, s * 0.7, s * 0.7, "#2a1810"); fR(g, x + W / 2 - s * 0.25, y + s * 3, Math.max(1, s * 0.5), Math.round(s * 1.4), "#2a1810"); // ثقب المفتاح
+  fR(g, x + s * 2, y + H - 1, Math.round(s * 3), Math.max(1, s), shade(PR_CW, -0.55)); fR(g, x + W - s * 5, y + H - 1, Math.round(s * 3), Math.max(1, s), shade(PR_CW, -0.55)); // الرجول
+}
+function prChestInside(g, x, y, W, D, rng, s) {
+  var ce = "#a8603a"; fR(g, x, y, W, D, "#3a2214");
+  fWood(g, x + s * 2, y + s * 2, W - s * 4, D - s * 3, ce, rng); // بطانة خشب الأرز
+  g.fillStyle = "rgba(0,0,0,0.35)"; g.fillRect(x + s * 2, y + s * 2, W - s * 4, s * 3); g.fillRect(x + s * 2, y + s * 2, s * 2, D - s * 3); g.fillStyle = "rgba(0,0,0,0.15)"; g.fillRect(x + W - s * 4, y + s * 2, s * 2, D - s * 3);
+  fR(g, x, y, W, Math.max(1, s * 0.8), PR_BR); fR(g, x, y + D - Math.max(1, s * 0.8), W, Math.max(1, s * 0.8), PR_BR); fR(g, x, y, Math.max(1, s * 0.8), D, PR_BR); fR(g, x + W - Math.max(1, s * 0.8), y, Math.max(1, s * 0.8), D, PR_BR);
+}
+function prChestLidIn(g, x, y, W, H, rng, s) { // الغطا مرفوع لورا: نشوف وجهه الداخلي مضغوط
+  fWood(g, x, y, W, H, shade(PR_CW, 0.2), rng); fR(g, x + s * 3, y + s * 2, W - s * 6, Math.max(1, s), shade(PR_CW, -0.2)); fR(g, x + s * 3, y + H - s * 3, W - s * 6, Math.max(1, s), shade(PR_CW, -0.2));
+  g.strokeStyle = shade(PR_CW, -0.25); g.lineWidth = Math.max(1, s * 0.8); g.beginPath(); g.moveTo(x + s * 3, y + s * 2); g.lineTo(x + W - s * 3, y + H - s * 3); g.stroke(); // دعامة مايلة
+  fR(g, x, y, W, Math.max(1, s * 0.8), PR_BR); fR(g, x, y + H - 1, W, 1, shade(PR_CW, -0.5));
+  [0.2, 0.8].forEach(function (f) { fR(g, x + W * f - s * 2, y + H - s * 2, Math.round(s * 4), Math.round(s * 3), PR_BR); fP(g, x + W * f, y + H - s, PR_BRD); }); // المفصلات
+}
+prPaintChest = function (o, g, rng) {
+  var W = o.w * FR, D = o.d * FR, HH = o.H * FR, sl = FUC.prChest.s[0].slots.filter(function (z) { return z; });
+  if (FUS.chO) { prChestLidIn(g, 0, -11, W, 11, rng, 1); prChestInside(g, 0, 0, W, D, rng, 1); sl.slice(0, 5).forEach(function (id, i) { var cw = (W - 8) / 5; fR(g, 4 + i * cw, 4, cw - 1, D - 6, fuCol(id)); fR(g, 4 + i * cw, 4, cw - 1, 1, shade(fuCol(id), 0.2)); fR(g, 4 + i * cw, 7, cw - 1, 1, shade(fuCol(id), -0.15)); }); }
+  else prChestLid(g, 0, 0, W, D, rng, 1);
+  prChestFront(g, 0, D, W, HH, rng, 1, !FUS.chO);
+};
+prBgChest = function (g, S, C, rng) {
+  var W = S.W; fWood(g, 0, 0, W, S.H, "#c8783e", rng); g.fillStyle = "rgba(0,0,0,0.12)"; g.fillRect(0, 0, W, S.H); // أرضية الغرفة
+  g.fillStyle = "rgba(0,0,0,0.3)"; g.fillRect(18, 44, 210, 124);
+  if (FUS.chO) {
+    prChestLidIn(g, 12, 4, W - 24, 36, rng, 2.5); fuHit(12, 4, W - 24, 36, { act: "chO" });
+    prChestInside(g, 12, 40, W - 24, 118, rng, 2.5); prChestFront(g, 12, 158, W - 24, 18, rng, 2.5, false);
+    fuLabel(g, "انقر الغطا يتسكّر", W / 2, 180, "#3a2414");
+  } else {
+    prChestLid(g, 12, 40, W - 24, 118, rng, 2.5); prChestFront(g, 12, 158, W - 24, 18, rng, 2.5, true);
+    fuHit(12, 40, W - 24, 136, { act: "chO" }); fuLabel(g, "انقر الغطا يرتفع", W / 2, 32, "#3a2414");
+  }
+};
+// ---------- 10) لوحة الخط: أعرض وكلامها كامل داخل الإطار ----------
+FUID.prCalli.x = 31.5; FUID.prCalli.w = 17;
+prPaintCalli = function (o, g) {
+  var W = o.w * FR, D = o.d * FR, t = "وجعل بينكم مودة ورحمة";
+  fR(g, 0, 0, W, D, "#3a2010"); fR(g, 1, 1, W - 2, D - 2, "#8a5a32"); fR(g, 2, 2, W - 4, 1, "#c8a050"); fR(g, 2, D - 3, W - 4, 1, "#c8a050"); fR(g, 3, 3, W - 6, D - 6, "#1e3a2e");
+  for (var y = 4; y < D - 4; y += 2) fR(g, 3, y, W - 6, 1, "rgba(255,255,255,0.03)"); // نعومة المخمل
+  fEl(g, 5, D / 2, 1.2, 1.2, "#d8b860"); fEl(g, W - 5, D / 2, 1.2, 1.2, "#d8b860");
+};
+
+// الكلام نفسه ينكتب بالعالم بخط حقيقي (مو بكسلات) عشان يكون مقروء وكامل داخل الإطار
+var _fuDrawRaw0R4c = fuDrawRaw0;
+fuDrawRaw0 = function (o) {
+  _fuDrawRaw0R4c(o); if (o.kind != "calli") return;
+  var t = "وجعل بينكم مودة ورحمة", x = fuBX(o) + o.x + o.w / 2, y = fuBY(o) + o.y + o.d / 2 + 0.15, fs = 2.6;
+  ctx.save(); ctx.textAlign = "center"; ctx.textBaseline = "middle"; try { ctx.direction = "rtl"; } catch (e) {}
+  do { ctx.font = "bold " + fs.toFixed(2) + "px 'Geeza Pro','Damascus','Noto Naskh Arabic','Noto Sans Arabic',serif"; } while (ctx.measureText(t).width > o.w - 3 && (fs -= 0.1) > 1);
+  ctx.fillStyle = "rgba(60,40,10,0.8)"; ctx.fillText(t, x + 0.12, y + 0.12); ctx.fillStyle = "#e4c46a"; ctx.fillText(t, x, y);
+  ctx.restore();
+};
+
+// ---------- 11) كريم اليدين: صورة ليدين ستيفن (الكف لفوق)، تختار كم غرام، يطلع بوسط الكفين، وتفركه بإصبعك ----------
+//   الكريم طبقة سماكة لكل بكسل: الكتلة بيضاء، واللي تفركه ينفرد طبقة بيضاء خفيفة جدًا، ومع الوقت يتشرّب بالجلد
+HM_AMT.pr_hcream = [75, 41, "غ"];
+var PR_HC = null, PRHW = 200, PRHH = 150;
+function prHandGeo() { // [cx, اتجاه الإبهام]
+  return [[62, -1], [138, 1]];
+}
+function prHandPath(g, cx, sd) {
+  function cap(x, y, w, len, ang) { g.save(); g.translate(x, y); g.rotate(ang); g.beginPath(); g.moveTo(-w / 2, 0); g.lineTo(-w / 2, -len + w / 2); g.arc(0, -len + w / 2, w / 2, Math.PI, 0); g.lineTo(w / 2, 0); g.closePath(); g.fill(); g.restore(); }
+  g.beginPath(); g.moveTo(cx - 20, 66); g.quadraticCurveTo(cx - 22, 96, cx - 15, 110); g.lineTo(cx + 15, 110); g.quadraticCurveTo(cx + 22, 96, cx + 20, 66); g.quadraticCurveTo(cx, 60, cx - 20, 66); g.fill(); // الكف
+  g.fillRect(cx - 14, 104, 28, 46); // المعصم
+  [[14, 35, 9.4, 0.07], [4.6, 39, 9.8, 0.02], [-4.8, 37, 9.4, -0.03], [-13.6, 29, 8.4, -0.09]].forEach(function (f) { cap(cx + sd * f[0], 70, f[2], f[1], sd * f[3]); }); // السبابة (جنب الإبهام) → الخنصر
+  cap(cx + sd * 18, 98, 10, 26, sd * 0.85); // الإبهام
+}
+function prHandBuild() {
+  var cv = mk(PRHW, PRHH), g = cv.getContext("2d"), mask = new Uint8Array(PRHW * PRHH), skin = mk(PRHW, PRHH), s = skin.getContext("2d"), n = 0;
+  g.fillStyle = "#fff"; prHandGeo().forEach(function (h) { prHandPath(g, h[0], h[1]); });
+  var d = g.getImageData(0, 0, PRHW, PRHH).data; for (var i = 0; i < PRHW * PRHH; i++) if (d[i * 4 + 3] > 128) { mask[i] = 1; n++; }
+  // الجلد: لون ستيفن، وسط الكف أفتح، الأطراف أغمق، خطوط الكف وثنيات الأصابع
+  var top = fuEqAll().map(function (z) { return z; }).filter(function (z) { var k = fuIK(z); return ["shirt", "tee", "sweater", "hoodie", "jacket", "coat", "pajama", "blazer"].indexOf(k) >= 0; }), slv = top.length ? fuCol(top[top.length - 1]) : null;
+  var img = s.createImageData(PRHW, PRHH), D = img.data;
+  for (var y = 0; y < PRHH; y++) for (var x = 0; x < PRHW; x++) { var i2 = y * PRHW + x; if (!mask[i2]) continue; var edge = 0; for (var k = 1; k <= 2; k++) if (!mask[i2 - k] || !mask[i2 + k] || !mask[i2 - k * PRHW] || !mask[i2 + k * PRHW]) edge = Math.max(edge, 3 - k);
+    var r = 224, gg = 172, b = 132; if (edge == 2) { r = 168; gg = 116; b = 84; } else if (edge == 1) { r = 200; gg = 146; b = 108; }
+    prHandGeo().forEach(function (h) { var dx = x - h[0], dy = y - 86; var q = Math.max(0, 1 - (dx * dx / 300 + dy * dy / 420)); r += q * 12; gg += q * 10; b += q * 14; }); // وسط الكف وردي فاتح
+    D[i2 * 4] = r; D[i2 * 4 + 1] = gg; D[i2 * 4 + 2] = b; D[i2 * 4 + 3] = 255; }
+  s.putImageData(img, 0, 0);
+  s.strokeStyle = "rgba(150,96,66,0.75)"; s.lineWidth = 1;
+  prHandGeo().forEach(function (h) { var cx = h[0], sd = h[1];
+    s.beginPath(); s.moveTo(cx - sd * 19, 78); s.quadraticCurveTo(cx, 74, cx + sd * 12, 70); s.stroke(); // خط القلب
+    s.beginPath(); s.moveTo(cx + sd * 17, 86); s.quadraticCurveTo(cx, 84, cx - sd * 14, 88); s.stroke(); // خط العقل
+    s.beginPath(); s.moveTo(cx + sd * 14, 82); s.quadraticCurveTo(cx + sd * 4, 98, cx + sd * 8, 110); s.stroke(); // خط الحياة
+    s.strokeStyle = "rgba(150,96,66,0.55)"; for (var f = 0; f < 4; f++) { var fx = cx + sd * [14, 4.6, -4.8, -13.6][f], L = [35, 39, 37, 29][f]; [70 - L * 0.35, 70 - L * 0.65].forEach(function (yy) { s.beginPath(); s.moveTo(fx - 3, yy); s.lineTo(fx + 3, yy); s.stroke(); }); }
+    s.fillStyle = "rgba(255,230,210,0.5)"; s.fillRect(cx - 3, 112, 6, 1); s.strokeStyle = "rgba(150,96,66,0.75)";
+    if (slv) { s.fillStyle = slv; s.fillRect(cx - 16, 128, 32, 22); s.fillStyle = shade(slv, 0.2); s.fillRect(cx - 16, 128, 32, 2); s.fillStyle = shade(slv, -0.25); s.fillRect(cx - 16, 130, 32, 1); } });
+  return { mask: mask, skin: skin, n: n };
+}
+function prOpenCream(id) {
+  var B = prHandBuild();
+  PR_HC = { id: id, sel: 0.4, used: 0, A: new Float32Array(PRHW * PRHH), cov: new Uint8Array(PRHW * PRHH), mask: B.mask, skin: B.skin, n: B.n, load: 0, last: null, t: performance.now() };
+  paused = true; buildMenu("hcream"); ov.className = "show"; fuSnd("click");
+}
+function prHcCov() { var c = 0, m = PR_HC.mask, v = PR_HC.cov; for (var i = 0; i < m.length; i++) if (m[i] && (v[i] || PR_HC.A[i] > 0.00003)) c++; return c / PR_HC.n; }
+function prHcPaint(cv) {
+  var H = PR_HC, g = cv.getContext("2d"); g.imageSmoothingEnabled = false;
+  fR(g, 0, 0, PRHW, PRHH, "#5a4a3e"); for (var y = 0; y < PRHH; y += 6) fR(g, 0, y, PRHW, 1, "#54453a"); // طاولة
+  g.drawImage(H.skin, 0, 0);
+  var img = g.getImageData(0, 0, PRHW, PRHH), D = img.data, A = H.A, m = H.mask;
+  for (var i = 0; i < A.length; i++) { if (!m[i] || A[i] <= 0) continue; var al = 1 - Math.exp(-A[i] * 1100); if (A[i] > 0.00003) H.cov[i] = 1; al = Math.min(0.94, al);
+    var w = al > 0.6 ? 250 : 255; D[i * 4] += (w - D[i * 4]) * al; D[i * 4 + 1] += (w - D[i * 4 + 1]) * al; D[i * 4 + 2] += (w - 4 - D[i * 4 + 2]) * al; }
+  g.putImageData(img, 0, 0);
+  // لمعة الكريم الكثيف
+  for (var j = PRHW; j < A.length - PRHW; j++) if (A[j] > 0.0012 && A[j - PRHW] < 0.0012) { g.fillStyle = "rgba(255,255,255,0.9)"; g.fillRect(j % PRHW, Math.floor(j / PRHW), 1, 1); }
+  for (var j2 = PRHW; j2 < A.length - PRHW; j2++) if (A[j2] > 0.0012 && A[j2 + PRHW] < 0.0012) { g.fillStyle = "rgba(190,180,170,0.8)"; g.fillRect(j2 % PRHW, Math.floor(j2 / PRHW), 1, 1); }
+}
+function prHcDab() {
+  var H = PR_HC, have = hmAmt(H.id), q = Math.min(H.sel, have); if (q < 0.05) { log("علبة الكريم خلصت."); return; }
+  hmUse(H.id, q); H.used += q; fuSnd("cloth");
+  prHandGeo().forEach(function (h) { var mass = q / 2, cx = h[0] + (Math.random() * 4 - 2), cy = 86 + (Math.random() * 4 - 2), R = 2.5 + Math.sqrt(q) * 5, px = [];
+    for (var y = Math.floor(cy - R); y <= cy + R; y++) for (var x = Math.floor(cx - R); x <= cx + R; x++) { var dd = (x - cx) * (x - cx) + (y - cy) * (y - cy); if (dd <= R * R) px.push([y * PRHW + x, 1 - dd / (R * R) * 0.6]); }
+    var tw = px.reduce(function (s, p) { return s + p[1]; }, 0); px.forEach(function (p) { H.A[p[0]] += mass * p[1] / tw; }); });
+}
+function prHcRub(x0, y0, x1, y1) {
+  var H = PR_HC, A = H.A, m = H.mask, n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0))), rf = 4.5;
+  for (var s = 0; s <= n; s++) { var x = x0 + (x1 - x0) * s / n, y = y0 + (y1 - y0) * s / n, list = [];
+    for (var yy = Math.floor(y - rf); yy <= y + rf; yy++) for (var xx = Math.floor(x - rf); xx <= x + rf; xx++) { if (xx < 0 || yy < 0 || xx >= PRHW || yy >= PRHH) continue; if ((xx - x) * (xx - x) + (yy - y) * (yy - y) > rf * rf) continue; var i = yy * PRHW + xx; if (m[i]) list.push(i); }
+    if (!list.length) continue;
+    list.forEach(function (i) { var p = A[i] * 0.3; A[i] -= p; H.load += p; });
+    var dep = H.load * 0.12; H.load -= dep; list.forEach(function (i) { A[i] += dep / list.length; });
+  }
+}
+function prHcDone() {
+  var H = PR_HC; if (!H) return; var cov = prHcCov(), left = 0; for (var i = 0; i < H.A.length; i++) if (H.A[i] > 0.0012) left += H.A[i];
+  if (H.used > 0) { FUS.handCr = absMin(); FUS.handCrQ = Math.round(cov * 100) / 100; }
+  var msg = H.used <= 0 ? "ستيفن فتح علبة الكريم وسكّرها بدون ما ياخذ شي." :
+    (cov < 0.35 ? "ستيفن حط " + hmFmtG(H.used) + " كريم بس ما فركه زين… أجزاء من يدينه لسا ناشفة." :
+    (H.used / Math.max(0.2, cov) > 2.2 ? "ستيفن حط " + hmFmtG(H.used) + " كريم… كثير. يدينه صارت دهنية وتزلق، وكل شي يمسكه بيعلّم عليه." :
+    "ستيفن فرك " + hmFmtG(H.used) + " كريم على يدينه (" + Math.round(cov * 100) + "%). صارت ناعمة وريحتها ورد."));
+  if (left > 0.15) msg += " وباقي كتلة كريم أبيض ما انفركت.";
+  if (FUS.hDirty && H.used > 0) msg += " (يدينه كانت وسخة… الكريم ما يغني عن الغسيل.)";
+  if (H.used > 0) plAdvance(Math.max(1, Math.round(cov * 2)));
+  log(msg); PR_HC = null; closeMenu();
+}
+function prCreamUI() {
+  var H = PR_HC; if (!H) { closeMenu(); return; }
+  fuWideCard(true); items.innerHTML = ""; setTitle(fuItName(H.id).split(" · ")[0]);
+  var wrap = document.createElement("div"); wrap.className = "fuw2"; var left = document.createElement("div"); left.className = "fucvw";
+  var cv = document.createElement("canvas"); cv.width = PRHW; cv.height = PRHH; cv.className = "fucv"; cv.style.touchAction = "none"; cv.style.setProperty("width", "100%", "important"); cv.style.setProperty("max-width", "440px", "important"); left.appendChild(cv);
+  var side = document.createElement("div"); side.className = "fuside"; wrap.appendChild(left); wrap.appendChild(side); items.appendChild(wrap);
+  var info = document.createElement("div"); info.className = "funote"; side.appendChild(info);
+  function upd() { info.textContent = "الكمية اللي بتاخذها: " + hmFmtG(H.sel) + " · حطيت: " + hmFmtG(H.used) + " · المغطى من يدينك: " + Math.round(prHcCov() * 100) + "% · بالعلبة: " + hmFmtG(hmAmt(H.id)) + ". خذ كريم وبعدين افرك بإصبعك على الكفين والأصابع."; }
+  var row = document.createElement("div"); row.style.cssText = "display:flex;gap:6px;flex-wrap:wrap;margin:6px 0";
+  [["− 0.5", -0.5], ["− 0.1", -0.1], ["+ 0.1", 0.1], ["+ 0.5", 0.5]].forEach(function (b) { var e = document.createElement("button"); e.className = "it"; e.style.flex = "1"; e.textContent = b[0].split(" ").join(""); e.onclick = function () { H.sel = Math.max(0.1, Math.min(3, Math.round((H.sel + b[1]) * 10) / 10)); fuSnd("key"); upd(); }; row.appendChild(e); });
+  side.appendChild(row);
+  fuMkBtn(side, "خذ من العلبة وحطه بوسط الكفين", function () { prHcDab(); prHcPaint(cv); upd(); });
+  fuMkBtn(side, "خلاص", function () { prHcDone(); });
+  fuMkBtn(side, "رجوع", function () { prHcDone(); }, "cancel");
+  function pos(ev) { var rc = cv.getBoundingClientRect(); return [(ev.clientX - rc.left) / rc.width * PRHW, (ev.clientY - rc.top) / rc.height * PRHH]; }
+  cv.addEventListener("pointerdown", function (ev) { ev.preventDefault(); H.last = pos(ev); try { cv.setPointerCapture(ev.pointerId); } catch (e) {} });
+  cv.addEventListener("pointermove", function (ev) { if (!H.last) return; ev.preventDefault(); var q = pos(ev); prHcRub(H.last[0], H.last[1], q[0], q[1]); H.last = q; prHcPaint(cv); });
+  function up() { if (!H.last) return; H.last = null; upd(); } cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
+  prHcPaint(cv); upd();
+  // الكريم الرقيق يتشرّب بالجلد شوي شوي (يبقى لمعة خفيفة)
+  (function loop() { if (PR_HC !== H || !cv.isConnected) return; var now = performance.now(), dt = Math.min(0.5, (now - H.t) / 1000); H.t = now; var A = H.A; for (var i = 0; i < A.length; i++) if (A[i] > 0 && A[i] < 0.0006) A[i] = Math.max(0.000035, A[i] - 0.0000025 * dt); prHcPaint(cv); setTimeout(loop, 400); })();
+}
+var _bmR4 = buildMenu;
+buildMenu = function (page) { if (page == "hcream") { prCreamUI(); return; } _bmR4(page); };
+// زر واحد بس لكريم اليدين ومزيل المكياج (كان فيه زرين: واحد عام للعلب وواحد خاص)
+var _fuUseActsR4 = fuUseActs;
+fuUseActs = function (h, id, k, st, o, ok, a) { var n0 = a.length; _fuUseActsR4(h, id, k, st, o, ok, a); if (id.indexOf("pr_hcream") == 0 || id.indexOf("pr_mkrem") == 0) a.splice(n0, a.length - n0); };
+// زر الرشاش: يرش اللي قدامه (أصص النافذة، نبتة أمه) وإلا بالهوا، وكل رشة تنقص من الماء
+fuUseActs = (function (prev) { return function (h, id, k, st, o, ok, a) {
+  var n0 = a.length; prev(h, id, k, st, o, ok, a); if (k != "spray") return;
+  for (var i = n0; i < a.length; i++) if (a[i][0] == "رش الأصص") a[i] = ["رش", function () {
+    if (fuHere(FUID.win) && fuDist(FUID.win, player.x, player.y) < 8) { fuWater(); return; }
+    if (hmNear("prPlant", 8) && player.floor == 1) { prMistPlant(id); return; }
+    if (!hmUse(id, 3)) { fuSnd("spray"); log("الرشاش فاضي… يطلع هوا بس."); return; } fuSnd("spray"); log("ستيفن رش ماء بالهوا. (باقي " + hmAmt(id) + " مل)");
+  }];
+}; })(fuUseActs);
 
 fuInitItems();
 fuEqDefault(false);

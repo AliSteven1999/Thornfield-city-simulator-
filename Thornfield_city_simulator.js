@@ -72,8 +72,8 @@ const INTERIOR = {
     "s4/bro": { // غرفة ستيفن وأمير
       floor: "decorate/walls and floors /light_brown_wood_planks_128.png", // 128×128 seamless
       wall: "decorate/walls and floors /beige_wall.png",
-      tiles: 3.2,
-      res: 8
+      tiles: 6.4, // 128 بكسل = 64 وحدة → بكسلين لكل وحدة (نفس دقة الشوارع)
+      res: 4
     }
   }
 };
@@ -2382,6 +2382,7 @@ function pxPath(x, y, wx, wy, gx, gy, cl, sea) {
 var NIGHT_LIGHTS = [];
 // أثاث الغرف (يعبّيها ThornfieldBehavior): رسم بقائمة العمق + أضواء داخلية (لمبة السقف/المكتب)
 var FU_DL = null, FU_DRAW = null, INDOOR_LIGHTS = null;
+var WALL_SEE = 0.25; // شفافية الجدار فوق اللي وراه (0.25 = يختفي 75%)
 var NIGHT = { cv: null, lc: null };
 // شروق وغروب كل فصل (ساعات): الشتاء نهاره قصير والصيف طويل
 var SUN = [[6, 19.5], [5, 20.75], [6.5, 18.5], [7.5, 16.75]];
@@ -4462,7 +4463,7 @@ function chPal(name) {
 var CHC = {};
 // يرسم إطارًا واحدًا: dir, act (idle/walk/run/sit/sitf/lie/bed/dance), fr = رقم الإطار
 function chFrame(pal, dir, act, fr) {
-  var key = [pal.s, pal.h, pal.t, pal.p, pal.o, pal.long, dir, act, fr].join("|");
+  var key = [pal.s, pal.h, pal.t, pal.p, pal.o, pal.long, pal.sl, pal.hat, pal.ub, pal.sc, dir, act, fr].join("|");
   if (CHC[key]) return CHC[key];
   var c = mk(CHW, CHH), g = c.getContext("2d"), flip = dir == "W", d = flip ? "E" : dir;
   var S = pal.s, Sd = shade(pal.s, -0.18), H = pal.h, Hh = shade(pal.h, 0.25), T = pal.t, Td = shade(pal.t, -0.25), Tl = shade(pal.t, 0.18), Pp = pal.p, Pd = shade(pal.p, -0.3), O = pal.o, EY = "#1a1418";
@@ -4484,13 +4485,30 @@ function chFrame(pal, dir, act, fr) {
       px(x + 4, y + 3, EY);
     }
   }
+  // طبقات اللبس (لستيفن): قبعة، وشاح، أكمام (0 بلا، 1 قصير، 2 طويل)، سروال داخلي لو ما في بنطال
+  var _head = head;
+  head = function (x, y, dd) {
+    _head(x, y, dd); if (!pal.hat) return;
+    var HT = pal.hat, HTd = shade(HT, -0.25);
+    if (dd == "E") { R(x - 1, y - 2, 7, 3, HT); R(x - 1, y, 7, 1, HTd); px(x + 1, y - 3, "#f2e8e0"); }
+    else { R(x - 1, y - 2, 8, 3, HT); R(x - 1, y, 8, 1, HTd); px(x + 2, y - 3, "#f2e8e0"); px(x + 3, y - 3, "#f2e8e0"); }
+  };
   function torso(x, y, dd, h) { h = h || 6;
+    _torso(x, y, dd, h);
+    if (pal.sc) { if (dd == "E") R(x + 1, y, 5, 1, pal.sc); else { R(x, y, 6, 1, pal.sc); if (dd == "S") px(x + 1, y + 1, pal.sc); } }
+    if (pal.ub) { if (dd == "E") R(x + 1, y + h - 1, 4, 1, pal.ub); else R(x, y + h - 1, 6, 1, pal.ub); }
+  }
+  function _torso(x, y, dd, h) {
     if (dd == "E") { R(x + 1, y, 4, h, T); R(x + 1, y, 1, h, Td); }
     else { R(x, y, 6, h, T); R(x + 5, y, 1, h, Td); R(x, y, 6, 1, Tl); if (dd == "S") { px(x + 2, y, S); px(x + 3, y, S); } }
   }
-  function arm(x, y, len, col) { R(x, y, 1, len, col || T); px(x, y + len, S); }
-  function leg(x, y, len, col, toe) { R(x, y, 3 - (toe ? 1 : 0), len, col || Pp); R(x, y + len, 3, 1, O); if (toe) px(x + 2, y + len, O); }
-  function legE(x, y, len, col) { R(x, y, 2, len, col || Pp); R(x, y + len, 3, 1, O); }
+  function arm(x, y, len, col) {
+    var sl = pal.sl == null ? 2 : pal.sl;
+    if (sl == 2) R(x, y, 1, len, col || T); else { R(x, y, 1, len, S); if (sl == 1) R(x, y, 1, 2, col || T); }
+    px(x, y + len, S);
+  }
+  function leg(x, y, len, col, toe) { R(x, y, 3 - (toe ? 1 : 0), len, col || Pp); if (pal.ub) R(x, y, 3 - (toe ? 1 : 0), 1, pal.ub); R(x, y + len, 3, 1, O); if (toe) px(x + 2, y + len, O); }
+  function legE(x, y, len, col) { R(x, y, 2, len, col || Pp); if (pal.ub) R(x, y, 2, 1, pal.ub); R(x, y + len, 3, 1, O); }
   var X = 9; // يسار الجسم (عرض 6)
   if (act == "idle" || act == "walk" || act == "run") {
     var run = act == "run", step = act == "idle" ? 0 : [0, 1, 0, -1][fr % 4], bob = act == "idle" ? 0 : (fr % 2 ? -1 : 0);
@@ -4537,6 +4555,8 @@ function chFrame(pal, dir, act, fr) {
     R(2, by2 + 1, 6, 6, S); R(1, by2, 3, 8, H); R(1, by2 + 1, 2, 6, H); px(5, by2 + 2, EY); px(5, by2 + 5, EY);
     R(8, by2, 7, 8, T); R(8, by2, 7, 1, Tl); R(8, by2 + 7, 7, 1, Td);
     R(15, by2 + 1, 6, 3, Pp); R(15, by2 + 4, 6, 3, Pd); R(21, by2 + 1, 1, 3, O); R(21, by2 + 4, 1, 3, O);
+    if (pal.ub) R(15, by2 + 1, 2, 6, pal.ub);
+    if (pal.hat) R(1, by2, 3, 8, pal.hat);
     if (act == "lie") { R(8, by2 - 1, 4, 1, T); px(12, by2 - 1, S); R(8, by2 + 8, 4, 1, Td); px(12, by2 + 8, S); }
     else { var BL = "#6a8ac8"; R(9, by2 - 1, 14, 10, BL); R(9, by2 - 1, 14, 2, "#f2efe6"); R(9, by2 + 8, 14, 1, shade(BL, -0.3)); for (var q = 0; q < 3; q++) R(12 + q * 4, by2 + 2, 1, 6, shade(BL, -0.12)); }
     if (dir == "E") { var c2 = mk(CHW, CHH), g2 = c2.getContext("2d"); g2.translate(CHW, 0); g2.scale(-1, 1); g2.drawImage(c, 0, 0); c = c2; g = g2; flip = false; }
@@ -4631,9 +4651,25 @@ function draw() {
   if (typeof PROPS != "undefined") PROPS.forEach(function (pr) { if (pr.x1 > vx0 && pr.x0 < vx1 && pr.y1 > vy0 && pr.y0 < vy1 + 20) dl.push({ y: pr.by, p: pr }); });
   ve.forEach(function (e) { dl.push({ y: e.seat ? e.seat.pr.by + 0.1 : e.y, e: e }); });
   if (FU_DL) FU_DL(dl);
+  // الجدران داخل البيت المفتوح: تنرسم مرة ثانية فوق اللي وراها بشفافية (تختفي 75%) عشان تبان الشخصيات والأثاث خلفها
+  vb.forEach(function (b) {
+    if (!inView(b)) return;
+    var f = shownFloor(b, m), rows = b.maps[f];
+    for (var r = 0; r < b.h; r++) for (var c = 0; c < b.w;) {
+      var k = rows[r].charAt(c);
+      if (k == "#" || k == "w") { var c0 = c; while (c < b.w && (rows[r].charAt(c) == "#" || rows[r].charAt(c) == "w")) c++; dl.push({ y: b.y + (r + 1) * CS - 0.05, wr: [b, f, r, c0, c - 1] }); }
+      else c++;
+    }
+  });
   dl.sort(function (a, b2) { return a.y - b2.y; });
   dl.forEach(function (d) {
     if (d.u) { FU_DRAW(d.u); return; }
+    if (d.wr) {
+      var q = d.wr, wb = q[0], wim = getFloor(wb, q[1]), IRr = wim.width / (wb.w * AP), nC = q[4] - q[3] + 1;
+      ctx.globalAlpha = WALL_SEE;
+      ctx.drawImage(wim, q[3] * AP * IRr, q[2] * AP * IRr, nC * AP * IRr, (AP + WALLH) * IRr, wb.x + q[3] * CS, wb.y + q[2] * CS - WALLH * AR, nC * CS, (AP + WALLH) * AR);
+      ctx.globalAlpha = 1; return;
+    }
     if (d.e) { chDraw(d.e); return; }
     if (d.b) {
       var b = d.b;

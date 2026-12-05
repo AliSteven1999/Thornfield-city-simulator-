@@ -1827,7 +1827,7 @@ function fuSprite(o, key, paint, wU, hU) { // صورة مخبّأة حسب ال�
   var k = o.id + ":" + key; if (FSPR[k]) return FSPR[k];
   var c = mk(Math.ceil(wU * FR) + 2, Math.ceil(hU * FR) + 2), g = c.getContext("2d");
   g.translate(1, 1); paint(g, mul(hs(o.id) + 3)); g.setTransform(1, 0, 0, 1, 0, 0);
-  if (o.kind != "rug" && o.kind != "ceil" && o.kind != "switch" && o.kind != "marks") fuGrit(c, mul(hs(o.id) + 77), o.kind == "mat" ? 0.3 : 1);
+  if (o.kind != "rug" && o.kind != "ceil" && o.kind != "switch" && o.kind != "marks" && !o.art) fuGrit(c, mul(hs(o.id) + 77), o.kind == "mat" ? 0.3 : 1);
   return (FSPR[k] = o.kind == "marks" ? c : fuOutline(c));
 }
 // عيوب صغيرة تخلي الأثاث مستعمل وحقيقي: خدوش فاتحة، نقر غامقة، حواف مهترئة، اختلاف لون خفيف
@@ -6723,7 +6723,8 @@ fuAdd({ id: "lvCoat", kind: "coatst", n: "علّاقة المعاطف الواق
 
 // ---------- الممر العلوي ----------
 fuAdd({ id: "c1Run", kind: "runner", n: "سجادة الممر", f: 1, x: 81, y: 112, w: 57, d: 16, H: 0, flat: 1, hit: false });
-fuAdd({ id: "c1Photo", kind: "wphoto", n: "صورة عرس كريم وليلى (الممر)", f: 1, x: 104, y: 88.6, w: 9, d: 7, H: 0, wall: "N", sy: 100.1, near: [98, 100, 20, 10], deco: 0 });
+fuAdd({ id: "c1Photo", kind: "wphoto", art: "plant", n: "لوحة نبتة المونستيرا (الممر)", f: 1, x: 101.5, y: 86.7, w: 9, d: 10, H: 0, wall: "N", sy: 100.1, near: [96, 100, 18, 10], deco: 0 });
+fuAdd({ id: "c1Photo2", kind: "wphoto", art: "sea", n: "لوحة غروب البحر (الممر)", f: 1, x: 112.5, y: 87.7, w: 11, d: 8, H: 0, wall: "N", sy: 100.1, near: [108, 100, 20, 10], deco: 0 });
 fuAdd({ id: "c1Ceil", kind: "ceil", n: "لمبة الممر العلوي", f: 1, x: 106, y: 117, w: 5, d: 5, H: 0, wall: "C", lk: "c1L" });
 fuAdd({ id: "c1Switch", kind: "switch", n: "مفتاح الممر العلوي", f: 1, x: 94.5, y: 88.5, w: 1.6, d: 0, H: 0, wall: "N", sy: 100.1, lk: "c1L", rn: "الممر", near: [88, 100, 14, 10] });
 
@@ -6897,8 +6898,55 @@ function lvPaintCoat(o, g, rng) {
 }
 function lvPaintRunner(o, g, rng) { var W = o.w * FR, D = o.d * FR; fR(g, 0, 0, W, D, "#7a2a24"); fR(g, 3, 3, W - 6, D - 6, "#8a3a2a"); for (var x = 6; x < W - 6; x += 8) fEl(g, x + 4, D / 2, 2.4, 2.4, "#c8a050"); fR(g, 3, 3, W - 6, 1, "#c8a050"); fR(g, 3, D - 4, W - 6, 1, "#c8a050"); }
 function lvPaintPhoto(o, g) {
+  if (o.art) { lvPaintArt(o, g); return; }
   var W = o.w * FR, D = o.d * FR; fR(g, 2, 2, W - 4, D - 4, "#8a5a36"); fR(g, 4, 4, W - 8, D - 8, "#d8ccb0");
   fEl(g, W / 2 - 5, D / 2 + 3, 5, 9, "#2a2a30"); fEl(g, W / 2 - 5, D / 2 - 7, 3, 3, "#e0ac84"); fEl(g, W / 2 + 6, D / 2 + 4, 7, 10, "#f8f8f4"); fEl(g, W / 2 + 6, D / 2 - 7, 3, 3, "#d8a078"); fEl(g, W / 2 + 6, D / 2 - 9, 4, 3, "#f4f2ea");
+}
+// لوحات الممر العلوي: إطار حقيقي (حافة خارجية، شطفة، خرزة ذهبية، كرتونة بيضاء) والرسمة مقصوصة جوا الإطار
+function lvFrame(g, W, D, wd, gold, mat) { // يرجع مستطيل الرسمة الداخلي
+  fR(g, 1, 1, W - 1, D - 1, "rgba(0,0,0,0.28)"); // ظل خفيف على الجدار
+  fR(g, 0, 0, W - 1, D - 1, wd); fR(g, 0, 0, W - 1, 1, shade(wd, 0.35)); fR(g, 0, 0, 1, D - 1, shade(wd, 0.25)); fR(g, 0, D - 2, W - 1, 1, shade(wd, -0.4)); fR(g, W - 2, 0, 1, D - 1, shade(wd, -0.3));
+  fR(g, 2, 2, W - 5, 1, shade(wd, -0.25)); fR(g, 2, 2, 1, D - 5, shade(wd, -0.25)); // الشطفة
+  fR(g, 3, 3, W - 7, D - 7, gold); fR(g, 3, 3, W - 7, 1, shade(gold, 0.35)); fR(g, 3, D - 5, W - 7, 1, shade(gold, -0.35));
+  for (var x = 5; x < W - 5; x += 3) fP(g, x, 3, shade(gold, 0.55)); // لمعة الخرزة
+  if (mat) { fR(g, 4, 4, W - 9, D - 9, mat); fR(g, 6, 6, W - 13, 1, shade(mat, -0.2)); fR(g, 6, 6, 1, D - 13, shade(mat, -0.2)); return [6, 6, W - 13, D - 13]; }
+  return [4, 4, W - 9, D - 9];
+}
+function lvPaintArt(o, g) {
+  var W = o.w * FR, D = o.d * FR, r;
+  if (o.art == "plant") {
+    r = lvFrame(g, W, D, "#4a2c18", "#c8a050", "#f2ece0");
+    var x0 = r[0], y0 = r[1], w = r[2], h = r[3];
+    g.save(); g.beginPath(); g.rect(x0, y0, w, h); g.clip();
+    fR(g, x0, y0, w, h, "#dfe6d2"); fR(g, x0, y0 + h - 5, w, 5, "#cdbfa4"); // خلفية مريمية + طاولة
+    var cx = x0 + w / 2, py = y0 + h - 8;
+    // السيقان
+    var LV = [[cx - 5, y0 + 8, 4.2, 3.2, -1], [cx + 5, y0 + 7, 4.2, 3.2, 1], [cx, y0 + 4, 3.6, 2.8, 1], [cx + 6, y0 + 14, 3.6, 2.8, 1], [cx - 6, y0 + 15, 3.6, 2.8, -1]];
+    LV.forEach(function (L) { fLine(g, cx, py, L[0], L[1] + 1, "#3e6a2e"); });
+    // أوراق المونستيرا: ورقة قلبية، شقوق من الحافة للعرق، عرق فاتح
+    LV.forEach(function (L, i) {
+      var c = i % 2 ? "#2f7a3a" : "#3c8e46", lx = L[0], ly = L[1], rx = L[2], ry = L[3];
+      fEl(g, lx, ly, rx, ry, shade(c, -0.3)); fEl(g, lx, ly - 0.4, rx - 0.7, ry - 0.7, c); fEl(g, lx - L[4] * 1.5, ly - 1, rx - 2.4, ry - 2.2, shade(c, 0.18));
+      for (var k = -1; k <= 1; k++) { var sy = ly + k * 1.6; fLine(g, lx + L[4] * (rx - 1.6), sy, lx + L[4] * rx, sy - 0.5, "#dfe6d2"); fLine(g, lx - L[4] * (rx - 1.8), sy + 0.4, lx - L[4] * rx, sy + 0.2, "#dfe6d2"); }
+      fLine(g, lx - rx + 1.5, ly, lx + rx - 1.5, ly, shade(c, 0.4)); fP(g, lx + 1, ly - 1, "#dfe6d2"); // عرق + ثقب صغير
+    });
+    // أصيص فخار
+    fR(g, cx - 4, py, 8, 1, "#c4683a"); fR(g, cx - 3, py + 1, 6, 4, "#b05a30"); fR(g, cx - 3, py + 1, 1, 4, "#d07a48"); fR(g, cx + 2, py + 1, 1, 4, "#8a4222"); fR(g, cx - 4, py + 5, 8, 1, "rgba(0,0,0,0.18)");
+    g.restore();
+  } else {
+    r = lvFrame(g, W, D, "#a07428", "#e0bc60", null);
+    var X = r[0], Y = r[1], WW = r[2], HH = r[3], hz = Y + Math.round(HH * 0.55);
+    g.save(); g.beginPath(); g.rect(X, Y, WW, HH); g.clip();
+    var sky = ["#f4c088", "#f0a870", "#e88a62", "#d8705c"]; for (var i = 0; i < 4; i++) fR(g, X, Y + i * (hz - Y) / 4, WW, Math.ceil((hz - Y) / 4) + 1, sky[3 - i]);
+    fEl(g, X + WW * 0.62, hz - 1, 3, 3, "#ffe0a0"); fEl(g, X + WW * 0.62, hz - 1, 2, 2, "#fff4d0"); // الشمس
+    fR(g, X + 3, Y + 3, 6, 1, "#f8d8b0"); fR(g, X + WW - 10, Y + 5, 5, 1, "#f8d0a8"); // غيوم
+    fR(g, X, hz, WW, Y + HH - hz, "#2c5a7a"); fR(g, X, hz, WW, 1, "#3a6a8a");
+    for (var k = 0; k < 4; k++) fR(g, X + WW * 0.62 - 3 + k, hz + 2 + k * 2, 3 - (k % 2), 1, "#f8c878"); // انعكاس الشمس
+    for (var q = 0; q < 5; q++) fR(g, X + 2 + q * 7 % (WW - 4), hz + 3 + (q * 5) % (Y + HH - hz - 3), 3, 1, "#4a7c9a"); // موج
+    var bx = X + WW * 0.3, by = hz + 1; fR(g, bx - 3, by, 6, 1, "#3a2418"); fR(g, bx - 2, by + 1, 4, 1, "#3a2418"); fLine(g, bx, by - 1, bx, by - 6, "#3a2418"); fLine(g, bx + 1, by - 6, bx + 3, by - 1, "#f8f0e0"); fR(g, bx + 1, by - 2, 2, 1, "#f8f0e0"); // قارب شراع
+    g.restore();
+    [[0, 0], [W - 4, 0], [0, D - 4], [W - 4, D - 4]].forEach(function (c) { fR(g, c[0], c[1], 3, 3, "#e8c870"); fP(g, c[0] + 1, c[1] + 1, "#fff0b8"); }); // زخرفة الزوايا
+  }
 }
 function prPaintNs(o, g, rng) {
   var W = o.w * FR, D = o.d * FR, HH = o.H * FR, P = o.pad[2] * FR, wd = "#6a3e22", sl = FUC[o.ct].s[0].slots.filter(function (z) { return z; });
@@ -6996,7 +7044,8 @@ fuTouch = function (o) {
     var st = lvSeat(o); if (!st) { log("الأريكة مليانة."); return; } plSit(st); return;
   }
   if (o.kind == "tv") { lvTvPower(false); return; }
-  if (o.kind == "wphoto") { log(o.wed || o.id == "c1Photo" ? "صورة عرس كريم وليلى: كريم ببدلة سودا وشعره كثيف، وليلى بفستان أبيض مطرز بخيط ذهبي خاطته بيدها." : o.n); return; }
+  if (o.kind == "wphoto" && o.art) { log(o.art == "plant" ? "لوحة نبتة مونستيرا بأصيص فخار، بإطار خشب جوز وخرزة ذهبية وكرتونة بيضاء. ليلى علقتها عشان الممر يصير أخضر شوي." : "لوحة غروب على البحر: شمس برتقالية نازلة على الموج وقارب شراع صغير، بإطار ذهبي منقوش الزوايا."); return; }
+  if (o.kind == "wphoto") { log(o.wed ? "صورة عرس كريم وليلى: كريم ببدلة سودا وشعره كثيف، وليلى بفستان أبيض مطرز بخيط ذهبي خاطته بيدها." : o.n); return; }
   if (o.kind == "prwin") { prWinUI(); return; }
   if (o.kind == "nstand" && o.lamp && FU_UI == null && fuDist(o, player.x, player.y) < 9) { /* يفتح الحاوية، والمصباح من داخل */ }
   if (o.kind == "pward") fuSnd("ward");
@@ -8118,7 +8167,7 @@ function prPaintWed(g, W, D, v) {
   g.save(); g.globalAlpha = 0.1; fR(g, x0, y0, w, h, "#c8a050"); g.restore();
   fLine(g, x0 + 2, y0 + 6, x0 + 7, y0 + 1, "rgba(255,255,255,0.55)"); // لمعة الزجاج
 }
-lvPaintPhoto = function (o, g) { prPaintWed(g, o.w * FR, o.d * FR, 1); };
+lvPaintPhoto = function (o, g) { if (o.art) { lvPaintArt(o, g); return; } prPaintWed(g, o.w * FR, o.d * FR, 1); };
 
 // ---------- الرسم بالعالم ----------
 var _fuDrawRaw0R3 = fuDrawRaw0;
@@ -12574,7 +12623,7 @@ bhStepTo = function (e, x, y) {
       var f = e.floor || 0, inS = stS(b, f, x, y), wasS = stS(b, f, e.x, e.y), c0 = stCell(b, e.x, e.y), c1 = stCell(b, x, y);
       if (inS != wasS) {
         var ok = f == 1 ? ((c0 == "9:10" && c1 == "10:10") || (c0 == "10:10" && c1 == "9:10")) : ((c0 == "14:13" && c1 == "14:12") || (c0 == "14:12" && c1 == "14:13"));
-        if (!ok) return stNo(f == 1 ? "في حاجز هنا. الدرج يبدأ من آخر الممر (جنب الصورة)." : "الدرج يبدأ من جهة غرفة المعيشة.");
+        if (!ok) return stNo(f == 1 ? "في حاجز هنا. الدرج يبدأ من آخر الممر (تحت اللوحتين)." : "الدرج يبدأ من جهة غرفة المعيشة.");
       }
       if (inS && f == 1 && x - b.x < 140 && y - b.y > 106.5 && y > e.y) return -1; // لا تطلع فوق حافة الأرضية
       if (inS && y - b.y < 102.5 && y < e.y) return -1; // لاصق بالجدار الشمالي: ما تمشي على الجدار

@@ -1354,7 +1354,7 @@ function doorLeaf(H, F, U1, th, sty, col, TH, d, flip) {
     if (Math.abs(ax) + Math.abs(ay) < 1e-4) return;
     ctx.save(); ctx.transform(ax, ay, 0, TH / spr.height, A[0], A[1]);
     var sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false;
-    if (flip) { ctx.translate(spr.width, 0); ctx.scale(-1, 1); }
+    // المفصلة دايمًا عند H (x=0 بالصورة) والمقبض عند الطرف الحر E — ما نقلب الصورة (القلب كان يحط المقبض جهة المفصلة)
     ctx.drawImage(spr, 0, 0);
     if (dark) { ctx.fillStyle = "rgba(20,12,6," + dark + ")"; ctx.fillRect(0, 0, spr.width, spr.height); }
     if (glass && !dark) { // لمعة تمشي على الزجاج

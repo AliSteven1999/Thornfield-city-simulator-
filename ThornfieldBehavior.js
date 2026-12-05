@@ -14301,6 +14301,169 @@ lvPaintTVTop = function (o, g) {
 // ---- الساعة بالنص بين التلفاز ورفوف الذكريات ----
 FUID.lvClock.x = 46.17;
 
+
+// ======================================================================
+// ---------- الجولة 6: الرطوبة + نظام النباتات العام (السقاية، التربة، الفصل والحرارة والرطوبة) ----------
+// ======================================================================
+// ---- الرطوبة (٪) ----
+//   برا: حسب الفصل، والساعة (أعلى الفجر وأقل العصر)، وعشوائية لكل يوم، والطقس
+//   داخل البيت: أهدى (أقرب لـ50٪)، والدفاية تنشف الجو، والحمام أرطب
+var HUM_BASE = [62, 46, 70, 78];
+var HUM_WX = { drizzle: 26, thunder: 30, fog: 32, snow: 14, blizzard: 18, hail: 16, frost: 6, rainbow: 12, dust: -22, sun: -10, haze: -6, gale: -6, breeze: -3 };
+function humOut() {
+  var h = (clockMin % 1440) / 60, H = HUM_BASE[season] + (dayR(5) - 0.5) * 14 + 12 * Math.cos((h - 5) / 24 * 6.2832);
+  if (WX.ev) H += (HUM_WX[WX.ev.id] || 0) * wxInt();
+  return Math.max(12, Math.min(99, H));
+}
+function humAt(x, y, me) {
+  var b = typeof bAt == "function" ? bAt(x, y) : null; if (!b) return humOut();
+  var H = humOut() * 0.55 + 22, s4 = BID.s4;
+  if (FUS.lvHt > 0.005 && b === s4 && (player.floor || 0) == 0) { var lx = x - s4.x, ly = y - s4.y; if (lx >= 10 && lx <= 150 && ly >= 140 && ly <= 222) H -= FUS.lvHt * 16; } // الدفاية تنشف الصالة
+  if (me) { var l = plLeaf(); if (l && l.t == "bath") H += 14; else if (l && l.t == "kitchen") H += 5; }
+  return Math.max(15, Math.min(95, H));
+}
+function humWord(H) { return H < 30 ? "جاف مرة" : H < 40 ? "جاف" : H < 65 ? "معتدل" : H < 80 ? "رطب" : "رطب مرة"; }
+PXD.hum = ["...k....", "..kBk...", ".kbBbk..", "kbBwbbk.", "kbbwbbk.", ".kbbbk..", "..kkk...", "kBk.kBk."];
+var _hudH6 = hud;
+hud = function () {
+  _hudH6(); if (typeof player == "undefined" || !player || typeof l1 == "undefined") return;
+  var H = Math.round(humAt(player.x, player.y, true));
+  l1.innerHTML = l1.innerHTML.replace("°C</b>", "°C</b> · " + PXI("hum") + " <b><bdi>" + H + "%</bdi></b>");
+};
+// ---- العطش: الجو الرطب يقلل العطش، والجاف يزيده (أكثر لو يمشي أو يركض) — بشكل خفيف ----
+function humThirstF(H, moved, run) {
+  if (H >= 65) return 1 - Math.min(0.2, (H - 65) / 30 * 0.2);
+  if (H < 40) { var k = Math.min(1, (40 - H) / 25); return 1 + k * (run ? 0.35 : moved ? 0.2 : 0.08); }
+  return 1;
+}
+var _plTickH6 = plTick;
+plTick = function (dt, moved) {
+  var t0 = PS.thirst; _plTickH6(dt, moved); var d = t0 - PS.thirst;
+  if (d > 0) { var f = humThirstF(humAt(player.x, player.y, true), moved, PS.isRunning && moved); PS.thirst = pClamp(PS.thirst - d * (f - 1)); }
+};
+
+// ---- النباتات: سجل عام. أي نبتة جديدة: pl5Add(id, {...}) وتشتغل معها السقاية والرشاش والتربة والحالات ----
+//   key: مفتاح الماء بـFUS (0 ناشفة، 1 مسقية زين، فوق 1 ماء زيادة لين 1.8)
+//   days: كم يوم تنشف من 1 لـ0 (ربيع، 20°، رطوبة 50٪). ml: كم مل ماء يرويها من ناشفة لـ1
+//   soil(o): مستطيل التربة بالسبرايت [x,y,w,h]. drip(): الماء ينقط. tint: الورق يصفرّ لو الماء زيادة
+var PL5 = {}, PL5_MAX = 1.8;
+function pl5Add(id, o) { PL5[id] = Object.assign({ id: id, days: 7, ml: 250, tint: 1, drip: function () {} }, o); }
+pl5Add("prPlant", { key: "prPlW", nm: "نبتة البوتس", days: 6.7, ml: 200, soil: function (o) { return [8, 39, 18, 2]; }, drip: function () { PR_DRIP = performance.now() + 25000; } });
+pl5Add("lvPlant", { key: "lvPlW", nm: "نبتة المطاط", days: 8.3, ml: 380, soil: function (o) { var W = o.w * FR, by = o.H * FR + o.d * FR - 2; return [W / 2 - 9, by - 19, 18, 3]; }, drip: function () { FUS.lvPlDrip = performance.now() + 20000; } });
+function pl5W(id) { var v = FUS[PL5[id].key]; return v == null ? 0.7 : v; }
+function pl5Set(id, v) { var P = PL5[id], o = Math.round(pl5W(id) * 10); FUS[P.key] = Math.max(0, Math.min(PL5_MAX, v)); if (Math.round(FUS[P.key] * 10) != o) fuClearCache(id); }
+function pl5Pos(id) { var o = FUID[id]; return [fuBX(o) + o.x + o.w / 2, fuBY(o) + o.y]; }
+// سرعة النشفان: الصيف أسرع، الشتا أبطأ، والحر والجو الجاف يسرّعون
+var PL5_SEA = [1, 1.5, 0.85, 0.6];
+function pl5Rate(id) {
+  var P = PL5[id], p = pl5Pos(id), T = tempAt(p[0], p[1]), H = humAt(p[0], p[1]);
+  var tf = Math.max(0.5, Math.min(2, 1 + (T - 20) * 0.05)), hf = Math.max(0.6, Math.min(1.5, 1 + (50 - H) * 0.012));
+  return PL5_SEA[season] * tf * hf / (P.days * 1440);
+}
+FUS.pl5T = -1;
+var _fuTickPL6 = fuTick;
+fuTick = function (dt) {
+  var keep = {}; Object.keys(PL5).forEach(function (id) { keep[id] = FUS[PL5[id].key]; });
+  _fuTickPL6(dt);
+  Object.keys(PL5).forEach(function (id) { if (keep[id] != null) FUS[PL5[id].key] = keep[id]; }); // النظام القديم ما عاد يحسب
+  if (fuTickT != 0.5) return;
+  var t0 = absMin(); if (FUS.pl5T < 0 || FUS.pl5T > t0) FUS.pl5T = t0; var m = Math.min(240, t0 - FUS.pl5T); FUS.pl5T = t0; if (m <= 0) return;
+  Object.keys(PL5).forEach(function (id) {
+    if (!FUID[id]) return; var w = pl5W(id), r = pl5Rate(id) * m;
+    if (w > 1) w -= (w - 1) * Math.min(1, m / (60 * 20)); // الماء الزيادة يطلع من فتحة الأصيص على مهله
+    pl5Set(id, w - r);
+  });
+};
+// ---- لون التربة: ناشفة تميل للرمادي ومشققة، مسقية بني، وكل ما زاد الماء تغمق أكثر وتلمع ----
+function pl5Mix(a, b, t) { var A = lvRGB(a), B = lvRGB(b); t = Math.max(0, Math.min(1, t)); return "rgb(" + A.map(function (v, i) { return Math.round(v + (B[i] - v) * t); }).join(",") + ")"; }
+function pl5SoilCol(w) {
+  if (w < 0.15) return pl5Mix("#a49a90", "#8a7a68", w / 0.15);
+  if (w < 0.45) return pl5Mix("#8a7a68", "#5a3e28", (w - 0.15) / 0.3);
+  if (w <= 1) return pl5Mix("#5a3e28", "#44301e", (w - 0.45) / 0.55);
+  return pl5Mix("#44301e", "#181009", (w - 1) / (PL5_MAX - 1));
+}
+function pl5Soil(g, x, y, sw, sh, w, seed) {
+  var R = lvRng5(seed), c = pl5SoilCol(w); x = Math.round(x); y = Math.round(y); sw = Math.round(sw); sh = Math.max(2, Math.round(sh));
+  fR(g, x, y, sw, sh, c);
+  for (var i = 0; i < sw * sh; i++) if (R() < 0.45) fP(g, x + (R() * sw | 0), y + (R() * sh | 0), lvSh(c, (R() - 0.5) * (w < 0.3 ? 0.3 : 0.22))); // حبيبات
+  fR(g, x, y, sw, 1, lvSh(c, w < 0.3 ? 0.12 : -0.1));
+  if (w < 0.2) for (var k = 0; k < 3; k++) { var cx = x + 2 + (R() * (sw - 4) | 0); fP(g, cx, y + sh - 1, lvSh(c, -0.35)); fP(g, cx + 1, y + sh - 2, lvSh(c, -0.35)); } // شقوق
+  if (w > 1.15) for (var j = 0; j < sw / 3; j++) fP(g, x + (R() * sw | 0), y + (R() * sh | 0), "rgba(170,200,230," + Math.min(0.8, (w - 1.1) * 1.2).toFixed(2) + ")"); // ماء واقف يلمع
+}
+// الورق يصفرّ لو الماء زيادة (عفن الجذور) — نلون البكسلات الخضرا بس
+function pl5Tint(g, k) {
+  if (k <= 0) return; var cv = g.canvas, im = g.getImageData(0, 0, cv.width, cv.height), d = im.data;
+  for (var i = 0; i < d.length; i += 4) { if (d[i + 3] < 10) continue; var r = d[i], gg = d[i + 1], b = d[i + 2]; if (gg > r + 10 && gg > b + 6) { var t = k * 0.65; d[i] = r + (196 - r) * t; d[i + 1] = gg + (182 - gg) * t; d[i + 2] = b + (78 - b) * t; } }
+  g.putImageData(im, 0, 0);
+}
+function pl5Finish(o, g) {
+  var P = PL5[o.id]; if (!P) return; var w = pl5W(o.id);
+  if (P.soil) { var s = P.soil(o); pl5Soil(g, s[0], s[1], s[2], s[3], w, o.id); }
+  if (P.tint) pl5Tint(g, (w - 1.15) / 0.55);
+}
+var _prPaintPlant6 = prPaintPlant; prPaintPlant = function (o, g, rng) { _prPaintPlant6(o, g, rng); pl5Finish(o, g); };
+var _lvPaintPlant6 = lvPaintPlant; lvPaintPlant = function (o, g, rng) { _lvPaintPlant6(o, g, rng); pl5Finish(o, g); };
+// ---- حالة النبتة بالكلام ----
+function pl5Status(id) {
+  var P = PL5[id], w = pl5W(id), p = pl5Pos(id), T = Math.round(tempAt(p[0], p[1])), H = Math.round(humAt(p[0], p[1]));
+  var soil = w < 0.1 ? "التربة ناشفة مرة، لونها رمادي ومشققة" : w < 0.3 ? "التربة ناشفة وفاتحة" : w < 0.5 ? "التربة من فوق بدت تنشف" : w <= 1 ? "التربة رطبة وبنية" : w < 1.35 ? "التربة غامقة ومبلولة زيادة" : "التربة غامقة مرة وفيها ماء واقف";
+  var leaf = w < 0.08 ? "الورق ذبلان وبني" : w < 0.25 ? "الورق يتدلى ويصفرّ" : w <= 1.15 ? "الورق أخضر وصاحي" : w < 1.4 ? "بعض الورق بدا يصفرّ من كثر الماء" : "الورق يصفرّ… الجذور غرقانة";
+  var need = w < 0.3 ? " تحتاج سقاية." : w > 1.1 ? " لا تسقيها الحين، خلها تنشف شوي." : w > 0.6 ? " ما تحتاج ماء الحين." : "";
+  var sea = ["الربيع", "الصيف", "الخريف", "الشتا"][season], sn = season == 1 ? " (بالصيف تشرب أكثر)" : season == 3 ? " (بالشتا تشرب أقل)" : "";
+  return P.nm + ": " + soil + "، و" + leaf + "." + need + " الجو عندها " + T + "° ورطوبة " + H + "٪ (" + humWord(H) + ")، " + sea + sn + ".";
+}
+// ---- مصادر الماء: أي شي بيدك فيه ماء صافي (كاسة، كوب ستيفن…). الشاي ما ينفع. ----
+//   مستقبلًا: أي غرض فيه fuSt(id).liq == "water" (الدورق، إبريق فيه ماء بس) يشتغل تلقائي
+var PL5_WATERK = { glass: 1 };
+function pl5Src(h) {
+  var it = PS.hands[h]; if (!it) return null; var id = it.id, k = fuIK(id), st = FUST[id] || {};
+  if (id.indexOf("cup_water") == 0) return { h: h, id: id, ml: FUS.cup ? 250 : 0, pure: true, use: function (v) { if (v >= 125) FUS.cup = 0; fuClearCache("dresser"); } };
+  var liq = st.liq || (PL5_WATERK[k] ? "water" : (k == "teag" || k == "fcup" || k == "teapot" ? "tea" : null)); if (!liq) return null;
+  var ml = st.fill != null ? st.fill : (id.indexOf("pr_wglass") == 0 ? 180 : 0);
+  return { h: h, id: id, ml: ml, pure: liq == "water", use: function (v) { var s = fuSt(id); s.fill = Math.max(0, (s.fill != null ? s.fill : ml) - v); FUICO2 = {}; } };
+}
+function pl5Water() { var r = null; ["R", "L"].forEach(function (h) { var s = pl5Src(h); if (s && s.pure && s.ml > 0 && (!r || s.ml > r.ml)) r = s; }); return r; }
+function pl5Near() { var best = null, bd = 1e9; Object.keys(PL5).forEach(function (id) { var o = FUID[id]; if (!o || !hmNear(id, 8)) return; var d = fuDist(o, player.x, player.y); if (d < bd) { bd = d; best = id; } }); return best; }
+function pl5Pour(id, src) {
+  var P = PL5[id], v = Math.min(src.ml, 250); if (v < 10) { log("ما فيه ماء كفاية."); return; }
+  var w0 = pl5W(id); src.use(v); pl5Set(id, w0 + v / P.ml); P.drip(); fuSnd("pour"); plAdvance(0.5); plActT = 0;
+  var w = pl5W(id);
+  log("ستيفن صب " + Math.round(v) + " مل ماء في " + P.nm + ". " + (w0 < 0.3 ? "التربة الناشفة شربت الماء وغمق لونها." : w > 1.3 ? "الماء زاد! طلع من تحت الأصيص على الصحن والتربة صارت طين غامق." : w > 1.05 ? "التربة تشبعت وغمقت مرة… كفاية." : "التربة غمقت وشربت الماء على مهلها."));
+}
+function pl5Mist(id, sp) {
+  var P = PL5[id]; if (hmAmt(sp) < 10) { fuSnd("spray"); log("الرشاش فاضي… عبّه من الحنفية أو المغسلة أو الدش."); return; }
+  hmUse(sp, 15); pl5Set(id, pl5W(id) + 0.1); P.drip(); if (id == "prPlant") FUS.prMistT = absMin();
+  fuSnd("spray"); plAdvance(1); plHudT = 0; plActT = 0;
+  log("ستيفن رش " + P.nm + " " + (fuSt(sp).muddy ? "بماء فيه طين… " : "") + "رشات خفيفة على الورق والتربة. الماء ينقط من أطراف الورق. (باقي " + hmAmt(sp) + " مل)");
+}
+// اللمس: بالرشاش يرش، بماء صافي يصب، بشاي يرفض، وبدونها يقول حالتها
+var _fuTouchPL6 = fuTouch;
+fuTouch = function (o) {
+  if (!PL5[o.id]) { _fuTouchPL6(o); return; }
+  var sp = prSprayHand(); if (sp) { pl5Mist(o.id, sp.id); return; }
+  var ws = pl5Water(); if (ws) { pl5Pour(o.id, ws); return; }
+  if (o.id == "prPlant" && typeof prRoseHand == "function" && prRoseHand()) { _fuTouchPL6(o); return; }
+  var tea = ["R", "L"].map(pl5Src).filter(function (s) { return s && !s.pure && s.ml > 0; })[0];
+  if (tea) { log("بيد ستيفن " + fuItName(tea.id).split(" · ")[0] + " فيها شاي… النبتة تبي ماء صافي بس."); return; }
+  log(pl5Status(o.id));
+};
+// الأزرار: «صبّ الماء في النبتة» لو بيدك ماء صافي. والرشاش له زر «رش» بس (شلنا الزر الطويل والقديم)
+var _plActionsPL6 = plActions;
+plActions = function () {
+  var a = _plActionsPL6().filter(function (x) { return x[0] != "رش النبتة بالرشاش" && x[0] != "اسقِ النبتة"; });
+  var id = pl5Near(), ws = id && pl5Water();
+  if (ws) a.unshift(["صبّ الماء في النبتة", function () { pl5Pour(id, ws); }, ws.ml < 10, "drop"]);
+  return a;
+};
+fuUseActs = (function (prev) { return function (h, id, k, st, o, ok, a) {
+  var n0 = a.length; prev(h, id, k, st, o, ok, a); if (k != "spray") return;
+  for (var i = n0; i < a.length; i++) if (a[i][0] == "رش") { var old = a[i][1]; a[i][1] = function () {
+    if (fuHere(FUID.win) && fuDist(FUID.win, player.x, player.y) < 8) { old(); return; } // أصص النافذة
+    var p = pl5Near(); if (p) { pl5Mist(p, id); return; } old(); }; }
+}; })(fuUseActs);
+// رش ماء الورد على النبتة ما يقص الماء الزايد
+if (typeof prRoseMist == "function") { var _prRoseMist6 = prRoseMist; prRoseMist = function (id, what) { var w0 = pl5W("prPlant"); _prRoseMist6(id, what); if (what == "plant") pl5Set("prPlant", w0 + 0.08); }; }
+
 `;
 
 const PAGE_CSS = `#joy{position:fixed;left:18px;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);width:104px;height:104px;border-radius:50%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.3);z-index:15;touch-action:none}

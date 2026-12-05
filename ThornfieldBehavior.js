@@ -12578,6 +12578,10 @@ bhStepTo = function (e, x, y) {
       }
       if (inS && f == 1 && x - b.x < 140 && y - b.y > 106.5 && y > e.y) return -1; // لا تطلع فوق حافة الأرضية
       if (inS && y - b.y < 102.5 && y < e.y) return -1; // لاصق بالجدار الشمالي: ما تمشي على الجدار
+      if (f == 0 && !inS) { // حدود تحت الدرج: الراس ما يطلع من الجهة الثانية للدرج
+        var need = stHeadMin(x - b.x) - (y - b.y);
+        if (need > 0 && need >= stHeadMin(e.x - b.x) - (e.y - b.y)) return stNo("ما في مكان لراسك هنا. الدرج واطي.");
+      }
       if (inS && x - b.x > 147.5 && x > e.x) return -1; // ولا على الجدار الشرقي
       if (inS && x - b.x >= 140 && y - b.y >= 110 && x - b.x < 142.5 && x < e.x) return -1; // لا تلصق بالحاجز الشرقي
     }
@@ -12612,16 +12616,16 @@ function stOff(e) {
   var f = e.floor || 0; if (!stS(b, f, e.x, e.y)) return 0;
   var L = stLvl(e.x - b.x, e.y - b.y); return f == 1 ? L * 0.4 : -stS0(L);
 }
-// اللي واقف تحت الدرج بالأرضي: ما يطلع شي من جسمه فوق الدرج (ينقص عند حافة الدرج العلوية)
-function stClipUnder(e) {
-  var b = BID.s4, c = ctx, X = b.x, Y = b.y, i;
-  c.beginPath(); c.moveTo(X + 60, Y + 200); c.lineTo(X + 60, Y + 20); c.lineTo(X + 100, Y + 20);
-  for (i = 0; i < 8; i++) { var t = Y + 100 - stS0(i); c.lineTo(X + 100 + i * 5, t); c.lineTo(X + 105 + i * 5, t); }
-  c.lineTo(X + 140, Y + 100 - stS0(8)); c.lineTo(X + 150, Y + 100 - stS0(8)); c.lineTo(X + 150, Y + 20); c.lineTo(X + 190, Y + 20); c.lineTo(X + 190, Y + 200); c.closePath(); c.clip();
+// تحت الدرج بالأرضي: الدرج لاصق بالجدار الشمالي، فما تقدر تدخل تحته لين يطلع راسك من فوقه.
+// أقل y مسموح للقدمين = حافة الدرج العلوية + طول ستيفن (يعني تقدر تدخل بس وين الدرج عالي كفاية)
+function stHeadH() { return (CHAY - 2) * PPX * (typeof SB_HK == "number" ? SB_HK : 1); }
+function stHeadMin(lx) {
+  var m = -1e9, hp = stHeadH();
+  for (var xx = lx - 2.5; xx <= lx + 2.5; xx += 1.25) { if (xx < 100 || xx >= 150) continue; var L = xx < 140 ? Math.floor((xx - 100) / 5) : 8; m = Math.max(m, 100 - stS0(L) + hp); }
+  return m;
 }
 chDraw = (function (prev) {
   return function (e) {
-    if (stUnder0(e)) { ctx.save(); stClipUnder(e); prev(e); ctx.restore(); return; }
     var off = e === player ? stOff(e) : 0; if (!off) return prev(e);
     ctx.save(); ctx.translate(0, off); prev(e); ctx.restore();
   };

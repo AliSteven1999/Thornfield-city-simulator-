@@ -80,7 +80,13 @@ const INTERIOR = {
       wall: "decorate/walls and floors /light_pink_wall.png",
       tiles: 6.4,
       res: 4
-    }
+    },
+    "s4/gbath": { floor: "decorate/walls and floors /bath_floor_dark.png", wall: "decorate/walls and floors /bath_wall_white.png", tiles: 3.2, res: 4 },       // الحمام الأرضي: سيراميك أبيض ناصع + أرضية رمادية داكنة مانعة للانزلاق
+    "s4/kitchen": { floor: "decorate/walls and floors /kitchen_tile_gray.png", wall: "decorate/walls and floors /kitchen_wall_ceramic.png", tiles: 4.8, res: 4 }, // المطبخ: بلاط رمادي فاتح + سيراميك أبيض جزئي وبيج دافئ
+    "s4/living": { floor: "decorate/walls and floors /warm_brown_wood_planks_128.png", wall: "decorate/walls and floors /warm_beige_wall.png", tiles: 6.4, res: 4 }, // الصالة: بيج دافئ (السجاد الأحمر فوق الخشب)
+    "s4/hall": { floor: "decorate/walls and floors /warm_brown_wood_planks_128.png", wall: "decorate/walls and floors /warm_beige_wall.png", tiles: 6.4, res: 4 },   // ممر الأرضي والدرج
+    "s4/corr1": { floor: "decorate/walls and floors /warm_brown_wood_planks_128.png", wall: "decorate/walls and floors /beige_wall.png", tiles: 6.4, res: 4 },       // ممر الطابق الثاني
+    "s4/parents": { floor: "decorate/walls and floors /warm_brown_wood_planks_128.png", wall: "decorate/walls and floors /cream_wall.png", tiles: 6.4, res: 4 }      // غرفة الوالدين: كريمي هادئ + خشب بني
   }
 };
 
@@ -775,12 +781,12 @@ var CM = {
        "########..######", "#.....#...SSSSS#", "#.....d...SSSSS#", "#.....#...####S#", "#######......#S#", "#..............#", "#..............#", "w..............#", "w..............#",
        "w..............#", "w..............#", "w..............#", "#..............#", "##wwww##wwwwwDD#"],
       ["       #########", "       #.......#", "       #.......#", "       w.......#", "       w.......#", "       w.......#", "       w.......#", "       #.......#", "       #.......#",
-       "########dd######", "w......#..SSSSS#", "w......#..SSSSS#", "w......d..####S#", "#......d.....#S#", "########dd######", "#..............#", "#..............#", "#..............#",
+       "########d#######", "w......#..SSSSS#", "w......#..SSSSS#", "w......d..####S#", "#......#.....#S#", "########d#######", "#..............#", "#..............#", "#..............#",
        "w......#.......#", "w......#.......#", "w......#.......#", "#......#.......#", "###www####wwww##"]
     ],
     leaves: [
-      [{ x: 8, y: 1, w: 7, h: 9, t: "kitchen", k: "" }, { x: 1, y: 10, w: 5, h: 3, t: "bath", k: "" }, { x: 6, y: 10, w: 4, h: 4, t: "stairs", k: "" }, { x: 1, y: 14, w: 14, h: 8, t: "living", k: "" }],
-      [{ x: 8, y: 1, w: 7, h: 9, t: "bed", k: "bro" }, { x: 1, y: 10, w: 6, h: 4, t: "bed", k: "nadine" }, { x: 8, y: 10, w: 5, h: 4, t: "corridor", k: "" }, { x: 1, y: 15, w: 14, h: 7, t: "bed", k: "parents" }]
+      [{ x: 8, y: 1, w: 7, h: 9, t: "kitchen", k: "kitchen" }, { x: 1, y: 10, w: 5, h: 3, t: "bath", k: "gbath" }, { x: 6, y: 10, w: 4, h: 4, t: "stairs", k: "hall" }, { x: 1, y: 14, w: 14, h: 8, t: "living", k: "living" }],
+      [{ x: 8, y: 1, w: 7, h: 9, t: "bed", k: "bro" }, { x: 1, y: 10, w: 6, h: 4, t: "bed", k: "nadine" }, { x: 8, y: 10, w: 5, h: 4, t: "corridor", k: "corr1" }, { x: 1, y: 15, w: 14, h: 7, t: "bed", k: "parents" }]
     ],
     main: [[13, 22], [14, 22]],
     sh: [[7, 0, 9, 9], [0, 9, 16, 14]], wing: { x: 7, w: 9, h: 9 }

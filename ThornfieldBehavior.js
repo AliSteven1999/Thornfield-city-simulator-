@@ -6749,14 +6749,19 @@ PR.duv = [].concat(fuIt("pr_duv", "duvet", "لحاف ثقيل مطرز", "#8a3a2
 fuCt("prBed", "سرير كريم وليلى", [["الوسائد", "pillow", PR.pil, 2], ["الغطاء", "blanket", PR.duv, 1], ["عند القدمين", "blanket", [], 1], ["تحت السرير", null, [], 6]]);
 fuCt("prNsK", "كمودينو كريم", [["فوق الكمودينو", null, PR.nsK, 4]]); FUC.prNsK.cap = 5;
 fuCt("prNsL", "كمودينو ليلى", [["فوق الكمودينو", null, PR.nsL, 4]]); FUC.prNsL.cap = 5;
-fuCt("prWard", "خزانة الوالدين (3 أبواب)", [["كريم · معلّق", null, PR.wardK, 10], ["ليلى · معلّق", null, PR.wardL.slice(0, 4), 10], ["ليلى · أوشحة وحجابات", null, PR.wardL.slice(4), 8], ["الرف العلوي", null, PR.wardTop, 6]]); FUC.prWard.cap = 40;
+// ملابس داخلية: ليلى ألوان كثيرة مبهجة، كريم ألوان بسيطة غامقة
+PR.undL = [["red", "أحمر", "#c8443a"], ["pink", "وردي", "#f4a8c0"], ["lil", "ليلكي", "#b898d8"], ["mint", "نعناعي", "#8fd4b4"], ["yel", "أصفر", "#f0d870"], ["sky", "سماوي", "#98c8f0"], ["peach", "خوخي", "#f4c09a"], ["wht", "أبيض", "#f4f2ea"]].reduce(function (A, c) {
+  return A.concat(fuIt("pl_u_" + c[0], "under", "ملابس داخلية " + c[1] + " (ليلى)", c[2], 1, { c2: shade(c[2], -0.2) })); }, []);
+PR.undK = [["blk", "أسود", "#26262c"], ["nav", "كحلي", "#2a3048"], ["gry", "رمادي غامق", "#55575c"], ["brn", "بني غامق", "#4a3a2e"], ["olv", "زيتوني غامق", "#46462e"]].reduce(function (A, c) {
+  return A.concat(fuIt("pk_u_" + c[0], "under", "سروال داخلي " + c[1] + " (كريم)", c[2], 1, { c2: shade(c[2], -0.2), cloth: { type: "under", col: c[2] } })); }, []);
+fuCt("prWard", "خزانة الوالدين (3 أبواب)", [["كريم · معلّق", null, PR.wardK, 10], ["ليلى · معلّق", null, PR.wardL.slice(0, 4), 10], ["ليلى · أوشحة وحجابات", null, PR.wardL.slice(4), 8], ["الرف العلوي", null, PR.wardTop, 6], ["كريم · ملابس داخلية", null, PR.undK, 8], ["ليلى · ملابس داخلية", null, PR.undL, 10]]); FUC.prWard.cap = 56;
 fuCt("prSew", "ركن خياطة ليلى", [["سلة الأقمشة والخيوط", null, PR.sew, 16]]); FUC.prSew.cap = 12;
 FUWEAR.thobe = 1; FUTOPK.thobe = 1; FURANK.thobe = 3; FUWARM.thobe = 2.5; FUWEAR.dress = 1; FUWEAR.abaya = 1; FUWEAR.hijab = 1;
 fuAdd({ id: "prBed", kind: "bed", n: "سرير كريم وليلى (منحوت)", f: 1, x: 31, y: 150.6, w: 18, d: 21, H: 5, pad: [0, 0, 5], head: "N", wood: 1, wc: "#5a3420", sheet: "#e8dcc0", ct: "prBed", mh: 3, cap: 2, dbl: 1 });
 fuAdd({ id: "prNsK", kind: "nstand", n: "كمودينو كريم", f: 1, x: 24.6, y: 150.6, w: 6.2, d: 5, H: 5, ct: "prNsK", lamp: 1 });
 fuAdd({ id: "prNsL", kind: "nstand", n: "كمودينو ليلى", f: 1, x: 49.2, y: 150.6, w: 6.2, d: 5, H: 5, ct: "prNsL" });
 fuAdd({ id: "prRug", kind: "lrug", n: "سجادة حمراء شرقية", f: 1, x: 25, y: 174.5, w: 30, d: 24, H: 0, flat: 1, hit: false, sm: 1 });
-fuAdd({ id: "prWard", kind: "pward", n: "خزانة الوالدين (3 أبواب ومراية) على الجدار الجنوبي", f: 1, x: 93.4, y: 199.4, w: 27, d: 6.4, H: 16, ct: "prWard", sw: 1 });
+fuAdd({ id: "prWard", kind: "pward", n: "خزانة الوالدين (3 أبواب ومراية) على الجدار الجنوبي", f: 1, x: 93.4, y: 209.6, w: 27, d: 6.4, H: 16, ct: "prWard", sw: 1, dsy: 231 });
 fuAdd({ id: "prSew", kind: "sewing", n: "ركن خياطة ليلى (على الجدار الجنوبي)", f: 1, x: 121, y: 197.6, w: 16, d: 8, H: 6, ct: "prSew" });
 fuAdd({ id: "prSewCh", kind: "schair", n: "كرسي الخياطة", f: 1, x: 126.4, y: 190.2, w: 5.4, d: 5, H: 8, face: "S", frame: "#5a3a22", col: "#a8282a" });
 fuAdd({ id: "prPhoto", kind: "wedph", n: "صورة العرس (إطار خشب)", f: 1, x: 58, y: 137, w: 10, d: 9, H: 0, wall: "N", sy: 150.1, near: [54, 150, 18, 10] });
@@ -7081,14 +7086,31 @@ fuScene = function (C) {
   if (id == "lvSofaW" || id == "lvSofaS") return { W: 256, H: 140, bg: function (g, S, C2, rng) { fR(g, 0, 0, S.W, S.H, "#5a3420"); fR(g, 10, 10, S.W - 20, S.H - 20, "#8a2a24"); for (var y = 14; y < S.H - 14; y += 6) for (var x = 14 + (y % 12 ? 3 : 0); x < S.W - 14; x += 6) fP(g, x, y, "#a8443a"); }, secs: [{ r: [24, 24, 208, 92], lay: "free" }] };
   if (id == "lvShoes") return { W: 240, H: 150, bg: ktBgCabinet, secs: [{ r: [20, 20, 200, 110], lay: "free" }] };
   if (id == "prNsK" || id == "prNsL") return { W: 220, H: 130, bg: function (g, S, C2, rng) { fR(g, 0, 0, S.W, S.H, "#e8dcc0"); fWood(g, 0, 70, S.W, 60, "#6a3e22", rng); fR(g, 0, 70, S.W, 2, "#8a5a36"); }, secs: [{ r: [20, 26, 180, 56], lay: "free" }] };
-  if (id == "prWard") return { W: 256, H: 238, bg: prBgWard, secs: [{ r: [10, 44, 112, 98], lay: "hang" }, { r: [134, 44, 112, 98], lay: "hang" }, { r: [134, 150, 112, 38], lay: "fold" }, { r: [8, 6, 240, 32], lay: "row" }] };
+  if (id == "prWard") return { W: 256, H: 250, bg: prBgWard, secs: [{ r: [10, 46, 70, 124], lay: "hang" }, { r: [176, 46, 70, 90], lay: "hang" }, { r: [176, 140, 70, 34], lay: "fold" }, { r: [8, 6, 240, 32], lay: "row" }, { r: [10, 178, 70, 34], lay: "fold" }, { r: [176, 178, 70, 34], lay: "fold" }] };
   if (id == "prSew") return { W: 256, H: 150, bg: function (g, S, C2, rng) { fWood(g, 0, 0, S.W, S.H, "#7a5232", rng); fEl(g, 128, 82, 110, 58, "#c8a070"); for (var a = 0; a < 6.28; a += 0.1) fP(g, 128 + Math.cos(a) * 106, 82 + Math.sin(a) * 54, "#8a6a3a"); fEl(g, 128, 82, 98, 48, "#a8804a"); }, secs: [{ r: [40, 40, 176, 84], lay: "free" }] };
   return _fuSceneLV(C);
 };
 
 function prBgWard(g, S, C, rng) {
-  fWood(g, 0, 0, S.W, S.H, "#5a3420", rng); fR(g, 6, 40, 120, 152, "#3a2214"); fR(g, 130, 40, 120, 152, "#3a2214"); fR(g, 4, 2, S.W - 8, 36, "#4a2a18");
-  fR(g, 130, 146, 120, 4, "#6a4428"); fuLabel(g, "كريم", 66, 200, "#e8d0a8"); fuLabel(g, "ليلى", 190, 200, "#e8d0a8"); fuLabel(g, "الرف العلوي (أمشاط وماء ورد)", 128, 228, "#e8d0a8");
+  // ثلاث أبواب: كريم يسار (مفتوح) · الباب الوسط مراية كاملة (اضغطها تشوف شكلك) · ليلى يمين (مفتوح)
+  fWood(g, 0, 0, S.W, S.H, "#5a3420", rng); fR(g, 4, 2, S.W - 8, 36, "#4a2a18"); fR(g, 4, 37, S.W - 8, 2, "#7a5232");
+  [6, 172].forEach(function (x) {
+    fR(g, x, 40, 78, 176, "#2e1a10"); fR(g, x, 40, 78, 3, "#1e120a"); fR(g, x, 40, 3, 176, "#24140c"); // جوف الخزانة
+    for (var i = 0; i < 40; i++) fP(g, x + 4 + rng() * 70, 44 + rng() * 168, "#3a2416");
+    fR(g, x, 174, 78, 4, "#6a4428"); fR(g, x, 174, 78, 1, "#8a5a36"); fR(g, x, 212, 78, 4, "#6a4428"); // رفوف
+  });
+  fR(g, 172, 136, 78, 4, "#6a4428"); fR(g, 172, 136, 78, 1, "#8a5a36");
+  // الباب الأوسط: إطار خشب منحوت + مراية طويلة
+  fR(g, 86, 40, 84, 176, "#4a2a16"); fR(g, 86, 40, 84, 2, "#8a5a36"); fR(g, 86, 214, 84, 2, "#2a160c");
+  fR(g, 90, 44, 76, 168, "#6a4426"); fR(g, 90, 44, 76, 1, "#a8784a");
+  var mx = 95, my = 49, mw = 66, mh = 158;
+  for (var y = 0; y < mh; y++) { var t = y / mh; fR(g, mx, my + y, mw, 1, "rgb(" + Math.round(196 + 30 * t) + "," + Math.round(212 + 22 * t) + "," + Math.round(222 + 18 * t) + ")"); }
+  for (var k = 0; k < 3; k++) for (var y2 = 0; y2 < 46; y2++) fP(g, mx + 10 + k * 7 + y2 * 0.5, my + 18 + y2 + k * 4, "rgba(255,255,255,0.55)"); // لمعة
+  fR(g, mx, my, mw, 1, "#ffffff"); fR(g, mx, my + mh - 1, mw, 1, "#9aa6b0"); fR(g, mx, my, 1, mh, "#f4f8fa"); fR(g, mx + mw - 1, my, 1, mh, "#8a96a0");
+  fEl(g, 128, 44, 10, 3, "#c8a050"); fP(g, 126, 43, "#ecd28a"); // نقشة نحاس فوق
+  fEl(g, 163, 128, 2, 4, "#c8a050"); fP(g, 162, 126, "#ecd28a"); // مقبض
+  fuHit(mx, my, mw, mh, { act: "pwmir" });
+  fuLabel(g, "كريم", 44, 228, "#e8d0a8"); fuLabel(g, "اضغط المراية", 128, 228, "#e8d0a8"); fuLabel(g, "ليلى", 212, 228, "#e8d0a8"); fuLabel(g, "الرف العلوي: أمشاط ورشاش ماء ورد", 128, 242, "#e8d0a8");
 }
 PXD.food = ["..k.k..", "..k.k..", ".kwwwk.", "kwyyywk", "kwyyywk", ".kwwwk.", "..kkk..", "......."];
 PXD.tv = ["k.....k", ".k...k.", "kkkkkkk", "kbbbbbk", "kbBbbbk", "kbbbbbk", "kkkkkkk", ".k...k."];
@@ -7170,9 +7192,9 @@ PR.side = [].concat(fuIt("pr_radio", "radio", "راديو قديم (كريم)", 
   fuIt("pr_rugK", "prayer", "سجادة صلاة كريم", "#2a5a3a", 1, { c2: "#d8b860", kind: "prayerK", info: "سجادة صلاة كريم الخضرا، مطوية." }),
   fuIt("pr_rugL", "prayer", "سجادة صلاة ليلى", "#6a2a3a", 1, { c2: "#d8b860", kind: "prayerK", info: "سجادة صلاة ليلى العنابية، مطوية." }));
 fuCt("prSide", "طاولة القراءة الصغيرة", [["فوق الطاولة", null, PR.side, 6]]); FUC.prSide.cap = 4;
-fuAdd({ id: "prArm", kind: "arm45", n: "كرسي كريم (بالزاوية الجنوبية الغربية)", f: 1, x: 10.5, y: 193.6, w: 12, d: 12, H: 8, face: "N", dsy: 199 });
-fuAdd({ id: "prArmB", kind: "arm45b", n: "كرسي كريم (بالزاوية الجنوبية الغربية)", f: 1, x: 10.5, y: 193.6, w: 12, d: 12, H: 8, dsy: 206.4, nb: 1 });
-fuAdd({ id: "prSide", kind: "sidet", n: "طاولة القراءة الصغيرة", f: 1, x: 23.4, y: 200.2, w: 6, d: 5.4, H: 5, ct: "prSide" });
+fuAdd({ id: "prArm", kind: "arm45", n: "كرسي كريم (بالزاوية الجنوبية الغربية)", f: 1, x: 10, y: 204, w: 12, d: 12, H: 8, face: "N", dsy: 231 });
+fuAdd({ id: "prArmB", kind: "arm45b", n: "كرسي كريم (بالزاوية الجنوبية الغربية)", f: 1, x: 10, y: 204, w: 12, d: 12, H: 8, dsy: 238.4, nb: 1 });
+fuAdd({ id: "prSide", kind: "sidet", n: "طاولة القراءة الصغيرة", f: 1, x: 23, y: 210.6, w: 6, d: 5.4, H: 5, ct: "prSide", dsy: 231.2 });
 FUS.prRad = 0; FUS.prRadCh = 1;
 
 // ---------- صندوق بطانيات الشتا ----------
@@ -12282,6 +12304,57 @@ fuLoad = function (d) {
   FUS.v11 = 1; if (PR_BATHD) PR_BATHD._kl = !!FUS.bKl; prClkSync(); FSPR = {}; FUICO2 = {}; SBC = {}; SBWC = {};
 };
 FUS.v11 = 1;
+
+// ======================================================================
+// ---------- الجولة 7: خزانة الوالدين بمرايتها، رشاش ماء الورد بالمل، لمبة القسم الثاني ----------
+// ======================================================================
+// مراية الباب الأوسط بخزانة الوالدين: من الصورة (زر المراية) أو من ظهر المراية بالعالم
+sbMirror = (function (prev) { return function () { var w = prev(); if (w) return w; if (player.floor == 1 && hmNear("prWard", 12)) return "ward"; return null; }; })(sbMirror);
+fuSceneAct = (function (prev) { return function (C, a) { if (a == "pwmir") { sbOpenMirror("look", null); return; } return prev(C, a); }; })(fuSceneAct);
+function prPWardMirHit(o) {
+  if (!FU_TAPXY || !o._sp || !o._sp.length) return false; var q = o._sp[0], px = (FU_TAPXY[0] - q[1]) * FR, py = (FU_TAPXY[1] - q[2]) * FR, W = o.w * FR;
+  return px >= W / 2 - 24 && px <= W / 2 + 24 && py >= -2 && py <= 16;
+}
+fuTouch = (function (prev) { return function (o) {
+  if (o.id == "prWard" && prPWardMirHit(o)) { sbOpenMirror("look", null); return; }
+  if (o.id == "prPlant" && !prSprayHand()) { var rh = prRoseHand(); if (rh) { prRoseMist(rh.id, "plant"); return; } }
+  prev(o);
+}; })(fuTouch);
+// رشاش ماء الورد: كميته بالمل، كل رشة 3 مل، ويرش فيه النبتة وأصص النافذة
+HM_AMT.pr_rwater = [200, 150, "مل"];
+function prRoseHand() { return ktHand(function (id) { return id.indexOf("pr_rwater") == 0; }); }
+function prRoseMist(id, what) {
+  if (hmAmt(id) < 2) { fuSnd("spray"); log("رشاش ماء الورد فاضي… بس هوا."); return; }
+  hmUse(id, what == "air" ? 3 : 6); fuSnd("spray"); plAdvance(1); plHudT = 0; plActT = 0; FUICO2 = {};
+  var left = " (باقي " + hmAmt(id) + " مل)";
+  if (what == "plant") { FUS.prPlW = Math.min(1, FUS.prPlW + 0.08); PR_DRIP = performance.now() + 15000; FUS.prMistT = absMin(); fuClearCache("prPlant"); log("ستيفن رش نبتة أمه بماء الورد. الورق لمع وطلعت ريحة ورد خفيفة." + left); }
+  else if (what == "win") { FUS.water = dayN; fuClearCache("win"); log("ستيفن رش أصص النافذة بماء الورد رشات خفيفة… الأقحوان صار ريحته ورد." + left); }
+  else log("ريحة ورد ملت المكان… نفس ريحة غرفة ليلى." + left);
+}
+plActions = (function (prev) { return function () {
+  var a = prev().filter(function (x) { return x[0] != "رش ماء ورد"; });
+  var rw = prRoseHand();
+  if (rw) {
+    if (player.floor == 1 && hmNear("win", 12)) a.unshift(["رش أصص النافذة بماء الورد", function () { prRoseMist(rw.id, "win"); }, hmAmt(rw.id) < 2, "spray"]);
+    if (player.floor == 1 && hmNear("prPlant", 8)) a.unshift(["رش النبتة بماء الورد", function () { prRoseMist(rw.id, "plant"); }, hmAmt(rw.id) < 2, "spray"]);
+    a.unshift(["رش ماء ورد بالهوا", function () { prRoseMist(rw.id, "air"); }, hmAmt(rw.id) < 2, "spray"]);
+  }
+  var bt = ktHand(function (id) { return id.indexOf("lv_rose") == 0; });
+  if (bt) a.unshift(["حط ماء ورد على يدك", function () { if (!hmUse(bt.id, 2)) { log("القنينة فاضية."); return; } fuSnd("pour"); FUICO2 = {}; log("ستيفن صب شوي ماء ورد على كفه ومسح فيه رقبته. (باقي " + hmAmt(bt.id) + " مل)"); }, false, "drop"]);
+  return a;
+}; })(plActions);
+// لمبة سقف ثانية بوسط القسم الثاني من غرفة الوالدين (الخزانة والنبتة والصندوق) — نفس مفتاح الغرفة
+fuAdd({ id: "prCeil2", kind: "ceil", n: "لمبة غرفة الوالدين (القسم الثاني)", f: 1, x: 112.5, y: 180.5, w: 5, d: 5, H: 0, wall: "C", lk: "prL" });
+INDOOR_LIGHTS = (function (prev) { return function () {
+  var out = prev(), b = BID.s4; if (!b || !inView(b) || shownFloor(b, mode()) != 1 || !fuLit("prL")) return out;
+  out.push({ x: b.x + 115, y: b.y + 183, r: 46, lv: 0.9, col: "255,232,190", clip: [b.x + 80, b.y + 136, 70, 84] });
+  return out;
+}; })(INDOOR_LIGHTS);
+// الحفظ: ملابس داخلية جديدة بالخزانة
+fuLoad = (function (prev) { return function (d) { prev(d); if (!d) return; if (!(d.s && d.s.v12)) fuReconcile(); FUS.v12 = 1; FSPR = {}; FUICO2 = {}; }; })(fuLoad);
+// طرق الباب يهزه شوي (رسم الأبواب الجديد)
+doorKnock = (function (prev) { return function (d, who) { if (d) d.knT = performance.now(); return prev(d, who); }; })(doorKnock);
+FUS.v12 = 1;
 `;
 
 const PAGE_CSS = `#joy{position:fixed;left:18px;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);width:104px;height:104px;border-radius:50%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.3);z-index:15;touch-action:none}

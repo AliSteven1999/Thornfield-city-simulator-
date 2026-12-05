@@ -5038,7 +5038,7 @@ fuLoad = function (d) {
 //   المطبخ (خزائن خشب داكن، طاولة بمفرش زيتي وأربع كراسي، أواني نحاسية، مرطبانات توابل، موقد غاز وفرن، حوض ستانلس).
 //   الثاني: الممر، وغرفة الوالدين (كريمي، سجادة حمراء، سرير مزدوج منحوت، كمودينو، خزانة بثلاث أبواب، ركن خياطة ليلى).
 //   + نظافة ستيفن: الملابس تتبلل (الدش، المطر) وتتسخ (مع الوقت، العرق، العاصفة الترابية) وتطلع ريحة،
-//     والغسالة والمجففة وحبل الغسيل بالملاقط.
+//     والغسالة والمجففة وحبل الغسيل بالمشابك.
 // ======================================================================
 FUS.v7 = 1;
 // الأنوار: كل غرفة لها مفتاح
@@ -5109,13 +5109,13 @@ GB.under = [].concat(
   fuIt("gb_bleach", "spray2", "مطهر كلور خفيف", "#f4f2ea", 1, { c2: "#3aa8d8", info: "ريحة الكلور الخفيفة اللي بالحمام منه. للتنظيف بس." })
 );
 GB.top = [].concat(
-  fuIt("ln_pegbag", "pegbag", "كيس ملاقط الغسيل", "#a8d4e8", 1, { c2: "#f4f2ea", info: "كيس شبك فيه ملاقط خشب وبلاستيك لحبل الغسيل. كل قطعة تحتاج ملقطين (والجورب ملقط واحد)." }),
+  fuIt("ln_pegbag", "pegbag", "كيس مشابك الغسيل", "#a8d4e8", 1, { c2: "#f4f2ea", info: "كيس شبك فيه مشابك خشب وبلاستيك لحبل الغسيل. كل قطعة تحتاج مشبكين (والجورب مشبك واحد)." }),
   fuIt("ln_det", "detergent", "مسحوق غسيل (علبة 3 كغ)", "#f4f2ea", 1, { c2: "#2a7ad8", info: "علبة مسحوق غسيل. الغسلة تحتاج حوالي 60 غرام." })
 );
 var PEGS = [].concat(
-  fuIt("ln_peg_w", "peg", "ملقط غسيل خشب", "#d8b884", 14, { c2: "#a8a8b0" }),
-  fuIt("ln_peg_b", "peg", "ملقط غسيل بلاستيك أزرق", "#5aa8e8", 6, { c2: "#c8ccd4" }),
-  fuIt("ln_peg_p", "peg", "ملقط غسيل بلاستيك وردي", "#f08ab0", 4, { c2: "#c8ccd4" })
+  fuIt("ln_peg_w", "peg", "مشبك غسيل خشب", "#d8b884", 14, { c2: "#a8a8b0" }),
+  fuIt("ln_peg_b", "peg", "مشبك غسيل بلاستيك أزرق", "#5aa8e8", 6, { c2: "#c8ccd4" }),
+  fuIt("ln_peg_p", "peg", "مشبك غسيل بلاستيك وردي", "#f08ab0", 4, { c2: "#c8ccd4" })
 );
 // سلة الغسيل (بالممر جنب باب الحمام): ملابس العيلة الوسخة تنتظر الغسالة
 var HAMPER = [].concat(
@@ -5314,7 +5314,7 @@ fuCt("gbRail", "علّاقة جنب الباب", [["المناشف", null, GB.ra
 fuCt("washer", "الغسالة", [["داخل الغسالة", null, [], 30], ["فوق الغسالة", null, GB.top, 4]]);
 fuCt("dryer", "المجففة", [["داخل المجففة", null, [], 30], ["فوق المجففة", null, [], 3]]);
 fuCt("hamper", "سلة الغسيل", [["سلة الغسيل", null, HAMPER, 20]]);
-fuCt("line", "حبل الغسيل", [["الحبل", null, [], 8], ["ملاقط على الحبل", "peg", [], 40]]);
+fuCt("line", "حبل الغسيل", [["الحبل", null, [], 8], ["مشابك على الحبل", "peg", [], 40]]);
 FUC.washer.cap = 32; FUC.dryer.cap = 30; FUC.hamper.cap = 26; FUC.line.cap = 60;
 FUICT.ln_pegbag = { scene: "box", cap: 4, def: PEGS };
 var _fuAcceptHM = fuAccept;
@@ -5478,7 +5478,7 @@ function hmPaintVent(o, g) {
   fR(g, 0, 0, W, D, "#e8ecee"); fR(g, 0, 0, W, 1, "#ffffff"); fR(g, 1, 1, W - 2, D - 2, FUS.vent ? "#3a4248" : "#d8dce0");
   for (var y = 2; y < D - 1; y += 2) fR(g, 1, y, W - 2, 1, FUS.vent ? "#c8ccd0" : "#eef0f2");
 }
-// حبل الغسيل الجديد: عمودين حديد بشكل T، حبلين، والملابس معلّقة بالملاقط
+// حبل الغسيل الجديد: عمودين حديد بشكل T، حبلين، والملابس معلّقة بالمشابك
 function hmPaintLine(o, g, rng, sw) {
   var W = o.w * FR, D = o.d * FR, HH = o.H * FR, base = HH + D - 2, ry = 6;
   function post(x) {
@@ -5508,7 +5508,7 @@ function hmHangPx(g, x, y, w, id, sc) {
   else if (k == "dress" || k == "abaya" || k == "thobe") { R(cx - 3, y + 1, 6, 5, cc); for (var yy = 6; yy < 20; yy++) { var ww2 = 3 + (yy - 6) * 0.25; R(cx - ww2, y + yy, ww2 * 2, 1, cc); } R(cx - 3, y + 1, 6, 1, l); }
   else { R(cx - 3.5, y + 1, 7, 10, cc); R(cx - 6, y + 1, 2.6, k == "tee" || k == "vest" ? 3 : 7, cc); R(cx + 3.4, y + 1, 2.6, k == "tee" || k == "vest" ? 3 : 7, cc); R(cx - 3.5, y + 1, 7, 1, l); R(cx + 3, y + 2, 0.6, 9, d); if (k == "shirt") for (var b = y + 3; b < y + 10; b += 2) fP(g, cx, b, d); }
   if (s.dirt > 0.45) { fP(g, cx - 1, y + 5, "#6a5a3a"); fP(g, cx + 1, y + 8, "#5a6a3a"); }
-  // الملاقط فوق
+  // المشابك فوق
   var pg = (s.pegs || []).length || (s.line ? 2 : 0);
   for (var p = 0; p < pg; p++) { var px = pg == 1 ? cx : (p ? x + w - 3 : x + 2); fR(g, px, y - 2, 1, 4, p ? "#5aa8e8" : "#d8b884"); }
   if (wt > 0.4) fP(g, cx, y + 14 + (Math.floor(performance.now() / 400) % 3), "#8ac8f0");
@@ -5681,7 +5681,7 @@ function hmBgLine(g, S, C, rng) {
   fR(g, 4, 18, 8, 182, "#7a8088"); fR(g, 4, 18, 2, 182, "#a8b0b8"); fR(g, S.W - 12, 18, 8, 182, "#7a8088"); fR(g, S.W - 12, 18, 2, 182, "#a8b0b8");
   fR(g, 0, 14, 20, 6, "#6a7078"); fR(g, S.W - 20, 14, 20, 6, "#6a7078");
   for (var x = 8; x < S.W - 8; x++) { var sag = Math.round(Math.sin((x - 8) / (S.W - 16) * Math.PI) * 8); fP(g, x, 40 + sag, "#f0ece0"); fP(g, x, 41 + sag, "#c8c4b8"); }
-  fuLabel(g, "ملاقط ما عليها شي", S.W / 2, 158, "#f4f2ea");
+  fuLabel(g, "مشابك ما عليها شي", S.W / 2, 158, "#f4f2ea");
 }
 // ======================================================================
 // ---------- أصوات جديدة: الدش، السيفون، الحنفية، صفارة الغسالة، دوران الحلة، القلي، كسر البيض ----------
@@ -5925,7 +5925,7 @@ function hmMirrorTxt() {
   if (absMin() - (FUS.teeth || -1e9) > 60 * 14) t.push("ما فرّش أسنانه من زمان");
   return "ستيفن طالع نفسه بالمرآة: " + t.join("، ") + ".";
 }
-// نقر داخل الحاويات: الغسالة مسكّرة، والحبل يحتاج ملاقط
+// نقر داخل الحاويات: الغسالة مسكّرة، والحبل يحتاج مشابك
 var _fuSceneTapHM = fuSceneTap;
 fuSceneTap = function (C, x, y) {
   if (C.id == "washer" || C.id == "dryer") {
@@ -5942,7 +5942,7 @@ fuSceneTap = function (C, x, y) {
   }
   _fuSceneTapHM(C, x, y);
 };
-function hmPegSources() { // الملاقط المتاحة: اللي على الحبل فاضية، باليد، أو بكيس الملاقط اللي باليد/فوق الغسالة لو قريب
+function hmPegSources() { // المشابك المتاحة: اللي على الحبل فاضية، باليد، أو بكيس المشابك اللي باليد/فوق الغسالة لو قريب
   var src = [];
   FUC.line.s[1].slots.forEach(function (id) { if (id) src.push(["line", id]); });
   ["R", "L"].forEach(function (h) { var it = PS.hands[h]; if (!it) return; if (fuIK(it.id) == "peg") { src.push(["hand", it.id, h]); fuStk(it.id).forEach(function (z) { src.push(["stk", z, h]); }); }
@@ -5954,7 +5954,7 @@ function hmLineHang(slot) {
   if (!hs2.length) { log("بيد ستيفن لازم قطعة ملابس أو منشفة عشان يعلقها."); return; }
   var hh = hs2[0], id = PS.hands[hh].id, s = fuSt(id), need = fuIK(id) == "socks" ? 1 : 2;
   if ((s.dirt || 0) > 0.45) { log(fuItName(id) + " وسخ. اغسله بالغسالة أول، الحبل للنشر بعد الغسيل."); return; }
-  var src = hmPegSources(); if (src.length < need) { log("يحتاج " + (need == 1 ? "ملقط" : "ملقطين") + " عشان يثبت القطعة. خذ كيس الملاقط من فوق الغسالة."); return; }
+  var src = hmPegSources(); if (src.length < need) { log("يحتاج " + (need == 1 ? "مشبك" : "مشبكين") + " عشان يثبت القطعة. خذ كيس المشابك من فوق الغسالة."); return; }
   var pegs = [];
   src.slice(0, need).forEach(function (q) {
     if (q[0] == "line") { var L = FUC.line.s[1].slots, i = L.indexOf(q[1]); if (i >= 0) L.splice(i, 1); }
@@ -5965,14 +5965,14 @@ function hmLineHang(slot) {
   });
   var top = FUST[id] && FUST[id].stk; if (top && top.length) { log("القطع فوق بعض… علّقها وحدة وحدة."); }
   PS.hands[hh] = null; s.pegs = pegs; s.line = 1; FUC.line.s[0].slots[slot] = id; fuAfter("line"); plAdvance(1); fuSnd("cloth");
-  log("ستيفن علّق " + fuItName(id).split(" · ")[0] + " على الحبل بـ" + (need == 1 ? "ملقط." : "ملقطين.") + (s.wet > 0.5 ? " يقطّر ماء." : ""));
+  log("ستيفن علّق " + fuItName(id).split(" · ")[0] + " على الحبل بـ" + (need == 1 ? "مشبك." : "مشبكين.") + (s.wet > 0.5 ? " يقطّر ماء." : ""));
 }
 function hmLineTake(slot) {
   var L = FUC.line.s[0].slots, id = L[slot]; if (!id) return;
   var h = plFreeHand(); if (!h) { log("يدين ستيفن ممتلئة."); return; }
   var s = fuSt(id); (s.pegs || []).forEach(function (p) { if (PKDEF[p]) FUC.line.s[1].slots.push(p); }); s.pegs = null; s.line = 0;
   L[slot] = null; PS.hands[h] = { key: PKDEF[id].item, id: id }; fuAfter("line"); fuSnd("cloth");
-  log("ستيفن نزّل " + fuItName(id) + " وخلّى الملاقط على الحبل." + (s.wet > 0.2 ? " لسا رطب." : " ناشف وريحته شمس."));
+  log("ستيفن نزّل " + fuItName(id) + " وخلّى المشابك على الحبل." + (s.wet > 0.2 ? " لسا رطب." : " ناشف وريحته شمس."));
 }
 // الغسالة والمجففة: تشغيل وإيقاف
 function hmWStart() {
@@ -6009,7 +6009,7 @@ fuBuildUI = function () {
   var t = "";
   if (o.id == "washer") t = FUS.wEnd ? "الغسالة شغالة: باقي " + Math.max(0, Math.ceil(FUS.wEnd - absMin())) + " دقيقة" + (fuPower() ? "." : " (واقفة، الكهرباء مقطوعة).") : (FUS.wDone ? "خلصت الغسلة! الملابس مبلولة: حطها بالمجففة أو انشرها على الحبل برا." : "افتح الباب، حط الملابس الوسخة، حط مسحوق (مكيالين = 60 غ)، اختار البرنامج وشغّل.");
   if (o.id == "dryer") t = FUS.dEnd ? "المجففة شغالة: باقي " + Math.max(0, Math.ceil(FUS.dEnd - absMin())) + " دقيقة." : (FUS.dDone ? "خلص التجفيف. الملابس ناشفة ودافية." : "للملابس المبلولة من الغسالة. نظّف فلتر الوبر كل كم مرة.");
-  if (o.id == "line") t = "الحبل برا بالشمس. كل قطعة تتعلق بملقطين (الجورب ملقط واحد). الشمس والهوا ينشّفون أسرع، والمطر يرجّع يبللها.";
+  if (o.id == "line") t = "الحبل برا بالشمس. كل قطعة تتعلق بمشبكين (الجورب مشبك واحد). الشمس والهوا ينشّفون أسرع، والمطر يرجّع يبللها.";
   if (o.id == "gbShower" || o.id == "gbShCur") t = "المس المقبض يغيّر الحرارة، والزر يفتح الماء. ادخل الدش من زر الوضعية (لازم تكون بدون ملابس).";
   if (o.id == "gbToilet") t = "للجلوس: زر الوضعية ← «اجلس على المرحاض» (لازم تنزّل ملابسك تحت).";
   if (!t) return; var d = document.createElement("div"); d.className = "funote"; d.textContent = t; side.insertBefore(d, side.firstChild);
@@ -8400,7 +8400,7 @@ var PR_NM = {
   nd_duvet: "لحاف", nd_drawbox: "صندوق", nd_slip: "شبشب", nd_draw: "رسمة",
   gb_tb_k: "فرشاة أسنان", gb_tb_l: "فرشاة أسنان", gb_tb_s: "فرشاة أسنان", gb_tb_a: "فرشاة أسنان", gb_tb_n: "فرشاة أسنان", gb_paste: "معجون أسنان", gb_lsoap: "صابون سائل", gb_bar: "صابونة", gb_sun: "واقي شمس",
   gb_fwash: "غسول وجه", gb_shamp: "شامبو", gb_bwash: "جل استحمام", gb_loofah: "ليفة", gb_ft_w: "منشفة وجه", gb_ft_n: "منشفة وجه", gb_btowel: "منشفة استحمام", gb_roll: "لفة ورق حمام", gb_bleach: "مطهر",
-  ln_pegbag: "كيس ملاقط", ln_det: "مسحوق غسيل", ln_peg_w: "ملقط غسيل", ln_peg_b: "ملقط غسيل", ln_peg_p: "ملقط غسيل", ln_apron: "مريلة", ln_ktowel: "منشفة مطبخ", ln_k_vest: "فانيلة", ln_a_sock: "جورب", gb_fresh: "معطّر جو",
+  ln_pegbag: "كيس مشابك", ln_det: "مسحوق غسيل", ln_peg_w: "مشبك غسيل", ln_peg_b: "مشبك غسيل", ln_peg_p: "مشبك غسيل", ln_apron: "مريلة", ln_ktowel: "منشفة مطبخ", ln_k_vest: "فانيلة", ln_a_sock: "جورب", gb_fresh: "معطّر جو",
   kt_peas: "كيس بازلاء", kt_fbread: "خبز عربي", kt_falmix: "عجينة فلافل", kt_milk: "حليب", kt_carton: "كرتونة بيض", kt_cheese: "جبنة", kt_olives: "مرطبان زيتون", kt_water: "قنينة ماء",
   kt_whisk: "مخفقة", kt_spat: "مقلّب", kt_dsoap: "سائل جلي", kt_sponge: "إسفنجة", kt_pot: "قدر", kt_ladle: "مغرفة", kt_rice: "كيس رز", kt_sugar: "كيس سكر", kt_flour: "كيس طحين", kt_sunoil: "زيت قلي", kt_lembowl: "صحن ليمون", kt_olive: "زيت زيتون",
   kt_sp_cori: "كزبرة", kt_sp_card: "هيل", kt_sp_garlic: "ثوم بودرة", kt_sp_mint: "نعناع مجفف", kt_sp_nutmeg: "جوزة الطيب",
@@ -15336,6 +15336,179 @@ bhMove = (function (prev) { return function (dt) {
 }; })(bhMove);
 fuLoad = (function (prev) { return function (d) {
   prev(d); if (FUS.bLt && !hm9In()) FUS.bLt = 0; // مزلاج من جوّا وستيفن برا؟ ما ينفع
+}; })(fuLoad);
+
+// ======================================================================
+// ---------- الحمام (الجولة 10): سلة نقل الملابس + كيس المشابك ----------
+//   سلة بلاستيك بمقابض بزاوية الحمام (تحت الدش، والجدار يغطي طرفها). تشيل غسلة كاملة (30).
+//   كيس المشابك: مساحته = الكيس 0.3 + كل مشبك 0.1 (24 مشبك = 2.7). كيس نايلون شفاف دائري مربوط بلف اليد.
+// ======================================================================
+var HM10_BK = fuIt("ln_basket", "lbasket", "سلة ملابس بلاستيك بمقابض", "#eef0f2", 1, { c2: "#8e9aa6", info: "سلة بلاستيك بيضاء فيها فتحات تهوية ومقبضين بالجنبين. تشيل غسلة كاملة (تقريبًا 6 كيلو ملابس) من الغرف للغسالة أو من الغسالة لحبل الغسيل." })[0];
+hmK("lbasket");
+FUVOL.lbasket = 16; FUVOL.pegbag = 0.3;
+FUTILT.lbasket = [0, 1, 0]; FUTILT.pegbag = [0, 1, 0];
+FUICT.ln_basket = { scene: "basket", cap: 30 };
+FUICT.ln_pegbag.scene = "pegbag"; FUICT.ln_pegbag.cap = 4;
+PKDEF[HM10_BK].size = 6.4;
+if (PK.ln_pegbag) { PK.ln_pegbag.name = "كيس مشابك الغسيل"; PK.ln_pegbag.info = "كيس نايلون شفاف مدوّر، فمه ملفوف ومربوط باليد. فيه مشابك خشب وبلاستيك لحبل الغسيل. كل قطعة تحتاج مشبكين (والجورب مشبك واحد)."; }
+var HM10_PB = Object.keys(PKDEF).filter(function (i) { return PKDEF[i].item == "ln_pegbag"; })[0];
+(function () { var C = fuItemCt(HM10_BK); if (C) { C.scene = "basket"; C.cap = 30; } var P = HM10_PB && fuItemCt(HM10_PB); if (P) { P.scene = "pegbag"; P.cap = 4; } })();
+// المساحة: الكيس الطري يكبر باللي فيه (السلة صلبة، حجمها ثابت)
+fuVol = (function (prev) { return function (id) {
+  if (fuIK(id) == "pegbag" && !(typeof LV3_SEC != "undefined" && LV3_SEC && LV3_SEC.s.cnt)) { var C = FUC["i:" + id]; return Math.round((0.3 + (C ? fuUsed(C) : 0)) * 10) / 10; }
+  return prev(id);
+}; })(fuVol);
+// السلة تاخذ ملابس ومناشف بس
+fuAccept = (function (prev) { return function (sec, id) {
+  var C = FUC["i:" + HM10_BK]; if (C && C.s[0] === sec) return hmWashable(id);
+  return prev(sec, id);
+}; })(fuAccept);
+// الأيقونة تتغير باللي فيها
+fuSig = (function (prev) { return function (id) {
+  var b = prev(id), k = fuIK(id); if (k != "lbasket" && k != "pegbag") return b;
+  var C = FUC["i:" + id]; return b + "|c" + (C ? C.s[0].slots.filter(function (z) { return z; }).map(function (z) { return z.charAt(3) + z.length; }).join("") : "");
+}; })(fuSig);
+function hm10Items(key) { var C = FUC["i:" + key + "#1"]; return C ? C.s[0].slots.filter(function (z) { return z; }) : []; }
+function hm10Ring(g, cx, cy, rx, ry, c) {
+  for (var x = -rx; x <= rx; x++) { var dy = Math.round(ry * Math.sqrt(Math.max(0, 1 - x * x / (rx * rx)))); fP(g, cx + x, cy - dy, c); fP(g, cx + x, cy + dy, c); }
+  for (var y = -ry; y <= ry; y++) { var dx = Math.round(rx * Math.sqrt(Math.max(0, 1 - y * y / (ry * ry)))); fP(g, cx - dx, cy + y, c); fP(g, cx + dx, cy + y, c); }
+}
+function hm10RR(g, x, y, w, h, r, c) { for (var i = 0; i < h; i++) { var e = i < r ? r - Math.round(Math.sqrt(r * r - (r - i) * (r - i))) : (i >= h - r ? r - Math.round(Math.sqrt(r * r - (i - (h - r - 1)) * (i - (h - r - 1)))) : 0); fR(g, x + e, y + i, w - 2 * e, 1, c); } }
+hmIco = (function (prev) { return function (g, k, c, c2, rng, st, key) {
+  function R(x, y, w, h, cc) { fR(g, x, y, w, h, cc); } function P(x, y, cc) { fP(g, x, y, cc); }
+  if (k == "lbasket") {
+    var its = hm10Items("ln_basket"), d = shade(c, -0.16), dd = shade(c, -0.32), l = "#ffffff";
+    // القماش اللي فوق الحافة (ألوان الملابس اللي فيها)
+    var cols = its.slice(0, 6).map(function (z) { return fuCol(z); }), full = Math.min(1, its.reduce(function (a, z) { return a + fuVol(z); }, 0) / 30);
+    R(3, 11, 26, 4, dd); // داخل السلة
+    cols.forEach(function (cc, i) { var x = 4 + (i * 4) % 22, hh = 1 + Math.round(full * 5) + (i % 2); R(x, 13 - hh, 6, hh + 1, cc); R(x, 13 - hh, 6, 1, shade(cc, 0.2)); R(x + 5, 13 - hh + 1, 1, hh, shade(cc, -0.25)); });
+    R(2, 13, 28, 2, c); R(2, 13, 28, 1, l); // الحافة
+    for (var y = 15; y < 28; y++) { var e = Math.round((y - 15) * 0.18); R(3 + e, y, 26 - 2 * e, 1, y < 17 ? c : (y > 25 ? d : shade(c, -0.05))); }
+    for (var ry = 18; ry < 25; ry += 3) for (var rx = 6; rx < 26; rx += 4) R(rx + (ry == 21 ? 2 : 0), ry, 2, 1, "#a8b2bc");
+    R(4, 14, 3, 2, dd); R(25, 14, 3, 2, dd); // المقابض
+    R(5, 27, 22, 1, dd); return true;
+  }
+  if (k == "pegbag") {
+    var pg = hm10Items("ln_pegbag"), n = pg.length;
+    fEl(g, 16, 20, 11, 9, "rgba(196,228,246,0.55)");
+    var rr = mul(7); for (var i = 0; i < Math.min(n, 26); i++) { var a = rr() * 6.28, q = Math.sqrt(rr()) * 0.85; var x = 16 + Math.cos(a) * q * 9 | 0, yy = 22 + Math.sin(a) * q * 6 | 0; R(x - 1, yy, 3, 1, fuCol(pg[i])); }
+    hm10Ring(g, 16, 20, 11, 9, "rgba(110,150,180,0.8)");
+    R(8, 15, 2, 4, "rgba(255,255,255,0.75)"); R(9, 13, 2, 2, "rgba(255,255,255,0.6)");
+    R(14, 8, 4, 4, "rgba(170,205,228,0.95)"); P(14, 9, "#eef8ff"); P(16, 10, "#eef8ff"); // اللفة
+    R(11, 4, 4, 4, "rgba(200,230,248,0.85)"); R(17, 5, 4, 3, "rgba(200,230,248,0.85)"); P(11, 4, "rgba(110,150,180,0.8)"); P(20, 5, "rgba(110,150,180,0.8)"); // الطرفين
+    return true;
+  }
+  return prev(g, k, c, c2, rng, st, key);
+}; })(hmIco);
+// كيس المشابك فوق الغسالة بالعالم
+hm7TopItems = function (g, top) {
+  top.forEach(function (id, j) { var k = fuIK(id), c = fuCol(id), c2 = fuCol2(id), x = 3 + j * 13;
+    if (k == "detergent") { fR(g, x, 4, 11, 12, c); fR(g, x, 4, 1, 12, shade(c, 0.2)); fR(g, x, 4, 11, 2, "#ffffff"); fR(g, x + 1, 8, 9, 5, c2); fR(g, x + 2, 9, 3, 3, "#f4f2ea"); fR(g, x, 15, 11, 1, shade(c, -0.3)); fR(g, x + 3, 2, 5, 2, shade(c, -0.15)); }
+    else if (k == "pegbag") { // كيس نايلون شفاف مدوّر، المشابك تبان من وراه، وفوق لفة اليد
+      fEl(g, x + 5, 12, 5, 4, "rgba(200,232,250,0.6)");
+      var pg = hm10Items("ln_pegbag"); for (var i = 0; i < Math.min(pg.length, 12); i++) fR(g, x + 2 + (i * 3) % 7, 10 + (i * 5 % 3) * 2, 2, 1, fuCol(pg[i]));
+      hm10Ring(g, x + 5, 12, 5, 4, "rgba(110,150,180,0.75)"); fP(g, x + 2, 10, "rgba(255,255,255,0.85)");
+      fR(g, x + 4, 6, 2, 3, "rgba(170,205,228,0.95)"); fP(g, x + 3, 5, "rgba(200,230,248,0.9)"); fP(g, x + 6, 5, "rgba(200,230,248,0.9)"); fP(g, x + 2, 4, "rgba(200,230,248,0.8)"); fP(g, x + 7, 4, "rgba(200,230,248,0.8)");
+    }
+    else g.drawImage(fuIcon(PKDEF[id].item), x, 4, 11, 11); });
+};
+// ---------- صورة كيس المشابك (نافذة) ----------
+function hm10BgPeg(g, S, C, rng) {
+  var W = S.W, H = S.H;
+  fR(g, 0, 0, W, H, "#eceff2"); for (var y = 30; y < H; y += 7) fR(g, 0, y, W, 1, "#e6eaee"); // سطح الغسالة
+  fR(g, 0, 0, W, 24, "#d4dade"); fR(g, 0, 24, W, 2, "#b8c0c6"); fR(g, 150, 7, 30, 10, "#2a3238"); fR(g, 154, 10, 3, 4, "#6ac8f0"); fR(g, 159, 10, 3, 4, "#6ac8f0"); fR(g, 166, 10, 3, 4, "#6ac8f0");
+  fEl(g, 206, 12, 8, 8, "#c4ccd2"); fEl(g, 206, 12, 6, 6, "#e8ecef"); fR(g, 205, 5, 2, 5, "#8a949c");
+  fEl(g, 120, 178, 78, 10, "rgba(40,50,60,0.16)"); // الظل
+  fEl(g, 120, 124, 80, 56, "rgba(186,220,242,0.30)"); // ظهر الكيس
+  // الرقبة: النايلون مجموع ومكرمش لين اللفة
+  for (var y2 = 50; y2 < 72; y2++) { var t = (y2 - 50) / 22, hw = Math.round(7 + t * t * 44); fR(g, 120 - hw, y2, hw * 2, 1, "rgba(190,224,244,0.38)");
+    for (var f = -3; f <= 3; f++) { var fx = Math.round(120 + f * (hw / 3.6)); fP(g, fx, y2, "rgba(130,172,200,0.55)"); if (f % 2 == 0) fP(g, fx + 1, y2, "rgba(255,255,255,0.45)"); } }
+  // اللفة (مربوطة باليد، بدون مطاط)
+  for (var yy = 38; yy < 51; yy++) for (var xx = 113; xx < 128; xx++) fP(g, xx, yy, (xx + yy) % 4 < 2 ? "rgba(160,200,226,0.92)" : "rgba(232,246,253,0.92)");
+  fR(g, 112, 38, 1, 13, "rgba(110,150,180,0.8)"); fR(g, 128, 38, 1, 13, "rgba(110,150,180,0.8)");
+  // الطرفين فوق اللفة: نايلون مفرود ومكرمش
+  for (var y3 = 12; y3 < 39; y3++) { var u = (38 - y3), lw = Math.round(u * 0.95 + 3 + Math.sin(y3 * 1.7) * 2), rw = Math.round(u * 0.7 + 3 + Math.cos(y3 * 1.3) * 2);
+    if (y3 > 14) { fR(g, 120 - lw, y3, lw, 1, "rgba(186,222,246,0.62)"); fP(g, 120 - lw, y3, "rgba(110,150,180,0.7)"); }
+    if (y3 > 18) { fR(g, 121, y3, rw, 1, "rgba(186,222,246,0.58)"); fP(g, 121 + rw, y3, "rgba(110,150,180,0.7)"); } }
+  for (var k = 0; k < 14; k++) { var cx = 96 + rng() * 48 | 0, cy = 18 + rng() * 18 | 0; fR(g, cx, cy, 1, 3, "rgba(255,255,255,0.55)"); }
+}
+function hm10FgPeg(g, S, C, rng) {
+  fEl(g, 120, 124, 80, 56, "rgba(226,244,253,0.16)"); // النايلون قدام المشابك
+  hm10Ring(g, 120, 124, 80, 56, "rgba(108,148,178,0.75)"); hm10Ring(g, 120, 124, 79, 55, "rgba(235,248,255,0.45)");
+  for (var a = 2.25; a < 3.5; a += 0.035) fR(g, 120 + Math.cos(a) * 66 | 0, 124 + Math.sin(a) * 44 | 0, 2, 2, "rgba(255,255,255,0.6)"); // لمعة
+  for (var b = 5.3; b < 5.8; b += 0.05) fP(g, 120 + Math.cos(b) * 60 | 0, 124 + Math.sin(b) * 40 | 0, "rgba(255,255,255,0.7)");
+  var r2 = mul(31); for (var i = 0; i < 16; i++) { var x = 60 + r2() * 120 | 0, y = 84 + r2() * 76 | 0; if ((x - 120) * (x - 120) / 5600 + (y - 124) * (y - 124) / 2800 < 1) { fR(g, x, y, 1, 4, "rgba(255,255,255,0.32)"); fP(g, x + 1, y + 1, "rgba(120,160,190,0.3)"); } }
+}
+// ---------- صورة سلة الملابس (نافذة): بالزاوية على بلاط الحمام ----------
+function hm10BgBasket(g, S, C, rng) {
+  var W = S.W, H = S.H, c = "#eef0f2", d = shade(c, -0.12), dd = shade(c, -0.3);
+  fR(g, 0, 0, W, H, "#e6eaec"); for (var x = 0; x < W; x += 32) fR(g, x, 0, 1, H, "#c8d0d4"); for (var y = 0; y < H; y += 32) fR(g, 0, y, W, 1, "#c8d0d4"); // البلاط
+  fR(g, 0, 0, W, 22, "#f6f8f9"); for (var x2 = 0; x2 < W; x2 += 22) fR(g, x2, 0, 1, 22, "#dde3e6"); fR(g, 0, 20, W, 3, "#b4bec4"); // الجدار ورا
+  fR(g, 0, 0, 16, H, "#eef2f4"); fR(g, 16, 0, 2, H, "#b4bec4"); // الجدار اليسار (الزاوية)
+  fR(g, 32, 196, 196, 6, "rgba(0,0,0,0.14)"); // الظل
+  hm10RR(g, 30, 34, 196, 142, 8, c); // الحافة من فوق
+  fR(g, 38, 42, 180, 126, dd); // الفتحة
+  fR(g, 38, 42, 180, 24, d); for (var sx = 46; sx < 212; sx += 14) { fR(g, sx, 50, 8, 3, "#9aa4ae"); fR(g, sx, 58, 8, 3, "#9aa4ae"); } // الجدار الداخلي ورا بالفتحات
+  fR(g, 38, 66, 14, 102, shade(c, -0.2)); fR(g, 204, 66, 14, 102, shade(c, -0.2)); for (var sy = 74; sy < 160; sy += 12) { fR(g, 43, sy, 4, 6, "#8a949e"); fR(g, 209, sy, 4, 6, "#8a949e"); }
+  fR(g, 52, 66, 152, 102, shade(c, -0.24)); for (var hy = 80; hy < 160; hy += 20) for (var hx = 64; hx < 196; hx += 20) fR(g, hx, hy, 3, 3, shade(c, -0.36)); // القاع
+  fR(g, 30, 34, 196, 1, "#ffffff"); fR(g, 38, 41, 180, 1, shade(c, -0.05));
+  fR(g, 32, 92, 6, 26, "#5e6872"); fR(g, 218, 92, 6, 26, "#5e6872"); fR(g, 32, 92, 6, 1, "#3e464e"); fR(g, 218, 92, 6, 1, "#3e464e"); // فتحات المقابض
+}
+function hm10FgBasket(g, S, C, rng) {
+  var c = "#eef0f2", d = shade(c, -0.12);
+  fR(g, 30, 168, 196, 8, c); fR(g, 30, 168, 196, 1, "#ffffff"); // الحافة القدام فوق الملابس
+  fR(g, 32, 176, 192, 20, shade(c, -0.04)); for (var sx = 40; sx < 216; sx += 14) { fR(g, sx, 181, 9, 4, "#a8b2bc"); fR(g, sx + 1, 188, 7, 3, "#b4bec6"); } // الوجه القدام بفتحاته
+  fR(g, 34, 195, 188, 2, shade(c, -0.3)); fR(g, 30, 168, 1, 26, d); fR(g, 225, 168, 1, 26, d);
+}
+fuScene = (function (prev) { return function (C) {
+  if (C && C.scene == "pegbag") return { W: 240, H: 196, bg: hm10BgPeg, fg: hm10FgPeg, secs: [{ r: [64, 96, 112, 64], lay: "free" }] };
+  if (C && C.scene == "basket") return { W: 256, H: 206, bg: hm10BgBasket, fg: hm10FgBasket, secs: [{ r: [50, 62, 156, 104], lay: "free" }] };
+  return prev(C);
+}; })(fuScene);
+// اللي داخل الكيس أو السلة يطيح تحت: كومة من القاع لفوق (مو صفوف بالهوا)
+function hm10Pile(ids, cx, base, hwAt, step, rowH) {
+  var y = base, row = [], i = 0;
+  while (i < ids.length && y > base - 120) {
+    var hw = hwAt(y), n = Math.max(1, Math.floor(hw * 2 / step)), x0 = cx - (n - 1) * step / 2;
+    for (var k = 0; k < n && i < ids.length; k++, i++) { var j = hs(ids[i]); FUPOS[ids[i]] = [Math.round(x0 + k * step + (j % 5) - 2 + ((y / rowH | 0) % 2) * step / 3), Math.round(y - (j >> 4) % 3)]; }
+    y -= rowH;
+  }
+}
+fuRenderScene = (function (prev) { return function (C) {
+  if (C && C.scene == "pegbag") hm10Pile(C.s[0].slots.filter(function (z) { return z; }), 120, 165, function (y) { var t = (y - 124) / 54; return Math.max(8, 76 * Math.sqrt(Math.max(0, 1 - t * t)) - 12); }, 14, 6);
+  if (C && C.scene == "basket") hm10Pile(C.s[0].slots.filter(function (z) { return z; }), 128, 152, function () { return 64; }, 26, 14);
+  return prev(C);
+}; })(fuRenderScene);
+// ---------- السلة بالعالم: بزاوية الحمام تحت الدش ----------
+var HM10_SPOT = [14.4, 117.4];
+function hm10Where() {
+  var w = null; ["R", "L"].forEach(function (h) { if (PS.hands[h] && PS.hands[h].id == HM10_BK) w = "hand"; });
+  OBJS.forEach(function (o) { if (o.it && o.it.id == HM10_BK) w = o; });
+  if (!w) Object.keys(FUC).forEach(function (k) { FUC[k].s.forEach(function (s) { if (s.slots.indexOf(HM10_BK) >= 0) w = "ct"; }); });
+  return w;
+}
+function hm10Ensure() { if (FUGONE[HM10_BK] || hm10Where()) return; var B = BID.s4; OBJS.push({ it: PKDROP[HM10_BK], x: B.x + HM10_SPOT[0], y: B.y + HM10_SPOT[1], b: B, f: 0, drop: 1 }); }
+hm10Ensure();
+var HM10_CHK = 1, HM10_GO = null;
+fuTick = (function (prev) { return function (dt) { prev(dt); if (!HM10_CHK) { HM10_CHK = 1; hm10Ensure(); } }; })(fuTick);
+// لمس السلة على الأرض يفتحها (تحط وتاخذ ملابس بدون ما تشيلها)، ومنها تقدر تشيلها
+plTapPick = (function (prev) { return function (o) {
+  if (o && o.it && o.it.id == HM10_BK) { HM10_GO = o; fuOpenItem(HM10_BK); return; }
+  return prev(o);
+}; })(plTapPick);
+fuBuildUI = (function (prev) { return function () {
+  prev(); var o = FU_UI && FU_UI.o; if (!o || o.item != HM10_BK) return;
+  var g = HM10_GO && OBJS.indexOf(HM10_GO) >= 0 ? HM10_GO : null, n = document.createElement("div");
+  n.className = "funote"; n.textContent = "سلة نقل: تشيل غسلة كاملة. حط فيها الملابس الوسخة وودّها للغسالة، أو حط فيها الغسيل المبلول وودّه لحبل الغسيل."; items.appendChild(n);
+  if (g) addItem("شيل السلة بيدك", function () { if (OBJS.indexOf(g) < 0) return; if (!plFreeHand()) { log("يدينك ممتلئة. فضّ يد عشان تشيل السلة."); return; } closeMenu(); plPick(g); fuSnd("cloth"); }, false, "");
+}; })(fuBuildUI);
+plActions = (function (prev) { return function () {
+  var a = prev(); ["R", "L"].forEach(function (h) { var it = PS.hands[h]; if (!it || it.id != HM10_BK) return;
+    a.push(["نزّل السلة على الأرض", function () { if (!PS.hands[h] || PS.hands[h].id != HM10_BK) return; plDrop(h); fuSnd("cloth"); }, false, "handR"]); });
+  return a;
+}; })(plActions);
+fuLoad = (function (prev) { return function (d) {
+  prev(d); var C = fuItemCt(HM10_BK); if (C) { C.scene = "basket"; C.cap = 30; } var P = HM10_PB && fuItemCt(HM10_PB); if (P) { P.scene = "pegbag"; P.cap = 4; } HM10_CHK = 0; FUICO2 = {};
 }; })(fuLoad);
 
 

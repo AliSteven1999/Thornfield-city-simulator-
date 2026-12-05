@@ -2296,7 +2296,7 @@ FU_DL = function (dl) {
     if (!fuShown(o)) return;
     var by = fuBY(o), y;
     if (o.kind == "rug") y = -6e8; else if (o.kind == "mat" && FUS.mat == 1) y = -5e8; else if (o.kind == "ceil") y = 1e9;
-    else if (o.wall == "N") y = by + (o.sy || 10); else if (o.wall == "S") y = by + (o.sy || 100.5); else y = by + o.y + o.d; // أغراض الجدار الجنوبي تنرسم بعد طبقة الجدار الشفافة
+    else if (o.wall == "N") y = by + Math.floor(o.sy || 10) - 0.03; /* بعد وجه الجدار مباشرة وقبل اللي واقف قدامه */ else if (o.wall == "S") y = by + (o.sy || 100.5); else y = by + o.y + o.d; // أغراض الجدار الجنوبي تنرسم بعد طبقة الجدار الشفافة
     o.by = y; dl.push({ y: y, u: o });
   });
 };
@@ -6761,9 +6761,9 @@ fuAdd({ id: "prBed", kind: "bed", n: "سرير كريم وليلى (منحوت)"
 fuAdd({ id: "prNsK", kind: "nstand", n: "كمودينو كريم", f: 1, x: 24.6, y: 150.6, w: 6.2, d: 5, H: 5, ct: "prNsK", lamp: 1 });
 fuAdd({ id: "prNsL", kind: "nstand", n: "كمودينو ليلى", f: 1, x: 49.2, y: 150.6, w: 6.2, d: 5, H: 5, ct: "prNsL" });
 fuAdd({ id: "prRug", kind: "lrug", n: "سجادة حمراء شرقية", f: 1, x: 25, y: 174.5, w: 30, d: 24, H: 0, flat: 1, hit: false, sm: 1 });
-fuAdd({ id: "prWard", kind: "pward", n: "خزانة الوالدين (3 أبواب ومراية) على الجدار الجنوبي", f: 1, x: 93.4, y: 209.6, w: 27, d: 6.4, H: 16, ct: "prWard", sw: 1, dsy: 231 });
-fuAdd({ id: "prSew", kind: "sewing", n: "ركن خياطة ليلى (على الجدار الجنوبي)", f: 1, x: 121, y: 197.6, w: 16, d: 8, H: 6, ct: "prSew" });
-fuAdd({ id: "prSewCh", kind: "schair", n: "كرسي الخياطة", f: 1, x: 126.4, y: 190.2, w: 5.4, d: 5, H: 8, face: "S", frame: "#5a3a22", col: "#a8282a" });
+fuAdd({ id: "prWard", kind: "pward", n: "خزانة الوالدين (3 أبواب ومراية) على الجدار الجنوبي", f: 1, x: 93.4, y: 213.6, w: 27, d: 6.4, H: 16, ct: "prWard", sw: 1 });
+fuAdd({ id: "prSew", kind: "sewing", n: "ركن خياطة ليلى (على الجدار الجنوبي)", f: 1, x: 121, y: 212, w: 16, d: 8, H: 6, ct: "prSew" });
+fuAdd({ id: "prSewCh", kind: "schair", n: "كرسي الخياطة", f: 1, x: 126.4, y: 204.6, w: 5.4, d: 5, H: 8, face: "S", frame: "#5a3a22", col: "#a8282a" });
 fuAdd({ id: "prPhoto", kind: "wedph", n: "صورة العرس (إطار خشب)", f: 1, x: 58, y: 137, w: 10, d: 9, H: 0, wall: "N", sy: 150.1, near: [54, 150, 18, 10] });
 fuAdd({ id: "prCalli", kind: "calli", n: "لوحة خط عربي فوق السرير", f: 1, x: 33.5, y: 136.7, w: 13, d: 4, H: 0, wall: "N", sy: 150.05, near: [30, 150, 20, 10] });
 fuAdd({ id: "prWin", kind: "prwin", n: "نافذة الوالدين (شارع الخبز)", f: 1, x: 0, y: 182, w: 10, d: 36, H: 0, wall: "W", near: [10, 180, 10, 40] });
@@ -7192,9 +7192,9 @@ PR.side = [].concat(fuIt("pr_radio", "radio", "راديو قديم (كريم)", 
   fuIt("pr_rugK", "prayer", "سجادة صلاة كريم", "#2a5a3a", 1, { c2: "#d8b860", kind: "prayerK", info: "سجادة صلاة كريم الخضرا، مطوية." }),
   fuIt("pr_rugL", "prayer", "سجادة صلاة ليلى", "#6a2a3a", 1, { c2: "#d8b860", kind: "prayerK", info: "سجادة صلاة ليلى العنابية، مطوية." }));
 fuCt("prSide", "طاولة القراءة الصغيرة", [["فوق الطاولة", null, PR.side, 6]]); FUC.prSide.cap = 4;
-fuAdd({ id: "prArm", kind: "arm45", n: "كرسي كريم (بالزاوية الجنوبية الغربية)", f: 1, x: 10, y: 204, w: 12, d: 12, H: 8, face: "N", dsy: 231 });
-fuAdd({ id: "prArmB", kind: "arm45b", n: "كرسي كريم (بالزاوية الجنوبية الغربية)", f: 1, x: 10, y: 204, w: 12, d: 12, H: 8, dsy: 238.4, nb: 1 });
-fuAdd({ id: "prSide", kind: "sidet", n: "طاولة القراءة الصغيرة", f: 1, x: 23, y: 210.6, w: 6, d: 5.4, H: 5, ct: "prSide", dsy: 231.2 });
+fuAdd({ id: "prArm", kind: "arm45", n: "كرسي كريم (بالزاوية الجنوبية الغربية)", f: 1, x: 10, y: 208, w: 12, d: 12, H: 8, face: "N", dsy: 213.4 });
+fuAdd({ id: "prArmB", kind: "arm45b", n: "كرسي كريم (بالزاوية الجنوبية الغربية)", f: 1, x: 10, y: 208, w: 12, d: 12, H: 8, dsy: 220.8, nb: 1 });
+fuAdd({ id: "prSide", kind: "sidet", n: "طاولة القراءة الصغيرة", f: 1, x: 23, y: 214.6, w: 6, d: 5.4, H: 5, ct: "prSide" });
 FUS.prRad = 0; FUS.prRadCh = 1;
 
 // ---------- صندوق بطانيات الشتا ----------
@@ -12309,7 +12309,7 @@ FUS.v11 = 1;
 // ---------- الجولة 7: خزانة الوالدين بمرايتها، رشاش ماء الورد بالمل، لمبة القسم الثاني ----------
 // ======================================================================
 // مراية الباب الأوسط بخزانة الوالدين: من الصورة (زر المراية) أو من ظهر المراية بالعالم
-sbMirror = (function (prev) { return function () { var w = prev(); if (w) return w; if (player.floor == 1 && hmNear("prWard", 12)) return "ward"; return null; }; })(sbMirror);
+sbMirror = (function (prev) { return function () { var w = prev(); if (w) return w; if (player.floor == 1 && hmNear("prWard", 20)) return "ward"; return null; }; })(sbMirror);
 fuSceneAct = (function (prev) { return function (C, a) { if (a == "pwmir") { sbOpenMirror("look", null); return; } return prev(C, a); }; })(fuSceneAct);
 function prPWardMirHit(o) {
   if (!FU_TAPXY || !o._sp || !o._sp.length) return false; var q = o._sp[0], px = (FU_TAPXY[0] - q[1]) * FR, py = (FU_TAPXY[1] - q[2]) * FR, W = o.w * FR;
@@ -12354,6 +12354,13 @@ INDOOR_LIGHTS = (function (prev) { return function () {
 fuLoad = (function (prev) { return function (d) { prev(d); if (!d) return; if (!(d.s && d.s.v12)) fuReconcile(); FUS.v12 = 1; FSPR = {}; FUICO2 = {}; }; })(fuLoad);
 // طرق الباب يهزه شوي (رسم الأبواب الجديد)
 doorKnock = (function (prev) { return function (d, who) { if (d) d.knT = performance.now(); return prev(d, who); }; })(doorKnock);
+// المنبه يطلع صوته وين ما كان (بالخزانة مكتوم شوي، بيدك وأنت تركض واضح): صوته ينحسب بعد ما يرجع علم الرنين
+fuTick = (function (prev) { return function (dt) { prev(dt); try { prAlmTick(); } catch (e) {} }; })(fuTick);
+plActions = (function (prev) { return function () {
+  var a = prev(), ck = ktHand(function (id) { return id.indexOf("pr_clock") == 0; });
+  if (ck && FUS.almR) a.unshift(["سكّت المنبه", function () { FUS.almR = 0; FUS.almOn = 0; fuSnd("click"); log("ستيفن نزّل مفتاح التنبيه وسكت المنبه."); }, false, "sleep"]);
+  return a;
+}; })(plActions);
 FUS.v12 = 1;
 `;
 

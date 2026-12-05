@@ -1833,7 +1833,13 @@ function bakeFloor(b, f) {
     var x = c * AP, y = T + r * AP, ty = leafT(c, r) || "room", pal = RM[ty] || RM.room;
     if (k == "S") { rr(g, x, y, AP, AP, "#b8925a"); for (var q = 0; q < AP; q++) rr(g, x, y + q, AP, 1, q % 2 ? "#8d6d3d" : "#c9a56a"); continue; }
     if (k == "D") { rr(g, x, y, AP, AP, "#a8743c"); rr(g, x, y, AP, 1, "#7a4a22"); continue; }
-    var fn = (INTR.floor && INTR.floor[ty]) || null, fp = roomPat(leafK(c, r), "floor");
+    var fc = c, frw = r;
+    if (k == "d") { // أرضية الباب = أرضية الغرفة اللي جنبه (مو مربعات الممر الافتراضية)
+      var hz2 = isW(ch(c - 1, r)) || isW(ch(c + 1, r)), nn = hz2 ? [[0, 1], [0, -1]] : [[1, 0], [-1, 0]], pick = null;
+      nn.forEach(function (q) { var c4 = c + q[0], r4 = r + q[1]; if (!inn(c4, r4) || ch(c4, r4) == "d") return; if (!pick || (RMC[leafK(c4, r4)] && !RMC[leafK(pick[0], pick[1])]) || (leafT(pick[0], pick[1]) == "corridor" && leafT(c4, r4) != "corridor" && !RMC[leafK(pick[0], pick[1])])) pick = [c4, r4]; });
+      if (pick) { fc = pick[0]; frw = pick[1]; ty = leafT(fc, frw) || "room"; pal = RM[ty] || RM.room; }
+    }
+    var fn = (INTR.floor && INTR.floor[ty]) || null, fp = roomPat(leafK(fc, frw), "floor");
     if (!fp && fn) { if (!(ty in floorP)) floorP[ty] = mkPat(g, fn); fp = floorP[ty]; }
     fp = fp || defP;
     if (fp && ty != "garden") { g.fillStyle = fp; g.fillRect(x, y, AP, AP); }
@@ -1843,14 +1849,20 @@ function bakeFloor(b, f) {
       rr(g, x + ((r % 2) ? 1 : 3), y + 1, 1, 1, shade(pal[1], 0.12));
     }
   }
-  // 1ب) تحت الجدار: نكمّل أرضية الغرفة المجاورة (يبان لما يختفي الجدار)
+  // 1ب) تحت الجدار: قاعدة الجدار بلون جدار كل غرفة (تبان لما يختفي الجدار، بدون فراغ)
+  var capB = INTR.cap || shade(st.wc, 0.1);
+  function baseQ(dx, dy) {
+    if (inn(c + dx, r + dy) || (dx && inn(c + dx, r)) || (dy && inn(c, r + dy))) return quadC(dx, dy);
+    return capB;
+  }
   for (r = 0; r < b.h; r++) for (c = 0; c < b.w; c++) {
-    var kw = ch(c, r); if (!isW(kw) && kw != "d" && kw != "D") continue;
-    var nb = [[0, 1], [0, -1], [-1, 0], [1, 0]], fp2 = null, nk;
-    for (nk = 0; nk < 4 && !fp2; nk++) { var c3 = c + nb[nk][0], r3 = r + nb[nk][1]; if (inn(c3, r3)) { var ty3 = leafT(c3, r3) || "room"; fp2 = roomPat(leafK(c3, r3), "floor") || (floorP[ty3]) || defP || (RM[ty3] || RM.room)[1]; } }
-    if (kw == "d" || kw == "D") continue;
-    g.fillStyle = fp2 || "#6b5a48"; g.fillRect(c * AP, T + r * AP, AP, AP);
-    g.fillStyle = "rgba(40,28,18,0.35)"; g.fillRect(c * AP, T + r * AP, AP, AP);
+    var kw = ch(c, r); if (!isW(kw)) continue;
+    var bx0 = c * AP, by0 = T + r * AP, hA0 = AP / 2;
+    rr(g, bx0, by0, hA0, hA0, baseQ(-1, -1)); rr(g, bx0 + hA0, by0, hA0, hA0, baseQ(1, -1));
+    rr(g, bx0, by0 + hA0, hA0, hA0, baseQ(-1, 1)); rr(g, bx0 + hA0, by0 + hA0, hA0, hA0, baseQ(1, 1));
+    var eC = "rgba(60,40,24,0.45)";
+    if (inn(c, r - 1)) rr(g, bx0, by0, AP, 0.5, eC); if (inn(c, r + 1)) rr(g, bx0, by0 + AP - 0.5, AP, 0.5, eC);
+    if (inn(c - 1, r)) rr(g, bx0, by0, 0.5, AP, eC); if (inn(c + 1, r)) rr(g, bx0 + AP - 0.5, by0, 0.5, AP, eC);
   }
   // 2) ضوء النوافذ على الأرضية
   var DR = [[0, 1], [0, -1], [1, 0], [-1, 0]], di;
@@ -4878,10 +4890,10 @@ function draw() {
   var tNow = performance.now(); SEE_T = Math.min(0.1, (tNow - (draw.lt || tNow)) / 1000); draw.lt = tNow;
   vb.forEach(function (b) {
     if (!inView(b)) return;
-    var f = shownFloor(b, m), P = wallPieces(b, f), beh = [], i;
+    var f = shownFloor(b, m), P = wallPieces(b, f), beh = [], i, pyF = player ? (player.seat ? player.seat.pr.by : player.y) : 0;
     for (i = 0; i < P.length; i++) {
       var q = P[i], wx0 = b.x + q.c0 * CS, wy0 = b.y + q.r * CS - WALLH * AR, dy = b.y + (q.r + 1) * CS - 0.05;
-      if (seeBehind(wx0 + 1, wy0, (q.c1 - q.c0 + 1) * CS - 2, (AP + WALLH) * AR, dy)) beh[q.g] = 1;
+      if (pyF < b.y + q.r * CS + 0.5 && seeBehind(wx0 + 1, wy0, (q.c1 - q.c0 + 1) * CS - 2, (AP + WALLH) * AR, dy)) beh[q.g] = 1; // بس لو رجوله ورا الجدار فعلًا
     }
     var al = [];
     for (i = 0; i < P.ng; i++) al[i] = seeA("w" + b.id + ":" + f + ":" + i, !!beh[i], WALL_SEE_W);

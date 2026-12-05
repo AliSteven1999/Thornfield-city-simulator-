@@ -10413,6 +10413,12 @@ var _fuSaveSB = fuSave;
 fuSave = function () { var s = _fuSaveSB(); if (SB_MASK && FUS.sbMaskK >= 0) { var t = []; for (var y = 14; y < 48; y++) for (var x = 100; x < 156; x++) t.push(String.fromCharCode(48 + Math.min(9, Math.round(SB_MASK[y * 256 + x] * 30)))); s.sbMask = t.join(""); } return s; };
 var _fuLoadSB = fuLoad;
 fuLoad = function (d) { _fuLoadSB(d); SB_MASK = null; if (d && d.sbMask && FUS.sbMaskK >= 0) { SB_MASK = new Float32Array(65536); var i = 0; for (var y = 14; y < 48; y++) for (var x = 100; x < 156; x++) SB_MASK[y * 256 + x] = (d.sbMask.charCodeAt(i++) - 48) / 30; } else FUS.sbMaskK = -1; SBC = {}; SBWC = {}; };
+// ---------- مقاس الشخصيات مقابل الأثاث ----------
+//   الأثاث مرسوم بارتفاع ~10.5 سم لكل وحدة (الثلاجة 180 سم = 17 وحدة)، والشخصيات كانت على 20 سم لكل وحدة
+//   فكانت نص حجمها (ستيفن 177 سم بطول سلة المهملات). نكبّر كل الشخصيات ×1.9 عشان تتناسق مع الأبواب والأثاث.
+var SB_HK = 1.9;
+var _chDrawHK = chDraw;
+chDraw = function (e) { var p = PPX; PPX = p * SB_HK; e.hk = SB_HK; try { _chDrawHK(e); } finally { PPX = p; } };
 `;
 
 const PAGE_CSS = `#joy{position:fixed;left:18px;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);width:104px;height:104px;border-radius:50%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.3);z-index:15;touch-action:none}

@@ -12423,14 +12423,14 @@ STAIR_PAINT = function (b, f, g, T, A) {
 };
 (function () { var b4 = BID.s4; if (b4) { b4.img = []; b4.wimg = {}; } })();
 function stLvl(lx, ly) { return ly < 110 ? (lx < 140 ? Math.max(0, Math.min(7, Math.floor((lx - 100) / 5))) : 8) : 9 + Math.max(0, Math.min(3, Math.floor((ly - 110) / 5))); } // 0 = أعلى درجة، 12 = آخر درجة
-function stHb(L) { return 0; } // ارتفاع جدار الدرج اللي يبان فوق كل درجة (كل ما نزلت يبان أكثر)
+function stHb(L) { return Math.min(L, 8) * 0.6; } // ارتفاع جدار الدرج اللي يبان فوق كل درجة (كل ما نزلت يبان أكثر)
 // رسم الدرج مرة وحدة بصورة دقيقة (8 بكسل لكل وحدة)
-function stArt() {
-  if (ST_ART) return ST_ART;
-  var K = ST_K, cv2 = mk(50 * K, 30 * K), g = cv2.getContext("2d"), rng = mul(90417), i, k;
-  function P(x, y, w, h, c) { g.fillStyle = c; g.fillRect(Math.round((x - 100) * K), Math.round((y - 100) * K), Math.max(1, Math.round(w * K)), Math.max(1, Math.round(h * K))); }
-  function px(x, y, c) { g.fillStyle = c; g.fillRect(Math.round((x - 100) * K), Math.round((y - 100) * K), 1, 1); }
-  function dkOf(L) { return 0.02 + 0.042 * L; }
+function stArt(FF) {
+  ST_ART = ST_ART || {}; if (ST_ART[FF]) return ST_ART[FF];
+  var K = ST_K, cv2 = mk(50 * K, 47 * K), g = cv2.getContext("2d"), rng = mul(90417), i, k;
+  function P(x, y, w, h, c) { g.fillStyle = c; g.fillRect(Math.round((x - 100) * K), Math.round((y - 84) * K), Math.max(1, Math.round(w * K)), Math.max(1, Math.round(h * K))); }
+  function px(x, y, c) { g.fillStyle = c; g.fillRect(Math.round((x - 100) * K), Math.round((y - 84) * K), 1, 1); }
+  function dkOf(L) { return FF == 1 ? 0.02 + 0.042 * L : 0.03 + 0.012 * (13 - L); }
   // خشب الدرجة: عروق، عقد، شقوق، وكسور صغيرة بالحافة
   function wood(x, y, w, h, L, vert) {
     var dk = dkOf(L), base = shade("#b57b45", (rng() - 0.5) * 0.1 - dk), q = 1 / K;
@@ -12457,6 +12457,7 @@ function stArt() {
   }
   function rod(x, y, w, h, dk) { P(x, y, w, h, shade("#b8903a", -dk)); P(x, y, vMin(w, 1 / K), vMin(h, 1 / K), shade("#f3d987", -dk * 0.6)); }
   function vMin(a, b2) { return a < b2 ? a : b2; }
+  if (FF == 0) { stArt0(P, px, wood, carpet, rod, rng, K); ST_ART[0] = cv2; return cv2; }
   // الجزء العلوي: 8 درجات تنزل شرقًا
   for (i = 0; i < 8; i++) {
     var x = 100 + i * 5, hb = stHb(i), r = wood(x, 100, 5, 10, i, true), cy = 105.2 + hb / 2;
@@ -12485,7 +12486,41 @@ function stArt() {
     P(149.5, y, 0.5, 5, "rgba(0,0,0,0.18)");
   }
   P(149.5, 100, 0.5, 10, "rgba(0,0,0,0.18)");
-  ST_ART = cv2; return cv2;
+  ST_ART[1] = cv2; return cv2;
+}
+// الدور الأرضي (2.5D): الدرج مرتفع عن الأرض، كل درجة مرفوعة بارتفاعها (الدور كامل = 14 وحدة)، ولاصق بالجدار الشمالي فيغطي اللي عليه
+var ST_RISE = 14 / 13;
+function stS0(L) { return (13 - L) * ST_RISE; }
+function stS0x(x) { return (13 - Math.max(0, Math.min(8, (x - 100) / 5))) * ST_RISE; }
+function stArt0(P, px, wood, carpet, rod, rng, K) {
+  var i, k, x, q = 1 / K;
+  for (i = 0; i < 8; i++) { // الجزء العلوي: كل درجة أوطى من اللي غربها
+    x = 100 + i * 5; var s0 = stS0(i), y0 = 100 - s0, r = wood(x, y0, 5, 10, i, true);
+    if (i > 0) { P(x, y0, 0.6, 10, "rgba(0,0,0,0.22)"); }
+    P(x + 4.6, y0, 0.4, 10, shade(r.base, 0.2));
+    if (rng() < 0.5) { var ny = y0 + 1 + rng() * 7; P(x + 4.6, ny, 0.4, 0.5, shade(r.base, -0.3)); px(x + 4.5, ny + 0.5, shade(r.base, 0.25)); }
+    carpet(x, y0 + 3.2, 5, 4, r.dk, false, false); rod(x + 0.15, y0 + 3.2, 0.3, 4, r.dk);
+    P(x, y0, 5, 0.3, "rgba(40,24,10,0.35)"); // لاصق بالجدار
+  }
+  // البسطة + 4 درجات جنوبًا (وجه كل درجة يبان لأنها تطلع لفوق باتجاه الشمال)
+  var sL = stS0(8), yL = 100 - sL, rL = wood(140, yL, 10, 10, 8, false);
+  carpet(140, yL + 3.2, 7, 4, rL.dk, false, false); carpet(143, yL + 3.2, 4, 6.8, rL.dk, true, false); P(140, yL, 10, 0.3, "rgba(40,24,10,0.35)");
+  P(140, yL + 9.65, 10, 0.35, shade(rL.base, 0.2));
+  for (i = -1; i < 4; i++) {
+    var sj = i < 0 ? sL : stS0(9 + i), yt = (i < 0 ? 100 : 110 + i * 5) - sj, ybot = yt + (i < 0 ? 10 : 5);
+    if (i >= 0) {
+      var rs = wood(140, yt, 10, 5, 9 + i, false);
+      carpet(143, yt, 4, 5, rs.dk, true, false); rod(143, yt + 0.15, 4, 0.3, rs.dk);
+      P(140, ybot - 0.35, 10, 0.35, shade(rs.base, 0.2)); if (rng() < 0.6) P(140.5 + rng() * 8, ybot - 0.35, 0.5, 0.35, shade(rs.base, -0.3));
+    }
+    var rc = "#6b4220"; P(140, ybot, 10, ST_RISE, rc); for (k = 0; k < 4; k++) P(140 + rng() * 6, ybot + 0.2 + rng() * 0.6, 1 + rng() * 3, q, shade(rc, -0.12));
+    carpet(143, ybot, 4, ST_RISE, 0.05, true, true); P(140, ybot + ST_RISE - 0.2, 10, 0.2, "rgba(0,0,0,0.25)");
+  }
+  // لوح جنب الدرج (مايل) تحت حافة الدرجات العلوية، وتحته مفتوح
+  for (x = 100; x < 140; x += q) {
+    var yb = 110 - stS0x(x); P(x, yb - 0.5, q, 1.6, "#8a5a30"); P(x, yb - 0.5, q, q, "#c08a54"); P(x, yb + 1.0, q, q, "#4a2a12");
+    if (rng() < 0.08) P(x, yb - 0.2 + rng() * 1.1, q * 3, q, "#6e4422");
+  }
 }
 // الحواجز: درابزين بأعمدة مخروطة + حافة الأرضية (رسم بكسلي دقيق)
 function stRails(b, part, a) {
@@ -12517,9 +12552,9 @@ function stRails(b, part, a) {
   }
   c.globalAlpha = 1;
 }
-function stDrawArt(b, sx0, sx1, a) { // يرسم جزء من الدرج (x من sx0 لـ sx1 بإحداثيات المبنى)
-  var im = stArt(), K = ST_K, sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false; ctx.globalAlpha = a;
-  ctx.drawImage(im, (sx0 - 100) * K, 0, (sx1 - sx0) * K, 30 * K, b.x + sx0, b.y + 100, sx1 - sx0, 30);
+function stDrawArt(b, sx0, sx1, a, f) { // يرسم جزء من الدرج (x من sx0 لـ sx1 بإحداثيات المبنى)
+  var im = stArt(f), K = ST_K, sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false; ctx.globalAlpha = a;
+  ctx.drawImage(im, (sx0 - 100) * K, 0, (sx1 - sx0) * K, 47 * K, b.x + sx0, b.y + 84, sx1 - sx0, 47);
   ctx.globalAlpha = 1; ctx.imageSmoothingEnabled = sm;
 }
 function stS(b, f, x, y) { var c = Math.floor((x - b.x) / CS), r = Math.floor((y - b.y) / CS), row = b.maps[f] && b.maps[f][r]; return !!row && row.charAt(c) == "S"; }
@@ -12570,7 +12605,7 @@ draw = (function (prev) {
 function stOff(e) {
   var b = BID.s4; if (!b || bAt(e.x, e.y) !== b) return 0;
   var f = e.floor || 0; if (!stS(b, f, e.x, e.y)) return 0;
-  var L = stLvl(e.x - b.x, e.y - b.y); return f == 1 ? L * 0.4 : -(13 - L) * 0.4;
+  var L = stLvl(e.x - b.x, e.y - b.y); return f == 1 ? L * 0.4 : -stS0(L);
 }
 chDraw = (function (prev) {
   return function (e) {
@@ -12582,6 +12617,8 @@ chDraw = (function (prev) {
 function stH(x) { return Math.min(8, Math.max(0, (x - 100) / 5)) * 0.6; }
 function stStairRail(b, part, a, clip) {
   var X = b.x, Y = b.y, c = ctx, x, i, k;
+  function base(x2) { return clip ? 109.3 + stH(x2) : 109.0 - stS0x(x2); } // فوق: ينزل مع الدرج. تحت: الدرج مرفوع
+  function baseD(y2) { return clip ? y2 : y2 - (4 - (y2 - 110) / 5) * ST_RISE; }
   function R(x2, y2, w, h, col) { c.fillStyle = col; c.fillRect(X + Math.round(x2 * 8) / 8, Y + Math.round(y2 * 8) / 8, Math.max(0.125, Math.round(w * 8) / 8), Math.max(0.125, Math.round(h * 8) / 8)); }
   function spindle(x2, yb, H) { R(x2 - 0.25, yb - H, 0.5, H, "#7a4a22"); R(x2 - 0.25, yb - H, 0.125, H, "#b8824a"); R(x2 + 0.125, yb - H, 0.125, H, "#3e220c"); }
   function newel(x2, yb, H) {
@@ -12591,26 +12628,26 @@ function stStairRail(b, part, a, clip) {
   c.globalAlpha = a;
   if (clip) { c.save(); c.beginPath(); c.rect(X + 90, Y + 80, 60, 30); c.clip(); }
   if (part == "U") {
-    if (!clip) { var rg = mul(5521); for (x = 100; x < 140; x += 0.25) { var hh = stH(x) + 0.7; R(x, 109.9, 0.25, hh, "#9a6436"); if (rg() < 0.22) R(x, 110 + rg() * hh, 0.25, 0.125, "#7a4a26"); if (rg() < 0.04) R(x, 110 + rg() * hh, 0.125, 0.25, "#c08a54"); } } // جنب الدرج (خشب) بالأرضي
-    for (x = 100; x < 140; x += 0.25) { var yb = 109.3 + stH(x); R(x, yb, 0.25, 1.4, "#7a4a22"); R(x, yb, 0.25, 0.25, "#b8824a"); R(x, yb + 1.15, 0.25, 0.25, "#3e220c"); }
-    for (i = 0; i < 8; i++) for (k = 1.25; k < 5; k += 2.5) { var sx = 100 + i * 5 + k; spindle(sx, 109.4 + stH(sx), 6); }
-    for (x = 100; x < 140.5; x += 0.25) { var yt = 109.3 + stH(x) - 6.7; R(x, yt, 0.25, 0.9, "#6b3f1c"); R(x, yt, 0.25, 0.25, "#c99258"); R(x, yt + 0.75, 0.25, 0.15, "#331c08"); }
-    newel(100.8, 110.6, 8.4);
+    for (x = 100; x < 140; x += 0.25) { var yb = base(x); R(x, yb, 0.25, 1.4, "#7a4a22"); R(x, yb, 0.25, 0.25, "#b8824a"); R(x, yb + 1.15, 0.25, 0.25, "#3e220c"); }
+    for (i = 0; i < 8; i++) for (k = 1.25; k < 5; k += 2.5) { var sx = 100 + i * 5 + k; spindle(sx, base(sx) + 0.1, 6); }
+    for (x = 100; x < 140.5; x += 0.25) { var yt = base(x) - 6.7; R(x, yt, 0.25, 0.9, "#6b3f1c"); R(x, yt, 0.25, 0.25, "#c99258"); R(x, yt + 0.75, 0.25, 0.15, "#331c08"); }
+    newel(100.8, base(100) + 1.3, 8.4);
   } else if (part == "D") {
     var x0 = 140.4;
-    R(x0, 114.2, 0.8, 16, "#7a4a22"); R(x0, 114.2, 0.2, 16, "#b8824a"); R(x0 + 0.6, 114.2, 0.2, 16, "#3e220c");
-    for (var yy = 116.25; yy < 130; yy += 2.5) spindle(x0 + 0.4, yy, 6);
-    R(x0 + 0.05, 107.5, 0.7, 16.5, "#6b3f1c"); R(x0 + 0.05, 107.5, 0.2, 16.5, "#c99258"); R(x0 + 0.55, 107.5, 0.2, 16.5, "#331c08");
-    newel(x0 + 0.4, 115, 8.6); newel(x0 + 0.4, 130.4, 8.4);
+    var t0 = clip ? 114.2 : baseD(110), hD = 130 - t0;
+    R(x0, t0, 0.8, hD, "#7a4a22"); R(x0, t0, 0.2, hD, "#b8824a"); R(x0 + 0.6, t0, 0.2, hD, "#3e220c");
+    for (var yy = 116.25; yy < 130; yy += 2.5) spindle(x0 + 0.4, baseD(yy), 6);
+    var h0 = clip ? 107.5 : baseD(110) - 6.7; R(x0 + 0.05, h0, 0.7, 123.5 - h0, "#6b3f1c"); R(x0 + 0.05, h0, 0.2, 123.5 - h0, "#c99258"); R(x0 + 0.55, h0, 0.2, 123.5 - h0, "#331c08");
+    newel(x0 + 0.4, clip ? 115 : baseD(110) + 0.3, 8.6); newel(x0 + 0.4, 130.4, 8.4);
   }
   if (clip) c.restore();
   c.globalAlpha = 1;
 }
 function stEdgeDraw(o) {
   var b = o.b;
-  if (o.p == "art") stDrawArt(b, 100, 150, 1);
-  else if (o.p == "artA") stDrawArt(b, 100, 140, o.a);
-  else if (o.p == "artB") stDrawArt(b, 140, 150, o.a == null ? 1 : o.a);
+  if (o.p == "art") stDrawArt(b, 100, 150, 1, 1);
+  else if (o.p == "artA") stDrawArt(b, 100, 140, o.a, 0);
+  else if (o.p == "artB") stDrawArt(b, 140, 150, o.a == null ? 1 : o.a, 0);
   else if (o.p == "U" || o.p == "D") stStairRail(b, o.p, o.a, o.clip);
   else stRails(b, o.p, o.a);
 }

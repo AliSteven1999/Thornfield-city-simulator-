@@ -2317,7 +2317,7 @@ function fuDrawRaw0(o) {
         var e = q.e; if (!e.pal) e.pal = chPal(e.name);
         var sc = fuSleeper(e.pal, q.how, e.asleep, o.head == "E");
         var sx = bx + fuSleepX(o), sy = by + fuSpotY(o, q.spot, occ.length) - 3.5;
-        var sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false; ctx.drawImage(sc, sx, sy, 13, 7); ctx.imageSmoothingEnabled = sm;
+        var sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false; ctx.drawImage(sc, sx + (sc.uX || 0), sy + (sc.uY || 0), sc.uW || 13, sc.uH || 7); ctx.imageSmoothingEnabled = sm;
       };
       occ.forEach(function (q) { if (q.cov || !anyCov) drawQ(q); });
       if (anyCov) fuBlit(fuSprite(o, "o" + sig, function (g, r) { fuPaintBed(o, g, r, "over"); }, o.w, o.d + o.H), x, y);
@@ -8106,7 +8106,7 @@ fuDrawRaw0 = function (o) {
     var sig = fuBedSig(o), occ = fuOcc(o), anyCov = occ.some(function (q) { return q.cov; }), hU = o.d + o.H + o.pad[2];
     ctx.fillStyle = "rgba(0,0,0,0.16)"; ctx.fillRect(bx + o.x - 1.2, by + o.y + 0.6, o.w, o.d);
     fuBlit(fuSprite(o, "Nb" + sig, function (g, r) { prBedN(o, g, r, "base"); }, o.w, hU), x, y);
-    var drawQ = function (q) { var e = q.e; if (!e.pal) e.pal = chPal(e.name); var sc = prSlRot(fuSleeper(e.pal, q.how, e.asleep, false)), sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false; ctx.drawImage(sc, bx + o.x + prSpotX(o, q, occ.length) - 3.5, by + o.y - o.H + 0.7, 7, 13); ctx.imageSmoothingEnabled = sm; };
+    var drawQ = function (q) { var e = q.e; if (!e.pal) e.pal = chPal(e.name); var s0 = fuSleeper(e.pal, q.how, e.asleep, false), sc = prSlRot(s0), uw = s0.uW || 13, uh = s0.uH || 7, sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false; ctx.drawImage(sc, bx + o.x + prSpotX(o, q, occ.length) - uh / 2, by + o.y - o.H + 0.7 + (s0.uX || 0), uh, uw); ctx.imageSmoothingEnabled = sm; };
     occ.forEach(function (q) { if (q.cov || !anyCov) drawQ(q); });
     if (anyCov) fuBlit(fuSprite(o, "No" + sig, function (g, r) { prBedN(o, g, r, "over"); }, o.w, hU), x, y);
     occ.forEach(function (q) { if (!q.cov && anyCov) drawQ(q); });
@@ -10193,13 +10193,22 @@ fuEqPal = function () { var p = _fuEqPalSB(); p.sb = 1; return p; };
 var _chFrameSB = chFrame;
 chFrame = function (pal, dir, act, fr) { if (pal && pal.sb) return sbMip(sbWorldFrame(sbLook(), dir, act, fr), sbScrPx(CHH * PPX)); return _chFrameSB(pal, dir, act, fr); };
 var _fuSleeperSB = fuSleeper;
+// النوم بالسرير: نفس مقاس الوقوف تقريبًا (الجسم يعبي فرشة السرير من المخدة لآخرها)
+//   اللوحة تنرسم بحجم uW×uH وحدة بدل 13×7 الثابتة (fuDrawRaw0 يقرا uW/uH/uX/uY)
+var SB_SLP_UNITS = 14; // طول ستيفن متمدد بالوحدات (السرير 17 وحدة)
+function sbUnits(c, w, h, x, y) { c.uW = w; c.uH = h; c.uX = x; c.uY = y; return c; }
 fuSleeper = function (pal, how, shut, flip) {
-  if (!(pal && pal.sb)) return _fuSleeperSB(pal, how, shut, flip);
-  var L = sbLook(); L.shut = shut; var key = "slp|" + sbWorldKey(L) + "|" + how + "|" + (shut ? 1 : 0) + "|" + (flip ? 1 : 0); if (SBWC[key]) return sbMip(SBWC[key], sbScrPx(7));
-  var src = sbWorldFrame(L, how == "back" ? "S" : (how == "belly" || how == "front" ? "N" : "E"), "idle", 0), c = document.createElement("canvas"), q = SBW.W / 72; c.width = Math.round(78 * q); c.height = Math.round(42 * q); var g = c.getContext("2d");
-  g.imageSmoothingEnabled = false; g.save(); g.translate(68 * q, 21 * q); g.rotate(-Math.PI / 2); if (how == "sideN") g.scale(-1, 1); g.drawImage(src, -SBW.AX, -SBW.AY); g.restore();
-  if (flip) { var c2 = document.createElement("canvas"); c2.width = c.width; c2.height = c.height; var g2 = c2.getContext("2d"); g2.translate(c.width, 0); g2.scale(-1, 1); g2.drawImage(c, 0, 0); c = c2; }
-  return sbMip((SBWC[key] = c), sbScrPx(7));
+  if (!(pal && pal.sb)) { var o = _fuSleeperSB(pal, how, shut, flip); return sbUnits(o, 13 * 1.15, 7 * 1.15, flip ? -13 * 0.15 : -0.3, -7 * 0.075); }
+  var L = sbLook(); L.shut = shut; var key = "slp2|" + sbWorldKey(L) + "|" + how + "|" + (shut ? 1 : 0) + "|" + (flip ? 1 : 0), c = SBWC[key];
+  var bodyPx = Math.round(SBW.S * 177 * 0.985), Wc = bodyPx + 6, Hc = 60, ppu = bodyPx / SB_SLP_UNITS;
+  if (!c) {
+    var src = sbWorldFrame(L, how == "back" ? "S" : (how == "belly" || how == "front" ? "N" : "E"), "idle", 0); c = document.createElement("canvas"); c.width = Wc; c.height = Hc; var g = c.getContext("2d");
+    g.imageSmoothingEnabled = false; g.save(); g.translate(Wc - 3, Hc / 2); g.rotate(-Math.PI / 2); if (how == "sideN") g.scale(-1, 1); g.drawImage(src, -SBW.AX, -SBW.AY); g.restore();
+    if (flip) { var c2 = document.createElement("canvas"); c2.width = c.width; c2.height = c.height; var g2 = c2.getContext("2d"); g2.translate(c.width, 0); g2.scale(-1, 1); g2.drawImage(c, 0, 0); c = c2; }
+    SBWC[key] = c;
+  }
+  var uw = Wc / ppu, uh = Hc / ppu, m = sbMip(c, sbScrPx(uh));
+  return sbUnits(m, uw, uh, flip ? -(uw - 13) - 0.4 : 0.4, -(uh - 7) / 2);
 };
 // الوزن باللوحة
 Object.defineProperty(PL_BODY, "kg", { get: function () { return Math.round(FUS.sbKg * 10) / 10; }, set: function () {}, configurable: true });

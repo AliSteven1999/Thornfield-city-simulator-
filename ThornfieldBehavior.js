@@ -15289,6 +15289,55 @@ fuLoad = (function (prev) { return function (d) {
   FUS.v17 = 1; HM8_PS = null;
 }; })(fuLoad);
 
+// ======================================================================
+// ---------- الحمام (الجولة 9): المزلاج من جوّا ----------
+//   المزلاج على وجه الباب اللي جوّا الحمام: ستيفن يقفله وهو داخل، ومحد يفتح عليه.
+//   السكان لو لقوه مقفول يوقفون قدام الباب ويدقّون وينتظرون لين ينفتح.
+// ======================================================================
+function hm9In() { return !!PR_BATHD && player && player.floor == PR_BATHD.f && !prBathOut(); }
+plActions = (function (prev) { return function () {
+  var a = prev(), dr = plNearDoor();
+  if (!dr || dr !== PR_BATHD) return a;
+  a = a.filter(function (x) { return x[0] != "افتح المزلاج" && x[0] != "اقفل المزلاج"; });
+  if (!dr.open && !prBathOut()) a.push([FUS.bLt ? "افتح المزلاج" : "اقفل المزلاج", function () {
+    if (!PR_BATHD || PR_BATHD.open || prBathOut()) return;
+    FUS.bLt = 1 - FUS.bLt; sndDoor(FUS.bLt ? "lock" : "unlock", PR_BATHD);
+    log(FUS.bLt ? "ستيفن سحب المزلاج من جوّا. محد يقدر يفتح الباب." : "ستيفن فتح المزلاج.");
+  }, false, "key"]);
+  return a;
+}; })(plActions);
+doorPush = (function (prev) { return function (d, who) {
+  if (d === PR_BATHD && who === player && FUS.bLt) {
+    var now = performance.now(); if (now - (d.rattleT || 0) < 1300) return; d.rattleT = now; sndDoor("rattle", d);
+    log(prBathOut() ? "باب الحمام مقفول من جوّا. أحد داخل." : "المزلاج مقفول. افتحه أول."); return;
+  }
+  return prev(d, who);
+}; })(doorPush);
+doorSet = (function (prev) { return function (d, open, who) {
+  if (open && d === PR_BATHD && FUS.bLt && who && who !== player) return; // الساكن ما يقدر يفتح المزلاج من برا
+  return prev(d, open, who);
+}; })(doorSet);
+var HM9_WAIT = {};
+bhMove = (function (prev) { return function (dt) {
+  var held = [];
+  if (PR_BATHD && FUS.bLt && !PR_BATHD.open) ents.forEach(function (e) {
+    if (e === player || !e.path || !e.path.length || e.chatting) return;
+    var w = e.path[0]; if (doorAtW(w.x, w.y, w.f) !== PR_BATHD) return;
+    var dx = w.x - e.x, dy = w.y - e.y, dd = Math.hypot(dx, dy), stop = 7;
+    if (dd > stop) { var mv = Math.min(dd - stop, SPEED * dt); e.x += dx / dd * mv; e.y += dy / dd * mv; }
+    else {
+      var now = performance.now(), k = e.name || "?";
+      if (HM9_WAIT[k] == null || now - HM9_WAIT[k] > 15000) { HM9_WAIT[k] = now; sndDoor("rattle", PR_BATHD); if (hm9In()) log(k + " يدق باب الحمام وينتظر."); }
+    }
+    held.push([e, e.path]); e.path = null;
+  });
+  prev(dt);
+  held.forEach(function (h) { if (!h[0].path) h[0].path = h[1]; });
+}; })(bhMove);
+fuLoad = (function (prev) { return function (d) {
+  prev(d); if (FUS.bLt && !hm9In()) FUS.bLt = 0; // مزلاج من جوّا وستيفن برا؟ ما ينفع
+}; })(fuLoad);
+
 
 `;
 

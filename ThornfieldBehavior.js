@@ -9737,6 +9737,7 @@ function sbFront(L, noCache) {
   var c = sbCanvas(I); if (!noCache) { if (Object.keys(SBC).length > 40) SBC = {}; SBC[key] = c; } return c;
 }
 /* --- sb_world --- */
+var SB_NOHEAD = 0;
 // ======================================================================
 // ---------- ستيفن بالعالم: هيكل (مفاصل) + أطراف كبسولية، بنفس الستايل (حدود غامقة + 3 درجات) ----------
 //   اللوحة 72×69 بكسل (6 بكسل لكل وحدة عالم)، القدمين عند (36، 63). المقاسات بالسنتي من اللوربوك (177 سم).
@@ -9806,7 +9807,7 @@ function sbWorldFrame(L, dir, act, fr) {
   var flip = dir == "W", d = flip ? "E" : dir;
   if (act == "lie" || act == "bed") { var key0 = "lie|" + sbWorldKey(L) + "|" + dir; if (SBWC[key0]) return SBWC[key0]; return (SBWC[key0] = sbWorldLie(L, dir)); }
   if (act == "dance") d = "S";
-  var key = [sbWorldKey(L), d, act, fr, flip ? 1 : 0].join("|"); if (SBWC[key]) return SBWC[key];
+  var key = [sbWorldKey(L), d, act, fr, flip ? 1 : 0, SBW.W, SB_NOHEAD].join("|"); if (SBWC[key]) return SBWC[key];
   var W = SBW.W, H = SBW.H, AX = SBW.AX, AY = SBW.AY, S = SBW.S, k = Math.max(-0.2, Math.min(0.7, ((L.kg || 53) - 53) / 53));
   var P = sbPose(d, act, fr), side = P.side, K = sbWorldCloth(L);
   var mat = new Array(W * H), tone = new Int8Array(W * H).fill(-1), grp = new Int8Array(W * H), z = new Int16Array(W * H).fill(-999);
@@ -9825,7 +9826,7 @@ function sbWorldFrame(L, dir, act, fr) {
   function torso(zz) {
     var hipY = P.hip, shY = P.sh, len = shY - hipY, hx = P.hx || 0, lean = P.lean || 0;
     var front = [[0, 17.5], [0.1, 17], [0.35, 12.8 * (1 + k * 1.8)], [0.55, 14.2 * (1 + k * 1.4)], [0.8, 16.5 * (1 + k * 0.8)], [0.93, 19.5], [1, 10], [1.04, 7]];
-    var prof = [[0, -12.5, 10], [0.3, -9.5 * (1 + k), 9.5 * (1 + k * 2)], [0.55, -10, 10.5 * (1 + k * 1.6)], [0.8, -10.5, 11.5 * (1 + k)], [0.95, -7, 8], [1.04, -5, 5]];
+    var prof = [[0, -13, 10.5], [0.3, -10.5 * (1 + k), 11 * (1 + k * 2)], [0.55, -11.5, 12.5 * (1 + k * 1.6)], [0.8, -12.5, 14 * (1 + k)], [0.95, -9, 9.5], [1.04, -5.5, 5.5]];
     for (var yy = Math.floor(py(shY + 6)); yy <= Math.ceil(py(hipY - (P.cross ? 0 : 4))); yy++) {
       var yc = (AY - (yy + 0.5)) / S, u = (yc - hipY) / len, l, r;
       if (u < -0.08 || u > 1.06) continue;
@@ -9876,6 +9877,7 @@ function sbWorldFrame(L, dir, act, fr) {
   var hy = P.headY, lean2 = (P.lean || 0) * 1.05;
   cap(hx + lean2 * 0.8, hy - 14, 5 * (1 + k * 0.8), hx + lean2 * 0.9, hy - 8, 5, K.neck || "skin", 1, 40);
   var hrx = 9.6 * (1 + k * 0.4), hry = 13.4;
+  if (!SB_NOHEAD) {
   for (var y3 = Math.floor(py(hy + hry)); y3 <= Math.ceil(py(hy - hry)); y3++) for (var x3 = Math.floor(px(hx + lean2 - hrx)) - 1; x3 <= Math.ceil(px(hx + lean2 + hrx)) + 1; x3++) {
     var cx = (x3 + 0.5 - AX) / S - hx - lean2, cy = (AY - (y3 + 0.5)) / S - hy, jaw = cy < -4 ? 1 - (-4 - cy) * 0.045 : 1, e = (cx * cx) / (hrx * hrx * jaw * jaw) + (cy * cy) / (hry * hry);
     if (side && cx > 0 && cy < 2 && cy > -8) e = (cx * cx) / Math.pow(hrx + 1.2, 2) + (cy * cy) / (hry * hry); // الأنف والفك قدام
@@ -9883,6 +9885,7 @@ function sbWorldFrame(L, dir, act, fr) {
   }
   // الشعر + الوجه
   sbWorldHead(plot, px, py, L, P, d, hx + lean2, hy, hrx, hry, K, act);
+  }
   // الألوان + الحدود
   var I = sbImg(W, H), RC = {};
   function ramp(m) { if (RC[m]) return RC[m]; if (m == "skin") return (RC[m] = [SB_SK.out, SB_SK.sh2, SB_SK.sh, SB_SK.b, SB_SK.hi]); if (m == "hair") return (RC[m] = [SB_HR.out, SB_HR.hi, SB_HR.mid, SB_HR.b, SB_HR.mid]); if (m.charAt(0) == "@") return (RC[m] = [sbHex(m.slice(1)), sbHex(m.slice(1)), sbHex(m.slice(1)), sbHex(m.slice(1)), sbHex(m.slice(1))]); return (RC[m] = sbRamp(m)); }
@@ -9959,9 +9962,9 @@ function sbWM(L) { return L.mask && (L.mask.cov == null || L.mask.cov > 0.35) ? 
 //   قدام (S) وورا (N): نفس رسمة الـ256 بالضبط، والمشي/الجلوس/الرقص مشتقة منها بكسل بكسل.
 //   الجنب (E/W): هيكل ومفاصل بنفس الدقة والستايل (حدود بني غامق + درجات ظل).
 // ======================================================================
-SBW.W = 324; SBW.H = 311; SBW.AX = 162; SBW.AY = 284; SBW.S = 1.35;
-var SB_FOOT = 249, SB_OX = SBW.AX - 128, SB_OY = SBW.AY - SB_FOOT; // وين تنحط رسمة الـ256 داخل لوحة العالم
-var SB_BACK = 0, SB_LOCK = 0;
+SBW.W = 162; SBW.H = 155; SBW.AX = 81; SBW.AY = 142; SBW.S = 0.675; // ستيفن بمقاس 128 (نص الـ256): 0.675 بكسل لكل سنتي
+var SB_FOOT = 249; // القدمين بصورة الـ256 (124 بالـ128)
+var SB_BACK = 0, SB_LOCK = 0, SB_NOFACE = 0;
 // ---------- الرسمة من ورا: نفس خط إنتاج الـ256، بدون وجه وتفاصيل الصدر، والشعر يغطي الراس ----------
 var _sbPutHD = sbPut; sbPut = function (I, x, y, c) { if (SB_LOCK) return; _sbPutHD(I, x, y, c); };
 var _sbGarPaintHD = sbGarPaint; sbGarPaint = function (I, M, c, o) { var R = _sbGarPaintHD(I, M, c, o); if (SB_BACK) SB_LOCK = 1; return R; };
@@ -9969,7 +9972,7 @@ var _sbNeckHoleHD = sbNeckHole; sbNeckHole = function (M, G, kind) { return _sbN
 var _sbDrawTopHD = sbDrawTop; sbDrawTop = function (I, G, id) { try { _sbDrawTopHD(I, G, id); } finally { SB_LOCK = 0; } };
 var _sbDrawBottomHD = sbDrawBottom; sbDrawBottom = function (I, G, B, id) { try { _sbDrawBottomHD(I, G, B, id); } finally { SB_LOCK = 0; } };
 var _sbDrawNeckHD = sbDrawNeck; sbDrawNeck = function (I, G, id) { if (SB_BACK && fuIK(id) == "tie") return; _sbDrawNeckHD(I, G, id); };
-var _sbFrontFaceHD = sbFrontFace; sbFrontFace = function (I, G, L) { if (!SB_BACK) _sbFrontFaceHD(I, G, L); };
+var _sbFrontFaceHD = sbFrontFace; sbFrontFace = function (I, G, L) { if (!SB_BACK && !SB_NOFACE) _sbFrontFaceHD(I, G, L); };
 var _sbFaceFxHD = sbFaceFx; sbFaceFx = function (I, L) { if (!SB_BACK) _sbFaceFxHD(I, L); };
 var _sbFrontDetailsHD = sbFrontDetails;
 sbFrontDetails = function (B, G, L) {
@@ -10009,34 +10012,39 @@ function sbArmSwing(S, D, G, leftSide, up) {
 }
 // تحريك جزء (صفوف) يمين/يسار — للرقص
 function sbSway(S, D, yTo, dx) { for (var y = 0; y < yTo; y++) for (var x = 0; x < 256; x++) { var di = (y * 256 + x) * 4, sx = x - dx; if (sx < 0 || sx > 255) { D[di + 3] = 0; continue; } sbCopyPx(S, (y * 256 + sx) * 4, D, di); } }
-// ---------- إطار قدام/ورا ----------
+// ---------- إطار قدام/ورا: يتشكل على الـ256 وبعدين يتصغّر لـ128 ويترسم الوجه على 128 ----------
+function sbBase256(L, d, noCache) {
+  if (d == "N") return sbBackImg(L);
+  var key = "nf|" + sbFrontKey(L); if (SBWC[key] && !noCache) return SBWC[key];
+  SB_NOFACE = 1; var c; try { c = sbFront(L, true); } finally { SB_NOFACE = 0; }
+  if (noCache) return c; return (SBWC[key] = c);
+}
 function sbHDFront(L, d, act, fr) {
-  var key = ["hd", sbWorldKey(L), sbFrontKey(L), d, act, fr].join("|"); if (SBWC[key]) return SBWC[key];
-  var base = d == "N" ? sbBackImg(L) : sbFront(L), S = sbID(base).data, G = sbFrontGeo(L.kg);
-  var out = new ImageData(256, 256), D = out.data, dy = 0, extra = null;
+  var key = ["px", sbWorldKey(L), sbFrontKey(L), d, act, fr].join("|"); if (SBWC[key]) return SBWC[key];
+  var base = sbBase256(L, d), S = sbID(base).data, G = sbFrontGeo(L.kg);
+  var out = new ImageData(256, 256), D = out.data, extra = null, fx = 0, fy = 0;
   D.set(S);
   var f4 = fr % 4, run = act == "run";
   if (act == "walk" || act == "run") {
-    if (f4 == 1 || f4 == 3) { var left = (f4 == 1) != (d == "N"); sbLift(S, D, G, left, run ? 16 : 7, run ? 150 : 168); if (run) { sbArmSwing(S, D, G, !left, 5); } else sbArmSwing(S, D, G, !left, 2); }
+    if (f4 == 1 || f4 == 3) { var left = (f4 == 1) != (d == "N"); sbLift(S, D, G, left, run ? 16 : 8, run ? 150 : 168); sbArmSwing(S, D, G, !left, run ? 6 : 2); }
   } else if (act == "dance") {
-    if (f4 == 0 || f4 == 2) sbSway(S, D, 140, f4 == 0 ? 3 : -3);
+    if (f4 == 0 || f4 == 2) { fx = f4 == 0 ? 4 : -4; sbSway(S, D, 140, fx); }
     else sbLift(S, D, G, f4 == 1, 10, 160);
   } else if (act == "sit") { // على كرسي: الفخذ ينشاف قصير من قدام، الساق من الركبة لتحت
-    D.fill(0); var cut0 = 136, cut1 = 182; dy = cut1 - cut0;
-    for (var y = 0; y < cut0; y++) for (var x = 0; x < 256; x++) sbCopyPx(S, (y * 256 + x) * 4, D, ((y + dy) * 256 + x) * 4);
+    D.fill(0); var cut0 = 136, cut1 = 182; fy = cut1 - cut0;
+    for (var y = 0; y < cut0; y++) for (var x = 0; x < 256; x++) sbCopyPx(S, (y * 256 + x) * 4, D, ((y + fy) * 256 + x) * 4);
     for (var y2 = cut1; y2 < 256; y2++) for (var x2 = 0; x2 < 256; x2++) { var si = (y2 * 256 + x2) * 4, di = (y2 * 256 + x2) * 4; if (D[di + 3] && Math.abs(x2 - 128) > 22) continue; if (S[si + 3]) sbCopyPx(S, si, D, di); }
-    // حافة الركبة
-    for (var x3 = 0; x3 < 256; x3++) { var di3 = (cut1 * 256 + x3) * 4; if (D[di3 + 3] && Math.abs(x3 - 128) < 22) { var dk = (cut1 - 1) * 256 * 4 + x3 * 4; D[dk] = Math.max(0, D[di3] * 0.55); D[dk + 1] = D[di3 + 1] * 0.55; D[dk + 2] = D[di3 + 2] * 0.55; D[dk + 3] = 255; } }
-    dy = 0;
+    for (var x3 = 0; x3 < 256; x3++) { var di3 = (cut1 * 256 + x3) * 4; if (D[di3 + 3] && Math.abs(x3 - 128) < 22) { var dk = (cut1 - 1) * 256 * 4 + x3 * 4; D[dk] = D[di3] * 0.55; D[dk + 1] = D[di3 + 1] * 0.55; D[dk + 2] = D[di3 + 2] * 0.55; D[dk + 3] = 255; } }
   } else if (act == "sitf") { // متربع على الأرض
-    D.fill(0); var hip = 128, sh = SB_FOOT - 20 - hip;
-    for (var y4 = 0; y4 < hip + 6; y4++) for (var x4 = 0; x4 < 256; x4++) { var yy = y4 + sh; if (yy > 255) continue; sbCopyPx(S, (y4 * 256 + x4) * 4, D, (yy * 256 + x4) * 4); }
-    extra = function (I) { sbCrossLegs(I, L, sh); };
+    D.fill(0); var hip = 128; fy = SB_FOOT - 21 - hip; if (fy % 2) fy++;
+    for (var y4 = 0; y4 < hip + 6; y4++) for (var x4 = 0; x4 < 256; x4++) { var yy = y4 + fy; if (yy > 255) continue; sbCopyPx(S, (y4 * 256 + x4) * 4, D, (yy * 256 + x4) * 4); }
+    extra = function (I) { sbCrossLegs(I, L, fy); };
   }
+  if (extra) extra({ w: 256, h: 256, data: D });
+  var t = document.createElement("canvas"); t.width = 256; t.height = 256; t.getContext("2d").putImageData(out, 0, 0);
+  var s = sbDown2(t); if (d == "S") sbFace128(s.getContext("2d"), L, Math.round(fx / 2), Math.round(fy / 2));
   var c = document.createElement("canvas"); c.width = SBW.W; c.height = SBW.H; var g = c.getContext("2d");
-  var t = document.createElement("canvas"); t.width = 256; t.height = 256; var tg = t.getContext("2d");
-  if (extra) { var I = { w: 256, h: 256, data: D }; extra(I); }
-  tg.putImageData(out, 0, 0); g.imageSmoothingEnabled = false; g.drawImage(t, SB_OX, SB_OY + dy);
+  g.imageSmoothingEnabled = false; g.drawImage(s, SBW.AX - 64, SBW.AY - Math.round(SB_FOOT / 2));
   if (Object.keys(SBWC).length > 300) SBWC = {};
   return (SBWC[key] = c);
 }
@@ -10058,14 +10066,17 @@ function sbCrossLegs(I, L, sh) {
   for (var i = 0; i < W * W; i++) { if (z[i] < 0) continue; var x = i % W, y = Math.floor(i / W), o = x == 0 || x == W - 1 || y == 0 || y == W - 1 || z[i - 1] < 0 || z[i + 1] < 0 || z[i - W] < 0 || z[i + W] < 0 || z[i - 1] < z[i] - 0 && z[i - 1] >= 0 && z[i - 1] != z[i] || z[i + W] >= 0 && z[i + W] < z[i];
     var c = o ? m[i][0] : m[i][tn[i]], p = i * 4; I.data[p] = c[0]; I.data[p + 1] = c[1]; I.data[p + 2] = c[2]; I.data[p + 3] = 255; }
 }
-// ---------- التوزيع: قدام/ورا من الـ256، الجنب بالهيكل ----------
+// ---------- التوزيع: قدام/ورا من الـ128، الجنب بروفايل 128 ----------
 var _sbWorldFrameCap = sbWorldFrame;
 sbWorldFrame = function (L, dir, act, fr) {
   if (act == "lie" || act == "bed") return _sbWorldFrameCap(L, dir, act, fr);
   var d = dir == "W" ? "E" : dir;
   if (act == "dance") return sbHDFront(L, "S", act, fr);
   if (d == "S" || d == "N") return sbHDFront(L, d, act, fr);
-  return _sbWorldFrameCap(L, dir, act, fr);
+  var key = ["pf", sbWorldKey(L), dir, act, fr, L.lip > 0.2 ? 1 : 0, Math.round((L.browR == null ? 1 : L.browR) * 4)].join("|"); if (SBWC[key]) return SBWC[key];
+  var c = sbProfile(L, act, fr);
+  if (dir == "W") { var c2 = document.createElement("canvas"); c2.width = c.width; c2.height = c.height; var g2 = c2.getContext("2d"); g2.translate(c.width, 0); g2.scale(-1, 1); g2.drawImage(c, 0, 0); c = c2; }
+  return (SBWC[key] = c);
 };
 // ---------- تصغير ناعم لما الزوم بعيد (عشان البكسلات ما تتقطع) ----------
 function sbMip(c, tgtH) {
@@ -10079,7 +10090,82 @@ function sbMip(c, tgtH) {
 }
 function sbScrPx(units) { try { return units * scale() * (typeof dpr == "number" ? dpr : 1); } catch (e) { return 0; } }
 // زوم أكبر عشان تفاصيل الـ256 تبين على الجوال
-Z_MAX = 64;
+Z_MAX = 48;
+/* --- sb128 --- */
+// ---------- معاينة 128×128: تصغير الـ256 لبكسل آرت + بروفايل جانبي مرسوم ----------
+function sbLum(r, g, b) { return 0.3 * r + 0.59 * g + 0.11 * b; }
+// تصغير 2× بأسلوب البكسل: لون الأغلبية بكل مربع 2×2 (الغامق يحسب مرتين عشان الخطوط والعيون تبقى)، وبعدين حدود جديدة
+function sbDown2(c) {
+  var W = c.width, H = c.height, S = c.getContext("2d").getImageData(0, 0, W, H).data, w = W >> 1, h = H >> 1;
+  var o = new ImageData(w, h), D = o.data, sol = new Uint8Array(w * h);
+  for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) {
+    var cnt = {}, best = null, bn = 0, n = 0;
+    for (var j = 0; j < 2; j++) for (var i = 0; i < 2; i++) { var p = ((y * 2 + j) * W + x * 2 + i) * 4; if (S[p + 3] < 128) continue; n++;
+      var k = S[p] + "," + S[p + 1] + "," + S[p + 2], wgt = sbLum(S[p], S[p + 1], S[p + 2]) < 70 ? 2.2 : 1; cnt[k] = (cnt[k] || 0) + wgt; if (cnt[k] > bn || (cnt[k] == bn && best && sbLum.apply(null, k.split(",").map(Number)) < sbLum.apply(null, best.split(",").map(Number)))) { bn = cnt[k]; best = k; } }
+    if (n < 2) continue; var q = (y * w + x) * 4, cc = best.split(",").map(Number); D[q] = cc[0]; D[q + 1] = cc[1]; D[q + 2] = cc[2]; D[q + 3] = 255; sol[y * w + x] = 1;
+  }
+  // حدود: أي بكسل على طرف الشكل يصير أغمق (نفس فكرة الحدود البنية الغامقة)
+  var E = new Uint8ClampedArray(D);
+  for (var y2 = 0; y2 < h; y2++) for (var x2 = 0; x2 < w; x2++) { var ii = y2 * w + x2; if (!sol[ii]) continue;
+    var edge = x2 == 0 || y2 == 0 || x2 == w - 1 || y2 == h - 1 || !sol[ii - 1] || !sol[ii + 1] || !sol[ii - w] || !sol[ii + w];
+    if (!edge) continue; var q2 = ii * 4, L = sbLum(D[q2], D[q2 + 1], D[q2 + 2]); if (L < 60) continue;
+    E[q2] = D[q2] * 0.55; E[q2 + 1] = D[q2 + 1] * 0.45; E[q2 + 2] = D[q2 + 2] * 0.42; }
+  var out = document.createElement("canvas"); out.width = w; out.height = h; out.getContext("2d").putImageData(new ImageData(E, w, h), 0, 0); return out;
+}
+// ---------- البروفايل الجانبي (يطالع يمين) ----------
+//   هيكل بنفس المقاس (0.675 بكسل لكل سنتي) + راس مرسوم بكسل بكسل: ورا الراس مدور، جبهة، أنف بارز، شفايف، ذقن، فك، أذن بالنص
+function sbProfile(L, act, fr) {
+  SB_NOHEAD = 1; var src; try { src = _sbWorldFrameCap(L, "E", act || "idle", fr || 0); } finally { SB_NOHEAD = 0; }
+  var c = document.createElement("canvas"); c.width = src.width; c.height = src.height; var g = c.getContext("2d"); g.drawImage(src, 0, 0);
+  var P = sbPose("E", act || "idle", fr || 0), hx = SBW.AX + ((P.lean || 0) * 1.05) * SBW.S, hy = SBW.AY - (P.headY - 5) * SBW.S;
+  sbProfileHead(g, Math.round(hx), Math.round(hy), L);
+  return c;
+}
+// الراس من الجنب: قالب مرسوم بكسل بكسل (17×20)، يطالع يمين. O/H/M/I شعر، o/s/h/d جلد، e/i/w عين، b حاجب، l/L شفايف، E أذن، n ظل
+var SB_PROF = ["....OOOOOO.......", "..OOIHIHIHOO.....", ".OHIHHHHHHIHO....", "OHHHHHMHHHHHHO...", "OHMHHHHHHHHHHO...", "OHHHHHHHHHHHso...", "OMHHHHHHHhhbbbo..", "OHHHHHsHHssssso..", "OHHHHHossssseeo..", "OHHHHoEssshhiwso.", "OHHHsoEssshhhssso", ".OHHssosssssssno.", "..OOsssssssssdo..", "....ossssssssnlo.", ".....oddddsssLo..", ".....oddddsssso..", ".....odddsssoo...", "......oddsso.....", "......oddsso.....", "......oddsso....."];
+function sbProfileHead(g, cx, cy, L) {
+  var K = { o: [132, 92, 66], d: [198, 158, 120], s: [219, 182, 144], h: [234, 204, 170], O: [10, 8, 12], H: [26, 22, 30], M: [44, 40, 52], I: [86, 88, 110], w: [242, 236, 228], e: [36, 22, 16], i: [150, 100, 46], b: [36, 26, 24], l: [170, 100, 92], L: [200, 134, 122], E: [176, 134, 100], n: [176, 120, 96] };
+  if ((L.wet || 0) > 0.3) { K.H = [16, 15, 22]; K.M = [30, 29, 40]; K.I = [130, 150, 180]; }
+  var lip = L.lip || 0; if (lip > 0) { K.l = sbMix(K.l, [190, 96, 110], 0.3 * lip); K.L = sbMix(K.L, [236, 160, 170], 0.4 * lip); }
+  var br = L.browR == null ? 1 : L.browR, mk = L.mask && (L.mask.cov == null || L.mask.cov > 0.35) ? sbHex(L.mask.col) : null;
+  var x0 = cx - 8, y0 = cy - 11;
+  SB_PROF.forEach(function (row, y) { for (var x = 0; x < row.length; x++) { var ch = row.charAt(x); if (ch == ".") continue;
+    if (ch == "b" && ((x == 11 && br < 0.6) || (x == 12 && br < 0.25) || br < 0.05)) ch = "s";
+    var col = K[ch]; if (mk && (ch == "s" || ch == "h" || ch == "d") && x >= 9 && y >= 5 && y <= 15 && !(y >= 13 && x >= 12)) col = mk;
+    g.fillStyle = "rgb(" + col.map(Math.round).join(",") + ")"; g.fillRect(x0 + x, y0 + y, 1, 1); } });
+}
+// ---------- قدام بمقاس 128: الجسد مصغّر، والوجه مرسوم من جديد بكسل بكسل على 128 ----------
+function sbFront128(L, noCache) { // صورة قدام 128
+  var c = sbDown2(sbBase256(L, "S", noCache)); sbFace128(c.getContext("2d"), L, 0, 0); return c;
+}
+// للمراية: الـ128 مكبّرة ×2 على لوحة 256 (نفس الإحداثيات القديمة للنقر)
+function sbFrontPx(L, noCache) {
+  var key = "fpx|" + sbFrontKey(L); if (!noCache && SBWC[key]) return SBWC[key];
+  var s = sbFront128(L, noCache), c = document.createElement("canvas"); c.width = 256; c.height = 256; var g = c.getContext("2d"); g.imageSmoothingEnabled = false; g.drawImage(s, 0, 0, 256, 256);
+  if (!noCache) SBWC[key] = c; return c;
+}
+function sbFace128(g, L, ox, oy) {
+  var E = SB_EYE;
+  function P(x, y, col) { g.fillStyle = "rgb(" + col.map(Math.round).join(",") + ")"; g.fillRect(x + ox, y + oy, 1, 1); }
+  function both(x, y, col) { P(x, y, col); P(127 - x, y, col); }
+  // الحواجب حسب الكثافة
+  [[L.browR == null ? 1 : L.browR, false], [L.browL == null ? 1 : L.browL, true]].forEach(function (b) {
+    var t = b[0], X = function (x) { return b[1] ? 127 - x : x; };
+    if (t >= 0.86) { [57, 58, 59, 60, 61].forEach(function (x) { P(X(x), 12, SB_BROW); }); P(X(58), 11, SB_BROWL); P(X(59), 11, SB_BROW); P(X(60), 13, SB_BROWL); }
+    else if (t >= 0.5) { [58, 59, 60, 61].forEach(function (x) { P(X(x), 12, SB_BROW); }); }
+    else if (t >= 0.2) { [59, 60, 61].forEach(function (x) { P(X(x), 12, SB_BROWL); }); }
+    else if (t > 0.04) { P(X(60), 12, SB_BROWL); }
+  });
+  // الرموش والعيون (لون العسلي من اللوربوك)
+  [58, 59, 60, 61].forEach(function (x) { both(x, 14, SB_LASH); }); both(57, 14, SB_LASH);
+  both(58, 15, E.w); both(59, 15, E.i); both(60, 15, E.p); both(61, 15, E.w);
+
+  // الشفايف (المرطب: وردي ولمعة)
+  var lip = L.lip || 0, LB = SB_LIP.b, LD = SB_LIP.d, LH = SB_LIP.hi;
+  if (lip > 0) { LB = sbMix(LB, [214, 120, 130], 0.22 * lip); LD = sbMix(LD, [176, 92, 100], 0.2 * lip); LH = sbMix(LH, [236, 170, 176], 0.3 * lip); }
+  P(62, 20, LD); P(63, 20, LB); P(64, 20, LB); P(65, 20, LD); P(63, 21, LH); P(64, 21, LB);
+  if (lip > 0.15) P(63, 21, [250, 230, 230]);
+}
 /* --- sb_game --- */
 // ======================================================================
 // ---------- جسد ستيفن داخل اللعبة: الحالة، الوقت، المراية، الأدوات ----------
@@ -10205,7 +10291,7 @@ function sbMirPaint(cv) {
   var wood = M.where == "van" ? ["#6a4426", "#a8784a", "#c89a64"] : (M.where == "ward" ? ["#6a5440", "#c8b49a", "#e8dcc8"] : ["#a8b0b8", "#e8eef2", "#ffffff"]);
   g.fillStyle = wood[0]; g.fillRect(0, 0, W, H); g.fillStyle = wood[1]; g.fillRect(2, 2, W - 4, H - 4); g.fillStyle = wood[2]; g.fillRect(2, 2, W - 4, 2); g.fillRect(2, 2, 2, H - 4);
   g.fillStyle = "#b8d0de"; g.fillRect(fw, fw, W - fw * 2, H - fw * 2);
-  var L = sbMirLook(), c = sbFront(L, true), cx = document.createElement("canvas"); cx.width = cr[2]; cx.height = cr[3]; var gx = cx.getContext("2d");
+  var L = sbMirLook(), c = sbFrontPx(L, true), cx = document.createElement("canvas"); cx.width = cr[2]; cx.height = cr[3]; var gx = cx.getContext("2d");
   // المراية تعكس: يمين ستيفن يصير يمين الشاشة
   gx.translate(cr[2], 0); gx.scale(-1, 1); gx.drawImage(c, cr[0], cr[1], cr[2], cr[3], 0, 0, cr[2], cr[3]);
   g.drawImage(cx, fw, fw, cr[2] * sc, cr[3] * sc);
@@ -10310,14 +10396,14 @@ PR_LIVE.sbmir = 1;
 var _hmBgSinkSB = hmBgSink;
 hmBgSink = function (g, S, C, rng) {
   _hmBgSinkSB(g, S, C, rng);
-  var c = sbFront(sbLook()), mx = 70, my = 70, R = 52; g.save(); g.beginPath(); g.ellipse(mx, my, R, R, 0, 0, 6.3); g.clip(); g.fillStyle = "#b4cfe0"; g.fillRect(mx - R, my - R, R * 2, R * 2);
+  var c = sbFrontPx(sbLook()), mx = 70, my = 70, R = 52; g.save(); g.beginPath(); g.ellipse(mx, my, R, R, 0, 0, 6.3); g.clip(); g.fillStyle = "#b4cfe0"; g.fillRect(mx - R, my - R, R * 2, R * 2);
   g.imageSmoothingEnabled = false; g.translate(mx + 52, my - 54); g.scale(-2, 2); g.drawImage(c, 102, 2, 52, 56, 0, 0, 52, 56); g.restore();
   if (FUS.fog > 0.05) { g.globalAlpha = Math.min(0.9, FUS.fog); g.fillStyle = "#eef2f4"; g.beginPath(); g.ellipse(mx, my, R, R, 0, 0, 6.3); g.fill(); g.globalAlpha = 1; fuLabel(g, "المرآة عليها بخار… المسها تمسحها", mx, my + 4, "#8a9aa6"); }
 };
 var _prBgVanSB = prBgVan;
 prBgVan = function (g, S, C, rng) {
   _prBgVanSB(g, S, C, rng);
-  var c = sbFront(sbLook()), mx = S.W / 2, my = 50; g.save(); g.beginPath(); g.ellipse(mx, my, 30, 38, 0, 0, 6.3); g.clip(); g.fillStyle = "#b8d0e0"; g.fillRect(mx - 30, my - 38, 60, 76);
+  var c = sbFrontPx(sbLook()), mx = S.W / 2, my = 50; g.save(); g.beginPath(); g.ellipse(mx, my, 30, 38, 0, 0, 6.3); g.clip(); g.fillStyle = "#b8d0e0"; g.fillRect(mx - 30, my - 38, 60, 76);
   g.imageSmoothingEnabled = false; g.translate(mx + 31, my - 40); g.scale(-2, 2); g.drawImage(c, 97, 6, 62, 46, 0, 0, 62, 46); g.restore();
 };
 var _fuSceneActSB = fuSceneAct;
@@ -10327,6 +10413,12 @@ var _fuSaveSB = fuSave;
 fuSave = function () { var s = _fuSaveSB(); if (SB_MASK && FUS.sbMaskK >= 0) { var t = []; for (var y = 14; y < 48; y++) for (var x = 100; x < 156; x++) t.push(String.fromCharCode(48 + Math.min(9, Math.round(SB_MASK[y * 256 + x] * 30)))); s.sbMask = t.join(""); } return s; };
 var _fuLoadSB = fuLoad;
 fuLoad = function (d) { _fuLoadSB(d); SB_MASK = null; if (d && d.sbMask && FUS.sbMaskK >= 0) { SB_MASK = new Float32Array(65536); var i = 0; for (var y = 14; y < 48; y++) for (var x = 100; x < 156; x++) SB_MASK[y * 256 + x] = (d.sbMask.charCodeAt(i++) - 48) / 30; } else FUS.sbMaskK = -1; SBC = {}; SBWC = {}; };
+// ---------- مقاس الشخصيات مقابل الأثاث ----------
+//   الأثاث مرسوم بارتفاع ~10.5 سم لكل وحدة (الثلاجة 180 سم = 17 وحدة)، والشخصيات كانت على 20 سم لكل وحدة
+//   فكانت نص حجمها (ستيفن 177 سم بطول سلة المهملات). نكبّر كل الشخصيات ×1.9 عشان تتناسق مع الأبواب والأثاث.
+var SB_HK = 1.9;
+var _chDrawHK = chDraw;
+chDraw = function (e) { var p = PPX; PPX = p * SB_HK; e.hk = SB_HK; try { _chDrawHK(e); } finally { PPX = p; } };
 `;
 
 const PAGE_CSS = `#joy{position:fixed;left:18px;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);width:104px;height:104px;border-radius:50%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.3);z-index:15;touch-action:none}

@@ -4725,7 +4725,7 @@ function draw() {
   drawAtmos(s, vb, vx0, vy0, vx1, vy1);
   if (zoom >= 7 && (typeof SET == "undefined" || SET.names !== false)) ve.forEach(function (e) {
     if (e.fuBed) return; // اللي نايم بالسرير ما نغطيه باسمه
-    var ty = e.y - (e.act == "lie" || e.act == "bed" ? 6 : (e.act == "sitf" ? 9 : 12));
+    var ty = e.y - (e.act == "lie" || e.act == "bed" ? 6 : (e.act == "sitf" ? 9 : 12)) * (e.hk || 1);
     ctx.font = "5px -apple-system"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineWidth = 1.2; ctx.strokeStyle = "#000"; ctx.strokeText(e.name, e.x, ty); ctx.fillStyle = "#fff"; ctx.fillText(e.name, e.x, ty);
   });
   drawWeather(s, vb, vx0, vy0, vx1, vy1);

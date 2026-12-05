@@ -2296,7 +2296,7 @@ FU_DL = function (dl) {
     if (!fuShown(o)) return;
     var by = fuBY(o), y;
     if (o.kind == "rug") y = -6e8; else if (o.kind == "mat" && FUS.mat == 1) y = -5e8; else if (o.kind == "ceil") y = 1e9;
-    else if (o.wall == "N") y = by + Math.floor(o.sy || 10) - 0.03; /* بعد وجه الجدار مباشرة وقبل اللي واقف قدامه */ else if (o.wall == "S") y = by + (o.sy || 100.5); else y = by + o.y + o.d; // أغراض الجدار الجنوبي تنرسم بعد طبقة الجدار الشفافة
+    else if (o.wall == "N") y = by + Math.floor(o.sy || 10) - 0.03; /* بعد وجه الجدار مباشرة وقبل اللي واقف قدامه */ else if (o.wall == "S") y = by + Math.floor(o.sy || 100.5) - 0.06; /* ورا الجدار: تبان بس لما يصير الجدار شفاف */ else y = by + o.y + o.d; // أغراض الجدار الجنوبي تنرسم بعد طبقة الجدار الشفافة
     o.by = y; dl.push({ y: y, u: o });
   });
 };
@@ -12361,6 +12361,43 @@ plActions = (function (prev) { return function () {
   if (ck && FUS.almR) a.unshift(["سكّت المنبه", function () { FUS.almR = 0; FUS.almOn = 0; fuSnd("click"); log("ستيفن نزّل مفتاح التنبيه وسكت المنبه."); }, false, "sleep"]);
   return a;
 }; })(plActions);
+// ---------- الأثاث: ما يبقى ورا الأثاث فراغ ضيق ينحشر فيه ستيفن ----------
+//   لو بين قطعة أثاث والجدار (أو قطعة ثانية) مسافة أضيق من جسم ستيفن، نمد صندوق الاصطدام لين الجدار
+var FU_GAPW = 6, FU_GAPF = 4;
+function fuBox(o) {
+  if (o._bx) return o._bx;
+  var x0 = o.x - 0.8, y0 = o.y - 0.3, x1 = o.x + o.w + 0.8, y1 = o.y + o.d + 0.8;
+  if (o.kind == "hanger" || o.wall || o.flat || o.d < 0.5) return (o._bx = [x0, y0, x1, y1]);
+  var b = BID[o.b], rows = b.maps[o.f || 0];
+  function solid(x, y) {
+    var c = Math.floor(x / CS), r = Math.floor(y / CS); if (c < 0 || r < 0 || c >= b.w || r >= b.h) return true;
+    var k = rows[r].charAt(c); if (!(k == "." || k == "d" || k == "D" || k == "S")) return true;
+    if (k == "d" || k == "D") return false;
+    return FU.some(function (q) { return q !== o && q.hit && q.b == o.b && (q.f || 0) == (o.f || 0) && !q.wall && !q.flat && q.kind != "hanger" && q.d >= 0.5 && x > q.x - 0.8 && x < q.x + q.w + 0.8 && y > q.y - 0.3 && y < q.y + q.d + 0.8 && Math.hypot(x - o.x, y - o.y) < 60; }) ? 2 : false;
+  }
+  function gap(dx, dy) {
+    for (var g = 0; g <= FU_GAPW; g += 0.25) {
+      for (var t = 0.15; t <= 0.86; t += 0.35) {
+        var x = dx ? (dx < 0 ? x0 - g : x1 + g) : o.x + o.w * t, y = dy ? (dy < 0 ? y0 - g : y1 + g) : o.y + o.d * t, sd = solid(x, y);
+        if (sd === true) return g; if (sd === 2 && g <= FU_GAPF) return g;
+      }
+    }
+    return -1;
+  }
+  var gN = gap(0, -1), gS = gap(0, 1), gW = gap(-1, 0), gE = gap(1, 0);
+  if (gN > 0) y0 -= gN + 0.05; if (gS > 0) y1 += gS + 0.05; if (gW > 0) x0 -= gW + 0.05; if (gE > 0) x1 += gE + 0.05;
+  return (o._bx = [x0, y0, x1, y1]);
+}
+fuBlockAt = function (x, y, f) {
+  var b = bAt(x, y); if (!b) return null;
+  for (var i = 0; i < FU.length; i++) {
+    var o = FU[i]; if (!o.hit || o.b != b.id || o.f != (f || 0)) continue;
+    var lx = x - b.x, ly = y - b.y;
+    if (o.kind == "hanger") { if (Math.abs(lx - o.x - o.w / 2) < 1.6 && Math.abs(ly - o.y - o.d / 2) < 1.6) return o; continue; }
+    var B = fuBox(o); if (lx > B[0] && lx < B[2] && ly > B[1] && ly < B[3]) return o;
+  }
+  return null;
+};
 FUS.v12 = 1;
 `;
 

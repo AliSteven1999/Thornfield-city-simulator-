@@ -9448,10 +9448,12 @@ function sbFrontHair(I, G, L) {
         var tip = sideBot + ((dd * 3 + (side > 0 ? 1 : 0)) % 4) * (lf > 0.3 ? 1 : 0.4); if (y2 > tip) continue;
         if (y2 > 27 && lf < 0.25 && dd < fh - 0.5) continue;
         on(side > 0 ? CX + dd : CX - 1 - dd, y2); } }); }
+  // من ورا: الشعر يغطي الراس كله لين القفا (الأذنين تبين على الجنب)
+  if (L.back) { var nape = 41 + Math.max(0, lf) * 9 - wet * 1.5; for (var yb = 8; yb < nape; yb++) { var hwb = (G.head[yb] || 5) - (yb >= 27 && yb <= 37 ? 2.2 : 0.2) + Math.max(0, lf) * 1.2; for (var xb = Math.floor(CX - hwb); xb < CX + hwb; xb++) if (yb >= topY(xb) && !(yb > nape - 2 && ((xb * 3) % 4 == 0))) on(xb, yb); } }
   // ما يغطي العيون إلا لو الغرة طويلة مرة
   var eyeTop = s == 2 && lf > 0.9 ? 33 : 28;
-  for (var y3 = eyeTop; y3 < 35; y3++) for (var x3 = CX - 11; x3 < CX + 11; x3++) off(x3, y3);
-  if (s != 2) for (var y4 = 24; y4 < 28; y4++) for (var x4 = CX - 11; x4 < CX + 11; x4++) if (y4 > hairline(x4)) off(x4, y4);
+  if (!L.back) for (var y3 = eyeTop; y3 < 35; y3++) for (var x3 = CX - 11; x3 < CX + 11; x3++) off(x3, y3);
+  if (s != 2 && !L.back) for (var y4 = 24; y4 < 28; y4++) for (var x4 = CX - 11; x4 < CX + 11; x4++) if (y4 > hairline(x4)) off(x4, y4);
   // منكوش: شعرات طايرة حول الحدود
   var R = sbRnd(L.seed || 7), fly = [];
   if (m > 0.05) for (var y5 = 4; y5 < 60; y5++) for (var x5 = CX - 22; x5 < CX + 22; x5++) {
@@ -9476,7 +9478,7 @@ function sbFrontHair(I, G, L) {
   if (PART != null) for (var x8 = CX - 14; x8 < PART - 1; x8++) { var yb2 = 14 + Math.floor((PART - x8) / 4); if (has(x8, yb2)) sbPut(I, x8, yb2, HR.hi); }
   if (s == 0) [[CX + 5, 18], [CX + 6, 18], [CX + 7, 19], [CX + 4, 17]].forEach(function (p) { if (has(p[0], p[1])) sbPut(I, p[0], p[1], HR.hi); });
   // الفرق نفسه (خط واضح)، والمنكوش يخرّبه
-  if (PART != null && m < 0.5) for (var y9 = Math.round(topY(PART)) + 1; y9 < 17; y9++) { var xp = PART + (s == 0 && y9 > 13 ? 1 : 0); if (has(xp, y9)) { sbPut(I, xp, y9, HR.out); if (y9 < 14 && s == 0 && has(xp + 1, y9)) sbPut(I, xp + 1, y9, HR.hi); } }
+  if (PART != null && m < 0.5 && !L.back) for (var y9 = Math.round(topY(PART)) + 1; y9 < 17; y9++) { var xp = PART + (s == 0 && y9 > 13 ? 1 : 0); if (has(xp, y9)) { sbPut(I, xp, y9, HR.out); if (y9 < 14 && s == 0 && has(xp + 1, y9)) sbPut(I, xp + 1, y9, HR.hi); } }
   // الحدود
   for (var y10 = 1; y10 < 80; y10++) for (var x10 = CX - 26; x10 < CX + 26; x10++) if (has(x10, y10) && (!has(x10 + 1, y10) || !has(x10 - 1, y10) || !has(x10, y10 + 1) || !has(x10, y10 - 1))) sbPut(I, x10, y10, HR.out);
   fly.forEach(function (p) { if (!has(p[0], p[1])) sbPut(I, p[0], p[1], R() < 0.6 ? HR.out : HR.mid); });
@@ -9711,7 +9713,8 @@ function sbFaceFx(I, L) {
 // ---------- التجميع: شكل ستيفن الكامل من الأمام (256×256) ----------
 //   L = sbLook(): الوزن، الشعر، الحواجب، الملابس، السيروم، الماسك، المرطب
 var SBC = {};
-function sbFrontKey(L) { return [L.kg, L.hairL, L.style, Math.round((L.messy || 0) * 4), Math.round((L.wet || 0) * 3), Math.round((L.browR == null ? 1 : L.browR) * 50), Math.round((L.browL == null ? 1 : L.browL) * 50), L.browTidy ? 1 : 0, Math.round((L.lip || 0) * 4), Math.round((L.serum || 0) * 4), Math.round((L.glow || 0) * 3), L.mask ? (L.mask.col + (L.mask.v || 0)) : "", (L.eqKey || "")].join("|"); }
+function sbFrontKey(L) { return [L.kg, L.hairL, L.style, Math.round((L.messy || 0) * 4), Math.round((L.wet || 0) * 3), Math.round((L.browR == null ? 1 : L.browR) * 50), Math.round((L.browL == null ? 1 : L.browL) * 50), L.browTidy ? 1 : 0, Math.round((L.lip || 0) * 4), Math.round((L.serum || 0) * 4), Math.round((L.glow || 0) * 3), L.mask ? (L.mask.col + (L.mask.v || 0)) : "", sbEqKey(L), L.back ? "B" : ""].join("|"); }
+function sbEqKey(L) { var e = L.eq || {}; return L.eqKey || [(e.top || []).join("+"), (e.bot || []).join("+"), e.socks, e.shoes, e.hat, e.neck].join("/"); }
 function sbFront(L, noCache) {
   var key = sbFrontKey(L); if (!noCache && SBC[key]) return SBC[key];
   var G = sbFrontGeo(L.kg), B = sbFrontBody(G); sbFrontDetails(B, G, L);
@@ -9882,7 +9885,7 @@ function sbWorldFrame(L, dir, act, fr) {
   sbWorldHead(plot, px, py, L, P, d, hx + lean2, hy, hrx, hry, K, act);
   // الألوان + الحدود
   var I = sbImg(W, H), RC = {};
-  function ramp(m) { if (RC[m]) return RC[m]; if (m == "skin") return (RC[m] = [SB_SK.out, SB_SK.sh2, SB_SK.sh, SB_SK.b, SB_SK.hi]); if (m == "hair") return (RC[m] = [SB_HR.out, SB_HR.b, SB_HR.b, SB_HR.b, SB_HR.hi]); if (m.charAt(0) == "@") return (RC[m] = [sbHex(m.slice(1)), sbHex(m.slice(1)), sbHex(m.slice(1)), sbHex(m.slice(1)), sbHex(m.slice(1))]); return (RC[m] = sbRamp(m)); }
+  function ramp(m) { if (RC[m]) return RC[m]; if (m == "skin") return (RC[m] = [SB_SK.out, SB_SK.sh2, SB_SK.sh, SB_SK.b, SB_SK.hi]); if (m == "hair") return (RC[m] = [SB_HR.out, SB_HR.hi, SB_HR.mid, SB_HR.b, SB_HR.mid]); if (m.charAt(0) == "@") return (RC[m] = [sbHex(m.slice(1)), sbHex(m.slice(1)), sbHex(m.slice(1)), sbHex(m.slice(1)), sbHex(m.slice(1))]); return (RC[m] = sbRamp(m)); }
   for (var i = 0; i < W * H; i++) { if (tone[i] < 0) continue; var x = i % W, y = Math.floor(i / W), R = ramp(mat[i]);
     var out = x == 0 || y == 0 || x == W - 1 || y == H - 1 || tone[i - 1] < 0 || tone[i + 1] < 0 || tone[i - W] < 0 || tone[i + W] < 0;
     var inner = !out && [i - 1, i + 1, i - W, i + W].some(function (j) { return grp[j] != grp[i] && z[j] < z[i] && !((grp[i] == 1 && grp[j] >= 2 && grp[j] <= 3) || (grp[j] == 1 && grp[i] >= 2 && grp[i] <= 3)); });
@@ -9904,13 +9907,14 @@ function sbWorldHead(plot, px, py, L, P, d, hx, hy, rx, ry, K, act) {
     var cx = (x + 0.5 - SBW.AX) / S - hx, cy = (SBW.AY - (y + 0.5)) / S - hy; if (!inHead(cx, cy)) continue;
     var hair = false;
     if (d == "N") hair = cy > sideBot - hy - 1 || cy > -4;
-    else if (d == "E") { var hl = s == 1 ? 7.5 : (s == 2 ? 3 + lf * 3 : 6); hair = (cx < 3 && cy > 4) || (cx < -2 && cy > sideBot - hy) || (cy > hl && cx < rx - 1) || cy > ry - 2; if (s == 2 && cx > 3 && cy > 2 && cy < hl && cx < 8) hair = true; }
+    else if (d == "E") { var hl = s == 1 ? 7.5 : (s == 2 ? 3 + lf * 3 : 6); hair = (cx < 3 && cy > 4) || (cx < -2 && cy > sideBot - hy) || (cy > hl && cx < rx - 1) || cy > ry - 2 || (cx < -3.2 && cy > -9.5 - Math.max(0, lf) * 8 + (cx + rx) * 0.35) || (cx > -2.4 && cx < 0.6 && cy > -3.5 && cy < 4.5); if (s == 2 && cx > 3 && cy > 2 && cy < hl && cx < 8) hair = true; }
     else { // S
       var hlS = s == 1 ? 7.2 : (s == 2 ? 2.8 - lf * 3 + (cx + rx) * 0.18 : (s == 3 ? 6 - Math.abs(cx) * 0.5 : 6.8 - (cx > 0 ? Math.max(0, 1 - Math.abs(cx - 3) / 4) * 2 : 0)));
       hair = cy > hlS || (Math.abs(cx) > rx - 1.8 && cy > sideBot - hy + 1) || (Math.abs(cx) > rx - 0.2 && cy > sideBot - hy - 1);
     }
     if (!hair) continue;
     var t = 3; if (cy > ry - 1 && cx < 0) t = 4; if ((s == 0 && d == "S" && Math.abs(cx + 3) < 0.9 && cy > ry - 4)) t = 1;
+    if (S > 1) { if ((((x * 2 + y) % 7) + 7) % 7 < 2) t = 2; if (cy > ry - 3.4 && cy < ry - 1.2 && cx > -5 && cx < 6 && !wet && ((x + y * 2) % 5 == 0 || (x + y * 2) % 5 == 1)) t = 1; }
     if (L.messy > 0.4 && ((x * 7 + y * 3) % 5 == 0)) t = 4;
     plot(x, y, HRm, t, 1, 60);
   }
@@ -9924,11 +9928,19 @@ function sbWorldHead(plot, px, py, L, P, d, hx, hy, rx, ry, K, act) {
     else { plot(ex1, eyeY, "@#2a1a14", 3, 1, 70); plot(ex2, eyeY, "@#2a1a14", 3, 1, 70); }
     if ((L.browR == null ? 1 : L.browR) > 0.12) plot(ex1, eyeY - 1, "@#241a18", 3, 1, 70); if ((L.browL == null ? 1 : L.browL) > 0.12) plot(ex2, eyeY - 1, "@#241a18", 3, 1, 70);
     var my = Math.round(py(hy - 6.8)); plot(Math.round(px(hx)) - 1, my, "@" + ((L.lip || 0) > 0.2 ? "#c87882" : "#b87a6a"), 3, 1, 70); plot(Math.round(px(hx)), my, "@" + ((L.lip || 0) > 0.2 ? "#c87882" : "#a86a5a"), 3, 1, 70);
-  } else if (d == "E") {
-    var ex = Math.round(px(hx + 5.2)); if (sbWM(L)) for (var yy2 = eyeY - 2; yy2 <= eyeY + 4; yy2++) for (var xx2 = ex - 1; xx2 <= Math.round(px(hx + rx + 1)); xx2++) plot(xx2, yy2, sbWM(L).col, 3, 1, 55);
-    plot(ex, eyeY, "@#2a1a14", 3, 1, 70); if ((L.browR == null ? 1 : L.browR) > 0.12) plot(ex, eyeY - 1, "@#241a18", 3, 1, 70);
-    plot(Math.round(px(hx + rx)), Math.round(py(hy - 6.5)), "@#a86a5a", 3, 1, 70);
-    plot(Math.round(px(hx - 0.6)), Math.round(py(hy - 1)), "@#b88a64", 3, 1, 70); // الأذن
+  } else if (d == "E" && S > 1) { // من الجنب بدقة عالية: عين، رمش، حاجب، أنف، شفايف، أذن
+    var q = S / 0.3, exh = Math.round(px(hx + 5.6)), ey = eyeY;
+    if (sbWM(L)) for (var ym = ey - 3 * q; ym <= ey + 5 * q; ym++) for (var xm = exh - 2 * q; xm <= Math.round(px(hx + rx + 1)); xm++) plot(Math.round(xm), Math.round(ym), sbWM(L).col, 3, 1, 55);
+    if (act == "lie" && L.shut) { for (var i1 = -2; i1 <= 2; i1++) plot(exh + i1, ey, "@#5a3a2a", 3, 1, 70); }
+    else {
+      [[-1, 0, "#f2ece4"], [0, 0, "#f2ece4"], [1, 0, "#b27a36"], [2, 0, "#7a4e22"], [-1, 1, "#d6ccc4"], [0, 1, "#b27a36"], [1, 1, "#24160f"], [2, 1, "#7a4e22"], [1, -1, "#100c0e"], [0, -1, "#100c0e"], [-1, -1, "#100c0e"], [2, -1, "#100c0e"], [3, -1, "#100c0e"], [3, -2, "#100c0e"]].forEach(function (e) { plot(exh + e[0], ey + e[1], "@" + e[2], 3, 1, 70); });
+    }
+    var bw = Math.round(6 * (L.browR == null ? 1 : L.browR)); for (var i2 = 0; i2 < bw; i2++) { plot(exh - 2 + i2, ey - 4 - (i2 > 1 && i2 < 5 ? 1 : 0), "@#241a18", 3, 1, 70); if ((L.browR == null ? 1 : L.browR) > 0.6 && i2 < bw - 2) plot(exh - 2 + i2, ey - 3 - (i2 > 1 && i2 < 5 ? 1 : 0), "@#3e2e28", 3, 1, 70); }
+    var nx = Math.round(px(hx + rx + 1.1)), ny = Math.round(py(hy - 3.2)); plot(nx - 2, ny, "@#b0805e", 3, 1, 70); plot(nx - 3, ny, "@#c69a74", 3, 1, 70);
+    var mx = Math.round(px(hx + rx - 0.2)), my2 = Math.round(py(hy - 7.2)), lp = (L.lip || 0) > 0.2;
+    [[-3, 0, lp ? "#c47884" : "#a8665a"], [-2, 0, lp ? "#c47884" : "#ba7466"], [-1, 0, lp ? "#cf8a94" : "#ba7466"], [-2, 1, lp ? "#e0a2aa" : "#cf9282"], [-1, 1, lp ? "#e8b6bc" : "#d09a8a"], [-3, -1, "#9a6a54"]].forEach(function (e) { plot(mx + e[0], my2 + e[1], "@" + e[2], 3, 1, 70); });
+    var ax = Math.round(px(hx - 0.8)), ay = Math.round(py(hy - 1.2));
+    for (var ey2 = -5; ey2 <= 4; ey2++) for (var ex2 = -3; ex2 <= 2; ex2++) { var ee = (ex2 * ex2) / 7 + (ey2 * ey2) / 22; if (ee > 1) continue; var edge = ee > 0.62; plot(ax + ex2, ay + ey2, edge ? "@#a8724f" : (ex2 > -1 && ey2 > -3 && ey2 < 2 ? "@#c69a74" : "@#e2b892"), 3, 1, 69); }
   }
   // القبعة والوشاح
   if (K.hat) for (var y2 = Math.floor(py(top + 2)); y2 <= Math.round(py(hy + 6.2)); y2++) for (var x2 = x0; x2 <= x1; x2++) { var cx2 = (x2 + 0.5 - SBW.AX) / S - hx, cy2 = (SBW.AY - (y2 + 0.5)) / S - hy; if (cy2 < 6.2 || !inHead(cx2, cy2 - 1)) continue; plot(x2, y2, cy2 < 8.4 ? K.hat2 : K.hat, (x2 % 2) ? 3 : 2, 1, 80); }
@@ -9936,10 +9948,138 @@ function sbWorldHead(plot, px, py, L, P, d, hx, hy, rx, ry, K, act) {
 // متمدد (من فوق، الراس غرب): نفس رسمة الوقوف من قدام، مقلوبة 90°
 function sbWorldLie(L, dir) {
   var src = sbWorldFrame(L, "S", "idle", 0), c = document.createElement("canvas"); c.width = SBW.W; c.height = SBW.H; var g = c.getContext("2d");
-  g.save(); g.translate(SBW.W / 2 - 4, SBW.AY - 12); g.rotate(-Math.PI / 2); if (dir == "E") g.scale(1, -1); g.drawImage(src, -SBW.AX, -SBW.AY + 30); g.restore();
+  var q = SBW.W / 72; g.imageSmoothingEnabled = false; g.save(); g.translate(SBW.W / 2 - 4 * q, SBW.AY - 12 * q); g.rotate(-Math.PI / 2); if (dir == "E") g.scale(1, -1); g.drawImage(src, -SBW.AX, -SBW.AY + 30 * q); g.restore();
   return c;
 }
 function sbWM(L) { return L.mask && (L.mask.cov == null || L.mask.cov > 0.35) ? L.mask : null; } // الماسك يبين بالعالم لو غطّى أغلب الوجه
+/* --- sb_hd --- */
+// ======================================================================
+// ---------- ستيفن بالعالم بدقة الـ256 المعتمدة ----------
+//   اللوحة 324×311 (4.5 أضعاف القديمة، نفس صندوق العالم)، 1.35 بكسل لكل سنتي = نفس مقاس رسمة الـ256.
+//   قدام (S) وورا (N): نفس رسمة الـ256 بالضبط، والمشي/الجلوس/الرقص مشتقة منها بكسل بكسل.
+//   الجنب (E/W): هيكل ومفاصل بنفس الدقة والستايل (حدود بني غامق + درجات ظل).
+// ======================================================================
+SBW.W = 324; SBW.H = 311; SBW.AX = 162; SBW.AY = 284; SBW.S = 1.35;
+var SB_FOOT = 249, SB_OX = SBW.AX - 128, SB_OY = SBW.AY - SB_FOOT; // وين تنحط رسمة الـ256 داخل لوحة العالم
+var SB_BACK = 0, SB_LOCK = 0;
+// ---------- الرسمة من ورا: نفس خط إنتاج الـ256، بدون وجه وتفاصيل الصدر، والشعر يغطي الراس ----------
+var _sbPutHD = sbPut; sbPut = function (I, x, y, c) { if (SB_LOCK) return; _sbPutHD(I, x, y, c); };
+var _sbGarPaintHD = sbGarPaint; sbGarPaint = function (I, M, c, o) { var R = _sbGarPaintHD(I, M, c, o); if (SB_BACK) SB_LOCK = 1; return R; };
+var _sbNeckHoleHD = sbNeckHole; sbNeckHole = function (M, G, kind) { return _sbNeckHoleHD(M, G, SB_BACK ? "crewHi" : kind); };
+var _sbDrawTopHD = sbDrawTop; sbDrawTop = function (I, G, id) { try { _sbDrawTopHD(I, G, id); } finally { SB_LOCK = 0; } };
+var _sbDrawBottomHD = sbDrawBottom; sbDrawBottom = function (I, G, B, id) { try { _sbDrawBottomHD(I, G, B, id); } finally { SB_LOCK = 0; } };
+var _sbDrawNeckHD = sbDrawNeck; sbDrawNeck = function (I, G, id) { if (SB_BACK && fuIK(id) == "tie") return; _sbDrawNeckHD(I, G, id); };
+var _sbFrontFaceHD = sbFrontFace; sbFrontFace = function (I, G, L) { if (!SB_BACK) _sbFrontFaceHD(I, G, L); };
+var _sbFaceFxHD = sbFaceFx; sbFaceFx = function (I, L) { if (!SB_BACK) _sbFaceFxHD(I, L); };
+var _sbFrontDetailsHD = sbFrontDetails;
+sbFrontDetails = function (B, G, L) {
+  if (!SB_BACK) return _sbFrontDetailsHD(B, G, L);
+  var I = B.I, keep = new Uint8ClampedArray(I.d); _sbFrontDetailsHD(B, G, L);
+  for (var y = 40; y < 128; y++) for (var x = 0; x < 256; x++) if (B.part[y * 256 + x] == 3 || B.part[y * 256 + x] == 2) { var i = (y * 256 + x) * 4; I.d[i] = keep[i]; I.d[i + 1] = keep[i + 1]; I.d[i + 2] = keep[i + 2]; I.d[i + 3] = keep[i + 3]; }
+  var CX = G.CX, S = SB_SK; // العمود الفقري، لوحي الكتف، الخصر
+  for (var y2 = 60; y2 < 112; y2++) if (B.part[y2 * 256 + CX] == 3) _sbPutHD(I, CX - (y2 % 9 == 0 ? 1 : 0), y2, y2 < 70 ? S.sh : S.sh2);
+  [[6, 70], [7, 71], [8, 72], [9, 73], [10, 74], [11, 74], [12, 73], [13, 72]].forEach(function (q) { _sbPutHD(I, CX + q[0], q[1] + 4, S.sh); _sbPutHD(I, CX - 1 - q[0], q[1] + 4, S.sh); });
+  for (var d = 2; d < 10; d++) { _sbPutHD(I, CX + d, 104 + (d > 6 ? 1 : 0), S.sh); _sbPutHD(I, CX - 1 - d, 104 + (d > 6 ? 1 : 0), S.sh); }
+};
+function sbBackImg(L) {
+  var L2 = {}; for (var k in L) L2[k] = L[k]; L2.back = 1; L2.mask = null;
+  var key = "back|" + sbFrontKey(L2); if (SBWC[key]) return SBWC[key];
+  SB_BACK = 1; var c; try { c = sbFront(L2, true); } finally { SB_BACK = 0; SB_LOCK = 0; }
+  return (SBWC[key] = c);
+}
+// ---------- أدوات بكسل على ImageData 256×256 ----------
+function sbID(c) { var k = "__id"; if (c[k]) return c[k]; var g = c.getContext("2d"); return (c[k] = g.getImageData(0, 0, c.width, c.height)); }
+function sbCopyPx(S, si, D, di) { D[di] = S[si]; D[di + 1] = S[si + 1]; D[di + 2] = S[si + 2]; D[di + 3] = S[si + 3]; }
+// رجل وحدة ترتفع (تنضغط من الركبة لتحت) — من قدام هذا شكل الخطوة
+function sbLift(S, D, G, leftSide, lift, y0) {
+  var CX = 128;
+  for (var x = 0; x < 256; x++) {
+    var dx = x - CX; if (leftSide ? (dx >= 0 || dx < -22) : (dx < 0 || dx >= 22)) continue;
+    var yb = 255, span = yb - y0;
+    for (var y = y0; y <= yb; y++) { var di = (y * 256 + x) * 4; D[di + 3] = 0; }
+    for (var y2 = y0; y2 <= yb - lift; y2++) { var sy = Math.round(y0 + (y2 - y0) * span / (span - lift)); if (sy > 255) continue; sbCopyPx(S, (sy * 256 + x) * 4, D, (y2 * 256 + x) * 4); }
+  }
+}
+// اليد تتأرجح: الذراع تطلع شوي (من قدام تنشاف أقصر)
+function sbArmSwing(S, D, G, leftSide, up) {
+  if (!up) return; var CX = 128;
+  for (var y = 96; y < 162; y++) { var yy = Math.min(148, y), c = G.armC[yy], w = G.armW[yy] + 4;
+    for (var x = 0; x < 256; x++) { var dx = leftSide ? CX - 1 - x : x - CX; if (dx < c - w + 2 || dx > c + w) continue;
+      var di = (y * 256 + x) * 4, sy = y + up; if (sy < 162) sbCopyPx(S, (sy * 256 + x) * 4, D, di); else D[di + 3] = 0; } }
+}
+// تحريك جزء (صفوف) يمين/يسار — للرقص
+function sbSway(S, D, yTo, dx) { for (var y = 0; y < yTo; y++) for (var x = 0; x < 256; x++) { var di = (y * 256 + x) * 4, sx = x - dx; if (sx < 0 || sx > 255) { D[di + 3] = 0; continue; } sbCopyPx(S, (y * 256 + sx) * 4, D, di); } }
+// ---------- إطار قدام/ورا ----------
+function sbHDFront(L, d, act, fr) {
+  var key = ["hd", sbWorldKey(L), sbFrontKey(L), d, act, fr].join("|"); if (SBWC[key]) return SBWC[key];
+  var base = d == "N" ? sbBackImg(L) : sbFront(L), S = sbID(base).data, G = sbFrontGeo(L.kg);
+  var out = new ImageData(256, 256), D = out.data, dy = 0, extra = null;
+  D.set(S);
+  var f4 = fr % 4, run = act == "run";
+  if (act == "walk" || act == "run") {
+    if (f4 == 1 || f4 == 3) { var left = (f4 == 1) != (d == "N"); sbLift(S, D, G, left, run ? 16 : 7, run ? 150 : 168); if (run) { sbArmSwing(S, D, G, !left, 5); } else sbArmSwing(S, D, G, !left, 2); }
+  } else if (act == "dance") {
+    if (f4 == 0 || f4 == 2) sbSway(S, D, 140, f4 == 0 ? 3 : -3);
+    else sbLift(S, D, G, f4 == 1, 10, 160);
+  } else if (act == "sit") { // على كرسي: الفخذ ينشاف قصير من قدام، الساق من الركبة لتحت
+    D.fill(0); var cut0 = 136, cut1 = 182; dy = cut1 - cut0;
+    for (var y = 0; y < cut0; y++) for (var x = 0; x < 256; x++) sbCopyPx(S, (y * 256 + x) * 4, D, ((y + dy) * 256 + x) * 4);
+    for (var y2 = cut1; y2 < 256; y2++) for (var x2 = 0; x2 < 256; x2++) { var si = (y2 * 256 + x2) * 4, di = (y2 * 256 + x2) * 4; if (D[di + 3] && Math.abs(x2 - 128) > 22) continue; if (S[si + 3]) sbCopyPx(S, si, D, di); }
+    // حافة الركبة
+    for (var x3 = 0; x3 < 256; x3++) { var di3 = (cut1 * 256 + x3) * 4; if (D[di3 + 3] && Math.abs(x3 - 128) < 22) { var dk = (cut1 - 1) * 256 * 4 + x3 * 4; D[dk] = Math.max(0, D[di3] * 0.55); D[dk + 1] = D[di3 + 1] * 0.55; D[dk + 2] = D[di3 + 2] * 0.55; D[dk + 3] = 255; } }
+    dy = 0;
+  } else if (act == "sitf") { // متربع على الأرض
+    D.fill(0); var hip = 128, sh = SB_FOOT - 20 - hip;
+    for (var y4 = 0; y4 < hip + 6; y4++) for (var x4 = 0; x4 < 256; x4++) { var yy = y4 + sh; if (yy > 255) continue; sbCopyPx(S, (y4 * 256 + x4) * 4, D, (yy * 256 + x4) * 4); }
+    extra = function (I) { sbCrossLegs(I, L, sh); };
+  }
+  var c = document.createElement("canvas"); c.width = SBW.W; c.height = SBW.H; var g = c.getContext("2d");
+  var t = document.createElement("canvas"); t.width = 256; t.height = 256; var tg = t.getContext("2d");
+  if (extra) { var I = { w: 256, h: 256, data: D }; extra(I); }
+  tg.putImageData(out, 0, 0); g.imageSmoothingEnabled = false; g.drawImage(t, SB_OX, SB_OY + dy);
+  if (Object.keys(SBWC).length > 300) SBWC = {};
+  return (SBWC[key] = c);
+}
+// رجلين متربعة (من قدام): ساقين بالعرض فوق بعض بلون البنطلون، بنفس الحدود والظلال
+function sbCrossLegs(I, L, sh) {
+  var K = sbWorldCloth(L), col = K.legs || null, R = col ? sbRamp(col) : [SB_SK.out, SB_SK.sh2, SB_SK.sh, SB_SK.b, SB_SK.hi], SK = [SB_SK.out, SB_SK.sh2, SB_SK.sh, SB_SK.b, SB_SK.hi], FR = K.feet ? sbRamp(K.feet) : SK;
+  var W = 256, z = new Int16Array(W * W).fill(-1), m = [], tn = new Int8Array(W * W), CX = 128, fl = SB_FOOT, hipY = fl - 20;
+  function cap(x1, y1, r1, x2, y2, r2, ramp, zz) {
+    var dx = x2 - x1, dy = y2 - y1, L2 = dx * dx + dy * dy;
+    for (var y = Math.floor(Math.min(y1 - r1, y2 - r2)) - 1; y <= Math.max(y1 + r1, y2 + r2) + 1; y++) for (var x = Math.floor(Math.min(x1 - r1, x2 - r2)) - 1; x <= Math.max(x1 + r1, x2 + r2) + 1; x++) {
+      if (x < 0 || y < 0 || x >= W || y >= W) continue; var t = Math.max(0, Math.min(1, ((x + 0.5 - x1) * dx + (y + 0.5 - y1) * dy) / L2)), qx = x1 + dx * t, qy = y1 + dy * t, r = r1 + (r2 - r1) * t, ex = x + 0.5 - qx, ey = y + 0.5 - qy, dd = Math.sqrt(ex * ex + ey * ey);
+      if (dd > r) continue; var i = y * W + x; if (zz < z[i]) continue; z[i] = zz; m[i] = ramp;
+      var nv = (-ex * dy + ey * dx) / Math.sqrt(L2) / r; tn[i] = nv < -0.45 ? 4 : (nv > 0.55 ? 2 : 3); }
+  }
+  // الفخذين من الورك للركبة (برا)، والساقين متقاطعة قدام
+  cap(CX - 9, hipY, 10, CX - 38, fl - 9, 8, R, 1); cap(CX + 9, hipY, 10, CX + 38, fl - 9, 8, R, 1);
+  cap(CX + 38, fl - 9, 7.5, CX - 14, fl - 4, 5.5, col ? R : SK, 3); cap(CX - 38, fl - 10, 7.5, CX + 14, fl - 7, 5.5, col ? R : SK, 2);
+  cap(CX - 16, fl - 4, 4.5, CX - 24, fl - 6, 4.5, FR, 4); cap(CX + 16, fl - 7, 4.5, CX + 24, fl - 9, 4.5, FR, 4);
+  for (var i = 0; i < W * W; i++) { if (z[i] < 0) continue; var x = i % W, y = Math.floor(i / W), o = x == 0 || x == W - 1 || y == 0 || y == W - 1 || z[i - 1] < 0 || z[i + 1] < 0 || z[i - W] < 0 || z[i + W] < 0 || z[i - 1] < z[i] - 0 && z[i - 1] >= 0 && z[i - 1] != z[i] || z[i + W] >= 0 && z[i + W] < z[i];
+    var c = o ? m[i][0] : m[i][tn[i]], p = i * 4; I.data[p] = c[0]; I.data[p + 1] = c[1]; I.data[p + 2] = c[2]; I.data[p + 3] = 255; }
+}
+// ---------- التوزيع: قدام/ورا من الـ256، الجنب بالهيكل ----------
+var _sbWorldFrameCap = sbWorldFrame;
+sbWorldFrame = function (L, dir, act, fr) {
+  if (act == "lie" || act == "bed") return _sbWorldFrameCap(L, dir, act, fr);
+  var d = dir == "W" ? "E" : dir;
+  if (act == "dance") return sbHDFront(L, "S", act, fr);
+  if (d == "S" || d == "N") return sbHDFront(L, d, act, fr);
+  return _sbWorldFrameCap(L, dir, act, fr);
+};
+// ---------- تصغير ناعم لما الزوم بعيد (عشان البكسلات ما تتقطع) ----------
+function sbMip(c, tgtH) {
+  if (!(tgtH > 0) || tgtH >= c.height * 0.72) return c;
+  var n = Math.max(12, Math.ceil(tgtH / 6) * 6); if (n >= c.height * 0.72) return c;
+  c.__mip = c.__mip || {}; if (c.__mip[n]) return c.__mip[n];
+  var src = c, h = c.height;
+  while (h / 2 > n) { var t = document.createElement("canvas"); t.width = Math.round(src.width / 2); t.height = Math.round(src.height / 2); var tg = t.getContext("2d"); tg.imageSmoothingEnabled = true; tg.imageSmoothingQuality = "high"; tg.drawImage(src, 0, 0, t.width, t.height); src = t; h = t.height; }
+  var m = document.createElement("canvas"); m.width = Math.max(1, Math.round(c.width * n / c.height)); m.height = n; var mg = m.getContext("2d"); mg.imageSmoothingEnabled = true; mg.imageSmoothingQuality = "high"; mg.drawImage(src, 0, 0, m.width, m.height);
+  return (c.__mip[n] = m);
+}
+function sbScrPx(units) { try { return units * scale() * (typeof dpr == "number" ? dpr : 1); } catch (e) { return 0; } }
+// زوم أكبر عشان تفاصيل الـ256 تبين على الجوال
+Z_MAX = 64;
 /* --- sb_game --- */
 // ======================================================================
 // ---------- جسد ستيفن داخل اللعبة: الحالة، الوقت، المراية، الأدوات ----------
@@ -9965,15 +10105,15 @@ function sbLook() {
 var _fuEqPalSB = fuEqPal;
 fuEqPal = function () { var p = _fuEqPalSB(); p.sb = 1; return p; };
 var _chFrameSB = chFrame;
-chFrame = function (pal, dir, act, fr) { if (pal && pal.sb) return sbWorldFrame(sbLook(), dir, act, fr); return _chFrameSB(pal, dir, act, fr); };
+chFrame = function (pal, dir, act, fr) { if (pal && pal.sb) return sbMip(sbWorldFrame(sbLook(), dir, act, fr), sbScrPx(CHH * PPX)); return _chFrameSB(pal, dir, act, fr); };
 var _fuSleeperSB = fuSleeper;
 fuSleeper = function (pal, how, shut, flip) {
   if (!(pal && pal.sb)) return _fuSleeperSB(pal, how, shut, flip);
-  var L = sbLook(); L.shut = shut; var key = "slp|" + sbWorldKey(L) + "|" + how + "|" + (shut ? 1 : 0) + "|" + (flip ? 1 : 0); if (SBWC[key]) return SBWC[key];
-  var src = sbWorldFrame(L, how == "back" ? "S" : (how == "belly" || how == "front" ? "N" : "E"), "idle", 0), c = document.createElement("canvas"); c.width = 78; c.height = 42; var g = c.getContext("2d");
-  g.imageSmoothingEnabled = false; g.save(); g.translate(68, 21); g.rotate(-Math.PI / 2); if (how == "sideN") g.scale(-1, 1); g.drawImage(src, -SBW.AX, -SBW.AY); g.restore();
-  if (flip) { var c2 = document.createElement("canvas"); c2.width = 78; c2.height = 42; var g2 = c2.getContext("2d"); g2.translate(78, 0); g2.scale(-1, 1); g2.drawImage(c, 0, 0); c = c2; }
-  return (SBWC[key] = c);
+  var L = sbLook(); L.shut = shut; var key = "slp|" + sbWorldKey(L) + "|" + how + "|" + (shut ? 1 : 0) + "|" + (flip ? 1 : 0); if (SBWC[key]) return sbMip(SBWC[key], sbScrPx(7));
+  var src = sbWorldFrame(L, how == "back" ? "S" : (how == "belly" || how == "front" ? "N" : "E"), "idle", 0), c = document.createElement("canvas"), q = SBW.W / 72; c.width = Math.round(78 * q); c.height = Math.round(42 * q); var g = c.getContext("2d");
+  g.imageSmoothingEnabled = false; g.save(); g.translate(68 * q, 21 * q); g.rotate(-Math.PI / 2); if (how == "sideN") g.scale(-1, 1); g.drawImage(src, -SBW.AX, -SBW.AY); g.restore();
+  if (flip) { var c2 = document.createElement("canvas"); c2.width = c.width; c2.height = c.height; var g2 = c2.getContext("2d"); g2.translate(c.width, 0); g2.scale(-1, 1); g2.drawImage(c, 0, 0); c = c2; }
+  return sbMip((SBWC[key] = c), sbScrPx(7));
 };
 // الوزن باللوحة
 Object.defineProperty(PL_BODY, "kg", { get: function () { return Math.round(FUS.sbKg * 10) / 10; }, set: function () {}, configurable: true });

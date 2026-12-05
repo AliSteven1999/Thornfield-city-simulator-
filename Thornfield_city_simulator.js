@@ -200,6 +200,7 @@ window.onerror = function (m, s, l) {
   document.getElementById("log").textContent = "خطأ في الصفحة: " + m + " (سطر " + l + ")";
 };
 var SAVED = __SAVED__;
+var SETSAVED = __SETSAVED__;
 var IMAGES = __IMAGES__;
 var TCFG = __TREES__;
 var TILES = __TILES__;
@@ -4528,10 +4529,12 @@ function buildMenu(page) {
 // الإعدادات تنحفظ على الجهاز
 var SET = {};
 try { SET = JSON.parse(localStorage.getItem("thornfield_settings") || "{}") || {}; } catch (e) { SET = {}; }
+// ملف الإعدادات على الجهاز (Scriptable) أهم من localStorage لأن ذاكرة الصفحة تنمسح كل تشغيل
+if (SETSAVED && typeof SETSAVED == "object") SET = SETSAVED;
 if (typeof SET.labels == "boolean") showLabels = SET.labels;
 if (typeof SET.reds == "boolean") showReds = SET.reds;
 var SETTINGS_EXTRA = null; // وحدة التصرفات تضيف إعداداتها هنا
-function saveSettings() { SET.labels = showLabels; SET.reds = showReds; try { localStorage.setItem("thornfield_settings", JSON.stringify(SET)); } catch (e) {} }
+function saveSettings() { SET.labels = showLabels; SET.reds = showReds; var js = JSON.stringify(SET); try { localStorage.setItem("thornfield_settings", js); } catch (e) {} try { window.location.href = "thornset://" + encodeURIComponent(js); } catch (e2) {} }
 function openMenu() { paused = true; buildMenu(); ov.className = "show"; }
 function closeMenu() { paused = false; ov.className = ""; }
 document.getElementById("open").onclick = openMenu;
@@ -4993,6 +4996,7 @@ loadImgs(function () { requestAnimationFrame(frame); });
 // ---------- (3) كود Scriptable: يقرأ الصور من الملفات ويشغّل الصفحة ----------
 const fm = FileManager.local();
 const SAVE_PATH = fm.joinPath(fm.documentsDirectory(), "thornfield_save.json");
+const SET_PATH = fm.joinPath(fm.documentsDirectory(), "thornfield_settings.json");
 
 function imageDirs() {
   const dirs = [];
@@ -5074,6 +5078,9 @@ await Promise.all(Object.keys(SOUNDS).filter(k => SOUNDS[k]).map(async k => { co
 
 let savedJSON = "null";
 try { if (fm.fileExists(SAVE_PATH)) { const s = fm.readString(SAVE_PATH); JSON.parse(s); savedJSON = s; } } catch (e) { savedJSON = "null"; }
+// الإعدادات (إخفاء الأسماء، الصوت...) بملف لحالها عشان تنحفظ حتى لو ما حفظت اللعبة
+let setJSON = "null";
+try { if (fm.fileExists(SET_PATH)) { const s = fm.readString(SET_PATH); JSON.parse(s); setJSON = s; } } catch (e) { setJSON = "null"; }
 
 let html = HTML;
 // وحدة التصرفات والحوارات (اختيارية): إن لم تكن موجودة تعمل المدينة بدونها
@@ -5084,7 +5091,7 @@ try {
 
 const subs = {
   "__IMAGES__": jsonForHtml(IMAGES), "__TREES__": jsonForHtml(TREES), "__TILES__": jsonForHtml(TILES),
-  "__PLACED__": jsonForHtml(PLACED), "__INTERIOR__": jsonForHtml(INTERIOR), "__OUTDOOR__": jsonForHtml(OUTDOOR), "__MISSING__": jsonForHtml(MISSING), "__SOUNDS__": jsonForHtml(SOUND_DATA), "__SAVED__": savedJSON
+  "__PLACED__": jsonForHtml(PLACED), "__INTERIOR__": jsonForHtml(INTERIOR), "__OUTDOOR__": jsonForHtml(OUTDOOR), "__MISSING__": jsonForHtml(MISSING), "__SOUNDS__": jsonForHtml(SOUND_DATA), "__SAVED__": savedJSON, "__SETSAVED__": setJSON
 };
 for (const k in subs) html = html.replace(k, () => subs[k]);
 
@@ -5093,6 +5100,10 @@ wv.shouldAllowRequest = function (req) {
   const u = req.url || "";
   if (u.startsWith("thornsave://")) {
     try { const data = decodeURIComponent(u.slice("thornsave://".length)); JSON.parse(data); fm.writeString(SAVE_PATH, data); } catch (e) {}
+    return false;
+  }
+  if (u.startsWith("thornset://")) {
+    try { const data = decodeURIComponent(u.slice("thornset://".length)); JSON.parse(data); fm.writeString(SET_PATH, data); } catch (e) {}
     return false;
   }
   return true;

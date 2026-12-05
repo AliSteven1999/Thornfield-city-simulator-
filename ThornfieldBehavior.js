@@ -8845,7 +8845,6 @@ function prCreamUI() {
   [["− 0.5", -0.5], ["− 0.1", -0.1], ["+ 0.1", 0.1], ["+ 0.5", 0.5]].forEach(function (b) { var e = document.createElement("button"); e.className = "it"; e.style.flex = "1"; e.textContent = b[0].split(" ").join(""); e.onclick = function () { H.sel = Math.max(0.1, Math.min(3, Math.round((H.sel + b[1]) * 10) / 10)); fuSnd("key"); upd(); }; row.appendChild(e); });
   side.appendChild(row);
   fuMkBtn(side, "خذ من العلبة وحطه بوسط الكفين", function () { prHcDab(); prHcPaint(cv); upd(); });
-  fuMkBtn(side, "خلاص", function () { prHcDone(); });
   fuMkBtn(side, "رجوع", function () { prHcDone(); }, "cancel");
   function pos(ev) { var rc = cv.getBoundingClientRect(); return [(ev.clientX - rc.left) / rc.width * PRHW, (ev.clientY - rc.top) / rc.height * PRHH]; }
   cv.addEventListener("pointerdown", function (ev) { ev.preventDefault(); H.last = pos(ev); try { cv.setPointerCapture(ev.pointerId); } catch (e) {} });
@@ -9189,6 +9188,20 @@ prPhoneUI = function () {
 // الجوال اللي بالمقبس ينفتح لما تنقر المقبس (بدون ما تشيله): prOpenPhone يشتغل على أي id
 // الحفظ: المقبس وحالته
 FUS.v10 = 1;
+// ================= الجولة 6 (الأغراض): بطاريات المنبه، ومفاتيح البيت بكومودينو كريم =================
+// ---------- بطاريتين AA داخل المنبه: حاوية خفية (prClkB) عشان fuReconcile ما يرجعهم مكان ثاني ----------
+var PR_BATS = fuIt("pr_aa", "battery", "بطارية", "#2a2a30", 2, { c2: "#c8a050", info: "بطارية قلم AA (1.5 فولت). كانت داخل منبه ليلى." });
+fuCt("prClkB", "داخل المنبه", [["مكان البطاريات", "battery", PR_BATS, 2]]); FUC.prClkB.cap = 1;
+FUVOL.battery = 0.1; FUTILT.battery = [-20, 0.9, 1]; hmK("battery");
+// ---------- مفاتيح البيت: كريم يخبيها داخل كومودينو ----------
+var PR_KEYS = [].concat(
+  fuIt("pr_kbro", "rkey", "مفتاح غرفة أمير وستيفن", "#c8ccd4", 1, { c2: "#3a6ab0", info: "مفتاح فضي بعلّاقة زرقا. يقفل باب غرفة أمير وستيفن." }),
+  fuIt("pr_knd", "rkey", "مفتاح غرفة نادين", "#c8ccd4", 1, { c2: "#e07a62", info: "مفتاح فضي صغير بشريطة برتقالية. يقفل باب غرفة نادين." }),
+  fuIt("pr_kbath", "rkey", "مفتاح الحمام", "#b8bcc4", 1, { c2: "#5aa2a2", info: "مفتاح الحمام اللي تحت. كريم شاله من الباب عشان نادين ما تقفل على نفسها." }),
+  fuIt("pr_kmain", "rkey", "مفتاح الباب الرئيسي", "#d8b050", 2, { c2: "#8a2a24", info: "مفتاح نحاس كبير للباب الرئيسي (الباب بدفتين وقفل واحد). نسختين: الأصلي والاحتياط." }));
+FUC.prNsK.s[1].slots = FUC.prNsK.s[1].slots.concat(PR_KEYS); FUC.prNsK.s[1].def = FUC.prNsK.s[1].slots.slice();
+// أي مفتاح يفتح أي باب (d.key ← بادئة الغرض)
+var PR_KEYOF = { "key:s4:1:8:9": "pr_kbro", "key:s4:1:7:12": "pr_knd", "key:s4:0:6:11": "pr_kbath", "key:s4:main": "pr_kmain", "key:s4:1:8:14": "pr_rkey" };
 
 fuInitItems();
 fuEqDefault(false);
@@ -11874,6 +11887,401 @@ fuSleeper = function (pal, how, shut, flip) {
   var uw = Wc / ppu, uh = Hc / ppu, m = sbMip(c, sbScrPx(uh));
   return sbUnits(m, uw, uh, flip ? -(uw - 13) - 0.4 : 0.4, -(uh - 7) / 2);
 };
+// ================= الجولة 6: المنبه بالبطاريات وعقرب التنبيه، الأبواب والمفاتيح، المراية الموحدة وتسريحة ليلى =================
+// ======================================================================
+// ---------- 1) المنبه: بطاريتين، ساعة توقف لو انشالت، وعقرب أصفر للتنبيه (قرص 12 ساعة) ----------
+// ======================================================================
+FUS.clkBat = 1; FUS.clkOff = 0; FUS.clkStop = 0; FUS.almK = -1; FUS.almRS = 0;
+// وقت المنبه نفسه (مو وقت العالم): يمشي مع البطاريات، ويوقف لو انشالت
+function prClkD() { return FUS.clkBat ? clockMin + FUS.clkOff : FUS.clkStop; }
+function prClkHasBat() { return FUC.prClkB.s[0].slots.filter(function (z) { return z; }).length >= 2; }
+function prClkSync() { var b = prClkHasBat() ? 1 : 0; if (b != FUS.clkBat) { if (b) FUS.clkOff = FUS.clkStop - clockMin; else { FUS.clkStop = prClkD(); FUS.almR = 0; } FUS.clkBat = b; } }
+function prAlmTxt(m) { m = ((Math.round(m) % 720) + 720) % 720; var h = Math.floor(m / 60) || 12; return h + ":" + ("0" + m % 60).slice(-2); }
+// يدّ فيها بطاريتين (كومة) وما فيها شي ثاني
+function prBatHand() { return ["R", "L"].filter(function (h) { var it = PS.hands[h]; return it && fuIK(it.id) == "battery" && fuStk(it.id).length >= 1; })[0] || null; }
+function prBatOut(hc) {
+  var oh = hc == "R" ? "L" : "R"; if (PS.hands[oh]) { log("يدك الثانية مشغولة. فضّها عشان تمسك البطاريات."); return; }
+  var ids = FUC.prClkB.s[0].slots.filter(function (z) { return z; }); if (!ids.length) return;
+  FUS.clkStop = prClkD(); FUS.clkBat = 0; FUS.almR = 0; FUC.prClkB.s[0].slots = [];
+  PS.hands[oh] = { key: PKDEF[ids[0]].item, id: ids[0] }; var st = fuSt(ids[0]); st.stk = ids.slice(1);
+  fuSnd("click"); plHudT = 0; plActT = 0; FUICO2 = {};
+  log("ستيفن فتح غطا ظهر المنبه وطلّع البطاريتين. العقارب وقفت على " + prAlmTxt(FUS.clkStop) + ".");
+}
+function prBatIn(hb) {
+  var it = PS.hands[hb]; if (!it) return; var ids = [it.id].concat(fuStk(it.id)).slice(0, 2), rest = [it.id].concat(fuStk(it.id)).slice(2);
+  FUC.prClkB.s[0].slots = ids; if (FUST[it.id]) FUST[it.id].stk = [];
+  if (rest.length) { PS.hands[hb] = { key: PKDEF[rest[0]].item, id: rest[0] }; fuSt(rest[0]).stk = rest.slice(1); } else PS.hands[hb] = null;
+  FUS.clkOff = FUS.clkStop - clockMin; FUS.clkBat = 1; fuSnd("click"); plHudT = 0; plActT = 0; FUICO2 = {};
+  log("ستيفن ركّب البطاريتين وسكّر الغطا. المنبه رجع يتكتك… بس الوقت عليه " + prAlmTxt(prClkD()) + "، يمكن يحتاج تعديل.");
+}
+// رنين المنبه حسب وقته هو: القرص 12 ساعة، فالعقرب الأصفر يرن مرتين باليوم لو مفتاح التنبيه مرفوع
+var _fuTickR6 = fuTick;
+fuTick = function (dt) {
+  var on = FUS.almOn, rr = FUS.almR; FUS.almOn = 0; FUS.almR = 0; // نوقف منطق المنبه القديم (كان على وقت العالم)
+  try { _fuTickR6(dt); } finally { FUS.almOn = on; FUS.almR = rr; }
+  if (fuTickT != 0.5) return;
+  prClkSync();
+  var D = prClkD(), ph = D - (FUS.almT % 720), k = Math.floor(ph / 720), into = ph - k * 720;
+  if (FUS.almK < 0) FUS.almK = into < 10 ? k : k - 1; // أول تحميل: لا يرن على طول
+  if (FUS.almOn && FUS.clkBat && hmWhere("pr_clock#1") && into < 10 && k != FUS.almK) {
+    FUS.almK = k; FUS.almR = 1; FUS.almRS = absMin(); FUS.almD = Math.floor(clockMin / 1440);
+    var lay = fuNPC("ليلى نجيم"), ap = prItemPos("pr_clock#1");
+    if (lay && lay.fuBed && prInRoom(lay) && prAlarmHere()) { FUS.almR = 0; FUS.almOn = 0; fuLeave(lay); if (player.floor == 1) log("رنّ منبه ليلى… ليلى نزّلت مفتاح التنبيه على طول وقامت تتوضأ للفجر."); }
+    else if (lay && lay.fuBed && ap && prInRoom({ x: ap.x, y: ap.y, floor: ap.f })) { FUS.almLay = Math.floor(clockMin) % 1440 + 2; fuLeave(lay); }
+    else if (prHearVol(ap, 70) > 0.05) log("منبه يرن" + (prHearVol(ap, 70) > 0.5 ? " قريب! ترررن…" : " بمكان بعيد… ترررن."));
+  }
+  if (FUS.almR && FUS.almLay && Math.floor(clockMin) % 1440 >= FUS.almLay) { FUS.almLay = 0; FUS.almR = 0; FUS.almOn = 0; if (player.floor == 1) log("ليلى قامت تدوّر المنبه… لقته بغير مكانه وسكّتته وهي تتمتم: «مين حرّكه؟»"); }
+  if (FUS.almR && (absMin() - FUS.almRS > 15 || !FUS.clkBat || !FUS.almOn)) FUS.almR = 0; // الزنبرك يخلص بعد ربع ساعة
+};
+// ليلى ترفع مفتاح التنبيه كل ليلة قبل ما تنام (لو المنبه على كومودينوها وفيه بطاريات)
+var _fuBedLieR6 = fuBedLie;
+fuBedLie = function (e, o, how, q) { var r = _fuBedLieR6.apply(this, arguments); if (r && e && e.name == "ليلى نجيم" && prAlarmHere() && FUS.clkBat && !FUS.almOn) FUS.almOn = 1; return r; };
+// ---------- نافذة المنبه (UI PIC): نفس المنبه المعدني الأحمر بجرسين ----------
+var PR_CK = null, PRCKW = 220, PRCKH = 236, PRCKX = 110, PRCKY = 132, PRCKR = 74;
+function prOpenClock(id) { PR_CK = { id: id, drag: null }; paused = true; buildMenu("aclock"); ov.className = "show"; fuSnd("click"); }
+function prCkHand(g, ang, len, w, col, tail) {
+  var sx = Math.sin(ang), cy = -Math.cos(ang);
+  for (var t = -(tail || 0); t <= len; t += 0.5) for (var q = -w / 2; q <= w / 2; q += 1) fP(g, PRCKX + sx * t - cy * q * 0.9, PRCKY + cy * t + sx * q * 0.9, col);
+}
+function prCkPaint(cv) {
+  var g = cv.getContext("2d"), cx = PRCKX, cy = PRCKY, R = PRCKR, D = prClkD(), ring = FUS.almR && performance.now() % 120 < 60 ? 1 : 0;
+  g.imageSmoothingEnabled = false; fR(g, 0, 0, PRCKW, PRCKH, "#e8dcc0"); fWood(g, 0, 196, PRCKW, 40, "#6a3e22", mul(5)); fR(g, 0, 196, PRCKW, 2, "#8a5a36"); // سطح الكمودينو
+  fEl(g, cx + 4, 212, 70, 5, "rgba(40,24,12,0.35)");
+  // الرجلين
+  fR(g, cx - 54, 190, 6, 16, "#8a8a90"); fR(g, cx + 48, 190, 6, 16, "#8a8a90"); fR(g, cx - 56, 204, 10, 3, "#5a5a60"); fR(g, cx + 46, 204, 10, 3, "#5a5a60");
+  // الجرسين والمطرقة بينهم
+  [-1, 1].forEach(function (s) { var bx = cx + s * 44 + (ring ? s : 0), by = 52; fEl(g, bx, by + 6, 30, 26, "#8a6a28"); fEl(g, bx, by + 4, 30, 25, "#c8a050"); fEl(g, bx - 8 * s, by - 4, 12, 8, "#e8cc88"); fR(g, bx - 30, by + 6, 60, 26, "#e8dcc0"); fR(g, bx - 3, by - 24, 6, 6, "#8a8a90"); });
+  fR(g, cx - 2, 30, 4, 30, "#8a8a90"); fEl(g, cx + (ring ? (performance.now() % 120 < 60 ? -9 : 9) : 0), 34, 5, 5, "#5a5a60"); fR(g, cx - 34, 26, 68, 4, "#8a8a90"); // المقبض والمطرقة
+  // الجسم الأحمر بإطار كروم
+  fEl(g, cx, cy, R + 4, R + 4, "#5a1a16"); fEl(g, cx, cy, R + 2, R + 2, "#c8443a"); fEl(g, cx - 16, cy - 20, R - 22, R - 26, "#d85a4e");
+  fEl(g, cx, cy, R - 6, R - 6, "#c8ccd4"); fEl(g, cx, cy, R - 9, R - 9, "#f8f4ea");
+  var rng = mul(11); for (var i = 0; i < 40; i++) { var a = rng() * 6.28, rr = rng() * (R - 12); fP(g, cx + Math.cos(a) * rr, cy + Math.sin(a) * rr, "rgba(150,140,120,0.25)"); } // اصفرار خفيف بالمينا
+  // علامات الساعات والدقايق
+  for (var m = 0; m < 60; m++) { var an = m * Math.PI / 30, big = m % 5 == 0, r0 = R - (big ? 18 : 14); for (var t = r0; t < R - 11; t += 1) fP(g, cx + Math.sin(an) * t, cy - Math.cos(an) * t, big ? "#2a2a30" : "#8a8a90"); if (big) fP(g, cx + Math.sin(an) * r0 + 1, cy - Math.cos(an) * r0, "#2a2a30"); }
+  [[12, 0], [3, 3], [6, 6], [9, 9]].forEach(function (n) { var an = n[1] * Math.PI / 6, s = String(n[0]), w = prDigW(s, 2), tx = cx + Math.sin(an) * (R - 29) - w / 2, ty = cy - Math.cos(an) * (R - 29) - 5; prDig(g, s, Math.round(tx), Math.round(ty), "#2a2a30", 2); });
+  // عقرب التنبيه الأصفر (أقصر وأرفع)، والساعة، والدقيقة، والثانية لو فيه بطاريات
+  var aT = FUS.almT % 720; prCkHand(g, aT / 720 * 6.2832, R * 0.42, 2, "#e8b820", 4); fEl(g, cx + Math.sin(aT / 720 * 6.2832) * R * 0.42, cy - Math.cos(aT / 720 * 6.2832) * R * 0.42, 2.5, 2.5, "#e8b820");
+  var hh = (D % 720) / 720 * 6.2832, mm = (D % 60) / 60 * 6.2832;
+  prCkHand(g, hh, R * 0.45, 4, "#1e1e22", 6); prCkHand(g, mm, R * 0.66, 3, "#1e1e22", 8);
+  if (FUS.clkBat) { var sec = ((clockMin * 60) % 60) / 60 * 6.2832; prCkHand(g, sec, R * 0.7, 1, "#c8443a", 10); }
+  fEl(g, cx, cy, 4, 4, "#2a2a30"); fEl(g, cx, cy, 2, 2, "#c8a050");
+  // زجاج: لمعة
+  for (var q = 0; q < 3; q++) fLine(g, cx - 44 + q * 4, cy - 30, cx - 30 + q * 4, cy - 50, "rgba(255,255,255,0.35)");
+  // مفتاح التنبيه بالجنب اليمين (فوق = مرفوع/شغال، تحت = طافي)
+  fR(g, cx + R + 2, cy - 30, 10, 30, "#8a8a90"); fR(g, cx + R + 4, cy - 28, 6, 26, "#3a3a40"); fR(g, cx + R + 3, FUS.almOn ? cy - 28 : cy - 12, 8, 10, FUS.almOn ? "#e8b820" : "#c8ccd4"); fR(g, cx + R + 3, FUS.almOn ? cy - 28 : cy - 12, 8, 1, "#ffffff");
+  // زرار الضبط بالجنب اليسار (يلف العقارب)
+  fR(g, cx - R - 12, cy - 6, 10, 12, "#8a8a90"); for (var z = 0; z < 5; z++) fR(g, cx - R - 12, cy - 5 + z * 2, 10, 1, "#5a5a60");
+  // ورا: غطا البطاريات مفتوح؟ (لو انشالت البطاريات يبان الغطا مايل)
+  if (!FUS.clkBat) { fR(g, cx + 30, cy + R - 4, 36, 8, "#3a3a40"); fR(g, cx + 30, cy + R - 4, 36, 1, "#5a5a60"); }
+}
+function prCkAng(ev, cv) { var rc = cv.getBoundingClientRect(), x = (ev.clientX - rc.left) / rc.width * PRCKW, y = (ev.clientY - rc.top) / rc.height * PRCKH; return { x: x, y: y, a: Math.atan2(x - PRCKX, -(y - PRCKY)), r: Math.hypot(x - PRCKX, y - PRCKY) }; }
+function prClockUI() {
+  var C = PR_CK; if (!C) { closeMenu(); return; }
+  fuWideCard(true); items.innerHTML = ""; setTitle("منبه ليلى");
+  var wrap = document.createElement("div"); wrap.className = "fuw2"; var left = document.createElement("div"); left.className = "fucvw";
+  var cv = document.createElement("canvas"); cv.width = PRCKW; cv.height = PRCKH; cv.className = "fucv"; cv.style.touchAction = "none"; cv.style.imageRendering = "pixelated"; cv.style.setProperty("width", "100%", "important"); cv.style.setProperty("max-width", "360px", "important"); left.appendChild(cv);
+  var side = document.createElement("div"); side.className = "fuside"; wrap.appendChild(left); wrap.appendChild(side); items.appendChild(wrap);
+  var info = document.createElement("div"); info.className = "funote"; side.appendChild(info);
+  function upd() {
+    info.textContent = "الوقت عليه: " + prAlmTxt(prClkD()) + (FUS.clkBat ? "" : " (واقف: ما فيه بطاريات)") + " · التنبيه: " + prAlmTxt(FUS.almT) + (FUS.almOn ? " (المفتاح مرفوع)" : " (المفتاح نازل)") +
+      ". اسحب العقرب الأصفر من وسط القرص تختار وقت التنبيه، واسحب العقرب الطويل من طرف القرص تعدّل الساعة. المس المفتاح الأصفر اللي بالجنب ترفعه أو تنزّله." + (FUS.almR ? " المنبه يرن!" : "");
+  }
+  fuMkBtn(side, "رجوع", function () { PR_CK = null; closeMenu(); }, "cancel");
+  cv.addEventListener("pointerdown", function (ev) {
+    ev.preventDefault(); var p = prCkAng(ev, cv);
+    if (p.x > PRCKX + PRCKR - 4 && p.x < PRCKX + PRCKR + 18 && p.y > PRCKY - 36 && p.y < PRCKY + 6) { FUS.almOn = 1 - FUS.almOn; if (!FUS.almOn) FUS.almR = 0; fuSnd("click"); log(FUS.almOn ? "ستيفن رفع مفتاح التنبيه. المنبه بيرن " + prAlmTxt(FUS.almT) + "." : "ستيفن نزّل مفتاح التنبيه." + (FUS.almR ? " سكت المنبه." : "")); prCkPaint(cv); upd(); return; }
+    if (p.r > PRCKR - 6) return;
+    C.drag = p.r < PRCKR * 0.5 ? "alm" : "min"; C.last = p.a; try { cv.setPointerCapture(ev.pointerId); } catch (e) {}
+    if (C.drag == "alm") { var m = Math.round(((p.a + 6.2832) % 6.2832) / 6.2832 * 144) * 5 % 720; FUS.almT = m; prCkPaint(cv); upd(); }
+  });
+  cv.addEventListener("pointermove", function (ev) {
+    if (!C.drag) return; ev.preventDefault(); var p = prCkAng(ev, cv);
+    if (C.drag == "alm") { var m = Math.round(((p.a + 6.2832) % 6.2832) / 6.2832 * 144) * 5 % 720; if (m != FUS.almT % 720) { FUS.almT = m; fuSnd("key"); } }
+    else { var da = p.a - C.last; if (da > Math.PI) da -= 6.2832; if (da < -Math.PI) da += 6.2832; C.last = p.a; var dm = da / 6.2832 * 60; if (FUS.clkBat) FUS.clkOff += dm; else FUS.clkStop += dm; }
+    prCkPaint(cv); upd();
+  });
+  function up() { if (!C.drag) return; if (C.drag == "alm") log("ستيفن لف العقرب الأصفر على " + prAlmTxt(FUS.almT) + "."); else log("ستيفن عدّل عقارب المنبه: " + prAlmTxt(prClkD()) + "."); C.drag = null; FUS.almK = -1; upd(); }
+  cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
+  prCkPaint(cv); upd();
+  var iv = setInterval(function () { if (PR_CK !== C || !cv.isConnected || ov.className != "show") { clearInterval(iv); return; } prCkPaint(cv); if (!C.drag) upd(); }, 200);
+}
+var _bmR6 = buildMenu;
+buildMenu = function (page) { if (page == "aclock") { prClockUI(); return; } if (page == "sbmir") { sbMir2UI(); return; } return _bmR6.apply(this, arguments); };
+PR_LIVE.aclock = 1; PR_LIVE.sbmir = 1;
+// أيقونة البطارية: قلم AA أسود براس نحاسي
+var _hmIcoR6 = hmIco;
+hmIco = function (g, k, c, c2, rng, st, key) {
+  if (k == "battery") { fR(g, 6, 12, 20, 8, shade(c, -0.25)); fR(g, 6, 12, 20, 7, c); fR(g, 6, 13, 20, 1, shade(c, 0.35)); fR(g, 6, 12, 5, 8, c2); fR(g, 6, 13, 5, 1, shade(c2, 0.35)); fR(g, 26, 14, 2, 4, "#c8ccd4"); fR(g, 14, 15, 6, 1, "#e8e8e0"); return true; }
+  return _hmIcoR6(g, k, c, c2, rng, st, key);
+};
+
+// ======================================================================
+// ---------- 2) الأبواب: القفل بس لو معك مفتاحه، وباب الحمام فيه مزلاج من برا ----------
+// ======================================================================
+function prKeyInHand(pref) { return ["R", "L"].some(function (h) { var it = PS.hands[h]; return it && [it.id].concat(fuStk(it.id)).some(function (z) { return z.indexOf(pref + "#") == 0; }); }); }
+doorHasKey = (function (prev) { return function (d, who) {
+  if (who !== player) return prev(d, who);
+  var k = d && PR_KEYOF[d.key]; return !!k && prKeyInHand(k);
+}; })(doorHasKey);
+var PR_BATHD = DOORS.filter(function (d) { return d.key == "key:s4:0:6:11"; })[0] || null;
+FUS.bKl = 0; FUS.bLt = 0;
+if (PR_BATHD) { PR_BATHD._kl = !!PR_BATHD.locked; Object.defineProperty(PR_BATHD, "locked", { get: function () { return this._kl || !!FUS.bLt; }, set: function (v) { this._kl = !!v; FUS.bKl = this._kl ? 1 : 0; }, configurable: true }); }
+// ستيفن برا الحمام (جهة الدرج)؟ المزلاج على الوجه اللي برا
+function prBathOut() { if (!PR_BATHD) return false; var p = doorCenter(PR_BATHD); return player.x > p.x; }
+doorSet = (function (prev) { return function (d, open, who) {
+  if (open && d === PR_BATHD && FUS.bLt && who && who !== player && !d._kl) FUS.bLt = 0; // الساكن يفك المزلاج ويدخل
+  return prev(d, open, who);
+}; })(doorSet);
+doorPush = (function (prev) { return function (d, who) {
+  if (d === PR_BATHD && who === player && FUS.bLt && !d._kl) {
+    var now = performance.now(); if (now - (d.rattleT || 0) < 1300) return; d.rattleT = now; sndDoor("rattle", d);
+    log(prBathOut() ? "المزلاج مقفول. افتحه أول." : "الباب ما ينفتح… أحد قفل المزلاج من برا!"); return;
+  }
+  return prev(d, who);
+}; })(doorPush);
+var _plActionsR6D = plActions;
+plActions = function () {
+  var a = _plActionsR6D(), dr = plNearDoor();
+  // نشيل زر القفل القديم ونرجّعه بس لو له فايدة (الباب مسكّر ومعك مفتاحه)
+  a = a.filter(function (x) { return !(x[3] == "key" && (x[0] == "افتح القفل" || x[0].indexOf("اقفل ") == 0)); });
+  if (dr && !dr.open) {
+    var bath = dr === PR_BATHD, kl = bath ? dr._kl : dr.locked;
+    if (doorHasKey(dr, player)) a.push([kl ? "افتح القفل بالمفتاح" : "اقفل بالمفتاح", function () { var d2 = plNearDoor(); if (!d2 || d2.open) return; var b2 = d2 === PR_BATHD, k2 = b2 ? d2._kl : d2.locked; d2.locked = !k2; sndDoor(k2 ? "unlock" : "lock", d2); log(k2 ? "ستيفن فتح قفل الباب بالمفتاح." + (b2 && FUS.bLt ? " (المزلاج لسا مقفول.)" : "") : "ستيفن قفل الباب بالمفتاح."); }, false, "key"]);
+    if (bath && prBathOut()) a.push([FUS.bLt ? "افتح المزلاج" : "اقفل المزلاج", function () { if (!PR_BATHD || PR_BATHD.open) return; FUS.bLt = 1 - FUS.bLt; sndDoor(FUS.bLt ? "lock" : "unlock", PR_BATHD); log(FUS.bLt ? "ستيفن سحب المزلاج وقفل باب الحمام من برا." : "ستيفن فتح المزلاج." + (PR_BATHD._kl ? " بس الباب مقفول بالمفتاح بعد." : "")); }, false, "key"]);
+  }
+  return a;
+};
+
+// ======================================================================
+// ---------- 3) المراية الموحدة: نفس النافذة لكل الأدوات، والأداة تنعرف من مكان النقرة ----------
+//   المشط/المقص ← الشعر · الكحل ← الجفن · أحمر الشفاه/المرطب ← الشفايف · الملقط/مقص الحواجب/قلم الحواجب ← الحاجب
+//   السيروم/الكريم/الماسك ← الوجه: تختار الكمية بنافذة تحت، تنحط بمكان النقرة، وتفركها بإصبعك
+// ======================================================================
+FUS.mkB = 0; FUS.mkK = FUS.mkK || 0; FUS.mkL = FUS.mkL || 0; FUS.mkT = FUS.mkT || 0; // كانت ما تنحفظ (ما لها قيمة افتراضية)
+var SB_ZT = { hair: { comb: 1, scissors: 1 }, br: { tweezers: 1, bscis: 1, browpen: 1 }, eye: { kohl: 1 }, lip: { lipstick: 1, lipbalm: 1 }, face: { dropper: 1, mask: 1, jar: 1 } };
+function sbIsFaceJar(id, k) { return k == "jar" && /sk_snail|sk_coco/.test(id); }
+function sbToolOk(id, k, zone) { if (!SB_ZT[zone][k]) return false; if (k == "jar") return sbIsFaceJar(id, k); return true; }
+function sbHandTools() { var r = []; ["R", "L"].forEach(function (h) { var it = PS.hands[h]; if (!it) return; var k = fuIK(it.id); for (var z in SB_ZT) if (sbToolOk(it.id, k, z)) { r.push({ h: h, id: it.id, k: k, z: z }); return; } }); return r; }
+// المراية تقرّب حسب اللي بيدك (ستيفن يقرّب وجهه من المراية)
+function sbMirCrop() {
+  var M = SB_MIR, t = sbHandTools(), face = M.tool || t.some(function (q) { return q.z != "hair"; }), hair = t.some(function (q) { return q.z == "hair"; });
+  if (hair) return M.van ? [86, 0, 84, 66] : [92, 0, 72, 60]; if (face) return M.van ? [92, 6, 72, 52] : [100, 12, 56, 40];
+  return M.where == "bath" ? [80, 0, 96, 96] : (M.van ? [40, 0, 176, 256] : [0, 0, 256, 256]);
+}
+sbOpenMirror = function (tool, id) {
+  var w = sbMirror(); if (!w) { log("ما في مراية قريبة."); return; }
+  SB_MIR = { where: w, van: false, A: null, tool: null, id: null, used: 0, sel: 1, last: null, taps: 0, crop: [0, 0, 256, 256] };
+  paused = true; buildMenu("sbmir"); ov.className = "show"; fuSnd("click");
+};
+function sbOpenVanity() { SB_MIR = { where: "van", van: true, A: null, tool: null, id: null, used: 0, sel: 1, last: null, taps: 0, crop: [0, 0, 256, 256] }; paused = true; buildMenu("sbmir"); ov.className = "show"; fuSnd("click"); }
+// يثبّت السيروم/الماسك اللي انفرك (بدون ما يسكّر النافذة)
+function sbMirCommit() {
+  var M = SB_MIR; if (!M || !M.tool) return;
+  if (M.tool == "serum" && M.used > 0) { var c2 = sbFaceCov(); FUS.sbSer = Math.min(1, 0.3 + c2); FUS.sbSerT = sbMin(); FUS.sbGlowT = sbMin(); plAdvance(Math.max(1, Math.round(c2 * 2)));
+    log(c2 < 0.3 ? "ستيفن حط " + fuItName(M.id).split(" · ")[0] + " بس ما فركه زين… بقع بس." : "ستيفن فرك " + fuItName(M.id).split(" · ")[0] + " على وجهه (" + Math.round(c2 * 100) + "%). بشرته صارت لامعة ومنتعشة."); }
+  if (M.tool == "mask" && M.used > 0) { var c3 = sbFaceCov(); SB_MASK = M.A; FUS.sbMaskK = sbMaskIdx(M.id); FUS.sbMaskT = sbMin(); FUS.sbMaskV++; FUS.sbMaskOK = 0; FUS.sbMaskC = c3; plAdvance(3);
+    log("ستيفن فرد " + fuItName(M.id).split(" · ")[0] + " على وجهه (" + Math.round(c3 * 100) + "%). يخليه ربع ساعة، وبعدين يغسل وجهه بالمغسلة."); }
+  M.tool = null; M.id = null; M.A = null; M.used = 0; FSPR = {}; plHudT = 0;
+}
+sbMirDone = function () { sbMirCommit(); prSheetClose(); SB_MIR = null; FSPR = {}; plHudT = 0; closeMenu(); };
+// كمية المنتج (غرام) ← سماكة على الوجه
+function sbDabAt(p, q) {
+  var M = SB_MIR, k = fuIK(M.id); if (!hmUse(M.id, q)) { log("ما بقى يكفي (" + hmAmtTxt(M.id) + ")."); return false; }
+  M.used += q; fuSnd(k == "dropper" ? "pour" : "cloth");
+  var per = M.tool == "mask" ? 5 : (k == "dropper" ? 20 : 8), mass = q * per, R = Math.round(1.6 + Math.sqrt(q) * (M.tool == "mask" ? 1.4 : 2.2)), px = [];
+  for (var y = Math.round(p[1]) - R; y <= p[1] + R; y++) for (var x = Math.round(p[0]) - R; x <= p[0] + R; x++) { var dd = (x - p[0]) * (x - p[0]) + (y - p[1]) * (y - p[1]); if (dd <= R * R && sbFaceZone(x, y) == "face") px.push([y * 256 + x, 1 - dd / (R * R + 1) * 0.6]); }
+  if (!px.length) return true; var tw = px.reduce(function (s, a) { return s + a[1]; }, 0); px.forEach(function (a) { M.A[a[0]] += mass * a[1] / tw; });
+  return true;
+}
+var SB_QTY = { dropper: [[0.1, "0.1"], [0.2, "0.2"], [0.3, "0.3"], [0.5, "0.5"]], jar: [[0.2, "0.2"], [0.4, "0.4"], [0.7, "0.7"], [1, "1"]], mask: [[1, "1"], [2, "2"], [3, "3"], [5, "5"]] };
+function sbFaceUse(t, p, cv, upd) {
+  var M = SB_MIR, k = t.k, isMask = k == "mask";
+  if (isMask && FUS.sbMaskK >= 0 && !(M.tool == "mask" && M.id == t.id)) { log("فيه ماسك على وجهه أصلًا. يغسل وجهه بالمغسلة يشيله."); return; }
+  prSheet("كم تحط من " + fuItName(t.id).split(" · ")[0] + "؟ (باقي " + hmAmtTxt(t.id) + ")", SB_QTY[k].map(function (q) { return [q[1] + " غ", function () {
+    if (!SB_MIR) return;
+    if (M.tool && M.id != t.id) sbMirCommit();
+    if (!M.tool) { M.tool = isMask ? "mask" : "serum"; M.id = t.id; M.used = 0; M.A = new Float32Array(65536); if (isMask && SB_MASK) M.A.set(SB_MASK); }
+    if (sbDabAt(p, q[0])) log("ستيفن حط " + q[1] + " غ من " + fuItName(t.id).split(" · ")[0] + " على وجهه. افركه بإصبعك.");
+    sbMirPaint(cv); upd();
+  }, t.id]; }), 1);
+}
+function sbZoneOf(p) { var z = sbFaceZone(Math.round(p[0]), Math.round(p[1])); if (z == "brR" || z == "brL") return "br"; if (z == "eye" || z == "lip" || z == "face") return z; if (sbHairAt(p[0], p[1])) return "hair"; var x = p[0], y = p[1]; if (y > 21 && y < 31 && x > 112 && x < 144) return "br"; return null; }
+function sbUseTool(t, p, cv, upd) {
+  var M = SB_MIR, x = p[0], side = x < 128 ? 1 : 2, sn = side == 1 ? "اليمين" : "اليسار";
+  if (t.k == "kohl") { if (!hmUse(t.id, 2)) { log("قلم الكحل خلص."); return; } FUS.mkK = (FUS.mkK || 0) | side; FUS.mkT = absMin(); fuSnd("cloth"); log("ستيفن مرر قلم الكحل على جفن عينه " + sn + (FUS.mkK == 3 ? ". صارت العينين مكحّلة." : ".")); plAdvance(1); }
+  else if (t.k == "lipstick") { if (!hmUse(t.id, 2)) { log("أحمر الشفاه خلص."); return; } FUS.mkL = 1; FUS.mkT = absMin(); fuSnd("cloth"); log("ستيفن حط أحمر شفاه أمه العنابي."); plAdvance(1); }
+  else if (t.k == "browpen") { if (!hmUse(t.id, 1.5)) { log("قلم الحواجب خلص."); return; } FUS.mkB = (FUS.mkB || 0) | side; FUS.mkT = absMin(); fuSnd("cloth"); log("ستيفن عبّى فراغات حاجبه " + sn + " بقلم أمه البني."); plAdvance(1); }
+  else if (SB_ZT.face[t.k]) { sbFaceUse(t, p, cv, upd); return; }
+  else { var pt = M.tool, pid = M.id; M.tool = { comb: "comb", scissors: "sciss", tweezers: "tweez", bscis: "bscis", lipbalm: "balm" }[t.k]; M.id = t.id; try { sbMirTap(p); } finally { M.tool = pt; M.id = pid; } }
+  FSPR = {}; plHudT = 0;
+}
+function sbMirTap2(p, cv, upd) {
+  var z = sbZoneOf(p), t = sbHandTools();
+  if (!t.length) { if (!z) return; log(sbMirSay()); return; }
+  if (!z) { log("انقر على المكان اللي بتستعمل فيه اللي بيدك (" + t.map(function (q) { return fuItName(q.id).split(" · ")[0]; }).join(" / ") + ")."); return; }
+  var c = t.filter(function (q) { return sbToolOk(q.id, q.k, z); });
+  if (!c.length) { log({ hair: "اللي بيدك ما ينفع للشعر.", br: "اللي بيدك ما ينفع للحاجب.", eye: "اللي بيدك ما ينفع للعين.", lip: "اللي بيدك ما ينفع للشفايف.", face: "اللي بيدك ما ينحط على الوجه." }[z]); return; }
+  if (c.length == 1) { sbUseTool(c[0], p, cv, upd); sbMirPaint(cv); upd(); return; }
+  prSheet("وش تستعمل؟", c.map(function (q) { return [fuItName(q.id).split(" · ")[0], function () { if (!SB_MIR) return; sbUseTool(q, p, cv, upd); sbMirPaint(cv); upd(); }, q.id]; }), 1);
+}
+function sbMirSay() {
+  var p = [SB_STYLES[FUS.sbStyle] + "، " + FUS.sbHairL.toFixed(1) + " سم"]; if (FUS.sbWet > 0.3) p.push("الشعر مبلول"); if (FUS.sbMessy > 0.4) p.push("منكوش");
+  if (FUS.mkK) p.push(FUS.mkK == 3 ? "العينين مكحّلة" : "عين وحدة مكحّلة"); if (FUS.mkL) p.push("الشفايف عنابي"); if (FUS.mkB) p.push("الحواجب مرسومة"); if (FUS.sbMaskK >= 0) p.push("الماسك على وجهه");
+  return "ستيفن طالع نفسه بالمراية: " + p.join("، ") + ".";
+}
+// ---------- رسم المراية (الإطار حسب مكانها، والقص يتغير حسب الأداة) ----------
+sbMirPaint = function (cv) {
+  var M = SB_MIR; if (!M) return; M.crop = sbMirCrop();
+  var g = cv.getContext("2d"), cr = M.crop, full = cr[3] >= 256, sc = full ? (M.van ? 2 : 1) : (cr[2] >= 90 ? 3 : 5), fw = M.van ? 10 : 6, W = cr[2] * sc + fw * 2, H = cr[3] * sc + fw * 2;
+  if (M.van && !full) { sc = Math.floor(512 / cr[2]); W = cr[2] * sc + fw * 2; H = cr[3] * sc + fw * 2; }
+  if (cv.width != W || cv.height != H) { cv.width = W; cv.height = H; }
+  g.imageSmoothingEnabled = false;
+  var wood = M.where == "van" ? ["#6a4426", "#a8784a", "#c89a64"] : (M.where == "ward" ? ["#6a5440", "#c8b49a", "#e8dcc8"] : ["#a8b0b8", "#e8eef2", "#ffffff"]);
+  g.fillStyle = wood[0]; g.fillRect(0, 0, W, H); g.fillStyle = wood[1]; g.fillRect(2, 2, W - 4, H - 4); g.fillStyle = wood[2]; g.fillRect(2, 2, W - 4, 2); g.fillRect(2, 2, 2, H - 4);
+  if (M.van) { var rn = mul(9); for (var i = 0; i < 60; i++) { g.fillStyle = "rgba(60,36,18,0.25)"; g.fillRect(2 + Math.floor(rn() * (W - 4)), 2 + Math.floor(rn() * (H - 4)), 1, 1); } } // خدوش الإطار
+  g.fillStyle = "#b8d0de"; g.fillRect(fw, fw, W - fw * 2, H - fw * 2);
+  var L = sbMirLook(), c = sbFrontPx(L, true), cx = document.createElement("canvas"); cx.width = cr[2]; cx.height = cr[3]; var gx = cx.getContext("2d");
+  gx.translate(cr[2], 0); gx.scale(-1, 1); gx.drawImage(c, cr[0], cr[1], cr[2], cr[3], 0, 0, cr[2], cr[3]);
+  g.drawImage(cx, fw, fw, cr[2] * sc, cr[3] * sc);
+  if (M.tool == "serum" && M.A) { for (var y = cr[1]; y < cr[1] + cr[3]; y++) for (var x = cr[0]; x < cr[0] + cr[2]; x++) { var v = M.A[y * 256 + x]; if (v <= 0.002) continue; var mx = cr[2] - 1 - (x - cr[0]); g.fillStyle = "rgba(255,250,244," + Math.min(0.8, 0.15 + v * 1.4) + ")"; g.fillRect(fw + mx * sc, fw + (y - cr[1]) * sc, sc, sc); if (v > 0.25 && sc > 2) { g.fillStyle = "rgba(255,255,255,0.9)"; g.fillRect(fw + mx * sc + 1, fw + (y - cr[1]) * sc, Math.max(1, sc - 3), 1); } } }
+  g.fillStyle = "rgba(255,255,255,0.18)"; for (var q = 0; q < 3; q++) g.fillRect(fw + 6 + q * 4, fw + 4, 2, Math.round((H - fw * 2) * 0.3));
+  M.sc = sc; M.fw = fw;
+};
+sbMirLook = function () {
+  var L = sbLook(), M = SB_MIR; L.seed = 7;
+  if (M && M.tool == "serum" && M.A) L.serum = 0;
+  if (M && M.tool == "mask" && M.A) { var it = SB_MASKS[sbMaskIdx(M.id)]; L.mask = { col: it[1], c2: it[2], map: M.A, v: M.used + ":" + M.taps + ":" + Math.random() }; }
+  return L;
+};
+// ---------- طاولة التسريحة تحت المراية: الأغراض بمكانها، والدرج ----------
+var SBV_W = 260, SBV_H = 132;
+function sbVanLay() { // مكان كل غرض على السطح والدرج
+  var r = [], top = FUC.prVan.s[0].slots.filter(function (z) { return z; }), dr = FUC.prVan.s[1].slots.filter(function (z) { return z; });
+  top.forEach(function (id, i) { r.push({ id: id, si: 0, x: 10 + (i % 7) * 35, y: 8 + Math.floor(i / 7) * 34 }); });
+  if (FUS.vanD) dr.forEach(function (id, i) { r.push({ id: id, si: 1, x: 40 + i * 36, y: 90 }); });
+  return r;
+}
+function sbVanPaint(cv) {
+  var g = cv.getContext("2d"), rng = mul(4); g.imageSmoothingEnabled = false;
+  fWood(g, 0, 0, SBV_W, 80, "#a8784a", rng); fR(g, 0, 0, SBV_W, 2, "#c89a64"); fR(g, 0, 78, SBV_W, 2, "#6a4426");
+  for (var i = 0; i < 30; i++) fP(g, rng() * SBV_W, rng() * 76, "rgba(60,36,18,0.3)"); // خدوش
+  fEl(g, 220, 64, 10, 3, "rgba(255,255,255,0.12)"); // أثر بودرة
+  fR(g, 0, 80, SBV_W, SBV_H - 80, "#7a5030");
+  if (FUS.vanD) { fR(g, 26, 82, SBV_W - 52, 46, "#3a2412"); fR(g, 30, 84, SBV_W - 60, 42, "#e8dcc4"); fR(g, 26, 124, SBV_W - 52, 6, "#a8784a"); fR(g, SBV_W / 2 - 10, 126, 20, 3, "#c8a050"); }
+  else { fR(g, 26, 86, SBV_W - 52, 40, "#a8784a"); fR(g, 26, 86, SBV_W - 52, 2, "#c89a64"); fR(g, SBV_W / 2 - 10, 104, 20, 4, "#c8a050"); fR(g, SBV_W / 2 - 10, 104, 20, 1, "#f0d890"); }
+  sbVanLay().forEach(function (q) { var im = fuIco(q.id); if (im) { g.globalAlpha = 0.3; g.fillStyle = "#2a1a0e"; g.fillRect(q.x + 3, q.y + 26, 26, 3); g.globalAlpha = 1; g.drawImage(im, q.x, q.y, 32, 32); } });
+}
+function sbVanAt(x, y) { var L = sbVanLay(); for (var i = L.length - 1; i >= 0; i--) { var q = L[i]; if (x >= q.x && x < q.x + 32 && y >= q.y && y < q.y + 32) return q; } return null; }
+var SBV_LAST = null; // آخر غرض انشال من التسريحة (هو اللي يرجع لما تنقر مكان فاضي)
+function sbVanTap(x, y) {
+  var q = sbVanAt(x, y);
+  if (q) { if (fuTakeId("prVan", q.si, q.id)) { SBV_LAST = q.id; return; } return; }
+  var drawerHit = !FUS.vanD ? (y >= 86 && y < 126) : (y >= 120); // المقبض/وجه الدرج
+  if (drawerHit && (!FUS.vanD || y >= 122)) { FUS.vanD = 1 - FUS.vanD; fuSnd("drawer"); fuClearCache("prVan"); return; }
+  var si = FUS.vanD && y >= 82 ? 1 : 0; if (y >= 80 && !FUS.vanD) return;
+  // مكان فاضي: يرجع آخر غرض انشال (أو اللي بيدك لو وحده بس)
+  var hs = ["R", "L"].filter(function (h) { return PS.hands[h]; }), h = null;
+  hs.forEach(function (k) { if (PS.hands[k].id == SBV_LAST || fuStk(PS.hands[k].id).indexOf(SBV_LAST) >= 0) h = k; });
+  if (!h && hs.length == 1) h = hs[0];
+  if (!h) { if (hs.length) log("وش ترجّع؟ بيدك " + hs.map(function (k) { return fuItName(PS.hands[k].id).split(" · ")[0]; }).join(" و") + ". خذ غرض من التسريحة وانقر مكان فاضي ترجعه."); return; }
+  if (SB_MIR && SB_MIR.tool && SB_MIR.id == PS.hands[h].id) sbMirCommit();
+  fuPut("prVan", si, h);
+}
+// ---------- النافذة نفسها ----------
+function sbMir2UI() {
+  var M = SB_MIR; if (!M) { closeMenu(); return; }
+  fuWideCard(true); items.innerHTML = "";
+  setTitle(M.van ? "تسريحة ليلى" : ({ bath: "مراية الحمام", van: "مراية تسريحة ليلى", ward: "مراية الخزانة" }[M.where] || "مراية"));
+  var wrap = document.createElement("div"); wrap.className = "fuw2"; var left = document.createElement("div"); left.className = "fucvw";
+  var cv = document.createElement("canvas"); cv.className = "fucv"; cv.style.touchAction = "none"; cv.style.imageRendering = "pixelated"; cv.style.setProperty("width", "100%", "important"); cv.style.setProperty("max-width", M.van ? "420px" : "440px", "important"); if (M.van) { cv.style.setProperty("width", "auto", "important"); cv.style.setProperty("max-width", "100%", "important"); cv.style.height = "50vh"; cv.style.display = "block"; cv.style.margin = "0 auto"; } left.appendChild(cv);
+  var tv = null; if (M.van) { tv = document.createElement("canvas"); tv.width = SBV_W; tv.height = SBV_H; tv.className = "fucv"; tv.style.touchAction = "none"; tv.style.imageRendering = "pixelated"; tv.style.setProperty("width", "100%", "important"); tv.style.setProperty("max-width", "420px", "important"); tv.style.marginTop = "4px"; left.appendChild(tv); }
+  var side = document.createElement("div"); side.className = "fuside"; wrap.appendChild(left); wrap.appendChild(side); items.appendChild(wrap);
+  var info = document.createElement("div"); info.className = "funote"; side.appendChild(info);
+  var hd = document.createElement("div"); hd.className = "fuhands"; side.appendChild(hd);
+  function hands() { hd.innerHTML = ""; ["R", "L"].forEach(function (h) { var it = PS.hands[h], im = it ? fuIco(it.id) : null, s = document.createElement("div"); s.innerHTML = (im ? '<img src="' + im.toDataURL() + '"> ' : "") + (h == "R" ? "اليمنى: " : "اليسرى: ") + (it ? fuItName(it.id).split(" · ")[0] + (fuStk(it.id).length ? " ×" + (fuStk(it.id).length + 1) : "") : "فاضية"); hd.appendChild(s); }); }
+  function upd() {
+    var t = sbHandTools(), s = "";
+    if (M.tool) s = "افرك " + fuItName(M.id).split(" · ")[0] + " بإصبعك على الوجه. المغطى: " + Math.round(sbFaceCov() * 100) + "% · باقي: " + hmAmtTxt(M.id) + ". انقر على الوجه مرة ثانية تحط زيادة.";
+    else if (t.length) s = "انقر بالمراية على المكان: " + t.map(function (q) { return fuItName(q.id).split(" · ")[0] + " ← " + { hair: "الشعر", br: "الحاجب", eye: "جفن العين", lip: "الشفايف", face: "الوجه" }[q.z]; }).join(" · ") + ".";
+    else s = M.van ? "انقر أي غرض على التسريحة تاخذه، وبعدين انقر بالمراية على شعرك أو جفنك أو شفايفك. انقر مكان فاضي على التسريحة ترجّعه. المقبض يفتح الدرج." : "بيدك ما في شي يستعمل قدام المراية. انقر على نفسك تشوف شكلك.";
+    if (FUS.sbWet > 0.3 && t.some(function (q) { return q.k == "comb"; })) s += " الشعر مبلول: كل تمشيطة تغيّر التسريحة.";
+    info.textContent = s; hands();
+  }
+  fuMkBtn(side, "رجوع", function () { sbMirDone(); }, "cancel");
+  function pos(ev) { return sbMirPt(ev, cv); }
+  cv.addEventListener("pointerdown", function (ev) { ev.preventDefault(); prSheetClose(); M.last = pos(ev); M.down = M.last; M.moved = 0; try { cv.setPointerCapture(ev.pointerId); } catch (e) {} });
+  cv.addEventListener("pointermove", function (ev) { if (!M.last) return; ev.preventDefault(); var q = pos(ev); M.moved += Math.hypot(q[0] - M.last[0], q[1] - M.last[1]); if (M.tool && M.A && M.moved > 1.5) { sbFaceRub(M.last, q); sbMirPaint(cv); } M.last = q; });
+  function up() { if (!M.last) return; var p = M.down; M.last = null; if (M.moved <= 1.5) sbMirTap2(p, cv, upd); else if (M.tool) upd(); sbMirPaint(cv); upd(); if (tv) sbVanPaint(tv); }
+  cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", function () { M.last = null; });
+  if (tv) tv.addEventListener("pointerup", function (ev) { ev.preventDefault(); var rc = tv.getBoundingClientRect(); sbVanTap((ev.clientX - rc.left) / rc.width * SBV_W, (ev.clientY - rc.top) / rc.height * SBV_H); sbVanPaint(tv); sbMirPaint(cv); upd(); });
+  sbMirPaint(cv); if (tv) sbVanPaint(tv); upd();
+}
+// كحل/أحمر/قلم حواجب بالمراية (رسم بكسل على وجه الـ128)
+var _sbLookR6 = sbLook;
+sbLook = function () { var L = _sbLookR6(); L.kohl = FUS.mkK || 0; L.lips = FUS.mkL ? 1 : 0; L.brow = FUS.mkB || 0; return L; };
+var _sbFrontKeyR6 = sbFrontKey;
+sbFrontKey = function (L) { return _sbFrontKeyR6(L) + "|k" + (L.kohl || 0) + (L.lips || 0) + (L.brow || 0); };
+var _sbFace128R6 = sbFace128;
+sbFace128 = function (g, L, ox, oy) {
+  _sbFace128R6(g, L, ox, oy);
+  function P(x, y, col) { g.fillStyle = col; g.fillRect(x + ox, y + oy, 1, 1); }
+  [[1, false], [2, true]].forEach(function (s) { var X = function (x) { return s[1] ? 127 - x : x; };
+    if ((L.brow || 0) & s[0]) { [57, 58, 59, 60, 61].forEach(function (x) { P(X(x), 12, "rgb(62,40,26)"); }); P(X(58), 11, "rgb(84,56,36)"); P(X(59), 11, "rgb(62,40,26)"); }
+    if ((L.kohl || 0) & s[0]) { [56, 57, 58, 59, 60, 61, 62].forEach(function (x) { P(X(x), 14, "rgb(14,12,16)"); }); [58, 59, 60].forEach(function (x) { P(X(x), 16, "rgb(84,70,74)"); }); P(X(62), 13, "rgb(14,12,16)"); }
+  });
+  if (L.lips) { P(62, 20, "rgb(110,30,42)"); P(63, 20, "rgb(138,42,52)"); P(64, 20, "rgb(138,42,52)"); P(65, 20, "rgb(110,30,42)"); P(63, 21, "rgb(150,56,66)"); P(64, 21, "rgb(138,42,52)"); }
+};
+// المكياج يروح لو غسل وجهه أو مسحه بالمزيل
+var _fuTickR6M = fuTick;
+fuTick = function (dt) { _fuTickR6M(dt); if (fuTickT != 0.5) return; if (FUS.mkB && FUS.face > (FUS.mkT || 0)) FUS.mkB = 0; };
+// ---------- الأزرار: الأدوات تنستعمل بالمراية نفسها (ما في أزرار «قدام المراية») ----------
+var _plActionsR6M = plActions;
+plActions = function () {
+  var a = _plActionsR6M(), drop = ["حط كحل", "حط أحمر شفاه", "حدّد حواجبك", "رطّب شفايفك", "طالع بالمراية", "حط سيروم", "حط كريم", "حط الماسك"];
+  a = a.filter(function (x) { var l = x[0]; if (drop.some(function (d) { return l.indexOf(d) == 0; })) return false; if (l.indexOf("الماسك على وجهك") == 0) return false; return !Object.keys(SB_TOOLS).some(function (k) { return l.indexOf(SB_TOOLS[k][0]) == 0; }); });
+  a.forEach(function (x) { if (x[0] == "امسح المكياج بالمزيل") { var f = x[1]; x[1] = function () { f(); if (!FUS.mkK && !FUS.mkL) FUS.mkB = 0; }; } });
+  // مرطب الشفايف ينحط بدون مراية
+  var lb = ktHandK("lipbalm"); if (lb && !sbMirror()) a.unshift(["رطّب شفايفك", function () { if (!hmUse(lb.id, 1)) { log("المرطب خلص."); return; } FUS.sbLip = Math.min(1, sbLipAmt() + 0.5); FUS.sbLipT = sbMin(); fuSnd("cloth"); log("ستيفن مرر المرطب على شفايفه بدون مراية… طلع شوي برا الخط."); }, false, "wash"]);
+  // المنبه: زرين بس
+  a = a.filter(function (x) { return ["شوف المنبه", "طفّ رنين المنبه", "طفّ التنبيه"].indexOf(x[0]) < 0 && x[0].indexOf("شغّل التنبيه") != 0; });
+  var ck = ktHandK("aclock");
+  if (ck) {
+    prClkSync();
+    var hb = prBatHand();
+    if (FUS.clkBat) a.unshift(["انزع البطاريات", function () { prBatOut(ck.h); }, false, "sleep"]);
+    else if (hb && hb != ck.h) a.unshift(["ركّب البطاريات", function () { prBatIn(hb); }, false, "sleep"]);
+    a.unshift(["اضبط المنبه", function () { prOpenClock(ck.id); }, false, "sleep"]);
+  }
+  return a;
+};
+// السيروم والماسك وكريمات الوجه ما لها زر «حط…» عام: تنحط بالمراية بس (نقرة على الوجه)
+fuUseActs = (function (prev) { return function (h, id, k, st, o, ok, a) { var n0 = a.length; prev(h, id, k, st, o, ok, a); if (k == "dropper" || k == "mask" || sbIsFaceJar(id, k)) a.splice(n0, a.length - n0); }; })(fuUseActs);
+// المس مراية الخزانة (الباب الأيسر) ← نافذة المراية على طول · اجلس على كرسي التسريحة ← نافذة التسريحة
+var FU_TAPXY = null;
+var _hitTestR6 = hitTest;
+hitTest = function (x, y) { FU_TAPXY = [x, y]; return _hitTestR6(x, y); };
+function prWardMirHit(o) {
+  if (!FU_TAPXY || !o._sp || !o._sp.length) return false; var q = o._sp[0], px = (FU_TAPXY[0] - q[1]) * FR, py = (FU_TAPXY[1] - q[2]) * FR, P = o.pad[0] * FR, fh = (o.d + o.H) * FR, mid = fh / 2 | 0;
+  return px >= -3 && px <= P + 1 && py >= 8 && py <= mid - 4;
+}
+var _fuTouchR6 = fuTouch;
+fuTouch = function (o) {
+  if (o.id == "ward" && prWardMirHit(o)) { sbOpenMirror("look", null); return; }
+  var seatV = player.seat && player.seat.fu === FUID.prStool;
+  if (o.id == "prVan" && seatV) { sbOpenVanity(); return; }
+  if (o.kind == "vstool" && !seatV) { _fuTouchR6(o); if (player.seat && player.seat.fu === o) setTimeout(sbOpenVanity, 60); return; }
+  _fuTouchR6(o);
+};
+// وين فيه مراية: التسريحة لو جالس قدامها
+sbMirror = (function (prev) { return function () { if (player.seat && player.seat.fu === FUID.prStool) return "van"; return prev(); }; })(sbMirror);
+// ---------- الحفظ ----------
+var _fuLoadR6 = fuLoad;
+fuLoad = function (d) {
+  _fuLoadR6(d); if (!d) return;
+  if (!(d.s && d.s.v11)) { fuReconcile(); FUS.clkBat = 1; FUS.clkOff = 0; FUS.almK = -1; FUS.bKl = 0; FUS.bLt = 0; if (FUS.mkK == 1) FUS.mkK = 3; FUS.almT = FUS.almT % 720; }
+  FUS.v11 = 1; if (PR_BATHD) PR_BATHD._kl = !!FUS.bKl; prClkSync(); FSPR = {}; FUICO2 = {}; SBC = {}; SBWC = {};
+};
+FUS.v11 = 1;
 `;
 
 const PAGE_CSS = `#joy{position:fixed;left:18px;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);width:104px;height:104px;border-radius:50%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.3);z-index:15;touch-action:none}

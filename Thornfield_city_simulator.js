@@ -783,15 +783,15 @@ var CM = {
   s4: {
     f: [
       ["       #########", "       #.......#", "       #.......#", "       #.......#", "       w.......#", "       w.......#", "       w.......#", "       #.......#", "       #.......#",
-       "########..######", "#.....#...SSSSS#", "#.....d...SSSSS#", "#.....#...####S#", "#######......#S#", "#..............#", "#..............#", "w..............#", "w..............#",
+       "########..######", "#.....#...SSSSS#", "#.....d...SSSSS#", "#.....#...####.#", "#######......#.#", "#..............#", "#..............#", "w..............#", "w..............#",
        "w..............#", "w..............#", "w..............#", "#..............#", "##wwww##wwwwwDD#"],
       ["       #########", "       #.......#", "       #.......#", "       w.......#", "       w.......#", "       w.......#", "       w.......#", "       #.......#", "       #.......#",
-       "########d#######", "w......#..SSSSS#", "w......#..SSSSS#", "w......d..####S#", "#......#.....#S#", "########d#######", "#..............#", "#..............#", "#..............#",
+       "########d#######", "w......#..SSSSS#", "w......#..SSSSS#", "w......d..######", "#......#.......#", "########d#######", "#..............#", "#..............#", "#..............#",
        "w......#.......#", "w......#.......#", "w......#.......#", "#......#.......#", "###www####wwww##"]
     ],
     leaves: [
-      [{ x: 8, y: 1, w: 7, h: 9, t: "kitchen", k: "kitchen" }, { x: 1, y: 10, w: 5, h: 3, t: "bath", k: "gbath" }, { x: 6, y: 10, w: 4, h: 4, t: "stairs", k: "hall" }, { x: 1, y: 14, w: 14, h: 8, t: "living", k: "living" }],
-      [{ x: 8, y: 1, w: 7, h: 9, t: "bed", k: "bro" }, { x: 1, y: 10, w: 6, h: 4, t: "bed", k: "nadine" }, { x: 8, y: 10, w: 5, h: 4, t: "corridor", k: "corr1" }, { x: 1, y: 15, w: 14, h: 7, t: "bed", k: "parents" }]
+      [{ x: 8, y: 1, w: 7, h: 9, t: "kitchen", k: "kitchen" }, { x: 1, y: 10, w: 5, h: 3, t: "bath", k: "gbath" }, { x: 6, y: 10, w: 4, h: 4, t: "stairs", k: "hall" }, { x: 1, y: 14, w: 14, h: 8, t: "living", k: "living" }, { x: 10, y: 10, w: 5, h: 4, t: "stairs", k: "hall" }],
+      [{ x: 8, y: 1, w: 7, h: 9, t: "bed", k: "bro" }, { x: 1, y: 10, w: 6, h: 4, t: "bed", k: "nadine" }, { x: 8, y: 10, w: 7, h: 4, t: "corridor", k: "corr1" }, { x: 1, y: 15, w: 14, h: 7, t: "bed", k: "parents" }]
     ],
     main: [[13, 22], [14, 22]],
     sh: [[7, 0, 9, 9], [0, 9, 16, 14]], wing: { x: 7, w: 9, h: 9 }
@@ -1831,6 +1831,7 @@ function bakeFloor(b, f) {
   for (r = 0; r < b.h; r++) for (c = 0; c < b.w; c++) {
     var k = ch(c, r); if (!isFl(k)) continue;
     var x = c * AP, y = T + r * AP, ty = leafT(c, r) || "room", pal = RM[ty] || RM.room;
+    if (k == "S" && STAIR_OWN && STAIR_OWN(b)) continue; // درج مرسوم بالتفصيل (STAIR_PAINT)
     if (k == "S") { rr(g, x, y, AP, AP, "#b8925a"); for (var q = 0; q < AP; q++) rr(g, x, y + q, AP, 1, q % 2 ? "#8d6d3d" : "#c9a56a"); continue; }
     if (k == "D") { rr(g, x, y, AP, AP, "#a8743c"); rr(g, x, y, AP, 1, "#7a4a22"); continue; }
     var fc = c, frw = r;
@@ -1864,6 +1865,7 @@ function bakeFloor(b, f) {
     if (inn(c, r - 1)) rr(g, bx0, by0, AP, 0.5, eC); if (inn(c, r + 1)) rr(g, bx0, by0 + AP - 0.5, AP, 0.5, eC);
     if (inn(c - 1, r)) rr(g, bx0, by0, 0.5, AP, eC); if (inn(c + 1, r)) rr(g, bx0 + AP - 0.5, by0, 0.5, AP, eC);
   }
+  if (STAIR_PAINT) STAIR_PAINT(b, f, g, T, AP);
   // 2) ضوء النوافذ على الأرضية
   var DR = [[0, 1], [0, -1], [1, 0], [-1, 0]], di;
   for (r = 0; r < b.h; r++) for (c = 0; c < b.w; c++) {
@@ -1928,6 +1930,7 @@ function bakeFloor(b, f) {
       rr(g, x2 + 2, y2 - 1, 1, 5, "#8a7048"); rr(g, x2, y2, AP, 1, "#cdb98c"); rr(g, x2, y2 + 2, AP, 1, "#cdb98c");
     }
   }
+  if (STAIR_WALL) STAIR_WALL(b, f, gW, T, AP);
   b.img[f] = cvs; if (!b.wimg) b.wimg = {}; b.wimg[f] = wcv;
 }
 function getWalls(b, f) { if (!b.img[f]) bakeFloor(b, f); return b.wimg[f]; }
@@ -2604,6 +2607,7 @@ function pxPath(x, y, wx, wy, gx, gy, cl, sea) {
 var NIGHT_LIGHTS = [];
 // أثاث الغرف (يعبّيها ThornfieldBehavior): رسم بقائمة العمق + أضواء داخلية (لمبة السقف/المكتب)
 var FU_DL = null, FU_DRAW = null, INDOOR_LIGHTS = null;
+var STAIR_PAINT = null, STAIR_OWN = null, STAIR_WALL = null, WALL_BEH = null; // رسم درج مفصّل لمبنى معيّن (يعبّيها ThornfieldBehavior)
 var WALL_SEE = 0.35, WALL_SEE_W = 0.05; // الجدار نفسه يختفي 95%؛ لو ستيفن ورا جدار/أثاث/بيت: يصير شفاف 65% (وإلا يغطي اللي وراه بالكامل)
 var SEE_F = {}, SEE_T = 0;
 // هل جسم ستيفن (مستطيل تقريبي) ورا شي مرسوم بالمستطيل (x, y, w, h) وعمقه dy؟
@@ -4894,6 +4898,7 @@ function draw() {
     for (i = 0; i < P.length; i++) {
       var q = P[i], wx0 = b.x + q.c0 * CS, wy0 = b.y + q.r * CS - WALLH * AR, dy = b.y + (q.r + 1) * CS - 0.05;
       if (pyF < b.y + q.r * CS + 0.5 && seeBehind(wx0 + 1, wy0, (q.c1 - q.c0 + 1) * CS - 2, (AP + WALLH) * AR, dy)) beh[q.g] = 1; // بس لو رجوله ورا الجدار فعلًا
+      if (WALL_BEH && WALL_BEH(b, f, q)) beh[q.g] = 1; // جدار يختفي بقاعدة خاصة (مثل جدار الدرج الأمامي)
     }
     var al = [];
     for (i = 0; i < P.ng; i++) al[i] = seeA("w" + b.id + ":" + f + ":" + i, !!beh[i], WALL_SEE_W);

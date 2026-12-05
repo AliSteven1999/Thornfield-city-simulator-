@@ -6722,10 +6722,10 @@ fuAdd({ id: "lvShoesO", kind: "shoerack", n: "رف الأحذية", f: 0, x: 142
 fuAdd({ id: "lvCoat", kind: "coatst", n: "علّاقة المعاطف الواقفة", f: 0, x: 143.5, y: 194, w: 5, d: 5, H: 17, hit: true });
 
 // ---------- الممر العلوي ----------
-fuAdd({ id: "c1Run", kind: "runner", n: "سجادة الممر", f: 1, x: 90, y: 112, w: 34, d: 10, H: 0, flat: 1, hit: false });
+fuAdd({ id: "c1Run", kind: "runner", n: "سجادة الممر", f: 1, x: 81, y: 101, w: 18, d: 27, H: 0, flat: 1, hit: false });
 fuAdd({ id: "c1Photo", kind: "wphoto", n: "صورة عرس كريم وليلى (الممر)", f: 1, x: 104, y: 88.6, w: 9, d: 7, H: 0, wall: "N", sy: 100.1, near: [98, 100, 20, 10], deco: 0 });
-fuAdd({ id: "c1Ceil", kind: "ceil", n: "لمبة الممر العلوي", f: 1, x: 104, y: 118, w: 5, d: 5, H: 0, wall: "C", lk: "c1L" });
-fuAdd({ id: "c1Switch", kind: "switch", n: "مفتاح الممر العلوي", f: 1, x: 118, y: 88.5, w: 1.6, d: 0, H: 0, wall: "N", sy: 100.1, lk: "c1L", rn: "الممر", near: [112, 100, 14, 10] });
+fuAdd({ id: "c1Ceil", kind: "ceil", n: "لمبة الممر العلوي", f: 1, x: 86, y: 113, w: 5, d: 5, H: 0, wall: "C", lk: "c1L" });
+fuAdd({ id: "c1Switch", kind: "switch", n: "مفتاح الممر العلوي", f: 1, x: 94.5, y: 88.5, w: 1.6, d: 0, H: 0, wall: "N", sy: 100.1, lk: "c1L", rn: "الممر", near: [112, 100, 14, 10] });
 
 // ======================================================================
 // ---------- غرفة الوالدين (كريم وليلى): جدران كريمي، خشب بني وسجادة حمراء شرقية، سرير مزدوج منحوت بشراشف بيج وأغطية ثقيلة،
@@ -7053,7 +7053,7 @@ INDOOR_LIGHTS = function () {
   function L(x, y, r, lv, col, cl) { out.push({ x: b.x + x, y: b.y + y, r: r, lv: lv, col: col, clip: [b.x + cl[0], b.y + cl[1], cl[2], cl[3]] }); }
   if (fl == 0) { if (fuLit("lvL")) L(50, 172, 70, 1, "255,214,150", [10, 126, 140, 94]); if (FUS.tv && fuPower()) L(35, 150, 22, 0.35, FUS.tvCh == 1 ? "180,230,255" : "150,170,255", [10, 126, 140, 94]); }
   if (fl == 1) {
-    if (fuLit("c1L")) L(106, 120, 32, 0.85, "255,230,190", [80, 86, 50, 54]);
+    if (fuLit("c1L")) L(92, 118, 34, 0.85, "255,230,190", [80, 86, 70, 54]);
     if (fuLit("prL")) L(62, 182, 60, 0.95, "255,232,190", [10, 136, 140, 84]);
     if (fuLit("prLampK")) L(27.5, 151, 14, 0.75, "255,210,140", [10, 136, 140, 84]);
   }
@@ -12398,6 +12398,126 @@ fuBlockAt = function (x, y, f) {
   }
   return null;
 };
+// ---------- درج بيت ستيفن (s4): مرسوم بالتفصيل + نزول/صعود تلقائي سلس ----------
+// الدرج: الخلايا 10..14 × 10..11. فوق (الدور 1) يبدأ من الغرب (عند الممر) وينزل شرقًا؛ تحت (الدور 0) ينتهي عند العمود 14 ويطلع جنوبًا لغرفة المعيشة.
+var ST = null, ST_SNAP = null, ST_FADE = 0, ST_LOGT = 0, ST_N = 12;
+STAIR_OWN = function (b) { return b.id == "s4"; };
+STAIR_PAINT = function (b, f, g, T, A) {
+  if (b.id != "s4") return;
+  var x0 = 10 * A, x1 = 15 * A, y0 = T + 10 * A, y1 = T + 12 * A, n = ST_N, sw = (x1 - x0) / n, i, rng = mul(4471 + f);
+  rr(g, x0, y0, x1 - x0, y1 - y0, "#5a3a1e");
+  for (i = 0; i < n; i++) {
+    var sx = x0 + i * sw, dk = f == 1 ? 0.05 + 0.55 * (i / (n - 1)) : 0.05 + 0.4 * (1 - i / (n - 1));
+    var tread = shade("#b07a42", -dk), grain = shade("#8e5e30", -dk), nose = shade("#d9a066", -dk * 0.8), riser = shade("#5b3818", -dk);
+    rr(g, sx, y0, sw, y1 - y0, tread);
+    for (var k = 0; k < 4; k++) rr(g, sx + 0.3 + rng() * (sw - 0.8), y0 + 0.5 + rng() * (y1 - y0 - 1), 0.5, 0.25, grain);
+    // حافة الدرجة (الأقرب للطالع) فاتحة، وظل الدرجة اللي بعدها
+    var nx = f == 1 ? sx + sw - 0.45 : sx;
+    rr(g, nx, y0, 0.5, y1 - y0, nose);
+    rr(g, f == 1 ? sx + sw - 0.05 : sx - 0.45, y0, 0.5, y1 - y0, riser);
+    // السجادة الحمراء بحواف ذهبية + قضيب نحاس
+    var cy0 = y0 + 3.4, cy1 = y1 - 2.4;
+    rr(g, sx, cy0, sw, cy1 - cy0, shade("#8e1f24", -dk));
+    rr(g, sx, cy0, sw, 0.3, shade("#d8b14a", -dk)); rr(g, sx, cy1 - 0.3, sw, 0.3, shade("#d8b14a", -dk));
+    rr(g, sx + sw * 0.3, cy0 + 1.2, sw * 0.4, 0.25, shade("#b23a3a", -dk));
+    rr(g, nx, cy0 - 0.2, 0.28, cy1 - cy0 + 0.4, shade("#b8933e", -dk * 0.7));
+  }
+  // الدرابزين الخشبي على الحافة الشمالية + أعمدة
+  rr(g, x0, y0, x1 - x0, 1.1, "#4a2c14"); rr(g, x0, y0, x1 - x0, 0.4, "#9a6a3a");
+  for (i = 0; i <= n; i += 2) { var px = Math.min(x1 - 0.7, x0 + i * sw); rr(g, px, y0, 0.7, 1.7, "#3c2410"); rr(g, px, y0, 0.3, 1.7, "#7a4e26"); }
+  rr(g, f == 1 ? x0 : x1 - 0.9, y0, 0.9, 2.2, "#3a220e"); rr(g, f == 1 ? x0 + 0.1 : x1 - 0.8, y0, 0.7, 0.5, "#c9954e"); // عمود البداية
+  if (f == 0) { rr(g, x0, y0, 0.9, y1 - y0, "#3e2612"); rr(g, x0 + 0.9, y0, 0.3, y1 - y0, "rgba(0,0,0,0.3)"); } // جنب الدرج العالي (تحته ما ينمشى)
+};
+(function () { var b4 = BID.s4; if (b4) { b4.img = []; b4.wimg = {}; } })();
+function stS(b, f, x, y) { var c = Math.floor((x - b.x) / CS), r = Math.floor((y - b.y) / CS), row = b.maps[f] && b.maps[f][r]; return !!row && row.charAt(c) == "S"; }
+function stStart(b, down) {
+  var p = player, yS = Math.max(103, Math.min(117, p.y - b.y));
+  ST = { b: b, down: down, i: 0, off: 0, wp: down ? [[101, yS, 1], [146, yS, 1], [145, 126, 0]] : [[145, 112, 0], [100, 112, 1], [94, 112, 1]] };
+  joyV = { x: 0, y: 0 }; p.path = null;
+  if (typeof joyEnd == "function") joyEnd();
+}
+var _stStepTo = bhStepTo;
+bhStepTo = function (e, x, y) {
+  if (e === player) {
+    if (ST) return -1;
+    var b = bAt(x, y);
+    if (b && b.id == "s4" && bAt(e.x, e.y) === b) {
+      var f = e.floor || 0, inS = stS(b, f, x, y), wasS = stS(b, f, e.x, e.y);
+      if (inS && !wasS) {
+        if (f == 1) { stStart(b, true); return -1; }
+        var c0 = Math.floor((e.x - b.x) / CS), r0 = Math.floor((e.y - b.y) / CS);
+        if (c0 == 14 && r0 == 12) { stStart(b, false); return -1; }
+        var now = performance.now(); if (now - ST_LOGT > 2500) { ST_LOGT = now; log("هذا تحت الدرج العالي. اطلع من بدايته (جهة الصالة)."); }
+        return -1;
+      }
+    }
+  }
+  return _stStepTo(e, x, y);
+};
+function stTick(dt) {
+  var s = ST, b = s.b, p = player, w = s.wp[s.i];
+  if (!w) { ST = null; return; }
+  var tx = b.x + w[0], ty = b.y + w[1], dx = tx - p.x, dy = ty - p.y, d = Math.hypot(dx, dy), sp = Math.max(10, plSpeed() * 0.7) * dt;
+  if (Math.abs(dx) > Math.abs(dy) * 0.8) p.dir = dx > 0 ? "E" : "W"; else if (d > 0.01) p.dir = dy > 0 ? "S" : "N";
+  if (d <= sp) { p.x = tx; p.y = ty; s.i++; } else { p.x += dx / d * sp; p.y += dy / d * sp; }
+  var pr = Math.max(0, Math.min(1, (p.x - b.x - 100) / 46)), hh = Math.round(pr * ST_N) / ST_N; // 0 = فوق، 1 = تحت
+  if (s.i >= 2) hh = s.down ? 1 : 0;
+  var wantF = s.i == 1 ? (pr < 0.5 ? 1 : 0) : (s.i == 0 ? (s.down ? 1 : 0) : (s.down ? 0 : 1));
+  if (p.floor != wantF) {
+    try { if (!ST_SNAP) ST_SNAP = document.createElement("canvas"); ST_SNAP.width = cv.width; ST_SNAP.height = cv.height; ST_SNAP.getContext("2d").drawImage(cv, 0, 0); ST_FADE = 1; } catch (e2) { ST_FADE = 0; }
+    p.floor = wantF;
+  }
+  s.off = p.floor == 1 ? hh * 8 : -(1 - hh) * 8;
+  if (s.i >= s.wp.length) { s.off = 0; ST = null; }
+  cam.x = p.x; cam.y = p.y; clampCam();
+}
+update = (function (prev) {
+  return function (dt) {
+    if (ST) { joyV = { x: 0, y: 0 }; }
+    prev(dt);
+    if (ST && !frozen) stTick(Math.min(dt, 0.05));
+    if (ST_FADE > 0) ST_FADE = Math.max(0, ST_FADE - dt / 0.4);
+  };
+})(update);
+draw = (function (prev) {
+  return function () {
+    prev();
+    if (ST_FADE > 0 && ST_SNAP) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = ST_FADE * ST_FADE; ctx.drawImage(ST_SNAP, 0, 0); ctx.restore(); }
+  };
+})(draw);
+chDraw = (function (prev) {
+  return function (e) {
+    if (e !== player || !ST || !ST.off) return prev(e);
+    ctx.save(); ctx.translate(0, ST.off); prev(e); ctx.restore();
+  };
+})(chDraw);
+bhStairBtn = (function (prev) { return function () { prev(); var b = bAt(player.x, player.y); if (ST || (b && b.id == "s4")) stb.style.display = "none"; }; })(bhStairBtn);
+// جدار الدرج الأمامي: طوب أحمر، ويختفي لما ستيفن يقرب من الدرج أو ينزل/يطلع
+STAIR_WALL = function (b, f, g, T, A) {
+  if (b.id != "s4") return;
+  var r = 12, c0 = 10, c1 = f == 1 ? 14 : 13, x0 = c0 * A, x1 = (c1 + 1) * A, fy = r * A + A, bh = 1.25, rng = mul(991 + f), i, j;
+  rr(g, x0, fy, x1 - x0, T, "#c7b79c");
+  for (j = 0; j * bh < T - 0.6; j++) {
+    var yy = fy + j * bh, sh = (j % 2) * 1.4;
+    for (i = -1; x0 + i * 2.8 + sh < x1; i++) {
+      var bx = Math.max(x0, x0 + i * 2.8 + sh), bw = Math.min(x1, x0 + i * 2.8 + sh + 2.55) - bx; if (bw <= 0) continue;
+      rr(g, bx, yy + 0.12, bw, bh - 0.24, shade("#9b4a30", (rng() - 0.5) * 0.18));
+      rr(g, bx, yy + 0.12, bw, 0.22, "rgba(255,220,190,0.18)");
+    }
+  }
+  rr(g, x0, fy, x1 - x0, 0.5, "rgba(0,0,0,0.25)"); rr(g, x0, fy + T - 0.8, x1 - x0, 0.8, "#5e3a26");
+  // غطاء الجدار: حجر فاتح بحافة
+  rr(g, x0, r * A, x1 - x0, A, "#d9cdb6"); rr(g, x0, r * A + A - 0.6, x1 - x0, 0.6, "#a8987c"); rr(g, x0, r * A, x1 - x0, 0.4, "#efe6d4");
+};
+WALL_BEH = function (b, f, q) {
+  if (b.id != "s4" || q.r != 12 || q.c0 > 14 || q.c1 < 10) return false;
+  if (ST) return true;
+  var lx = player.x - b.x, ly = player.y - b.y, pf = player.floor || 0;
+  if (pf != f || bAt(player.x, player.y) !== b) return false;
+  if (f == 1) return lx > 80 && lx < 150 && ly > 100 && ly < 121;
+  return lx > 100 && lx < 150 && ly > 100 && ly < 121;
+};
+(function () { var b4 = BID.s4; if (b4) { b4.img = []; b4.wimg = {}; } })();
 FUS.v12 = 1;
 `;
 

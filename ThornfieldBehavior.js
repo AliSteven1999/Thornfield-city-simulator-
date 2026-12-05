@@ -14777,6 +14777,519 @@ fuTouch = (function (prev) { return function (o) {
 FUS.v16 = 1;
 
 
+// ======================================================================
+// ---------- الحمام (الجولة 8): محاكاة عميقة ----------
+//   باب الحمام بمزلاج بس · صورة المغسلة نفس شكلها بالعالم · الأفعال تحتاج الغرض باليد والحنفية مفتوحة
+//   يدين تغسل بالصورة · فرشاة ومعجون وتفريش بالمراية · واقي الشمس بالمراية · الدش بدون وضعية
+//   حرارة الماء ← حرارة الجسم · بخار يطلع من الباب · الدش والحوض يتعبّون · ليفة لكل واحد · الأغراض تبلى
+// ======================================================================
+FUS.v17 = 1;
+FUS.steam = FUS.steam || 0; FUS.shFl = FUS.shFl || 0; FUS.bsFl = FUS.bsFl || 0; FUS.hFoam = FUS.hFoam || 0; FUS.bFoam = FUS.bFoam || 0; FUS.hShmp = FUS.hShmp || 0;
+FUS.tPlq = FUS.tPlq || [0.3, 0.22, 0.18, 0.12, 0.12, 0.18, 0.24, 0.32, 0.36, 0.26, 0.2, 0.14, 0.14, 0.2, 0.28, 0.38];
+var HM8_DAY = 1440;
+
+// ---------- 1) باب الحمام: مزلاج من برا بس (بدون قفل مفتاح) ----------
+if (PR_BATHD) {
+  Object.defineProperty(PR_BATHD, "locked", { get: function () { return !!FUS.bLt; }, set: function (v) { this._kl = false; FUS.bKl = 0; }, configurable: true });
+  PR_BATHD._kl = false; FUS.bKl = 0;
+}
+delete PR_KEYOF["key:s4:0:6:11"];
+function hm8IsBK(id) { return !!id && !!PKDEF[id] && PKDEF[id].item == "pr_kbath"; }
+function hm8DropBathKey() { Object.keys(PKDEF).forEach(function (id) { if (hm8IsBK(id)) { FUGONE[id] = 1; delete FUDEFLOC[id]; } }); Object.keys(FUC).forEach(function (k) { FUC[k].s.forEach(function (s) { s.slots = s.slots.filter(function (z) { return !hm8IsBK(z); }); }); }); ["R", "L"].forEach(function (h) { if (PS.hands[h] && hm8IsBK(PS.hands[h].id)) PS.hands[h] = null; }); }
+hm8DropBathKey();
+plActions = (function (prev) { return function () {
+  var a = prev(), dr = plNearDoor();
+  if (dr && dr === PR_BATHD) a = a.filter(function (x) { return x[0] != "افتح القفل بالمفتاح" && x[0] != "اقفل بالمفتاح"; });
+  return a;
+}; })(plActions);
+
+// ---------- 2) أغراض جديدة: ليفة لكل واحد بالبيت ----------
+GB.loofahs = [].concat(
+  fuIt("gb_lf_s", "loofah", "ليفة ستيفن (سيليكون دائرية سماوية)", "#7cc8ec", 1, { c2: "#4a9ccc", info: "ليفة سيليكون دائرية بنتوءات ناعمة وحزام لليد. ما تحتفظ بالبكتيريا وتنشف بسرعة." }),
+  fuIt("gb_lf_a", "loofah", "ليفة أمير (شبك أسود)", "#2e2e36", 1, { c2: "#5a5a66", info: "ليفة شبك نايلون سودا منفوخة بحبل." }),
+  fuIt("gb_lf_n", "loofah", "ليفة نادين (شبك وردي وأبيض)", "#f08ab0", 1, { c2: "#fbe8f0", info: "ليفة شبك صغيرة مخططة وردي وأبيض." }),
+  fuIt("gb_lf_l", "loofah", "ليفة ليلى (قفاز تقشير بنفسجي)", "#a88ad0", 1, { c2: "#8a6ab8", info: "قفاز تقشير خشن تلبسه بيدك." })
+);
+if (PK.gb_loofah) PK.gb_loofah.name = "ليفة كريم (طبيعية)";
+GB.loofahs.forEach(function (id) { var sl = FUC.gbCaddy.s[0].slots; if (sl.indexOf(id) < 0) sl.push(id); FUDEFLOC[id] = ["gbCaddy", 0]; });
+var HM8_LFOWN = { gb_lf_s: "ستيفن", gb_lf_a: "أمير", gb_lf_n: "نادين", gb_lf_l: "ليلى", gb_loofah: "كريم" };
+hmIco = (function (prev) { return function (g, k, c, c2, rng, st, key) {
+  if (k != "loofah") return prev(g, k, c, c2, rng, st, key);
+  var d = shade(c, -0.22), l = shade(c, 0.22);
+  function R(x, y, w, h, cc) { fR(g, x, y, w, h, cc); } function P(x, y, cc) { fP(g, x, y, cc); } function E(x, y, rx, ry, cc) { fEl(g, x, y, rx, ry, cc); }
+  if (key == "gb_lf_s") { E(16, 17, 11, 9, d); E(16, 16, 10, 8, c); for (var yy = 10; yy < 24; yy += 2) for (var xx = 8; xx < 25; xx += 2) if ((xx - 16) * (xx - 16) / 90 + (yy - 16) * (yy - 16) / 56 < 1) P(xx + (yy / 2 & 1), yy, l); R(9, 5, 14, 3, c2); R(9, 5, 2, 6, c2); R(21, 5, 2, 6, c2); R(10, 5, 12, 1, l); }
+  else if (key == "gb_lf_l") { R(8, 8, 16, 18, c); R(8, 8, 16, 2, l); R(24, 12, 4, 8, c); for (var y2 = 10; y2 < 26; y2 += 2) for (var x2 = 9; x2 < 24; x2 += 2) P(x2 + (y2 / 2 & 1), y2, d); R(8, 24, 16, 3, c2); R(8, 24, 16, 1, "#ffffff"); }
+  else if (key == "gb_loofah") { R(6, 11, 21, 11, c); R(6, 11, 21, 2, l); R(6, 20, 21, 2, d); for (var q = 0; q < 40; q++) P(7 + rng() * 19 | 0, 12 + rng() * 9 | 0, rng() < 0.5 ? c2 : d); R(4, 12, 2, 9, d); R(27, 12, 2, 9, d); }
+  else { E(16, 17, 11, 10, d); for (var r = 0; r < 70; r++) { var a = rng() * 6.28, rr = Math.sqrt(rng()) * 10; P(16 + Math.cos(a) * rr | 0, 17 + Math.sin(a) * rr * 0.9 | 0, key == "gb_lf_n" ? (r % 3 ? c : c2) : (rng() < 0.5 ? c : l)); } R(15, 4, 2, 5, key == "gb_lf_n" ? "#ffffff" : "#c8443a"); }
+  if (st && st.soap > 0) for (var b = 0; b < 10; b++) E(9 + rng() * 14, 10 + rng() * 12, 1.6, 1.4, "rgba(255,255,255,0.9)");
+  return true;
+}; })(hmIco);
+
+// ---------- 3) الأغراض تبلى: الفرشاة 5 شهور، البطاريات 4 شهور ----------
+function hm8Born(id, maxDays) { var s = fuSt(id); if (s.born == null) s.born = absMin() - Math.round(Math.random() * maxDays) * HM8_DAY; return s.born; }
+Object.keys(PKDEF).forEach(function (id) { if (/^gb_tb_/.test(PKDEF[id].item)) hm8Born(id, PKDEF[id].item == "gb_tb_s" ? 40 : 120); });
+function hm8TbWear(id) { return (absMin() - hm8Born(id, 60)) / (150 * HM8_DAY); } // 1 = خمس شهور
+function hm8TbEff(id) { var w = hm8TbWear(id); return Math.max(0.2, 1 - Math.max(0, w - 0.7) * 1.6); }
+function hm8BatUse(id) { var s = fuSt(id); if (s.use == null) s.use = Math.round(Math.random() * 40) * HM8_DAY; return s.use; }
+function hm8BatDead(id) { return hm8BatUse(id) >= 120 * HM8_DAY; }
+prClkHasBat = (function (prev) { return function () { if (!prev()) return false; return !FUC.prClkB.s[0].slots.some(function (z) { return z && hm8BatDead(z); }); }; })(prClkHasBat);
+fuItName = (function (prev) { return function (id) {
+  var n = prev(id), k = fuIK(id), s = FUST[id];
+  if (k == "battery" && s && s.use != null) { var p = Math.max(0, Math.round(100 - s.use / (120 * HM8_DAY) * 100)); n += p <= 0 ? " · فاضية" : " · " + p + "%"; }
+  if (k == "tbrush") { var w = hm8TbWear(id); if (w > 1) n += " · شعيراتها طاحت"; else if (w > 0.7) n += " · شعيراتها منفوشة"; if (s && s.paste > 0) n += " · عليها معجون"; else if (s && s.foam) n += " · فيها رغوة"; }
+  return n;
+}; })(fuItName);
+hmIco = (function (prev) { return function (g, k, c, c2, rng, st, key) {
+  if (k != "tbrush") return prev(g, k, c, c2, rng, st, key);
+  var l = shade(c, 0.16), d = shade(c, -0.2), id = null; Object.keys(FUST).forEach(function (z) { if (FUST[z] === st) id = z; });
+  var w = id ? hm8TbWear(id) : 0;
+  fR(g, 4, 15, 18, 3, c); fR(g, 4, 15, 18, 1, l); fR(g, 4, 17, 18, 1, d); fR(g, 22, 14, 7, 5, c); fP(g, 6, 16, shade(c, 0.3));
+  for (var bx = 23; bx < 29; bx++) { if (w > 1 && (bx % 2)) continue; var sp = w > 0.7 ? ((bx - 26) * 0.5) : 0; fP(g, bx + sp, 12, c2); fP(g, bx + sp * 0.5, 13, c2); if (w > 0.7) fP(g, bx + sp * 1.6, 11, shade(c2, -0.1)); }
+  if (st && st.paste > 0) { fR(g, 23, 10, 6, 2, "#ffffff"); fR(g, 24, 9, 4, 1, "#f4f8fa"); fP(g, 25, 10, "#7cc8ec"); }
+  else if (st && st.foam) { fP(g, 23, 11, "#ffffff"); fP(g, 26, 11, "#ffffff"); fP(g, 28, 12, "#ffffff"); }
+  return true;
+}; })(hmIco);
+
+// ---------- 4) صورة المغسلة: نفس شكلها بالعالم، الحوض بالنص والحواف صغيرة ----------
+HM7.mir = [64, 10, 128, 132]; HM7.shelf = [26, 146, 204, 42]; HM7.rim = [22, 200, 212, 46]; HM7.under = [28, 262, 200, 70]; HM7.tap = [108, 182, 44, 26];
+var HM8_B = { cx: 128, cy: 226, rx: 50, ry: 18 };
+function hm8InBasin(x, y) { var dx = (x - HM8_B.cx) / HM8_B.rx, dy = (y - HM8_B.cy) / HM8_B.ry; return dx * dx + dy * dy < 1; }
+hm7Fix = function () {
+  var spots = [[48, 216], [208, 216], [48, 236], [208, 236], [72, 240]], used = 0;
+  FUC.gbSink.s[0].slots.forEach(function (id) { if (!id) return; var p = FUPOS[id]; if (!p || !hm7In(HM7.rim, p[0], p[1]) || hm8InBasin(p[0], p[1])) FUPOS[id] = spots[used++ % spots.length].slice(); });
+  FUC.gbUnder.s[0].slots.forEach(function (id) { if (id && FUPOS[id] && !hm7In(HM7.under, FUPOS[id][0], FUPOS[id][1])) delete FUPOS[id]; });
+};
+hm7BgSink = function (g, S, C, rng) {
+  FU_HITS.length = 0;
+  var M = HM7.mir, X0 = 20, X1 = 236;
+  hm7Tiles(g, 0, 0, S.W, 254, "#f2f5f6", "#d2d8dc", rng);
+  fR(g, 0, 338, S.W, 6, "#5a5e66"); fR(g, 0, 338, S.W, 1, "#6e737b"); for (var fl = 0; fl < S.W; fl += 12) fR(g, fl, 339, 1, 5, "#464a52");
+  // شريط الضو فوق المراية (نفس العالم)
+  fR(g, M[0] + 6, 0, M[2] - 12, 2, "#fff6d8"); fR(g, M[0] + 2, 2, M[2] - 4, 2, "#b8c0c6"); g.globalAlpha = 0.22; fR(g, M[0], 4, M[2], 4, "#fff4cc"); g.globalAlpha = 1;
+  // المراية: إطار كروم بثلاث درجات، والانعكاس
+  fR(g, M[0] - 6, M[1] - 5, M[2] + 12, M[3] + 10, "#8e989f"); fR(g, M[0] - 5, M[1] - 4, M[2] + 10, M[3] + 8, "#d3dade"); fR(g, M[0] - 5, M[1] - 4, M[2] + 10, 2, "#f2f6f8"); fR(g, M[0] - 5, M[1] - 4, 2, M[3] + 8, "#eef3f6"); fR(g, M[0] + M[2] + 3, M[1] - 4, 2, M[3] + 8, "#a9b3ba"); fR(g, M[0] - 1, M[1] - 1, M[2] + 2, M[3] + 2, "#9aa5ad");
+  var rg = mul(77); hm7Tiles(g, M[0], M[1], M[2], M[3], "#dbe7ee", "#bfd0da", rg);
+  fR(g, M[0], M[1] + M[3] - 14, M[2], 14, "#8e9aa4"); for (var fx = M[0]; fx < M[0] + M[2]; fx += 10) fR(g, fx, M[1] + M[3] - 14, 1, 14, "#7d8993");
+  var L = sbLook(); L.seed = 7; var sp = sbFront128(L), cx = mk(128, 128), gx = cx.getContext("2d"); gx.imageSmoothingEnabled = false; gx.translate(128, 0); gx.scale(-1, 1); gx.drawImage(sp, 0, 0);
+  g.drawImage(cx, M[0], M[1] + 2);
+  g.globalAlpha = 0.12; fR(g, M[0], M[1], M[2], M[3], "#8fc0dc"); g.globalAlpha = 1;
+  for (var q = 0; q < 3; q++) fLine(g, M[0] + 4 + q * 6, M[1] + 40, M[0] + 34 + q * 6, M[1] + 4, "rgba(255,255,255," + (0.35 - q * 0.1).toFixed(2) + ")");
+  if (FUS.fog > 0.05) { g.globalAlpha = Math.min(0.92, FUS.fog); fR(g, M[0], M[1], M[2], M[3], "#eef2f4"); g.globalAlpha = 1; for (var d = 0; d < 14 * FUS.fog; d++) fR(g, M[0] + rng() * M[2], M[1] + rng() * M[3], 1, 2 + rng() * 4, "rgba(200,214,222,0.8)"); fuLabel(g, "عليها بخار… المسها تمسحها", M[0] + M[2] / 2, M[1] + M[3] / 2, "#7a8a96"); }
+  fuHit(M[0], M[1], M[2], M[3], { act: "mirror" });
+  // الرف الزجاجي: بعرض المغسلة، حافته خضرا، وكتفين كروم
+  var gy = HM7.shelf[1] + HM7.shelf[3] - 10;
+  fR(g, X0 + 4, gy, X1 - X0 - 8, 5, "rgba(204,230,242,0.82)"); fR(g, X0 + 4, gy, X1 - X0 - 8, 1, "#ffffff"); fR(g, X0 + 4, gy + 4, X1 - X0 - 8, 1, "#8fbcc6");
+  [X0 + 10, X1 - 18].forEach(function (bx) { fR(g, bx, gy + 5, 8, 4, "#b2bcc4"); fR(g, bx, gy + 5, 8, 1, "#eef3f6"); fR(g, bx + 2, gy + 9, 4, 2, "#8f9aa2"); });
+  // سطح المغسلة: نفس عرض الخزانة، الحوض بالنص، والحواف صغيرة
+  var ty = 198;
+  fR(g, X0 - 2, ty - 2, X1 - X0 + 4, 2, "#c4cacd");
+  fR(g, X0, ty, X1 - X0, 54, "#f5f6f4"); fR(g, X0, ty, X1 - X0, 2, "#ffffff"); fR(g, X0, ty, 2, 54, "#ffffff"); fR(g, X1 - 2, ty, 2, 54, "#d8dbd9");
+  for (var s2 = 0; s2 < 30; s2++) fP(g, X0 + rng() * (X1 - X0), ty + 2 + rng() * 46, "#eceeeb"); fR(g, X0, ty + 50, X1 - X0, 4, "#dfe2e0"); fR(g, X0, ty + 53, X1 - X0, 1, "#c3c8c5");
+  var B = HM8_B;
+  fEl(g, B.cx, B.cy, B.rx + 4, B.ry + 3, "#d5dde1"); fEl(g, B.cx, B.cy + 0.5, B.rx + 2, B.ry + 1.5, "#e4eaed"); fEl(g, B.cx + 1, B.cy + 2, B.rx - 2, B.ry - 2, "#ced9df"); fEl(g, B.cx + 2, B.cy + 4, B.rx - 8, B.ry - 6, "#c4d0d7");
+  fEl(g, B.cx - 18, B.cy - 6, 14, 4, "#eef3f5");
+  fR(g, B.cx - 3, B.cy - B.ry + 3, 6, 2, "#b0bbc2"); fR(g, B.cx - 3, B.cy - B.ry + 3, 6, 1, "#7d8990"); // فتحة الفيضان
+  // الماء بالحوض (يتعبّى لو الحنفية مفتوحة فترة طويلة)
+  if (FUS.bsFl > 0.03) { var lv = Math.min(1, FUS.bsFl); g.globalAlpha = 0.55 + lv * 0.25; fEl(g, B.cx + 1, B.cy + 3 - lv * 2, (B.rx - 6) * (0.55 + lv * 0.45), (B.ry - 5) * (0.55 + lv * 0.45), "#9cc8e4"); g.globalAlpha = 1; fR(g, B.cx - 20, B.cy - lv * 3, 10, 1, "#e6f4fc"); fR(g, B.cx + 8, B.cy + 2 - lv * 2, 7, 1, "#e6f4fc"); }
+  else { fEl(g, B.cx + 2, B.cy + 6, 5, 3, "#9aa5ab"); fEl(g, B.cx + 2, B.cy + 6, 3, 2, "#5f6a70"); for (var dr = -2; dr <= 2; dr += 2) fP(g, B.cx + 2 + dr, B.cy + 6, "#b9c3c8"); }
+  // الخلاط: جسم كروم بالوسط ورا الحوض، فوهة، وذراع على اليمين (المسها تفتح/تسكّر)
+  var fxm = B.cx, T = HM7.tap;
+  fR(g, fxm - 6, ty - 2, 12, 4, "#a6b1b9"); fR(g, fxm - 5, ty - 14, 10, 14, "#c3ccd3"); fR(g, fxm - 5, ty - 14, 3, 14, "#f2f6f8"); fR(g, fxm + 3, ty - 14, 2, 14, "#8f9ba3");
+  fR(g, fxm - 3, ty - 18, 6, 4, "#d2dade"); fR(g, fxm - 3, ty - 18, 6, 1, "#ffffff");
+  fR(g, fxm - 3, ty + 2, 6, 9, "#c3ccd3"); fR(g, fxm - 3, ty + 2, 2, 9, "#eef3f6"); fR(g, fxm - 3, ty + 10, 6, 2, "#7f8a92");
+  var la = FUS.bTap ? -4 : 0; fLine(g, fxm + 3, ty - 17, fxm + 16, ty - 20 + la, "#9ba7af"); fLine(g, fxm + 3, ty - 16, fxm + 16, ty - 19 + la, "#e6ecf0"); fR(g, fxm + 15, ty - 21 + la, 3, 3, "#b6c0c7");
+  if (FUS.bTap) { var t0 = performance.now(); fR(g, fxm - 1, ty + 12, 3, B.cy + 2 - ty - 12, "rgba(166,212,244,0.85)"); fR(g, fxm, ty + 12 + (t0 / 20 % 14), 1, 3, "#ffffff"); fEl(g, fxm, B.cy + 3, 8, 3, "rgba(166,212,244,0.55)"); fP(g, fxm - 6, B.cy + 2, "#ffffff"); fP(g, fxm + 5, B.cy + 4, "#ffffff"); }
+  fuHit(T[0], T[1], T[2], T[3], { act: "tap" });
+};
+hm7CabIn = function (g) {
+  var y0 = 256, y1 = 340;
+  fR(g, 22, y0, 212, y1 - y0 - 2, "#cfc8ba"); fR(g, 26, y0 + 2, 204, y1 - y0 - 10, "#ddd6c8"); fR(g, 26, y0 + 2, 204, 4, "#c3bcae"); fR(g, 26, y1 - 12, 204, 4, "#e8e2d6");
+  fR(g, 125, y0, 6, 22, "#b8c2ca"); fR(g, 125, y0, 2, 22, "#eef2f4"); fR(g, 125, y0 + 20, 22, 6, "#b8c2ca"); fR(g, 125, y0 + 20, 22, 2, "#e4e9ec"); fR(g, 141, y0 + 6, 6, 18, "#b8c2ca"); fR(g, 141, y0 + 6, 32, 6, "#b8c2ca"); fR(g, 141, y0 + 6, 32, 2, "#e4e9ec"); fR(g, 172, y0 + 4, 6, 10, "#9aa4ab");
+  fR(g, 96, y0 + 2, 3, 18, "#c79a6a"); fEl(g, 97, y0 + 20, 3, 3, "#e8584a"); fR(g, 160, y0 + 2, 3, 18, "#c79a6a"); fEl(g, 161, y0 + 20, 3, 3, "#4a9ae8");
+};
+hm7Cab = function (g) {
+  var y0 = 256, y1 = 340, X0 = 22, X1 = 234;
+  if (FUS.gbUD) {
+    [[4, 20], [236, 252]].forEach(function (d, i) { fR(g, d[0], y0 + 2, d[1] - d[0], y1 - y0 - 6, "#eef0ee"); fR(g, d[0], y0 + 2, d[1] - d[0], 1, "#ffffff"); fR(g, i ? d[1] - 2 : d[0], y0 + 2, 2, y1 - y0 - 6, "#d0d4d2"); fR(g, i ? d[0] + 3 : d[1] - 5, y0 + 22, 2, 24, "#a9b3ba"); fP(g, i ? d[0] + 3 : d[1] - 5, y0 + 22, "#eef2f4"); });
+    fuHit(0, y0, 22, y1 - y0, { act: "gbUD" }); fuHit(234, y0, 22, y1 - y0, { act: "gbUD" });
+    return;
+  }
+  fR(g, X0, y0, X1 - X0, y1 - y0 - 2, "#f2f3f1"); fR(g, X0, y0, X1 - X0, 1, "#ffffff"); fR(g, X1 - 1, y0, 1, y1 - y0 - 2, "#d2d6d4");
+  var dw = (X1 - X0 - 6) / 2;
+  [X0 + 2, X0 + 4 + dw].forEach(function (x) { fR(g, x, y0 + 2, dw, y1 - y0 - 8, "#f8f9f7"); fR(g, x, y0 + 2, dw, 1, "#ffffff"); fR(g, x + 6, y0 + 8, dw - 12, y1 - y0 - 20, "#eceeec"); fR(g, x + 6, y0 + 8, dw - 12, 2, "#dadedc"); fR(g, x + 6, y0 + 8, 2, y1 - y0 - 20, "#dadedc"); fR(g, x + dw - 8, y0 + 8, 2, y1 - y0 - 20, "#ffffff"); fR(g, x + 6, y1 - 14, dw - 12, 2, "#ffffff"); fR(g, x + dw - 1, y0 + 2, 1, y1 - y0 - 8, "#d0d4d2"); });
+  fR(g, 127, y0 + 2, 2, y1 - y0 - 8, "#c9cdcb");
+  [119, 135].forEach(function (hx) { fR(g, hx, y0 + 22, 3, 30, "#aab4bb"); fR(g, hx, y0 + 22, 1, 30, "#eef3f6"); fR(g, hx, y0 + 51, 3, 1, "#7f8a92"); });
+  fR(g, X0 + 4, y1 - 6, X1 - X0 - 8, 4, "#a7aaa8");
+  fuHit(X0, y0, X1 - X0, y1 - y0, { act: "gbUD" });
+};
+fuSceneTap = (function (prev) { return function (C, x, y) {
+  if (C.id == "gbSink" && hm8InBasin(x, y)) {
+    var onAct = FU_HITS.some(function (h) { return (h.act || h.id) && x >= h.x && y >= h.y && x <= h.x + h.w && y <= h.y + h.h; });
+    if (!onAct) { log("هذا الحوض نفسه. حط الأغراض على الحافة يمين أو يسار الحوض."); return; }
+  }
+  return prev(C, x, y);
+}; })(fuSceneTap);
+
+// ---------- 5) يدين ستيفن بالصورة: تجي من تحت، تغسل بالحوض، وترجع ----------
+var HM8_ANIM = null;
+function hm8Anim(kind, done) {
+  var o = FUID.gbSink;
+  if (!(FU_UI && FU_UI.o === o)) fuOpen(o);
+  HM8_ANIM = { k: kind, t0: performance.now(), dur: kind == "brush" ? 1500 : 2000, done: done };
+  (function step() {
+    if (!HM8_ANIM) return; var p = (performance.now() - HM8_ANIM.t0) / HM8_ANIM.dur;
+    if (FU_UI && FU_UI.o === o) fuRedrawScene(FUC.gbSink);
+    if (p < 1) requestAnimationFrame(step); else { var f = HM8_ANIM.done; HM8_ANIM = null; if (FU_UI && FU_UI.o === o) fuRedrawScene(FUC.gbSink); if (f) f(); }
+  })();
+}
+function hm8Hand(g, x, y, flip, sk, sl) { // ساعد + كف من فوق (بكسلات)
+  var d = shade(sk, -0.16), l = shade(sk, 0.1);
+  fR(g, x - 9, y + 16, 18, 120, sk); fR(g, x - 9, y + 16, 3, 120, l); fR(g, x + 6, y + 16, 3, 120, d);
+  if (sl) { fR(g, x - 11, y + 70, 22, 70, sl); fR(g, x - 11, y + 70, 22, 3, shade(sl, 0.2)); fR(g, x + 8, y + 70, 3, 70, shade(sl, -0.2)); }
+  fR(g, x - 10, y, 20, 18, sk); fR(g, x - 10, y, 20, 2, l); fR(g, x + 8, y + 2, 2, 16, d);
+  for (var f = 0; f < 4; f++) { var fx = x - 9 + f * 5; fR(g, fx, y - 8 + (f == 0 || f == 3 ? 2 : 0), 4, 9, sk); fR(g, fx, y - 8 + (f == 0 || f == 3 ? 2 : 0), 4, 1, l); fR(g, fx + 3, y - 7, 1, 8, d); fR(g, fx, y - 8 + (f == 0 || f == 3 ? 2 : 0), 4, 1, "#f0d2c0"); }
+  var tx = flip ? x + 10 : x - 14; fR(g, tx, y + 4, 4, 10, sk); fR(g, tx, y + 4, 4, 1, l);
+}
+function hm8DrawAnim(g) {
+  var A = HM8_ANIM; if (!A) return;
+  var p = Math.min(1, (performance.now() - A.t0) / A.dur), B = HM8_B, sk = FU_SKIN, sl = PS.eq.top[0] ? fuCol(PS.eq.top[0]) : null;
+  var up = p < 0.22 ? p / 0.22 : (p > 0.82 ? 1 - (p - 0.82) / 0.18 : 1), e = 1 - (1 - up) * (1 - up);
+  var baseY = 360, tgtY = B.cy - 6, y = baseY + (tgtY - baseY) * e, rub = p > 0.22 && p < 0.82 ? Math.sin(performance.now() / 55) * 6 : 0;
+  if (A.k == "face" && p > 0.6) y = tgtY - (p - 0.6) / 0.22 * 120 * (p < 0.82 ? 1 : 0); // تغرف ماء وترفعه لوجهك
+  if (A.k == "brush") {
+    hm8Hand(g, B.cx + 12, y, false, sk, sl);
+    var bc = A.col || "#7cc0e8"; fR(g, B.cx - 26, y + 2, 34, 5, bc); fR(g, B.cx - 26, y + 2, 34, 1, shade(bc, 0.25)); fR(g, B.cx - 34, y - 2, 9, 9, bc); for (var bx = B.cx - 33; bx < B.cx - 26; bx++) fR(g, bx, y - 7 + (bx % 2), 1, 5, "#f4f2ea");
+    if (p > 0.22 && p < 0.82) for (var w = 0; w < 6; w++) fR(g, B.cx - 33 + w, y - 2 + ((performance.now() / 40 + w * 7) % 10), 1, 2, "rgba(220,240,252,0.9)");
+    return;
+  }
+  hm8Hand(g, B.cx - 16 + rub, y, false, sk, sl); hm8Hand(g, B.cx + 16 - rub, y + 2, true, sk, sl);
+  if (p > 0.25 && p < 0.85) { var fc = A.k == "face" ? "rgba(232,250,244,0.95)" : "rgba(255,255,255,0.95)", rr = mul(Math.floor(performance.now() / 90));
+    for (var b = 0; b < 22; b++) fEl(g, B.cx - 20 + rr() * 40, y - 4 + rr() * 20, 1.5 + rr() * 2.5, 1.5 + rr() * 2, fc);
+    for (var dd = 0; dd < 8; dd++) fR(g, B.cx - 14 + rr() * 28, y + 18 + rr() * 22, 1, 3, "rgba(166,212,244,0.9)"); }
+}
+fuRenderScene = (function (prev) { return function (C) {
+  var cv = prev(C); if (HM8_ANIM && (C.id == "gbSink" || C.id == "gbShelf" || C.id == "gbUnder")) { var g = cv.getContext("2d"); g.imageSmoothingEnabled = false; hm8DrawAnim(g); }
+  return cv;
+}; })(fuRenderScene);
+
+// ---------- 6) أزرار المغسلة: الغرض لازم يكون باليد، والحنفية مفتوحة ----------
+function hm8HandK(kinds) { var r = null; ["R", "L"].forEach(function (h) { var it = PS.hands[h]; if (!r && it && kinds.indexOf(fuIK(it.id)) >= 0) r = { h: h, id: it.id, k: fuIK(it.id) }; }); return r; }
+function hm8NeedTap() { if (!FUS.bTap) { log("الحنفية مسكّرة. افتحها أول (المس ذراع الخلاط بصورة المغسلة)."); return true; } return false; }
+plActions = (function (prev) { return function () {
+  var a = prev(), nearS = hmNear("gbSink", 7) && !player.pose, nearK = typeof FUID.ktSinkC != "undefined" && hmNear("ktSinkC", 8);
+  if (nearS && !nearK) a = a.filter(function (x) { var l = x[0]; return !(l.indexOf("اغسل يديك") == 0 || l == "فرّش أسنانك" || l.indexOf("اغسل وجهك") == 0 || l == "حط واقي الشمس" || l == "اشرب من الحنفية"); });
+  a = a.filter(function (x) { return x[0] != "اشرب من الحنفية"; });
+  function A(l, f, d, ic) { a.unshift([l, f, !!d, ic || "wash"]); }
+  // فرشاة + معجون باليدين ← حط معجون على الفرشاة (بأي مكان)
+  var tb = hm8HandK(["tbrush"]), tp = hm8HandK(["tpaste"]);
+  if (tb && tp) A(fuSt(tb.id).paste > 0 ? "الفرشاة عليها معجون" : "حط معجون على الفرشاة", function () {
+    var s = fuSt(tb.id); if (s.paste > 0) { log("فيه معجون على الفرشاة أصلًا. روح للمراية وانقر على شفايفك."); return; }
+    if (!hmUse(tp.id, 1)) { log("معجون الأسنان خلص… الأنبوب فاضي."); return; }
+    s.paste = 1; FUICO2 = {}; fuSnd("pour"); log("ستيفن عصر حبة معجون بيضا على " + fuItName(tb.id).split(" · ")[0] + ". رجّع المعجون مكانه، وروح للمراية وانقر على شفايفك."); }, fuSt(tb.id).paste > 0, "wash");
+  if (nearS && !nearK) {
+    var so = hm8HandK(["lsoap", "barsoap"]), fw = hm8HandK(["fwash"]), empty = !PS.hands.R && !PS.hands.L;
+    if (so) A("اغسل يديك بالصابون", function () {
+      if (hm8NeedTap()) return; var bar = so.k == "barsoap"; if (!hmUse(so.id, bar ? 0.6 : 2)) { log("الصابون خلص."); return; }
+      hm8Anim("hands", function () { FUS.hDirty = 0; plAdvance(1); log("ستيفن غسل يديه بالصابون" + (bar ? " (صابون الزيتون)" : " السائل (ريحة ياسمين)") + " وشطفها بالماء."); });
+      fuSnd("tap"); }, false, "wash");
+    if (fw) A("اغسل وجهك بالغسول", function () {
+      if (hm8NeedTap()) return; if (!hmUse(fw.id, 2)) { log("الغسول خلص."); return; }
+      hm8Anim("face", function () { FUS.bDirt = Math.max(0, FUS.bDirt - 0.06); FUS.bDust *= 0.5; FUS.face = absMin(); plAdvance(2); log("ستيفن غسل وجهه بالغسول اللطيف وشطفه. (نشّفه بمنشفة الوجه)"); });
+      fuSnd("tap"); }, false, "wash");
+    if (empty && FUS.bTap) {
+      A("اغسل يديك بالماء", function () { hm8Anim("hands", function () { FUS.hDirty = Math.min(FUS.hDirty, 0.5); plAdvance(1); log("ستيفن غسل يديه بالماء بس… مو نظيفة تمام بدون صابون."); }); fuSnd("tap"); }, false, "wash");
+      A("اغسل وجهك بالماء", function () { hm8Anim("face", function () { FUS.bDirt = Math.max(0, FUS.bDirt - 0.03); FUS.bDust *= 0.6; FUS.face = absMin(); plAdvance(1); log("ستيفن رش ماء على وجهه بكفوفه."); }); fuSnd("tap"); }, false, "wash");
+    }
+    if (tb && fuSt(tb.id).foam) A("اغسل الفرشاة", function () {
+      if (hm8NeedTap()) return; var s = fuSt(tb.id);
+      hm8Anim("brush", function () { s.foam = 0; s.wet = 1; FUICO2 = {}; log("ستيفن شطف " + fuItName(tb.id).split(" · ")[0] + " تحت الماء ونفضها. رجّعها مكانها بالكوب."); });
+      HM8_ANIM.col = fuCol(tb.id); fuSnd("tap"); }, false, "wash");
+  }
+  return a;
+}; })(plActions);
+// بلّل شعرك من المغسلة: الحنفية لازم تكون مفتوحة
+sbWaterSrc = (function (prev) { return function () { var w = prev(); if (w == "bsink" && !FUS.bTap) return null; return w; }; })(sbWaterSrc);
+
+// ---------- 7) التفريش بالمراية: انقر شفايفك والفرشاة بيدك ← تبان أسنانك وتفرّش ----------
+SB_ZT.lip.tbrush = 1; SB_ZT.face.sunscr = 1;
+SB_QTY.sunscr = [[0.3, "0.3"], [0.5, "0.5"], [1, "1"], [1.5, "1.5"]];
+sbUseTool = (function (prev) { return function (t, p, cv, upd) {
+  if (t.k != "tbrush") return prev(t, p, cv, upd);
+  var M = SB_MIR, s = fuSt(t.id);
+  if (!(s.paste > 0)) { log("الفرشاة ما عليها معجون. امسك المعجون بيدك الثانية واضغط «حط معجون على الفرشاة»."); return; }
+  if (M.tool) sbMirCommit();
+  M.tool = "teeth"; M.id = t.id; M.A = [1]; M.paste = s.paste; M.foam = []; M.br = null; M.strokes = 0; M.eff = hm8TbEff(t.id);
+  if (s.foam) log("الفرشاة ما انشطفت آخر مرة… مو نظيفة.");
+  log("ستيفن فتح فمه قدام المراية. حرّك الفرشاة على أسنانه (اسحب بإصبعك)." + (M.eff < 0.7 ? " شعيرات الفرشاة منفوشة… ما تنظف زين، تحتاج فرشاة جديدة." : ""));
+  fuSnd("cloth");
+}; })(sbUseTool);
+// أماكن الأسنان (فضاء الفم 64×32 كما يبان بالمراية)
+var HM8_TW = [5, 5, 5, 6, 6, 5, 5, 5];
+function hm8Teeth() { var r = [], x = 11; HM8_TW.forEach(function (w, i) { var dz = Math.abs(i - 3.5), sh = dz > 2.5 ? 1 : 0; r.push({ i: i, x: x, y: 8 + sh, w: w, h: 7 - sh }); r.push({ i: 8 + i, x: x, y: 17, w: w, h: 6 - sh }); x += w + 0.5; }); return r; }
+function hm8MouthPx() {
+  var c = mk(64, 32), g = c.getContext("2d"), sk = FU_SKIN, M = SB_MIR, rng = mul(31);
+  fR(g, 0, 0, 64, 32, sk); fR(g, 0, 0, 64, 4, shade(sk, -0.04)); fR(g, 0, 28, 64, 4, shade(sk, -0.06));
+  fEl(g, 32, 16, 28, 13, "#b86a5a"); fEl(g, 32, 16, 26, 11, "#3a1218"); // الشفايف وجوّا الفم
+  fEl(g, 32, 27, 18, 4, "#c25a62"); fEl(g, 32, 27, 14, 2.5, "#d27078"); // اللسان
+  fR(g, 8, 6, 48, 3, "#d97a82"); fR(g, 8, 23, 48, 2, "#d97a82"); // اللثة
+  hm8Teeth().forEach(function (t) {
+    var pl = FUS.tPlq[t.i] || 0, base = hm7Mix("#f6f3ea", "#d6bd72", Math.min(0.85, pl * 0.9));
+    fR(g, t.x, t.y, t.w, t.h, base); fR(g, t.x, t.y, 1, t.h, shade("#f6f3ea", -0.08)); fR(g, t.x + t.w - 1, t.y, 1, t.h, shade("#f6f3ea", -0.12)); fP(g, t.x + 1, t.y + (t.i < 8 ? t.h - 2 : 1), "#ffffff");
+    var n = Math.round(pl * 7); for (var k = 0; k < n; k++) fP(g, t.x + rng() * t.w | 0, t.i < 8 ? t.y + rng() * 2 | 0 : t.y + t.h - 1 - (rng() * 2 | 0), pl > 0.5 ? "#b89a48" : "#d8c27e");
+  });
+  (M && M.foam || []).forEach(function (f) { g.globalAlpha = 0.85; fR(g, f[0], f[1], 2, 1, "#ffffff"); fP(g, f[0] + 1, f[1] - 1, "#f4f8fa"); g.globalAlpha = 1; });
+  if (M && M.br) { var bx = M.br[0], by = M.br[1], bc = fuCol(M.id); fR(g, bx - 3, by - 2, 6, 4, "#f4f2ea"); fR(g, bx - 3, by - 2, 6, 1, "#ffffff"); if (M.paste > 0.05) fR(g, bx - 2, by - 3, 4, 1, "#ffffff"); fR(g, bx + 3, by - 1, 30, 3, bc); fR(g, bx + 3, by - 1, 30, 1, shade(bc, 0.25)); }
+  return c;
+}
+sbMirPaint = (function (prev) { return function (cv) {
+  var M = SB_MIR; if (!M || M.tool != "teeth") return prev(cv);
+  var sc = 6, fw = 8, W = 64 * sc + fw * 2, H = 32 * sc + fw * 2, g = cv.getContext("2d");
+  M.crop = [0, 0, 64, 32]; M.sc = sc; M.fw = fw; if (cv.width != W || cv.height != H) { cv.width = W; cv.height = H; }
+  g.imageSmoothingEnabled = false; g.fillStyle = "#a8b0b8"; g.fillRect(0, 0, W, H); g.fillStyle = "#e8eef2"; g.fillRect(2, 2, W - 4, H - 4); g.fillStyle = "#ffffff"; g.fillRect(2, 2, W - 4, 2);
+  g.drawImage(hm8MouthPx(), fw, fw, 64 * sc, 32 * sc);
+  g.fillStyle = "rgba(255,255,255,0.16)"; for (var q = 0; q < 3; q++) g.fillRect(fw + 6 + q * 4, fw + 4, 2, Math.round((H - fw * 2) * 0.3));
+}; })(sbMirPaint);
+function hm8BrushAt(mx, my) {
+  var M = SB_MIR; M.br = [mx, my]; M.strokes++;
+  var k = M.paste > 0.05 ? 1 : 0.35, e = M.eff;
+  hm8Teeth().forEach(function (t) { if (mx >= t.x - 3 && mx <= t.x + t.w + 3 && my >= t.y - 3 && my <= t.y + t.h + 3) FUS.tPlq[t.i] = Math.max(0, FUS.tPlq[t.i] - 0.03 * k * e); });
+  M.paste = Math.max(0, M.paste - 0.012);
+  if (M.foam.length < 140 && Math.random() < 0.7) M.foam.push([Math.round(mx - 3 + Math.random() * 6), Math.round(my - 2 + Math.random() * 4)]);
+}
+function hm8Clean() { var s = 0; FUS.tPlq.forEach(function (v) { s += v; }); return Math.max(0, Math.round(100 - s / FUS.tPlq.length * 100)); }
+sbFaceRub = (function (prev) { return function (p0, p1) {
+  var M = SB_MIR; if (!M || M.tool != "teeth") return prev(p0, p1);
+  var n = Math.max(1, Math.ceil(Math.hypot(p1[0] - p0[0], p1[1] - p0[1])));
+  for (var s = 0; s <= n; s++) hm8BrushAt(63 - (p0[0] + (p1[0] - p0[0]) * s / n), p0[1] + (p1[1] - p0[1]) * s / n);
+  if (M.strokes % 25 == 0) fuSnd("cloth");
+}; })(sbFaceRub);
+sbMirTap2 = (function (prev) { return function (p, cv, upd) { var M = SB_MIR; if (M && M.tool == "teeth") { hm8BrushAt(63 - p[0], p[1]); return; } return prev(p, cv, upd); }; })(sbMirTap2);
+sbMirCommit = (function (prev) { return function () {
+  var M = SB_MIR; if (!M) return;
+  if (M.tool == "teeth") {
+    var s = fuSt(M.id); s.paste = 0; s.foam = 1; FUS.teeth = absMin(); FUICO2 = {};
+    if (M.strokes > 0) plAdvance(Math.max(1, Math.min(3, Math.round(M.strokes / 60))));
+    log(M.strokes < 10 ? "ستيفن حط الفرشاة بفمه وطلّعها… ما فرّش تقريبًا." : "ستيفن فرّش أسنانه وتفل الرغوة. نظافة الأسنان: " + hm8Clean() + "%." + (hm8Clean() < 75 ? " بعض الأماكن لسا فيها بقايا صفرا." : " نفَسه صار منعش.") + " لا تنسى تشطف الفرشاة.");
+    M.tool = null; M.id = null; M.A = null; M.foam = null; M.br = null; FSPR = {}; plHudT = 0; return;
+  }
+  if (M.tool == "serum" && M.id && fuIK(M.id) == "sunscr") {
+    var c = M.used > 0 ? sbFaceCov() : 0; if (M.used > 0) { FUS.sunT = dayN; FUS.sunC = c; plAdvance(1); log(c < 0.4 ? "ستيفن حط واقي الشمس بس ما وزّعه زين… أماكن من وجهه بدون حماية." : "ستيفن وزّع واقي الشمس على وجهه (" + Math.round(c * 100) + "%)."); }
+    M.tool = null; M.id = null; M.A = null; M.used = 0; FSPR = {}; plHudT = 0; return;
+  }
+  return prev();
+}; })(sbMirCommit);
+sbMir2UI = (function (prev) { return function () {
+  prev(); var M = SB_MIR; if (!M) return;
+  var side = items.querySelector(".fuside"), info = side && side.querySelector(".funote"), cv = items.querySelector("canvas.fucv"); if (!side || !cv) return;
+  var bt = document.createElement("button"); bt.className = "it"; bt.textContent = "خلصت التفريش"; bt.style.display = "none";
+  bt.onclick = function () { sbMirCommit(); buildMenu("sbmir"); }; side.insertBefore(bt, side.querySelector(".cancel"));
+  function ref() { var t = SB_MIR && SB_MIR.tool == "teeth"; bt.style.display = t ? "" : "none"; if (t && info) info.textContent = "اسحب الفرشاة على الأسنان (فوق وتحت، ومن الجنبين). نظافة الأسنان: " + hm8Clean() + "% · المعجون على الفرشاة: " + (SB_MIR.paste > 0.05 ? "باقي" : "خلص") + ". الأماكن الصفرا فيها بقايا أكل."; }
+  cv.addEventListener("pointerup", function () { setTimeout(ref, 0); }); cv.addEventListener("pointermove", function () { if (SB_MIR && SB_MIR.tool == "teeth" && SB_MIR.strokes % 6 == 0) ref(); });
+  ref();
+}; })(sbMir2UI);
+// الأسنان تتسخ: مع كل أكل وشرب، وشوي مع الوقت
+var HM8_PS = null;
+function hm8Plaque(amt) { for (var i = 0; i < 16; i++) FUS.tPlq[i] = Math.min(1, FUS.tPlq[i] + amt * (0.6 + Math.random() * 0.8) * (i % 8 == 0 || i % 8 == 7 ? 1.4 : 1)); }
+
+// ---------- 8) الدش: بدون وضعية، تمشي وتوقف تحت الماء ----------
+buildMenu = (function (prev) { return function (page) {
+  prev(page); if (page != "pose") return;
+  Array.prototype.slice.call(items.querySelectorAll("button")).forEach(function (b) { if (b.textContent.indexOf("ادخل تحت الدش") >= 0) b.remove(); });
+}; })(buildMenu);
+function hm8InSh() { return hmInShower() && !player.pose; }
+function hm8WaterT() { if (FUS.shT == 2 && fuPower()) return 40; if (FUS.shT == 1) return fuPower() ? 36 : [18, 26, 16, 9][season]; return [16, 24, 14, 8][season]; }
+plActions = (function (prev) { return function () {
+  var a = prev().filter(function (x) { return ["اغسل شعرك بالشامبو", "سكّر الماء", "افتح الماء"].indexOf(x[0]) < 0 && x[0].indexOf("اغسل جسمك بالصابون") != 0; });
+  if (!hm8InSh()) return a;
+  function A(l, f, d, ic) { a.unshift([l, f, !!d, ic || "shower"]); }
+  var sh = hm8HandK(["shampoo"]), lf = hm8HandK(["loofah"]), so = hm8HandK(["bwash", "barsoap"]), free = !PS.hands.R || !PS.hands.L;
+  A(FUS.shw ? "سكّر الماء" : "افتح الماء", function () { hmShowerToggle(); }, false, "shower");
+  if (sh) A("ضع شامبو على شعرك", function () {
+    if (FUS.hShmp > 0) { log("فيه شامبو على شعره. افرك شعرك."); return; }
+    if (!hmUse(sh.id, 8)) { log("الشامبو خلص."); return; }
+    FUS.hShmp = 1; fuSnd("pour"); log("ستيفن صب شامبو (8 مل) بكفه وحطه على شعره." + (FUS.sbWet < 0.3 && FUS.bWet < 0.3 ? " شعره ناشف… الرغوة بتكون قليلة. بلّله تحت الماء أول." : " الحين افرك شعرك.")); }, FUS.hShmp > 0, "shower");
+  if (FUS.hShmp > 0) A("افرك شعرك", function () {
+    if (!free) { log("يدينك مشغولة. حط الشامبو على الرف وافرك بيدينك."); return; }
+    var wet = FUS.bWet > 0.3 || FUS.sbWet > 0.3; FUS.hShmp = 0; FUS.hFoam = wet ? 1 : 0.4; FUS.hair = absMin(); FUS.bDirt = Math.max(0, FUS.bDirt - 0.05); plAdvance(2); fuSnd("cloth");
+    log(wet ? "ستيفن فرك شعره بأصابعه وطلعت رغوة كثيرة. اشطفه تحت الماء." : "ستيفن فرك شعره الناشف… رغوة قليلة ولزق. لازم يشطفه."); }, false, "shower");
+  if (lf && so && so.h != lf.h) A(fuSt(lf.id).soap > 0 ? "الليفة فيها صابون" : "حط صابون على الليفة", function () {
+    var s = fuSt(lf.id); if (s.soap > 0) return; var bar = so.k == "barsoap"; if (!hmUse(so.id, bar ? 1.5 : 10)) { log("الصابون خلص."); return; }
+    s.soap = 1; FUICO2 = {}; fuSnd("pour"); log("ستيفن " + (bar ? "فرك صابون الزيتون على" : "صب جل الياسمين (10 مل) على") + " " + fuItName(lf.id).split(" · ")[0] + "."); }, fuSt(lf.id).soap > 0, "shower");
+  if (lf && fuSt(lf.id).soap > 0) A("افرك جسمك بالليفة", function () {
+    var s = fuSt(lf.id), own = HM8_LFOWN[PKDEF[lf.id].item] || "";
+    s.soap = 0; s.wet = 1; FUICO2 = {}; FUS.bDirt = 0.02; FUS.bDust = 0; FUS.hDirty = 0; FUS.bFoam = 1; plAdvance(5); fuSnd("cloth");
+    log("ستيفن فرك جسمه كله بالليفة والرغوة غطته." + (own && own != "ستيفن" ? " (هذي ليفة " + own + "… مو صحي تتشاركون الليفة!)" : "") + " اشطف تحت الماء."); }, false, "shower");
+  else if (so && !lf) A("اغسل جسمك بالصابون", function () {
+    var bar = so.k == "barsoap"; if (!hmUse(so.id, bar ? 1.5 : 10)) { log("الصابون خلص."); return; }
+    FUS.bDirt = Math.min(FUS.bDirt, 0.1); FUS.bDust = 0; FUS.hDirty = 0; FUS.bFoam = 0.7; plAdvance(4); fuSnd("cloth");
+    log("ستيفن تصبّن بيده بدون ليفة. (الليفة تنظف أحسن)"); }, false, "shower");
+  return a;
+}; })(plActions);
+// حرارة الماء ← حرارة الجسم (البارد بالشتاء يرجّف ويبطّئ)
+plTick = (function (prev) { return function (dt, moved) {
+  prev(dt, moved);
+  if (FUS.shw && hmInShower()) {
+    var Tw = hm8WaterT(), tgt = Math.max(35.5, Math.min(37.8, 37 + (Tw - 36) * 0.06));
+    PS.bt += (tgt - PS.bt) * Math.min(1, dt * 0.025);
+    if (Tw < 20 && !FUS.cShSaid) { FUS.cShSaid = 1; log(season == 3 ? "الماء بارد ثلج! ستيفن انقطع نفَسه وبدا يرتجف." : "الماء بارد… ستيفن انقبض جسمه."); }
+  } else FUS.cShSaid = 0;
+  // الأكل والشرب يخلّون بقايا على الأسنان
+  if (HM8_PS) { var dh = PS.hunger - HM8_PS[0], dw = PS.thirst - HM8_PS[1]; if (dh > 0.6) hm8Plaque(Math.min(0.12, dh * 0.006)); if (dw > 0.6) hm8Plaque(Math.min(0.04, dw * 0.0015)); }
+  HM8_PS = [PS.hunger, PS.thirst];
+}; })(plTick);
+plSpeed = (function (prev) { return function () { return prev() * (1 - 0.25 * Math.max(0, PS.cold - 0.2)); }; })(plSpeed);
+
+// ---------- 9) الوقت: البخار، تعبية الدش والحوض، الرغوة، تنظيف بالماء، البلى ----------
+var HM8_LV = "";
+fuTick = (function (prev) { return function (dt) {
+  var t0 = FUS.hmT; prev(dt); if (fuTickT != 0.5) return;
+  var now = absMin(); if (FUS.hm8T == null || FUS.hm8T > now) FUS.hm8T = now; var m = now - FUS.hm8T; if (m < 0.2) return; FUS.hm8T = now; m = Math.min(m, 600);
+  var hot = FUS.shw && FUS.shT == 2 && fuPower(), dOpen = PR_BATHD && PR_BATHD.open ? 1 : 0;
+  if (hot) FUS.steam = Math.min(1, FUS.steam + m * (FUS.vent ? 0.04 : 0.08));
+  FUS.steam = Math.max(0, FUS.steam - m * (0.006 + (FUS.vent ? 0.015 : 0) + dOpen * 0.05) * (hot ? 0.3 : 1));
+  if (FUS.shw) FUS.shFl = Math.min(1, FUS.shFl + m / 40); else FUS.shFl = Math.max(0, FUS.shFl - m / 5);
+  if (FUS.bTap) FUS.bsFl = Math.min(1, FUS.bsFl + m / 20); else FUS.bsFl = Math.max(0, FUS.bsFl - m / 5);
+  // تحت الماء: يتبلل الشعر، والرغوة تنشطف، والماء لحاله يشيل الغبار وشوي وساخة
+  if (FUS.shw && hmInShower()) {
+    FUS.sbWet = 1; FUS.hFoam = Math.max(0, FUS.hFoam - m * 0.8); FUS.bFoam = Math.max(0, FUS.bFoam - m * 0.8); if (FUS.hShmp) { FUS.hShmp = Math.max(0, FUS.hShmp - m * 0.3); }
+    FUS.bDust = Math.max(0, FUS.bDust - m * 0.1); FUS.bDirt = Math.max(Math.min(FUS.bDirt, 0.3), FUS.bDirt - m * 0.01);
+  } else if (FUS.hFoam > 0 || FUS.bFoam > 0) { FUS.hFoam = Math.max(0, FUS.hFoam - m * 0.01); FUS.bFoam = Math.max(0, FUS.bFoam - m * 0.01); }
+  // الأسنان تتسخ شوي مع الوقت (حتى بدون أكل)
+  hm8Plaque(m / HM8_DAY * 0.12);
+  // البطاريات اللي داخل المنبه تخلص بعد 4 شهور، والليفة المبلولة تنشف
+  if (FUS.clkBat) FUC.prClkB.s[0].slots.forEach(function (z) { if (z) fuSt(z).use = hm8BatUse(z) + m; });
+  var wasB = FUS.clkBat; prClkSync(); if (wasB && !FUS.clkBat && FUC.prClkB.s[0].slots.length >= 2) { fuClearCache("prClock"); if (hmHome()) log("بطاريات المنبه خلصت… العقارب وقفت."); }
+  var lv = Math.round(FUS.shFl * 6) + ":" + Math.round(FUS.bsFl * 6); if (lv != HM8_LV) { HM8_LV = lv; fuClearCache("gbSink"); fuClearCache("gbShower"); fuClearCache("gbShCur"); }
+  if (FUS.shFl > 0.97 && !FUS.shFlSaid) { FUS.shFlSaid = 1; if (hmHome()) log("الدش مفتوح من زمان… أرضية الدش تعبّت ماء."); } if (FUS.shFl < 0.5) FUS.shFlSaid = 0;
+  if (FUS.bsFl > 0.97 && !FUS.bsFlSaid) { FUS.bsFlSaid = 1; if (hmHome()) log("الحنفية مفتوحة من زمان… حوض المغسلة تعبّى."); } if (FUS.bsFl < 0.5) FUS.bsFlSaid = 0;
+}; })(fuTick);
+
+// ---------- 10) رسم الدش والستارة (أدق) ----------
+hmPaintShower = function (o, g, rng) {
+  var W = o.w * FR, D = o.d * FR;
+  // حوض أكريليك: حافة مرفوعة، أرضية تنحدر للتصريف، نقاط ضد الانزلاق
+  fR(g, 0, 0, W, D, "#dfe4e7"); fR(g, 0, 0, W, 2, "#ffffff"); fR(g, 0, 0, 2, D, "#f6f8f9"); fR(g, W - 2, 0, 2, D, "#c7ced2"); fR(g, 0, D - 2, W, 2, "#bcc4c9");
+  fR(g, 3, 3, W - 6, D - 6, "#f3f6f7");
+  var dx = W / 2, dy = D - 10;
+  for (var y = 3; y < D - 3; y++) for (var x = 3; x < W - 3; x++) { var dd = Math.hypot((x - dx) / W, (y - dy) / D); if (dd < 0.34 && ((x + y) % 7 == 0)) fP(g, x, y, "#e3e8eb"); }
+  for (var ay = 6; ay < D - 6; ay += 4) for (var ax = 6 + (ay % 8 ? 2 : 0); ax < W - 6; ax += 4) fP(g, ax, ay, "#e6ebee");
+  fR(g, 3, 3, W - 6, 1, "#ffffff"); fR(g, 3, D - 4, W - 6, 1, "#d6dde1");
+  // التصريف: دائرة كروم وشبك
+  fEl(g, dx, dy, 4, 3, "#9aa3a9"); fEl(g, dx, dy, 3.2, 2.2, "#c9d0d5"); for (var s = -2; s <= 2; s++) fR(g, dx + s, dy - 1, 1, 2, s % 2 ? "#6a737a" : "#e8eef2");
+  if (FUS.flWet > 0.05 || FUS.shw) for (var w = 0; w < 10; w++) fR(g, 4 + rng() * (W - 8), 4 + rng() * (D - 8), 2, 1, "rgba(180,214,236,0.75)");
+  if (FUS.shFl > 0.03) { var lv = Math.min(1, FUS.shFl); g.globalAlpha = 0.35 + lv * 0.35; fR(g, 3, 3 + (1 - lv) * 2, W - 6, D - 6 - (1 - lv) * 2, "#94c4e2"); g.globalAlpha = 1;
+    for (var r = 0; r < 6 + lv * 10; r++) fR(g, 4 + rng() * (W - 10), 5 + rng() * (D - 10), 3 + rng() * 3, 1, "#e2f2fb"); }
+  if (FUS.bFoam > 0.1 || FUS.hFoam > 0.1) for (var f = 0; f < 12; f++) fR(g, dx - 8 + rng() * 16, dy - 6 + rng() * 6, 2, 1, "#ffffff");
+};
+hmPaintShCur = function (o, g, rng) {
+  var W = o.w * FR, D = o.d * FR, HH = o.H * FR, cl = FUS.shCur, cx = W / 2 - 4;
+  // الجدار: قضيب انزلاق، رأس دش يدوي على حامل، خرطوم، وخلاط حراري
+  fR(g, cx + 6, 6, 2, HH - 22, "#c3ccd3"); fR(g, cx + 6, 6, 1, HH - 22, "#f2f6f8"); fR(g, cx + 5, 6, 4, 2, "#9aa5ad"); fR(g, cx + 5, HH - 17, 4, 2, "#9aa5ad");
+  fR(g, cx + 4, 10, 6, 3, "#aeb8c0"); // الحامل
+  fR(g, cx - 2, 4, 9, 6, "#c9d1d7"); fR(g, cx - 2, 4, 9, 1, "#f4f8fa"); fR(g, cx - 1, 9, 7, 2, "#8e99a1"); for (var n = 0; n < 6; n++) fP(g, cx - 1 + n + (n > 2 ? 1 : 0), 10, "#3f4850"); fR(g, cx + 6, 6, 3, 6, "#b9c3ca");
+  for (var hy = 12; hy < HH - 14; hy++) { var hx = cx + 2 + Math.round(Math.sin(hy / 6) * 2); fP(g, hx, hy, hy % 2 ? "#aab4bc" : "#d8dfe4"); } // الخرطوم
+  fR(g, cx - 6, HH - 17, 20, 6, "#c3ccd3"); fR(g, cx - 6, HH - 17, 20, 1, "#f2f6f8"); fR(g, cx - 6, HH - 12, 20, 1, "#8e99a1");
+  fEl(g, cx - 3, HH - 14, 2.2, 2.2, "#dfe5e9"); fP(g, cx - 3, HH - 16, FUS.shT == 2 ? "#e8584a" : (FUS.shT == 0 ? "#4a9ae8" : "#9a8ad0"));
+  fEl(g, cx + 11, HH - 14, 2.2, 2.2, "#dfe5e9"); fP(g, cx + 11 + (FUS.shw ? 1 : 0), HH - 16 + (FUS.shw ? 1 : 0), "#5a646c");
+  // رف الزاوية (طبقتين شبك كروم) وأغراضه
+  var sl = FUC.gbCaddy.s[0].slots.filter(function (z) { return z; });
+  [HH - 7, HH - 19].forEach(function (yy, t) { fR(g, 1, yy, 15, 2, "#b9c3ca"); fR(g, 1, yy, 15, 1, "#eef3f6"); for (var wx = 2; wx < 16; wx += 3) fP(g, wx, yy + 2, "#8e99a1"); });
+  sl.slice(0, 8).forEach(function (id, i) { var k = fuIK(id), c = fuCol(id), c2 = fuCol2(id), row = i < 4 ? 0 : 1, x = 2 + (i % 4) * 3.6, base = row ? HH - 19 : HH - 7;
+    if (k == "loofah") { fR(g, x, base - 3, 3, 3, c); fP(g, x + 1, base - 3, shade(c, 0.25)); fP(g, x, base - 1, c2); }
+    else { var h = k == "shampoo" ? 8 : 6; fR(g, x, base - h, 3, h, c); fR(g, x, base - h, 1, h, shade(c, 0.2)); fR(g, x, base - h + 2, 3, 2, c2); fR(g, x + 1, base - h - 1, 1, 1, c2); } });
+  // القضيب على شكل L فوق الحوض
+  fR(g, 0, D - 2, W, 1, "#c3ccd3"); fR(g, 0, D - 3, W, 1, "#eef3f6"); fR(g, W - 2, 0, 1, D, "#c3ccd3"); fR(g, W - 1, 0, 1, D, "#9aa5ad");
+  // الستارة: بلاستيك شفاف فيه نقشة حصى خفيفة، طيات، حلقات، وحاشية أثقل تحت
+  var col = [214, 232, 244];
+  function cs(a) { return "rgba(" + col.join(",") + "," + a + ")"; }
+  function strip(x, y0, h, ph) { var sh = Math.sin(ph); g.fillStyle = sh > 0.6 ? "rgba(255,255,255,0.55)" : (sh < -0.5 ? "rgba(140,170,192,0.5)" : cs(0.42)); g.fillRect(x, y0, 1, h); if ((x * 7 + Math.floor(ph * 3)) % 9 == 0) for (var py = y0 + 6; py < y0 + h - 6; py += 9) fP(g, x, py + (x % 3), "rgba(170,196,214,0.55)"); g.fillStyle = "rgba(150,178,198,0.6)"; g.fillRect(x, y0 + h - 3, 1, 2); }
+  if (cl) {
+    for (var x = 0; x < W - 2; x++) strip(x, D - 1 + (x % 6 == 0 ? 1 : 0), HH - 1, x / 2.2);
+    for (var y2 = 0; y2 < D + HH - 2; y2++) { g.fillStyle = y2 % 6 == 0 ? "rgba(255,255,255,0.55)" : cs(0.42); g.fillRect(W - 3, y2, 2, 1); }
+    for (var r = 1; r < W - 2; r += 4) { fP(g, r, D - 2, "#e8eef2"); fP(g, r, D - 1, "#9aa5ad"); }
+    if (FUS.shw) for (var d = 0; d < 10; d++) fR(g, 2 + rng() * (W - 6), D + 4 + rng() * (HH - 10), 1, 2, "rgba(255,255,255,0.8)");
+  } else {
+    for (var b = 0; b < 9; b++) strip(W - 11 + b, D - 1, HH - 1, b * 1.4);
+    for (var y3 = 0; y3 < D; y3++) { g.fillStyle = y3 % 6 == 0 ? "rgba(255,255,255,0.55)" : cs(0.42); g.fillRect(W - 3, y3, 2, 1); }
+    for (var rb = 0; rb < 5; rb++) { fP(g, W - 11 + rb * 2, D - 2, "#e8eef2"); fP(g, W - 11 + rb * 2, D - 1, "#9aa5ad"); }
+  }
+};
+// ماء الدش: خطوط تنزل، وبخار مربعات ناعمة (بدون دوائر)
+hmShowerWater = function (o, bx, by) {
+  if (!FUS.shw) return;
+  var t = performance.now() / 1000, x0 = bx + o.x + o.w / 2 - 1, top = by + o.y - o.H + 2.6, bot = by + o.y + o.d - 3;
+  for (var i = 0; i < 20; i++) { var ph = (t * 2.6 + i * 0.137) % 1, dx = (i % 5 - 2) * 0.5 + (i % 3) * 0.2, yy = top + ph * (bot - top); ctx.fillStyle = "rgba(180,220,250," + (0.6 - ph * 0.25).toFixed(2) + ")"; ctx.fillRect(x0 + dx * (0.4 + ph * 1.2), yy, 0.16, 1.1); }
+  for (var k = 0; k < 6; k++) { var p = (t * 1.7 + k * 0.17) % 1; ctx.fillStyle = "rgba(220,240,252," + (0.5 * (1 - p)).toFixed(2) + ")"; ctx.fillRect(x0 - 2 + (k % 3) * 2 + p * (k % 2 ? 1 : -1), bot - 0.4 - p * 0.6, 0.3, 0.3); }
+};
+// ---------- 11) البخار بالحمام، ويطلع من الباب لو مفتوح ----------
+function hm8Cloud(x, y, s, a) { ctx.fillStyle = "rgba(244,248,250," + a.toFixed(3) + ")"; ctx.fillRect(x - s, y - s * 0.5, s * 2, s); ctx.fillRect(x - s * 0.6, y - s * 0.9, s * 1.2, s * 1.8); ctx.fillRect(x - s * 1.3, y - s * 0.2, s * 2.6, s * 0.5); }
+fuDrawRaw0 = (function (prev) { return function (o) {
+  prev(o);
+  if (o.id != "gbCeil" || FUS.steam < 0.03) return;
+  var b = BID.s4, t = performance.now() / 1000, S = FUS.steam;
+  for (var i = 0; i < 18; i++) { var ph = (t * 0.05 + i * 0.137) % 1, x = b.x + 12 + ((i * 37) % 46) + Math.sin(t * 0.3 + i) * 2, y = b.y + 92 + ((i * 53) % 44) - ph * 6; hm8Cloud(x, y, 2.2 + (i % 4), 0.14 * S * Math.sin(ph * Math.PI)); }
+  if (PR_BATHD && PR_BATHD.open) {
+    var p = doorCenter(PR_BATHD);
+    for (var j = 0; j < 10; j++) { var q = (t * 0.22 + j * 0.1) % 1, xx = p.x - 2 + q * 16 + Math.sin(t + j) * 0.8, yy = p.y - 6 + (j % 5) * 2.4 + q * q * 7; hm8Cloud(xx, yy, 1.4 + q * 3, 0.16 * S * (1 - q)); }
+  }
+}; })(fuDrawRaw0);
+// رغوة على شعر ستيفن وجسمه
+chDraw = (function (prev) { return function (e) {
+  prev(e); if (e !== player || e.fuBed) return;
+  var x = e.x, y = e.y + (typeof stOff == "function" ? stOff(e) : 0), r = mul(Math.floor(performance.now() / 400));
+  if (FUS.hFoam > 0.05 || FUS.hShmp > 0.05) { ctx.fillStyle = "rgba(255,255,255," + (0.6 + 0.35 * Math.max(FUS.hFoam, FUS.hShmp * 0.5)).toFixed(2) + ")"; var n = 6 + Math.round(FUS.hFoam * 10); for (var i = 0; i < n; i++) ctx.fillRect(x - 1.6 + r() * 3.2, y - 10.6 + r() * 1.8, 0.5, 0.4); }
+  if (FUS.bFoam > 0.05) { ctx.fillStyle = "rgba(255,255,255,0.8)"; for (var j = 0; j < 14 * FUS.bFoam; j++) ctx.fillRect(x - 1.8 + r() * 3.6, y - 8 + r() * 7, 0.4, 0.4); }
+}; })(chDraw);
+
+// ---------- 12) صورة الدش (UI) بتفاصيل أكثر ----------
+hmBgShower = function (g, S, C, rng) {
+  FU_HITS.length = 0;
+  hm7Tiles(g, 0, 0, S.W, 172, "#f2f5f6", "#d2d8dc", rng);
+  // الحوض
+  fR(g, 0, 168, S.W, 46, "#5a5e66"); for (var x = 0; x < S.W; x += 12) fR(g, x, 168, 1, 46, "#44484e");
+  fR(g, 8, 172, 240, 38, "#dfe4e7"); fR(g, 8, 172, 240, 3, "#ffffff"); fR(g, 14, 177, 228, 28, "#f3f6f7"); for (var ay = 180; ay < 204; ay += 5) for (var ax = 18; ax < 238; ax += 6) fP(g, ax + (ay % 10 ? 3 : 0), ay, "#e3e8eb");
+  fR(g, 8, 207, 240, 3, "#bcc4c9");
+  fEl(g, 128, 196, 9, 4, "#9aa3a9"); fEl(g, 128, 196, 7, 3, "#c9d0d5"); for (var s = -5; s <= 5; s += 2) fR(g, 128 + s, 194, 1, 4, "#6a737a");
+  if (FUS.shFl > 0.03) { var lv = Math.min(1, FUS.shFl); g.globalAlpha = 0.35 + lv * 0.35; fR(g, 14, 205 - lv * 26, 228, lv * 26, "#94c4e2"); g.globalAlpha = 1; for (var w = 0; w < 10; w++) fR(g, 18 + rng() * 210, 205 - lv * 24 + rng() * lv * 20, 6, 1, "#e2f2fb"); }
+  // القضيب والدش اليدوي والخرطوم
+  fR(g, 70, 10, 5, 112, "#c3ccd3"); fR(g, 70, 10, 2, 112, "#f2f6f8"); fR(g, 66, 8, 13, 5, "#9aa5ad"); fR(g, 66, 120, 13, 5, "#9aa5ad");
+  fR(g, 64, 20, 16, 8, "#aeb8c0"); fR(g, 64, 20, 16, 2, "#e6ecf0");
+  fR(g, 40, 10, 30, 16, "#c9d1d7"); fR(g, 40, 10, 30, 3, "#f4f8fa"); fR(g, 42, 24, 26, 4, "#8e99a1"); for (var hn = 44; hn < 66; hn += 3) { fP(g, hn, 26, "#3f4850"); fP(g, hn + 1, 25, "#3f4850"); }
+  for (var hy = 28; hy < 112; hy++) { var hx = 58 + Math.round(Math.sin(hy / 12) * 6); fR(g, hx, hy, 3, 1, hy % 3 ? "#aab4bc" : "#d8dfe4"); }
+  // الخلاط الحراري: مقبض الحرارة يسار، ومقبض الماء يمين
+  var mc = FUS.shT == 2 ? "#e8584a" : (FUS.shT == 0 ? "#4a9ae8" : "#9a7ad0");
+  fR(g, 30, 112, 86, 26, "#c3ccd3"); fR(g, 30, 112, 86, 3, "#f2f6f8"); fR(g, 30, 135, 86, 3, "#8e99a1");
+  fEl(g, 46, 125, 11, 11, "#9aa5ad"); fEl(g, 46, 125, 9, 9, "#e3e8ec"); fEl(g, 46, 125, 5, 5, mc); var an = [-0.9, 0, 0.9][FUS.shT]; fLine(g, 46, 125, 46 + Math.sin(an) * 8, 125 - Math.cos(an) * 8, "#4a5258");
+  fEl(g, 100, 125, 11, 11, "#9aa5ad"); fEl(g, 100, 125, 9, 9, FUS.shw ? "#c8ecd4" : "#e3e8ec"); var an2 = FUS.shw ? 1.4 : 0; fLine(g, 100, 125, 100 + Math.sin(an2) * 8, 125 - Math.cos(an2) * 8, "#4a5258");
+  fuLabel(g, FUS.shT == 2 ? "حار" : (FUS.shT == 0 ? "بارد" : "دافي"), 46, 150, "#4a5058"); fuLabel(g, FUS.shw ? "مفتوح" : "مسكّر", 100, 150, FUS.shw ? "#2a7a4a" : "#4a5058");
+  if (FUS.shw) for (var i = 0; i < 46; i++) { var dx = 42 + rng() * 26, dy = 30 + ((performance.now() / 9 + i * 37) % 140); fR(g, dx + (dy - 30) * 0.06, dy, 1, 4, "rgba(150,200,240,0.7)"); }
+  // رف الزاوية: طبقتين شبك
+  [116, 144].forEach(function (yy) { fR(g, 146, yy, 104, 6, "#b9c3ca"); fR(g, 146, yy, 104, 2, "#eef3f6"); for (var wx = 148; wx < 250; wx += 6) fR(g, wx, yy + 6, 1, 4, "#8e99a1"); });
+  fR(g, 150, 100, 3, 54, "#9aa5ad"); fR(g, 244, 100, 3, 54, "#9aa5ad");
+  // البخار
+  if (FUS.steam > 0.05) for (var st = 0; st < 26 * FUS.steam; st++) { var p = (performance.now() / 4000 + st * 0.13) % 1; g.fillStyle = "rgba(246,250,252," + (0.22 * Math.sin(p * Math.PI)).toFixed(2) + ")"; g.fillRect(20 + (st * 41) % 210, 150 - p * 140, 18 + st % 3 * 6, 10); }
+  // الستارة: طيات بشفافية، حلقات، نقشة حصى، حاشية أثقل
+  var cl = FUS.shCur;
+  function strip(x, ph) { var sh = Math.sin(ph); g.fillStyle = sh > 0.6 ? "rgba(255,255,255,0.5)" : (sh < -0.5 ? "rgba(140,170,192,0.45)" : "rgba(200,224,240,0.42)"); g.fillRect(x, 6, 1, 200); if (x % 9 == 0) for (var py = 20; py < 190; py += 14) fR(g, x, py + (x % 5), 2, 2, "rgba(170,196,214,0.5)"); g.fillStyle = "rgba(150,178,198,0.6)"; g.fillRect(x, 200, 1, 8); }
+  fR(g, 120, 2, 136, 3, "#c3ccd3"); fR(g, 120, 2, 136, 1, "#eef3f6");
+  if (cl) { for (var cx = 124; cx < S.W; cx++) strip(cx, cx / 3.2); for (var rr = 126; rr < S.W; rr += 10) { fR(g, rr - 2, 1, 5, 6, "#9aa5ad"); fR(g, rr - 1, 2, 3, 4, "#eef3f6"); } }
+  else { for (var cx2 = 228; cx2 < S.W; cx2++) strip(cx2, cx2 * 0.9); for (var r2 = 0; r2 < 6; r2++) { fR(g, 230 + r2 * 4, 1, 4, 6, "#9aa5ad"); fR(g, 231 + r2 * 4, 2, 2, 4, "#eef3f6"); } }
+  fuHit(30, 112, 34, 30, { act: "shT" }); fuHit(84, 112, 32, 30, { act: "shw" }); fuHit(cl ? 124 : 226, 0, cl ? 132 : 30, 100, { act: "shCur" });
+};
+
+fuBuildUI = (function (prev) { return function () {
+  prev(); var o = FU_UI && FU_UI.o; if (!o || (o.id != "gbShower" && o.id != "gbShCur")) return;
+  Array.prototype.slice.call(items.querySelectorAll(".funote")).forEach(function (n) { if (n.textContent.indexOf("زر الوضعية") >= 0) n.textContent = "المقبض اليسار يغيّر الحرارة، واليمين يفتح الماء ويسكّره. امشِ لين تصير تحت الدش والماء يلمسك (اخلع ملابسك أول وإلا تتبلل). امسك الشامبو أو ليفتك والصابون وتطلع لك الأزرار."; });
+}; })(fuBuildUI);
+// ---------- 13) الحفظ ----------
+fuLoad = (function (prev) { return function (d) {
+  prev(d); if (!d) return;
+  if (!(d.s && d.s.v17)) { fuReconcile(); FUS.steam = 0; FUS.shFl = 0; FUS.bsFl = 0; FUS.hFoam = 0; FUS.bFoam = 0; FUS.hShmp = 0; if (!FUS.tPlq || FUS.tPlq.length != 16) FUS.tPlq = [0.3, 0.22, 0.18, 0.12, 0.12, 0.18, 0.24, 0.32, 0.36, 0.26, 0.2, 0.14, 0.14, 0.2, 0.28, 0.38]; }
+  hm8DropBathKey(); FUS.bKl = 0; if (PR_BATHD) PR_BATHD._kl = false; if (player && player.pose == "shower") { player.pose = null; player.preSit = null; }
+  FUS.v17 = 1; HM8_PS = null;
+}; })(fuLoad);
+
+
 `;
 
 const PAGE_CSS = `#joy{position:fixed;left:18px;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);width:104px;height:104px;border-radius:50%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.3);z-index:15;touch-action:none}

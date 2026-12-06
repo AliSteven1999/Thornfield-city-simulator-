@@ -419,7 +419,7 @@ var BD = [
     yd: [["cart", -6, 0], ["lamp", 3, 0]],
     inf: ["بيت من طابقين [ش4]", "شارع الخبز — الجانب الشرقي، جنوب تقاطع الصفصاف", "طوب بني وسقف قرميد برتقالي ونوافذ خضراء، عربة فلافل صغيرة تحت مظلة أمام الباب، باب أخضر.", "المقابل: مقهى فنجان الفجر.", "الشكل على حرف L: جناح خلفي أضيق في الزاوية اليمنى، والباب الرئيسي في الزاوية اليمنى السفلية."] },
   { id: "s5", n: "محل الأقراص «ذاكرة الأشرطة»", k: "shop", c: 64, r: 76, w: 14, h: 10, fl: 2, tp: "shop2", dr: 0.3, dw: 2,
-    st: { wc: "#2c2c33", wp: "b", rc: "#3a3a44", tc: "#d9d2e0", dc: "#6a2f6a", nn: ["ذاكرة الأ رطة", "#ff5fa8"], shop: 1 },
+    st: { wc: "#2c2c33", wp: "b", rc: "#3a3a44", tc: "#d9d2e0", dc: "#6a2f6a", nn: ["ذاكرة الأشرطة", "#ff5fa8"], shop: 1 },
     yd: [["posters", 4, 1], ["bench", -4, 1]],
     inf: ["محل أقراص وأفلام [ش5]", "يفتح 11:00 ويغلق 21:00", "شارع الخبز — الجانب الشرقي", "طوب أسود، نيون وردي حرف الشين فيه مطفأ، ملصقات أفلام. رفوف حتى السقف بتصنيفات: رعب، دراما، أنمي، قديم."] },
   { id: "yam", n: "بيت عائلة ياماموتو", k: "house", c: 48, r: 41, w: 14, h: 10, fl: 2, tp: "house2", dr: 0.45, dw: 1,
@@ -1354,7 +1354,7 @@ function doorLeaf(H, F, U1, th, sty, col, TH, d, flip) {
     if (Math.abs(ax) + Math.abs(ay) < 1e-4) return;
     ctx.save(); ctx.transform(ax, ay, 0, TH / spr.height, A[0], A[1]);
     var sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false;
-    if (flip) { ctx.translate(spr.width, 0); ctx.scale(-1, 1); }
+    // المفصلة دايمًا عند H (x=0 بالصورة) والمقبض عند الطرف الحر E — ما نقلب الصورة (القلب كان يحط المقبض جهة المفصلة)
     ctx.drawImage(spr, 0, 0);
     if (dark) { ctx.fillStyle = "rgba(20,12,6," + dark + ")"; ctx.fillRect(0, 0, spr.width, spr.height); }
     if (glass && !dark) { // لمعة تمشي على الزجاج
@@ -1373,18 +1373,26 @@ function doorLeaf(H, F, U1, th, sty, col, TH, d, flip) {
   ctx.fillStyle = shade(edge, 0.4); ctx.beginPath(); ctx.moveTo(Ht[0], Ht[1]); ctx.lineTo(Et[0], Et[1]); ctx.lineTo(Et[0], Et[1] + 0.35); ctx.lineTo(Ht[0], Ht[1] + 0.35); ctx.closePath(); ctx.fill();
 }
 // الباب الرئيسي على الواجهة (من برا): لما ينفتح تبان فتحة غامقة والضلفة تدور لداخل
-function drawExtDoor(b) {
+function drawExtDoor(b, g) {
   if (!b.extDR || !b.extDR.length || !b.ext) return;
-  var d = null; for (var i = 0; i < DOORS.length; i++) if (DOORS[i].b === b && DOORS[i].main && DOORS[i].a > 0.01) { d = DOORS[i]; break; }
-  if (!d) return;
-  var kx = b.pw / b.ext.width, ky = b.ph / b.ext.height, e = d.a * d.a * (3 - 2 * d.a);
+  var ox = b.x - EXPX * EXK, oy = b.y - EXPT * EXK, sm = ctx.imageSmoothingEnabled;
   b.extDR.forEach(function (q) {
-    var x = b.x + q[0] * kx, y = b.y + q[1] * ky, w = q[2] * kx, h = q[3] * ky;
-    ctx.fillStyle = "#1c1612"; ctx.fillRect(x, y, w, h);
-    ctx.fillStyle = "rgba(255,220,150,0.18)"; ctx.fillRect(x, y + h * 0.6, w, h * 0.4); // ضوء البيت من جوا
-    var lw = Math.max(AR, w * (1 - e) * (q[2] >= 6 ? 0.5 : 1));
-    ctx.fillStyle = shade(b.st.dc, -0.25 * e);
-    if (q[2] >= 6) { ctx.fillRect(x, y, lw, h); ctx.fillRect(x + w - lw, y, lw, h); } else ctx.fillRect(x + (d.hinge ? w - lw : 0), y, lw, h);
+    if (g && (q[4] < g.c0 || q[4] > g.c1)) return;
+    if (q.d === undefined) { q.d = null; for (var i = 0; i < DOORS.length; i++) { var d0 = DOORS[i]; if (d0.b === b && d0.f == 0 && d0.o == "h" && d0.r == q[5] && q[4] >= d0.c && q[4] < d0.c + d0.n) { q.d = d0; break; } } }
+    var d = q.d, x = ox + q[0] * EXK, y = oy + q[1] * EXK, w = q[2] * EXK, h = q[3] * EXK, a = d ? d.a : 0, e = a * a * (3 - 2 * a);
+    if (e > 0.01) { ctx.fillStyle = "rgba(255,220,150,0.18)"; ctx.fillRect(x, y + h * 0.6, w, h * 0.4); } // ضوء البيت من جوا
+    var sty = d ? doorStyle(d) : "main", n = d ? (d.n >= 2 ? 2 : 1) : (w >= 12 ? 2 : 1), L = (d ? d.n * CS : w) / n;
+    var spr = doorSprite(sty, L, d && !d.main ? null : b.st.dc, d && d.locked), lw = w / n * Math.max(0.08, 1 - e);
+    ctx.imageSmoothingEnabled = false;
+    for (var k = 0; k < n; k++) {
+      var flip = n == 2 ? k == 1 : !!(d && d.hinge), hx = flip ? x + w : x;
+      ctx.save(); ctx.translate(hx, y); if (flip) ctx.scale(-1, 1);
+      if (sty == "glass") ctx.globalAlpha *= 0.85;
+      ctx.drawImage(spr, 0, 0, lw, h);
+      if (e > 0.01) { ctx.fillStyle = "rgba(20,12,6," + (0.45 * e).toFixed(3) + ")"; ctx.fillRect(0, 0, lw, h); } // الضلفة تدور لجوا فيبان ظهرها
+      ctx.restore();
+    }
+    ctx.imageSmoothingEnabled = sm;
   });
 }
 
@@ -1599,185 +1607,1078 @@ function treeCrown(t) {
   return { x: t.x, y: t.y + 6 - m[1] * k * 0.6, r: Math.max(m[0] * 0.5, m[1] * 0.38) * k };
 }
 
-// ---- الأسطح ----
-function tileTex(g, ln, ph) {
-  return function (x0, x1, y) {
-    var yy = y + ph; g.fillStyle = ln;
-    if (yy % 3 == 0) g.fillRect(x0, y, x1 - x0, 1);
-    else { var off = (Math.floor(yy / 3) % 2) * 3; for (var x = x0; x < x1; x++) if ((x + off) % 6 == 0) g.fillRect(x, y, 1, 1); }
-  };
+// ---- واجهات المباني بدقة عالية: الأسطح، الجدران، النوافذ، الأبواب، اللافتات ----
+// الدقة صارت 4 أضعاف القديمة: 20 بكسل لكل خانة = بكسلين لكل وحدة عالم (نفس دقة الشوارع والغرف المخصصة).
+// اللوحة فيها هامش حول المبنى (للمظلات واللافتات البارزة والدرجات). كل بكسل يُحسب بيدنا ثم يُوضع مرة وحدة (putImageData).
+// المرجع: وصف كل مبنى باللوربوك (لون الطوب أو الخشب، القرميد، النوافذ، الأبواب، اللافتات).
+var EXR = 4, EP = AP * EXR, EFH = FHP * EXR, EXK = CS / EP, EXPX = 24, EXPT = 16, EXPB = 10;
+// تفاصيل كل مبنى. rm مادة السقف: rt قرميد مقوّس، tl قرميد مسطح، sl أردواز، sg شنكل، wd ألواح خشب، mt صفيح مموّج
+//   rt: "f" سطح مستوٍ بحصى ومعدات (المستشفى)، "t" سطح مبلّط يُطلع له (الثانوية). age: القِدم (طحالب، وسخ، تسويد)
+//   rs شكل السقف: h هرمي (الافتراضي)، gx جملوني قمته شرق-غرب، gy جملوني قمته شمال-جنوب (مثلث الجدار من قدام)، fl مسطح.
+//   fire: فيه مدفأة حطب → مدخنة (ما في بيت محدد له مدفأة لسا)
+//   disp: نوع واجهة المحل الزجاجية، icon: صورة اللافتة البارزة عند الباب الجانبي، wf: لون إطار النوافذ
+var EXST = {
+  g1: { rm: "sg", rs: "gx", age: 0.35, disp: "grocery", icon: "basket", brk: 1, gut: "#5a5e62" },
+  g2: { rm: "wd", rs: "gy", age: 0.55, peel: 1, disp: "flowers", icon: "flower", bask: 1 },
+  g3: { rm: "tl", age: 0.3, ant: 1 },
+  g4: { rm: "sg", rs: "gy", age: 0.3, wf: "#3d8a55", sh: 0, disp: "cafe", icon: "cup" },
+  g5: { rm: "sl", age: 0.3, curt: "lace" },
+  s1: { rt: "f", age: 0.25, curt: "blinds", icon: "cross", canopy: "slab" },
+  s2: { rm: "rt", age: 0.3, disp: "bakery", icon: "bread" },
+  s3: { rm: "sl", age: 0.25, ant: 1 },
+  s4: { rm: "rt", age: 0.2, wf: "#3d8a55", sh: 0 },
+  s5: { rm: "sg", rs: "gx", age: 0.3, disp: "discs", icon: "disc", posters: 1, nnOff: ["ذاكرة الأ", "ش"], neonH: [11, 21] },
+  yam: { rs: "fl", rm: "rt", age: 0.15 },
+  ade: { rm: "rt", age: 0.2, wf: "#c8382e", sh: 0, laundry: 1 },
+  hs: { rt: "t", age: 0.75, curt: "blinds", gpanel: 1 },
+  jul: { rm: "sg", age: 0.25, flc: ["#d98a6a", "#8fbf9f"], wfj: ["#f2c94a", "#7a4a9a", "#3d9a9a", "#e8705a"] },
+  nei: { rs: "fl", rm: "sg", age: 0.3, icon: "heart", canopy: "slab" },
+  ele: { rm: "rt", age: 0.25, icon: "bee", canopy: "slab", draw: 1 },
+  del: { rm: "tl", age: 0.3, irish: 1 },
+  hut: { rm: "mt", rs: "gx", age: 1, cloth: 1 },
+  tav: { rm: "sl", rs: "gx", age: 0.6, icon: "raven", neonH: [17, 3] },
+  sta: { rm: "sl", rs: "gx", age: 0.85, broken: 1, canopy: "slab" },
+  r1: { rm: "tl", age: 0.2 },
+  r2: { rm: "sl", age: 0.5, curt: "dark" },
+  r3: { rm: "rt", age: 0.2 },
+  r4: { rm: "sg", age: 0.3 },
+  r5: { rm: "sl", age: 0.2, ivy: 1 },
+  sut: { rm: "sl", age: 0.9, ant: 1 },
+  dot: { rm: "tl", age: 0.25, curt: "lace" },
+  hor: { rs: "fl", rm: "sg", age: 0.2, ant: 1 }
+};
+// لوح بكسلات (RGBA) بإزاحة: الإحداثيات بوحدات المبنى، والهامش يدخل بالسالب
+function XB(w, h, ox, oy) { this.w = w; this.h = h; this.ox = ox || 0; this.oy = oy || 0; this.d = new Uint8ClampedArray(w * h * 4); }
+XB.prototype.i = function (x, y) { x = Math.floor(x) + this.ox; y = Math.floor(y) + this.oy; return (x < 0 || y < 0 || x >= this.w || y >= this.h) ? -1 : (y * this.w + x) * 4; };
+XB.prototype.p = function (x, y, c, a) {
+  var i = this.i(x, y); if (i < 0) return;
+  var d = this.d;
+  if (a == null || a >= 1) { d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = 255; return; }
+  if (a <= 0) return;
+  var A = d[i + 3] / 255, o = a + A * (1 - a), k = A * (1 - a);
+  d[i] = (c[0] * a + d[i] * k) / o; d[i + 1] = (c[1] * a + d[i + 1] * k) / o; d[i + 2] = (c[2] * a + d[i + 2] * k) / o; d[i + 3] = o * 255;
+};
+XB.prototype.r = function (x, y, w, h, c, a) { for (var j = 0; j < h; j++) for (var k = 0; k < w; k++) this.p(x + k, y + j, c, a); };
+XB.prototype.on = function (x, y) { var i = this.i(x, y); return i >= 0 && this.d[i + 3] > 0; };
+XB.prototype.k = function (x, y, t) { // يغمّق (t سالب) أو يفتّح البكسل الموجود فقط
+  var i = this.i(x, y); if (i < 0 || !this.d[i + 3]) return;
+  var d = this.d;
+  if (t < 0) { var m = 1 + t; d[i] *= m; d[i + 1] *= m; d[i + 2] *= m; }
+  else { d[i] += (255 - d[i]) * t; d[i + 1] += (255 - d[i + 1]) * t; d[i + 2] += (255 - d[i + 2]) * t; }
+};
+XB.prototype.t = function (x, y, c, a) { if (this.on(x, y)) this.p(x, y, c, a); };
+XB.prototype.poly = function (pts, fn) {
+  var y0 = 1e9, y1 = -1e9, i, y, x, n = pts.length;
+  for (i = 0; i < n; i++) { y0 = Math.min(y0, pts[i][1]); y1 = Math.max(y1, pts[i][1]); }
+  for (y = Math.floor(y0); y < y1; y++) {
+    var yy = y + 0.5, xs0 = [];
+    for (i = 0; i < n; i++) { var a = pts[i], b = pts[(i + 1) % n]; if ((a[1] <= yy && b[1] > yy) || (b[1] <= yy && a[1] > yy)) xs0.push(a[0] + (yy - a[1]) * (b[0] - a[0]) / (b[1] - a[1])); }
+    xs0.sort(function (p, q) { return p - q; });
+    for (i = 0; i + 1 < xs0.length; i += 2) for (x = Math.round(xs0[i]); x < Math.round(xs0[i + 1]); x++) fn(x, y);
+  }
+};
+XB.prototype.out = function () { var c = mk(this.w, this.h), g = c.getContext("2d"), im = g.createImageData(this.w, this.h); im.data.set(this.d); g.putImageData(im, 0, 0); return c; };
+function XC(h) { return hexRGB(h); }
+function xs(c, a) { var t = a < 0 ? 0 : 255, p = Math.min(1, Math.abs(a)); return [c[0] + (t - c[0]) * p, c[1] + (t - c[1]) * p, c[2] + (t - c[2]) * p]; }
+function xm(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
+function xlum(c) { return (c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11) / 255; }
+function xmod(a, n) { return ((a % n) + n) % n; }
+
+// ---------- إعدادات المبنى ----------
+function exCtx(b) {
+  var st = b.st, X = EXST[b.id] || {}, E = { b: b, id: b.id, st: st, x: X, sd: hs(b.id) % 100000, dr: [], neonPx: [] };
+  E.wc = XC(st.wc); E.wp = st.wp; E.tc = XC(st.tc); E.dc = XC(st.dc); E.rc = XC(st.rc);
+  E.rm = X.rm || "sg"; E.rt = X.rt || st.rt; E.age = X.age != null ? X.age : 0.25;
+  E.wf = XC(X.wf || st.tc); E.wfj = X.wfj ? X.wfj.map(XC) : null;
+  E.sh = X.sh === 0 ? null : (st.sh ? XC(st.sh) : null);
+  E.flc = X.flc ? X.flc.map(XC) : null;
+  E.mo = xlum(E.wc) < 0.3 ? xm(E.wc, [128, 124, 120], 0.55) : xm(E.wc, [214, 206, 194], 0.6);
+  E.stone = E.wp == "k" ? xs(E.wc, 0.2) : [204, 196, 180];
+  E.sill = (E.wp == "b" || E.wp == "k") ? [206, 198, 184] : xs(E.tc, -0.04);
+  E.base = xm(xs(E.wc, -0.35), [104, 100, 96], 0.55);
+  E.gut = XC(X.gut || (xlum(E.rc) < 0.25 ? "#3e4246" : "#8a9096"));
+  E.curt = X.curt || (st.curt ? "lace" : "cur");
+  var cp = [[150, 52, 48], [64, 88, 140], [200, 176, 110], [96, 130, 84], [186, 120, 140], [120, 84, 60]];
+  E.cc = cp[E.sd % cp.length];
+  E.disp = X.disp || null; E.fl = !!st.fl; E.snow = season == 3; E.autumn = season == 2;
+  E.narrow = !!st.narrow;
+  return E;
 }
-function vTex(g, ln, X) { return function (x0, x1, y) { g.fillStyle = ln; for (var x = x0; x < x1; x++) if ((x - X) % 3 == 0) g.fillRect(x, y, 1, 1); }; }
-function roofHip(g, X, Y, w, h, st) {
-  var ry = Math.max(4, Math.round(h * 0.42)), hx = Math.min(Math.round(h * 0.42), Math.round(w * 0.2)), c = st.rc;
-  var cB = shade(c, -0.2), cF = shade(c, 0.06), cL = shade(c, -0.06), cR = shade(c, -0.3);
-  fp(g, [[X, Y], [X + w, Y], [X + w - hx, Y + ry], [X + hx, Y + ry]], cB, tileTex(g, shade(c, -0.36), 0));
-  fp(g, [[X, Y + h], [X + w, Y + h], [X + w - hx, Y + ry], [X + hx, Y + ry]], cF, tileTex(g, shade(c, -0.22), 1));
-  fp(g, [[X, Y], [X, Y + h], [X + hx, Y + ry]], cL, vTex(g, shade(c, -0.25), X));
-  fp(g, [[X + w, Y], [X + w, Y + h], [X + w - hx, Y + ry]], cR, vTex(g, shade(c, -0.4), X));
-  rr(g, X + hx, Y + ry - 1, w - 2 * hx, 1, shade(c, 0.3));
-  rr(g, X, Y, w, 1, OL); rr(g, X, Y, 1, h, OL); rr(g, X + w - 1, Y, 1, h, OL);
-  rr(g, X, Y + h - 2, w, 2, shade(c, -0.5));
-}
-function roofFlat(g, X, Y, w, h, st) {
-  rr(g, X, Y, w, h, shade(st.rc, -0.25)); rr(g, X + 2, Y + 2, w - 4, h - 4, st.rc);
-  var ln = shade(st.rc, -0.1), y;
-  for (y = Y + 8; y < Y + h - 4; y += 8) rr(g, X + 2, y, w - 4, 1, ln);
-  rr(g, X + Math.floor(w * 0.15), Y + 6, 8, 6, "#aab0b6"); rr(g, X + Math.floor(w * 0.15), Y + 6, 8, 1, "#d0d4d8");
-  rr(g, X + Math.floor(w * 0.6), Y + 12, 12, 8, "#7fa9c0"); rr(g, X + Math.floor(w * 0.6) + 6, Y + 12, 1, 8, "#e6f0f6");
-  rr(g, X, Y, w, 1, OL); rr(g, X, Y, 1, h, OL); rr(g, X + w - 1, Y, 1, h, OL); rr(g, X, Y + h - 2, w, 2, shade(st.rc, -0.5));
-}
-function wallPx(g, x, y, w, h, st, rng) {
-  rr(g, x, y, w, h, st.wc);
-  var lm = shade(st.wc, -0.16), lt = shade(st.wc, 0.1), i, j;
-  if (st.wp == "b") { for (j = 0; j < h; j += 3) { rr(g, x, y + j, w, 1, lm); for (i = ((j / 3) % 2) * 3; i < w; i += 6) rr(g, x + i, y + j + 1, 1, 2, lm); } }
-  else if (st.wp == "s") { for (j = 0; j < h; j += 3) { rr(g, x, y + j, w, 1, lm); rr(g, x, y + j + 1, w, 1, lt); } }
-  else if (st.wp == "k") { for (j = 0; j < h; j += 4) for (i = Math.floor(rng() * 4); i < w; i += 6 + Math.floor(rng() * 4)) rr(g, x + i, y + j, 3 + Math.floor(rng() * 3), 3, rng() < 0.5 ? lt : lm); }
-  else { for (i = 0; i < w * h * 0.05; i++) rr(g, x + Math.floor(rng() * w), y + Math.floor(rng() * h), 1, 1, rng() < 0.5 ? lt : lm); }
-  rr(g, x, y, w, 2, shade(st.wc, -0.4));
-}
-function winPx(g, x, y, w, h, st, shop) {
-  rr(g, x - 1, y - 1, w + 2, h + 2, st.tc);
-  rr(g, x, y, w, h, "#7fa9c0"); rr(g, x, y, w, 1, "#a6c8da");
-  if (w >= 7) for (var xx = x + 3; xx < x + w - 2; xx += 4) rr(g, xx, y, 1, h, st.tc);
-  if (h >= 6) rr(g, x, y + (h >> 1), w, 1, st.tc);
-  rr(g, x - 1, y + h + 1, w + 2, 1, shade(st.wc, -0.45));
-  if (st.sh) { rr(g, x - 3, y - 1, 2, h + 2, st.sh); rr(g, x + w + 1, y - 1, 2, h + 2, st.sh); }
-  if (st.curt) { rr(g, x, y, 2, h - 1, "#f4f0f0"); rr(g, x + w - 2, y, 2, h - 1, "#f4f0f0"); }
-  if (shop) for (var s2 = x + 2; s2 < x + w - 2; s2 += 4) rr(g, s2, y + h - 3, 2, 2, ["#e8d04a", "#e85a4a", "#5ac86a", "#ffffff"][(s2 >> 2) % 4]);
-}
-function doorPx(g, x, y, w, h, st) {
-  rr(g, x - 1, y - 1, w + 2, h + 1, st.tc); rr(g, x, y, w, h, st.dc);
-  rr(g, x + 1, y + 1, Math.max(1, (w >> 1) - 1), (h >> 1) - 1, shade(st.dc, 0.18)); rr(g, x + 1, y + (h >> 1) + 1, Math.max(1, (w >> 1) - 1), (h >> 1) - 2, shade(st.dc, -0.15));
-  if (w >= 6) { rr(g, x + (w >> 1), y, 1, h, shade(st.dc, -0.45)); rr(g, x + (w >> 1) + 1, y + 1, Math.max(1, (w >> 1) - 2), (h >> 1) - 1, "#a6c8da"); }
-  rr(g, x + w - 2, y + (h >> 1), 1, 1, "#e8c96a");
-  rr(g, x - 2, y + h, w + 4, 1, "#b8b2a4");
-}
-function awningPx(g, x, y, w, cols) {
-  var n = Math.floor(w / 3), i;
-  for (i = 0; i < n; i++) { rr(g, x + i * 3, y, 3, 3, cols[i % 2]); rr(g, x + i * 3 + 1, y + 3, 1, 1, cols[i % 2]); }
-  rr(g, x, y + 4, w, 1, "rgba(0,0,0,0.22)");
-}
-function plaquePx(g, x, y, w, sg) {
-  rr(g, x, y, w, 4, OL); rr(g, x + 1, y + 1, w - 2, 2, sg[1]);
-  for (var i = 2; i < w - 3; i += 3) rr(g, x + i, y + 1, 2, 2, sg[2]);
-}
-// واجهة البيوت اللي شكلها مو مستطيل: كل مستطيل من الشكل له سقف، والجدار الأمامي يبان بس لو ما وراه بيت
-function bakeExtShape(b) {
-  var st = b.st, W = b.w * AP, H = b.h * AP, cvs = mk(W, H), g = cvs.getContext("2d"), nf = b.nf, rng = mul(hs(b.id) + 5), i;
-  b.extDR = [];
-  var rs = b.sh.slice().sort(function (p, q) { return (p[1] + p[3]) - (q[1] + q[3]) || p[0] - q[0]; });
-  function inS(c, r) { for (var k = 0; k < b.sh.length; k++) { var q = b.sh[k]; if (c >= q[0] && c < q[0] + q[2] && r >= q[1] && r < q[1] + q[3]) return true; } return false; }
-  var big = rs.reduce(function (a, q) { return q[2] * q[3] > a[2] * a[3] ? q : a; }, rs[0]);
-  rs.forEach(function (q) {
-    var X = q[0] * AP, Y = q[1] * AP, w = q[2] * AP, h = q[3] * AP, by = q[1] + q[3], open = false, c;
-    for (c = q[0]; c < q[0] + q[2]; c++) if (!inS(c, by)) open = true;
-    if (!open) { roofHip(g, X, Y, w, h, st); return; }
-    var wh = Math.min(nf * FHP, h - 10), RH = h - wh;
-    if (st.rt == "f") roofFlat(g, X, Y, w, RH, st); else roofHip(g, X, Y, w, RH, st);
-    wallPx(g, X, Y + RH, w, wh, st, rng);
-    var fh = wh / nf, k;
-    for (k = 1; k < nf; k++) { var fy = Math.round(Y + RH + k * fh); rr(g, X, fy, w, 1, shade(st.wc, -0.4)); rr(g, X, fy + 1, w, 1, shade(st.wc, 0.15)); }
-    var row = by - 1;
-    for (k = 0; k < nf; k++) {
-      var line = b.maps[k][row] || "", top = Y + RH + (nf - 1 - k) * fh;
-      for (c = q[0]; c < q[0] + q[2]; c++) if (line.charAt(c) == "w" && !inS(c, by)) {
-        var a = c; while (c + 1 < q[0] + q[2] && line.charAt(c + 1) == "w") c++;
-        var wx = a * AP + 1, ww = (c - a + 1) * AP - 2;
-        winPx(g, wx, Math.round(top + 3), ww, Math.max(4, Math.round(fh) - 6), st, k == 0 && st.shop);
-        if (st.fl && k > 0) for (i = 0; i < ww; i += 3) rr(g, wx + i, Math.round(top + fh - 2), 2, 1, ["#e8506a", "#f4d03a", "#e87aa0"][(i / 3 | 0) % 3]);
+
+// ---------- الجدران ----------
+// نسيج الجدار: b طوب، s ألواح خشب أفقية، p لياسة، k حجر. الإحداثيات مطلقة عشان صفوف الطوب تتطابق بين الأجزاء
+function exWallTex(B, x0, y0, w, h, wc, wp, sd, E) {
+  var c = wc, x, y, v, mo = E.mo;
+  if (wp == "b") {
+    for (y = y0; y < y0 + h; y++) {
+      var row = Math.floor(y / 4), ry = xmod(y, 4);
+      for (x = x0; x < x0 + w; x++) {
+        if (ry == 3) { B.p(x, y, xs(mo, (h2(x, y, sd) - 0.5) * 0.12)); continue; }
+        var xx = x + (row & 1) * 4, col = Math.floor(xx / 8), rx = xmod(xx, 8);
+        if (rx == 7) { B.p(x, y, xs(mo, -0.06 + (h2(x, y, sd) - 0.5) * 0.12)); continue; }
+        var s2 = h2(col, row, sd + 7);
+        v = (h2(col, row, sd) - 0.5) * 0.17;
+        if (s2 < 0.07) v -= 0.2; else if (s2 < 0.11) v += 0.1;
+        if (ry == 0) v += 0.07; if (rx == 6 || ry == 2) v -= 0.05;
+        v += (h2(x, y, sd + 3) - 0.5) * 0.06;
+        B.p(x, y, xs(c, v));
       }
     }
-    var l0 = b.maps[0][row] || "";
-    for (c = q[0]; c < q[0] + q[2]; c++) if (l0.charAt(c) == "D") { var d0 = c; while (c + 1 < q[0] + q[2] && l0.charAt(c + 1) == "D") c++; var dh0 = Math.min(11, Math.round(fh) - 1); doorPx(g, d0 * AP + 1, Y + h - dh0, (c - d0 + 1) * AP - 2, dh0, st); b.extDR.push([d0 * AP + 1, Y + h - dh0, (c - d0 + 1) * AP - 2, dh0]); }
-    rr(g, X, Y + h - 2, w, 2, "#46423c");
-    if (q === big) {
-      if (st.vine) for (i = 0; i < 20; i++) rr(g, X + 2 + Math.floor(rng() * 9), Y + RH + 4 + Math.floor(rng() * (wh - 6)), 2, 2, i % 2 ? "#3a8a3a" : "#4aa84a");
-      if (st.mural) { var mx = X + w - 22, my = Y + RH + 4; rr(g, mx, my, 14, 8, "rgba(0,0,0,0.12)"); disc(g, mx + 7, my + 5, 2, "#16161a"); rr(g, mx + 5, my + 1, 1, 2, "#16161a"); rr(g, mx + 8, my + 1, 1, 2, "#16161a"); }
-      if (st.bal && nf >= 2) { var bx = X + Math.floor(w / 2) - 12, byy = Math.round(Y + RH + (nf - 2) * fh + fh - 4); rr(g, bx, byy, 24, 4, "rgba(255,255,255,0.2)"); rr(g, bx, byy, 24, 1, st.tc); for (i = 0; i < 24; i += 3) rr(g, bx + i, byy, 1, 4, st.tc); for (i = 0; i < 6; i++) rr(g, bx + 2 + i * 4, byy - 2, 2, 2, ["#e8506a", "#5ac86a", "#f4d03a"][i % 3]); }
+  } else if (wp == "s") {
+    for (y = y0; y < y0 + h; y++) {
+      var bd = Math.floor(y / 4), ry2 = xmod(y, 4), off = Math.floor(h2(bd, 1, sd) * 64);
+      for (x = x0; x < x0 + w; x++) {
+        v = ry2 == 0 ? 0.1 : ry2 == 3 ? -0.24 : 0;
+        v += (vn(x / 11, bd * 1.7, sd) - 0.5) * 0.08 + (h2(x, y, sd) - 0.5) * 0.03;
+        var j = xmod(x + off, 64); if (ry2 < 3) { if (j == 0) v -= 0.22; else if (j == 1) v += 0.06; }
+        var cc = xs(c, v);
+        if (E.x.peel) { // دهان متقشر يبيّن الخشب الرمادي تحته
+          var pm = vn(x / 4, y / 2.5, sd + 9) + (h2(x, y, sd + 4) - 0.5) * 0.1;
+          if (pm > 0.8 && ry2 < 3) cc = xs([172, 166, 152], v * 0.8 + (h2(x >> 1, bd, sd + 5) - 0.5) * 0.08);
+          else if (pm > 0.77) cc = xs(c, v + 0.18);
+        }
+        B.p(x, y, cc);
+      }
+    }
+  } else if (wp == "k") {
+    var mo2 = xs(c, -0.34);
+    for (var cy0 = Math.floor(y0 / 6) * 6; cy0 < y0 + h; cy0 += 6) {
+      var rowk = cy0 / 6, rg2 = mul(sd + rowk * 131 + 7), sx = x0 - Math.floor(rg2() * 10);
+      while (sx < x0 + w) {
+        var sw = 6 + Math.floor(rg2() * 9), sv = (rg2() - 0.5) * 0.24, warm = rg2() < 0.18;
+        for (y = cy0; y < cy0 + 6; y++) for (x = sx; x < sx + sw; x++) {
+          if (y < y0 || y >= y0 + h || x < x0 || x >= x0 + w) continue;
+          var ry3 = y - cy0, rx3 = x - sx;
+          if (ry3 == 5 || rx3 == sw - 1) { B.p(x, y, xs(mo2, (h2(x, y, sd) - 0.5) * 0.12)); continue; }
+          v = sv + (h2(x, y, sd + 2) - 0.5) * 0.09 + (ry3 == 0 || rx3 == 0 ? 0.1 : 0) + (ry3 == 4 || rx3 == sw - 2 ? -0.12 : 0);
+          var c3 = xs(c, v); if (warm) c3 = [c3[0] + 8, c3[1] + 4, c3[2] - 6];
+          B.p(x, y, c3);
+        }
+        sx += sw;
+      }
+    }
+  } else {
+    for (y = y0; y < y0 + h; y++) for (x = x0; x < x0 + w; x++) {
+      v = (vn(x / 13, y / 9, sd) - 0.5) * 0.07 + (h2(x, y, sd) - 0.5) * 0.045;
+      if (h2(x, y, sd + 1) < 0.012) v -= 0.1;
+      B.p(x, y, xs(c, v));
+    }
+    var rg = mul(sd + 77), n = Math.round(w * h / 7000) + 1, i, s;
+    for (i = 0; i < n; i++) { // شقوق شعرية باللياسة
+      var cx = x0 + Math.floor(rg() * w), cy = y0 + Math.floor(rg() * h * 0.7), len = 5 + Math.floor(rg() * 14);
+      for (s = 0; s < len && cy < y0 + h; s++) { if (cx >= x0 && cx < x0 + w) { B.k(cx, cy, -0.17); B.k(cx + 1, cy, 0.05); } cy++; if (rg() < 0.45) cx += rg() < 0.5 ? -1 : 1; }
+    }
+  }
+}
+// وسخ قرب الأرض وتسويد المباني القديمة وخيوط مطر طويلة
+function exWeather(B, E, x0, y0, w, h) {
+  var a = E.age, sd = E.sd + 401, x, y;
+  for (y = y0; y < y0 + h; y++) for (x = x0; x < x0 + w; x++) {
+    var fb = y0 + h - 1 - y, d = 0;
+    if (fb < 16) d -= (16 - fb) / 16 * 0.11 * (0.6 + a);
+    if (a > 0.4) d -= Math.max(0, vn(x / 20, y / 15, sd) - 0.42) * a * 0.55;
+    if (d) B.k(x, y, d);
+  }
+  var rg = mul(sd + 3), n = Math.round(w / 30 * (0.3 + a));
+  for (var i = 0; i < n; i++) { var sx = x0 + Math.floor(rg() * w), L = 8 + Math.floor(rg() * h * 0.6), sw = 1 + Math.floor(rg() * 2); for (y = 0; y < L; y++) for (x = 0; x < sw; x++) B.k(sx + x, y0 + 2 + y, -0.06 * (1 - y / L) * (0.4 + a)); }
+}
+// حزام بين الأدوار
+function exBand(B, E, X, y, W) {
+  var x;
+  if (E.st.band) { // شريط ملوّن (المستشفى: شريط أخضر)
+    var gc = XC(E.st.band);
+    for (x = X; x < X + W; x++) { B.p(x, y - 4, xs(gc, 0.12)); for (var j = -3; j < 3; j++) B.p(x, y + j, xs(gc, (h2(x, y + j, E.sd) - 0.5) * 0.05)); B.p(x, y + 3, xs(gc, -0.25)); B.k(x, y + 4, -0.18); }
+    return;
+  }
+  var bc = E.wp == "s" ? E.tc : E.wp == "p" ? xs(E.wc, 0.12) : E.stone;
+  for (x = X; x < X + W; x++) {
+    var jn = E.wp == "b" && xmod(x, 16) == 0;
+    B.p(x, y - 1, xs(bc, jn ? -0.15 : 0.2)); B.p(x, y, xs(bc, jn ? -0.2 : (h2(x, y, E.sd) - 0.5) * 0.06)); B.p(x, y + 1, xs(bc, -0.22)); B.k(x, y + 2, -0.22); B.k(x, y + 3, -0.08);
+  }
+}
+// القاعدة الحجرية تحت الجدار + تماس الأرض
+function exPlinth(B, E, X, y, W, h) {
+  for (var x = X; x < X + W; x++) {
+    for (var j = 0; j < h; j++) {
+      var v = (h2(x, y + j, E.sd + 5) - 0.5) * 0.1 + (j == 0 ? 0.18 : 0) + (j == h - 1 ? -0.25 : 0) - Math.max(0, vn(x / 9, j, E.sd + 6) - 0.55) * 0.3;
+      if (xmod(x, 24) == 0 && j > 0) v -= 0.15;
+      B.p(x, y + j, xs(E.base, v));
+    }
+    B.k(x, y - 1, -0.12);
+  }
+}
+// العتبة العلوية فوق النافذة/الباب
+function exLintel(B, E, x, y, w) {
+  var xx, j;
+  if (E.wp == "b") { // صف طوب واقف
+    for (xx = x; xx < x + w; xx++) for (j = 0; j < 3; j++) {
+      if (xmod(xx, 3) == 2) B.p(xx, y + j, E.mo); else B.p(xx, y + j, xs(E.wc, -0.1 + (h2(Math.floor(xx / 3), 9, E.sd) - 0.5) * 0.16 + (j == 0 ? 0.07 : 0)));
+    }
+    B.r(x, y + 3, w, 1, E.mo);
+  } else if (E.wp == "k") { // حجر عتبة مع حجر وسطي
+    B.r(x, y, w, 3, E.stone); B.r(x, y, w, 1, xs(E.stone, 0.15)); B.r(x, y + 3, w, 1, xs(E.stone, -0.35));
+    var kx = x + Math.floor(w / 2) - 2; B.r(kx, y - 1, 4, 4, xs(E.stone, 0.06)); B.r(kx, y - 1, 4, 1, xs(E.stone, 0.2)); B.r(kx + 3, y, 1, 3, xs(E.stone, -0.2));
+  } else if (E.wp == "s") { // لوح خشبي مع حافة تقطير
+    B.r(x, y + 1, w, 2, E.tc); B.r(x - 1, y, w + 2, 1, xs(E.tc, 0.15)); B.r(x, y + 3, w, 1, xs(E.wc, -0.35));
+  } else { // إطار لياسة بارز
+    B.r(x, y, w, 3, xs(E.wc, 0.1)); B.r(x, y, w, 1, xs(E.wc, 0.22)); B.r(x, y + 3, w, 1, xs(E.wc, -0.28));
+  }
+}
+
+// ---------- النوافذ ----------
+function exGlassRefl(B, gx, gy, gw, gh, ph, al) { // انعكاس السماء + لمعات مائلة فوق اللي ورا الزجاج
+  for (var yy = 0; yy < gh; yy++) for (var xx = 0; xx < gw; xx++) {
+    var t = gh > 1 ? yy / (gh - 1) : 0, c = xm([198, 222, 236], [92, 124, 150], Math.pow(t, 0.8));
+    var u = xmod(Math.floor(xx + yy * 0.8 + ph), 23), a = al * (0.75 - 0.35 * t);
+    if (u < 2) { c = [236, 246, 252]; a = Math.min(1, a + 0.25); } else if (u == 5) { c = [222, 236, 246]; a += 0.1; }
+    B.p(gx + xx, gy + yy, c, a);
+  }
+}
+function exGlass(B, E, gx, gy, gw, gh, sd, f, kind) {
+  var rg = mul(sd + 5), xx, yy, cur = kind || E.curt;
+  // الداخل (غامق) أول
+  for (yy = 0; yy < gh; yy++) for (xx = 0; xx < gw; xx++) B.p(gx + xx, gy + yy, xs([46, 50, 62], (h2(xx, yy, sd) - 0.5) * 0.06 - yy / gh * 0.15));
+  if (cur == "cur" && rg() < 0.18) cur = "none";
+  if (cur == "cur") { // ستارتين على الجنبين مربوطتين
+    var cw = Math.max(2, Math.round(gw * (0.24 + rg() * 0.12))), cc = rg() < 0.7 ? E.cc : xs(E.cc, 0.35);
+    for (yy = 0; yy < gh; yy++) {
+      var tie = yy > gh * 0.55 ? Math.round((yy - gh * 0.55) / (gh * 0.45) * cw * 0.35) : 0;
+      for (xx = 0; xx < cw - tie; xx++) { var v = (xx % 2 ? -0.1 : 0.06) - yy / gh * 0.08; B.p(gx + xx, gy + yy, xs(cc, v)); B.p(gx + gw - 1 - xx, gy + yy, xs(cc, v)); }
+    }
+    for (xx = 0; xx < gw; xx++) { B.p(gx + xx, gy, xs(cc, -0.15)); B.p(gx + xx, gy + 1, xs(cc, 0.05)); } // الكورنيش
+  } else if (cur == "lace") { // دانتيل أبيض شفاف بنقشة وحافة مموجة
+    for (yy = 0; yy < gh; yy++) for (xx = 0; xx < gw; xx++) {
+      var edge = yy >= gh - 2 && (xx % 3 == 1) == (yy == gh - 1);
+      if (yy >= gh - 1 && !edge) continue;
+      var side = xx < 3 || xx >= gw - 3, pat = (xx + yy) % 3 == 0 || xmod(xx - yy, 4) == 0;
+      B.p(gx + xx, gy + yy, [244, 240, 232], side ? 0.9 : pat ? 0.78 : 0.5);
+    }
+  } else if (cur == "dark") { // ستائر داكنة مسكّرة تقريبًا
+    for (yy = 0; yy < gh; yy++) for (xx = 0; xx < gw; xx++) { if (Math.abs(xx - gw / 2 + 0.5) < 0.6) continue; B.p(gx + xx, gy + yy, xs([66, 50, 62], (xx % 2 ? -0.12 : 0.05))); }
+  } else if (cur == "blinds") { // ستارة شرائح نازلة لنص النافذة تقريبًا
+    var bl = Math.round(gh * (0.25 + rg() * 0.5));
+    for (yy = 0; yy < bl; yy++) for (xx = 0; xx < gw; xx++) B.p(gx + xx, gy + yy, yy % 2 ? [176, 172, 162] : [222, 218, 206]);
+    for (xx = 0; xx < gw; xx++) B.p(gx + xx, gy + bl, [140, 136, 128]);
+  } else if (rg() < 0.6) { // بدون ستارة: نبتة على حافة النافذة من جوا
+    var px0 = gx + 1 + Math.floor(rg() * Math.max(1, gw - 5));
+    B.r(px0, gy + gh - 3, 4, 3, [176, 92, 60]); B.r(px0 - 1, gy + gh - 6, 6, 3, [62, 120, 64]); B.p(px0 + 1, gy + gh - 7, [86, 150, 80]); B.p(px0 + 3, gy + gh - 7, [86, 150, 80]);
+  }
+  exGlassRefl(B, gx, gy, gw, gh, Math.floor(rg() * 23), 0.55);
+}
+function exWin(B, E, x, y, w, h, f, j) {
+  var sd = E.sd + f * 131 + j * 17 + x, rg = mul(sd), wf = E.wfj ? E.wfj[(j + f * 2) % E.wfj.length] : E.wf, X1 = x + w, Y1 = y + h, i, yy;
+  exLintel(B, E, x - 3, y - 5, w + 6);
+  if (E.sh) exShutters(B, E, x, y, w, h);
+  B.r(x - 1, y - 1, w + 2, h + 2, xs(wf, -0.55)); // عمق الفتحة
+  B.r(x, y, w, h, wf);
+  B.r(x, y, w, 1, xs(wf, 0.22)); B.r(x, y, 1, h, xs(wf, 0.12)); B.r(x, Y1 - 1, w, 1, xs(wf, -0.22)); B.r(X1 - 1, y, 1, h, xs(wf, -0.14));
+  var gx = x + 2, gy = y + 2, gw = w - 4, gh = h - 4;
+  exGlass(B, E, gx, gy, gw, gh, sd, f);
+  if (E.x.broken && rg() < 0.5) { // زجاج مكسور (المحطة المهجورة): فتحة غامقة وشقوق
+    var bx = gx + Math.floor(rg() * (gw - 4)), by = gy + Math.floor(rg() * (gh - 5));
+    B.r(bx, by, 3, 4, [22, 22, 26]); B.p(bx + 3, by + 1, [22, 22, 26]); B.p(bx - 1, by + 2, [22, 22, 26]);
+    for (i = 0; i < 5; i++) { B.p(bx - 1 - i, by - i, [220, 228, 232], 0.8); B.p(bx + 3 + i, by + 4 + i, [220, 228, 232], 0.7); }
+  }
+  // قواطع: عمود بين كل خانة، وتحت الشباك العلوي قاطع بالنص
+  var n = Math.max(1, Math.round((w + 6) / EP)), tr = gy + Math.round(gh * 0.34);
+  for (i = 1; i < n; i++) { var mx = x + Math.round(i * w / n) - 1; B.r(mx, y, 2, h, wf); B.r(mx, y, 1, h, xs(wf, 0.12)); }
+  B.r(gx, tr, gw, 1, wf); B.r(gx, tr + 1, gw, 1, xs(wf, -0.3));
+  for (i = 0; i < n; i++) { var p0 = x + Math.round(i * w / n), p1 = x + Math.round((i + 1) * w / n); if (p1 - p0 >= 10) B.r(Math.round((p0 + p1) / 2) - (i == 0 ? 0 : 0), tr + 2, 1, Y1 - 2 - tr - 2, wf); }
+  // العتبة السفلية الحجرية وظلها
+  B.r(x - 3, Y1 + 1, w + 6, 1, xs(E.sill, 0.22)); B.r(x - 3, Y1 + 2, w + 6, 1, xs(E.sill, -0.08));
+  if (E.snow) B.r(x - 3, Y1, w + 6, 1, [242, 246, 250]);
+  B.r(x - 2, Y1 + 3, w + 4, 1, [0, 0, 0], 0.3);
+  for (i = 0; i < 3; i++) { var sx = x - 1 + Math.floor(rg() * (w + 2)), len = 3 + Math.floor(rg() * (5 + E.age * 10)); for (yy = 0; yy < len; yy++) B.k(sx, Y1 + 4 + yy, -0.07 * (1 - yy / len) * (0.5 + E.age)); }
+  if (E.fl) exFlowerBox(B, E, x, Y1 + 3, w, rg);
+  if (E.x.draw && f == 0) for (i = 0; i < 2; i++) { // رسومات أطفال ملصوقة على زجاج الفصل
+    var dx = gx + 1 + Math.floor(rg() * (gw - 6)), dy = gy + gh - 8 - Math.floor(rg() * 3);
+    B.r(dx, dy, 5, 6, [246, 244, 236]); B.p(dx + 1, dy + 1, [232, 180, 40]); B.p(dx + 2, dy + 1, [232, 180, 40]); B.r(dx + 1, dy + 3, 3, 1, [60, 140, 210]); B.p(dx + 3, dy + 4, [220, 70, 60]); B.p(dx + 2, dy, [210, 200, 180]);
+  }
+}
+function exShutters(B, E, x, y, w, h) { // شبابيك خشبية بشرائح على الجنبين
+  var sw = Math.min(7, Math.max(4, Math.round(w * 0.42))), c = E.sh;
+  [x - 2 - sw, x + w + 2].forEach(function (sx) {
+    B.r(sx - 1, y - 2, sw + 2, h + 4, xs(c, -0.5));
+    for (var yy = y - 1; yy < y + h + 1; yy++) for (var xx = sx; xx < sx + sw; xx++) {
+      var rail = xx == sx || xx == sx + sw - 1 || yy == y - 1 || yy == y + h || Math.abs(yy - (y + (h >> 1))) < 1;
+      B.p(xx, yy, rail ? xs(c, 0.08) : xs(c, xmod(yy - y, 2) ? -0.2 : 0.1));
+    }
+    B.p(sx + (sx < x ? sw - 1 : 0), y + 2, [60, 60, 62]); B.p(sx + (sx < x ? sw - 1 : 0), y + h - 3, [60, 60, 62]);
+  });
+}
+function exFlowerBox(B, E, x, by, w, rg) { // حوض زهور تحت النافذة
+  var bc = [150, 92, 56], fl = [[232, 80, 106], [244, 208, 58], [232, 122, 160], [250, 250, 244], [214, 60, 60]], xx;
+  for (xx = x - 2; xx < x + w + 2; xx++) {
+    if (rg() < 0.75) B.p(xx, by - 1, rg() < 0.5 ? [58, 128, 58] : [84, 156, 70]);
+    if (rg() < 0.55) B.p(xx, by - 2, fl[Math.floor(rg() * fl.length)]);
+    if (rg() < 0.2) B.p(xx, by - 3, fl[Math.floor(rg() * fl.length)]);
+  }
+  B.r(x - 2, by, w + 4, 3, bc); B.r(x - 2, by, w + 4, 1, xs(bc, 0.2)); B.r(x - 2, by + 2, w + 4, 1, xs(bc, -0.22)); B.r(x - 1, by + 3, w + 2, 1, [0, 0, 0], 0.25);
+  for (xx = x - 1; xx < x + w + 1; xx++) if (rg() < 0.22) { var L = 1 + Math.floor(rg() * 3); for (var k = 0; k < L; k++) B.p(xx, by + 3 + k, [70, 140, 64]); }
+}
+// واجهة محل زجاجية: زجاج كبير، تحته لوح خشب، وجوه بضاعة المحل حسب اللوربوك
+function exShopWin(B, E, x, y, w, h, j) {
+  var wf = E.wf, rg = mul(E.sd + 300 + j * 31), X1 = x + w, Y1 = y + h, xx, yy, i, k, kind = E.disp;
+  B.r(x - 2, y - 2, w + 4, h + 4, xs(wf, -0.55)); B.r(x - 1, y - 1, w + 2, h + 2, wf);
+  B.r(x - 1, y - 1, w + 2, 1, xs(wf, 0.22)); B.r(x - 1, Y1, w + 2, 1, xs(wf, -0.25));
+  // الداخل مضاء بضوء دافي
+  for (yy = 0; yy < h; yy++) for (xx = 0; xx < w; xx++) B.p(x + xx, y + yy, xm([236, 214, 176], [128, 100, 76], yy / h));
+  if (kind == "grocery" || kind == "discs" || kind == "bakery") { // رفوف
+    var shelves = [Math.round(h * 0.34), Math.round(h * 0.66)];
+    shelves.forEach(function (sy) { B.r(x, y + sy, w, 1, [118, 82, 50]); B.r(x, y + sy + 1, w, 1, [0, 0, 0], 0.25); });
+    [0].concat(shelves).forEach(function (sy, si) {
+      for (xx = x + 1; xx < X1 - 1;) {
+        if (kind == "grocery") { var pw = 2 + Math.floor(rg() * 2), ph2 = 3 + Math.floor(rg() * 3), pc = [[220, 60, 50], [240, 200, 60], [60, 140, 220], [70, 170, 90], [246, 242, 230], [210, 120, 40]][Math.floor(rg() * 6)]; B.r(xx, y + sy + (si ? 0 : 2) - ph2 + (si ? 0 : 4), pw, ph2, pc); B.p(xx, y + sy + (si ? 0 : 2) - ph2 + (si ? 0 : 4), xs(pc, 0.3)); xx += pw + (rg() < 0.3 ? 1 : 0); }
+        else if (kind == "discs") { var dc2 = [[220, 60, 90], [60, 60, 70], [240, 220, 80], [90, 150, 220], [230, 230, 230], [150, 70, 160]][Math.floor(rg() * 6)], dh = 4 + Math.floor(rg() * 2); B.r(xx, y + sy + (si ? 0 : 5) - dh, 1, dh, dc2); xx += 1; }
+        else { var lw = 4 + Math.floor(rg() * 2); B.r(xx, y + sy + (si ? 0 : 5) - 3, lw, 3, [196, 134, 64]); B.r(xx + 1, y + sy + (si ? 0 : 5) - 3, lw - 2, 1, [232, 182, 104]); B.p(xx + 1, y + sy + (si ? 0 : 5) - 2, [150, 96, 44]); xx += lw + 1; }
+      }
+    });
+  }
+  if (kind == "grocery") { // صناديق خضار وفواكه تحت
+    for (xx = x + 2; xx < X1 - 8; xx += 9) { B.r(xx, Y1 - 5, 8, 5, [150, 108, 64]); B.r(xx, Y1 - 5, 8, 1, [184, 140, 90]); var fc = [[220, 70, 50], [250, 170, 40], [90, 170, 60]][Math.floor(rg() * 3)]; for (k = 0; k < 6; k++) B.p(xx + 1 + k, Y1 - 6 - (k % 2), fc); }
+  } else if (kind == "flowers") { // دلاء ورد، نباتات، وصبار ضخم
+    for (xx = x + 2; xx < X1 - 4; xx += 6) {
+      B.r(xx, Y1 - 5, 5, 5, [60, 90, 80]); B.r(xx, Y1 - 5, 5, 1, [96, 130, 118]);
+      var bc = [[232, 70, 96], [250, 220, 80], [244, 244, 240], [200, 60, 60], [232, 130, 180], [170, 110, 220]][Math.floor(rg() * 6)];
+      for (k = 0; k < 9; k++) { var fx = xx - 1 + Math.floor(rg() * 7), fy = Y1 - 7 - Math.floor(rg() * 6); B.p(fx, fy + 1, [64, 130, 60]); B.p(fx, fy, bc); }
+    }
+    var cxx = x + w - 6; B.r(cxx, y + 3, 4, h - 8, [70, 130, 70]); B.r(cxx + 1, y + 3, 1, h - 8, [104, 168, 96]); B.r(cxx - 3, y + 8, 3, 2, [70, 130, 70]); B.r(cxx - 3, y + 5, 1, 3, [70, 130, 70]); B.r(cxx + 4, y + 11, 3, 2, [70, 130, 70]); B.r(cxx + 6, y + 8, 1, 3, [70, 130, 70]); B.r(cxx - 1, Y1 - 5, 6, 5, [176, 92, 60]);
+  } else if (kind == "cafe") { // طاولات وكراسي وأكواب وثريات وسبورة القائمة
+    for (xx = x + 3; xx < X1 - 8; xx += 12) {
+      B.r(xx, Y1 - 8, 8, 2, [120, 80, 50]); B.r(xx + 3, Y1 - 6, 2, 6, [90, 60, 40]); B.r(xx + 1, Y1 - 10, 2, 2, [248, 246, 240]); B.r(xx + 5, Y1 - 10, 2, 2, [248, 246, 240]);
+      B.r(xx - 2, Y1 - 9, 1, 9, [96, 64, 44]); B.r(xx + 9, Y1 - 9, 1, 9, [96, 64, 44]);
+      B.r(xx + 3, y, 1, 4, [40, 40, 40]); B.r(xx + 2, y + 4, 3, 2, [255, 224, 150]);
+    }
+    B.r(x + 1, y + 6, 9, 8, [40, 46, 42]); B.r(x + 1, y + 6, 9, 1, [140, 100, 70]); for (k = 0; k < 3; k++) B.r(x + 2 + (k % 2), y + 8 + k * 2, 5 + (k % 2), 1, [226, 226, 220]);
+  } else if (kind == "discs") { // تلفاز يعرض فيلم صامت
+    var tx = x + Math.floor(w / 2) - 5; B.r(tx, Y1 - 9, 10, 8, [30, 30, 34]); B.r(tx + 1, Y1 - 8, 8, 5, [150, 176, 196]); B.r(tx + 2, Y1 - 7, 3, 2, [220, 230, 236]); B.r(tx + 3, Y1 - 1, 4, 1, [30, 30, 34]);
+  } else if (kind == "bakery") { // سلة خبز طويل
+    B.r(x + 3, Y1 - 5, 10, 5, [170, 120, 66]); for (k = 0; k < 4; k++) B.r(x + 4 + k * 2, Y1 - 10, 2, 6, [214, 154, 80]);
+  }
+  // قواطع بين الخانات + انعكاس الزجاج
+  exGlassRefl(B, x, y, w, h, Math.floor(rg() * 23), 0.32);
+  var n = Math.max(1, Math.round((w + 6) / EP));
+  for (i = 1; i < n; i++) { var mx = x + Math.round(i * w / n) - 1; B.r(mx, y, 2, h, wf); B.r(mx, y, 1, h, xs(wf, 0.15)); }
+  if (kind == "grocery") { // ملصقات عروض بخط اليد بالأخضر والأحمر
+    [[x + 3, y + 3, [46, 140, 76]], [x + w - 12, y + 5, [210, 54, 46]]].forEach(function (q) { if (q[0] < x + 1) return; B.r(q[0], q[1], 9, 8, [250, 248, 240]); B.r(q[0] + 1, q[1] + 1, 7, 2, q[2]); B.r(q[0] + 1, q[1] + 4, 5, 1, q[2]); B.r(q[0] + 2, q[1] + 6, 6, 1, q[2]); });
+  }
+  if (E.x.posters) { // ملصقات أفلام على الزجاج
+    [[x + 2, y + 2], [x + w - 10, y + 2]].forEach(function (q, pi) { B.r(q[0], q[1], 8, 11, [24, 22, 30]); B.r(q[0] + 1, q[1] + 1, 6, 6, pi ? [180, 40, 60] : [40, 90, 160]); B.r(q[0] + 3, q[1] + 3, 2, 4, [240, 210, 170]); B.r(q[0] + 1, q[1] + 8, 6, 1, [240, 220, 120]); B.r(q[0] + 1, q[1] + 10, 4, 1, [200, 200, 200]); });
+  }
+  // لوح خشبي تحت الزجاج
+  var sy2 = Y1 + 2; B.r(x - 2, sy2, w + 4, 4, xs(wf, -0.12)); B.r(x - 2, sy2, w + 4, 1, xs(wf, 0.2)); B.r(x, sy2 + 1, w, 2, xs(wf, -0.25)); B.r(x + 1, sy2 + 1, w - 2, 1, xs(wf, -0.05));
+}
+
+// ---------- الأبواب ----------
+function exLamp(B, x, y) { // فانوس جداري
+  B.p(x - 1, y + 1, [50, 46, 42]); B.r(x, y, 3, 1, [40, 36, 32]); B.r(x, y + 1, 3, 3, [255, 214, 140]); B.p(x + 1, y + 2, [255, 244, 200]); B.r(x, y + 4, 3, 1, [40, 36, 32]); B.p(x + 1, y + 5, [40, 36, 32]); B.r(x + 3, y + 1, 1, 4, [0, 0, 0], 0.25);
+}
+// فتحة الباب الرئيسي على الواجهة: عتبة علوية، حلق بلون الإطار، درجة، وفانوس. الضلفة نفسها ما تنخبز هنا:
+// تنرسم وقت الرسم (drawExtDoor) بنفس صورة الباب اللي تشوفها من الداخل (doorSprite)، عشان يكون الباب نفسه من برا وجوا
+function exDoorFrame(B, E, x, y, w, h, c0) {
+  var tc = E.tc, X1 = x + w, Y1 = y + h;
+  exLintel(B, E, x - 4, y - 6, w + 8);
+  B.r(x - 3, y - 2, w + 6, h + 2, xs(tc, -0.5));
+  B.r(x - 2, y - 1, w + 4, h + 1, tc); B.r(x - 2, y - 1, w + 4, 1, xs(tc, 0.2)); B.r(x - 2, y - 1, 1, h + 1, xs(tc, 0.1)); B.r(X1 + 1, y - 1, 1, h + 1, xs(tc, -0.22));
+  B.r(x, y, w, h, [28, 22, 18]);
+  B.r(x - 4, Y1, w + 8, 1, [204, 198, 186]); B.r(x - 4, Y1 + 1, w + 8, 1, [184, 178, 166]); B.r(x - 4, Y1 + 2, w + 8, 2, [150, 144, 136]); B.r(x - 4, Y1 + 4, w + 8, 1, [0, 0, 0], 0.3);
+  if (E.snow) B.r(x - 4, Y1, w + 8, 1, [242, 246, 250]);
+  if (E.id != "hut") exLamp(B, X1 + 5, y + 2);
+  return [x + B.ox, y + B.oy, w, h, c0, E.dRow];
+}
+function exTilePx(E, u, v, fs, fid) {
+  var m = E.rm, c = E.rc, sd = E.sd + fid * 977, s = fs, CH, TW, stg = 0, prof = 0, col;
+  if (E.snow) { // ثلج يغطي السقف كله، وخطوط الصفوف تبان خفيفة
+    var cr = xmod(v, 5) == 4 ? -0.05 : 0;
+    return xs([238, 242, 248], fs * 0.5 + cr + (h2(u, v, sd + 31) - 0.5) * 0.03 - (vn(u / 14, v / 10, sd + 33) - 0.5) * 0.05);
+  }
+  if (m == "mt") { // صفيح مموّج مع صدأ ورقع
+    var pr = [0.14, 0.05, -0.1, -0.03][xmod(u, 4)], sheet = Math.floor(u / 36) + Math.floor(v / 40) * 7;
+    col = xs(c, s + pr + (h2(sheet, 3, sd) - 0.5) * 0.14);
+    if (xmod(v, 40) == 0) col = xs(col, -0.28);
+    var ru = vn(u / 5, v / 11, sd + 3) + (h2(u, v, sd + 4) - 0.5) * 0.08, th = 0.7 - E.age * 0.08;
+    if (ru > th) col = xm(col, xs([132, 76, 44], pr), Math.min(0.6, 0.15 + (ru - th) * 2.5));
+    if (xmod(u, 36) == 18 && xmod(v, 10) == 3) col = [60, 52, 46];
+    return col;
+  }
+  if (m == "rt") { CH = 5; TW = 6; } else if (m == "tl") { CH = 5; TW = 9; stg = 1; } else if (m == "sl") { CH = 4; TW = 7; stg = 1; } else if (m == "sg") { CH = 4; TW = 10; stg = 2; } else { CH = 5; TW = 5; stg = 2; }
+  var course = Math.floor(v / CH), r = v - course * CH;
+  var off = stg == 1 ? (course & 1) * (TW >> 1) : stg == 2 ? Math.floor(h2(course, 7, sd) * TW) : 0;
+  var uu = u + off, ti = Math.floor(uu / TW), tu = uu - ti * TW, tv = (h2(ti, course, sd) - 0.5) * (m == "sl" ? 0.2 : 0.14);
+  if (m == "rt") { prof = [-0.24, -0.04, 0.1, 0.16, 0.08, -0.08][tu]; if (r == CH - 1) prof -= 0.14; else if (r == 0) prof += 0.04; }
+  else if (m == "tl") { prof = tu == 0 ? -0.26 : tu == 1 ? 0.1 : tu == 6 ? 0.12 : tu == 7 ? -0.12 : 0; if (r == CH - 1) prof -= 0.22; else if (r == 0) prof += 0.08; }
+  else {
+    if (tu == 0 && r < CH - 1) prof = -0.26;
+    if (r == CH - 1) prof -= 0.24; else if (r == 0) prof += 0.08;
+    if (m == "sg") prof += (h2(u, v, sd + 5) - 0.5) * 0.12;
+    if (m == "wd") prof += (h2(u, course, sd + 6) - 0.5) * 0.12 + (h2(ti, course, sd + 8) < 0.1 ? -0.1 : 0);
+  }
+  s += tv + prof + (h2(u, v, sd + 2) - 0.5) * 0.04;
+  if (E.age > 0.3 && h2(ti, course, sd + 11) < 0.0025 * E.age && r < CH - 1) s -= 0.22; // قرميدة مكسورة (نادرة وبالقديم فقط)
+  col = xs(c, s);
+  if (m == "sl") { var hu = (h2(ti, course, sd + 13) - 0.5) * 12; col = [col[0] + hu * 0.4, col[1], col[2] + hu]; }
+  // طحالب (أكثر على الوجه الشمالي وقرب الحافة)، وأشنات، وخيوط وسخ
+  var mo = vn(u / 6 + fid * 31, v / 5, sd + 21) + (fid == 1 ? 0.04 : 0) + Math.max(0, 1 - v / 30) * 0.04, thm = 0.92 - E.age * 0.16;
+  if (mo > thm && h2(u, v, sd + 24) < 0.25 + (mo - thm) * 5) col = xm(col, xs([96, 112, 62], (h2(u, v, sd + 23) - 0.5) * 0.3), Math.min(0.6, 0.15 + (mo - thm) * 3));
+  if (h2(u, v, sd + 29) < 0.0008 * E.age) col = xm(col, [196, 194, 156], 0.6);
+  if (fid == 0) { var st2 = vn(u / 3, v / 40, sd + 35); if (st2 > 0.7) col = xs(col, -(st2 - 0.7) * 0.4 * (0.4 + E.age)); }
+  if (E.autumn && h2(u >> 1, v >> 1, sd + 37) < 0.012) col = [[214, 120, 40], [190, 70, 40], [226, 176, 60]][Math.floor(h2(u, v, sd + 38) * 3)];
+  return col;
+}
+function exGutter(B, E, x0, x1, y) { // المزراب على حافة السقف
+  var g = E.gut, x;
+  for (x = x0; x < x1; x++) { B.p(x, y - 4, xs(E.snow ? [240, 244, 250] : E.rc, -0.5)); B.p(x, y - 3, xs(g, 0.3)); B.p(x, y - 2, xs(g, 0.04)); B.p(x, y - 1, xs(g, -0.3)); }
+  if (E.snow) for (x = x0 + 1; x < x1 - 1; x++) { var hh = h2(x, 1, E.sd + 41); if (hh < 0.28) { var L = 1 + Math.floor(hh * 16); for (var k = 0; k < L; k++) B.p(x, y + k, k == L - 1 ? [206, 226, 244] : [234, 244, 252], 0.92); } }
+  if (E.autumn) for (x = x0; x < x1; x++) if (h2(x, 2, E.sd + 43) < 0.12) B.p(x, y - 3, [200, 110, 40]);
+}
+// ---------- السقف فوق شكل البيت كله ----------
+// G: أعمدة السقف (لكل مجموعة أعمدة: x0..x1 و y0..y1 بالبكسل). ارتفاع السقف بأي نقطة = أقرب مسافة (شطرنجية موزونة) لحافة
+// السقف، فالسقف يغطي البيت كله بدون جدران وهمية بين أجزائه، وتطلع زواياه وقنواته (الوديان) لحالها عند أشكال L.
+// rs: "h" هرمي (أربع جهات)، "gx" جملوني قمته شرق-غرب، "gy" جملوني قمته شمال-جنوب (مثلث الجدار يبان من قدام)، "fl" مسطح
+function exRoofField(B, E, G, rs) {
+  var X0 = 1e9, X1 = -1e9, Y0 = 1e9, Y1 = -1e9, INF = 1e9, x, y, k;
+  G.forEach(function (g) { X0 = Math.min(X0, g.x0); X1 = Math.max(X1, g.x1); Y0 = Math.min(Y0, g.y0); Y1 = Math.max(Y1, g.y1); });
+  var CR = [];
+  G.forEach(function (g) { if (g.y0 > Y0) CR.push([g.x0, g.x1, Y0, g.y0]); if (g.y1 < Y1) CR.push([g.x0, g.x1, g.y1, Y1]); });
+  var flat = rs == "fl", A = flat ? 1 : 1.38, Bw = 1, C = flat ? 1 : 1.38;
+  if (rs == "gx") C = INF; if (rs == "gy") { A = INF; Bw = INF; C = 1; }
+  var bw = X1 - X0, bh = Y1 - Y0, FA = new Int8Array(bw * bh).fill(-1), VA = new Float32Array(bw * bh), DA = new Float32Array(bw * bh);
+  G.forEach(function (g) {
+    for (y = g.y0; y < g.y1; y++) for (x = g.x0; x < g.x1; x++) {
+      var xc = x + 0.5, yc = y + 0.5, bd = INF, bf = 0, bv = 0, t;
+      if (C < INF) { t = xc - X0; if (C * t < bd) { bd = C * t; bf = 2; bv = t; } t = X1 - xc; if (C * t < bd) { bd = C * t; bf = 3; bv = t; } }
+      if (A < INF) { t = yc - Y0; if (A * t < bd) { bd = A * t; bf = 1; bv = t; } }
+      if (Bw < INF) { t = Y1 - yc; if (Bw * t < bd) { bd = Bw * t; bf = 0; bv = t; } }
+      for (k = 0; k < CR.length; k++) {
+        var R = CR[k], dx = Math.max(0, R[0] - xc, xc - R[1]), dy = Math.max(0, R[2] - yc, yc - R[3]), ab = R[3] <= yc, wy = ab ? A : Bw;
+        var hd = dx > 0 ? (C < INF ? C * dx : INF) : 0, vd = dy > 0 ? (wy < INF ? wy * dy : INF) : 0, dd = Math.max(hd, vd);
+        if (dd >= bd) continue;
+        bd = dd; if (hd >= vd) { bf = R[1] <= xc ? 2 : 3; bv = dx; } else { bf = ab ? 1 : 0; bv = dy; }
+      }
+      var ii = (y - Y0) * bw + (x - X0); FA[ii] = bf; VA[ii] = bv; DA[ii] = bd;
     }
   });
-  // مدخنة على أكبر جزء، وعلم
-  if (st.ch) { var chx = big[0] * AP + Math.floor(big[2] * AP * 0.7), chy = big[1] * AP + 6; rr(g, chx, chy, 6, 10, "#8a4a3a"); rr(g, chx - 1, chy - 1, 8, 2, "#5a3a30"); }
-  if (st.flag) { var fx0 = big[0] * AP + big[2] * AP - 10, fy0 = big[1] * AP + 4; rr(g, fx0, fy0, 1, 14, "#444"); rr(g, fx0 + 1, fy0, 3, 4, "#2f9a5a"); rr(g, fx0 + 4, fy0, 3, 4, "#ffffff"); rr(g, fx0 + 7, fy0, 3, 4, "#e8873a"); }
-  // الباب الرئيسي على جهة غير الجنوب: مظلة صغيرة فوقه
-  if (b.face != "S") {
-    var cols = st.aw || [st.tc, st.dc];
-    b.main.forEach(function (mm) {
-      var x0 = mm.x * AP, y0 = mm.y * AP;
-      if (b.face == "E") { for (i = 0; i < AP; i += 3) rr(g, x0 + AP - 5, y0 + i, 5, 3, cols[(i / 3 | 0) % 2]); rr(g, x0 + AP - 2, y0 + 1, 2, AP - 2, st.dc); }
-      else if (b.face == "W") { for (i = 0; i < AP; i += 3) rr(g, x0, y0 + i, 5, 3, cols[(i / 3 | 0) % 2]); rr(g, x0, y0 + 1, 2, AP - 2, st.dc); }
-      else { for (i = 0; i < AP; i += 3) rr(g, x0 + i, y0, 3, 5, cols[(i / 3 | 0) % 2]); rr(g, x0 + 1, y0, AP - 2, 2, st.dc); }
-    });
+  var F = { X0: X0, Y0: Y0, X1: X1, Y1: Y1, bw: bw, FA: FA, VA: VA, DA: DA };
+  function at(x2, y2) { return (x2 < X0 || y2 < Y0 || x2 >= X1 || y2 >= Y1) ? -1 : FA[(y2 - Y0) * bw + (x2 - X0)]; }
+  F.at = at;
+  if (flat) { exFlatField(B, E, G, F); return F; }
+  var FS = [0.03, -0.22, -0.14, 0.1];
+  F.px = function (x2, y2) { var ii = (y2 - Y0) * bw + (x2 - X0), f = FA[ii]; return exTilePx(E, f < 2 ? x2 : y2, Math.floor(f == 1 ? VA[ii] * 1.35 : VA[ii]), FS[f], f); };
+  for (y = Y0; y < Y1; y++) for (x = X0; x < X1; x++) if (at(x, y) >= 0) B.p(x, y, F.px(x, y));
+  // القمم والزوايا (غطاء فاتح مرفوع) والوديان (قناة غامقة) حيث تتغير جهة الميل
+  var DN = [[0, 1], [0, -1], [-1, 0], [1, 0]], cap = E.snow ? [242, 246, 250] : xs(E.rc, -0.02);
+  function mark(px0, py0, px1, py1, sg) {
+    if (sg > 0) { B.p(px0, py0, xs(cap, 0.22)); B.p(px1, py1, xs(cap, -0.26)); }
+    else if (sg < 0) { B.k(px0, py0, -0.3); B.k(px1, py1, -0.2); }
   }
-  b.ext = cvs;
+  for (y = Y0; y < Y1; y++) for (x = X0; x < X1; x++) {
+    var f0 = at(x, y); if (f0 < 0) continue;
+    var fr = at(x + 1, y), fd = at(x, y + 1);
+    if (fr >= 0 && fr != f0) mark(x, y, x + 1, y, DN[fr][0] - DN[f0][0]);
+    if (fd >= 0 && fd != f0) mark(x, y, x, y + 1, DN[fd][1] - DN[f0][1]);
+  }
+  // الحواف: الحافة الخلفية والجوانب أغمق، وألواح الحافة (بالجملوني) على الطرفين
+  for (y = Y0; y < Y1; y++) for (x = X0; x < X1; x++) {
+    if (at(x, y) < 0) continue;
+    if (at(x, y - 1) < 0) B.k(x, y, -0.45);
+    if (at(x - 1, y) < 0 || at(x + 1, y) < 0) B.k(x, y, -0.4);
+  }
+  if (rs == "gx") for (y = Y0; y < Y1; y++) [[X0, 1], [X1 - 1, -1]].forEach(function (q) {
+    if (at(q[0], y) < 0) return;
+    B.p(q[0], y, xs(E.tc, -0.4)); B.p(q[0] + q[1], y, E.snow ? [244, 246, 250] : xs(E.tc, 0.05)); B.k(q[0] + 2 * q[1], y, -0.2);
+  });
+  return F;
 }
-function bakeExt(b) {
-  if (b.shaped) { bakeExtShape(b); return; }
-  var st = b.st, CW = b.w * AP, W = (b.rw || b.w) * AP, H = b.h * AP, cvs = mk(CW, H), g = cvs.getContext("2d"), nf = b.nf, wallH = nf * FHP, RH = H - wallH, rng = mul(hs(b.id) + 5), i, k;
-  // (شلنا نافذة السقف التلقائية: ما في علية فوق الدور الأخير)
-  var rY = 0;
-  if (b.wing) {
-    var wx = b.wing.x * AP, ww = b.wing.w * AP, wh = b.wing.h * AP, stw = {}, kk;
-    for (kk in st) stw[kk] = st[kk];
-    roofHip(g, wx, 0, ww, wh + 16, stw); rY = wh; roofHip(g, 0, rY, W, RH - rY, st);
-  } else if (st.rt == "f") roofFlat(g, 0, 0, W, RH, st); else roofHip(g, 0, 0, W, RH, st);
-  var rh = RH - rY, ry = Math.max(4, Math.round(rh * 0.42));
-  if (st.ch) { var chx = Math.floor(W * 0.7); rr(g, chx, rY + ry - 9, 6, 10, "#8a4a3a"); rr(g, chx - 1, rY + ry - 10, 8, 2, "#5a3a30"); rr(g, chx + 1, rY + ry - 6, 4, 1, "#6a3a2a"); }
-  if (st.dm && st.rt != "f") {
-    var dx0 = Math.floor(W / 2) - 5, dy0 = rY + rh - 19;
-    rr(g, dx0, dy0, 10, 9, st.wc); rr(g, dx0 + 2, dy0 + 2, 6, 5, "#6f93a8"); rr(g, dx0 + 4, dy0 + 2, 1, 5, st.tc);
-    fp(g, [[dx0 - 1, dy0], [dx0 + 11, dy0], [dx0 + 5, dy0 - 5]], shade(st.rc, 0.12)); fp(g, [[dx0 + 5, dy0 - 5], [dx0 + 11, dy0], [dx0 + 5, dy0]], shade(st.rc, -0.2));
+// السطح المسطح للبيوت: دروة بغطاء خرساني، الوجه الداخلي للدروة الخلفية، حصى، ظل الدروة الشرقية
+function exFlatField(B, E, G, F) {
+  var P = 5, FH = 7, X0 = F.X0, Y0 = F.Y0, bw = F.bw, bh = F.Y1 - Y0, x, y, sd = E.sd;
+  var WT = new XB(bw, bh, -X0, -Y0); exWallTex(WT, X0, Y0, bw, bh, E.wc, E.wp, sd + 91, E);
+  for (y = Y0; y < F.Y1; y++) for (x = X0; x < F.X1; x++) {
+    var ii = (y - Y0) * bw + (x - X0), f = F.FA[ii]; if (f < 0) continue;
+    var d = F.DA[ii], c;
+    if (d < P) {
+      var a = f < 2 ? x : y, v = (h2(Math.floor(a / 14), 1, sd + 71) - 0.5) * 0.08 + (h2(x, y, sd + 72) - 0.5) * 0.05;
+      if (xmod(a, 14) == 13) v -= 0.25; if (d < 1) v += (f == 1 || f == 2) ? 0.15 : -0.2; if (d >= P - 1) v -= 0.18;
+      c = E.snow ? xs([240, 244, 250], v * 0.4) : xs([196, 192, 184], v);
+    } else if (f == 1 && d < P + FH) {
+      var j = ii * 4; c = [WT.d[j], WT.d[j + 1], WT.d[j + 2]];
+      if (d < P + 1) c = xs(c, -0.3); else if (d >= P + FH - 1) c = xs(c, -0.22);
+      if (E.age > 0.4) c = xs(c, -Math.max(0, vn(x / 14, y / 6, sd + 93) - 0.45) * E.age * 0.4);
+    } else {
+      c = exGravel(E, x, y);
+      if (f == 1 && d < P + FH + 2) c = xs(c, d < P + FH + 1 ? -0.28 : -0.14);
+      if (f == 3 && d < P + 4) c = xs(c, -0.2 * (1 - (d - P) / 4));
+    }
+    B.p(x, y, c);
   }
-  wallPx(g, 0, RH, W, wallH, st, rng);
-  for (k = 1; k < nf; k++) { var fy = RH + k * FHP; rr(g, 0, fy, W, 1, shade(st.wc, -0.4)); rr(g, 0, fy + 1, W, 1, shade(st.wc, 0.15)); }
-  if (st.band) rr(g, 0, RH + Math.floor(wallH * 0.45), W, 2, st.band);
-  // نوافذ الواجهة الجنوبية حسب المخطط
+  for (x = X0; x < F.X1; x++) for (y = Y0; y < F.Y1; y++) if (F.at(x, y) >= 0 && F.at(x, y - 1) < 0) B.k(x, y, -0.4);
+  var g = G.reduce(function (p, q) { return (q.x1 - q.x0) * (q.y1 - q.y0) > (p.x1 - p.x0) * (p.y1 - p.y0) ? q : p; }, G[0]), gw = g.x1 - g.x0, gh = g.y1 - g.y0;
+  B.r(g.x0 + P + 3, g.y0 + P + FH + 3, 4, 3, [60, 62, 64]); B.r(g.x0 + P + 4, g.y0 + P + FH + 4, 2, 1, [30, 30, 32]); // مصرف مطر
+  if (gw > 60 && gh > 50) exSkylight(B, E, g.x0 + Math.round(gw * 0.4), g.y0 + Math.round(gh * 0.45), 22, 16);
+  exVent(B, E, g.x0 + Math.round(gw * 0.78), g.y0 + Math.round(gh * 0.4));
+}
+// مثلث الجدار فوق الواجهة (الجملوني اللي قمته شمال-جنوب): طوب/خشب البيت، ألواح حافة، وفتحة تهوية
+function exGableEnd(B, E, F, X, Yf, W) {
+  var hA = Math.min(Math.round(W * 0.2), Yf - F.Y0 - 14), mid = X + W / 2, x, y, keep = {}, nf = E.b.nf;
+  if (hA < 6) return;
+  for (y = Yf - hA; y < Yf; y++) for (x = X; x < X + W; x++) { var i = B.i(x, y); if (i >= 0) keep[i] = [B.d[i], B.d[i + 1], B.d[i + 2], B.d[i + 3]]; }
+  exWallTex(B, X, Yf - hA, W, hA, E.flc ? E.flc[(nf - 1) % E.flc.length] : E.wc, E.wp, E.sd + (nf - 1) * 7 + 3, E);
+  for (x = X; x < X + W; x++) {
+    var t = 1 - Math.abs(x + 0.5 - mid) / (W / 2), ty = Yf - Math.round(hA * t);
+    for (y = Yf - hA; y < ty; y++) { var i2 = B.i(x, y), q = keep[i2]; if (q) { B.d[i2] = q[0]; B.d[i2 + 1] = q[1]; B.d[i2 + 2] = q[2]; B.d[i2 + 3] = q[3]; } }
+    B.p(x, ty - 2, xs(E.tc, -0.35)); B.p(x, ty - 1, E.snow ? [244, 246, 250] : xs(E.tc, 0.1)); B.k(x, ty, -0.32); B.k(x, ty + 1, -0.16);
+  }
+  if (hA > 16) { // فتحة تهوية بشرائح بالمثلث
+    var vw = 10, vh = 8, vx = Math.round(mid - vw / 2), vy = Math.round(Yf - hA * 0.55);
+    B.r(vx - 1, vy - 1, vw + 2, vh + 2, xs(E.tc, -0.35)); B.r(vx, vy, vw, vh, xs(E.tc, -0.05));
+    for (var k2 = 1; k2 < vh; k2 += 2) B.r(vx + 1, vy + k2, vw - 2, 1, xs(E.tc, -0.5));
+  }
+}
+// مدخنة طوب (ما تنرسم إلا لبيت فيه مدفأة حطب فعلًا: E.x.fire): الوجه الأمامي + الغطاء + فتحات الدخان، وظلها على السقف لليسار
+function exChimney(B, E, cx, by, big) {
+  var W = big ? 14 : 10, D = big ? 8 : 6, Hh = big ? 16 : 12, ty = by - Hh - D, x, y, cc = XC(E.id == "s2" ? "#9a5a3a" : "#8a4a3a");
+  for (y = ty + 3; y < by + 3; y++) for (x = cx - 6; x < cx; x++) if (x - cx > -6 + (y - ty) * 0.15) B.k(x, y, -0.28);
+  var EE = { mo: [190, 178, 166], x: {}, age: E.age };
+  exWallTex(B, cx, ty + D, W, Hh, cc, "b", E.sd + 501, EE);
+  for (y = ty + D; y < by; y++) { B.k(cx, y, -0.22); B.k(cx + W - 1, y, 0.06); }
+  for (y = ty + D; y < ty + D + 5; y++) for (x = cx; x < cx + W; x++) B.k(x, y, -0.3 * (1 - (y - ty - D) / 5)); // سخام
+  B.r(cx - 1, ty - 1, W + 2, D + 2, [70, 66, 62]); B.r(cx - 1, ty - 1, W + 2, D + 1, E.snow ? [240, 244, 250] : [160, 154, 146]); B.r(cx - 1, ty - 1, W + 2, 1, E.snow ? [250, 252, 255] : [186, 180, 172]);
+  var pots = big ? 3 : 2;
+  for (var k = 0; k < pots; k++) { var px = cx + 1 + k * 4; B.r(px, ty - 3, 3, 4, [176, 96, 60]); B.r(px, ty - 3, 3, 1, [40, 30, 26]); B.p(px + 2, ty - 1, [130, 70, 44]); }
+  B.r(cx, by, W, 1, [130, 132, 134]);
+}
+function exAntenna(B, x, y) { // هوائي تلفاز على السقف
+  var c = [74, 74, 78]; B.r(x, y - 18, 1, 18, c);
+  [[18, 11], [15, 9], [12, 7]].forEach(function (q) { B.r(x - (q[1] >> 1), y - q[0], q[1], 1, c); for (var i = 0; i < q[1]; i += 2) B.p(x - (q[1] >> 1) + i, y - q[0] + 1, c); });
+  for (var i = 0; i < 12; i++) B.k(x - 2 - i, y + 1 + (i >> 2), -0.2);
+}
+function exVent(B, E, x, y) { B.r(x - 3, y + 1, 3, 2, [0, 0, 0], 0.25); B.r(x, y - 2, 3, 4, [96, 98, 100]); B.r(x, y - 3, 3, 1, E.snow ? [240, 244, 250] : [40, 40, 42]); B.p(x + 2, y - 2, [140, 142, 144]); }
+
+// ---------- الأسطح المستوية ----------
+function exCoping(B, E, x0, y0, w, h, vert) { // غطاء الدروة: بلاطات خرسانية بفواصل
+  for (var y = y0; y < y0 + h; y++) for (var x = x0; x < x0 + w; x++) {
+    var a = vert ? y - y0 : x - x0, jn = xmod(a, 14) == 13, v = (h2(Math.floor(a / 14), 1, E.sd + 71) - 0.5) * 0.08 + (h2(x, y, E.sd + 72) - 0.5) * 0.05;
+    if (jn) v -= 0.25; if ((vert ? x == x0 : y == y0)) v += 0.15; if ((vert ? x == x0 + w - 1 : y == y0 + h - 1)) v -= 0.2;
+    B.p(x, y, E.snow ? xs([240, 244, 250], v * 0.4) : xs([196, 192, 184], v));
+  }
+}
+function exPaver(E, lx, ly) { // بلاط السطح المبلّط (ثانوية الصفصاف)
+  var px = xmod(lx, 10), py = xmod(ly, 10), ti = Math.floor(lx / 10), tj = Math.floor(ly / 10), sd = E.sd + 81;
+  if (E.snow) return xs([238, 242, 248], (px == 9 || py == 9 ? -0.05 : 0) + (h2(lx, ly, sd) - 0.5) * 0.03);
+  if (px == 9 || py == 9) return h2(lx, ly, sd + 1) < 0.14 * E.age ? [84, 104, 54] : xs([118, 112, 104], (h2(lx, ly, sd + 2) - 0.5) * 0.1);
+  var v = (h2(ti, tj, sd) - 0.5) * 0.12 + (h2(lx, ly, sd + 3) - 0.5) * 0.05;
+  if (px == 0 || py == 0) v += 0.05; if (px == 8 || py == 8) v -= 0.05;
+  if (h2(ti, tj, sd + 4) < 0.07 && Math.abs(px - py - Math.floor(h2(ti, tj, sd + 5) * 4) + 2) < 1) v -= 0.22;
+  v -= Math.max(0, vn(lx / 26, ly / 18, sd + 6) - 0.66) * 0.28;
+  return xs([184, 178, 166], v);
+}
+function exGravel(E, x, y) { // حصى فوق عازل السطح (المستشفى)
+  var sd = E.sd + 91;
+  if (E.snow) return xs([238, 242, 248], (h2(x, y, sd) - 0.5) * 0.05);
+  var v = (h2(x, y, sd) - 0.5) * 0.22; if (h2(x >> 1, y >> 1, sd + 1) < 0.22) v += 0.12; if (h2(x, y, sd + 2) < 0.05) v -= 0.25;
+  v -= Math.max(0, vn(x / 22, y / 16, sd + 3) - 0.66) * 0.3;
+  return xs([166, 160, 148], v);
+}
+function exBox3(B, E, x, y, w, d, hh, top, front, sh) { // صندوق مجسّم من فوق: سطح + وجه أمامي + ظل لليسار
+  var i, j;
+  if (sh !== 0) for (j = y + 2; j < y + d + hh + 2; j++) for (i = x - 5; i < x; i++) B.k(i, j, -0.26);
+  for (j = 0; j < d; j++) for (i = 0; i < w; i++) B.p(x + i, y + j, xs(E.snow ? [238, 242, 248] : top, (j == 0 ? 0.15 : 0) + (i == w - 1 ? -0.1 : 0) + (h2(i, j, E.sd + 95) - 0.5) * 0.04));
+  for (j = 0; j < hh; j++) for (i = 0; i < w; i++) B.p(x + i, y + d + j, xs(front, (i == 0 ? -0.15 : 0) + (j == hh - 1 ? -0.2 : 0) + (h2(i, j, E.sd + 96) - 0.5) * 0.04));
+}
+function exTank(B, E, cx, cy, rx, hh) { // خزان ماء أسطواني
+  var ry = Math.max(2, Math.round(rx * 0.5)), x, y, c = [196, 200, 196];
+  for (y = cy - ry + 2; y < cy + hh + ry + 2; y++) for (x = cx - rx - 6; x < cx - rx + 2; x++) B.k(x, y, -0.24);
+  for (x = -rx; x <= rx; x++) { var k = x / rx, ey = Math.round(Math.sqrt(Math.max(0, 1 - k * k)) * ry), sh2 = 0.12 - k * 0.22; for (y = cy; y < cy + hh + ey; y++) B.p(cx + x, y, xs(c, sh2 + (xmod(y - cy, 5) == 0 ? -0.08 : 0))); }
+  for (y = -ry; y <= ry; y++) { var w2 = Math.round(Math.sqrt(Math.max(0, 1 - (y / ry) * (y / ry))) * rx); for (x = -w2; x <= w2; x++) B.p(cx + x, cy + y, E.snow ? [240, 244, 250] : xs(c, 0.18 - (y > 0 ? 0.05 : 0))); }
+  B.r(cx - 2, cy - 1, 4, 2, [120, 124, 126]);
+}
+function exHVAC(B, E, x, y) { // وحدة تكييف: صندوق، مروحة، فتحات
+  exBox3(B, E, x, y, 22, 14, 9, [200, 202, 204], [150, 154, 158]);
+  for (var j = 0; j < 9; j += 2) B.r(x + 2, y + 14 + j + 1, 18, 1, [118, 122, 126]);
+  var cx = x + 11, cy = y + 7;
+  for (var yy = -5; yy <= 5; yy++) for (var xx = -6; xx <= 6; xx++) { var d = xx * xx / 36 + yy * yy / 25; if (d <= 1) B.p(cx + xx, cy + yy, d > 0.7 ? [70, 74, 78] : (xx == 0 || yy == 0 || xx == yy || xx == -yy) ? [120, 124, 128] : [44, 46, 50]); }
+  B.r(cx - 1, cy - 1, 2, 2, [160, 164, 168]);
+}
+function exRoofFlat(B, E, X, Y, w, h, terr) {
+  var P = 5, FH = terr ? 10 : 7, x, y, sd = E.sd;
+  for (y = Y + P; y < Y + h - P; y++) for (x = X + P; x < X + w - P; x++) B.p(x, y, terr ? exPaver(E, x - X - P, y - Y - P) : exGravel(E, x, y));
+  for (y = Y + P; y < Y + h - P; y++) for (var s = 0; s < 4; s++) B.k(X + w - P - 1 - s, y, -0.2 * (1 - s / 4)); // ظل الدروة الشرقية
+  // الوجه الداخلي للدروة الخلفية (يبان لأنه يطل جنوب)
+  exWallTex(B, X + P, Y + P, w - 2 * P, FH, E.wc, E.wp, sd + 91, E);
+  for (x = X + P; x < X + w - P; x++) { B.k(x, Y + P, -0.3); B.k(x, Y + P + 1, -0.12); B.k(x, Y + P + FH - 1, -0.22); B.k(x, Y + P + FH, -0.28); B.k(x, Y + P + FH + 1, -0.14); }
+  if (E.age > 0.4) for (y = Y + P; y < Y + P + FH; y++) for (x = X + P; x < X + w - P; x++) B.k(x, y, -Math.max(0, vn(x / 14, y / 6, sd + 93) - 0.45) * E.age * 0.4);
+  exCoping(B, E, X, Y, w, P, 0); exCoping(B, E, X, Y + h - P, w, P, 0);
+  exCoping(B, E, X, Y + P, P, h - 2 * P, 1); exCoping(B, E, X + w - P, Y + P, P, h - 2 * P, 1);
+  for (x = X; x < X + w; x++) B.k(x, Y, -0.4);
+  // مصارف المطر بالزوايا
+  [[X + P + 2, Y + P + FH + 2], [X + w - P - 6, Y + h - P - 5]].forEach(function (q) { B.r(q[0], q[1], 4, 3, [60, 62, 64]); B.r(q[0] + 1, q[1] + 1, 2, 1, [30, 30, 32]); });
+  return { P: P, FH: FH };
+}
+function exSkylight(B, E, x, y, w, d) { // منور زجاجي بإطار معدني وحافة مرفوعة
+  var i, j;
+  for (j = y + 2; j < y + d + 6; j++) for (i = x - 4; i < x; i++) B.k(i, j, -0.24);
+  B.r(x, y + d, w, 4, [150, 152, 150]); B.r(x, y + d + 3, w, 1, [120, 122, 120]);
+  B.r(x, y, w, d, [176, 178, 176]);
+  for (j = 2; j < d - 2; j++) for (i = 2; i < w - 2; i++) {
+    var mu = xmod(i - 2, 9) == 8, g = E.snow ? xs([236, 240, 246], 0.02) : xm([70, 98, 120], [168, 196, 214], (d - j) / d * 0.6);
+    if ((i + j * 2) % 13 < 2 && !E.snow) g = xs(g, 0.3);
+    B.p(x + i, y + j, mu ? [150, 152, 150] : g);
+  }
+  B.r(x, y, w, 1, [206, 208, 206]);
+}
+function exPipe(B, E, x0, x1, y) { // أنبوب أفقي على دعامات
+  for (var x = x0; x < x1; x++) { B.p(x, y, [176, 172, 160]); B.p(x, y + 1, [136, 132, 124]); B.k(x, y + 3, -0.22); if (xmod(x - x0, 16) == 4) B.r(x, y + 2, 2, 1, [80, 80, 82]); }
+}
+// سطح المستشفى: حصى، وحدات تكييف، خزان ماء، منورات فوق العنبر، فتحة سطح، فتحات تهوية، أنابيب
+function exRoofHosp(B, E, X, Y, w, h) {
+  var q = exRoofFlat(B, E, X, Y, w, h, 0), i, hx = X + Math.round(w * 0.55), hy = Y + Math.round(h * 0.4);
+  exPipe(B, E, X + Math.round(w * 0.2) + 12, hx, hy + 18);
+  exTank(B, E, X + Math.round(w * 0.2), Y + q.P + q.FH + 14, 11, 14);
+  exHVAC(B, E, hx, hy);
+  exHVAC(B, E, hx + 30, hy + 6);
+  for (i = 0; i < 2; i++) exSkylight(B, E, X + Math.round(w * 0.14) + i * 44, Y + Math.round(h * 0.52), 34, 22);
+  var bx = X + Math.round(w * 0.74), by = Y + Math.round(h * 0.7); // فتحة السطح بغطاء معدني ومقبض
+  exBox3(B, E, bx, by, 18, 14, 5, [168, 172, 174], [120, 124, 126]);
+  B.r(bx + 2, by + 2, 14, 1, [196, 198, 200]); B.r(bx + 7, by + 6, 4, 2, [80, 82, 84]);
+  for (i = 0; i < 3; i++) exVent(B, E, X + Math.round(w * (0.2 + i * 0.27)), Y + Math.round(h * (0.88 - i * 0.04)));
+}
+// سطح الثانوية المبلّط: دروة طوب، غرفة الدرج (على مكان الدرج بالمخطط)، خزانات ماء
+function exRoofTerrace(B, E, b, X, Y, w, h) {
+  var q = exRoofFlat(B, E, X, Y, w, h, 1), m = b.maps[b.fl - 1], x0 = 1e9, x1 = -1, y0 = 1e9, y1 = -1, r, c, k = h / (b.h * EP);
+  for (r = 0; r < b.h; r++) for (c = 0; c < b.w; c++) if (m[r].charAt(c) == "S") { x0 = Math.min(x0, c); x1 = Math.max(x1, c); y0 = Math.min(y0, r); y1 = Math.max(y1, r); }
+  if (x1 < 0) { x0 = Math.floor(b.w / 2) - 1; x1 = x0 + 1; y0 = Math.floor(b.h / 2) - 2; y1 = y0 + 3; }
+  var bx = x0 * EP - 6, bw = (x1 - x0 + 1) * EP + 12, by = Math.round(y0 * EP * k) - 6, bd = Math.round((y1 - y0 + 1) * EP * k) - 14, bh = 26;
+  // غرفة الدرج: جدران طوب (مسودة مثل المبنى) وسقف خرساني وباب حديد يطل على السطح
+  for (var j = by + 2; j < by + bd + bh + 3; j++) for (var i = bx - 7; i < bx; i++) B.k(i, j, -0.28);
+  exWallTex(B, bx, by + bd, bw, bh, E.wc, E.wp, E.sd + 111, E);
+  for (j = by + bd; j < by + bd + bh; j++) for (i = bx; i < bx + bw; i++) B.k(i, j, -Math.max(0, vn(i / 10, j / 8, E.sd + 112) - 0.4) * E.age * 0.5);
+  for (i = bx; i < bx + bw; i++) { B.k(i, by + bd, -0.3); B.k(i, by + bd + bh, -0.3); B.k(i, by + bd + bh + 1, -0.15); }
+  exCoping(B, E, bx - 1, by, bw + 2, 3, 0);
+  for (j = by + 3; j < by + bd; j++) for (i = bx - 1; i < bx + bw + 1; i++) { // سقف غرفة الدرج: خرسانة بعازل وفواصل مقطرنة
+    var cv = (h2(i, j, E.sd + 113) - 0.5) * 0.1 + (i == bx - 1 ? 0.1 : i == bx + bw ? -0.12 : 0) - Math.max(0, vn(i / 9, j / 7, E.sd + 114) - 0.6) * 0.35;
+    if (xmod(i - bx, 24) == 23 || xmod(j - by, 20) == 19) cv -= 0.22;
+    B.p(i, j, E.snow ? [240, 244, 250] : xs([150, 148, 142], cv));
+  }
+  exCoping(B, E, bx - 1, by + bd - 2, bw + 2, 2, 0);
+  exVent(B, E, bx + bw - 8, by + 10);
+  var dw = 14, dx = bx + Math.round(bw / 2 - dw / 2), dh = 20, dy = by + bd + bh - dh;
+  B.r(dx - 2, dy - 2, dw + 4, dh + 2, [64, 66, 70]); B.r(dx, dy, dw, dh, [98, 108, 112]);
+  B.r(dx + 2, dy + 2, dw - 4, 6, [116, 126, 130]); B.r(dx + 2, dy + 10, dw - 4, 8, [116, 126, 130]); B.r(dx + 2, dy + 2, dw - 4, 1, [140, 150, 154]); B.r(dx + 2, dy + 10, dw - 4, 1, [140, 150, 154]);
+  B.r(dx + dw - 4, dy + 10, 2, 2, [200, 196, 180]); exLamp(B, dx + dw + 3, dy - 1);
+  for (i = 0; i < 2; i++) exTank(B, E, bx + bw + 16 + i * 22, by + 8 + i * 4, 9, 13);
+  exVent(B, E, X + Math.round(w * 0.12), Y + Math.round(h * 0.7)); exVent(B, E, X + Math.round(w * 0.86), Y + Math.round(h * 0.45));
+  // مقاعد خشبية قديمة عند الدروة الشمالية (الطلاب يجلسون هنا ليلًا يطالعون أضواء كاليدور) وصناديق بلاستيك
+  var y0b = Y + q.P + q.FH + 4;
+  exBench(B, E, X + Math.round(w * 0.18), y0b, 40); exBench(B, E, X + Math.round(w * 0.62), y0b, 40);
+  exBox3(B, E, X + Math.round(w * 0.62) + 48, y0b + 2, 12, 9, 6, [60, 110, 170], [44, 84, 136]);
+  exBox3(B, E, X + Math.round(w * 0.18) - 18, y0b + 4, 12, 9, 6, [200, 70, 60], [160, 50, 44]);
+  for (i = 0; i < 2; i++) { var ppx = X + w - q.P - 16, ppy = Y + Math.round(h * (0.3 + i * 0.22)); exBox3(B, E, ppx, ppy, 10, 6, 6, [150, 96, 64], [124, 74, 50]); for (var t = 0; t < 14; t++) B.p(ppx + 1 + Math.floor(h2(t, i, E.sd + 117) * 8), ppy - 3 + Math.floor(h2(t, i, E.sd + 118) * 6), t % 3 ? [70, 130, 62] : [96, 156, 80]); }
+}
+function exBench(B, E, x, y, w) { // مقعد خشبي من فوق: ألواح + ظهر + أرجل
+  var i, j, wd = [146, 104, 66];
+  for (j = y + 2; j < y + 14; j++) for (i = x - 4; i < x; i++) B.k(i, j, -0.24);
+  B.r(x, y, w, 3, xs(wd, -0.18)); B.r(x, y, w, 1, xs(wd, -0.05));           // الظهر
+  for (j = 0; j < 7; j++) for (i = 0; i < w; i++) B.p(x + i, y + 3 + j, E.snow ? [238, 242, 248] : xs(wd, (j % 3 == 2 ? -0.22 : 0.04) + (h2(i, j, E.sd + 119) - 0.5) * 0.08 - (i == 0 ? 0.1 : 0)));
+  B.r(x, y + 10, w, 2, xs(wd, -0.35));
+  [2, w - 4].forEach(function (lx) { B.r(x + lx, y + 12, 2, 2, [54, 52, 50]); });
+}
+
+// ---------- لافتات (حروف بكسل بدون تنعيم) ----------
+var EXTX = {};
+function exText(txt, px) { // يحوّل الكلمة لقناع بكسلات (أبيض/أسود فقط، بدون تنعيم) ونقصّ الفاضي
+  var key = px + "|" + txt; if (EXTX[key]) return EXTX[key];
+  var cw = Math.ceil(txt.length * px) + 24, ch = px * 2 + 8, c = mk(cw, ch), g = c.getContext("2d");
+  g.font = "bold " + px + "px -apple-system, 'SF Arabic', 'Geeza Pro', 'Noto Sans Arabic', sans-serif"; g.textBaseline = "middle"; g.textAlign = "right";
+  g.fillStyle = "#000"; g.fillText(txt, cw - 8, ch / 2);
+  var d = g.getImageData(0, 0, cw, ch).data, x0 = cw, x1 = -1, y0 = ch, y1 = -1, x, y;
+  for (y = 0; y < ch; y++) for (x = 0; x < cw; x++) if (d[(y * cw + x) * 4 + 3] > 110) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  var o = { w: Math.max(0, x1 - x0 + 1), h: Math.max(0, y1 - y0 + 1), font: g.font, rx: cw - 8 - x0 };
+  o.m = new Uint8Array(o.w * o.h);
+  for (y = 0; y < o.h; y++) for (x = 0; x < o.w; x++) o.m[y * o.w + x] = d[((y + y0) * cw + x + x0) * 4 + 3] > 110 ? 1 : 0;
+  EXTX[key] = o; return o;
+}
+function exCharCols(t, pre, ch) { // أعمدة حرف معيّن داخل القناع (الكتابة من اليمين لليسار)
+  var g = mk(4, 4).getContext("2d"); g.font = t.font;
+  var a = g.measureText(pre).width, b2 = g.measureText(pre + ch).width;
+  return [Math.round(t.rx - b2), Math.round(t.rx - a)];
+}
+function exSign(B, E, txt, cx, y, bg, fg, opt) {
+  opt = opt || {};
+  var px = opt.px || 10, t = exText(txt, px), w = t.w + 10, h = t.h + 6, x = Math.round(cx - w / 2), xx, yy, i;
+  if (!opt.neon) {
+    B.r(x - 1, y + h + 1, w + 2, 2, [0, 0, 0], 0.25);
+    B.r(x - 1, y - 1, w + 2, h + 2, xs(bg, -0.55));
+    for (yy = 0; yy < h; yy++) for (xx = 0; xx < w; xx++) B.p(x + xx, y + yy, xs(bg, (yy == 0 ? 0.2 : yy == h - 1 ? -0.25 : 0) + (h2(xx, yy, E.sd + 121) - 0.5) * 0.06 - Math.max(0, vn(xx / 6, yy / 3, E.sd + 122) - 0.6) * E.age * 0.6));
+    B.r(x + 1, y + 1, 1, 1, [150, 150, 150]); B.r(x + w - 2, y + 1, 1, 1, [150, 150, 150]); B.r(x + 1, y + h - 2, 1, 1, [150, 150, 150]); B.r(x + w - 2, y + h - 2, 1, 1, [150, 150, 150]);
+  } else { // نيون: سكة تثبيت غامقة خلف الحروف
+    B.r(x + 2, y + Math.floor(h / 2), w - 4, 1, [40, 40, 44]);
+  }
+  var off = opt.off ? exCharCols(t, opt.off[0], opt.off[1]) : null, brk = opt.brk ? [t.w - Math.round(t.w * 0.16), t.w] : null, rg = mul(E.sd + 125);
+  for (yy = 0; yy < t.h; yy++) for (xx = 0; xx < t.w; xx++) {
+    if (!t.m[yy * t.w + xx]) continue;
+    var X0 = x + 5 + xx, Y0 = y + 3 + yy, dead = off && xx >= off[0] && xx < off[1];
+    if (brk && xx >= brk[0]) { // الحرف المكسور (السين): مايل ونازل وناقص بكسلات
+      if (rg() < 0.28) continue;
+      Y0 += 1 + Math.floor((xx - brk[0]) / 3);
+    }
+    if (opt.neon) {
+      if (!dead) for (i = 0; i < 8; i++) { var ax = [1, -1, 0, 0, 1, 1, -1, -1][i], ay = [0, 0, 1, -1, 1, -1, 1, -1][i]; B.p(X0 + ax, Y0 + ay, fg, i < 4 ? 0.35 : 0.18); }
+    } else B.p(X0 + 1, Y0 + 1, xs(bg, -0.4));
+  }
+  for (yy = 0; yy < t.h; yy++) for (xx = 0; xx < t.w; xx++) {
+    if (!t.m[yy * t.w + xx]) continue;
+    var X2 = x + 5 + xx, Y2 = y + 3 + yy, dd = off && xx >= off[0] && xx < off[1];
+    if (brk && xx >= brk[0]) { if (h2(xx, yy, E.sd + 126) < 0.28) continue; Y2 += 1 + Math.floor((xx - brk[0]) / 3); }
+    B.p(X2, Y2, dd ? [104, 70, 86] : opt.neon ? xs(fg, 0.45) : fg);
+    if (opt.neon && !dd) E.neonPx.push([X2, Y2, xs(fg, 0.45)]);
+  }
+  return { x: x, y: y, w: w, h: h };
+}
+// صور اللافتات البارزة (بكسل آرت صغير)
+var EXICON = {
+  basket: ["...kkkkkk...", "..k......k..", ".k.rr.ggg.k.", ".krrrrgggg.k", "oooooooooooo", "owwowwowwowo", ".owwowwowwo.", ".oooooooooo.", "..oooooooo.."],
+  flower: ["...pp......", "..pyyp.....", "...pp..pp..", "....g.pyyp.", "....g..pp..", "..gg.g.g...", "....ggg....", ".....g.....", "....ttt....", "....ttt...."],
+  cup: ["..s..s..s..", "...s..s....", "..s..s..s..", "...........", "wwwwwwwww..", "wbbbbbbbwww", "wwwwwwwww.w", ".wwwwwwwwww", "..wwwwww...", "wwwwwwwwww."],
+  bread: ["...........", "...bbbbbb..", "..bBbBbBbb.", ".bbbbbbbbbb", ".bdddddddb.", "..dddddddd.", "..........."],
+  disc: ["...kkkkk...", "..kwwwwwk..", ".kwwpppwwk.", ".kwpp.ppwk.", ".kwp.k.pwk.", ".kwpp.ppwk.", ".kwwpppwwk.", "..kwwwwwk..", "...kkkkk..."],
+  cross: ["...rrr...", "...rrr...", "rrrrrrrrr", "rrrrrrrrr", "rrrrrrrrr", "...rrr...", "...rrr..."],
+  bee: ["..ww.ww...", ".wwwwwww..", "..ww.ww...", ".yykyykyy.", "ykyykyykk.", ".yykyykyy.", "..k...k..."],
+  raven: ["....kkk.....", "...kxkkk....", "..yykkkk....", "....kkkkk...", "....kkkkkk..", ".....kkkkkk.", "......kkkk..", ".......k.k.."],
+  heart: [".rr..rr.", "rrrrrrrr", "rrrrrrrr", ".rrrrrr.", "..rrrr..", "...rr..."]
+};
+var EXIPAL = { k: [40, 34, 30], r: [214, 56, 50], g: [64, 150, 70], o: [166, 112, 58], w: [246, 242, 232], p: [232, 92, 140], y: [244, 200, 50], t: [184, 96, 58], s: [200, 200, 200], b: [196, 132, 62], B: [236, 186, 110], d: [150, 92, 44], x: [214, 56, 50] };
+function exIcon(B, name, x, y, neon, rec) {
+  var ic = EXICON[name]; if (!ic) return;
+  for (var j = 0; j < ic.length; j++) for (var i = 0; i < ic[j].length; i++) {
+    var ch = ic[j].charAt(i); if (ch == ".") continue;
+    var c = EXIPAL[ch] || [0, 0, 0];
+    if (neon) { c = ch == "x" ? [50, 20, 20] : [255, 70, 64]; if (ch == "k" && !(j == 0 || i == 0 || ic[j].charAt(i - 1) == "." || ic[j].charAt(i + 1) == "." || (ic[j - 1] || "").charAt(i) == "." || (ic[j + 1] || "").charAt(i) == ".")) continue; }
+    B.p(x + i, y + j, c); if (rec && ch != "x") rec.push([x + i, y + j, c]);
+  }
+}
+// لافتة بارزة من الجدار قرب الباب الجانبي (تبان من الجنوب لأنها عمودية على الجدار)
+function exBlade(B, E, x, y, dir) {
+  var ic = EXICON[E.x.icon], iw = ic[0].length, ih = ic.length, bw = iw + 6, bh = ih + 6, bx = dir > 0 ? x + 4 : x - 4 - bw, neon = E.x.icon == "raven", wood = [96, 62, 38];
+  var ax0 = Math.min(x, bx + (dir > 0 ? bw : 0)), ax1 = Math.max(x, bx + (dir > 0 ? bw : 0));
+  B.r(ax0, y - 2, ax1 - ax0, 1, [40, 38, 36]); B.p(dir > 0 ? x + 1 : x - 2, y - 3, [40, 38, 36]); B.p(dir > 0 ? x + 2 : x - 3, y - 4, [40, 38, 36]);
+  B.p(bx + 2, y - 1, [40, 38, 36]); B.p(bx + bw - 3, y - 1, [40, 38, 36]);
+  B.r(bx - 3, y + 2, bw, bh, [0, 0, 0], 0.22);
+  B.r(bx, y, bw, bh, neon ? [26, 24, 28] : wood); B.r(bx + 1, y + 1, bw - 2, bh - 2, neon ? [34, 30, 36] : [238, 228, 204]); B.r(bx, y, bw, 1, neon ? [60, 56, 60] : [130, 90, 58]);
+  if (E.x.icon == "cross") B.r(bx + 1, y + 1, bw - 2, bh - 2, [250, 250, 248]);
+  if (E.x.icon == "bee") B.r(bx + 1, y + 1, bw - 2, bh - 2, [250, 236, 170]);
+  exIcon(B, E.x.icon, bx + 3, y + 3, neon);
+}
+
+// ---------- المظلات والأبواب الجانبية ----------
+function exAwning(B, E, x0, y0, w, h, axis, cols, out) { // مظلة قماش مخططة؛ axis "v": الخطوط عمودية، out: جهة الحافة الخارجية
+  for (var y = y0; y < y0 + h; y++) for (var x = x0; x < x0 + w; x++) {
+    var a = axis == "v" ? x - x0 : y - y0, c = cols[Math.floor(a / 4) % 2], d = axis == "v" ? (y - y0) / h : out > 0 ? (x - x0) / w : 1 - (x - x0) / w;
+    B.p(x, y, E.snow && d < 0.85 ? [238, 242, 248] : xs(XC(c), (d - 0.5) * 0.18 + (h2(x, y, E.sd + 131) - 0.5) * 0.04));
+  }
+}
+function exSideDoors(B, b, E) {
+  if (b.face == "S" || !b.main || !b.main.length) return;
+  var m0 = b.main[0], mn = 1e9, mx = -1, x, y;
+  b.main.forEach(function (m) { var v = b.face == "N" ? m.x : m.y; mn = Math.min(mn, v); mx = Math.max(mx, v); });
+  var a0 = mn * EP + 2, a1 = (mx + 1) * EP - 2, kind = E.x.canopy || (b.st.aw ? "aw" : "roof"), D = kind == "slab" ? 16 : kind == "aw" ? 13 : 10, cols = b.st.aw;
+  var fc = E.st.band ? XC(E.st.band) : E.id == "ele" ? [232, 166, 58] : xs(E.wc, -0.1);
+  function px(x, y, d, u, v, fid, fs) { // لون المظلة: d بعد البكسل عن الجدار (0..1)
+    if (kind == "aw") { var cc = XC(cols[Math.floor(u / 4) % 2]); return xs(cc, fs * 0.6 + d * 0.1 - 0.05 + (h2(x, y, E.sd + 131) - 0.5) * 0.04); }
+    if (E.snow) return xs([240, 244, 250], (h2(x, y, E.sd + 132) - 0.5) * 0.04);
+    if (kind == "slab") return xs([198, 196, 190], (h2(x, y, E.sd + 133) - 0.5) * 0.05);
+    return exTilePx(E, u, v, fs, fid);
+  }
+  if (b.face == "E" || b.face == "W") {
+    var e = b.face == "E", wx = e ? (m0.x + 1) * EP : m0.x * EP, x0 = e ? wx - 2 : wx - D, x1 = e ? wx + D : wx + 2, y0 = a0 - 3, y1 = a1 + 3, L = x1 - x0;
+    for (y = y0 + 3; y < y1 + 4; y++) for (x = x0 - 4; x < x1 - 3; x++) if (!B.on(x, y)) B.p(x, y, [0, 0, 0], 0.22); // ظل على الأرض
+    for (y = y0; y < y1; y++) for (x = x0; x < x1; x++) { var d = e ? (x - x0) / L : (x1 - 1 - x) / L; B.p(x, y, px(x, y, d, y - y0, Math.round((1 - d) * L), 4, e ? 0.08 : -0.12)); }
+    var ex = e ? x1 - 1 : x0, eo = e ? 1 : -1;
+    for (y = y0; y < y1; y++) {
+      if (kind == "aw") { var cc = XC(cols[Math.floor((y - y0) / 4) % 2]); B.p(ex, y, xs(cc, -0.12)); if (xmod(y - y0, 4) != 3) B.p(ex + eo, y, xs(cc, -0.28)); }
+      else if (kind == "slab") { B.p(ex, y, xs(fc, 0.12)); B.p(ex + eo, y, fc); B.p(ex + 2 * eo, y, xs(fc, -0.25)); }
+      else { B.p(ex, y, xs(E.gut, 0.22)); B.p(ex + eo, y, xs(E.gut, -0.25)); }
+    }
+    for (x = x0; x < x1; x++) { B.k(x, y0, -0.35); B.k(x, y1 - 1, -0.3); }
+    if (kind == "slab") { B.r(e ? x1 - 3 : x0 + 1, y0 + 1, 2, 2, [110, 110, 108]); B.r(e ? x1 - 3 : x0 + 1, y1 - 3, 2, 2, [110, 110, 108]); }
+    if (E.x.icon && E.x.icon != "raven") exBlade(B, E, wx, y0 - 20, eo);
+  } else if (b.face == "N") {
+    var wy = m0.y * EP, ny0 = wy - D, ny1 = wy + 2, nx0 = a0 - 3, nx1 = a1 + 3, LN = ny1 - ny0;
+    for (y = ny0 + 3; y < ny1; y++) for (x = nx0 - 4; x < nx1 - 4; x++) if (!B.on(x, y)) B.p(x, y, [0, 0, 0], 0.22);
+    for (y = ny0; y < ny1; y++) for (x = nx0; x < nx1; x++) { var dn = (ny1 - 1 - y) / LN; B.p(x, y, px(x, y, dn, x - nx0, y - ny0, 5, -0.18)); }
+    for (x = nx0; x < nx1; x++) {
+      if (kind == "aw") { var c2 = XC(cols[Math.floor((x - nx0) / 4) % 2]); B.p(x, ny0, xs(c2, -0.2)); if (xmod(x - nx0, 4) != 3) B.p(x, ny0 - 1, xs(c2, -0.3)); }
+      else { B.p(x, ny0, xs(E.gut, -0.25)); B.p(x, ny0 + 1, xs(E.gut, 0.2)); }
+    }
+    for (y = ny0; y < ny1; y++) { B.k(nx0, y, -0.35); B.k(nx1 - 1, y, -0.35); }
+  }
+}
+
+// ---------- الواجهة الجنوبية (جدار، أحزمة، نوافذ، أبواب، تفاصيل) ----------
+function exFacade(B, E, X, Y, W, WH, nf, wins, doors, top) {
+  var b = E.b, k, FHh = WH / nf, spans = [];
+  if (b.st.bal && nf >= 2 && wins[1] && wins[1].length) { // نافذة الشرفة: الأقرب للنص تصير باب شرفة طويل
+    var best = -1, bd = 1e9; wins[1].forEach(function (rn, j) { var c = (rn[0] + rn[1] + 1) / 2 * EP, dd = Math.abs(c - (X + W / 2)); if (dd < bd) { bd = dd; best = j; } }); E.balJ = best;
+  }
   for (k = 0; k < nf; k++) {
-    var top = RH + (nf - 1 - k) * FHP;
-    b.fw[k].forEach(function (run) {
-      var x = run[0] * AP + 1, w = (run[1] - run[0] + 1) * AP - 2, shop = k == 0 && st.shop;
-      winPx(g, x, top + 4, w, 6, st, shop);
-      if (st.fl && k > 0) for (i = 0; i < w; i += 3) rr(g, x + i, top + 11, 2, 1, ["#e8506a", "#f4d03a", "#e87aa0"][(i / 3 | 0) % 3]);
+    var fy0 = Math.round(Y + WH - (k + 1) * FHh), fy1 = Math.round(Y + WH - k * FHh);
+    if (k == nf - 1) fy0 = Y;
+    exWallTex(B, X, fy0, W, fy1 - fy0, E.flc ? E.flc[k % E.flc.length] : E.wc, E.wp, E.sd + k * 7, E);
+  }
+  if (E.wp == "s") { B.r(X, Y, 3, WH, E.tc); B.r(X, Y, 1, WH, xs(E.tc, 0.15)); B.r(X + W - 3, Y, 3, WH, E.tc); B.r(X + W - 1, Y, 1, WH, xs(E.tc, -0.2)); } // ألواح الزوايا
+  exWeather(B, E, X, Y, W, WH);
+  for (k = 1; k < nf; k++) exBand(B, E, X, Math.round(Y + WH - k * FHh), W);
+  exPlinth(B, E, X, Y + WH - 6, W, 6);
+  for (k = 0; k < nf; k++) {
+    var ft = Math.round(Y + WH - (k + 1) * FHh);
+    (wins[k] || []).forEach(function (rn, j) {
+      var x0 = rn[0] * EP + 3, ww = (rn[1] - rn[0] + 1) * EP - 6;
+      if (E.narrow) { var cm = x0 + ww / 2; ww = Math.max(8, Math.round(ww * 0.55)); x0 = Math.round(cm - ww / 2); }
+      if (x0 < X || x0 + ww > X + W) return;
+      if (k == 0 && E.disp) exShopWin(B, E, x0, ft + 18, ww, Math.round(FHh) - 29, j);
+      else if (k == 1 && E.balJ === j) { exWin(B, E, x0, ft + 9, ww, Math.round(FHh) - 12, k, j); E.balX = [x0, ww]; }
+      else exWin(B, E, x0, ft + Math.round(FHh * 0.25), ww, Math.round(FHh * 0.5), k, j);
+      spans.push([k, x0 - 10, x0 + ww + 10]);
     });
   }
-  var gTop = RH + (nf - 1) * FHP, sRuns = [], cur = null;
-  b.dcells.forEach(function (d) { if (d.y == b.h - 1) { if (cur && d.x == cur[1] + 1) cur[1] = d.x; else { cur = [d.x, d.x]; sRuns.push(cur); } } });
-  b.extDR = [];
-  sRuns.forEach(function (rn) { doorPx(g, rn[0] * AP + 1, H - 12, (rn[1] - rn[0] + 1) * AP - 2, 11, st); b.extDR.push([rn[0] * AP + 1, H - 12, (rn[1] - rn[0] + 1) * AP - 2, 11]); });
-  if (st.aw && b.face == "S") awningPx(g, 2, gTop + 1, W - 4, st.aw);
-  var m0 = b.main[0], m1 = b.main[b.main.length - 1], dxp = ((m0.x + m1.x) / 2 + 0.5) * AP;
-  if (st.sg && b.face == "S") plaquePx(g, dxp < W / 2 ? W - 6 - Math.min(26, Math.floor(W * 0.35)) : 6, gTop, Math.min(26, Math.floor(W * 0.35)), st.sg);
-  if (st.nn && b.face == "S") { var nx = dxp < W / 2 ? W - 28 : 6; rr(g, nx, gTop + 1, 22, 2, st.nn[1]); rr(g, nx + 2, gTop + 1, 18, 1, "#ffffff"); }
-  // الباب الرئيسي إن لم يكن على الواجهة الجنوبية: مظلة وباب على الجهة الصحيحة
-  if (b.face != "S") {
-    var cols = st.aw || [st.tc, st.dc], n = b.main.length, x0 = m0.x * AP, y0 = m0.y * AP;
-    if (b.face == "E" || b.face == "W") {
-      var yy0 = Math.min(m0.y, m1.y) * AP, len = n * AP, xx = b.face == "E" ? W - 5 : 0;
-      for (i = 0; i < len; i += 3) rr(g, xx, yy0 + i, 5, 3, cols[(i / 3 | 0) % 2]);
-      rr(g, b.face == "E" ? W - 2 : 0, yy0 + 1, 2, len - 2, st.dc);
-      rr(g, b.face == "E" ? W - 5 : 4, yy0, 1, len, OL);
-    } else {
-      var xx0 = Math.min(m0.x, m1.x) * AP, wl = n * AP, yN = b.face == "N" ? 0 : H - 5;
-      for (i = 0; i < wl; i += 3) rr(g, xx0 + i, yN, 3, 5, cols[(i / 3 | 0) % 2]);
-      rr(g, xx0 + 1, b.face == "N" ? 0 : H - 2, wl - 2, 2, st.dc);
+  doors.forEach(function (rn) { // ارتفاع الباب = ارتفاع الضلفة من الداخل (WALLH)
+    var x0 = rn[0] * EP + 2, ww = (rn[1] - rn[0] + 1) * EP - 4, dh = Math.round(WALLH * AR / EXK);
+    E.dr.push(exDoorFrame(B, E, x0, Y + WH - 3 - dh, ww, dh, rn[0])); spans.push([0, x0 - 8, x0 + ww + 12]);
+  });
+  if (top == "flat") for (var x2 = X; x2 < X + W; x2++) { B.k(x2, Y, -0.25); B.k(x2, Y + 1, -0.12); }
+  if (top == "eave") for (var x = X; x < X + W; x++) { B.k(x, Y, -0.34); B.k(x, Y + 1, -0.24); B.k(x, Y + 2, -0.15); B.k(x, Y + 3, -0.07); }
+  // مواسير المزاريب على الطرفين (لو ما في نافذة)
+  if (top == "eave") [X + 4, X + W - 7].forEach(function (px) {
+    for (var s = 0; s < spans.length; s++) if (px + 3 > spans[s][1] && px < spans[s][2]) return;
+    for (var y = Y - 1; y < Y + WH - 3; y++) { B.p(px, y, xs(E.gut, 0.22)); B.p(px + 1, y, xs(E.gut, -0.05)); B.p(px + 2, y, xs(E.gut, -0.3)); if (xmod(y - Y, 16) == 8) { B.r(px - 1, y, 5, 1, xs(E.gut, -0.4)); } }
+    B.r(px - 1, Y + WH - 4, 5, 2, xs(E.gut, -0.1)); B.r(px - 2, Y + WH - 2, 7, 2, [150, 146, 138]);
+  });
+  E.spans = spans; E.fac = { X: X, Y: Y, W: W, WH: WH, nf: nf, FHh: FHh };
+}
+// يلقى مكان فاضي على جدار دور معيّن (للافتة أو الساعة)
+function exFreeX(E, k, need, pref) {
+  var F = E.fac, best = null;
+  for (var x = F.X + 6; x + need < F.X + F.W - 6; x += 2) {
+    var ok = true; for (var s = 0; s < E.spans.length; s++) { var q = E.spans[s]; if (q[0] == k && x < q[2] && x + need > q[1]) { ok = false; break; } }
+    if (ok && (best == null || Math.abs(x + need / 2 - pref) < Math.abs(best + need / 2 - pref))) best = x;
+  }
+  return best;
+}
+// تفاصيل خاصة بكل مبنى (من اللوربوك)
+function exExtras(B, E) {
+  var b = E.b, st = b.st, F = E.fac, X = F.X, Y = F.Y, W = F.W, WH = F.WH, FHh = F.FHh, nf = F.nf, gTop = Math.round(Y + WH - FHh), i, x, y, rg = mul(E.sd + 777);
+  // لافتة الاسم
+  if (st.sg || st.nn) {
+    var txt = st.sg ? st.sg[0] : st.nn[0], neon = !!st.nn && !st.sg, t = exText(txt, 10), need = t.w + 14;
+    var sx = exFreeX(E, 0, need, X + W / 2), sy = gTop + 12;
+    if (sx == null || E.disp) { sx = X + Math.round(W / 2 - need / 2); sy = gTop + 1; }
+    if (neon) exSign(B, E, st.nn[0], sx + need / 2, sy, [20, 20, 24], XC(st.nn[1]), { neon: 1, off: E.x.nnOff });
+    else exSign(B, E, txt, sx + need / 2, sy, XC(st.sg[1]), XC(st.sg[2]), { brk: E.x.brk });
+    E.signAt = [sx + need / 2, sy]; E.spans.push([0, sx - 3, sx + need + 3]);
+    if (E.x.icon == "raven") exIcon(B, "raven", sx + need + 2, sy + 1, true, E.neonPx);
+  }
+  // ساعة الثانوية المعطلة عند 3:15 على جزء مرتفع من الدروة فوق الباب
+  if (st.cl) {
+    var dcx = E.dr.length ? E.dr[0][0] - B.ox + E.dr[0][2] / 2 : X + W / 2, pw = 52, px0 = Math.round(dcx - pw / 2), py0 = Y - 18;
+    for (y = py0 + 2; y < Y + 2; y++) for (x = px0 - 6; x < px0; x++) B.k(x, y, -0.25);
+    exWallTex(B, px0, py0, pw, Y - py0 + 1, E.wc, E.wp, E.sd + 140, E);
+    for (y = py0; y < Y; y++) for (x = px0; x < px0 + pw; x++) B.k(x, y, -Math.max(0, vn(x / 12, y / 8, E.sd + 141) - 0.4) * E.age * 0.5);
+    exCoping(B, E, px0 - 2, py0 - 3, pw + 4, 3, 0);
+    var ccx = px0 + pw / 2 - 0.5, ccy = py0 + 9, R = 7.5;
+    for (y = -9; y <= 9; y++) for (x = -9; x <= 9; x++) { var d = Math.sqrt(x * x + y * y); if (d <= R + 1.2) B.p(Math.round(ccx + x), Math.round(ccy + y), d > R + 0.3 ? [168, 134, 64] : d > R - 0.7 ? [44, 40, 38] : [236, 230, 210]); }
+    [[0, -6], [6, 0], [0, 6], [-6, 0]].forEach(function (q) { B.p(Math.round(ccx + q[0]), Math.round(ccy + q[1]), [44, 40, 38]); });
+    for (i = 1; i <= 6; i++) B.p(Math.round(ccx + i), Math.round(ccy), [30, 28, 26]);          // عقرب الدقائق على 3 (الربع)
+    for (i = 1; i <= 4; i++) B.p(Math.round(ccx + i * 0.99), Math.round(ccy + i * 0.13 + 0.5), [30, 28, 26]); // عقرب الساعات بعد 3 بشوي
+    B.p(Math.round(ccx), Math.round(ccy), [180, 60, 40]);
+    for (i = 0; i < 6; i++) B.p(Math.round(ccx - 5 + i), Math.round(ccy - 4 + i * 0.6), [255, 255, 255], 0.75); // شق بالزجاج
+  }
+  // صليب المستشفى على لوحة بيضاء
+  if (st.cross) {
+    var kx = exFreeX(E, nf - 1, 24, X + W / 2), ky = Math.round(Y + (nf - 1 > 0 ? 0 : 0) + FHh * 0.2);
+    if (kx != null) { kx += 2; B.r(kx - 1, ky - 1, 22, 22, [150, 150, 146]); B.r(kx, ky, 20, 20, [250, 250, 248]); B.r(kx + 7, ky + 3, 6, 14, [214, 50, 46]); B.r(kx + 3, ky + 7, 14, 6, [214, 50, 46]); B.r(kx + 7, ky + 3, 6, 1, [236, 90, 80]); B.r(kx, ky + 20, 20, 1, [0, 0, 0], 0.25); }
+  }
+  // شرفة: أرضية بارزة، درابزين حديد، نباتات (وغسيل ملوّن عند أديبايو)
+  if (st.bal && nf >= 2 && E.balX) {
+    var bw = E.balX[1] + 24, bx0 = E.balX[0] - 12;
+    var byy = Math.round(Y + WH - FHh) - 1;
+    for (y = byy + 3; y < byy + 9; y++) for (x = bx0 - 4; x < bx0 + bw - 4; x++) B.k(x, y, -0.25);
+    B.r(bx0, byy, bw, 3, [190, 186, 178]); B.r(bx0, byy, bw, 1, [214, 210, 202]); B.r(bx0, byy + 3, bw, 1, [120, 116, 110]);
+    if (E.x.laundry) { B.r(bx0 + 3, byy - 20, bw - 6, 1, [230, 230, 230]); for (x = bx0 + 5; x < bx0 + bw - 8; x += 7) { var lc = [[232, 70, 80], [60, 150, 220], [244, 200, 50], [120, 200, 120], [232, 120, 200]][Math.floor(rg() * 5)]; B.r(x, byy - 19, 5, 6 + Math.floor(rg() * 3), lc); B.r(x, byy - 19, 5, 1, xs(lc, 0.25)); B.p(x + 1, byy - 20, [120, 90, 60]); B.p(x + 3, byy - 20, [120, 90, 60]); } }
+    for (x = bx0 + 2; x < bx0 + bw - 4; x += 8) { B.r(x, byy - 6, 5, 6, [176, 92, 60]); B.r(x - 1, byy - 10, 7, 4, [64, 130, 64]); B.p(x + 1, byy - 11, [232, 80, 106]); B.p(x + 4, byy - 10, [244, 208, 58]); }
+    var rc2 = xs(E.wf, -0.55);
+    B.r(bx0, byy - 12, bw, 1, rc2); B.r(bx0, byy - 13, bw, 1, xs(rc2, 0.3));
+    for (x = bx0; x < bx0 + bw; x += 3) B.r(x, byy - 12, 1, 12, rc2);
+  }
+  // نباتات متسلقة عند المدخل (بيت لوكاس وتوماس) أو على الطرف
+  if (st.vine || E.x.ivy) {
+    var vx = b.face == "E" ? X + W - 16 : X + 2;
+    for (i = 0; i < 260; i++) { var t2 = rg(), yy2 = Y + WH - 6 - Math.floor(t2 * t2 * (WH - 10)), xx2 = vx + Math.floor(rg() * 14 * (1 - t2 * 0.5)); if (B.on(xx2, yy2)) B.p(xx2, yy2, rg() < 0.5 ? [52, 120, 52] : rg() < 0.5 ? [80, 156, 70] : [40, 96, 44]); }
+    for (i = 0; i < 6; i++) B.p(vx + 2 + Math.floor(rg() * 10), Y + WH - 8 - Math.floor(rg() * WH * 0.5), [232, 130, 170]);
+  }
+  // جدارية القطة السوداء (بيت جوليان وهانا)
+  if (st.mural) {
+    var mx = exFreeX(E, 0, 30, X + W * 0.75); if (mx == null) mx = X + W - 36;
+    var my = Math.round(Y + WH - FHh) + 9;
+    for (y = 0; y < 26; y++) for (x = 0; x < 30; x++) B.p(mx + x, my + y, xm([244, 200, 90], [236, 120, 150], y / 26), 0.85);
+    var cat = ["....k......k..", "...kk.....kk..", "...kkkkkkkkk..", "..kkykkkkykk..", "..kkkkkkkkkk..", "...kkkpkkkk...", "....kkkkkk....", "...kkkkkkkk...", "..kkkkkkkkkk..", "..kkkkkkkkkkk.", "..kkkkkkkkkkkk", "..kkkkkkkkkk.k", "...kk.kk.kk..k", "...kk.kk.kk.k."];
+    for (y = 0; y < cat.length; y++) for (x = 0; x < cat[y].length; x++) { var ch2 = cat[y].charAt(x); if (ch2 != ".") { B.p(mx + 1 + x * 2, my + 1 + y * 2 - 4, ch2 == "y" ? [240, 220, 60] : ch2 == "p" ? [230, 120, 140] : [18, 18, 22]); B.p(mx + 2 + x * 2, my + 1 + y * 2 - 4, ch2 == "y" ? [240, 220, 60] : ch2 == "p" ? [230, 120, 140] : [18, 18, 22]); B.p(mx + 1 + x * 2, my + 2 + y * 2 - 4, [18, 18, 22]); B.p(mx + 2 + x * 2, my + 2 + y * 2 - 4, [18, 18, 22]); } }
+  }
+  // علم إيرلندي صغير على سارية بالجدار (بيت ديلاني)
+  if (E.x.irish) {
+    var fx = X + W - 30, fy = Math.round(Y + FHh * 0.3);
+    for (i = 0; i < 14; i++) B.p(fx + i, fy + 14 - i, [70, 66, 60]);
+    for (y = 0; y < 8; y++) for (x = 0; x < 13; x++) { var wv = Math.round(Math.sin(x / 2.2) * 0.8); B.p(fx + 14 + x, fy - 2 + y + wv, xs(x < 4 ? [22, 155, 98] : x < 9 ? [250, 250, 248] : [255, 136, 62], (y == 0 ? 0.1 : 0) - (x % 4 == 2 ? 0.06 : 0))); }
+    B.r(fx - 1, fy + 14, 3, 2, [60, 58, 54]);
+  }
+  // سلال زهور معلقة (ورد الرصيف)
+  if (E.x.bask) for (k = 0; k < 3; k++) {
+    var hx = exFreeX(E, 0, 12, X + W * (0.2 + k * 0.3)); if (hx == null) continue; E.spans.push([0, hx, hx + 12]); hx += 6;
+    var hy = Math.round(Y + WH - FHh) + 4;
+    B.r(hx - 4, hy, 6, 1, [50, 46, 42]); B.p(hx - 4, hy + 1, [50, 46, 42]); B.r(hx, hy + 1, 1, 4, [70, 66, 60]);
+    B.r(hx - 4, hy + 5, 9, 4, [150, 110, 64]); B.r(hx - 3, hy + 9, 7, 1, [120, 84, 50]);
+    for (i = 0; i < 26; i++) { var fx3 = hx - 5 + Math.floor(rg() * 11), fy3 = hy + 2 + Math.floor(rg() * 12); if (fy3 > hy + 4 && fy3 < hy + 9 && fx3 > hx - 4 && fx3 < hx + 5) continue; B.p(fx3, fy3, rg() < 0.45 ? [64, 140, 64] : [[232, 80, 106], [250, 220, 80], [244, 244, 240], [170, 110, 220]][Math.floor(rg() * 4)]); }
+  }
+  // ملصقات أفلام على جدار محل الأقراص
+  if (E.x.posters) for (k = 0; k < 2; k++) {
+    var qx = exFreeX(E, 1, 12, X + W * (0.3 + k * 0.4)); if (qx == null) continue;
+    var qy = Math.round(Y + WH - 2 * FHh) + 14 + k * 3, pc2 = k ? [200, 50, 70] : [50, 110, 170];
+    B.r(qx, qy, 11, 15, [20, 18, 24]); B.r(qx + 1, qy + 1, 9, 8, pc2); B.r(qx + 4, qy + 3, 3, 6, [240, 210, 170]); B.r(qx + 1, qy + 10, 9, 1, [244, 220, 120]); B.r(qx + 2, qy + 12, 6, 1, [200, 200, 200]);
+    B.r(qx + 7, qy + 12, 4, 3, xs(E.wc, 0.1)); B.r(qx, qy + 15, 11, 1, [0, 0, 0], 0.25);
+    E.spans.push([1, qx - 2, qx + 13]);
+  }
+  // تفاصيل صغيرة بالجدار: علبة عداد الكهرباء قرب الباب، وفتحات تهوية (طوب مثقّب) فوق القاعدة
+  if (E.id != "hut") {
+    var gy = Math.round(Y + WH - FHh), dX = E.dr.length ? E.dr[0][0] - B.ox : X + W / 2;
+    var mxb = exFreeX(E, 0, 12, dX - 18);
+    if (mxb != null && Math.abs(mxb - dX) < 90) {
+      var my2 = gy + Math.round(FHh * 0.42);
+      B.r(mxb + 1, my2 + 1, 10, 13, [0, 0, 0], 0.22); B.r(mxb, my2, 10, 13, [176, 178, 172]); B.r(mxb, my2, 10, 1, [204, 206, 200]); B.r(mxb, my2 + 12, 10, 1, [128, 130, 126]);
+      B.r(mxb + 2, my2 + 3, 6, 4, [70, 84, 92]); B.p(mxb + 3, my2 + 4, [150, 170, 180]); B.r(mxb + 3, my2 + 9, 4, 1, [110, 112, 108]);
+      B.r(mxb + 4, my2 + 13, 2, Y + WH - 6 - my2 - 13, [90, 92, 90]); E.spans.push([0, mxb - 2, mxb + 12]);
+    }
+    if (E.wp == "b" || E.wp == "k") for (x = X + 22; x < X + W - 26; x += 64) {
+      var vx2 = exFreeX(E, 0, 8, x); if (vx2 == null || Math.abs(vx2 - x) > 16) continue;
+      var vy = Y + WH - 10;
+      B.r(vx2, vy, 8, 4, [58, 54, 50]); for (i = 0; i < 3; i++) B.r(vx2 + 1 + i * 2 + i % 2, vy + 1, 1, 2, [24, 22, 20]); B.r(vx2, vy, 8, 1, [96, 90, 84]);
     }
   }
-  if (st.vine) for (i = 0; i < 20; i++) rr(g, 2 + Math.floor(rng() * 9), RH + 4 + Math.floor(rng() * (wallH - 6)), 2, 2, i % 2 ? "#3a8a3a" : "#4aa84a");
-  if (st.mural) { var mx = W - 22, my = RH + 4; rr(g, mx, my, 14, 8, "rgba(0,0,0,0.12)"); disc(g, mx + 7, my + 5, 2, "#16161a"); rr(g, mx + 5, my + 1, 1, 2, "#16161a"); rr(g, mx + 8, my + 1, 1, 2, "#16161a"); }
-  if (st.cl) { var cx0 = Math.floor(W / 2); disc(g, cx0, RH + 7, 4, "#f4f0e0"); rr(g, cx0, RH + 4, 1, 3, "#3a3a3a"); rr(g, cx0, RH + 7, 3, 1, "#3a3a3a"); }
-  if (st.cross) { var cx1 = Math.floor(W / 2); disc(g, cx1, RH + 8, 5, "#ffffff"); rr(g, cx1 - 1, RH + 4, 3, 9, "#d93a3a"); rr(g, cx1 - 4, RH + 7, 9, 3, "#d93a3a"); }
-  if (st.flag) { rr(g, W - 10, rY - 8 + 2, 1, 14, "#444"); rr(g, W - 9, rY - 6, 3, 4, "#2f9a5a"); rr(g, W - 6, rY - 6, 3, 4, "#ffffff"); rr(g, W - 3, rY - 6, 3, 4, "#e8873a"); }
-  if (st.bal && nf >= 2) { var by = RH + (nf - 2) * FHP + 9; rr(g, Math.floor(W / 2) - 12, by, 24, 4, "rgba(255,255,255,0.2)"); rr(g, Math.floor(W / 2) - 12, by, 24, 1, st.tc); for (i = 0; i < 24; i += 3) rr(g, Math.floor(W / 2) - 12 + i, by, 1, 4, st.tc); for (i = 0; i < 6; i++) rr(g, Math.floor(W / 2) - 10 + i * 4, by - 2, 2, 2, ["#e8506a", "#5ac86a", "#f4d03a"][i % 3]); }
-  rr(g, 0, H - 2, W, 2, "#46423c");
-  // الأسوار (مثل سور حديقة الورد)
-  var fr = b.maps[0], fr2, fc2;
-  for (fr2 = 0; fr2 < b.h; fr2++) for (fc2 = 0; fc2 < b.w; fc2++) if (fr[fr2].charAt(fc2) == "f") {
-    var fx = fc2 * AP, fy = fr2 * AP;
-    rr(g, fx + 2, fy, 1, AP, "#8a7048"); rr(g, fx, fy + 1, AP, 1, "#cdb98c"); rr(g, fx, fy + 3, AP, 1, "#cdb98c");
-  }
-  b.ext = cvs;
+  // الكوخ: قطعة قماش معلّقة بدل الستارة، ألواح مرقّعة
+  if (E.x.cloth) for (i = 0; i < 3; i++) { var px2 = X + 6 + Math.floor(rg() * (W - 20)), py2 = Y + 4 + Math.floor(rg() * (WH - 16)); B.r(px2, py2, 8, 6, xs(E.wc, rg() < 0.5 ? 0.15 : -0.15)); B.p(px2 + 1, py2 + 1, [60, 58, 56]); B.p(px2 + 6, py2 + 4, [60, 58, 56]); }
 }
+// السقف حسب نوعه + المدخنة والهوائي
+// السقف حسب نوعه + الهوائي وفتحة التهوية (والمدخنة بس لبيت فيه مدفأة)
+function exRoofAny(B, E, L) {
+  var b = E.b, rt = E.rt, G = L.groups, g0 = G[0];
+  if (rt == "f") { exRoofHosp(B, E, g0.x0, g0.y0, g0.x1 - g0.x0, g0.y1 - g0.y0); return null; }
+  if (rt == "t") { exRoofTerrace(B, E, b, g0.x0, g0.y0, g0.x1 - g0.x0, g0.y1 - g0.y0); return null; }
+  var rs = E.x.rs || "h", F = exRoofField(B, E, G, rs);
+  if (rs == "fl") return F;
+  var g = G.reduce(function (p, q) { return (q.x1 - q.x0) * (q.y1 - q.y0) > (p.x1 - p.x0) * (p.y1 - p.y0) ? q : p; }, g0), w = g.x1 - g.x0, h = g.y1 - g.y0, rg = mul(E.sd + 901);
+  if (E.x.ant) exAntenna(B, g.x0 + Math.round(w * 0.32), g.y0 + Math.round(h * 0.45));
+  exVent(B, E, g.x0 + Math.round(w * (0.55 + rg() * 0.1)), g.y0 + Math.round(h * 0.3));
+  if (E.x.fire) exChimney(B, E, g.x0 + Math.round(w * 0.68), g.y0 + Math.round(h * 0.5), E.id == "s2");
+  return F;
+}
+// سور خشبي أبيض (حديقة ورد دوت)
+function exFence(B, b) {
+  var fr = b.maps[0], r, c;
+  for (r = 0; r < b.h; r++) for (c = 0; c < b.w; c++) if (fr[r].charAt(c) == "f") {
+    var hz = (c > 0 && fr[r].charAt(c - 1) == "f") || (c < b.w - 1 && fr[r].charAt(c + 1) == "f"), x0 = c * EP, y0 = r * EP, i;
+    if (hz) { // صف أوتاد مدببة
+      for (i = 0; i < EP; i++) { B.p(x0 + i, y0 + 11, [214, 210, 200]); B.p(x0 + i, y0 + 15, [214, 210, 200]); B.p(x0 + i, y0 + 19, [0, 0, 0], 0.2); }
+      for (i = 1; i < EP; i += 3) { B.r(x0 + i, y0 + 8, 2, 11, [242, 240, 232]); B.p(x0 + i, y0 + 7, [242, 240, 232]); B.p(x0 + i + 1, y0 + 18, [196, 190, 180]); B.r(x0 + i - 2, y0 + 19, 2, 1, [0, 0, 0], 0.2); }
+    } else { // من فوق: رؤوس الأوتاد والعارضة
+      for (i = 0; i < EP; i++) B.p(x0 + 9, y0 + i, [222, 218, 208]);
+      for (i = 1; i < EP; i += 3) { B.r(x0 + 8, y0 + i, 3, 2, [244, 242, 236]); B.r(x0 + 5, y0 + i + 1, 3, 1, [0, 0, 0], 0.18); }
+    }
+  }
+}
+function exRunsAt(b, f, row, c0, c1, inS) { // نوافذ صف معيّن مكشوفة للجنوب
+  var line = b.maps[f][row] || "", runs = [], c;
+  for (c = c0; c < c1; c++) if (line.charAt(c) == "w" && (!inS || !inS(c, row + 1))) { var a = c; while (c + 1 < c1 && line.charAt(c + 1) == "w" && (!inS || !inS(c + 1, row + 1))) c++; runs.push([a, c]); }
+  return runs;
+}
+// خانة مبنية فعلًا (جزء من البيت، مو حديقة أو سور أو فراغ داخل المستطيل)
+function exBuilt(b, c, r) {
+  if (c < 0 || r < 0 || c >= b.w || r >= b.h) return false;
+  if (b.sh && !inShape(b, c, r)) return false;
+  var ch = b.maps[0][r].charAt(c); if (ch == " " || ch == "f") return false;
+  var li = b.ri[0][r * b.w + c]; if (li >= 0 && b.lv[0][li] && b.lv[0][li].t == "garden") return false;
+  return true;
+}
+// شكل البيت من برا: لكل عمود أول وآخر خانة مبنية. segs: أجزاء الواجهة الجنوبية (أعمدة متجاورة لها نفس الصف الأخير)،
+// groups: أعمدة السقف (نفس البداية والنهاية) — وكل مجموعة ترسم لحالها بعمق صفها الأخير (عشان ما يختفي البيت)
+function exLayout(b) {
+  if (b.exL) return b.exL;
+  var cols = [], segs = [], groups = [], c, r, nf = b.nf;
+  for (c = 0; c < b.w; c++) { var t = -1, bo = -1; for (r = 0; r < b.h; r++) if (exBuilt(b, c, r)) { if (t < 0) t = r; bo = r; } cols.push([t, bo]); }
+  for (c = 0; c < b.w; c++) {
+    var q = cols[c]; if (q[0] < 0) continue;
+    var s = segs[segs.length - 1];
+    if (s && s.c1 == c - 1 && s.bot == q[1]) s.c1 = c; else { s = { c0: c, c1: c, bot: q[1], span: 1e9 }; segs.push(s); }
+    s.span = Math.min(s.span, q[1] - q[0] + 1);
+    var g = groups[groups.length - 1];
+    if (g && g.c1 == c - 1 && g.top == q[0] && g.bot == q[1]) g.c1 = c; else groups.push({ c0: c, c1: c, top: q[0], bot: q[1] });
+  }
+  segs.forEach(function (s2) { s2.wh = Math.min(nf * EFH, s2.span * EP - 30); });
+  groups.forEach(function (g2) {
+    var s3 = segs.filter(function (q2) { return g2.c0 >= q2.c0 && g2.c1 <= q2.c1; })[0];
+    g2.wh = s3.wh; g2.x0 = g2.c0 * EP; g2.x1 = (g2.c1 + 1) * EP; g2.y0 = g2.top * EP; g2.y1 = (g2.bot + 1) * EP - g2.wh;
+  });
+  return (b.exL = { cols: cols, segs: segs, groups: groups });
+}
+function exBake(b) {
+  var CW = b.w * EP, H = b.h * EP, B = new XB(CW + 2 * EXPX, H + EXPT + EXPB, EXPX, EXPT), E = exCtx(b), nf = b.nf, L = exLayout(b), k;
+  var rs = E.rt == "f" || E.rt == "t" ? E.rt : (E.x.rs || "h"), F = exRoofAny(B, E, L), best = null;
+  var top = rs == "f" || rs == "t" || rs == "fl" ? "flat" : rs == "gy" ? "gable" : "eave";
+  L.segs.forEach(function (sg) {
+    var X = sg.c0 * EP, W = (sg.c1 - sg.c0 + 1) * EP, Yf = (sg.bot + 1) * EP - sg.wh, wins = [], doors = [], c;
+    for (k = 0; k < nf; k++) wins.push(exRunsAt(b, k, sg.bot, sg.c0, sg.c1 + 1, null));
+    var l0 = b.maps[0][sg.bot];
+    for (c = sg.c0; c <= sg.c1; c++) if (l0.charAt(c) == "D") { var d0 = c; while (c + 1 <= sg.c1 && l0.charAt(c + 1) == "D") c++; doors.push([d0, c]); }
+    E.dRow = sg.bot; E.balX = null; E.balJ = null;
+    exFacade(B, E, X, Yf, W, sg.wh, nf, wins, doors, top);
+    if (top == "eave") exGutter(B, E, X, X + W, Yf);
+    if (rs == "gy" && F) exGableEnd(B, E, F, X, Yf, W);
+    if (!best || W > best.W) best = { W: W, fac: E.fac, spans: E.spans, balX: E.balX };
+  });
+  E.fac = best.fac; E.spans = best.spans; E.balX = best.balX;
+  exExtras(B, E);
+  exFence(B, b);
+  exSideDoors(B, b, E);
+  b.ext = B.out(); b.extDR = E.dr; b.exSea = season; b.exE = E;
+  b.neon = E.neonPx.length && E.x.neonH ? exNeonCv(E.neonPx, E.x.neonH) : null;
+}
+// الوجه الخارجي لجدار جنوبي داخل عرض الطوابق: نفس رسم الواجهة (الطوب، النوافذ بإطاراتها وستائرها) بارتفاع جدار الطابق
+//   fo(c): هل الخانة c بهالصف جدار وجهه للخارج. يرجّع لوح بعرض المبنى (EP بكسل للخانة) وارتفاع WALLH * EXR
+function exFaceStrip(b, f, r, fo) {
+  var E = exCtx(b), SH = WALLH * EXR, B = new XB(b.w * EP, SH, 0, 0), L = exLayout(b), row = b.maps[f][r] || "", c;
+  var wc = E.flc ? E.flc[f % E.flc.length] : E.wc;
+  for (c = 0; c < b.w; c++) {
+    if (!fo(c)) continue; var c0 = c; while (c + 1 < b.w && fo(c + 1)) c++;
+    exWallTex(B, c0 * EP, 0, (c - c0 + 1) * EP, SH, wc, E.wp, E.sd + f * 7, E);
+    if (f == 0) exPlinth(B, E, c0 * EP, SH - 4, (c - c0 + 1) * EP, 4);
+  }
+  for (c = 0; c < b.w; c++) {
+    if (!fo(c) || row.charAt(c) != "w") continue; var a = c; while (c + 1 < b.w && fo(c + 1) && row.charAt(c + 1) == "w") c++;
+    var j = 0, sg = L.segs.filter(function (q) { return q.bot == r && a >= q.c0 && a <= q.c1; })[0];
+    if (sg) exRunsAt(b, f, r, sg.c0, sg.c1 + 1, null).forEach(function (q, i) { if (q[0] == a) j = i; });
+    var x0 = a * EP + 3, ww = (c - a + 1) * EP - 6;
+    if (E.narrow) { var cm = x0 + ww / 2; ww = Math.max(8, Math.round(ww * 0.55)); x0 = Math.round(cm - ww / 2); }
+    if (f == 0 && E.disp) exShopWin(B, E, x0, 4, ww, SH - 10, j); else exWin(B, E, x0, 6, ww, SH - 13, f, j);
+  }
+  return B.out();
+}
+// أنابيب النيون في لوح صغير مستقل: يُرسم فوق ظلام الليل وقت الدوام (المبنى نفسه يغمق بالليل)
+function exNeonCv(px, hrs) {
+  var x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9, i;
+  for (i = 0; i < px.length; i++) { x0 = Math.min(x0, px[i][0]); y0 = Math.min(y0, px[i][1]); x1 = Math.max(x1, px[i][0]); y1 = Math.max(y1, px[i][1]); }
+  var w = x1 - x0 + 1, h = y1 - y0 + 1, NB = new XB(w, h, -x0, -y0), r = 0, g = 0, bl = 0;
+  for (i = 0; i < px.length; i++) { NB.p(px[i][0], px[i][1], px[i][2]); r += px[i][2][0]; g += px[i][2][1]; bl += px[i][2][2]; }
+  return { cv: NB.out(), x: x0, y: y0, w: w, h: h, hrs: hrs, col: [Math.round(r / px.length), Math.round(g / px.length), Math.round(bl / px.length)] };
+}
+function exNeonOn(hrs) { var h = (clockMin % 1440) / 60; return hrs[0] < hrs[1] ? (h >= hrs[0] && h < hrs[1]) : (h >= hrs[0] || h < hrs[1]); }
+function bakeExt(b) { exBake(b); }
+function bakeExtShape(b) { exBake(b); }
 
 // ---- أرضيات الطوابق (مخططات) ----
 var WALLH = INTR.wallH || 7;
@@ -1881,6 +2782,12 @@ function bakeFloor(b, f) {
     }
   }
   // 3) الجدران والأبواب والأسوار: من الصف العلوي للسفلي
+  // الوجه الخارجي للجدار الجنوبي = نفس رسم الواجهة من برا (exFaceStrip)، لوح لكل صف
+  var FSR = {};
+  function faceStrip(r3) {
+    if (!FSR[r3]) FSR[r3] = exFaceStrip(b, f, r3, function (c3) { var k3 = ch(c3, r3); return (k3 == "#" || k3 == "w") && out(c3, r3 + 1) && !isW(ch(c3, r3 + 1)); });
+    return FSR[r3];
+  }
   for (r = 0; r < b.h; r++) for (c = 0; c < b.w; c++) {
     var k2 = ch(c, r), x2 = c * AP, y2 = T + r * AP, cy0 = y2 - T, fy = cy0 + AP;
     g = (k2 == "f") ? gF : gW;
@@ -1890,7 +2797,7 @@ function bakeFloor(b, f) {
       var wBelow = isW(sS), capC = INTR.cap || shade(st.wc, 0.1);
       // الوجه الأمامي: فقط لو تحت الجدار ما في جدار (عشان ما تطلع خطوط على الجدران الطولية)
       if (!wBelow) {
-        if (faceOuter) { if (woP) { g.fillStyle = woP; g.fillRect(x2, fy, AP, T); } else wallPx(g, x2, fy, AP, T, st, rngW); }
+        if (faceOuter) { var fsc = faceStrip(r); g.drawImage(fsc, c * EP, 0, EP, fsc.height, x2, fy, AP, T); }
         else {
           var rwP = inn(c, r + 1) ? roomPat(leafK(c, r + 1), "wall") : null;
           var fcC = innerAt(c, r + 1);
@@ -1919,7 +2826,7 @@ function bakeFloor(b, f) {
         rr(g, x2, cy0, hA, hA, quadC(-1, -1)); rr(g, x2 + hA, cy0, hA, hA, quadC(1, -1));
         rr(g, x2, cy0 + hA, hA, hA, quadC(-1, 1)); rr(g, x2 + hA, cy0 + hA, hA, hA, quadC(1, 1));
       }
-      if (k2 == "w") {
+      if (k2 == "w" && !faceOuter) { // نافذة يبان وجهها من داخل الغرفة
         if (isW(ch(c - 1, r)) || isW(ch(c + 1, r))) {
           rr(g, x2, fy + 1, AP, T - 3, "#8fc9ea"); rr(g, x2, fy + 1, AP, 1, "#cfeefb");
           rr(g, x2, fy, AP, 1, st.tc); rr(g, x2, fy + T - 2, AP, 1, st.tc);
@@ -1948,7 +2855,12 @@ function wallPieces(b, f) {
   }
   P.ng = gid; b.wpc[f] = P; return P;
 }
-function getExt(b) { if (!b.ext) bakeExt(b); return b.ext; }
+function getExt(b) { if (!b.ext || b.exSea !== season) bakeExt(b); return b.ext; }
+// نخبز واجهة وحدة بكل فريم لين يخلصون (عشان ما يتأخر الرسم أول ما يبان مبنى أو يتغير الفصل)
+var EXQ = 0;
+function exIdle() {
+  for (var n = 0; n < BD.length; n++) { var b = BD[(EXQ + n) % BD.length]; if (!b.ext || b.exSea !== season) { bakeExt(b); EXQ = (EXQ + n + 1) % BD.length; return; } }
+}
 function getFloor(b, f) { if (!b.img[f]) bakeFloor(b, f); return b.img[f]; }
 
 // ---- طبقة المدينة الثابتة (بكسلية، شفافة: بدون عشب — العشب طبقة منفصلة حسب الفصل) ----
@@ -2716,6 +3628,19 @@ function drawNight(s) {
     var gg = ctx.createRadialGradient(hx, hy, 0, hx, hy, r);
     gg.addColorStop(0, "rgba(255,228,170," + a + ")"); gg.addColorStop(0.4, "rgba(255,200,120," + a * 0.45 + ")"); gg.addColorStop(1, "rgba(255,180,90,0)");
     ctx.fillStyle = gg; ctx.fillRect(hx - r, hy - r, r * 2, r * 2);
+  });
+  // لافتات النيون (الغراب الأعور، ذاكرة الأشرطة) تضوي فوق الظلام وقت الدوام، مع رجفة خفيفة
+  BD.forEach(function (b) {
+    var N = b.neon; if (!N || !exNeonOn(N.hrs)) return;
+    var wx = b.x + N.x * EXK, wy = b.y + N.y * EXK, ww = N.w * EXK, wh = N.h * EXK;
+    if (wx > vx0 + VW / s || wx + ww < vx0 || wy > vy0 + VH / s || wy + wh < vy0) return;
+    var fl = 0.88 + 0.12 * Math.sin(t * 7 + b.c) * Math.sin(t * 2.3), a = Math.min(1, n * 1.4) * fl;
+    var px0 = VW / 2 + (wx - cam.x) * s, py0 = VH / 2 + (wy - cam.y) * s, pw = ww * s, ph = wh * s, cx = px0 + pw / 2, cy = py0 + ph / 2, R = Math.max(pw, ph) * 0.75;
+    var gg = ctx.createRadialGradient(cx, cy, 0, cx, cy, R), cc = N.col.join(",");
+    gg.addColorStop(0, "rgba(" + cc + "," + (0.42 * a).toFixed(3) + ")"); gg.addColorStop(0.5, "rgba(" + cc + "," + (0.16 * a).toFixed(3) + ")"); gg.addColorStop(1, "rgba(" + cc + ",0)");
+    ctx.globalCompositeOperation = "lighter"; ctx.fillStyle = gg; ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
+    ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = a; ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(N.cv, px0, py0, pw, ph); ctx.globalAlpha = 1; ctx.imageSmoothingEnabled = true;
   });
   ctx.restore();
   // الغروب والشروق: مسحة برتقالية خفيفة
@@ -4886,7 +5811,15 @@ function draw() {
   var vo = OBJS.filter(function (o) { return o.x > vx0 - 40 && o.x < vx1 + 40 && o.y > vy0 - 10 && o.y < vy1 + 60; });
   var IB = viewB();
   var dl = [], shCol = "rgba(0,0,0," + (0.28 * (1 - 0.75 * wxOC()) * (1 - 0.6 * wxIs("fog"))).toFixed(3) + ")";
-  vb.forEach(function (b) { dl.push({ y: inView(b) ? -1e9 : b.y + b.ph, b: b }); });
+  // البيت من برا: كل مجموعة أعمدة (جزء من شكل البيت) لها عمقها الخاص، عشان اللي واقف بزاوية فاضية من مستطيل البيت
+  // يبان قدام الجزء اللي وراه بدل ما يختفي البيت كله
+  vb.forEach(function (b) {
+    if (inView(b)) { dl.push({ y: -1e9, b: b }); return; }
+    var G = exLayout(b).groups;
+    if (G.length < 2) { dl.push({ y: b.y + b.ph, b: b }); return; }
+    var y0 = 1e9; G.forEach(function (g) { y0 = Math.min(y0, b.y + (g.bot + 1) * CS); dl.push({ y: b.y + (g.bot + 1) * CS, b: b, g: g }); });
+    dl.push({ y: y0 - 0.02, b: b, shd: 1 }); dl.push({ y: b.y + b.ph + 0.01, b: b, rest: 1 });
+  });
   vt.forEach(function (t) { dl.push({ y: t.y + 6, t: t }); });
   vo.forEach(function (o) { dl.push({ y: o.y, o: o }); });
   if (typeof PROPS != "undefined") PROPS.forEach(function (pr) { if (pr.x1 > vx0 && pr.x0 < vx1 && pr.y1 > vy0 && pr.y0 < vy1 + 20) dl.push({ y: pr.by, p: pr }); });
@@ -4926,13 +5859,21 @@ function draw() {
         if (showReds) { ctx.fillStyle = "rgba(255,30,30,0.6)"; b.wr[f].forEach(function (r) { ctx.fillRect(b.x + r[0], b.y + r[1], r[2], r[3]); }); }
         return;
       }
-      ctx.fillStyle = shCol; // (الغيوم والضباب يخففون الظل)
-      // الظل لليسار ونازل شوي (الشمس من اليمين، مثل ظل الجرس النحاسي)
-      if (b.sh) b.sh.forEach(function (q) { ctx.fillRect(b.x + q[0] * CS - 9, b.y + q[1] * CS + 4, q[2] * CS, q[3] * CS); });
-      else ctx.fillRect(b.x - 9, b.y + 4, b.pw, b.ph);
-      ctx.globalAlpha = seeA("b" + b.id, seeBehind(b.x, b.y, b.pw, b.ph, b.y + b.ph));
-      ctx.drawImage(getExt(b), b.x, b.y, b.pw, b.ph);
-      drawExtDoor(b); ctx.globalAlpha = 1;
+      var exi = getExt(b), eX = b.x - EXPX * EXK, eY = b.y - EXPT * EXK, eW = exi.width * EXK, eH = exi.height * EXK, LG = exLayout(b).groups;
+      // الظل لليسار ونازل شوي (الشمس من اليمين، مثل ظل الجرس النحاسي)؛ الغيوم والضباب يخففونه
+      if (d.shd || (!d.g && !d.rest)) { ctx.fillStyle = shCol; LG.forEach(function (g) { ctx.fillRect(b.x + g.c0 * CS - 9, b.y + g.top * CS + 4, (g.c1 - g.c0 + 1) * CS, (g.bot - g.top + 1) * CS); }); if (d.shd) return; }
+      if (d.g) { // جزء واحد من البيت (أعمدة g)
+        var g = d.g, sx = EXPX + g.c0 * EP, sy = EXPT + g.top * EP, sw = (g.c1 - g.c0 + 1) * EP, sh = (g.bot - g.top + 1) * EP;
+        ctx.drawImage(exi, sx, sy, sw, sh, b.x + g.c0 * CS, b.y + g.top * CS, sw * EXK, sh * EXK);
+        drawExtDoor(b, g); return;
+      }
+      if (d.rest) { // كل شي برا أجزاء البيت (مظلات، لافتات بارزة، سور) بعمق آخر البيت
+        ctx.save(); ctx.beginPath(); ctx.rect(eX, eY, eW, eH);
+        LG.forEach(function (g) { ctx.rect(b.x + g.c0 * CS, b.y + g.top * CS, (g.c1 - g.c0 + 1) * CS, (g.bot - g.top + 1) * CS); });
+        ctx.clip("evenodd"); ctx.drawImage(exi, eX, eY, eW, eH); ctx.restore(); return;
+      }
+      ctx.drawImage(exi, eX, eY, eW, eH);
+      drawExtDoor(b);
     } else if (d.o) drawObj(d.o);
     else if (d.p) drawProp(d.p);
     else {
@@ -4984,6 +5925,7 @@ function frame(ts) {
   last = ts;
   if (!paused) update(dt);
   draw();
+  exIdle();
   requestAnimationFrame(frame);
 }
 window.addEventListener("resize", resize);

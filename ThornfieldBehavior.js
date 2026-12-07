@@ -18589,7 +18589,9 @@ function kkDispLayer(R, o) {
     var G = kkGroupImg(L, gq); if (!G) return; var ux = G.cx, uy = G.cy;
     G.wx = R.rot == "E" ? uy * w : R.rot == "W" ? (1 - uy) * w : ux * w; G.wy = R.rot == "E" ? (1 - ux) * h : R.rot == "W" ? ux * h : uy * h; G.ids = gq.ids;
     G.dw = Math.max(1, Math.round(G.c.width * k)); G.dh = Math.max(1, Math.round(G.c.height * k));
-    G.x = Math.round(G.wx * KK_DS - G.ax * k); G.y = Math.round(G.wy * KK_DS - G.ay * k); GS.push(G);
+    G.x = Math.round(G.wx * KK_DS - G.ax * k); G.y = Math.round(G.wy * KK_DS - G.ay * k);
+    if (!isFinite(G.x) || !isFinite(G.y) || !isFinite(G.dw) || !isFinite(G.dh)) { G.c.width = 0; return; } // رقم خربان = نتخطى الغرض بدل خطأ سفاري
+    GS.push(G);
   });
   kkDispFree(c0);
   if (!GS.length) return (KK_DISPC[R.key] = { sig: sig, cv: null, pos: pos, rc: rc, ox: 0, oy: 0 });
@@ -18659,6 +18661,20 @@ fuDrawRaw0 = function (o) {
     (KK_DISPO[o.id] || []).forEach(function (R) { kkDispFree(KK_DISPC[R.key]); delete KK_DISPC[R.key]; });
   }
   ctx.restore();
+};
+// ---- إصلاح تصادم كاش حدود الأيقونة ----
+// lvIcoBB (صورة القطعة لأقسام rest) و fuIcoBB كانوا يخزنون بنفس الاسم im._bb بصيغتين مختلفتين ({x0..} و {x, y, w, h}).
+// اللي ينحسب أول يغلب، والثاني يقرأ undefined فيطلع NaN، وسفاري يرمي InvalidStateError على drawImage بـ NaN (كروم يتجاهله).
+// الحين كل وحدة لها كاشها، وكل وحدة تقبل الصيغة الثانية لو لقتها
+lvIcoBB = function (im) {
+  if (im._lbb) return im._lbb; var b = fuIcoBB(im);
+  return (im._lbb = { x0: b.x, y0: b.y, x1: b.x + b.w - 1, y1: b.y + b.h - 1 });
+};
+var _fuIcoBBKK = fuIcoBB;
+fuIcoBB = function (im) {
+  var b = im._bb; if (b && b.x == null) { im._bb = null; b = null; }
+  if (b && isFinite(b.x) && isFinite(b.y) && isFinite(b.w) && isFinite(b.h)) return b;
+  im._bb = null; return _fuIcoBBKK(im);
 };
 `;
 

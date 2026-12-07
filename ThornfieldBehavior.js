@@ -19172,6 +19172,286 @@ fuDrawRaw0 = function (o) {
 };
 // طبقة الإظهار القديمة ما عاد تشتغل على القطع اللي صارت KM
 KK_DISP = KK_DISP.filter(function (r) { return !KM[r.o]; });
+// ======================================================================
+// ---------- النوافذ (v30): شكل واقعي داخل الجدار + ضوء الشمس على الأرض + ستائر لكل نافذة ----------
+//   1) سطح الجدار فوق النافذة يبقى جدار (النافذة العادية فوقها عتبة، مو من السقف للأرض)،
+//      والنافذة تبان كخط زجاج رفيع داخل سماكة الجدار بإطار خشب وقواطع (نفس الشكل للجهات الأربع)
+//   2) ضوء الشمس يدخل من كل نافذة: اتجاهه وطوله حسب الساعة (شرق الصبح، جنوب الظهر، غرب العصر)،
+//      يضعف مع الغيم، ويخف لو الستارة مسكّرة (حسب نوع القماش)، مع ظل القواطع
+//   3) كل نافذة لها ستارة، ولما ستيفن يقرب منها يطلع زر فتح/تسكير الستارة
+// ======================================================================
+var GW_U = 4; // بكسل لكل وحدة (نفس دقة الأثاث)
+var GW_ROOM = { kitchen: ["المطبخ", "#f1dea0", "#d9a03a"], living: ["غرفة المعيشة", "#dcc49a", "#a8783a"], parents: ["غرفة الوالدين", "#8a3448", "#5e1e30"], nadine: ["غرفة نادين", "#f4f2ee", "#f4b8cc"], bro: ["غرفة ستيفن وأمير", "#f8f8f4", "#8fc8ec"] };
+var GW_R = null;
+function gwRuns() {
+  if (GW_R) return GW_R;
+  var b = BID.s4; if (!b || !b.maps) return [];
+  GW_R = [];
+  b.maps.forEach(function (rows, f) {
+    function at(c, r) { if (r < 0 || r >= b.h || c < 0 || c >= b.w) return " "; return rows[r].charAt(c); }
+    function wl(k) { return k == "#" || k == "w"; }
+    function inn(c, r) { var k = at(c, r); return k != " " && !wl(k) && k != "f"; }
+    var seen = {};
+    for (var r = 0; r < b.h; r++) for (var c = 0; c < b.w; c++) {
+      if (at(c, r) != "w" || seen[c + ":" + r]) continue;
+      var v = at(c, r - 1) == "w" || at(c, r + 1) == "w" || !(wl(at(c - 1, r)) || wl(at(c + 1, r)));
+      var R = { f: f, v: v, c0: c, r0: r, c1: c, r1: r };
+      if (v) { while (at(c, R.r1 + 1) == "w") R.r1++; } else { while (at(R.c1 + 1, r) == "w") R.c1++; }
+      for (var y = R.r0; y <= R.r1; y++) for (var x = R.c0; x <= R.c1; x++) seen[x + ":" + y] = 1;
+      if (v) { R.dx = inn(c + 1, r) ? 1 : (inn(c - 1, r) ? -1 : 0); R.dy = 0; } else { R.dy = inn(c, r - 1) ? -1 : (inn(c, r + 1) ? 1 : 0); R.dx = 0; }
+      if (!R.dx && !R.dy) continue;
+      // الغرفة اللي تطل عليها
+      var ic = v ? c + R.dx : c, ir = v ? r : r + R.dy, li = b.ri && b.ri[f] ? b.ri[f][ir * b.w + ic] : -1, lf = li >= 0 ? b.lv[f][li] : null;
+      R.rk = lf ? (lf.k || lf.t) : "";
+      var rm = GW_ROOM[R.rk] || ["الغرفة", "#e8e0d0", "#b0a080"];
+      R.n = rm[0]; R.cc = rm[1]; R.cc2 = rm[2];
+      R.id = "gw" + f + "_" + c + "_" + r; R.k = "gw_" + R.id;
+      // نافذة لها قطعة أثاث خاصة (نافذة ستيفن، نادين، الوالدين)
+      ["win", "ndWin", "prWin", "ktWin"].forEach(function (oid) {
+        var o = FUID[oid]; if (!o || o.f != f) return;
+        var ox0 = o.x / CS, ox1 = (o.x + o.w) / CS, oy0 = o.y / CS, oy1 = (o.y + o.d) / CS;
+        if (ox1 > R.c0 && ox0 < R.c1 + 1 && oy1 > R.r0 && oy0 < R.r1 + 1) R.obj = oid;
+      });
+      if (FUS[R.k] == null) FUS[R.k] = 0;
+      GW_R.push(R);
+    }
+  });
+  return GW_R;
+}
+// حالة الستارة ونسبة الضوء اللي يعدي منها: [الشمس المباشرة، ضوء السما]
+function gwClosed(R) {
+  if (R.obj == "win") return !FUS.curtain;
+  if (R.obj == "ndWin") return !FUS.ndCur;
+  if (R.obj == "prWin") return !!FUS.prBlk;
+  if (R.obj == "ktWin") return !!FUS.ktCur;
+  return !!FUS[R.k];
+}
+function gwTrans(R) {
+  if (R.obj == "win") return FUS.curtain ? [1, 1] : [0.38, 0.55]; // قماش أبيض متوسط
+  if (R.obj == "ndWin") return FUS.ndCur ? [1, 1] : [0.62, 0.75]; // شيفون شفاف
+  if (R.obj == "prWin") return FUS.prBlk ? [0.04, 0.08] : (FUS.prShr ? [1, 1] : [0.6, 0.72]); // معتمة / شفافة
+  if (R.obj == "ktWin") return FUS.ktCur ? [0.32, 0.48] : [1, 1]; // كاروهات قطن
+  return FUS[R.k] ? [0.24, 0.4] : [1, 1]; // كتان
+}
+// ---------- 1) رسم النافذة داخل سطح الجدار (يُخبز مع الجدران بدقة 4 بكسل/وحدة) ----------
+function gwBakeWalls(b, f) {
+  var runs = gwRuns().filter(function (R) { return R.f == f; }); if (!runs.length) return;
+  var T = WALLH, W = b.w * AP, H = b.h * AP, w0 = b.wimg && b.wimg[f]; if (!w0) return;
+  var I = 8, Wc = w0;
+  if (w0.width < W * I) { Wc = mk(W * I, (H + T) * I); var g0 = Wc.getContext("2d"); g0.imageSmoothingEnabled = false; g0.drawImage(w0, 0, 0, Wc.width, Wc.height); b.wimg[f] = Wc; }
+  var g = Wc.getContext("2d"), S = AP * I, rows = b.maps[f];
+  function at(c, r) { if (r < 0 || r >= b.h || c < 0 || c >= b.w) return " "; return rows[r].charAt(c); }
+  runs.forEach(function (R) {
+    // سطح الجدار: ننسخ سطح الجدار المجاور (بدل المستطيل الأزرق الكبير)
+    var nb = R.v ? (at(R.c0, R.r0 - 1) == "#" ? [R.c0, R.r0 - 1] : (at(R.c0, R.r1 + 1) == "#" ? [R.c0, R.r1 + 1] : null)) : (at(R.c0 - 1, R.r0) == "#" ? [R.c0 - 1, R.r0] : (at(R.c1 + 1, R.r0) == "#" ? [R.c1 + 1, R.r0] : null));
+    for (var r = R.r0; r <= R.r1; r++) for (var c = R.c0; c <= R.c1; c++) {
+      if (nb) g.drawImage(Wc, nb[0] * S, nb[1] * S, S, S, c * S, r * S, S, S);
+    }
+    if (R.obj) return; // نوافذ لها رسمتها الخاصة
+    // خط الزجاج داخل سماكة الجدار: إطار خشب + زجاج شفاف فيه انعكاس السما ولمعة، وقواطع عند كل متر تقريبًا
+    var L = (R.v ? R.r1 - R.r0 + 1 : R.c1 - R.c0 + 1) * CS * GW_U, u0 = 4.2 * GW_U, u1 = 5.8 * GW_U;
+    function P(a, u, la, lu, col) { // a: على طول النافذة، u: من برا لجوا
+      var inner = R.v ? R.dx : -R.dy; // اتجاه الداخل على محور السماكة
+      var uu = inner > 0 ? u : CS * GW_U - u - lu;
+      if (R.v) fR(g, R.c0 * S + uu, R.r0 * S + a, lu, la, col); else fR(g, R.c0 * S + a, R.r0 * S + uu, la, lu, col);
+    }
+    var fr = "#6a4a2e", frL = "#8c6a46";
+    P(0, u0 - 1, L, 1, "rgba(40,30,20,0.35)");
+    P(0, u0, L, 1, fr); P(0, u1 - 1, L, 1, frL);
+    for (var a = 0; a < L; a++) {
+      var t = (a % 23) / 23, gl = (a % 23 < 2) ? "rgba(236,248,255,0.95)" : (t < 0.5 ? "rgba(150,204,232,0.78)" : "rgba(118,178,214,0.78)");
+      P(a, u0 + 1, 1, u1 - u0 - 2, gl);
+    }
+    var nP = Math.max(1, Math.round(L / (CS * GW_U))) * 2;
+    for (var i = 0; i <= nP; i++) { var ax = Math.min(L - 2, Math.round(i * L / nP)); P(ax, u0 - 1, 2, u1 - u0 + 2, i == 0 || i == nP ? fr : frL); }
+    // عتبة داخلية رفيعة بيضاء على الحافة الداخلية (تبان من فوق كخط فاتح)
+    P(0, CS * GW_U - 2, L, 1, "rgba(250,248,240,0.55)");
+  });
+}
+if (typeof bakeFloor == "function") bakeFloor = (function (prev) { return function (b, f) { prev(b, f); if (b && b.id == "s4") { try { gwBakeWalls(b, f); } catch (e) {} } }; })(bakeFloor);
+(function () { var b4 = BID.s4; if (b4) { b4.img = []; b4.wimg = {}; } })();
+
+// ---------- 2) الستارة والعتبة من جوا (تتغير حسب الحالة) ----------
+var GW_SP = {};
+function gwCurtainCv(R) {
+  var cl = gwClosed(R), key = R.id + ":" + (cl ? 1 : 0);
+  if (GW_SP[key]) return GW_SP[key];
+  var len = (R.v ? R.r1 - R.r0 + 1 : R.c1 - R.c0 + 1) * CS, drop = WALLH * AR, U = GW_U, c1 = R.cc, c2 = R.cc2, cv, g;
+  if (R.v) {
+    // جدار شرقي/غربي: الستارة معلّقة بموازاة الجدار، من السقف للأرض → شريط طوله (طول النافذة + ارتفاع الجدار)
+    cv = mk(Math.ceil(3 * U), Math.ceil((len + drop) * U)); g = cv.getContext("2d");
+    var HH = cv.height, s0 = Math.round(drop * 0.6 * U), sL = Math.round(len * U), sw = Math.round(1.3 * U);
+    fR(g, 0, s0, sw, sL, "#f2eee4"); fR(g, sw - 1, s0, 1, sL, "#cfc8b8"); fR(g, 0, s0 + sL - 1, sw, 1, "#b8b0a0"); fR(g, 0, s0, sw, 1, "#ffffff"); // العتبة الداخلية
+    fR(g, Math.round(0.8 * U), 0, 2, sL + 2, "#5a4030"); fR(g, Math.round(0.8 * U), 0, 1, sL + 2, "#8a6a48"); // عمود الستارة
+    var fold = function (y0, y1, w) {
+      for (var y = y0; y < y1; y++) { var k = Math.floor(y / 3) % 2; fR(g, 0, y, w, 1, k ? c1 : shade(c1, -0.13)); }
+      for (var x = 1; x < w; x += 3) fR(g, x, y0, 1, y1 - y0, shade(c1, x % 2 ? 0.08 : -0.08));
+      fR(g, w - 1, y0, 1, y1 - y0, shade(c1, -0.32)); fR(g, 0, y1 - 1, w, 1, shade(c1, -0.35)); fR(g, 0, y0, w, 2, c2);
+    };
+    if (cl) fold(1, HH, Math.round(1.6 * U));
+    else {
+      var bw = Math.round((Math.min(len * 0.16, 6) + drop) * U), ww = Math.round(2.6 * U);
+      fold(1, bw, ww); fold(HH - bw, HH, ww);
+      fR(g, 0, Math.round(bw * 0.62), ww + 1, 2, c2); fR(g, 0, HH - Math.round(bw * 0.62), ww + 1, 2, c2); // رباط
+    }
+  } else {
+    // جدار شمالي/جنوبي: الستارة نشوفها من قدام (طول × ارتفاع الجدار)
+    cv = mk(Math.ceil(len * U), Math.ceil(drop * U)); g = cv.getContext("2d");
+    var WW = cv.width, H2 = cv.height, sy = Math.round(drop * 0.6 * U);
+    fR(g, 0, sy, WW, Math.round(1.2 * U), "#f2eee4"); fR(g, 0, sy, WW, 1, "#ffffff"); // العتبة
+    fR(g, 0, 1, WW, 2, "#5a4030"); // العمود
+    var panel = function (x0, x1, tie) {
+      for (var x = x0; x < x1; x++) { var k = Math.floor(x / 3) % 2, y1 = H2 - 1 - (tie ? Math.round(Math.max(0, 1 - Math.abs((x - (x0 + x1) / 2) / ((x1 - x0) / 2))) * 0) : 0); fR(g, x, 3, 1, y1 - 3, k ? c1 : shade(c1, -0.13)); }
+      fR(g, x0, H2 - 2, x1 - x0, 1, shade(c1, -0.35)); fR(g, x0, 3, x1 - x0, 2, c2);
+      if (tie) fR(g, x0, Math.round(H2 * 0.55), x1 - x0, 2, c2);
+    };
+    if (cl) panel(0, WW, 0);
+    else { var pw = Math.round(Math.min(len * 0.18, 6) * U); panel(0, pw, 1); panel(WW - pw, WW, 1); }
+  }
+  GW_SP[key] = cv; return cv;
+}
+function gwDrawCurtain(R) {
+  var b = BID.s4, cv = gwCurtainCv(R), U = GW_U, drop = WALLH * AR, x, y;
+  if (R.v) { x = R.dx > 0 ? b.x + (R.c0 + 1) * CS : b.x + R.c0 * CS - cv.width / U; y = b.y + R.r0 * CS - drop; }
+  else { x = b.x + R.c0 * CS; y = (R.dy < 0 ? b.y + R.r0 * CS : b.y + (R.r0 + 1) * CS) - drop; }
+  var sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(cv, x, y, cv.width / U, cv.height / U);
+  ctx.imageSmoothingEnabled = sm;
+}
+
+// ---------- 3) ضوء الشمس على الأرضية ----------
+function gwSun() {
+  var h = (clockMin % 1440) / 60, sn = SUN[season] || [6, 19], rise = sn[0], set = sn[1], day = 1 - nightAmt();
+  if (day <= 0.01 || h < rise - 0.3 || h > set + 0.3) return null;
+  var t = Math.max(0, Math.min(1, (h - rise) / (set - rise)));
+  var maxE = [52, 66, 44, 30][season] || 50, el = Math.max(6, Math.sin(Math.PI * t) * maxE) * Math.PI / 180;
+  // اتجاه الشمس من البيت: شرق (+x) الصبح، جنوب (+y) الظهر، غرب (-x) العصر
+  var sx = Math.cos(Math.PI * t), sy = Math.sin(Math.PI * t);
+  var warm = Math.max(0, 1 - Math.sin(Math.PI * t) * 2.2); // دافي قرب الشروق والغروب
+  return { sx: sx, sy: sy, el: el, day: day, warm: warm };
+}
+var GW_LC = {};
+function gwLightCv(R, S) {
+  var tr = gwTrans(R), oc = typeof wxOC == "function" ? wxOC() : 0;
+  var key = R.id + ":" + Math.round(clockMin / 5) + ":" + tr.join(",") + ":" + Math.round(oc * 5) + ":" + season;
+  if (GW_LC[R.id] && GW_LC[R.id].key == key) return GW_LC[R.id];
+  var b = BID.s4, rows = b.maps[R.f], U = 2; // 2 بكسل لكل وحدة: ضوء بكسلي ناعم
+  function at(c, r) { if (r < 0 || r >= b.h || c < 0 || c >= b.w) return " "; return rows[r].charAt(c); }
+  function flo(c, r) { var k = at(c, r); return k == "." || k == "d" || k == "S" || k == "D"; }
+  // خط الوجه الداخلي للنافذة (إحداثيات الوحدات داخل البيت)
+  var nx = R.v ? -R.dx : 0, ny = R.v ? 0 : -R.dy; // اتجاه برا
+  var ax, ay, bx2, by2;
+  if (R.v) { ax = (R.dx > 0 ? R.c0 + 1 : R.c0) * CS; bx2 = ax; ay = R.r0 * CS; by2 = (R.r1 + 1) * CS; }
+  else { ay = (R.dy < 0 ? R.r0 : R.r0 + 1) * CS; by2 = ay; ax = R.c0 * CS; bx2 = (R.c1 + 1) * CS; }
+  // الشمس المباشرة: لو الشمس قدام الواجهة
+  var dirF = S ? Math.max(0, S.sx * nx + S.sy * ny) : 0, dir = dirF > 0.05 ? (0.75 + 0.25 * dirF) * (1 - 0.85 * oc) * tr[0] : 0;
+  var cotE = S ? 1 / Math.tan(S.el) : 1, lx = S ? -S.sx : 0, ly = S ? -S.sy : 0; // اتجاه سير الضوء على الأرض
+  var zs = 8, zt = 20, d0 = zs * cotE, d1 = Math.min(55, zt * cotE);
+  // حدود المستطيل اللي نحسبه
+  var pad = 60, X0 = Math.min(ax, bx2) - pad, Y0 = Math.min(ay, by2) - pad, X1 = Math.max(ax, bx2) + pad, Y1 = Math.max(ay, by2) + pad;
+  X0 = Math.max(0, X0); Y0 = Math.max(0, Y0); X1 = Math.min(b.w * CS, X1); Y1 = Math.min(b.h * CS, Y1);
+  var Wp = Math.ceil((X1 - X0) * U), Hp = Math.ceil((Y1 - Y0) * U), cv = mk(Wp, Hp), g = cv.getContext("2d"), id = g.createImageData(Wp, Hp), D = id.data;
+  var len = R.v ? by2 - ay : bx2 - ax, nP = Math.max(1, Math.round(len / CS)) * 2, cr = S ? 255 : 230, cg = S ? Math.round(236 - 40 * S.warm) : 236, cb = S ? Math.round(186 - 90 * S.warm) : 246;
+  var sky = (S ? S.day : 0) * tr[1] * (0.55 + 0.45 * (1 - oc));
+  // معادلة نقطة على الأرض → موقعها على خط النافذة (بعكس اتجاه الضوء)
+  var inX = -nx, inY = -ny; // للداخل
+  for (var py = 0; py < Hp; py++) for (var px = 0; px < Wp; px++) {
+    var wx = X0 + (px + 0.5) / U, wy = Y0 + (py + 0.5) / U, c = Math.floor(wx / CS), r = Math.floor(wy / CS);
+    if (!flo(c, r)) continue;
+    var a = 0;
+    // عمق النقطة للداخل وموقعها على طول النافذة
+    var dep = (wx - ax) * inX + (wy - ay) * inY; if (dep < 0) continue;
+    var along = R.v ? wy - ay : wx - ax;
+    // ضوء السما: رقعة ناعمة مستقيمة للداخل
+    if (along > -2 && along < len + 2 && dep < 26) {
+      var e = along < 0 ? (along + 2) / 2 : (along > len ? (len + 2 - along) / 2 : 1);
+      a += sky * 0.2 * Math.pow(1 - dep / 26, 1.4) * e;
+    }
+    // الشمس المباشرة: نرجع النقطة على اتجاه الضوء لين نوصل لخط النافذة
+    if (dir > 0) {
+      var k = lx * inX + ly * inY; // سرعة دخول الضوء للداخل
+      if (k > 0.04) {
+        var s = dep / k; // المسافة على الأرض
+        var hx = wx - lx * s, hy = wy - ly * s, al2 = R.v ? hy - ay : hx - ax;
+        var hz = s / cotE; // الارتفاع اللي دخل منه الشعاع
+        if (al2 >= 0 && al2 <= len && hz >= zs && hz <= zt) {
+          var pp = al2 / len * nP, fr = pp - Math.floor(pp), mul = (fr < 0.06 || fr > 0.94) ? 0.35 : 1; // ظل القواطع
+          var tb = Math.abs(hz - (zs + (zt - zs) * 0.36)) < 0.5 ? 0.45 : 1; // القاطع الأفقي
+          var edge = Math.min(1, (hz - zs) / 1.2, (zt - hz) / 1.2);
+          a += dir * 0.58 * mul * tb * (0.6 + 0.4 * edge) * (1 - Math.min(0.5, s / 120));
+        }
+      }
+    }
+    if (a <= 0.004) continue;
+    var o = (py * Wp + px) * 4; D[o] = cr; D[o + 1] = cg; D[o + 2] = cb; D[o + 3] = Math.min(175, Math.round(a * 255));
+  }
+  g.putImageData(id, 0, 0);
+  var res = { key: key, cv: cv, x: X0, y: Y0, U: U };
+  GW_LC[R.id] = res; return res;
+}
+function gwDrawLight(R) {
+  var S = gwSun(); if (!S) return;
+  var L = gwLightCv(R, S), b = BID.s4, sm = ctx.imageSmoothingEnabled;
+  ctx.imageSmoothingEnabled = false; ctx.globalCompositeOperation = "screen";
+  ctx.drawImage(L.cv, b.x + L.x, b.y + L.y, L.cv.width / L.U, L.cv.height / L.U);
+  ctx.globalCompositeOperation = "source-over"; ctx.imageSmoothingEnabled = sm;
+}
+// قائمة الرسم: الضوء فوق الأرضية والسجاد وتحت الأثاث، والستارة بعد الجدار (أو تحته للجدار الجنوبي)
+var _FU_DRAW_GW = FU_DRAW;
+FU_DRAW = function (o) {
+  if (o && o.gwL) { gwDrawLight(o.gwL); return; }
+  if (o && o.gwC) { gwDrawCurtain(o.gwC); return; }
+  _FU_DRAW_GW(o);
+};
+FU_DL = (function (prev) { return function (dl) {
+  prev(dl);
+  var b = BID.s4; if (!b || !inView(b)) return;
+  var f = shownFloor(b, mode());
+  gwRuns().forEach(function (R) {
+    if (R.f != f) return;
+    dl.push({ y: -5.9e8, u: { gwL: R } });
+    if (R.obj) return;
+    var y = R.v ? b.y + (R.r1 + 1) * CS - 0.04 : (R.dy < 0 ? b.y + R.r0 * CS - 0.06 : b.y + (R.r0 + 1) * CS - 0.04);
+    dl.push({ y: y, u: { gwC: R } });
+  });
+}; })(FU_DL);
+
+// ---------- زر الستارة لما يقرب ستيفن من النافذة ----------
+PXD.curtain = ["kkkkkkkkk", "kwBBBBBwk", "kwwBBBwwk", "kwwBBBwwk", "kwwBBBwwk", "kwkBBBkwk", "kwwBBBwwk", "kwwBBBwwk", "kkkkkkkkk"];
+function gwNear() {
+  var b = BID.s4; if (!b || !player || !inView(b) || player.floor == null) return null;
+  var f = shownFloor(b, mode()), best = null, bd = 13;
+  gwRuns().forEach(function (R) {
+    if (R.f != f || player.floor != f) return;
+    var px = player.x - b.x, py = player.y - b.y, d;
+    if (R.v) { var fx = (R.dx > 0 ? R.c0 + 1 : R.c0) * CS; if ((px - fx) * R.dx < -1) return; var cy = Math.max(R.r0 * CS, Math.min((R.r1 + 1) * CS, py)); d = Math.hypot(px - fx, py - cy); }
+    else { var fy = (R.dy < 0 ? R.r0 : R.r0 + 1) * CS; if ((py - fy) * R.dy < -1) return; var cx = Math.max(R.c0 * CS, Math.min((R.c1 + 1) * CS, px)); d = Math.hypot(px - cx, py - fy); }
+    if (d < bd) { bd = d; best = R; }
+  });
+  return best;
+}
+function gwToggle(R, which) {
+  if (R.obj == "ktWin") { ktCurtain(); GW_LC = {}; plHudT = 0; plActT = 0; return; }
+  if (R.obj == "win") { FUS.curtain = 1 - FUS.curtain; fuClearCache("win"); log(FUS.curtain ? "ستيفن جمع الستارة البيضاء على الجنب." : "ستيفن سكّر الستارة البيضاء."); }
+  else if (R.obj == "ndWin") { FUS.ndCur = 1 - FUS.ndCur; fuClearCache("ndWin"); log(FUS.ndCur ? "ستيفن جمع الستارة البيضاء وربطها على الجنب." : "ستيفن فك الستارة البيضاء الشفافة."); }
+  else if (R.obj == "prWin") {
+    if (which == "s") { FUS.prShr = 1 - FUS.prShr; log(FUS.prShr ? "ستيفن جمع الستارة الشفافة على الجنب." : "ستيفن فرد الستارة الشفافة."); }
+    else { FUS.prBlk = 1 - FUS.prBlk; log(FUS.prBlk ? "ستيفن سكّر الستارة المعتمة. الغرفة صارت معتمة." : "ستيفن فتح الستارة المعتمة."); }
+    fuClearCache("prWin");
+  } else { FUS[R.k] = FUS[R.k] ? 0 : 1; log(FUS[R.k] ? "ستيفن سكّر ستارة " + R.n + "." : "ستيفن فتح ستارة " + R.n + " ودخل النور."); }
+  fuSnd("cloth"); GW_LC = {}; plHudT = 0; plActT = 0;
+}
+plActions = (function (prev) { return function () {
+  var a = prev(); if (player.pose == "toilet" || player.pose == "shower" || player.pose == "sleep") return a;
+  var R = gwNear(); if (!R) return a;
+  function A(l, f) { a.unshift([l, f, false, "curtain"]); }
+  if (R.obj == "prWin") {
+    A(FUS.prShr ? "سكّر الستارة الشفافة" : "افتح الستارة الشفافة", function () { gwToggle(R, "s"); });
+    A(FUS.prBlk ? "افتح الستارة المعتمة" : "سكّر الستارة المعتمة", function () { gwToggle(R, "b"); });
+  } else A(gwClosed(R) ? "افتح الستارة" : "سكّر الستارة", function () { gwToggle(R); });
+  return a;
+}; })(plActions);
+gwRuns();
 `;
 
 const PAGE_CSS = `#joy{position:fixed;left:18px;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);width:104px;height:104px;border-radius:50%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.3);z-index:15;touch-action:none}

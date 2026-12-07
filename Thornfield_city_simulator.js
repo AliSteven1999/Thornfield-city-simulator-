@@ -2809,13 +2809,13 @@ function bakeFloor(b, f) {
       // الجدار الفاصل بين غرفتين: طبقة داخلية فقط مع خط رفيع في الوسط
       var hWin = k2 == "w" && (isW(ch(c - 1, r)) || isW(ch(c + 1, r)));
       var vWin = k2 == "w" && !hWin;
-      var outerC = vWin ? "#27a9ee" : capC, IL = 2;
+      var outerC = capC, IL = 2; // النافذة العادية فوقها جدار: سطح الجدار يبقى جدار، والزجاج خط رفيع داخل السماكة (تحت)
       if (anyOut) {
         rr(g, x2, cy0, AP, AP, outerC);
-        if (out(c, r - 1)) rr(g, x2, cy0, AP, 1, vWin ? "#7fd0f6" : shade(outerC, -0.3));
+        if (out(c, r - 1)) rr(g, x2, cy0, AP, 1, shade(outerC, -0.3));
         if (out(c, r + 1) && !wBelow) rr(g, x2, cy0 + AP - 1, AP, 1, shade(outerC, -0.3));
-        if (out(c - 1, r)) rr(g, x2, cy0, 1, AP, vWin ? "#7fd0f6" : shade(outerC, -0.3));
-        if (out(c + 1, r)) rr(g, x2 + AP - 1, cy0, 1, AP, vWin ? "#7fd0f6" : shade(outerC, -0.3));
+        if (out(c - 1, r)) rr(g, x2, cy0, 1, AP, shade(outerC, -0.3));
+        if (out(c + 1, r)) rr(g, x2 + AP - 1, cy0, 1, AP, shade(outerC, -0.3));
         if (inn(c, r - 1)) rr(g, x2, cy0, AP, IL, innerAt(c, r - 1));
         if (inn(c, r + 1)) rr(g, x2, cy0 + AP - IL, AP, IL, innerAt(c, r + 1));
         if (inn(c - 1, r)) rr(g, x2, cy0, IL, AP, innerAt(c - 1, r));
@@ -2826,12 +2826,15 @@ function bakeFloor(b, f) {
         rr(g, x2, cy0, hA, hA, quadC(-1, -1)); rr(g, x2 + hA, cy0, hA, hA, quadC(1, -1));
         rr(g, x2, cy0 + hA, hA, hA, quadC(-1, 1)); rr(g, x2 + hA, cy0 + hA, hA, hA, quadC(1, 1));
       }
-      if (k2 == "w" && !faceOuter) { // نافذة يبان وجهها من داخل الغرفة
+      if (k2 == "w") { // خط زجاج رفيع داخل سماكة الجدار (نفس الشكل للجهات الأربع)
+        if (hWin) rr(g, x2, cy0 + 2, AP, 1, "#9ccbe4"); else rr(g, x2 + 2, cy0, 1, AP, "#9ccbe4");
+      }
+      if (k2 == "w" && !faceOuter) { // نافذة يبان وجهها من داخل الغرفة: نافذة عادية (جدار فوقها وتحتها)، مو من السقف للأرض
         if (isW(ch(c - 1, r)) || isW(ch(c + 1, r))) {
-          rr(g, x2, fy + 1, AP, T - 3, "#8fc9ea"); rr(g, x2, fy + 1, AP, 1, "#cfeefb");
-          rr(g, x2, fy, AP, 1, st.tc); rr(g, x2, fy + T - 2, AP, 1, st.tc);
-          if (ch(c - 1, r) != "w") rr(g, x2, fy, 1, T - 1, st.tc);
-          if (ch(c + 1, r) != "w") rr(g, x2 + AP - 1, fy, 1, T - 1, st.tc);
+          rr(g, x2, fy + 2, AP, T - 5, "#8fc9ea"); rr(g, x2, fy + 2, AP, 1, "#cfeefb");
+          rr(g, x2, fy + 1, AP, 1, st.tc); rr(g, x2, fy + T - 3, AP, 1, "#f2eee4");
+          if (ch(c - 1, r) != "w") rr(g, x2, fy + 1, 1, T - 3, st.tc);
+          if (ch(c + 1, r) != "w") rr(g, x2 + AP - 1, fy + 1, 1, T - 3, st.tc);
         }
       }
     } else if (k2 == "f") {

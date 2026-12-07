@@ -16412,7 +16412,7 @@ function ktFridgeP(p) {
     p.R(x + 0.8, y0 + 0.6, lw - 2.4, 0.5, "#bcc2c6"); p.R(x + 1.4, y0 + 1.2, 0.5, h - 2.4, "#c8ced2"); }
   if (FUS.frzO) { inside(D + 1, fz - 2, 1); if (p.k > 1) for (var f = 0; f < 46; f++) p.N(1.5 + p.rng() * (W - 3), D + 2 + p.rng() * (fz - 4), 1, 1, "#ffffff"); p.R(0.8, D + 11.3, W - 1.6, 0.7, "rgba(226,240,248,0.95)"); p.R(0.8, D + 12, W - 1.6, 0.3, "#9ab4c2");
     leaf(D + 1, fz - 2, 0); ktZoneReg(p, "fridge", 0); ktDrawZone(p, "fridge", 0); p.R(0.8, D + fz - 2.4, W - 1.6, 1, "rgba(220,236,246,0.9)"); ktRegMin(p, [W, D, 12, fz], { act: "frzO" }); }
-  else { door(D, fz, D + fz - 9, 7); p.R(W - 13, D + 6, 8, 6, "#f8f4cc"); for (var l = 0; l < 3; l++) p.R(W - 12.2, D + 7 + l * 1.6, 6.4, 0.4, "#8a8a9a"); p.E(W - 9, D + 5.8, 0.9, 0.9, "#4aa84a"); ktReg(p, [0, D, W, fz], { act: "frzO" }); }
+  else { door(D, fz, D + fz - 9, 7); ktReg(p, [0, D, W, fz], { act: "frS:frzO" }); ktRegMin(p, [1.6, D + fz - 9.6, 2.4, 8.2], { act: "frzO" }); } // الباب ينفتح من مقبضه بس
   p.R(0, D + fz, W, 1, "#a8acb0");
   if (FUS.frO) {
     inside(y1, h1, 0);
@@ -16424,8 +16424,7 @@ function ktFridgeP(p) {
     leaf(y1, h1, 1); ktZoneReg(p, "fridge", 4); ktDrawZone(p, "fridge", 4);
     [65.4, 77.4, 89.4].forEach(function (yy) { p.R(W + 0.8, yy - 1.3, 10.4, 1.5, "rgba(214,232,240,0.85)"); p.R(W + 0.8, yy - 1.3, 10.4, 0.3, "#ffffff"); p.R(W + 0.8, yy + 0.2, 10.4, 0.3, "#9ab0bc"); });
     ktRegMin(p, [W + 9, y1 - 1, 4, h1 + 2], { act: "frO" });
-  } else { door(y1, h1, y1 + 2, 16); [[W - 11, y1 + 7, "#fbfaf4"], [W - 14, y1 + 16, "#f4e8c8"]].forEach(function (m, i) { p.R(m[0], m[1], 7, 8, m[2]); p.R(m[0], m[1], 7, 0.4, "#ffffff"); p.E(m[0] + 3.5, m[1] + 0.2, 0.7, 0.7, i ? "#e84a5a" : "#3a8ad8"); if (!i) { p.E(m[0] + 2.4, m[1] + 4, 1.2, 1.2, "#f0c030"); p.R(m[0] + 1, m[1] + 6.4, 5, 0.5, "#4aa84a"); } else for (var t = 0; t < 4; t++) p.R(m[0] + 1, m[1] + 2 + t * 1.4, 5 - t % 2, 0.35, "#6a6a7a"); });
-    ktReg(p, [0, y1, W, h1], { act: "frO" }); }
+  } else { door(y1, h1, y1 + 2, 16); ktReg(p, [0, y1, W, h1], { act: "frS:frO" }); ktRegMin(p, [1.6, y1 + 1.4, 2.4, 17.2], { act: "frO" }); }
   p.R(0, D + HH - 4, W, 4, "#5a5e62"); for (var g2 = 1.5; g2 < W - 1.5; g2 += 1.6) p.R(g2, D + HH - 3.2, 0.8, 2.4, "#2a2e32");
 }
 // ======================================================================
@@ -17606,6 +17605,575 @@ function tbFg(g, S, C, rng) {
 }
 var _fuAfterTB = fuAfter;
 fuAfter = function (ct) { _fuAfterTB.apply(this, arguments); if (ct && String(ct).indexOf("i:kt_tbag#") == 0) { var id = ct.slice(2), C = FUC[ct], v = 0; C.s[0].slots.forEach(function (z) { if (z) v += fuVol(z); }); fuSt(id).vol = Math.round(v * 10) / 10; FUICO2 = {}; if (PKDEF[id]) PKDEF[id].size = Math.max(2.2, Math.min(7, 1.6 + Math.sqrt(fuVol(id)) * 1.4)); } };
+// ======================================================================
+// ---------- v23: نظام الثلاجة ----------
+//   رف فوق الثلاجة (شريط لاصق + قلم رصاص)، الأبواب تنفتح من المقبض بس، ورق ملصوق على الأبواب،
+//   قالب الثلج ومكعبات الثلج، تاريخ الانتهاء والخراب، التجميد والذوبان، الزجاج والخزف ينكسر بالفريزر،
+//   وألم المعدة من الأكل الخربان.
+// ======================================================================
+// ---- الأغراض الجديدة ----
+var FR_TOP = [].concat(fuIt("kt_atape", "atape", "شريط لاصق شفاف", "#dce8ee", 1, { c2: "#f2ead8", info: "رول شريط لاصق شفاف عرضه 2 سم. كل قطعة تلصق فيها ورقة على باب الثلاجة تاخذ 5 سم من الرول." }),
+  fuIt("kt_pencil", "pencil", "قلم رصاص", "#f0c83a", 1, { c2: "#f4a0a8", info: "قلم رصاص أصفر بممحاة وردية، دايم فوق الثلاجة عشان قائمة المشتريات. كل ما بريته قصر، وكل ما كتبت فيه صار خطه أعرض." }));
+fuIt("kt_utape", "utape", "قطعة شريط لاصق مستعملة", "#dce8ee", 0, { info: "قطعة شريط انشالت عن باب الثلاجة. ما عادت تلصق، مكانها الزبالة." });
+fuIt("kt_ustk", "ustk", "ملصق مستعمل", "#f8f4e8", 0, { info: "ملصق انقلع عن باب الثلاجة. صمغه راح وما يلصق مرة ثانية. مكانه الزبالة." });
+fuIt("kt_icecube", "icecube", "مكعب ثلج", "#eef8fe", 0, { info: "مكعب ثلج من القالب. يذوب برا الفريزر، وأسرع بيدك." });
+fuIt("kt_shardG", "shard", "زجاج مكسور", "#e4f2f8", 0, { c2: "#b8d8e8", info: "قطع زجاج انكسرت بالفريزر. حادة! مكانها الزبالة." });
+fuIt("kt_shardC", "shard", "خزف مكسور", "#f6f6f2", 0, { c2: "#3a6aa8", info: "قطع خزف انكسرت بالفريزر. حوافها حادة. مكانها الزبالة." });
+var FR_NOTES = [].concat(fuIt("kt_list", "sheet", "قائمة مشتريات (ليلى)", "#fbfaf4", 1, { info: "ورقة بخط ليلى: حليب، خبز، طماطم، بصل، سكر… ملصوقة على باب الثلاجة بشريط لاصق." }),
+  fuIt("kt_ndraw", "sheet", "رسمة نادين (شمس وعشب)", "#fbfaf4", 1, { info: "رسمة نادين وهي صغيرة: شمس صفرا وعشب أخضر. لاصقتها على باب الفريزر بملصق نجمة." }));
+hmK("atape utape ustk icecube shard");
+Object.assign(FUVOL, { atape: 0.5, utape: 0.05, ustk: 0.05, icecube: 0.2, shard: 0.6 });
+Object.assign(FUTILT, { atape: [-6, 0.85, 3], utape: [-8, 0.9, 0], ustk: [-8, 0.9, 0], icecube: [-6, 0.95, 2], shard: [-8, 0.9, 1] });
+HM_AMT.kt_atape = [33, 21.4, "م"];
+(function () { var s = fuSt("kt_pencil#1"); if (s.len == null) { s.len = 13.5; s.lead = 0.7; } })();
+// ---- رف فوق الثلاجة (القسم السادس) ----
+(function () { var C = FUC.fridge; if (C.s.length < 6) { var sl = FR_TOP.slice(); while (sl.length < 6) sl.push(null); C.s.push({ n: "فوق الثلاجة", a: null, slots: sl, def: sl.slice() }); } FR_TOP.forEach(function (id) { FUDEFLOC[id] = ["fridge", 5]; }); })();
+lvSecCaps("fridge", [12, 8, 8, 10, 6, 6]);
+var _ktZonesFR = ktZones;
+ktZones = function (ct) {
+  var Z = _ktZonesFR(ct);
+  if (ct == "fridge" && Z && !Z[5]) { var W = ktW("fridge"), D = Math.round(FUID.ktFridge.d * FR); Z[5] = { kind: "top", bands: [ktBand(2.5, 9, W - 5, D - 14, [0, 0, W, D])] }; }
+  return Z;
+};
+// ---- الورق الملصوق: حاوية مخفية (قسم لكل باب) ومكان كل ورقة بـ FUST[id].fN = [u, v, لاصق، شكل الملصق] ----
+fuCt("frNote", "ورق على أبواب الثلاجة", [["على باب الفريزر", null, [FR_NOTES[1]], 0], ["على باب الثلاجة", null, [FR_NOTES[0]], 0]]);
+var FR_DEF = {}; FR_DEF[FR_NOTES[0]] = [25, 64, "t", ""]; FR_DEF[FR_NOTES[1]] = [24.5, 40, "s", "nd_stk_star"];
+var FR_PW = 7, FR_PH = 9.6;
+function frPos(id) { return (FUST[id] && FUST[id].fN) || FR_DEF[id] || null; }
+function frLeft() { var s = fuSt("~frL"); if (!s.l) s.l = []; return s.l; }
+function frGeo() { var o = FUID.ktFridge, W = ktW("fridge"), D = Math.round(o.d * FR), HH = Math.round(o.H * FR), fz = 22; return { W: W, D: D, fz: fz, y1: D + fz + 1, h1: HH - fz - 5 }; }
+function frDoorOf(v) { var G = frGeo(); return v < G.D + G.fz ? 0 : 1; }
+function frDoorKey(d) { return d ? "frO" : "frzO"; }
+// حدود الباب: الورقة كاملة داخله وبعيد عن المقبض
+function frClamp(d, u, v) {
+  var G = frGeo(), y0 = d ? G.y1 : G.D, h = d ? G.h1 : G.fz;
+  return [Math.max(5 + FR_PW / 2, Math.min(G.W - 1.6 - FR_PW / 2, u)), Math.max(y0 + 0.6, Math.min(y0 + h - 0.8 - FR_PH, v))];
+}
+var FR_STK = { nd_stk_star: ["s", "#f0c030"], nd_stk_heart: ["h", "#e84a7a"], nd_stk_anim: ["a", "#b8845a"] };
+function frStkP(p, x, y, sk) {
+  var q = FR_STK[sk] || ["s", "#f0c030"], c = q[1];
+  if (q[0] == "s") { p.R(x - 0.3, y - 1.1, 0.6, 2.2, c); p.R(x - 1.1, y - 0.3, 2.2, 0.6, c); p.R(x - 0.6, y - 0.6, 1.2, 1.2, c); p.R(x - 0.3, y - 0.9, 0.3, 0.3, "#fff6c8"); }
+  else if (q[0] == "h") { p.E(x - 0.5, y - 0.3, 0.6, 0.6, c); p.E(x + 0.5, y - 0.3, 0.6, 0.6, c); p.R(x - 0.9, y - 0.2, 1.8, 0.6, c); p.R(x - 0.5, y + 0.4, 1, 0.4, c); p.R(x - 0.2, y + 0.8, 0.4, 0.3, c); }
+  else { p.E(x, y, 1, 0.9, c); p.E(x - 0.7, y - 0.8, 0.35, 0.35, c); p.E(x + 0.7, y - 0.8, 0.35, 0.35, c); p.R(x - 0.4, y - 0.2, 0.25, 0.25, "#3a2a20"); p.R(x + 0.15, y - 0.2, 0.25, 0.25, "#3a2a20"); }
+}
+function frTapeP(p, x, y, used) {
+  p.R(x - 1.7, y - 0.7, 3.4, 1.5, used ? "rgba(214,226,232,0.8)" : "rgba(228,238,242,0.72)"); p.R(x - 1.7, y - 0.7, 3.4, 0.25, "rgba(255,255,255,0.85)");
+  p.R(x - 1.7, y - 0.7, 0.25, 1.5, "rgba(170,186,194,0.7)"); p.R(x + 1.45, y - 0.7, 0.25, 1.5, "rgba(170,186,194,0.7)");
+  if (used) { p.R(x - 1.2, y - 0.2, 0.8, 0.4, "rgba(250,248,240,0.9)"); p.R(x + 0.3, y + 0.1, 0.9, 0.3, "rgba(250,248,240,0.9)"); } // ألياف ورق انقلعت معها
+}
+// الورقة الملصوقة: تكستشر واحد (ورقة بيضا بحافة وظل خفيف)
+function frPaperP(p, u, v) {
+  var x = u - FR_PW / 2;
+  p.R(x + 0.5, v + 0.6, FR_PW, FR_PH, "rgba(0,0,0,0.12)");
+  p.R(x, v, FR_PW, FR_PH, "#fbfaf4"); p.R(x, v, FR_PW, 0.3, "#ffffff"); p.R(x + FR_PW - 0.4, v, 0.4, FR_PH, "#e6e4da"); p.R(x, v + FR_PH - 0.4, FR_PW, 0.4, "#e2e0d4");
+  p.R(x + FR_PW - 1.2, v + FR_PH - 1.2, 1.2, 1.2, "#f0eee4"); p.R(x + FR_PW - 1.2, v + FR_PH - 1.2, 1.2, 0.3, "#dcdacf");
+  for (var i = 0; i < 5; i++) p.R(x + 1, v + 2.4 + i * 1.3, FR_PW - 2.2 - (i % 2) * 1.2, 0.25, "rgba(110,112,126,0.35)");
+}
+function frNoteIds(d) { return FUC.frNote.s[d].slots.filter(function (z) { return z && frPos(z); }); }
+function frDrawNotes(p) {
+  [0, 1].forEach(function (d) {
+    if (FUS[frDoorKey(d)]) return; // الباب مفتوح: الورق على وجهه الخارجي ما يبان
+    frLeft().forEach(function (L, i) { if (frDoorOf(L[1]) != d) return; if (L[2] == "t") frTapeP(p, L[0], L[1] + 0.2, 1); else frStkP(p, L[0], L[1] + 0.4, L[3]);
+      ktRegMin(p, [L[0] - 1.8, L[1] - 0.6, 3.6, 1.8], { act: "frL:" + i }); });
+    frNoteIds(d).forEach(function (id) {
+      var P = frPos(id), u = P[0], v = P[1];
+      frPaperP(p, u, v);
+      if (P[2] == "t") frTapeP(p, u, v + 0.2, 0); else frStkP(p, u, v + 0.6, P[3]);
+      ktReg(p, [u - FR_PW / 2, v, FR_PW, FR_PH], { act: "frN:" + id + ":b" });
+      ktReg(p, [u - FR_PW / 2, v - 0.6, FR_PW, 2.2], { act: "frN:" + id + ":t" });
+    });
+  });
+}
+// الرسّام: الثلاجة الأصلية + أغراض فوقها + الورق على الأبواب
+var _ktFridgePFR = ktFridgeP;
+ktFridgeP = function (p) {
+  _ktFridgePFR.apply(this, arguments);
+  if (arguments.length > 1) return; // الرسمة القديمة (ما تُستخدم)
+  ktZoneReg(p, "fridge", 5); ktDrawZone(p, "fridge", 5);
+  frDrawNotes(p);
+};
+var _ktPieceSigFR = ktPieceSig;
+ktPieceSig = function (o) {
+  var s = _ktPieceSigFR(o); if (o.kind != "fridge") return s;
+  return s + "N" + [0, 1].map(function (d) { return frNoteIds(d).map(function (id) { return id + frPos(id).join("_"); }).join(","); }).join("|") + "L" + frLeft().map(function (L) { return L.join("_"); }).join(",");
+};
+// ---- النقر: آخر نقطة (للصق بمكان النقرة) ----
+var FR_XY = null;
+var _ktTapFR = ktTap;
+ktTap = function (C, x, y) { FR_XY = [x, y]; _ktTapFR(C, x, y); };
+var _ktActFR = ktAct;
+ktAct = function (C, a) {
+  if (a.indexOf("frS:") == 0) { frStick(a.substr(4)); KT_LAYC = {}; buildMenu("fu"); return; }
+  if (a.indexOf("frN:") == 0) { var q = a.split(":"); frNoteTap(q[1], q[2]); if (!FU_PAPER) buildMenu("fu"); return; }
+  if (a.indexOf("frL:") == 0) { frLeftTake(+a.substr(4)); buildMenu("fu"); return; }
+  _ktActFR(C, a);
+};
+function frAdhesive() { return ktHand(function (id, k) { return (k == "atape" && (hmAmt(id) || 0) >= 0.05) || (k == "stickers" && ((FUST[id] || {}).n == null || FUST[id].n > 0)); }); }
+var FR_PAPERK = { sheet: 1, paper: 1, drawing: 1 };
+function frStick(key) {
+  var d = key == "frO" ? 1 : 0, pp = ktHand(function (id, k) { return !!FR_PAPERK[k]; });
+  if (!pp) {
+    var nb = ktHand(function (id, k) { return k == "notebook" || k == "book"; });
+    log(nb ? fuItName(nb.id) + " ثقيل ومجلّد… ما يلصق على باب الثلاجة. انزع ورقة منفصلة." : (FUS[key] ? "" : (key == "frO" ? "باب الثلاجة" : "باب الفريزر") + " ينفتح من المقبض." + ktHint(" عشان تلصق ورقة: ورقة بيد وشريط لاصق أو ملصقات باليد الثانية، وانقر مكان على الباب.")));
+    return;
+  }
+  var ad = frAdhesive();
+  if (!ad || ad.h == pp.h) {
+    var t0 = ktHand(function (id, k) { return k == "atape" || k == "stickers"; });
+    log(t0 ? (fuIK(t0.id) == "atape" ? "الشريط اللاصق خلص." : "ورقة الملصقات خلصت.") : "عشان تلصق " + fuItName(pp.id).split(" · ")[0] + " تحتاج شريط لاصق (فوق الثلاجة) أو ملصقات (علبة نادين) باليد الثانية.");
+    return;
+  }
+  if ((FUST[pp.id] || {}).cr == 1) { log("الورقة مجعّدة كورة. افتحها أول."); return; }
+  var P = ktUV(FR_XY[0], FR_XY[1]), c = frClamp(d, P.u, P.v + 0.3), id = ktHandPop(pp.h);
+  var tape = fuIK(ad.id) == "atape", sk = tape ? "" : PKDEF[ad.id].item;
+  if (tape) hmUse(ad.id, 0.05); else { var s3 = fuSt(ad.id); if (s3.n == null) s3.n = 24; s3.n--; }
+  var st = fuSt(id); st.fN = [Math.round(c[0] * 10) / 10, Math.round(c[1] * 10) / 10, tape ? "t" : "s", sk];
+  FUC.frNote.s[d].slots.push(id); FUICO2 = {}; plHudT = 0; fuSnd("paper"); plAdvance(0.2);
+  log("ستيفن لصق " + fuItName(id).split(" · ")[0] + " على " + (d ? "باب الثلاجة" : "باب الفريزر") + (tape ? " بقطعة شريط لاصق." + " (باقي بالرول " + hmAmt(ad.id) + " م)" : " بملصق." + " (باقي " + fuSt(ad.id).n + " بالورقة)"));
+}
+function frNoteTap(id, part) {
+  if (!frPos(id)) return;
+  if (part == "t") { // فوق، مكان اللاصق: تنشال الورقة واللاصق يبقى على الباب
+    var sh = fuStackHand(id), h = sh || plFreeHand();
+    if (!h) { log("يدين ستيفن مليانة. فضّ يد عشان تشيل الورقة."); return; }
+    var P = frPos(id), d = FUC.frNote.s[0].slots.indexOf(id) >= 0 ? 0 : 1;
+    FUC.frNote.s[d].slots = FUC.frNote.s[d].slots.filter(function (z) { return z != id; });
+    frLeft().push([P[0], P[1], P[2], P[3] || ""]); delete fuSt(id).fN; delete FR_DEF[id];
+    if (sh) fuStackAdd(sh, id); else PS.hands[h] = { key: PKDEF[id].item, id: id };
+    fuSnd("paper"); plHudT = 0; log("ستيفن شال " + fuItName(id).split(" · ")[0] + " عن الباب. " + (P[2] == "t" ? "قطعة الشريط بقت لاصقة" : "الملصق بقى لاصق") + " على الباب.");
+    return;
+  }
+  frPaperPrep(id);
+  if (fuIK(id) == "drawing") { log(PK[PKDEF[id].item].info || fuItName(id)); return; }
+  FU_PAPER = { id: id, h: "W", p: 0, L: null, wall: 1 }; paused = true; buildMenu("paper"); ov.className = "show"; fuSnd("paper");
+}
+function frLeftTake(i) {
+  var L = frLeft()[i]; if (!L) return; var h = plFreeHand();
+  if (!h) { log("يدين ستيفن مليانة."); return; }
+  var id = fuDynNew(L[2] == "t" ? "kt_utape" : "kt_ustk"); if (L[2] != "t") fuSt(id).sk = L[3] || "nd_stk_star";
+  frLeft().splice(i, 1); PS.hands[h] = { key: PKDEF[id].item, id: id }; fuSnd("paper"); plHudT = 0;
+  log("ستيفن قشط " + (L[2] == "t" ? "قطعة الشريط اللاصق" : "الملصق") + " عن الباب. صارت مستعملة وما تلصق، مكانها الزبالة.");
+}
+// الكتابة على ورقة ملصوقة: القلم أو قلم الرصاص أو المساحة بأي يد
+var _fuToolFR = fuTool;
+fuTool = function (h) {
+  if (h != "W") return _fuToolFR(h);
+  var r = null; ["R", "L"].forEach(function (hh) { var o = PS.hands[hh]; if (r || !o) return; var k = fuIK(o.id); if (k == "pen" || k == "pencil" || k == "eraser") r = { k: k, id: o.id }; }); return r;
+};
+var _fuPaperUIFR = fuPaperUI;
+fuPaperUI = function () {
+  var P = FU_PAPER; if (!P || !P.wall) { _fuPaperUIFR(); return; }
+  PS.hands.W = { key: PKDEF[P.id].item, id: P.id };
+  try { _fuPaperUIFR(); } finally { delete PS.hands.W; }
+  var sd = document.getElementById("fuside"); if (sd) Array.prototype.slice.call(sd.querySelectorAll("button")).forEach(function (b) { if (b.textContent == "جعّد الورقة") b.remove(); });
+  var e2 = document.getElementById("fupinfo"); if (e2 && !fuTool("W")) e2.textContent = "الورقة ملصوقة على باب الثلاجة. خذ قلم أو قلم رصاص أو مساحة بأي يد عشان تكتب أو تمسح عليها.";
+};
+// محتوى الورقتين الأصليتين (خط ليلى ورسمة نادين) ينرسم مرة وحدة
+function frPaperPrep(id) {
+  var st = fuSt(id); if (st.pg || !(id in { "kt_list#1": 1, "kt_ndraw#1": 1 })) return;
+  var pc = mk(FUPW, FUPH), ink = mk(FUPW, FUPH), g = (id == "kt_list#1" ? ink : pc).getContext("2d"), r = mul(hs(id) + 5);
+  if (id == "kt_list#1") {
+    g.strokeStyle = "#2a4a9a"; g.lineWidth = 1.1; g.lineCap = "round";
+    for (var l = 0; l < 9; l++) { var y = 26 + l * 18, x = FUPW - 18, w = 40 + r() * 60; g.beginPath(); g.moveTo(x, y); for (var s = 0; s < w; s += 3) g.lineTo(x - s, y + Math.sin(s * 0.9 + l) * 2.2 + (r() - 0.5) * 1.4); g.stroke(); g.beginPath(); g.arc(x + 6, y, 1.2, 0, 6.3); g.stroke(); }
+  } else {
+    var gi = ink.getContext("2d"); gi.fillStyle = "#f0c030"; gi.beginPath(); gi.arc(46, 52, 20, 0, 6.3); gi.fill(); gi.strokeStyle = "#f0a020"; gi.lineWidth = 2;
+    for (var a = 0; a < 8; a++) { gi.beginPath(); gi.moveTo(46 + Math.cos(a * 0.785) * 25, 52 + Math.sin(a * 0.785) * 25); gi.lineTo(46 + Math.cos(a * 0.785) * 34, 52 + Math.sin(a * 0.785) * 34); gi.stroke(); }
+    gi.fillStyle = "#4aa84a"; for (var gx = 6; gx < FUPW - 6; gx += 4) { gi.fillRect(gx, 170 - r() * 14, 2, 40); } gi.fillRect(0, 186, FUPW, 26);
+    g.strokeStyle = "rgba(58,58,66,0.8)"; g.lineWidth = 1.4; g.beginPath(); g.moveTo(100, 120); g.lineTo(100, 168); g.moveTo(100, 132); g.lineTo(88, 146); g.moveTo(100, 132); g.lineTo(112, 146); g.moveTo(100, 168); g.lineTo(92, 184); g.moveTo(100, 168); g.lineTo(108, 184); g.stroke(); g.beginPath(); g.arc(100, 112, 8, 0, 6.3); g.stroke();
+  }
+  st.pg = { 0: [pc.toDataURL(), ink.toDataURL()] };
+}
+// ======================================================================
+// ---- قالب الثلج: نقرة عليه = اختيار (خذ القالب / خذ مكعبات)، ومكعب الثلج 0.2 باليد ----
+// ======================================================================
+function frCubesN(n) { return n == 1 ? "مكعب واحد" : (n == 2 ? "مكعبين" : (n <= 10 ? n + " مكعبات" : n + " مكعب")); }
+function frTray(id) { var s = fuSt(id); if (s.cubes == null) { s.cubes = id == "kt_ice#2" ? 8 : 12; s.wat = 0; } return s; }
+function frCubeRoom() {
+  var n = 0; ["R", "L"].forEach(function (h) { var it = PS.hands[h]; if (!it) n += Math.floor((HANDCAP + 0.001) / 0.2); else if (fuIK(it.id) == "icecube") n += Math.max(0, Math.floor((HANDCAP - fuHandLoad(h) + 0.001) / 0.2)); }); return n;
+}
+function frGiveCube(id) {
+  var h = null; ["R", "L"].forEach(function (hh) { var it = PS.hands[hh]; if (!h && it && fuIK(it.id) == "icecube" && fuHandLoad(hh) + 0.2 <= HANDCAP + 0.001) h = hh; });
+  if (h) { var t = fuSt(PS.hands[h].id); t.stk = t.stk || []; t.stk.push(id); return true; }
+  h = plFreeHand(); if (!h) return false; PS.hands[h] = { key: "kt_icecube", id: id }; return true;
+}
+function frTakeCubes(tid, n) {
+  var s = frTray(tid), got = 0;
+  for (var i = 0; i < n && s.cubes > 0; i++) { var c = fuDynNew("kt_icecube"); fuSt(c).melt = 0; if (!frGiveCube(c)) { fuDynKill(c); break; } s.cubes--; got++; }
+  FUICO2 = {}; KT_LAYC = {}; plHudT = 0; fuSnd("pop"); plAdvance(0.3);
+  log(got ? "ستيفن لوى قالب الثلج شوي وطلّع " + (got == 1 ? "مكعب ثلج واحد" : (got == 2 ? "مكعبين ثلج" : got + " مكعبات ثلج")) + ". باقي بالقالب " + (s.cubes ? frCubesN(s.cubes) : "ولا شي") + "." : "ما فيه مكان باليدين.");
+  fuAfter("fridge");
+}
+function frCubeSheet(tid, done) {
+  var s = frTray(tid);
+  if (s.cubes <= 0) { log(s.wat ? "الماء اللي بالقالب لسا ما تجمّد." : "قالب الثلج فاضي. عبّيه ماء من الحنفية ورجّعه للفريزر."); return; }
+  var room = Math.min(s.cubes, frCubeRoom()); if (room <= 0) { log("يدين ستيفن مليانة. فضّ يد عشان تاخذ ثلج."); return; }
+  var n = 1, box = fuQtyBar(fuQtyImg(tid) + '<div class="fuqt"><b>مكعبات ثلج</b><span>كم مكعب؟ (بالقالب ' + s.cubes + ' · يدك تشيل ' + room + ')</span></div>' +
+    '<button data-q="-">−</button><b class="fuqn">1</b><button data-q="+">+</button><button data-q="max">الكل</button><button data-q="ok" class="ok">خذ</button><button data-q="x" class="x">✕</button>');
+  var nb = box.querySelector(".fuqn");
+  box.onclick = function (ev) {
+    var q = ev.target.getAttribute && ev.target.getAttribute("data-q"); if (!q) return;
+    if (q == "-") n = Math.max(1, n - 1); else if (q == "+") n = Math.min(room, n + 1); else if (q == "max") n = room;
+    else if (q == "x") { box.remove(); return; }
+    else if (q == "ok") { box.remove(); frTakeCubes(tid, n); if (done) done(); return; }
+    fuSnd("key"); nb.textContent = n;
+  };
+}
+var _ktObjTapFR = ktObjTap;
+ktObjTap = function (C, h, x, y) {
+  var id = h.q.id;
+  if (fuIK(id) != "icetray" || (!plFreeHand() && !fuStackHand(id) && !ktHandK("icecube"))) { _ktObjTapFR(C, h, x, y); return; }
+  var s = frTray(id), box = fuQtyBar(fuQtyImg(id) + '<div class="fuqt"><b>' + fuItName(id).split(" · ")[0] + '</b><span>' + (s.cubes ? "فيه " + frCubesN(s.cubes) : (s.wat ? "فيه ماء ما تجمّد" : "فاضي")) + '</span></div>' +
+    '<button data-q="tray" class="ok">خذ قالب الثلج</button><button data-q="cube" class="ok">خذ مكعبات ثلج</button><button data-q="x" class="x">✕</button>');
+  box.onclick = function (ev) {
+    var q = ev.target.getAttribute && ev.target.getAttribute("data-q"); if (!q) return; box.remove(); if (q == "x") return; fuSnd("key");
+    if (q == "tray") { if (!plFreeHand() && !fuStackHand(id)) { log("يدين ستيفن مليانة."); return; } ktTake(h); }
+    else frCubeSheet(id, function () { buildMenu("fu"); });
+  };
+};
+// ======================================================================
+// ---- تاريخ الانتهاء والخراب والتجميد ----
+//   [أيام الصلاحية، سرعة الخراب بالثلاجة، برا، بالفريزر]. الثلاجة = 1 يعني يخرب بتاريخه بالضبط.
+//   الماء والعسل والملح والسكر ما لها تاريخ (ما تخرب).
+// ======================================================================
+var FR_LIFE = {
+  kt_peas: [240, 40, 300, 1], kt_chicken: [180, 60, 480, 1], kt_fbread: [90, 12, 30, 1], kt_falmix: [60, 20, 120, 1],
+  kt_milk: [7, 1, 12, 0.04], kt_yog: [14, 1, 10, 0.04], kt_labneh: [12, 1, 10, 0.04], kt_cheese: [21, 1, 8, 0.04], kt_butter: [60, 1, 6, 0.03], kt_olives: [120, 1, 3, 0.03],
+  kt_carton: [28, 1, 2.5, 0.05], kt_egg: [28, 1, 2.5, 0.05], kt_tom: [10, 1, 1.3, 0.05], kt_cuc: [10, 1, 2, 0.05], kt_lemon: [25, 1, 1.6, 0.05],
+  kt_onion: [35, 1.4, 1, 0.05], kt_potato: [40, 1.5, 1, 0.05], kt_garlic: [90, 1.3, 1, 0.05], kt_tslice: [6, 0.8, 1, 0.03], kt_toastbag: [6, 0.8, 1, 0.03], kt_pitaP: [4, 0.8, 1, 0.03], kt_pita: [4, 0.8, 1, 0.03],
+  kt_spag: [540, 1, 1, 0.5], kt_penne: [540, 1, 1, 0.5], kt_lentil: [365, 1, 1, 0.5], kt_bulgur: [365, 1, 1, 0.5], kt_chick: [540, 1, 1, 0.5], kt_tuna: [900, 1, 1, 0.5], kt_tpaste: [720, 1, 1, 0.5],
+  kt_rice: [540, 1, 1, 0.5], kt_flour: [240, 1, 1, 0.5], kt_flourJ: [240, 1, 1, 0.5], kt_teabox: [540, 1, 1, 0.5], kt_coffee: [365, 1, 1, 0.5], kt_jam: [120, 1, 3, 0.03], kt_tahini: [365, 1, 1, 0.5],
+  kt_yeast: [120, 1, 1.5, 0.5], kt_bpow: [365, 1, 1, 0.5], kt_sunoil: [365, 1, 1, 0.5], kt_olive: [540, 1, 1, 0.5]
+};
+KT_SP.forEach(function (q) { if (q[0] != "salt") FR_LIFE["kt_sp_" + q[0]] = [540, 1, 1, 0.5]; });
+var FR_BATCH = { kt_egg: "kt_carton", kt_tslice: "kt_toastbag", kt_pitaP: "kt_pita" }; // نفس الدفعة = نفس التاريخ
+var FR_NOEXP = { kt_water: "ماء", kt_honey: "العسل", kt_sp_salt: "الملح", kt_saltB: "الملح", kt_sugar: "السكر", kt_sugarJ: "السكر" };
+// يتجمد: [دقايق التجميد بالفريزر، دقايق الذوبان برا]
+var FR_FRZK = { wbottle: [240, 180], milk: [240, 150], yogurt: [180, 90], labneh: [180, 90], cheese: [150, 80], butter: [150, 80], egg: [120, 60], tomato: [150, 70], cucumber: [150, 70], lemon: [150, 70],
+  olives: [200, 120], tslice: [60, 25], pita: [60, 25], toastbag: [120, 50], pitabag: [120, 50], peas: [150, 60], chicken: [300, 360], fbread: [120, 50], falafel: [180, 90], jarL: [240, 150] };
+// الزجاج والخزف ينكسر بالفريزر (المليان أسرع: الماء يتمدد وهو يتجمد)
+var FR_BREAK = { glass: "G", tglass: "G", mug: "C", plate: "C", bowl: "C", platter: "C", gbowl: "G", jarL: "G", olives: "G", canister: "G", cup: "C", teacup: "C" };
+FUS.frWarm = 0; FUS.v23 = 1; FUS.stomAt = 0; FUS.stomEnd = 0; FUS.frT3 = 0;
+function frLifeOf(id) { var d = PKDEF[id]; return d ? FR_LIFE[d.item] : null; }
+function frInit(id, L) {
+  var s = fuSt(id); if (s.lf != null) return s;
+  var it = FR_BATCH[PKDEF[id].item] || PKDEF[id].item, fr = 0.25 + 0.65 * ((Math.abs(hs(it + "exp")) % 1000) / 1000);
+  s.lf = L[0] * 1440; s.age = Math.round(s.lf * (1 - fr)); s.exD = (dayN + Math.round(L[0] * fr)) % YEAR_DAYS;
+  return s;
+}
+function frBad(id) { var s = FUST[id]; return !!(s && s.lf && s.age >= s.lf); }
+function frExpTxt(id) {
+  var d = PKDEF[id]; if (!d) return ""; if (FR_NOEXP[d.item]) return FR_NOEXP[d.item] + " ما له تاريخ انتهاء، ما يخرب.";
+  var L = frLifeOf(id); if (!L) return ""; var s = frInit(id, L), dd = s.exD, past = ((dd - dayN) % YEAR_DAYS + YEAR_DAYS) % YEAR_DAYS > YEAR_DAYS / 2;
+  return "تاريخ الانتهاء: " + SEASONS[Math.floor(dd / MD) % 4] + " " + (dd % MD + 1) + "/" + MD + (past ? " (انتهى)" : "") + (frBad(id) ? " · خربان وريحته متغيرة!" : (L[2] > 2.5 ? " · يحتاج ثلاجة" : ""));
+}
+// وين الغرض؟ (فريزر، ثلاجة، أو برا). لو داخل غرض ثاني (كرتونة، كيس، لوح) ياخذ مكان الغرض اللي فيه
+function frIndex() { var M = {}; Object.keys(FUC).forEach(function (k) { FUC[k].s.forEach(function (s, si) { s.slots.forEach(function (id) { if (id) M[id] = [k, si]; }); }); }); return M; }
+function frLoc(id, M, n) {
+  var q = M[id]; if (!q || (n || 0) > 3) return "room";
+  if (q[0] == "fridge") return q[1] == 0 ? "frz" : (q[1] <= 4 ? "fr" : "room");
+  if (q[0].indexOf("i:") == 0) return frLoc(q[0].substr(2), M, (n || 0) + 1);
+  if (q[0].indexOf("kb:") == 0) return frLoc(q[0].substr(3), M, (n || 0) + 1);
+  return "room";
+}
+function frAt(id) { return frLoc(id, frIndex()); }
+// أقرب طريقة نشيل فيها غرض (من يد، من كومة باليد، أو من حاوية)
+function frRemove(id) {
+  ["R", "L"].forEach(function (h) { var it = PS.hands[h]; if (!it) return; if (it.id == id) { var r = fuStk(id); if (r.length) { var nx = r[0]; fuSt(nx).stk = r.slice(1); PS.hands[h] = { key: PKDEF[nx].item, id: nx }; } else PS.hands[h] = null; } else { var t = FUST[it.id]; if (t && t.stk) t.stk = t.stk.filter(function (z) { return z != id; }); } });
+  Object.keys(FUC).forEach(function (k) { FUC[k].s.forEach(function (s) { var i = s.slots.indexOf(id); if (i >= 0) s.slots.splice(i, 1); }); });
+  plHudT = 0;
+}
+function frKill(id) { frRemove(id); if (FUDYN[id]) fuDynKill(id); else { FUGONE[id] = 1; delete FUST[id]; } }
+function frBreak(id, M) {
+  var q = M[id], ty = FR_BREAK[fuIK(id)], nm = fuItName(id).split(" · ")[0]; if (!q) return;
+  var sec = FUC[q[0]].s[q[1]], i = sec.slots.indexOf(id); if (i < 0) return;
+  var sh = fuDynNew(ty == "G" ? "kt_shardG" : "kt_shardC"); sec.slots[i] = sh; if (FUPOS[id]) FUPOS[sh] = FUPOS[id];
+  var ic = FUC["i:" + id]; if (ic) ic.s.forEach(function (s) { s.slots.forEach(function (z) { if (z) FUGONE[z] = 1; }); s.slots = []; });
+  FUGONE[id] = 1; delete FUST[id]; delete FUPOS[id]; KT_LAYC = {}; FUICO2 = {}; fuAfter(q[0]);
+  if (hmRoomK(player) == "kitchen") { fuSnd("crack"); log("طق! صوت كسر من الفريزر… " + nm + " انكسر من البرد" + (ty == "G" ? " (الزجاج ما يتحمل الفريزر)." : " (الخزف ما يتحمل الفريزر).")); }
+}
+// ---- كل دقيقة لعبة: الخراب، التجميد/الذوبان، قالب الثلج، المكعبات، الكسر، وألم المعدة ----
+var _fuTickFR = fuTick;
+fuTick = function (dt) {
+  _fuTickFR(dt); if (fuTickT != 0.5) return;
+  var now = absMin(); if (FUS.frT3 == null || FUS.frT3 > now || now - FUS.frT3 > 5000) FUS.frT3 = now; var m = now - FUS.frT3; if (m < 1) return; FUS.frT3 = now;
+  // الثلاجة تدفى لو الكهربا مقطوعة أو الباب مفتوح، وتبرد لما ترجع
+  var open = FUS.frO || FUS.frzO;
+  if (!fuPower()) FUS.frWarm = Math.min(1, FUS.frWarm + m / 360); else if (open) FUS.frWarm = Math.min(0.6, FUS.frWarm + m / 240); else FUS.frWarm = Math.max(0, FUS.frWarm - m / 90);
+  var w = FUS.frWarm, M = frIndex(), chg = false;
+  function rate(L, loc, frz) { var r = loc == "frz" ? L[3] + (L[2] - L[3]) * Math.max(0, w - 0.4) : (loc == "fr" ? L[1] + (L[2] - L[1]) * w : L[2]); if (frz > 0.5) r = Math.min(r, L[3] + (L[1] - L[3]) * (1 - frz)); return r; }
+  Object.keys(M).concat(["R", "L"].reduce(function (a, h) { var it = PS.hands[h]; if (it) a.push(it.id); return a.concat(fuStk(it ? it.id : "")); }, [])).forEach(function (id) {
+    var d = PKDEF[id]; if (!d) return; var k = fuIK(id), L = FR_LIFE[d.item], FZ = FR_FRZK[k], loc = frLoc(id, M), s = FUST[id];
+    var cold = loc == "frz" && w < 0.5;
+    // التجميد والذوبان
+    if (FZ || k == "glass" || k == "mug") {
+      s = fuSt(id); var f0 = s.frz || 0;
+      if (s.frz == null && loc == "frz" && L && L[3] == 1) s.frz = 1; // الأكل المجمّد من الأصل
+      var tf = FZ ? FZ : [150, 70], big = fuStk(id).length ? 1.3 : 1;
+      if (cold) s.frz = Math.min(1, (s.frz || 0) + m / (tf[0] * big)); else if (s.frz) s.frz = Math.max(0, s.frz - m / (tf[1] * big * (loc == "frz" ? 3 : (loc == "fr" ? 5 : 1))));
+      if (k == "glass" || k == "mug") { if (!(s.fill > 0)) s.frz = 0; }
+      if (f0 >= 0.5 && s.frz < 0.5 && (k == "tomato" || k == "cucumber" || k == "lemon")) s.mush = 1; // الخضار بعد ما تذوب تصير طرية مهروسة
+      if (f0 < 0.5 && s.frz >= 0.5 && k == "egg") s.crk = 1; // البيض يتشقق بالفريزر
+      if (Math.abs((s.frz || 0) - f0) > 0.04 || ((s.frz || 0) >= 0.5) != (f0 >= 0.5)) chg = true;
+      if (!(s.frz > 0.005)) delete s.frz;
+    }
+    // الخراب
+    if (L) { s = frInit(id, L); var a0 = s.age; s.age += m * rate(L, loc, s.frz || 0); if (a0 < s.lf && s.age >= s.lf) chg = true; }
+    if (s && s.food) { var fo = s.food; if (fo.age == null) fo.age = 0; fo.age += m * rate([3, 1, 6, 0.05], loc, 0); }
+    // الزجاج والخزف بالفريزر
+    if (FR_BREAK[k] && d.item != "kt_mbowl") {
+      s = fuSt(id);
+      if (loc == "frz" && cold) { var full = (s.fill > 0) || s.food || s.puree || k == "olives" || k == "jarL"; s.fzM = (s.fzM || 0) + m; if (s.fzM >= (full ? 45 : 150) && M[id]) { frBreak(id, M); chg = true; } }
+      else if (s.fzM) delete s.fzM;
+    }
+    // قالب الثلج
+    if (k == "icetray") { s = frTray(id); if (cold && s.wat > 0) { s.fz = (s.fz || 0) + m / 150; if (s.fz >= 1) { s.cubes = Math.min(12, s.cubes + s.wat); s.wat = 0; s.fz = 0; chg = true; } } else if (!cold && s.cubes > 0) { s.ml = (s.ml || 0) + m / (loc == "fr" ? 240 : 45); if (s.ml >= 1) { var n2 = Math.min(s.cubes, Math.floor(s.ml * 3)); s.cubes -= n2; s.wat = Math.min(12, (s.wat || 0) + n2); s.ml = 0; chg = true; } } }
+    // مكعب الثلج يذوب برا الفريزر (باليد أسرع)
+    if (k == "icecube") { s = fuSt(id); var inH = ["R", "L"].some(function (h) { var it = PS.hands[h]; return it && (it.id == id || fuStk(it.id).indexOf(id) >= 0); });
+      if (cold) s.melt = Math.max(0, (s.melt || 0) - m / 60); else s.melt = (s.melt || 0) + m / (inH ? 14 : (loc == "fr" ? 90 : 22));
+      if (s.melt >= 1) { frKill(id); chg = true; if (inH) log("مكعب ثلج ذاب بيد ستيفن… يده مبلولة وباردة."); } else if (Math.round(s.melt * 4) != s.mq) { s.mq = Math.round(s.melt * 4); chg = true; } }
+    // الثلج بالكاسة يذوب ويصير ماء
+    if (s && s.ice > 0 && !cold) { s.iceM = (s.iceM || 0) + m / 25; while (s.iceM >= 1 && s.ice > 0) { s.ice--; s.iceM -= 1; s.fill = Math.min(300, (s.fill || 0) + 15); chg = true; } }
+  });
+  // الثلج المجمّد عن الأصل بالفريزر (البازلاء والدجاج…) لو ما انفحص قبل
+  // ألم المعدة
+  if (FUS.stomAt && now >= FUS.stomAt) { FUS.stomAt = 0; frStomStart(); }
+  if (FUS.stomEnd && now >= FUS.stomEnd) { FUS.stomEnd = 0; PS.injuries = PS.injuries.filter(function (j) { return !j.stom; }); plHudT = 0; log("بطن ستيفن ارتاح أخيرًا. يقدر يركض مرة ثانية."); }
+  if (chg) { FUICO2 = {}; KT_LAYC = {}; plHudT = 0; }
+};
+// ======================================================================
+// ---- الأشكال: مجمّد (صقيع أزرق)، القارورة المجمّدة سماوية، والخربان (عفن) ----
+// ======================================================================
+var _fuItNameFR = fuItName;
+fuItName = function (id) {
+  var n = _fuItNameFR(id), s = FUST[id], k = fuIK(id); if (!s) return n;
+  if (s.frz >= 0.5) n += k == "wbottle" ? " · الماء متجمّد" : " · مجمّد"; else if (s.frz > 0.12) n += " · يذوب";
+  if (s.crk) n += " · قشرها مشقوق";
+  if (s.mush && (k == "tomato" || k == "cucumber" || k == "lemon")) n += " · طرية من التجميد";
+  if (s.lf && s.age >= s.lf) n += " · خربان";
+  if (k == "icetray" && s.cubes != null) n += s.cubes ? " · فيه " + frCubesN(s.cubes) : (s.wat ? " · فيه ماء" : " · فاضي");
+  if (s.ice > 0) n += " · فيها ثلج";
+  return n;
+};
+var _fuSigFR = fuSig;
+fuSig = function (id) { var s = FUST[id], b = _fuSigFR(id); if (!s) return b; return b + (s.frz ? "z" + Math.round(s.frz * 4) : "") + (s.lf && s.age >= s.lf ? "x" : "") + (s.cubes != null ? "c" + s.cubes + "w" + (s.wat || 0) : "") + (s.melt ? "m" + Math.round(s.melt * 4) : "") + (s.ice ? "i" + s.ice : "") + (s.amt != null && fuIK(id) == "wbottle" ? "a" + Math.round(s.amt / 150) : ""); };
+var _fuIcoFR = fuIco;
+fuIco = function (id) {
+  var s = FUST[id], d = PKDEF[id];
+  if (!s || !d || !((s.frz > 0.12) || (s.lf && s.age >= s.lf) || s.ice > 0)) return _fuIcoFR(id);
+  var key = d.item + "|" + fuSig(id) + "|fr"; if (FUICO2[key]) return FUICO2[key];
+  var base = _fuIcoFR(id); if (!base) return base; var c = mk(base.width, base.height), g = c.getContext("2d"), r = mul(hs(id) + 77), k = fuIK(id); g.drawImage(base, 0, 0);
+  g.globalCompositeOperation = "source-atop";
+  if (s.frz > 0.12) {
+    var f = Math.min(1, s.frz);
+    g.fillStyle = k == "wbottle" ? "rgba(110,196,255," + (0.5 * f).toFixed(2) + ")" : "rgba(176,214,246," + (0.42 * f).toFixed(2) + ")"; g.fillRect(0, 0, c.width, c.height);
+    for (var i = 0; i < 40 * f; i++) { var x = 6 + r() * 34 | 0, y = 6 + r() * 34 | 0; g.fillStyle = i % 3 ? "rgba(255,255,255,0.9)" : "rgba(214,238,255,0.95)"; g.fillRect(x, y, 1, 1); if (i % 5 == 0) g.fillRect(x + 1, y, 1, 1); }
+    if (k == "wbottle" && f >= 0.5) { g.fillStyle = "rgba(255,255,255,0.75)"; for (var j = 0; j < 4; j++) { var x2 = 17 + j * 3; g.fillRect(x2, 14 + j * 2, 1, 14 - j * 2); } }
+  }
+  if (s.lf && s.age >= s.lf) {
+    g.fillStyle = "rgba(90,84,40,0.22)"; g.fillRect(0, 0, c.width, c.height);
+    for (var m2 = 0; m2 < 7; m2++) { var cx = 10 + r() * 26, cy = 10 + r() * 24, rr = 1 + r() * 2.4; g.fillStyle = m2 % 2 ? "rgba(120,150,70,0.85)" : "rgba(200,210,190,0.85)"; g.fillRect(cx - rr | 0, cy - rr / 2 | 0, rr * 2 | 0, Math.max(1, rr | 0)); g.fillStyle = "rgba(60,70,40,0.8)"; g.fillRect(cx | 0, cy | 0, 1, 1); }
+  }
+  g.globalCompositeOperation = "source-over";
+  if (s.ice > 0) for (var q = 0; q < Math.min(4, s.ice); q++) { var ix = 17 + q * 3, iy = 13 + (q % 2) * 2; g.fillStyle = "rgba(240,250,255,0.95)"; g.fillRect(ix, iy, 3, 3); g.fillStyle = "#a8d4f0"; g.fillRect(ix + 2, iy + 2, 1, 1); }
+  return (FUICO2[key] = c);
+};
+var _hmIcoFR = hmIco;
+hmIco = function (g, k, c, c2, rng, st, key) {
+  function R(x, y, w, h, cc) { fR(g, x, y, w, h, cc); } function E(x, y, rx, ry, cc) { fEl(g, x, y, rx, ry, cc); } function P(x, y, cc) { fP(g, x, y, cc); }
+  st = st || {};
+  if (k == "atape") {
+    var am = HM_AMT[key] && st.amt != null ? st.amt / HM_AMT[key][0] : 0.65, ro = 6.5 + 5 * am;
+    E(16, 18, ro, ro * 0.8, "#b8c8d0"); E(16, 17, ro, ro * 0.8, "rgba(222,234,240,0.95)"); E(16, 17, ro - 0.8, ro * 0.8 - 0.8, "rgba(236,244,248,0.9)");
+    E(16, 17, 5.4, 4.3, "#d8c8a0"); E(16, 17, 4.4, 3.4, "#efe4c8"); g.globalCompositeOperation = "destination-out"; E(16, 17, 3.6, 2.7, "#000"); g.globalCompositeOperation = "source-over";
+    R(16 + ro - 2, 18, 3, 4, "rgba(222,234,240,0.85)"); P(10, 12, "#ffffff"); P(11, 11, "#ffffff"); return true;
+  }
+  if (k == "utape") { R(8, 13, 16, 6, "rgba(214,228,236,0.85)"); R(8, 13, 16, 1, "#ffffff"); R(10, 16, 5, 2, "#f6f2e6"); R(18, 14, 4, 2, "#f6f2e6"); R(23, 13, 2, 3, "rgba(190,206,214,0.9)"); P(9, 18, "#b8c8d0"); return true; }
+  if (k == "ustk") { var sc = (FR_STK[st.sk] || ["s", "#f0c030"])[1]; E(16, 16, 6, 6, sc); E(16, 16, 6, 6, "rgba(255,255,255,0.25)"); R(12, 13, 4, 2, "#f4f0e4"); R(17, 18, 3, 2, "#f4f0e4"); P(14, 14, "#ffffff"); return true; }
+  if (k == "icecube") {
+    var z = Math.max(3, Math.round(11 * (1 - (st.melt || 0) * 0.6))), x0 = 16 - z / 2 | 0, y0 = 17 - z / 2 | 0;
+    R(x0, y0, z, z, "rgba(226,244,255,0.92)"); R(x0, y0, z, 2, "#ffffff"); R(x0 + z - 2, y0, 2, z, "rgba(160,206,236,0.95)"); R(x0, y0 + z - 1, z, 1, "rgba(140,190,224,0.95)"); P(x0 + 2, y0 + 3, "#ffffff"); P(x0 + 3, y0 + 2, "#ffffff");
+    if ((st.melt || 0) > 0.3) R(x0 - 2, y0 + z, z + 4, 2, "rgba(170,214,244,0.6)"); return true;
+  }
+  if (k == "shard") { var cs = [c, c2 || "#b8d8e8", "#ffffff"]; [[8, 20, 6], [15, 14, 5], [21, 20, 6], [12, 24, 4], [19, 25, 4]].forEach(function (q, i) { for (var y = 0; y < q[2]; y++) R(q[0] + y / 2 | 0, q[1] + y, Math.max(1, q[2] - y), 1, cs[i % 2]); P(q[0] + 1, q[1] + 1, cs[2]); }); return true; }
+  if (k == "icetray") {
+    var cu = st.cubes == null ? 12 : st.cubes, wa = st.wat || 0;
+    R(4, 9, 24, 15, "#e8f4fa"); R(4, 9, 24, 1, "#ffffff"); R(4, 23, 24, 1, "#b8d4e4"); R(27, 9, 1, 15, "#c8dcea");
+    for (var ix = 0; ix < 6; ix++) for (var iy = 0; iy < 2; iy++) { var n = iy * 6 + ix, xx = 6 + ix * 4, yy = 11 + iy * 6;
+      if (n < cu) { R(xx, yy, 3, 5, "#f4fbff"); R(xx, yy, 3, 1, "#ffffff"); R(xx + 2, yy + 1, 1, 4, "#a8d0ea"); }
+      else if (n < cu + wa) { R(xx, yy, 3, 5, "#b4dcf4"); R(xx, yy + 1, 3, 1, "#d8eefa"); }
+      else R(xx, yy, 3, 5, "#c0d8e8"); }
+    return true;
+  }
+  if (k == "wbottle") {
+    var am2 = st.amt != null ? st.amt / 1500 : 1, lh = Math.round(19 * am2), fz = (st.frz || 0) >= 0.5;
+    R(10, 7, 12, 21, "rgba(214,234,246,0.55)"); if (lh > 0) R(10, 28 - lh, 12, lh, fz ? "#8ccfff" : "rgba(170,214,240,0.9)");
+    R(13, 3, 6, 4, c2); R(10, 15, 12, 5, c2); R(11, 8, 2, 18, "rgba(255,255,255,0.8)"); R(10, 27, 12, 1, "#8ab8d8"); R(21, 7, 1, 21, "rgba(140,180,210,0.6)");
+    if (fz && lh > 0) for (var t = 0; t < 5; t++) R(12 + t * 2, 28 - lh + 1 + (t % 2) * 3, 1, Math.max(1, lh - 4), "rgba(255,255,255,0.7)");
+    return true;
+  }
+  return _hmIcoFR(g, k, c, c2, rng, st, key);
+};
+// ---- الوصف (الانفنتوري): تاريخ الانتهاء ----
+var _plSlotFR = plSlot;
+plSlot = function (h) {
+  var d = _plSlotFR(h), it = PS.hands[h]; if (!it || !it.id) return d;
+  var t = frExpTxt(it.id), s = fuIK(it.id) == "icetray" ? frTray(it.id) : (FUST[it.id] || {}), sd = d.querySelector(".sd"); if (!sd) return d;
+  var x = [];
+  if (t) x.push(t);
+  if (s.frz >= 0.5) x.push(fuIK(it.id) == "wbottle" ? "الماء متجمّد بالقارورة. خلها برا شوي لين تذوب." : "مجمّد وقاسي.");
+  if (fuIK(it.id) == "icetray") { x.push("بالقالب " + frCubesN(s.cubes) + (s.wat ? " و" + s.wat + " خانة فيها ماء" : "") + "."); }
+  if (x.length) sd.textContent = (sd.textContent ? sd.textContent + " " : "") + x.join(" · ");
+  return d;
+};
+// ======================================================================
+// ---- الأفعال: الشرب من القارورة، الحليب، الزبادي، قالب الثلج، الثلج بالكاسة ----
+// ======================================================================
+plActions = (function (prev) { return function () {
+  var a = prev(); if (player.pose == "toilet" || player.pose == "shower") return a;
+  function A(l, f, d, ic) { a.unshift([l, f, !!d, ic || "food"]); }
+  // أي أكل خربان ينآكل: بعد شوي يجي ألم المعدة
+  ["R", "L"].forEach(function (h) {
+    var it = PS.hands[h]; if (!it) return; var ids = [it.id].concat(fuStk(it.id)), bad = ids.filter(frBad); if (!bad.length) return;
+    var base = fuItName(it.id).split(" · ")[0];
+    a.forEach(function (x) { if (x[0] && (x[0].indexOf("كل ") == 0 || x[0].indexOf("اشرب ") == 0) && x[0].indexOf(base) >= 0 && !x.fr) { var f0 = x[1]; x.fr = 1; x[1] = function () { var was = frBad(it.id); f0(); if (was) frSick(base); }; } });
+  });
+  // حبوب الحموضة تريّح المعدة
+  a.forEach(function (x) { if (x[0] && x[0].indexOf("خذ حبة من") == 0 && x[0].indexOf("حموضة") > 0 && !x.fr) { var f1 = x[1]; x.fr = 1; x[1] = function () { var p0 = ktHand(function (id) { return id.indexOf("pr_antac") == 0; }), n0 = p0 ? hmAmt(p0.id) : 0; f1(); if (p0 && hmAmt(p0.id) < n0) frAntacid(); }; } });
+  var wb = ktHand(function (id, k) { return k == "wbottle"; });
+  if (wb) {
+    var ws = fuSt(wb.id), wa = hmAmt(wb.id) || 0;
+    if ((ws.frz || 0) < 0.5) A("اشرب الماء من القارورة", function () {
+      var have = hmAmt(wb.id) || 0, part = (ws.frz || 0) > 0.12 ? 0.4 : 1, v = Math.min(have, Math.round(250 * part));
+      if (v <= 0) { log("القارورة فاضية."); return; }
+      hmUse(wb.id, v); PS.thirst = pClamp(PS.thirst + v / 10); PS.bladder = pClamp(PS.bladder - v / 80); plAdvance(1); fuSnd("pour"); FUICO2 = {}; plHudT = 0;
+      log("ستيفن شرب " + v + " مل ماء" + (part < 1 ? " من بين قطع الثلج اللي لسا بالقارورة" : ((ws.frz || 0) > 0 || frAt(wb.id) != "room" ? " بارد" : "")) + ". (باقي " + hmAmt(wb.id) + " مل)");
+    }, wa <= 0, "thirst");
+    if (hmNear("ktSinkC", 8)) A("عبّي القارورة من الحنفية", function () { if (!FUS.ktTap) { log(KT_TAPMSG); return; } if ((ws.frz || 0) >= 0.5) { log("القارورة فيها ثلج متجمّد. ما يدخلها ماء."); return; } ws.amt = 1500; plAdvance(1); fuSnd("tap"); FUICO2 = {}; log("ستيفن عبّى القارورة ماء من الحنفية (1.5 لتر)."); }, wa >= 1500, "thirst");
+  }
+  var mk2 = ktHand(function (id, k) { return k == "milk"; });
+  if (mk2 && (fuSt(mk2.id).frz || 0) < 0.5) A("اشرب حليب من الكرتون", function () {
+    var v = Math.min(hmAmt(mk2.id) || 0, 200); if (v <= 0) { log("كرتون الحليب فاضي."); return; }
+    var bad = frBad(mk2.id); hmUse(mk2.id, v); PS.thirst = pClamp(PS.thirst + v / 14); PS.hunger = pClamp(PS.hunger + v / 50); plAdvance(1); fuSnd("pour"); plHudT = 0;
+    log(bad ? "ستيفن شرب رشفة… الحليب حامض ومتكتّل! بلعه قبل ما ينتبه." : "ستيفن شرب " + v + " مل حليب" + (frAt(mk2.id) == "room" ? "." : " بارد.") + " (باقي " + hmAmt(mk2.id) + " مل)");
+    if (bad) frSick("الحليب");
+  }, false, "food");
+  var yg = ktHand(function (id, k) { return k == "yogurt"; });
+  if (yg && (fuSt(yg.id).frz || 0) < 0.5) A("كل الزبادي", function () {
+    var sp = ktHand(function (id, k) { return k == "spoon" || k == "tspoon"; });
+    if (!sp) { log("تحتاج ملعقة باليد الثانية عشان تاكل الزبادي."); return; }
+    var bad = frBad(yg.id), h = yg.h; ktHandPop(h); FUGONE[yg.id] = 1; delete FUST[yg.id]; fuSt(sp.id).dirty = 1; PS.hunger = pClamp(PS.hunger + 7); PS.thirst = pClamp(PS.thirst + 2); plAdvance(3); fuSnd("plate"); plHudT = 0;
+    log(bad ? "ستيفن أكل الزبادي… طعمه حامض زيادة وريحته غريبة." : "ستيفن أكل علبة الزبادي بالملعقة. بارد وحلو."); if (bad) frSick("الزبادي");
+  }, false, "food");
+  // قالب الثلج باليد
+  var tr = ktHand(function (id, k) { return k == "icetray"; });
+  if (tr) {
+    var ts = frTray(tr.id);
+    if (ts.cubes > 0) A("طلّع مكعبات ثلج من القالب", function () { frCubeSheet(tr.id); }, false, "hand");
+    if (hmNear("ktSinkC", 8)) {
+      A("عبّي قالب الثلج ماء", function () { if (!FUS.ktTap) { log(KT_TAPMSG); return; } var n = 12 - ts.cubes - (ts.wat || 0); ts.wat = 12 - ts.cubes; ts.fz = 0; FUICO2 = {}; plAdvance(0.5); fuSnd("tap"); log("ستيفن عبّى " + n + " خانة بالقالب ماء. رجّعه للفريزر ويصير ثلج بعد ساعتين ونص تقريبًا."); }, ts.cubes + (ts.wat || 0) >= 12, "drop");
+      if (ts.wat > 0) A("كب الماء من قالب الثلج", function () { ts.wat = 0; ts.fz = 0; FUICO2 = {}; fuSnd("pour"); log("ستيفن كب الماء من القالب بالحوض."); }, false, "drop");
+    }
+  }
+  // الثلج بالكاسة
+  var cb = ktHand(function (id, k) { return k == "icecube"; }), gl = ktHand(function (id, k) { return k == "glass" || k == "mug" || k == "tglass" || k == "cup"; });
+  if (cb && gl && cb.h != gl.h) A("حط مكعب ثلج ب" + fuItName(gl.id).split(" · ")[0], function () {
+    var gs = fuSt(gl.id); if ((gs.ice || 0) >= 5) { log("الكاسة ما تاخذ ثلج أكثر."); return; }
+    var z = ktHandPop(cb.h); if (FUDYN[z]) fuDynKill(z); else FUGONE[z] = 1; gs.ice = (gs.ice || 0) + 1; gs.iceM = 0; FUICO2 = {}; fuSnd("pop"); plHudT = 0;
+    log("ستيفن حط مكعب ثلج ب" + fuItName(gl.id).split(" · ")[0] + (gs.fill > 0 ? ". الماء صار بارد." : ". الكاسة فاضية، الثلج بيذوب ويصير ماء."));
+  }, false, "drop");
+  return a;
+}; })(plActions);
+// البيض الخربان: ريحته تفضحه أول ما ينكسر، والخراب يمشي معه للمقلاة والصحن
+plActions = (function (prev) { return function () {
+  var a = prev(); var egg = ktHand(function (id, k) { return k == "egg"; }); if (!egg) return a;
+  var bad = frBad(egg.id);
+  a.forEach(function (x) {
+    if (!x[0] || x.fr2) return;
+    if (x[0] == "اكسر البيضة بالوعاء" || x[0] == "اكسر البيضة بالمقلاة") {
+      var f0 = x[1], tg = x[0] == "اكسر البيضة بالوعاء" ? ktHandK("bowl") : null; x.fr2 = 1;
+      x[1] = function () { var pan = tg ? null : ktPan(); f0(); if (!bad) return; var s = tg ? fuSt(tg.id) : (pan && pan.st); if (s) s.bad = 1; log("أوووف! ريحة البيضة خايسة… كانت خربانة."); };
+    }
+  });
+  return a;
+}; })(plActions);
+plActions = (function (prev) { return function () {
+  var a = prev(); var bw = ktHand(function (id, k) { return k == "bowl" && (FUST[id] || {}).bad; });
+  if (bw) a.forEach(function (x) { if (x[0] == "صب البيض من الوعاء بالمقلاة" && !x.fr3) { var f0 = x[1]; x.fr3 = 1; x[1] = function () { var pan = ktPan(); f0(); if (pan) pan.st.bad = 1; delete fuSt(bw.id).bad; }; } });
+  return a;
+}; })(plActions);
+var _ktEggMoveFR = ktEggMove;
+ktEggMove = function (plate, tool) {
+  var pan = ktPan(), bad = pan && pan.st.bad; _ktEggMoveFR(plate, tool);
+  var pl = FUST[plate.id]; if (bad && pl && pl.food && pan && !pan.st.eggs) { pl.food.bad = 1; delete pan.st.bad; }
+};
+var _ktEatFR = ktEat;
+ktEat = function (pid) {
+  var f = (FUST[pid] || {}).food, bad = f && (f.bad || (f.age || 0) >= 3 * 1440); _ktEatFR(pid);
+  if (bad) { log("طعم البيض غريب… " + (f.bad ? "كان فيه بيضة خربانة." : "قعد برا وقت طويل وخرب.")); frSick("البيض"); }
+};
+// ---- الفريزر: تحذير الزجاج والخزف ----
+var _fuPutAtFR = fuPutAt;
+fuPutAt = function (ct, si, hh, x, y) {
+  var it = PS.hands[hh], id = it && it.id, r = _fuPutAtFR(ct, si, hh, x, y);
+  if (id && ct == "fridge" && si == 0 && FUC.fridge.s[0].slots.indexOf(id) >= 0) {
+    var k = fuIK(id); if (FR_BREAK[k] && PKDEF[id].item != "kt_mbowl") log("انتبه: " + fuItName(id).split(" · ")[0] + (FR_BREAK[k] == "G" ? " زجاج" : " خزف") + "… البرد الشديد بالفريزر يكسره" + ((FUST[id] || {}).fill > 0 || (FUST[id] || {}).food ? "، خصوصًا وفيه أكل أو ماء." : "."));
+    if (k == "wbottle" || k == "milk") log("السوائل تتجمد بالفريزر خلال كم ساعة.");
+  }
+  return r;
+};
+// الزجاج المكسور يجرح لو انمسك باليد
+var _fuTakeIdFR = fuTakeId;
+fuTakeId = function (ct, si, id) {
+  var r = _fuTakeIdFR(ct, si, id);
+  if (r && fuIK(id) == "shard" && Math.random() < 0.4) { var h = ["R", "L"].filter(function (hh) { var it = PS.hands[hh]; return it && (it.id == id || fuStk(it.id).indexOf(id) >= 0); })[0] || "R"; plAddInjury(h == "R" ? "اليد اليمنى" : "اليد اليسرى", "جرح", 8, 0.05); fuSnd("crack"); log("آخ! " + fuItName(id) + " جرح إصبع ستيفن. شوية دم."); }
+  return r;
+};
+// ======================================================================
+// ---- ألم المعدة: يبدأ بعد نص ساعة من الأكل الخربان ويطوّل يومين (إلا لو أخذ حبوب حموضة) ----
+// ======================================================================
+function frStom() { return PS.injuries.filter(function (j) { return j.stom; })[0]; }
+function frSick(what) { var now = absMin(); if (frStom()) { FUS.stomEnd = now + 2880; return; } if (!FUS.stomAt) FUS.stomAt = now + 30; }
+function frStomStart() {
+  if (!frStom()) PS.injuries.push({ part: "المعدة", type: "ألم في المعدة", sev: 22, bleed: 0, stom: 1 });
+  FUS.stomEnd = absMin() + 2880; if (PS.run) { PS.run = false; plRunBtn(); } plHudT = 0; FR_CR.next = performance.now() + 4000;
+  fuSnd("drop"); log("بطن ستيفن بدأ يمغصه… أكل شي خربان. (ألم في المعدة: ما يقدر يركض، ويوقف كل شوي)" + ktHint(" حبوب الحموضة بكمودينو كريم تريّح المعدة."));
+}
+function frAntacid() {
+  if (!frStom() && !FUS.stomAt) return;
+  if (FUS.stomAt) { FUS.stomAt = 0; log("الحبة سبقت المغص… معدة ستيفن ارتاحت قبل ما يبدأ الألم."); return; }
+  FUS.stomEnd = Math.min(FUS.stomEnd || 1e12, absMin() + 30); log("بعد نص ساعة تقريبًا يروح ألم المعدة.");
+}
+var FR_CR = { next: 0, until: 0 };
+var _plCanRunFR = plCanRun;
+plCanRun = function (start) { if (frStom()) return false; return _plCanRunFR(start); };
+var _plSpeedFR = plSpeed;
+plSpeed = function () {
+  var v = _plSpeedFR(); if (!frStom()) return v;
+  var t = performance.now();
+  if (t >= FR_CR.next && t > FR_CR.until) { FR_CR.until = t + 2400 + Math.random() * 1600; FR_CR.next = FR_CR.until + 18000 + Math.random() * 26000; if (Math.hypot(joyV.x, joyV.y) > 0.2) log("ستيفن وقف ماسك بطنه… مغص."); }
+  if (t < FR_CR.until) return 0;
+  return v * 0.85;
+};
+var _plHudFR = plHud;
+plHud = function () {
+  _plHudFR(); if (pstMin || !frStom()) return;
+  var px = pstB.querySelector(".px"); if (!px) return;
+  var bs = PS.injuries.filter(function (j) { return j.burn; }), other = PS.injuries.length - bs.length - 1;
+  px.innerHTML = PXI("injury") + " ألم في المعدة" + (bs.length ? " · ألم " + bs.map(function (j) { return j.part.replace("اليد", "باليد"); }).join(" و") + " (حرق)" : "") + " " + Math.round(plPain()) + "%" + (other > 0 ? " · " + other + " جروح" : "");
+};
+// حواف الشاشة خضرا ناعمة (تقوى وقت المغص)
+var _plOverlayFR = plOverlay;
+plOverlay = function () {
+  _plOverlayFR(); if (!frStom()) return;
+  var t = performance.now(), cr = t < FR_CR.until ? 1 : 0, a = 0.2 + 0.07 * Math.sin(t / 900) + cr * 0.2; if (SET.fx === false) a *= 0.5;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  var rad = Math.max(VW, VH) * 0.75, gr = ctx.createRadialGradient(VW / 2, VH / 2, Math.min(VW, VH) * 0.3, VW / 2, VH / 2, rad);
+  gr.addColorStop(0, "rgba(120,190,80,0)"); gr.addColorStop(0.6, "rgba(120,190,80," + (0.35 * a).toFixed(3) + ")"); gr.addColorStop(1, "rgba(90,160,60," + (0.9 * a).toFixed(3) + ")");
+  ctx.fillStyle = gr; ctx.fillRect(0, 0, VW, VH);
+};
+// بعد ما تسكّر ورقة ملصوقة ترجع لصورة الثلاجة
+var _closeMenuFR = closeMenu;
+closeMenu = function () { var w = FU_PAPER && FU_PAPER.wall; _closeMenuFR(); if (w && FUID.ktFridge) fuOpen(FUID.ktFridge); };
 `;
 
 const PAGE_CSS = `#joy{position:fixed;left:18px;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);width:104px;height:104px;border-radius:50%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.3);z-index:15;touch-action:none}

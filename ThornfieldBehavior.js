@@ -18528,6 +18528,8 @@ var KK_DISP = {
 var KK_DISPC = {};
 // دقة الطبقة: بكسل الأيقونة = بكسل الطبقة (ما في تصغير)، لأن الأيقونة 46 بكسل = 46 / KT_KI بكسل FR بالعالم
 var KK_DS = KT_KI;
+// حجم كل الأغراض بطبقة الإظهار (رقم واحد للكل، بدون استثناء). رقم صحيح عشان البكسل يتكبّر نظيف
+var KK_DSZ = 2;
 // حجم الغرض بالعالم = نفس حجمه على رخامات المطبخ (46 بكسل أيقونة ÷ KT_KI)، عشان كل الأغراض بنفس المقياس
 function kkDispOK(R, id) { var k = fuIK(id); if (R.except && R.except.indexOf(k) >= 0) return false; return !R.only || R.only.indexOf(k) >= 0; }
 // المجموعات بنفس ترتيب صورة القطعة بالضبط
@@ -18545,7 +18547,7 @@ function kkDispSig(R) {
 function kkDispLayer(key, w, h) {
   var R = KK_DISP[key], sig = key + "|" + w + "x" + h + "|" + kkDispSig(R), c0 = KK_DISPC[key];
   if (c0 && c0.sig == sig) return c0.cv;
-  var L = kkDispGroups(R), r = L.r, sx = w / r[2], sy = h / r[3], k = KK_DS / KT_KI, cv = mk(w, h), g = cv.getContext("2d"), pos = [];
+  var L = kkDispGroups(R), r = L.r, sx = w / r[2], sy = h / r[3], k = KK_DS / KT_KI * KK_DSZ, cv = mk(w, h), g = cv.getContext("2d"), pos = [];
   g.imageSmoothingEnabled = false;
   L.groups.forEach(function (gq) {
     var gw = Math.ceil(gq.w) + 4, gh = Math.ceil(gq.h) + 4, tc = mk(gw, gh), tg = tc.getContext("2d"); tg.imageSmoothingEnabled = false;

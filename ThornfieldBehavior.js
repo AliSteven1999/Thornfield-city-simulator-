@@ -6566,13 +6566,14 @@ function ktEat(pid) {
   var pts = f.eggs * 12 + Math.min(f.oil || 0, 20) / 10 * 2, sp = f.sp || {}, keys = Object.keys(sp), salt = sp.kt_sp_salt || 0, other = 0, why = [], like = 5;
   keys.forEach(function (k) { if (k != "kt_sp_salt") other += sp[k]; });
   if (keys.length) pts *= 1.1;
+  pts *= f.part || 1;
   var se = salt / f.eggs, oe = other / f.eggs;
   if (salt == 0) { like -= 1.5; why.push("ماسخ بدون ملح"); } else if (se <= 0.8) { like += 1.5; why.push("الملح مضبوط"); } else if (se <= 1.3) { like += 0.3; why.push("مالح شوي"); } else { like -= 2.5; why.push("مالح مرة"); }
   if (other > 0) { if (oe <= 1) { like += 1 + Math.min(3, keys.length - (salt ? 1 : 0)) * 0.3; why.push("البهارات عطته نكهة"); } else if (oe <= 2) { like += 0.2; why.push("البهارات قوية"); } else { like -= 2; why.push("البهارات غطّت على الطعم"); } }
   keys.forEach(function (k) { if (KT_ODD[k]) { like -= 0.6; why.push(PK[k].name + " غريب على البيض"); } });
   if (f.cook < 0.6) { like -= 2; pts *= 0.8; why.push("البيض ني"); } else if (f.cook <= 1.3) { like += 1.5; why.push("الاستوا ممتاز"); } else if (f.cook > 1.6) { like -= 3; pts *= 0.6; why.push("محروق ومر"); }
   if (f.stick) { like -= 0.8; why.push("لاصق من قلة الزيت"); }
-  if (f.oilK == "kt_olive") { like += 0.5; why.push("بزيت الزيتون"); }
+  if (f.oilK == "kt_olive") { like += 0.5; why.push("بزيت الزيتون"); } if (f.oilK == "kt_butter") { like += 0.7; why.push("بالزبدة"); } if (f.torn) { like -= 0.3; why.push("الصفار انفجر وساح بالصحن"); }
   if (absMin() - (f.t || absMin()) > 90) { like -= 1; why.push("برد"); }
   like = Math.max(0, Math.min(10, Math.round(like * 10) / 10)); FUS.like = like;
   var fork = ktHand(function (id, k) { return k == "fork" || k == "spoon"; });
@@ -15933,7 +15934,7 @@ function ktPlateP(p, id, u, v, n) {
 function ktPlateFood(p, id, cx, cy, rx, ry) {
   var st = FUST[id] || {}, f = st.food, rng = mul(hs(id) + 7 + (f ? f.eggs || 0 : 0));
   if (f) {
-    if (f.type == "fried") for (var i = 0; i < f.eggs && i < 3; i++) { var ex = cx - rx * 0.5 + i * rx * 0.5, ey = cy - ry * 0.15 + (i % 2) * ry * 0.35; p.E(ex, ey, rx * 0.46, ry * 0.44, hmEggCol(f.cook)); p.E(ex, ey, rx * 0.19, ry * 0.2, f.cook > 0.9 ? "#f0b030" : "#f8a818"); }
+    if (f.type == "fried") for (var i = 0; i < f.eggs && i < 3; i++) { var ex = cx - rx * 0.5 + i * rx * 0.5, ey = cy - ry * 0.15 + (i % 2) * ry * 0.35; p.E(ex, ey, rx * 0.46, ry * 0.44, hmEggCol(f.cook)); p.E(ex, ey, rx * 0.19, ry * 0.2, f.cook > 0.9 ? "#f0b030" : "#f8a818"); if (f.torn) { p.E(ex + rx * 0.13, ey + ry * 0.16, rx * 0.24, ry * 0.13, "#f4b020"); p.E(ex + rx * 0.27, ey + ry * 0.27, rx * 0.12, ry * 0.07, "#e89a18"); p.E(ex - rx * 0.1, ey + ry * 0.05, rx * 0.1, ry * 0.12, hmEggCol(f.cook)); } }
     else for (var j = 0; j < 8 + f.eggs * 3; j++) p.E(cx - rx * 0.7 + rng() * rx * 1.4, cy - ry * 0.6 + rng() * ry * 1.2, Math.max(p.f, rx * 0.16), Math.max(p.f, ry * 0.13), f.cook < 1.5 ? "#f8dc50" : "#8a6a2a");
     if (f.oil > 4) { p.g.globalAlpha = 0.35; p.E(cx + rx * 0.4, cy + ry * 0.3, rx * 0.3, ry * 0.18, "#e8c040"); p.g.globalAlpha = 1; }
     ktSpiceP(p, f, cx, cy, rx * 0.8, ry * 0.7, rng);
@@ -16004,6 +16005,9 @@ function ktPanFood(p, cx, cy, rx, ry, st, rng) {
     p.E(ex, ey, er, er * 0.82, hmEggCol(ck)); if (ck > 1.1) p.E(ex + er * 0.5, ey + er * 0.4, er * 0.32, er * 0.22, ck > 1.6 ? "#3a2a1a" : "#c89a5a"); p.E(ex, ey, er * 0.42, er * 0.38, ck > 0.9 ? "#f0b030" : "#f8a818"); p.E(ex - er * 0.15, ey - er * 0.15, er * 0.12, er * 0.1, "#fff0c0"); }
   else if (st.eggs) { var n = 6 + st.eggs * 3; for (var j = 0; j < n; j++) p.E(cx - rx * 0.6 + rng() * rx * 1.2, cy - ry * 0.6 + rng() * ry * 1.2, Math.max(p.f, rx * 0.17), Math.max(p.f, ry * 0.14), ck < 0.4 ? "#f0c840" : (ck < 1.5 ? "#f8dc50" : "#8a6a2a")); }
   if (st.eggs) ktSpiceP(p, st, cx, cy, rx * 0.7, ry * 0.7, rng);
+  // بدون دهن: البيض يلصق، وحوافه تتحمّص على المعدن. وبعد ما ينشال يبقى قشر لاصق لين يتفرك بالإسفنجة والصابون
+  if (st.eggs && st.stick) { var rk = mul(hs("stk" + st.eggs)); for (var k2 = 0; k2 < 10; k2++) { var an = rk() * 6.283; p.E(cx + Math.cos(an) * rx * (0.55 + rk() * 0.3), cy + Math.sin(an) * ry * (0.55 + rk() * 0.3), Math.max(p.f, 0.45), Math.max(p.f, 0.3), k2 % 3 ? "#9a6a2a" : "#5a3a1a"); } }
+  if (st.crust && !st.eggs) for (var c3 = 0; c3 < 9; c3++) p.E(cx - rx * 0.6 + rng() * rx * 1.2, cy - ry * 0.5 + rng() * ry, Math.max(p.f, 0.5 + rng() * 0.5), Math.max(p.f, 0.35), c3 % 2 ? "#7a5220" : "#e8c860");
   if (st.dirty && !st.eggs) for (var d = 0; d < 6; d++) p.E(cx - rx * 0.5 + rng() * rx, cy - ry * 0.45 + rng() * ry * 0.9, Math.max(p.f, 0.3), Math.max(p.f, 0.22), "#8a6a2a");
 }
 // ---- لوح التقطيع: مربع خشب زيتون، مجرى عصير، وخدوش التقطيع (تزيد كل ما قطّعت عليه) ----
@@ -17153,13 +17157,21 @@ plActions = (function (prev) { return function () {
   var bl = ktHand(function (id, k) { return k == "blender"; });
   if (bl && FUS.blDirty && hmNear("ktSinkC", 8)) A("اغسل إبريق الخلاط", function () {
     if (ktBlSlots().length) { log("فيه خليط بالإبريق. صبه أو فضّه أول."); return; }
-    var ds = ktFindIn("kt_dsoap"); if (ds && !hmUse(ds, 3)) ds = null;
-    FUS.blDirty = 0; plAdvance(2); fuSnd("tap"); FUS.hDirty = 0; log("ستيفن فك الإبريق عن القاعدة وغسله" + (ds ? " بسائل الجلي." : " بالماء بس.") + " القاعدة ما تتغسل (فيها المحرك).");
+    if (!FUS.ktTap) { log(KT_TAPMSG); return; }
+    var sg = ktHand(function (id, k) { return k == "sponge"; }), ds = sg && (FUST[sg.id] || {}).soap > 0;
+    if (ds) ktSpongeUse(sg.id, 1);
+    FUS.blDirty = ds ? 0 : (FUS.blDirty > 0.6 ? 0.5 : 0); plAdvance(2); fuSnd("tap"); FUS.hDirty = 0;
+    log("ستيفن فك الإبريق عن القاعدة و" + (ds ? "فركه بالإسفنجة والصابون وشطفه." : (sg ? "فركه بالإسفنجة بدون صابون… لسا فيه طبقة دهن." : "شطفه بالماء بس… البقايا ما راحت كلها.")) + " القاعدة ما تتغسل (فيها المحرك).");
   }, false, "wash");
   var ts = ktHand(function (id, k) { return k == "toaster"; });
   if (ts && hmNear("ktTrashO", 8) && ((FUST[ts.id] || {}).crumb || 0) > 0.1) A("فضّ صينية الفتات بالسلة", function () { fuSt(ts.id).crumb = 0; FUS.ktBinO = 1; plAdvance(0.5); fuSnd("paper"); log("ستيفن سحب صينية الفتات من تحت المحمصة ونفضها بالسلة."); }, false, "wash");
   if (FUS.ktMess) { var mc = KT_FUID[KT_MESSCT[FUS.ktMess]], rag = ktHand(function (id, k) { return k == "rag" || k == "sponge" || k == "dtowel"; });
-    if (mc && hmNear(mc, 8)) A(rag ? "امسح بقع الخلاط" : "امسح بقع الخلاط (تحتاج خرقة)", function () { if (!rag) { log("ستيفن يحتاج خرقة أو إسفنجة بيده."); return; } FUS.ktMess = 0; fuSt(rag.id).dirty = 1; plAdvance(3); fuSnd("cloth"); log("ستيفن مسح البقع عن الرخامة والبلاط. الخرقة صارت ملوّنة."); }, !rag, "wash"); }
+    if (mc && hmNear(mc, 8)) A(rag ? "امسح بقع الخلاط ب" + KT_CLOTH[fuIK(rag.id)] : "امسح بقع الخلاط (تحتاج خرقة)", function () {
+      if (!rag) { log("ستيفن يحتاج خرقة أو منشفة أو إسفنجة بيده."); return; }
+      var cs = fuSt(rag.id), nm = KT_CLOTH[fuIK(rag.id)];
+      if ((cs.dirt || 0) > 0.45) { log(nm + " وسخة أصلًا. لو مسح فيها بيوزّع البقع بس. اغسلها بأي حوض أول."); return; }
+      FUS.ktMess = 0; cs.dirt = Math.min(1, (cs.dirt || 0) + 0.6); cs.wet = Math.min(1, (cs.wet || 0) + 0.35); cs.stain = FUS.ktMessC; FUS.hDirty = 1; FUICO2 = {}; plAdvance(3); fuSnd("cloth");
+      log("ستيفن مسح البقع عن الرخامة والبلاط. " + nm + " تبللت وتلوّنت بالخليط، تبغى غسيل بأي حوض."); }, !rag, "wash"); }
   return a;
 }; })(plActions);
 // ======================================================================
@@ -17250,6 +17262,195 @@ fuLoad = function (d) {
     FSPR = {}; FUICO2 = {};
   }
   FUS.v19 = 1; FUS.blOn = 0; KT_LAYC = {}; KT_FRB = 0;
+};
+// ======================================================================
+// ---------- المطبخ v20: البيض الحار يحرق اليد، البيض يلصق بدون دهن، الجلي بالإسفنجة والصابون،
+//            والخرق والمناشف تتبلل وتتوسخ وتنغسل بأي حوض ----------
+// ======================================================================
+HM_AMT.kt_butter = [200, 180, "غ"];
+HM_WASH.rag = 1; HM_WASH.dtowel = 1;
+var KT_CLOTH = { rag: "الخرقة", dtowel: "منشفة الصحون", sponge: "الإسفنجة" };
+var KT_TOOLN = { spatula: "بالمقلّب", fork: "بالشوكة", spoon: "بالملعقة" };
+var KT_TAPMSG = "الحنفية مسكّرة. افتحها أول (انقر ذراع الحنفية بصورة الحوض).";
+var KT_GREASY = { pan: 1, pot: 1, plate: 1, bowl: 1, fork: 1, spoon: 1, tspoon: 1, knife: 1, bknife: 1, spatula: 1, whisk: 1, ladle: 1, board: 1, tray: 1, cakepan: 1, platter: 1 };
+function ktSpongeUse(id, n) { var s = fuSt(id); s.soap = Math.max(0, (s.soap || 0) - n); s.dirt = Math.min(1, (s.dirt || 0) + 0.02 * n); s.wet = 1; s.use = (s.use || 0) + n; FUICO2 = {}; }
+function ktSpongeH() { return ktHand(function (id, k) { return k == "sponge"; }); }
+// ---- الحرق ----
+var PL_BURN = null;
+function plBurnOf(h) { var part = h == "R" ? "اليد اليمنى" : "اليد اليسرى"; return PS.injuries.filter(function (j) { return j.burn && j.part == part; })[0]; }
+function plBurn(h, sev) {
+  var j = plBurnOf(h);
+  if (j) j.sev = Math.min(60, Math.round(j.sev + sev * 0.6)); else PS.injuries.push({ part: h == "R" ? "اليد اليمنى" : "اليد اليسرى", type: "حرق", sev: Math.round(sev), bleed: 0, burn: 1 });
+  PL_BURN = { h: h, t0: performance.now() }; plHudT = 0; fuSnd("sizzle");
+}
+function ktPanHot(P) { return absMin() - (P.hotT || -1e9) < 8; }
+// ---- نقل البيض من المقلاة للصحن ----
+function ktEggMove(plate, tool) {
+  var pan = ktPan(); if (!pan || !pan.st.eggs) return; var P = pan.st, pl = fuSt(plate.id);
+  if (pl.dirty) { log("الصحن وسخ. اغسله أول."); return; } if (pl.food) { log("الصحن فيه أكل."); return; }
+  var hot = ktPanHot(P), fried = !P.beat, oh = plate.h == "R" ? "L" : "R", part = oh == "R" ? "اليد اليمنى" : "اليد اليسرى";
+  if (!tool) {
+    if (hot) plBurn(oh, 10 + Math.min(10, (P.cook || 0) * 8));
+    if (P.stick) { plAdvance(0.3); log("ستيفن حاول يشيل البيض بأصابعه… البيض لاصق بالمقلاة وما انشال" + (hot ? "، وأصابعه انحرقت من المقلاة الحارة! (ألم في " + part + ")" : ".") + " يحتاج مقلّب يقشطه."); return; }
+  }
+  var keep = P.stick ? (tool.k == "spatula" ? 0.7 : 0.5) : 1, torn = fried && (P.torn || !tool || tool.k != "spatula");
+  pl.food = { eggs: P.eggs, type: P.beat ? "scram" : "fried", cook: P.cook || 0, oil: Math.min(P.oil || 0, 6 + P.eggs * 2), oilK: P.oilK, sp: P.sp || {}, stick: P.stick ? 1 : 0, t: absMin(), torn: torn ? 1 : 0 };
+  if (keep < 1) pl.food.part = keep;
+  var ck = pl.food.cook;
+  P.oil = Math.max(0, (P.oil || 0) - pl.food.oil); if (P.stick) P.crust = 1; P.eggs = 0; P.beat = 0; P.cook = 0; P.sp = {}; P.stick = 0; P.torn = 0; P.dirty = 1;
+  if (tool) fuSt(tool.id).dirty = 1; else FUS.hDirty = 1;
+  FUICO2 = {}; fuClearCache("ktStove"); fuSnd("plate"); plAdvance(0.5);
+  log("ستيفن نقل البيض " + (fried ? "العيون" : "المخفوق") + " للصحن " + (tool ? KT_TOOLN[tool.k] : "بيده") + " (" + ktCookTxt(ck) + ")." + (torn ? " الصفار انفجر وساح." : "") +
+    (keep < 1 ? " " + (keep > 0.6 ? "ثلث" : "نص") + " البيض بقى لاصق بالمقلاة، وقعرها صار يبغى فرك." : "") + (!tool && hot ? " آخ! البيض والمقلاة حارين مرة، وحرق أصابعه (ألم في " + part + "). المقلّب أو الشوكة كانت أحسن." : ""));
+}
+// ---- غسل غرض وحده: الإسفنجة والصابون تنظف، بدونهم يبقى دهن ----
+function ktWashOne(id, sg) {
+  var s = fuSt(id), k = fuIK(id), soapy = sg && (FUST[sg.id] || {}).soap > 0, greasy = KT_GREASY[k] || s.oil > 0;
+  if (s.crust && !soapy) return "crust";
+  if (soapy) { ktSpongeUse(sg.id, s.crust ? 2 : 1); s.dirty = 0; } else s.dirty = greasy ? 0.5 : 0;
+  if (!s.dirty) { s.oil = 0; s.sp = {}; s.crust = 0; s.stick = 0; }
+  s.wetD = 1; s.wetT = absMin(); plAdvance(s.crust ? 5 : (k == "pan" || k == "pot" ? 2.5 : 1)); FUICO2 = {};
+  return s.dirty ? "greasy" : "ok";
+}
+function ktRackRoom() { return FUC.ktSink.s[0].slots.filter(function (z) { return z; }).length < 10; }
+function ktToRack(id) { var R = FUC.ktSink.s[0]; R.slots = R.slots.filter(function (z) { return z; }).concat([id]); delete FUPOS[id]; }
+// ---- الأفعال ----
+plActions = (function (prev) { return function () {
+  var a = prev(); if (player.pose == "toilet" || player.pose == "shower") return a;
+  function A(l, f, d, ic) { a.unshift([l, f, !!d, ic || "food"]); }
+  var nearK = hmNear("ktSinkC", 8), nearB = !nearK && hmNear("gbSink", 7) && !player.pose, tapOn = nearK ? !!FUS.ktTap : !!FUS.bTap;
+  // القديم: الغرف بالصحن، والغسيل اللي يلقى الصابون لحاله
+  var dirtyH = ktHand(function (id) { var s = FUST[id]; return s && s.dirty; }), oldW = dirtyH ? "اغسل " + fuItName(dirtyH.id).split(" · ")[0] : null;
+  a = a.filter(function (x) { return x[0] != "اغرف البيض بالصحن" && x[0] != oldW; });
+  var pan = hmNear("ktStove", 8) ? ktPan() : null, P = pan && pan.st;
+  if (P && P.stick && P.eggs) a.forEach(function (x) { if (x[0] && (x[0].indexOf("قلّب البيض") == 0 || x[0].indexOf("حرّك البيض") == 0)) x[1] = function () { P.torn = 1; P.stir = absMin(); fuSnd("sizzle"); FUICO2 = {}; fuClearCache("ktStove"); log("البيض لاصق بالمقلاة من قلة الدهن. المقلّب قشطه وتقطّع، وحوافه محمّصة على المعدن."); }; });
+  // الزبدة بالمقلاة
+  var bt = ktHandK("butter");
+  if (pan && bt) A("حط زبدة بالمقلاة (10 غ)", function () {
+    if (!hmUse(bt.id, 10)) { log("الزبدة خلصت."); return; } var lv = FUS["b" + (pan.i + 1)] || 0;
+    P.oil = (P.oil || 0) + 10; P.oilK = "kt_butter"; P.dirty = 1; fuSnd(lv ? "sizzle" : "plate"); FUICO2 = {}; fuClearCache("ktStove");
+    log(lv ? "ستيفن قطع 10 غ زبدة بالمقلاة. ذابت وفارت ورغّت، وريحتها طلعت." : "ستيفن حط قطعة زبدة بالمقلاة الباردة. بتذوب لما يشغّل النار."); });
+  // نقل البيض: باليد (يحرق لو حار) أو بأداة
+  var plate = ktHandK("plate");
+  if (pan && plate && P.eggs) {
+    var tool = ktHand(function (id, k) { return !!KT_TOOLN[k]; }); if (tool) tool.k = fuIK(tool.id);
+    if (tool) A("انقل البيض للصحن (" + KT_TOOLN[tool.k] + ")", function () { ktEggMove(plate, tool); });
+    A("انقل البيض للصحن (باليد)", function () { ktEggMove(plate, null); });
+  }
+  // الإسفنجة + سائل الجلي باليدين
+  var sg = ktSpongeH(), ds = ktHandK("dsoap");
+  if (sg && ds) A((FUST[sg.id] || {}).soap > 0 ? "زيد سائل جلي على الإسفنجة" : "حط سائل جلي على الإسفنجة", function () {
+    if (!hmUse(ds.id, 3)) { log("سائل الجلي خلص."); return; } var s = fuSt(sg.id); s.soap = Math.min(8, (s.soap || 0) + 4); s.wet = Math.max(s.wet || 0, 0.5); FUICO2 = {}; fuSnd("pour");
+    log("ستيفن عصر سائل جلي أصفر على الإسفنجة وعصرها شوي لين رغّت. تكفي تقريبًا 4 صحون."); }, false, "wash");
+  // حوض المطبخ: الجلي
+  if (nearK) {
+    var D = ktHand(function (id, k) { var s = FUST[id]; return s && s.dirty && k != "sponge" && !KT_CLOTH[k]; });
+    if (D) {
+      var dn = fuItName(D.id).split(" · ")[0];
+      A(sg ? "اغسل " + dn + " بالإسفنجة" : "اشطف " + dn + " بالماء", function () {
+        if (!tapOn) { log(KT_TAPMSG); return; } var s = fuSt(D.id); if (s.food || s.eggs || s.puree) { log("فيه أكل… كله أو ارمه بالسلة أول."); return; }
+        var r = ktWashOne(D.id, sg); fuSnd("tap"); FUS.hDirty = 0;
+        if (r == "crust") { plAdvance(2); log("ستيفن فرك " + dn + "… البيض المحمّص لاصق بالقعر وما يطلع بدون صابون. حط سائل جلي على الإسفنجة."); return; }
+        var put = r == "ok" && ktRackRoom() && !fuStk(D.id).length; if (put) { PS.hands[D.h] = null; ktToRack(D.id); fuAfter("ktSink"); }
+        log(r == "ok" ? "ستيفن فرك " + dn + " بالإسفنجة والصابون وشطفه." + (put ? " حطه على رف التنشيف يقطّر." : " رف التنشيف مليان، خلاه بيده مبلول.") :
+          (sg ? "ستيفن فرك " + dn + " بالإسفنجة بدون صابون… لسا فيه طبقة دهن." : "ستيفن شطف " + dn + " بالماء بس… الدهن ما يروح بدون صابون وإسفنجة."));
+      }, false, "wash");
+    }
+    var B = FUC.ktSink.s[1].slots.filter(function (z) { return z && (FUST[z] || {}).dirty; });
+    if (B.length && sg) A("اغسل اللي بالحوض (" + B.length + ")", function () {
+      if (!tapOn) { log(KT_TAPMSG); return; } var n = 0, left = 0, rk = 0;
+      for (var i = 0; i < B.length; i++) {
+        var id = B[i]; if (!((FUST[sg.id] || {}).soap > 0)) { left = B.length - i; break; }
+        if (ktWashOne(id, sg) != "ok") continue; n++;
+        if (ktRackRoom()) { var bs = FUC.ktSink.s[1]; bs.slots = bs.slots.map(function (z) { return z == id ? null : z; }).filter(function (z) { return z; }); ktToRack(id); rk++; }
+      }
+      fuSnd("tap"); FUS.hDirty = 0; fuAfter("ktSink"); ktRefreshUI();
+      log(n ? "ستيفن جلى " + n + " بالإسفنجة والصابون" + (rk ? " وصفّهم على رف التنشيف" : "") + "." + (n > rk ? " رف التنشيف امتلى، الباقي نظيف بالحوض." : "") + (left ? " الرغوة خلصت وباقي " + left + ". حط سائل جلي على الإسفنجة." : "")
+        : "الإسفنجة ما فيها صابون. امسك سائل الجلي باليد الثانية واضغط «حط سائل جلي على الإسفنجة».");
+    }, !((FUST[sg.id] || {}).soap > 0), "wash");
+    // التنشيف بمنشفة الصحون
+    var W = ktHand(function (id, k) { return (FUST[id] || {}).wetD && !KT_CLOTH[k]; }), tw = ktHandK("dtowel");
+    if (W && tw) A("نشّف " + fuItName(W.id).split(" · ")[0] + " بمنشفة الصحون", function () {
+      var t = fuSt(tw.id); if ((t.dirt || 0) > 0.45) { log("منشفة الصحون وسخة. بتوسّخ اللي تنشّفه. اغسلها أول."); return; }
+      if ((t.wet || 0) > 0.85) { log("منشفة الصحون مبلولة مرة، ما عادت تنشّف. علّقها تنشف أو خذ منشفة ثانية من الدرج."); return; }
+      fuSt(W.id).wetD = 0; t.wet = Math.min(1, (t.wet || 0) + 0.12); t.dirt = Math.min(1, (t.dirt || 0) + 0.02); FUICO2 = {}; plAdvance(0.5); fuSnd("cloth");
+      log("ستيفن نشّف " + fuItName(W.id).split(" · ")[0] + ". المنشفة صارت " + (t.wet > 0.55 ? "مبلولة." : "رطبة شوي.")); }, false, "wash");
+  }
+  // غسل الخرقة/المنشفة/الإسفنجة بأي حوض
+  var cl = ktHand(function (id, k) { var s = FUST[id] || {}; return KT_CLOTH[k] && ((s.dirt || 0) > 0.15 || (k == "sponge" && (s.soap || 0) > 0 && (s.dirt || 0) > 0.1)); });
+  if (cl && (nearK || nearB)) { var ck = fuIK(cl.id), cn = KT_CLOTH[ck];
+    A("اغسل " + cn + " واعصرها", function () {
+      if (!tapOn) { log(nearK ? KT_TAPMSG : "الحنفية مسكّرة. افتحها أول (المس ذراع الخلاط بصورة المغسلة)."); return; }
+      var so = nearK ? ktHandK("dsoap") : ktHand(function (id, k) { return k == "lsoap" || k == "barsoap"; }), ok = so && hmUse(so.id, fuIK(so.id) == "barsoap" ? 0.4 : 2), s = fuSt(cl.id);
+      s.dirt = ok ? 0 : Math.round((s.dirt || 0) * 0.4 * 100) / 100; if (!s.dirt) s.stain = 0; s.wet = 0.6; s.soap = 0; FUICO2 = {}; plAdvance(1.5); fuSnd("tap"); FUS.hDirty = 0;
+      log("ستيفن غسل " + cn + (ok ? " بالصابون" : " بالماء بس") + " تحت الحنفية وعصرها." + (ok ? " صارت نظيفة بس مبلولة، تنشف مع الوقت." : " لسا فيها بقع، تبغى صابون."));
+    }, false, "wash"); }
+  // الحرق: برّد يدك تحت الماي البارد
+  var bj = PS.injuries.filter(function (j) { return j.burn && j.sev > 0; })[0];
+  if (bj && (nearK || nearB)) A("برّد " + bj.part + " تحت الماي", function () {
+    if (!tapOn) { log(nearK ? KT_TAPMSG : "الحنفية مسكّرة. افتحها أول."); return; }
+    PS.injuries.forEach(function (j) { if (j.burn) j.sev = Math.max(0, Math.round(j.sev - 8)); }); PS.injuries = PS.injuries.filter(function (j) { return !j.burn || j.sev > 0; });
+    plAdvance(3); fuSnd("tap"); plHudT = 0; log("ستيفن حط يده تحت الماي البارد 3 دقايق. اللسعة خفّت، بس الجلد لسا أحمر.");
+  }, false, "wash");
+  return a;
+}; })(plActions);
+// ---- الوقت: سخونة المقلاة، الحرق يطيب، والصحون تنشف على الرف ----
+var _fuTickKT20 = fuTick;
+fuTick = function (dt) {
+  _fuTickKT20(dt); var now = absMin(); if (FUS.ktT2 == null || FUS.ktT2 > now) FUS.ktT2 = now; var m = now - FUS.ktT2; if (m < 0.5) return; FUS.ktT2 = now; m = Math.min(m, 600);
+  for (var i = 0; i < 4; i++) { var id = FUC.ktStove.s[i].slots[0]; if (id && (FUS["b" + (i + 1)] || 0) > 0 && (fuIK(id) == "pan" || fuIK(id) == "pot")) { var st = fuSt(id); st.hotT = now; if (st.eggs && !(st.oil > 3)) st.stick = 1; } }
+  var ch = false; PS.injuries.forEach(function (j) { if (j.burn) { var s0 = Math.ceil(j.sev); j.sev = Math.max(0, j.sev - m * 0.12); if (Math.ceil(j.sev) != s0) ch = true; } });
+  var n0 = PS.injuries.length; PS.injuries = PS.injuries.filter(function (j) { return !j.burn || j.sev > 0.5; }); if (ch || n0 != PS.injuries.length) plHudT = 0;
+  FUC.ktSink.s[0].slots.forEach(function (z) { var s = z && FUST[z]; if (s && s.wetD) { if (s.wetT == null) s.wetT = now; if (now - s.wetT > 45) s.wetD = 0; } });
+};
+// ---- الأكل: الزبدة، الصفار المنفجر، والجزء اللي لصق ----
+// (التعديلات داخل ktEat الأصلية)
+// ---- الأسماء والأيقونات ----
+var _fuItNameKT20 = fuItName;
+fuItName = function (id) {
+  var n = _fuItNameKT20(id), s = FUST[id], k = fuIK(id); if (!s) return n;
+  if (k == "sponge") { if (s.soap > 0) n += " · عليها صابون"; if (s.wet > 0.55) n += " · مبلولة"; if (s.dirt > 0.6) n += " · وسخة"; if (s.use > 300) n += " · مهترية"; }
+  if (k == "pan" && s.crust) n += " · قعرها لاصق فيه بيض";
+  return n;
+};
+var _fuSigKT20 = fuSig;
+fuSig = function (id) { var s = FUST[id], b = _fuSigKT20(id); if (!s) return b; return b + (s.stick ? "k" : "") + (s.crust ? "K" : "") + (s.soap ? "S" + s.soap : "") + (s.torn ? "T" : "") + (s.wetD ? "W" : "") + (s.stain ? "n" + s.stain : ""); };
+var _fuIcoKT20 = fuIco;
+fuIco = function (id) {
+  var s = FUST[id], d = PKDEF[id], k = fuIK(id);
+  if (!s || !d || !((k == "sponge" && s.soap > 0) || (KT_CLOTH[k] && s.stain && s.dirt > 0.3))) return _fuIcoKT20(id);
+  var key = d.item + "|" + fuSig(id) + "|kt20"; if (FUICO2[key]) return FUICO2[key];
+  var base = _fuIcoKT20(id); if (!base) return base; var c = mk(base.width, base.height), g = c.getContext("2d"), r = mul(hs(id) + 21); g.drawImage(base, 0, 0);
+  if (s.stain && s.dirt > 0.3) { g.globalCompositeOperation = "source-atop"; var sc = "#" + ("00000" + s.stain.toString(16)).slice(-6); for (var i = 0; i < 9; i++) { g.fillStyle = sc; g.globalAlpha = 0.6; g.fillRect(12 + r() * 22 | 0, 14 + r() * 16 | 0, 2 + (r() * 3 | 0), 1 + (r() * 2 | 0)); } g.globalAlpha = 1; g.globalCompositeOperation = "source-over"; }
+  if (k == "sponge" && s.soap > 0) for (var j = 0; j < 4 + s.soap * 2; j++) { var x = 12 + r() * 22 | 0, y = 12 + r() * 12 | 0; g.fillStyle = "#ffffff"; g.fillRect(x, y, 2, 2); g.fillStyle = "#d8ecf8"; g.fillRect(x + 1, y + 1, 1, 1); }
+  return (FUICO2[key] = c);
+};
+// ---- واجهة الصحة: «ألم في اليد» من الحرق ----
+var _plHudKT20 = plHud;
+plHud = function () {
+  _plHudKT20(); if (pstMin) return; var bs = PS.injuries.filter(function (j) { return j.burn; }); if (!bs.length) return;
+  var px = pstB.querySelector(".px"), other = PS.injuries.length - bs.length; if (!px) return;
+  px.innerHTML = PXI("injury") + " ألم " + bs.map(function (j) { return j.part.replace("اليد", "باليد"); }).join(" و") + " (حرق) " + Math.round(plPain()) + "%" + (other ? " · " + other + " جروح" : "");
+};
+// ---- تأثير الشاشة: لسعة حرارة حمرا من زاوية اليد المحروقة، وجمر بكسلي يطلع منها ----
+var _plOverlayKT20 = plOverlay;
+plOverlay = function () {
+  _plOverlayKT20();
+  var bs = PS.injuries.filter(function (j) { return j.burn; }); if (!bs.length && !PL_BURN) return;
+  var t = performance.now(), fl = PL_BURN ? Math.max(0, 1 - (t - PL_BURN.t0) / 5000) : 0; if (PL_BURN && fl <= 0) PL_BURN = null;
+  var sev = 0, side = PL_BURN ? PL_BURN.h : null; bs.forEach(function (j) { if (j.sev > sev) { sev = j.sev; if (!side) side = j.part == "اليد اليمنى" ? "R" : "L"; } });
+  var a = Math.max(fl, Math.min(1, sev / 40) * 0.45 * (0.7 + 0.3 * Math.sin(t / 240))); if (SET.fx === false) a *= 0.5; if (a < 0.02) return;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  var cx0 = side == "L" ? 0 : VW, rad = Math.max(VW, VH) * (0.5 + fl * 0.3), gr = ctx.createRadialGradient(cx0, VH, 0, cx0, VH, rad);
+  gr.addColorStop(0, "rgba(255,110,30," + (0.6 * a).toFixed(3) + ")"); gr.addColorStop(0.4, "rgba(230,50,10," + (0.32 * a).toFixed(3) + ")"); gr.addColorStop(1, "rgba(150,0,0,0)");
+  ctx.fillStyle = gr; ctx.fillRect(0, 0, VW, VH);
+  if (fl > 0.92) { ctx.fillStyle = "rgba(255,150,80," + ((fl - 0.92) * 2.5).toFixed(3) + ")"; ctx.fillRect(0, 0, VW, VH); }
+  var n = Math.round(8 + 46 * a), ps = 3;
+  for (var i = 0; i < n; i++) {
+    var life = 1300 + (i % 6) * 280, k = ((t + i * 977) % life) / life, x0 = h2(i, 7, 991) * VW * 0.42 + Math.sin(t / 300 + i) * 6, y = VH - k * VH * (0.3 + 0.25 * h2(i, 9, 993));
+    var x = side == "L" ? x0 : VW - x0; ctx.fillStyle = "rgba(" + (i % 3 ? "255,190,70," : "255,90,30,") + ((1 - k) * Math.min(1, a * 1.6)).toFixed(3) + ")";
+    ctx.fillRect(Math.round(x / ps) * ps, Math.round(y / ps) * ps, ps, ps); if (i % 4 == 0) ctx.fillRect(Math.round(x / ps) * ps, Math.round(y / ps) * ps + ps, ps, ps);
+  }
 };
 `;
 

@@ -18174,6 +18174,322 @@ plOverlay = function () {
 // بعد ما تسكّر ورقة ملصوقة ترجع لصورة الثلاجة
 var _closeMenuFR = closeMenu;
 closeMenu = function () { var w = FU_PAPER && FU_PAPER.wall; _closeMenuFR(); if (w && FUID.ktFridge) fuOpen(FUID.ktFridge); };
+// ======================================================================
+// ---------- v24: حرارة الجسم — اللب، الجلد (القشرة)، والمكان ----------
+// ======================================================================
+// PS.bt القديم يبقى «مؤشر الحمل الحراري» اللي يحرّك الرجفة والعرق. فوقه:
+//   FUS.core = حرارة اللب (داخل الجسم): ثابتة تقريبًا حول 37 (± شوي حسب الفصل والساعة والجهد)
+//   FUS.skin = حرارة الجلد: تتقلب مع المكان واللبس والشمس والهوا والماء والدفاية والنار والثلج
+//   FUS.skD  = أثر مؤقت على الجلد (ماء مثلج، مكعب ثلج، شاي حار) يرجع للصفر مع الوقت
+FUS.core = 36.9; FUS.skin = 33.4; FUS.skD = 0; FUS.swt = 0; FUS.runM = 0; FUS.htEl = 0;
+FUS.toothEnd = 0; FUS.bfzEnd = 0; FUS.lastIce = -1e9; FUS.v24 = 1; FUS.kkT = 0;
+var KK_LAST = null, KK_WHY = [], KK_DROPS = [], KK_FROST = null, KK_HOT = {}, KK_HOTSCAN = 0, KK_PUSH = 0, KK_BURNT = 0;
+function kkClamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+function kkRect(o) { var x = fuBX(o) + o.x, y = fuBY(o) + o.y; return [x, y, o.w, o.d]; }
+function kkDist(o, px, py) { var r = kkRect(o), dx = Math.max(r[0] - px, 0, px - r[0] - r[2]), dy = Math.max(r[1] - py, 0, py - r[1] - r[3]); return Math.hypot(dx, dy); }
+// نوع القماش من اسم القطعة: الصوف يدفّي أكثر، الحرير والكتان أخف
+function kkFab(id) { var n = (PK[PKDEF[id] && PKDEF[id].item] || {}).name || ""; return n.indexOf("صوف") >= 0 ? 1.3 : (n.indexOf("حرير") >= 0 ? 0.55 : (n.indexOf("كتان") >= 0 ? 0.7 : (n.indexOf("جينز") >= 0 ? 1.1 : 1))); }
+var _fuWarmthKK = fuWarmth;
+fuWarmth = function () { var w = _fuWarmthKK(); fuEqAll().forEach(function (id) { var f = kkFab(id); if (f != 1) w += (FUWARM[fuIK(id)] || 0) * (f - 1); }); return w; };
+// لون القطعة العلوية الخارجية: الغامق يمتص الشمس
+function kkDark() { var t = PS.eq.top, id = t.length ? t[t.length - 1] : null; if (!id) return 0.5; var p = PK[PKDEF[id].item], c = p && p.fu && p.fu.c; if (!c || c.charAt(0) != "#" || c.length < 7) return 0.5; var r = parseInt(c.substr(1, 2), 16), g = parseInt(c.substr(3, 2), 16), b = parseInt(c.substr(5, 2), 16); return 1 - (0.3 * r + 0.59 * g + 0.11 * b) / 255; }
+function kkCovered() { return !!(player.fuBed && player.fuBed.q && player.fuBed.q.cov); }
+function kkStoveHeat() { var o = FUID.ktStove; if (!o || !fuHere(o)) return 0; var lv = (FUS.b1 || 0) + (FUS.b2 || 0) + (FUS.b3 || 0) + (FUS.b4 || 0) + (FUS.oven ? 2 : 0); if (!lv) return 0; return Math.min(1.8, lv * 0.35) * Math.max(0, 1 - kkDist(o, player.x, player.y) / 14); }
+function kkHeaterNear() { var o = FUID.lvHeat; if (!o || !fuHere(o) || !(FUS.htEl > 0.02)) return 0; return FUS.htEl * 3.2 * Math.max(0, 1 - kkDist(o, player.x, player.y) / 12); }
+function kkFridgeCool() { var o = FUID.ktFridge; if (!o || !fuHere(o) || !(FUS.frO || FUS.frzO)) return 0; return (FUS.frzO ? 0.9 : 0.6) * Math.max(0, 1 - kkDist(o, player.x, player.y) / 8); }
+// ---- الحساب: كل فريم مع plTick ----
+plTick = (function (prev) { return function (dt, moved) {
+  prev(dt, moved);
+  var now = absMin(); if (KK_LAST == null || KK_LAST > now || now - KK_LAST > 600) KK_LAST = now; var gm = now - KK_LAST; KK_LAST = now;
+  var bIn = bAt(player.x, player.y), Ta = tempAt(player.x, player.y), why = [];
+  // الدفاية: الشمعات تحمرّ خلال دقيقة، وتبرد على مهلها
+  var hT = (FUS.lvHtL || 0) / 2; FUS.htEl = hT + (FUS.htEl - hT) * Math.exp(-gm / (hT > FUS.htEl ? 1.2 : 6));
+  // الركض الطويل: الدم يندفع للجلد
+  var run = !!(PS.run && moved); FUS.runM = run ? Math.min(40, FUS.runM + gm) : Math.max(0, FUS.runM - gm * 0.5);
+  FUS.skD *= Math.exp(-gm / 7); if (Math.abs(FUS.skD) < 0.01) FUS.skD = 0;
+  var Wm = fuWarmth(), cov = kkCovered(); if (cov) { Wm += 6; why.push("متغطي بالبطانية"); }
+  var tgt = 33.4 + (Ta + Wm * 0.9 - 25) * 0.22;
+  if (!bIn) {
+    var wind = 1.5 * wxIs("breeze") + 3 * wxIs("gale") + 2 * wxIs("thunder") + 4 * (WX.ev && WX.ev.id == "blizzard" ? wxStormAt(player.x, player.y) : 0);
+    if (wind > 0.2) { tgt -= wind * (1 - Math.min(0.8, Wm / 25)); why.push("هوا بارد"); }
+    var day = (1 - nightAmt()) * (1 - wxOC()), sun = 3 * wxIs("sun") + 1.5 * wxIs("haze") + day * (season == 1 ? 1.4 : (season == 3 ? 0.3 : 0.7));
+    if (sun > 0.3) { tgt += sun * (0.7 + kkDark() * 0.6); why.push(wxIs("sun") > 0.2 ? "إشعاع شمسي" : "شمس"); }
+  }
+  var st = kkStoveHeat(); if (st > 0.05) { tgt += st; why.push("قريب من النار"); }
+  var hn = kkHeaterNear(); if (hn > 0.05) { tgt += hn; why.push("جنب الدفاية"); }
+  var fc = kkFridgeCool(); if (fc > 0.05) { tgt -= fc; why.push("برد الثلاجة المفتوحة"); }
+  if (FUS.bWet > 0.05) { tgt -= FUS.bWet * (bIn ? 1.2 : 2); why.push("جسمه مبلول"); }
+  if (FUS.runM > 2) { tgt += Math.min(1.3, FUS.runM * 0.07); why.push("ركض"); } else if (moved) tgt += 0.15;
+  if (tgt > 35.4) tgt = 35.4 + (tgt - 35.4) * 0.35; // العرق يبرّد الجلد لما يتبخّر
+  tgt += FUS.skD; if (FUS.skD < -0.3) why.push("شي بارد"); else if (FUS.skD > 0.2) why.push("شي حار");
+  var rate = 1 / 4;
+  if (FUS.shw && hmInShower()) { var Tw = hm8WaterT(); tgt = Tw + (34 - Tw) * 0.25; rate = 1 / 1.2; why.push(Tw < 25 ? "ماء بارد" : (Tw > 38 ? "ماء حار" : "ماء الدش")); }
+  tgt = kkClamp(tgt, 14, 38.6);
+  FUS.skin += (tgt - FUS.skin) * Math.min(1, gm * rate);
+  // مكعب ثلج باليد يبرّد الكف شوي
+  if (ktHandK("icecube")) FUS.skD = Math.max(-1.5, FUS.skD - gm * 0.04);
+  // اللب: 37 تقريبًا، أقل الفجر وأعلى العصر، وحسب الفصل والجهد والحمل الحراري
+  var h = (clockMin % 1440) / 60, cT = 36.9 + [0, 0.1, 0, -0.1][season] + 0.1 * Math.cos((h - 17) / 24 * 6.2832) + kkClamp((PS.bt - 37) * 0.25, -0.45, 0.6) + Math.min(0.3, FUS.runM * 0.02);
+  FUS.core += (cT - FUS.core) * Math.min(1, gm / 20);
+  // الرجفة لو الجلد برد مرة، والعرق لو سخن
+  var ct = kkClamp((28.5 - FUS.skin) / 5, 0, 1); if (ct > PS.cold) PS.cold += (ct - PS.cold) * Math.min(1, dt * 0.2);
+  var ht = kkClamp((FUS.skin - 35) / 1.4, 0, 1); if (ht > PS.heat) PS.heat += (ht - PS.heat) * Math.min(1, dt * 0.15);
+  var sT = Math.max(PS.heat, ht, FUS.runM > 6 ? Math.min(0.8, FUS.runM / 20) : 0);
+  FUS.swt += (sT - FUS.swt) * Math.min(1, gm / (sT > FUS.swt ? 2 : 6));
+  if (gm > 0) kkSweatClothes(gm);
+  KK_WHY = why;
+  kkHeaterTouch(dt, moved);
+  kkDrops(dt);
+}; })(plTick);
+// ---- العرق على الملابس ----
+function kkSweatClothes(gm) {
+  var sw = FUS.swt > 0.25 ? FUS.swt : 0, chg = false;
+  fuEqAll().forEach(function (id) {
+    var k = fuIK(id); if (k == "sneaker" || k == "shoe" || k == "sandal") return; var s = fuSt(id), q0 = Math.round((s.swt || 0) * 4);
+    if (sw > 0) { s.swt = Math.min(1, (s.swt || 0) + gm * sw * 0.025 * (k == "socks" || k == "hat" ? 0.6 : 1)); s.swW = 1; if (s.swt > 0.3) s.wet = Math.max(s.wet || 0, Math.min(0.32, s.swt * 0.3)); }
+    else if (s.swt > 0.12) { s.swt = Math.max(0.12, s.swt - gm * 0.004); if (s.swW && !(s.wet > 0.05)) s.swW = 0; } // ينشف بس يبقى أثره وريحته
+    if (Math.round((s.swt || 0) * 4) != q0) chg = true;
+  });
+  if (chg) FUICO2 = {};
+}
+var _fuItNameKK = fuItName;
+fuItName = function (id) {
+  var n = _fuItNameKK(id), s = FUST[id]; if (!s) return n;
+  if (s.swt > 0.08) n += s.swW ? " · متعرّقة" : " · فيها عرق";
+  var f = s.food, now = absMin();
+  if (f && f.stEnd) n += now < f.stEnd ? " · حار يطلع منه بخار" : (now < f.stEnd + 20 ? " · دافي" : "");
+  if (s.eggs && kkPanSteam(s) > 0) n += " · البيض حار يطلع منه بخار";
+  return n;
+};
+// ---- قطرات العرق: بكسلات تنزل من الجبهة والجسم ----
+function kkDrops(dt) {
+  if (FUS.swt > 0.28 && player.pose != "shower" && !(FUS.bWet > 0.7)) {
+    var k = (FUS.swt - 0.2) * 5 * dt; KK_PUSH += k;
+    while (KK_PUSH >= 1) {
+      KK_PUSH -= 1; var lie = player.act == "lie" || player.act == "bed", face = Math.random() < 0.45;
+      var x = player.x + (face ? (Math.random() - 0.5) * 2.2 : (Math.random() < 0.5 ? -1 : 1) * (1.6 + Math.random() * 1.2)), y = player.y - (lie ? 2.5 : (face ? 7.6 + Math.random() * 0.8 : 3.5 + Math.random() * 2.5));
+      KK_DROPS.push({ x: x, y: y, vy: 0.6 + Math.random() * 0.8, gy: lie ? y + 1.2 : player.y + 0.4, t: 0, land: 0 });
+    }
+  }
+  KK_DROPS.forEach(function (q) { q.t += dt; if (!q.land) { q.vy += 14 * dt * (q.t > 0.35 ? 1 : 0.15); q.y += q.vy * dt; if (q.y >= q.gy) { q.y = q.gy; q.land = q.t; } } });
+  KK_DROPS = KK_DROPS.filter(function (q) { return !q.land || q.t - q.land < 0.5; }).slice(-60);
+}
+// ---- لمس الدفاية: حرق بالذراع/المعصم/اليد/الفخذ ----
+function kkHeaterTouch(dt, moved) {
+  var o = FUID.lvHeat; if (!o || !fuHere(o) || !(FUS.htEl > 0.35) || player.pose) { KK_BURNT = Math.max(0, KK_BURNT - dt); return; }
+  // اللصقة: واقف لازق فيها (أقرب من 1) ويدفع جسمه باتجاهها
+  var d = kkDist(o, player.x, player.y), r0 = kkRect(o), qx = Math.max(r0[0], Math.min(player.x, r0[0] + r0[2])) - player.x, qy = Math.max(r0[1], Math.min(player.y, r0[1] + r0[3])) - player.y, ql = Math.hypot(qx, qy) || 1, jl = Math.hypot(joyV.x, joyV.y);
+  var push = jl > 0.25 && (joyV.x * qx + joyV.y * qy) / (jl * ql) > 0.5;
+  if (!push || d > 1.05) { KK_BURNT = Math.max(0, KK_BURNT - dt); return; }
+  KK_BURNT += dt; if (KK_BURNT < 0.35) return;
+  var j0 = PS.injuries.filter(function (j) { return j.htr; })[0], now = performance.now();
+  if (j0 && now - (j0.at || 0) < 2500) return;
+  var r = kkRect(o), hR = plHandPos("R"), hL = plHandPos("L"), cx = r[0] + r[2] / 2, cy = r[1] + r[3] / 2;
+  var side = Math.hypot(hR.x - cx, hR.y - cy) <= Math.hypot(hL.x - cx, hL.y - cy) ? "R" : "L", R = side == "R";
+  var parts = R ? ["الفخذ الأيمن", "اليد اليمنى", "المعصم الأيمن", "الذراع اليمنى"] : ["الفخذ الأيسر", "اليد اليسرى", "المعصم الأيسر", "الذراع اليسرى"];
+  var rr = Math.random(), part = parts[rr < 0.4 ? 0 : (rr < 0.7 ? 1 : (rr < 0.87 ? 2 : 3))];
+  var sev = Math.round(10 + FUS.htEl * 14), j = PS.injuries.filter(function (q) { return q.burn && q.part == part; })[0];
+  if (j) { j.sev = Math.min(60, Math.round(j.sev + sev * 0.5)); j.htr = 1; j.at = now; } else PS.injuries.push({ part: part, type: "حرق", sev: sev, bleed: 0, burn: 1, htr: 1, at: now });
+  PL_BURN = { h: side, t0: now }; plHudT = 0; fuSnd("sizzle"); KK_BURNT = 0;
+  // ينطر لورا عن الدفاية
+  var dx = player.x - cx, dy = player.y - cy, dl = Math.hypot(dx, dy) || 1; player.x += dx / dl * 1.2; player.y += dy / dl * 1.2;
+  log("آآخ! ستيفن لصق بشبك الدفاية الحار وصار عنده حرق ب" + part + "… سحب جسمه بسرعة. (برّد الحرق تحت الماي البارد)");
+}
+// ---- اللوحة بالزاوية: الجلد بدل اللب ----
+var _plHudKK = plHud;
+plHud = function () {
+  _plHudKK(); if (pstMin) return;
+  var ds = pstB.querySelectorAll(".px"), Ta2 = Math.round(tempAt(player.x, player.y)), sk = FUS.skin;
+  for (var i = 0; i < ds.length; i++) if (ds[i].innerHTML.indexOf(" الجسم ") >= 0 && ds[i].innerHTML.indexOf("°") >= 0) {
+    var stt = PS.cold > 0.3 ? " يرتجف" : (FUS.swt > 0.3 ? " يعرق" : (sk < 29.5 ? " جلده بارد" : (sk > 35.6 ? " جلده حار" : "")));
+    ds[i].innerHTML = PXI("temp") + " الجلد " + sk.toFixed(1) + "° · المكان " + Ta2 + "°" + stt + " · " + PXI("coat") + " " + Math.round(fuWarmth());
+  }
+  // سطر الألم: كل الآلام بأسمائها
+  var px = ds[0]; if (!px || !PS.injuries.length) return;
+  var L = [], other = 0;
+  PS.injuries.forEach(function (j) {
+    if (j.burn) L.push("حرق ب" + j.part);
+    else if (j.stom) L.push("ألم في المعدة");
+    else if (j.tooth) L.push("ألم أسنان من البرد");
+    else if (j.bfz) L.push("صداع تجمّد");
+    else other++;
+  });
+  if (L.length) px.innerHTML = PXI("injury") + " " + L.join(" · ") + " " + Math.round(plPain()) + "%" + (other ? " · " + other + " جروح" : "");
+};
+// ---- صفحة «حالة ستيفن»: حرارة اللب هنا بس ----
+function kkCoreTxt(c) { return c < 35 ? "انخفاض حرارة خطير" : (c < 36.2 ? "نازلة (برد)" : (c <= 37.4 ? "طبيعية" : (c <= 38 ? "مرتفعة شوي" : "ارتفاع خطير (ضربة حر)"))); }
+function kkSkinTxt(s) { return s < 24 ? "متجمّد" : (s < 29 ? "بارد" : (s < 31.5 ? "بارد شوي" : (s <= 34.8 ? "مرتاح" : (s <= 36 ? "دافي" : "حار")))); }
+var _buildMenuKK = buildMenu;
+buildMenu = function (page) {
+  _buildMenuKK(page); if (page != "body") return;
+  var d = items.querySelector(".body"); if (!d) return;
+  var top = PS.eq.top.length, bot = PS.eq.bot.length, Ta = Math.round(tempAt(player.x, player.y) * 10) / 10;
+  var t = "<br><br>حرارة اللب (داخل الجسم): <b>" + FUS.core.toFixed(1) + "°</b> · " + kkCoreTxt(FUS.core);
+  t += "<br>حرارة الجلد: <b>" + FUS.skin.toFixed(1) + "°</b> · " + kkSkinTxt(FUS.skin);
+  t += "<br>حرارة المكان: <b>" + Ta + "°</b>" + (bAt(player.x, player.y) ? " (داخل)" : " (برا)");
+  t += "<br>دفا الملابس: <b>" + Math.round(fuWarmth()) + "</b> (" + top + " فوق، " + bot + " تحت" + (kkCovered() ? "، ومتغطي" : "") + ")";
+  t += "<br>العرق: <b>" + (FUS.swt > 0.6 ? "يتصبب" : (FUS.swt > 0.28 ? "يعرق" : (FUS.swt > 0.1 ? "خفيف" : "لا"))) + "</b>";
+  if (KK_WHY.length) t += "<br>اللي يأثر على جلده الحين: <b>" + KK_WHY.join("، ") + "</b>";
+  d.innerHTML = d.innerHTML.replace("<br>الألم:", t + "<br><br>الألم:");
+};
+// ---- أكل مكعب الثلج ----
+function kkEatIce(cb) {
+  var s = FUST[cb.id] || {}, melt = s.melt || 0, now = absMin(), z = ktHandPop(cb.h);
+  if (FUDYN[z]) fuDynKill(z); else FUGONE[z] = 1;
+  FUS.skD = Math.max(-6, FUS.skD - 2.4 * (1 - melt * 0.6)); FUS.skin = Math.max(14, FUS.skin - 0.8); PS.thirst = pClamp(PS.thirst + 2);
+  var tj = PS.injuries.filter(function (j) { return j.tooth; })[0];
+  if (tj) tj.sev = Math.min(40, tj.sev + 6); else PS.injuries.push({ part: "الأسنان", type: "ألم أسنان من البرد", sev: 14, bleed: 0, tooth: 1 });
+  FUS.toothEnd = Math.max(FUS.toothEnd, now) + 4;
+  var bf = now - FUS.lastIce < 2; FUS.lastIce = now;
+  if (bf) { var bj = PS.injuries.filter(function (j) { return j.bfz; })[0]; if (!bj) PS.injuries.push({ part: "الراس", type: "صداع تجمّد", sev: 22, bleed: 0, bfz: 1 }); FUS.bfzEnd = now + 1.5; }
+  KK_FROST = { t0: performance.now(), k: bf ? 1.3 : 1 }; fuSnd("freeze"); FUICO2 = {}; plHudT = 0; plActT = 0; plAdvance(0.5);
+  log("ستيفن قرمش مكعب ثلج… برودة قوية نزلت بجسمه وسنونه تنمّلت ووجعته." + (melt < 0.05 ? " كان طالع للتو من الفريزر ولصق بلسانه لحظة." : "") + (bf ? " وثاني واحد ورا بعض: تجمّد دماغ! صداع حاد بين عيونه." : ""));
+}
+// ---- الأكل الحار: بخار كم دقيقة ----
+function kkSteamDur(c) { return c < 1 ? 0 : Math.min(8, 3 + (c - 1) * 8); }
+function kkPanSteam(P) { if (!P || !P.eggs || P.hotT == null) return 0; var e = P.hotT + kkSteamDur(P.cook || 0) - absMin(); return e > 0 ? e : 0; }
+var _ktEggMoveKK = ktEggMove;
+ktEggMove = function (plate, tool) {
+  var pan = ktPan(), P = pan && pan.st, hotT = P && P.hotT, ck = P && P.cook; _ktEggMoveKK(plate, tool);
+  var pl = FUST[plate.id]; if (!pl || !pl.food || !P || P.eggs) return;
+  var e = (hotT == null ? -1e9 : hotT) + kkSteamDur(ck || 0) - 0.5; if (e > absMin()) { pl.food.stEnd = e; KK_HOT[plate.id] = 1; FUICO2 = {}; }
+};
+var _ktEatKK = ktEat;
+ktEat = function (pid) {
+  var f = (FUST[pid] || {}).food, now = absMin();
+  if (f && f.stEnd && now < f.stEnd) { var m = Math.ceil(f.stEnd - now); log("البيض يطلع منه بخار… حار مرة، بيحرق لسانه. ستيفن ينطر يبرد شوي (تقريبًا " + m + (m > 2 ? " دقايق" : " دقيقة") + ") أو ينفخ عليه."); return; }
+  var warm = f && f.stEnd && now < f.stEnd + 20; _ktEatKK(pid); if (warm) { FUS.skD = Math.min(1, FUS.skD + 0.3); log("كان دافي وحلو."); }
+};
+// ---- الأفعال ----
+plActions = (function (prev) { return function () {
+  var a = prev(); if (player.pose == "toilet" || player.pose == "shower") return a;
+  function A(l, f, d, ic) { a.unshift([l, f, !!d, ic || "food"]); }
+  var cb = ktHandK("icecube"); if (cb) A("كل مكعب ثلج", function () { kkEatIce(cb); }, false, "food");
+  var pl = ktHand(function (id, k) { var f = (FUST[id] || {}).food; return f && f.stEnd && absMin() < f.stEnd; });
+  if (pl) A("انفخ على الأكل يبرد", function () { var f = fuSt(pl.id).food; f.stEnd -= 1; plAdvance(0.5); FUICO2 = {}; log(absMin() >= f.stEnd ? "ستيفن نفخ على البيض… البخار خف وصار دافي. يقدر ياكل الحين." : "ستيفن نفخ على البيض. البخار خف شوي."); }, false, "food");
+  // الشرب البارد: الماء المثلج أو اللي طالع من الثلاجة يبرّد الجلد
+  a.forEach(function (x) {
+    if (!x[0] || x.kk || x[0].indexOf("اشرب") != 0 || x[0].indexOf("شاي") >= 0) return; var f0 = x[1]; x.kk = 1;
+    x[1] = function () {
+      var g = ktHand(function (id, k) { return (FUST[id] || {}).fill > 0 || k == "wbottle" || k == "milk"; }), s = g ? FUST[g.id] || {} : {}, th = PS.thirst;
+      var ice = (s.ice || 0) > 0, cold = s.cT != null && absMin() - s.cT < 30; f0();
+      if (PS.thirst > th + 0.5 && (ice || cold)) { FUS.skD = Math.max(-6, FUS.skD - (ice ? 0.9 : 0.45)); plHudT = 0; log(ice ? "الماء المثلج نزل بارد بحلقه… جسمه برد من جوا." : "بارد من الثلاجة… انتعش."); }
+    };
+  });
+  return a;
+}; })(plActions);
+var _lvSipKK = lvSip;
+lvSip = function (cup) { var T = lvTeaT(cup.id, 14), f0 = fuSt(cup.id).fill; _lvSipKK(cup); if (fuSt(cup.id).fill < f0 - 6 && T > 45) FUS.skD = Math.min(1.2, FUS.skD + 0.35); };
+// ---- الوقت: البرد بالثلاجة، نهاية ألم الأسنان، وتسجيل الأكل الحار ----
+var _fuTickKK = fuTick;
+fuTick = function (dt) {
+  _fuTickKK(dt); var now = absMin(); if (FUS.kkT == null || FUS.kkT > now) FUS.kkT = now; var m = now - FUS.kkT; if (m < 0.5) return; FUS.kkT = now;
+  FUC.fridge.s.forEach(function (sec, si) { if (si > 4) return; sec.slots.forEach(function (id) { var s = id && FUST[id]; if (id && (s && s.fill > 0 || fuIK(id) == "wbottle" || fuIK(id) == "milk")) fuSt(id).cT = now; }); });
+  if (FUS.toothEnd && now >= FUS.toothEnd) { FUS.toothEnd = 0; PS.injuries = PS.injuries.filter(function (j) { return !j.tooth; }); plHudT = 0; log("ألم أسنان ستيفن من الثلج راح."); }
+  Object.keys(FUST).forEach(function (id) { var s = FUST[id]; if (s && s.swt && !fuWorn(id) && ((s.dirt || 0) < 0.02 || s.wet > 0.9)) { delete s.swt; delete s.swW; FUICO2 = {}; } }); // انغسلت
+  if (FUS.bfzEnd && now >= FUS.bfzEnd) { FUS.bfzEnd = 0; PS.injuries = PS.injuries.filter(function (j) { return !j.bfz; }); plHudT = 0; }
+  kkScan();
+  for (var i = 0; i < 4; i++) { var id = FUC.ktStove.s[i].slots[0]; if (id && FUST[id] && FUST[id].eggs) KK_HOT[id] = 1; }
+  Object.keys(KK_HOT).forEach(function (id) {
+    var s = FUST[id], st = kkHotState(id); if (!s) { delete KK_HOT[id]; return; }
+    if (s.kkS !== st) { s.kkS = st; FUICO2 = {}; KT_LAYC = {}; if (st == 1 && s.food) log("البخار خف عن البيض… صار دافي وينآكل."); }
+    if (!st && !(s.food && s.food.stEnd && now < s.food.stEnd + 20) && !s.eggs) delete KK_HOT[id];
+  });
+};
+function kkScan() { if (KK_HOTSCAN) return; KK_HOTSCAN = 1; Object.keys(FUST).forEach(function (id) { var s = FUST[id]; if (s && ((s.food && s.food.stEnd) || s.eggs)) KK_HOT[id] = 1; }); }
+// 2 = يطلع بخار · 1 = دافي · 0 = عادي
+function kkHotState(id) { var s = FUST[id]; if (!s) return 0; var now = absMin(); if (s.food && s.food.stEnd) return now < s.food.stEnd ? 2 : (now < s.food.stEnd + 20 ? 1 : 0); return kkPanSteam(s) > 0 ? 2 : 0; }
+var _fuSigKK = fuSig;
+fuSig = function (id) { var s = FUST[id], b = _fuSigKK(id); if (!s) return b; return b + (s.swt > 0.08 ? "w" + Math.round(s.swt * 4) : "") + (KK_HOT[id] && kkHotState(id) == 2 ? "H" : ""); };
+// الأيقونة: بقع العرق الغامقة على الملابس، وخيوط بخار فوق الأكل الحار
+var _fuIcoKK = fuIco;
+fuIco = function (id) {
+  var s = FUST[id], d = PKDEF[id], hot = s && KK_HOT[id] && kkHotState(id) == 2;
+  if (!s || !d || !(s.swt > 0.08 || hot)) return _fuIcoKK(id);
+  var key = d.item + "|" + fuSig(id) + "|kk"; if (FUICO2[key]) return FUICO2[key];
+  var base = _fuIcoKK(id); if (!base) return base; var c = mk(base.width, base.height), g = c.getContext("2d"), r = mul(hs(id) + 91); g.drawImage(base, 0, 0);
+  if (s.swt > 0.08) {
+    g.globalCompositeOperation = "source-atop"; var a = Math.min(0.32, 0.1 + s.swt * 0.25);
+    g.fillStyle = "rgba(30,24,20," + a.toFixed(2) + ")"; [[12, 17], [31, 17]].forEach(function (p) { g.fillRect(p[0], p[1], 4, 5); g.fillRect(p[0] + 1, p[1] + 5, 2, 2); });
+    for (var i = 0; i < 8 * s.swt; i++) { g.fillRect(15 + r() * 16 | 0, 12 + r() * 4 | 0, 2, 1); }
+    g.globalCompositeOperation = "source-over";
+  }
+  if (hot) for (var j = 0; j < 3; j++) { var x = 16 + j * 6; for (var y = 0; y < 9; y++) { g.fillStyle = "rgba(255,255,255," + (0.75 - y * 0.07).toFixed(2) + ")"; g.fillRect(x + (((y + j) >> 1) % 2), 12 - y, 1, 1); } }
+  return (FUICO2[key] = c);
+};
+// ---- الرسم: البخار المتحرك فوق الأكل الحار، قطرات العرق، وحواف الصقيع ----
+function kkSteamPuffs(px, py, t, seed, a0) {
+  var U = 1 / FR;
+  for (var j = 0; j < 9; j++) {
+    var ph = (t / 2600 + j / 9 + seed * 0.13) % 1, a = (a0 || 0.5) * (ph < 0.15 ? ph / 0.15 : 1 - (ph - 0.15) / 0.85), sz = Math.round(2 + ph * 3) * U * 0.5;
+    var wx = Math.round((Math.sin(t / 420 + j * 2.3 + seed) * (1 + ph * 2.5) + (j % 3 - 1) * 1.6) * 2) / 2 * U;
+    ctx.fillStyle = "rgba(238,242,250," + a.toFixed(2) + ")"; ctx.fillRect(px + wx - sz / 2, py - ph * 9 * U - sz / 2, sz, sz);
+  }
+}
+var _ktOverlaysKK = ktOverlays;
+ktOverlays = function (o, x, y) {
+  _ktOverlaysKK(o, x, y); kkScan();
+  var t = performance.now(), P = 1 / FR;
+  Object.keys(KK_HOT).forEach(function (id, n) {
+    if (kkHotState(id) != 2) return; var L = ktCtSecOf(id); if (!L || KT_FUID[L[0]] != o.id) return;
+    if (L[0] == "ktStove" && (FUS["b" + (L[1] + 1)] || 0) > 0) return; // على نار شغالة: بخارها مرسوم من قبل
+    ktLay(L[0], L[1]).some(function (q) {
+      if (q.ids.indexOf(id) < 0) return false; var qq = L[0] == "ktEast" ? ktEastTr(q, Math.round(o.pad[2] * FR)) : q, dm = ktDims(id);
+      kkSteamPuffs(x + qq.u * P, y + (qq.v - dm[1] - 2) * P, t, n, 0.75); return true;
+    });
+  });
+};
+var _plOverlayKK = plOverlay;
+plOverlay = function () {
+  _plOverlayKK();
+  var p = player; if (!p) return; var s = scale(), t = performance.now();
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (visible(p, mode())) {
+    // بخار فوق الصحن أو المقلاة اللي باليد
+    ["L", "R"].forEach(function (h) { var it = PS.hands[h]; if (!it || !KK_HOT[it.id] || kkHotState(it.id) != 2 || p.act == "lie" || p.act == "bed") return; var hp = plHandPos(h);
+      ctx.save(); ctx.translate(VW / 2 - cam.x * s, VH / 2 - cam.y * s); ctx.scale(s, s); kkSteamPuffs(hp.x, hp.y - 1.5, t, h == "R" ? 1 : 2, 0.75); ctx.restore(); });
+    // قطرات العرق
+    var u = Math.max(1, Math.round(s * 0.45));
+    KK_DROPS.forEach(function (q) {
+      var a = q.land ? Math.max(0, 0.7 - (q.t - q.land) * 1.4) : 0.85, X = Math.round(VW / 2 + (q.x - cam.x) * s), Y = Math.round(VH / 2 + (q.y - cam.y) * s);
+      ctx.fillStyle = "rgba(186,224,255," + a.toFixed(2) + ")";
+      if (q.land) ctx.fillRect(X - u, Y, u * 3, u); else { ctx.fillRect(X, Y, u, u * 2); ctx.fillStyle = "rgba(255,255,255," + (a * 0.9).toFixed(2) + ")"; ctx.fillRect(X, Y, u, u); }
+    });
+  }
+  // حواف الصقيع: تطلع فجأة بعد مكعب الثلج وتذوب على مهل
+  if (KK_FROST) {
+    var e = t - KK_FROST.t0, A = e < 110 ? e / 110 : (e < 1600 ? 1 : Math.max(0, 1 - (e - 1600) / 5200)); if (A <= 0) { KK_FROST = null; return; }
+    A *= KK_FROST.k > 1 ? 1 : 0.85; if (SET.fx === false) A *= 0.5;
+    var gr = ctx.createRadialGradient(VW / 2, VH / 2, Math.min(VW, VH) * 0.32, VW / 2, VH / 2, Math.max(VW, VH) * 0.78);
+    gr.addColorStop(0, "rgba(200,232,255,0)"); gr.addColorStop(0.65, "rgba(200,232,255," + (0.25 * A).toFixed(3) + ")"); gr.addColorStop(1, "rgba(225,244,255," + (0.6 * A).toFixed(3) + ")");
+    ctx.fillStyle = gr; ctx.fillRect(0, 0, VW, VH);
+    var ps = 4, dep = Math.min(VW, VH) * 0.13 * A * KK_FROST.k;
+    var crys = function (i, ex, ey, inx, iny) {
+      var L = dep * (0.35 + 0.65 * h2(i, 3, 771)), n = Math.ceil(L / ps);
+      for (var k = 0; k < n; k++) { var ax = ex + inx * k * ps + (h2(i, k, 773) - 0.5) * ps * 2 * (inx ? 0 : 1), ay = ey + iny * k * ps + (h2(i, k, 775) - 0.5) * ps * 2 * (iny ? 0 : 1), al = A * (1 - k / n) * 0.9;
+        ctx.fillStyle = (k + i) % 3 ? "rgba(240,250,255," + al.toFixed(3) + ")" : "rgba(170,214,246," + al.toFixed(3) + ")"; ctx.fillRect(Math.round(ax / ps) * ps, Math.round(ay / ps) * ps, ps, ps);
+        if (k % 3 == 1) { ctx.fillRect(Math.round(ax / ps) * ps + (iny ? ps : 0), Math.round(ay / ps) * ps + (inx ? ps : 0), ps, ps); ctx.fillRect(Math.round(ax / ps) * ps - (iny ? ps : 0), Math.round(ay / ps) * ps - (inx ? ps : 0), ps, ps); } }
+    };
+    var nx = Math.ceil(VW / 10), ny = Math.ceil(VH / 10), i2;
+    for (i2 = 0; i2 < nx; i2++) { crys(i2, i2 * 10, 0, 0, 1); crys(i2 + 500, i2 * 10, VH - ps, 0, -1); }
+    for (i2 = 0; i2 < ny; i2++) { crys(i2 + 1000, 0, i2 * 10, 1, 0); crys(i2 + 1500, VW - ps, i2 * 10, -1, 0); }
+  }
+};
+// ---- صوت التجمّد السريع: قرمشة ثلج + طقطقة كريستال ----
+var _fuSndKK = fuSnd;
+fuSnd = function (k, o) {
+  if (k != "freeze") { _fuSndKK(k, o); return; }
+  if (!SND.ctx || !SND.on) return;
+  try {
+    var t = SND.ctx.currentTime + 0.01, r = Math.random;
+    sNoise(t, 0.09, "bandpass", 1400, 1.5, 0.35, 0.002); sNoise(t + 0.08, 0.07, "bandpass", 1800, 1.5, 0.28, 0.002);
+    for (var i = 0; i < 9; i++) sNoise(t + 0.12 + i * 0.035 + r() * 0.02, 0.03, "highpass", 6500 + r() * 2500, 1, 0.12, 0.001);
+    sTone(t + 0.1, 0.45, 3400, 1500, 0.035, "sine", 0.01); sNoise(t + 0.1, 0.6, "highpass", 5200, 0.6, 0.05, 0.05);
+  } catch (e) {}
+};
+// بعد التحميل: نعيد قائمة الأكل الحار من الحفظ
+var _resetKK = reset;
+reset = function () { var r = _resetKK.apply(this, arguments); KK_HOT = {}; KK_HOTSCAN = 0; KK_LAST = null; KK_DROPS = []; KK_FROST = null; kkScan(); return r; };
 `;
 
 const PAGE_CSS = `#joy{position:fixed;left:18px;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);width:104px;height:104px;border-radius:50%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.3);z-index:15;touch-action:none}

@@ -18541,15 +18541,15 @@ var KK_DISP = [
   { o: "prVan", si: 0, r: [12, 2, 16, 56], rot: "E", dz: 0.5 },
   { o: "prSide", si: 0, r: [0, 6, 24, 15], ui: [8, 11, 202, 125] },
   { o: "gbToilet", si: 0, r: [2, -15, 20, 16] },
-  { o: "gbSink", si: 0 },
+  { o: "gbSink", si: 0, ui: [22, 200, 212, 46] },
   { o: "washer", si: 1 }, { o: "dryer", si: 1 }
 ];
 var KK_DISPC = {}, KK_DISPO = {};
 KK_DISP.forEach(function (R) { R.key = R.o + ":" + R.si; (KK_DISPO[R.o] = KK_DISPO[R.o] || []).push(R); });
 // دقة الطبقة: بكسل الأيقونة = بكسل الطبقة (46 بكسل = 46 / KT_KI بكسل FR بالعالم)
-var KK_DS = KT_KI;
+var KK_DS = KT_KI * 2; // ضعف دقة الأيقونة: كذا ×1.5 يطلع 3 بكسل طبقة لكل بكسل أيقونة بالضبط
 // حجم كل الأغراض بطبقة الإظهار (رقم واحد للكل، بدون استثناء). رقم صحيح عشان البكسل يتكبّر نظيف
-var KK_DSZ = 1;
+var KK_DSZ = 1.5;
 function kkDispOK(R, id) { var k = fuIK(id); if (R.except && R.except.indexOf(k) >= 0) return false; return !R.only || R.only.indexOf(k) >= 0; }
 function kkDispRect(R, o) {
   if (R.r) return R.r; var W = o.w * FR, D = o.d * FR;
@@ -18590,6 +18590,8 @@ function kkDispLayer(R, o) {
     var G = kkGroupImg(L, gq); if (!G) return; var ux = G.cx, uy = R.dz != null ? R.dz : G.cy;
     G.wx = R.rot == "E" ? uy * w : R.rot == "W" ? (1 - uy) * w : ux * w; G.wy = R.rot == "E" ? (1 - ux) * h : R.rot == "W" ? ux * h : uy * h; G.ids = gq.ids;
     G.dw = Math.max(1, Math.round(G.c.width * k)); G.dh = Math.max(1, Math.round(G.c.height * k));
+    // الغرض يبقى داخل السطح لو يتسع (نحركه لداخل، ما نقصه): ما يعلق بالهوا على الحافة
+    var hw = G.dw / KK_DS / 2 - 1; G.wx = w >= 2 * hw ? Math.max(hw, Math.min(w - hw, G.wx)) : w / 2; G.wy = Math.max(Math.min(2, h), Math.min(h, G.wy));
     G.x = Math.round(G.wx * KK_DS - G.ax * k); G.y = Math.round(G.wy * KK_DS - G.ay * k);
     if (!isFinite(G.x) || !isFinite(G.y) || !isFinite(G.dw) || !isFinite(G.dh)) { G.c.width = 0; return; } // رقم خربان = نتخطى الغرض بدل خطأ سفاري
     GS.push(G);
@@ -18679,6 +18681,19 @@ fuIcoBB = function (im) {
 };
 // اسم التسريحة بالعالم نفس اسمها بالصورة (كانت «تسريحة ليلى (مراية ومكياج بسيط)» فتبان كأنها قطعة ثانية)
 if (FUID.prVan) FUID.prVan.n = FUC.prVan.n;
+// ---- المغسلة بالعالم بنفس نسب صورتها ----
+// قبل: الحوض بالعالم ياخذ 81% من عرض المغسلة (الحافة 3 بكسل)، وبالصورة 47% والأغراض لها مكان يمين ويسار.
+// الحين الحوض بالعالم محسوب من نفس أرقام الصورة (HM8_B داخل HM7.rim)، فالطبقة تحط الأغراض على الحافة مو بالحوض
+var _hmPaintSinkKK = hmPaintSink;
+hmPaintSink = function (o, g, rng) {
+  _hmPaintSinkKK(o, g, rng);
+  var W = o.w * FR, D = o.d * FR, t = o.pad[2] * FR, R0 = HM7.rim, cx = W * (HM8_B.cx - R0[0]) / R0[2], cy = t + D * (HM8_B.cy - R0[1]) / R0[3], rx = W * HM8_B.rx / R0[2], ry = D / 2 - 3;
+  hm7Cer(g, 0, t, W, D, "#f5f6f4", "#ffffff", "#d8dbd9");
+  fEl(g, cx, cy, rx, ry, "#d5dde1"); fEl(g, cx, cy + 0.5, rx - 1, ry - 1, "#e4eaed"); fEl(g, cx + 0.5, cy + 1.5, rx - 2.5, ry - 3.5, "#ced9df");
+  fEl(g, cx, cy + 2, 1.4, 1, "#7d878d"); fP(g, cx, cy + 1, "#c4ccd1"); fR(g, cx - 1, t + 4, 2, 1, "#a4aeb5");
+  fR(g, cx - 1, t, 3, 2, "#b4bec6"); fR(g, cx - 1, t + 1, 2, 5, "#c4ccd3"); fR(g, cx - 1, t + 1, 1, 5, "#f2f6f8"); fR(g, cx - 1, t + 5, 2, 1, "#8d989f");
+  fR(g, cx + 1, t - 1, 4, 1, FUS.bTap ? "#9fb3c2" : "#c8d0d6"); fP(g, cx + 4, t - 1, "#eef3f6");
+};
 `;
 
 const PAGE_CSS = `#joy{position:fixed;left:18px;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);width:104px;height:104px;border-radius:50%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.3);z-index:15;touch-action:none}

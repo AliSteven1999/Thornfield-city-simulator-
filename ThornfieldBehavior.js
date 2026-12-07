@@ -18568,13 +18568,13 @@ function kkDispGroups(R, C) {
 // صورة المجموعة نفسها بمقياس صورة القطعة (1 بكسل أيقونة = 1 بكسل)، ونقطة ارتكازها (أسفلها بالنص)
 function kkGroupImg(L, gq) {
   if (L.lay == "free") {
-    var gw = Math.ceil(gq.w) + 4, gh = Math.ceil(gq.h) + 4, c = mk(gw, gh), g = c.getContext("2d"); g.imageSmoothingEnabled = false;
+    var gw = Math.ceil(gq.w) + 4, gh = Math.ceil(gq.h) + 4, c = mk(gw, gh), g = c.getContext("2d"); if (!g) return null; g.imageSmoothingEnabled = false;
     var g2 = {}; for (var q in gq) g2[q] = gq[q]; g2.x0 = 2; g2.y0 = 2; fuDrawGroup(g, g2);
     return { c: c, cx: (gq.x0 + gq.w / 2 - L.r[0]) / L.r[2], cy: (gq.y0 + gq.h - L.r[1]) / L.r[3], ax: gw / 2, ay: gh - 2 };
   }
   // rest: الكومة مثل صورة القطعة (لين 3، مزاحة 4 بكسل)، وبعمق السطح
   var n = gq.ids.length, top = fuIco(gq.ids[n - 1]); if (!top) return null; var bb = fuIcoBB(top), m = Math.min(3, n);
-  var c2 = mk(bb.w + 4 * (m - 1) + 4, bb.h + 4), g3 = c2.getContext("2d"); g3.imageSmoothingEnabled = false;
+  var c2 = mk(bb.w + 4 * (m - 1) + 4, bb.h + 4), g3 = c2.getContext("2d"); if (!g3) return null; g3.imageSmoothingEnabled = false;
   for (var k = m - 1; k >= 0; k--) { var im = fuIco(gq.ids[n - 1 - k]); if (im) g3.drawImage(im, 2 + 4 * (m - 1) - k * 4 - bb.x, 2 - bb.y); }
   return { c: c2, cx: (gq.x - L.r[0]) / L.r[2], cy: L.base != null ? (L.base - L.r[1]) / L.r[3] : 0.62, ax: c2.width - bb.w / 2 - 2, ay: c2.height - 2 };
 }
@@ -18582,8 +18582,11 @@ function kkGroupImg(L, gq) {
 function kkDispLayer(R, o) {
   var C = FUC[o.ct], rc = kkDispRect(R, o), sig = R.key + "|" + rc.join(",") + "|" + (R.rot || "") + "|" + KK_DSZ + "|" + kkDispSig(R), c0 = KK_DISPC[R.key];
   if (c0 && c0.sig == sig) return c0;
-  var M = KK_DSM, w = rc[2], h = rc[3], cv = mk(Math.ceil((w + 2 * M) * KK_DS), Math.ceil((h + 2 * M) * KK_DS)), g = cv.getContext("2d"), pos = [], k = KK_DS / KT_KI * KK_DSZ;
-  g.imageSmoothingEnabled = false;
+  // كانفس واحد لكل سطح، نعيد استخدامه (الجوال يعدّ ذاكرة الكانفس، ولو خلصت getContext يرجع null ويوقف اللعبة)
+  var M = KK_DSM, w = rc[2], h = rc[3], cw = Math.ceil((w + 2 * M) * KK_DS), chh = Math.ceil((h + 2 * M) * KK_DS), cv = c0 && c0.cv, pos = [], k = KK_DS / KT_KI * KK_DSZ;
+  if (cv && cv.width == cw && cv.height == chh) { var g0 = cv.getContext("2d"); g0.setTransform(1, 0, 0, 1, 0, 0); g0.clearRect(0, 0, cw, chh); }
+  else { if (cv) { cv.width = 0; cv.height = 0; } cv = mk(cw, chh); }
+  var g = cv.getContext("2d"); if (!g) throw new Error("kkDisp: no canvas context"); g.imageSmoothingEnabled = false;
   var L = kkDispGroups(R, C);
   // مكان كل مجموعة بالسطح (بكسل FR)، ولو القطعة مدوّرة ندوّر الترتيب معها. اللي قدّام يترسم آخر
   var GS = [];
@@ -18593,7 +18596,7 @@ function kkDispLayer(R, o) {
   });
   GS.sort(function (a, b) { return a.wy - b.wy; }).forEach(function (G) {
     var px = (M + G.wx) * KK_DS, py = (M + G.wy) * KK_DS, dw = Math.round(G.c.width * k), dh = Math.round(G.c.height * k);
-    g.drawImage(G.c, Math.round(px - G.ax * k), Math.round(py - G.ay * k), dw, dh);
+    g.drawImage(G.c, Math.round(px - G.ax * k), Math.round(py - G.ay * k), dw, dh); G.c.width = 0; G.c.height = 0; // نفضّي الكانفس المؤقت فورًا
     pos.push({ ids: G.ids, x: G.wx, y: G.wy - dh * 0.5 / KK_DS });
   });
   return (KK_DISPC[R.key] = { sig: sig, cv: cv, pos: pos, rc: rc });
@@ -18608,7 +18611,8 @@ fuDrawRaw0 = function (o) {
   try { _fuDrawRaw0DISP(o); } finally { keep.forEach(function (q) { q[0].slots = q[1]; }); }
   var bx = fuBX(o), by = fuBY(o), t = performance.now(), sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false;
   Rs.forEach(function (R) {
-    if (!C.s[R.si]) return; var Ly = kkDispLayer(R, o), rc = Ly.rc, x0 = bx + o.x + rc[0] / FR, y0 = by + o.y - o.H + rc[1] / FR;
+    if (!C.s[R.si]) return; var Ly; try { Ly = kkDispLayer(R, o); } catch (e) { delete KK_DISPC[R.key]; kkDrawErr(e); return; }
+    var rc = Ly.rc, x0 = bx + o.x + rc[0] / FR, y0 = by + o.y - o.H + rc[1] / FR;
     if (Ly.pos.length) ctx.drawImage(Ly.cv, x0 - KK_DSM / FR, y0 - KK_DSM / FR, Ly.cv.width / (KK_DS * FR), Ly.cv.height / (KK_DS * FR));
     // البخار فوق الصحن الحار من مكانه بالطبقة
     Ly.pos.forEach(function (p, n) { if (!p.ids.some(function (id) { return KK_HOT[id] && kkHotState(id) == 2; })) return; kkSteamPuffs(x0 + p.x / FR, y0 + (p.y - 2) / FR, t, n, 0.75); });
@@ -18618,6 +18622,23 @@ fuDrawRaw0 = function (o) {
 // البخار العام (kt_k) ما يرسم فوق سطح عليه طبقة إظهار
 var _kkSurfPosDISP = kkSurfPos;
 kkSurfPos = function (o, C, si, id) { if (KK_DISPO[o.id] && KK_DISPO[o.id].some(function (R) { return R.si == si; })) return null; return _kkSurfPosDISP(o, C, si, id); };
+// ---- شبكة أمان: أي خطأ بالرسم أو التحديث ما يوقف اللعبة ----
+// قبل: خطأ وحده بنص الرسم يكسر حلقة الإطارات (requestAnimationFrame ما ينطلب مرة ثانية)، فاللاعب يختفي والجويستك يوقف
+var KK_ERRS = {};
+function kkDrawErr(e) {
+  var m = String(e && e.message || e).slice(0, 120); if (KK_ERRS[m]) return; KK_ERRS[m] = 1;
+  try { console.error(e); } catch (e2) {}
+  try { log("صار خطأ بالرسم وكملت اللعبة: " + m); } catch (e3) {}
+}
+var _drawKKSAFE = draw;
+draw = function () {
+  try { _drawKKSAFE(); } catch (e) {
+    for (var i = 0; i < 24; i++) ctx.restore(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
+    kkDrawErr(e);
+  }
+};
+var _updateKKSAFE = update;
+update = function (dt) { try { _updateKKSAFE(dt); } catch (e) { kkDrawErr(e); } };
 `;
 
 const PAGE_CSS = `#joy{position:fixed;left:18px;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);width:104px;height:104px;border-radius:50%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.3);z-index:15;touch-action:none}

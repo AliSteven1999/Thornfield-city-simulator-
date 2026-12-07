@@ -17462,7 +17462,8 @@ plOverlay = function () {
 // السلال اللي تاخذ كيس (أي سلة جديدة تنضاف هنا بس). الكيس واحد بكل السلال، وياخذ 0.2 من مساحة السلة
 var TB_BINS = { trash: { fid: "trash", n: "سلة المهملات" }, ktTrash: { fid: "ktTrashO", n: "سلة مهملات المطبخ" } };
 var TB_BAG = 0.2;
-fuIt("kt_tbag", "tbag", "كيس زبالة مربوط", "#1e1e22", 1, { c2: "#3a3a42", info: "كيس زبالة أسود مربوط من فوق. مكانه حاوية الزبالة برا." });
+fuIt("kt_tbag", "tbag", "كيس زبالة", "#1e1e22", 1, { c2: "#3a3a42", info: "كيس زبالة أسود مربوط من فوق. مكانه حاوية الزبالة برا." });
+FUICT.kt_tbag = { scene: "tbag", cap: 12 };
 hmK("tbag");
 Object.keys(TB_BINS).forEach(function (k) { if (FUS["bag_" + k] == null) FUS["bag_" + k] = 1; });
 function tbBinOfSec(s) { for (var k in TB_BINS) if (FUC[k] && FUC[k].s[0] === s) return k; return null; }
@@ -17474,7 +17475,8 @@ lvSecUsed = function (s) { var v = _lvSecUsedTB(s), k = tbBinOfSec(s); if (k && 
 var _fuUsedTB = fuUsed;
 fuUsed = function (C) { var v = _fuUsedTB(C); if (TB_BINS[C.id] && FUS["bag_" + C.id] && !(LV3_SEC && LV3_SEC.C === C)) v = Math.round((v + TB_BAG) * 10) / 10; return v; };
 var _fuVolTB = fuVol;
-fuVol = function (id) { if (fuIK(id) == "tbag") return Math.round((TB_BAG + ((FUST[id] || {}).vol || 0) * 0.85) * 10) / 10; return _fuVolTB(id); };
+function tbInVol(id) { var C = FUC["i:" + id], v = 0; if (C) C.s[0].slots.forEach(function (z) { if (z) v += fuVol(z); }); return v || ((FUST[id] || {}).vol || 0); }
+fuVol = function (id) { if (fuIK(id) == "tbag") return Math.round((TB_BAG + tbInVol(id) * 0.85) * 10) / 10; return _fuVolTB(id); };
 // بدون كيس ما ينرمى شي بالسلة، والكيس المربوط ما يرجع للسلة
 var _fuPutAtTB = fuPutAt;
 fuPutAt = function (ct, si, hh, x, y) {
@@ -17496,10 +17498,11 @@ function tbTie(ct) {
   var L = tbItems(ct); if (!FUS["bag_" + ct]) { log("ما في كيس بالسلة."); return; }
   if (!L.length) { log("الكيس فاضي. ما يحتاج تربطه."); return; }
   var h = !PS.hands.R ? "R" : (!PS.hands.L ? "L" : null); if (!h) { log("يدين ستيفن مليانة. نزّل شي عشان يشيل الكيس."); return; }
-  var id = fuDynNew("kt_tbag"), v = 0, keys = [];
-  L.forEach(function (z) { v += _fuVolTB(z); var k = PKDEF[z] ? PKDEF[z].item : z; if (keys.indexOf(k) < 0) keys.push(k); [z].concat(fuStk(z)).forEach(function (q) { FUGONE[q] = 1; delete FUPOS[q]; delete FUST[q]; }); });
+  var id = fuDynNew("kt_tbag"), v = 0;
+  var IC = fuItemCt(id), r9 = mul(hs(id));
+  L.forEach(function (z) { v += fuVol(z); IC.s[0].slots.push(z); FUPOS[z] = [Math.round(58 + r9() * 104), Math.round(92 + r9() * 70)]; });
   FUC[ct].s[0].slots = []; FUS["bag_" + ct] = 0;
-  var s = fuSt(id); s.vol = Math.round(v * 10) / 10; s.n = L.length; s.inn = keys.slice(0, 12); s.from = ct;
+  var s = fuSt(id); s.vol = Math.round(v * 10) / 10; s.from = ct;
   PKDEF[id].size = Math.max(2.2, Math.min(7, 1.6 + Math.sqrt(fuVol(id)) * 1.4));
   PS.hands[h] = { key: "kt_tbag", id: id }; fuSnd("paper"); plAdvance(1);
   log("ستيفن جمع أطراف الكيس، لفّها وربطها عقدة، وسحبه من " + TB_BINS[ct].n + ". الكيس فيه " + (L.length == 1 ? "غرض واحد" : (L.length == 2 ? "غرضين" : L.length + (L.length > 10 ? " غرض" : " أغراض"))) + (v > 3 ? " وثقيل." : " وخفيف.") + " السلة صارت بدون كيس."); tbRefresh(ct);
@@ -17551,7 +17554,7 @@ fuHandTap = function (h) {
 };
 // ---- الرسم: الكيس بالسلة (أسود مثني على الحافة)، والكيس المربوط يكبر حسب اللي فيه ----
 var _fuSigTB = fuSig;
-fuSig = function (id) { var s = FUST[id], b = _fuSigTB(id); return s && s.vol ? b + "v" + Math.round(s.vol * 2) : b; };
+fuSig = function (id) { var b = _fuSigTB(id); return fuIK(id) == "tbag" ? b + "v" + Math.round(tbInVol(id) * 2) : b; };
 var _hmIcoTB = hmIco;
 hmIco = function (g, k, c, c2, rng, st, key) {
   if (k != "tbag") return _hmIcoTB(g, k, c, c2, rng, st, key);
@@ -17579,7 +17582,30 @@ fuPaintTrash = function (o, g, rng) {
 };
 // تحميل حفظ قديم: السلال فيها كيس من قبل
 var _fuLoadTB = fuLoad;
-fuLoad = function (d) { _fuLoadTB(d); Object.keys(TB_BINS).forEach(function (k) { if (FUS["bag_" + k] == null) FUS["bag_" + k] = 1; }); };
+fuLoad = function (d) { if (d && d.c) Object.keys(d.c).forEach(function (k) { var id = k.slice(2); if (k.indexOf("i:kt_tbag#") == 0 && PKDEF[id]) fuItemCt(id); });
+  _fuLoadTB(d); Object.keys(TB_BINS).forEach(function (k) { if (FUS["bag_" + k] == null) FUS["bag_" + k] = 1; }); };
+
+// ---- صورة الكيس المفتوح: الخلفية شفافة، والنايلون الأسود شبه شفاف تبان الزبالة من وراه ----
+var _fuSceneTB = fuScene;
+fuScene = function (C) { if (C.scene != "tbag") return _fuSceneTB(C); return { W: 220, H: 200, bg: tbBg, fg: tbFg, secs: [{ r: [44, 78, 132, 96], lay: "free" }] }; };
+function tbBg(g, S, C, rng) {
+  g.clearRect(0, 0, S.W, S.H);
+  fEl(g, 112, 192, 84, 6, "rgba(0,0,0,0.25)");
+  fEl(g, 110, 122, 92, 72, "rgba(20,20,24,0.5)"); fEl(g, 110, 126, 84, 64, "rgba(10,10,12,0.35)");
+  // الفتحة: أطراف النايلون المفكوكة متجعّدة حول الفم
+  fEl(g, 110, 58, 74, 18, "rgba(30,30,36,0.75)"); fEl(g, 110, 60, 66, 13, "rgba(6,6,8,0.85)");
+  for (var a = 3.3; a < 6.2; a += 0.16) { var x = 110 + Math.cos(a) * 76, y = 56 + Math.sin(a) * 22; fR(g, x - 3 | 0, y - 6 | 0, 6, 8, "rgba(34,34,40,0.9)"); fP(g, x | 0, y - 6 | 0, "#5a5a66"); }
+}
+function tbFg(g, S, C, rng) {
+  var r = mul(77);
+  fEl(g, 110, 128, 90, 66, "rgba(40,40,48,0.22)");
+  for (var a = 0.2; a < 3.0; a += 0.12) { var x = 110 + Math.cos(a) * 90, y = 124 + Math.sin(a) * 68; fR(g, x - 1 | 0, y - 1 | 0, 3, 3, "rgba(24,24,28,0.85)"); }
+  for (var i = 0; i < 9; i++) { var x0 = 40 + r() * 140, y0 = 80 + r() * 90; fR(g, x0 | 0, y0 | 0, 10 + r() * 14 | 0, 1, "rgba(150,150,170,0.28)"); }
+  fR(g, 46, 92, 2, 50, "rgba(190,190,210,0.25)"); fR(g, 48, 96, 1, 34, "rgba(230,230,240,0.3)");
+  for (var b = 0; b < 6.28; b += 0.2) { var x2 = 110 + Math.cos(b) * 74, y2 = 60 + Math.sin(b) * 18; if (Math.sin(b) > 0) fR(g, x2 - 2 | 0, y2 | 0, 5, 3, "rgba(40,40,48,0.95)"); }
+}
+var _fuAfterTB = fuAfter;
+fuAfter = function (ct) { _fuAfterTB.apply(this, arguments); if (ct && String(ct).indexOf("i:kt_tbag#") == 0) { var id = ct.slice(2), C = FUC[ct], v = 0; C.s[0].slots.forEach(function (z) { if (z) v += fuVol(z); }); fuSt(id).vol = Math.round(v * 10) / 10; FUICO2 = {}; if (PKDEF[id]) PKDEF[id].size = Math.max(2.2, Math.min(7, 1.6 + Math.sqrt(fuVol(id)) * 1.4)); } };
 `;
 
 const PAGE_CSS = `#joy{position:fixed;left:18px;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);width:104px;height:104px;border-radius:50%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.3);z-index:15;touch-action:none}

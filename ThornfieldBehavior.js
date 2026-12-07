@@ -18526,6 +18526,8 @@ var KK_DISP = {
   ktTable: { ct: "ktTable", si: 0, only: null, except: ["tcloth"] }
 };
 var KK_DISPC = {};
+// دقة الطبقة: بكسل الأيقونة = بكسل الطبقة (ما في تصغير)، لأن الأيقونة 46 بكسل = 46 / KT_KI بكسل FR بالعالم
+var KK_DS = KT_KI;
 // حجم الغرض بالعالم = نفس حجمه على رخامات المطبخ (46 بكسل أيقونة ÷ KT_KI)، عشان كل الأغراض بنفس المقياس
 function kkDispOK(R, id) { var k = fuIK(id); if (R.except && R.except.indexOf(k) >= 0) return false; return !R.only || R.only.indexOf(k) >= 0; }
 // المجموعات بنفس ترتيب صورة القطعة بالضبط
@@ -18537,20 +18539,20 @@ function kkDispGroups(R) {
 function kkDispSig(R) {
   var C = FUC[R.ct]; return C.s[R.si].slots.map(function (id) { return id ? id + (FUPOS[id] ? "@" + FUPOS[id].slice(0, 2).join(",") : "") + fuSig(id) : ""; }).join(";");
 }
-// ترسم الطبقة: عرض w وارتفاع h بكسل (السطح بالعالم بدقة KT_HR).
+// ترسم الطبقة: عرض w وارتفاع h بكسل (السطح بالعالم بدقة KK_DS: بكسل لبكسل مع الأيقونة).
 // كل مجموعة تنرسم بنفس دالة صورة القطعة (fuDrawGroup: نفس الأيقونات والكومات)، وبعدين تنسخ وتصغّر لمقياس أغراض المطبخ،
 // وتنلصق بمكانها النسبي على السطح. اللي يطلع برا حدود السطح ينقص.
 function kkDispLayer(key, w, h) {
   var R = KK_DISP[key], sig = key + "|" + w + "x" + h + "|" + kkDispSig(R), c0 = KK_DISPC[key];
   if (c0 && c0.sig == sig) return c0.cv;
-  var L = kkDispGroups(R), r = L.r, sx = w / r[2], sy = h / r[3], k = KT_HR / KT_KI, cv = mk(w, h), g = cv.getContext("2d"), pos = [];
+  var L = kkDispGroups(R), r = L.r, sx = w / r[2], sy = h / r[3], k = KK_DS / KT_KI, cv = mk(w, h), g = cv.getContext("2d"), pos = [];
   g.imageSmoothingEnabled = false;
   L.groups.forEach(function (gq) {
     var gw = Math.ceil(gq.w) + 4, gh = Math.ceil(gq.h) + 4, tc = mk(gw, gh), tg = tc.getContext("2d"); tg.imageSmoothingEnabled = false;
     var g2 = {}; for (var q in gq) g2[q] = gq[q]; g2.x0 = 2; g2.y0 = 2; fuDrawGroup(tg, g2);
     var cx = (gq.x0 + gq.w / 2 - r[0]) * sx, by = (gq.y0 + gq.h - r[1]) * sy, dw = Math.round(gw * k), dh = Math.round(gh * k);
     g.drawImage(tc, Math.round(cx - dw / 2), Math.round(by - dh + 2 * k), dw, dh);
-    pos.push({ ids: gq.ids, x: cx / KT_HR, y: (by - dh * 0.5) / KT_HR });
+    pos.push({ ids: gq.ids, x: cx / KK_DS, y: (by - dh * 0.5) / KK_DS });
   });
   KK_DISPC[key] = { sig: sig, cv: cv, pos: pos };
   return cv;
@@ -18569,10 +18571,10 @@ fuDrawRaw0 = function (o) {
   if (o.kind != "ktable") { _fuDrawRaw0DISP(o); return; }
   var bx = fuBX(o), by = fuBY(o), x = bx + o.x - o.pad[0], y = by + o.y - o.H - o.pad[2], wU = o.w + o.pad[0] + o.pad[1], hU = o.d + o.H + o.pad[2] + 1;
   var lo = fuSprite(o, "k5" + hmSl("ktTable", 1), function (g, r) { kkTableBase(o, g, r); }, wU, hU);
-  var W = o.w * FR, D = o.d * FR, lay = kkDispLayer("ktTable", W * KT_HR, D * KT_HR), key = "hi|" + lo.width + "|" + KK_DISPC.ktTable.sig + "|" + hmSl("ktTable", 1), hc = KK_DISPC["~ktHi"];
+  var W = o.w * FR, D = o.d * FR, lay = kkDispLayer("ktTable", W * KK_DS, D * KK_DS), key = "hi|" + lo.width + "|" + KK_DISPC.ktTable.sig + "|" + hmSl("ktTable", 1), hc = KK_DISPC["~ktHi"];
   if (!hc || hc.key != key || hc.lo !== lo) {
-    var hi = mk(lo.width * KT_HR, lo.height * KT_HR), g = hi.getContext("2d"); g.imageSmoothingEnabled = false;
-    g.drawImage(lo, 0, 0, hi.width, hi.height); g.drawImage(lay, KT_HR, KT_HR); // السبرايت مزاح بكسل واحد (translate 1)
+    var hi = mk(lo.width * KK_DS, lo.height * KK_DS), g = hi.getContext("2d"); g.imageSmoothingEnabled = false;
+    g.drawImage(lo, 0, 0, hi.width, hi.height); g.drawImage(lay, KK_DS, KK_DS); // السبرايت مزاح بكسل واحد (translate 1)
     hc = KK_DISPC["~ktHi"] = { key: key, lo: lo, cv: hi };
   }
   if (FU_CUR) FU_CUR._sp.push([lo, x, y]); // اللمس على شكل الطاولة

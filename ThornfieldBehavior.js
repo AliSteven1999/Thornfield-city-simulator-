@@ -18420,10 +18420,12 @@ fuIco = function (id) {
 // ---- الرسم: البخار المتحرك فوق الأكل الحار، قطرات العرق، وحواف الصقيع ----
 function kkSteamPuffs(px, py, t, seed, a0) {
   var U = 1 / FR;
-  for (var j = 0; j < 9; j++) {
-    var ph = (t / 2600 + j / 9 + seed * 0.13) % 1, a = (a0 || 0.5) * (ph < 0.15 ? ph / 0.15 : 1 - (ph - 0.15) / 0.85), sz = Math.round(2 + ph * 3) * U * 0.5;
-    var wx = Math.round((Math.sin(t / 420 + j * 2.3 + seed) * (1 + ph * 2.5) + (j % 3 - 1) * 1.6) * 2) / 2 * U;
-    ctx.fillStyle = "rgba(238,242,250," + a.toFixed(2) + ")"; ctx.fillRect(px + wx - sz / 2, py - ph * 9 * U - sz / 2, sz, sz);
+  for (var j = 0; j < 14; j++) {
+    var ph = (t / 3000 + j / 14 + seed * 0.13) % 1, a = (a0 || 0.75) * (ph < 0.12 ? ph / 0.12 : 1 - (ph - 0.12) / 0.88), sz = Math.round(2 + ph * 4) * U * 0.6;
+    var wx = Math.round((Math.sin(t / 460 + j * 2.3 + seed) * (1 + ph * 3) + (j % 3 - 1) * 2) * 2) / 2 * U;
+    var X = px + wx - sz / 2, Y = py - ph * 16 * U - sz / 2;
+    ctx.fillStyle = "rgba(96,108,124," + (a * 0.3).toFixed(2) + ")"; ctx.fillRect(X + U * 0.5, Y + U * 0.5, sz, sz); // ظل خفيف عشان يبان فوق الأبيض
+    ctx.fillStyle = "rgba(240,244,252," + a.toFixed(2) + ")"; ctx.fillRect(X, Y, sz, sz);
   }
 }
 var _ktOverlaysKK = ktOverlays;
@@ -18490,6 +18492,29 @@ fuSnd = function (k, o) {
 // بعد التحميل: نعيد قائمة الأكل الحار من الحفظ
 var _resetKK = reset;
 reset = function () { var r = _resetKK.apply(this, arguments); KK_HOT = {}; KK_HOTSCAN = 0; KK_LAST = null; KK_DROPS = []; KK_FROST = null; kkScan(); return r; };
+// ---- البخار فوق الصحن الحار على أي أثاث (طاولة المطبخ، طاولة القهوة، الكمودينو، المكتب، العتبة…) ----
+// المكان بنقاط رسمة الأثاث نفسها (u, v من زاوية السطح، بكسل FR). الطاولتين لهم ترتيب معروف، والباقي يتوزع على عرض السطح
+var KK_SURF = /فوق|على|سطح|حافة|العتبة|جنب|الرف$/;
+function kkSurfPos(o, C, si, id) {
+  var sl = C.s[si].slots.filter(function (z) { return z; }), i = sl.indexOf(id), W = o.w * FR, D = o.d * FR; if (i < 0) return null;
+  if (C.id == "ktTable" && si == 0 && i < 8) return [6 + (i % 4) * 16 + 6, 4 + Math.floor(i / 4) * 18 + 4];
+  if (C.id == "lvTable" && si == 0 && i < 7) return [4 + i * (W - 16) / 6 + 4.5, D / 2 - 3];
+  return [(i + 0.5) / sl.length * W, D * 0.45];
+}
+var _fuDrawRaw0KK = fuDrawRaw0;
+fuDrawRaw0 = function (o) {
+  _fuDrawRaw0KK(o);
+  if (!o.ct || KT_K19[o.kind] || o.wall) return; var C = FUC[o.ct]; if (!C) return; kkScan();
+  var hot = Object.keys(KK_HOT).filter(function (id) { return kkHotState(id) == 2; }); if (!hot.length) return;
+  var t = performance.now(), bx = fuBX(o), by = fuBY(o);
+  C.s.forEach(function (sec, si) {
+    if (!KK_SURF.test(sec.n || "")) return;
+    hot.forEach(function (id, n) {
+      if (sec.slots.indexOf(id) < 0) return; var p = kkSurfPos(o, C, si, id); if (!p) return;
+      kkSteamPuffs(bx + o.x + p[0] / FR, by + o.y - o.H + p[1] / FR, t, n + si, 0.75);
+    });
+  });
+};
 `;
 
 const PAGE_CSS = `#joy{position:fixed;left:18px;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);width:104px;height:104px;border-radius:50%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.3);z-index:15;touch-action:none}

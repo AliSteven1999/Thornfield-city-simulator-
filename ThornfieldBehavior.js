@@ -18516,78 +18516,108 @@ fuDrawRaw0 = function (o) {
   });
 };
 // ======================================================================
-// ---------- v25: طبقة الإظهار (تجربة على طاولة المطبخ بس) ----------
+// ---------- v25: طبقة الإظهار — كل الأسطح الخارجية ----------
 // ======================================================================
-// فكرة صاحب المشروع: طبقة وحدة مخفية تعرض الأغراض بشكلها الأصلي (نفس أيقونة الغرض بالقائمة)
-// وبنفس المكان اللي حطيته فيه بصورة القطعة (FUPOS / ترتيب «free»). بعدين تنسخ الطبقة وتنقص على قد السطح
-// وتنلصق على رسمة الأثاث بالعالم. الأثاث نفسه يرسم خشبه ومفرشه بس، وما يرسم أغراض.
-// القواعد بـ KK_DISP: لكل سطح: الحاوية، القسم، وأي أغراض تنعرض (الكل أو أنواع محددة أو استثناء).
-var KK_DISP = {
-  ktTable: { ct: "ktTable", si: 0, only: null, except: ["tcloth"] }
-};
-var KK_DISPC = {};
-// دقة الطبقة: بكسل الأيقونة = بكسل الطبقة (ما في تصغير)، لأن الأيقونة 46 بكسل = 46 / KT_KI بكسل FR بالعالم
+// فكرة صاحب المشروع: طبقة وحدة تعرض الأغراض بشكلها الأصلي (نفس صورة القطعة، بكسل لبكسل) وبنفس المكان اللي
+// حطيته فيه بصورة القطعة، وبعدين تنلصق فوق سطح الأثاث بالعالم. الأثاث يرسم نفسه بس (أغراضه تنخفى وقت رسمته).
+// الأغراض ما تنقص لو طلعت برا السطح: الطبقة لها هامش حوله.
+// القواعد: لكل سطح سطر واحد: القطعة (FUID)، القسم، وأي أغراض تنعرض (only / except).
+//   r = مستطيل السطح بكسل FR من زاوية رسمة القطعة (x من o.x، y من o.y - o.H). بدونه = الوجه العلوي كامل.
+//   ui = مستطيل السطح بصورة القطعة (بدونه = مستطيل القسم). rot = القطعة مدوّرة بالعالم: "E" الواقف شرقها ووجهه للغرب، "W" العكس
+var KK_DISP = [
+  { o: "ktTable", si: 0, except: ["tcloth"] },
+  { o: "lvTable", si: 0, except: ["tcloth"] },
+  { o: "lvTV", si: 0, r: [2, 51, 84, 8] },
+  { o: "lvShoesO", si: 1, r: [14, 4, 8, 56], rot: "W" },
+  { o: "lvShelfO", si: 0, r: [0, 2.7, 64, 21.3] },
+  { o: "dresser", si: 0 },
+  { o: "desk", si: 0, half: 0, rot: "E" }, { o: "desk", si: 1, half: 1, rot: "E" },
+  { o: "ndDesk", si: 0 },
+  { o: "ndShelf", si: 0, rot: "E" },
+  { o: "win", si: 0, r: [27, 9, 13, 21], rot: "E" },
+  { o: "ndWin", si: 0, r: [31, 4, 9.5, 56], rot: "E" },
+  { o: "prNsK", si: 0 }, { o: "prNsL", si: 0 },
+  { o: "prVan", si: 0 },
+  { o: "prSide", si: 0, r: [0, 6, 24, 15], ui: [8, 11, 202, 125] },
+  { o: "gbToilet", si: 0, r: [2, -15, 20, 16] },
+  { o: "gbSink", si: 0 },
+  { o: "washer", si: 1 }, { o: "dryer", si: 1 }
+];
+var KK_DISPC = {}, KK_DISPO = {};
+KK_DISP.forEach(function (R) { R.key = R.o + ":" + R.si; (KK_DISPO[R.o] = KK_DISPO[R.o] || []).push(R); });
+// دقة الطبقة: بكسل الأيقونة = بكسل الطبقة (46 بكسل = 46 / KT_KI بكسل FR بالعالم)
 var KK_DS = KT_KI;
 // حجم كل الأغراض بطبقة الإظهار (رقم واحد للكل، بدون استثناء). رقم صحيح عشان البكسل يتكبّر نظيف
 var KK_DSZ = 2;
-// حجم الغرض بالعالم = نفس حجمه على رخامات المطبخ (46 بكسل أيقونة ÷ KT_KI)، عشان كل الأغراض بنفس المقياس
+var KK_DSM = 24; // الهامش حول السطح (بكسل FR) عشان الغرض الطالع برا ما ينقص
 function kkDispOK(R, id) { var k = fuIK(id); if (R.except && R.except.indexOf(k) >= 0) return false; return !R.only || R.only.indexOf(k) >= 0; }
-// المجموعات بنفس ترتيب صورة القطعة بالضبط
-function kkDispGroups(R) {
-  var C = FUC[R.ct], S = fuScene(C), q = S.secs[R.si], sec = C.s[R.si];
-  var tmp = { slots: sec.slots.filter(function (id) { return id && kkDispOK(R, id); }) };
-  return { r: q.r, groups: fuFreeLayout(tmp, q.r) }; // نفس ترتيب صورة القطعة (FUPOS للي حطيته بمكان، والباقي صفوف)
+function kkDispRect(R, o) {
+  if (R.r) return R.r; var W = o.w * FR, D = o.d * FR;
+  if (R.half != null) { var hD = D / 2; return [0, R.half * hD, W, hD]; } // المكتب الطويل: جهة ستيفن وجهة أمير
+  return [0, 0, W, D];
 }
-function kkDispSig(R) {
-  var C = FUC[R.ct]; return C.s[R.si].slots.map(function (id) { return id ? id + (FUPOS[id] ? "@" + FUPOS[id].slice(0, 2).join(",") : "") + fuSig(id) : ""; }).join(";");
+function kkDispSig(R) { var C = FUC[FUID[R.o].ct]; return C.s[R.si].slots.map(function (id) { return id ? id + (FUPOS[id] ? "@" + FUPOS[id].slice(0, 2).join(",") : "") + fuSig(id) : ""; }).join(";"); }
+// المجموعات بنفس ترتيب صورة القطعة: free (fuFreeLayout + fuDrawGroup) أو rest (صف على خط، مثل فوق الكومدينو)
+function kkDispGroups(R, C) {
+  var S = fuScene(C), q = S.secs[R.si], sec = C.s[R.si], tmp = { slots: sec.slots.filter(function (id) { return id && kkDispOK(R, id); }) };
+  if (!q) return null;
+  var u = R.ui || q.r;
+  if (q.lay == "rest") return { lay: "rest", r: u, base: q.base, groups: lvRestLay(tmp, q.r, q.sc || 1.35) };
+  return { lay: "free", r: u, groups: fuFreeLayout(tmp, q.r) };
 }
-// ترسم الطبقة: عرض w وارتفاع h بكسل (السطح بالعالم بدقة KK_DS: بكسل لبكسل مع الأيقونة).
-// كل مجموعة تنرسم بنفس دالة صورة القطعة (fuDrawGroup: نفس الأيقونات والكومات)، وبعدين تنسخ وتصغّر لمقياس أغراض المطبخ،
-// وتنلصق بمكانها النسبي على السطح. اللي يطلع برا حدود السطح ينقص.
-function kkDispLayer(key, w, h) {
-  var R = KK_DISP[key], sig = key + "|" + w + "x" + h + "|" + kkDispSig(R), c0 = KK_DISPC[key];
-  if (c0 && c0.sig == sig) return c0.cv;
-  var L = kkDispGroups(R), r = L.r, sx = w / r[2], sy = h / r[3], k = KK_DS / KT_KI * KK_DSZ, cv = mk(w, h), g = cv.getContext("2d"), pos = [];
+// صورة المجموعة نفسها بمقياس صورة القطعة (1 بكسل أيقونة = 1 بكسل)، ونقطة ارتكازها (أسفلها بالنص)
+function kkGroupImg(L, gq) {
+  if (L.lay == "free") {
+    var gw = Math.ceil(gq.w) + 4, gh = Math.ceil(gq.h) + 4, c = mk(gw, gh), g = c.getContext("2d"); g.imageSmoothingEnabled = false;
+    var g2 = {}; for (var q in gq) g2[q] = gq[q]; g2.x0 = 2; g2.y0 = 2; fuDrawGroup(g, g2);
+    return { c: c, cx: (gq.x0 + gq.w / 2 - L.r[0]) / L.r[2], cy: (gq.y0 + gq.h - L.r[1]) / L.r[3], ax: gw / 2, ay: gh - 2 };
+  }
+  // rest: الكومة مثل صورة القطعة (لين 3، مزاحة 4 بكسل)، وبعمق السطح
+  var n = gq.ids.length, top = fuIco(gq.ids[n - 1]); if (!top) return null; var bb = fuIcoBB(top), m = Math.min(3, n);
+  var c2 = mk(bb.w + 4 * (m - 1) + 4, bb.h + 4), g3 = c2.getContext("2d"); g3.imageSmoothingEnabled = false;
+  for (var k = m - 1; k >= 0; k--) { var im = fuIco(gq.ids[n - 1 - k]); if (im) g3.drawImage(im, 2 + 4 * (m - 1) - k * 4 - bb.x, 2 - bb.y); }
+  return { c: c2, cx: (gq.x - L.r[0]) / L.r[2], cy: L.base != null ? (L.base - L.r[1]) / L.r[3] : 0.62, ax: c2.width - bb.w / 2 - 2, ay: c2.height - 2 };
+}
+// الطبقة: السطح (w×h بكسل FR) + هامش، بدقة KK_DS. ترجع الكانفس وأماكن الأغراض (بكسل FR من زاوية السطح)
+function kkDispLayer(R, o) {
+  var C = FUC[o.ct], rc = kkDispRect(R, o), sig = R.key + "|" + rc.join(",") + "|" + (R.rot || "") + "|" + KK_DSZ + "|" + kkDispSig(R), c0 = KK_DISPC[R.key];
+  if (c0 && c0.sig == sig) return c0;
+  var M = KK_DSM, w = rc[2], h = rc[3], cv = mk(Math.ceil((w + 2 * M) * KK_DS), Math.ceil((h + 2 * M) * KK_DS)), g = cv.getContext("2d"), pos = [], k = KK_DS / KT_KI * KK_DSZ;
   g.imageSmoothingEnabled = false;
-  L.groups.forEach(function (gq) {
-    var gw = Math.ceil(gq.w) + 4, gh = Math.ceil(gq.h) + 4, tc = mk(gw, gh), tg = tc.getContext("2d"); tg.imageSmoothingEnabled = false;
-    var g2 = {}; for (var q in gq) g2[q] = gq[q]; g2.x0 = 2; g2.y0 = 2; fuDrawGroup(tg, g2);
-    var cx = (gq.x0 + gq.w / 2 - r[0]) * sx, by = (gq.y0 + gq.h - r[1]) * sy, dw = Math.round(gw * k), dh = Math.round(gh * k);
-    g.drawImage(tc, Math.round(cx - dw / 2), Math.round(by - dh + 2 * k), dw, dh);
-    pos.push({ ids: gq.ids, x: cx / KK_DS, y: (by - dh * 0.5) / KK_DS });
+  var L = kkDispGroups(R, C);
+  // مكان كل مجموعة بالسطح (بكسل FR)، ولو القطعة مدوّرة ندوّر الترتيب معها. اللي قدّام يترسم آخر
+  var GS = [];
+  if (L) L.groups.forEach(function (gq) {
+    var G = kkGroupImg(L, gq); if (!G) return; var ux = G.cx, uy = G.cy;
+    G.wx = R.rot == "E" ? uy * w : R.rot == "W" ? (1 - uy) * w : ux * w; G.wy = R.rot == "E" ? (1 - ux) * h : R.rot == "W" ? ux * h : uy * h; G.ids = gq.ids; GS.push(G);
   });
-  KK_DISPC[key] = { sig: sig, cv: cv, pos: pos };
-  return cv;
+  GS.sort(function (a, b) { return a.wy - b.wy; }).forEach(function (G) {
+    var px = (M + G.wx) * KK_DS, py = (M + G.wy) * KK_DS, dw = Math.round(G.c.width * k), dh = Math.round(G.c.height * k);
+    g.drawImage(G.c, Math.round(px - G.ax * k), Math.round(py - G.ay * k), dw, dh);
+    pos.push({ ids: G.ids, x: G.wx, y: G.wy - dh * 0.5 / KK_DS });
+  });
+  return (KK_DISPC[R.key] = { sig: sig, cv: cv, pos: pos, rc: rc });
 }
-// مكان غرض بالطبقة (بكسل FR من زاوية السطح) — للبخار وغيره
-function kkDispPos(key, id) { var c = KK_DISPC[key]; if (!c) return null; for (var i = 0; i < c.pos.length; i++) if (c.pos[i].ids.indexOf(id) >= 0) return [c.pos[i].x, c.pos[i].y]; return null; }
-// ---- طاولة المطبخ: الخشب والمفرش بس (بدون أغراض) ----
-function kkTableBase(o, g, rng) {
-  var W = o.w * FR, D = o.d * FR, HH = o.H * FR, tc = lvTCOf("ktTable"), wd = "#8a5a36";
-  fWood(g, 2, D + 3, 3, HH - 3, "#6a4428", rng); fWood(g, W - 5, D + 3, 3, HH - 3, "#6a4428", rng); fR(g, 8, D + 3, 2, HH - 7, "#4a2a18"); fR(g, W - 10, D + 3, 2, HH - 7, "#4a2a18");
-  fWood(g, 0, 0, W, D, wd, rng); fR(g, 0, 0, W, 1, lvSh(wd, 0.35)); fR(g, 0, D, W, 3, lvSh(wd, -0.25)); fR(g, 0, D, W, 1, lvSh(wd, 0.15));
-  if (tc) { var p = lvTCP(tc), c = fuCol(tc), c2 = fuCol2(tc); lvTCPaint(g, 0, 0, W, D + 1, c, c2, p, 1); lvTCEdge(g, 0, D + 1, W, 4, c, c2, p, 1); fR(g, 0, 0, W, 1, lvSh(c, 0.3)); g.fillStyle = "rgba(255,255,255,0.1)"; g.fillRect(4, 3, W * 0.4, 2); }
-}
+// ---- الرسم بالعالم ----
 var _fuDrawRaw0DISP = fuDrawRaw0;
 fuDrawRaw0 = function (o) {
-  if (o.kind != "ktable") { _fuDrawRaw0DISP(o); return; }
-  var bx = fuBX(o), by = fuBY(o), x = bx + o.x - o.pad[0], y = by + o.y - o.H - o.pad[2], wU = o.w + o.pad[0] + o.pad[1], hU = o.d + o.H + o.pad[2] + 1;
-  var lo = fuSprite(o, "k5" + hmSl("ktTable", 1), function (g, r) { kkTableBase(o, g, r); }, wU, hU);
-  var W = o.w * FR, D = o.d * FR, lay = kkDispLayer("ktTable", W * KK_DS, D * KK_DS), key = "hi|" + lo.width + "|" + KK_DISPC.ktTable.sig + "|" + hmSl("ktTable", 1), hc = KK_DISPC["~ktHi"];
-  if (!hc || hc.key != key || hc.lo !== lo) {
-    var hi = mk(lo.width * KK_DS, lo.height * KK_DS), g = hi.getContext("2d"); g.imageSmoothingEnabled = false;
-    g.drawImage(lo, 0, 0, hi.width, hi.height); g.drawImage(lay, KK_DS, KK_DS); // السبرايت مزاح بكسل واحد (translate 1)
-    hc = KK_DISPC["~ktHi"] = { key: key, lo: lo, cv: hi };
-  }
-  if (FU_CUR) FU_CUR._sp.push([lo, x, y]); // اللمس على شكل الطاولة
-  var sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false; ctx.drawImage(hc.cv, x - 1 / FR, y - 1 / FR, lo.width / FR, lo.height / FR); ctx.imageSmoothingEnabled = sm;
-  // البخار فوق الصحن الحار: من مكانه بالطبقة
-  var t = performance.now();
-  Object.keys(KK_HOT).forEach(function (id, n) { if (kkHotState(id) != 2) return; var p = kkDispPos("ktTable", id); if (!p) return; kkSteamPuffs(bx + o.x + p[0] / FR, by + o.y - o.H + (p[1] - 3) / FR, t, n, 0.75); });
+  var Rs = KK_DISPO[o.id]; if (!Rs || !o.ct || !FUC[o.ct]) { _fuDrawRaw0DISP(o); return; }
+  var C = FUC[o.ct], keep = [];
+  // الأثاث يرسم نفسه بدون أغراض السطح (نخفيها بس وقت الرسم)
+  Rs.forEach(function (R) { var s = C.s[R.si]; if (!s) return; keep.push([s, s.slots]); s.slots = s.slots.map(function (id) { return id && kkDispOK(R, id) ? null : id; }); });
+  try { _fuDrawRaw0DISP(o); } finally { keep.forEach(function (q) { q[0].slots = q[1]; }); }
+  var bx = fuBX(o), by = fuBY(o), t = performance.now(), sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false;
+  Rs.forEach(function (R) {
+    if (!C.s[R.si]) return; var Ly = kkDispLayer(R, o), rc = Ly.rc, x0 = bx + o.x + rc[0] / FR, y0 = by + o.y - o.H + rc[1] / FR;
+    if (Ly.pos.length) ctx.drawImage(Ly.cv, x0 - KK_DSM / FR, y0 - KK_DSM / FR, Ly.cv.width / (KK_DS * FR), Ly.cv.height / (KK_DS * FR));
+    // البخار فوق الصحن الحار من مكانه بالطبقة
+    Ly.pos.forEach(function (p, n) { if (!p.ids.some(function (id) { return KK_HOT[id] && kkHotState(id) == 2; })) return; kkSteamPuffs(x0 + p.x / FR, y0 + (p.y - 2) / FR, t, n, 0.75); });
+  });
+  ctx.imageSmoothingEnabled = sm;
 };
-// البخار العام (kt_k) ما يرسم فوق طاولة المطبخ: الطبقة هي اللي تحدد المكان
+// البخار العام (kt_k) ما يرسم فوق سطح عليه طبقة إظهار
 var _kkSurfPosDISP = kkSurfPos;
-kkSurfPos = function (o, C, si, id) { if (C.id == "ktTable") return null; return _kkSurfPosDISP(o, C, si, id); };
+kkSurfPos = function (o, C, si, id) { if (KK_DISPO[o.id] && KK_DISPO[o.id].some(function (R) { return R.si == si; })) return null; return _kkSurfPosDISP(o, C, si, id); };
 `;
 
 const PAGE_CSS = `#joy{position:fixed;left:18px;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);width:104px;height:104px;border-radius:50%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.3);z-index:15;touch-action:none}

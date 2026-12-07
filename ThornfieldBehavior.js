@@ -18707,9 +18707,11 @@ hmPaintSink = function (o, g, rng) {
 //   over: رسمة زيادة فوق القطعة (مثل درج مسحوب)، بنفس بكسل السبرايت
 function kmSurf(o) { return [o.pad[0] * FR, o.pad[2] * FR, o.w * FR, o.d * FR]; }
 var KM = {
-  ndDesk: { rot: "W", S: 20 / 3, M: 6, mt: 12, secs: [{ si: 0, r: function (o) { return kmSurf(o); }, face: "W", avoid: function (o) { return [[o.w * FR - 17, o.pad[2] * FR - 6, 17, 20]]; } }],
+  // مكتب نادين: بالعالم مرسوم بدقة عالية (8 بكسل لكل وحدة)، وصورته من مكان نادين وهي جالسة (منظور، مثل صورة الطاولة)
+  ndDesk: { persp: 1, q: 2, hd: function (o, g) { kmNdDeskPaint(o, g); }, ui: function (o, g, G) { kmNdDeskUI(o, g, G); },
+    secs: [{ si: 0, r: function (o) { return kmSurf(o); }, face: "W", avoid: function (o) { return [[o.w * FR - 17, o.pad[2] * FR - 6, 17, 20]]; } }],
     acts: [{ st: 0, act: "ndLamp", glow: "ndLamp" }],
-    stand: function (o) { return [{ cv: kmLamp(fuLit("ndLamp")), u: o.w * FR - 8.5, v: o.pad[2] * FR + 11 }]; } },
+    stand: function (o) { return [{ cv: kmLamp2(fuLit("ndLamp")), cvUI: kmLampF(fuLit("ndLamp")), k: 2, u: o.w * FR - 8.5, v: o.pad[2] * FR + 11.5 }]; } },
   ktTable: { secs: [{ si: 0, r: [3, 3, 66, 45] }, { si: 1, keep: 1, r: [0, 50, 72, 8] }] },
   lvTable: { secs: [{ si: 0, r: [3, 6, 90, 38] }, { si: 1, keep: 1, r: [0, 46, 96, 10] }] },
   lvTV: { secs: [{ si: 0, r: [2, 51, 84, 8], rows: [58] }, { si: 1, r: [6, 60, 36, 7], rows: [67], door: "lvTVDL", sc: 0.75 }, { si: 2, r: [6, 68, 36, 8], rows: [76], door: "lvTVDL", sc: 0.75 },
@@ -18796,7 +18798,8 @@ function kmPos(o, q) {
   return L.sort(function (a, b) { return (a.v + a.h / 2) - (b.v + b.h / 2); });
 }
 // ---- الرسمة الوحدة للأغراض: g = كانفس، s = بكسل لكل بكسل سبرايت، (ox, oy) = مكان زاوية السبرايت ----
-function kmMapR(map, r) { var a = map(r[0], r[1]), b = map(r[0] + r[2], r[1] + r[3]); return [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])]; }
+function kmMapR(map, r) { var P = [map(r[0], r[1]), map(r[0] + r[2], r[1]), map(r[0], r[1] + r[3]), map(r[0] + r[2], r[1] + r[3])], x1 = 1e9, y1 = 1e9, x2 = -1e9, y2 = -1e9;
+  P.forEach(function (p) { x1 = Math.min(x1, p[0]); y1 = Math.min(y1, p[1]); x2 = Math.max(x2, p[0]); y2 = Math.max(y2, p[1]); }); return [x1, y1, x2 - x1, y2 - y1]; }
 // map(u, v) يحوّل بكسل السبرايت لمكان بالكانفس (بالعالم إزاحة وتكبير، وبالصورة ممكن يدوّر). الأيقونة دايم واقفة ما تدور.
 function kmItems(o, g, s, map, hit) {
   var K = KM[o.id], sm = g.imageSmoothingEnabled; g.imageSmoothingEnabled = false;
@@ -18805,8 +18808,9 @@ function kmItems(o, g, s, map, hit) {
     if (q.keep) { if (hit) FUC[o.ct].s[q.si].slots.forEach(function (id) { if (id) fuHit(Math.round(R[0]), Math.round(R[1]), Math.round(R[2]), Math.round(R[3]), { id: id, ids: [id], ct: o.ct, si: q.si }); }); return; }
     g.save();
     if (q.clip) { g.beginPath(); if (q.clip == "e") g.ellipse(R[0] + R[2] / 2, R[1] + R[3] / 2, R[2] / 2 + s, R[3] / 2 + s, 0, 0, Math.PI * 2); else g.rect(R[0], R[1], R[2], R[3]); g.clip(); }
-    kmPos(o, q).forEach(function (it) {
-      var c = map(it.u, it.v), dw = it.w * s, dh = it.h * s, x = c[0] - dw / 2, y = c[1] - dh / 2;
+    var L = kmPos(o, q); if (map.persp) L = L.slice().sort(function (a, b) { return b.u - a.u; }); // المنظور: البعيد أول
+    L.forEach(function (it) {
+      var c = map(it.u, it.v), k = c[2] || s, dw = it.w * k, dh = it.h * k, x = c[0] - dw / 2, y = c[3] ? c[1] - dh * 0.8 : c[1] - dh / 2;
       if (!isFinite(x) || !isFinite(y) || !(dw >= 1) || !(dh >= 1)) return;
       g.drawImage(it.ic, Math.round(x), Math.round(y), Math.round(dw), Math.round(dh));
       if (hit) fuHit(Math.round(x) - 2, Math.round(y) - 2, Math.round(dw) + 4, Math.round(dh) + 4, { id: it.id, ids: [it.id], ct: o.ct, si: q.si });
@@ -18886,6 +18890,130 @@ function kmHD(o) { // كانفس القطعة بالدقة العالية، مخ
   return (KM_HD[o.id] = { k: k, cv: cv, mx: mx, my: my, q: q });
 }
 function kmHDSig(o) { return o.id == "prChest" ? (FUS.chO ? 1 : 0) : 0; }
+// ======================================================================
+// ---------- v29: مكتب نادين وكرسيها بدقة عالية + صورة بالمنظور ----------
+// ======================================================================
+// حد خارجي ناعم: كل بكسل شفاف جنبه بكسل مرسوم ياخذ لون الحد
+function kmOutlineCv(c, col) {
+  var g = c.getContext("2d"), W = c.width, H = c.height, im = g.getImageData(0, 0, W, H), d = im.data, o = new Uint8Array(W * H), r = parseInt(col.slice(1, 3), 16), gg = parseInt(col.slice(3, 5), 16), b = parseInt(col.slice(5, 7), 16);
+  for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) { if (d[(y * W + x) * 4 + 3] > 40) continue;
+    var n = (x > 0 && d[(y * W + x - 1) * 4 + 3] > 40) || (x < W - 1 && d[(y * W + x + 1) * 4 + 3] > 40) || (y > 0 && d[((y - 1) * W + x) * 4 + 3] > 40) || (y < H - 1 && d[((y + 1) * W + x) * 4 + 3] > 40); if (n) o[y * W + x] = 1; }
+  for (var i = 0; i < W * H; i++) if (o[i]) { d[i * 4] = r; d[i * 4 + 1] = gg; d[i * 4 + 2] = b; d[i * 4 + 3] = 255; }
+  g.putImageData(im, 0, 0);
+}
+// لوح خشب طولي (العروق نازلة)
+function kmPlankV(g, x, y, w, h, c, rng) {
+  fR(g, x, y, w, h, c); fR(g, x, y, 1, h, shade(c, 0.14)); fR(g, x + w - 1, y, 1, h, shade(c, -0.3));
+  for (var k = 0; k < Math.round(h / 7); k++) { var gx = x + 2 + Math.floor(rng() * (w - 4)), gy = y + rng() * (h - 8), gl = 6 + Math.floor(rng() * 16);
+    fR(g, gx, gy, 1, Math.min(gl, y + h - gy), shade(c, rng() < 0.72 ? -0.1 : 0.07)); }
+  if (rng() < 0.7) { var kx = x + 4 + rng() * (w - 8), ky = y + 10 + rng() * (h - 20); fEl(g, kx, ky, 1.4, 2.6, shade(c, -0.2)); fP(g, kx, ky, shade(c, -0.36)); fR(g, kx - 2, ky - 8, 1, 5, shade(c, -0.1)); fR(g, kx + 2, ky + 4, 1, 6, shade(c, -0.1)); }
+}
+var KM_NDW = ["#d8b07e", "#d1a775", "#dcb685", "#d3aa79"]; // خشب صنوبر فاتح
+function kmNdDeskPaint(o, g) { // بكسل عالي (2 لكل بكسل سبرايت)
+  var W = o.w * FR * 2, P = o.pad[2] * FR * 2, D = o.d * FR * 2, HH = o.H * FR * 2, rng = mul(hs("ndDeskHD") + 3), ol = "#5a3a1e", F = P + D;
+  fR(g, -1, P - 1, W + 2, D + 8, ol); [1, W - 8].forEach(function (lx) { fR(g, lx - 1, F + 6, 8, HH - 5, ol); });
+  for (var i = 0; i < 4; i++) kmPlankV(g, i * 14, P, 14, D, KM_NDW[i], rng);
+  fR(g, 0, P, W, 1, "#f2d8aa"); fR(g, 0, P, 1, D, "#eed0a0"); fR(g, W - 1, P, 1, D, "#b8895a");
+  fR(g, 3, F - 9, 1, 1, "#9a5ad8"); fR(g, 5, F - 9, 1, 1, "#9a5ad8"); fR(g, 4, F - 10, 1, 1, "#9a5ad8"); fR(g, 4, F - 8, 1, 1, "#9a5ad8"); fP(g, 4, F - 9, "#f0c830"); fR(g, 4, F - 7, 1, 3, "#5aa85a"); // وردة نادين
+  fR(g, 8, P + 62, 5, 1, "#b88a5c"); fR(g, 12, P + 63, 3, 1, "#c4966a"); // خدش
+  fR(g, 0, F, W, 6, "#c99860"); fR(g, 0, F, W, 1, "#eed09e"); fR(g, 0, F + 5, W, 1, "#946a3e"); // سماكة السطح
+  fR(g, 7, F + 6, W - 14, 8, "#b4844f"); fR(g, 7, F + 6, W - 14, 1, "#7a5230"); fR(g, 7, F + 13, W - 14, 1, "#9a6c3e"); // الإطار تحت السطح
+  fR(g, 7, F + 14, W - 14, 3, "rgba(40,20,10,0.22)");
+  [1, W - 8].forEach(function (lx) { fR(g, lx, F + 6, 6, HH - 7, "#c99a64"); fR(g, lx, F + 6, 1, HH - 7, "#e4bc88"); fR(g, lx + 5, F + 6, 1, HH - 7, "#a47646"); fR(g, lx, F + HH - 3, 6, 2, "#8a5e36"); });
+  fEl(g, W - 17, P + 23, 8, 2.4, "rgba(60,30,10,0.18)"); // ظل المصباح
+}
+// مصباح الأرنب بدقة عالية: واقف، جنبه للناظر، يطالع الغرب
+function kmLampPaint2(g, on) {
+  var bc = on ? "#fff7e2" : "#f2f0ea", sh = on ? "#f0d6a4" : "#d9d5cc", lt = on ? "#fffdf2" : "#ffffff", pk = "#f4b4c8";
+  fEl(g, 16, 33, 10, 2.6, "#cbc5ba"); fEl(g, 16, 32.4, 9, 1.8, "#e8e4dc"); fR(g, 24, 32, 2, 1, "#a8a298"); // القاعدة والزر
+  fR(g, 16, 3, 1, 2, sh); fR(g, 17, 1, 2, 3, sh); fR(g, 19, 0, 1, 2, sh); fR(g, 15, 5, 2, 4, sh); // الإذن البعيدة
+  fEl(g, 19, 25, 9, 5, sh); fEl(g, 18, 21.5, 9.5, 7, bc); fEl(g, 15, 22.5, 4, 3.6, lt); // الجسم
+  if (on) { fEl(g, 18, 22, 5, 3.8, "#ffe9a8"); fEl(g, 18, 22, 2.6, 2, "#fff6cc"); }
+  fEl(g, 23, 27.4, 5, 2.6, sh); fEl(g, 21.5, 29.8, 4, 1.4, bc); // الرجل الخلفية
+  fEl(g, 28, 20, 2.6, 2.6, "#ffffff"); fR(g, 27, 22, 3, 1, sh); // الذيل
+  fEl(g, 11, 29.4, 3, 1.5, bc); // اليد
+  fEl(g, 10, 13.5, 6.2, 5.2, bc); fEl(g, 6, 15.6, 3.2, 2.5, bc); fEl(g, 9, 12, 3, 2, lt); // الراس من جنب
+  for (var i = 0; i < 9; i++) { var ex = 11 + i * 0.8, ey = 9 - i; fR(g, ex, ey, 3, 1.4, bc); if (i > 1 && i < 8) fR(g, ex + 1, ey, 1, 1, pk); } // الإذن القريبة لورا
+  fR(g, 7, 12, 2, 2, "#3a2a2a"); fP(g, 7, 12, "#ffffff"); // العين
+  fR(g, 3, 14, 1, 2, "#f08aa8"); fP(g, 4, 17, "#d8a0a8"); fEl(g, 9, 16.6, 1.8, 1, "#f8ccd6"); // الخشم والفم والخد
+}
+// من مكان نادين المصباح وجهه لها: بالصورة نشوف وجهه، وبالعالم (من فوق) نشوف جنبه
+function kmLampFront2(g, on) {
+  var bc = on ? "#fff7e2" : "#f2f0ea", sh = on ? "#f0d6a4" : "#d9d5cc", lt = on ? "#fffdf2" : "#ffffff", pk = "#f4b4c8";
+  fEl(g, 15, 33, 11, 2.6, "#cbc5ba"); fEl(g, 15, 32.4, 10, 1.8, "#e8e4dc"); fR(g, 23, 32, 2, 1, "#a8a298");
+  fEl(g, 15, 26, 9, 5.5, sh); fEl(g, 15, 23.5, 9, 7, bc); fEl(g, 15, 24.5, 4.5, 4, lt); // الجسم
+  if (on) { fEl(g, 15, 24, 5, 4, "#ffe9a8"); fEl(g, 15, 24, 2.6, 2, "#fff6cc"); }
+  fEl(g, 9, 30, 3, 1.6, bc); fEl(g, 21, 30, 3, 1.6, bc); fR(g, 8, 30, 1, 1, sh); fR(g, 22, 30, 1, 1, sh); // الرجلين
+  fEl(g, 11.5, 27, 1.8, 1.4, bc); fEl(g, 18.5, 27, 1.8, 1.4, bc); // اليدين
+  fR(g, 9, 0, 4, 10, bc); fR(g, 17, 0, 4, 10, bc); fR(g, 10, 2, 2, 7, pk); fR(g, 18, 2, 2, 7, pk); fR(g, 9, 0, 4, 1, lt); fR(g, 17, 0, 4, 1, lt); // الأذنين
+  fEl(g, 15, 13, 6.6, 5.4, bc); fEl(g, 13, 11.5, 2.6, 1.8, lt); // الراس
+  fR(g, 11, 12, 2, 2, "#3a2a2a"); fR(g, 17, 12, 2, 2, "#3a2a2a"); fP(g, 11, 12, "#ffffff"); fP(g, 17, 12, "#ffffff"); // العيون
+  fR(g, 14, 15, 2, 1, "#f08aa8"); fP(g, 14, 16, "#d8a0a8"); fP(g, 15, 16, "#d8a0a8"); fEl(g, 10, 15.6, 1.6, 0.9, "#f8ccd6"); fEl(g, 20, 15.6, 1.6, 0.9, "#f8ccd6");
+}
+var KM_LAMPF = {};
+function kmLampF(on) { var k = on ? 1 : 0; if (KM_LAMPF[k]) return KM_LAMPF[k]; var c = mk(32, 38), g = c.getContext("2d"); g.translate(1, 1); kmLampFront2(g, on); g.setTransform(1, 0, 0, 1, 0, 0); kmOutlineCv(c, "#a8a096"); return (KM_LAMPF[k] = c); }
+var KM_LAMP2 = {};
+function kmLamp2(on) { var k = on ? 1 : 0; if (KM_LAMP2[k]) return KM_LAMP2[k]; var c = mk(32, 38), g = c.getContext("2d"); g.translate(1, 1); kmLampPaint2(g, on); g.setTransform(1, 0, 0, 1, 0, 0); kmOutlineCv(c, "#a8a096"); return (KM_LAMP2[k] = c); }
+// ---- الصورة بالمنظور: الكاميرا مكان نادين (غرب المكتب) تطالع الشرق. الشمال يسار، والقريب (الغرب) تحت ----
+function kmGeoP(o) {
+  var Wf = o.w * FR, P = o.pad[2] * FR, Df = o.d * FR, W = 420, H = 300, L = 22, R = 398, NW = R - L, cx = (L + R) / 2, yN = 176, yF = 92, sF = 0.72, kk = 1 / sF - 1, h = (yF - yN * sF) / (1 - sF), IS = 0.78;
+  var map = function (u, v) { var t = u / Wf, vn = (v - P) / Df, s1 = 1 / (1 + kk * t); return [cx + (vn - 0.5) * NW * s1, h + (yN - h) * s1, s1 * NW / Df * IS, 1]; };
+  map.persp = 1;
+  var inv = function (X, Y) { var s1 = (Y - h) / (yN - h); if (!(s1 > 0.1)) s1 = 0.1; var t = (1 / s1 - 1) / kk, vn = (X - cx) / (NW * s1) + 0.5; return [t * Wf, P + vn * Df]; };
+  return { persp: 1, S: NW / Df * IS, map: map, inv: inv, W: W, H: H, L: L, R: R, NW: NW, cx: cx, yN: yN, yF: yF, h: h, kk: kk, sF: sF, Wf: Wf, P: P, Df: Df, q: 2, dx: 0, dy: 0 };
+}
+function kmNdDeskUI(o, g, G) {
+  var W = G.W, H = G.H, FN = 286, yFF = G.h + (FN - G.h) * G.sF, ol = "#5a3a1e";
+  // الجدار والأرضية
+  fR(g, 0, 0, W, H, "#f1e4de"); for (var wy = 8; wy < yFF - 8; wy += 16) for (var wx = (wy / 16 % 2) * 8 + 4; wx < W; wx += 16) { fR(g, wx, wy, 2, 2, "#e9d6d0"); fP(g, wx, wy, "#f6eae6"); }
+  fR(g, 0, yFF, W, H - yFF, "#d4b796"); for (var s1 = G.sF; s1 < 1.4; s1 += 0.035) { var ly = G.h + (FN - G.h) * s1; fR(g, 0, ly, W, 1, "#c6a684"); }
+  for (var k = -8; k <= 8; k++) { var x0 = G.cx + k * 52 * G.sF, x1 = G.cx + k * 52 * 1.4; fLine(g, x0, yFF, x1, G.h + (FN - G.h) * 1.4, "rgba(150,110,70,0.35)"); }
+  fR(g, 0, yFF - 9, W, 9, "#fbf8f4"); fR(g, 0, yFF - 9, W, 1, "#ffffff"); fR(g, 0, yFF, W, 1, "#cfc2b8");
+  // ظل تحت المكتب
+  g.fillStyle = "rgba(70,40,20,0.22)"; g.beginPath(); g.moveTo(G.L + 10, FN + 4); g.lineTo(G.R - 10, FN + 4); g.lineTo(G.cx + G.NW / 2 * G.sF, yFF + 4); g.lineTo(G.cx - G.NW / 2 * G.sF, yFF + 4); g.closePath(); g.fill();
+  // الرجول الورا (تبان من تحت)
+  [-1, 1].forEach(function (sd) { var bx = G.cx + sd * (G.NW / 2 - 14) * G.sF - 6 * G.sF; fR(g, bx - 1, G.yN + 20, 14 * G.sF + 2, yFF - G.yN - 18, ol); fR(g, bx, G.yN + 20, 14 * G.sF, yFF - G.yN - 20, "#a87a48"); fR(g, bx, G.yN + 20, 2, yFF - G.yN - 20, "#c2925c"); });
+  // الإطار تحت السطح
+  fR(g, G.L + 22, G.yN + 10, G.NW - 44, 26, ol); fR(g, G.L + 23, G.yN + 10, G.NW - 46, 25, "#b8884f");
+  for (var ax = G.L + 30; ax < G.R - 30; ax += 7) fR(g, ax, G.yN + 14 + (ax % 3), 1, 14, "#ac7c46");
+  fR(g, G.L + 23, G.yN + 10, G.NW - 46, 3, "#7e5430"); fR(g, G.L + 23, G.yN + 33, G.NW - 46, 2, "#9a6a3c");
+  // الرجول القدام
+  [G.L + 3, G.R - 23].forEach(function (lx) { fR(g, lx - 1, G.yN + 10, 22, FN - G.yN - 9, ol); fR(g, lx, G.yN + 10, 20, FN - G.yN - 11, "#c99a64"); fR(g, lx, G.yN + 10, 3, FN - G.yN - 11, "#e6be8a"); fR(g, lx + 16, G.yN + 10, 4, FN - G.yN - 11, "#a47646"); fR(g, lx, FN - 5, 20, 4, "#8a5e36"); fR(g, lx, G.yN + 10, 20, 2, "#7e5430"); });
+  // السطح: نفس ألواح العالم (4 ألواح بالعمق) بالمنظور، بعروق
+  var y0 = Math.floor(G.yF), y1 = Math.ceil(G.yN), im = g.getImageData(0, y0, W, y1 - y0 + 1), d = im.data, base = KM_NDW.map(function (c) { return [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)]; });
+  for (var y = y0; y <= y1; y++) { var sY = (y + 0.5 - G.h) / (G.yN - G.h), t = (1 / sY - 1) / G.kk; if (t < 0 || t > 1) continue; var hw = G.NW / 2 * sY, xa = Math.ceil(G.cx - hw), xb = Math.floor(G.cx + hw);
+    var bi = Math.min(3, Math.floor(t * 4)), fb = t * 4 - bi, seam = fb > 1 - 0.05 / sY || fb < 0.02, row = Math.floor(t * 4 * 11), lit = 0.95 + 0.1 * (1 - t);
+    for (var x = xa; x <= xb; x++) { var vn = (x - G.cx) / (2 * hw) + 0.5, c = base[bi], m = lit, hsh = (row * 7919 + bi * 131) % 997, seg = Math.floor(vn * 16 + (hsh % 13) / 13);
+      if ((hsh + seg * 37) % 5 == 0) m *= 0.9; else if ((hsh + seg * 53) % 11 == 0) m *= 1.06;
+      if (seam) m *= 0.68; if (y == y0 || y == y0 + 1) m *= 1.1;
+      var o2 = ((y - y0) * W + x) * 4; d[o2] = Math.min(255, c[0] * m); d[o2 + 1] = Math.min(255, c[1] * m); d[o2 + 2] = Math.min(255, c[2] * m); d[o2 + 3] = 255; } }
+  g.putImageData(im, 0, y0);
+  fLine(g, G.L, G.yN, G.cx - G.NW / 2 * G.sF, G.yF, ol); fLine(g, G.R, G.yN, G.cx + G.NW / 2 * G.sF, G.yF, ol); fR(g, G.cx - G.NW / 2 * G.sF, G.yF - 1, G.NW * G.sF, 1, ol);
+  // وردة نادين والخدش، بمكانهم بالعالم
+  var fl = G.map(2, G.P + G.Df - 4.5); [[-3, 0], [3, 0], [0, -2], [0, 2]].forEach(function (p) { fR(g, fl[0] + p[0] - 1, fl[1] + p[1] - 1, 3, 2, "#9a5ad8"); }); fR(g, fl[0] - 1, fl[1] - 1, 2, 2, "#f0c830"); fR(g, fl[0], fl[1] + 2, 1, 5, "#5aa85a");
+  var sc = G.map(5, G.P + 31); fLine(g, sc[0] - 10, sc[1], sc[0] + 8, sc[1] + 1, "#b8895c");
+  // ظل المصباح
+  var lp = G.map(G.Wf - 8.5, G.P + 11.5); g.fillStyle = "rgba(60,30,10,0.2)"; g.beginPath(); g.ellipse(lp[0] + 4, lp[1], 30 * G.sF, 5, 0, 0, Math.PI * 2); g.fill();
+  // سماكة السطح القريبة (الحافة اللي قدام نادين)
+  fR(g, G.L - 1, G.yN, G.NW + 2, 12, ol); fR(g, G.L, G.yN, G.NW, 10, "#cf9f66"); fR(g, G.L, G.yN, G.NW, 2, "#f0d4a2"); fR(g, G.L, G.yN + 8, G.NW, 2, "#9e7042");
+  for (var ex = G.L + 6; ex < G.R - 6; ex += 23) fR(g, ex, G.yN + 4, 9, 1, "#c4925a");
+}
+// ---- كرسي نادين بدقة عالية (المسند جهة الغرب، تجلس وتطالع الشرق) ----
+function kmChairPaint(g) {
+  var fr = "#f1eadf", frS = "#d8cebf", frD = "#bcae9c", cu = "#f4c0d0", cuL = "#fbd8e4", cuD = "#dc9fb4", bt = "#c4768f";
+  fR(g, 3, 80, 4, 25, frD); fR(g, 3, 80, 1, 25, frS); // الرجل الورا
+  [11, 32].forEach(function (x) { fR(g, x, 80, 4, 22, fr); fR(g, x + 1, 102, 2, 4, frS); fR(g, x, 80, 1, 22, "#ffffff"); fR(g, x + 3, 80, 1, 22, frS); }); // الرجول القدام
+  fR(g, 15, 94, 17, 2, frS); fR(g, 15, 94, 17, 1, fr); // العارضة
+  fR(g, 8, 36, 31, 38, fr); fR(g, 8, 74, 31, 7, frS); fR(g, 8, 74, 31, 1, fr); fR(g, 8, 80, 31, 1, frD); fR(g, 38, 36, 1, 45, frD); // إطار المقعد
+  fR(g, 10, 38, 27, 34, cu); fR(g, 10, 38, 27, 2, cuL); fR(g, 10, 38, 1, 34, cuL); fR(g, 10, 70, 27, 2, cuD); fR(g, 35, 38, 2, 34, cuD); // المخدة
+  [[17, 48], [29, 48], [23, 55], [17, 62], [29, 62]].forEach(function (p) { fR(g, p[0] - 2, p[1], 5, 1, cuD); fR(g, p[0], p[1] - 2, 1, 5, cuD); fP(g, p[0], p[1], bt); fP(g, p[0] - 1, p[1] - 1, cuL); }); // الأزرار والطيات
+  fR(g, 0, 6, 12, 76, fr); fEl(g, 6, 6, 6, 4, fr); fR(g, 0, 6, 1, 76, "#ffffff"); fR(g, 11, 6, 1, 76, frS); // المسند
+  fR(g, 2, 11, 8, 60, cu); fR(g, 2, 11, 8, 2, cuL); fR(g, 2, 11, 1, 60, cuL); fR(g, 9, 11, 1, 60, cuD); fR(g, 2, 69, 8, 2, cuD);
+  [22, 36, 50, 62].forEach(function (y) { fR(g, 4, y, 4, 1, cuD); fP(g, 5, y, bt); fP(g, 5, y - 1, cuL); });
+  fR(g, 0, 72, 12, 10, fr); fR(g, 0, 72, 12, 1, "#ffffff"); fR(g, 0, 81, 12, 1, frD); fEl(g, 6, 4.5, 4, 1.6, "#ffffff");
+}
+var KM_CHAIR = null;
+function kmChairCv() { if (KM_CHAIR) return KM_CHAIR; var c = mk(42, 110), g = c.getContext("2d"); g.translate(1, 1); kmChairPaint(g); g.setTransform(1, 0, 0, 1, 0, 0); kmOutlineCv(c, "#8c766a"); return (KM_CHAIR = c); }
 // ---- المصباح الأرنب: واقف بمنظور 3/4، وجنبه للناظر ووجهه للغرب (اليسار) ----
 function kmLampPaint(g, on) { // 15×18، القاعدة تحت
   var bc = on ? "#fff6dc" : "#efeee8", sh = on ? "#f2d9a8" : "#d6d3cc", pk = "#f4b8cc";
@@ -18931,7 +19059,7 @@ fuDrawRaw0 = function (o) {
   var p = kmXY(o), x0 = p[0], y0 = p[1];
   if (K.over) { ctx.save(); ctx.translate(x0, y0); ctx.scale(1 / FR, 1 / FR); try { K.over(o, ctx); } finally { ctx.restore(); } }
   if (KM_CAP) return; // التقاط الصورة: الأشياء الواقفة والأغراض ترسمها الصورة نفسها
-  kmStands(o).forEach(function (t) { var sm1 = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false; ctx.drawImage(t.cv, x0 + (t.u - t.cv.width / 2) / FR, y0 + (t.v - t.cv.height) / FR, t.cv.width / FR, t.cv.height / FR); ctx.imageSmoothingEnabled = sm1; });
+  kmStands(o).forEach(function (t) { var sm1 = ctx.imageSmoothingEnabled, kk = FR * (t.k || 1); ctx.imageSmoothingEnabled = false; ctx.drawImage(t.cv, x0 + t.u / FR - t.cv.width / kk / 2, y0 + t.v / FR - t.cv.height / kk, t.cv.width / kk, t.cv.height / kk); ctx.imageSmoothingEnabled = sm1; });
   var wU = o.w + o.pad[0] + o.pad[1], hU = o.d + o.H + o.pad[2], m = 16, sig = kmSig(o), c = KM_WC[o.id];
   if (!c || c.sig != sig) {
     if (c && c.cv) c.cv.width = 0;
@@ -18947,6 +19075,7 @@ fuDrawRaw0 = function (o) {
 // ---- الصورة: رسمة القطعة بالعالم نفسها (ملتقطة) مكبّرة + نفس الأغراض ----
 // rot: "W" الصورة تدور عكس عقارب الساعة (جهة الغرب تصير تحت عند الناظر)، "E" مع عقارب الساعة. عشان الصورة تطلع عرضية.
 function kmGeo(o) {
+  if (KM[o.id].persp) return kmGeoP(o);
   var K = KM[o.id], M = K.M || 6, mt = K.mt || M, wF = (o.w + o.pad[0] + o.pad[1]) * FR, hF = (o.d + o.H + o.pad[2]) * FR, cw = wF + 2 * M, ch = hF + M + mt, rot = K.rot || "";
   var dw = rot ? ch : cw, dh = rot ? cw : ch, S = K.S || Math.min(20 / 3, 420 / dw, 420 / dh);
   var dx = 0, dy = 0;
@@ -18954,7 +19083,7 @@ function kmGeo(o) {
   var inv = function (X, Y) { var x, y; X -= dx; Y -= dy; if (rot == "W") { y = X / S; x = cw - Y / S; } else if (rot == "E") { x = Y / S; y = ch - X / S; } else { x = X / S; y = Y / S; } return [x - M, y - mt]; };
   // الأشياء الواقفة ممكن تطلع برا الصورة لو مدوّرة: نكبّر الإطار ونزيح كل شي
   var W = dw * S, H = dh * S, x1 = 0, y1 = 0, x2 = W, y2 = H;
-  kmStands(o).forEach(function (t) { var c = map(t.u, t.v), w = t.cv.width * S, h = t.cv.height * S; x1 = Math.min(x1, c[0] - w / 2 - 6); y1 = Math.min(y1, c[1] - h - 6); x2 = Math.max(x2, c[0] + w / 2 + 6); y2 = Math.max(y2, c[1] + 6); });
+  kmStands(o).forEach(function (t) { var c = map(t.u, t.v), w = t.cv.width * S / (t.k || 1), h = t.cv.height * S / (t.k || 1); x1 = Math.min(x1, c[0] - w / 2 - 6); y1 = Math.min(y1, c[1] - h - 6); x2 = Math.max(x2, c[0] + w / 2 + 6); y2 = Math.max(y2, c[1] + 6); });
   dx = -x1; dy = -y1;
   return { M: M, mt: mt, wF: wF, hF: hF, cw: cw, ch: ch, rot: rot, S: S, q: K.q || 1, map: map, inv: inv, dx: dx, dy: dy, W: Math.round(x2 - x1), H: Math.round(y2 - y1) };
 }
@@ -18973,11 +19102,11 @@ fuScene = function (C) {
     return { r: kmMapR(G.map, r).map(Math.round), lay: "km", o: o, door: q.door, kmq: q }; });
   return { W: G.W, H: G.H, secs: secs, km: G, bg: function (g, Sc) {
     fR(g, 0, 0, Sc.W, Sc.H, "#2a2226"); // الأرضية حول القطعة (غامقة عشان القطعة تبان)
-    var sp = kmCapture(o, G); if (sp) { g.save(); g.imageSmoothingEnabled = false; var k = G.S / G.q; g.translate(G.dx, G.dy);
+    var sp = G.persp ? null : kmCapture(o, G); if (G.persp) KM[o.id].ui(o, g, G); if (sp) { g.save(); g.imageSmoothingEnabled = false; var k = G.S / G.q; g.translate(G.dx, G.dy);
       if (G.rot == "W") { g.translate(0, G.cw * G.S); g.rotate(-Math.PI / 2); } else if (G.rot == "E") { g.translate(G.ch * G.S, 0); g.rotate(Math.PI / 2); }
       g.drawImage(sp, 0, 0, Math.round(sp.width * k), Math.round(sp.height * k)); g.restore(); sp.width = 0; }
-    var ST = kmStands(o).map(function (t) { var c = G.map(t.u, t.v), w = t.cv.width * G.S, h = t.cv.height * G.S, r = [c[0] - w / 2, c[1] - h, w, h];
-      g.imageSmoothingEnabled = false; g.drawImage(t.cv, Math.round(r[0]), Math.round(r[1]), Math.round(w), Math.round(h)); return r; }); // واقفة دايم، حتى لو الصورة مدوّرة
+    var ST = kmStands(o).map(function (t) { var cv = (G.persp && t.cvUI) || t.cv, c = G.map(t.u, t.v), kk = (c[2] || G.S) / (t.k || 1), w = cv.width * kk, h = cv.height * kk, r = [c[0] - w / 2, c[1] - h, w, h];
+      g.imageSmoothingEnabled = false; g.drawImage(cv, Math.round(r[0]), Math.round(r[1]), Math.round(w), Math.round(h)); return r; }); // واقفة دايم، حتى لو الصورة مدوّرة
     (K.acts || []).forEach(function (a) { // مناطق النقر على الرسمة نفسها
       var R = a.st != null ? ST[a.st] : kmMapR(G.map, kmActR(o, a)), x = R[0], y = R[1], w = R[2], h = R[3];
       if (a.glow && fuLit(a.glow)) { var cx = x + w / 2, cy = y + h / 2, gr = g.createRadialGradient(cx, cy, 2, cx, cy, Math.max(w, h) * 1.3); gr.addColorStop(0, "rgba(255,226,170,0.42)"); gr.addColorStop(1, "rgba(255,226,170,0)"); g.fillStyle = gr; g.fillRect(cx - w * 2, cy - h * 2, w * 4, h * 4); }
@@ -19003,7 +19132,9 @@ fuSceneTap = function (C, x, y) {
   var oid = kmOid(C.id); if (!oid) return _fuSceneTapKM(C, x, y);
   for (var i = FU_HITS.length - 1; i >= 0; i--) { var h = FU_HITS[i]; if (x < h.x || y < h.y || x > h.x + h.w || y > h.y + h.h) continue; if (h.act || h.id) return _fuSceneTapKM(C, x, y); }
   var S = fuScene(C);
+  var G = S.km, pp = G.inv(x, y);
   for (var si = 0; si < S.secs.length; si++) { var q = S.secs[si], r = q.r; if (q.lay != "km" || x < r[0] || y < r[1] || x > r[0] + r[2] || y > r[1] + r[3]) continue;
+    if (G.persp) { var sr = kmV(q.o, q.kmq.r); if (pp[0] < sr[0] - 1 || pp[0] > sr[0] + sr[2] + 1 || pp[1] < sr[1] - 1 || pp[1] > sr[1] + sr[3] + 1) continue; }
     if (q.door && !FUS[q.door]) { log(C.id == "prVan" ? "الدرج مسكّر. انقر الدرج يفتح." : (C.id == "prChest" ? "الغطا مسكّر. انقر الغطا يفتح." : "الباب مسكّر. انقر الباب يفتح.")); return; }
     var sec = C.s[si], hs2 = ["R", "L"].filter(function (hh) { return PS.hands[hh] && fuAccept(sec, PS.hands[hh].id) && PS.hands[hh].id != C.item; });
     if (!hs2.length) { log(PS.hands.R || PS.hands.L ? "اللي بيد ستيفن ما يناسب " + sec.n + "." : "يدين ستيفن فاضية. اضغط غرض عشان تاخذه."); return; }
@@ -19026,6 +19157,14 @@ kkSurfPos = function (o, C, si, id) {
   var q = KM[o.id] && kmSpec(o, si); if (!q) return _kkSurfPosKM(o, C, si, id);
   var it = kmPos(o, q).filter(function (z) { return z.id == id; })[0]; if (!it) return null;
   return [it.u - o.pad[0] * FR, it.v - o.pad[2] * FR - it.h / 2];
+};
+// كرسي نادين بالعالم: الرسمة العالية بدال القديمة (نفس المكان والحجم)
+var _fuDrawRaw0KMC = fuDrawRaw0;
+fuDrawRaw0 = function (o) {
+  if (o.id != "ndChair") return _fuDrawRaw0KMC(o);
+  var bx = fuBX(o), by = fuBY(o), c = kmChairCv(), sm = ctx.imageSmoothingEnabled;
+  ctx.fillStyle = "rgba(0,0,0,0.16)"; ctx.fillRect(bx + o.x - 1.2, by + o.y + 0.6, o.w, o.d);
+  ctx.imageSmoothingEnabled = false; ctx.drawImage(c, bx + o.x - 1 / 8, by + o.y - o.H - 1 / 8, c.width / 8, c.height / 8); ctx.imageSmoothingEnabled = sm;
 };
 // طبقة الإظهار القديمة ما عاد تشتغل على القطع اللي صارت KM
 KK_DISP = KK_DISP.filter(function (r) { return !KM[r.o]; });

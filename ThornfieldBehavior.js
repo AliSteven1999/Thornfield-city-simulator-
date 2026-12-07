@@ -19540,9 +19540,12 @@ fuSprite = function (o, key, paint, wU, hU) {
   var k = o.id + ":HD:" + key; if (FSPR[k]) return FSPR[k];
   var c = mk((Math.ceil(wU * FR) + 2) * HD_Q, (Math.ceil(hU * FR) + 2) * HD_Q), g = c.getContext("2d");
   g.imageSmoothingEnabled = false; g.translate(HD_Q, HD_Q);
+  var post = []; g._post = post; // ظلال على الجدار: تنرسم بعد الحدود (وتحت الرسمة) عشان ما يصير لها حد أسود
   var r = P(o, g, key, mul(hs(o.id) + 11), wU, hU, paint); g.setTransform(1, 0, 0, 1, 0, 0);
   if (r === false) { c.width = 0; return _fuSpriteHD(o, key, paint, wU, hU); }
-  fuOutline(c); c._q = HD_Q; return (FSPR[k] = c);
+  fuOutline(c); c._q = HD_Q;
+  if (post.length) { var g2 = c.getContext("2d"); g2.save(); g2.translate(HD_Q, HD_Q); g2.globalCompositeOperation = "destination-over"; post.forEach(function (f) { f(g2); }); g2.restore(); }
+  return (FSPR[k] = c);
 };
 fuBlit0 = function (c, x, y) { var s = FR * (c._q || 1), sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false; ctx.drawImage(c, x - 1 / FR, y - 1 / FR, c.width / s, c.height / s); ctx.imageSmoothingEnabled = sm; };
 fuOpaqueAt = function (o, x, y, r) {
@@ -20174,6 +20177,221 @@ HDP.magbk = function (o, g, key, rng, wU, hU, paint) {
   var W = o.w * FR * 2, D = o.d * FR * 2, HH = o.H * FR * 2, fy = 16 + D, wd = "#8a5a32";
   g.clearRect(-2, fy + HH - 4, W + 4, 6); fR(g, 0, fy + HH - 6, W, 2, lvSh(wd, -0.3));
   hdLeg(g, 0, fy + HH - 4, 5, 4, lvSh(wd, -0.2), 1); hdLeg(g, W - 5, fy + HH - 4, 5, 4, lvSh(wd, -0.2), 1);
+};
+// ======================================================================
+// ---------- v33: أغراض الجدار من فوق (top-down) + مغسلة جديدة ----------
+//   الكاميرا من فوق: أي شي معلّق على الجدار له سماكة تبان من فوقه (وجه علوي فاتح) وظل على الجدار تحته/يمينه.
+//   الرفوف: لوح بسطح نشوفه من فوق والأغراض واقفة عليه، وكتفين حديد تحته. الساعة: أسطوانة نشوف حافتها من فوق.
+// ======================================================================
+// صورة/لوحة: نرسم المحتوى الأصلي أصغر ببكسل، ننعّمه، ونحط فوقه وجه الإطار العلوي وظل يمين وتحت
+function hdWallPic(o, g, paintSmall) {
+  var W = o.w * FR * 2, D = o.d * FR * 2, W1 = o.w * FR - 1, D1 = o.d * FR - 1;
+  var c1 = mk(W1 + 2, D1 + 2), g1 = c1.getContext("2d"); g1.imageSmoothingEnabled = false; g1.translate(1, 1); paintSmall(g1, W1, D1);
+  var c2 = mk(c1.width * 2, c1.height * 2); hdScale2x(c1, c2);
+  var px = c2.getContext("2d").getImageData(Math.round(c2.width / 2), 3, 1, 1).data, fc = "#" + [px[0], px[1], px[2]].map(function (v) { return (256 + v).toString(16).slice(1); }).join("");
+  g._post.push(function (q) { fR(q, 3, 5, W - 2, D - 2, "rgba(0,0,0,0.2)"); fR(q, 4, 6, W - 2, D - 2, "rgba(0,0,0,0.08)"); }); // ظل الإطار على الجدار
+  g.drawImage(c2, -2, 0); // المحتوى نازل بكسلين: فوقه سماكة الإطار
+  fR(g, 0, 0, W - 2, 2, hdS(fc, 0.28)); fR(g, 0, 0, W - 2, 1, hdS(fc, 0.12)); fR(g, W - 3, 0, 1, 2, hdS(fc, -0.1)); // الوجه العلوي للإطار (من فوق)
+  fR(g, 0, 2, W - 2, 1, hdS(fc, -0.25)); // الحافة بين فوق وقدام
+}
+HDP.wphoto = function (o, g) { hdWallPic(o, g, function (g1, W1, D1) { if (o.art) { var o2 = Object.create(o); o2.w = W1 / FR; o2.d = D1 / FR; lvPaintArt(o2, g1); } else prPaintWed(g1, W1, D1, 1); }); };
+HDP.wedph = function (o, g) { hdWallPic(o, g, function (g1, W1, D1) { prPaintWed(g1, W1, D1, 0); }); };
+// الساعة الجدارية: أسطوانة جوز (نشوف حافتها من فوق)، وجه كريمي، 12 علامة، عقارب، ولمعة زجاج
+HDP.wclock = function (o, g) {
+  var N = o.w * FR * 2, cx = N / 2, cy = N / 2 + 1.5, R = N / 2 - 1.5, t = prClockT();
+  for (var y = -1; y < N + 2; y++) for (var x = -1; x < N + 2; x++) {
+    var dx = x + 0.5 - cx, dy = y + 0.5 - cy, r = Math.sqrt(dx * dx + dy * dy), dt = Math.sqrt(dx * dx + (dy + 3) * (dy + 3)), ds = Math.sqrt((dx - 2) * (dx - 2) + (dy - 2) * (dy - 2)), col = null;
+    if (dt <= R) col = dt > R - 1 ? "#3a2214" : (dy + 3 < -R * 0.4 ? "#a8784a" : "#8a5a34"); // حافة الأسطوانة من فوق
+    if (r <= R) { col = r > R - 1 ? "#2a160c" : ((dx + dy < -6) ? "#8a5a34" : (dx + dy > 8 ? "#5a361e" : "#6e4428"));
+      if (r <= R - 3.4) col = (dx + dy > 10) ? "#e6dcc4" : "#f6eed8"; if (r <= R - 3.4 && r > R - 5) col = "#d8ccb0"; }
+    if (col) fP(g, x, y, col);
+  }
+  for (var k = 0; k < 60; k++) { var a = k / 60 * Math.PI * 2, big = k % 5 == 0, rr = R - 6.6;
+    if (!big) { fP(g, Math.round(cx - 0.5 + Math.sin(a) * rr), Math.round(cy - 0.5 - Math.cos(a) * rr), "#c8bca4"); continue; }
+    var main = k % 15 == 0; for (var s = 0; s < (main ? 3 : 2); s++) fP(g, Math.round(cx - 0.5 + Math.sin(a) * (rr - s)), Math.round(cy - 0.5 - Math.cos(a) * (rr - s)), main ? "#1e160e" : "#5a4a38"); }
+  function hand(ang, len, w, col) { for (var s = -2; s <= len * 2; s++) { var L = s / 2, px = cx - 0.5 + Math.sin(ang) * L, py = cy - 0.5 - Math.cos(ang) * L; fR(g, Math.round(px - (w - 1) / 2), Math.round(py - (w - 1) / 2), w, w, col); } }
+  var hA = ((t / 60) % 12) / 12 * Math.PI * 2, mA = (t % 60) / 60 * Math.PI * 2;
+  g._post.push(function (q) { fEl(q, cx + 2, cy + 2, R, R, "rgba(0,0,0,0.2)"); }); // ظل على الجدار
+  hand(hA + 0.02, R * 0.42, 2, "#2a2018"); hand(mA, R * 0.66, 1, "#3a2c20");
+  fR(g, Math.round(cx) - 2, Math.round(cy) - 2, 3, 3, "#c8a050"); fP(g, Math.round(cx) - 2, Math.round(cy) - 2, "#fff0c0");
+  for (var q = 0; q < 6; q++) fP(g, Math.round(cx - R * 0.55 + q), Math.round(cy - R * 0.5 - q * 0.6 + q), "rgba(255,255,255,0.6)"); // لمعة الزجاج
+};
+// رفوف الذكريات جنب التلفاز: لوحين، كل لوح له سطح نشوفه من فوق وحافة قدام وكتفين حديد وظل على الجدار
+HDP.lshelf = function (o, g, key, rng) {
+  var W = o.w * FR * 2, wd = "#7a5232";
+  [26, 50].forEach(function (fy) {
+    var ty = fy - 10;
+    g._post.push(function (q) { fR(q, 3, fy + 5, W - 3, 5, "rgba(0,0,0,0.13)"); fR(q, 5, fy + 10, W - 6, 2, "rgba(0,0,0,0.06)"); }); // ظل اللوح على الجدار
+    [12, W - 16].forEach(function (bx) { fR(g, bx, fy + 5, 3, 7, "#2a2a30"); fR(g, bx, fy + 5, 1, 7, "#5a5a64"); fR(g, bx + 1, fy + 11, 2, 1, "#16161a"); fP(g, bx + 1, fy + 7, "#8a8a92"); }); // كتف حديد
+    hdGrain(g, 0, ty, W, 10, hdS(wd, 0.2), rng); fR(g, 0, ty, W, 2, "rgba(40,24,12,0.45)"); fR(g, 0, ty + 2, W, 1, "rgba(40,24,12,0.18)"); // السطح من فوق + ظل الجدار عند الخلف
+    for (var i = 0; i < 5; i++) { var gx = 6 + (rng() * (W - 20) | 0); fR(g, gx, ty + 4 + (rng() * 5 | 0), 8 + (rng() * 14 | 0), 1, hdS(wd, 0.08)); }
+    hdGrain(g, 0, fy, W, 5, wd, rng); fR(g, 0, fy, W, 1, hdS(wd, 0.4)); fR(g, 0, fy + 4, W, 1, hdS(wd, -0.42)); fR(g, 0, fy, 1, 5, hdS(wd, 0.2)); fR(g, W - 1, fy - 10, 1, 15, hdS(wd, -0.3)); // الحافة قدام
+  });
+};
+// المقبس: نفس الرسمة منعّمة + سماكة اللوحة من فوق وظلها، وفتحات غايرة
+HDP.socket = function (o, g, key, rng, wU, hU, paint) {
+  hdGen(o, g, key, rng, wU, hU, paint);
+  var c = prSockC(), p = prSockP();
+  g._post.push(function (q) { fR(q, 28, 30, 2, 13, "rgba(0,0,0,0.16)"); fR(q, 8, 42, 22, 2, "rgba(0,0,0,0.14)"); }); fR(g, 27, 28, 1, 14, "#c4c0b4");
+  if (!p) { fR(g, 6, 25, 22, 3, "#fbfaf6"); fR(g, 6, 25, 22, 1, "#e2dfd6"); fR(g, 27, 25, 1, 3, "#d4d0c4"); }
+  if (!c && !(o.id == "lvSock" && FUS.tvPlug)) [10, 16].forEach(function (hx) { fR(g, hx, 32, 2, 4, "#1e1c18"); fR(g, hx, 36, 2, 1, "#ffffff"); fR(g, hx - 1, 31, 4, 1, "#d8d4c8"); });
+};
+// مفتاح النور: لوحة بسماكة تبان من فوق، ومفتاح متأرجح نص طالع (اللي طالع نشوف وجهه العلوي)
+HDP.switch = function (o, g) {
+  var on = FUS[o.lk || "ceil"];
+  g._post.push(function (q) { fR(q, 2, 3, 14, 17, "rgba(0,0,0,0.16)"); });
+  fR(g, 0, 0, 14, 2, "#ffffff"); fR(g, 0, 0, 14, 1, "#e8e6de"); fR(g, 13, 0, 1, 2, "#d8d4c8"); // سماكة اللوحة من فوق
+  fR(g, 0, 2, 14, 16, "#f4f2ea"); fR(g, 0, 2, 1, 16, "#fbfaf6"); fR(g, 13, 2, 1, 16, "#d4d0c4"); fR(g, 0, 17, 14, 1, "#c8c4b8");
+  fR(g, 3, 5, 8, 11, "#d8d4c8"); fR(g, 4, 6, 6, 9, "#ebe8de");
+  if (on) { fR(g, 4, 10, 6, 5, "#fbfaf4"); fR(g, 4, 9, 6, 1, "#ffffff"); fR(g, 4, 8, 6, 1, "#bcb8ac"); fR(g, 9, 10, 1, 5, "#dcd8cc"); fR(g, 4, 15, 6, 1, "rgba(0,0,0,0.18)"); }
+  else { fR(g, 4, 6, 6, 5, "#fbfaf4"); fR(g, 4, 5, 6, 1, "#ffffff"); fR(g, 4, 11, 6, 1, "#bcb8ac"); fR(g, 9, 6, 1, 5, "#dcd8cc"); }
+};
+// ---------- المغسلة الجديدة: خزانة بلوط على رجول، سطح كوارتز أبيض، حوض فخار دائري فوق السطح، خلاط أسود طويل،
+//            مراية بقوس وإطار أسود، والرف الزجاجي من فوق (نشوف سطح الزجاج والأغراض واقفة عليه) ----------
+var HM9_OAK = "#b48454", HM9_BLK = "#1e1e22";
+HM8_B.cx = 128; HM8_B.cy = 218; HM8_B.rx = 44; HM8_B.ry = 14;
+HM7.tap = [106, 152, 52, 54]; HM7.under = [28, 262, 200, 54];
+function hm9Arch(x, y, M, ins) { var r = M[2] / 2 - ins, cx = M[0] + M[2] / 2, cy = M[1] + M[2] / 2; if (x < M[0] + ins || x >= M[0] + M[2] - ins || y < M[1] + ins || y >= M[1] + M[3] - ins) return false; if (y >= cy) return true; var dx = x + 0.5 - cx, dy = y + 0.5 - cy; return dx * dx + dy * dy <= r * r; }
+function hm9Row(y, M, ins) { var a = -1, b = -1; for (var x = M[0]; x < M[0] + M[2]; x++) if (hm9Arch(x, y, M, ins)) { if (a < 0) a = x; b = x + 1; } return a < 0 ? null : [a, b]; }
+// المراية بقوس: ظل، إطار أسود، والانعكاس (cv بحجم المستطيل) مقصوص على القوس صف صف
+function hm9Mirror(g, M, cv, fr, late) {
+  var shd = function (q) { for (var y = M[1]; y < M[1] + M[3]; y++) { var o = hm9Row(y, M, 0); if (o) fR(q, o[0] + fr, y + fr, o[1] - o[0], 1, "rgba(0,0,0,0.14)"); } };
+  if (late) g._post.push(shd); else shd(g);
+  for (var y2 = M[1]; y2 < M[1] + M[3]; y2++) {
+    var O = hm9Row(y2, M, 0), I = hm9Row(y2, M, fr); if (!O) continue;
+    fR(g, O[0], y2, O[1] - O[0], 1, HM9_BLK); fP(g, O[0], y2, "#4a4a54"); fP(g, O[1] - 1, y2, "#0e0e10");
+    if (I) { g.drawImage(cv, I[0] - M[0], y2 - M[1], I[1] - I[0], 1, I[0], y2, I[1] - I[0], 1); fP(g, I[0] - 1, y2, "#3a3a42"); }
+    else if (y2 < M[1] + fr) fR(g, O[0], y2, O[1] - O[0], 1, y2 == M[1] ? "#4a4a54" : HM9_BLK);
+  }
+}
+HDP.bsink = function (o, g, key, rng) {
+  var W = o.w * FR * 2, D = Math.round(o.d * FR * 2), HH = Math.round(o.H * FR * 2), P = o.pad[2] * FR * 2, R0 = HM7.rim, B = HM8_B;
+  // المراية
+  var M = [12, 4, 40, 48], rv = mk(M[2], M[3]), rg = rv.getContext("2d");
+  fR(rg, 0, 0, M[2], M[3], "#bcd3e0"); for (var ty = 5; ty < M[3]; ty += 8) fR(rg, 0, ty, M[2], 1, "#a9c1cf"); for (var tx = 3; tx < M[2]; tx += 12) fR(rg, tx, 0, 1, M[3], "#adc5d3");
+  fR(rg, 0, M[3] - 9, M[2], 9, "#a7bfcd"); fEl(rg, M[2] / 2, 20, 4, 5, "#d9c0a6"); fR(rg, M[2] / 2 - 6, 25, 12, 16, "#c7b6a4"); fR(rg, M[2] / 2 - 6, 25, 12, 2, "#d4c4b2");
+  fLine(rg, 3, 24, 16, 6, "rgba(255,255,255,0.6)"); fLine(rg, 5, 30, 20, 8, "rgba(255,255,255,0.35)"); fLine(rg, M[2] - 10, M[3] - 6, M[2] - 3, M[3] - 16, "rgba(255,255,255,0.35)");
+  if (FUS.fog > 0.05) { rg.globalAlpha = Math.min(0.85, FUS.fog); fR(rg, 0, 0, M[2], M[3], "#e9eff2"); rg.globalAlpha = 1; if (FUS.fog > 0.4) { fR(rg, 6, 18, 1, 5, "#d4dfe5"); fR(rg, M[2] - 9, 12, 1, 6, "#d4dfe5"); } }
+  hm9Mirror(g, M, rv, 2, 1);
+  // الرف الزجاجي من فوق
+  var s0 = 8, s1 = 56, gy = 68;
+  g._post.push(function (q) { fR(q, s0 + 2, gy + 2, s1 - s0, 4, "rgba(0,0,0,0.1)"); });
+  [12, 50].forEach(function (bx) { fR(g, bx, gy - 10, 2, 10, "rgba(30,30,34,0.45)"); fR(g, bx - 1, gy + 2, 4, 4, HM9_BLK); fP(g, bx - 1, gy + 2, "#5a5a64"); });
+  fR(g, s0, gy - 10, s1 - s0, 10, "rgba(196,230,240,0.5)"); fR(g, s0, gy - 10, s1 - s0, 1, "rgba(110,150,160,0.7)"); fLine(g, s0 + 30, gy - 2, s0 + 36, gy - 8, "rgba(255,255,255,0.7)"); fLine(g, s0 + 4, gy - 3, s0 + 8, gy - 7, "rgba(255,255,255,0.5)");
+  var sh = FUC.gbShelf.s[0].slots.filter(function (z) { return z; }), tbs = sh.filter(function (z) { return fuIK(z) == "tbrush"; }), rest = sh.filter(function (z) { return fuIK(z) != "tbrush"; }), base = gy - 4;
+  if (tbs.length) { // كوب زجاج: نشوف فتحته من فوق والفرش طالعة منه
+    tbs.slice(0, 5).forEach(function (id, i) { var bx = 12 + i * 1.6, lean = (i - 1.5) * 0.8, c = fuCol(id); fLine(g, bx, base - 8, bx + lean, base - 19, c); fR(g, Math.round(bx + lean) - 1, base - 22, 2, 3, "#f4f2ea"); fP(g, Math.round(bx + lean), base - 22, "#ffffff"); });
+    fR(g, 9, base - 9, 10, 9, "rgba(226,238,244,0.85)"); fEl(g, 14, base - 9, 5, 2, "rgba(150,180,190,0.8)"); fEl(g, 14, base - 9, 4, 1.2, "rgba(90,110,120,0.5)"); fR(g, 9, base - 8, 1, 8, "#ffffff"); fR(g, 18, base - 8, 1, 8, "#b8ccd6"); fR(g, 9, base - 1, 10, 1, "#a8bcc6");
+  }
+  rest.slice(0, 5).forEach(function (id, i) { var c = fuCol(id), c2 = fuCol2(id), x = 22 + i * 7, k = fuIK(id);
+    if (k == "barsoap") { fR(g, x, base - 4, 6, 4, hdS(c, 0.15)); fR(g, x, base - 4, 6, 1, hdS(c, 0.35)); fR(g, x, base, 6, 2, hdS(c, -0.15)); }
+    else if (k == "tpaste") { fR(g, x, base - 3, 6, 3, c); fR(g, x, base - 3, 6, 1, hdS(c, 0.3)); fR(g, x + 5, base - 3, 2, 3, c2); fR(g, x, base, 7, 1, hdS(c, -0.3)); }
+    else { fR(g, x, base - 12, 5, 12, c); fR(g, x, base - 12, 1, 12, hdS(c, 0.25)); fR(g, x + 4, base - 12, 1, 12, hdS(c, -0.25)); fR(g, x, base - 7, 5, 3, c2); fEl(g, x + 2.5, base - 13, 2.5, 1.5, hdS(c, 0.2)); fR(g, x + 1, base - 16, 3, 3, c2); fEl(g, x + 2.5, base - 16, 1.5, 1, hdS(c2, 0.3)); } });
+  fR(g, s0, gy, s1 - s0, 2, "#9fd0c8"); fR(g, s0, gy, s1 - s0, 1, "#effffb"); fR(g, s0, gy + 1, 1, 1, "#6fa8a0");
+  // سطح الكوارتز من فوق
+  fR(g, 0, P, W, D, "#f1f1ee"); fR(g, 0, P, W, 2, "#cfd2cf"); fR(g, 0, P + 2, 1, D - 2, "#ffffff"); fR(g, W - 1, P, 1, D, "#d6d8d5");
+  var vr = mul(hs("gbSinkV")); for (var v = 0; v < 4; v++) { var vx = vr() * W, vy = P + 4 + vr() * (D - 8); for (var s = 0; s < 20; s++) { vx += 1 + vr() * 1.5; vy += vr() * 2 - 1; if (vx < W - 1 && vy > P + 2 && vy < P + D - 1) fP(g, vx, vy, s % 4 ? "#dcdedb" : "#c8cbc8"); } }
+  // الحوض الدائري (محسوب من نفس أرقام الصورة)
+  var cx = W * (B.cx - R0[0]) / R0[2], cy = P + D * (B.cy - R0[1]) / R0[3], r = W * B.rx / R0[2];
+  fEl(g, cx + 2, cy + 6, r, r - 1, "rgba(0,0,0,0.13)");
+  fEl(g, cx, cy + 5, r - 1.5, r - 1, "#d2d7d8"); fEl(g, cx - 1, cy + 4, r - 2.5, r - 2, "#e4e8e9"); // جنب الحوض (ارتفاعه)
+  fEl(g, cx, cy, r + 0.6, r + 0.6, "#c4cacd"); fEl(g, cx, cy, r, r, "#fbfbfa"); fEl(g, cx, cy, r - 2.4, r - 2.4, "#d8e0e4"); fEl(g, cx + 0.5, cy + 1, r - 3.6, r - 3.8, "#e8eef0"); fEl(g, cx + 1, cy + 2, r - 7, r - 7, "#e0e7ea");
+  fEl(g, cx - r * 0.5, cy - r * 0.62, 3, 1, "#ffffff");
+  if (FUS.bsFl > 0.03) { var lv = Math.min(1, FUS.bsFl); g.globalAlpha = 0.5 + lv * 0.3; fEl(g, cx + 0.5, cy + 1, (r - 3.6) * (0.55 + lv * 0.45), (r - 3.8) * (0.55 + lv * 0.45), "#9cc8e4"); g.globalAlpha = 1; fR(g, cx - 4, cy - 1, 4, 1, "#e6f4fc"); }
+  else { fEl(g, cx, cy + 1.5, 2.4, 2.4, "#9aa3a8"); fEl(g, cx, cy + 1.5, 1.3, 1.3, "#5f686d"); }
+  // الخلاط الأسود: قاعدة ورا الحوض، عمود طالع، فوهة طالعة لقدام فوق الحوض، وذراع يمين
+  var mb = P + 5, top = mb - 14;
+  fEl(g, cx, mb, 3.5, 2, "#2a2a30"); fR(g, cx - 2, top, 4, mb - top, HM9_BLK); fR(g, cx - 2, top, 1, mb - top, "#4a4a54"); fR(g, cx + 1, top, 1, mb - top, "#0e0e10");
+  fR(g, cx - 1, top - 1, 3, cy - 14 - top + 1, "#26262c"); fR(g, cx - 1, top - 1, 1, cy - 14 - top + 1, "#55555e"); fR(g, cx - 2, cy - 14, 5, 2, HM9_BLK); fP(g, cx, cy - 13, "#3a3a42");
+  if (FUS.bTap) { fLine(g, cx + 2, mb - 5, cx + 7, mb - 9, HM9_BLK); fP(g, cx + 7, mb - 10, "#5a5a64"); fR(g, cx, cy - 12, 1, 11, "rgba(166,212,244,0.9)"); fEl(g, cx, cy + 1, 3, 2, "rgba(166,212,244,0.6)"); fP(g, cx - 3, cy, "#ffffff"); }
+  else { fR(g, cx + 2, mb - 6, 7, 2, HM9_BLK); fR(g, cx + 2, mb - 6, 7, 1, "#4a4a54"); }
+  // حافة السطح قدام، خزانة البلوط ببابين ومقابض سودا، ورجول
+  var F = P + D;
+  fR(g, 0, F, W, 4, "#e4e5e2"); fR(g, 0, F, W, 1, "#ffffff"); fR(g, 0, F + 3, W, 1, "#b8bbb8");
+  var c0 = F + 4, ch = HH - 13;
+  hdGrain(g, 1, c0, W - 2, ch, HM9_OAK, rng, 1); fR(g, 1, c0, W - 2, 2, "rgba(0,0,0,0.25)"); fR(g, 1, c0, 1, ch, hdS(HM9_OAK, 0.2)); fR(g, W - 2, c0, 1, ch, hdS(HM9_OAK, -0.3));
+  hdPanel(g, 3, c0 + 3, W / 2 - 4, ch - 7, hdS(HM9_OAK, 0.05), 1); hdPanel(g, W / 2 + 1, c0 + 3, W / 2 - 4, ch - 7, hdS(HM9_OAK, 0.05), 1);
+  [W / 2 - 5, W / 2 + 3].forEach(function (hx) { fR(g, hx, c0 + 8, 2, 13, HM9_BLK); fP(g, hx, c0 + 8, "#5a5a64"); fR(g, hx + 2, c0 + 9, 1, 13, "rgba(0,0,0,0.2)"); });
+  fR(g, 1, c0 + ch - 3, W - 2, 3, hdS(HM9_OAK, -0.3)); fR(g, 1, c0 + ch - 3, W - 2, 1, hdS(HM9_OAK, -0.1));
+  var ly = c0 + ch; fR(g, 7, ly, W - 14, 9, "rgba(0,0,0,0.2)");
+  hdLeg(g, 9, ly, 4, 8, hdS(HM9_OAK, -0.32), 1); hdLeg(g, W - 13, ly, 4, 8, hdS(HM9_OAK, -0.32), 1); // الرجول الورا
+  hdLeg(g, 2, ly, 6, 9, hdS(HM9_OAK, -0.12), 2); hdLeg(g, W - 8, ly, 6, 9, hdS(HM9_OAK, -0.12), 2);
+  fR(g, 3, ly + 7, 4, 2, HM9_BLK); fR(g, W - 7, ly + 7, 4, 2, HM9_BLK); // قبقاب أسود
+};
+// ---------- صورة المغسلة: نفس التصميم الجديد ----------
+hm7BgSink = function (g, S, C, rng) {
+  FU_HITS.length = 0;
+  var M = HM7.mir, X0 = 20, X1 = 236, B = HM8_B, ty = 198;
+  hm7Tiles(g, 0, 0, S.W, 338, "#f2f5f6", "#d2d8dc", rng);
+  fR(g, 0, 330, S.W, 8, "#e2e6e8"); fR(g, 0, 330, S.W, 1, "#ffffff"); // وزرة
+  fR(g, 0, 338, S.W, 6, "#5a5e66"); fR(g, 0, 338, S.W, 1, "#6e737b"); for (var fl = 0; fl < S.W; fl += 12) fR(g, fl, 339, 1, 5, "#464a52");
+  // المراية بقوس وإطار أسود
+  var rv = mk(M[2], M[3]), rg = rv.getContext("2d"); rg.imageSmoothingEnabled = false;
+  hm7Tiles(rg, 0, 0, M[2], M[3], "#dbe7ee", "#bfd0da", mul(77));
+  fR(rg, 0, M[3] - 14, M[2], 14, "#8e9aa4"); for (var fx = 0; fx < M[2]; fx += 10) fR(rg, fx, M[3] - 14, 1, 14, "#7d8993");
+  var L = sbLook(); L.seed = 7; var sp = sbFront128(L); rg.save(); rg.translate(128, 0); rg.scale(-1, 1); rg.drawImage(sp, 0, 2); rg.restore();
+  rg.globalAlpha = 0.12; fR(rg, 0, 0, M[2], M[3], "#8fc0dc"); rg.globalAlpha = 1;
+  for (var q = 0; q < 3; q++) fLine(rg, 8 + q * 6, 70, 40 + q * 6, 30, "rgba(255,255,255," + (0.35 - q * 0.1).toFixed(2) + ")");
+  if (FUS.bWet > 0.3) for (var w = 0; w < 8; w++) fR(rg, 10 + w * 14, 40 + (w % 3) * 9, 1, 3, "rgba(168,216,248,0.8)");
+  if (FUS.fog > 0.05) { rg.globalAlpha = Math.min(0.92, FUS.fog); fR(rg, 0, 0, M[2], M[3], "#eef2f4"); rg.globalAlpha = 1; for (var d = 0; d < 14 * FUS.fog; d++) fR(rg, rng() * M[2], 30 + rng() * (M[3] - 30), 1, 2 + rng() * 4, "rgba(200,214,222,0.8)"); }
+  hm9Mirror(g, M, rv, 5);
+  if (FUS.fog > 0.05) fuLabel(g, "عليها بخار… المسها تمسحها", M[0] + M[2] / 2, M[1] + M[3] / 2 + 20, "#7a8a96");
+  fuHit(M[0], M[1], M[2], M[3], { act: "mirror" });
+  // الرف الزجاجي من فوق: سطح زجاج نشوف الجدار من وراه، كتفين أسود، وحافة خضرا
+  var gy = HM7.shelf[1] + HM7.shelf[3] - 10, s0 = HM7.shelf[0], s1 = HM7.shelf[0] + HM7.shelf[2];
+  fR(g, s0 + 4, gy + 5, s1 - s0, 8, "rgba(0,0,0,0.1)");
+  [s0 + 16, s1 - 20].forEach(function (bx) { fR(g, bx, gy - 18, 4, 18, "rgba(30,30,34,0.45)"); fR(g, bx - 1, gy + 4, 6, 9, HM9_BLK); fR(g, bx - 1, gy + 4, 2, 9, "#4a4a54"); fR(g, bx + 1, gy + 12, 4, 1, "#0e0e10"); });
+  fR(g, s0, gy - 18, s1 - s0, 18, "rgba(196,230,240,0.48)"); fR(g, s0, gy - 18, s1 - s0, 2, "rgba(110,150,160,0.7)");
+  for (var k = 0; k < 3; k++) fLine(g, s0 + 40 + k * 60, gy - 2, s0 + 52 + k * 60, gy - 14, "rgba(255,255,255,0.55)");
+  fR(g, s0, gy, s1 - s0, 4, "#9fd0c8"); fR(g, s0, gy, s1 - s0, 1, "#effffb"); fR(g, s0, gy + 3, s1 - s0, 1, "#6fa8a0");
+  // سطح الكوارتز
+  fR(g, X0 - 2, ty - 2, X1 - X0 + 4, 2, "#c4cacd");
+  fR(g, X0, ty, X1 - X0, 50, "#f1f1ee"); fR(g, X0, ty, X1 - X0, 2, "#ffffff"); fR(g, X0, ty, 2, 50, "#ffffff"); fR(g, X1 - 2, ty, 2, 50, "#d8dbd9");
+  var vr = mul(hs("gbSinkV")); for (var v = 0; v < 6; v++) { var vx = X0 + vr() * (X1 - X0), vy = ty + 4 + vr() * 40; for (var s = 0; s < 60; s++) { vx += 1 + vr() * 2; vy += vr() * 2 - 1; if (vx < X1 - 2 && vy > ty + 2 && vy < ty + 48) fP(g, vx, vy, s % 5 ? "#dcdedb" : "#c4c8c4"); } }
+  fR(g, X0, ty + 50, X1 - X0, 6, "#e4e5e2"); fR(g, X0, ty + 50, X1 - X0, 1, "#ffffff"); fR(g, X0, ty + 55, X1 - X0, 1, "#b8bbb8");
+  // الحوض الفخار فوق السطح
+  fEl(g, B.cx + 6, B.cy + 26, B.rx - 6, 6, "rgba(0,0,0,0.14)");
+  for (var j = 24; j >= 0; j--) { var rr = B.rx - 3 - (24 - j) * 0.0 - j * 0.42; fEl(g, B.cx, B.cy + j, rr, B.ry - 1, j > 18 ? "#cdd2d4" : "#e2e6e7"); }
+  for (var j2 = 2; j2 < 22; j2++) fEl(g, B.cx - 10 - j2 * 0.1, B.cy + j2, 6, 2, "#f2f4f5"); // لمعة على الجنب
+  fEl(g, B.cx, B.cy, B.rx, B.ry, "#fbfbfa"); fEl(g, B.cx, B.cy + 0.5, B.rx - 4, B.ry - 3, "#d6dee2"); fEl(g, B.cx + 1, B.cy + 2, B.rx - 8, B.ry - 5, "#e6ecef"); fEl(g, B.cx + 2, B.cy + 3, B.rx - 18, B.ry - 8, "#dde5e9");
+  fR(g, B.cx - 30, B.cy - B.ry + 1, 20, 1, "#ffffff");
+  if (FUS.bsFl > 0.03) { var lv = Math.min(1, FUS.bsFl); g.globalAlpha = 0.55 + lv * 0.25; fEl(g, B.cx + 1, B.cy + 3 - lv * 2, (B.rx - 8) * (0.55 + lv * 0.45), (B.ry - 5) * (0.55 + lv * 0.45), "#9cc8e4"); g.globalAlpha = 1; fR(g, B.cx - 20, B.cy - lv * 3, 10, 1, "#e6f4fc"); fR(g, B.cx + 8, B.cy + 2 - lv * 2, 7, 1, "#e6f4fc"); }
+  else { fEl(g, B.cx + 2, B.cy + 4, 5, 2.4, "#9aa5ab"); fEl(g, B.cx + 2, B.cy + 4, 3, 1.4, "#5f6a70"); }
+  // الخلاط الأسود الطويل (المس الذراع يفتح/يسكّر)
+  var fxm = B.cx, T = HM7.tap, cb = ty + 6;
+  fEl(g, fxm, cb, 8, 3, "#2a2a30"); fR(g, fxm - 4, 158, 8, cb - 158, HM9_BLK); fR(g, fxm - 4, 158, 2, cb - 158, "#4a4a54"); fR(g, fxm + 3, 158, 1, cb - 158, "#0e0e10");
+  for (var i = 0; i < 30; i++) { var sw = 6 + Math.round(i * 0.12); fR(g, fxm - Math.floor(sw / 2), 156 + i, sw, 1, i < 2 ? "#4a4a54" : "#26262c"); fP(g, fxm - Math.floor(sw / 2), 156 + i, "#5a5a64"); } // الفوهة جاية لقدام
+  fR(g, fxm - 5, 186, 10, 3, "#111114"); fR(g, fxm - 3, 188, 6, 1, "#3a3a42");
+  if (FUS.bTap) { fLine(g, fxm + 4, 176, fxm + 16, 166, HM9_BLK); fLine(g, fxm + 4, 177, fxm + 16, 167, "#4a4a54"); fR(g, fxm + 15, 164, 4, 4, HM9_BLK); }
+  else { fR(g, fxm + 4, 175, 16, 3, HM9_BLK); fR(g, fxm + 4, 175, 16, 1, "#4a4a54"); fR(g, fxm + 18, 174, 3, 5, HM9_BLK); }
+  if (FUS.bTap) { var t0 = performance.now(); fR(g, fxm - 1, 189, 3, B.cy + 2 - 189, "rgba(166,212,244,0.85)"); fR(g, fxm, 189 + (t0 / 20 % 20), 1, 3, "#ffffff"); fEl(g, fxm, B.cy + 3, 8, 3, "rgba(166,212,244,0.55)"); fP(g, fxm - 6, B.cy + 2, "#ffffff"); fP(g, fxm + 5, B.cy + 4, "#ffffff"); }
+  fuHit(T[0], T[1], T[2], T[3], { act: "tap" });
+};
+// داخل الخزانة (لما تنفتح): بلوط فاتح، المواسير والسيفون
+hm7CabIn = function (g) {
+  var y0 = 254, y1 = 322, X0 = 22, X1 = 234;
+  fR(g, X0, y0, X1 - X0, y1 - y0, "#8a6440"); fR(g, X0 + 4, y0 + 2, X1 - X0 - 8, y1 - y0 - 8, "#d8c4a4"); fR(g, X0 + 4, y0 + 2, X1 - X0 - 8, 4, "#bca888"); fR(g, X0 + 4, y1 - 10, X1 - X0 - 8, 4, "#e8d8bc");
+  fR(g, 125, y0, 6, 18, "#b8c2ca"); fR(g, 125, y0, 2, 18, "#eef2f4"); fR(g, 125, y0 + 16, 22, 6, "#b8c2ca"); fR(g, 125, y0 + 16, 22, 2, "#e4e9ec"); fR(g, 141, y0 + 4, 6, 16, "#b8c2ca"); fR(g, 141, y0 + 4, 32, 6, "#b8c2ca"); fR(g, 141, y0 + 4, 32, 2, "#e4e9ec"); fR(g, 172, y0 + 2, 6, 10, "#9aa4ab");
+  fR(g, 96, y0 + 2, 3, 16, "#c79a6a"); fEl(g, 97, y0 + 18, 3, 3, "#e8584a"); fR(g, 160, y0 + 2, 3, 16, "#c79a6a"); fEl(g, 161, y0 + 18, 3, 3, "#4a9ae8");
+};
+// أبواب البلوط ورجول الخزانة
+hm7Cab = function (g) {
+  var y0 = 254, y1 = 322, X0 = 22, X1 = 234, rng = mul(hs("gbCab") + 3), oak = HM9_OAK;
+  // الرجول (ورا ثم قدام) وظل تحت الخزانة
+  fR(g, X0 + 10, y1, X1 - X0 - 20, 16, "rgba(0,0,0,0.18)");
+  hdLeg(g, X0 + 22, y1, 7, 15, hdS(oak, -0.32), 2); hdLeg(g, X1 - 29, y1, 7, 15, hdS(oak, -0.32), 2);
+  hdLeg(g, X0 + 4, y1, 10, 16, hdS(oak, -0.12), 3); hdLeg(g, X1 - 14, y1, 10, 16, hdS(oak, -0.12), 3); fR(g, X0 + 5, y1 + 13, 7, 3, HM9_BLK); fR(g, X1 - 13, y1 + 13, 7, 3, HM9_BLK);
+  if (FUS.gbUD) {
+    [[4, 20], [236, 252]].forEach(function (d, i) { hdGrain(g, d[0], y0 + 2, d[1] - d[0], y1 - y0 - 6, hdS(oak, 0.06), rng, 1); fR(g, d[0], y0 + 2, d[1] - d[0], 1, hdS(oak, 0.3)); fR(g, i ? d[1] - 2 : d[0], y0 + 2, 2, y1 - y0 - 6, hdS(oak, -0.25)); fR(g, i ? d[0] + 4 : d[1] - 6, y0 + 16, 3, 26, HM9_BLK); });
+    fuHit(0, y0, 22, y1 - y0, { act: "gbUD" }); fuHit(234, y0, 22, y1 - y0, { act: "gbUD" });
+    return;
+  }
+  hdGrain(g, X0, y0, X1 - X0, y1 - y0, oak, rng, 1); fR(g, X0, y0, X1 - X0, 3, "rgba(0,0,0,0.25)"); fR(g, X0, y0, 2, y1 - y0, hdS(oak, 0.2)); fR(g, X1 - 2, y0, 2, y1 - y0, hdS(oak, -0.3));
+  var dw = (X1 - X0 - 10) / 2;
+  [X0 + 4, X0 + 6 + dw].forEach(function (x) { hdPanel(g, Math.round(x), y0 + 5, Math.round(dw), y1 - y0 - 14, hdS(oak, 0.05), 1); });
+  [120, 133].forEach(function (hx) { fR(g, hx, y0 + 14, 3, 30, HM9_BLK); fR(g, hx, y0 + 14, 1, 30, "#5a5a64"); fR(g, hx + 3, y0 + 15, 1, 30, "rgba(0,0,0,0.2)"); });
+  fR(g, X0, y1 - 6, X1 - X0, 6, hdS(oak, -0.3)); fR(g, X0, y1 - 6, X1 - X0, 1, hdS(oak, -0.1));
+  fuHit(X0, y0, X1 - X0, y1 - y0, { act: "gbUD" });
 };
 // @@HD_END
 `;

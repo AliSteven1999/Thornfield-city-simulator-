@@ -18523,6 +18523,7 @@ fuDrawRaw0 = function (o) {
 // الأغراض ما تنقص لو طلعت برا السطح: الطبقة لها هامش حوله.
 // القواعد: لكل سطح سطر واحد: القطعة (FUID)، القسم، وأي أغراض تنعرض (only / except).
 //   r = مستطيل السطح بكسل FR من زاوية رسمة القطعة (x من o.x، y من o.y - o.H). بدونه = الوجه العلوي كامل.
+//   dz = عمق ثابت (0 ورا، 1 قدام) بدل عمق الصورة، مثل الرف الضيق اللي الأغراض لازم تكون بنصه
 //   ui = مستطيل السطح بصورة القطعة (بدونه = مستطيل القسم). rot = القطعة مدوّرة بالعالم: "E" الواقف شرقها ووجهه للغرب، "W" العكس
 var KK_DISP = [
   { o: "ktTable", si: 0, except: ["tcloth"] },
@@ -18533,11 +18534,11 @@ var KK_DISP = [
   { o: "dresser", si: 0 },
   { o: "desk", si: 0, half: 0, rot: "E" }, { o: "desk", si: 1, half: 1, rot: "E" },
   { o: "ndDesk", si: 0 },
-  { o: "ndShelf", si: 0, rot: "E" },
+  { o: "ndShelf", si: 0, rot: "E", dz: 0.5 },
   { o: "win", si: 0, r: [27, 9, 13, 21], rot: "E" },
   { o: "ndWin", si: 0, r: [31, 4, 9.5, 56], rot: "E" },
   { o: "prNsK", si: 0 }, { o: "prNsL", si: 0 },
-  { o: "prVan", si: 0 },
+  { o: "prVan", si: 0, r: [12, 2, 16, 56], rot: "E", dz: 0.5 },
   { o: "prSide", si: 0, r: [0, 6, 24, 15], ui: [8, 11, 202, 125] },
   { o: "gbToilet", si: 0, r: [2, -15, 20, 16] },
   { o: "gbSink", si: 0 },
@@ -18548,7 +18549,7 @@ KK_DISP.forEach(function (R) { R.key = R.o + ":" + R.si; (KK_DISPO[R.o] = KK_DIS
 // دقة الطبقة: بكسل الأيقونة = بكسل الطبقة (46 بكسل = 46 / KT_KI بكسل FR بالعالم)
 var KK_DS = KT_KI;
 // حجم كل الأغراض بطبقة الإظهار (رقم واحد للكل، بدون استثناء). رقم صحيح عشان البكسل يتكبّر نظيف
-var KK_DSZ = 2;
+var KK_DSZ = 1;
 function kkDispOK(R, id) { var k = fuIK(id); if (R.except && R.except.indexOf(k) >= 0) return false; return !R.only || R.only.indexOf(k) >= 0; }
 function kkDispRect(R, o) {
   if (R.r) return R.r; var W = o.w * FR, D = o.d * FR;
@@ -18586,7 +18587,7 @@ function kkDispLayer(R, o) {
   var w = rc[2], h = rc[3], pos = [], k = KK_DS / KT_KI * KK_DSZ, L = kkDispGroups(R, C), GS = [];
   // مكان كل مجموعة بالسطح (بكسل FR)، ولو القطعة مدوّرة ندوّر الترتيب معها. اللي قدّام يترسم آخر
   if (L) L.groups.forEach(function (gq) {
-    var G = kkGroupImg(L, gq); if (!G) return; var ux = G.cx, uy = G.cy;
+    var G = kkGroupImg(L, gq); if (!G) return; var ux = G.cx, uy = R.dz != null ? R.dz : G.cy;
     G.wx = R.rot == "E" ? uy * w : R.rot == "W" ? (1 - uy) * w : ux * w; G.wy = R.rot == "E" ? (1 - ux) * h : R.rot == "W" ? ux * h : uy * h; G.ids = gq.ids;
     G.dw = Math.max(1, Math.round(G.c.width * k)); G.dh = Math.max(1, Math.round(G.c.height * k));
     G.x = Math.round(G.wx * KK_DS - G.ax * k); G.y = Math.round(G.wy * KK_DS - G.ay * k);
@@ -18676,6 +18677,8 @@ fuIcoBB = function (im) {
   if (b && isFinite(b.x) && isFinite(b.y) && isFinite(b.w) && isFinite(b.h)) return b;
   im._bb = null; return _fuIcoBBKK(im);
 };
+// اسم التسريحة بالعالم نفس اسمها بالصورة (كانت «تسريحة ليلى (مراية ومكياج بسيط)» فتبان كأنها قطعة ثانية)
+if (FUID.prVan) FUID.prVan.n = FUC.prVan.n;
 `;
 
 const PAGE_CSS = `#joy{position:fixed;left:18px;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);width:104px;height:104px;border-radius:50%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.3);z-index:15;touch-action:none}

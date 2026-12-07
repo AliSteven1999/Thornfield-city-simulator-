@@ -18549,7 +18549,6 @@ KK_DISP.forEach(function (R) { R.key = R.o + ":" + R.si; (KK_DISPO[R.o] = KK_DIS
 var KK_DS = KT_KI;
 // حجم كل الأغراض بطبقة الإظهار (رقم واحد للكل، بدون استثناء). رقم صحيح عشان البكسل يتكبّر نظيف
 var KK_DSZ = 2;
-var KK_DSM = 24; // الهامش حول السطح (بكسل FR) عشان الغرض الطالع برا ما ينقص
 function kkDispOK(R, id) { var k = fuIK(id); if (R.except && R.except.indexOf(k) >= 0) return false; return !R.only || R.only.indexOf(k) >= 0; }
 function kkDispRect(R, o) {
   if (R.r) return R.r; var W = o.w * FR, D = o.d * FR;
@@ -18578,28 +18577,32 @@ function kkGroupImg(L, gq) {
   for (var k = m - 1; k >= 0; k--) { var im = fuIco(gq.ids[n - 1 - k]); if (im) g3.drawImage(im, 2 + 4 * (m - 1) - k * 4 - bb.x, 2 - bb.y); }
   return { c: c2, cx: (gq.x - L.r[0]) / L.r[2], cy: L.base != null ? (L.base - L.r[1]) / L.r[3] : 0.62, ax: c2.width - bb.w / 2 - 2, ay: c2.height - 2 };
 }
-// الطبقة: السطح (w×h بكسل FR) + هامش، بدقة KK_DS. ترجع الكانفس وأماكن الأغراض (بكسل FR من زاوية السطح)
+// الطبقة: كانفس على قد الأغراض بالضبط (مو على قد السطح)، بدقة KK_DS. ox/oy مكانه (بكسل FR من زاوية السطح)
+//   كذا الغرض ما ينقص أبدًا مهما طلع برا السطح، والذاكرة بس بكسلات الأغراض، والسطح الفاضي بدون كانفس
+function kkDispFree(c0) { if (c0 && c0.cv) { c0.cv.width = 0; c0.cv.height = 0; c0.cv = null; } }
 function kkDispLayer(R, o) {
   var C = FUC[o.ct], rc = kkDispRect(R, o), sig = R.key + "|" + rc.join(",") + "|" + (R.rot || "") + "|" + KK_DSZ + "|" + kkDispSig(R), c0 = KK_DISPC[R.key];
-  if (c0 && c0.sig == sig) return c0;
-  // كانفس واحد لكل سطح، نعيد استخدامه (الجوال يعدّ ذاكرة الكانفس، ولو خلصت getContext يرجع null ويوقف اللعبة)
-  var M = KK_DSM, w = rc[2], h = rc[3], cw = Math.ceil((w + 2 * M) * KK_DS), chh = Math.ceil((h + 2 * M) * KK_DS), cv = c0 && c0.cv, pos = [], k = KK_DS / KT_KI * KK_DSZ;
-  if (cv && cv.width == cw && cv.height == chh) { var g0 = cv.getContext("2d"); g0.setTransform(1, 0, 0, 1, 0, 0); g0.clearRect(0, 0, cw, chh); }
-  else { if (cv) { cv.width = 0; cv.height = 0; } cv = mk(cw, chh); }
-  var g = cv.getContext("2d"); if (!g) throw new Error("kkDisp: no canvas context"); g.imageSmoothingEnabled = false;
-  var L = kkDispGroups(R, C);
+  if (c0 && c0.sig == sig && (c0.cv || !c0.pos.length)) return c0;
+  var w = rc[2], h = rc[3], pos = [], k = KK_DS / KT_KI * KK_DSZ, L = kkDispGroups(R, C), GS = [];
   // مكان كل مجموعة بالسطح (بكسل FR)، ولو القطعة مدوّرة ندوّر الترتيب معها. اللي قدّام يترسم آخر
-  var GS = [];
   if (L) L.groups.forEach(function (gq) {
     var G = kkGroupImg(L, gq); if (!G) return; var ux = G.cx, uy = G.cy;
-    G.wx = R.rot == "E" ? uy * w : R.rot == "W" ? (1 - uy) * w : ux * w; G.wy = R.rot == "E" ? (1 - ux) * h : R.rot == "W" ? ux * h : uy * h; G.ids = gq.ids; GS.push(G);
+    G.wx = R.rot == "E" ? uy * w : R.rot == "W" ? (1 - uy) * w : ux * w; G.wy = R.rot == "E" ? (1 - ux) * h : R.rot == "W" ? ux * h : uy * h; G.ids = gq.ids;
+    G.dw = Math.max(1, Math.round(G.c.width * k)); G.dh = Math.max(1, Math.round(G.c.height * k));
+    G.x = Math.round(G.wx * KK_DS - G.ax * k); G.y = Math.round(G.wy * KK_DS - G.ay * k); GS.push(G);
   });
+  kkDispFree(c0);
+  if (!GS.length) return (KK_DISPC[R.key] = { sig: sig, cv: null, pos: pos, rc: rc, ox: 0, oy: 0 });
+  var x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  GS.forEach(function (G) { x0 = Math.min(x0, G.x); y0 = Math.min(y0, G.y); x1 = Math.max(x1, G.x + G.dw); y1 = Math.max(y1, G.y + G.dh); });
+  var cv = mk(x1 - x0, y1 - y0), g = cv.getContext("2d");
+  if (!g) { cv.width = 0; throw new Error("kkDisp: no canvas context"); }
+  g.imageSmoothingEnabled = false;
   GS.sort(function (a, b) { return a.wy - b.wy; }).forEach(function (G) {
-    var px = (M + G.wx) * KK_DS, py = (M + G.wy) * KK_DS, dw = Math.round(G.c.width * k), dh = Math.round(G.c.height * k);
-    g.drawImage(G.c, Math.round(px - G.ax * k), Math.round(py - G.ay * k), dw, dh); G.c.width = 0; G.c.height = 0; // نفضّي الكانفس المؤقت فورًا
-    pos.push({ ids: G.ids, x: G.wx, y: G.wy - dh * 0.5 / KK_DS });
+    g.drawImage(G.c, G.x - x0, G.y - y0, G.dw, G.dh); G.c.width = 0; G.c.height = 0; // نفضّي الكانفس المؤقت فورًا
+    pos.push({ ids: G.ids, x: G.wx, y: G.wy - G.dh * 0.5 / KK_DS });
   });
-  return (KK_DISPC[R.key] = { sig: sig, cv: cv, pos: pos, rc: rc });
+  return (KK_DISPC[R.key] = { sig: sig, cv: cv, pos: pos, rc: rc, ox: x0 / KK_DS, oy: y0 / KK_DS });
 }
 // ---- الرسم بالعالم ----
 var _fuDrawRaw0DISP = fuDrawRaw0;
@@ -18613,7 +18616,7 @@ fuDrawRaw0 = function (o) {
   Rs.forEach(function (R) {
     if (!C.s[R.si]) return; var Ly; try { Ly = kkDispLayer(R, o); } catch (e) { delete KK_DISPC[R.key]; kkDrawErr(e); return; }
     var rc = Ly.rc, x0 = bx + o.x + rc[0] / FR, y0 = by + o.y - o.H + rc[1] / FR;
-    if (Ly.pos.length) ctx.drawImage(Ly.cv, x0 - KK_DSM / FR, y0 - KK_DSM / FR, Ly.cv.width / (KK_DS * FR), Ly.cv.height / (KK_DS * FR));
+    Ly.t = t; if (Ly.cv) ctx.drawImage(Ly.cv, x0 + Ly.ox / FR, y0 + Ly.oy / FR, Ly.cv.width / (KK_DS * FR), Ly.cv.height / (KK_DS * FR));
     // البخار فوق الصحن الحار من مكانه بالطبقة
     Ly.pos.forEach(function (p, n) { if (!p.ids.some(function (id) { return KK_HOT[id] && kkHotState(id) == 2; })) return; kkSteamPuffs(x0 + p.x / FR, y0 + (p.y - 2) / FR, t, n, 0.75); });
   });
@@ -18639,6 +18642,24 @@ draw = function () {
 };
 var _updateKKSAFE = update;
 update = function (dt) { try { _updateKKSAFE(dt); } catch (e) { kkDrawErr(e); } };
+// الطبقات اللي ما انرسمت من 15 ثانية (غرفة ثانية، دور ثاني) نفضّيها، وترجع تنبني لما تبان
+var KK_DSWEEP = 0;
+function kkDispSweep() {
+  var t = performance.now(); if (t - KK_DSWEEP < 5000) return; KK_DSWEEP = t;
+  Object.keys(KK_DISPC).forEach(function (k) { var c = KK_DISPC[k]; if (!c.t || t - c.t > 15000) { kkDispFree(c); delete KK_DISPC[k]; } });
+}
+// حارس لكل قطعة: لو رسم قطعة فشل (مثلًا الجوال ما عطى ذاكرة لصورتها) تختفي هي بس هالإطار، وصورها تنبني من جديد
+var _fuDrawRaw0KKG = fuDrawRaw0;
+fuDrawRaw0 = function (o) {
+  kkDispSweep();
+  ctx.save();
+  try { _fuDrawRaw0KKG(o); } catch (e) {
+    kkDrawErr(e);
+    try { fuClearCache(o.id); } catch (e3) {}
+    (KK_DISPO[o.id] || []).forEach(function (R) { kkDispFree(KK_DISPC[R.key]); delete KK_DISPC[R.key]; });
+  }
+  ctx.restore();
+};
 `;
 
 const PAGE_CSS = `#joy{position:fixed;left:18px;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);width:104px;height:104px;border-radius:50%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.3);z-index:15;touch-action:none}

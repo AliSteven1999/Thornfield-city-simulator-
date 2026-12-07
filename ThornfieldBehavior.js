@@ -15547,6 +15547,7 @@ plActions = function () {
 //   مكان كل غرض: FUPOS[id] = [u, v, 1] ببكسل السبرايت (نفس الرقم بالعالم وبالصورة)، والتعلاقة [خطاف، 0، 2]
 // ======================================================================
 var KT_HR = 2, KT_KI = 5, KT_IS = 46 / KT_KI;
+function ktHint(s) { return typeof SET != "undefined" && SET.hints === false ? "" : s; } // جمل «انقر…» تنشال لما التلميحات موقفة
 // رسّام بمقياس k: كل الإحداثيات ببكسل السبرايت، وN تفصيلة ناعمة ببكسل الشاشة
 function ktPen(g, k, ox, oy, rng) {
   var p = { g: g, k: k, ox: ox, oy: oy, rng: rng || mul(7), f: 1 / k };
@@ -16066,7 +16067,7 @@ function ktTstP(p, id, u, v) {
   var cr = (FUST[id] || {}).crumb || 0; if (cr > 0.25) for (var cc = 0; cc < Math.min(8, cr * 8); cc++) p.R(x + 1 + cc * 1.2, v - 1.1, 0.3, 0.3, "#b8864a");
 }
 // ---- الخلاط: قاعدة سودا (المحرك) + إبريق زجاج بتدريج + غطا (لو مشال ينحط جنبه) ----
-var KT_BLP = [["pick", -4, -1.8, 4, 0.7], ["btn", -1.6, -3.8, 1.6, -1.4], ["lid", -3.6, -17.4, 3.6, -15.2], ["jar", -3.6, -15.4, 4.4, -4.4], ["plug", 3.6, -6, 6.4, -1.8]];
+var KT_BLP = [["pick", -4, -1.8, 4, 0.7], ["btn", -3.5, -4.6, 3.5, -1.8], ["lid", -3.6, -17.4, 3.6, -15.2], ["jar", -3.6, -15.4, 4.4, -4.4], ["plug", 3.6, -6, 6.4, -1.8]];
 function ktBlP(p, id, u, v) {
   var run = !!FUS.blOn, x = u - 3.5, bw = 7, bh = 4.5, jb = v - bh - 0.5, jt = jb - 10.6, inn = FUC.ktBlJ.s[0].slots.filter(function (z) { return z; }), t = performance.now();
   p.R(x + 0.7, v - 0.25, bw, 0.7, "rgba(0,0,0,0.25)");
@@ -16082,6 +16083,10 @@ function ktBlP(p, id, u, v) {
     if (fill && mush && run) { var sw = Math.sin(yy * 3 + t / 60) * 0.5; p.R(u + sw, yy, 0.4, p.f, shade(col, 0.25)); }
     p.R(u - hw, yy, Math.max(p.f, 0.4), p.f, "rgba(255,255,255,0.75)"); p.R(u + hw - 0.4, yy, Math.max(p.f, 0.4), p.f, "rgba(120,150,170,0.7)"); }
   if (inn.length && !mush) { var r = mul(hs(inn.join(""))); inn.slice(0, 6).forEach(function (z, i) { var cx = u - 1.6 + (i % 3) * 1.6 + (r() - 0.5) * 0.4, cy = jb - 1 - Math.floor(i / 3) * 1.7 - (run ? Math.abs(Math.sin(t / 80 + i)) * 2 : 0); p.E(cx, cy, 0.95, 0.8, fuCol(z)); p.E(cx - 0.25, cy - 0.25, 0.35, 0.3, shade(fuCol(z), 0.3)); }); }
+  // بقايا الخليط بعد الصب: طبقة بالقاع وخطوط على الجدار لين ينغسل
+  if (FUS.blDirty && !(inn.length && mush)) { var dc = FUS.blDirtyC || 14180416, dcs = "rgba(" + (dc >> 16 & 255) + "," + (dc >> 8 & 255) + "," + (dc & 255) + ",0.62)", rD = mul(dc % 9973 + 7);
+    p.R(u - 2.3, jb - 0.8, 4.6, 0.6, dcs); p.R(u - 1.6, jb - 1.2, 2.4, 0.4, dcs);
+    for (var di = 0; di < 7; di++) p.R(u - 2.2 + rD() * 4.2, jb - 1.6 - rD() * 6.8, Math.max(p.f, 0.32), 0.5 + rD() * 1.8, dcs); }
   for (var m = 0; m < 4; m++) p.R(u - 2.6, jt + 2.2 + m * 2, 0.9, Math.max(p.f, 0.22), "rgba(70,100,120,0.85)");
   p.R(u + 2.9, jt + 2, 1.2, 0.5, "rgba(190,214,228,0.9)"); p.R(u + 3.7, jt + 2, 0.5, 5, "rgba(190,214,228,0.9)"); p.R(u + 2.7, jt + 6.6, 1.5, 0.5, "rgba(190,214,228,0.9)");
   p.R(u - 2.6, jb - 0.2, 5.2, 0.7, "#3a3a42");
@@ -16141,6 +16146,7 @@ function ktObjBox(q) {
 function ktPartAt(id, du, dv) {
   var k = fuIK(id), P = k == "toaster" ? KT_TSTP : (k == "blender" ? KT_BLP : (k == "board" ? [["pick", -7, -2.3, 8.2, 0.7]] : null));
   if (!P) return "body";
+  if (k == "blender" && !FUS.blLid && du >= 4 && du <= 9.9 && dv >= -2.4 && dv <= 0.5) return "lid"; // الغطا منسدح جنبه: نقرته ترجّعه
   for (var i = 0; i < P.length; i++) { var r = P[i]; if (du >= r[1] && du <= r[3] && dv >= r[2] && dv <= r[4]) return r[0]; }
   return "body";
 }
@@ -16327,6 +16333,25 @@ function ktRunP(p, ct) {
 // ======================================================================
 // ---- الموقد والفرن: شفاط ستانلس، أربع عيون بشبك حديد، أزرار، وباب فرن بزجاج ----
 // ======================================================================
+// لهب النار يطلع من تحت القدر/المقلاة على الطرف القدامي (كل ما علت النار طالت ألسنته)
+function ktFlameTips(p, cx, cy, rx, ry, lv) {
+  var n = 9 + lv * 2, L = Math.min(1.6, 0.45 + lv * 0.32);
+  for (var i = 0; i < n; i++) {
+    var a = (0.06 + 0.88 * i / (n - 1)) * Math.PI, x = cx + Math.cos(a) * (rx + 0.2), y = cy + Math.sin(a) * (ry + 0.15), l = L * (0.7 + 0.3 * Math.abs(Math.sin(i * 2.3 + lv)));
+    p.R(x - 0.26, y - l, 0.52, l, "rgba(60,100,255,0.85)"); p.R(x - 0.12, y - l * 0.62, 0.24, l * 0.62, "rgba(196,220,255,0.92)");
+  }
+}
+// بالصورة: طرف الرخامتين اللي جنب الموقد (باهت)، عشان مقبض المقلاة يبان فوقها بدل ما ينقص
+var KT_STCX = 9;
+function ktStoveCtxP(p) {
+  var W = ktW("ktStove"), g = p.g, m = KT_STCX, hh = KT_F + KT_H;
+  [["ktSink", -1], ["ktCounter", 1]].forEach(function (s) {
+    var ct = s[0], x0 = s[1] < 0 ? -m : W, sp = ktPen(g, p.k, p.ox + (s[1] < 0 ? -ktW(ct) : W) * p.k, p.oy, p.rng); sp.is = p.is;
+    g.save(); g.beginPath(); g.rect(p.X(x0), p.Y(0), Math.round(m * p.k), Math.round(hh * p.k)); g.clip();
+    ktRunP(sp, ct); g.fillStyle = "rgba(24,16,10,0.34)"; g.fillRect(p.X(x0), p.Y(0), Math.round(m * p.k), Math.round(hh * p.k));
+    g.restore();
+  });
+}
 function ktStoveP(p) {
   var W = ktW("ktStove"), P = KT_P, D = KT_D, F = KT_F, B = KT_BURN(W);
   ktTilesP(p, 0, 0, W, P);
@@ -16343,6 +16368,8 @@ function ktStoveP(p) {
     p.E(q[0], q[1], 2.7, 2.2, "#3c3e44"); p.E(q[0], q[1] - 0.2, 2.2, 1.7, "#55585e"); p.E(q[0], q[1] - 0.2, 1.4, 1.1, "#2a2b2f");
     if (lv) for (var f = 0; f < 14; f++) { var a = f / 14 * 6.28, fr = 2.6 + lv * 0.25; p.E(q[0] + Math.cos(a) * fr, q[1] - 0.2 + Math.sin(a) * fr * 0.8, 0.45 + lv * 0.15, 0.4 + lv * 0.12, f % 2 ? "#4a7aff" : "#a8c8ff"); }
     ktZoneReg(p, "ktStove", i); ktDrawZone(p, "ktStove", i);
+    var on = FUC.ktStove.s[i].slots.filter(function (z) { return z; })[0], kk = on && fuIK(on);
+    if (lv && (kk == "pan" || kk == "pot")) ktFlameTips(p, q[0], q[1], kk == "pan" ? 5.4 : 4.4, kk == "pan" ? 4.3 : 3.5, lv);
   });
   p.R(0, F, W, KT_H, "#d4d8dc"); p.R(0, F, W, 0.4, "#f4f6f8"); p.R(0, F + 0.4, W, 6.8, "#c6cacf"); p.R(0, F + 7.2, W, 0.4, "#9aa0a6");
   for (var k = 0; k < 5; k++) { var kx = 4 + k * (W - 8) / 4, lv2 = k < 4 ? FUS["b" + (k + 1)] || 0 : FUS.oven * 2, ky = F + 3.7;
@@ -16533,7 +16560,7 @@ function ktItemsSig(ct) {
   }).join(","); }).join("|");
 }
 function ktAppSig() {
-  return [FUS.tstOn, FUS.tstLv, FUS.blOn, FUS.blLid, FUS.ktPlgT, FUS.ktPlgB, FUS.sockOn_ktSk1, FUS.sockOn_ktSk2, fuPower() ? 1 : 0, ktItemsSig("ktTst"), ktItemsSig("ktBlJ"), hmSl("ktSk1"), hmSl("ktSk2"), FUS.blOn ? Math.floor(performance.now() / 140) % 6 : 0].join(":");
+  return [FUS.tstOn, FUS.tstLv, FUS.blOn, FUS.blLid, FUS.blDirty, FUS.ktPlgT, FUS.ktPlgB, FUS.sockOn_ktSk1, FUS.sockOn_ktSk2, fuPower() ? 1 : 0, ktItemsSig("ktTst"), ktItemsSig("ktBlJ"), hmSl("ktSk1"), hmSl("ktSk2"), FUS.blOn ? Math.floor(performance.now() / 140) % 6 : 0].join(":");
 }
 function ktPieceSig(o) {
   var ct = o.ct, s = ktDoorSig(ct) + "/" + ktItemsSig(ct);
@@ -16631,7 +16658,8 @@ function ktCurtain() {
 var KT_M = 6;
 function ktGeo(ct) {
   var G = { ct: ct, k: KT_KI, x0: 0, y0: 0 };
-  if (KT_RUN[ct] || ct == "ktStove") { G.W = ktW(ct); G.H = KT_F + KT_H; G.fl = G.H; G.paint = ct == "ktStove" ? ktStoveP : function (p) { ktRunP(p, ct); }; }
+  if (KT_RUN[ct]) { G.W = ktW(ct); G.H = KT_F + KT_H; G.fl = G.H; G.paint = function (p) { ktRunP(p, ct); }; }
+  else if (ct == "ktStove") { G.W = ktW(ct) + KT_STCX * 2; G.x0 = -KT_STCX; G.H = KT_F + KT_H; G.fl = G.H; G.paint = function (p) { ktStoveCtxP(p); ktStoveP(p); }; }
   else if (ct == "fridge") { var o = FUID.ktFridge; G.W = ktW("fridge") + 12.6; G.H = Math.round(o.d * FR) + Math.round(o.H * FR); G.fl = G.H; G.paint = ktFridgeP; }
   else if (ct == "ktEast") { G.W = 80; G.H = KT_EA + KT_ET + KT_EH; G.fl = G.H; G.x0 = FU_UI && FU_UI.ktTab ? KT_EL - 80 : 0; G.paint = function (p) { ktEastFrontP(p); ktEastItems(p); }; }
   else if (ct == "ktLarder") { G.W = KT_LF.W; G.H = KT_LF.T + KT_LF.H; G.fl = G.H; G.paint = ktLarderFrontP; }
@@ -16702,6 +16730,7 @@ function ktObjTap(C, h, x, y) {
   if (k == "toaster") { ktToasterTap(h, part); return; }
   if (k == "blender") { ktBlenderTap(h, part); return; }
   if (k == "board" && part != "pick") { ktBoardTap(h, x, y); return; }
+  if (q.onB && ktCuttable(id)) { var kn0 = ktKnifeHand(); if (kn0) { ktCut(kn0, id, q.onB); buildMenu("fu"); return; } } // السكين باليد: النقرة على الأكل اللي على اللوح تقطّعه
   if (!plFreeHand() && !fuStackHand(id)) {
     if (q.onB) { var bh = KTUI.hits.filter(function (o) { return o.obj && o.q.id == q.onB; })[0]; if (bh) { ktBoardTap(bh, x, y); return; } }
     var zs = KTUI.hits.filter(function (o) { return o.zone != null && ktHitIn(o, x, y); }), zh = zs.filter(function (o) { return o.ct == h.ct && o.zone == h.si; })[0] || zs[zs.length - 1];
@@ -16734,7 +16763,7 @@ function ktZoneTap(C, h, x, y) {
     var best = null, bd = 4.5;
     KTUI.hits.forEach(function (o) { if (!o.obj || o.ct != ct || o.si != si) return; var b = ktObjBox(o.q), dx = Math.max(b[0] - P.u, 0, P.u - b[0] - b[2]), dy = Math.max(b[1] - P.v, 0, P.v - b[1] - b[3]), d = Math.hypot(dx, dy); if (d < bd) { bd = d; best = o; } });
     if (best) { ktTake(best); return; }
-    log(sec.slots.some(function (z) { return z; }) ? "يدين ستيفن فاضية. انقر على الغرض نفسه عشان تاخذه." : sec.n + " فاضي.");
+    log(sec.slots.some(function (z) { return z; }) ? "يدين ستيفن فاضية." + ktHint(" انقر على الغرض نفسه عشان تاخذه.") : sec.n + " فاضي.");
     return;
   }
   var go = function (hh) { KTUI.put = { u: P.u, v: P.v }; try { fuPutAt(ct, si, hh, x, y); } finally { KTUI.put = null; } buildMenu("fu"); };
@@ -16841,6 +16870,14 @@ function ktNote(ct) {
   if (ct == "ktStove") t += " الأزرار تحت: كل نقرة تكبّر النار، والرابعة تطفيها.";
   return t;
 }
+// رسمة الغرض اللي باليد بنفس رسّام الصورة (2.5D)، مقصوصة على حدودها
+function ktHandImg(id, k) {
+  var ids = [id].concat(fuStk(id)), q = { id: id, ids: ids, n: ids.length, u: 0, v: 0 }, b = ktObjBox(q), W = Math.ceil(b[2] * k) + 4, H = Math.ceil(b[3] * k) + 4, cv = mk(W, H), g = cv.getContext("2d");
+  g.imageSmoothingEnabled = false; var p = ktPen(g, k, 2 - b[0] * k, 2 - b[1] * k, mul(hs(id) + 3)); p.is = 46; ktObjP(p, q);
+  var d = g.getImageData(0, 0, W, H).data, x0 = W, y0 = H, x1 = -1, y1 = -1;
+  for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3] > 8) { if (x < x0) x0 = x; if (y < y0) y0 = y; if (x > x1) x1 = x; if (y > y1) y1 = y; }
+  if (x1 < 0) return null; var c2 = mk(x1 - x0 + 1, y1 - y0 + 1); c2.getContext("2d").drawImage(cv, -x0, -y0); return c2;
+}
 var KT_ANIM = 0;
 function ktUIOpen() { var o = FU_UI && FU_UI.o; return !!(o && !FU_UI.sub && KT_UIS[o.ct] && ov && ov.className.indexOf("show") >= 0 && document.getElementById("fucv")); }
 function ktRefreshUI() { if (ktUIOpen()) buildMenu("fu"); }
@@ -16873,7 +16910,12 @@ fuBuildUI = function () {
   var nt = side.querySelector(".funote"); if (nt) nt.textContent = ktNote(ct);
   requestAnimationFrame(function () {
     var cv = document.getElementById("fucv"); if (!cv || !cv.width) return; var s = Math.max(28, Math.round(46 * cv.getBoundingClientRect().width / cv.width));
+    var sc = cv.getBoundingClientRect().width / cv.width, rows = [].slice.call(side.querySelectorAll(".fuhands > div"));
     [].slice.call(side.querySelectorAll(".fuhands img")).forEach(function (im) { im.style.width = s + "px"; im.style.height = s + "px"; });
+    ["R", "L"].forEach(function (h, i) { // القدر والصحن واللوح والأجهزة: نفس رسمة الصورة وبنفس المقياس (مو أيقونة صغيرة)
+      var it = PS.hands[h], im = rows[i] && rows[i].querySelector("img"); if (!it || !im || !KT_25[fuIK(it.id)]) return;
+      var c = ktHandImg(it.id, KT_KI); if (!c) return; im.src = c.toDataURL(); im.style.width = Math.round(c.width * sc) + "px"; im.style.height = Math.round(c.height * sc) + "px"; im.style.imageRendering = "pixelated";
+    });
     [].slice.call(side.querySelectorAll(".fuhands em")).forEach(function (e) { e.style.width = s + "px"; });
   });
   ktAnimStart();
@@ -16963,7 +17005,7 @@ function ktToasterTap(h, part) {
   if (L.length) { if (!plFreeHand() && !fuStackHand(L[0])) { log("يدين ستيفن ممتلئة."); return; } L.slice().reverse().forEach(function (z) { fuTakeId("ktTst", 0, z); }); ktRefreshUI(); return; }
   if (PS.hands.R || PS.hands.L) { log("المحمصة لشرائح التوست بس."); return; }
   var cr = (FUST[KT_TID] || {}).crumb || 0;
-  log("المحمصة فاضية" + (cr > 0.6 ? "، وصينية الفتات تحتها شبه مليانة." : ".") + " انقر طرفها السفلي عشان تشيلها.");
+  log("المحمصة فاضية" + (cr > 0.6 ? "، وصينية الفتات تحتها شبه مليانة." : ".") + ktHint(" انقر طرفها السفلي عشان تشيلها."));
 }
 function ktTstPut(hh) {
   var n = 0;
@@ -16986,7 +17028,7 @@ function ktToastPop(early, why) {
   FUS.tstOn = 0; fuSnd("pop");
   L.forEach(function (z) { var s = fuSt(z); s.tst = Math.round(((s.tst || 0) + FUS.tstLv * 0.3 * fr) * 100) / 100; ts.crumb = Math.round(((ts.crumb || 0) + 0.05) * 100) / 100; });
   var t0 = L.length ? (FUST[L[0]].tst || 0) : 0;
-  if (L.length) log((early ? why + "، والشرائح طلعت. " : "طق! الشرائح نطّت. ") + (t0 < 0.3 ? "التوست لسا أبيض تقريبًا." : "التوست صار " + KT_TSTN(t0) + ".") + (t0 >= 1.6 ? " دخان وريحة حرق!" : "") + ((ts.crumb || 0) > 1 ? " صينية الفتات مليانة… ريحة فتات محروق." : ""));
+  if (L.length) log((early ? why + "، والشرائح طلعت. " : "طق! الشرائح نطّت. ") + (t0 < 0.3 ? "الشرائح لسا بيضا تقريبًا." : "الشرائح صارت " + KT_TSTN(t0) + ".") + (t0 >= 1.6 ? " دخان وريحة حرق!" : "") + ((ts.crumb || 0) > 1 ? " صينية الفتات مليانة… ريحة فتات محروق." : ""));
   else log(early ? why + "." : "طق! الذراع طلع، والمحمصة كانت فاضية.");
   fuAfter("ktTst"); ktRefreshUI();
 }
@@ -17006,7 +17048,7 @@ function ktBlenderTap(h, part) {
   var L = ktBlSlots(), bw = ktCleanBowl();
   if (bw && L.length && L.every(function (z) { return (FUST[z] || {}).mush; })) { ktPour(bw); ktRefreshUI(); return; }
   var hh = ["R", "L"].filter(function (x) { var it = PS.hands[x]; return it && KT_BLOK[fuIK(it.id)] && (FUST[it.id] || {}).cut; })[0];
-  if (hh) { if (FUS.blLid) { log("غطا الخلاط مسكّر. انقر الغطا تشيله أول."); return; } ktBlPut(hh); ktRefreshUI(); return; }
+  if (hh) { if (FUS.blLid) { log("غطا الخلاط مسكّر." + ktHint(" انقر الغطا تشيله أول.")); return; } ktBlPut(hh); ktRefreshUI(); return; }
   var raw = ["R", "L"].filter(function (x) { var it = PS.hands[x]; return it && KT_BLOK[fuIK(it.id)]; })[0];
   if (raw) { log("قطّع " + fuItName(PS.hands[raw].id) + " على لوح التقطيع أول. حبة كاملة ما تنفرم زين."); return; }
   if (PS.hands.R || PS.hands.L) { log(bw && L.length ? "الخليط لسا ما انفرم. شغّل الخلاط أول." : "هذا ما يدخل الخلاط."); return; }
@@ -17030,7 +17072,7 @@ function ktBlendBtn() {
 function ktBlendDone() {
   if (!FUS.blOn) return; FUS.blOn = 0;
   var L = ktBlSlots(); L.forEach(function (z) { fuSt(z).mush = 1; });
-  if (L.length) { plAdvance(1); log("الخلاط وقف. " + L.map(function (z) { return fuItName(z).split(" · ")[0]; }).join(" و") + " صار خليط ناعم" + (FUS.blLid ? "." : "… واللي باقي بالإبريق قليل.")); }
+  if (L.length) { plAdvance(1); log("الخلاط وقف. اللي بالإبريق (" + L.map(function (z) { return fuItName(z).split(" · ")[0]; }).join(" و") + ") صار خليط ناعم" + (FUS.blLid ? "." : "… والباقي منه قليل.")); }
   fuAfter("ktBlJ"); ktRefreshUI();
 }
 function ktBlendStop(why) { if (!FUS.blOn) return; FUS.blOn = 0; fuSnd("key"); log(why + "، والخلاط وقف قبل ما يخلص."); fuAfter("ktBlJ"); ktRefreshUI(); }
@@ -17053,7 +17095,7 @@ function ktPour(hh) {
   var L = ktBlSlots(), bid = PS.hands[hh].id, s = fuSt(bid), nm = [];
   L.forEach(function (z) { var n = KT_PUREEN[fuIK(z)] || fuItName(z).split(" · ")[0]; if (nm.indexOf(n) < 0) nm.push(n); });
   s.puree = Math.min(3, L.length); s.pureeC = ktAvgCol(L.map(fuCol)); s.pureeN = "خليط " + nm.join(" و");
-  L.forEach(function (z) { FUGONE[z] = 1; delete FUST[z]; delete FUPOS[z]; }); FUC.ktBlJ.s[0].slots = []; FUS.blDirty = 1;
+  L.forEach(function (z) { FUGONE[z] = 1; delete FUST[z]; delete FUPOS[z]; }); FUC.ktBlJ.s[0].slots = []; FUS.blDirty = 1; FUS.blDirtyC = parseInt(String(s.pureeC).substr(1, 6), 16) || 14180416;
   fuSnd("pour"); plAdvance(0.3); plHudT = 0; FUICO2 = {}; log("ستيفن قلب الإبريق وصب " + s.pureeN + " بالوعاء."); fuAfter("ktBlJ");
 }
 // ======================================================================
@@ -17074,7 +17116,7 @@ function ktBoardTap(h, x, y) {
   var sec = FUC[kb].s[0], hs2 = ["R", "L"].filter(function (hh) { return PS.hands[hh] && fuAccept(sec, PS.hands[hh].id); });
   if (!hs2.length) {
     if (PS.hands.R || PS.hands.L) { log(ktWhyNot(kb, 0, (PS.hands.R || PS.hands.L).id)); return; }
-    var st = FUST[bid] || {}; log("لوح تقطيع خشب زيتون" + ((st.cuts || 0) > 20 ? "، عليه خدوش كثيرة من كثر التقطيع" : "") + (st.dirty ? " ووسخ" : "") + ". انقر طرفه السفلي عشان تشيله.");
+    var st = FUST[bid] || {}; log("لوح تقطيع خشب زيتون" + ((st.cuts || 0) > 20 ? "، عليه خدوش كثيرة من كثر التقطيع" : "") + (st.dirty ? " ووسخ" : "") + "." + ktHint(" انقر طرفه السفلي عشان تشيله."));
     return;
   }
   var go = function (hh) { KTUI.put = { u: u, v: v }; try { fuPutAt(kb, 0, hh, x, y); } finally { KTUI.put = null; } buildMenu("fu"); };

@@ -20605,7 +20605,7 @@ log = function (t) { if (DK_TXT && typeof t == "string") t = dkTxt(t); return _l
 var _prSheetDK = prSheet;
 prSheet = function (title, opts, sock) {
   if (!DK_TXT) return _prSheetDK(title, opts, sock);
-  return _prSheetDK(dkTxt(title), opts.map(function (q) { return [dkTxt(q[0]), function () { PR_SID = "dkSock"; DK_TXT = 1; try { q[1](); } finally { DK_TXT = 0; dkRefresh(); } }, q[2]]; }), null);
+  return _prSheetDK(dkTxt(title), opts.filter(function (q) { return !/المقبس$/.test(q[0]); }).map(function (q) { return [dkTxt(q[0]), function () { PR_SID = "dkSock"; DK_TXT = 1; try { q[1](); } finally { DK_TXT = 0; dkRefresh(); } }, q[2]]; }), null);
 };
 function dkRefresh() { fuClearCache("desk"); if (FU_UI_PG == "fu") buildMenu("fu"); }
 function dkSockGo() { PR_SID = "dkSock"; DK_TXT = 1; try { prSockTouch(); } finally { DK_TXT = 0; } dkRefresh(); }
@@ -20640,10 +20640,10 @@ function dkPlug(k) {
 }
 function dkStripTog() { FUS.dkStrip = 1 - FUS.dkStrip; dkDone(FUS.dkStrip ? "ستيفن شغّل السيّار. زره الأحمر ضوّى." + (!fuPower() ? " بس الكهرباء مقطوعة." : "") : "ستيفن طفّى السيّار." + dkPcCut() + (FUS.dkLapP ? dkLapNote() : "")); }
 function dkSockLbl() { var C = FUC.dkSock, ch = C.s[0].slots.filter(function (z) { return z; })[0], ph = C.s[1].slots.filter(function (z) { return z; })[0], w = DK_ON[FUS.dkO.ph - 1];
-  return ph ? "الجوال يشحن من المكبس " + w + " (" + prPhBat(prPhWho(ph)) + "%)" : (ch ? "شاحن الجوال بالمكبس " + w : "شاحن الجوال"); }
+  return ph ? "الجوال يشحن من المكبس " + w + " (" + prPhBat(prPhWho(ph)) + "%)" : (ch ? "شاحن الجوال بالمكبس " + w : "اشبك شاحن الجوال"); }
 function dkStripSheet() {
   prSheet("السيّار " + (FUS.dkStrip ? "شغال" : "مطفي") + ": " + (FUS.dkPcP ? "فيشة الكمبيوتر بالمكبس " + DK_ON[FUS.dkO.pc - 1] : "فيشة الكمبيوتر طايحة جنبه") + "، و" + (FUS.dkLapP ? "شاحن اللابتوب بالمكبس " + DK_ON[FUS.dkO.lap - 1] : "شاحن اللابتوب طايح جنبه") + (dkPhCh() ? "، وشاحن الجوال بالمكبس " + DK_ON[FUS.dkO.ph - 1] : "") + ".",
-    [[FUS.dkPcP ? "اشلع فيشة الكمبيوتر" : "اشبك فيشة الكمبيوتر", function () { dkPlug("pc"); }], [FUS.dkLapP ? "اشلع شاحن اللابتوب" : "اشبك شاحن اللابتوب", function () { dkPlug("lap"); }], [dkSockLbl(), dkSockTouch], [FUS.dkStrip ? "طفّ السيّار" : "شغّل السيّار", dkStripTog]]);
+    [[FUS.dkPcP ? "اشلع فيشة الكمبيوتر" : "اشبك فيشة الكمبيوتر", function () { dkPlug("pc"); }], [FUS.dkLapP ? "اشلع شاحن اللابتوب" : "اشبك شاحن اللابتوب", function () { dkPlug("lap"); }]].concat(dkPhCh() || prHandsOf("cable").length ? [[dkSockLbl(), dkSockTouch]] : []).concat([[FUS.dkStrip ? "طفّ السيّار" : "شغّل السيّار", dkStripTog]]));
 }
 var _fuSceneActDK = fuSceneAct;
 fuSceneAct = function (C, a) {

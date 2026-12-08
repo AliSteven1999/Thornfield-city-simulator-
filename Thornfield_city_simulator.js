@@ -1839,7 +1839,16 @@ function exGlass(B, E, gx, gy, gw, gh, sd, f, kind) {
   // الداخل (غامق) أول
   for (yy = 0; yy < gh; yy++) for (xx = 0; xx < gw; xx++) B.p(gx + xx, gy + yy, xs([46, 50, 62], (h2(xx, yy, sd) - 0.5) * 0.06 - yy / gh * 0.15));
   if (cur == "cur" && rg() < 0.18) cur = "none";
-  if (cur == "cur") { // ستارتين على الجنبين مربوطتين
+  if (cur && cur.st) { // ستارة حقيقية: مسكّرة = قماش على الزجاج كله، مفتوحة = مجموعة على الجنبين ومربوطة
+    var tc = cur.c, tw = cur.st == "shut" ? Math.ceil(gw / 2) : Math.max(2, Math.round(gw * 0.2));
+    for (yy = 0; yy < gh; yy++) {
+      var tie2 = cur.st == "shut" ? 0 : (yy > gh * 0.55 ? Math.round((yy - gh * 0.55) / (gh * 0.45) * tw * 0.35) : 0);
+      for (xx = 0; xx < tw - tie2; xx++) { var v2 = (xx % 2 ? -0.1 : 0.06) - yy / gh * 0.08; B.p(gx + xx, gy + yy, xs(tc, v2)); B.p(gx + gw - 1 - xx, gy + yy, xs(tc, v2)); }
+    }
+    if (cur.st == "shut") for (yy = 0; yy < gh; yy++) B.p(gx + Math.floor(gw / 2), gy + yy, xs(tc, -0.28)); // مكان التقاء الطرفين
+    else { var ty = gy + Math.round(gh * 0.55); for (xx = 0; xx < tw; xx++) { B.p(gx + xx, ty, xs(tc, -0.3)); B.p(gx + gw - 1 - xx, ty, xs(tc, -0.3)); } }
+    for (xx = 0; xx < gw; xx++) { B.p(gx + xx, gy, xs(tc, -0.15)); B.p(gx + xx, gy + 1, xs(tc, 0.05)); }
+  } else if (cur == "cur") { // ستارتين على الجنبين مربوطتين
     var cw = Math.max(2, Math.round(gw * (0.24 + rg() * 0.12))), cc = rg() < 0.7 ? E.cc : xs(E.cc, 0.35);
     for (yy = 0; yy < gh; yy++) {
       var tie = yy > gh * 0.55 ? Math.round((yy - gh * 0.55) / (gh * 0.45) * cw * 0.35) : 0;
@@ -1865,6 +1874,7 @@ function exGlass(B, E, gx, gy, gw, gh, sd, f, kind) {
   }
   exGlassRefl(B, gx, gy, gw, gh, Math.floor(rg() * 23), 0.55);
 }
+var EX_CURH = null; // (b, [طابق، صف، أول خانة، آخر خانة]) → { st: "open" | "shut", c: [r,g,b] } أو null
 function exWin(B, E, x, y, w, h, f, j) {
   var sd = E.sd + f * 131 + j * 17 + x, rg = mul(sd), wf = E.wfj ? E.wfj[(j + f * 2) % E.wfj.length] : E.wf, X1 = x + w, Y1 = y + h, i, yy;
   exLintel(B, E, x - 3, y - 5, w + 6);
@@ -1873,7 +1883,8 @@ function exWin(B, E, x, y, w, h, f, j) {
   B.r(x, y, w, h, wf);
   B.r(x, y, w, 1, xs(wf, 0.22)); B.r(x, y, 1, h, xs(wf, 0.12)); B.r(x, Y1 - 1, w, 1, xs(wf, -0.22)); B.r(X1 - 1, y, 1, h, xs(wf, -0.14));
   var gx = x + 2, gy = y + 2, gw = w - 4, gh = h - 4;
-  exGlass(B, E, gx, gy, gw, gh, sd, f);
+  // حالة الستارة الحقيقية من داخل البيت (لو المبنى له ستائر تنفتح وتنسكر)
+  exGlass(B, E, gx, gy, gw, gh, sd, f, E.wRun && typeof EX_CURH == "function" ? EX_CURH(E.b, E.wRun) : null);
   if (E.x.broken && rg() < 0.5) { // زجاج مكسور (المحطة المهجورة): فتحة غامقة وشقوق
     var bx = gx + Math.floor(rg() * (gw - 4)), by = gy + Math.floor(rg() * (gh - 5));
     B.r(bx, by, 3, 4, [22, 22, 26]); B.p(bx + 3, by + 1, [22, 22, 26]); B.p(bx - 1, by + 2, [22, 22, 26]);
@@ -2435,8 +2446,9 @@ function exFacade(B, E, X, Y, W, WH, nf, wins, doors, top) {
       if (E.narrow) { var cm = x0 + ww / 2; ww = Math.max(8, Math.round(ww * 0.55)); x0 = Math.round(cm - ww / 2); }
       if (x0 < X || x0 + ww > X + W) return;
       if (k == 0 && E.disp) exShopWin(B, E, x0, ft + 18, ww, Math.round(FHh) - 29, j);
-      else if (k == 1 && E.balJ === j) { exWin(B, E, x0, ft + 9, ww, Math.round(FHh) - 12, k, j); E.balX = [x0, ww]; }
-      else exWin(B, E, x0, ft + Math.round(FHh * 0.25), ww, Math.round(FHh * 0.5), k, j);
+      else if (k == 1 && E.balJ === j) { E.wRun = [k, E.dRow, rn[0], rn[1]]; exWin(B, E, x0, ft + 9, ww, Math.round(FHh) - 12, k, j); E.balX = [x0, ww]; }
+      else { E.wRun = [k, E.dRow, rn[0], rn[1]]; exWin(B, E, x0, ft + Math.round(FHh * 0.25), ww, Math.round(FHh * 0.5), k, j); }
+      E.wRun = null;
       spans.push([k, x0 - 10, x0 + ww + 10]);
     });
   }
@@ -2664,7 +2676,7 @@ function exFaceStrip(b, f, r, fo) {
     if (sg) exRunsAt(b, f, r, sg.c0, sg.c1 + 1, null).forEach(function (q, i) { if (q[0] == a) j = i; });
     var x0 = a * EP + 3, ww = (c - a + 1) * EP - 6;
     if (E.narrow) { var cm = x0 + ww / 2; ww = Math.max(8, Math.round(ww * 0.55)); x0 = Math.round(cm - ww / 2); }
-    if (f == 0 && E.disp) exShopWin(B, E, x0, 4, ww, SH - 10, j); else exWin(B, E, x0, 6, ww, SH - 13, f, j);
+    if (f == 0 && E.disp) exShopWin(B, E, x0, 4, ww, SH - 10, j); else { E.wRun = [f, r, a, c]; exWin(B, E, x0, 6, ww, SH - 13, f, j); E.wRun = null; }
   }
   return B.out();
 }
@@ -2809,13 +2821,13 @@ function bakeFloor(b, f) {
       // الجدار الفاصل بين غرفتين: طبقة داخلية فقط مع خط رفيع في الوسط
       var hWin = k2 == "w" && (isW(ch(c - 1, r)) || isW(ch(c + 1, r)));
       var vWin = k2 == "w" && !hWin;
-      var outerC = vWin ? "#27a9ee" : capC, IL = 2;
+      var outerC = capC, IL = 2; // النافذة العادية فوقها جدار: سطح الجدار يبقى جدار، والزجاج خط رفيع داخل السماكة (تحت)
       if (anyOut) {
         rr(g, x2, cy0, AP, AP, outerC);
-        if (out(c, r - 1)) rr(g, x2, cy0, AP, 1, vWin ? "#7fd0f6" : shade(outerC, -0.3));
+        if (out(c, r - 1)) rr(g, x2, cy0, AP, 1, shade(outerC, -0.3));
         if (out(c, r + 1) && !wBelow) rr(g, x2, cy0 + AP - 1, AP, 1, shade(outerC, -0.3));
-        if (out(c - 1, r)) rr(g, x2, cy0, 1, AP, vWin ? "#7fd0f6" : shade(outerC, -0.3));
-        if (out(c + 1, r)) rr(g, x2 + AP - 1, cy0, 1, AP, vWin ? "#7fd0f6" : shade(outerC, -0.3));
+        if (out(c - 1, r)) rr(g, x2, cy0, 1, AP, shade(outerC, -0.3));
+        if (out(c + 1, r)) rr(g, x2 + AP - 1, cy0, 1, AP, shade(outerC, -0.3));
         if (inn(c, r - 1)) rr(g, x2, cy0, AP, IL, innerAt(c, r - 1));
         if (inn(c, r + 1)) rr(g, x2, cy0 + AP - IL, AP, IL, innerAt(c, r + 1));
         if (inn(c - 1, r)) rr(g, x2, cy0, IL, AP, innerAt(c - 1, r));
@@ -2826,12 +2838,13 @@ function bakeFloor(b, f) {
         rr(g, x2, cy0, hA, hA, quadC(-1, -1)); rr(g, x2 + hA, cy0, hA, hA, quadC(1, -1));
         rr(g, x2, cy0 + hA, hA, hA, quadC(-1, 1)); rr(g, x2 + hA, cy0 + hA, hA, hA, quadC(1, 1));
       }
-      if (k2 == "w" && !faceOuter) { // نافذة يبان وجهها من داخل الغرفة
+      // النافذة داخل سماكة الجدار وفوقها جدار: من فوق ما نشوف إلا سطح الجدار (ولا خط زجاج)
+      if (k2 == "w" && !faceOuter) { // نافذة يبان وجهها من داخل الغرفة: نافذة عادية (جدار فوقها وتحتها)، مو من السقف للأرض
         if (isW(ch(c - 1, r)) || isW(ch(c + 1, r))) {
-          rr(g, x2, fy + 1, AP, T - 3, "#8fc9ea"); rr(g, x2, fy + 1, AP, 1, "#cfeefb");
-          rr(g, x2, fy, AP, 1, st.tc); rr(g, x2, fy + T - 2, AP, 1, st.tc);
-          if (ch(c - 1, r) != "w") rr(g, x2, fy, 1, T - 1, st.tc);
-          if (ch(c + 1, r) != "w") rr(g, x2 + AP - 1, fy, 1, T - 1, st.tc);
+          rr(g, x2, fy + 2, AP, T - 5, "#8fc9ea"); rr(g, x2, fy + 2, AP, 1, "#cfeefb");
+          rr(g, x2, fy + 1, AP, 1, st.tc); rr(g, x2, fy + T - 3, AP, 1, "#f2eee4");
+          if (ch(c - 1, r) != "w") rr(g, x2, fy + 1, 1, T - 3, st.tc);
+          if (ch(c + 1, r) != "w") rr(g, x2 + AP - 1, fy + 1, 1, T - 3, st.tc);
         }
       }
     } else if (k2 == "f") {

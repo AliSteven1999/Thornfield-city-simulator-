@@ -21093,14 +21093,14 @@ function nsLamp(g, cx, by, on) { // نفس مصباح الصورة: قاعدة �
   if (on) { fEl(g, cx, by - 1, 15, 7, "rgba(255,214,130,0.22)"); fEl(g, cx, by - 1, 10, 5, "rgba(255,226,160,0.22)"); }
   fEl(g, cx, by, 8, 3.4, hdS(wd, -0.3)); fEl(g, cx, by - 1, 7, 2.6, hdS(wd, 0.1)); fR(g, cx - 5, by - 2, 3, 1, hdS(wd, 0.4));
   fEl(g, cx, by - 5, 4.5, 3.5, hdS(wd, 0.02)); fR(g, cx - 3, by - 7, 2, 2, hdS(wd, 0.38)); fR(g, cx - 4, by - 3, 9, 1, br);
-  fR(g, cx - 1, by - 27, 3, 20, br); fR(g, cx - 1, by - 27, 1, 20, "#f0d488"); fR(g, cx + 1, by - 27, 1, 20, hdS(br, -0.35));
-  for (var y = 0; y < 14; y++) { var hw = Math.round(7 + y * 0.62), yy = by - 42 + y, c = on ? (y < 3 ? "#fff6d8" : "#ffe6a2") : (y < 3 ? "#f2e6c6" : "#dccca4");
+  fR(g, cx - 1, by - 21, 3, 14, br); fR(g, cx - 1, by - 21, 1, 14, "#f0d488"); fR(g, cx + 1, by - 21, 1, 14, hdS(br, -0.35));
+  for (var y = 0; y < 14; y++) { var hw = Math.round(7 + y * 0.62), yy = by - 36 + y, c = on ? (y < 3 ? "#fff6d8" : "#ffe6a2") : (y < 3 ? "#f2e6c6" : "#dccca4");
     fR(g, cx - hw, yy, hw * 2 + 1, 1, c); fP(g, cx - hw, yy, on ? "#fff8e0" : hdS(c, 0.1)); fP(g, cx + hw, yy, on ? "#f0c070" : hdS(c, -0.22));
     for (var k = -hw + 3; k < hw - 1; k += 3) fP(g, cx + k, yy, on ? "#fff0c0" : hdS(c, y % 2 ? -0.07 : -0.04)); }
-  fR(g, cx - 15, by - 28, 31, 2, on ? "#e8b860" : br); fR(g, cx - 15, by - 28, 31, 1, on ? "#ffe0a0" : "#e8c878");
-  fR(g, cx - 7, by - 43, 15, 1, on ? "#fff0c8" : "#e8dcbc");
-  fR(g, cx + 6, by - 26, 1, 7, "#b8a070"); fR(g, cx + 5, by - 19, 3, 2, br); // سلسلة التشغيل
-  if (on) fR(g, cx - 5, by - 26, 11, 1, "#fff6c8");
+  fR(g, cx - 15, by - 22, 31, 2, on ? "#e8b860" : br); fR(g, cx - 15, by - 22, 31, 1, on ? "#ffe0a0" : "#e8c878");
+  fR(g, cx - 7, by - 37, 15, 1, on ? "#fff0c8" : "#e8dcbc");
+  fR(g, cx + 6, by - 20, 1, 6, "#b8a070"); fR(g, cx + 5, by - 14, 3, 2, br); // سلسلة التشغيل
+  if (on) fR(g, cx - 5, by - 20, 11, 1, "#fff6c8");
 }
 HDP.nstand = function (o, g, key, rng) {
   g.translate(0, 24);

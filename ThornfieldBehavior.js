@@ -21176,6 +21176,546 @@ var SB_SPC = [52, 36, 28], SB_SPLOG = null;
   };
   var _tk = fuTick; fuTick = function (dt) { _tk(dt); var c = document.getElementById("c"), e = PS.eq && PS.eq.eyes, b = e && e.indexOf("pr_kglass") == 0 ? "blur(1.6px)" : ""; if (c && c.style.filter != b) { if (b && PS.eq.eyes != SB_SPLOG) log("كل شي صار مغبّش ودايخ… هذي نظارة كريم للقراءة، مو لعيون ستيفن."); SB_SPLOG = PS.eq.eyes; c.style.filter = b; } };
 })();
+// ======================================================================
+// ---------- v38 الخزانات: صورة من قدام بأبواب تنفتح بالنقر، ملابس معلّقة بكسلات حقيقية، ورفوف وأدراج Top-down ----------
+//   اللبس معلّق على العمود من قدام: الكتف ينزل من الرقبة والكمين على الجنبين، وكل لبسة تغطي جزء من اللي قبلها (يبان كتفها وكمها وطولها).
+//   السميك (الجاكيت والمعطف) ياخذ مكان أكثر على العمود، والمطوي كومات على رفوف يبان سطحها من فوق.
+// ======================================================================
+// [العرض، الطول، السماكة على العمود] بالبكسل (للكبار؛ ملابس نادين أصغر)
+var WD_GW = { shirt: [26, 80, 6], tee: [26, 60, 5], vest: [20, 62, 4], sweater: [28, 66, 8], hoodie: [28, 70, 9], jacket: [28, 66, 9], blazer: [28, 76, 8], coat: [30, 104, 11],
+  pajama: [26, 66, 6], dress: [26, 124, 7], pinafore: [24, 88, 6], thobe: [26, 150, 7], abaya: [32, 150, 9], pants: [20, 60, 6], tie: [8, 58, 3], scarf: [13, 72, 4], hijab: [16, 64, 4], apron: [24, 70, 4] };
+var WD_HANGK = {}; Object.keys(WD_GW).forEach(function (k) { WD_HANGK[k] = 1; });
+function wdKid(id) { return String((PKDEF[id] || {}).item).indexOf("nd_") == 0; }
+function wdGW(id) { var k = fuIK(id), a = WD_GW[k] || [20, 60, 6]; if (!wdKid(id)) return a; return [Math.round(a[0] * 0.82), Math.round(a[1] * (k == "dress" ? 0.6 : 0.72)), Math.max(3, Math.round(a[2] * 0.82))]; }
+// درجات اللون: 0 أفتح … 2 الأساس … 6 أغمق
+function wdPal(c) { return [hdS(c, 0.24), hdS(c, 0.12), c, hdS(c, -0.07), hdS(c, -0.15), hdS(c, -0.3), hdS(c, -0.46)]; }
+function wdDarkC(c) { var v = lvRGB(c); return v[0] + v[1] + v[2] < 200; }
+// صف واحد من اللبسة: حافة فاتحة يسار، الوجه، الجنب (يبعد عن الضو)، والحافة الغامقة
+function wdRow(g, y, a, b, P) {
+  a = Math.round(a); b = Math.round(b); var w = b - a; if (w <= 0) return;
+  if (w < 4) { fR(g, a, y, w, 1, P[3]); return; }
+  var m1 = a + Math.round(w * 0.52), m2 = a + Math.round(w * 0.78);
+  fP(g, a, y, P[1]); fR(g, a + 1, y, m1 - a - 1, 1, P[2]); fR(g, m1, y, m2 - m1, 1, P[3]); fR(g, m2, y, b - 1 - m2, 1, P[4]); fP(g, b - 1, y, P[5]);
+}
+// التعليقة: خطاف معدن فوق العمود، ورقبة خشب (للكبار) أو بلاستيك (نادين)
+function wdHook(g, hx, ry, kid) {
+  var m = "#a8acb4", md = "#62666e";
+  fR(g, hx, ry - 2, 1, 8, m); fP(g, hx, ry - 2, "#e4e8ee"); fP(g, hx + 1, ry - 3, m); fP(g, hx + 2, ry - 3, md); fP(g, hx + 3, ry - 2, md); fP(g, hx + 3, ry - 1, md);
+  fR(g, hx - 1, ry + 4, 3, 2, kid ? "#f4b8cc" : "#a8784a"); fP(g, hx - 1, ry + 4, kid ? "#ffe0ea" : "#c89868");
+}
+// تعليقة بعارضة (للبنطلون والكرافتة والشال): خطاف + ذراعين + عارضة
+function wdBarHanger(g, x, ry, w, kid) {
+  var hx = x + Math.round(w / 2), wc = kid ? "#f4b8cc" : "#a8784a";
+  wdHook(g, hx, ry, kid); fLine(g, hx, ry + 5, x - 1, ry + 8, hdS(wc, -0.1)); fLine(g, hx, ry + 5, x + w + 1, ry + 8, hdS(wc, -0.2));
+  fR(g, x - 2, ry + 8, w + 4, 2, wc); fR(g, x - 2, ry + 8, w + 4, 1, hdS(wc, 0.2)); fR(g, x - 2, ry + 10, w + 4, 1, "rgba(0,0,0,0.25)");
+}
+// تجاعيد خفيفة واستعمال: خطوط قصيرة مايلة، وبقع باهتة، ووبر على الغامق
+function wdWrinkles(g, x, y, w, h, P, r, n) {
+  for (var i = 0; i < n; i++) {
+    var wx = x + 2 + Math.floor(r() * Math.max(1, w - 5)), wy = y + Math.floor(r() * Math.max(1, h)), L = 2 + Math.floor(r() * 3), d = r() < 0.5 ? 1 : -1;
+    for (var j = 0; j < L; j++) fP(g, wx + j * d * 0.5, wy + j, P[4]);
+    fP(g, wx + 1, wy, P[1]);
+  }
+}
+function wdLint(g, x, y, w, h, c, r, n) { if (!wdDarkC(c)) return; for (var i = 0; i < n; i++) fP(g, x + Math.floor(r() * w), y + Math.floor(r() * h), "rgba(220,220,220,0.55)"); }
+// (القديم انشال): x = حافتها اليسار، ry = خط العمود ----
+// ---- اللبسة المعلّقة من قدام: x = حافتها اليسار، ry = خط العمود. الكتف ينزل من الرقبة، الكمين على الجنبين، وكل وحدة تغطي يمين اللي قبلها ----
+function wdHangPaint(g, x, ry, id) {
+  var k = fuIK(id), D = wdGW(id), gw = D[0], len = D[1], c = fuCol(id), c2 = fuCol2(id), P = wdPal(c), r = mul(hs(id) + 7), kid = wdKid(id), st = FUST[id] || {};
+  if (k == "tie" || k == "scarf" || k == "hijab") { wdDrape(g, x, ry, id, k, gw, len, P, c2, r, kid); return; }
+  if (k == "pants") { wdPantsH(g, x, ry, id, gw, len, P, c2, r, kid); return; }
+  var jy = (hs(id) % 3) - 1, hx = x + Math.floor(gw / 2), top = ry + 6 + jy, sh = ry + 14 + jy, bot = ry + len + jy, sw = k == "coat" || k == "abaya" ? 6 : (k == "vest" ? 0 : 5), sq = k == "blazer" || k == "coat" ? 2 : 4,
+    sl = { shirt: 54, sweater: 50, hoodie: 52, jacket: 50, blazer: 54, coat: 60, pajama: 50, thobe: 60, abaya: 58, dress: kid ? 9 : 56, tee: 11, pinafore: 9, apron: 0, vest: 0 }[k];
+  if (sl == null) sl = 48; if (kid && sl > 20) sl = Math.round(sl * 0.68); if (sw == 0) sl = 0;
+  var fl = k == "dress" ? (kid ? 5 : 7) : (k == "abaya" ? 5 : (k == "coat" ? 2 : (k == "thobe" ? 2 : (k == "pinafore" ? 4 : 0)))),
+    wst = (k == "dress" || k == "pinafore") ? top + Math.round(len * (kid ? 0.32 : 0.27)) : bot, se = sh + sl;
+  wdHook(g, hx, ry, kid);
+  // الظل الخلفي للتعليقة: أطراف العارضة الخشب عند الكتفين
+  fR(g, x + 1, sh - 3, 2, 2, kid ? "#f4b8cc" : "#8a5a32"); fR(g, x + gw - 3, sh - 3, 2, 2, kid ? "#e0a0b8" : "#6a4428");
+  for (var yy = top; yy < bot; yy++) {
+    var a, b;
+    if (yy < sh) { var t = (yy - top) / (sh - top - 1), sp = Math.round((gw / 2 - 3) * Math.min(1, t * 1.05)); a = hx - 3 - sp; b = hx + 4 + sp; if (yy >= sh - 2 && sq == 2) { a = x; b = x + gw; } }
+    else if (yy < se) { var e = k == "abaya" ? Math.round((yy - sh) / sl * 4) : (k == "tee" || (k == "dress" && kid) || k == "pinafore" ? Math.round((yy - sh) / Math.max(1, sl) * 2) : 0); a = x - e; b = x + gw + e; }
+    else if (yy <= wst) { a = x + sw + (k == "vest" ? 2 : 0) + ((k == "dress" || k == "pinafore") ? 1 : 0); b = x + gw - sw - (k == "vest" ? 2 : 0) - ((k == "dress" || k == "pinafore") ? 1 : 0); if (k == "vest" && yy < sh + 7) { a = x + 2 + (sh + 7 - yy) * 0.7; b = x + gw - 2 - (sh + 7 - yy) * 0.7; } }
+    else { var f = fl * Math.pow((yy - wst) / Math.max(1, bot - wst), 0.85); a = x + sw + 1 - f; b = x + gw - sw - 1 + f; }
+    if (k == "vest" && yy < sh) { wdRow(g, yy, hx - 7, hx - 4, P); wdRow(g, yy, hx + 4, hx + 7, P); continue; }
+    if (k == "shirt" && yy > bot - 5 && yy >= se) { var tl = bot - yy; a += (5 - tl) * 0.6; b -= (5 - tl) * 0.6; } // ذيل القميص مدوّر
+    wdRow(g, yy, a, b, P);
+  }
+  // كتف مربّع للبليزر والمعطف (حشوة كتف)
+  if (sq == 2) { fR(g, x, sh - 3, 5, 2, P[2]); fR(g, x, sh - 3, 5, 1, P[1]); fR(g, x + gw - 5, sh - 3, 5, 2, P[4]); }
+  // خياطة الكم مع الجسم + الكبك (الكفة)
+  if (sl > 0) {
+    var cu = k == "shirt" || k == "pajama" || k == "thobe" || k == "blazer" ? 3 : (k == "sweater" || k == "hoodie" || k == "jacket" ? 4 : (k == "abaya" ? 2 : 1));
+    fR(g, x + sw, sh + 1, 1, sl - 1, P[5]); fR(g, x + gw - sw - 1, sh + 1, 1, sl - 1, P[6]); fR(g, x + sw + 1, sh + 1, 1, sl - 1, "rgba(0,0,0,0.12)");
+    var ea = k == "abaya" ? 4 : (k == "tee" || (k == "dress" && kid) || k == "pinafore" ? 2 : 0);
+    [[x - ea, sw + ea], [x + gw - sw, sw + ea]].forEach(function (S2, si) {
+      var cy = se - cu, cc = k == "pinafore" ? "#f6f3ee" : hdS(c, si ? -0.18 : -0.04);
+      if (k == "sweater" || k == "hoodie" || k == "jacket") { fR(g, S2[0], cy, S2[1], cu, hdS(c, -0.1)); for (var rc = S2[0] + 1; rc < S2[0] + S2[1]; rc += 2) fR(g, rc, cy, 1, cu, hdS(c, -0.22)); }
+      else if (k == "abaya") { fR(g, S2[0], cy, S2[1], 2, "#34343e"); for (var ab = S2[0]; ab < S2[0] + S2[1]; ab += 2) fP(g, ab, cy, "#62626e"); }
+      else if (cu >= 3) { fR(g, S2[0], cy, S2[1], cu, cc); fR(g, S2[0], cy, S2[1], 1, P[5]); if (!si) fP(g, S2[0] + 2, cy + 1, wdDarkC(c) ? "#8a8a90" : "#b8b8b0"); if (k == "blazer" && !si) { fP(g, S2[0] + 1, cy - 3, P[6]); fP(g, S2[0] + 3, cy - 3, P[6]); } }
+      else fR(g, S2[0], se - 1, S2[1], 1, P[5]);
+    });
+    if (k == "pinafore") { fR(g, x - 2, sh, sw + 2, sl, "#f6f3ee"); fR(g, x - 2, sh, 1, sl, "#ffffff"); fR(g, x + gw - sw, sh, sw + 2, sl, "#e8e4dc"); fR(g, x - 2, se - 1, sw + 2, 1, "#c8c4bc"); fR(g, x + gw - sw, se - 1, sw + 2, 1, "#c8c4bc"); } // كم القميص الأبيض المنفوخ
+  }
+  // القماش: ملمس حسب النوع
+  var bx = x + sw + 1, bw = gw - sw * 2 - 2;
+  if (k == "sweater") { for (var ky = sh; ky < bot - 4; ky++) for (var kx = x + 1; kx < x + gw - 1; kx += 2) fP(g, kx + ((ky >> 1) % 2), ky, (ky % 2) ? "rgba(0,0,0,0.07)" : "rgba(255,255,255,0.05)"); }
+  if (k == "sweater" && hs(id) % 2 == 0) { for (var cy3 = sh + 2; cy3 < bot - 6; cy3 += 3) { fP(g, hx - 1, cy3, P[1]); fP(g, hx, cy3 + 1, P[1]); fP(g, hx + 1, cy3 + 1, P[4]); fP(g, hx - 1, cy3 + 2, P[4]); } fR(g, hx - 3, sh, 1, bot - sh - 6, P[4]); fR(g, hx + 3, sh, 1, bot - sh - 6, P[4]); } // ضفيرة تريكو
+  function inS(px, py) { return py < se || (px >= x + sw + 1 && px <= x + gw - sw - 2); }
+  if (k == "coat") for (var q = 0; q < gw * len / 16; q++) { var qx = x + 1 + r() * (gw - 2), qy = sh + r() * (len - 14); if (inS(qx, qy)) fP(g, qx, qy, r() < 0.5 ? P[1] : P[3]); } // صوف
+  if (k == "jacket" && !wdDarkC(c)) for (var q2 = 0; q2 < gw * len / 9; q2++) { var jx = x + 1 + r() * (gw - 2), jy = sh + r() * (len - 14); if (inS(jx, jy)) fP(g, jx, jy, r() < 0.5 ? P[3] : P[1]); } // شمواه
+  if (k == "jacket" && wdDarkC(c)) for (var s1 = 0; s1 < 4; s1++) { var sx = x + 2 + Math.floor(r() * (gw - 6)), sy = sh + 4 + Math.floor(r() * 24); fR(g, sx, sy, 1, 6 + Math.floor(r() * 14), "rgba(255,255,255,0.14)"); } // لمعة جلد
+  if (k == "abaya") for (var s2 = 0; s2 < 6; s2++) { var ax = x + 2 + Math.floor(r() * (gw - 6)); fR(g, ax, sh + 8 + Math.floor(r() * 30), 1, 30 + Math.floor(r() * 60), "rgba(255,255,255,0.05)"); }
+  if (k == "thobe") for (var s3 = 0; s3 < 5; s3++) { var tx = bx + Math.floor(r() * bw); fR(g, tx, se + Math.floor(r() * 30), 1, 20 + Math.floor(r() * 50), "rgba(0,0,0,0.05)"); }
+  if (k == "pajama") for (var px = x + 2; px < x + gw - 1; px += 4) fR(g, px, sh, 1, bot - sh - 1, hdS(c2, -0.05));
+  if (k == "dress") {
+    for (var pl = 0; pl < 5; pl++) { var p0 = x + sw + 2 + pl * Math.round((gw - sw * 2 - 4) / 4); for (var py = wst + 3; py < bot - 1; py++) fP(g, p0 + (p0 - hx) * (py - wst) / (bot - wst) * 0.35, py, P[4]); } // طيات التنورة
+    fR(g, x + sw + 1, wst, gw - sw * 2 - 2, 2, c2 != c ? c2 : P[4]); fR(g, x + sw + 1, wst + 2, gw - sw * 2 - 2, 1, P[5]); // خصر بشريطة
+    if (PKDEF[id].item == "nd_dress_flow") for (var dq = 0; dq < 22; dq++) fP(g, x + 1 + (hs(id + dq) % (gw - 2)), top + 6 + (hs(id + "y" + dq) % (len - 10)), c2);
+    if (!kid) { for (var em = -3; em <= 3; em++) fP(g, hx + em, top + 3 + (Math.abs(em) % 2), "#c8a050"); for (var ec = 0; ec < 3; ec++) fP(g, x + 1 + ec * 2, se - 3, "#c8a050"); } // تطريز ذهبي
+  }
+  if (k == "pinafore") { fR(g, x + sw + 1, sh, 2, wst - sh, hdS(c, -0.12)); fR(g, x + gw - sw - 3, sh, 2, wst - sh, hdS(c, -0.22)); fR(g, hx - 3, sh + 4, 7, wst - sh - 4, hdS(c, 0.04)); for (var pp = 0; pp < 4; pp++) fR(g, x + sw + 2 + pp * 4, wst + 2, 1, bot - wst - 3, P[4]); fR(g, hx - 4, top - 1, 9, 4, "#f6f3ee"); fR(g, hx - 4, top + 2, 9, 1, "#d8d4cc"); }
+  // الرقبة والياقة
+  if (k == "shirt" || k == "pajama") { var cc2 = hdS(c, 0.16); fR(g, hx - 4, top - 1, 9, 2, hdS(c, 0.06)); fLine(g, hx - 4, top, hx - 1, top + 4, cc2); fLine(g, hx - 5, top, hx - 2, top + 4, cc2); fLine(g, hx + 4, top, hx + 1, top + 4, hdS(c, -0.05)); fLine(g, hx + 5, top, hx + 2, top + 4, hdS(c, -0.05)); fP(g, hx - 1, top + 5, P[5]); fP(g, hx + 1, top + 5, P[5]); }
+  if (k == "tee" || k == "sweater" || k == "vest") { fR(g, hx - 3, top, 7, 1, P[6]); fR(g, hx - 2, top + 1, 5, 1, P[5]); if (k == "sweater") { fR(g, hx - 4, top - 1, 9, 1, P[3]); fR(g, hx - 3, top + 2, 7, 1, P[4]); } }
+  if (k == "thobe") { fR(g, hx - 3, top - 1, 7, 3, hdS(c, 0.06)); fR(g, hx - 3, top + 2, 7, 1, P[4]); fR(g, hx, top + 3, 1, 22, P[4]); for (var tb = top + 5; tb < top + 25; tb += 6) fP(g, hx + 1, tb, "#c8c4b8"); fR(g, x + gw - sw - 4, se + 6, 1, 10, P[5]); }
+  if (k == "abaya") { fR(g, hx - 3, top, 7, 1, P[0]); fR(g, hx, top + 1, 1, len - 8, "#3a3a46"); for (var ae = top + 3; ae < bot - 2; ae += 3) fP(g, hx + 1, ae, "#5a5a66"); }
+  if (k == "hoodie") { // القبعة ورا الرقبة
+    for (var hy = 0; hy < 8; hy++) { var hw2 = hy < 2 ? 6 + hy * 2 : 10; fR(g, hx - Math.floor(hw2 / 2), ry + 1 + hy, hw2, 1, hy == 0 ? P[3] : P[4]); }
+    fR(g, hx - 3, ry + 4, 7, 4, P[6]); fR(g, hx - 2, top + 2, 1, 13, "#ece8e0"); fR(g, hx + 2, top + 2, 1, 11, "#ece8e0"); fP(g, hx - 2, top + 15, "#a8a49c"); fP(g, hx + 2, top + 13, "#a8a49c");
+    fR(g, x + sw + 3, bot - 26, bw - 4, 15, P[3]); fR(g, x + sw + 3, bot - 26, bw - 4, 1, P[5]); fLine(g, x + sw + 3, bot - 25, x + sw + 6, bot - 12, P[5]); fLine(g, x + gw - sw - 2, bot - 25, x + gw - sw - 5, bot - 12, P[5]);
+  }
+  if (k == "jacket") { fR(g, hx - 5, top - 1, 11, 4, P[3]); fR(g, hx - 5, top - 1, 11, 1, P[1]); fR(g, hx, top + 3, 1, len - 12, "#b8bcc4"); for (var z = top + 4; z < bot - 6; z += 2) fP(g, hx, z, "#6a6e76"); fR(g, x + sw, bot - 5, gw - sw * 2, 4, P[4]); for (var rb = x + sw; rb < x + gw - sw; rb += 2) fR(g, rb, bot - 5, 1, 4, P[5]); fLine(g, hx - 7, top + 12, hx - 4, top + 17, P[6]); }
+  if (k == "blazer" || k == "coat") { // الياقة المقلوبة وتحتها القميص
+    var ll = k == "coat" ? 28 : 24; fR(g, hx - 2, top, 5, 8, "#f4f2ea"); if (k == "blazer") fR(g, hx, top + 1, 1, 9, "#2a3458");
+    for (var ly = 0; ly < ll; ly++) { var lw = Math.max(1, 4 - Math.round(ly / ll * 4)), lx = hx - 3 - Math.round((ll - ly) * 0.12); fR(g, lx - lw + 1, top + ly, lw, 1, P[1]); fP(g, lx + 1, top + ly, P[5]); var rx = hx + 3 + Math.round((ll - ly) * 0.12); fR(g, rx, top + ly, lw, 1, P[3]); fP(g, rx - 1, top + ly, P[6]); }
+    var bc = k == "coat" ? "#3a2a1e" : P[6], by0 = top + ll + 2;
+    for (var bi = 0; bi < (k == "coat" ? 3 : 2); bi++) { if (k == "coat") { fR(g, hx - 4, by0 + bi * 9, 2, 2, bc); fR(g, hx + 3, by0 + bi * 9, 2, 2, bc); } else fR(g, hx + 1, by0 + bi * 9, 2, 2, bc); }
+    fR(g, x + sw + 2, by0 + 20, 7, 1, P[5]); fR(g, x + gw - sw - 9, by0 + 20, 7, 1, P[5]); // أغطية الجيوب
+    if (k == "coat") { var bt = top + 48; fR(g, x + sw, bt, gw - sw * 2, 3, P[4]); fR(g, x + sw, bt, gw - sw * 2, 1, P[3]); fR(g, hx - 2, bt - 1, 5, 5, "#8a7a5a"); fR(g, hx - 1, bt, 3, 3, P[4]); }
+  }
+  if (k == "shirt" || k == "pajama") { fR(g, hx, top + 5, 1, len - 11, hdS(c, 0.07)); for (var bb = top + 8; bb < bot - 6; bb += 8) fP(g, hx, bb, wdDarkC(c) ? "#8a8a90" : "#b0b0a8"); fR(g, x + sw + 3, top + 14, 5, 6, P[3]); fR(g, x + sw + 3, top + 14, 5, 1, P[5]); }
+  // الحافة السفلية
+  if (k == "sweater" || k == "hoodie") { fR(g, x + sw, bot - 4, gw - sw * 2, 3, P[3]); for (var hr = x + sw; hr < x + gw - sw; hr += 2) fR(g, hr, bot - 4, 1, 3, P[4]); }
+  else if (k == "tee" || k == "shirt" || k == "pajama") fR(g, x + sw + 1, bot - 3, gw - sw * 2 - 2, 1, P[4]);
+  fR(g, x + sw + 1 - (bot > wst ? fl : 0), bot - 1, gw - sw * 2 - 2 + (bot > wst ? fl * 2 : 0), 1, P[5]);
+  // استعمال: تجاعيد، وبر، بقعة، تمزيق
+  wdWrinkles(g, x + sw + 1, sh + 6, gw - sw * 2 - 3, len - 20, P, r, 3 + (hs(id) % 3));
+  wdLint(g, x + sw + 1, sh, gw - sw * 2 - 2, len - 14, c, r, 4);
+  if (st.dirt > 0.3 || st.stain) fEl(g, hx - 3, sh + 18, 2, 1, "rgba(120,90,40,0.45)");
+  if (st.tear) { fP(g, x + 2, sh + 9, P[6]); fP(g, x + 3, sh + 10, P[6]); fP(g, x + 2, sh + 11, P[6]); }
+}
+// كرافتة/شال/حجاب على تعليقة بعارضة
+function wdDrape(g, x, ry, id, k, gw, len, P, c2, r, kid) {
+  wdBarHanger(g, x, ry, gw, kid); var by = ry + 9;
+  if (k == "tie") {
+    for (var y = 0; y < len; y++) { var w = y < len - 6 ? 4 + Math.round(y / len * 2) : Math.max(1, 6 - (y - (len - 6))), xo = x + 1 + Math.round((6 - w) / 2); fP(g, xo, by + y, P[1]); fR(g, xo + 1, by + y, w - 1, 1, P[2]); fP(g, xo + w - 1, by + y, P[4]); }
+    for (var s = 0; s < len - 8; s += 5) { fP(g, x + 2, by + s + 2, c2); fP(g, x + 3, by + s + 3, c2); fP(g, x + 4, by + s + 4, c2); } // خطوط مايلة
+    fR(g, x + 4, by, 3, Math.round(len * 0.7), P[4]); fP(g, x + 6, by + Math.round(len * 0.7), P[5]); // الطرف الرفيع ورا
+    return;
+  }
+  var h1 = len, h2 = len - 8 - (hs(id) % 6), hw = Math.round(gw / 2) + 1;
+  [[x + hw - 1, h2, 1], [x, h1, 0]].forEach(function (L) { // النص الخلفي ثم الأمامي
+    for (var y2 = 0; y2 < L[1]; y2++) { var a = L[0] + (y2 > L[1] - 3 && k == "hijab" ? 1 : 0); wdRow(g, by + y2, a, a + hw - (y2 > L[1] - 3 && k == "hijab" ? 1 : 0), L[2] ? [P[2], P[3], P[3], P[4], P[4], P[5], P[6]] : P); }
+    if (k == "scarf") { for (var sy = 6; sy < L[1] - 5; sy += 7) fR(g, L[0] + 1, by + sy, hw - 2, 2, c2); for (var fx = L[0]; fx < L[0] + hw; fx += 2) fR(g, fx, by + L[1], 1, 3, L[2] ? P[4] : P[3]); }
+    else for (var hy = 8; hy < L[1] - 4; hy += 11) fR(g, L[0] + 2 + (hy % 3), by + hy, 1, 6, P[4]); // طيات ناعمة
+  });
+  fR(g, x - 1, by - 1, gw + 2, 2, P[1]); // اللفة فوق العارضة
+}
+// بنطلون مطوي على عارضة التعليقة
+function wdPantsH(g, x, ry, id, gw, len, P, c2, r, kid) {
+  wdBarHanger(g, x, ry, gw, kid); var by = ry + 8, jean = /2a2a30|283450|3a4a6a|4a5a8a|6a7aa8/.test(fuCol(id));
+  for (var y = 0; y < len; y++) wdRow(g, by + y, x + (y < 2 ? 1 : 0), x + gw - (y < 2 ? 1 : 0), P);
+  fR(g, x + 1, by, gw - 2, 1, P[1]); // اللفة فوق العارضة
+  var cr = x + Math.round(gw * 0.42); fR(g, cr, by + 3, 1, len - 5, P[4]); fR(g, cr + 1, by + 3, 1, len - 5, P[1]); // الكسرة
+  fR(g, x + 1, by + len - 1, gw - 2, 1, P[5]); fR(g, x + Math.round(gw * 0.55), by + len - 3, Math.round(gw * 0.45) - 1, 1, P[5]); // طرفين الرجلين
+  if (jean) for (var s = by + 4; s < by + len - 2; s += 2) fP(g, x + 2, s, "#c89a50");
+  wdWrinkles(g, x, by + 8, gw - 4, len - 14, P, r, 2); wdLint(g, x + 1, by + 2, gw - 2, len - 4, fuCol(id), r, 2);
+}
+// ---- المطوي على الرفوف: كومات حسب النوع، كل قطعة شريحة مطوية، والكومة يبان سطحها من فوق ----
+var WD_FW = { tee: [28, 5], shirt: [28, 5], sweater: [30, 7], hoodie: [30, 8], pants: [26, 6], pajama: [26, 6], under: [16, 4], socks: [12, 5], scarf: [24, 4], hijab: [24, 4], blanket: [42, 10], jacket: [30, 8], vest: [24, 4],
+  dress: [28, 6], pinafore: [26, 6], thobe: [30, 6], abaya: [30, 6], tie: [14, 3], blazer: [30, 7], coat: [32, 9], prayer: [32, 6], towel: [28, 7], apron: [24, 4], throw: [36, 8], sheet: [32, 6], pillow: [30, 9] };
+function wdFW(id) { var k = fuIK(id), a = WD_FW[k] || [26, 6]; return wdKid(id) ? [Math.round(a[0] * 0.8), Math.max(3, a[1] - 1)] : a; }
+function wdTextile(id) { return !!WD_FW[fuIK(id)]; }
+function wdStacks(ids, mh) {
+  var S = [], byK = {};
+  ids.forEach(function (id) {
+    var k = fuIK(id) + (wdKid(id) ? "k" : ""), f = wdFW(id), s = byK[k];
+    if (!s || s.h + f[1] > mh) { s = { ids: [], w: 0, h: 0 }; S.push(s); byK[k] = s; }
+    s.ids.push(id); s.w = Math.max(s.w, f[0]); s.h += f[1];
+  });
+  return S;
+}
+// شريحة مطوية من قدام: أطراف مدوّرة (الطية)، خط الطية بالنص، وتفاصيل النوع. top = آخر وحدة بالكومة: يبان سطحها
+function wdSlab(g, x, y, w, h, id, top) {
+  var k = fuIK(id), c = fuCol(id), c2 = fuCol2(id), P = wdPal(c), r = mul(hs(id) + 5);
+  if (k == "socks") { // جوارب ملفوفة زوج: كرة صغيرة
+    fEl(g, x + w / 2, y + h / 2 + 0.5, w / 2, h / 2 + 0.5, P[3]); fEl(g, x + w / 2 - 1, y + h / 2, w / 2 - 1.5, h / 2 - 0.5, c); fR(g, x + 2, y + 1, w - 5, 1, P[1]); fR(g, x + w - 4, y + 1, 2, h - 2, P[4]); fP(g, x + 3, y + h - 2, P[4]); return;
+  }
+  fR(g, x + 1, y, w - 2, h, c); fR(g, x, y + 1, 1, h - 2, P[1]); fR(g, x + w - 1, y + 1, 1, h - 2, P[4]);
+  fR(g, x + 1, y, w - 2, 1, P[0]); fR(g, x + 1, y + h - 1, w - 2, 1, P[5]); fR(g, x + w - 3, y + 1, 2, h - 2, P[3]);
+  if (h >= 5) { var my = y + Math.floor(h / 2); fR(g, x + 2, my, w - 5, 1, P[3]); fP(g, x + 1, my, P[4]); }
+  if (k == "sweater" || k == "hoodie") for (var i = x + 2; i < x + w - 2; i += 2) fR(g, i, y + 1, 1, h - 2, "rgba(0,0,0,0.07)");
+  if (k == "pants") { fR(g, x + Math.round(w * 0.3), y + 1, 1, h - 2, P[4]); if (/2a2a30|283450/.test(c)) for (var s = x + 3; s < x + w - 3; s += 3) fP(g, s, y + h - 2, "#c89a50"); }
+  if (k == "pajama") for (var p = x + 3; p < x + w - 2; p += 4) fR(g, p, y + 1, 1, h - 2, c2);
+  if (k == "under") { fR(g, x + 1, y, w - 2, 1, c2); fR(g, x + 1, y + 1, w - 2, 1, hdS(c2, 0.15)); }
+  if (k == "blanket" || k == "throw") { for (var b = x + 4; b < x + w - 3; b += 6) fR(g, b, y + 2, 2, h - 4, P[3]); fR(g, x + 1, y + 2, w - 2, 1, c2); fR(g, x + 1, y + h - 3, w - 2, 1, c2); }
+  if (k == "prayer") { fR(g, x + 2, y + 1, w - 4, h - 2, hdS(c, -0.05)); for (var pq = x + 3; pq < x + w - 3; pq += 3) fP(g, pq, y + 2, "#c8a050"); fR(g, x + 2, y + h - 2, w - 4, 1, "#c8a050"); }
+  if (k == "hijab" || k == "scarf") { fR(g, x + 3 + (hs(id) % 5), y + 1, 1, h - 2, P[3]); }
+  if (top) { // السطح من فوق (Top-down)
+    var th = k == "blanket" || k == "throw" ? 6 : (k == "under" ? 3 : 4), ty = y - th;
+    fR(g, x + 1, ty, w - 2, th, P[1]); fR(g, x + 2, ty, w - 4, 1, P[0]); fR(g, x + w - 2, ty + 1, 1, th - 1, P[3]); fP(g, x + 1, ty, P[2]); fP(g, x + w - 2, ty, P[2]);
+    if (k == "tee" || k == "sweater" || k == "pajama" || k == "vest") { var nx = x + Math.round(w / 2); fR(g, nx - 3, ty + 1, 6, 1, P[4]); fP(g, nx - 4, ty, P[4]); fP(g, nx + 3, ty, P[4]); }
+    if (k == "tee" && hs(id) % 3 == 0) fR(g, x + Math.round(w / 2) - 3, ty + 2, 6, th - 2, c2); // طبعة
+    if (k == "shirt") { var sx = x + Math.round(w / 2); fR(g, sx - 3, ty, 6, 2, P[0]); fR(g, sx, ty + 2, 1, th - 2, P[3]); fP(g, sx, ty + th - 1, "#b8b8b0"); }
+    if (k == "pants") { fR(g, x + 1, ty, w - 2, 1, P[3]); fR(g, x + 4, ty + 1, 4, 1, P[4]); }
+    if (k == "hoodie") fEl(g, x + w / 2, ty + th / 2, 5, th / 2, P[3]);
+    if (k == "under") fR(g, x + 1, ty, w - 2, 1, c2);
+    if (k == "blanket" || k == "throw") for (var bq = x + 4; bq < x + w - 3; bq += 6) fR(g, bq, ty + 1, 2, th - 2, P[2]);
+    if (k == "pajama") for (var pp = x + 3; pp < x + w - 2; pp += 4) fR(g, pp, ty, 1, th, c2);
+    if (k == "hijab" || k == "scarf") { fR(g, x + 2, ty + 1, w - 4, 1, P[2]); fP(g, x + w - 4, ty + th - 1, P[4]); }
+  }
+  if (r() < 0.35) fP(g, x + 2 + Math.floor(r() * (w - 4)), y + h - 1, P[2]); // طرف طالع شوي
+}
+// يوزع الكومات على مستويات الرف: lv = [[x, w, base, mh], ...]
+function wdFoldPos(q, L) {
+  var out = [], lvs = q.lv, S = wdStacks(L, Math.min.apply(null, lvs.map(function (v) { return v[3]; }))), li = 0, cur = lvs[0][0], rows = lvs.map(function () { return []; });
+  S.forEach(function (s) {
+    while (li < lvs.length - 1 && cur + s.w > lvs[li][0] + lvs[li][1]) { li++; cur = lvs[li][0]; }
+    rows[li].push(s); cur += s.w + 3;
+  });
+  rows.forEach(function (R, i) {
+    var v = lvs[i], tw = R.reduce(function (a, s) { return a + s.w + 3; }, -3), x = v[0] + (tw < v[1] ? 0 : 0);
+    var gap = R.length > 1 && tw > v[1] ? (v[1] - R.reduce(function (a, s) { return a + s.w; }, 0)) / (R.length - 1) : 3;
+    R.forEach(function (s) { s.x = Math.round(x); s.base = v[2]; x += s.w + gap; out.push(s); });
+  });
+  return out;
+}
+function wdDrawFold(g, C, si, q, L) {
+  wdFoldPos(q, L).forEach(function (s) {
+    var y = s.base;
+    s.ids.forEach(function (id, j) {
+      var f = wdFW(id), w = f[0], x = s.x + Math.round((s.w - w) / 2) + ((hs(id) % 3) - 1); y -= f[1];
+      wdSlab(g, x, y, w, f[1], id, j == s.ids.length - 1);
+      fuHit(x, y - (j == s.ids.length - 1 ? 4 : 0), w, f[1] + (j == s.ids.length - 1 ? 4 : 0), { id: id, ct: C.id, si: si });
+    });
+    fR(g, s.x + 1, s.base, s.w - 1, 1, "rgba(0,0,0,0.22)"); // ظل الكومة على الرف
+  });
+}
+// ---- الأحذية: زوج من الجنب (الأصابع لليسار)، الفردة الثانية ورا شوي، وفتحة الحذاء باينة من فوق ----
+var WD_SHOEH = [3, 4, 5, 5, 6, 6, 6, 7, 7, 7, 8, 8, 9, 9, 9, 9, 9, 9, 9, 8];
+function wdShoe(g, x, by, L, id, back) {
+  var k = fuIK(id), c = fuCol(id), P = wdPal(back ? hdS(c, -0.12) : c), sn = k == "sneaker", sa = k == "sandal", it = String(PKDEF[id].item), slip = it.indexOf("slip") >= 0,
+    sole = sn ? "#f2f0ea" : (sa ? "#b8946a" : "#2a1e18"), sh = sn ? 2 : 1, n = WD_SHOEH.length;
+  for (var i = 0; i < L; i++) {
+    var hh = sa ? 2 : Math.round(WD_SHOEH[Math.min(n - 1, Math.floor(i / L * n))] * L / 20), xx = x + i;
+    if (slip) hh = Math.round((i < L * 0.62 ? WD_SHOEH[Math.floor(i / L * n)] : 3) * L / 20);
+    fR(g, xx, by - sh, 1, sh, sole); if (sa) { fR(g, xx, by - sh - 1, 1, 1, "#d8b890"); continue; }
+    fR(g, xx, by - hh, 1, hh - sh, i == 0 ? P[1] : (i > L * 0.7 ? P[3] : P[2])); fP(g, xx, by - hh, i < L * 0.6 ? P[0] : P[1]);
+    if (sn && i > L * 0.25 && i < L * 0.62) fP(g, xx, by - hh, (i % 2) ? "#f8f8f4" : "#c8c8c0"); // رباط
+  }
+  if (sa) { [[0.18, 0.4], [0.55, 0.8]].forEach(function (S) { var a = x + Math.round(S[0] * L), w = Math.round((S[1] - S[0]) * L); fR(g, a, by - 5, w, 3, P[2]); fR(g, a, by - 5, w, 1, P[0]); fR(g, a + w - 1, by - 5, 1, 3, P[4]); }); fR(g, x + L - 2, by - 6, 1, 4, P[3]); return; }
+  var ox = x + Math.round(L * (slip ? 0.66 : 0.68)), ow = Math.round(L * (slip ? 0.3 : 0.26)), oy = by - Math.round(9 * L / 20);
+  if (!slip) { fR(g, ox, oy, ow, 2, "#24201e"); fR(g, ox + 1, oy + 1, ow - 2, 1, sn ? "#8a8a86" : "#b89a70"); fR(g, ox - 1, oy - 1, ow + 2, 1, P[1]); } // الفتحة
+  else for (var f = 0; f < L * 0.6; f += 2) fP(g, x + f, by - Math.round(WD_SHOEH[Math.floor(f / L * n)] * L / 20) - 1, P[0]); // فرو الشبشب
+  if (sn) { fR(g, x + 1, by - sh - 1, L - 2, 1, hdS("#f2f0ea", -0.12)); fLine(g, x + Math.round(L * 0.35), by - 3, x + Math.round(L * 0.75), by - 5, fuCol2(id) == c ? P[5] : fuCol2(id)); fR(g, x, by - 4, 3, 2, "#f2f0ea"); } // نعل أبيض وخط جانبي
+  else if (!slip) { fR(g, x + L - 4, by - 2, 4, 2, "#1a120e"); fR(g, x, by - 2, L - 4, 1, hdS(c, -0.36)); fP(g, x + 2, by - hh0(L) + 1, "#ffffff"); } // كعب ولمعة المقدمة
+}
+function hh0(L) { return Math.round(4 * L / 20); }
+function wdShoePair(g, cx, by, id) {
+  var kid = wdKid(id), L = kid ? 14 : 20, k = fuIK(id);
+  if (k == "shoebox") { var c = fuCol(id); fR(g, cx - 14, by - 14, 28, 14, c); fR(g, cx - 14, by - 18, 28, 4, hdS(c, 0.12)); fR(g, cx - 14, by - 18, 28, 1, hdS(c, 0.25)); fR(g, cx - 5, by - 10, 10, 5, "#f4f0e4"); fR(g, cx - 14, by - 1, 28, 1, hdS(c, -0.3)); return 28; }
+  fEl(g, cx + 1, by, L / 2 + 3, 2, "rgba(0,0,0,0.22)");
+  wdShoe(g, cx - L / 2 + 3, by - 3, L, id, 1); wdShoe(g, cx - L / 2, by, L, id, 0);
+  return L + 3;
+}
+function wdDrawShoes(g, C, si, q, L) {
+  var X = wdRowPos(q, L), st = L.length > 1 ? X[1] - X[0] : 30;
+  L.forEach(function (id, i) { var cx = X[i] + (hs(id) % 3) - 1; wdShoePair(g, cx, q.base, id); fuHit(cx - Math.min(15, st / 2), q.base - 16, Math.min(30, st), 18, { id: id, ct: C.id, si: si }); });
+}
+function wdRowPos(q, L) { var r = q.r, st = Math.min(32, (r[2] - 24) / Math.max(1, L.length - 1)); return L.map(function (id, i) { return r[0] + 14 + i * st; }); }
+// ---- رف عادي (الرف العلوي): القماش كومات مطوية، والباقي بشكله (أيقونته) واقف على الرف ----
+function wdShelfUnits(q, L) {
+  var U = [], byK = {};
+  L.forEach(function (id) {
+    if (wdTextile(id)) { var k = fuIK(id), f = wdFW(id), s = byK[k]; if (!s || s.h + f[1] > (q.mh || 30)) { s = { ids: [], w: 0, h: 0, tx: 1 }; U.push(s); byK[k] = s; } s.ids.push(id); s.w = Math.max(s.w, f[0]); s.h += f[1]; }
+    else U.push({ ids: [id], w: 26, tx: 0 });
+  });
+  var tw = U.reduce(function (a, u) { return a + u.w + 4; }, -4), gap = U.length > 1 && tw > q.r[2] - 4 ? (q.r[2] - 4 - U.reduce(function (a, u) { return a + u.w; }, 0)) / (U.length - 1) : 4, x = q.r[0] + 2;
+  U.forEach(function (u) { u.x = Math.round(x); x += u.w + gap; });
+  return U;
+}
+function wdDrawShelf(g, C, si, q, L) {
+  wdShelfUnits(q, L).forEach(function (u) {
+    if (u.tx) { var y = q.base; u.ids.forEach(function (id, j) { var f = wdFW(id); y -= f[1]; var x = u.x + Math.round((u.w - f[0]) / 2); wdSlab(g, x, y, f[0], f[1], id, j == u.ids.length - 1); fuHit(x, y - (j == u.ids.length - 1 ? 4 : 0), f[0], f[1] + 4, { id: id, ct: C.id, si: si }); }); fR(g, u.x + 1, q.base, u.w - 1, 1, "rgba(0,0,0,0.22)"); return; }
+    var id2 = u.ids[0], cx = u.x + 13; fEl(g, cx, q.base - 1, 10, 2, "rgba(0,0,0,0.2)"); fuDrawIco(g, id2, cx, q.base - 16); fuHit(u.x, q.base - 30, 26, 31, { id: id2, ct: C.id, si: si });
+  });
+}
+// ---- الدرج من فوق (Top-down): جوارب ملفوفة، ملابس داخلية وبيجامات مطوية ----
+function wdTopFold(g, x, y, w, h, id) {
+  var k = fuIK(id), c = fuCol(id), c2 = fuCol2(id), P = wdPal(c);
+  if (k == "socks") { fEl(g, x + w / 2, y + h / 2, w / 2, h / 2, P[4]); fEl(g, x + w / 2 - 0.5, y + h / 2 - 0.5, w / 2 - 1, h / 2 - 1, c); fEl(g, x + w / 2, y + h / 2, w / 2 - 3, h / 2 - 3, P[3]); fP(g, x + 3, y + 3, P[0]); return; }
+  fR(g, x, y, w, h, c); fR(g, x, y, w, 1, P[0]); fR(g, x, y, 1, h, P[1]); fR(g, x, y + h - 1, w, 1, P[5]); fR(g, x + w - 1, y, 1, h, P[4]);
+  if (k == "under") { fR(g, x + 1, y + 1, w - 2, 2, c2); fR(g, x + Math.round(w / 2), y + 3, 1, h - 4, P[3]); }
+  else if (k == "pajama") { for (var p = x + 2; p < x + w - 1; p += 4) fR(g, p, y + 1, 1, h - 2, c2); fR(g, x + Math.round(w / 2) - 3, y + 1, 6, 2, P[4]); }
+  else if (k == "tee" || k == "sweater") { fR(g, x + Math.round(w / 2) - 3, y + 1, 6, 1, P[4]); fR(g, x + 1, y + Math.round(h / 2), w - 2, 1, P[3]); }
+  else fR(g, x + 1, y + Math.round(h / 2), w - 2, 1, P[3]);
+}
+function wdDrwCell(id) { var k = fuIK(id), kid = wdKid(id); if (k == "socks") return kid ? [10, 9] : [12, 10]; if (k == "under") return kid ? [12, 10] : [15, 11]; if (k == "pajama") return [24, 16]; if (WD_FW[k]) return [22, 15]; return [22, 22]; }
+function wdDrwPos(q, L) {
+  var r = q.r, x = r[0] + 3, y = r[1] + 3, rowH = 0, out = [];
+  L.forEach(function (id) { var c = wdDrwCell(id); if (x + c[0] > r[0] + r[2] - 2) { x = r[0] + 3; y += rowH + 2; rowH = 0; } out.push([x, Math.min(y, r[1] + r[3] - c[1] - 2), c[0], c[1]]); x += c[0] + 2; rowH = Math.max(rowH, c[1]); });
+  return out;
+}
+function wdDrawDrw(g, C, si, q, L) {
+  var P = wdDrwPos(q, L);
+  L.forEach(function (id, i) {
+    var p = P[i];
+    if (WD_FW[fuIK(id)]) wdTopFold(g, p[0], p[1], p[2], p[3], id);
+    else { var im = fuIco(id); if (im) g.drawImage(im, p[0] - 1, p[1] - 1, p[2] + 2, p[3] + 2); }
+    fuHit(p[0], p[1], p[2], p[3], { id: id, ct: C.id, si: si });
+  });
+}
+// ---- المعلّق على العمود: مكان كل لبسة حسب سماكتها ----
+function wdHangPos(q, L) {
+  var r = q.r, n = L.length; if (!n) return [];
+  var th = L.map(function (id) { return wdGW(id)[2]; }), sum = th.slice(0, n - 1).reduce(function (a, b) { return a + b; }, 0), lw = wdGW(L[n - 1])[0],
+    f = sum ? Math.min(2.4, (r[2] - 4 - lw) / sum) : 1, x = r[0] + 2, out = [];
+  L.forEach(function (id, i) { out.push(Math.round(x)); x += th[i] * f; });
+  return out;
+}
+function wdDrawHang(g, C, si, q, L) {
+  var X = wdHangPos(q, L), ry = q.rod;
+  L.forEach(function (id, i) {
+    if (i > 0) { var pv = wdGW(L[i - 1]), x = X[i]; fR(g, x - 2, ry + 6, 2, pv[1] - 7, "rgba(0,0,0,0.16)"); fR(g, x - 1, ry + 6, 1, pv[1] - 7, "rgba(0,0,0,0.14)"); } // ظل اللبسة اللي قدام
+    wdHangPaint(g, X[i], ry, id); var D = wdGW(id);
+    fuHit(X[i] - 1, ry - 4, D[0] + 2, D[1] + 4, { id: id, ct: C.id, si: si });
+  });
+}
+function wdInsAt(q, L, x) {
+  if (q.lay == "hang") { var X = wdHangPos(q, L); var n = 0; X.forEach(function (px, i) { var nx = i < X.length - 1 ? X[i + 1] : px + wdGW(L[i])[0]; if ((px + nx) / 2 < x) n = i + 1; }); return n; }
+  if (q.lay == "row" && q.shoes) { var R = wdRowPos(q, L); return R.filter(function (px) { return px < x; }).length; }
+  if (q.lay == "row") { var U = wdShelfUnits(q, L), m = 0; U.forEach(function (u) { if (u.x + u.w / 2 < x) m += u.ids.length; }); return m; }
+  return null;
+}
+// ---- قطع الصورة: الجدار، الأرضية، جسم الخزانة، الرفوف من فوق، العمود، والأبواب ----
+function wdWall(g, x, y, w, h, c, rng) { fR(g, x, y, w, h, c); for (var i = 0; i < w * h / 26; i++) fP(g, x + rng() * w, y + rng() * h, hdS(c, rng() < 0.5 ? -0.028 : 0.02)); }
+function wdSkirt(g, y, W, c) { fR(g, 0, y - 9, W, 9, c); fR(g, 0, y - 9, W, 1, hdS(c, 0.1)); fR(g, 0, y - 7, W, 1, hdS(c, -0.06)); fR(g, 0, y - 1, W, 1, hdS(c, -0.25)); }
+function wdFloor(g, y, W, H, c, rng) {
+  for (var py = y, n = 0; py < H; py += 7, n++) {
+    var cc = hdS(c, [0, -0.045, 0.03, -0.02][n % 4]); fR(g, 0, py, W, 7, cc); fR(g, 0, py, W, 1, hdS(cc, 0.07)); fR(g, 0, py + 6, W, 1, hdS(cc, -0.2));
+    for (var j = 0; j < W / 12; j++) fR(g, rng() * W, py + 1 + Math.floor(rng() * 5), 4 + rng() * 12, 1, hdS(cc, rng() < 0.65 ? -0.07 : 0.05));
+    for (var sx = (n % 3) * 41 + 17; sx < W; sx += 96) { fR(g, sx, py, 1, 7, hdS(cc, -0.25)); fP(g, sx + 1, py + 3, hdS(cc, 0.1)); }
+    if (rng() < 0.5) { var kx = rng() * W; fEl(g, kx, py + 3, 2, 1, hdS(cc, -0.18)); } // عقدة
+  }
+  for (var s = 0; s < W / 16; s++) fR(g, rng() * W, y + 2 + rng() * (H - y - 4), 3 + rng() * 6, 1, "rgba(255,255,255,0.06)"); // خدوش خفيفة من المشي
+}
+function wdBack(g, x, y, w, h, c, rng) {
+  fR(g, x, y, w, h, c);
+  for (var i = 0; i < w * h / 70; i++) { var gx = x + rng() * w, gy = y + rng() * h; fR(g, gx, gy, 1, 3 + rng() * 9, hdS(c, rng() < 0.6 ? -0.06 : 0.04)); }
+  for (var sx = x + 30; sx < x + w - 4; sx += 30 + Math.floor(rng() * 8)) fR(g, sx, y, 1, h, hdS(c, -0.12)); // ألواح الظهر
+}
+function wdShade(g, x, y, w, h) { for (var i = 0; i < h; i++) fR(g, x, y + i, w, 1, "rgba(0,0,0," + (0.28 * (1 - i / h)).toFixed(3) + ")"); }
+// رف من فوق: السطح يبان (Top-down) والحافة قدام، وظل تحته
+function wdBoard(g, x, w, fy, D, wc, rng) {
+  var s = hdS(wc, -0.02); fR(g, x, fy - D, w, D, s); fR(g, x, fy - D, w, 1, hdS(wc, -0.3)); fR(g, x, fy - D + 1, w, 1, hdS(wc, -0.14));
+  for (var i = 0; i < w * D / 30; i++) fR(g, x + rng() * w, fy - D + 2 + Math.floor(rng() * (D - 2)), 3 + rng() * 10, 1, hdS(s, rng() < 0.6 ? -0.06 : 0.05));
+  fR(g, x, fy, w, 4, hdS(wc, 0.05)); fR(g, x, fy, w, 1, hdS(wc, 0.22)); fR(g, x, fy + 3, w, 1, hdS(wc, -0.28));
+  wdShade(g, x, fy + 4, w, 5);
+}
+function wdDivider(g, x, y0, y1, wc, rng) { hdGrain(g, x, y0, 4, y1 - y0, hdS(wc, 0.03), rng, 1); fR(g, x, y0, 1, y1 - y0, hdS(wc, 0.2)); fR(g, x + 3, y0, 1, y1 - y0, hdS(wc, -0.3)); fR(g, x + 4, y0, 2, y1 - y0, "rgba(0,0,0,0.16)"); }
+function wdRod(g, x, w, ry) {
+  fR(g, x, ry, w, 3, "#c8ccd4"); fR(g, x, ry, w, 1, "#f4f6fa"); fR(g, x, ry + 2, w, 1, "#7a7e86"); fR(g, x, ry + 3, w, 1, "rgba(0,0,0,0.2)");
+  [x - 1, x + w - 2].forEach(function (bx) { fR(g, bx, ry - 2, 3, 7, "#9a9ea6"); fR(g, bx, ry - 2, 3, 1, "#d8dce4"); fP(g, bx + 1, ry + 3, "#4a4e56"); });
+}
+function wdGlass(g, x, y, w, h, flo) {
+  for (var i = 0; i < h; i++) { var t = i / h; fR(g, x, y + i, w, 1, "rgb(" + Math.round(186 + 34 * t) + "," + Math.round(208 + 24 * t) + "," + Math.round(222 + 18 * t) + ")"); }
+  var f = lvRGB(flo); fR(g, x, y + Math.round(h * 0.8), w, Math.round(h * 0.2), "rgba(" + f[0] + "," + f[1] + "," + f[2] + ",0.32)"); // انعكاس الأرضية
+  for (var k = 0; k < 3; k++) for (var j = 0; j < Math.min(w, h) * 0.5; j++) fP(g, x + 6 + k * 5 + j * 0.5, y + 14 + j + k * 3, "rgba(255,255,255," + (k == 1 ? 0.6 : 0.35) + ")");
+  fR(g, x, y, w, 1, "#ffffff"); fR(g, x, y, 1, h, "#eef6fa"); fR(g, x + w - 1, y, 1, h, "#86a2b4"); fR(g, x, y + h - 1, w, 1, "#86a2b4");
+  fEl(g, x + w - 10, y + h * 0.5, 4, 6, "rgba(255,255,255,0.12)"); fEl(g, x + w - 14, y + h * 0.56, 3, 4, "rgba(255,255,255,0.1)"); // بصمات
+}
+var WD_HEART = [".XX.XX.", "XXXXXXX", "XXXXXXX", ".XXXXX.", "..XXX..", "...X..."], WD_STAR = ["...X...", "..XXX..", "XXXXXXX", ".XXXXX.", "..XXX..", ".XX.XX.", ".X...X."];
+function wdPix(g, M, x, y, c, hl) { M.forEach(function (row, j) { for (var i = 0; i < row.length; i++) if (row.charAt(i) == "X") fP(g, x + i, y + j, c); }); if (hl) { fP(g, x + 1, y + 1, hl); fP(g, x + 2, y + 1, hl); } }
+function wdScuff(g, x, y, w, h, c, rng, n) { for (var i = 0; i < n; i++) { var sx = x + rng() * w, sy = y + rng() * h, L = 2 + rng() * 6; fR(g, sx, sy, L, 1, hdS(c, rng() < 0.5 ? -0.14 : 0.12)); } }
+// باب مسكّر حسب نوعه
+function wdDoorClosed(g, d, S) {
+  var c = d.c, x = d.x, y = d.y, w = d.w, h = d.h, rng = mul(hs(d.k) + 3);
+  fR(g, x - 1, y - 1, w + 2, h + 2, "rgba(0,0,0,0.38)"); // فراغ حول الباب
+  hdGrain(g, x, y, w, h, c, rng, 1); fR(g, x, y, w, 1, hdS(c, 0.22)); fR(g, x, y, 1, h, hdS(c, 0.14)); fR(g, x + w - 1, y, 1, h, hdS(c, -0.3)); fR(g, x, y + h - 1, w, 1, hdS(c, -0.35));
+  if (d.style == "mirror" || d.style == "cmirror") {
+    var m = d.style == "cmirror" ? 9 : 8; fR(g, x + m - 2, y + 10, w - m * 2 + 4, h - 20, hdS(c, -0.22)); fR(g, x + m - 1, y + 11, w - m * 2 + 2, h - 22, hdS(c, 0.1));
+    wdGlass(g, x + m, y + 12, w - m * 2, h - 24, S.flo);
+    if (d.style == "cmirror") { fEl(g, x + w / 2, y + 6, 10, 3, "#c8a050"); fEl(g, x + w / 2, y + 6, 6, 1.5, "#e8c870"); fP(g, x + w / 2 - 2, y + 5, "#fff0c0"); for (var cv = 0; cv < 4; cv++) { fP(g, x + 4 + cv * 2, y + 4, hdS(c, 0.3)); fP(g, x + w - 5 - cv * 2, y + 4, hdS(c, 0.3)); } }
+  } else if (d.style == "panel" || d.style == "carved") {
+    var ph = Math.round(h * 0.6); hdPanel(g, x + 9, y + 11, w - 18, ph, hdS(c, -0.05), 1); hdPanel(g, x + 9, y + 21 + ph, w - 18, h - ph - 32, hdS(c, -0.05), 1);
+    if (d.style == "carved" && typeof nsRosette == "function") { nsRosette(g, x + Math.round(w / 2), y + 11 + Math.round(ph * 0.22), c); nsChev(g, x + Math.round(w / 2) - 6, y + 11 + ph - 14, c); nsRosette(g, x + Math.round(w / 2), y + 21 + ph + Math.round((h - ph - 32) / 2), c); }
+  } else if (d.style == "white") {
+    hdPanel(g, x + 7, y + 10, w - 14, h - 20, hdS(c, -0.03), 1);
+  }
+  if (d.style == "mirror" || d.style == "cmirror") wdScuff(g, x + 3, y + h - 11, w - 6, 8, c, rng, 4); else wdScuff(g, x + 3, y + h - 26, w - 6, 20, c, rng, 6); // خدوش تحت من الرجول
+  fEl(g, d.kx + (d.hinge == "L" ? -4 : 4), d.ky + 2, 5, 9, "rgba(0,0,0,0.05)"); // أثر الأصابع عند المقبض
+  hdKnob(g, d.kx, d.ky, d.kc || "#c8a050"); if (d.style == "carved" || d.style == "cmirror") { fR(g, d.kx - 1, d.ky + 3, 3, 1, hdS(d.kc || "#c8a050", -0.3)); }
+  (d.stk || []).forEach(function (s) { wdPix(g, s[0] == "h" ? WD_HEART : WD_STAR, s[1], s[2], s[0] == "h" ? "#f06aa0" : "#f0c830", "#ffffff"); fP(g, s[1] + 6, s[2] + 1, "rgba(0,0,0,0.15)"); });
+  fuHit(x, y, w, h, { act: "wd:" + d.k });
+}
+// باب مفتوح: ورقته مفتوحة لبرا عند المفصّلة (يبان وجهه الداخلي بالمنظور)
+function wdDoorOpen(g, d) {
+  var sw = 13, L = d.hinge == "L", hx = L ? d.x : d.x + d.w, c = d.c, inn = hdS(c, -0.1);
+  for (var i = 0; i < sw; i++) { var t = i / (sw - 1), ext = Math.round(t * 8), xx = L ? hx - 2 - i : hx + 1 + i; fR(g, xx, d.y - ext, 1, d.h + ext * 2, hdS(inn, -0.2 + t * 0.18)); fP(g, xx, d.y - ext, hdS(inn, 0.1)); fP(g, xx, d.y + d.h + ext - 1, hdS(inn, -0.35)); }
+  var ex = L ? hx - sw - 4 : hx + sw + 1; fR(g, ex, d.y - 9, 3, d.h + 18, hdS(c, 0.12)); fR(g, L ? ex : ex + 2, d.y - 9, 1, d.h + 18, hdS(c, -0.3)); // سماكة الباب
+  if (d.style == "mirror" || d.style == "cmirror") fR(g, L ? ex + 3 : ex - 1, d.y + 12, 1, d.h - 24, "#9ab8ca"); // طرف المراية
+  [d.y + 24, d.y + d.h - 26].forEach(function (yy) { fR(g, L ? hx - 2 : hx, yy, 3, 7, "#a8acb4"); fP(g, L ? hx - 1 : hx + 1, yy + 1, "#e4e8ee"); fP(g, L ? hx - 1 : hx + 1, yy + 5, "#5a5e66"); }); // المفصّلات
+  fuHit(L ? hx - sw - 5 : hx, d.y - 9, sw + 6, d.h + 18, { act: "wd:" + d.k });
+}
+// درج داخلي: مسكّر = وجهه بس، مفتوح = ينسحب لقدام وتشوف داخله من فوق
+function wdDrawerBox(g, dr, c, rng) {
+  if (!FUS[dr.k]) return; var x = dr.x, y = dr.y, w = dr.w, h = dr.ih;
+  fR(g, x, y, w, h, hdS(c, -0.32)); fR(g, x + 3, y + 3, w - 6, h - 3, hdS(c, 0.02)); hdGrain(g, x + 3, y + 3, w - 6, h - 3, hdS(c, 0.02), rng);
+  fR(g, x, y, 3, h, hdS(c, -0.12)); fR(g, x + w - 3, y, 3, h, hdS(c, -0.22)); fR(g, x, y, w, 3, hdS(c, -0.18)); fR(g, x + 3, y + 3, w - 6, 1, "rgba(0,0,0,0.2)");
+}
+function wdDrawerFront(g, dr, c) {
+  var op = !!FUS[dr.k], x = op ? dr.x - 1 : dr.x, y = op ? dr.y + dr.ih : dr.y, w = op ? dr.w + 2 : dr.w, h = dr.h;
+  if (!op) { fR(g, dr.x - 1, dr.y - 1, dr.w + 2, dr.h + 2, "rgba(0,0,0,0.3)"); }
+  hdPanel(g, x, y, w, h, c, 0); fR(g, x, y + h, w, op ? 3 : 0, "rgba(0,0,0,0.25)");
+  hdPull(g, x + Math.round(w / 2) - 7, y + Math.round(h / 2) - 1, 14, dr.kc || "#c8a050");
+  fuHit(x, y, w, h, { act: "wd:" + dr.k });
+}
+// ---- الخزانات الثلاث: المقاسات، الأبواب، الأقسام ----
+var WD = {}, WD_DRW = { ndwD: "ndwR", pwDK: "pwM", pwDL: "pwM" }, WD_KEYS = { ward: ["wdS", "wdA"], ndWard: ["ndwL", "ndwR", "ndwD"], prWard: ["pwK", "pwM", "pwL", "pwDK", "pwDL"] },
+  WD_DN = { wdS: "باب المراية (جهته)", wdA: "باب أمير", ndwL: "باب خزانة نادين اليسار", ndwR: "باب خزانة نادين اليمين", ndwD: "درج الجوارب والبيجامات", pwK: "باب أبوه", pwM: "باب المراية الوسط", pwL: "باب أمه", pwDK: "درج ملابس أبوه الداخلية", pwDL: "درج ملابس أمه الداخلية" };
+Object.keys(WD_KEYS).forEach(function (ct) { WD_KEYS[ct].forEach(function (k) { if (FUS[k] == null) FUS[k] = 0; }); });
+// الخزانة المشتركة (ستيفن يسار بباب المراية، أمير يمين)؛ تطل على الغرب: يسارك الشمال، ويمينك طرف سرير أمير
+WD.ward = function (C) {
+  var wc = "#dcc6a0", FY = 326, S = { W: 300, H: 352, wd: 1, flo: "#c4844c" };
+  S.doors = [{ k: "wdS", x: 28, y: 20, w: 121, h: 292, hinge: "L", style: "mirror", kx: 143, ky: 168, c: wc }, { k: "wdA", x: 151, y: 20, w: 121, h: 292, hinge: "R", style: "panel", kx: 157, ky: 168, c: wc }];
+  S.secs = [{ r: [30, 70, 116, 112], lay: "hang", rod: 76, wd: 1 }, { r: [30, 182, 116, 82], lay: "fold", lv: [[32, 114, 210, 26], [32, 114, 260, 36]], wd: 1 },
+    { r: [154, 70, 116, 112], lay: "hang", rod: 76, wd: 1 }, { r: [154, 182, 116, 82], lay: "fold", lv: [[156, 114, 210, 26], [156, 114, 260, 36]], wd: 1 },
+    { r: [30, 268, 240, 44], lay: "row", shoes: 1, base: 308, wd: 1 }, { r: [30, 20, 240, 44], lay: "row", base: 62, mh: 34, wd: 1 }];
+  S.bg = function (g, S2, C2, rng) {
+    wdWall(g, 0, 0, S.W, FY, "#efe2c6", rng); wdSkirt(g, FY, S.W, "#f4ecdc"); wdFloor(g, FY, S.W, S.H, S.flo, rng);
+    // طرف سرير أمير (رجل الإطار الرمادي والفرشة) يمين الخزانة
+    fR(g, 291, 270, 9, 14, "#e4e4e0"); fR(g, 291, 270, 9, 1, "#f4f4f0"); fR(g, 291, 278, 9, 8, "#4a4c56"); fR(g, 291, 278, 9, 1, "#5a5c66"); // الفرشة والشرشف الرمادي
+    fR(g, 291, 262, 3, 64, "#3a3c44"); fR(g, 291, 262, 1, 64, "#6a6c74"); fR(g, 291, 260, 9, 3, "#4a4c54"); fR(g, 291, 260, 9, 1, "#7a7c84"); fR(g, 291, 292, 9, 2, "#4a4c54"); [295, 298].forEach(function (bx) { fR(g, bx, 263, 1, 29, "#4a4c54"); }); fR(g, 291, 324, 4, 2, "#1e1e22"); // رجل وقضبان سرير أمير المعدني
+    fR(g, 279, 14, 5, FY - 14, "rgba(0,0,0,0.12)"); fR(g, 26, FY, 256, 3, "rgba(0,0,0,0.22)"); // ظل الخزانة
+    hdGrain(g, 22, 18, 256, 296, wc, rng, 1); fR(g, 22, 18, 1, 296, hdS(wc, 0.18)); fR(g, 277, 18, 1, 296, hdS(wc, -0.3));
+    hdGrain(g, 20, 10, 260, 10, hdS(wc, 0.04), rng); fR(g, 20, 10, 260, 1, hdS(wc, 0.25)); fR(g, 20, 19, 260, 1, hdS(wc, -0.3)); fR(g, 22, 13, 256, 1, hdS(wc, -0.12)); // التاج
+    hdGrain(g, 24, 312, 252, 14, hdS(wc, -0.1), rng); fR(g, 24, 312, 252, 1, hdS(wc, 0.1)); fR(g, 24, 325, 252, 1, hdS(wc, -0.4)); wdScuff(g, 30, 316, 240, 8, hdS(wc, -0.1), rng, 14); // القاعدة وخدوش الرجول
+    var inn = "#b4966c"; wdBack(g, 28, 20, 244, 292, inn, rng); wdShade(g, 28, 20, 244, 8);
+    wdBoard(g, 28, 244, 64, 8, wc, rng); wdDivider(g, 148, 68, 262, wc, rng);
+    [28, 152].forEach(function (bx) { wdRod(g, bx + 2, 116, 76); wdBoard(g, bx, 120, 212, 8, wc, rng); wdBoard(g, bx, 120, 262, 8, wc, rng); });
+    fR(g, 28, 266, 244, 32, hdS(inn, -0.08)); wdShade(g, 28, 266, 244, 6); fR(g, 28, 298, 244, 14, hdS(wc, -0.06)); fR(g, 28, 298, 244, 1, hdS(wc, -0.3)); hdGrain(g, 28, 299, 244, 13, hdS(wc, -0.04), rng); // أرضية الأحذية
+  };
+  S.fg = function (g) { S.doors.forEach(function (d) { if (FUS[d.k]) wdDoorOpen(g, d); else wdDoorClosed(g, d, S); }); };
+  return S;
+};
+// خزانة نادين البيضاء: يسار معلّق والأحذية تحته، يمين رفوف ودرج جوارب وبيجامات، وفوقها صندوق كرتون وردي
+WD.ndWard = function (C) {
+  var wc = "#f4f1ec", FY = 316, S = { W: 252, H: 344, wd: 1, flo: "#c8884e" };
+  S.doors = [{ k: "ndwL", x: 32, y: 28, w: 93, h: 270, hinge: "L", style: "white", kx: 119, ky: 160, c: wc, stk: [["h", 52, 66]] }, { k: "ndwR", x: 127, y: 28, w: 93, h: 270, hinge: "R", style: "white", kx: 133, ky: 160, c: wc, stk: [["s", 196, 214]] }];
+  S.drw = [{ k: "ndwD", x: 131, y: 236, w: 86, h: 40, ih: 44, c: wc, kc: "#c8a050" }];
+  S.secs = [{ r: [34, 72, 88, 120], lay: "hang", rod: 80, wd: 1 }, { r: [128, 70, 92, 120], lay: "fold", lv: [[131, 86, 124, 36], [131, 86, 184, 36]], wd: 1, door: "ndwR" },
+    { r: [133, 238, 82, 42], lay: "free", wd: 1, door: "ndwD", door2: "ndwR" }, { r: [34, 252, 88, 42], lay: "row", shoes: 1, base: 290, wd: 1, door: "ndwL" }, { r: [32, 26, 188, 42], lay: "row", base: 63, mh: 30, wd: 1 }];
+  S.secs[0].door = "ndwL";
+  S.bg = function (g, S2, C2, rng) {
+    wdWall(g, 0, 0, S.W, FY, "#f2d2d8", rng); wdSkirt(g, FY, S.W, "#fbf4f0"); wdFloor(g, FY, S.W, S.H, S.flo, rng);
+    var on = fuLit("ndNight"); fR(g, 8, 290, 8, 12, "#f4f2ee"); fR(g, 8, 290, 8, 1, "#ffffff"); fR(g, 15, 290, 1, 12, "#c8c0b4"); fR(g, 10, 293, 4, 5, on ? "#ffe8a0" : "#d8d4cc"); if (on) fEl(g, 12, 296, 9, 7, "rgba(255,230,150,0.25)"); // المصباح الليلي
+    fR(g, 228, 18, 5, FY - 18, "rgba(0,0,0,0.1)"); fR(g, 28, FY, 200, 3, "rgba(0,0,0,0.18)");
+    // صندوق الكرتون الوردي فوقها
+    fR(g, 52, 4, 62, 20, "#f6d0dc"); fR(g, 52, 4, 62, 2, "#ffe4ec"); fR(g, 52, 22, 62, 2, "#d8a8b8"); fR(g, 112, 4, 2, 20, "#e0b0c0"); fR(g, 52, 13, 62, 1, "#e8bccb"); fR(g, 74, 7, 18, 4, "#ffffff"); fR(g, 60, 14, 1, 8, "#e8bccb");
+    fR(g, 26, 22, 200, 6, "#fbfaf8"); fR(g, 26, 22, 200, 1, "#ffffff"); fR(g, 26, 27, 200, 1, "#d8d2c8"); // السطح
+    fR(g, 26, 28, 6, 270, "#f8f6f2"); fR(g, 26, 28, 1, 270, "#ffffff"); fR(g, 220, 28, 6, 270, "#e4ded4"); fR(g, 225, 28, 1, 270, "#c8c0b4");
+    fR(g, 26, 298, 200, 8, "#e8e2d8"); fR(g, 26, 298, 200, 1, "#ffffff"); fR(g, 26, 305, 200, 1, "#c8c0b4"); hdLeg(g, 30, 306, 6, 10, "#d8d2c8", 2); hdLeg(g, 216, 306, 6, 10, "#d8d2c8", 2);
+    var inn = "#e6e0d6"; wdBack(g, 32, 28, 188, 270, inn, rng); wdShade(g, 32, 28, 188, 8); fR(g, 46, 40, 3, 3, "#f06aa0"); fR(g, 200, 140, 3, 3, "#f0c830"); // ملصقات نادين جوا
+    wdBoard(g, 32, 188, 66, 8, wc, rng); wdDivider(g, 124, 70, 298, "#ece8e2", rng); wdRod(g, 34, 88, 80);
+    wdBoard(g, 128, 92, 126, 8, wc, rng); wdBoard(g, 128, 92, 186, 8, wc, rng); wdBoard(g, 32, 92, 292, 8, wc, rng); wdBoard(g, 128, 92, 292, 8, wc, rng);
+    S.drw.forEach(function (dr) { wdDrawerBox(g, dr, "#f2eee8", rng); });
+  };
+  S.fg = function (g) { if (FUS.ndwR) S.drw.forEach(function (dr) { wdDrawerFront(g, dr, "#f6f3ee"); }); S.doors.forEach(function (d) { if (FUS[d.k]) wdDoorOpen(g, d); else wdDoorClosed(g, d, S); }); };
+  return S;
+};
+// خزانة الوالدين (جوز محفور، طقم مع السرير والكمودينو): كريم يسار، المراية بالوسط (رفوف ودرجين)، ليلى يمين؛ يسارها ركن خياطة ليلى
+WD.prWard = function (C) {
+  var wc = "#5a3420", FY = 336, S = { W: 316, H: 362, wd: 1, flo: "#c08048" };
+  S.doors = [{ k: "pwK", x: 28, y: 22, w: 84, h: 300, hinge: "L", style: "carved", kx: 106, ky: 172, c: wc }, { k: "pwM", x: 116, y: 22, w: 84, h: 300, hinge: "L", style: "cmirror", kx: 194, ky: 172, c: wc },
+    { k: "pwL", x: 204, y: 22, w: 84, h: 300, hinge: "R", style: "carved", kx: 210, ky: 172, c: wc }];
+  S.drw = [{ k: "pwDK", x: 120, y: 150, w: 76, h: 32, ih: 38, c: wc }, { k: "pwDL", x: 120, y: 232, w: 76, h: 32, ih: 38, c: wc }];
+  S.secs = [{ r: [30, 70, 80, 160], lay: "hang", rod: 74, wd: 1, door: "pwK" }, { r: [206, 70, 80, 160], lay: "hang", rod: 74, wd: 1, door: "pwL" },
+    { r: [118, 70, 80, 44], lay: "fold", lv: [[120, 76, 110, 36]], wd: 1, door: "pwM" }, { r: [30, 22, 256, 42], lay: "row", base: 62, mh: 30, wd: 1 },
+    { r: [123, 153, 70, 34], lay: "free", wd: 1, door: "pwDK", door2: "pwM" }, { r: [123, 235, 70, 34], lay: "free", wd: 1, door: "pwDL", door2: "pwM" }];
+  S.bg = function (g, S2, C2, rng) {
+    wdWall(g, 0, 0, S.W, FY, "#efe3cb", rng); wdSkirt(g, FY, S.W, "#f4ecdc"); wdFloor(g, FY, S.W, S.H, S.flo, rng);
+    // ركن خياطة ليلى (يسار): طرف الطاولة، بكرة خيط، وقصاصة قماش طايحة من الحافة
+    fR(g, 0, 252, 16, 6, "#7a5232"); fR(g, 0, 252, 16, 1, "#9a7252"); fR(g, 0, 258, 14, 6, "#6a4428"); fR(g, 4, 264, 4, FY - 264, "#6a4428"); fR(g, 4, 264, 1, FY - 264, "#8a6448");
+    fR(g, 5, 244, 5, 8, "#c8443a"); fR(g, 4, 244, 7, 1, "#d8c8a8"); fR(g, 4, 251, 7, 1, "#d8c8a8"); fP(g, 6, 246, "#e8645a"); fR(g, 10, 256, 6, 12, "#3a7aa8"); fR(g, 12, 268, 4, 4, "#3a7aa8"); fP(g, 11, 258, "#6aa0c8");
+    fR(g, 295, 12, 5, FY - 12, "rgba(0,0,0,0.14)"); fR(g, 26, FY, 268, 3, "rgba(0,0,0,0.25)");
+    hdGrain(g, 22, 20, 272, 304, wc, rng, 1); fR(g, 22, 20, 1, 304, hdS(wc, 0.18)); fR(g, 293, 20, 1, 304, hdS(wc, -0.3));
+    hdGrain(g, 18, 8, 280, 14, hdS(wc, 0.04), rng); fR(g, 18, 8, 280, 1, hdS(wc, 0.3)); fR(g, 18, 21, 280, 1, hdS(wc, -0.35)); for (var cx = 26; cx < 292; cx += 8) { nsChev(g, cx, 12, wc); } // تاج محفور
+    hdGrain(g, 22, 322, 272, 10, hdS(wc, -0.08), rng); fR(g, 22, 322, 272, 1, hdS(wc, 0.15)); hdTurn(g, 30, 330, 6, 3.5, wc); hdTurn(g, 286, 330, 6, 3.5, wc); hdTurn(g, 158, 330, 6, 3.5, wc);
+    var inn = "#4a2c1c"; wdBack(g, 28, 22, 260, 300, inn, rng); wdShade(g, 28, 22, 260, 8);
+    wdBoard(g, 28, 260, 64, 8, hdS(wc, 0.1), rng); wdDivider(g, 112, 68, 322, wc, rng); wdDivider(g, 200, 68, 322, wc, rng);
+    wdRod(g, 30, 80, 74); wdRod(g, 206, 80, 74); wdBoard(g, 116, 84, 112, 8, hdS(wc, 0.1), rng);
+    [28, 116, 204].forEach(function (bx) { wdBoard(g, bx, 84, 314, 8, hdS(wc, 0.1), rng); });
+    S.drw.forEach(function (dr) { wdDrawerBox(g, dr, "#6a4428", rng); });
+  };
+  S.fg = function (g) { if (FUS.pwM) S.drw.forEach(function (dr) { wdDrawerFront(g, dr, "#5e3824"); }); S.doors.forEach(function (d) { if (FUS[d.k]) wdDoorOpen(g, d); else wdDoorClosed(g, d, S); }); };
+  return S;
+};
+// ---- الربط مع نظام الصور ----
+var _fuSceneWD = fuScene;
+fuScene = function (C) { var f = WD[C.id]; return f ? f(C) : _fuSceneWD(C); };
+var _fuDrawSecWD = fuDrawSec;
+fuDrawSec = function (g, C, sec, si, q) {
+  if (!q || !q.wd) return _fuDrawSecWD(g, C, sec, si, q);
+  if ((q.door && !FUS[q.door]) || (q.door2 && !FUS[q.door2])) return;
+  var L = sec.slots.filter(function (z) { return z; });
+  if (q.lay == "hang") wdDrawHang(g, C, si, q, L); else if (q.lay == "fold") wdDrawFold(g, C, si, q, L);
+  else if (q.lay == "row") { if (q.shoes) wdDrawShoes(g, C, si, q, L); else wdDrawShelf(g, C, si, q, L); } else if (q.lay == "free") wdDrawDrw(g, C, si, q, L);
+};
+// الحط: مكان اللبسة/الغرض حسب وين نقرت (بين أي قطعتين)
+var _fuPutAtWD = fuPutAt;
+fuPutAt = function (ct, si, hh, x, y) {
+  var C = FUC[ct], q = WD[ct] ? fuSecR(C, si) : null, it = PS.hands[hh], id = it && it.id;
+  if (!q || !q.wd || !id || (q.lay != "hang" && q.lay != "row")) return _fuPutAtWD(ct, si, hh, x, y);
+  var n = wdInsAt(q, C.s[si].slots.filter(function (z) { return z; }), x), ok = _fuPutAtWD(ct, si, hh, x, y);
+  if (ok && n != null) { var s = C.s[si], L = s.slots.filter(function (z) { return z; }), i = L.indexOf(id); if (i >= 0) { L.splice(i, 1); L.splice(Math.min(n, L.length), 0, id); s.slots = L; } delete FUPOS[id]; }
+  return ok;
+};
+// ما ينعلّق إلا اللي يتعلّق (لا جوارب ولا أحذية على العمود)، ولا أحذية بين الملابس المطوية
+var _fuAcceptWD = fuAccept;
+fuAccept = function (sec, id) { var k = fuK(id); if (sec.wdh && !WD_HANGK[k]) return false; if (sec.wdf && (k == "shoe" || k == "sneaker" || k == "sandal")) return false; return _fuAcceptWD(sec, id); };
+[["ward", [0, 2], [1, 3]], ["ndWard", [0], [1, 2]], ["prWard", [0, 1], [2, 4, 5]]].forEach(function (A) { var C = FUC[A[0]]; A[1].forEach(function (i) { C.s[i].wdh = 1; }); A[2].forEach(function (i) { C.s[i].wdf = 1; }); });
+[0, 1, 2, 4, 5].forEach(function (i) { FUC.prWard.s[i].a = "wear"; });
+// المساحة: الأقسام المتشابهة بنفس المساحة (جهة ستيفن = جهة أمير، باب كريم = باب ليلى، الدرجين نفس الشي)
+lvSecCaps("ward", [40, 24, 40, 24, 32, 50]); lvSecCaps("ndWard", [22, 20, 12, 14, 14]); lvSecCaps("prWard", [16, 16, 6, 8, 5, 5]);
+// فتح وتسكير الأبواب والأدراج
+fuSceneAct = (function (prev) { return function (C, a) {
+  if (typeof a == "string" && a.indexOf("wd:") == 0) {
+    var k = a.slice(3), op = !FUS[k], dr = Object.keys(WD_DRW).filter(function (d) { return WD_DRW[d] == k && FUS[d]; });
+    FUS[k] = op ? 1 : 0; dr.forEach(function (d) { FUS[d] = 0; });
+    fuSnd(WD_DRW[k] ? "drawer" : "ward"); log(dr.length && !op ? "ستيفن دفّ الدرج لداخل وسكّر " + WD_DN[k] + "." : "ستيفن " + (op ? "فتح " : "سكّر ") + WD_DN[k] + "."); buildMenu("fu"); return;
+  }
+  return prev(C, a);
+}; })(fuSceneAct);
+// كل ما تفتح الخزانة تلاقيها مسكّرة (ستيفن يسكّرها وراه)
+fuOpen = (function (prev) { return function (o, sub) { var ks = o && WD_KEYS[o.ct]; if (ks) ks.forEach(function (k) { FUS[k] = 0; }); return prev(o, sub); }; })(fuOpen);
+fuBuildUI = (function (prev) { return function () {
+  prev(); var o = FU_UI && FU_UI.o, side = document.getElementById("fuside"); if (!o || !side || !WD[o.ct] || FU_UI.sub) return;
+  var nt = document.createElement("div"); nt.className = "funote";
+  nt.textContent = { ward: "يسار (باب المراية): ستيفن · يمين: أمير. فوق رف مشترك، وتحت أرضية الأحذية. انقر الباب يفتح ويسكّر.", ndWard: "يسار: الفساتين والأحذية · يمين: الرفوف ودرج الجوارب والبيجامات. انقر الباب يفتح، والدرج ينسحب.", prWard: "يسار: كريم · الوسط (المراية): حجابات ودرجين ملابس داخلية · يمين: ليلى. انقر الباب يفتح." }[o.ct];
+  side.insertBefore(nt, side.firstChild);
+  if (o.ct == "ward" || o.ct == "prWard") { var b = document.createElement("button"); b.className = "it"; b.textContent = "🪞 شوف نفسك بالمراية"; b.onclick = function () { closeMenu(); setTimeout(function () { sbOpenMirror("look", null); }, 30); }; side.insertBefore(b, nt.nextSibling); }
+}; })(fuBuildUI);
+// لبس من نفس النوع (قميص فوق قميص، معطف فوق معطف) = تبديل: القديم يرجع مكان الجديد
+var WD_SWAPK = { shirt: 1, tee: 1, sweater: 1, hoodie: 1, jacket: 1, coat: 1, blazer: 1, pajama: 1, thobe: 1, dress: 1, abaya: 1, vest: 1, pinafore: 1 };
+fuWear = (function (prev) { return function (id) {
+  var k = fuIK(id), E = PS.eq; if (!WD_SWAPK[k] || fuSlotOfKind(k) != "top" || !E || !E.top) return prev(id);
+  var saved = E.top.slice(), same = E.top.filter(function (q) { return q != id && fuIK(q) == k; });
+  same.forEach(function (q) { E.top.splice(E.top.indexOf(q), 1); });
+  var r = prev(id); if (!r || !r.ok) { E.top.length = 0; saved.forEach(function (q) { E.top.push(q); }); fuEqChanged(); return r; }
+  r.outs = (r.outs || []).concat(same); if (!r.out && same.length) r.out = same[0]; return r;
+}; })(fuWear);
 // @@HD_END
 `;
 

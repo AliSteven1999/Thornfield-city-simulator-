@@ -21081,6 +21081,70 @@ fuDrawRaw0 = function (o) {
   var c = rgHD(o), sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false;
   ctx.drawImage(c, fuBX(o) + o.x, fuBY(o) + o.y, o.w, o.d); ctx.imageSmoothingEnabled = sm;
 };
+// ---------- v37: طقم الكمودينو مع سرير الوالدين (جوز غامق، وردة منحوتة، رجول مخروطة، مصباح بغطا مكسّر) ----------
+function nsRosette(g, cx, cy, wd) { // وردة صغيرة مثل وردة ظهر السرير
+  fEl(g, cx, cy, 4.6, 3.2, hdS(wd, -0.2)); fEl(g, cx, cy, 3.8, 2.6, hdS(wd, 0.12));
+  for (var a = 0; a < 6.28; a += 1.047) { var ex = Math.round(cx + Math.cos(a) * 3), ey = Math.round(cy + Math.sin(a) * 1.8); fP(g, ex, ey, hdS(wd, 0.34)); fP(g, ex + 1, ey + 1, hdS(wd, -0.08)); }
+  fR(g, Math.round(cx) - 1, Math.round(cy) - 1, 2, 2, hdS(wd, 0.5));
+}
+function nsChev(g, x, y, wd) { fLine(g, x, y + 3, x + 3, y, hdS(wd, 0.3)); fLine(g, x + 3, y, x + 6, y + 3, hdS(wd, 0.3)); fLine(g, x, y + 4, x + 3, y + 1, hdS(wd, -0.28)); fLine(g, x + 3, y + 1, x + 6, y + 4, hdS(wd, -0.28)); }
+function nsLamp(g, cx, by, on) { // نفس مصباح الصورة: قاعدة جوز مخروطة، عمود نحاس، غطا كريمي يوسع لتحت
+  var wd = "#5a3420", br = "#c89a48";
+  if (on) { fEl(g, cx, by - 1, 15, 7, "rgba(255,214,130,0.22)"); fEl(g, cx, by - 1, 10, 5, "rgba(255,226,160,0.22)"); }
+  fEl(g, cx, by, 8, 3.4, hdS(wd, -0.3)); fEl(g, cx, by - 1, 7, 2.6, hdS(wd, 0.1)); fR(g, cx - 5, by - 2, 3, 1, hdS(wd, 0.4));
+  fEl(g, cx, by - 5, 4.5, 3.5, hdS(wd, 0.02)); fR(g, cx - 3, by - 7, 2, 2, hdS(wd, 0.38)); fR(g, cx - 4, by - 3, 9, 1, br);
+  fR(g, cx - 1, by - 27, 3, 20, br); fR(g, cx - 1, by - 27, 1, 20, "#f0d488"); fR(g, cx + 1, by - 27, 1, 20, hdS(br, -0.35));
+  for (var y = 0; y < 14; y++) { var hw = Math.round(7 + y * 0.62), yy = by - 42 + y, c = on ? (y < 3 ? "#fff6d8" : "#ffe6a2") : (y < 3 ? "#f2e6c6" : "#dccca4");
+    fR(g, cx - hw, yy, hw * 2 + 1, 1, c); fP(g, cx - hw, yy, on ? "#fff8e0" : hdS(c, 0.1)); fP(g, cx + hw, yy, on ? "#f0c070" : hdS(c, -0.22));
+    for (var k = -hw + 3; k < hw - 1; k += 3) fP(g, cx + k, yy, on ? "#fff0c0" : hdS(c, y % 2 ? -0.07 : -0.04)); }
+  fR(g, cx - 15, by - 28, 31, 2, on ? "#e8b860" : br); fR(g, cx - 15, by - 28, 31, 1, on ? "#ffe0a0" : "#e8c878");
+  fR(g, cx - 7, by - 43, 15, 1, on ? "#fff0c8" : "#e8dcbc");
+  fR(g, cx + 6, by - 26, 1, 7, "#b8a070"); fR(g, cx + 5, by - 19, 3, 2, br); // سلسلة التشغيل
+  if (on) fR(g, cx - 5, by - 26, 11, 1, "#fff6c8");
+}
+HDP.nstand = function (o, g, key, rng) {
+  g.translate(0, 24);
+  var W = Math.round(o.w * FR * 2), D = o.d * FR * 2, HH = o.H * FR * 2, P = o.pad[2] * FR * 2, wd = "#5a3420", K = o.ct == "prNsK", op = FUS[K ? "nsKd" : "nsLd"];
+  var tp = hdS(wd, 0.16), fy = P + D, ft = 7, cb = fy + HH - ft, cy = fy + 5;
+  hdTurn(g, 5, cb, ft, 3, hdS(wd, -0.08)); hdTurn(g, W - 5, cb, ft, 3, hdS(wd, -0.08));
+  // السطح: 3 ألواح وحافة مدوّرة قدام
+  hdWood(g, 0, P, W, D - 4, tp, rng, 0, 12); [12, 24].forEach(function (y) { fR(g, 0, P + y, W, 1, hdS(tp, -0.32)); fR(g, 0, P + y + 1, W, 1, hdS(tp, 0.12)); }); fR(g, 0, P, W, 1, hdS(wd, 0.42)); fR(g, 0, P, 1, D, hdS(wd, 0.3)); fR(g, W - 1, P, 1, D, hdS(wd, -0.25));
+  fR(g, 0, P + D - 4, W, 2, hdS(wd, 0.36)); fR(g, 0, P + D - 2, W, 2, hdS(wd, 0.12));
+  if (K) { // كريم: أثر كاسة الماي وخدش جنب المصباح
+    for (var a = 0; a < 6.28; a += 0.3) if (rng() > 0.2) fP(g, Math.round(W - 12 + Math.cos(a) * 5), Math.round(P + 27 + Math.sin(a) * 3.4), hdS(tp, -0.2));
+    fLine(g, 19, P + 31, 25, P + 29, hdS(tp, 0.3)); fLine(g, 20, P + 32, 25, P + 30, hdS(tp, -0.18));
+  }
+  // سماكة السطح من قدام
+  hdGrain(g, 0, fy, W, 5, hdS(wd, 0.04), rng); fR(g, 0, fy, W, 1, hdS(wd, 0.46)); fR(g, 0, fy + 2, W, 1, hdS(wd, 0.16)); fR(g, 0, fy + 4, W, 1, hdS(wd, -0.52));
+  // الجسم والعمودين
+  hdGrain(g, 1, cy, W - 2, cb - cy, wd, rng, 1);
+  hdGrain(g, 1, cy, 5, cb - cy, hdS(wd, 0.12), rng, 1); hdGrain(g, W - 6, cy, 5, cb - cy, hdS(wd, -0.06), rng, 1);
+  fR(g, 1, cy, 1, cb - cy, hdS(wd, 0.34)); fR(g, 5, cy, 1, cb - cy, hdS(wd, -0.3)); fR(g, W - 6, cy, 1, cb - cy, hdS(wd, 0.18)); fR(g, W - 2, cy, 1, cb - cy, hdS(wd, -0.42));
+  // الباب (المفصلة يمين، المقبض يسار)، وعليه وردة ومثلثات منحوتة مثل ظهر السرير
+  var dx = 7, dy = cy + 2, dw = W - 14, dh = cb - 3 - dy;
+  fR(g, dx - 1, dy - 1, dw + 2, dh + 2, hdS(wd, -0.55));
+  if (op) {
+    fR(g, dx, dy, dw, dh, "#1c0f07"); fR(g, dx, dy, dw, 2, "#0c0603"); fR(g, dx, dy + Math.round(dh / 2), dw, 2, "#4a2a18"); fR(g, dx, dy + Math.round(dh / 2), dw, 1, "#6a4028");
+    fR(g, dx, dy, 2, dh, "#2e1a0e");
+    FUC[o.ct].s[1].slots.filter(function (z) { return z; }).slice(0, 3).forEach(function (id, i) { var c = fuCol(id); fR(g, dx + 3 + i * 11, dy + Math.round(dh / 2) - 6, 9, 6, c); fR(g, dx + 3 + i * 11, dy + Math.round(dh / 2) - 6, 9, 1, hdS(c, 0.3)); });
+    hdGrain(g, W - 5, dy - 2, 6, dh + 4, hdS(wd, 0.1), rng, 1); fR(g, W - 5, dy - 2, 1, dh + 4, hdS(wd, 0.38)); fR(g, W, dy - 2, 1, dh + 4, hdS(wd, -0.4));
+    fR(g, W - 3, dy + Math.round(dh / 2) - 1, 3, 3, "#8a6224"); fP(g, W - 3, dy + Math.round(dh / 2) - 1, "#fff0c0");
+  } else {
+    hdPanel(g, dx, dy, dw, dh, hdS(wd, 0.06), 1);
+    nsRosette(g, W / 2, dy + 8, wd); nsChev(g, dx + 6, dy + dh - 9, wd); nsChev(g, dx + dw - 12, dy + dh - 9, wd);
+    fEl(g, dx + 5, dy + dh / 2, 2.4, 3.2, hdS("#c89a48", -0.3)); hdKnob(g, dx + 5, Math.round(dy + dh / 2), "#c89a48");
+    fR(g, W - 8, dy + 3, 1, 3, "#c89a48"); fR(g, W - 8, dy + dh - 6, 1, 3, "#c89a48"); // المفصلات
+  }
+  fR(g, 1, cb - 3, W - 2, 3, hdS(wd, -0.32)); fR(g, 1, cb - 3, W - 2, 1, hdS(wd, -0.1)); fR(g, 1, cb - 1, W - 2, 1, hdS(wd, -0.5));
+  if (o.lamp && !(typeof KM_TEX != "undefined" && KM_TEX)) nsLamp(g, 12, P + 13, fuLit("prLampK"));
+};
+KM.prNsK.secs[1].r = [4, 24, 17, 11]; KM.prNsK.secs[1].rows = [29, 34.6]; KM.prNsL.secs[1].r = [4, 24, 17, 11]; KM.prNsL.secs[1].rows = [29, 34.6]; // داخل الباب على قد فتحته
+// صورة المصباح بالـUI: نفس الرسمة بالعالم
+(function () { var _tl = kmTLamp; kmTLamp = function (kind, on) {
+  if (kind != "shade") return _tl(kind, on);
+  var k = "ns" + (on ? 1 : 0); if (KM_TLC[k]) return KM_TLC[k];
+  var c = mk(36, 50), g = c.getContext("2d"); nsLamp(g, 18, 46, on); kmOutlineCv(c, "#4a3020"); return (KM_TLC[k] = c);
+}; })();
 // @@HD_END
 `;
 

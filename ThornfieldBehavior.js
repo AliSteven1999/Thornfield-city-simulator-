@@ -13012,7 +13012,8 @@ function lvSecCaps(id, caps) { var C = FUC[id]; if (!C) return; caps.forEach(fun
 lvSecCaps("lvTV", [4, 12, 8]); lvSecCaps("lvShoes", [16, 4]); lvSecCaps("lvVit", [4, 4, 5]);
 lvSecCaps("lvSofaW", [12, 12, 2]); lvSecCaps("lvSofaS", [12, 12, 2]);
 // الكمودينات والتسريحة: السطح لحاله والداخل لحاله (حسب اللي فيها + فراغ)
-["prNsK", "prNsL", "prVan"].forEach(function (id) { var C = FUC[id]; if (!C || C.s.length < 2) return; lvSecCaps(id, C.s.map(function (s) { return Math.max(3, Math.ceil((lvSecUsed(s) * 1.3 + 2) / 2) * 2); })); });
+["prVan"].forEach(function (id) { var C = FUC[id]; if (!C || C.s.length < 2) return; lvSecCaps(id, C.s.map(function (s) { return Math.max(3, Math.ceil((lvSecUsed(s) * 1.3 + 2) / 2) * 2); })); });
+lvSecCaps("prNsK", [3, 4]); lvSecCaps("prNsL", [4, 4]); // نفس الحجم: الداخل 4 لكل واحد، وفوق كريم أقل لأن المصباح ياخذ ربع السطح
 // جرار ستيفن الثلاثة نفس الحجم = نفس المساحة
 (function () { var m = 0; ["drs1", "drs2", "drs3"].forEach(function (k) { m = Math.max(m, _fuUsedL3(FUC[k])); }); var cp = Math.max(20, Math.ceil((m + 4) / 5) * 5); ["drs1", "drs2", "drs3"].forEach(function (k) { FUC[k].cap = cp; }); })();
 
@@ -18769,7 +18770,9 @@ function kmPos(o, q) {
   sec.slots.forEach(function (id) {
     if (!id) return; var ic = kmIco(id); if (!ic) return; var w = ic.width * KM_F * sc, h = ic.height * KM_F * sc, p = FUPOS[id];
     var it = { id: id, ic: ic, w: w, h: h }; L.push(it);
-    if (p && p[2] == "km2" && p[3] == o.id && p[4] == q.si) { it.u = p[0]; it.v = p[1]; }
+    if (p && p[2] == "km2" && p[3] == o.id && p[4] == q.si) { it.u = p[0]; it.v = p[1];
+      if (q.rows) { var rb = q.rows.reduce(function (a, r) { return Math.abs(r - (p[1] + h / 2)) < Math.abs(a - (p[1] + h / 2)) ? r : a; }, q.rows[0]); it.v = rb - h / 2; } // على أقرب رف، مو بالهوا
+      (q.avoid || []).forEach(function (A) { if (it.u > A[0] - w / 2 && it.u < A[0] + A[2] + w / 2 && it.v + h / 2 > A[1] && it.v - h / 2 < A[1] + A[3]) it.u = A[0] + A[2] + w / 2; }); } // مكان المصباح ممنوع
     else if (p && p[2] == "km" && o.id == "ndDesk" && q.si == 0) { it.u = (p[0] - 40) / (20 / 3); it.v = (p[1] - 40) / (20 / 3); } // أماكن v26
     else auto.push(it);
   });
@@ -20786,8 +20789,8 @@ KM.dresser.acts = [{ st: 0, act: "night", glow: "night" }];
 kmTP("lvTable", { view: "S" });
 kmTP("prSide", { view: "S", ysp: 150 });
 // الكمودينو: الصورة نسخة من رسمته بالعالم بالضبط (بدون منظور)، والمصباح جزء من الرسمة
-KM.prNsK.secs[0].avoid = [[0, -2, 14, 10]];
-KM.prNsK.acts = [{ r: [0, -13, 15, 21], act: "lampK", glow: "prLampK" }, { r: [1, 21, 24, 19], ro: [21, 20, 6, 21], k: "nsKd", act: "nsd" }];
+KM.prNsK.secs[0].avoid = [[0, -14, 18, 22]]; KM.prNsK.secs[0].spots = [[20, 9], [7, 18.5], [16.5, 18.5]]; // جنب المصباح: ورا يمين، وقدام يسار ويمين
+KM.prNsK.acts = [{ r: [0, -13, 18, 21], act: "lampK", glow: "prLampK" }, { r: [1, 21, 24, 19], ro: [21, 20, 6, 21], k: "nsKd", act: "nsd" }];
 kmTP("prSew", { view: "N", front: function (o, g, G) { kmFrontTable(g, G, "#7a5232", { edge: 3, apron: 5, leg: 3, inset: 1, bar: 1 }); }, fh: 26 });
 KM.prSew.stand = function (o) { return [{ cv: kmTLEmpty(), cvUI: kmSewMachine(), k: 1.7, u: 17, v: 11 }]; };
 KM.prSew.secs[0].avoid = [[4, 2, 26, 18]]; KM.prSew.secs[1].r = [31, 24, 31, 7]; // الأقمشة ورا سلة البكرات، بعيد عن الماكينة
@@ -21100,6 +21103,14 @@ function nsLamp(g, cx, by, on) { // نفس مصباح الصورة: قاعدة �
   fR(g, cx + 6, by - 20, 1, 6, "#b8a070"); fR(g, cx + 5, by - 14, 3, 2, br); // سلسلة التشغيل
   if (on) fR(g, cx - 5, by - 20, 11, 1, "#fff6c8");
 }
+function nsInside(g, x, y, w, h, wd, rng) { // داخل الكمودينو من فوق: جدار خلفي، رف بسطح له عمق، وأرضية بسطح
+  var sh = Math.round(h * 0.5); fR(g, x, y, w, h, "#1a0d06");
+  [[y, sh], [y + sh, h - sh]].forEach(function (b, i) { var y0 = b[0], bh = b[1], sd = Math.min(7, bh - 3), sy = y0 + bh - sd - 2;
+    fR(g, x, y0, w, sy - y0, i ? "#24140a" : "#1c0f07"); fR(g, x, y0, w, 1, "#0c0603");
+    hdGrain(g, x, sy, w, sd, hdS(wd, -0.12 + i * 0.04), rng); fR(g, x, sy, w, 1, hdS(wd, -0.4)); for (var k = 1; k < sd; k++) fR(g, x, sy + k, 2, 1, hdS(wd, -0.35)); fR(g, x + w - 2, sy, 2, sd, hdS(wd, -0.3));
+    fR(g, x, sy + sd, w, 2, hdS(wd, i ? -0.2 : 0.18)); fR(g, x, sy + sd, w, 1, hdS(wd, i ? -0.05 : 0.36)); });
+  fR(g, x, y, 2, h, "rgba(0,0,0,0.35)");
+}
 HDP.nstand = function (o, g, key, rng) {
   g.translate(0, 24);
   var W = Math.round(o.w * FR * 2), D = o.d * FR * 2, HH = o.H * FR * 2, P = o.pad[2] * FR * 2, wd = "#5a3420", K = o.ct == "prNsK", op = FUS[K ? "nsKd" : "nsLd"];
@@ -21122,8 +21133,7 @@ HDP.nstand = function (o, g, key, rng) {
   var dx = 7, dy = cy + 2, dw = W - 14, dh = cb - 3 - dy;
   fR(g, dx - 1, dy - 1, dw + 2, dh + 2, hdS(wd, -0.55));
   if (op) {
-    fR(g, dx, dy, dw, dh, "#1c0f07"); fR(g, dx, dy, dw, 2, "#0c0603"); fR(g, dx, dy + Math.round(dh / 2), dw, 2, "#4a2a18"); fR(g, dx, dy + Math.round(dh / 2), dw, 1, "#6a4028");
-    fR(g, dx, dy, 2, dh, "#2e1a0e");
+    nsInside(g, dx, dy, dw, dh, wd, rng);
     FUC[o.ct].s[1].slots.filter(function (z) { return z; }).slice(0, 3).forEach(function (id, i) { var c = fuCol(id); fR(g, dx + 3 + i * 11, dy + Math.round(dh / 2) - 6, 9, 6, c); fR(g, dx + 3 + i * 11, dy + Math.round(dh / 2) - 6, 9, 1, hdS(c, 0.3)); });
     hdGrain(g, W - 5, dy - 2, 6, dh + 4, hdS(wd, 0.1), rng, 1); fR(g, W - 5, dy - 2, 1, dh + 4, hdS(wd, 0.38)); fR(g, W, dy - 2, 1, dh + 4, hdS(wd, -0.4));
     fR(g, W - 3, dy + Math.round(dh / 2) - 1, 3, 3, "#8a6224"); fP(g, W - 3, dy + Math.round(dh / 2) - 1, "#fff0c0");
@@ -21134,9 +21144,9 @@ HDP.nstand = function (o, g, key, rng) {
     fR(g, W - 8, dy + 3, 1, 3, "#c89a48"); fR(g, W - 8, dy + dh - 6, 1, 3, "#c89a48"); // المفصلات
   }
   fR(g, 1, cb - 3, W - 2, 3, hdS(wd, -0.32)); fR(g, 1, cb - 3, W - 2, 1, hdS(wd, -0.1)); fR(g, 1, cb - 1, W - 2, 1, hdS(wd, -0.5));
-  if (o.lamp && !(typeof KM_TEX != "undefined" && KM_TEX)) nsLamp(g, 12, P + 13, fuLit("prLampK"));
+  if (o.lamp && !(typeof KM_TEX != "undefined" && KM_TEX)) nsLamp(g, 17, P + 13, fuLit("prLampK"));
 };
-KM.prNsK.secs[1].r = [4, 24, 17, 11]; KM.prNsK.secs[1].rows = [29, 34.6]; KM.prNsL.secs[1].r = [4, 24, 17, 11]; KM.prNsL.secs[1].rows = [29, 34.6]; // داخل الباب على قد فتحته
+["prNsK", "prNsL"].forEach(function (id) { var q = KM[id].secs[1]; q.r = [3.5, 23.5, 18, 11.5]; q.rows = [29.4, 35]; q.clip = 1; q.sc = 0.7; }); // داخل الباب على قد فتحته
 // صورة المصباح بالـUI: نفس الرسمة بالعالم
 (function () { var _tl = kmTLamp; kmTLamp = function (kind, on) {
   if (kind != "shade") return _tl(kind, on);

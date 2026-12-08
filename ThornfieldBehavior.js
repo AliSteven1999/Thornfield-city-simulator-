@@ -18772,7 +18772,7 @@ function kmPos(o, q) {
     var it = { id: id, ic: ic, w: w, h: h }; L.push(it);
     if (p && p[2] == "km2" && p[3] == o.id && p[4] == q.si) { it.u = p[0]; it.v = p[1];
       if (q.rows) { var rb = q.rows.reduce(function (a, r) { return Math.abs(r - (p[1] + h / 2)) < Math.abs(a - (p[1] + h / 2)) ? r : a; }, q.rows[0]); it.v = rb - h / 2; } // على أقرب رف، مو بالهوا
-      (q.avoid || []).forEach(function (A) { if (it.u > A[0] - w / 2 && it.u < A[0] + A[2] + w / 2 && it.v + h / 2 > A[1] && it.v - h / 2 < A[1] + A[3]) it.u = A[0] + A[2] + w / 2; }); } // مكان المصباح ممنوع
+      (kmV(o, q.avoid) || []).forEach(function (A) { if (it.u > A[0] - w / 2 && it.u < A[0] + A[2] + w / 2 && it.v + h / 2 > A[1] && it.v - h / 2 < A[1] + A[3]) it.u = A[0] + A[2] + w / 2; }); } // مكان المصباح ممنوع
     else if (p && p[2] == "km" && o.id == "ndDesk" && q.si == 0) { it.u = (p[0] - 40) / (20 / 3); it.v = (p[1] - 40) / (20 / 3); } // أماكن v26
     else auto.push(it);
   });

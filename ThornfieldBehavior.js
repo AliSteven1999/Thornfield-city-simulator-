@@ -7483,7 +7483,7 @@ plActions = function () {
   function H(k) { return ktHandK(k); }
   var ph = H("phone"); if (ph) A("افتح " + fuItName(ph.id), function () { prOpenPhone(ph.id); }, false, "tv");
   // الفلوس تبان لما تفتح المحفظة أو الظرف، فما فيه زر «عدّ الفلوس»
-  ["R", "L"].forEach(function (h) { if (prHasMoney(h)) { var id = PS.hands[h].id; A("عدّ اللي بيدك", function () { var c = PR_CENTS[PKDEF[id].item] * (1 + fuStk(id).length); log("بيد ستيفن " + prFmt(c) + "."); }); } });
+  // الفلوس اللي باليد تبان قيمتها عليها، فما فيه زر «عدّ اللي بيدك»
   // المنبه
   var clk = H("aclock"); // أزرار المنبه بس لو ستيفن ماسكه بيده
   if (clk) {

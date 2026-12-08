@@ -13545,6 +13545,7 @@ function lvConsoleFront(g, x, y, w, h, s, rng, dl, dr, inner) {
     var dx = d[0], dw = hw, open = d[1], right = d[2];
     if (open) { // الداخل: غامق، رف بالنص، والأغراض
       fR(g, dx + s, y + s, dw - 2 * s, h - 2 * s, "#1e1008"); fR(g, dx + s, y + s, dw - 2 * s, 2 * s, "#120a04");
+      [y + Math.round(h / 2), y + h - s].forEach(function (fy) { fR(g, dx + s, fy - 2 * s, dw - 2 * s, 2 * s, lvSh(wd, -0.3)); fR(g, dx + s, fy - 2 * s, dw - 2 * s, Math.max(1, s / 2), "#140a04"); }); // سطح الرف وأرضية الخزانة من فوق (v39)
       fR(g, dx + s, y + Math.round(h / 2), dw - 2 * s, s, "#6a4428"); fR(g, dx + s, y + Math.round(h / 2) + s, dw - 2 * s, s, "rgba(0,0,0,0.4)");
       if (inner) inner(dx + s, y + s, dw - 2 * s, h - 2 * s, right);
       // ضلفة الباب مفتوحة على جنبها (نشوف حافتها)
@@ -18716,7 +18717,7 @@ var KM = {
     stand: function (o) { return [{ cv: kmLamp2(fuLit("ndLamp")), cvUI: kmLampF(fuLit("ndLamp")), k: 2, u: o.w * FR - 8.5, v: o.pad[2] * FR + 11.5 }]; } },
   ktTable: { secs: [{ si: 0, r: [3, 3, 66, 45] }, { si: 1, keep: 1, r: [0, 50, 72, 8] }] },
   lvTable: { secs: [{ si: 0, r: [3, 6, 90, 38] }, { si: 1, keep: 1, r: [0, 46, 96, 10] }] },
-  lvTV: { secs: [{ si: 0, r: [2, 51, 84, 8], rows: [58] }, { si: 1, r: [6, 60, 36, 7], rows: [67], door: "lvTVDL", sc: 0.75 }, { si: 2, r: [6, 68, 36, 8], rows: [76], door: "lvTVDL", sc: 0.75 },
+  lvTV: { secs: [{ si: 0, r: [2, 51, 84, 8], rows: [58], avoid: [[33, 50, 22, 10]] }, { si: 1, r: [6, 60, 36, 7], rows: [67], door: "lvTVDL", sc: 0.75 }, { si: 2, r: [6, 68, 36, 8], rows: [76], door: "lvTVDL", sc: 0.75 },
       { si: 3, r: [46, 60, 37, 7], rows: [67], door: "lvTVDR", sc: 0.75 }, { si: 4, r: [46, 68, 37, 8], rows: [76], door: "lvTVDR", sc: 0.75 }],
     acts: [{ r: [8, 8, 72, 40], act: "lvTVp" }, { r: [3, 59, 41, 18], ro: [0, 58, 6, 20], k: "lvTVDL", act: "lvTVDL" }, { r: [45, 59, 41, 18], ro: [83, 58, 6, 20], k: "lvTVDR", act: "lvTVDR" }] },
   lvShoesO: { rot: "W", secs: [{ si: 0, r: [4, 68, 22, 11], rows: [79], sc: 0.8 }, { si: 1, r: [3, 3, 24, 58], face: "W" }] },
@@ -18779,9 +18780,13 @@ function kmPos(o, q) {
   if (q.spots) { // أماكن ثابتة (مثل جنبي زر السيفون فوق الخزان): الغرض واقف على نقطته
     auto.forEach(function (it, j) { var sp = q.spots[Math.min(j, q.spots.length - 1)]; it.u = sp[0] + (j >= q.spots.length ? 2 : 0); it.v = sp[1] - it.h / 2; });
   } else if (q.rows) { // رفوف: الأغراض واقفة على الخط، موزعة يمين ويسار
-    var per = Math.ceil(auto.length / q.rows.length);
-    auto.forEach(function (it, n) { var ri = Math.floor(n / Math.max(1, per)), j = n % Math.max(1, per), cnt = Math.min(per, auto.length - ri * per), step = sf[2] / Math.max(1, cnt);
-      it.u = sf[0] + step * (j + 0.5); it.v = q.rows[Math.min(ri, q.rows.length - 1)] - it.h / 2; });
+    var per = Math.ceil(auto.length / q.rows.length), avR = kmV(o, q.avoid) || [];
+    auto.forEach(function (it, n) { var ri = Math.floor(n / Math.max(1, per)), j = n % Math.max(1, per), cnt = Math.min(per, auto.length - ri * per), ry = q.rows[Math.min(ri, q.rows.length - 1)];
+      // v39: الأماكن الثابتة (رجل التلفاز مثلًا) تنشال من الصف، والأغراض تتوزع على الباقي
+      var seg = [[sf[0], sf[0] + sf[2]]]; avR.forEach(function (A) { if (A[1] > ry || A[1] + A[3] < ry - 6) return; var a0 = A[0] - 2, a1 = A[0] + A[2] + 2, nx = []; seg.forEach(function (sg) { if (a1 <= sg[0] || a0 >= sg[1]) { nx.push(sg); return; } if (a0 > sg[0]) nx.push([sg[0], a0]); if (a1 < sg[1]) nx.push([a1, sg[1]]); }); seg = nx; });
+      var F = seg.reduce(function (a, sg) { return a + sg[1] - sg[0]; }, 0), t = F * (j + 0.5) / Math.max(1, cnt), u = sf[0] + sf[2] / 2;
+      for (var si2 = 0; si2 < seg.length; si2++) { var L2 = seg[si2][1] - seg[si2][0]; if (t <= L2) { u = seg[si2][0] + t; break; } t -= L2; }
+      it.u = u; it.v = ry - it.h / 2; });
   } else if (auto.length) { // شبكة موزعة على السطح كله، تبدأ من جهة الواقف، وتتخطى الأماكن المشغولة
     var av = kmV(o, q.avoid) || [], n = auto.length, maxC = Math.max(1, Math.floor(sf[2] / (11 * sc))), maxR = Math.max(1, Math.floor(sf[3] / (10 * sc)));
     var cols = Math.min(maxC, n, Math.max(1, Math.round(Math.sqrt(n * sf[2] / sf[3])))), rows = Math.max(1, Math.ceil(n / cols)), cells = [];
@@ -19089,11 +19094,12 @@ function kmGeo(o) {
   var W = dw * S, H = dh * S, x1 = 0, y1 = 0, x2 = W, y2 = H;
   kmStands(o).forEach(function (t) { var c = map(t.u, t.v), w = t.cv.width * S / (t.k || 1), h = t.cv.height * S / (t.k || 1); x1 = Math.min(x1, c[0] - w / 2 - 6); y1 = Math.min(y1, c[1] - h - 6); x2 = Math.max(x2, c[0] + w / 2 + 6); y2 = Math.max(y2, c[1] + 6); });
   dx = -x1; dy = -y1;
-  return { M: M, mt: mt, wF: wF, hF: hF, cw: cw, ch: ch, rot: rot, S: S, q: K.q || 1, map: map, inv: inv, dx: dx, dy: dy, W: Math.round(x2 - x1), H: Math.round(y2 - y1) };
+  return { M: M, mt: mt, wF: wF, hF: hF, cw: cw, ch: ch, rot: rot, S: S, q: K.q || HD_Q, map: map, inv: inv, dx: dx, dy: dy, W: Math.round(x2 - x1), H: Math.round(y2 - y1) };
 }
 function kmCapture(o, G) {
   var q = G.q, c = mk(Math.ceil(G.cw * q), Math.ceil(G.ch * q)), g = c.getContext("2d"); if (!g) return null;
   var p = kmXY(o); g.imageSmoothingEnabled = false; g.setTransform(FR * q, 0, 0, FR * q, -(p[0] * FR - G.M) * q, -(p[1] * FR - G.mt) * q);
+  if (!KM_TEX && !G.rot && typeof kmEnv == "function") kmEnv(o, g, G, q); // v39: الجدار والأرضية واللي جنبها (مثل المطبخ)
   var old = ctx; ctx = g; KM_CAP = 1; try { fuDrawRaw0(o); } finally { ctx = old; KM_CAP = 0; }
   return c;
 }
@@ -19105,7 +19111,7 @@ fuScene = function (C) {
   var secs = C.s.map(function (s, si) { var q = kmSpec(o, si); if (!q) return { r: [-99, -99, 0, 0], lay: "km0" }; var r = kmV(o, q.r);
     return { r: kmMapR(G.map, r).map(Math.round), lay: "km", o: o, door: q.door, kmq: q }; });
   return { W: G.W, H: G.H, secs: secs, km: G, bg: function (g, Sc) {
-    if (!G.persp) fR(g, 0, 0, Sc.W, Sc.H, "#2a2226"); // الأرضية حول القطعة (غامقة عشان القطعة تبان). المنظور: بدون خلفية
+    if (!G.persp) fR(g, 0, 0, Sc.W, Sc.H, G.rot ? "#2a2226" : kmEnvCol(o)); // الأرضية حول القطعة. v39: الجدار والأرضية تنرسم بالالتقاط نفسه
     var sp = G.persp ? null : kmCapture(o, G); if (G.persp) KM[o.id].ui(o, g, G); if (sp) { g.save(); g.imageSmoothingEnabled = false; var k = G.S / G.q; g.translate(G.dx, G.dy);
       if (G.rot == "W") { g.translate(0, G.cw * G.S); g.rotate(-Math.PI / 2); } else if (G.rot == "E") { g.translate(G.ch * G.S, 0); g.rotate(Math.PI / 2); }
       g.drawImage(sp, 0, 0, Math.round(sp.width * k), Math.round(sp.height * k)); g.restore(); sp.width = 0; }
@@ -22057,6 +22063,79 @@ if (FUC.prBook.s.length < 4) FUC.prBook.s.push({ n: "فوق الرف", a: null, 
 FUC.shelfA.s[0].a = null; FUC.shelfA.s[0].n = "على الرف";
 // المساحة حسب عرض الرف الحقيقي: الرفوف الثلاث بنفس المساحة
 lvSecCaps("books", [24, 24, 24, 8]); lvSecCaps("prBook", [21, 21, 21, 6]); lvSecCaps("shelfA", [18]);
+// ======================================================================
+// ---------- v39: صورة كل قطعة تكمل اللي حولها (مثل المطبخ) ----------
+// ======================================================================
+// قبل: صورة القطعة على خلفية سودا، وظل الأرض يطلع مربع غامق. الحين الالتقاط نفسه يرسم:
+//   جدار الغرفة (بلونه الحقيقي) وراها لو هي لاصقة بالجدار، وزاوية الجدار لو جنبها جدار، والأرضية (خشب أو بلاط الحمام)،
+//   والقطع اللي جنبها مثل ما تنرسم بالعالم بالضبط (الغسالة جنب المجففة، الكومدينو جنب السرير).
+//   والالتقاط صار بالدقة العالية (8 بكسل للوحدة) عشان الصورة تطابق العالم بكسل ببكسل.
+var KM_ROOM = {
+  bath: { wall: "#eef0ee", tw: 1, flo: "#e1e3e6", ft: 1 },
+  living: { wall: "#e9d4ac", flo: "#c47a44" },
+  parents: { wall: "#f1e3c5", flo: "#bc7848" },
+  nadine: { wall: "#efced4", flo: "#ce9357" },
+  bro: { wall: "#f0dbbe", flo: "#c4844c" }
+};
+function kmRoomOf(o) { var id = o.id; if (/^(gb|washer|dryer|hamper|line)/.test(id)) return "bath"; if (/^lv/.test(id)) return "living"; if (/^pr/.test(id)) return "parents"; if (/^nd/.test(id)) return "nadine"; return "bro"; }
+function kmEnvCol(o) { return KM_ROOM[kmRoomOf(o)].wall; }
+function kmWallAt(o, wx, wy) { var b = BID[o.b], m = b && b.maps && b.maps[o.f || 0], r = m && m[Math.floor(wy / 10)]; if (!r) return true; return /[#wd]/.test(r.charAt(Math.floor(wx / 10)) || "#"); }
+function kmEnv(o, g, G, q) {
+  var Rm = KM_ROOM[kmRoomOf(o)], p = kmXY(o), sc = FR * q, bx = fuBX(o), by = fuBY(o), W = g.canvas.width, H = g.canvas.height, rng = mul(hs(o.id) + 77);
+  var X = function (ux) { return Math.round((bx + ux - p[0]) * sc + G.M * q); }, Y = function (uy) { return Math.round((by + uy - p[1]) * sc + G.mt * q); }; // وحدات المبنى ← بكسل الكانفس
+  var UX = function (px) { return (px - G.M * q) / sc + p[0] - bx; }, UY = function (py) { return (py - G.mt * q) / sc + p[1] - by; };
+  var ty = Math.floor(o.y / 10) * 10, seam = o.wall == "N" ? H : (kmWallAt(o, o.x + o.w / 2, ty - 1) && o.y - ty < 3 ? Math.max(0, Y(ty)) : 0); // المعلّق على الجدار: كله جدار
+  var lx = Math.floor(o.x / 10) * 10, rx = Math.ceil((o.x + o.w) / 10) * 10, cy = o.y + o.d / 2;
+  var wl = kmWallAt(o, lx - 1, cy) && o.x - lx < 3 ? X(lx) : -1, wr = kmWallAt(o, rx + 1, cy) && rx - o.x - o.w < 3 ? X(rx) : W + 1;
+  g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false;
+  // الأرضية: بلاط الحمام بفواصل مربوطة بالعالم، أو ألواح خشب
+  if (Rm.ft) {
+    fR(g, 0, seam, W, H - seam, Rm.flo); var T = 1.6;
+    for (var k = Math.floor(UX(0) / T); k * T <= UX(W); k++) fR(g, X(k * T), seam, 1, H - seam, hdS(Rm.flo, -0.14));
+    for (var k2 = Math.floor(UY(seam) / T); k2 * T <= UY(H); k2++) { var yy = Y(k2 * T); if (yy > seam) fR(g, 0, yy, W, 1, hdS(Rm.flo, -0.14)); }
+    for (var i = 0; i < W * (H - seam) / 90; i++) fP(g, rng() * W, seam + rng() * (H - seam), hdS(Rm.flo, rng() < 0.5 ? -0.05 : 0.04));
+  } else wdFloor(g, seam, W, H, Rm.flo, rng);
+  // الجدار وراها، والوزرة تحته
+  if (seam > 0) {
+    if (Rm.tw) { fR(g, 0, 0, W, seam, Rm.wall); for (var a = Math.floor(UX(0)); a <= UX(W); a++) fR(g, X(a), 0, 1, seam, hdS(Rm.wall, -0.1)); for (var b2 = 1; b2 * sc < seam; b2++) fR(g, 0, seam - b2 * sc, W, 1, hdS(Rm.wall, -0.1)); }
+    else wdWall(g, 0, 0, W, seam, Rm.wall, rng);
+    var sk = Math.max(3, Math.round(sc * 0.45)), skc = Rm.tw ? hdS(Rm.wall, -0.12) : "#f6eedd";
+    fR(g, 0, seam - sk, W, sk, skc); fR(g, 0, seam - sk, W, 1, hdS(skc, 0.08)); fR(g, 0, seam - 1, W, 1, hdS(skc, -0.25)); fR(g, 0, seam, W, 2, "rgba(0,0,0,0.1)");
+  }
+  // جدار على الجنب (زاوية الغرفة)
+  [[0, wl], [wr, W]].forEach(function (z) { if (z[1] - z[0] <= 0 || z[0] > W) return; var x0 = Math.max(0, z[0]), x1 = Math.min(W, z[1]); wdWall(g, x0, 0, x1 - x0, H, hdS(Rm.wall, -0.08), rng); fR(g, z[0] == 0 ? x1 - 1 : x0, 0, 1, H, hdS(Rm.wall, -0.24)); });
+  g.restore();
+  // القطع اللي جنبها (ورا أو بنفس الصف، مو اللي قدامها) مثل ما تنرسم بالعالم
+  var R = [UX(0), UY(0), UX(W) - UX(0), UY(H) - UY(0)], fl = function (z) { return z.flat || z.kind == "mat" || z.kind == "rug" || z.kind == "lrug" ? 0 : 1; };
+  var L = Object.keys(FUID).map(function (k) { return FUID[k]; }).filter(function (z) {
+    if (!z || z === o || z.b != o.b || (z.f || 0) != (o.f || 0) || z.wall || z.stEdge || GW_OBJK[z.kind]) return false;
+    if (fl(z) && z.y + z.d > o.y + o.d + 0.3 && z.x < o.x + o.w && z.x + z.w > o.x) return false; // اللي قدامها ويغطيها ما ينرسم
+    var pd = z.pad || [0, 0, 0], x0 = z.x - pd[0], y0 = z.y - z.H - pd[2], x1 = z.x + z.w + pd[1], y1 = z.y + z.d + 1;
+    return x1 > R[0] && x0 < R[0] + R[2] && y1 > R[1] && y0 < R[1] + R[3];
+  });
+  L.sort(function (a, b) { return fl(a) - fl(b) || (a.y + a.d) - (b.y + b.d); });
+  var old = ctx, sa = seeA; ctx = g; seeA = function () { return 1; };
+  try { L.forEach(function (z) { try { FU_DRAW(z); } catch (e) {} }); } finally { ctx = old; seeA = sa; }
+}
+// الهامش حول القطع اللي صورتها تكمل اللي حولها: أوسع شوي عشان يبان اللي جنبها
+Object.keys(KM).forEach(function (k) { var K = KM[k]; if (K.persp || K.rot) return; K.M = Math.max(K.M || 6, 12); K.mt = Math.max(K.mt || 0, 14); });
+// ظل الأرض المربع (مستطيل أسود شفاف تحت كل قطعة بالعالم) ما يدخل بالصورة: يطلع مربع غامق غريب
+var KM_NOSH = 0, _kmFillRect = CanvasRenderingContext2D.prototype.fillRect;
+CanvasRenderingContext2D.prototype.fillRect = function (x, y, w, h) { if (KM_NOSH && this.fillStyle == "rgba(0, 0, 0, 0.16)") return; return _kmFillRect.call(this, x, y, w, h); };
+var _kmCaptureEnv = kmCapture;
+kmCapture = function (o, G) { var s0 = KM_NOSH; KM_NOSH = 1; try { return _kmCaptureEnv(o, G); } finally { KM_NOSH = s0; } };
+var _bsCaptureEnv = bsCapture;
+bsCapture = function (o, R, K) { var s0 = KM_NOSH; KM_NOSH = 1; try { return _bsCaptureEnv(o, R, K); } finally { KM_NOSH = s0; } };
+// ======================================================================
+// ---------- v39: المساحة ثابتة حسب الحجم الحقيقي (مو «اللي فيها + زيادة») ----------
+// ======================================================================
+// القطع المتشابهة بنفس المساحة: سلة الحمام = سلة الوالدين، أدراج الكونسول الأربعة متساوية، جهة ستيفن بالمكتب = جهة أمير،
+// سرير ستيفن = سرير أمير (إلا تحت السرير: ستيفن عنده صندوق شفاف أصغر من الفراغ كله). الأسطح تقريبًا وحدة لكل 8 وحدات مربعة.
+lvSecCaps("hamper", [24]); lvSecCaps("prHamp", [24]);
+lvSecCaps("bedS", [14, 24, 10, 24]); lvSecCaps("bedA", [14, 24, 10, 48]); lvSecCaps("ndBed", [12, 22, 10, 40]); lvSecCaps("prBed", [24, 36, 14, 60]);
+lvSecCaps("desk", [14, 14]); lvSecCaps("drtop", [10]); lvSecCaps("trash", [10]); lvSecCaps("prChest", [32]); lvSecCaps("prSew", [12, 12]); lvSecCaps("prSide", [5]);
+lvSecCaps("lvTV", [6, 10, 10, 10, 10]); lvSecCaps("sill", [8]); lvSecCaps("ndSill", [6]); lvSecCaps("ndShelf", [8]); lvSecCaps("ndDesk", [12]); lvSecCaps("ndHook", [20]); lvSecCaps("hang", [30]);
+["gbShower", "gbShCur"].forEach(function (k) { var o = FUID[k]; if (o && FUC[o.ct]) lvSecCaps(o.ct, [14]); });
 // @@HD_END
 `;
 

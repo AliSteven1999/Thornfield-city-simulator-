@@ -22200,6 +22200,44 @@ fuSprite = function (o, key, paint, wU, hU) {
   if (c && c._q && !c._worn && !o.flat && !HD_WEAR_SKIP[o.kind]) { c._worn = 1; try { hdWearPass(c, o); } catch (e) {} c._px = null; }
   return c;
 };
+// ======================================================================
+// ---------- v39: العلّاقات والرف المعلّق: الصورة تكمل اللي حولها (الجدار والأرضية واللي جنبها) ----------
+// ======================================================================
+//   العلّاقة المعدنية، علّاقة نادين خلف الباب، وعلّاقة المعاطف: كانت على خلفية الشاشة الغامقة.
+//   الحين حولها جدار الغرفة والوزرة والأرضية والقطع اللي جنبها، مثل باقي الأثاث.
+//   رف الدمى (على الجدار الغربي، صورته مدوّرة): وراه جدار غرفة نادين نفسه، مو لون غامق.
+hgGeo = function (o) { var m = 24, W0 = o.w * FR * 2 + 2 * m, H0 = (o.d + o.H) * FR * 2 + 2 * m + 6, S = Math.min(6, 440 / H0, 320 / W0); return { m: m, W0: W0, H0: H0, S: S, W: Math.round(W0 * S), H: Math.round(H0 * S) }; };
+function hgEnv(o, G) {
+  var c = mk(G.W0, G.H0), g = c.getContext("2d"); if (!g || typeof kmEnv != "function") return null;
+  var pd = o.pad || [0, 0, 0], px = fuBX(o) + o.x - pd[0], py = fuBY(o) + o.y - o.H - pd[2], M = G.m / 2;
+  g.imageSmoothingEnabled = false; g.setTransform(FR * 2, 0, 0, FR * 2, -(px * FR - M) * 2, -(py * FR - M) * 2);
+  var s0 = KM_NOSH; KM_NOSH = 1; try { kmEnv(o, g, { M: M, mt: M }, 2); } catch (e) { } finally { KM_NOSH = s0; }
+  return c;
+}
+var _fuSceneHGEnv = fuScene;
+fuScene = function (C) {
+  var Sc = _fuSceneHGEnv(C), fid = HG_UI[C.id], o = fid && FUID[fid];
+  if (!Sc || !o || !HDP[o.kind] || !Sc.bg) return Sc;
+  var bg0 = Sc.bg, G = hgGeo(o);
+  Sc.bg = function (g, S2, C2, rng) {
+    var e = hgEnv(o, G); if (e) { g.imageSmoothingEnabled = false; g.drawImage(e, 0, 0, G.W, G.H); e.width = 0; }
+    return bg0(g, S2, C2, rng);
+  };
+  return Sc;
+};
+// القطع المدوّرة (المعلّقة على جدار جانبي): وراها الجدار نفسه بدهانه
+var _fuSceneRotWall = fuScene;
+fuScene = function (C) {
+  var Sc = _fuSceneRotWall(C), oid = typeof kmOid == "function" ? kmOid(C.id) : null, o = oid && FUID[oid], K = oid && KM[oid];
+  if (!Sc || !o || !K || !K.rot || K.persp || !Sc.bg) return Sc;
+  var bg0 = Sc.bg;
+  Sc.bg = function (g, S2, C2, rng) {
+    var r0 = mul(hs(o.id) + 31), col = kmEnvCol(o);
+    var fr = g.fillRect; g.fillRect = function (x, y, w, h) { if (this.fillStyle == "#2a2226") { wdWall(g, x, y, w, h, col, r0); return; } return fr.call(this, x, y, w, h); };
+    try { return bg0(g, S2, C2, rng); } finally { delete g.fillRect; }
+  };
+  return Sc;
+};
 // @@HD_END
 `;
 

@@ -13306,6 +13306,9 @@ function lvBgVit(g, S, C, rng) {
   for (var x = 20; x < S.W - 20; x += 12) fP(g, x, 10, "#c8a050");
   fR(g, 24, 20, S.W - 48, 180, "#b89a7a"); fR(g, 24, 20, S.W - 48, 180, "rgba(216,232,236,0.3)"); fR(g, 24, 20, S.W - 48, 4, "rgba(0,0,0,0.25)"); // داخل الفترينة (مراية خفيفة بالخلف)
   fR(g, 24, 104, S.W - 48, 4, "#eef6f8"); fR(g, 24, 108, S.W - 48, 2, "rgba(0,0,0,0.25)"); // رف زجاج
+  // v39: سطح رف الزجاج وأرضية الفترينة يبانون من فوق (عمق)، مع لمعة الزجاج وغبار خفيف بالزاوية
+  fR(g, 24, 94, S.W - 48, 10, "rgba(226,242,246,0.34)"); fR(g, 24, 94, S.W - 48, 1, "rgba(255,255,255,0.55)"); for (var gx = 40; gx < S.W - 40; gx += 46) { fR(g, gx, 96, 10, 1, "rgba(255,255,255,0.45)"); fR(g, gx + 4, 99, 8, 1, "rgba(255,255,255,0.3)"); }
+  fWood(g, 24, 184, S.W - 48, 10, shade(wd, -0.06), rng); fR(g, 24, 184, S.W - 48, 1, shade(wd, -0.4)); for (var dx2 = 30; dx2 < S.W - 30; dx2 += 7) fP(g, dx2 + (dx2 % 3), 186, "rgba(235,225,205,0.18)");
   fWood(g, 24, 194, S.W - 48, 6, shade(wd, 0.1), rng); fR(g, 24, 194, S.W - 48, 1, shade(wd, 0.35));
   fR(g, 22, 18, S.W - 44, 2, "#3a2a20"); fR(g, 22, 18, 2, 184, "#3a2a20"); fR(g, S.W - 24, 18, 2, 184, "#3a2a20"); fR(g, 24, 99, S.W - 48, 1, "rgba(58,42,32,0.4)"); fR(g, 24, 189, S.W - 48, 1, "rgba(58,42,32,0.4)");
   fR(g, 22, 201, S.W - 44, 4, "#3a2a20"); fR(g, 22, 101, S.W - 44, 1, "#3a2a20"); // سكة الأبواب
@@ -22136,6 +22139,67 @@ lvSecCaps("bedS", [14, 24, 10, 24]); lvSecCaps("bedA", [14, 24, 10, 48]); lvSecC
 lvSecCaps("desk", [14, 14]); lvSecCaps("drtop", [10]); lvSecCaps("trash", [10]); lvSecCaps("prChest", [32]); lvSecCaps("prSew", [12, 12]); lvSecCaps("prSide", [5]);
 lvSecCaps("lvTV", [6, 10, 10, 10, 10]); lvSecCaps("sill", [8]); lvSecCaps("ndSill", [6]); lvSecCaps("ndShelf", [8]); lvSecCaps("ndDesk", [12]); lvSecCaps("ndHook", [20]); lvSecCaps("hang", [30]);
 ["gbShower", "gbShCur"].forEach(function (k) { var o = FUID[k]; if (o && FUC[o.ct]) lvSecCaps(o.ct, [14]); });
+// ======================================================================
+// ---------- v39: آثار الاستعمال على كل قطعة (خفيفة ومو واضحة، بس تبين إن الشي مستعمل) ----------
+// ======================================================================
+// تمشي على رسمة القطعة العالية مرة وحدة (بعد ما تنرسم) وتقرا كل بكسل حسب خامته:
+//   الخشب: عروق قصيرة غامقة على طول الألواح، وحواف باهتة من كثر اللمس
+//   الدهان والسيراميك الفاتح (الغسالة، المرحاض، الأبيض): غبار وخدوش خفيفة تحت أكثر من فوق
+//   القماش الملوّن: نسيج خفيف (بكسل أفتح وأغمق متفرّق)
+//   المعدن والزجاج والغامق: ما ينلمس
+var HD_WEAR_SKIP = { rug: 1, lrug: 1, mat: 1, lplant: 1, pplant: 1, window: 1, ndwin: 1, prwin: 1, ktwin: 1, chand: 1, ceil: 1, switch: 1 };
+// رقم ثابت لكل بكسل (مو تسلسلي): لما تنحط أغراض على القطعة ما تتحرك العروق والخدوش
+function hdWH(n) { n = (n ^ 61) ^ (n >>> 16); n = n + (n << 3); n = n ^ (n >>> 4); n = Math.imul(n, 0x27d4eb2d); n = n ^ (n >>> 15); return (n >>> 0) / 4294967296; }
+function hdWearPass(c, o) {
+  var g = c.getContext("2d"); if (!g) return; var W = c.width, H = c.height; if (W * H > 700000 || W < 4 || H < 4) return;
+  var im = g.getImageData(0, 0, W, H), d = im.data, N = W * H, out = new Uint8ClampedArray(d), S0 = (hs(o.id) * 131) | 0, r = function (p, k) { return hdWH(p * 7 + k + S0); };
+  var Lm = new Float32Array(N), Sm = new Float32Array(N), Wd = new Uint8Array(N), K = new Float32Array(N), hR = new Uint16Array(N), vR = new Uint16Array(N), p, x, y, a, b;
+  for (p = 0; p < N; p++) {
+    var i = p * 4; if (d[i + 3] < 250) continue;
+    var R = d[i], G = d[i + 1], B = d[i + 2], mx = Math.max(R, G, B), mn = Math.min(R, G, B), l = (mx + mn) / 510, s = mx == mn ? 0 : (mx - mn) / (l > 0.5 ? (510 - mx - mn) : (mx + mn));
+    var hu = mx == mn ? 0 : (mx == R ? ((G - B) / (mx - mn)) * 60 : mx == G ? (2 + (B - R) / (mx - mn)) * 60 : (4 + (R - G) / (mx - mn)) * 60); if (hu < 0) hu += 360;
+    Lm[p] = l; Sm[p] = s; Wd[p] = hu >= 12 && hu <= 48 && s > 0.15 && l > 0.1 && l < 0.8 ? 1 : 0;
+  }
+  // القماش المنقّط (بطانية، مخدة بنية) لونه قريب من الخشب: نعرفه من كثرة التغيّرات الصغيرة حوله ونشيله من الخشب
+  var I = new Int32Array((W + 1) * (H + 1));
+  for (y = 0; y < H; y++) for (x = 0; x < W; x++) { p = y * W + x; var dl = x < W - 1 && d[p * 4 + 7] >= 250 && d[p * 4 + 3] >= 250 ? Math.abs(Lm[p] - Lm[p + 1]) : 0, cc = dl > 0.004 && dl < 0.05 ? 1 : 0;
+    I[(y + 1) * (W + 1) + x + 1] = cc + I[y * (W + 1) + x + 1] + I[(y + 1) * (W + 1) + x] - I[y * (W + 1) + x]; }
+  for (y = 0; y < H; y++) for (x = 0; x < W; x++) { p = y * W + x; if (!Wd[p]) continue;
+    var xa = Math.max(0, x - 2), ya = Math.max(0, y - 2), xb = Math.min(W, x + 3), yb = Math.min(H, y + 3);
+    if (I[yb * (W + 1) + xb] - I[ya * (W + 1) + xb] - I[yb * (W + 1) + xa] + I[ya * (W + 1) + xa] >= 5) Wd[p] = 2; }
+  for (p = 0; p < N; p++) if (Wd[p] == 2) Wd[p] = 0;
+  // اتجاه العرق: يمشي مع طول اللوح (عمود القائم طولي، الرف والدرج عرضي)
+  var same = function (p, q) { return Wd[p] && Wd[q] && Math.abs(Lm[p] - Lm[q]) < 0.07; };
+  for (y = 0; y < H; y++) { a = 0; for (x = 1; x <= W; x++) { var p0 = y * W + x; if (x == W || !same(p0 - 1, p0)) { for (b = a; b < x; b++) hR[y * W + b] = x - a; a = x; } } }
+  for (x = 0; x < W; x++) { a = 0; for (y = 1; y <= H; y++) { var q0 = y * W + x; if (y == H || !same(q0 - W, q0)) { for (b = a; b < y; b++) vR[b * W + x] = y - a; a = y; } } }
+  var A = function (x, y) { return x < 0 || y < 0 || x >= W || y >= H ? 0 : d[(y * W + x) * 4 + 3]; };
+  var grain = function (vert) {
+    var n1 = vert ? W : H, n2 = vert ? H : W;
+    for (var u = 0; u < n1; u++) { var st = 0, kk = 0; for (var v = 0; v < n2; v++) {
+      var p = vert ? v * W + u : u * W + v; if (!Wd[p]) { st = 0; continue; }
+      var mine = vert ? vR[p] > hR[p] * 1.25 : vR[p] <= hR[p] * 1.25; if (!mine || (vert ? vR[p] : hR[p]) < 6) { st = 0; continue; }
+      var lt = Lm[p] > 0.62;
+      if (st > 0) { K[p] += kk; st--; }
+      else if (r(p, 1) < (lt ? 0.008 : 0.013)) { st = 2 + Math.floor(r(p, 2) * (lt ? 4 : 6)); kk = lt ? -0.035 : -0.055; K[p] += kk; }
+    } }
+  };
+  grain(false); grain(true);
+  for (y = 0; y < H; y++) for (x = 0; x < W; x++) {
+    p = y * W + x; if (d[p * 4 + 3] < 250) continue; var l2 = Lm[p], s2 = Sm[p];
+    if (Wd[p]) { if (!K[p] && (A(x, y - 1) < 128 || A(x - 1, y) < 128 || A(x + 1, y) < 128 || A(x, y + 1) < 128) && r(p, 3) < 0.2) K[p] = 0.08; }
+    else if (l2 > 0.84 && s2 < 0.2) { if (r(p, 4) < (y > H * 0.6 ? 0.02 : 0.005)) K[p] = -0.045; }
+    else if (s2 > 0.35 && l2 > 0.2 && l2 < 0.76) { if (r(p, 5) < 0.022) K[p] = r(p, 6) < 0.55 ? -0.05 : 0.04; }
+  }
+  for (p = 0; p < N; p++) { var k = K[p]; if (!k) continue; var i2 = p * 4;
+    for (var j = 0; j < 3; j++) { var vv = d[i2 + j]; out[i2 + j] = k > 0 ? vv + (255 - vv) * k : vv * (1 + k); } }
+  im.data.set(out); g.putImageData(im, 0, 0);
+}
+var _fuSpriteWear = fuSprite;
+fuSprite = function (o, key, paint, wU, hU) {
+  var c = _fuSpriteWear(o, key, paint, wU, hU);
+  if (c && c._q && !c._worn && !o.flat && !HD_WEAR_SKIP[o.kind]) { c._worn = 1; try { hdWearPass(c, o); } catch (e) {} c._px = null; }
+  return c;
+};
 // @@HD_END
 `;
 

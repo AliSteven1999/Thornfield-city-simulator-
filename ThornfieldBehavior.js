@@ -18808,7 +18808,7 @@ function kmItems(o, g, s, map, hit) {
     if (q.keep) { if (hit) FUC[o.ct].s[q.si].slots.forEach(function (id) { if (id) fuHit(Math.round(R[0]), Math.round(R[1]), Math.round(R[2]), Math.round(R[3]), { id: id, ids: [id], ct: o.ct, si: q.si }); }); return; }
     g.save();
     if (q.clip) { g.beginPath(); if (q.clip == "e") g.ellipse(R[0] + R[2] / 2, R[1] + R[3] / 2, R[2] / 2 + s, R[3] / 2 + s, 0, 0, Math.PI * 2); else g.rect(R[0], R[1], R[2], R[3]); g.clip(); }
-    var L = kmPos(o, q); if (map.persp) L = L.slice().sort(function (a, b) { return b.u - a.u; }); // المنظور: البعيد أول
+    var L = kmPos(o, q); if (map.persp) L = L.slice().sort(function (a, b) { return map.rev ? a.u - b.u : b.u - a.u; }); // المنظور: البعيد أول
     L.forEach(function (it) {
       var c = map(it.u, it.v), k = c[2] || s, dw = it.w * k, dh = it.h * k, x = c[0] - dw / 2, y = c[3] ? c[1] - dh * 0.8 : c[1] - dh / 2;
       if (!isFinite(x) || !isFinite(y) || !(dw >= 1) || !(dh >= 1)) return;
@@ -20441,6 +20441,99 @@ gwDrawCurtain = function (R) {
   ctx.globalAlpha = GW_SOUTH_A; ctx.drawImage(cv, r[0], r[1], r[2] - r[0], r[3] - r[1]); ctx.globalAlpha = 1;
   ctx.imageSmoothingEnabled = sm;
 };
+// ---------- v35: صورة مكتب ستيفن وأمير بالمنظور (نفس صورة مكتب نادين) ----------
+//   الكاميرا مكان ستيفن وأمير (شرق المكتب) تطالع الغرب: القريب (الشرق) تحت، والشمال (جهة ستيفن) يمين.
+//   السطح يضيق لورا، وتحته الحافة والإطار والرجول. الشاشة واللابتوب والمصابيح واقفة بمكانهم بالعالم.
+var KD = { W: 420, L: 6, R: 414, yN: 178, yF: 70, sF: 0.8, IS: 0.95, wd: ["#9a6a42", "#946440", "#a07046", "#966843"] };
+function kmDeskS(o, u) { var Wf = o.w * FR, kk = 1 / KD.sF - 1, t = (Wf - u) / Wf, s1 = 1 / (1 + kk * t); return s1 * (KD.R - KD.L) / (o.d * FR) * KD.IS; }
+function kmGeoDesk(o) {
+  var Wf = o.w * FR, P = o.pad[2] * FR, Df = o.d * FR, W = KD.W, L = KD.L, R = KD.R, NW = R - L, cx = (L + R) / 2, yN = KD.yN, yF = KD.yF, sF = KD.sF, kk = 1 / sF - 1, h = (yF - yN * sF) / (1 - sF), IS = KD.IS, H = yN + 74;
+  var map = function (u, v) { var t = (Wf - u) / Wf, vn = (v - P) / Df, s1 = 1 / (1 + kk * t); return [cx + (0.5 - vn) * NW * s1, h + (yN - h) * s1, s1 * NW / Df * IS, 1]; };
+  map.persp = 1; map.rev = 1;
+  var inv = function (X, Y) { var s1 = (Y - h) / (yN - h); if (!(s1 > 0.1)) s1 = 0.1; var t = (1 / s1 - 1) / kk, vn = 0.5 - (X - cx) / (NW * s1); return [Wf * (1 - t), P + vn * Df]; };
+  return { persp: 1, rev: 1, S: NW / Df * IS, map: map, inv: inv, W: W, H: H, L: L, R: R, NW: NW, cx: cx, yN: yN, yF: yF, h: h, kk: kk, sF: sF, Wf: Wf, P: P, Df: Df, q: 2, dx: 0, dy: 0 };
+}
+// مربع على السطح بالمنظور (سطر سطر، بكسل صافي)
+function kmDeskQ(g, G, u0, v0, u1, v1, col) {
+  var a = G.map(u0, v0), b = G.map(u1, v0), y0 = Math.round(Math.min(a[1], b[1])), y1 = Math.round(Math.max(a[1], b[1]));
+  for (var y = y0; y <= y1; y++) { var p = G.inv(G.cx, y + 0.5), u = p[0]; if (u < Math.min(u0, u1) - 0.01 || u > Math.max(u0, u1) + 0.01) continue;
+    var xa = G.map(u, v1)[0], xb = G.map(u, v0)[0]; fR(g, Math.round(Math.min(xa, xb)), y, Math.max(1, Math.round(Math.abs(xb - xa))), 1, col); }
+}
+function kmDeskUI(o, g, G) {
+  var H = G.H, ol = "#2a1a10", wdD = "#5a3e26", near = G.yN + 10;
+  // الرجول الورا (عند الطرفين، تبان من تحت الإطار)
+  [-1, 1].forEach(function (sd) { var bw = 14 * G.sF, bx = G.cx + sd * (G.NW / 2 - 10) * G.sF - bw / 2; fR(g, bx - 1, G.yN + 24, bw + 2, H - G.yN - 24, ol); fR(g, bx, G.yN + 24, bw, H - G.yN - 24, "#4a3220"); fR(g, bx, G.yN + 24, 2, H - G.yN - 24, "#5e4430"); });
+  // الإطار تحت السطح
+  fR(g, G.L + 20, near, G.NW - 40, 18, ol); fR(g, G.L + 21, near, G.NW - 42, 17, "#3a2a1c"); fR(g, G.L + 21, near, G.NW - 42, 2, "#24180e"); fR(g, G.L + 21, near + 15, G.NW - 42, 2, "#4a3626");
+  // الرجول القدام: مربعة تضيق لتحت
+  [G.L + 3, G.R - 21].forEach(function (lx) { for (var y = near; y < H; y++) { var k = Math.floor((y - near) / 18); fR(g, lx - 1 + k * 0.5, y, 20 - k, 1, ol); fR(g, lx + k * 0.5, y, 18 - k, 1, wdD); fP(g, lx + k * 0.5, y, "#7a5a3c"); fP(g, lx + 17 - k * 0.5, y, "#3e2a18"); } });
+  // السطح: ألواح بطول المكتب (4 بالعمق مثل العالم) بعروق
+  var W = G.W, y0 = Math.floor(G.yF), y1 = Math.ceil(G.yN), im = g.getImageData(0, y0, W, y1 - y0 + 1), d = im.data, base = KD.wd.map(function (c) { return [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)]; });
+  for (var y = y0; y <= y1; y++) { var sY = (y + 0.5 - G.h) / (G.yN - G.h), t = (1 / sY - 1) / G.kk; if (t < 0 || t > 1) continue; var hw = G.NW / 2 * sY, xa = Math.ceil(G.cx - hw), xb = Math.floor(G.cx + hw);
+    var bi = Math.min(3, Math.floor(t * 4)), fb = t * 4 - bi, seam = fb > 1 - 0.06 / sY || fb < 0.03, row = Math.floor(t * 4 * 9), lit = 0.94 + 0.12 * (1 - t);
+    for (var x = xa; x <= xb; x++) { var vn = (x - G.cx) / (2 * hw) + 0.5, c = base[bi], m = lit, hsh = (row * 7919 + bi * 131) % 997, seg = Math.floor(vn * 22 + (hsh % 13) / 13);
+      if ((hsh + seg * 37) % 5 == 0) m *= 0.88; else if ((hsh + seg * 53) % 11 == 0) m *= 1.08;
+      if (seam) m *= 0.66; if (y == y0 || y == y0 + 1) m *= 1.12;
+      var o2 = ((y - y0) * W + x) * 4; d[o2] = Math.min(255, c[0] * m); d[o2 + 1] = Math.min(255, c[1] * m); d[o2 + 2] = Math.min(255, c[2] * m); d[o2 + 3] = 255; } }
+  g.putImageData(im, 0, y0);
+  fLine(g, G.L, G.yN, G.cx - G.NW / 2 * G.sF, G.yF, ol); fLine(g, G.R, G.yN, G.cx + G.NW / 2 * G.sF, G.yF, ol); fR(g, G.cx - G.NW / 2 * G.sF, G.yF - 1, G.NW * G.sF, 1, ol);
+  // الأشياء الثابتة على السطح، بنفس أماكنها بالعالم (بكسل السبرايت)
+  // لوحة المفاتيح، لوحة الفأرة والفأرة (الشاشة واقفة على قاعدتها: kmDeskMon)
+  kmDeskQ(g, G, 14, 16, 20, 44, "#c8c8c4"); kmDeskQ(g, G, 14.3, 16.3, 19.6, 43.7, "#e8e8e4");
+  for (var ku = 15; ku < 19.5; ku += 1.5) for (var kv = 17; kv < 43; kv += 1.6) kmDeskQ(g, G, ku, kv, ku + 1, kv + 1.1, "#fafaf8");
+  kmDeskQ(g, G, 12, 47, 22, 57, "#4e5464"); kmDeskQ(g, G, 15.5, 50.5, 19, 53.5, "#f6f6f2"); kmDeskQ(g, G, 17.6, 51.6, 19, 52.4, "#c8c8c4");
+  // المشترك والكابلات
+  kmDeskQ(g, G, 2, 66, 6, 75, "#d8d8d4"); kmDeskQ(g, G, 2.3, 66.3, 5.6, 74.7, "#eeeeea"); [67.5, 70.5, 73].forEach(function (pv) { kmDeskQ(g, G, 3.4, pv, 4.4, pv + 1, "#3a3a42"); }); kmDeskQ(g, G, 3.6, 74, 4.2, 74.6, "#e8584a");
+  [[6, 66, 9, 46], [6, 70, 8, 86]].forEach(function (c) { var a = G.map(c[0], c[1]), b = G.map(c[2], c[3]); fLine(g, a[0], a[1], b[0], b[1], "#1e1e24"); });
+  // قاعدة لابتوب أمير بأزراره ولوحة اللمس
+  kmDeskQ(g, G, 9, 84, 22, 106, "#62646c"); kmDeskQ(g, G, 9.3, 84.3, 21.6, 105.7, "#82848c");
+  for (var lu = 10.5; lu < 18; lu += 1.5) for (var lv = 85.5; lv < 104.5; lv += 1.5) kmDeskQ(g, G, lu, lv, lu + 1, lv + 1, "#5c5e66");
+  kmDeskQ(g, G, 18.5, 91, 21, 99, "#9a9ca4");
+  // ظلال المصابيح
+  [[6, 9], [6, 131]].forEach(function (p) { var c = G.map(p[0], p[1]); g.fillStyle = "rgba(20,10,4,0.22)"; g.beginPath(); g.ellipse(c[0], c[1] + 1, 12, 3, 0, 0, Math.PI * 2); g.fill(); });
+  // سماكة السطح القريبة
+  fR(g, G.L - 1, G.yN, G.NW + 2, 12, ol); fR(g, G.L, G.yN, G.NW, 10, "#8a5c38"); fR(g, G.L, G.yN, G.NW, 2, "#b8885a"); fR(g, G.L, G.yN + 8, G.NW, 2, "#5e3e24");
+  for (var ex = G.L + 6; ex < G.R - 6; ex += 23) fR(g, ex, G.yN + 4, 9, 1, "#7a5030");
+}
+// الأشياء الواقفة: رسمة للصورة بمقاس بكسل الصورة نفسه (k = التكبير عند مكانها) فتطلع حادة
+function kmDeskMon() { // الشاشة 24 بوصة من قدام بقاعدتها
+  var W = 84, H = 60, c = mk(W, H), g = c.getContext("2d"), on = FUS.pc;
+  fR(g, W / 2 - 4, 44, 8, 12, "#2a2a32"); fR(g, W / 2 - 4, 44, 2, 12, "#3e3e48"); fR(g, W / 2 - 14, 55, 28, 4, "#26262e"); fR(g, W / 2 - 14, 55, 28, 1, "#4a4a54");
+  fR(g, 0, 0, W, 46, "#121218"); fR(g, 0, 0, W, 1, "#3a3a44"); fR(g, 0, 45, W, 1, "#08080c");
+  fR(g, 3, 3, W - 6, 38, on ? "#3a7ab8" : "#1c2230");
+  if (on) { fR(g, 3, 3, W - 6, 4, "#e8eef4"); fR(g, 6, 10, 30, 26, "#f4f8fc"); fR(g, 40, 10, 38, 12, "#d8f0fc"); fR(g, 40, 25, 38, 11, "#bce4f8"); for (var y = 13; y < 34; y += 3) fR(g, 8, y, 18 + (y * 7) % 8, 1, "#7a8a9a"); }
+  else { fLine(g, 8, 36, 24, 8, "#2a3244"); fLine(g, 14, 38, 30, 10, "#242c3c"); }
+  fR(g, W / 2 - 1, 42, 2, 2, on ? "#7cc8ec" : "#3a3a44");
+  return c;
+}
+function kmDeskLap() { // شاشة لابتوب أمير مفتوحة
+  var W = 56, H = 34, c = mk(W, H), g = c.getContext("2d"), on = FUS.lap;
+  fR(g, 0, 0, W, H - 2, "#5c5e66"); fR(g, 0, 0, W, 1, "#8a8c94"); fR(g, 3, 3, W - 6, H - 8, on ? "#a8d8f4" : "#262a36");
+  if (on) { fR(g, 5, 5, W - 10, 3, "#f4f8fc"); fR(g, 6, 11, 20, 14, "#e4f2fc"); fR(g, 29, 11, 20, 6, "#ffffff"); } else fLine(g, 8, H - 8, 20, 6, "#323848");
+  fR(g, 0, H - 2, W, 2, "#82848c");
+  return c;
+}
+function kmDeskLamp(black, on) { // مصباح مكتب بذراع، رأسه يطالع لتحت
+  var c = mk(30, 34), g = c.getContext("2d"), b = black ? "#222228" : "#e4e2dc", bS = black ? "#121216" : "#c4c2bc", bL = black ? "#3a3a42" : "#ffffff";
+  fEl(g, 8, 31, 7, 2.4, bS); fEl(g, 8, 30.4, 6, 1.8, b); fP(g, 5, 30, bL);
+  fLine(g, 8, 30, 12, 14, bS); fLine(g, 9, 30, 13, 14, b); fLine(g, 12, 14, 21, 6, bS); fLine(g, 13, 14, 22, 6, b); fEl(g, 12.5, 14, 1.6, 1.6, bS);
+  fR(g, 18, 3, 11, 7, bS); fR(g, 18, 3, 11, 6, b); fR(g, 18, 3, 11, 1, bL); fR(g, 19, 9, 9, 2, on ? "#fff4c0" : bS);
+  if (on) { g.fillStyle = "rgba(255,236,170,0.28)"; g.fillRect(17, 11, 13, 20); }
+  return c;
+}
+var KM_DESK_E = null;
+KM.desk.persp = 1; KM.desk.geo = kmGeoDesk; KM.desk.ui = function (o, g, G) { kmDeskUI(o, g, G); };
+KM.desk.stand = function (o) {
+  if (!KM_DESK_E) KM_DESK_E = mk(1, 1);
+  var M = kmDeskMon(), LP = kmDeskLap();
+  return [{ cv: KM_DESK_E, cvUI: M, k: M.width / 36, u: 9, v: 31 },
+    { cv: KM_DESK_E, cvUI: LP, k: LP.width / 24, u: 8, v: 95 },
+    { cv: KM_DESK_E, cvUI: kmDeskLamp(0, fuLit("lampS")), k: kmDeskS(o, 6) / 1.5, u: 6, v: 9 },
+    { cv: KM_DESK_E, cvUI: kmDeskLamp(1, fuLit("lampA")), k: kmDeskS(o, 6) / 1.5, u: 6, v: 131 }];
+};
+KM.desk.acts = [{ st: 0, act: "screenS" }, { st: 1, act: "screenA" }, { st: 2, act: "lampS", glow: "lampS" }, { st: 3, act: "lampA", glow: "lampA" }];
+var _kmGeoPD = kmGeoP;
+kmGeoP = function (o) { return KM[o.id] && KM[o.id].geo ? KM[o.id].geo(o) : _kmGeoPD(o); };
 // @@HD_END
 `;
 

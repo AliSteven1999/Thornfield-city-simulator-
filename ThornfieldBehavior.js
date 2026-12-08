@@ -2330,7 +2330,7 @@ function fuDrawRaw0(o) {
     case "bookshelf": c = fuSprite(o, FUC.books.s.map(function (s) { return s.slots.join(","); }).join("|"), function (g, r) { fuPaintBooks(o, g, r); }, o.w, o.d + o.H); break;
     case "dresser": c = fuSprite(o, FUC.drtop.s[0].slots.join(",") + fuLit("night") + FUS.cup, function (g, r) { fuPaintDresser(o, g, r); }, wU, hU); break;
     case "wardrobe": c = fuSprite(o, "w", function (g, r) { fuPaintWard(o, g, r); }, wU, hU); break;
-    case "desk": c = fuSprite(o, FUC.desk.s.map(function (s) { return s.slots.join(","); }).join("|") + FUS.pc + FUS.lap + fuLit("lampS") + fuLit("lampA") + FUS.tea + ":" + FUS.dkStrip + FUS.dkPcP + FUS.dkLapP, function (g, r) { fuPaintDesk(o, g, r); }, wU, hU); break;
+    case "desk": c = fuSprite(o, FUC.desk.s.map(function (s) { return s.slots.join(","); }).join("|") + FUS.pc + FUS.lap + fuLit("lampS") + fuLit("lampA") + FUS.tea + ":" + FUS.dkStrip + FUS.dkPcP + FUS.dkLapP + (typeof dkSockSig == "function" ? dkSockSig() : ""), function (g, r) { fuPaintDesk(o, g, r); }, wU, hU); break;
     case "chair": c = fuSprite(o, "c", function (g, r) { fuPaintChair(o, g, r); }, o.w, o.d + o.H); break;
     case "trash": c = fuSprite(o, FUC.trash.s[0].slots.filter(function (z) { return z; }).join(",") + (FUS.bag_trash ? "B" : ""), function (g, r) { fuPaintTrash(o, g, r); }, o.w, o.d + o.H + 2); y -= 2; break;
     case "hanger": c = fuSprite(o, FUC.hang.s[0].slots.join(","), function (g, r) { fuPaintHanger(o, g, r); }, o.w, o.d + o.H); break;
@@ -20559,7 +20559,40 @@ function dkStripPaint(q, line) { // q(u0, v0, u1, v1, col): مربع على ال
   S.out.forEach(function (ov) { q(S.u0 + 0.7, ov, S.u1 - 1.1, ov + 3.2, "#d8d8d2"); q(3.7, ov + 0.8, 4.3, ov + 1.2, "#3a3a42"); q(3.7, ov + 2, 4.3, ov + 2.4, "#3a3a42"); q(5, ov + 1.3, 5.4, ov + 1.9, "#3a3a42"); });
   q(S.u0 + 0.8, S.sw[0], S.u1 - 1.1, S.sw[1], "#7a2a24"); q(S.u0 + 0.8, S.sw[0], S.u1 - 1.1, S.sw[0] + 1.6, on ? "#ff6a5a" : "#9a3a30"); if (on) q(S.u0 + 1.2, S.sw[0] + 0.3, S.u0 + 2, S.sw[0] + 1, "#ffc8c0");
   [["pc", "#1e1e24", "#4a4a54"], ["lap", "#f4f4f0", "#b8b8b4"]].forEach(function (k) { var p = dkPlugAt(k[0]); q(p[0] - 1.4, p[1] - 1.3, p[0] + 1.2, p[1] + 1.3, k[1]); q(p[0] - 1.4, p[1] - 1.3, p[0] - 0.8, p[1] + 1.3, k[2]); });
+  // المكبس الثالث: شاحن جوال، والجوال منسدح على المكتب جنب السيّار (نفس نظام المقابس)
+  var C = FUC.dkSock, ch = C && C.s[0].slots.filter(function (z) { return z; })[0], ph = C && C.s[1].slots.filter(function (z) { return z; })[0], o3 = S.out[2] + 1.5;
+  if (ch) {
+    var cab = prPortOf(ch) == "light" ? "#f0f0ee" : "#e4e2dc";
+    if (ph) line([[4.5, o3], [7, o3 + 0.5], [8.6, 71.5], [9.6, 72.6]], cab); else line([[4.5, o3], [7.5, o3 + 2], [9, 77]], cab);
+    q(2.2, o3 - 2.4, 7.6, o3 + 2.4, "rgba(0,0,0,0.3)"); q(1.7, o3 - 2.5, 7.1, o3 + 2.2, "#4e4c47"); q(2, o3 - 2.2, 6.8, o3 + 1.9, "#d2d0c9"); q(2, o3 - 2.2, 6.3, o3 + 1.3, "#f6f5f1"); q(2, o3 - 2.2, 2.5, o3 + 1.9, "#ffffff"); // الشاحن بالمكبس
+    if (!ph) q(8.6, 76.6, 9.6, 77.6, "#a8a69e"); // طرف الواير طايح
+  }
+  if (ph) {
+    var pc2 = fuCol(ph), live = dkSockLiveQ(), glow = PR_SGLOW > performance.now() && PR_SGLOWP == ph;
+    q(8.3, 66.4, 11.3, 73, "rgba(0,0,0,0.25)"); q(8, 66, 11, 72.6, hdS(pc2, -0.25)); q(8.2, 66.2, 10.8, 72.4, pc2); // الجوال منسدح
+    q(8.5, 66.6, 10.5, 71.9, glow ? "#e8f4ff" : "#1a1c22"); if (glow) q(9.1, 68.4, 9.9, 69.8, "#5ad85a"); else if (live) q(9.3, 67, 9.7, 67.4, "#5ad85a");
+  }
 }
+// ---- المكبس الثالث = مقبس بنظام المقابس (الشاحن + الجوال، والبطارية تشحن منه). زره = زر السيّار ----
+fuCt("dkSock", "المكبس الثالث بالسيّار", [["الشاحن", "cable", [], 1], ["الجوال", "phone", [], 1]]);
+PR_SOCKS.push("dkSock");
+var _prSOnDK = prSOn, _prSSetDK = prSSet;
+prSOn = function () { return PR_SID == "dkSock" ? (FUS.dkStrip ? 1 : 0) : _prSOnDK(); };
+prSSet = function (v) { if (PR_SID != "dkSock") { _prSSetDK(v); return; } FUS.dkStrip = v ? 1 : 0; if (!v && FUS.pc) { FUS.pc = 0; log("الكمبيوتر انطفى فجأة… ضاع اللي ما انحفظ!"); } fuClearCache("desk"); };
+function dkSockLiveQ() { var o = PR_SID; PR_SID = "dkSock"; var r = prSockLive(); PR_SID = o; return r; }
+function dkSockSig() { return hmSl("dkSock") + (dkSockLiveQ() ? "L" : "") + (PR_SGLOW > performance.now() && PR_SGLOWS == "dkSock" ? "g" : ""); }
+// نصوص المقبس تصير للسيّار (بس وقت ما نتعامل مع المكبس الثالث)
+var DK_TXT = 0;
+function dkTxt(t) { return String(t).replace(/مقبس كهرباء/g, "المكبس الثالث بالسيّار").replace(/المقبس/g, "السيّار").replace(/ وسنده على الجدار/g, " وحطه على المكتب جنب السيّار").replace(/ فوق الشاحن/g, "").split(" الواير نازل لتحت.").join(""); }
+var _logDK = log;
+log = function (t) { if (DK_TXT && typeof t == "string") t = dkTxt(t); return _logDK.apply(this, [t].concat([].slice.call(arguments, 1))); };
+var _prSheetDK = prSheet;
+prSheet = function (title, opts, sock) {
+  if (!DK_TXT) return _prSheetDK(title, opts, sock);
+  return _prSheetDK(dkTxt(title), opts.map(function (q) { return [dkTxt(q[0]), function () { PR_SID = "dkSock"; DK_TXT = 1; try { q[1](); } finally { DK_TXT = 0; dkRefresh(); } }, q[2]]; }), null);
+};
+function dkRefresh() { fuClearCache("desk"); if (FU_UI_PG == "fu") buildMenu("fu"); }
+function dkSockTouch() { PR_SID = "dkSock"; DK_TXT = 1; try { prSockTouch(); } finally { DK_TXT = 0; } dkRefresh(); }
 function dkStripW(g, s) { // بالعالم: s بكسل لكل بكسل سبرايت
   dkStripPaint(function (u0, v0, u1, v1, c) { fR(g, Math.round(u0 * s), Math.round(v0 * s), Math.max(1, Math.round((u1 - u0) * s)), Math.max(1, Math.round((v1 - v0) * s)), c); },
     function (pts, c) { for (var i = 1; i < pts.length; i++) fLine(g, pts[i - 1][0] * s, pts[i - 1][1] * s, pts[i][0] * s, pts[i][1] * s, c); });
@@ -20582,9 +20615,11 @@ function dkPlug(k) {
   dkDone(FUS.dkLapP ? "ستيفن شبك شاحن اللابتوب بالسيّار." + (dkLapChg() ? " بدأ يشحن (" + Math.round(FUS.lapBat) + "%)." : (!fuPower() ? " بس الكهرباء مقطوعة." : " بس السيّار مطفي.")) : "ستيفن شلع شاحن اللابتوب من السيّار." + dkLapNote());
 }
 function dkStripTog() { FUS.dkStrip = 1 - FUS.dkStrip; dkDone(FUS.dkStrip ? "ستيفن شغّل السيّار. زره الأحمر ضوّى." + (!fuPower() ? " بس الكهرباء مقطوعة." : "") : "ستيفن طفّى السيّار." + dkPcCut() + (FUS.dkLapP ? dkLapNote() : "")); }
+function dkSockLbl() { var C = FUC.dkSock, ch = C.s[0].slots.filter(function (z) { return z; })[0], ph = C.s[1].slots.filter(function (z) { return z; })[0];
+  return ph ? "الجوال بالمكبس الثالث (" + prPhBat(prPhWho(ph)) + "%)" : (ch ? "الشاحن بالمكبس الثالث" : "المكبس الثالث (شاحن جوال)"); }
 function dkStripSheet() {
   prSheet("السيّار " + (FUS.dkStrip ? "شغال" : "مطفي") + ": " + (FUS.dkPcP ? "فيشة الكمبيوتر فيه" : "فيشة الكمبيوتر طايحة جنبه") + "، و" + (FUS.dkLapP ? "شاحن اللابتوب فيه" : "شاحن اللابتوب طايح جنبه") + ".",
-    [[FUS.dkPcP ? "اشلع فيشة الكمبيوتر" : "اشبك فيشة الكمبيوتر", function () { dkPlug("pc"); }], [FUS.dkLapP ? "اشلع شاحن اللابتوب" : "اشبك شاحن اللابتوب", function () { dkPlug("lap"); }], [FUS.dkStrip ? "طفّ السيّار" : "شغّل السيّار", dkStripTog]]);
+    [[FUS.dkPcP ? "اشلع فيشة الكمبيوتر" : "اشبك فيشة الكمبيوتر", function () { dkPlug("pc"); }], [FUS.dkLapP ? "اشلع شاحن اللابتوب" : "اشبك شاحن اللابتوب", function () { dkPlug("lap"); }], [dkSockLbl(), dkSockTouch], [FUS.dkStrip ? "طفّ السيّار" : "شغّل السيّار", dkStripTog]]);
 }
 var _fuSceneActDK = fuSceneAct;
 fuSceneAct = function (C, a) {

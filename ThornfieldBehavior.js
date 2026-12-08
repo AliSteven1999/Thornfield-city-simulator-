@@ -7317,7 +7317,7 @@ fuDrawRaw0 = function (o) {
     case "pplant": c = fuSprite(o, "p" + Math.round(FUS.prPlW * 10), function (g, r) { prPaintPlant(o, g, r); }, o.w, o.d + o.H); break;
   }
   if (!c) { _fuDrawRaw0P3(o); return; }
-  if (o.kind != "arm45") { ctx.fillStyle = "rgba(0,0,0,0.16)"; ctx.fillRect(bx + o.x - 1.2, by + o.y + 0.6, o.w, o.d); }
+  if (o.kind != "arm45" && !(o.kind == "nstand" && KM_CAP)) { ctx.fillStyle = "rgba(0,0,0,0.16)"; ctx.fillRect(bx + o.x - 1.2, by + o.y + 0.6, o.w, o.d); }
   fuBlit(c, x, y);
 };
 // صندوق مفتوح يرتفع غطاه: الرسم يبدأ 3 وحدات فوق
@@ -20785,11 +20785,9 @@ KM.dresser.stand = function (o) { return [{ cv: kmTLEmpty(), cvUI: kmTLamp("dome
 KM.dresser.acts = [{ st: 0, act: "night", glow: "night" }];
 kmTP("lvTable", { view: "S" });
 kmTP("prSide", { view: "S", ysp: 150 });
-kmTP("prNsK", { view: "S", ysp: 150 });
-kmTP("prNsL", { view: "S", ysp: 150 });
-KM.prNsK.mt = 0; KM.prNsL.mt = 0;
-KM.prNsK.stand = function (o) { return [{ cv: kmTLEmpty(), cvUI: kmTLamp("shade", fuLit("prLampK")), k: 2.3, u: 6, v: o.pad[2] * FR + 6 }]; };
-KM.prNsK.acts = [{ st: 0, act: "lampK", glow: "prLampK" }, { r: [1, 21, 24, 19], ro: [21, 20, 6, 21], k: "nsKd", act: "nsd" }];
+// الكمودينو: الصورة نسخة من رسمته بالعالم بالضبط (بدون منظور)، والمصباح جزء من الرسمة
+KM.prNsK.secs[0].avoid = [[0, -2, 14, 10]];
+KM.prNsK.acts = [{ r: [0, -13, 15, 21], act: "lampK", glow: "prLampK" }, { r: [1, 21, 24, 19], ro: [21, 20, 6, 21], k: "nsKd", act: "nsd" }];
 kmTP("prSew", { view: "N", front: function (o, g, G) { kmFrontTable(g, G, "#7a5232", { edge: 3, apron: 5, leg: 3, inset: 1, bar: 1 }); }, fh: 26 });
 KM.prSew.stand = function (o) { return [{ cv: kmTLEmpty(), cvUI: kmSewMachine(), k: 1.7, u: 17, v: 11 }]; };
 KM.prSew.secs[0].avoid = [[4, 2, 26, 18]]; KM.prSew.secs[1].r = [31, 24, 31, 7]; // الأقمشة ورا سلة البكرات، بعيد عن الماكينة

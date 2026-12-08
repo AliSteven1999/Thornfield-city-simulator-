@@ -5141,7 +5141,7 @@ var HM_AMT = { gb_paste: [100, 63, "مل"], gb_lsoap: [300, 182, "مل"], gb_bar
   ln_det: [3000, 1840, "غ"], gb_bleach: [750, 520, "مل"] };
 function hmAmt(id) { var d = PKDEF[id], A = d && HM_AMT[d.item]; if (!A) return null; var s = fuSt(id); if (s.amt == null || s.amt > A[0]) s.amt = A[1]; return s.amt; }
 function hmUse(id, n) { var a = hmAmt(id); if (a == null) return true; if (a < n * 0.5) return false; fuSt(id).amt = Math.max(0, Math.round((a - n) * 10) / 10); FUICO2 = {}; return true; }
-function hmAmtTxt(id) { var d = PKDEF[id], A = d && HM_AMT[d.item]; if (!A) return ""; return hmAmt(id) + " " + A[2] + " من " + A[0]; }
+function hmAmtTxt(id) { var d = PKDEF[id], A = d && HM_AMT[d.item]; if (!A) return ""; var n = hmAmt(id), u = A[2] == "حبة" && n >= 3 && n <= 10 ? "حبات" : A[2]; return n + " " + u + " من " + A[0]; }
 var _fuItNameHM = fuItName;
 fuItName = function (id) {
   var n = _fuItNameHM(id), s = FUST[id], k = fuIK(id);
@@ -7008,7 +7008,7 @@ plActions = function () {
     a.unshift([FUS.tv ? "طفّ التلفاز (ريموت)" : "شغّل التلفاز (ريموت)", function () { lvTvPower(true); }, false, "tv"]);
   }
   if (hmNear("prNsK", 7) && player.floor == 1) a.unshift([FUS.prLampK ? "طفّ مصباح كريم" : "شغّل مصباح القراءة (كريم)", function () { FUS.prLampK = 1 - FUS.prLampK; fuSnd("click"); fuClearCache("prNsK"); log(fuPower() ? (FUS.prLampK ? "مصباح القراءة القديم نوّر بضوء أصفر." : "ستيفن طفّى المصباح.") : "الكهرباء مقطوعة."); }, false, "light"]);
-  var q = ktHand(function (id) { return id.indexOf("pr_quran") == 0; }); if (q) a.unshift(["اقرأ من المصحف", function () { plAdvance(10); fuSnd("paper"); log("ستيفن قرأ صفحتين من المصحف بصوت هادي." + (fuNPC("كريم نجيم") && hmRoomK(fuNPC("كريم نجيم")) == hmRoomK(player) ? " كريم ابتسم وهو يسمع." : "")); }, false, "book"]);
+  // المصحف يتقرأ من صفحاته (زر «اقرأ مصحف»)، مو بزر مختصر
   var rw = ktHand(function (id) { return fuIK(id) == "rose"; }); if (rw) a.unshift(["رش ماء ورد", function () { if (!hmUse(rw.id, 2)) { log("خلص ماء الورد."); return; } fuSnd("spray"); log("ريحة ورد ملت المكان… نفس ريحة غرفة ليلى."); }, false, "spray"]);
   return a;
 };
@@ -7481,7 +7481,7 @@ plActions = function () {
   function A(l, f, d, ic) { a.unshift([l, f, !!d, ic || "book"]); }
   function H(k) { return ktHandK(k); }
   var ph = H("phone"); if (ph) A("افتح " + fuItName(ph.id), function () { prOpenPhone(ph.id); }, false, "tv");
-  var wl = H("wallet") || H("envel"); if (wl) A("عدّ الفلوس اللي بـ" + fuItName(wl.id).split(" (")[0], function () { var C = fuItemCt(wl.id); fuSnd("paper"); plAdvance(1); log("ستيفن عدّ الفلوس: " + prFmt(prMoney(C)) + "."); });
+  var wl = H("wallet") || H("envel") || H("cpurse"); if (wl) A("عدّ الفلوس اللي بال" + fuItName(wl.id).split(" (")[0].split(" · ")[0], function () { var C = fuItemCt(wl.id); fuSnd("paper"); plAdvance(1); log("ستيفن عدّ الفلوس: " + prFmt(prMoney(C)) + "."); });
   ["R", "L"].forEach(function (h) { if (prHasMoney(h)) { var id = PS.hands[h].id; A("عدّ اللي بيدك", function () { var c = PR_CENTS[PKDEF[id].item] * (1 + fuStk(id).length); log("بيد ستيفن " + prFmt(c) + "."); }); } });
   // المنبه
   var clk = H("aclock"); // أزرار المنبه بس لو ستيفن ماسكه بيده
@@ -7498,10 +7498,10 @@ plActions = function () {
     if (hmNear("prPlant", 8) && player.floor == 1) A("اسقِ النبتة", function () { if (gs.fill < 50) { log("الكاسة ما فيها ماء كفاية."); return; } gs.fill -= 100; if (gs.fill < 0) gs.fill = 0; FUS.prPlW = Math.min(1, FUS.prPlW + 0.5); fuSnd("pour"); fuClearCache("prPlant"); FUICO2 = {}; log("ستيفن سقى نبتة أمه. التربة شربت الماء."); }, gs.fill < 50, "drop");
   }
   // مسبحة، مسواك، عود، حبوب، دفاتر، كريم يدين، سجادة الصلاة، الراديو
-  var tb = H("tasbih"); if (tb) A("سبّح بـ" + fuItName(tb.id).split(" (")[0], function () { plAdvance(2); fuSnd("click"); PS.energy = pClamp(PS.energy + 1); log("ستيفن مرّر حبات " + fuItName(tb.id).split(" (")[0] + " بين أصابعه… 33 حبة. هدّى شوي."); });
+  var tb = H("tasbih"); if (tb) A("سبّح بال" + fuItName(tb.id).split(" (")[0], function () { plAdvance(2); fuSnd("click"); PS.energy = pClamp(PS.energy + 1); log("ستيفن مرّر حبات " + fuItName(tb.id).split(" (")[0] + " بين أصابعه… 33 حبة. هدّى شوي."); });
   var mw = H("miswak"); if (mw) A("استاك بالمسواك", function () { if (!hmUse(mw.id, 0.3)) { log("المسواك قصر مرة… يبيله قص."); return; } FUS.teeth = absMin(); plAdvance(2); log("ستيفن استاك بمسواك أبوه. طعمه حرّاق شوي."); }, false, "wash");
   var od = H("oud"); if (od) A("تعطّر بدهن العود", function () { if (!hmUse(od.id, 0.2)) { log("دهن العود خلص."); return; } FUS.perfT = absMin(); fuSnd("spray"); log("ستيفن حط نقطة عود على رقبته ومعصمه. الريحة ثقيلة… تغطي العرق شوي بس ما تنظّف."); }, false, "spray");
-  var pl = H("pills"); if (pl) A("خذ حبة من " + fuItName(pl.id), function () { if (!hmUse(pl.id, 1)) { log("الشريط فاضي."); return; } FUICO2 = {}; PS.thirst = pClamp(PS.thirst - 1); log("ستيفن بلع حبة " + (pl.id.indexOf("pr_pain") == 0 ? "مسكّن. بعد ربع ساعة يخف أي صداع." : "حموضة. معدته ارتاحت.") + " (باقي " + hmAmt(pl.id) + ")"); }, false, "food");
+  var pl = H("pills"); if (pl) A("خذ حبة " + (pl.id.indexOf("pr_pain") == 0 ? "مسكّن" : (pl.id.indexOf("pr_antac") == 0 ? "حموضة" : "من " + fuItName(pl.id).split(" · ")[0])), function () { if (!hmUse(pl.id, 1)) { log("الشريط فاضي."); return; } FUICO2 = {}; PS.thirst = pClamp(PS.thirst - 1); log("ستيفن بلع حبة " + (pl.id.indexOf("pr_pain") == 0 ? "مسكّن. بعد ربع ساعة يخف أي صداع." : "حموضة. معدته ارتاحت.") + " (باقي " + hmAmt(pl.id) + ")"); }, false, "food");
   var hc = ktHand(function (id) { return id.indexOf("pr_hcream") == 0 || id.indexOf("pr_mkrem") == 0; }); if (hc) A(hc.id.indexOf("pr_hcream") == 0 ? "حط كريم يدين" : "امسح المكياج بالمزيل", function () { if (hc.id.indexOf("pr_hcream") == 0) { prOpenCream(hc.id); return; } if (!hmUse(hc.id, 2)) { log("خلص."); return; } fuSnd("cloth"); if (hc.id.indexOf("pr_mkrem") == 0) { FUS.mkK = 0; FUS.mkL = 0; log("ستيفن مسح وجهه بقطنة ومزيل المكياج. راح الكحل والأحمر."); } else log("ستيفن دهن يدينه بكريم أمه. ريحتهم ورد."); }, false, "wash");
   var rg = ktHand(function (id) { return prIsRug(id); }); if (rg) A("افرد " + fuItName(rg.id) + " هنا", function () { prSpread(rg.h); }, false, "cloth");
   var onSp = prOnSp(); if (onSp) A("صلِّ على السجادة", function () { player.dir = "N"; plAdvance(7); PS.energy = pClamp(PS.energy + 1); log("ستيفن وقف على " + fuItName(prSpItem(onSp.sp)) + " وصلّى ركعتين بهدوء."); }, false, "sleep");
@@ -12257,7 +12257,7 @@ fuTick = function (dt) { _fuTickR6M(dt); if (fuTickT != 0.5) return; if (FUS.mkB
 var _plActionsR6M = plActions;
 plActions = function () {
   var a = _plActionsR6M(), drop = ["حط كحل", "حط أحمر شفاه", "حدّد حواجبك", "رطّب شفايفك", "طالع بالمراية", "حط سيروم", "حط كريم", "حط الماسك"];
-  a = a.filter(function (x) { var l = x[0]; if (drop.some(function (d) { return l.indexOf(d) == 0; })) return false; if (l.indexOf("الماسك على وجهك") == 0) return false; return !Object.keys(SB_TOOLS).some(function (k) { return l.indexOf(SB_TOOLS[k][0]) == 0; }); });
+  a = a.filter(function (x) { var l = x[0]; if (l != "حط كريم يدين" && drop.some(function (d) { return l.indexOf(d) == 0; })) return false; if (l.indexOf("الماسك على وجهك") == 0) return false; return !Object.keys(SB_TOOLS).some(function (k) { return l.indexOf(SB_TOOLS[k][0]) == 0; }); });
   a.forEach(function (x) { if (x[0] == "امسح المكياج بالمزيل") { var f = x[1]; x[1] = function () { f(); if (!FUS.mkK && !FUS.mkL) FUS.mkB = 0; }; } });
   // مرطب الشفايف ينحط بدون مراية
   var lb = ktHandK("lipbalm"); if (lb && !sbMirror()) a.unshift(["رطّب شفايفك", function () { if (!hmUse(lb.id, 1)) { log("المرطب خلص."); return; } FUS.sbLip = Math.min(1, sbLipAmt() + 0.5); FUS.sbLipT = sbMin(); fuSnd("cloth"); log("ستيفن مرر المرطب على شفايفه بدون مراية… طلع شوي برا الخط."); }, false, "wash"]);
@@ -12910,8 +12910,7 @@ plActions = function () {
     if (cs.lit) A("اطفِ الشمعة", function () { cs.lit = 0; FUICO2 = {}; fuSnd("cloth"); log("ستيفن نفخ على الشمعة. طلع خيط دخان رمادي وريحة شمع."); }, false, "light");
     else if (mb) A("ولّع الشمعة بعود كبريت", function () { if (hmAmt(cd.id) <= 0) { log("الشمعة خلصت. ما بقى فيها فتيل."); return; } if (!hmUse(mb.id, 1)) { log("علبة الكبريت فاضية."); return; } cs.lit = 1; cs.used = 1; cs.lt = absMin(); FUICO2 = {}; fuSnd("click"); plAdvance(0.3); log("ستيفن حك عود الكبريت… «شششت». الشمعة ولعت بلهب أصفر صغير." + (fuPower() ? "" : " الضوء رجع شوي للمكان.") + " (باقي " + hmAmt(mb.id) + " عود)"); }, hmAmt(cd.id) <= 0, "light");
   }
-  var q = ktHand(function (id) { return id.indexOf("lv_quran") == 0; });
-  if (q) A("اقرأ من المصحف", function () { plAdvance(10); fuSnd("paper"); log("ستيفن قرأ صفحتين من مصحف العيلة." + (fuNPC("كريم نجيم") && hmRoomK(fuNPC("كريم نجيم")) == hmRoomK(player) ? " كريم رفع راسه وابتسم." : "")); }, false, "book");
+  // مصحف الصالة: نفس الشي، القراءة من صفحاته
   return a;
 };
 
@@ -18040,7 +18039,7 @@ plActions = (function (prev) { return function () {
     a.forEach(function (x) { if (x[0] && (x[0].indexOf("كل ") == 0 || x[0].indexOf("اشرب ") == 0) && x[0].indexOf(base) >= 0 && !x.fr) { var f0 = x[1]; x.fr = 1; x[1] = function () { var was = frBad(it.id); f0(); if (was) frSick(base); }; } });
   });
   // حبوب الحموضة تريّح المعدة
-  a.forEach(function (x) { if (x[0] && x[0].indexOf("خذ حبة من") == 0 && x[0].indexOf("حموضة") > 0 && !x.fr) { var f1 = x[1]; x.fr = 1; x[1] = function () { var p0 = ktHand(function (id) { return id.indexOf("pr_antac") == 0; }), n0 = p0 ? hmAmt(p0.id) : 0; f1(); if (p0 && hmAmt(p0.id) < n0) frAntacid(); }; } });
+  a.forEach(function (x) { if (x[0] && x[0].indexOf("خذ حبة") == 0 && x[0].indexOf("حموضة") > 0 && !x.fr) { var f1 = x[1]; x.fr = 1; x[1] = function () { var p0 = ktHand(function (id) { return id.indexOf("pr_antac") == 0; }), n0 = p0 ? hmAmt(p0.id) : 0; f1(); if (p0 && hmAmt(p0.id) < n0) frAntacid(); }; } });
   var wb = ktHand(function (id, k) { return k == "wbottle"; });
   if (wb) {
     var ws = fuSt(wb.id), wa = hmAmt(wb.id) || 0;
@@ -21153,6 +21152,20 @@ HDP.nstand = function (o, g, key, rng) {
   var k = "ns" + (on ? 1 : 0); if (KM_TLC[k]) return KM_TLC[k];
   var c = mk(36, 50), g = c.getContext("2d"); nsLamp(g, 18, 46, on); kmOutlineCv(c, "#4a3020"); return (KM_TLC[k] = c);
 }; })();
+// ---------- v37: أغراض الكمودينو: ردة فعل كريم مع القراءة الحقيقية، الصورة، ونظارة كريم ----------
+(function () { var _op = fuOpenPaper; fuOpenPaper = function (h) {
+  _op(h); var it = PS.hands[h]; if (!it || !FU_PAPER || !/^(pr|lv)_quran/.test(it.id)) return;
+  var k = fuNPC("كريم نجيم"); if (k && hmRoomK(k) == hmRoomK(player)) log("كريم رفع راسه وابتسم وهو يسمع ستيفن يقرأ.");
+}; })();
+var _plActionsNS7 = plActions;
+plActions = function () {
+  var a = _plActionsNS7(); function A(l, f, ic) { a.unshift([l, f, false, ic || "book"]); }
+  var ph = ktHand(function (id) { return id.indexOf("pr_kidsph") == 0; });
+  if (ph) A("شوف الصورة", function () { plAdvance(0.5); log("صورة قديمة بإطار ذهبي: أمير وستيفن صغار قدام عربة الفلافل، ونادين بحضن ليلى. ستيفن ابتسم بدون ما يحس."); });
+  var gs = ktHand(function (id) { return id.indexOf("pr_kglass") == 0; });
+  if (gs) A("جرّب نظارة أبوك", function () { plAdvance(0.2); log("ستيفن لبس نظارة كريم لثانية… كل شي صار مغبّش ودايخ. رجّعها بسرعة. هذي نظارة قراءة، مو لعيونه."); });
+  return a;
+};
 // @@HD_END
 `;
 

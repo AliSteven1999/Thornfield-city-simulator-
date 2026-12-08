@@ -20393,6 +20393,101 @@ hm7Cab = function (g) {
   fR(g, X0, y1 - 6, X1 - X0, 6, hdS(oak, -0.3)); fR(g, X0, y1 - 6, X1 - X0, 1, hdS(oak, -0.1));
   fuHit(X0, y0, X1 - X0, y1 - y0, { act: "gbUD" });
 };
+// ---------- v34: الأغراض الحقيقية على الرف الزجاجي ورف الدش ----------
+//   نرسم قسم الحاوية مثل صورتها بالضبط (نفس fuDrawSec، بكسل لبكسل)، ونلصق المقطع فوق القطعة بالعالم.
+//   رسمة القطعة نفسها ترسم بدون الأغراض (نخفيها وقت الرسم بس)، فما يطلع غرض مرسوم «تقليد».
+//   ui = المقطع من صورة القطعة، at = مكانه على رسمة القطعة (بكسل HD، 8 لكل وحدة، من زاوية الرسمة مع الهامش)
+var HD_LIT = {
+  gbSink: [{ ct: "gbShelf", ui: [26, 148, 206, 38], at: [8, 59, 48, 8.85] }],
+  gbShCur: [{ ct: "gbCaddy", ui: [146, 100, 104, 54], at: [2, 76.3, 30, 15.6] }]
+};
+var HD_LITC = {};
+function hdLitSrc(ct, W, H) {
+  var C = FUC[ct], S = fuScene(C), cv = mk(W, H), g = cv.getContext("2d"); g.imageSmoothingEnabled = false;
+  var n0 = FU_HITS.length;
+  try { C.s.forEach(function (sec, si) { var q = S.secs[si]; if (q) fuDrawSec(g, C, sec, si, q); }); } finally { FU_HITS.length = n0; }
+  return cv;
+}
+function hdLitImg(L) {
+  var C = FUC[L.ct], sig = hmSl(L.ct) + "|" + C.s.map(function (s) { return s.slots.map(function (id) { return id ? fuSig(id) : ""; }).join(","); }).join("|");
+  var c0 = HD_LITC[L.ct]; if (c0 && c0.sig == sig) return c0.cv;
+  var S = fuScene(C), src = hdLitSrc(L.ct, S.W || 256, S.H || 256), u = L.ui, cv = mk(u[2], u[3]), g = cv.getContext("2d");
+  g.imageSmoothingEnabled = false; g.drawImage(src, u[0], u[1], u[2], u[3], 0, 0, u[2], u[3]); src.width = 0;
+  if (c0 && c0.cv) c0.cv.width = 0;
+  HD_LITC[L.ct] = { sig: sig, cv: cv }; return cv;
+}
+var _fuDrawRaw0LIT = fuDrawRaw0;
+fuDrawRaw0 = function (o) {
+  var Ls = HD_LIT[o.id]; if (!Ls || o.b != "s4") { _fuDrawRaw0LIT(o); return; }
+  var keep = [];
+  Ls.forEach(function (L) { var C = FUC[L.ct]; if (!C) return; C.s.forEach(function (s) { keep.push([s, s.slots]); s.slots = s.slots.map(function () { return null; }); }); });
+  try { _fuDrawRaw0LIT(o); } finally { keep.forEach(function (q) { q[0].slots = q[1]; }); }
+  var x = fuBX(o) + o.x - o.pad[0], y = fuBY(o) + o.y - o.H - o.pad[2], sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false;
+  Ls.forEach(function (L) {
+    if (!FUC[L.ct]) return; var cv; try { cv = hdLitImg(L); } catch (e) { delete HD_LITC[L.ct]; if (typeof kkDrawErr == "function") kkDrawErr(e); return; }
+    var a = L.at, k = 1 / (FR * HD_Q);
+    ctx.drawImage(cv, x + a[0] * k, y + a[1] * k, a[2] * k, a[3] * k);
+  });
+  ctx.imageSmoothingEnabled = sm;
+};
+// ---------- v34: ستارة الجدار الجنوبي (النوافذ اللي على الشارع) من فوق ----------
+//   كانت تنرسم تحت سطح الجدار فما تبان أبدًا. الحين نشوفها من فوق قدام الجدار مباشرة: العمود بكلاليبه،
+//   طيّات القماش (مسكّرة = على طول النافذة، مفتوحة = كومتين على الطرفين بربطة)، والعتبة البيضا بينهم.
+var GW_SBH = 4, GW_SEXT = 1; // عمق الرسمة (وحدات) وكم يطلع العمود عن النافذة من كل جهة
+function gwSouthCv(R) {
+  var sp = gwSpec(R), key = R.id + ":S:" + sp.L.map(function (l) { return l.cl ? 1 : 0; }).join("");
+  if (GW_SP[key]) return GW_SP[key];
+  var U = GW_U, len = (R.c1 - R.c0 + 1) * CS, W = Math.round((len + 2 * GW_SEXT) * U), H = Math.round(GW_SBH * U), e = Math.round(GW_SEXT * U);
+  var cv = mk(W, H), g = cv.getContext("2d"), L0 = W - 2 * e;
+  // العتبة الداخلية: سطح أبيض بعرض النافذة (نشوفه لما الستارة مفتوحة)، وظلها على الأرض من جهة الغرفة
+  fR(g, e, 8, L0, H - 8, "#f2eee4"); fR(g, e, 8, L0, 1, "#ffffff"); fR(g, e, 7, L0, 1, "rgba(0,0,0,0.12)"); fR(g, e, 8, 1, H - 8, "#d8d0c0"); fR(g, W - e - 1, 8, 1, H - 8, "#d8d0c0");
+  for (var sx = e + 3; sx < W - e - 3; sx += 9) fP(g, sx, 11, "#e4ddd0");
+  function folds(l, x0, x1, top, li) { // طيّات القماش من فوق: كل طيّة 4 بكسل (لمعة، لون، ظل، ظل أغمق) وحافة متموجة
+    var T = l.chk ? null : [hdS(l.c1, 0.12), l.c1, hdS(l.c1, -0.12), hdS(l.c1, -0.24)];
+    g.globalAlpha = l.sh ? 0.88 : 1;
+    for (var x = x0; x < x1; x++) {
+      var p = (x + li * 2) % 4, t = top + [0, 0, 1, 2][p], col = T ? T[p] : ((Math.floor(x / 2) % 2) ? "#e8a0a0" : (p > 1 ? "#d8c8c0" : l.c1));
+      fR(g, x, t, 1, H - 2 - t, col); fP(g, x, t, hdS(l.c1, -0.36)); fP(g, x, t - 1, "rgba(0,0,0,0.12)");
+      if (l.chk && p == 3) fR(g, x, t + 1, 1, H - 3 - t, "rgba(196,36,44,0.45)");
+    }
+    g.globalAlpha = 1;
+  }
+  sp.L.forEach(function (l, li) {
+    var top = 5 - li * 2;
+    if (l.cl) folds(l, 1, W - 1, top, li);
+    else {
+      var bw = Math.round(Math.min(len * 0.18, 6) * U) + e;
+      folds(l, 1, bw, top - 2, li); folds(l, W - bw, W - 1, top - 2, li);
+      [Math.round(bw * 0.5) - 1, W - Math.round(bw * 0.5) - 1].forEach(function (tx) { fR(g, tx, top - 3, 3, H - top + 1, l.c2); fR(g, tx, top - 3, 3, 1, hdS(l.c2, 0.3)); fR(g, tx + 2, top - 2, 1, H - top, hdS(l.c2, -0.3)); }); // الربطة
+    }
+  });
+  // العمود عند السقف ملاصق للجدار، حلقاته، وأطرافه، والكلاليب
+  fR(g, 0, H - 3, W, 1, "#9a7a52"); fR(g, 0, H - 2, W, 1, "#5a4030"); fR(g, 0, H - 4, 2, 3, "#3a2a20"); fR(g, W - 2, H - 4, 2, 3, "#3a2a20");
+  for (var rx = 3; rx < W - 3; rx += 4) fP(g, rx, H - 3, "#d8b888");
+  [e, W - e - 2].forEach(function (bx) { fR(g, bx, H - 1, 2, 1, "#3a2a20"); });
+  GW_SP[key] = cv; return cv;
+}
+// قطعة ملاصقة للجدار الجنوبي قدام النافذة: تترسم فوق الستارة (هي أقرب للغرفة)
+function gwFrontS(R) {
+  var x0 = R.c0 * CS, x1 = (R.c1 + 1) * CS, m = R.r0 * CS - 0.06;
+  FU.forEach(function (o) {
+    if (o.b != "s4" || o.f != R.f || !(o.H >= 2) || o.flat || o.wall || o.deco || o.kind == "mat") return;
+    if (o.x < x1 && o.x + o.w > x0 && o.y + o.d > R.r0 * CS - 3 && o.y + o.d <= R.r0 * CS + 0.5) m = Math.min(m, o.y + o.d - 0.02);
+  });
+  return m;
+}
+var _gwCurtainCvS = gwCurtainCv;
+gwCurtainCv = function (R) { return !R.v && R.dy < 0 ? gwSouthCv(R) : _gwCurtainCvS(R); };
+var _gwRectS = gwRect;
+gwRect = function (R) {
+  if (R.v || R.dy >= 0) return _gwRectS(R);
+  var b = BID.s4, y1 = b.y + R.r0 * CS - WALLH * AR, x0 = b.x + R.c0 * CS - GW_SEXT;
+  return [x0, y1 - GW_SBH, b.x + (R.c1 + 1) * CS + GW_SEXT, y1];
+};
+FU_DL = (function (prev) { return function (dl) {
+  prev(dl);
+  dl.forEach(function (d) { var R = d.u && d.u.gwC; if (!R || R.v || R.dy >= 0) return; d.y = BID.s4.y + gwFrontS(R); R._ky = d.y; });
+}; })(FU_DL);
 // @@HD_END
 `;
 

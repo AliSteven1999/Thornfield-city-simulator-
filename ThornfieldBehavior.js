@@ -2330,7 +2330,7 @@ function fuDrawRaw0(o) {
     case "bookshelf": c = fuSprite(o, FUC.books.s.map(function (s) { return s.slots.join(","); }).join("|"), function (g, r) { fuPaintBooks(o, g, r); }, o.w, o.d + o.H); break;
     case "dresser": c = fuSprite(o, FUC.drtop.s[0].slots.join(",") + fuLit("night") + FUS.cup, function (g, r) { fuPaintDresser(o, g, r); }, wU, hU); break;
     case "wardrobe": c = fuSprite(o, "w", function (g, r) { fuPaintWard(o, g, r); }, wU, hU); break;
-    case "desk": c = fuSprite(o, FUC.desk.s.map(function (s) { return s.slots.join(","); }).join("|") + FUS.pc + FUS.lap + fuLit("lampS") + fuLit("lampA") + FUS.tea, function (g, r) { fuPaintDesk(o, g, r); }, wU, hU); break;
+    case "desk": c = fuSprite(o, FUC.desk.s.map(function (s) { return s.slots.join(","); }).join("|") + FUS.pc + FUS.lap + fuLit("lampS") + fuLit("lampA") + FUS.tea + ":" + FUS.dkStrip + FUS.dkPcP + FUS.dkLapP, function (g, r) { fuPaintDesk(o, g, r); }, wU, hU); break;
     case "chair": c = fuSprite(o, "c", function (g, r) { fuPaintChair(o, g, r); }, o.w, o.d + o.H); break;
     case "trash": c = fuSprite(o, FUC.trash.s[0].slots.filter(function (z) { return z; }).join(",") + (FUS.bag_trash ? "B" : ""), function (g, r) { fuPaintTrash(o, g, r); }, o.w, o.d + o.H + 2); y -= 2; break;
     case "hanger": c = fuSprite(o, FUC.hang.s[0].slots.join(","), function (g, r) { fuPaintHanger(o, g, r); }, o.w, o.d + o.H); break;
@@ -2609,7 +2609,7 @@ INDOOR_LIGHTS = function () {
   if (fuLit("lampA")) L(86, 58, 24, 0.85, "255,214,150");
   if (fuLit("night")) L(144, 9, 13, 0.55, "255,200,130");
   if (FUS.pc) L(84, 37, 11, 0.45, "160,210,255");
-  if (FUS.lap) L(83, 52, 9, 0.4, "170,210,250");
+  if (FUS.lap) L(83, 54.5, 9, 0.4, "170,210,250");
   return out;
 };
 
@@ -4236,13 +4236,14 @@ fuTick = function (dt) {
   _fuTickV5(dt);
   var m = absMin(); if (FUS.lapT < 0 || FUS.lapT > m || m - FUS.lapT > 600) FUS.lapT = m;
   var dm = m - FUS.lapT; if (dm < 1) return; FUS.lapT = m;
-  if (!fuPower()) { if (FUS.lap) { FUS.lapBat = Math.max(0, FUS.lapBat - dm * 0.8); if (FUS.lapBat <= 0) { FUS.lap = 0; log("لابتوب أمير انطفى: البطارية خلصت."); } } }
+  if (typeof dkLapChg == "function" ? !dkLapChg() : !fuPower()) { if (FUS.lap) { FUS.lapBat = Math.max(0, FUS.lapBat - dm * 0.8); if (FUS.lapBat <= 0) { FUS.lap = 0; log("لابتوب أمير انطفى: البطارية خلصت."); } } }
   else FUS.lapBat = Math.min(100, FUS.lapBat + dm * 1.2);
 };
 var _fuSceneActV5 = fuSceneAct;
 fuSceneAct = function (C, a) {
-  if (a == "screenA" && !FUS.lap && !fuPower() && FUS.lapBat <= 1) { log("الكهرباء مقطوعة وبطارية اللابتوب خالصة."); return; }
-  if (a == "screenA" && !FUS.lap && !fuPower()) log("الكهرباء مقطوعة… اللابتوب شغال على البطارية (" + Math.round(FUS.lapBat) + "%).");
+  var chg = typeof dkLapChg == "function" ? dkLapChg() : fuPower(), why = !fuPower() ? "الكهرباء مقطوعة" : "اللابتوب مو على الشحن";
+  if (a == "screenA" && !FUS.lap && !chg && FUS.lapBat <= 1) { log(why + " وبطارية اللابتوب خالصة."); return; }
+  if (a == "screenA" && !FUS.lap && !chg) log(why + "… اللابتوب شغال على البطارية (" + Math.round(FUS.lapBat) + "%).");
   return _fuSceneActV5(C, a);
 };
 
@@ -18720,7 +18721,7 @@ var KM = {
   lvShoesO: { rot: "W", secs: [{ si: 0, r: [4, 68, 22, 11], rows: [79], sc: 0.8 }, { si: 1, r: [3, 3, 24, 58], face: "W" }] },
   lvShelfO: { secs: [{ si: 0, r: [1, 4, 62, 27], rows: [17, 30] }] },
   dresser: { rot: "W", secs: [{ si: 0, r: [7, 2, 34, 40], face: "W", avoid: [[10, 4, 14, 15]] }], acts: [{ r: [10, 4, 14, 15], act: "night", glow: "night" }] },
-  desk: { rot: "E", secs: [{ si: 0, r: [2, 1, 29, 68], face: "E", avoid: [[1, 12, 10, 40], [8, 0, 12, 8]] }, { si: 1, r: [2, 71, 29, 68], face: "E", avoid: [[3, 82, 28, 26], [8, 118, 11, 12]] }],
+  desk: { rot: "E", secs: [{ si: 0, r: [2, 1, 29, 68], face: "E", avoid: [[1, 12, 10, 40], [8, 0, 12, 8]] }, { si: 1, r: [2, 71, 29, 68], face: "E", avoid: [[3, 92, 28, 26], [8, 118, 11, 12], [1, 60, 15, 18]] }],
     acts: [{ r: [1, 13, 9, 37], act: "screenS" }, { r: [3, 83, 26, 24], act: "screenA" }, { r: [8, 0, 12, 8], act: "lampS", glow: "lampS" }, { r: [8, 118, 11, 11], act: "lampA", glow: "lampA" }] },
   ndShelf: { rot: "E", secs: [{ si: 0, r: [1, 15, 14, 46], face: "E" }] },
   prNsK: { mt: 16, secs: [{ si: 0, r: [1, 1, 22, 18], avoid: [[0, -2, 12, 10]] }, { si: 1, r: [3, 23, 19, 15], rows: [30, 38], door: "nsKd", sc: 0.8 }],
@@ -19744,13 +19745,19 @@ HDP.desk = function (o, g, key, rng) {
   for (var ky = 35; ky < 85; ky += 3) for (var kx = 29; kx < 38; kx += 3) { fR(g, kx, ky, 2, 2, "#fafaf8"); fP(g, kx + 1, ky + 1, "#c4c4c0"); }
   fR(g, 24, 94, 20, 20, "#4e5464"); fR(g, 24, 94, 20, 1, "#6a7080"); fEl(g, 34, 104, 3.5, 5, "#f6f6f2"); fR(g, 34, 100, 1, 3, "#c8c8c4"); fP(g, 32, 101, "#ffffff");
   // المشترك والكابلات
-  fR(g, 4, 132, 18, 8, "#e8e8e4"); fR(g, 4, 132, 18, 1, "#ffffff"); for (var pk = 0; pk < 3; pk++) { fR(g, 6 + pk * 6, 135, 2, 2, "#3a3a42"); } fP(g, 19, 135, "#e8584a");
-  fLine(g, 12, 132, 18, 92, "#26262c"); fLine(g, 18, 140, 16, 172, "#26262c"); fLine(g, 8, 140, 8, 196, "#c8c8c4");
-  // لابتوب أمير الرمادي القديم
+  var sOn = FUS.dkStrip, pc = FUS.dkPcP ? [6, 135] : [26, 126], lc = FUS.dkLapP ? [11, 135] : [24, 146];
+  fR(g, 4, 132, 18, 8, "#e8e8e4"); fR(g, 4, 132, 18, 1, "#ffffff"); fR(g, 4, 139, 18, 1, "#b8b8b4"); [6, 11].forEach(function (px) { fR(g, px, 135, 2, 2, "#3a3a42"); });
+  fR(g, 16, 134, 4, 4, sOn ? "#e8584a" : "#7a2a24"); fR(g, 16, 134, 4, 1, sOn ? "#ff9a88" : "#9a3a30"); // زر السيّار (يضوي لما يشتغل)
+  // فيشة الكمبيوتر (سودا) وشاحن اللابتوب (أبيض): بالسيّار أو طايحة جنبه
+  fLine(g, pc[0] + 1, pc[1], 18, 92, "#26262c"); fLine(g, lc[0] + 1, lc[1] + 1, 10, 206, "#c8c8c4");
+  fR(g, pc[0] - 1, pc[1] - 1, 4, 4, "#1e1e24"); fP(g, pc[0], pc[1] - 1, "#4a4a54"); fR(g, lc[0] - 1, lc[1] - 1, 4, 4, "#f4f4f0"); fP(g, lc[0] + 2, lc[1] + 2, "#b8b8b4");
+  // لابتوب أمير الرمادي القديم (v35: نزل شوي لجهة أمير)
+  g.translate(0, 20);
   fR(g, 18, 168, 26, 44, "#82848c"); fR(g, 18, 168, 26, 2, "#b0b2ba"); fR(g, 43, 168, 1, 44, "#62646c");
   for (var ly = 174; ly < 200; ly += 3) for (var lx = 21; lx < 41; lx += 3) fR(g, lx, ly, 2, 2, "#5c5e66");
   fR(g, 26, 202, 10, 6, "#9a9ca4"); fR(g, 26, 202, 10, 1, "#b8bac2");
   fR(g, 6, 166, 10, 48, "#5c5e66"); fR(g, 6, 166, 10, 1, "#8a8c94"); fR(g, 12, 168, 3, 44, FUS.lap ? "#a8d8f4" : "#262a36"); fR(g, 15, 168, 1, 44, "#3a3c44");
+  g.translate(0, -20);
   // مصباح أمير الأسود
   var on2 = fuLit("lampA"), ay = D - 18;
   fEl(g, 12, ay, 7, 5, "#1e1e24"); fEl(g, 12, ay - 1, 6, 4, "#2e2e36"); fP(g, 9, ay - 3, "#5a5a64");
@@ -20483,14 +20490,19 @@ function kmDeskUI(o, g, G) {
   for (var ku = 15; ku < 19.5; ku += 1.5) for (var kv = 17; kv < 43; kv += 1.6) kmDeskQ(g, G, ku, kv, ku + 1, kv + 1.1, "#fafaf8");
   kmDeskQ(g, G, 12, 47, 22, 57, "#4e5464"); kmDeskQ(g, G, 15.5, 50.5, 19, 53.5, "#f6f6f2"); kmDeskQ(g, G, 17.6, 51.6, 19, 52.4, "#c8c8c4");
   // المشترك والكابلات
-  kmDeskQ(g, G, 2, 66, 6, 75, "#d8d8d4"); kmDeskQ(g, G, 2.3, 66.3, 5.6, 74.7, "#eeeeea"); [67.5, 70.5, 73].forEach(function (pv) { kmDeskQ(g, G, 3.4, pv, 4.4, pv + 1, "#3a3a42"); }); kmDeskQ(g, G, 3.6, 74, 4.2, 74.6, "#e8584a");
-  [[6, 66, 9, 46], [6, 70, 8, 86]].forEach(function (c) { var a = G.map(c[0], c[1]), b = G.map(c[2], c[3]); fLine(g, a[0], a[1], b[0], b[1], "#1e1e24"); });
+  kmDeskQ(g, G, 2, 66, 11, 70, "#b8b8b4"); kmDeskQ(g, G, 2, 66, 10.6, 69.6, "#eeeeea"); [3, 5.5].forEach(function (pu) { kmDeskQ(g, G, pu, 67.5, pu + 1, 68.5, "#3a3a42"); });
+  kmDeskQ(g, G, 8, 67, 10, 69, FUS.dkStrip ? "#e8584a" : "#7a2a24"); kmDeskQ(g, G, 8, 67, 8.5, 69, FUS.dkStrip ? "#ff9a88" : "#9a3a30");
+  var pc = FUS.dkPcP ? [3, 67.5] : [13, 63], lc = FUS.dkLapP ? [5.5, 67.5] : [12, 73];
+  [[pc, [9, 46], "#1e1e24"], [lc, [5, 103], "#c8c8c4"]].forEach(function (c) { var a = G.map(c[0][0] + 0.5, c[0][1] + 0.5), b = G.map(c[1][0], c[1][1]); fLine(g, a[0], a[1], b[0], b[1], c[2]); });
+  kmDeskQ(g, G, pc[0] - 0.5, pc[1] - 0.5, pc[0] + 1.5, pc[1] + 1.5, "#1e1e24"); kmDeskQ(g, G, pc[0] - 0.5, pc[1] - 0.5, pc[0], pc[1] + 1.5, "#4a4a54");
+  kmDeskQ(g, G, lc[0] - 0.5, lc[1] - 0.5, lc[0] + 1.5, lc[1] + 1.5, "#f4f4f0"); kmDeskQ(g, G, lc[0] + 1, lc[1] - 0.5, lc[0] + 1.5, lc[1] + 1.5, "#b8b8b4");
   // قاعدة لابتوب أمير بأزراره ولوحة اللمس
-  kmDeskQ(g, G, 9, 84, 22, 106, "#62646c"); kmDeskQ(g, G, 9.3, 84.3, 21.6, 105.7, "#82848c");
-  for (var lu = 10.5; lu < 18; lu += 1.5) for (var lv = 85.5; lv < 104.5; lv += 1.5) kmDeskQ(g, G, lu, lv, lu + 1, lv + 1, "#5c5e66");
-  kmDeskQ(g, G, 18.5, 91, 21, 99, "#9a9ca4");
+  kmDeskQ(g, G, 9, 94, 22, 116, "#62646c"); kmDeskQ(g, G, 9.3, 94.3, 21.6, 115.7, "#82848c");
+  for (var lu = 10.5; lu < 18; lu += 1.5) for (var lv = 95.5; lv < 114.5; lv += 1.5) kmDeskQ(g, G, lu, lv, lu + 1, lv + 1, "#5c5e66");
+  kmDeskQ(g, G, 18.5, 101, 21, 109, "#9a9ca4");
   // ظلال المصابيح
-  [[6, 9], [6, 131]].forEach(function (p) { var c = G.map(p[0], p[1]); g.fillStyle = "rgba(20,10,4,0.22)"; g.beginPath(); g.ellipse(c[0], c[1] + 1, 12, 3, 0, 0, Math.PI * 2); g.fill(); });
+  [[6, 9, "lampS"], [6, 131, "lampA"]].forEach(function (p) { var c = G.map(p[0], p[1]); g.fillStyle = "rgba(20,10,4,0.22)"; g.beginPath(); g.ellipse(c[0], c[1] + 1, 12, 3, 0, 0, Math.PI * 2); g.fill();
+    if (!fuLit(p[2])) return; var q = G.map(p[0] + 7, p[1]); g.save(); g.beginPath(); g.moveTo(G.L, G.yN); g.lineTo(G.R, G.yN); g.lineTo(G.cx + G.NW / 2 * G.sF, G.yF); g.lineTo(G.cx - G.NW / 2 * G.sF, G.yF); g.closePath(); g.clip(); g.translate(q[0], q[1]); g.scale(1, 0.34); var gr = g.createRadialGradient(0, 0, 4, 0, 0, 64); gr.addColorStop(0, "rgba(255,230,150,0.5)"); gr.addColorStop(0.6, "rgba(255,226,140,0.18)"); gr.addColorStop(1, "rgba(255,226,140,0)"); g.fillStyle = gr; g.beginPath(); g.arc(0, 0, 64, 0, Math.PI * 2); g.fill(); g.restore(); }); // بقعة الضوء على السطح
   // سماكة السطح القريبة
   fR(g, G.L - 1, G.yN, G.NW + 2, 12, ol); fR(g, G.L, G.yN, G.NW, 10, "#8a5c38"); fR(g, G.L, G.yN, G.NW, 2, "#b8885a"); fR(g, G.L, G.yN + 8, G.NW, 2, "#5e3e24");
   for (var ex = G.L + 6; ex < G.R - 6; ex += 23) fR(g, ex, G.yN + 4, 9, 1, "#7a5030");
@@ -20506,19 +20518,25 @@ function kmDeskMon() { // الشاشة 24 بوصة من قدام بقاعدته�
   fR(g, W / 2 - 1, 42, 2, 2, on ? "#7cc8ec" : "#3a3a44");
   return c;
 }
-function kmDeskLap() { // شاشة لابتوب أمير مفتوحة
-  var W = 56, H = 34, c = mk(W, H), g = c.getContext("2d"), on = FUS.lap;
-  fR(g, 0, 0, W, H - 2, "#5c5e66"); fR(g, 0, 0, W, 1, "#8a8c94"); fR(g, 3, 3, W - 6, H - 8, on ? "#a8d8f4" : "#262a36");
-  if (on) { fR(g, 5, 5, W - 10, 3, "#f4f8fc"); fR(g, 6, 11, 20, 14, "#e4f2fc"); fR(g, 29, 11, 20, 6, "#ffffff"); } else fLine(g, 8, H - 8, 20, 6, "#323848");
-  fR(g, 0, H - 2, W, 2, "#82848c");
+function kmDeskLap() { // غطا لابتوب أمير مفتوح ومايل لورا: يضيق لفوق، إطار، شاشة، ومفصلة
+  var W = 58, H = 36, c = mk(W, H), g = c.getContext("2d"), on = FUS.lap, B = H - 4;
+  for (var y = 0; y <= B; y++) { var ins = Math.round(3 * (B - y) / B), x0 = 1 + ins, x1 = W - 1 - ins;
+    fR(g, x0, y, x1 - x0, 1, "#5c5e66"); fP(g, x0, y, "#8a8c94"); fP(g, x1 - 1, y, "#3a3c44");
+    if (y >= 3 && y <= B - 4) fR(g, x0 + 3, y, x1 - x0 - 6, 1, on ? (y < 7 ? "#e8f2fa" : "#a8d8f4") : (y % 9 == 0 ? "#2c3242" : "#262a36")); }
+  fR(g, 4, 0, W - 8, 1, "#9a9ca4");
+  if (on) { fR(g, 8, 9, 18, 14, "#e4f2fc"); fR(g, 29, 9, 20, 5, "#ffffff"); fR(g, 29, 16, 16, 2, "#d0e8f8"); for (var ly = 11; ly < 22; ly += 3) fR(g, 10, ly, 12, 1, "#9ab4c8"); }
+  else { fLine(g, 10, B - 6, 24, 5, "#323848"); fLine(g, 16, B - 5, 30, 6, "#2e3444"); }
+  fR(g, 1, B + 1, W - 2, 3, "#3a3c44"); fR(g, 1, B + 1, W - 2, 1, "#6a6c74"); fR(g, W / 2 - 6, B + 1, 12, 2, "#4a4c54"); // المفصلة
   return c;
 }
-function kmDeskLamp(black, on) { // مصباح مكتب بذراع، رأسه يطالع لتحت
-  var c = mk(30, 34), g = c.getContext("2d"), b = black ? "#222228" : "#e4e2dc", bS = black ? "#121216" : "#c4c2bc", bL = black ? "#3a3a42" : "#ffffff";
-  fEl(g, 8, 31, 7, 2.4, bS); fEl(g, 8, 30.4, 6, 1.8, b); fP(g, 5, 30, bL);
-  fLine(g, 8, 30, 12, 14, bS); fLine(g, 9, 30, 13, 14, b); fLine(g, 12, 14, 21, 6, bS); fLine(g, 13, 14, 22, 6, b); fEl(g, 12.5, 14, 1.6, 1.6, bS);
-  fR(g, 18, 3, 11, 7, bS); fR(g, 18, 3, 11, 6, b); fR(g, 18, 3, 11, 1, bL); fR(g, 19, 9, 9, 2, on ? "#fff4c0" : bS);
-  if (on) { g.fillStyle = "rgba(255,236,170,0.28)"; g.fillRect(17, 11, 13, 20); }
+function kmDeskLamp(black, on) { // مصباح مكتب من قدام: قاعدة، عمود بمفصل، وغطا قبة يطالع لتحت (الضوء على السطح)
+  var c = mk(30, 40), g = c.getContext("2d"), b = black ? "#26262c" : "#ecebe6", bS = black ? "#121216" : "#c8c6c0", bL = black ? "#44444c" : "#ffffff", cx = 15;
+  fEl(g, cx, 37, 9, 2.6, bS); fEl(g, cx, 36.2, 8, 2, b); fR(g, cx - 5, 35, 3, 1, bL); // القاعدة
+  fR(g, cx - 1, 14, 3, 22, bS); fR(g, cx - 1, 14, 2, 22, b); fP(g, cx - 1, 20, bL); fEl(g, cx, 24, 2.2, 2.2, bS); fEl(g, cx - 0.4, 23.6, 1.4, 1.4, b); // العمود والمفصل
+  for (var y = 3; y <= 13; y++) { var hw = Math.round(4 + (y - 3) * 0.6); fR(g, cx - hw, y, hw * 2 + 1, 1, y < 5 ? bL : b); fP(g, cx + hw, y, bS); fP(g, cx - hw, y, y < 9 ? bL : b); } // الغطا
+  fR(g, cx - 1, 1, 3, 2, bS); // راس الغطا
+  fR(g, cx - 10, 14, 21, 2, bS); fR(g, cx - 9, 14, 19, 1, on ? "#fff2b8" : (black ? "#18181c" : "#9a9890")); // فتحة الغطا من تحت
+  if (on) { fR(g, cx - 3, 15, 7, 1, "#fffbe0"); fP(g, cx - 5, 16, "rgba(255,240,180,0.7)"); fP(g, cx + 5, 16, "rgba(255,240,180,0.7)"); }
   return c;
 }
 var KM_DESK_E = null;
@@ -20527,11 +20545,37 @@ KM.desk.stand = function (o) {
   if (!KM_DESK_E) KM_DESK_E = mk(1, 1);
   var M = kmDeskMon(), LP = kmDeskLap();
   return [{ cv: KM_DESK_E, cvUI: M, k: M.width / 36, u: 9, v: 31 },
-    { cv: KM_DESK_E, cvUI: LP, k: LP.width / 24, u: 8, v: 95 },
-    { cv: KM_DESK_E, cvUI: kmDeskLamp(0, fuLit("lampS")), k: kmDeskS(o, 6) / 1.5, u: 6, v: 9 },
-    { cv: KM_DESK_E, cvUI: kmDeskLamp(1, fuLit("lampA")), k: kmDeskS(o, 6) / 1.5, u: 6, v: 131 }];
+    { cv: KM_DESK_E, cvUI: LP, k: LP.width / 23, u: 8.5, v: 105 },
+    { cv: KM_DESK_E, cvUI: kmDeskLamp(0, fuLit("lampS")), k: kmDeskS(o, 6) / 1.4, u: 6, v: 9 },
+    { cv: KM_DESK_E, cvUI: kmDeskLamp(1, fuLit("lampA")), k: kmDeskS(o, 6) / 1.4, u: 6, v: 131 }];
 };
-KM.desk.acts = [{ st: 0, act: "screenS" }, { st: 1, act: "screenA" }, { st: 2, act: "lampS", glow: "lampS" }, { st: 3, act: "lampA", glow: "lampA" }];
+KM.desk.acts = [{ st: 0, act: "screenS" }, { st: 1, act: "screenA" }, { st: 2, act: "lampS" }, { st: 3, act: "lampA" }, { r: [1, 60, 15, 18], act: "dkStrip" }];
+// ---- السيّار بنص المكتب: فيشة الكمبيوتر وشاحن اللابتوب، وزره ----
+//   الكمبيوتر ما له بطارية: يشتغل بس والكهرباء موجودة والسيّار شغال وفيشته فيه. اللابتوب يشحن بنفس الشروط، وإلا على البطارية.
+if (FUS.dkStrip == null) FUS.dkStrip = 1; if (FUS.dkPcP == null) FUS.dkPcP = 1; if (FUS.dkLapP == null) FUS.dkLapP = 1;
+function dkPcLive() { return !!(fuPower() && FUS.dkStrip && FUS.dkPcP); }
+function dkLapChg() { return !!(fuPower() && FUS.dkStrip && FUS.dkLapP); }
+function dkPcCut() { if (!FUS.pc) return ""; FUS.pc = 0; return " الكمبيوتر انطفى فجأة… ضاع اللي ما انحفظ!"; }
+function dkLapNote() { return FUS.lap ? " اللابتوب كمّل على البطارية (" + Math.round(FUS.lapBat) + "%)." : ""; }
+function dkDone(t) { fuSnd("click"); plAdvance(0.1); fuClearCache("desk"); log(t); buildMenu("fu"); }
+function dkPlug(k) {
+  if (k == "pc") { FUS.dkPcP = 1 - FUS.dkPcP; dkDone(FUS.dkPcP ? "ستيفن شبك فيشة الكمبيوتر بالسيّار." : "ستيفن شلع فيشة الكمبيوتر من السيّار." + dkPcCut()); return; }
+  FUS.dkLapP = 1 - FUS.dkLapP;
+  dkDone(FUS.dkLapP ? "ستيفن شبك شاحن اللابتوب بالسيّار." + (dkLapChg() ? " بدأ يشحن (" + Math.round(FUS.lapBat) + "%)." : (!fuPower() ? " بس الكهرباء مقطوعة." : " بس السيّار مطفي.")) : "ستيفن شلع شاحن اللابتوب من السيّار." + dkLapNote());
+}
+function dkStripTog() { FUS.dkStrip = 1 - FUS.dkStrip; dkDone(FUS.dkStrip ? "ستيفن شغّل السيّار. زره الأحمر ضوّى." + (!fuPower() ? " بس الكهرباء مقطوعة." : "") : "ستيفن طفّى السيّار." + dkPcCut() + (FUS.dkLapP ? dkLapNote() : "")); }
+function dkStripSheet() {
+  prSheet("السيّار " + (FUS.dkStrip ? "شغال" : "مطفي") + ": " + (FUS.dkPcP ? "فيشة الكمبيوتر فيه" : "فيشة الكمبيوتر طايحة جنبه") + "، و" + (FUS.dkLapP ? "شاحن اللابتوب فيه" : "شاحن اللابتوب طايح جنبه") + ".",
+    [[FUS.dkPcP ? "اشلع فيشة الكمبيوتر" : "اشبك فيشة الكمبيوتر", function () { dkPlug("pc"); }], [FUS.dkLapP ? "اشلع شاحن اللابتوب" : "اشبك شاحن اللابتوب", function () { dkPlug("lap"); }], [FUS.dkStrip ? "طفّ السيّار" : "شغّل السيّار", dkStripTog]]);
+}
+var _fuSceneActDK = fuSceneAct;
+fuSceneAct = function (C, a) {
+  if (a == "dkStrip") { dkStripSheet(); return; }
+  if (a == "screenS" && !FUS.pc && fuPower() && !dkPcLive()) { fuSnd("click"); log(!FUS.dkStrip ? "ستيفن ضغط زر الكمبيوتر… ولا شي. السيّار مطفي." : "ستيفن ضغط زر الكمبيوتر… ولا شي. فيشته مو بالسيّار."); return; }
+  return _fuSceneActDK(C, a);
+};
+var _fuTickDK = fuTick;
+fuTick = function (dt) { _fuTickDK(dt); if (FUS.pc && !dkPcLive()) { FUS.pc = 0; fuClearCache("desk"); } };
 var _kmGeoPD = kmGeoP;
 kmGeoP = function (o) { return KM[o.id] && KM[o.id].geo ? KM[o.id].geo(o) : _kmGeoPD(o); };
 // @@HD_END

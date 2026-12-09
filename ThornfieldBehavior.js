@@ -22245,13 +22245,13 @@ fuScene = function (C) {
 //   والكعب لورا عند الجدار. بالعالم الرف العلوي يبان من فوق (الأحذية من فوق: الفتحة والرباط والنعل)، ومن الجنب الجنوبي
 //   نشوف الطبقتين اللي تحت والحذاء الأقرب من جنبه، والقوائم قدامه. ومن الفراغات بين الألواح يبان لون اللي تحته.
 //   الصورة: الرف من قدام ومن فوق شوي (مثل الصورة): كل رف ألواحه تبان من فوق، والأزواج واقفة عليه وأصابعها لك.
-//   أي شي غير الأحذية والصنادل والشباشب يبان بشكله (أيقونته) واقف على الرف.
+//   أي شي غير الأحذية والصنادل والشباشب يبان بشكله (أيقونته) واقف على الرف، بنفس حجم طبقة الإظهار (KM_F) مثل باقي الأثاث.
 //   المقاس الحقيقي: طوله متر، عمقه 34 سم، طوله 65 سم. الطبقات على 5 و 35 و 65 سم. كل رف يشيل 4 أزواج كبار تقريبًا.
 (function () { var o = FUID.lvShoesO; if (!o) return; o.x = 146; o.w = 3.4; o.y = 170; o.d = 10; o.H = 6.5; FU.forEach(function (q) { delete q._bx; }); })();
 var SR = { R: 16, k: 0.5, tiers: [{ si: 1, h: 6.5 }, { si: 2, h: 3.5 }, { si: 0, h: 0.5 }], wd: "#9a6438" };
 function srFoot(id) { var k = fuIK(id); return k == "shoe" || k == "sneaker" || k == "sandal" || k == "slipper" || k == "boot"; }
 function srSlip(id) { return String((PKDEF[id] || {}).item).indexOf("slip") >= 0; }
-function srW(id) { if (srFoot(id)) return wdKid(id) ? 1.75 : 2.2; var ic = kmIco(id); return ic ? Math.min(3, Math.max(0.7, ic.width * 0.45 / SR.R)) : 1; }
+function srW(id) { if (srFoot(id)) return wdKid(id) ? 1.75 : 2.2; var ic = kmIco(id); return ic ? Math.min(3, Math.max(0.5, ic.width * KM_F / FR)) : 1; } // نفس حجم طبقة الإظهار بكل الأثاث
 function srRow(si) {
   var C = FUC.lvShoes, s = C && C.s[si], L = s ? s.slots.filter(function (z) { return z; }) : [], o = FUID.lvShoesO, av = o.d - 0.9;
   var U = L.map(function (id) { return { id: id, w: srW(id) }; }), sw = U.reduce(function (a, u) { return a + u.w; }, 0), gp = 0.28;
@@ -22354,7 +22354,7 @@ HDP.shoerack = function (o, g, key, rng) {
   for (var d2 = 0; d2 < 6; d2++) fP(g, W - 3 - Math.floor(rng() * 3), 6 + rng() * (D - 12), "#c4ac8a"); // غبار عند الجدار
   top.forEach(function (u) { var yc = (u.x0 + u.w / 2) * p;
     if (srFoot(u.id)) { srPairTop(g, 2, yc, u.id); return; }
-    var ic = kmIco(u.id); if (!ic) return; var f = 0.24, w = ic.width * f, h = ic.height * f; fR(g, W / 2 - w / 2 + 1, yc - h / 2 + 2, w, h, "rgba(0,0,0,0.2)"); g.drawImage(ic, Math.round(W / 2 - w / 2), Math.round(yc - h / 2), Math.round(w), Math.round(h));
+    var ic = kmIco(u.id, "W"); if (!ic) return; var f = KM_F * 2, w = ic.width * f, h = ic.height * f; fR(g, W / 2 - w / 2 + 1, yc - h / 2 + 2, w, h, "rgba(0,0,0,0.2)"); g.drawImage(ic, Math.round(W / 2 - w / 2), Math.round(yc - h / 2), Math.round(w), Math.round(h));
   });
   // الجنب الجنوبي: القائمتين، والعوارض عند كل رف، ومن بينها نشوف أقرب حذاء من جنبه
   var y0 = D;
@@ -22363,7 +22363,7 @@ HDP.shoerack = function (o, g, key, rng) {
     fR(g, 3, by - 2, W - 6, 2, "rgba(0,0,0,0.25)");
     if (u2 && srFoot(u2.id)) { g.save(); g.globalAlpha = 0.55; wdShoe(g, 3, by - 1, wdKid(u2.id) ? 14 : 20, u2.id, 1); g.restore(); }
     if (!u) return; if (srFoot(u.id)) { wdShoePair(g, Math.round(W / 2) + 1, by, u.id); return; }
-    var ic = kmIco(u.id); if (ic) { var f = 0.24, w = ic.width * f, h = Math.min(18, ic.height * f); g.drawImage(ic, Math.round(W / 2 - w / 2), Math.round(by - h), Math.round(w), Math.round(h)); }
+    var ic = kmIco(u.id); if (ic) { var f = KM_F * 2, w = ic.width * f, h = Math.min(18, ic.height * f); g.drawImage(ic, Math.round(W / 2 - w / 2), Math.round(by - h), Math.round(w), Math.round(h)); }
   });
   [0, 24, 48].forEach(function (yy) { var y = y0 + yy; fR(g, 0, y, W, 3, hdS(wd, -0.04)); fR(g, 0, y, W, 1, hdS(wd, 0.26)); for (var s = 0; s < 4; s++) fR(g, Math.round(1 + s * (sw + gp)) + sw, y, Math.max(1, Math.round(gp)), 3, "#2a1a10"); fR(g, 0, y + 3, W, 1, "rgba(0,0,0,0.3)"); });
   srPlank(g, 0, y0, 4, HH, hdS(wd, 0.1), rng, 1); srPlank(g, W - 4, y0, 4, HH, hdS(wd, -0.12), rng, 1); // القائمة القدامية (فاتحة) والورانية
@@ -22395,7 +22395,7 @@ function srDrawUI(g, rng) {
     var ty = e - Math.round(G.band * 0.12);
     L[T.si] = srRow(T.si).map(function (u) { var cx = Math.round(G.rx0 + (u.x0 + u.w / 2) * G.R);
       if (srFoot(u.id)) return [u.id].concat(srPairFront(g, cx, ty, u.id));
-      var ic = kmIco(u.id); if (!ic) return [u.id, cx - 8, ty - 16, 16, 16]; var f = 0.45, w = Math.round(ic.width * f), h = Math.round(Math.min(ic.height * f, 44)), by = e - Math.round(G.band * 0.45);
+      var ic = kmIco(u.id); if (!ic) return [u.id, cx - 8, ty - 16, 16, 16]; var f = KM_F / FR * G.R, w = Math.round(ic.width * f), h = Math.round(Math.min(ic.height * f, 44)), by = e - Math.round(G.band * 0.45);
       fEl(g, cx, by, w / 2 + 1, 2, "rgba(0,0,0,0.22)"); g.drawImage(ic, cx - Math.round(w / 2), by - h, w, h); return [u.id, cx - w / 2 - 2, by - h - 2, w + 4, h + 4];
     });
   });

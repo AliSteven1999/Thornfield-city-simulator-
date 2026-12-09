@@ -5854,7 +5854,7 @@ function hmFlush() {
 }
 function hmShowerToggle() {
   FUS.shw = 1 - FUS.shw; fuClearCache("gbShCur"); fuSnd(FUS.shw ? "shower" : "click");
-  if (FUS.shw) { var t = FUS.shT == 2 && !fuPower() ? " (الكهرباء مقطوعة… السخان طافي والماء بارد!)" : (FUS.shT == 2 ? " حار، والبخار بدا يطلع." : (FUS.shT == 0 ? " بارد!" : " دافي.")); log("ستيفن فتح الدش. الماء" + t); }
+  if (FUS.shw) { var t = FUS.shT == 2 && !elHotW() ? (fuPower() ? " (خزان السخان فاضي… الماء فاتر، يبيله وقت يسخن!)" : " (الكهرباء مقطوعة والخزان برد… الماء بارد!)") : (FUS.shT == 2 ? " حار، والبخار بدا يطلع." : (FUS.shT == 0 ? " بارد!" : " دافي.")); log("ستيفن فتح الدش. الماء" + t); }
   else log("ستيفن سكّر الدش.");
 }
 
@@ -6042,7 +6042,7 @@ fuTick = function (dt) {
   hmTickClean(m);
   // الدش: بخار على المرآة لو حار، والأرض تتبلل لو الستارة مفتوحة
   if (FUS.shw) {
-    var hot = FUS.shT == 2 && fuPower();
+    var hot = FUS.shT == 2 && elHotW();
     if (hot) FUS.fog = Math.min(1, FUS.fog + m * (FUS.vent ? 0.05 : 0.12));
     if (!FUS.shCur && hmInShower()) FUS.flWet = Math.min(1, FUS.flWet + m * 0.08);
     if (hmInShower() && player.pose == "shower") { FUS.bDirt = Math.max(0.3, FUS.bDirt - m * 0.01); FUS.bDust = Math.max(0, FUS.bDust - m * 0.1); FUS.hDirty = 0; if (FUS.shT == 0) PS.bt = Math.max(35.6, (PS.bt || 37) - m * 0.02); }
@@ -12919,8 +12919,8 @@ fuTick = function (dt) {
   _fuTickLV2(dt); if (fuTickT != 0.5) return;
   var t0 = absMin(); if (FUS.lvT < 0 || FUS.lvT > t0) FUS.lvT = t0; var m = Math.min(240, t0 - FUS.lvT); FUS.lvT = t0; if (m <= 0) return;
   // الدفاية: الصالة تدفى وتبرد بثابت وقت ~25 دقيقة
-  if (FUS.lvHtL && !fuPower()) { FUS.lvHtL = 0; fuClearCache("lvHeat"); }
-  var tgt = FUS.lvHtL / 2, h0 = FUS.lvHt; FUS.lvHt = tgt + (h0 - tgt) * Math.exp(-m / 25); if (Math.abs(FUS.lvHt - tgt) < 0.002) FUS.lvHt = tgt;
+  // v45: مفتاح الدفاية يبقى على وضعه وقت الانقطاع، وترجع تشتغل لحالها لما ترجع الكهربا
+  var tgt = fuPower() ? FUS.lvHtL / 2 : 0, h0 = FUS.lvHt; FUS.lvHt = tgt + (h0 - tgt) * Math.exp(-m / 25); if (Math.abs(FUS.lvHt - tgt) < 0.002) FUS.lvHt = tgt;
   // النبتة تنشف (حوالي 5 أيام من مسقية لناشفة)، أسرع لو الدفاية شغالة
   var p0 = FUS.lvPlW; FUS.lvPlW = Math.max(0, FUS.lvPlW - m * (0.12 + FUS.lvHt * 0.08) / 1440); if (Math.round(p0 * 10) != Math.round(FUS.lvPlW * 10)) fuClearCache("lvPlant");
   // الشموع
@@ -15221,7 +15221,7 @@ var HM8_LV = "";
 fuTick = (function (prev) { return function (dt) {
   var t0 = FUS.hmT; prev(dt); if (fuTickT != 0.5) return;
   var now = absMin(); if (FUS.hm8T == null || FUS.hm8T > now) FUS.hm8T = now; var m = now - FUS.hm8T; if (m < 0.2) return; FUS.hm8T = now; m = Math.min(m, 600);
-  var hot = FUS.shw && FUS.shT == 2 && fuPower(), dOpen = PR_BATHD && PR_BATHD.open ? 1 : 0;
+  var hot = FUS.shw && FUS.shT == 2 && elHotW(), dOpen = PR_BATHD && PR_BATHD.open ? 1 : 0;
   if (hot) FUS.steam = Math.min(1, FUS.steam + m * (FUS.vent ? 0.04 : 0.08));
   FUS.steam = Math.max(0, FUS.steam - m * (0.006 + (FUS.vent ? 0.015 : 0) + dOpen * 0.05) * (hot ? 0.3 : 1));
   if (FUS.shw) FUS.shFl = Math.min(1, FUS.shFl + m / 40); else FUS.shFl = Math.max(0, FUS.shFl - m / 5);
@@ -18348,7 +18348,7 @@ plTick = (function (prev) { return function (dt, moved) {
   var now = absMin(); if (KK_LAST == null || KK_LAST > now || now - KK_LAST > 600) KK_LAST = now; var gm = now - KK_LAST; KK_LAST = now;
   var bIn = bAt(player.x, player.y), Ta = tempAt(player.x, player.y), why = [];
   // الدفاية: الشمعات تحمرّ خلال دقيقة، وتبرد على مهلها
-  var hT = (FUS.lvHtL || 0) / 2; FUS.htEl = hT + (FUS.htEl - hT) * Math.exp(-gm / (hT > FUS.htEl ? 1.2 : 6));
+  var hT = fuPower() ? (FUS.lvHtL || 0) / 2 : 0; FUS.htEl = hT + (FUS.htEl - hT) * Math.exp(-gm / (hT > FUS.htEl ? 1.2 : 6));
   // الركض الطويل: الدم يندفع للجلد
   var run = !!(PS.run && moved); FUS.runM = run ? Math.min(40, FUS.runM + gm) : Math.max(0, FUS.runM - gm * 0.5);
   FUS.skD *= Math.exp(-gm / 7); if (Math.abs(FUS.skD) < 0.01) FUS.skD = 0;
@@ -23303,6 +23303,346 @@ FU_DRAW = (function (prev) { return function (o) {
   if (o && o.elD) { elDrawDrop(o.elD); return; }
   prev(o);
 }; })(FU_DRAW);
+// ======================================================================
+// v45: محاكاة الشبكة العميقة (عمليًا مو بصريًا)
+// ======================================================================
+// 1) الحماية الحقيقية: العطل ما يطفي «اللي بعده» بس. أقرب جهاز حماية قبله هو اللي يفصل:
+//    خط شارع الخبز الرئيسي يحميه القاطع الآلي عند البوابة (يطفي المدينة كلها)، وكل فرع (الصفصاف، الفحم، السكة، المدرسة)
+//    عليه فيوز بأول عمود فيه (يطفي الفرع كله). الطاقم لما يوصل يفصل الجزء العاطل ويرجّع الكهربا للباقي، وبعدين يصلّح.
+//    السلك الطايح على أرض ناشفة ممكن ما يحسه جهاز الحماية (عطل مقاومة عالية) فيبقى فيه تيار وما يفصل شي قبله.
+// 2) أغلب الأعطال لحظية (غصن لمس السلك، صاعقة قريبة): القاطع الآلي يفصل ويرجّع خلال ثانية = رمشة للمدينة كلها.
+//    الرمشة تطفي الحاسوب، والتلفاز يرجع على الاستعداد، ومنبه أمير الرقمي (ما فيه بطارية احتياط) يرجع 00:00 ويرمش،
+//    ولمبات الشارع (صوديوم) تطفي وتحتاج دقايق تبرد وتسخن عشان ترجع تنوّر.
+// 3) المطر الخفيف بعد أيام ناشفة أخطر من المطر المتواصل: الغبرة على العوازل تتبلل وتوصّل، ولما يطول المطر تنغسل.
+//    الأشجار المورقة (ربيع وصيف) تمسك ريح أكثر، والثلج يثقّل الأغصان والأسلاك.
+// 4) طاقم واحد من كاليدور: يشتغل عطل عطل حسب الأولوية (سلك فيه تيار أول، بعدين اللي يطفي بيوت أكثر)، ويتنقل بين الأعطال.
+// 5) حمل الرجوع البارد: بعد انقطاع طويل بالبرد كل الدفايات والثلاجات تشتغل بنفس اللحظة وممكن تفجّر فيوز المحول مرة ثانية.
+//    وبليالي الشتا الباردة المحول ممكن ما يتحمل لحاله.
+// 6) البيت: خزان سخان 80 لتر بثرموستات (55-60°) يبرد على مهله وقت الانقطاع والدش الطويل يفضيه، والدفاية ترجع لحالها،
+//    وقاطع التسريب (RCD) بصندوق العداد يفصل البيت لحاله وقت المطر القوي (ماء بفيشة الحوش) أو مع صاعقة.
+var EL_RCD_MSG = "قاطع التسريب (RCD) بصندوق العداد على واجهة البيت فصل";
+EL.M = []; EL.onT = []; EL.PO = null; EL.logT = -9;
+function elIn(pi, dev) { for (var p = pi; p >= 0; p = EL.P[p].par) if (p == dev) return true; return false; }
+// أول عمود بكل فرع = فيوز الفرع. الفرع = عمود يطلع بزاوية عن اتجاه الخط اللي قبله
+function elMarkLat() {
+  function dirIn(q) { for (var a = q.par; a >= 0; a = EL.P[a].par) { var g = EL.P[a], d = Math.hypot(q.x - g.x, q.y - g.y); if (d > 40) return [q.x - g.x, q.y - g.y, d]; } return null; }
+  EL.P.forEach(function (p) {
+    p.lat = 0; if (p.par < 0) return; var q = EL.P[p.par], v = [p.x - q.x, p.y - q.y], L = Math.hypot(v[0], v[1]); if (L < 20) return;
+    var u = dirIn(q); if (!u) return; if (Math.abs(u[0] * v[0] + u[1] * v[1]) / (u[2] * L) < 0.5) p.lat = 1;
+  });
+  EL.P.forEach(function (p) { var z = p.i; while (z > 1 && !EL.P[z].lat) z = EL.P[z].par; p.zone = z > 1 ? z : 1; });
+}
+var _elBuild44 = elBuild;
+elBuild = function () { if (EL.built) return; _elBuild44(); elMarkLat(); };
+// ---- الحالة ----
+elCalc = function () {
+  if (EL.cv == EL.ver && EL.PE) return; EL.cv = EL.ver; elBuild();
+  var PE = [], BP = {}, PO = [], now = absMin(), feed = EL.F.some(function (f) { return f.k == "feed"; }), off = {}, br = {};
+  EL.F.forEach(function (f) { if (f.k == "span" || f.k == "tree") br[f.p] = 1; if (f.dev >= 0 && !f.iso) off[f.dev] = 1; });
+  EL.P.forEach(function (p) { PE[p.i] = (p.par < 0 ? !feed : PE[p.par]) && !br[p.i] && !off[p.i]; PO[p.i] = PE[p.i] && !elFAt("fuse", p.i); });
+  Object.keys(EL.B).forEach(function (id) { var q = EL.B[id]; BP[id] = PO[q.p] && !EL.F.some(function (f) { return f.k == "drop" && f.b == id; }); });
+  if (EL.PO) PO.forEach(function (v, i) { if (v && !EL.PO[i]) EL.onT[i] = now; }); // لمبات الصوديوم تبدأ تسخن من جديد
+  EL.PE = PE; EL.BP = BP; EL.PO = PO;
+};
+// الرمشات: القاطع الآلي يحاول يرجّع مرتين ويقفل، وفيوز الفرع يعطي فرصة وحدة وينفجر، والعطل اللحظي رمشة وترجع
+elBlink = function (pi) {
+  var now = performance.now();
+  for (var i = 0; i < EL.F.length; i++) {
+    var f = EL.F[i]; if (!f.rt || now - f.rt > 4300) continue; var t = (now - f.rt) / 1000;
+    if (f.k == "fuse") { if (f.p == pi) return t < 0.25 ? 1.6 : 0; continue; }
+    if (f.k == "feed" || (f.dev == 1 && elIn(pi, 1))) return (t > 0.6 && t < 1.9) ? 0.7 : (t > 2.5 && t < 3.5) ? 0.85 : 0;
+    if (f.dev > 1 && elIn(pi, f.dev)) return t < 0.5 ? 0 : t < 1.4 ? 0.8 : 0;
+  }
+  for (var j = EL.M.length - 1; j >= 0; j--) {
+    var m = EL.M[j], t2 = (now - m.rt) / 1000; if (t2 > 1.6) { EL.M.splice(j, 1); continue; }
+    if (elIn(pi, m.dev)) return t2 < 0.45 ? 0 : 0.8 + 0.2 * Math.min(1, (t2 - 0.45) / 0.6);
+  }
+  return -1;
+};
+var _elBOn44 = elBOn;
+elBOn = function (id) { if (id == "s4" && FUS.elRcd) return 0; return _elBOn44(id); };
+lampLevel = function (L, t) {
+  if (L.elb) { var b = elBOn(L.elb); return b > 0.1 ? _lampLevelF(L, t) * Math.min(1, b) : 0; }
+  if (L.elp == null) elBuild();
+  var lv = L.elp >= 0 ? elPoleOn(L.elp) : 1; if (lv <= 0.1) return 0;
+  var v = _lampLevelF(L, t) * Math.min(1.2, lv), a = L.elp >= 0 && EL.onT[L.elp] != null ? absMin() - EL.onT[L.elp] : 99;
+  if (a < 6) v *= a < 1 ? 0 : 0.12 + 0.88 * (a - 1) / 5; // صوديوم: دقيقة يبرد، وخمس دقايق يسخن (يبدأ أحمر باهت)
+  return v;
+};
+// ---- البيت: اللي يصير له مع أي انقطاع (حتى الرمشة) ----
+function amClk() { return Math.max(0, absMin() - (FUS.amZ || 0)) % 1440; }
+function elInterrupt() {
+  var t = [];
+  if (FUS.pc) { FUS.pc = 0; t.push("حاسوب ستيفن انطفى وضاع اللي ما انحفظ"); }
+  if (FUS.tv) { FUS.tv = 0; fuClearCache("lvTV"); t.push("التلفاز طفى ورجع على الاستعداد"); }
+  FUS.amLost = 1; FUS.amZ = absMin();
+  return t;
+}
+function elHome() { var b = bAt(player.x, player.y); return !!b && b.id == "s4"; }
+function elMomentary(dev) {
+  elBuild(); elCalc(); var now = absMin(); EL.M.push({ dev: dev, rt: performance.now() });
+  EL.P.forEach(function (p) { if (elIn(p.i, dev)) EL.onT[p.i] = now; });
+  var q = EL.B.s4; if (!q || !EL.BP.s4 || FUS.elRcd || FUS.pwOff > now || !elIn(q.p, dev)) return;
+  var t = elInterrupt();
+  if (elHome()) log("💡 النور رمش ثانية ورجع" + (t.length ? "… " + t.join("، ") : "") + "، ومنبه أمير صار يرمش 00:00.");
+  else if (elOut() && nightAmt() > 0.4) log("أعمدة الشارع رمشت وطفت فجأة… لمبات الصوديوم تبيلها دقايق تبرد وترجع تنوّر.");
+  if (elWet() && Math.random() < 0.08) elRcdTrip("مع الرمشة");
+}
+// ---- قاطع التسريب ----
+function elRcdTrip(why) {
+  elCalc(); if (FUS.elRcd || !EL.BP.s4) return; FUS.elRcd = 1; FUS.elRcdW = absMin() + 90; EL.logT = absMin();
+  if (!elHome()) { FUS.elRcdN = 1; return; } // ستيفن برا: يكتشفها لما يدخل
+  FUS.elRcdN = 0; log("⚡ طق! البيت كله طفى " + why + "… بس أعمدة الشارع وبيوت الجيران منوّرة، يعني العطل من البيت نفسه: " + EL_RCD_MSG + " (ماء دخل فيشة الحوش).");
+}
+function elRcdReset() {
+  var now = absMin(); fuSnd("click");
+  if (FUS.elRcdW > now && Math.random() < 0.65) { log("ستيفن رفع قاطع التسريب… وطق! فصل على طول. الرطوبة لسا بالفيشة اللي برا، لازم تنشف (يوقف المطر ويمر وقت)."); return; }
+  FUS.elRcd = 0; EL.ver++; log("ستيفن فتح صندوق العداد ورفع قاطع التسريب. رجعت الكهربا للبيت.");
+}
+// ---- الأعطال ----
+function elWet() { return wxIs("thunder") + wxIs("drizzle") + wxIs("hail") + wxIs("snow") + wxIs("blizzard") > 0.2 || absMin() - (FUS.elRainT || -1e9) < 240; }
+elFault = function (k, pi, opt) {
+  elBuild(); opt = opt || {};
+  if (EL.F.length >= 5) return null;
+  if (k != "feed" && k != "drop" && EL.F.some(function (f) { return f.p == pi && f.k != "drop"; })) return null;
+  if (k == "feed") { if (EL.F.some(function (f) { return f.k == "feed"; })) return null; pi = 0; }
+  var P = EL.P[pi]; if (!P) return null;
+  var f = { k: k, p: pi, t0: absMin(), rt: performance.now(), live: 0, b: opt.b || "", side: Math.random() < 0.5 ? 0 : 1, sd: Math.random(), dev: -1, iso: 0 };
+  // الأرض المبلولة توصّل زين فالحماية تحس بالعطل وتفصل. الأرض الناشفة: السلك يقعد فيه تيار وما أحد يحس
+  if (k == "span") f.live = Math.random() < (elWet() ? 0.15 : 0.45) ? 1 : 0;
+  if ((k == "span" && !f.live) || k == "tree") f.dev = P.zone == null ? 1 : P.zone;
+  if (k == "drop") { if (!P.bl.length) return null; f.b = opt.b || P.bl[Math.floor(Math.random() * P.bl.length)]; if (EL.F.some(function (g) { return g.k == "drop" && g.b == f.b; })) return null; }
+  elCalc(); var had = !!EL.BP.s4 && !FUS.elRcd;
+  EL.F.push(f); EL.ver++; elCalc(); EL.lastF = f;
+  if (f.dev > 1) elMomentary(1); // قبل ما ينفجر فيوز الفرع: القاطع الآلي يرمّش المدينة كلها مرة (يحاول ينقذ الفيوز)
+  elBang(P, k == "feed" || k == "span"); if (opt.bolt) WX.flash = 1;
+  var near = elOut() && elDist(P) < 380, hitMe = had && !EL.BP.s4;
+  var prot = f.dev == 1 ? " النور رمش مرتين وبعدين طفت المدينة كلها: القاطع الآلي عند بوابة المدينة قفل." : f.dev > 1 ? " وطفى الفرع كله: فيوز الفرع انفجر." : "";
+  if (near) log((k == "fuse" ? "⚡ طقّة قوية وومضة زرقا من المحول اللي على العمود… انفجر الفيوز!" : k == "tree" ? "⚡ غصن انكسر وطاح على أسلاك الكهربا… شرار." : k == "drop" ? "⚡ سلك كهربا البيت انقطع وصار يتأرجح من العمود." : k == "feed" ? "⚡ صاعقة على خط كاليدور فوق الجسر! المدينة كلها طفت." : "⚡ سلك كهربا انقطع وطاح على الأرض" + (f.live ? " ويطقطق شرار… فيه تيار والحماية ما حسّت فيه! لا تقرّب." : ".")) + prot);
+  else if (hitMe && elHome()) log(k == "feed" ? "⚡ النور رمش مرتين… وطفت المدينة كلها. شكلها من خط كاليدور." : f.dev == 1 ? "⚡ النور رمش مرتين وطفى… والشارع كله طافي. القاطع الآلي عند بوابة المدينة قفل: فيه عطل على الخط الرئيسي." : f.dev > 1 ? "⚡ رمشة… وطفت الكهربا والشارع كله. فيوز فرع الشارع انفجر." : "⚡ انقطعت الكهرباء عن البيت.");
+  else if (elOut() && nightAmt() > 0.4 && (k == "feed" || f.dev == 1)) log("⚡ كل أعمدة الشارع طفت مرة وحدة… المدينة كلها انقطعت عنها الكهربا.");
+  if (near || hitMe) EL.logT = absMin();
+  if (k == "feed") FUS.elFeedT = absMin();
+  return f;
+};
+elRoll = function (src) {
+  var se = season, leaf = se == 1 ? 1.5 : se == 0 ? 1.3 : se == 2 ? 1 : 0.5, W;
+  if (src == "thunder") W = { feed: 0.15, fuse: 0.3, span: 0.25, tree: 0.15 * leaf, drop: 0.1 };
+  else if (src == "drizzle") W = { fuse: 0.6, tree: 0.1 * leaf, drop: 0.15, span: 0.1 }; // العوازل الوسخة تتبلل وتفوّل
+  else if (src == "gale") W = { tree: 0.35 * leaf, drop: 0.3, span: 0.3, fuse: 0.05 };
+  else if (src == "snow" || src == "blizzard") W = { tree: 0.5, span: 0.35, drop: 0.1, fuse: 0.05 }; // الثلج يثقّل الأغصان والأسلاك
+  else W = { span: 0.4, tree: 0.3 * leaf, fuse: 0.2, drop: 0.1 };
+  var tot = 0; Object.keys(W).forEach(function (q) { tot += W[q]; });
+  var r = Math.random() * tot, k = "fuse"; Object.keys(W).some(function (q) { r -= W[q]; if (r <= 0) { k = q; return true; } return false; });
+  if (k == "feed") return elFault("feed", 0);
+  var p = elPickPole(k); if (p < 0) return null; if (k == "tree" && !EL.P[p].tree) k = "span";
+  return elFault(k, p);
+};
+// ---- الطاقم: شاحنة وحدة، عطل عطل بالأولوية ----
+function elSub(root) { var o = []; EL.P.forEach(function (p) { if (elIn(p.i, root)) o.push(p.i); }); return o; }
+function elNB(f) { // كم مبنى طافي بسبب هالعطل
+  if (f.k == "drop") return 1; if (f.k == "fuse") return EL.P[f.p].bl.length; if (f.k == "feed") return 99;
+  var r = f.dev >= 0 && !f.iso ? f.dev : f.p, n = 0; Object.keys(EL.B).forEach(function (id) { if (elIn(EL.B[id].p, r)) n++; }); return n;
+}
+elRepairTick = function (now) {
+  var ch = false, i;
+  EL.F.forEach(function (f) { if (f.k == "feed" && f.crew == null && elCalm()) { f.crew = now + 10 + Math.random() * 25; f.arr = 0; f.fix = null; } });
+  var cur = null; EL.F.forEach(function (f) { if (!cur && f.k != "feed" && f.crew != null) cur = f; });
+  var hot = EL.F.some(function (f) { return f.live; }) && wxIs("thunder") < 0.3; // سلك فيه تيار: يجون حتى لو لسا فيه ريح
+  if (!cur && (elCalm() || hot)) {
+    var best = null, bs = -1;
+    EL.F.forEach(function (f) { if (f.k == "feed" || f.crew != null) return; if (!elCalm() && !f.live) return; var s = (f.live ? 1000 : 0) + elNB(f) * 10 + (f.dev >= 0 && !f.iso ? 5 : 0); if (s > bs) { bs = s; best = f; } });
+    if (best) { var P = EL.P[best.p]; best.crew = now + (FUS.elCrewOn ? 3 + Math.hypot(P.x - FUS.elCrewX, P.y - FUS.elCrewY) / 80 : 30 + Math.random() * 40); best.fix = null; best.arr = 0; FUS.elCrewOn = 1; }
+  }
+  EL.F.forEach(function (f) {
+    if (f.crew == null || f.arr || now < f.crew) return;
+    var R = EL_FIX[f.k], P = EL.P[f.p], near = elOut() && elDist(P) < 380;
+    f.arr = 1; f.live = 0; f.fix = now + (R[0] + Math.random() * (R[1] - R[0])) * (nightAmt() > 0.5 ? 1.3 : 1) * (elWet() ? 1.15 : 1); ch = true;
+    if (f.k != "feed") { FUS.elCrewX = P.x; FUS.elCrewY = P.y; }
+    if (near && f.k != "feed") log("🚧 وصلت شاحنة طاقم الكهربا من كاليدور. حطوا أقماع وطلع واحد على العمود " + P.no + ".");
+    if (f.dev >= 0 && !f.iso) { // العزل: يفصلون الجزء العاطل ويرجّعون جهاز الحماية
+      f.iso = 1; EL.ver++;
+      if (near) log("🔧 الطاقم فصل الجزء العاطل عند العمود " + P.no + " ورجّع " + (f.dev == 1 ? "القاطع الآلي عند البوابة" : "فيوز الفرع") + ". الكهربا رجعت لكل اللي قبل العطل، واللي بعده يستنى التصليح.");
+    }
+  });
+  for (i = EL.F.length - 1; i >= 0; i--) {
+    var f = EL.F[i]; if (f.fix == null || now < f.fix) continue;
+    var P = EL.P[f.p], root = f.k == "fuse" ? f.p : f.k == "drop" ? -1 : f.k == "feed" ? 0 : (f.dev >= 0 ? f.dev : f.p), dur = now - f.t0;
+    EL.F.splice(i, 1); EL.ver++; ch = true;
+    if (f.k != "feed" && elOut() && elDist(P) < 380) log("✔ الطاقم صلّح " + EL_NM[f.k] + " وشالوا الأقماع.");
+    // حمل الرجوع البارد: بعد انقطاع طويل بالبرد، كل شي يشتغل بنفس اللحظة
+    if (root >= 0 && dur > 60 && (season == 3 || tempOut() < 6) && Math.random() < 0.3) {
+      var trs = elSub(root).filter(function (q) { return EL.P[q].tr && !elFAt("", q); });
+      if (trs.length) {
+        var q = trs[Math.floor(Math.random() * trs.length)], g = elFault("fuse", q);
+        if (g) { g.crew = now; g.arr = 1; g.fix = now + 15 + Math.random() * 20; FUS.elCrewOn = 1;
+          var mine = EL.B.s4 && EL.B.s4.p == q;
+          if (mine || (elOut() && elDist(EL.P[q]) < 380)) { log("⚡ رجعت الكهربا ثواني… وطفت مرة ثانية. كل الدفايات والثلاجات اللي كانت طافية اشتغلت بنفس اللحظة وفجّرت فيوز المحول (حمل الرجوع البارد). الطاقم بعده هنا يبدّله."); EL.logT = now; } }
+      }
+    }
+  }
+  if (!EL.F.some(function (f) { return f.k != "feed"; })) FUS.elCrewOn = 0;
+  return ch;
+};
+// ---- خزان السخان (80 لتر، 2000 واط، ثرموستات 55-60°) ----
+function elHotW() { return (FUS.elTank == null ? 58 : FUS.elTank) >= 36; }
+hm8WaterT = function () {
+  var Tc = [16, 24, 14, 8][season], T = FUS.elTank == null ? 58 : FUS.elTank;
+  if (FUS.shT == 2) return Math.max(Tc, Math.min(41, T));
+  if (FUS.shT == 1) return Math.max(Tc, Math.min(36, Tc + (T - Tc) * 0.5));
+  return Tc;
+};
+function elTankTick(dm) {
+  var Tc = [16, 24, 14, 8][season], T = FUS.elTank == null ? 58 : FUS.elTank, T0 = T;
+  T -= (T - 20) * dm / 2400; // عزل الخزان: يخسر تقريبًا درجة بالساعة
+  if (FUS.shw) { var dr = FUS.shT == 2 ? 7 : FUS.shT == 1 ? 3.5 : 0; T -= (T - Tc) * Math.min(1, dr * dm / 80); } // الماء الحار يطلع والبارد يدخل مكانه
+  if (T < 55) FUS.elWH = 1; if (T >= 60) FUS.elWH = 0;
+  if (FUS.elWH && fuPower()) T += 0.36 * dm; // 2000 واط على 80 لتر ≈ 21 درجة بالساعة
+  T = Math.min(61, T);
+  if (FUS.shw && FUS.shT == 2 && T0 >= 38 && T < 38) log("الماء الحار بدأ يخلص… صار فاتر. خزان السخان فضى" + (fuPower() ? "، ويبيله ساعة تقريبًا يرجع يسخن." : " والكهربا مقطوعة."));
+  FUS.elTank = T;
+}
+elWatts = function () {
+  if (!fuPower()) return 0;
+  var w = 18; EL_W.forEach(function (q) { if (FUS[q[0]]) w += q[1]; });
+  w += (FUS.lvHtL || 0) * 1000; if (FUS.elWH) w += 2000; if (FUS.wEnd) w += 500; if (FUS.dEnd) w += 2200;
+  if (FUS.lapBat < 99.5 && (typeof dkLapChg == "function" ? dkLapChg() : 1)) w += 65;
+  var m = Math.floor(absMin()); if (FUS.frO || FUS.frzO || FUS.frWarm > 0.05 || m % 30 < 11) w += 150; // الضاغط: بعد الانقطاع يشتغل على طول لين تبرد
+  return w;
+};
+// ---- الفاتورة: استهلاك + رسوم ثابتة ----
+var EL_FIXC = 3.5;
+elBillTxt = function () {
+  var k = FUS.elBillK || 0; if (!k || !PR_TXT || !PR_TXT.pr_bk_bills) return;
+  PR_TXT.pr_bk_bills.p[0] = ["فاتورة الكهربا (آخر شهر)", "القراءة: " + Math.round(FUS.elBillR0) + " ← " + Math.round(FUS.elBillR1), "الاستهلاك: " + Math.round(k) + " كيلوواط ساعة × " + EL_RATE + " = " + (Math.round(k) * EL_RATE).toFixed(2), "رسوم العداد والخدمة الثابتة: " + EL_FIXC.toFixed(2), "المبلغ المستحق: " + (Math.round(k) * EL_RATE + EL_FIXC).toFixed(2), FUS.elBillPd ? "بخط ليلى: «دفع كريم ✓»" : "بخط ليلى: «على كريم»"];
+};
+elBill = function () {
+  var cyc = Math.floor(dayN / 30);
+  if (FUS.elCyc == null || FUS.elCyc < 0) { FUS.elCyc = cyc; FUS.elR0 = FUS.elKwh || 0; return; }
+  if (cyc == FUS.elCyc) return;
+  var k = (FUS.elKwh || 0) - (FUS.elR0 || 0); FUS.elBillK = Math.max(0.01, k); FUS.elBillR0 = FUS.elR0 || 0; FUS.elBillR1 = FUS.elKwh || 0; FUS.elBillPd = 0; FUS.elBillDay = dayN;
+  FUS.elCyc = cyc; FUS.elR0 = FUS.elKwh || 0; elBillTxt();
+  log("📄 وصلت فاتورة الكهربا: " + Math.round(k) + " كيلوواط ساعة، والمبلغ " + (Math.round(k) * EL_RATE + EL_FIXC).toFixed(2) + " مع الرسوم الثابتة. ليلى حطتها بملف الفواتير لكريم.");
+};
+// ---- الخطر: الأرض المبلولة توصّل التيار لمسافة (جهد الخطوة) ----
+elHazard = function () {
+  if (!elOut() || player.floor) return;
+  var now = performance.now(), wet = elWet(), R = wet ? 8 : 3.2;
+  EL.F.forEach(function (f) {
+    if (f.k != "span" || !f.live || f.arr) return;
+    var q = elDownPt(f), d = Math.hypot(player.x - q[0], player.y - q[1]);
+    if (d < 70 && SND.ctx && SND.on && Math.random() < 0.6) { var v = 0.25 * (1 - d / 70); sOut(function () { var t = SND.ctx.currentTime; for (var i = 0; i < 3; i++) sNoise(t + Math.random() * 0.4, 0.04, "bandpass", 2000 + Math.random() * 4000, 3, v, 0.001); sTone(t, 0.3, 100, 100, v * 0.3, "sawtooth", 0.01); }); }
+    if (d < R + 22 && now - EL.warnT > 20000) { EL.warnT = now; log("سلك كهربا طايح بالأرض ويطقطق شرار" + (wet ? "، والأرض مبلولة: التيار ينتشر بالماء حوله" : "") + "… ستيفن وقف مكانه. لا تقرّب."); }
+    if (d < R && now - EL.shockT > 4000) {
+      EL.shockT = now; var a = Math.atan2(player.y - q[1], player.x - q[0]), k = d < 3.2 ? 1 : 0.55;
+      player.x += Math.cos(a) * 7; player.y += Math.sin(a) * 7;
+      PS.pain = pClamp(PS.pain + 45 * k); PS.energy = pClamp(PS.energy - 20 * k); plAddInjury("القدم", "حرق كهربا", Math.round(28 * k), 0); WX.flash = Math.max(WX.flash, 0.5); elBang(EL.P[f.p], 0);
+      log(d < 3.2 ? "⚡ ستيفن داس قرب السلك… الكهربا ضربته ورمته لورا! رجله تحرقه وقلبه يدق بقوة." : "⚡ رجول ستيفن نملت ورجفت فجأة… التيار ماشي بالماء اللي بالأرض! نط لورا ورجله تحرقه.");
+    }
+  });
+};
+// ---- النبضة: كل نص ثانية ----
+var EL_MRATE = { drizzle: 0.1, hail: 0.6, gale: 1.0, snow: 0.2, blizzard: 1.0, thunder: 1.4 };
+fuPowerTick = function () {
+  elBuild(); var now = absMin();
+  if (FUS.pwOff && FUS.pwOff <= now) FUS.pwOff = 0;
+  if (EL_TM == null || now < EL_TM || now - EL_TM > 240) EL_TM = now;
+  var dm = now - EL_TM; EL_TM = now;
+  var id = WX.ev && WX.ev.id, rain = { drizzle: 1, thunder: 1, hail: 1, snow: 1, blizzard: 1 }[id] && wxInt() > 0.15;
+  if (rain) { if (now - (FUS.elRainT || 0) > 90) { FUS.elDryD = Math.min(30, (now - (FUS.elRainT || 0)) / 1440); FUS.elWetS = now; } FUS.elRainT = now; }
+  if (dm > 0 && !frozen) {
+    var dirt = Math.min(1, (FUS.elDryD || 0) / 10) * Math.max(0, 1 - (now - (FUS.elWetS || now)) / 120); // غبرة العوازل: تتراكم بالأيام الناشفة وتنغسل بالمطر الطويل
+    var R = { drizzle: 0.015 + 0.07 * dirt, hail: 0.08, gale: 0.1, snow: 0.02, blizzard: 0.3, thunder: 0.4 }, M = EL_MRATE[id], k = wxInt() / 60, n = Math.min(dm, 60);
+    if (R[id] && Math.random() < 1 - Math.pow(1 - R[id] * k, n)) elRoll(id);
+    if (M && Math.random() < 1 - Math.pow(1 - (M + (id == "drizzle" ? 0.5 * dirt : 0)) * k, n)) elMomentary(1);
+    if (id == "thunder") {
+      if (FUS.elThT != WX.ev.t0) { FUS.elThT = WX.ev.t0; FUS.elThAt = WX.ev.t0 + WX.ev.dur * (0.1 + Math.random() * 0.4); FUS.elThDone = 0; }
+      if (!FUS.elThDone && now >= FUS.elThAt) { FUS.elThDone = 1; if (!elRoll("thunder")) elRoll("thunder"); }
+    }
+    // قاطع التسريب: ماء المطر القوي يدخل فيشة الحوش
+    var rc = { thunder: 0.08, hail: 0.05, blizzard: 0.03, drizzle: 0.008 }[id];
+    if (rc && Math.random() < 1 - Math.pow(1 - rc * k, n)) elRcdTrip("مع المطر");
+    // ليالي الشتا الباردة: كل البيوت على الدفايات والمحول ممكن ما يتحمل
+    var hr = Math.floor(clockMin / 60) % 24;
+    if (season == 3 && hr >= 17 && hr < 23 && tempOut() < 5 && Math.random() < 1 - Math.pow(1 - 0.01 / 60, n)) {
+      var tr = EL.P.filter(function (p) { return p.tr && p.bl.length > 1; }), p = tr[Math.floor(Math.random() * tr.length)];
+      if (p && elFault("fuse", p.i) && EL.B.s4 && EL.B.s4.p == p.i) log("المحول اللي يغذي البيت ما تحمّل: برد، وكل البيوت عليه شغّلت دفاياتها بنفس الوقت.");
+    }
+  }
+  if (WX.bolt && WX.bolt !== EL.lastBolt) { // الصاعقة قرب الخط: أغلبها رمشة، وبعضها عطل
+    EL.lastBolt = WX.bolt; var bp = -1, bd = 1e9;
+    EL.P.forEach(function (q) { var d = Math.hypot(q.x - WX.bolt.x, q.y - WX.bolt.y); if (d < bd) { bd = d; bp = q.i; } });
+    if (bp >= 0 && bd < 140 && Math.random() < 0.3) { if (Math.random() < 0.55) elMomentary(1); else elFault(bp <= 1 ? "feed" : (EL.P[bp].tr && Math.random() < 0.6 ? "fuse" : "span"), bp, { bolt: 1 }); }
+  }
+  if (FUS.elRcd && rain) FUS.elRcdW = now + 90; // الفيشة تبقى مبلولة لين يوقف المطر وتنشف
+  if (elRepairTick(now)) EL.ver++;
+  elCalc(); if (EL.BP.s1) FUS.elGen = 0; else if (!FUS.elGen) FUS.elGen = now;
+  var on = !!EL.BP.s4 && !(FUS.pwOff > now) && !FUS.elRcd;
+  if (EL_PREV != null && on != EL_PREV) {
+    FSPR = {};
+    if (!on) {
+      var t = elInterrupt(), dark = nightAmt() > 0.4 && LAMPS.some(function (L) { return L.elp >= 0 && !EL.PO[L.elp] && Math.hypot(L.x - player.x, L.y - player.y) < 300; });
+      if (!elHome()) { } else if (now - EL.logT > 0.3) log("⚡ انقطعت الكهرباء عن البيت." + (dark ? " وأعمدة الشارع طافية بعد… العطل من برا." : "") + (t.length ? " " + t.join("، ") + "." : ""));
+      else if (t.length) log(t.join("، ") + ".");
+    } else {
+      FUS.amZ = now; var r = [];
+      if (FUS.ceil || FUS.lvL || FUS.ktL || FUS.prL || FUS.c1L || FUS.ndCeil) r.push("الأنوار اللي مفتوحة نوّرت");
+      if (FUS.lvHtL) r.push("الدفاية رجعت تشتغل لحالها");
+      r.push("الثلاجة رجعت تطن"); if (FUS.elWH) r.push("السخان بدأ يسخّن الخزان");
+      r.push("ومنبه أمير يرمش 00:00");
+      if (elHome()) log("💡 رجعت الكهرباء: " + r.join("، ") + ".");
+    }
+  }
+  EL_PREV = on;
+  if (FUS.elRcd && FUS.elRcdN && elHome()) { FUS.elRcdN = 0; log("البيت كله طافي… بس أعمدة الشارع وبيوت الجيران منوّرة، يعني العطل من البيت نفسه: " + EL_RCD_MSG + " (شكله ماء دخل فيشة الحوش وقت المطر)."); }
+  if (dm > 0 && dm < 240) { elTankTick(dm); FUS.elKwh = (FUS.elKwh || 0) + elWatts() * dm / 60000; }
+  elBill(); elHazard(); elGlow();
+};
+// ---- منبه أمير الرقمي: بعد أي انقطاع يرجع من 00:00 ويرمش، ويرن على وقته هو مو وقت العالم ----
+var _fuClockDigitsEL = fuClockDigits;
+fuClockDigits = function (g, ox, oy) {
+  if (!FUS.amLost) return _fuClockDigitsEL(g, ox, oy);
+  if (Math.floor(performance.now() / 500) % 2) return;
+  var c = clockMin; clockMin = amClk(); try { _fuClockDigitsEL(g, ox, oy); } finally { clockMin = c; }
+};
+var _fuTickAM = fuTick, AM_LAST = -1;
+fuTick = function (dt) {
+  var lost = FUS.amLost && FUS.alarmA; if (lost) FUS.alarmA = 0;
+  try { _fuTickAM(dt); } finally { if (lost) FUS.alarmA = 1; }
+  if (FUS.amLost && FUS.alarmA && fuPower()) {
+    var c = Math.floor(amClk());
+    if (AM_LAST >= 0 && AM_LAST < 405 && c >= 405 && fuInBro(player)) { fuSnd("alarm"); log("منبه أمير الرقمي يزعج على 06:45 حقته… بس الساعة الحين " + pad2(Math.floor(clockMin / 60) % 24) + ":" + pad2(Math.floor(clockMin) % 60) + "! رجعت من 00:00 بعد انقطاع الكهربا."); }
+    AM_LAST = c;
+  } else AM_LAST = -1;
+};
+for (var amI = 0; amI < PL_WAKERS.length; amI++) PL_WAKERS[amI] = (function (f) { return function (s, d) { var lost = FUS.amLost && FUS.alarmA; if (lost) FUS.alarmA = 0; try { return f(s, d); } finally { if (lost) FUS.alarmA = 1; } }; })(PL_WAKERS[amI]);
+PL_WAKERS.push(function (s, dur) {
+  if (!FUS.amLost || !FUS.alarmA || !fuPower() || !fuInBro(player)) return null;
+  var m = (405 - Math.floor(amClk()) + 1440) % 1440; return m > 5 && m < dur ? { at: m, why: "منبه أمير الرقمي أزعجه (ساعته غلط من بعد الانقطاع)" } : null;
+});
+// ---- الأكشن ----
+var _plActionsEL2 = plActions;
+plActions = function () {
+  var a = _plActionsEL2();
+  if (FUS.amLost && hmNear("shelfA", 6)) a.push(["اضبط ساعة منبه أمير", function () { FUS.amLost = 0; fuSnd("key"); log("ستيفن ضغط أزرار منبه أمير وضبطه على " + pad2(Math.floor(clockMin / 60) % 24) + ":" + pad2(Math.floor(clockMin) % 60) + ". وقف الرمش."); }, false, "light"]);
+  var m = EL.B.s4; if (FUS.elRcd && elOut() && !player.floor && m && Math.hypot(player.x - m.ax, player.y - m.ay) < 18) a.push(["ارفع قاطع التسريب", elRcdReset, false, "light"]);
+  return a;
+};
+var _elInspect44 = elInspect;
+elInspect = function (p) {
+  _elInspect44(p); var x = "", tr = EL.F.filter(function (f) { return f.dev == p.i && !f.iso; })[0];
+  if (p.kind == "g") x = tr ? "القاطع الآلي قافل (Lockout): حاول يرجّع الكهربا مرتين وما نفع. المدينة كلها طافية لين يعزلون العطل." : "القاطع الآلي شغال، وعداد العمليات عليه يزيد مع كل رمشة.";
+  else if (p.lat) x = tr ? "فيوز الفرع اللي فوق هالعمود طايح ومتدلي: الفرع كله طافي." : "فوق هالعمود فيوز الفرع: يحمي الخط اللي بعده.";
+  if (x) log(x);
+};
+var _elMeterRead44 = elMeterRead;
+elMeterRead = function () { _elMeterRead44(); if (FUS.elRcd) log("بالصندوق جنب العداد: قاطع التسريب نازل (مفصول)."); };
+// ---- الحفظ ----
+var _fuSaveEL2 = fuSave;
+fuSave = function () { var d = _fuSaveEL2(); d.el2 = EL.F.map(function (f) { return [f.dev == null ? -1 : f.dev, f.iso ? 1 : 0]; }); return d; };
+var _fuLoadEL2 = fuLoad;
+fuLoad = function (d) { _fuLoadEL2(d); EL.F.forEach(function (f, i) { var q = d && d.el2 && d.el2[i]; f.dev = q ? q[0] : -1; f.iso = q ? q[1] : 0; }); EL.ver++; EL.PO = null; };
+FUS.elTank = 58; FUS.elWH = 0; FUS.elRcd = 0; FUS.elRcdW = 0; FUS.elRcdN = 0; FUS.amLost = 0; FUS.amZ = 0; FUS.elRainT = 0; FUS.elWetS = 0; FUS.elDryD = 30; FUS.elCrewOn = 0; FUS.elCrewX = 0; FUS.elCrewY = 0;
 `;
 
 const PAGE_CSS = `#joy{position:fixed;left:18px;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);width:104px;height:104px;border-radius:50%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.3);z-index:15;touch-action:none}

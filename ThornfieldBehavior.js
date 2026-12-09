@@ -22252,14 +22252,25 @@ var SR = { R: 16, k: 0.5, tiers: [{ si: 1, h: 6.5 }, { si: 2, h: 3.5 }, { si: 0,
 function srFoot(id) { var k = fuIK(id); return k == "shoe" || k == "sneaker" || k == "sandal" || k == "slipper" || k == "boot"; }
 function srSlip(id) { return String((PKDEF[id] || {}).item).indexOf("slip") >= 0; }
 function srW(id) { if (srFoot(id)) return wdKid(id) ? 1.75 : 2.2; var ic = kmIco(id); return ic ? Math.min(3, Math.max(0.5, ic.width * KM_F / FR)) : 1; } // نفس حجم طبقة الإظهار بكل الأثاث
+// مكان كل غرض: FUPOS[id] = [مركزه على طول الرف بالوحدات، العمق 0 قدام .. 1 ورا، 3، "lvShoes:رقم الرف"]
+//   اللي حطه ستيفن بنفسه يبقى بالمكان اللي نقره، واللي ما له مكان (البداية أو الحفظ القديم) يتعبى بأول فراغ من اليسار
+var SR_GAP = 0.12, SR_END = 0.35;
+function srPos(id, si) { var P = FUPOS[id]; return P && P[2] == 3 && P[3] == "lvShoes:" + si ? P : null; }
 function srRow(si) {
-  var C = FUC.lvShoes, s = C && C.s[si], L = s ? s.slots.filter(function (z) { return z; }) : [], o = FUID.lvShoesO, av = o.d - 0.9;
-  var U = L.map(function (id) { return { id: id, w: srW(id) }; }), sw = U.reduce(function (a, u) { return a + u.w; }, 0), gp = 0.28;
-  if (U.length > 1 && sw + gp * (U.length - 1) > av) gp = Math.max(0.02, (av - sw) / (U.length - 1));
-  var x = 0.45; U.forEach(function (u) { u.x0 = x; x += u.w + gp; });
-  return U;
+  var C = FUC.lvShoes, s = C && C.s[si], L = s ? s.slots.filter(function (z) { return z; }) : [], o = FUID.lvShoesO, U = [], auto = [];
+  L.forEach(function (id) { var w = srW(id), P = srPos(id, si); if (P) U.push({ id: id, w: w, x0: P[0] - w / 2, dz: srFoot(id) ? 0 : P[1] }); else auto.push({ id: id, w: w, dz: srFoot(id) ? 0 : 0.5 }); });
+  auto.forEach(function (u) { var x = srFree(U, u.w, SR_END + u.w / 2, o.d); if (x == null) x = Math.min(o.d - SR_END - u.w / 2, U.reduce(function (m, v) { return Math.max(m, v.x0 + v.w); }, SR_END) + u.w / 2); u.x0 = x - u.w / 2; U.push(u); });
+  return U.sort(function (p, q) { return p.x0 - q.x0; });
 }
-function srFits(si, id) { var U = srRow(si), sw = U.reduce(function (a, u) { return a + u.w + 0.06; }, 0); return sw + srW(id) <= FUID.lvShoesO.d - 0.9; }
+// أقرب مركز فاضي لـ want يكفي عرض w (أو null لو الرف مليان)
+function srFree(U, w, want, d) {
+  var lo = SR_END + w / 2, hi = d - SR_END - w / 2; if (hi < lo) return null;
+  var c = [Math.max(lo, Math.min(hi, want))]; U.forEach(function (v) { c.push(v.x0 - SR_GAP - w / 2, v.x0 + v.w + SR_GAP + w / 2); });
+  var best = null, bd = 1e9;
+  c.forEach(function (x) { if (x < lo - 1e-6 || x > hi + 1e-6) return; if (U.some(function (v) { return x + w / 2 + SR_GAP > v.x0 + 1e-6 && x - w / 2 - SR_GAP < v.x0 + v.w - 1e-6; })) return; var dd = Math.abs(x - want); if (dd < bd) { bd = dd; best = x; } });
+  return best;
+}
+function srFits(si, id) { return srFree(srRow(si), srW(id), 0, FUID.lvShoesO.d) != null; }
 // ---- فردة حذاء من فوق: t على الطول (0 الأصابع، 1 الكعب)، s على العرض (-1..1)، ins = جهة الفردة الثانية ----
 var SR_PROF = [0.42, 0.78, 0.94, 1, 1, 0.96, 0.88, 0.8, 0.79, 0.82, 0.8, 0.62];
 function srHW(t, inner) { var f = t * (SR_PROF.length - 1), i = Math.max(0, Math.min(SR_PROF.length - 2, Math.floor(f))), a = SR_PROF[i] + (SR_PROF[i + 1] - SR_PROF[i]) * (f - i); if (inner && t > 0.42 && t < 0.78) a *= 0.86; return a; }
@@ -22354,7 +22365,7 @@ HDP.shoerack = function (o, g, key, rng) {
   for (var d2 = 0; d2 < 6; d2++) fP(g, W - 3 - Math.floor(rng() * 3), 6 + rng() * (D - 12), "#c4ac8a"); // غبار عند الجدار
   top.forEach(function (u) { var yc = (u.x0 + u.w / 2) * p;
     if (srFoot(u.id)) { srPairTop(g, 2, yc, u.id); return; }
-    var ic = kmIco(u.id, "W"); if (!ic) return; var f = KM_F * 2, w = ic.width * f, h = ic.height * f; fR(g, W / 2 - w / 2 + 1, yc - h / 2 + 2, w, h, "rgba(0,0,0,0.2)"); g.drawImage(ic, Math.round(W / 2 - w / 2), Math.round(yc - h / 2), Math.round(w), Math.round(h));
+    var ic = kmIco(u.id, "W"); if (!ic) return; var f = KM_F * 2, w = ic.width * f, h = ic.height * f, cx = Math.max(w / 2 + 1, Math.min(W - w / 2 - 1, 3 + w / 2 + u.dz * (W - 6 - w))); fR(g, cx - w / 2 + 1, yc - h / 2 + 2, w, h, "rgba(0,0,0,0.2)"); g.drawImage(ic, Math.round(cx - w / 2), Math.round(yc - h / 2), Math.round(w), Math.round(h));
   });
   // الجنب الجنوبي: القائمتين، والعوارض عند كل رف، ومن بينها نشوف أقرب حذاء من جنبه
   var y0 = D;
@@ -22393,9 +22404,10 @@ function srDrawUI(g, rng) {
     var e = G.e(T.h); srBand(g, G, e, rng, ti == 2);
     [G.rx0 - 9, G.rx1 + 1].forEach(function (x) { srPlank(g, x, e - G.band, 8, G.band, hdS(wd, -0.1), rng, 1); }); // عارضة الجنب عند الرف
     var ty = e - Math.round(G.band * 0.12);
-    L[T.si] = srRow(T.si).map(function (u) { var cx = Math.round(G.rx0 + (u.x0 + u.w / 2) * G.R);
+    var Uq = srRow(T.si).slice().sort(function (p, q) { return q.dz - p.dz; }); // البعيد أول
+    L[T.si] = Uq.map(function (u) { var cx = Math.round(G.rx0 + (u.x0 + u.w / 2) * G.R);
       if (srFoot(u.id)) return [u.id].concat(srPairFront(g, cx, ty, u.id));
-      var ic = kmIco(u.id); if (!ic) return [u.id, cx - 8, ty - 16, 16, 16]; var f = KM_F / FR * G.R, w = Math.round(ic.width * f), h = Math.round(Math.min(ic.height * f, 44)), by = e - Math.round(G.band * 0.45);
+      var ic = kmIco(u.id); if (!ic) return [u.id, cx - 8, ty - 16, 16, 16]; var f = KM_F / FR * G.R, w = Math.round(ic.width * f), h = Math.round(Math.min(ic.height * f, 44)), by = e - 3 - Math.round(u.dz * (G.band - 7));
       fEl(g, cx, by, w / 2 + 1, 2, "rgba(0,0,0,0.22)"); g.drawImage(ic, cx - Math.round(w / 2), by - h, w, h); return [u.id, cx - w / 2 - 2, by - h - 2, w + 4, h + 4];
     });
   });
@@ -22423,10 +22435,12 @@ var _fuPutAtSR = fuPutAt;
 fuPutAt = function (ct, si, hh, x, y) {
   var it = PS.hands[hh], id = it && it.id; if (ct != "lvShoes" || !id || !FUID.lvShoesO) return _fuPutAtSR(ct, si, hh, x, y);
   if (!srFoot(id) && fuVol(id) > 4) { log("ما في مكان لـ" + fuItName(id) + " على رف الأحذية."); return false; }
-  if (!srFits(si, id)) { log("الرف هذا مليان. جرّب رف ثاني."); return false; }
-  var G = srGeo(), n = 0; if (x != null) srRow(si).forEach(function (u) { if ((G.rx0 + (u.x0 + u.w / 2) * G.R) * G.Z < x) n++; });
+  var G = srGeo(), o = G.o, T = SR.tiers.filter(function (t) { return t.si == si; })[0], e = G.e(T ? T.h : 0.5), w = srW(id), U = srRow(si);
+  var want = x != null ? (x / G.Z - G.rx0) / G.R : SR_END + w / 2, dz = y != null && !srFoot(id) ? Math.max(0, Math.min(1, (e - 3 - y / G.Z) / (G.band - 7))) : 0;
+  var cx = srFree(U, w, want, o.d); if (cx == null) { log("الرف هذا مليان. جرّب رف ثاني."); return false; }
   var ok = _fuPutAtSR(ct, si, hh, x, y);
-  if (ok) { var s = FUC[ct].s[si], Lz = s.slots.filter(function (z) { return z; }), i = Lz.indexOf(id); if (i >= 0) { Lz.splice(i, 1); Lz.splice(Math.min(n, Lz.length), 0, id); s.slots = Lz; } delete FUPOS[id]; }
+  if (ok) { U.forEach(function (u) { if (!srPos(u.id, si)) FUPOS[u.id] = [Math.round((u.x0 + u.w / 2) * 100) / 100, u.dz, 3, "lvShoes:" + si]; }); // اللي قبله يثبت مكانه
+    FUPOS[id] = [Math.round(cx * 100) / 100, Math.round(dz * 100) / 100, 3, "lvShoes:" + si]; }
   return ok;
 };
 // الطبقات: السفلي (الأحذية اللي كانت داخل الرف)، العلوي (اللي كان فوق الرف)، وطبقة وسط جديدة

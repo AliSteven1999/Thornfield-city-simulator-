@@ -1957,7 +1957,6 @@ function fuPaintBooks(o, g, rng) { // مكتبة ستيفن واقفة (2.5D): �
   var W = o.w * FR, D = o.d * FR, H = o.H * FR, wd = "#9a6a40", c = FUC.books, SW = 5;
   // السطح العلوي (نشوفه من فوق) وعليه غبار وأغراض صغيرة
   fWood(g, 0, 0, W, D, shade(wd, 0.16), rng); fR(g, 0, 0, W, 1, shade(wd, 0.4)); fR(g, 0, D - 2, W, 2, shade(wd, -0.05));
-  fR(g, W - 14, 4, 8, 9, "#6a8a5a"); fR(g, W - 13, 3, 6, 3, "#8ab06a"); fR(g, W - 15, 11, 10, 5, "#c87a4a"); fR(g, W - 15, 11, 10, 1, "#e0a070"); // نبتة صغيرة بأصيص
   fR(g, 5, 6, 12, 8, "#f0ece0"); fR(g, 5, 6, 12, 1, "#ffffff"); fR(g, 7, 8, 8, 1, "#b8b4a8"); fR(g, 7, 10, 6, 1, "#b8b4a8"); // ورقة منسية فوق
   // الوجه الأمامي
   var y0 = D, th = (H - 6) / 3 | 0;
@@ -4576,7 +4575,6 @@ function fuPaintNdWard(o, g, rng) {
   var W = o.w * FR, D = o.d * FR, HH = o.H * FR, wc = "#f4f1ec";
   fR(g, 0, 0, W, D, "#f8f6f2"); fR(g, 0, 0, W, 2, "#ffffff"); fR(g, W - 2, 0, 2, D, "#dcd6cc"); fR(g, 0, D - 2, W, 2, "#d4cec4");
   for (var i = 0; i < 8; i++) fP(g, rng() * W, rng() * D, "#e4ded4"); // غبار خفيف فوق
-  fR(g, 6, 5, 14, 9, "#f6d0dc"); fR(g, 6, 5, 14, 1, "#ffe4ec"); fR(g, 6, 13, 14, 1, "#d8a8b8"); // صندوق كرتون وردي فوق الخزانة
   fR(g, 0, D, W, HH, shade(wc, -0.04)); fR(g, 0, D, W, 2, "#ffffff"); fR(g, 0, D + HH - 4, W, 4, "#c8c0b4");
   fR(g, 3, D + 4, W / 2 - 4, HH - 10, shade(wc, -0.07)); fR(g, W / 2 + 1, D + 4, W / 2 - 4, HH - 10, shade(wc, -0.07)); fR(g, W / 2 - 1, D + 3, 2, HH - 8, "#d4cec4");
   fEl(g, W / 2 - 4, D + HH / 2, 1.5, 1.5, "#c8a050"); fEl(g, W / 2 + 4, D + HH / 2, 1.5, 1.5, "#c8a050");
@@ -20107,9 +20105,7 @@ function hdFoot(g, x, y, w, h, c) { fR(g, x, y, w, h, c); fR(g, x, y, 1, h, hdS(
 HDP.bookshelf = function (o, g, key, rng) {
   var W = o.w * FR * 2, D = o.d * FR * 2, H = o.H * FR * 2, wd = "#9a6a40", c = FUC.books, SW = 10, y0 = D, th = (H - 12) / 3 | 0;
   hdWood(g, 0, 0, W, D, hdS(wd, 0.16), rng, 0, 10); fR(g, 0, 0, W, 2, hdS(wd, 0.4)); fR(g, 0, D - 4, W, 4, hdS(wd, -0.05));
-  // نبتة صغيرة بأصيص وورقة منسية
-  fR(g, W - 30, 22, 20, 10, "#c87a4a"); fR(g, W - 30, 22, 20, 2, "#e0a070"); fR(g, W - 30, 31, 20, 1, "#8a4a2a"); fR(g, W - 28, 24, 16, 2, "#5a3a22");
-  [[-8, 0, 5, 7], [-2, -4, 4, 8], [4, -1, 5, 7], [0, 4, 4, 5]].forEach(function (l) { fEl(g, W - 20 + l[0], 16 + l[1], l[2], l[3] / 1.6, "#6a8a5a"); fEl(g, W - 21 + l[0], 15 + l[1], l[2] / 2, l[3] / 3.5, "#9ac07a"); });
+  // ورقة منسية فوق
   fR(g, 10, 12, 24, 16, "#f0ece0"); fR(g, 10, 12, 24, 2, "#ffffff"); fR(g, 33, 12, 1, 16, "#d0ccc0"); fR(g, 14, 17, 16, 1, "#9894a0"); fR(g, 14, 20, 12, 1, "#9894a0"); fR(g, 14, 23, 14, 1, "#9894a0");
   fR(g, 0, y0, W, H, hdS(wd, -0.08));
   for (var t = 0; t < 3; t++) {
@@ -20183,7 +20179,6 @@ HDP.ndward = function (o, g, key, rng) {
   var W = o.w * FR * 2, D = o.d * FR * 2, HH = o.H * FR * 2, wc = "#f4f1ec", B = HH - 6;
   fR(g, 0, 0, W, D, "#f8f6f2"); fR(g, 0, 0, W, 3, "#ffffff"); fR(g, W - 3, 0, 3, D, "#dcd6cc"); fR(g, 0, D - 3, W, 3, "#d4cec4");
   for (var i = 0; i < 14; i++) fP(g, rng() * W, rng() * D, "#e4ded4");
-  fR(g, 12, 10, 28, 18, "#f6d0dc"); fR(g, 12, 10, 28, 2, "#ffe4ec"); fR(g, 12, 26, 28, 2, "#d8a8b8"); fR(g, 38, 10, 2, 18, "#e0b0c0"); fR(g, 12, 17, 28, 1, "#e8bccb"); fR(g, 22, 12, 8, 3, "#ffffff"); // صندوق كرتون وردي
   fR(g, 0, D, W, B, hdS(wc, -0.04)); fR(g, 0, D, W, 3, "#ffffff"); fR(g, 0, D, 2, B, "#ffffff"); fR(g, W - 2, D, 2, B, "#d8d2c8");
   hdPanel(g, 5, D + 7, W / 2 - 7, B - 18, hdS(wc, -0.03), 1); hdPanel(g, W / 2 + 2, D + 7, W / 2 - 7, B - 18, hdS(wc, -0.03), 1); fR(g, W / 2 - 1, D + 6, 2, B - 16, "#d4cec4");
   hdKnob(g, W / 2 - 6, D + B / 2, "#c8a050"); hdKnob(g, W / 2 + 6, D + B / 2, "#c8a050");
@@ -21772,8 +21767,6 @@ WD.ndWard = function (C) {
     wdWall(g, 0, 0, S.W, FY, "#f2d2d8", rng); wdSkirt(g, FY, S.W, "#fbf4f0"); wdFloor(g, FY, S.W, S.H, S.flo, rng);
     var on = fuLit("ndNight"); fR(g, 8, 290, 8, 12, "#f4f2ee"); fR(g, 8, 290, 8, 1, "#ffffff"); fR(g, 15, 290, 1, 12, "#c8c0b4"); fR(g, 10, 293, 4, 5, on ? "#ffe8a0" : "#d8d4cc"); if (on) fEl(g, 12, 296, 9, 7, "rgba(255,230,150,0.25)"); // المصباح الليلي
     fR(g, 228, 18, 5, FY - 18, "rgba(0,0,0,0.1)"); fR(g, 28, FY, 200, 3, "rgba(0,0,0,0.18)");
-    // صندوق الكرتون الوردي فوقها
-    fR(g, 52, 4, 62, 20, "#f6d0dc"); fR(g, 52, 4, 62, 2, "#ffe4ec"); fR(g, 52, 22, 62, 2, "#d8a8b8"); fR(g, 112, 4, 2, 20, "#e0b0c0"); fR(g, 52, 13, 62, 1, "#e8bccb"); fR(g, 74, 7, 18, 4, "#ffffff"); fR(g, 60, 14, 1, 8, "#e8bccb");
     fR(g, 26, 22, 200, 6, "#fbfaf8"); fR(g, 26, 22, 200, 1, "#ffffff"); fR(g, 26, 27, 200, 1, "#d8d2c8"); // السطح
     fR(g, 26, 28, 6, 270, "#f8f6f2"); fR(g, 26, 28, 1, 270, "#ffffff"); fR(g, 220, 28, 6, 270, "#e4ded4"); fR(g, 225, 28, 1, 270, "#c8c0b4");
     fR(g, 26, 298, 200, 8, "#e8e2d8"); fR(g, 26, 298, 200, 1, "#ffffff"); fR(g, 26, 305, 200, 1, "#c8c0b4"); hdLeg(g, 30, 306, 6, 10, "#d8d2c8", 2); hdLeg(g, 216, 306, 6, 10, "#d8d2c8", 2);
@@ -21873,7 +21866,7 @@ fuWear = (function (prev) { return function (id) {
 //   - الكتاب والدفتر بس ينرسمون كعوب واقفة (الدفتر أنحف وبسلك حلزوني)، وآخر كتاب بالصف لو له مكان يميل على اللي قبله
 //   - المناشف والملابس تنطوي كومة (نفس رسمة رفوف الخزانة)، وأي غرض ثاني يبان بأيقونته الحقيقية واقف على الرف
 //   - كل رف يبان سطحه من فوق (Top-down) بعمق، والأغراض واقفة على السطح مو طايرة
-//   - فوق المكتبة صار قسم حقيقي (والنبتة ثابتة: مكانها محجوز، والأغراض ما تنحط عليها)
+//   - فوق المكتبة صار قسم حقيقي (v43: شلنا النبتة الثابتة: كانت ديكور ما يتفاعل)
 //   - صورة الـUI = العالم نفسه مكبّر (نسخ لصق): القطعة وجيرانها (طرف السرير، الكومدينو) والجدار والأرضية
 // الإحداثيات بالرسمة العالية: 2 بكسل لكل بكسل سبرايت (8 لكل وحدة).
 var BS = {
@@ -21888,7 +21881,7 @@ function bsRows(o) {
   R.forEach(function (q) { q.base = q.by - 2; q.ih = q.base - q.sy - 3; });
   return R;
 }
-function bsTopR(o) { var W = o.w * FR * 2, D = Math.round(o.d * FR * 2); return o.kind == "bookshelf" ? { r: [4, 5, W - 8, D - 9], av: [[W - 34, 2, 30, D - 4]] } : { r: [4, 4, W - 8, D - 7], av: [] }; }
+function bsTopR(o) { var W = o.w * FR * 2, D = Math.round(o.d * FR * 2); return o.kind == "bookshelf" ? { r: [4, 5, W - 8, D - 9], av: [] } : { r: [4, 4, W - 8, D - 7], av: [] }; }
 function bsIsBook(id) { var k = fuIK(id); return k == "book" || k == "notebook"; }
 // وحدات الصف: كتاب، كومة مطوية، أو غرض بأيقونته. الترتيب نفس ترتيب الأماكن بالضبط
 function bsUnits(L, ih) {
@@ -22024,13 +22017,8 @@ function bsLipWear(g, x, y, w, wd, rng) { for (var i = 0; i < 3; i++) { var lx =
 HDP.bookshelf = function (o, g, key, rng) {
   var W = o.w * FR * 2, D = Math.round(o.d * FR * 2), H = o.H * FR * 2, wd = "#9a6a40", SW = 10, y0 = D, Lo = bsLayout(o);
   hdWood(g, 0, 0, W, D, hdS(wd, 0.16), rng, 0, 10); fR(g, 0, 0, W, 2, hdS(wd, 0.4)); fR(g, 0, D - 4, W, 4, hdS(wd, -0.05));
-  bsWearTop(g, 4, 3, W - 44, D - 8, hdS(wd, 0.16), rng);
+  bsWearTop(g, 4, 3, W - 8, D - 8, hdS(wd, 0.16), rng);
   bsDrawTop(g, Lo.top);
-  // نبتة صغيرة بأصيص (ثابتة: مكانها محجوز)
-  fEl(g, W - 20, 32, 11, 2, "rgba(0,0,0,0.2)");
-  fR(g, W - 30, 22, 20, 10, "#c87a4a"); fR(g, W - 30, 22, 20, 2, "#e0a070"); fR(g, W - 30, 31, 20, 1, "#8a4a2a"); fR(g, W - 28, 24, 16, 2, "#5a3a22"); fR(g, W - 27, 26, 1, 4, "#d89060");
-  [[-8, 0, 5, 7], [-2, -4, 4, 8], [4, -1, 5, 7], [0, 4, 4, 5]].forEach(function (l) { fEl(g, W - 20 + l[0], 16 + l[1], l[2], l[3] / 1.6, "#6a8a5a"); fEl(g, W - 21 + l[0], 15 + l[1], l[2] / 2, l[3] / 3.5, "#9ac07a"); });
-  fP(g, W - 12, 21, "#b8a04a"); fP(g, W - 25, 19, "#8aa86a"); // ورقة صفرا وحدة: النبتة عايشة بس مو مثالية
   fR(g, 0, y0, W, H, hdS(wd, -0.08));
   Lo.rows.forEach(function (q) {
     var iw = W - SW * 2;
@@ -22817,6 +22805,69 @@ fuSceneAct = function (C, a) {
   var A = hgAssign(o), on = A.B[h] || [];
   if (on.length) { fuTakeId(C.id, 0, on[on.length - 1]); buildMenu("fu"); return; }
   log(PS.hands.R || PS.hands.L ? "اللي بيد ستيفن ما ينعلّق هنا." : "الخطاف فاضي.");
+};
+// ======================================================================
+// v43: صور الخزائن (UI) من فوق (Top-down): سطح الخزانة يبان فوقها بعمق، بنفس منظور العالم
+// ======================================================================
+// قبل: الصورة واجهة مسطحة (2D) وفوقها خط رفيع بس. الحين فوق الواجهة سطح الخزانة نشوفه من فوق:
+//   ظل لصقة الجدار ورا، خشب/لاميت بعروق، غبرة خفيفة وخدوش، وحافة أمامية فاتحة تلتقي بتاج الواجهة.
+// الطريقة: الصورة تطول OY بكسل من فوق، والرسم كله ينزل OY، والنقرات ترجع لإحداثيات المشهد القديمة.
+// x0/x1 عرض السطح، fy بداية الواجهة (التاج) بالمشهد القديم، wall لون الجدار، mat نوع السطح.
+var WD_TOP = {
+  ward: { oy: 64, x0: 20, x1: 280, fy: 10, wall: "#efe2c6", c: "#dcc6a0", mat: "wood" },
+  ndWard: { oy: 52, x0: 26, x1: 226, fy: 22, wall: "#f2d2d8", c: "#f6f4f0", mat: "lam" },
+  prWard: { oy: 52, x0: 18, x1: 298, fy: 8, wall: "#efe3cb", c: "#6a4028", mat: "wood" }
+};
+function wdTopPaint(g, T, W, rng) {
+  var yb = 8, yf = T.oy + T.fy, x0 = T.x0, w = T.x1 - T.x0, h = yf - yb;
+  wdWall(g, 0, 0, W, yf, T.wall, rng);
+  fR(g, 0, yf - 2, W, 2, hdS(T.wall, -0.06));
+  if (T.mat == "wood") hdWood(g, x0, yb, w, h, hdS(T.c, 0.1), rng, 0, 12);
+  else { fR(g, x0, yb, w, h, T.c); for (var i = 0; i < w * h / 30; i++) fP(g, x0 + rng() * w, yb + rng() * h, hdS(T.c, rng() < 0.5 ? -0.03 : 0.02)); }
+  // ظل الجدار ورا السطح، والحافة الخلفية أغمق (ما يوصلها نور)
+  fR(g, x0, yb, w, 3, "rgba(0,0,0,0.22)"); fR(g, x0, yb + 3, w, 3, "rgba(0,0,0,0.08)");
+  // الحافة الأمامية فاتحة، والجنبين
+  fR(g, x0, yf - 4, w, 2, hdS(T.c, 0.22)); fR(g, x0, yf - 2, w, 2, hdS(T.c, -0.12));
+  fR(g, x0, yb, 2, h, hdS(T.c, 0.12)); fR(g, x0 + w - 2, yb, 2, h, hdS(T.c, -0.22));
+  fR(g, x0 + w, yb + 4, 5, h, "rgba(0,0,0,0.1)");
+  // غبرة فوق الخزانة (ما أحد يمسحها) وخدوش خفيفة وأثر قديم
+  for (var d = 0; d < w * h / 70; d++) fP(g, x0 + 3 + rng() * (w - 6), yb + 4 + rng() * (h - 8), "rgba(235,230,220," + (T.mat == "lam" ? 0 : 0.05 + rng() * 0.07).toFixed(2) + ")");
+  wdScuff(g, x0 + 8, yb + 8, w - 16, h - 14, T.c, rng, 7);
+  var rx = x0 + 20 + rng() * (w - 70), ry = yb + 10 + rng() * (h - 26); fR(g, rx, ry, 34, 1, hdS(T.c, 0.06)); fR(g, rx, ry + 12, 34, 1, hdS(T.c, 0.06)); fR(g, rx, ry, 1, 13, hdS(T.c, 0.06)); fR(g, rx + 33, ry, 1, 13, hdS(T.c, 0.06)); // أثر مكان غرض انشال (أنظف من الغبرة حوله)
+}
+var _fuRenderSceneTOP = fuRenderScene;
+fuRenderScene = function (C) {
+  var T = C && WD[C.id] && WD_TOP[C.id]; if (!T) return _fuRenderSceneTOP(C);
+  var cv = _fuRenderSceneTOP(C), W = cv.width, out = mk(W, cv.height + T.oy), g = out.getContext("2d");
+  g.imageSmoothingEnabled = false; g.drawImage(cv, 0, T.oy); wdTopPaint(g, T, W, mul(hs(C.id) + 43));
+  // الأبواب المفتوحة تطلع فوق التاج شوي: نعيد رسم الجزء اللي تحت بداية الواجهة كما هو
+  return out;
+};
+var _fuSceneTapTOP = fuSceneTap;
+fuSceneTap = function (C, x, y) { var T = C && WD[C.id] && WD_TOP[C.id]; return _fuSceneTapTOP(C, x, T ? y - T.oy : y); };
+// ---------- v43: الستائر فوق كل شي بالغرفة (الأثاث وستيفن) وتحت الجدار ----------
+// قبل: ستارة الجدار الغربي ترتيبها عند بداية النافذة، فاللي واقف قدامها والأثاث جنبها ينرسمون فوقها.
+// الحين ترتيبها قبل الجدار الجنوبي للغرفة مباشرة: فوق الأثاث وستيفن، والجدار وحده يغطيها.
+// ستارة الجدار الجنوبي: قبل صف الجدار نفسه (الجدار المصمت يغطيها، وتبان لما يصير شفاف).
+// لو ستيفن ورا الستارة تصير شفافة 65% (نفس شفافية الأثاث) عشان يبان من وراها، مو تختفي كلها.
+function gwCurDepth(R) {
+  var b = BID.s4;
+  if (!R.v) return b.y + (R.r0 + 1) * CS - 0.06;
+  var cc = R.c0 + R.dx, RI = b.ri[R.f], li = RI[R.r1 * b.w + cc], r = R.r1 + 1;
+  while (r < b.h && RI[r * b.w + cc] == li && li >= 0) r++; // لين آخر خانة بنفس الغرفة (الجدار الجنوبي أو الباب)
+  return b.y + r * CS - 0.06;
+}
+FU_DL = (function (prev) { return function (dl) {
+  prev(dl);
+  dl.forEach(function (e) { var R = e.u && e.u.gwC; if (!R) return; e.y = gwCurDepth(R); R._ky = e.y; });
+}; })(FU_DL);
+var _gwDrawCurtainV = gwDrawCurtain;
+gwDrawCurtain = function (R) {
+  if (!R.v) { _gwDrawCurtainV(R); return; }
+  var cv = gwCurtainCv(R), r = gwRect(R), sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false;
+  var a = typeof seeA == "function" ? seeA("gwc" + R.id, seeBehind(r[0], r[1], r[2] - r[0], r[3] - r[1], R._ky)) : 1;
+  ctx.globalAlpha = a; ctx.drawImage(cv, r[0], r[1], r[2] - r[0], r[3] - r[1]); ctx.globalAlpha = 1;
+  ctx.imageSmoothingEnabled = sm;
 };
 `;
 

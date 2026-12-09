@@ -1778,7 +1778,7 @@ fuCt("desk", "المكتب", [["جهة ستيفن", null, IT.deskS, 9], ["جهة
 fuCt("trash", "سلة المهملات", [["داخل السلة", null, IT.trash, 18]]);
 fuCt("books", "رف الكتب", [["المستوى الأول (بني)", "book", IT.books.slice(0, 6), 8], ["المستوى الثاني (سماوي)", "book", IT.books.slice(6, 12), 8], ["المستوى الثالث (أبيض)", "book", IT.books.slice(12), 8]]);
 fuCt("shelfA", "رف أمير", [["كتب أمير الجامعية", "book", IT.shelfA, 6]]);
-fuCt("hang", "العلّاقة خلف الباب", [["العلّاقة", "bag", IT.hanger, 4]]);
+fuCt("hang", "العلّاقة جنب الباب", [["العلّاقة", "bag", IT.hanger, 4]]);
 fuCt("sill", "عتبة النافذة", [["جنب الأصص", null, IT.sill, 3]]);
 fuCt("bedS", "سرير ستيفن", [["الوسائد", "pillow", IT.bedS.pw.concat(IT.bedS.pb), 2], ["الغطاء", "blanket", IT.bedS.duvet, 1], ["عند القدمين", "blanket", IT.bedS.foot, 1], ["تحت السرير · الصندوق الشفاف", null, IT.underS, 9]]);
 fuCt("bedA", "سرير أمير", [["الوسائد", "pillow", IT.bedA.pw, 2], ["الغطاء", "blanket", [], 1], ["عند القدمين", "blanket", IT.bedA.foot, 1], ["تحت السرير", null, IT.underA, 5]]);
@@ -1813,7 +1813,7 @@ fuAdd({ id: "desk", kind: "desk", n: "المكتب المشترك", x: 80, y: 29
 fuAdd({ id: "chairS", kind: "chair", n: "كرسي ستيفن", x: 90, y: 35, w: 6, d: 6, H: 9.5, col: "#d8c49c", frame: "#a8784a", seat: 1, hit: true });
 fuAdd({ id: "chairA", kind: "chair", n: "كرسي أمير", x: 90, y: 51, w: 6, d: 6, H: 9.5, col: "#4a4c58", frame: "#6a4a30", seat: 1, hit: true });
 fuAdd({ id: "trash", kind: "trash", n: "سلة المهملات", x: 81, y: 66, w: 5, d: 5, H: 6, ct: "trash" });
-fuAdd({ id: "hang", kind: "hanger", n: "العلّاقة المعدنية", x: 101, y: 72, w: 4, d: 4, H: 15, ct: "hang" });
+fuAdd({ id: "hang", kind: "hanger", n: "العلّاقة المعدنية", x: 104.5, y: 86, w: 4, d: 4, H: 9, ct: "hang", near: [103, 78, 7, 8] }); /* جنب الباب ولاصقة بالجدار الجنوبي: الجدار يغطيها وتبان بس لما يصير شفاف؛ شرق مفتاح النور عشان ما تغطيه */
 fuAdd({ id: "rug", kind: "rug", n: "السجادة الكريمية", x: 99, y: 31, w: 32, d: 26, H: 0, flat: 1 });
 fuAdd({ id: "win", kind: "window", n: "النافذة والأصص", x: 70, y: 30, w: 10, d: 40, H: 0, wall: "W", ct: "sill", near: [80, 28, 14, 44] });
 fuAdd({ id: "shelfA", kind: "shelfA", n: "رف أمير والمنبه", x: 136, y: 76, w: 12, d: 0, H: 0, wall: "S", ct: "shelfA", near: [131, 60, 19, 18] });

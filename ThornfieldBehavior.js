@@ -22377,7 +22377,7 @@ fuScene = function (C) {
 //   أي شي غير الأحذية والصنادل والشباشب يبان بشكله (أيقونته) واقف على الرف، بنفس حجم طبقة الإظهار (KM_F) مثل باقي الأثاث.
 //   المقاس الحقيقي: طوله متر، عمقه 34 سم، طوله 65 سم. الطبقات على 5 و 35 و 65 سم. كل رف يشيل 4 أزواج كبار تقريبًا.
 (function () { var o = FUID.lvShoesO; if (!o) return; o.x = 146; o.w = 3.4; o.y = 170; o.d = 10; o.H = 6.5; FU.forEach(function (q) { delete q._bx; }); })();
-var SR = { R: 16, k: 0.5, tiers: [{ si: 1, h: 6.5 }, { si: 2, h: 3.5 }, { si: 0, h: 0.5 }], wd: "#9a6438" };
+var SHR = { R: 16, k: 0.5, tiers: [{ si: 1, h: 6.5 }, { si: 2, h: 3.5 }, { si: 0, h: 0.5 }], wd: "#9a6438" };
 function srFoot(id) { var k = fuIK(id); return k == "shoe" || k == "sneaker" || k == "sandal" || k == "slipper" || k == "boot"; }
 function srSlip(id) { return String((PKDEF[id] || {}).item).indexOf("slip") >= 0; }
 function srW(id) { if (srFoot(id)) return wdKid(id) ? 1.75 : 2.2; var ic = kmIco(id); return ic ? Math.min(3, Math.max(0.5, ic.width * KM_F / FR)) : 1; } // نفس حجم طبقة الإظهار بكل الأثاث
@@ -22482,7 +22482,7 @@ function srPlank(g, x, y, w, h, c, rng, vert, front) {
 }
 // ---------- بالعالم (8 بكسل لكل وحدة) ----------
 HDP.shoerack = function (o, g, key, rng) {
-  var p = FR * 2, W = Math.round(o.w * p), D = Math.round(o.d * p), HH = Math.round(o.H * p), wd = SR.wd, top = srRow(1), mid = srRow(2), bot = srRow(0);
+  var p = FR * 2, W = Math.round(o.w * p), D = Math.round(o.d * p), HH = Math.round(o.H * p), wd = SHR.wd, top = srRow(1), mid = srRow(2), bot = srRow(0);
   // السطح العلوي: فراغات غامقة بين الألواح، ويبان منها لون اللي على الرف الأوسط
   fR(g, 0, 0, W, D, "#2a1a10");
   mid.forEach(function (u) { var c = srFoot(u.id) ? fuCol(u.id) : "#8a8070"; fR(g, 3, Math.round(u.x0 * p) + 3, W - 8, Math.round(u.w * p) - 6, hdS(c, -0.62)); });
@@ -22511,10 +22511,10 @@ HDP.shoerack = function (o, g, key, rng) {
   fP(g, 1, y0 + 30, hdS(wd, 0.32)); fP(g, 1, y0 + 41, hdS(wd, -0.3)); fR(g, 1, y0 + HH - 5, 2, 1, hdS(wd, -0.28)); // خدش ودعسة رجل قديمة على القائمة
 };
 // ---------- الصورة: الرف من قدام ومن فوق شوي ----------
-function srGeo() { var o = FUID.lvShoesO, R = SR.R, CW = Math.round((o.d + 3) * R), rx0 = Math.round(1.5 * R), band = Math.round(3.4 * R * SR.k), yF = 178;
+function srGeo() { var o = FUID.lvShoesO, R = SHR.R, CW = Math.round((o.d + 3) * R), rx0 = Math.round(1.5 * R), band = Math.round(3.4 * R * SHR.k), yF = 178;
   return { o: o, R: R, CW: CW, CH: 196, rx0: rx0, rx1: rx0 + Math.round(o.d * R), band: band, yF: yF, seam: yF - band, e: function (h) { return yF - Math.round(h * R); }, Z: 2 }; }
 function srBand(g, G, e, rng, last) {
-  var x0 = G.rx0, w = G.rx1 - G.rx0, b = G.band, sh = 6, gp = (b - 4 * sh) / 3, wd = SR.wd;
+  var x0 = G.rx0, w = G.rx1 - G.rx0, b = G.band, sh = 6, gp = (b - 4 * sh) / 3, wd = SHR.wd;
   fR(g, x0, e - b, w, b, last ? "#5a3a22" : "#3a2414");
   for (var i = 0; i < 4; i++) { var y = Math.round(e - b + i * (sh + gp)); srPlank(g, x0, y, w, sh, hdS(wd, -0.16 + i * 0.07), rng, 0, i == 3); }
   for (var d = 0; d < 10; d++) fP(g, x0 + rng() * w, e - b + rng() * 4, "#c8b494"); // غبار بالألواح الورانية
@@ -22522,7 +22522,7 @@ function srBand(g, G, e, rng, last) {
   for (var s = 0; s < 4; s++) fR(g, x0 + 3 + rng() * (w - 10), e + 1 + Math.floor(rng() * 2), 2 + rng() * 4, 1, hdS(wd, 0.22)); // خدوش من دق الأحذية
 }
 function srDrawUI(g, rng) {
-  var G = srGeo(), o = G.o, Rm = KM_ROOM.living, wd = SR.wd, L = {};
+  var G = srGeo(), o = G.o, Rm = KM_ROOM.living, wd = SHR.wd, L = {};
   wdWall(g, 0, 0, G.CW, G.seam, Rm.wall, rng); wdSkirt(g, G.seam, G.CW, "#f6eedd"); wdFloor(g, G.seam, G.CW, G.CH, Rm.flo, rng);
   fR(g, G.rx0 - 9, G.seam, G.rx1 - G.rx0 + 18, 3, "rgba(0,0,0,0.12)");
   for (var t = 0; t < 6; t++) fR(g, rng() * G.CW, G.yF + 4 + rng() * 12, 3 + rng() * 6, 1, hdS(Rm.flo, -0.18)); // آثار أحذية على الأرض قدام الرف
@@ -22530,8 +22530,8 @@ function srDrawUI(g, rng) {
   // الجنبين: القائمة الورانية فوق (أبعد وأغمق) والقدامية لتحت
   [G.rx0 - 9, G.rx1 + 1].forEach(function (x) { srPlank(g, x, et - 7, 8, G.seam - et + 7, sideC[0], rng, 1); fR(g, x, et - 7, 8, 2, hdS(wd, 0.2)); });
   // من تحت لفوق: كل رف ينرسم فوق اللي تحته، فاللي ورا بالرف الأوسط يبان تحت الرف العلوي
-  SR.tiers.slice().reverse().forEach(function (T) {
-    var e = G.e(T.h), up = SR.tiers.filter(function (t) { return t.h > T.h + 0.1; }).map(function (t) { return G.e(t.h) + 5; }).reduce(function (a, b) { return Math.max(a, b); }, -1e9); srBand(g, G, e, rng, T.si == 0);
+  SHR.tiers.slice().reverse().forEach(function (T) {
+    var e = G.e(T.h), up = SHR.tiers.filter(function (t) { return t.h > T.h + 0.1; }).map(function (t) { return G.e(t.h) + 5; }).reduce(function (a, b) { return Math.max(a, b); }, -1e9); srBand(g, G, e, rng, T.si == 0);
     [G.rx0 - 9, G.rx1 + 1].forEach(function (x) { srPlank(g, x, e - G.band, 8, G.band, hdS(wd, -0.1), rng, 1); }); // عارضة الجنب عند الرف
     var ty = e - Math.round(G.band * 0.12);
     var Uq = srRow(T.si).slice().sort(function (p, q) { return q.dz - p.dz; }); // البعيد أول
@@ -22551,7 +22551,7 @@ function srItemUI(g, G, u, e, ty) {
 var SR_HITS = {};
 function srScene(C) {
   var G = srGeo(), Z = G.Z, secs = [];
-  SR.tiers.forEach(function (T, ti) { var e = G.e(T.h), y0 = ti == 0 ? 20 : G.e(SR.tiers[ti - 1].h) + 6; secs[T.si] = { r: [G.rx0 * Z, y0 * Z, (G.rx1 - G.rx0) * Z, (e + 5 - y0) * Z], lay: "sr", sr: 1, tier: ti }; });
+  SHR.tiers.forEach(function (T, ti) { var e = G.e(T.h), y0 = ti == 0 ? 20 : G.e(SHR.tiers[ti - 1].h) + 6; secs[T.si] = { r: [G.rx0 * Z, y0 * Z, (G.rx1 - G.rx0) * Z, (e + 5 - y0) * Z], lay: "sr", sr: 1, tier: ti }; });
   return { W: G.CW * Z, H: G.CH * Z, secs: secs, bg: function (g, S, C2, rng) {
     var c = mk(G.CW, G.CH), cg = c.getContext("2d"); cg.imageSmoothingEnabled = false; SR_HITS = srDrawUI(cg, mul(hs("lvShoesO") + 5));
     g.imageSmoothingEnabled = false; g.drawImage(c, 0, 0, G.CW * Z, G.CH * Z); c.width = 0;
@@ -22568,7 +22568,7 @@ var _fuPutAtSR = fuPutAt;
 fuPutAt = function (ct, si, hh, x, y) {
   var it = PS.hands[hh], id = it && it.id; if (ct != "lvShoes" || !id || !FUID.lvShoesO) return _fuPutAtSR(ct, si, hh, x, y);
   if (!srFoot(id) && fuVol(id) > 4) { log("ما في مكان لـ" + fuItName(id) + " على رف الأحذية."); return false; }
-  var G = srGeo(), o = G.o, T = SR.tiers.filter(function (t) { return t.si == si; })[0], e = G.e(T ? T.h : 0.5), w = srW(id), U = srRow(si);
+  var G = srGeo(), o = G.o, T = SHR.tiers.filter(function (t) { return t.si == si; })[0], e = G.e(T ? T.h : 0.5), w = srW(id), U = srRow(si);
   var want = x != null ? (x / G.Z - G.rx0) / G.R : SR_END + w / 2, dz = y != null && !srFoot(id) ? Math.max(0, Math.min(1, (e - 3 - y / G.Z) / (G.band - 7))) : 0;
   var cx = srFree(U, w, want, o.d); if (cx == null) { log("الرف هذا مليان. جرّب رف ثاني."); return false; }
   var ok = _fuPutAtSR(ct, si, hh, x, y);

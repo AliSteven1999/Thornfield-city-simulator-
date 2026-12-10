@@ -12441,7 +12441,7 @@ function stArt(FF) {
   var WF = null, WFN = "decorate/walls and floors /warm_beige_wall.png", wfOK = iOK(WFN);
   function wallF() { // نقشة جدار الدور الأرضي الفعلية (بكسلين لكل وحدة)
     if (WF) return WF; if (!wfOK) return "#e1c597";
-    WF = g.createPattern(IIMG[WFN], "repeat"); try { WF.setTransform(new DOMMatrix([K / 2, 0, 0, K / 2, 0, 0])); } catch (e3) {} return WF;
+    WF = g.createPattern(IIMG[WFN], "repeat"); var wk = IIMG[WFN].txK ? K / IIMG[WFN].txK : K / 2; try { WF.setTransform(new DOMMatrix([wk, 0, 0, wk, 0, 0])); } catch (e3) {} return WF; // v57: لوحة المادة 8 بكسل لكل وحدة
   }
   if (FF == 0) { stArt0(P, px, wood, carpet, rod, rng, K); ST_ART[0] = cv2; return cv2; }
   // الجزء العلوي: 8 درجات تنزل شرقًا
@@ -19412,7 +19412,7 @@ function gwTrans(R) {
 function gwBakeWalls(b, f) {
   var runs = gwRuns().filter(function (R) { return R.f == f; }); if (!runs.length) return;
   var T = WALLH, W = b.w * AP, H = b.h * AP, w0 = b.wimg && b.wimg[f]; if (!w0) return;
-  var I = 8, Wc = w0;
+  var I = Math.max(8, Math.round(w0.width / W)), Wc = w0; // v57: الدور ممكن ينخبز بدقة 16
   if (w0.width < W * I) { Wc = mk(W * I, (H + T) * I); var g0 = Wc.getContext("2d"); g0.imageSmoothingEnabled = false; g0.drawImage(w0, 0, 0, Wc.width, Wc.height); b.wimg[f] = Wc; }
   var g = Wc.getContext("2d"), S = AP * I, rows = b.maps[f];
   function at(c, r) { if (r < 0 || r >= b.h || c < 0 || c >= b.w) return " "; return rows[r].charAt(c); }
@@ -26971,6 +26971,349 @@ KA.atape = { box: function () { return [4.4, 3.2, 1.9]; }, d: function () { retu
     p.R(rx + 0.3, cy + 1.4, 0.5, 0.25, "rgba(200,226,240,0.95)"); }
 };
 // @@V56_END
+// @@V57_BEGIN
+// ======================================================================
+// ---------- v57: أرضيات وجدران بيت نجيم بدقة عالية (8 بكسل لكل وحدة عالم، مثل السجاد والدرج) ----------
+//   1) المواد تُرسم بالكود بكسلًا بكسلًا (لا صور مكبّرة): ألواح خشب بعروق وعقد ومسامير وحواف مشطوفة،
+//      بلاط بحبيبات وفواصل، وسيراميك لامع، ولياسة بأثر الرولة.
+//   2) الدور يُخبز بدقة 16 بكسل لكل وحدة مخطط (= 8 بكسل لكل وحدة عالم)، فكل بكسل من المادة يقابل بكسلًا واحدًا.
+//   3) فوق المادة عيوب فريدة لكل غرفة (لا تتكرر): لوح طالع، لوح مكسور، شق مع العروق، خدوش سحب،
+//      بلاطة مفطورة، زاوية بلاطة مكسورة، وبالجدران: شقوق شعرية، قشور طلاء، آثار احتكاك، ثقوب مسامير، ترقيع.
+//      العيوب توضع في أماكن ظاهرة، لا تحت الأثاث ولا تحت السجاد.
+//   4) وجه كل جدار يُرسم من جديد: لياسة + ظل السقف + وزرة مطلية، والمطبخ سيراميك تحت وطلاء فوق، والحمام بلاط كامل.
+//   5) صور الأثاث (wdFloor وwdWall) تأخذ المواد نفسها، فالصورة تطابق العالم.
+// ======================================================================
+var TX_K = 8, TX_BIR = 16, TX_MAT = {}, TX_INFO = {}, TX_READY = 0, TX_D = "decorate/walls and floors /";
+function txH(x, y, s) { var h = (Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + Math.imul(s | 0, 1440662683)) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16; return (h >>> 0) / 4294967296; }
+// ضجيج ناعم يلتف على نفسه (px، py: الدورة بعدد خلايا الشبكة) فتتصل حواف المادة بلا خط
+function txVN(x, y, px, py, s) {
+  var x0 = Math.floor(x), y0 = Math.floor(y), fx = x - x0, fy = y - y0, xa = ((x0 % px) + px) % px, ya = ((y0 % py) + py) % py, xb = (xa + 1) % px, yb = (ya + 1) % py;
+  fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
+  var a = txH(xa, ya, s), b = txH(xb, ya, s), c = txH(xa, yb, s), d = txH(xb, yb, s);
+  return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy;
+}
+function txFbm(x, y, px, py, s, oct) { var v = 0, A = 0.5, n = 0; for (var o = 0; o < oct; o++) { v += A * txVN(x, y, px, py, s + o * 101); n += A; x *= 2; y *= 2; px *= 2; py *= 2; A *= 0.5; } return v / n; }
+function txBuf(S, H) { H = H || S; return { S: S, H: H, d: new Uint8ClampedArray(S * H * 4) }; }
+function txPut(B, x, y, r, g, b) { var i = (y * B.S + x) * 4; B.d[i] = r; B.d[i + 1] = g; B.d[i + 2] = b; B.d[i + 3] = 255; }
+function txMulPx(B, x, y, f) { x = ((x % B.S) + B.S) % B.S; y = ((y % B.H) + B.H) % B.H; var i = (y * B.S + x) * 4; B.d[i] *= f; B.d[i + 1] *= f; B.d[i + 2] *= f; }
+// naturalWidth = عرض المساحة اللي يغطيها tiles بإعداد الغرفة (حتى تبقى الكثافة بكسل لكل بكسل)، txK = بكسل لكل وحدة
+function txOut(B, nw) { var c = mk(B.S, B.H), g = c.getContext("2d"), im = g.createImageData(B.S, B.H); im.data.set(B.d); g.putImageData(im, 0, 0); c.naturalWidth = nw || B.S; c.naturalHeight = nw || B.H; c.complete = true; c.txK = TX_K; return c; }
+
+function txRing(p, u, vv) {
+  var r = vv * 0.3 + 4.2 * txVN(u / 46 + p.ph, 0.5, 1e6, 1e6, p.sd) + 1.3 * txVN(u / 15 + p.ph, 0.5, 1e6, 1e6, p.sd + 7);
+  if (p.kn) { var dx = (u - p.kn.u) / p.kn.rx, dy = (vv + 1 - p.kn.v) / p.kn.ry; r += 2.6 / (1 + dx * dx + dy * dy); }
+  return r;
+}
+// ---------- خشب: ألواح عرضها 9 بكسل (22 سم) وطولها 1.2 إلى 3 م، بعروق ممطوطة وعقد ومسامير ----------
+function txWood(S, base, seed) {
+  var PW = 9, NR = S / PW, B = txBuf(S), C = hexRGB(base), rows = [], rng = mul(seed), j, k, x, y;
+  for (j = 0; j < NR; j++) {
+    var n = Math.round(S / 84), w = [], sw = 0, L = [], acc = 0, ext = S - 48 * n, st = Math.floor(rng() * S), idx = new Int16Array(S), s0 = [], P = [];
+    for (k = 0; k < n; k++) { w.push(0.25 + rng()); sw += w[k]; }
+    for (k = 0; k < n; k++) { var l = k == n - 1 ? S - acc : 48 + Math.round(ext * w[k] / sw); L.push(l); acc += l; }
+    for (k = 0, acc = st; k < n; k++) {
+      s0.push(acc % S); for (x = 0; x < L[k]; x++) idx[(acc + x) % S] = k; acc += L[k];
+      P.push({ t: (rng() - 0.5) * 0.2, hu: rng() - 0.5, sd: 1 + Math.floor(rng() * 9e5), ph: rng() * 50, kn: rng() < 0.12 ? { u: 10 + rng() * (L[k] - 20), v: 2.4 + rng() * 3.2, rx: 2.2 + rng() * 2.4, ry: 1.3 + rng() * 0.9 } : null, nl: rng() < 0.16 });
+    }
+    rows.push({ s0: s0, L: L, idx: idx, P: P });
+  }
+  var WR = new Float32Array((S >> 2) * (S >> 2)); for (y = 0; y < S >> 2; y++) for (x = 0; x < S >> 2; x++) WR[y * (S >> 2) + x] = (txFbm(x * 32 / S, y * 32 / S, 8, 8, seed + 9, 2) - 0.5) * 0.05;
+  var RG = new Float32Array(S * S); // قيمة الحلقات لكل بكسل مرة وحدة (أسرع)
+  for (y = 0; y < S; y++) { j = (y / PW) | 0; var ly0 = y - j * PW, R0 = rows[j]; if (!ly0) continue; for (x = 0; x < S; x++) { k = R0.idx[x]; RG[y * S + x] = txRing(R0.P[k], (x - R0.s0[k] + S) % S, ly0 - 1); } }
+  for (y = 0; y < S; y++) {
+    j = (y / PW) | 0; var ly = y - j * PW, R = rows[j];
+    for (x = 0; x < S; x++) {
+      k = R.idx[x]; var p = R.P[k], u = (x - R.s0[k] + S) % S, len = R.L[k], f, nail = 0, d2 = 9;
+      if (ly == 0) f = 0.6; // الفاصل بين صفين
+      else if (u == 0) f = 0.63; // الفاصل بين لوحين
+      else {
+        // العروق خطوط كنتور متصلة لدالة حلقات الشجرة: تتقوس مثل القوس (cathedral) وتلف حول العقدة
+        var vv = ly - 1, r0 = RG[y * S + x], rD = ly < PW - 1 ? RG[(y + 1) * S + x] : txRing(p, u, vv + 1), rR = u + 1 < len ? RG[y * S + (x + 1) % S] : txRing(p, u + 1, vv);
+        if (p.kn) { var dx = (u - p.kn.u) / p.kn.rx, dy = (vv + 1 - p.kn.v) / p.kn.ry; d2 = dx * dx + dy * dy; }
+        var line = Math.floor(r0) != Math.floor(rD) || Math.floor(r0) != Math.floor(rR), half = Math.floor(r0 + 0.5) != Math.floor(rD + 0.5);
+        var fr = r0 - Math.floor(r0);
+        f = 1 + p.t + (line ? -0.15 : half ? 0.04 : 0) + (fr < 0.35 ? -0.025 : 0); // خشب الصيف الغامق وخشب الربيع الفاتح
+        f += (txVN(u / 4 + p.ph, vv * 1.4, 1e6, 1e6, p.sd + 3) - 0.5) * 0.04 + (txH(x, y, seed + 5) - 0.5) * 0.018; // ألياف ومسام
+        if (d2 < 0.3) f = 1 + p.t - 0.42; else if (d2 < 1) f = 1 + p.t - 0.27 + d2 * 0.1; else if (d2 < 1.6) f -= 0.06;
+        if (ly == 1) f += 0.07; else if (ly == PW - 1) f -= 0.06; // حافة مشطوفة: ضوء فوق وظل تحت
+        if (u == 1) f += 0.05; else if (u == len - 1) f -= 0.05;
+        if (p.nl && (u == 3 || u == len - 4) && (ly == 3 || ly == 6)) nail = 1;
+      }
+      f += WR[(y >> 2) * (S >> 2) + (x >> 2)]; // تآكل خفيف من المشي
+      f = Math.round(f * 30) / 30;
+      if (nail) f = Math.min(f, 0.74); // رأس مسمار غاطس بلون الخشب الغامق
+      var hu = p.hu * 0.05;
+      txPut(B, x, y, C[0] * f * (1 + hu), C[1] * f, C[2] * f * (1 - hu * 1.5));
+    }
+  }
+  for (k = 0; k < S * S / 2200; k++) { // خدوش فاتحة قصيرة ونقر غامقة
+    var sx = Math.floor(rng() * S), sy = Math.floor(rng() * S), ln = 3 + Math.floor(rng() * 11), sl = (rng() - 0.5) * 0.6;
+    if (rng() < 0.3) { txMulPx(B, sx, sy, 0.82); continue; }
+    for (var t = 0; t < ln; t++) { var yy = sy + Math.round(t * sl); if (((yy % PW) + PW) % PW == 0) break; txMulPx(B, sx + t, yy, 1.09); }
+  }
+  return { B: B, rows: rows, PW: PW, S: S, kind: "wood", base: base };
+}
+// ---------- بلاط: kind 0 بورسلان المطبخ المرقّط، 1 بلاط الحمام الداكن المانع للانزلاق، 2 سيراميك الجدار الأبيض اللامع ----------
+function txTiles(S, T, ox, oy, base, grout, seed, kind) {
+  var B = txBuf(S), C = hexRGB(base), G = hexRGB(grout), x, y;
+  for (y = 0; y < S; y++) for (x = 0; x < S; x++) {
+    var lx = ((x - ox) % T + T) % T, ly = ((y - oy) % T + T) % T, tx = Math.floor((x - ox) / T), ty = Math.floor((y - oy) / T), n = S / T;
+    tx = ((tx % n) + n) % n; ty = ((ty % n) + n) % n;
+    if (lx == 0 || ly == 0) { var gf = 1 + (txH(x, y, seed + 1) - 0.5) * 0.08; txPut(B, x, y, G[0] * gf, G[1] * gf, G[2] * gf); continue; }
+    var f = 1 + (txH(tx, ty, seed) - 0.5) * (kind == 1 ? 0.1 : 0.05), h = txH(x, y, seed + 2);
+    if (kind == 0) { f += h < 0.05 ? -0.09 : h < 0.09 ? 0.05 : 0; f += (txFbm(x * 16 / S, y * 16 / S, 16, 16, seed + 4, 2) - 0.5) * 0.06; }
+    else if (kind == 1) { f += (h - 0.5) * 0.12; if (lx % 3 == 1 && ly % 3 == 1) f += 0.1; }
+    else { f += (h - 0.5) * 0.02; if ((lx == 2 && ly <= 3 && ly >= 2) || (ly == 2 && lx == 3)) f += 0.035; }
+    if (lx == 1 || ly == 1) f += kind == 1 ? 0.08 : 0.04; else if (lx == T - 1 || ly == T - 1) f -= kind == 1 ? 0.1 : 0.045;
+    f = Math.round(f * 40) / 40;
+    txPut(B, x, y, C[0] * f, C[1] * f, C[2] * f);
+  }
+  return { B: B, S: S, T: T, ox: ox, oy: oy, kind: kind, base: base, grout: grout };
+}
+// ---------- لياسة مطلية: حبيبات دقيقة وأثر رولة عمودي خفيف (خريطة سطوع تتلوّن حسب لون الغرفة) ----------
+var TX_PL = null;
+function txPlasterMap() {
+  if (TX_PL) return TX_PL; var S = 256, m = new Float32Array(S * S);
+  for (var y = 0; y < S; y++) for (var x = 0; x < S; x++) {
+    var f = 1 + (txFbm(x * 16 / S, y * 16 / S, 16, 16, 71, 3) - 0.5) * 0.05 + (txH(x, y, 72) - 0.5) * 0.024 + (txVN(x * 11 / S, y * 2 / S, 11, 2, 73) - 0.5) * 0.03;
+    m[y * S + x] = Math.round(f * 70) / 70;
+  }
+  return (TX_PL = { m: m, S: S });
+}
+var TX_PLC = {};
+function txPlaster(c, nw) {
+  var key = c + ":" + (nw || 0); if (TX_PLC[key]) return TX_PLC[key];
+  var M = txPlasterMap(), B = txBuf(M.S), C = hexRGB(c);
+  for (var i = 0; i < M.S * M.S; i++) { var f = M.m[i]; B.d[i * 4] = C[0] * f; B.d[i * 4 + 1] = C[1] * f; B.d[i * 4 + 2] = C[2] * f; B.d[i * 4 + 3] = 255; }
+  return (TX_PLC[key] = txOut(B, nw));
+}
+// ---------- تجهيز المواد وتسجيلها مكان صور الغرف ----------
+var TX_WALLC = { "beige_wall.png": "#ecd7ba", "cream_wall.png": "#f0e2c4", "light_pink_wall.png": "#f1cfd6", "warm_beige_wall.png": "#e3c699", "kitchen_wall_ceramic.png": "#e2c9a0" };
+function txMats() {
+  if (TX_READY) return; TX_READY = 1;
+  var WS = 1008, KS = 384, BS = 240, D = TX_D;
+  // البلاط يبدأ من زاوية الغرفة (المطبخ: x 90، الحمام: x 10)، فأول بلاطة عند الجدار كاملة
+  var wl = txWood(WS, "#c99a62", 11), ww = txWood(WS, "#b4703e", 23), kf = txTiles(KS, 24, 0, 0, "#d9dbdd", "#a8acb0", 31, 0), bf = txTiles(BS, 12, 8, 0, "#55575d", "#303135", 41, 1), bw = txTiles(BS, 10, 0, 0, "#f4f5f6", "#d5d9dc", 43, 2);
+  [[D + "light_brown_wood_planks_128.png", wl, WS], [D + "warm_brown_wood_planks_128.png", ww, WS], [D + "kitchen_tile_gray.png", kf, KS], [D + "bath_floor_dark.png", bf, BS], [D + "bath_wall_white.png", bw, BS]].forEach(function (a) { TX_INFO[a[0]] = a[1]; TX_MAT[a[0]] = txOut(a[1].B, a[2]); a[1].B = null; });
+  var spanOf = {};
+  for (var rk in INTR.rooms) { if (rk.indexOf("s4/") != 0) continue; var cfg = INTR.rooms[rk], inf = TX_INFO[cfg.floor]; if (!inf) continue; cfg.tiles = inf.S / 80; cfg.res = TX_BIR; if (cfg.wall) spanOf[cfg.wall] = inf.S; }
+  for (var wf in TX_WALLC) { var fn = D + wf; TX_MAT[fn] = txPlaster(TX_WALLC[wf], spanOf[fn] || WS); }
+}
+function txInstall() { txMats(); for (var fn in TX_MAT) IIMG[fn] = TX_MAT[fn]; }
+if (typeof gbImg == "function") gbImg = (function (prev) { return function (fn) { try { txInstall(); } catch (e) {} return prev(fn); }; })(gbImg);
+
+// ---------- وجه الجدار (مرسوم من جديد بالدقة العالية) ----------
+function txFace(g, x, y, w, h, cfg, rk, hWin, rng) {
+  var wfn = cfg.wall, inf = TX_INFO[wfn], i, k, base = TX_WALLC[(wfn || "").split("/").pop()] || "#e8d6b8";
+  g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.imageSmoothingEnabled = false; // سياق الخبز مكبّر ×16، نرسم ببكسل الكانفس
+  var skH = 9, top = y, bot = y + h;
+  if (hWin) { // نافذة: نرسم فقط الشريط فوقها والجزء تحت العتبة (الزجاج والإطار من الرسم الأصلي)
+    g.beginPath(); g.rect(x, y, w, 16); g.rect(x, y + h - 32, w, 32); g.clip();
+  }
+  if (rk == "gbath") { // الحمام: بلاط أبيض 25 سم من الأرض للسقف، وصف رمادي بالأسفل
+    var sk = 16, T = 10;
+    fR(g, x, bot - sk, w, sk, GB_SKIRT);
+    for (var sx = Math.floor(x / 20) * 20; sx < x + w; sx += 20) { fR(g, sx, bot - sk, 1, sk, hdS(GB_SKIRT, -0.16)); fR(g, sx + 1, bot - sk + 1, 18, 1, hdS(GB_SKIRT, 0.1)); fR(g, sx + 1, bot - 2, 18, 1, hdS(GB_SKIRT, -0.08)); }
+    fR(g, x, bot - sk, w, 1, hdS(GB_SKIRT, -0.2)); fR(g, x, bot - 1, w, 1, hdS(GB_SKIRT, -0.3));
+    for (var ty = bot - sk - T; ty > top - T; ty -= T) for (var tx = Math.floor(x / T) * T; tx < x + w; tx += T) {
+      var tf = 1 + (txH(tx, ty, 43) - 0.5) * 0.04, tc = hdS("#f4f5f6", tf - 1);
+      fR(g, tx, ty, T, T, "#d5d9dc"); fR(g, tx + 1, ty + 1, T - 1, T - 1, tc); fR(g, tx + 1, ty + 1, T - 1, 1, hdS(tc, 0.5)); fR(g, tx + T - 1, ty + 1, 1, T - 1, hdS(tc, -0.05)); fR(g, tx + 2, ty + 2, 2, 1, "#ffffff"); fP(g, tx + 2, ty + 3, "#ffffff");
+    }
+    if (rng() < 0.35) { var ct = Math.floor((x + 4 + rng() * (w - 8)) / T) * T, cr = bot - sk - T * (2 + Math.floor(rng() * 5)); txCrackRect(g, ct + 1, cr + 1, T - 1, T - 1, "rgba(120,126,132,0.9)", "rgba(255,255,255,0.9)", rng); }
+  } else if (rk == "kitchen") { // المطبخ: سيراميك أبيض 1.2 م + حلية خشب + طلاء بيج دافئ
+    var cer = 48, tr = 4, beY = bot - cer - tr;
+    g.fillStyle = g.createPattern(TX_MAT[wfn], "repeat"); g.fillRect(x, top, w, beY - top);
+    fR(g, x, beY, w, tr, "#5a3a22"); fR(g, x, beY, w, 1, "#7a5232"); fR(g, x, beY + tr - 1, w, 1, "#3e2616");
+    for (var cx = x; cx < x + w; cx += 7) { var jj = txH(cx, 3, 77); if (jj < 0.4) fR(g, cx + 1, beY + 1, 2 + Math.floor(jj * 8), 1, "#6a4428"); }
+    var c0 = beY + tr; fR(g, x, c0, w, cer, "#d6d2ca");
+    for (var t2 = 0; t2 < cer; t2 += 8) for (var u2 = Math.floor(x / 8) * 8; u2 < x + w; u2 += 8) {
+      var q = txH(u2, c0 + t2, 51), cc = q < 0.2 ? "#eeebe4" : "#f6f4f0"; fR(g, u2 + 1, c0 + t2 + 1, 7, 7, cc); fR(g, u2 + 1, c0 + t2 + 1, 7, 1, "#fbfaf7"); fR(g, u2 + 7, c0 + t2 + 1, 1, 7, hdS(cc, -0.04)); fR(g, u2 + 2, c0 + t2 + 2, 2, 1, "#ffffff"); fP(g, u2 + 2, c0 + t2 + 3, "#ffffff");
+    }
+    fR(g, x, bot - 1, w, 1, "#b8b4ac");
+    if (rng() < 0.45) { var kx = Math.floor((x + 2 + rng() * (w - 4)) / 8) * 8, ky = c0 + 8 * Math.floor(rng() * 5); txCrackRect(g, kx + 1, ky + 1, 7, 7, "rgba(110,104,96,0.9)", "rgba(255,255,255,0.95)", rng); }
+    if (rng() < 0.3) { var kx2 = Math.floor((x + 2 + rng() * (w - 4)) / 8) * 8 + 1, ky2 = c0 + 8 * (1 + Math.floor(rng() * 4)) + 1; fR(g, kx2, ky2, 2, 1, "#a8a196"); fP(g, kx2, ky2 + 1, "#a8a196"); fP(g, kx2 + 2, ky2, "#e4e0d8"); } // زاوية مقشورة
+    txWallMarks(g, x, top + 6, w, beY - top - 10, base, rng, 0);
+  } else {
+    g.fillStyle = g.createPattern(TX_MAT[wfn] || txPlaster(base), "repeat"); g.fillRect(x, top, w, h);
+    // الوزرة المطلية (نفس صورة الأثاث): ضوء فوق، حز، وظل عند الأرض
+    var sc = "#f3ead8", s0 = bot - skH;
+    fR(g, x, s0, w, skH, sc); fR(g, x, s0, w, 1, hdS(sc, 0.1)); fR(g, x, s0 + 2, w, 1, hdS(sc, -0.06)); fR(g, x, bot - 1, w, 1, hdS(sc, -0.25));
+    fR(g, x, s0 - 1, w, 1, hdS(base, -0.16));
+    for (i = 0; i < w; i += 3) { var sj = txH(x + i, s0, 61); if (sj < 0.08) fR(g, x + i, s0 + 3 + Math.floor(sj * 50) % 4, 2 + Math.floor(sj * 30), 1, "rgba(90,80,70,0.22)"); } // خدوش أحذية على الوزرة
+    txWallMarks(g, x, top + 5, w, s0 - top - 6, base, rng, 1);
+  }
+  // ظل السقف أعلى الجدار
+  fR(g, x, top, w, 1, hdS(base, -0.14)); fR(g, x, top + 1, w, 1, hdS(base, 0.07)); fR(g, x, top + 2, w, 2, "rgba(70,45,22,0.05)"); // حافة الجدار: خط غامق ثم ضوء
+  g.restore();
+}
+// عيوب الجدار: شق شعري، قشرة طلاء، أثر احتكاك فوق الوزرة، ثقب مسمار، ترقيع بلون أفتح شوي
+function txWallMarks(g, x, y, w, h, base, rng, skirt) {
+  if (h < 12 || w < 12) return;
+  var dk = hdS(base, -0.22), lt = hdS(base, 0.18);
+  if (rng() < 0.13) { // شق شعري ينزل مايل من فوق
+    var cx = x + 6 + rng() * (w - 12), cy = y, n = 14 + Math.floor(rng() * 24), dir = rng() < 0.5 ? -1 : 1;
+    for (var i = 0; i < n && cy < y + h; i++) { fP(g, cx, cy, dk); if (rng() < 0.35) fP(g, cx + 1, cy, lt); cy += 1; if (rng() < 0.45) cx += dir; if (rng() < 0.12) dir = -dir; if (rng() < 0.08) { fP(g, cx - dir, cy + 1, dk); fP(g, cx - 2 * dir, cy + 2, dk); } }
+  }
+  if (rng() < 0.16) { // قشرة طلاء: يبان تحتها لياسة بيضا رمادية
+    var px = x + 4 + rng() * (w - 10), py = y + 4 + rng() * (h - 10), pw = 2 + Math.floor(rng() * 3), ph = 1 + Math.floor(rng() * 2), pc = hdS(base, 0.3);
+    fR(g, px, py, pw, ph, pc); fR(g, px + 1, py + ph - 1, pw - 1, 1, hdS(base, 0.12)); fR(g, px - 1, py, 1, ph, lt); fR(g, px, py + ph, pw, 1, dk); fP(g, px + pw, py + 1, dk);
+  }
+  if (skirt && rng() < 0.4) { // أثر احتكاك (كرسي، حقيبة) فوق الوزرة
+    var sx = x + rng() * (w - 14), sy = y + h - 3 - Math.floor(rng() * 5), sw = 6 + Math.floor(rng() * 10);
+    for (var j = 0; j < sw; j++) { if (rng() < 0.75) fP(g, sx + j, sy + (rng() < 0.3 ? 1 : 0), "rgba(80,70,62,0.2)"); if (rng() < 0.3) fP(g, sx + j, sy - 1, "rgba(80,70,62,0.12)"); }
+  }
+  if (rng() < 0.22) { var nx = x + 6 + rng() * (w - 12), ny = y + 10 + rng() * (h * 0.5); fP(g, nx, ny, hdS(base, -0.45)); fP(g, nx, ny + 1, lt); fP(g, nx + 1, ny, hdS(base, -0.12)); } // ثقب مسمار قديم
+  if (rng() < 0.12) { var rx = x + rng() * (w - 14), ry = y + 6 + rng() * (h - 16); fR(g, rx, ry, 9 + Math.floor(rng() * 5), 6 + Math.floor(rng() * 4), "rgba(255,250,240,0.16)"); } // ترقيع ودهان جديد
+}
+// شق داخل مستطيل (بلاطة): نقطة صدمة وفروع تمشي لين حافة البلاطة
+function txCrackRect(g, x, y, w, h, dark, light, rng) {
+  var ix = x + 1 + Math.floor(rng() * (w - 2)), iy = y + 1 + Math.floor(rng() * (h - 2)), nb = 2 + Math.floor(rng() * 3);
+  for (var b = 0; b < nb; b++) {
+    var a = rng() * 6.283, px = ix, py = iy, n = Math.max(w, h) + 4;
+    for (var i = 0; i < n; i++) {
+      var X = Math.round(px), Y = Math.round(py); if (X < x || Y < y || X >= x + w || Y >= y + h) break;
+      fP(g, X, Y, dark); if (rng() < 0.3 && X + 1 < x + w) fP(g, X + 1, Y + 1 < y + h ? Y + 1 : Y, light);
+      a += (rng() - 0.5) * 0.9; px += Math.cos(a); py += Math.sin(a);
+    }
+  }
+  fP(g, ix, iy, dark);
+}
+
+// ---------- عيوب الأرضية الفريدة لكل غرفة ----------
+function txWoodAt(inf, X, Y) { // اللوح تحت بكسل الكانفس (X، Y)
+  var S = inf.S, u = ((X % S) + S) % S, v = ((Y % S) + S) % S, j = Math.floor(v / inf.PW), R = inf.rows[j], k = R.idx[u], off = (u - R.s0[k] + S) % S;
+  return { x0: X - off, y0: Y - (v - j * inf.PW), L: R.L[k] };
+}
+// لوح طالع: الطرف يرتفع تدريجيًا فيتزحزح لفوق (منظور من فوق)، ويبان جنبه وتحته فراغ غامق وظل
+function txRaise(g, cv, X0, Y0, L, rng) {
+  var dir = rng() < 0.5 ? 1 : -1, PW = 9, tmp = mk(L, PW); tmp.getContext("2d").drawImage(cv, X0, Y0, L, PW, 0, 0, L, PW); // نسخة واحدة من اللوح (النسخ من الكانفس لنفسه بطيء)
+  for (var t = 0; t < L; t++) {
+    var a = dir > 0 ? t / (L - 1) : 1 - t / (L - 1), e = Math.max(0, (a - 0.3) / 0.7); if (e <= 0) continue;
+    var s = Math.round(e * 2.6), X = X0 + t;
+    if (s > 0) {
+      g.drawImage(tmp, t, 1, 1, PW - 1, X, Y0 + 1 - s, 1, PW - 1); // اللوح نفسه مرفوع
+      fR(g, X, Y0 + PW - s, 1, 1, "#7a5232"); if (s > 1) fR(g, X, Y0 + PW - s + 1, 1, s - 1, "#22150b"); // جنب اللوح ثم الفراغ تحته
+    }
+    fR(g, X, Y0 + 1 - s, 1, 1, "rgba(255,240,210," + (0.2 + e * 0.25).toFixed(3) + ")"); // الحافة العليا تلمع
+    fR(g, X, Y0 + 2 - s, 1, PW - 2, "rgba(255,236,200," + (e * 0.1).toFixed(3) + ")");
+    fR(g, X, Y0 + PW, 1, 1 + Math.round(e * 1.6), "rgba(25,12,4," + (0.18 + e * 0.22).toFixed(3) + ")"); // ظله على اللوح اللي جنوبه
+  }
+  var ex = dir > 0 ? X0 + L - 1 : X0, sE = 3;
+  fR(g, ex, Y0 + 1 - sE, 1, PW - 1, "#d9ae78"); fR(g, ex, Y0 + 1 - sE, 1, 1, "#ecc894"); // مقطع اللوح الخام عند الطرف المرفوع
+  fR(g, ex + dir, Y0 - 1, 1, PW + 1, "rgba(20,10,4,0.7)"); fR(g, ex + 2 * dir, Y0, 1, PW, "rgba(20,10,4,0.25)");
+}
+// لوح مكسور: كسر متعرّج بعرض اللوح، قطعة ناقصة يبان تحتها الأساس الغامق، وشظايا فاتحة
+function txBreak(g, X0, Y0, L, rng) {
+  var PW = 9, cx = X0 + Math.round(L * (0.3 + rng() * 0.4)), x = cx, side = rng() < 0.5 ? -1 : 1, hw = 2 + Math.floor(rng() * 3), path = [];
+  for (var yy = Y0 + 1; yy < Y0 + PW; yy++) { if (rng() < 0.55) x += rng() < 0.5 ? -1 : 1; path.push([x, yy]); }
+  path.forEach(function (p, i) {
+    var gap = i >= 2 && i <= PW - 3 ? Math.max(0, hw - Math.abs(i - (PW >> 1)) + (rng() < 0.4 ? 1 : 0)) : 0;
+    if (gap > 0) { // الجزء الناقص
+      var gx = side > 0 ? p[0] + 1 : p[0] - gap; fR(g, gx, p[1], gap, 1, "#2b1d12"); if (rng() < 0.5) fP(g, gx + Math.floor(rng() * gap), p[1], "#3a291b");
+      fP(g, side > 0 ? p[0] + gap + 1 : p[0] - gap - 1, p[1], "#e0b884"); // حافة الكسر الخام
+    }
+    fP(g, p[0], p[1], "#1c1109"); if (rng() < 0.45) fP(g, p[0] - side, p[1], "#e6c18e");
+  });
+  for (var s = 0; s < 3; s++) { var sp = path[1 + Math.floor(rng() * (path.length - 2))]; fP(g, sp[0] + side * (1 + Math.floor(rng() * 2)), sp[1], "#efcf9c"); } // شظايا
+  fR(g, side > 0 ? cx + 2 : X0, Y0 + 1, side > 0 ? X0 + L - cx - 2 : cx - X0 - 2, PW - 1, "rgba(0,0,0,0.07)"); // القطعة المكسورة نازلة شوي
+}
+// شق مع العروق يبدأ من طرف اللوح
+function txSplit(g, X0, Y0, L, rng) {
+  var dir = rng() < 0.5 ? 1 : -1, x = dir > 0 ? X0 + 1 : X0 + L - 2, y = Y0 + 3 + Math.floor(rng() * 4), n = Math.floor(L * (0.3 + rng() * 0.4));
+  for (var i = 0; i < n; i++) { var a = 1 - i / n; fP(g, x, y, "rgba(28,16,8," + (0.35 + a * 0.5).toFixed(3) + ")"); if (a > 0.5 && rng() < 0.4) fP(g, x, y - 1, "rgba(255,230,190,0.35)"); x += dir; if (rng() < 0.15) y += rng() < 0.5 ? -1 : 1; y = Math.max(Y0 + 2, Math.min(Y0 + 7, y)); }
+}
+// خدوش سحب (كرسي أو أثاث انسحب): خطوط طويلة متوازية فاتحة
+function txDrag(g, X, Y, rng) {
+  var n = 2 + Math.floor(rng() * 3), ln = 14 + Math.floor(rng() * 20), sl = (rng() - 0.5) * 0.5;
+  for (var k = 0; k < n; k++) for (var i = 0; i < ln; i++) { if (rng() < 0.15) continue; fP(g, X + i, Y + k * 2 + Math.round(i * sl), "rgba(255,238,205,0.42)"); if (rng() < 0.3) fP(g, X + i, Y + k * 2 + Math.round(i * sl) + 1, "rgba(40,20,8,0.2)"); }
+}
+// زاوية بلاطة مكسورة: مثلث صغير ناقص يبان فيه اللاصق
+function txChip(g, tx, ty, T, mort, edge, rng) {
+  var cnr = Math.floor(rng() * 4), sz = 3 + Math.floor(rng() * 2), sx = cnr & 1 ? -1 : 1, sy = cnr & 2 ? -1 : 1, ox = cnr & 1 ? tx + T - 1 : tx + 1, oy = cnr & 2 ? ty + T - 1 : ty + 1;
+  for (var j = 0; j < sz; j++) for (var i = 0; i < sz - j; i++) { var X = ox + i * sx, Y = oy + j * sy; fP(g, X, Y, mort); if (i == sz - j - 1) fP(g, X + sx, Y, edge); }
+}
+function txFloorMarks(b, f, F, I) {
+  var g = F.getContext("2d"), T = WALLH, rows = b.maps[f], CPX = AP * I, rooms = {}, order = [];
+  function ch(c, r) { return (c < 0 || r < 0 || c >= b.w || r >= b.h) ? " " : rows[r].charAt(c); }
+  function lk(c, r) { if (c < 0 || r < 0 || c >= b.w || r >= b.h) return ""; var li = b.ri[f][r * b.w + c]; return li >= 0 ? (b.lv[f][li].k || "") : ""; }
+  for (var r = 0; r < b.h; r++) for (var c = 0; c < b.w; c++) { if (ch(c, r) != ".") continue; var k = lk(c, r), cfg = INTR.rooms["s4/" + k]; if (!cfg || !TX_INFO[cfg.floor]) continue; if (!rooms[k]) { rooms[k] = []; order.push(k); } rooms[k].push([c, r]); }
+  var FUL = (typeof FU != "undefined" ? FU : []).filter(function (o) { return o.b == b.id && (o.f || 0) == f && o.wall != "N" && o.wall != "S" && o.wall != "C" && !o.deco && (o.w || 0) > 0; });
+  function free(X, Y, w) { // مكان ظاهر: أرضية نفس الغرفة، بعيد عن الجدار الشمالي، ومو تحت أثاث أو سجادة
+    var k0 = null;
+    for (var t = 0; t <= w; t += Math.max(1, w >> 2)) {
+      var px = X + t, c = Math.floor(px / CPX), r = Math.floor((Y - T * I) / CPX); if (ch(c, r) != ".") return false;
+      var k = lk(c, r); if (k0 == null) k0 = k; else if (k != k0) return false;
+      if (ch(c, r + 1) == "#" || ch(c, r + 1) == "w") return false; // الصف اللي شمال جدار يغطيه سطح الجدار ووجهه
+      var wx = px / TX_K, wy = (Y - T * I) / TX_K;
+      for (var i = 0; i < FUL.length; i++) { var o = FUL[i]; if (wx > o.x - 1.2 && wx < o.x + o.w + 1.2 && wy > o.y - 2.5 && wy < o.y + (o.d || 1) + 1.2) return false; }
+    }
+    return true;
+  }
+  g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false;
+  order.forEach(function (k) {
+    var cells = rooms[k], cfg = INTR.rooms["s4/" + k], inf = TX_INFO[cfg.floor], rng = mul(hs("txFloor:" + k + ":" + f)), list;
+    if (inf.kind == "wood") list = cells.length > 30 ? ["raise", "break", "split", "split", "drag", "raise"] : ["raise", "break", "split", "drag"];
+    else list = inf.kind == 1 ? ["crack", "chip", "crack"] : ["crack", "crack", "chip", "crack"];
+    list.forEach(function (kind) {
+      for (var tr = 0; tr < 80; tr++) {
+        var cell = cells[Math.floor(rng() * cells.length)], X = cell[0] * CPX + Math.floor(rng() * CPX), Y = T * I + cell[1] * CPX + Math.floor(rng() * CPX);
+        if (inf.kind == "wood") {
+          var P = txWoodAt(inf, X, Y); if (kind == "drag") { if (!free(X, Y, 34) || !free(X, Y + 8, 34)) continue; txDrag(g, X, Y, rng); return; }
+          if (!free(P.x0 - 3, P.y0 - 4, P.L + 6) || !free(P.x0 - 3, P.y0 + 12, P.L + 6)) continue;
+          if (kind == "raise") txRaise(g, F, P.x0, P.y0, P.L, rng); else if (kind == "break") txBreak(g, P.x0, P.y0, P.L, rng); else txSplit(g, P.x0, P.y0, P.L, rng);
+          return;
+        }
+        var Tt = inf.T, tx = X - ((X - inf.ox) % Tt + Tt) % Tt, ty = Y - ((Y - inf.oy) % Tt + Tt) % Tt;
+        if (!free(tx - 2, ty - 2, Tt + 4) || !free(tx - 2, ty + Tt + 2, Tt + 4)) continue;
+        if (inf.kind == 1) { if (kind == "crack") txCrackRect(g, tx + 1, ty + 1, Tt - 1, Tt - 1, "#1d1e21", "rgba(170,172,178,0.75)", rng); else txChip(g, tx, ty, Tt, "#2a2722", "#8a8c92", rng); }
+        else { if (kind == "crack") txCrackRect(g, tx + 1, ty + 1, Tt - 1, Tt - 1, "#7d8186", "rgba(255,255,255,0.9)", rng); else txChip(g, tx, ty, Tt, "#9c958a", "#f2f3f4", rng); }
+        return;
+      }
+    });
+  });
+  g.restore();
+}
+// بعد خبز الدور: وجوه الجدران من جديد + عيوب الأرضية
+function txOverlay(b, f) {
+  var F = b.img[f], Wc = b.wimg && b.wimg[f]; if (!F || !Wc) return;
+  var T = WALLH, I = Math.round(F.width / (b.w * AP)); if (I < TX_BIR) return;
+  var gW = Wc.getContext("2d"), rows = b.maps[f];
+  function ch(c, r) { return (c < 0 || r < 0 || c >= b.w || r >= b.h) ? " " : rows[r].charAt(c); }
+  function isW(x) { return x == "#" || x == "w"; }
+  function lk(c, r) { if (c < 0 || r < 0 || c >= b.w || r >= b.h) return ""; var li = b.ri[f][r * b.w + c]; return li >= 0 ? (b.lv[f][li].k || "") : ""; }
+  for (var r = 0; r < b.h; r++) for (var c = 0; c < b.w; c++) {
+    var k = ch(c, r); if (!isW(k) || isW(ch(c, r + 1))) continue;
+    var below = ch(c, r + 1); if (below != "." && below != "d" && below != "S") continue;
+    var rk = lk(c, r + 1), cfg = INTR.rooms["s4/" + rk]; if (!cfg || !TX_MAT[cfg.wall]) continue;
+    var hWin = k == "w" && (isW(ch(c - 1, r)) || isW(ch(c + 1, r)));
+    txFace(gW, c * AP * I, (r + 1) * AP * I, AP * I, T * I, cfg, rk, hWin, mul(hs("txFace:" + f + ":" + c + ":" + r)));
+  }
+  txFloorMarks(b, f, F, I);
+}
+bakeFloor = (function (prev) { return function (b, f) {
+  if (!b || b.id != "s4") return prev(b, f);
+  try { txInstall(); } catch (e) { console.log("TX " + e); return prev(b, f); }
+  var r0 = INTR.res; INTR.res = TX_BIR;
+  try { prev(b, f); } finally { INTR.res = r0; }
+  try { txOverlay(b, f); } catch (e2) { console.log("TX " + e2); }
+}; })(bakeFloor);
+// ---------- صور الأثاث: نفس مواد العالم ----------
+var TX_PAT = {};
+function txPat(g, fn) { txMats(); var m = TX_MAT[fn]; if (!m) return null; var k = fn; if (!TX_PAT[k] || TX_PAT[k].g !== g) TX_PAT[k] = { g: g, p: g.createPattern(m, "repeat") }; return TX_PAT[k].p; }
+wdFloor = (function (prev) { return function (g, y, W, H, c, rng) {
+  var fn = TX_D + (String(c).toLowerCase() == "#c4844c" ? "light_brown_wood_planks_128.png" : "warm_brown_wood_planks_128.png"), p = null;
+  try { p = txPat(g, fn); } catch (e) {}
+  if (!p) return prev(g, y, W, H, c, rng);
+  g.save(); g.fillStyle = p; g.fillRect(0, Math.round(y), W, H - Math.round(y)); g.restore();
+}; })(wdFloor);
+wdWall = (function (prev) { return function (g, x, y, w, h, c, rng) {
+  if (w <= 0 || h <= 0) return; var cs = String(c); if (cs.charAt(0) != "#" || cs.length != 7) return prev(g, x, y, w, h, c, rng);
+  var p = null; try { p = g.createPattern(txPlaster(cs), "repeat"); } catch (e) {}
+  if (!p) return prev(g, x, y, w, h, c, rng);
+  g.save(); g.fillStyle = p; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); g.restore();
+}; })(wdWall);
+(function () { var b4 = BID.s4; if (b4) { b4.img = []; b4.wimg = {}; b4.wpc = null; } ST_ART = null; })();
+// @@V57_END
 `;
 
 const PAGE_CSS = `#joy{position:fixed;left:18px;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);width:104px;height:104px;border-radius:50%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.3);z-index:15;touch-action:none}

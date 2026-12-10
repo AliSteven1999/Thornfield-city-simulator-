@@ -26632,8 +26632,8 @@ KA.can = { box: function () { return [3.6, 4.0, 1.8]; }, d: function () { return
     p.E(0.4, -0.35, rx, ry * 0.6, "rgba(0,0,0,0.2)"); ktCyl(p, 0, -ry, rx, ry, H, "#c4cad0"); p.R(-rx, -ry - H + 0.3, rx * 2, H - 0.6, c); for (var x = -rx; x < rx; x += p.f) { var t = x / rx; if (t > 0.4) p.R(x, -ry - H + 0.3, p.f, H - 0.6, "rgba(0,0,0," + ((t - 0.4) * 0.4).toFixed(2) + ")"); if (t > -0.6 && t < -0.3) p.R(x, -ry - H + 0.3, p.f, H - 0.6, "rgba(255,255,255,0.2)"); }
     p.E(tuna ? -0.3 : 0, -ry - H * 0.5, tuna ? 0.8 : 0.7, tuna ? 0.45 : 0.6, h); if (!tuna) { p.E(0, -ry - H * 0.5, 0.45, 0.4, "#e8302a"); p.R(-0.1, -ry - H * 0.5 - 0.55, 0.25, 0.2, h); }
     p.E(0, -ry - H, rx, ry, "#d8dce2"); p.E(0, -ry - H, rx - 0.2, ry - 0.12, "#b8bec6"); p.E(0, -ry - H, rx - 0.45, ry - 0.3, "#c8ced6"); if (tuna) { p.E(0.5, -ry - H, 0.35, 0.2, "#9aa0a8"); p.E(0.5, -ry - H, 0.2, 0.1, "#d8dce2"); } } };
-KA.oilb = { box: function (id) { return PKDEF[id].item == "kt_olive" ? [3.0, 9.2, 1.5] : [3.6, 10.2, 1.8]; }, d: function () { return [3, 2.2]; }, mush: false,
-  draw: function (p, id) { var c = fuCol(id), h = fuCol2(id), gl = PKDEF[id].item == "kt_olive", A = HM_AMT[PKDEF[id].item] || [1], fl = Math.max(0, Math.min(1, (hmAmt(id) || 0) / A[0])), rx = gl ? 1.1 : 1.35, ry = 0.55, H = gl ? 8.4 : 9.4;
+KA.oilb = { box: function (id) { return PKDEF[id].item == "kt_olive" ? [3.0, 8.4, 1.5] : [3.6, 9.4, 1.8]; }, d: function () { return [3, 2.2]; }, mush: false,
+  draw: function (p, id) { var c = fuCol(id), h = fuCol2(id), gl = PKDEF[id].item == "kt_olive", A = HM_AMT[PKDEF[id].item] || [1], fl = Math.max(0, Math.min(1, (hmAmt(id) || 0) / A[0])), rx = gl ? 1.1 : 1.35, ry = 0.55, H = gl ? 5.4 : 6.2;
     p.E(0.4, -0.4, rx, ry * 0.6, "rgba(0,0,0,0.2)"); p.R(-rx, -ry - H, rx * 2, H, gl ? "rgba(40,60,20,0.55)" : "rgba(236,240,220,0.35)");
     if (fl > 0) p.R(-rx + p.f, -ry - H * 0.92 * fl, rx * 2 - p.f * 2, H * 0.92 * fl, gl ? kaRgba(c, 0.75) : kaRgba(c, 0.8)); if (fl > 0) p.R(-rx + p.f, -ry - H * 0.92 * fl, rx * 2 - p.f * 2, p.f, shade(c, 0.4));
     if (!gl) for (var i = 1; i < 6; i++) p.R(-rx, -ry - i * 1.5, rx * 2, p.f, "rgba(200,190,120,0.5)");

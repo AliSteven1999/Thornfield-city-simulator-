@@ -25923,7 +25923,7 @@ function ktPenCanvas(key, wU, hU, au, av, draw, frz, seed) {
   return (ktPenCanvas.c[key] = { c: c, ax: au * k, ay: av * k });
 }
 ktPenCanvas.c = {};
-function ktBlit(p, C, u, v) { var s = p.k / 5, sm = p.g.imageSmoothingEnabled; p.g.imageSmoothingEnabled = false; p.g.drawImage(C.c, Math.round(p.ox + u * p.k - C.ax * s), Math.round(p.oy + v * p.k - C.ay * s), Math.round(C.c.width * s), Math.round(C.c.height * s)); p.g.imageSmoothingEnabled = sm; }
+function ktPenBlit(p, C, u, v) { var s = p.k / 5, sm = p.g.imageSmoothingEnabled; p.g.imageSmoothingEnabled = false; p.g.drawImage(C.c, Math.round(p.ox + u * p.k - C.ax * s), Math.round(p.oy + v * p.k - C.ay * s), Math.round(C.c.width * s), Math.round(C.c.height * s)); p.g.imageSmoothingEnabled = sm; }
 // ---- الزيتونة: ~2.5 × 1.9 سم، منسدحة، بلمعة الزيت ونقطة العنق ----
 // خريطة بكسل الزيتونة (6×4 بكسل حقيقي = 2.5 × 1.7 سم): o حافة، l فاتح، h لمعة الزيت، m لون، n أغمق تحت، d نقطة العنق
 var KT_OLPX = [" oooo ", "olhmmo", "onmmnd", " oooo "];
@@ -25983,8 +25983,8 @@ ktObjBox = function (q) { var k = fuIK(q.id); if (q.hk == null && k == "olive") 
 var _ktObjP55 = ktObjP;
 ktObjP = function (p, q, ctx2) {
   var k = fuIK(q.id);
-  if (q.hk == null && k == "olives") { ktBlit(p, ktOlivesCv(q.id), q.u, q.v); return; }
-  if (q.hk == null && k == "olive") { var n = q.n || 1, hp = ktHeapPos(q.id, n); for (var h = 0; h < n; h++) ktBlit(p, ktOliveCv(q.ids && q.ids[h] || q.id), q.u + hp[h][0], q.v + hp[h][1]); return; }
+  if (q.hk == null && k == "olives") { ktPenBlit(p, ktOlivesCv(q.id), q.u, q.v); return; }
+  if (q.hk == null && k == "olive") { var n = q.n || 1, hp = ktHeapPos(q.id, n); for (var h = 0; h < n; h++) ktPenBlit(p, ktOliveCv(q.ids && q.ids[h] || q.id), q.u + hp[h][0], q.v + hp[h][1]); return; }
   return _ktObjP55(p, q, ctx2);
 };
 // ---- (1) نفس الرسمة باليد والمخزون ونافذة الكميات: لوحة مربعة، الرسمة بنصها وقاعدتها تحت ----

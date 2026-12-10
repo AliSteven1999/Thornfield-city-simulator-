@@ -15686,7 +15686,7 @@ plActions = function () {
 //   بالعالم: 8 بكسل لكل وحدة (ضعف الأثاث القديم). بالصورة: كل بكسل سبرايت = 5 بكسل، والغرض 46 بكسل مثل اليد.
 //   مكان كل غرض: FUPOS[id] = [u, v, 1] ببكسل السبرايت (نفس الرقم بالعالم وبالصورة)، والتعلاقة [خطاف، 0، 2]
 // ======================================================================
-var KT_HR = 2, KT_KI = 5, KT_IS = 46 / KT_KI;
+var KT_HR = 5, KT_KI = 5, KT_IS = 46 / KT_KI; // v53: العالم بدقة الصورة نفسها (20 بكسل لكل وحدة): الأيقونة كاملة 46 بدل ما تتصغّر وتصير بكسلات
 function ktHint(s) { return typeof SET != "undefined" && SET.hints === false ? "" : s; } // جمل «انقر…» تنشال لما التلميحات موقفة
 // رسّام بمقياس k: كل الإحداثيات ببكسل السبرايت، وN تفصيلة ناعمة ببكسل الشاشة
 function ktPen(g, k, ox, oy, rng) {
@@ -15812,8 +15812,24 @@ function ktCabInP(p, x, y, w, h, shelves) {
   p.R(x, y, w, h, "#2a190e"); p.R(x + 0.6, y + 0.6, w - 1.2, h - 1.2, "#3c2615");
   for (var i = 0; i < w; i += 2.6) p.R(x + 0.8 + i, y + 0.8, 0.3, h - 1.6, "rgba(0,0,0,0.12)");
   p.R(x + 0.6, y + 0.6, w - 1.2, 1.2, "rgba(0,0,0,0.35)"); p.R(x + 0.6, y + 0.6, 0.8, h - 1.2, "rgba(0,0,0,0.25)"); p.R(x + w - 1.4, y + 0.6, 0.8, h - 1.2, "rgba(0,0,0,0.25)");
-  p.R(x + 0.6, y + h - 1.6, w - 1.2, 1, "#5e3c22"); p.R(x + 0.6, y + h - 1.6, w - 1.2, 0.3, "#7a5232");
-  (shelves || []).forEach(function (sy) { p.R(x + 0.6, sy, w - 1.2, 0.9, "#7a5232"); p.R(x + 0.6, sy, w - 1.2, 0.3, "#9a6e46"); p.R(x + 0.6, sy + 0.9, w - 1.2, 0.5, "rgba(0,0,0,0.45)"); });
+  // v53: الرفوف والأرضية من فوق (Top-down): سطح خشب بعمق يبان، غامق عند الظهر وفاتح عند الحافة، وبعدين الحافة القدامية بسماكتها
+  (shelves || []).forEach(function (sy) { ktShelfTD(p, x + 0.6, w - 1.2, sy, 3.6); });
+  ktShelfTD(p, x + 0.6, w - 1.2, y + h - 1.6, 3.6, 1);
+}
+// رف زجاج من فوق (الثلاجة): سطح شفاف يبان من وراه الجدار، خط لمعة، وحافة قدامية بيضا مصقولة
+function ktGlassTD(p, x, w, sy, d) {
+  p.R(x, sy - d, w, d, "rgba(200,226,240,0.55)"); p.R(x, sy - d, w, 0.4, "rgba(120,150,166,0.6)"); p.R(x + 1, sy - d * 0.55, w * 0.4, p.f, "rgba(255,255,255,0.8)");
+  p.R(x, sy, w, 0.8, "rgba(224,240,250,0.98)"); p.R(x, sy, w, 0.25, "#ffffff"); p.R(x, sy + 0.8, w, 0.4, "#9ab0bc");
+}
+// سطح رف خشب من فوق: d = العمق الظاهر (ببكسل السبرايت) فوق خط الحافة sy، floor = أرضية الخزانة (حافتها أنحف)
+function ktShelfTD(p, x, w, sy, d, floor) {
+  var y0 = sy - d;
+  p.R(x, y0, w, d, "#6e482a"); // السطح
+  p.R(x, y0, w, d * 0.3, "#4e321c"); p.R(x, y0, w, 0.35, "#2a190e"); // الظل عند الظهر (الرف لاصق بالخلفية)
+  p.R(x, sy - d * 0.35, w, d * 0.35, "#7e5634"); // أفتح قرب الحافة (الضوء من قدام)
+  for (var gx = x + 1.5; gx < x + w - 2; gx += 5.3) p.R(gx, y0 + d * 0.45, Math.min(3.2, x + w - gx - 1), p.f, "rgba(40,24,12,0.22)"); // عروق
+  p.R(x, y0, 0.6, d, "rgba(0,0,0,0.3)"); p.R(x + w - 0.6, y0, 0.6, d, "rgba(0,0,0,0.3)"); // الجنبين
+  var e = floor ? 1 : 1.1; p.R(x, sy, w, e, "#8a5e3a"); p.R(x, sy, w, 0.3, "#b0804e"); p.R(x, sy + e, w, 0.5, "rgba(0,0,0,0.45)"); // الحافة القدامية
 }
 // ضلفة باب مفتوح (من جنبها، عند المفصلة)
 function ktLeafP(p, x, y, h, hingeRight) {
@@ -16549,13 +16565,13 @@ function ktFridgeP(p) {
     p.R(2.2, hy, 1.2, hh, "#b4bcc4"); p.R(2.2, hy, 0.4, hh, "#eef2f6"); p.R(3, hy, 0.4, hh, "#8a929a"); if (p.k > 1) p.N(2.6, hy + 1, 1, Math.round(hh * p.k * 0.6), "#ffffff"); }
   function leaf(y0, h, shelves) { var x = W, lw = 12; p.R(x, y0 - 0.8, lw, h + 1.6, "#e6e8e8"); p.R(x, y0 - 0.8, 0.8, h + 1.6, "#b4b8bc"); p.R(x + lw - 0.8, y0 - 0.8, 0.8, h + 1.6, "#ffffff"); p.R(x + 0.8, y0 + 0.6, lw - 2.4, h - 1.2, "#d6dada");
     p.R(x + 0.8, y0 + 0.6, lw - 2.4, 0.5, "#bcc2c6"); p.R(x + 1.4, y0 + 1.2, 0.5, h - 2.4, "#c8ced2"); }
-  if (FUS.frzO) { inside(D + 1, fz - 2, 1); if (p.k > 1) for (var f = 0; f < 46; f++) p.N(1.5 + p.rng() * (W - 3), D + 2 + p.rng() * (fz - 4), 1, 1, "#ffffff"); p.R(0.8, D + 11.3, W - 1.6, 0.7, "rgba(226,240,248,0.95)"); p.R(0.8, D + 12, W - 1.6, 0.3, "#9ab4c2");
+  if (FUS.frzO) { inside(D + 1, fz - 2, 1); if (p.k > 1) for (var f = 0; f < 46; f++) p.N(1.5 + p.rng() * (W - 3), D + 2 + p.rng() * (fz - 4), 1, 1, "#ffffff"); ktGlassTD(p, 0.8, W - 1.6, D + 11.3, 3.2);
     leaf(D + 1, fz - 2, 0); ktZoneReg(p, "fridge", 0); ktDrawZone(p, "fridge", 0); p.R(0.8, D + fz - 2.4, W - 1.6, 1, "rgba(220,236,246,0.9)"); ktRegMin(p, [W, D, 12, fz], { act: "frzO" }); }
   else { door(D, fz, D + fz - 9, 7); ktReg(p, [0, D, W, fz], { act: "frS:frzO" }); ktRegMin(p, [1.6, D + fz - 9.6, 2.4, 8.2], { act: "frzO" }); } // الباب ينفتح من مقبضه بس
   p.R(0, D + fz, W, 1, "#a8acb0");
   if (FUS.frO) {
     inside(y1, h1, 0);
-    [13.6, 26.6].forEach(function (yy) { p.R(1.2, y1 + yy, W - 2.4, 0.8, "rgba(214,234,246,0.95)"); p.R(1.2, y1 + yy + 0.8, W - 2.4, 0.4, "#9ab0bc"); p.R(1.2, y1 + yy, W - 2.4, 0.25, "#ffffff"); });
+    [13.6, 26.6].forEach(function (yy) { ktGlassTD(p, 1.2, W - 2.4, y1 + yy, 3.4); }); // v53: رف زجاج من فوق
     p.R(3, y1 + 27.6, W - 6, h1 - 29, "rgba(150,170,180,0.25)");
     ktZoneReg(p, "fridge", 1); ktZoneReg(p, "fridge", 2); ktZoneReg(p, "fridge", 3);
     ktDrawZone(p, "fridge", 1); ktDrawZone(p, "fridge", 2); ktDrawZone(p, "fridge", 3);
@@ -16617,8 +16633,13 @@ function ktLarderFrontP(p) {
 function ktLarderTopP(p, o) {
   var W = Math.round(o.w * FR), Dd = Math.round(o.d * FR), HH = Math.round(o.H * FR), pl = Math.round(o.pad[0] * FR), x0 = pl, c = KT_WOOD;
   ktWoodP(p, x0, 0, W, Dd, shade(c, 0.1), false, 77); p.R(x0, 0, W, 0.6, shade(c, 0.42)); p.R(x0, 0, 1.2, Dd, shade(c, 0.3)); p.R(x0 + W - 0.8, 0, 0.8, Dd, shade(c, -0.3)); p.R(x0 + 2, 2, W - 4, Dd - 4, "rgba(0,0,0,0.06)");
-  if (FUS.ktPaL) { p.R(x0 - pl + 1, 0, pl - 1, 1.6, shade(c, 0.2)); p.R(x0 - pl + 1, 1.6, pl - 1, 0.5, shade(c, -0.45)); p.R(x0 - pl + 2, 0.4, 0.6, 0.8, KT_BRASS); }
-  if (FUS.ktPaR) { p.R(x0 - pl + 1, Dd - 1.6, pl - 1, 1.6, shade(c, 0.2)); p.R(x0 - pl + 1, Dd, pl - 1, 0.5, shade(c, -0.45)); p.R(x0 - pl + 2, Dd - 1.2, 0.6, 0.8, KT_BRASS); }
+  // v53: الضلفة المفتوحة لوح واقف بطول الخزانة كله: حافتها العلوية شريط رفيع، ووجهها الجنوبي يبان تحتها بطوله
+  //   الشمالية (مفصلها عند الركن الشمالي) لفّت للغرب، فوجهها الداخلي صار للجنوب، والجنوبية وجهها الخارجي (بالمقبض) صار للجنوب
+  var lx = x0 - pl + 1, lw = pl - 1, lh = HH - 3.2;
+  if (FUS.ktPaL) { p.R(lx, 1.6 + lh, lw, 1.2, "rgba(0,0,0,0.22)"); p.R(lx, 0, lw, 1.6, shade(c, 0.2)); p.R(lx, 0, lw, 0.4, shade(c, 0.4));
+    ktWoodP(p, lx, 1.6, lw, lh, shade(c, -0.08), true, 79); p.R(lx, 1.6, lw, 0.5, shade(c, -0.45)); p.R(lx + 2, 4, lw - 4, lh - 6, shade(c, -0.02)); p.R(lx + 2, 4, lw - 4, 0.4, shade(c, -0.3)); p.R(lx + 2, lh - 2.4, lw - 4, 0.4, shade(c, 0.18));
+    p.R(lx + lw - 1, 3, 1, 2, "#8a7a5a"); p.R(lx + lw - 1, lh - 3, 1, 2, "#8a7a5a"); } // مفصلتين عند ركن الخزانة
+  if (FUS.ktPaR) { p.R(lx, Dd + lh, lw, 1.4, "rgba(0,0,0,0.24)"); p.R(lx, Dd - 1.6, lw, 1.6, shade(c, 0.2)); p.R(lx, Dd - 1.6, lw, 0.4, shade(c, 0.4)); ktDoorP(p, lx, Dd, lw, lh, "L"); }
   ktWoodP(p, x0, Dd, W, HH, c, true, 78); p.R(x0, Dd, W, 0.8, shade(c, -0.5)); p.R(x0 + 2, Dd + 3, W - 4, HH - 8, shade(c, 0.06)); p.R(x0 + 2, Dd + 3, W - 4, 0.4, shade(c, 0.3)); p.R(x0 + 2, Dd + 3, 0.4, HH - 8, shade(c, 0.2));
   p.R(x0, Dd + HH - 3.2, W, 3.2, shade(c, -0.55));
 }
@@ -19702,7 +19723,7 @@ fuBlit0 = function (c, x, y) { var s = FR * (c._q || 1), sm = ctx.imageSmoothing
 fuOpaqueAt = function (o, x, y, r) {
   if (!o._sp || !o._sp.length || performance.now() - (o._spT || 0) > 3000) return false;
   for (var k = 0; k < o._sp.length; k++) {
-    var q = o._sp[k], c = q[0]; if (!c.getContext) continue; var Q = c._q || 1, s = FR * Q;
+    var q = o._sp[k], c = q[0]; if (!c.getContext) continue; var Q = c._q || (c._sc ? c._sc / FR : 1), s = FR * Q; // v53: سبرايت المطبخ دقته بـ_sc (8 لكل وحدة)، كان ينحسب 4 فالموقد يغطي الطاولة باللمس
     if (!c._px) c._px = c.getContext("2d").getImageData(0, 0, c.width, c.height).data;
     for (var dy = -r; dy <= r; dy += r) for (var dx = -r; dx <= r; dx += r) {
       var px = Math.floor((x + dx - q[1]) * s + Q), py = Math.floor((y + dy - q[2]) * s + Q);
@@ -19711,7 +19732,7 @@ fuOpaqueAt = function (o, x, y, r) {
   }
   return false;
 };
-fuSpBox = function (o) { var r = null; (o._sp || []).forEach(function (q) { var c = q[0]; if (!c.width) return; var s = FR * (c._q || 1), x0 = q[1] - 1 / FR, y0 = q[2] - 1 / FR, x1 = x0 + c.width / s, y1 = y0 + c.height / s; r = r ? [Math.min(r[0], x0), Math.min(r[1], y0), Math.max(r[2], x1), Math.max(r[3], y1)] : [x0, y0, x1, y1]; }); return r; };
+fuSpBox = function (o) { var r = null; (o._sp || []).forEach(function (q) { var c = q[0]; if (!c.width) return; var s = FR * (c._q || (c._sc ? c._sc / FR : 1)), x0 = q[1] - 1 / FR, y0 = q[2] - 1 / FR, x1 = x0 + c.width / s, y1 = y0 + c.height / s; r = r ? [Math.min(r[0], x0), Math.min(r[1], y0), Math.max(r[2], x1), Math.max(r[3], y1)] : [x0, y0, x1, y1]; }); return r; };
 // صور الـUI الملتقطة من العالم: بدقة مضاعفة للقطع العالية
 kmGeo = (function (prev) { return function (o) { var G = prev(o); if (G && !KM[o.id].persp && !/^kt/.test(o.id) && (HDP[o.id] || HDP[o.kind]) && G.q < HD_Q) G.q = HD_Q; return G; }; })(kmGeo);
 

@@ -26137,9 +26137,9 @@ var A_SIG = {};
 function kaCv(id) {
   var k = fuIK(id), A = KA[k]; if (!A) return null;
   var key = kaKey(id); if (KA_C[key]) return KA_C[key]; if (++KA_N > 400) { KA_C = {}; KA_N = 0; }
-  var s = FUST[id] || {}, S = kaSt(id), B = A.box(id, s, S), wet = S.wet > 0.3 && A.cloth, mx = 0.8, mt = 0.6, mb = wet ? 2.2 : 0.5, K = 5;
+  var s = FUST[id] || {}, S = kaSt(id), B0 = A.box(id, s, S), D = kaDiag(k, id, s, B0), B = D ? D.B : B0, wet = S.wet > 0.3 && A.cloth, mx = 0.8, mt = 0.6, mb = wet ? 2.2 : 0.5, K = 5;
   var c = mk(Math.ceil((B[0] + mx * 2) * K), Math.ceil((B[1] + mt + mb) * K)), g = c.getContext("2d"); g.imageSmoothingEnabled = false;
-  var ax = (B[2] + mx) * K, ay = (B[1] + mt) * K, p = ktPen(g, K, ax, ay, mul(hs(id) + 3)), seed = hs(id) % 9973;
+  var ax = (B[2] + mx) * K, ay = (B[1] + mt) * K, p = ktPen(g, K, ax, ay, mul(hs(id) + 3)), seed = hs(id) % 9973; if (D) p = kaPenRot(p, D);
   KA_RAW = 1; try { A.draw(p, id, s, S); } finally { KA_RAW = 0; }
   if (S.rot > 0 && A.rot) A.rot(c, S.rot, seed, id, s);
   if (S.mush && A.mush !== false) kaMushMask(c, seed);
@@ -26434,15 +26434,15 @@ Object.keys(KA).forEach(function (k) { KT_PENK[k] = 1; });
 // الكومة ما تنقسم: كل الحبات من نفس النوع كومة وحدة على السطح (المرطبان يعطيك 24 وترجع تاخذهم 24)
 Object.keys(KA_PILE).forEach(function (k) { KT_HEAP[k] = 48; });
 function kaIsPile(q) { var k = fuIK(q.id), sk = ktStackOf(q.id); return KA_PILE[k] && sk && sk[2] && (q.n || 1) > 1; }
-function kaPileOf(q) { var d = ktDims(q.id), A = KA[fuIK(q.id)], B = A.box(q.id, FUST[q.id] || {}, kaSt(q.id)); return kaPile(q.n || 1, d[0], d[1], Math.min(B[1], d[1] * 1.1), hs(PKDEF[q.id].item) % 997 + (q.n || 1)); }
+function kaPileOf(q) { var d = ktDims(q.id), B = kaBoxOf(q.id); return kaPile(q.n || 1, d[0], d[1], Math.min(B[1], d[1] * 1.1), hs(PKDEF[q.id].item) % 997 + (q.n || 1)); }
 var _ktDims56 = ktDims;
-ktDims = function (id) { var A = KA[fuIK(id)]; if (A && A.d) return A.d(id, FUST[id] || {}); return _ktDims56(id); };
+ktDims = function (id) { var k = fuIK(id), A = KA[k]; if (A && A.d) { var s = FUST[id] || {}, D = kaDiag(k, id, s, A.box(id, s, kaSt(id))); return D ? [D.B[0] * 0.75, Math.max(1.1, D.B[1] * 0.5)] : A.d(id, s); } return _ktDims56(id); };
 var _ktHeapW56 = ktHeapW;
 ktHeapW = function (id, n) { if (KA_PILE[fuIK(id)]) { var d = ktDims(id); return kaPileSize(n, d[0], d[1])[0]; } return _ktHeapW56(id, n); };
 var _ktObjBox56 = ktObjBox;
 ktObjBox = function (q) {
   var k = fuIK(q.id), A = KA[k]; if (!A || q.hk != null) return _ktObjBox56(q);
-  var s = FUST[q.id] || {}, B = A.box(q.id, s, kaSt(q.id));
+  var s = FUST[q.id] || {}, B = kaBoxOf(q.id);
   if (kaIsPile(q)) { var d = ktDims(q.id), P = kaPileOf(q), u0 = 0, u1 = 0, top = 0; P.forEach(function (e) { u0 = Math.min(u0, e.u); u1 = Math.max(u1, e.u); top = Math.min(top, e.dv); }); return [q.u + u0 - B[2] - 0.8, q.v + top - B[1] - 0.8, u1 - u0 + B[0] + 1.6, -top + B[1] + 1.6]; }
   var n = q.n || 1, sk = ktStackOf(q.id), up = sk ? (n - 1) * sk[1] : (n - 1) * 1.2;
   return [q.u - B[2] - 0.8, q.v - B[1] - 0.8 - up, B[0] + 1.6 + (sk ? 0 : (n - 1) * 0.6), B[1] + 1.6 + up];
@@ -26741,6 +26741,214 @@ frBreak = (function (prev) { return function (id, M) {
 }; })(frBreak);
 FUICO2 = {}; KT_LAYC = {}; FSPR = {}; KA_C = {};
 // @@V56E_END
+// ======================================================================
+// v56f: (1) رسمة وحدة للوح التقطيع والأواني باليد (2) إمالة 45° «بالرسم» للملاعق والخضار والفواكه والبيض والقلم والشريط والملقط
+//       (3) إعادة رسم الملتبس: ملقط الأكياس، ورق الألمنيوم، نايلون التغليف، أكياس الحفظ (4) صورة على كل غلاف تبيّن محتواه
+//       (5) إصلاح البكسلات الطايرة بالبهارات وقواعد العبوات الشفافة
+// ======================================================================
+// ---- (2) قلم مائل: كل شكل يُملأ بكسل ببكسل على المحور المائل (حواف سلّمية مثل البكسل آرت)، مو دوران للصورة ----
+var KA_DIAG = {};
+["spoon", "tspoon", "fork", "knife", "bknife", "spatula", "ladle", "whisk", "peeler", "pencil", "atape", "bclip"].forEach(function (k) { KA_DIAG[k] = function () { return true; }; });
+["tomato", "cucumber", "onion", "potato", "garlic", "lemon", "egg"].forEach(function (k) { KA_DIAG[k] = function (id, s) { return !(s.cut > 0); }; });
+function kaDiag(k, id, s, B0) {
+  var F = KA_DIAG[k]; if (!F || !F(id, s)) return null;
+  var a = (KA_PILE[k] && hs(id) % 2 ? 1 : -1) * Math.PI / 4, c = Math.cos(a), sn = Math.sin(a), hw = (Math.abs(c) * B0[0] + Math.abs(sn) * B0[1]) / 2, hh = (Math.abs(sn) * B0[0] + Math.abs(c) * B0[1]) / 2;
+  return { c: c, s: sn, cx0: B0[0] / 2 - B0[2], cy0: -B0[1] / 2, hw: hw, hh: hh, B: [hw * 2, hh * 2, hw] };
+}
+function kaBoxOf(id) { var k = fuIK(id), A = KA[k], s = FUST[id] || {}, B0 = A.box(id, s, kaSt(id)), D = kaDiag(k, id, s, B0); return D ? D.B : B0; }
+function kaPenRot(p, D) {
+  var k = p.k, g = p.g, q = Object.create(p), sh = 0;
+  function mp(x, y) { var dx = x - D.cx0, dy = y - D.cy0; return [D.c * dx - D.s * dy, -D.hh + D.s * dx + D.c * dy]; }
+  function fill(cx, cy, hx, hy, c, ell) {
+    var m = mp(cx, cy), X = p.ox + m[0] * k, Y = p.oy + m[1] * k, mx = Math.max(hx * k, 0.6), my = Math.max(hy * k, 0.6), ex = Math.abs(D.c) * mx + Math.abs(D.s) * my + 1, ey = Math.abs(D.s) * mx + Math.abs(D.c) * my + 1;
+    g.fillStyle = c;
+    for (var j = Math.floor(Y - ey); j <= Math.ceil(Y + ey); j++) for (var i = Math.floor(X - ex); i <= Math.ceil(X + ex); i++) {
+      var dx = i + 0.5 - X, dy = j + 0.5 - Y, u = D.c * dx + D.s * dy, v = -D.s * dx + D.c * dy;
+      if (ell ? (u * u / (mx * mx) + v * v / (my * my) <= 1) : (Math.abs(u) <= mx && Math.abs(v) <= my)) g.fillRect(i, j, 1, 1);
+    }
+  }
+  function isSh(c) { return /^rgba[(]0,0,0,0[.][12]/.test(c); }
+  function shadow(c) { if (!sh) { sh = 1; p.E(0.3, -0.35, D.hw * 0.8, 0.45, c); } }
+  q.R = function (x, y, w, h, c) { if (w <= 0 || h <= 0) return; if (isSh(c)) { shadow(c); return; } fill(x + w / 2, y + h / 2, w / 2, h / 2, c, false); };
+  q.E = function (cx, cy, rx, ry, c) { if (rx <= 0 || ry <= 0) return; if (isSh(c)) { shadow(c); return; } fill(cx, cy, rx, ry, c, true); };
+  q.D = function (x, y, c, s) { var m = mp(x, y), z = Math.max(1, Math.round(k * 0.5 * (s || 1))); g.fillStyle = c; g.fillRect(Math.round(p.ox + m[0] * k), Math.round(p.oy + m[1] * k), z, z); };
+  q.N = function () { };
+  q.L = function (x0, y0, x1, y1, c, t) { t = t || Math.max(p.f, 0.4); var n = Math.max(1, Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) * k / Math.max(1, t * k * 0.7))), z = Math.max(1, Math.round(t * k)); g.fillStyle = c;
+    for (var i = 0; i <= n; i++) { var m = mp(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n); g.fillRect(Math.round(p.ox + m[0] * k - z / 2), Math.round(p.oy + m[1] * k - z / 2), z, z); } };
+  q.Q = function (pts, c, t) { for (var i = 1; i < pts.length; i++) q.L(pts[i - 1][0], pts[i - 1][1], pts[i][0], pts[i][1], c, t); };
+  return q;
+}
+// ---- ربط القلم المائل بالرسّام والأبعاد (تعديل الدوال الأصلية) ----
+// ---- (4) صور الغلاف: كل غرض له صورة صغيرة تبيّن اللي فيه ----
+function kaScl(p, cx, cy, sc) { return { f: p.f, k: p.k, g: p.g, R: function (x, y, w, h, c) { p.R(cx + (x - cx) * sc, cy + (y - cy) * sc, Math.max(p.f, w * sc), Math.max(p.f, h * sc), c); },
+  E: function (x, y, rx, ry, c) { p.E(cx + (x - cx) * sc, cy + (y - cy) * sc, Math.max(p.f * 0.8, rx * sc), Math.max(p.f * 0.8, ry * sc), c); },
+  L: function (x0, y0, x1, y1, c, t) { p.L(cx + (x0 - cx) * sc, cy + (y0 - cy) * sc, cx + (x1 - cx) * sc, cy + (y1 - cy) * sc, c, Math.max(p.f, (t || p.f) * sc)); } }; }
+function kaCubeE(p, x, y, s) { p.R(x, y, s, s * 0.32, "#ffffff"); p.R(x, y + s * 0.32, s, s * 0.68, "#dce8f4"); p.R(x + s - 0.2, y + s * 0.32, 0.2, s * 0.68, "#a8c4e0"); p.R(x, y + s - p.f, s, p.f, "#a8c4e0"); }
+var KA_EMBS = {
+  wheat: function (p, cx, cy) { var f = p.f; p.R(cx - f / 2, cy - 0.4, f, 1.7, "#8a6a28"); for (var i = 0; i < 4; i++) { var y = cy - 0.95 + i * 0.42; p.R(cx - 0.5, y + 0.12, 0.42, 0.3, "#e8b838"); p.R(cx - 0.5, y + 0.12, 0.42, f, "#f8dc78"); p.R(cx + 0.08, y, 0.42, 0.3, "#d8a828"); p.R(cx + 0.08, y, 0.42, f, "#f4d060"); }
+    p.R(cx - 0.2, cy - 1.45, 0.4, 0.45, "#e8b838"); p.L(cx - 0.1, cy - 1.45, cx - 0.45, cy - 2.0, "#c89a28", f); p.L(cx + 0.1, cy - 1.45, cx + 0.45, cy - 2.0, "#c89a28", f); p.L(cx, cy - 1.5, cx, cy - 2.1, "#c89a28", f); },
+  rice: function (p, cx, cy) { [[-0.8, 0.6], [0, 0.6], [0.8, 0.6], [-0.4, 0.2], [0.4, 0.2], [0, -0.2], [-1.2, 0.6], [1.2, 0.6], [-0.8, 0.2], [0.8, 0.2]].forEach(function (q, i) { var x = cx + q[0], y = cy + q[1]; p.R(x - 0.24, y - 0.05, 0.48, 0.24, "#ffffff"); p.R(x - 0.24, y + 0.15, 0.48, p.f, "#cfc6a8"); p.R(x - 0.2, y - 0.05, 0.2, p.f, i % 2 ? "#f4efe0" : "#ffffff"); }); },
+  cube: function (p, cx, cy) { kaCubeE(p, cx - 1.1, cy + 0.1, 0.95); kaCubeE(p, cx + 0.1, cy + 0.1, 0.95); kaCubeE(p, cx - 0.5, cy - 0.85, 0.95); },
+  salt: function (p, cx, cy) { p.R(cx - 0.6, cy - 0.5, 1.2, 1.5, "#eef4fa"); p.R(cx - 0.6, cy - 0.5, 0.25, 1.5, "#ffffff"); p.R(cx + 0.4, cy - 0.5, 0.2, 1.5, "#b8cce0"); p.R(cx - 0.65, cy - 0.95, 1.3, 0.5, "#c8ccd4"); p.R(cx - 0.65, cy - 0.95, 1.3, p.f, "#ffffff");
+    p.R(cx - 0.3, cy - 0.8, p.f, p.f, "#4a4e58"); p.R(cx + 0.1, cy - 0.8, p.f, p.f, "#4a4e58"); p.R(cx - 0.3, cy + 0.1, 0.6, 0.5, "#8aa4c8"); for (var i = 0; i < 5; i++) p.R(cx - 1.1 + i * 0.5, cy + 1.2 + (i % 2) * 0.12, p.f, p.f, "#ffffff"); },
+  lentil: function (p, cx, cy) { [[-0.7, 0.2], [0.1, 0.4], [0.8, 0.1], [-0.3, -0.5], [0.5, -0.5], [-1.0, -0.6], [0.1, -1.1]].forEach(function (q) { p.E(cx + q[0], cy + q[1], 0.36, 0.3, "#d86a28"); p.E(cx + q[0], cy + q[1] - 0.05, 0.3, 0.22, "#ee8c3a"); p.R(cx + q[0] - 0.18, cy + q[1] - 0.2, p.f * 1.5, p.f, "#f8c080"); }); },
+  bulgur: function (p, cx, cy) { var r = mul(31); for (var i = 0; i < 34; i++) { var a = r() * 6.283, d = Math.sqrt(r()); p.R(cx + Math.cos(a) * 1.3 * d, cy + Math.sin(a) * 0.9 * d, p.f * 2, p.f * 2, i % 3 ? "#c8a060" : (i % 2 ? "#a88040" : "#e0c080")); } },
+  chickpea: function (p, cx, cy) { [[-0.7, 0.3], [0.7, 0.2], [0, -0.7]].forEach(function (q) { p.E(cx + q[0], cy + q[1], 0.52, 0.5, "#b88a40"); p.E(cx + q[0] - 0.03, cy + q[1] - 0.04, 0.46, 0.44, "#e0bc78"); p.E(cx + q[0] - 0.15, cy + q[1] - 0.15, 0.2, 0.15, "#f6e0a8"); p.R(cx + q[0] + 0.15, cy + q[1] - 0.45, p.f * 1.5, 0.25, "#b88a40"); }); },
+  bean: function (p, cx, cy) { [[-0.55, 0.45], [0.6, -0.4]].forEach(function (q) { p.E(cx + q[0], cy + q[1], 0.75, 0.55, "#2e1a0c"); p.E(cx + q[0] - 0.03, cy + q[1] - 0.05, 0.68, 0.48, "#5a3a22"); p.E(cx + q[0] - 0.2, cy + q[1] - 0.2, 0.3, 0.16, "#8a6040"); p.R(cx + q[0] - 0.55, cy + q[1] - 0.04, 1.1, p.f * 1.5, "#2a1408"); p.R(cx + q[0] - 0.2, cy + q[1] - 0.2, 0.4, p.f, "#2a1408"); p.R(cx + q[0] + 0.1, cy + q[1] + 0.1, 0.4, p.f, "#2a1408"); }); },
+  leaf: function (p, cx, cy) { p.E(cx - 0.35, cy - 0.1, 0.62, 0.95, "#2e7a2a"); p.E(cx - 0.38, cy - 0.15, 0.52, 0.85, "#4aa83a"); p.R(cx - 0.38, cy - 0.85, p.f, 1.6, "#2e7a2a"); p.E(cx + 0.65, cy + 0.35, 0.45, 0.65, "#3a8a30"); p.E(cx + 0.62, cy + 0.3, 0.37, 0.57, "#5ab848"); p.R(cx + 0.62, cy - 0.25, p.f, 1.1, "#2e7a2a"); p.E(cx - 0.7, cy - 0.45, 0.14, 0.12, "#a8e888"); },
+  yeast: function (p, cx, cy) { var r = mul(17); p.E(cx, cy + 0.5, 1.1, 0.55, "#e8dcc0"); for (var i = 0; i < 26; i++) { var a = r() * 6.283, d = Math.sqrt(r()); p.R(cx + Math.cos(a) * 1.0 * d, cy + 0.5 + Math.sin(a) * 0.45 * d - 0.15 * (1 - d), p.f, p.f, i % 2 ? "#c8a868" : "#f4ecd8"); } [[-0.8, -0.4], [0.2, -0.8], [0.9, -0.3]].forEach(function (q) { p.E(cx + q[0], cy + q[1], 0.26, 0.26, "#e8d8a8"); p.R(cx + q[0] - 0.1, cy + q[1] - 0.12, p.f, p.f, "#ffffff"); }); },
+  powder: function (p, cx, cy) { p.E(cx, cy + 0.7, 1.2, 0.5, "#ffffff"); p.E(cx, cy + 0.55, 0.9, 0.38, "#f4f6fa"); p.R(cx - 0.4, cy + 0.4, 0.5, p.f, "#cfd8e4"); p.L(cx + 1.2, cy - 1.2, cx + 0.3, cy + 0.2, "#aab0b8", 0.22); p.E(cx + 0.1, cy + 0.3, 0.42, 0.3, "#c8ccd4"); p.E(cx + 0.1, cy + 0.25, 0.32, 0.22, "#ffffff"); },
+  fish: function (p, cx, cy) { p.E(cx - 0.2, cy, 1.0, 0.55, "#4a78a8"); p.E(cx - 0.25, cy - 0.05, 0.92, 0.45, "#7aa8d0"); p.R(cx - 1.0, cy + 0.1, 1.6, 0.2, "#d8e8f4"); p.L(cx + 0.7, cy, cx + 1.4, cy - 0.5, "#4a78a8", 0.26); p.L(cx + 0.7, cy, cx + 1.4, cy + 0.5, "#4a78a8", 0.26); p.R(cx + 1.3, cy - 0.5, 0.2, 1.0, "#4a78a8");
+    p.R(cx - 0.8, cy - 0.2, 0.2, 0.2, "#ffffff"); p.R(cx - 0.75, cy - 0.15, p.f, p.f, "#1a1a1a"); p.R(cx - 0.2, cy - 0.4, p.f, 0.7, "#4a78a8"); p.R(cx + 0.15, cy - 0.35, p.f, 0.6, "#4a78a8"); },
+  tomato: function (p, cx, cy) { p.E(cx, cy + 0.15, 0.95, 0.85, "#a82a18"); p.E(cx - 0.05, cy + 0.1, 0.85, 0.75, "#e8442a"); p.E(cx - 0.3, cy - 0.15, 0.35, 0.25, "#f47a5a"); p.R(cx - 0.45, cy - 0.45, 0.25, p.f, "#ffd8c8"); p.E(cx, cy - 0.65, 0.4, 0.15, "#3a7a2a"); p.R(cx - 0.05, cy - 0.95, 0.15, 0.3, "#4a6a2a"); },
+  olive: function (p, cx, cy) { p.L(cx - 1.2, cy + 0.9, cx + 0.8, cy - 0.7, "#5a4a2a", p.f * 1.5); p.E(cx + 0.55, cy - 0.35, 0.3, 0.7, "#2e6a22"); p.E(cx - 0.5, cy + 0.1, 0.6, 0.3, "#3a7a2a");
+    p.E(cx - 0.3, cy - 0.55, 0.5, 0.38, "#4a6a1a"); p.E(cx - 0.33, cy - 0.6, 0.44, 0.32, "#7a9a32"); p.R(cx - 0.55, cy - 0.8, 0.2, p.f, "#e8f2bc"); p.E(cx + 0.45, cy + 0.45, 0.45, 0.35, "#4a6a1a"); p.E(cx + 0.42, cy + 0.4, 0.39, 0.3, "#7a9a32"); },
+  sun: function (p, cx, cy) { for (var i = 0; i < 10; i++) { var a = i * 0.6283; p.E(cx + Math.cos(a) * 0.95, cy + Math.sin(a) * 0.95, 0.3, 0.22, i % 2 ? "#f0b010" : "#f8d030"); } p.E(cx, cy, 0.62, 0.62, "#5a3010"); p.E(cx, cy, 0.5, 0.5, "#7a4a1a"); for (var j = 0; j < 8; j++) p.R(cx - 0.35 + (j % 4) * 0.22, cy - 0.3 + Math.floor(j / 4) * 0.35, p.f, p.f, "#3a1c08"); },
+  honey: function (p, cx, cy) { [[-0.55, 0.45], [0.55, 0.45], [0, -0.45]].forEach(function (q, i) { var x = cx + q[0], y = cy + q[1]; p.R(x - 0.3, y - 0.5, 0.6, 1.0, "#c88410"); p.R(x - 0.5, y - 0.25, 1.0, 0.5, "#c88410"); p.R(x - 0.2, y - 0.4, 0.4, 0.8, i == 2 ? "#ffd868" : "#f4b838"); p.R(x - 0.4, y - 0.18, 0.8, 0.36, i == 2 ? "#ffd868" : "#f4b838"); }); p.E(cx + 1.0, cy - 0.9, 0.2, 0.28, "#f4b838"); },
+  apricot: function (p, cx, cy) { p.E(cx, cy + 0.2, 1.0, 0.9, "#c85a14"); p.E(cx - 0.05, cy + 0.15, 0.9, 0.8, "#f08a30"); p.E(cx - 0.35, cy - 0.1, 0.4, 0.3, "#f8b060"); p.R(cx + 0.1, cy - 0.5, p.f, 1.2, "#c85a14"); p.E(cx + 0.55, cy - 0.85, 0.45, 0.22, "#4a9a3a"); p.R(cx, cy - 0.85, 0.1, 0.25, "#6a4a1a"); },
+  sesame: function (p, cx, cy) { var r = mul(23); p.E(cx, cy, 1.1, 0.9, "#8a5a2a"); p.E(cx - 0.05, cy - 0.05, 1.0, 0.8, "#b8864a"); for (var i = 0; i < 18; i++) { var a = r() * 6.283, d = Math.sqrt(r()); p.R(cx + Math.cos(a) * 0.9 * d - 0.12, cy + Math.sin(a) * 0.7 * d, 0.28, p.f * 1.4, "#f8f0d8"); } },
+  spag: function (p, cx, cy) { for (var i = 0; i < 7; i++) p.R(cx - 0.9 + i * 0.3, cy - 1.0, p.f * 1.3, 2.0, i % 2 ? "#f0c860" : "#e0aa38"); p.R(cx - 1.0, cy - 0.2, 2.0, 0.4, "#c8443a"); p.R(cx - 1.0, cy - 0.2, 2.0, p.f, "#e8706a"); },
+  penne: function (p, cx, cy) { [[-0.5, 0.5], [0.6, 0.35], [0, -0.55]].forEach(function (q) { p.L(cx + q[0] - 0.45, cy + q[1] + 0.35, cx + q[0] + 0.45, cy + q[1] - 0.35, "#e8b448", 0.5); p.L(cx + q[0] - 0.4, cy + q[1] + 0.3, cx + q[0] + 0.4, cy + q[1] - 0.3, "#f4cc70", 0.3); p.E(cx + q[0] + 0.5, cy + q[1] - 0.38, 0.2, 0.15, "#a87820"); }); }
+};
+var KA_EMB = { kt_flour: "wheat", kt_flourJ: "wheat", kt_rice: "rice", kt_sugar: "cube", kt_sugarJ: "cube", kt_saltB: "salt", kt_lentil: "lentil", kt_bulgur: "bulgur", kt_chick: "chickpea", kt_coffee: "bean", kt_teabox: "leaf", kt_yeast: "yeast", kt_bpow: "powder",
+  kt_tuna: "fish", kt_tpaste: "tomato", kt_olive: "olive", kt_sunoil: "sun", kt_honey: "honey", kt_jam: "apricot", kt_tahini: "sesame", kt_spag: "spag", kt_penne: "penne" };
+function kaEmb(p, id, cx, cy, sc) { var e = KA_EMB[PKDEF[id].item], F = e && KA_EMBS[e]; if (!F) return; F(sc && sc != 1 ? kaScl(p, cx, cy, sc) : p, cx, cy); }
+// ألوان الأكياس الكبيرة: الطحين بلون القمح، الرز أبيض بأحمر، السكر أزرق فاتح (غير كيس الملح)
+var KA_SACKP = { kt_flour: ["#efe2c4", "#b88a2a"], kt_rice: ["#f8f4e8", "#b83a3a"], kt_sugar: ["#e2eefa", "#2f7ac8"] };
+KA.sack.draw = function (p, id) { var P = KA_SACKP[PKDEF[id].item] || [fuCol(id), fuCol2(id)], c = P[0], h = P[1], r = mul(hs(id) + 6), w = 7.6, x = -w / 2, H = 11.6;
+  p.E(0.4, -0.4, w / 2 + 0.3, 0.6, "rgba(0,0,0,0.2)"); p.E(0, -0.6, w / 2, 0.7, shade(c, -0.15)); p.R(x, -H, w, H - 0.6, c); p.R(x + w - 0.6, -H, 0.6, H - 0.6, shade(c, -0.15)); p.R(x, -H, 0.4, H - 0.6, shade(c, 0.08));
+  for (var i = 0; i < 60; i++) p.R(x + r() * w, -H + r() * (H - 0.6), p.f, p.f, i % 2 ? shade(c, -0.05) : shade(c, 0.04));
+  p.R(x - 0.1, -H - 0.8, w + 0.2, 0.8, shade(c, -0.08)); for (var j = 0; j < 22; j++) p.R(x + j * 0.35, -H - 0.8, p.f, 0.8, shade(c, -0.2)); p.R(x, -H, w, p.f, "#8a7a6a");
+  p.R(x, -H + 0.6, w, 2.2, h); p.R(x, -H + 0.6, w, p.f, shade(h, 0.4)); p.R(x + 0.7, -H + 1.2, 3.8, 0.45, "#ffffff"); p.R(x + 0.7, -H + 2.0, 2.4, p.f * 2, "#ffffff");
+  p.E(0, -5.7, 2.55, 2.35, shade(c, -0.12)); p.E(0, -5.75, 2.45, 2.25, shade(c, 0.12)); kaEmb(p, id, 0, -5.6, 1.15);
+  p.R(x + 0.8, -2.5, 2.0, 0.4, h); p.R(x + 0.8, -2.5, 2.0, p.f, shade(h, 0.4)); p.R(x + 3.1, -2.4, 1.5, p.f * 2, shade(c, -0.3)); p.R(x + 0.8, -1.7, w - 1.6, p.f, shade(c, -0.2)); };
+KA.pkt.draw = function (p, id) { var c = fuCol(id), h = fuCol2(id), r = mul(hs(id) + 1), w = 3.8, x = -w / 2, H = 6.2, salt = PKDEF[id].item == "kt_saltB", bc = salt ? "#f6f8fc" : "#f4f4ee";
+  p.R(x + 0.35, -0.3, w, 0.4, "rgba(0,0,0,0.2)"); p.R(x, -H, w, H, bc); p.R(x + w - 0.35, -H, 0.35, H, shade(bc, -0.12)); p.R(x, -H, p.f, H, "#ffffff");
+  p.R(x, -H - 0.4, w, 0.5, "#e4e4dc"); for (var i = 0; i < 10; i++) p.R(x + i * 0.38, -H - 0.4, p.f, 0.5, "#c8c8c0");
+  p.R(x, -H + 0.3, w, 1.1, h); p.R(x, -H + 0.3, w, p.f, shade(h, 0.4)); p.R(x + 0.3, -H + 0.6, 2.0, 0.3, "#ffffff"); p.R(x + 0.3, -H + 1.0, 1.2, p.f, "#ffffff");
+  p.E(0, -3.3, 1.5, 1.45, shade(c, 0.35)); p.E(0, -3.33, 1.4, 1.35, "#fffdf6"); kaEmb(p, id, 0, -3.3, 0.62);
+  p.R(x + 0.4, -1.25, 1.6, p.f * 2, h); p.R(x + 2.2, -1.2, 1.0, p.f, shade(c, -0.2)); p.R(x, -0.25, w, p.f, "#c8c8c0"); };
+KA.box.draw = function (p, id) { var c = fuCol(id), h = fuCol2(id), b = kaBox(p, 4.0, 1.4, 5.0, shade(c, 0.1), c); p.R(b.x, -4.4, 4.0, 1.0, h); p.R(b.x, -4.4, 4.0, p.f, shade(h, 0.3)); p.R(b.x + 0.3, -4.1, 2.4, p.f * 2, shade(h, -0.6));
+  p.R(b.x + 0.35, -3.55, 3.3, 2.7, shade(c, 0.28)); p.R(b.x + 0.35, -3.55, 3.3, p.f, "#ffffff"); kaEmb(p, id, 0, -2.2, 0.62); p.R(b.x + 0.35, -0.75, 1.8, p.f * 2, h); p.R(b.x + 0.3, b.yT + 0.6, 4.0, p.f, shade(c, -0.25)); };
+KA.can.draw = function (p, id) { var c = fuCol(id), h = fuCol2(id), tuna = PKDEF[id].item == "kt_tuna", rx = tuna ? 1.75 : 1.5, ry = 0.62, H = tuna ? 2.2 : 3.4;
+  p.E(0.4, -0.35, rx, ry * 0.6, "rgba(0,0,0,0.2)"); ktCyl(p, 0, -ry, rx, ry, H, "#c4cad0"); p.R(-rx, -ry - H + 0.3, rx * 2, H - 0.6, c);
+  for (var x = -rx; x < rx; x += p.f) { var t = x / rx; if (t > 0.4) p.R(x, -ry - H + 0.3, p.f, H - 0.6, "rgba(0,0,0," + ((t - 0.4) * 0.4).toFixed(2) + ")"); if (t > -0.6 && t < -0.3) p.R(x, -ry - H + 0.3, p.f, H - 0.6, "rgba(255,255,255,0.2)"); }
+  p.R(-rx + 0.35, -ry - H + 0.35, rx * 2 - 0.7, H - 0.7, h); kaEmb(p, id, 0.1, -ry - H * 0.5 + 0.05, tuna ? 0.5 : 0.62);
+  p.E(0, -ry - H, rx, ry, "#d8dce2"); p.E(0, -ry - H, rx - 0.2, ry - 0.12, "#b8bec6"); p.E(0, -ry - H, rx - 0.45, ry - 0.3, "#c8ced6"); if (tuna) { p.E(0.55, -ry - H, 0.35, 0.2, "#9aa0a8"); p.E(0.55, -ry - H, 0.2, 0.1, "#d8dce2"); } };
+KA.oilb.draw = (function (prev) { return function (p, id, s, S) { prev(p, id, s, S); var gl = PKDEF[id].item == "kt_olive", H = gl ? 8.4 : 9.4, ry = 0.55; // صورة على الملصق
+  p.R(-1.0, -ry - H * 0.55 - 0.1, 2.0, 2.55, gl ? "#f2e8c8" : "#fff4c8"); p.R(-1.0, -ry - H * 0.55 - 0.1, 2.0, p.f, gl ? "#5a6a1a" : "#f0a020"); p.R(-1.0, -ry - H * 0.55 + 2.4, 2.0, p.f, gl ? "#5a6a1a" : "#f0a020"); kaEmb(p, id, 0, -ry - H * 0.55 + 1.15, 0.5); }; })(KA.oilb.draw);
+KA.pasta.draw = (function (prev) { return function (p, id, s, S) { prev(p, id, s, S); kaEmb(p, id, 3.65, -0.9, 0.5); }; })(KA.pasta.draw);
+KA.jarL.draw = function (p, id) { var c = fuCol(id), h = fuCol2(id), rx = 1.5, ry = 0.62, H = 3.9, A = HM_AMT[PKDEF[id].item], fl = A ? Math.max(0, Math.min(1, (hmAmt(id) || 0) / A[0])) : 0.85;
+  p.E(0.4, -0.35, rx, ry * 0.6, "rgba(0,0,0,0.18)"); p.R(-rx, -ry - H, rx * 2, H, "rgba(214,236,248,0.35)"); p.E(0, -ry, rx, ry, "rgba(214,236,248,0.5)");
+  if (fl > 0) { var lv = -ry - H * 0.9 * fl; p.R(-rx + p.f, lv, rx * 2 - p.f * 2, -ry - lv, kaRgba(c, 0.92)); p.E(0, -ry, rx - p.f, ry - p.f, kaRgba(c, 0.92)); p.E(0, lv, rx - p.f, ry - p.f, shade(c, 0.12)); p.R(-rx + 0.5, lv + 0.3, 0.3, -ry - lv - 0.5, kaRgba(shade(c, 0.35), 0.5)); }
+  p.R(-rx, -ry - H * 0.72, rx * 2, 2.1, "#f4f0e0"); p.R(-rx, -ry - H * 0.72, rx * 2, p.f, h); p.R(-rx, -ry - H * 0.72 + 2.1 - p.f, rx * 2, p.f, h); kaEmb(p, id, 0, -ry - H * 0.72 + 1.05, 0.55);
+  p.R(-rx, -ry - H, p.f, H, "rgba(140,180,200,0.85)"); p.R(rx - p.f, -ry - H, p.f, H, "rgba(140,180,200,0.85)"); kaShine(p, -rx + 0.25, -ry - H + 0.3, H - 0.8);
+  ktCyl(p, 0, -ry - H, rx - 0.05, ry, 0.6, h); p.E(0, -ry - H - 0.6, rx - 0.05, ry, shade(h, 0.2)); p.E(-0.3, -ry - H - 0.7, 0.5, 0.2, shade(h, 0.45)); };
+KA.jarL.box = function () { return [3.8, 5.6, 1.9]; };
+KA.canister.draw = (function (prev) { return function (p, id, s, S) { prev(p, id, s, S); var wd = fuCol2(id), ry = 0.7; p.R(-1.05, -ry - 3.9, 2.1, 2.2, "#fffaf0"); p.R(-1.05, -ry - 3.9, 2.1, p.f, wd); p.R(-1.05, -ry - 1.7 - p.f, 2.1, p.f, wd); kaEmb(p, id, 0, -ry - 2.8, 0.5); }; })(KA.canister.draw);
+// قواعد العبوات الشفافة: نصف بيضاوي تحت يكمل لون المحتوى (ما يبقى المحتوى طايرًا فوق القاع)
+function kaBaseFix(p, rx, ry, rim) {
+  var d = p.g.getImageData(p.X(0), p.Y(-ry - 0.3), 1, 1).data; if (d[3] < 30) return; var col = "rgba(" + d[0] + "," + d[1] + "," + d[2] + "," + (d[3] / 255).toFixed(2) + ")";
+  for (var x = -rx; x < rx - 0.001; x += p.f) { var t = (x + p.f / 2) / rx, e = ry * Math.sqrt(Math.max(0, 1 - t * t)); p.R(x, -ry, p.f, e, col); p.R(x, -ry + e - p.f, p.f, p.f, rim); }
+}
+[["wbottle", 1.15, 0.7], ["dsoap", 1.25, 0.62], ["cspray", 1.35, 0.65], ["oilb", 1.35, 0.55], ["jarL", 1.5, 0.62]].forEach(function (q) { var A = KA[q[0]], prev = A.draw; A.draw = function (p, id, s, S) { prev(p, id, s, S); var gl = PKDEF[id].item == "kt_olive"; kaBaseFix(p, q[0] == "oilb" && gl ? 1.1 : q[1], q[2], gl ? "#1e2e10" : "rgba(110,150,174,0.8)"); }; });
+// ---- (5) البهارات: قاع كامل، الحبات داخل الزجاج فقط، غطا بفتحات ----
+KA.spice = { box: function () { return [2.4, 4.6, 1.2]; }, d: function () { return [2.2, 1.6]; }, mush: false,
+  draw: function (p, id) { var c = fuCol(id), rx = 0.9, ry = 0.4, H = 2.9, A = HM_AMT[PKDEF[id].item], fl = A ? Math.max(0, Math.min(1, (hmAmt(id) || 0) / A[0])) : 0.8, r = mul(hs(id) + 9), f = p.f;
+    p.E(0.3, -0.25, rx, ry * 0.6, "rgba(0,0,0,0.18)"); p.R(-rx, -ry - H, rx * 2, H, "rgba(214,236,248,0.4)"); p.E(0, -ry, rx, ry, "rgba(176,206,222,0.85)");
+    if (fl > 0) { var lv = -ry - H * 0.86 * fl; p.R(-rx + f, lv, rx * 2 - f * 2, -ry - lv, c); p.E(0, -ry, rx - f, ry - f, c); p.E(0, lv, rx - f, ry * 0.8, shade(c, 0.12));
+      for (var i = 0; i < 9; i++) p.R(-rx + 0.3 + r() * (rx * 2 - 0.6 - f), lv + 0.1 + r() * Math.max(0.05, -ry - lv - 0.15), f, f, i % 2 ? shade(c, -0.22) : shade(c, 0.22)); }
+    p.R(-rx, -ry - H * 0.62, rx * 2, 0.9, "#f4f0e0"); p.R(-rx, -ry - H * 0.62, rx * 2, f, shade(c, -0.15)); p.R(-rx + 0.25, -ry - H * 0.62 + 0.35, rx * 2 - 0.5, f * 2, "#5a5a62");
+    p.R(-rx, -ry - H, f, H, "rgba(120,160,184,0.9)"); p.R(rx - f, -ry - H, f, H, "rgba(120,160,184,0.9)"); p.R(-rx + 0.2, -ry - H + 0.3, f, H * 0.5, "rgba(255,255,255,0.7)");
+    for (var x = -rx; x < rx - 0.001; x += f) { var t = (x + f / 2) / rx, e = ry * Math.sqrt(Math.max(0, 1 - t * t)); p.R(x, -ry + e - f, f, f, "rgba(110,150,174,0.85)"); }
+    p.R(-rx - f, -ry - H - 0.5, rx * 2 + f * 2, 0.55, "#e4e4de"); p.R(-rx - f, -ry - H - 0.5, rx * 2 + f * 2, f, "#ffffff"); p.R(rx, -ry - H - 0.5, f, 0.55, "#b8b8b2");
+    p.E(0, -ry - H - 0.5, rx + f, ry, "#f4f4ee"); p.E(0, -ry - H - 0.5, rx - 0.15, ry - 0.12, "#e0e0da"); for (var j = -1; j <= 1; j++) p.R(j * 0.32 - f / 2, -ry - H - 0.53, f, f, "#5a5a62"); } };
+// ---- (3) الأغراض الملتبسة، من جديد ----
+// ملقط الأكياس: قطعة بلاستيك مسطحة بشق طويل وأسنان، تُرسم مائلة 45° بحجم أكبر
+KA.bclip = { box: function () { return [5.6, 1.8, 2.8]; }, d: function () { return [5, 1.5]; }, mush: false,
+  draw: function (p, id) { var c = fuCol(id), h = fuCol2(id), y = -0.9, f = p.f; p.E(0.3, -0.3, 2.8, 0.4, "rgba(0,0,0,0.2)");
+    p.R(-2.6, y - 0.55, 5.2, 1.1, shade(c, -0.25)); p.R(-2.6, y - 0.55, 5.2, 0.9, c); p.R(-2.6, y - 0.55, 5.2, f, shade(c, 0.4)); p.E(-2.6, y - 0.1, 0.4, 0.5, c); p.E(2.6, y - 0.1, 0.4, 0.5, shade(c, -0.1));
+    p.R(-1.9, y - 0.15, 3.6, 0.3, "#3a3a40"); p.R(-1.9, y - 0.15, 3.6, f, "#1a1a1e"); p.E(-1.9, y, 0.15, 0.15, "#3a3a40"); p.E(1.7, y, 0.15, 0.15, "#3a3a40");
+    for (var i = 0; i < 8; i++) p.R(-1.6 + i * 0.45, y + 0.15, 0.2, 0.2, shade(c, -0.4)); p.R(-1.2, y - 0.5, 1.4, f, "#ffffff"); p.R(1.9, y - 0.5, 0.6, 0.9, h); } };
+// ورق الألمنيوم: كرتونة طويلة بنص لفة فضية ظاهرة من الطرفين وشريحة ورق تطلع من الفتحة وحافة قص مسننة
+KA.foil = { box: function () { return [13.0, 3.6, 6.5]; }, d: function () { return [12.6, 2.6]; }, mush: false,
+  draw: function (p, id) { var f = p.f, film = PKDEF[id].item == "kt_film", h = fuCol2(id), R = 1.35, cy = -R - 0.95, L = 6.2;
+    p.E(0.4, -0.35, 6.2, 0.55, "rgba(0,0,0,0.2)");
+    var body = film ? "#c8443a" : "#3a6aa8"; p.R(-L, cy - R, L * 2, R * 2, body); p.R(-L, cy - R, L * 2, 0.4, shade(body, 0.3)); p.R(-L, cy + R - 0.5, L * 2, 0.5, shade(body, -0.3));
+    p.R(-L + 0.2, cy - 0.4, 3.4, 0.9, "#ffffff"); p.R(-L + 0.5, cy - 0.15, 2.2, f * 2, body); if (film) { p.R(L - 3.6, cy - 0.2, 3.2, f * 2, "#f4d0cc"); } else { p.R(L - 3.8, cy - 0.5, 3.4, 1.0, "#e8f0f8"); p.R(L - 3.6, cy - 0.2, 2.6, f * 2, body); }
+    for (var i = 0; i < 28; i++) p.R(-L + 0.3 + i * 0.43, cy + R - 0.1, f, 0.2, "#e8e8e8"); // حافة القص المسننة
+    [-1, 1].forEach(function (sd) { var ex = sd * L; p.E(ex, cy, 0.5, R, film ? "#e8f2f8" : "#d8dee6"); p.E(ex, cy, 0.38, R - 0.12, film ? "#cfe4f0" : "#f4f6fa"); p.E(ex, cy, 0.22, R - 0.5, film ? "#e8f4fa" : "#b8c0ca"); p.R(ex - 0.15, cy - R * 0.6, f * 2, 1.0, "#ffffff"); });
+    p.R(-L - 0.5, cy + R - 0.2, f, 0.2, "#aab0b8");
+    p.R(-1.0, cy + R - 0.1, 3.4, 1.0, film ? "rgba(230,242,250,0.8)" : "#dfe5ec"); p.R(-1.0, cy + R - 0.1, 3.4, f, "#ffffff"); p.R(1.5, cy + R + 0.1, 0.8, 0.4, film ? "rgba(200,220,236,0.8)" : "#aab2bc"); p.R(-0.8, cy + R + 0.3, f, 0.5, film ? "rgba(190,210,226,0.8)" : "#c0c8d2"); } };
+// أكياس الحفظ: علبة كرتون خضرا (اسمها الأخضر) وكيس شفاف يطلع منها بسحّاب ملوّن وزر منزلق
+KA.zbag = { box: function () { return [8.0, 5.4, 4.0]; }, d: function () { return [7.2, 2.8]; }, mush: false,
+  draw: function (p, id) { var h = fuCol2(id), f = p.f, b = kaBox(p, 6.6, 1.6, 2.4, shade(h, 0.35), h);
+    p.R(b.x + 0.5, -2.0, 4.0, 0.9, "#ffffff"); p.R(b.x + 0.7, -1.7, 2.4, f * 2, h); p.R(b.x + 0.7, -1.35, 1.5, f, h); for (var i = 0; i < 4; i++) p.E(b.x + 5.1 + (i % 2) * 0.55, -1.8 + Math.floor(i / 2) * 0.55, 0.2, 0.2, "#ffffff"); p.R(b.x, -2.4, 6.6, f, shade(h, 0.3));
+    p.R(b.x + 0.8, b.yT + 0.25, 5.0, 0.5, "#2a2a30"); p.R(b.x + 0.8, b.yT + 0.25, 5.0, f, "#5a5a62");
+    var tx = b.x + 1.2, ty = b.yT - 0.2; p.R(tx, ty - 2.4, 4.6, 2.5, "rgba(236,244,250,0.55)"); p.R(tx, ty - 2.4, f, 2.5, "rgba(160,190,210,0.8)"); p.R(tx + 4.6 - f, ty - 2.4, f, 2.5, "rgba(160,190,210,0.8)"); p.R(tx, ty - 2.4, 4.6, f, "rgba(160,190,210,0.8)");
+    p.R(tx + 0.3, ty - 1.9, 4.0, 0.3, "#3a8ad8"); p.R(tx + 0.3, ty - 1.6, 4.0, 0.3, "#f0d020"); p.R(tx + 3.2, ty - 2.2, 0.7, 0.9, "#2a2a30"); p.R(tx + 3.3, ty - 2.15, 0.5, f, "#8a8a92"); p.R(tx + 0.6, ty - 2.2, 1.2, f, "#ffffff");
+    p.R(tx + 0.6, ty - 0.9, 1.0, 0.4, "rgba(255,255,255,0.7)"); } };
+// الشريط اللاصق: لفة بحلقة وذيل مفتوح يتدلى (واضح إنه شريط)
+KA.atape = { box: function () { return [4.6, 2.6, 2.3]; }, d: function () { return [4, 1.6]; }, mush: false,
+  draw: function (p, id) { var f = p.f, R = 1.15, cy = -R - 0.1; p.E(0.3, -0.3, R + 0.8, 0.35, "rgba(0,0,0,0.18)");
+    p.E(0, cy, R, R, "rgba(168,198,212,0.95)"); p.E(0, cy, R - f, R - f, "rgba(206,228,238,0.9)"); p.E(0, cy, R - 0.3, R - 0.3, "rgba(190,218,230,0.9)"); p.E(0, cy, 0.5, 0.5, "#c8b490"); p.E(0, cy, 0.38, 0.38, "#e9e5dc");
+    p.R(-R * 0.65, cy - R + 0.15, 0.5, f, "#ffffff"); p.R(-R + 0.05, cy - 0.3, f, 0.5, "#ffffff"); p.R(R - 0.35, cy + 0.2, f, 0.4, "rgba(120,160,180,0.9)");
+    p.Q([[R - 0.2, cy + 0.6], [R + 0.6, cy + 0.9], [R + 1.4, cy + 0.6], [R + 1.5, cy + 0.9]], "rgba(190,218,230,0.95)", 0.4); p.Q([[R + 0.1, cy + 0.65], [R + 1.4, cy + 0.65]], "rgba(240,250,255,0.9)", f); } };
+// القلم: خشب بوجوه سداسية (ضلع فاتح وضلع غامق)، ممحاة وحلقة
+KA.pencil.draw = function (p, id) { var c = fuCol(id), h = fuCol2(id), y = -0.55, f = p.f; p.E(0.3, -0.3, 3.4, 0.35, "rgba(0,0,0,0.2)");
+  p.R(-3.2, y - 0.3, 5.8, 0.6, c); p.R(-3.2, y - 0.3, 5.8, f, shade(c, 0.45)); p.R(-3.2, y - 0.3 + f, 5.8, f, shade(c, 0.2)); p.R(-3.2, y + 0.1, 5.8, f, shade(c, -0.2)); p.R(-3.2, y + 0.3 - f, 5.8, f, shade(c, -0.4));
+  p.R(-3.9, y - 0.3, 0.7, 0.6, h); p.R(-3.9, y - 0.3, 0.7, f, shade(h, 0.3)); p.R(-3.25, y - 0.3, 0.3, 0.6, "#b8bcc4"); p.R(-3.25, y - 0.3, 0.3, f, "#e8ecf0"); p.R(-3.0, y - 0.3, f, 0.6, "#8a8e96");
+  p.Q([[2.6, y - 0.3], [3.8, y], [2.6, y + 0.3]], "#e8c898", f * 2); p.R(2.6, y - 0.28, 0.9, 0.56, "#e8c898"); p.R(2.6, y - 0.28, 0.9, f, "#f8e0b8"); p.R(3.55, y - f, 0.35, f * 2, "#2a2a2a"); p.R(-0.4, y - 0.1, 2.0, f, shade(c, -0.35)); };
+// ---- (1) نفس رسمة السطح باليد: لوح التقطيع والأواني تمر على الرسّام نفسه ----
+["board", "bowl", "platter", "gbowl", "pot", "pan", "tray", "cakepan"].forEach(function (k) { KT_PENK[k] = 1; });
+// حدود الرسمة: هوامش أوسع حتى ما يُقص منها شي
+KA.fbread.box = function () { return [9.6, 5.0, 4.8]; }; KA.pita.box = function () { return [9.6, 3.8, 4.8]; }; KA.colander.box = function () { return [10.4, 5.2, 5.2]; }; KA.tupper.box = function () { return [6.8, 4.2, 3.4]; };
+KA.fbread.box = function () { return [10.2, 5.6, 5.1]; }; KA.pitabag.box = function () { return [11.0, 7.0, 5.5]; }; KA.foil.box = function () { return [13.8, 4.4, 6.9]; }; KA.zbag.box = function () { return [8.6, 6.6, 4.3]; }; KA.can.box = function () { return [4.0, 5.0, 2.0]; };
+FUICO2 = {}; KT_LAYC = {}; FSPR = {}; KA_C = {}; ktPenCanvas.c = {};
+// @@V56F_END
+// ---- تحسينات بعد المراجعة: صور الأغلفة أكبر وأوضح، الأدوات أسمك بحواف داكنة، ورق الألمنيوم والنايلون وأكياس الحفظ من جديد ----
+KA.sack.draw = (function (prev) { return function (p, id, s, S) { prev(p, id, s, S); var P = KA_SACKP[PKDEF[id].item] || [fuCol(id), fuCol2(id)], h = P[1], e = KA_EMB[PKDEF[id].item];
+  p.E(0, -5.7, 2.75, 2.55, shade(h, -0.3)); p.E(0, -5.7, 2.6, 2.4, shade(h, -0.12)); kaEmb(p, id, 0, -5.6, e == "wheat" ? 1.2 : 1.7); }; })(KA.sack.draw);
+KA.pkt.draw = (function (prev) { return function (p, id, s, S) { prev(p, id, s, S); kaEmb(p, id, 0, -3.3, 0.85); }; })(KA.pkt.draw);
+KA.box.draw = (function (prev) { return function (p, id, s, S) { prev(p, id, s, S); kaEmb(p, id, 0, -2.2, 0.55); }; })(KA.box.draw);
+function kaCutl(p, pts, c, t) { p.Q(pts, shade(c, -0.5), t + p.f * 2); p.Q(pts, c, t); }
+KA.spoon.draw = function (p, id) { var c = fuCol(id), y = -0.7, f = p.f; p.E(0.3, -0.3, 3.4, 0.4, "rgba(0,0,0,0.2)");
+  p.R(-3.4, y - 0.3, 4.6, 0.62, shade(c, -0.5)); p.R(-3.3, y - 0.25, 4.5, 0.5, c); p.R(-3.3, y - 0.25, 4.5, f, shade(c, 0.35)); p.E(-3.3, y, 0.35, 0.34, shade(c, -0.5)); p.E(-3.3, y, 0.27, 0.27, c);
+  p.E(2.3, y, 1.65, 0.95, shade(c, -0.55)); p.E(2.3, y - 0.03, 1.5, 0.82, c); p.E(2.4, y + 0.05, 1.1, 0.55, shade(c, -0.2)); p.E(1.9, y - 0.25, 0.5, 0.2, "#ffffff"); };
+KA.tspoon.draw = function (p, id) { var c = fuCol(id), y = -0.6, f = p.f; p.E(0.3, -0.3, 2.8, 0.35, "rgba(0,0,0,0.2)");
+  p.R(-2.7, y - 0.24, 3.4, 0.5, shade(c, -0.5)); p.R(-2.6, y - 0.2, 3.3, 0.4, c); p.R(-2.6, y - 0.2, 3.3, f, shade(c, 0.35));
+  p.E(1.7, y, 1.2, 0.72, shade(c, -0.55)); p.E(1.7, y - 0.02, 1.08, 0.62, c); p.E(1.75, y + 0.04, 0.8, 0.42, shade(c, -0.2)); p.E(1.4, y - 0.2, 0.35, 0.15, "#ffffff"); };
+KA.fork.draw = function (p, id) { var c = fuCol(id), y = -0.7, f = p.f; p.E(0.3, -0.3, 3.4, 0.4, "rgba(0,0,0,0.2)");
+  p.R(-3.4, y - 0.3, 4.2, 0.62, shade(c, -0.5)); p.R(-3.3, y - 0.25, 4.1, 0.5, c); p.R(-3.3, y - 0.25, 4.1, f, shade(c, 0.35)); p.E(-3.3, y, 0.35, 0.34, shade(c, -0.5)); p.E(-3.3, y, 0.27, 0.27, c);
+  p.R(0.7, y - 0.65, 1.1, 1.3, shade(c, -0.5)); p.R(0.75, y - 0.6, 1.0, 1.2, c); for (var i = 0; i < 4; i++) { p.R(1.7, y - 0.65 + i * 0.4, 2.0, 0.26, shade(c, -0.5)); p.R(1.7, y - 0.62 + i * 0.4, 1.95, 0.18, c); } p.R(0.9, y - 0.5, 0.6, f, "#ffffff"); };
+KA.knife.draw = function (p, id) { var c = fuCol(id), h = fuCol2(id), y = -0.7, f = p.f; p.E(0.3, -0.3, 4.0, 0.4, "rgba(0,0,0,0.2)");
+  p.R(-4.1, y - 0.36, 3.4, 0.72, "#111114"); p.R(-4.0, y - 0.3, 3.3, 0.6, h); p.R(-4.0, y - 0.3, 3.3, f, shade(h, 0.4)); p.R(-3.4, y - 0.05, f * 1.5, f * 1.5, "#c8ccd4"); p.R(-2.3, y - 0.05, f * 1.5, f * 1.5, "#c8ccd4");
+  p.R(-0.75, y - 0.38, 4.8, 0.76, shade(c, -0.5)); p.R(-0.7, y - 0.32, 4.6, 0.62, c); p.R(-0.7, y - 0.32, 4.6, f, "#ffffff"); p.R(3.9, y - 0.3, 0.5, 0.5, shade(c, -0.5)); for (var i = 0; i < 9; i++) p.R(-0.3 + i * 0.45, y + 0.28, f, f, shade(c, -0.55)); };
+// ورق الألمنيوم / نايلون التغليف: لفة طويلة كرتونها بالنص وطرفاها ظاهران (فضي لامع / شفاف بنواة كرتون) وشريحة تتدلى من الحافة المسننة
+KA.foil.draw = function (p, id) { var f = p.f, film = PKDEF[id].item == "kt_film", R = 1.35, cy = -R - 0.95, L = 6.2, bx = film ? "#c8443a" : "#3a6aa8";
+  p.E(0.4, -0.35, 6.2, 0.55, "rgba(0,0,0,0.2)");
+  // اللفة نفسها بكامل الطول
+  for (var x = -L; x < L; x += f) { p.R(x, cy - R, f, R * 2, film ? "rgba(222,240,250,0.65)" : "#d6dce4"); }
+  if (film) { for (var j = -3; j <= 3; j++) p.R(-L, cy + j * 0.35, L * 2, f, "rgba(170,200,222,0.7)"); p.R(-L, cy - R, L * 2, f, "rgba(255,255,255,0.9)"); p.R(-L, cy + R - f, L * 2, f, "rgba(140,172,196,0.9)"); }
+  else { p.R(-L, cy - R, L * 2, 0.4, "#f8fafc"); p.R(-L, cy - R + 0.4, L * 2, 0.5, "#e4e8ee"); p.R(-L, cy + 0.1, L * 2, 0.55, "#b4bcc8"); p.R(-L, cy + R - 0.35, L * 2, 0.35, "#8c94a2"); for (var k = 0; k < 18; k++) p.R(-L + 0.4 + k * 0.68, cy - R + 0.55, 0.3, f, "#ffffff"); }
+  // الكرتونة بالنص
+  p.R(-4.1, cy - R - 0.12, 8.2, R * 2 + 0.24, bx); p.R(-4.1, cy - R - 0.12, 8.2, 0.4, shade(bx, 0.35)); p.R(-4.1, cy + R - 0.2, 8.2, 0.32, shade(bx, -0.35)); p.R(-4.2, cy - R - 0.12, f * 2, R * 2 + 0.24, shade(bx, -0.4)); p.R(4.0, cy - R - 0.12, f * 2, R * 2 + 0.24, shade(bx, -0.4));
+  p.R(-3.5, cy - 0.5, 4.2, 1.0, "#ffffff"); p.R(-3.3, cy - 0.25, 2.8, f * 2, bx); p.R(-3.3, cy + 0.1, 1.8, f, bx); p.E(2.4, cy, 1.0, 0.8, film ? "#e8f4fa" : "#e4e8ee"); p.E(2.4, cy, 0.7, 0.55, film ? "#b8d8ec" : "#aab4c0");
+  // طرفا اللفة
+  [-1, 1].forEach(function (sd) { var ex = sd * L; p.E(ex, cy, 0.55, R, film ? "#d8ecf6" : "#c4ccd6"); p.E(ex, cy, 0.42, R - 0.12, film ? "#eef8fc" : "#f4f6fa"); p.E(ex, cy, 0.3, R - 0.45, "#c8b490"); p.E(ex, cy, 0.18, R - 0.7, "#e9e5dc"); });
+  // الشريحة المتدلية
+  p.R(-1.2, cy + R - 0.05, 3.6, 0.95, film ? "rgba(226,242,252,0.8)" : "#e6ebf1"); p.R(-1.2, cy + R - 0.05, 3.6, f, "#ffffff"); p.R(-0.4, cy + R + 0.1, f, 0.6, film ? "rgba(170,196,216,0.9)" : "#b8c0cc"); p.R(1.1, cy + R + 0.2, f, 0.5, film ? "rgba(170,196,216,0.9)" : "#b8c0cc"); p.R(2.4, cy + R - 0.05, 0.4, 0.5, film ? "rgba(200,222,238,0.8)" : "#d2d8e0"); };
+// أكياس الحفظ: ثلاثة أكياس شفافة مرصوصة (كل كيس بسحّاب ملوّن وزر منزلق وخانة كتابة بيضا)
+KA.zbag.draw = function (p, id) { var h = fuCol2(id), f = p.f, w = 5.4, hgt = 3.4;
+  p.E(0.4, -0.3, 3.6, 0.4, "rgba(0,0,0,0.2)");
+  for (var i = 0; i < 3; i++) { var x = -w / 2 - 0.4 + i * 0.45, y = -0.5 - i * 0.28, top = y - hgt; p.R(x, top, w, hgt, "rgba(238,246,252,0.82)"); p.R(x, top, f, hgt, "rgba(150,184,206,0.95)"); p.R(x + w - f, top, f, hgt, "rgba(150,184,206,0.95)"); p.R(x, y - f, w, f, "rgba(150,184,206,0.95)"); p.R(x, top, w, f, "rgba(150,184,206,0.95)");
+    p.R(x + 0.5, y - f * 3, 1, f, "rgba(255,255,255,0.8)"); }
+  var x0 = -w / 2 - 0.4 + 0.9, top0 = -0.5 - 0.56 - hgt; p.R(x0 - 0.9, top0 + 0.5, w, 0.28, "#3a8ad8"); p.R(x0 - 0.9, top0 + 0.78, w, 0.28, "#f0d020"); p.R(x0 - 0.9, top0 + 0.5, w, f, "#8ac0f0");
+  p.R(x0 + 2.8, top0 + 0.3, 0.7, 1.0, "#2a2a30"); p.R(x0 + 2.9, top0 + 0.35, 0.5, f, "#8a8a92"); p.R(x0 - 0.5, top0 + 1.6, 2.6, 1.2, "#ffffff"); p.R(x0 - 0.3, top0 + 1.9, 1.8, f, "#9aa8b8"); p.R(x0 - 0.3, top0 + 2.3, 1.2, f, "#9aa8b8"); p.R(x0 + 3.3, top0 + 1.8, 0.9, 0.9, h); p.R(x0 + 3.5, top0 + 2.0, 0.5, 0.5, "#ffffff"); };
+KA.zbag.box = function () { return [7.2, 5.4, 3.6]; }; KA.zbag.d = function () { return [6, 3]; };
+KA.foil.d = function () { return [12.6, 3.2]; };
+FUICO2 = {}; KT_LAYC = {}; FSPR = {}; KA_C = {}; ktPenCanvas.c = {};
+// @@V56G_END
 // @@V56_END
 `;
 

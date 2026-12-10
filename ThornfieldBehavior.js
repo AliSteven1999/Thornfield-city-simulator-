@@ -5105,7 +5105,7 @@ GB.rail = [].concat(
   fuIt("gb_btowel", "btowel", "منشفة استحمام كبيرة بيج", "#e8d8bc", 1, { c2: "#d0bc98", info: "منشفة جسم كبيرة. تنشّف فيها بعد الدش وتتبلل، علّقها عشان تنشف." })
 );
 GB.under = [].concat(
-  fuIt("gb_roll", "troll", "لفة ورق حمام جديدة", "#fbfbf8", 3, { info: "لفة جديدة، 200 ورقة. ركّبها على حامل المرحاض لما تخلص اللفة." }),
+  fuIt("gb_roll", "troll", "لفة ورق حمام جديدة", "#fbfbf8", 3, { info: "لفة ورق حمام من 200 ورقة. لتركيبها: أمسكها والمس حامل الورق بجانب المرحاض في صورة المرحاض." }),
   fuIt("gb_bleach", "spray2", "مطهر كلور خفيف", "#f4f2ea", 1, { c2: "#3aa8d8", info: "ريحة الكلور الخفيفة اللي بالحمام منه. للتنظيف بس." })
 );
 GB.top = [].concat(
@@ -5521,7 +5521,7 @@ fuDrawRaw0 = function (o) {
     case "shower": c = fuSprite(o, "t" + (FUS.flWet > 0.2 ? 1 : 0), function (g, r) { hmPaintShower(o, g, r); }, o.w, o.d); y = by + o.y; sh = false; break;
     case "shcur": c = fuSprite(o, FUS.shCur + ":" + FUS.shT + ":" + hmSl("gbCaddy"), function (g, r) { hmPaintShCur(o, g, r); }, o.w, o.d + o.H); sh = false;
       fuBlit(c, x, y); hmShowerWater(o, bx, by); return;
-    case "toilet": c = fuSprite(o, FUS.tLid + ":" + FUS.tFl + ":" + (FUS.tRoll > 0 ? Math.ceil(FUS.tRoll / 30) : 0), function (g, r) { hmPaintToilet(o, g, r); }, wU, hU); break;
+    case "toilet": c = fuSprite(o, FUS.tLid + ":" + FUS.tFl, function (g, r) { hmPaintToilet(o, g, r); }, wU, hU); break;
     case "bsink": c = fuSprite(o, hmSl("gbShelf") + ":" + hmSl("gbSink") + ":" + Math.round(FUS.fog * 5), function (g, r) { hmPaintSink(o, g, r); }, wU, hU);
       fuBlit(c, x, y); if (FUS.bTap) hmStream(bx + o.x + o.w / 2, by + o.y - o.H + 1.6, 1.6); return;
     case "washer": case "dryer":
@@ -5790,9 +5790,9 @@ plActions = function () {
   if (p == "toilet") {
     A("اسحب السيفون", hmFlush, false, "toilet");
     A("امسح بورق الحمام" + (FUS.tRoll > 0 ? "" : " (اللفة خلصت!)"), function () {
-      if (FUS.tRoll <= 0) { log("حامل الورق فاضي! فيه لفات جديدة بالخزانة تحت المغسلة."); return; }
-      var n = Math.min(FUS.tRoll, 4 + Math.floor(Math.random() * 4)); FUS.tRoll -= n; FUS.tUse = 1; fuClearCache("gbToilet"); fuSnd("paper");
-      log("ستيفن استعمل " + n + " أوراق من اللفة. (باقي " + FUS.tRoll + ")");
+      gbRollSync(); if (FUS.tRoll <= 0) { log(gbHeld() ? "اللفة فرغت! في الخزانة تحت المغسلة لفات جديدة." : "لا لفة على الحامل! في الخزانة تحت المغسلة لفات جديدة."); return; }
+      var n = Math.min(FUS.tRoll, 4 + Math.floor(Math.random() * 4)); gbRollTear(n); FUS.tUse = 1; fuSnd("paper");
+      log("استعمل ستيفن " + n + " أوراق من اللفة." + (FUS.tRoll > 0 ? "" : " فرغت اللفة، وبقيت الكرتونة على الحامل."));
     }, FUS.tRoll <= 0, "toilet");
     A("تبوّل", function () {
       if (PS.bladder > 92) { log("ستيفن ما يحتاج… مثانته فاضية تقريبًا."); return; }
@@ -5844,8 +5844,7 @@ plActions = function () {
     A("اشرب من الحنفية", function () { PS.thirst = pClamp(PS.thirst + 22); PS.bladder = pClamp(PS.bladder - 4); plAdvance(1); fuSnd("tap"); log("ستيفن شرب بكفّه من حنفية الحمام."); }, PS.thirst > 95, "thirst");
   }
   // لفة ورق جديدة
-  var roll = null; ["R", "L"].forEach(function (h) { var it = PS.hands[h]; if (!roll && it && fuIK(it.id) == "troll") roll = h; });
-  if (roll && hmNear("gbToilet", 7) && FUS.tRoll < 30) A("ركّب لفة الورق الجديدة", function () { PS.hands[roll] = null; FUS.tRoll = 200; fuClearCache("gbToilet"); fuSnd("paper"); log("ستيفن شال الكرتونة الفاضية وركّب لفة جديدة (200 ورقة)."); }, false, "toilet");
+  // تركيب لفة الورق صار باللمس: المس الحامل في صورة المرحاض واللفة في يدك (v50)
   return a;
 };
 function hmFlush() {
@@ -6011,7 +6010,7 @@ fuBuildUI = function () {
   if (o.id == "dryer") t = FUS.dEnd ? "المجففة شغالة: باقي " + Math.max(0, Math.ceil(FUS.dEnd - absMin())) + " دقيقة." : (FUS.dDone ? "خلص التجفيف. الملابس ناشفة ودافية." : "للملابس المبلولة من الغسالة. نظّف فلتر الوبر كل كم مرة.");
   if (o.id == "line") t = "الحبل برا بالشمس. كل قطعة تتعلق بمشبكين (الجورب مشبك واحد). الشمس والهوا ينشّفون أسرع، والمطر يرجّع يبللها.";
   if (o.id == "gbShower" || o.id == "gbShCur" || o.id == "gbShFix") t = "المس المقبض ليغيّر الحرارة، والزر ليفتح الماء. ادخل الدش من زر الوضعية (يجب أن تكون بلا ملابس).";
-  if (o.id == "gbToilet") t = "للجلوس: زر الوضعية ← «اجلس على المرحاض» (يجب أن تُنزل ملابسك أولًا).";
+  if (o.id == "gbToilet") t = "للجلوس: زر الوضعية ← «اجلس على المرحاض» (يجب أن تُنزل ملابسك أولًا). لتبديل اللفة: أمسك لفة والمس حامل الورق، وباليد الفارغة تنزع ما عليه.";
   if (!t) return; var d = document.createElement("div"); d.className = "funote"; d.textContent = t; side.insertBefore(d, side.firstChild);
 };
 
@@ -14559,12 +14558,7 @@ hmPaintToilet = function (o, g, rng) {
   fR(g, 1, 1, W - 2, 3, "#f7f8f6"); fR(g, 1, 1, W - 2, 1, "#ffffff"); fR(g, 1, 4, W - 2, 1, "#d6dad8"); fR(g, W - 2, 1, 1, 3, "#dde1df");
   for (var t = 6; t < top - 2; t += 3) fP(g, 3, t, "#f8f9f8");
   fR(g, cx - 4, 1, 8, 2, FUS.tFl ? "#9aa4ab" : "#c3cbd1"); fR(g, cx - 4, 1, 8, 1, "#eef2f4"); fR(g, cx, 1, 1, 2, "#7f8a92"); if (FUS.tFl) fR(g, cx - 4, 2, 4, 1, "#7f8a92");
-  // حامل ورق الحمام على الجدار (يسار)
-  fR(g, 0, top - 7, 3, 1, "#aab4bc"); fP(g, 0, top - 7, "#e6ecf0");
-  if (FUS.tRoll > 0) {
-    fR(g, 0, top - 6, 3, 5, "#fbfbf7"); fR(g, 2, top - 6, 1, 5, "#e4e4dc"); fP(g, 1, top - 6, "#cdb48a");
-    var L = Math.min(9, Math.ceil(FUS.tRoll / 25)); fR(g, 0, top - 1, 2, L, "#f6f6f0"); for (var pr = top + 2; pr < top - 1 + L; pr += 3) fR(g, 0, pr, 2, 1, "#e2e2da");
-  } else { fR(g, 0, top - 5, 3, 3, "#c8a878"); fR(g, 2, top - 5, 1, 3, "#a8885a"); }
+  // حامل الورق صار قطعة جدار مستقلة (gbTHold) على يسار المرحاض
   // الحوض (من فوق): ظل، سيراميك، ثم الكرسي أو الغطاء
   fEl(g, cx + 0.5, cy + 1, W / 2 - 1.5, D / 2 - 2.5, "#c4c9c7"); fEl(g, cx, cy, W / 2 - 2, D / 2 - 3, "#eceeec"); fEl(g, cx - 1, cy - 1, W / 2 - 4, D / 2 - 6, "#f6f7f5");
   if (lid) {
@@ -25603,6 +25597,121 @@ fuSceneAct = (function (prev) { return function (C, a) {
 }; })(fuSceneAct);
 FSPR = {};
 // @@V49_END
+// @@V50_BEGIN
+// ======================================================================
+// ---------- v50: حامل ورق المرحاض قطعة حقيقية (لمس، تبديل في أي وقت، كرتونة فارغة غرض حقيقي) ----------
+// ======================================================================
+//   الحامل حاوية بخانة وحدة (gbHold). على الحامل غرض حقيقي: لفة لها عدد أوراقها (amt من 200) أو كرتونة فارغة (amt = 0).
+//   FUS.tRoll صار نسخة من أوراق اللفة اللي على الحامل (gbRollSync) عشان الكود القديم يقرأه.
+fuIt("gb_rollu", "troll", "لفة ورق حمام", "#fbfbf8", 1, { info: "لفة ورق حمام من 200 ورقة. لتركيبها: أمسكها والمس حامل الورق بجانب المرحاض في صورة المرحاض." });
+fuCt("gbHold", "حامل ورق المرحاض", [["على الحامل", "troll", ["gb_rollu#1"], 1]]);
+HM_AMT.gb_roll = [200, 200, "ورقة"]; HM_AMT.gb_rollu = [200, 140, "ورقة"];
+function gbIsRoll(id) { return fuIK(id) == "troll" && !!HM_AMT[(PKDEF[id] || {}).item]; }
+function gbHeld() { var C = FUC.gbHold; if (!C) return null; return C.s[0].slots.filter(function (z) { return z && PKDEF[z]; })[0] || null; }
+function gbRollSync() { var id = gbHeld(); FUS.tRoll = id ? hmAmt(id) : 0; }
+function gbRollTear(n) { var id = gbHeld(); if (!id) return; fuSt(id).amt = Math.max(0, hmAmt(id) - n); FUICO2 = {}; gbRollSync(); }
+// الاسم: جديدة / مستعملة بعدد أوراقها / كرتونة فارغة
+fuItName = (function (prev) { return function (id) {
+  if (!gbIsRoll(id)) return prev(id); var a = hmAmt(id);
+  if (a <= 0) return "كرتونة لفة ورق فارغة";
+  return (a >= 200 ? "لفة ورق حمام جديدة · 200 ورقة" : "لفة ورق حمام مستعملة · " + a + " ورقة من 200");
+}; })(fuItName);
+// اللفة المستعملة ما تنرص مع الجديدة، وحجمها ينقص مع أوراقها
+fuCanStack = (function (prev) { return function (id) { if (gbIsRoll(id) && hmAmt(id) < 200) return false; return prev(id); }; })(fuCanStack);
+fuVol = (function (prev) { return function (id) { if (!gbIsRoll(id)) return prev(id); var a = hmAmt(id); return Math.round((0.25 + 1.25 * a / 200) * (1 + fuStk(id).length) * 100) / 100; }; })(fuVol);
+fsFD = (function (prev) { return function (id, S) { if (!gbIsRoll(id)) return prev(id, S); return Math.min(fsW(id) * 0.95, (S.y1 - S.y0) * 0.95); }; })(fsFD);
+fuSig = (function (prev) { return function (id) { var b = prev(id); if (!gbIsRoll(id)) return b; var a = hmAmt(id); return b + "R" + (a <= 0 ? "z" : Math.ceil(a / 10)); }; })(fuSig);
+// الأيقونة (اللفة واقفة، من فوق): قطرها حسب الأوراق، حلقات الورق، الكرتونة بالنص، وطرف الورق المفكوك لو مستعملة
+var _hmIcoV50 = hmIco;
+hmIco = function (g, k, c, c2, rng, st, key) {
+  if (k != "troll" || !HM_AMT[key]) return _hmIcoV50(g, k, c, c2, rng, st, key);
+  var A = HM_AMT[key], a = st && st.amt != null ? st.amt : A[1], am = Math.max(0, Math.min(1, a / A[0])), rc = 4.4, ro = Math.sqrt(rc * rc + (10.5 * 10.5 - rc * rc) * am);
+  if (a > 0) {
+    if (a < 200) { fR(g, 16, Math.round(16 + ro - 2), 11, 2, "#ecece4"); fR(g, 16, Math.round(16 + ro - 2), 11, 1, "#fbfbf8"); for (var px = 18; px < 27; px += 3) fP(g, px, Math.round(16 + ro - 1), "#d6d6ce"); }
+    fEl(g, 16, 16, ro, ro, "#d4d4cc"); fEl(g, 15.6, 15.6, ro - 0.7, ro - 0.7, "#fbfbf8");
+    for (var r = ro - 2, i = 0; r > rc + 0.6; r -= 1.6, i++) { fEl(g, 15.6, 15.6, r, r, i % 2 ? "#fbfbf8" : "#efefe8"); }
+    fEl(g, 13, 12.5, Math.max(1, ro * 0.35), Math.max(1, ro * 0.22), "#ffffff");
+  }
+  fEl(g, 16, 16, rc, rc, "#b8935c"); fEl(g, 15.7, 15.7, rc - 0.6, rc - 0.6, "#d2b07c"); fEl(g, 16, 16, rc - 1.4, rc - 1.4, "#5e4528"); fEl(g, 16.6, 16.6, rc - 2.2, rc - 2.2, "#7a5a36");
+  if (a <= 0) { fP(g, 14, 12, "#a07e4c"); fP(g, 18, 20, "#a07e4c"); fP(g, 13, 17, "#fbfbf8"); }
+  return true;
+};
+// ---- الحامل على الجدار: قرص كروم وذراع أفقي، اللفة محورها موازي للجدار وطرف الورق نازل من قدّام ----
+fuAdd({ id: "gbTHold", kind: "thold", n: "حامل ورق المرحاض", f: 0, x: 21.5, y: 100.4, w: 2, d: 0.3, H: 7, wall: "N", sy: 100.2, near: [19, 100, 12, 10] });
+var GB_HOLD = {};
+function gbHoldPaint(g, a) {
+  var cy = 18;
+  // القرص على الجدار والذراع
+  fR(g, 0, cy - 4, 3, 9, "#9aa6ae"); fR(g, 0, cy - 4, 1, 9, "#eef3f6"); fR(g, 1, cy - 4, 1, 9, "#c4ced4"); fR(g, 0, cy - 4, 3, 1, "#f6f9fa"); fR(g, 0, cy + 4, 3, 1, "#7a868e");
+  fR(g, 3, cy - 1, 12, 2, "#b4bec6"); fR(g, 3, cy - 1, 12, 1, "#eef3f6"); fR(g, 14, cy - 2, 2, 4, "#a8b2ba"); fP(g, 14, cy - 2, "#f2f6f8");
+  if (a < 0) return;
+  if (a <= 0) { // الكرتونة الفارغة
+    fR(g, 4, cy - 3, 10, 6, "#c8a46e"); fR(g, 4, cy - 3, 10, 1, "#dcc094"); fR(g, 4, cy + 2, 10, 1, "#9c7c4c"); fR(g, 4, cy - 3, 1, 6, "#b08c5a");
+    for (var sx = 0; sx < 5; sx++) fP(g, 5 + sx * 2, cy - 2 + sx, "#a8875a");
+    fP(g, 9, cy + 1, "#fbfbf8"); fP(g, 10, cy + 1, "#f0f0ea"); return;
+  }
+  var am = Math.max(0, Math.min(1, a / 200)), r = Math.round(Math.sqrt(9 + (64 - 9) * am)), y0 = cy - r, y1 = cy + r;
+  for (var y = y0; y < y1; y++) { var t = (y - y0) / (y1 - y0), c = t < 0.18 ? "#ffffff" : (t < 0.55 ? "#f7f7f2" : (t < 0.85 ? "#e8e8e1" : "#d6d6ce")); fR(g, 4, y, 10, 1, c); }
+  fR(g, 4, y0, 1, y1 - y0, "#e2e2da"); fR(g, 13, y0, 1, y1 - y0, "#d0d0c8");
+  for (var qy = y0 + 2; qy < y1 - 1; qy += 3) for (var qx = 6 + (qy % 2); qx < 13; qx += 3) fP(g, qx, qy, "#eeeee6"); // نقشة الورق المضغوطة
+  // طرف الورق نازل من قدّام اللفة (بخط تقطيع كل ورقة)
+  var tl = Math.min(10, 3 + Math.round(a / 4)), ty = cy + Math.round(r * 0.4);
+  fR(g, 5, ty, 8, tl, "#fbfbf8"); fR(g, 5, ty, 1, tl, "#e6e6de"); fR(g, 12, ty, 1, tl, "#dcdcd4");
+  for (var py = ty + 4; py < ty + tl - 1; py += 4) for (var px = 5; px < 13; px += 2) fP(g, px, py, "#d8d8d0");
+  for (var ex = 5; ex < 13; ex++) fP(g, ex, ty + tl - (ex % 2), ex % 2 ? "#fbfbf8" : "#ecece4");
+}
+function gbHoldSprite(o) {
+  var id = gbHeld(), a = id ? hmAmt(id) : -1, k = a < 0 ? "n" : (a <= 0 ? "c" : "r" + Math.ceil(a / 4)); if (GB_HOLD.k == k && GB_HOLD.c) return GB_HOLD.c;
+  var W = o.w * FR * HD_Q, HH = o.H * FR * HD_Q, c = mk(W + 2 * HD_Q, HH + 2 * HD_Q), g = c.getContext("2d"); g.imageSmoothingEnabled = false; g.translate(HD_Q, HD_Q);
+  gbHoldPaint(g, a); g.setTransform(1, 0, 0, 1, 0, 0); fuOutline(c); c._q = HD_Q;
+  // ظل خفيف على الجدار تحت الرسمة (بعد الحدود عشان ما يصير له حد أسود)
+  g.globalCompositeOperation = "destination-over"; g.fillStyle = "rgba(60,70,80,0.16)"; g.fillRect(HD_Q + 2, HD_Q + 16, 13, a > 0 ? 16 : 6); g.globalCompositeOperation = "source-over";
+  if (GB_HOLD.c) GB_HOLD.c.width = 0; GB_HOLD.k = k; GB_HOLD.c = c; return c;
+}
+fuDrawRaw0 = (function (prev) { return function (o) { if (o.kind != "thold") return prev(o); fuBlit(gbHoldSprite(o), fuBX(o) + o.x, fuBY(o) + o.y - o.H); }; })(fuDrawRaw0);
+// لمس الحامل بالعالم يفتح صورة المرحاض (والحامل يبان فيها بمكانه على الجدار)
+fuTouch = (function (prev) { return function (o) { if (o && o.kind == "thold") { fuOpen(FUID.gbToilet); return; } return prev(o); }; })(fuTouch);
+KM.gbToilet.M = 11; KM.gbToilet.acts.push({ r: [-9, 9, 9.5, 15], act: "tHold" });
+// ---- اللمس: لفة باليد تنركّب (واللي على الحامل يطلع لنفس اليد)، واليد الفاضية تنزع اللي على الحامل ----
+function gbHoldNm(id) { var a = hmAmt(id); return a <= 0 ? "الكرتونة الفارغة" : (a >= 200 ? "لفة جديدة (200 ورقة)" : "لفة مستعملة (" + a + " ورقة)"); }
+function gbHoldDone() { gbRollSync(); GB_HOLD.k = null; FUICO2 = {}; fuSnd("paper"); plHudT = 0; buildMenu("fu"); }
+function gbHoldTap() {
+  var sec = FUC.gbHold.s[0], old = gbHeld(), hs2 = ["R", "L"].filter(function (h) { return PS.hands[h] && gbIsRoll(PS.hands[h].id); });
+  var full = hs2.filter(function (h) { return hmAmt(PS.hands[h].id) > 0; }); if (full.length) hs2 = full; // اللفة اللي فيها ورق قبل الكرتونة
+  if (!hs2.length) {
+    if (!old) { log(PS.hands.R || PS.hands.L ? "الحامل لا يحمل إلا لفة ورق حمام." : "الحامل فارغ. في الخزانة تحت المغسلة لفات جديدة."); return; }
+    var fh = plFreeHand(); if (!fh) { log("يدا ستيفن مشغولتان. أفرغ يدًا لينزع ما على الحامل."); return; }
+    sec.slots = [null]; PS.hands[fh] = { key: PKDEF[old].item, id: old };
+    log("نزع ستيفن " + gbHoldNm(old) + " عن الحامل." + (hmAmt(old) <= 0 ? " مكانها سلة المهملات." : "")); gbHoldDone(); return;
+  }
+  var go = function (h) {
+    var it = PS.hands[h], id = it.id, rest = fuStk(id);
+    if (old && rest.length && !plFreeHand()) { log("لا يد فارغة لتأخذ " + gbHoldNm(old) + " عن الحامل."); return; }
+    if (rest.length) { var nx = rest[0]; fuSt(nx).stk = rest.slice(1); fuSt(id).stk = []; PS.hands[h] = { key: PKDEF[nx].item, id: nx }; } else PS.hands[h] = null;
+    sec.slots = [id]; delete FUPOS[id];
+    if (old) { var bh = PS.hands[h] ? plFreeHand() : h; PS.hands[bh] = { key: PKDEF[old].item, id: old }; }
+    if (hmAmt(id) <= 0) log("ركّب ستيفن كرتونة فارغة على الحامل… لا ورق فيها." + (old ? " وأخذ " + gbHoldNm(old) + " بيده." : ""));
+    else if (!old) log("ركّب ستيفن " + gbHoldNm(id) + " على الحامل.");
+    else log("نزع ستيفن " + gbHoldNm(old) + " وركّب " + gbHoldNm(id) + "." + (hmAmt(old) <= 0 ? " الكرتونة في يده، ومكانها سلة المهملات." : " اللفة القديمة في يده."));
+    gbHoldDone();
+  };
+  if (hs2.length == 1) go(hs2[0]); else fuChoose(hs2, go);
+}
+fuSceneAct = (function (prev) { return function (C, a) { if (a != "tHold") return prev(C, a); gbHoldTap(); }; })(fuSceneAct);
+// ---- الحفظ: الحفظ القديم كان فيه عدد أوراق بس (FUS.tRoll) ← يصير أوراق اللفة اللي على الحامل ----
+FUS.v50 = 1; gbRollSync();
+var _fuLoadV50 = fuLoad;
+fuLoad = function (d) {
+  _fuLoadV50(d);
+  if (d && !(d.s && d.s.v50)) {
+    var t = d.s && d.s.tRoll != null ? +d.s.tRoll : 140; if (!gbHeld() && !hmWhere("gb_rollu#1")) FUC.gbHold.s[0].slots = ["gb_rollu#1"];
+    if (gbHeld() == "gb_rollu#1") fuSt("gb_rollu#1").amt = Math.max(0, Math.min(200, Math.round(t))); FUS.v50 = 1;
+  }
+  if (!FUC.gbHold.s[0].slots.length) FUC.gbHold.s[0].slots = [null];
+  gbRollSync(); GB_HOLD.k = null;
+};
+FSPR = {};
+// @@V50_END
 `;
 
 const PAGE_CSS = `#joy{position:fixed;left:18px;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);width:104px;height:104px;border-radius:50%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.3);z-index:15;touch-action:none}

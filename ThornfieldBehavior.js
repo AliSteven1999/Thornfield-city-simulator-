@@ -25751,6 +25751,43 @@ KM.hamper.acts = [{ r: [0, 0, 26, 24], ro: [25, 18, 12, 34], k: "hmpO_hamper", a
 kmRoomOf = (function (prev) { return function (o) { if (o.id == "hamper") return "living"; return prev(o); }; })(kmRoomOf); // واقفة بالممر: خشب وجدار بيج
 fuClearCache("hamper"); fuClearCache("prHamp");
 // @@V51_END
+// @@V52_BEGIN
+// ======================================================================
+// ---------- v52: رفوف الذكريات الخشبية: الأغراض على السطح نفسه، والرف الأعلى فوق أغراض الرف الأسفل ----------
+// ======================================================================
+//   السطح من فوق (بكسل FR من زاوية الرسمة): الرف الأول 8..13 وحافته القدامية 13..15.5، والثاني 20..25 وحافته 25..27.5.
+//   خطوط الوقوف كانت 17 و30 (تحت الحافة): الأغراض نازلة تحت اللوح. صارت 12 و24 (القدم على السطح قبل الحافة بشوي).
+KM.lvShelfO.secs = [{ si: 0, r: [1, 4, 62, 22], rows: [12, 24] }];
+//   K.occ: بعد ما تنرسم أغراض الصفوف اللي تحت (row > occ.row)، نعيد رسم شريط اللوح (v0..v1) من رسمة القطعة نفسها،
+//   فالغرض الطويل على الرف الأسفل يختفي راسه تحت لوح الرف الأعلى (مثل الواقع)، وأغراض الرف الأعلى تنرسم بعده فوقه.
+KM.lvShelfO.occ = [{ row: 0, v0: 8, v1: 15.5 }];
+function kmPieceSpr(o) { // رسمة القطعة بدون أغراض (نفس المفتاح اللي بالعالم)
+  var C = FUC[o.ct], sv = C.s.map(function (s2) { return s2.slots; }); C.s.forEach(function (s2) { s2.slots = s2.slots.map(function () { return null; }); });
+  try { return fuSprite(o, hmSl(o.ct), function (g, r) { lvPaintShelf(o, g, r); }, o.w, o.d); } finally { C.s.forEach(function (s2, i) { s2.slots = sv[i]; }); }
+}
+kmItems = (function (prev) { return function (o, g, s, map, hit) {
+  var K = KM[o.id]; if (!K || !K.occ || map.persp) return prev(o, g, s, map, hit);
+  var q = K.secs[0], all = FUC[o.ct].s[q.si].slots, rowOf = {}, rows = q.rows;
+  kmPos(o, q).forEach(function (it) { var b = it.v + it.h / 2, ri = 0; rows.forEach(function (r, i) { if (Math.abs(r - b) < Math.abs(rows[ri] - b)) ri = i; }); rowOf[it.id] = ri; });
+  var spr = kmPieceSpr(o), Q = spr._q || 1, sm = g.imageSmoothingEnabled; g.imageSmoothingEnabled = false;
+  try {
+    for (var ri = rows.length - 1; ri >= 0; ri--) {
+      FUC[o.ct].s[q.si].slots = all.map(function (id) { return id && rowOf[id] == ri ? id : null; });
+      prev(o, g, s, map, hit);
+      K.occ.forEach(function (oc) { if (oc.row != ri - 1) return; var Y0 = Math.floor((oc.v0 + 1) * Q), Y1 = Math.ceil((oc.v1 + 1) * Q), c0 = map(-1, Y0 / Q - 1);
+        g.drawImage(spr, 0, Y0, spr.width, Y1 - Y0, Math.round(c0[0]), Math.round(c0[1]), Math.round(spr.width / Q * s), Math.round((Y1 - Y0) / Q * s)); });
+    }
+  } finally { FUC[o.ct].s[q.si].slots = all; g.imageSmoothingEnabled = sm; }
+}; })(kmItems);
+//   اللمس للوضع على اللوح نفسه بس (سطحه من فوق وحافته): الجدار فوق اللوح أو بين اللوحين أو تحتهما يُرفض، ما ينسحب لأقرب رف.
+KM.lvShelfO.secs[0].bands = [[7, 15.5], [19, 27.5]];
+fuPutAt = (function (prev) { return function (ct, si, hh, x, y) {
+  var oid = kmOid(ct), o = oid && FUID[oid], q = o && kmSpec(o, si);
+  if (q && q.bands && x != null && y != null) { var v = kmGeo(o).inv(x, y)[1]; if (!q.bands.some(function (bd) { return v >= bd[0] && v <= bd[1]; })) { log("ضع الغرض على سطح الرف نفسه."); return false; } }
+  return prev(ct, si, hh, x, y);
+}; })(fuPutAt);
+KM_WC = {}; FSPR = {};
+// @@V52_END
 `;
 
 const PAGE_CSS = `#joy{position:fixed;left:18px;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);width:104px;height:104px;border-radius:50%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.3);z-index:15;touch-action:none}

@@ -16125,7 +16125,7 @@ function ktGBowlP(p, id, u, v) {
   ktBowlBody(p, u, cyf, rx, h, function (t) { return 0.55 + 0.45 * Math.sqrt(Math.max(0, 1 - (1 - t) * (1 - t))); }, "#c8e4ec");
   p.E(u, ty, rx, ry, "#e4f4f8"); p.E(u, ty + 0.25, rx - 0.5, ry - 0.45, "#b8d8e2");
   var P = [[-2.4, 0.4], [1.8, -0.3], [3.4, 1.2], [-0.4, 1.6], [0.6, -1.4]];
-  L.slice(0, 5).forEach(function (z, i) { var q = P[i]; p.E(u + q[0], ty + q[1] - 0.6, 1.9, 1.45, "#e8cc20"); p.E(u + q[0], ty + q[1] - 0.9, 1.7, 1.2, "#f4dc38"); p.D(u + q[0] - 0.7, ty + q[1] - 1.5, "#fff4a0"); p.R(u + q[0] + 1.7, ty + q[1] - 0.8, 0.4, 0.4, "#8ab83a"); });
+  L.slice(0, 5).map(function (z, i) { return [z, P[i]]; }).sort(function (a, b) { return a[1][1] - b[1][1]; }).forEach(function (e) { ktLemonWholeP(p, e[0], e[1][0] + u, ty + e[1][1] + 0.75); }); // v54: نفس رسمة الليمونة على الأسطح، اللي ورا أول
   p.E(u, ty + ry * 0.55, rx * 0.9, ry * 0.35, "rgba(200,232,240,0.35)");
   p.R(u - rx * 0.8, ty + 1, 0.5, h * 0.6, "#ffffff"); p.E(u - rx * 0.5, ty - ry * 0.75, rx * 0.25, 0.25, "#ffffff");
 }
@@ -25809,6 +25809,83 @@ fuPutAt = (function (prev) { return function (ct, si, hh, x, y) {
 }; })(fuPutAt);
 KM_WC = {}; FSPR = {};
 // @@V52_END
+// @@V54_BEGIN
+// ======================================================================
+// v54: الليمونة على الأسطح مرسومة بقلم المطبخ نفسه اللي يرسم الصحن (5 بكسل لكل بكسل عالم)، مو أيقونة 32 مكبّرة
+//   ليمونة حقيقية ~8.5 × 6 سم: جسم بيضاوي بظل تحت ولمعة فوق، مسام القشرة، الحلمة بطرف، وأثر العنق الأخضر بالطرف الثاني
+//   الحالات: كاملة، نصين (الوجه المقطوع لفوق بفصوصه)، شرايح، مكعبات، مجمّدة (صقيع)، طرية بعد الذوبان (باهتة ببقع)
+//   الأيقونة باليد والمخزون تبقى 32×32 (الدقة الأقل)
+// ======================================================================
+function ktLemCols(id) {
+  var st = FUST[id] || {}, c = fuCol(id), m = st.mush;
+  return { st: st, rim: m ? "#a89028" : shade(c, -0.3), body: m ? "#c8b448" : c, lit: m ? "#d8c868" : shade(c, 0.18), hi: m ? "#e8dca0" : "#fffbd8", pore: m ? "rgba(90,70,20,0.35)" : "rgba(170,130,10,0.4)", stem: fuCol2(id) };
+}
+function ktLemFrost(p, cx, cy, rx, ry, st, rng) {
+  if (!((st.frz || 0) > 0.25)) return; var n = Math.round(10 * st.frz);
+  for (var i = 0; i < n; i++) { var a = rng() * 6.283, r = Math.sqrt(rng()); p.R(cx + Math.cos(a) * rx * r * 0.85, cy + Math.sin(a) * ry * r * 0.85, p.f, p.f, "rgba(240,250,255,0.85)"); }
+  if (st.frz > 0.6) { p.g.globalAlpha = 0.25; p.E(cx, cy, rx, ry, "#eaf6ff"); p.g.globalAlpha = 1; }
+}
+// ليمونة كاملة: (u, v) = نص الطرف الأمامي على السطح
+function ktLemonWholeP(p, id, u, v) {
+  var C = ktLemCols(id), rng = mul(hs(id) + 31), rx = 1.7, ry = 1.25, cy = v - ry - 0.1, flip = hs(id) % 2 ? 1 : -1, tilt = ((hs(id) >> 2) % 3 - 1) * 0.12;
+  p.E(u + 0.35, v - 0.35, rx * 0.95, 0.55, "rgba(0,0,0,0.22)"); // الظل على السطح
+  p.E(u + flip * (rx + 0.05), cy + tilt, 0.42, 0.36, C.rim); p.E(u + flip * (rx + 0.0), cy + tilt - 0.05, 0.3, 0.25, C.body); // الحلمة
+  p.E(u - flip * (rx - 0.05), cy - tilt, 0.32, 0.32, C.rim);
+  p.E(u, cy, rx, ry, C.rim); // الحافة والظل تحت
+  p.E(u - 0.12, cy - 0.15, rx - 0.18, ry - 0.2, C.body);
+  p.E(u - 0.35, cy - 0.4, rx * 0.62, ry * 0.5, C.lit);
+  for (var i = 0; i < 14; i++) { var a = rng() * 6.283, r = 0.25 + rng() * 0.65; p.R(u + Math.cos(a) * rx * r * 0.9, cy + Math.sin(a) * ry * r * 0.85, p.f, p.f, C.pore); } // مسام القشرة
+  p.E(u - 0.65, cy - 0.6, 0.38, 0.2, C.hi); p.R(u - 0.15, cy - 0.78, p.f * 2, p.f, C.hi); // اللمعة
+  p.E(u - flip * (rx - 0.05), cy - tilt, 0.16, 0.16, C.st.mush ? "#6a5a28" : C.stem); // أثر العنق
+  if (C.st.mush) for (var j = 0; j < 3; j++) p.E(u - rx * 0.5 + rng() * rx, cy - ry * 0.3 + rng() * ry * 0.7, 0.3, 0.2, "rgba(110,80,30,0.45)");
+  ktLemFrost(p, u, cy, rx, ry, C.st, rng);
+}
+// وجه مقطوع (نص ليمونة أو شريحة): قشرة، بياض، لب بفصوص، ونص
+function ktLemFace(p, cx, cy, rx, ry, C, rng, seg) {
+  var K = KT_CUTC.lemon;
+  p.E(cx, cy, rx, ry, C.rim); p.E(cx, cy - 0.06, rx - p.f * 1.2, ry - p.f * 1.2, C.body);
+  p.E(cx, cy - 0.06, rx * 0.84, ry * 0.84, K[2]); // البياض تحت القشرة
+  p.E(cx, cy - 0.06, rx * 0.76, ry * 0.76, C.st.mush ? "#d8c868" : "#f2d440"); p.E(cx - rx * 0.2, cy - 0.06 - ry * 0.2, rx * 0.4, ry * 0.35, C.st.mush ? "#e0d488" : "#f8e270"); // اللب (أصفر عصيري، أفتح من فوق)
+  for (var i = 0; i < seg; i++) { var a = i / seg * 6.283 + 0.3; p.L(cx, cy - 0.06, cx + Math.cos(a) * rx * 0.74, cy - 0.06 + Math.sin(a) * ry * 0.74, "#fffbe0", p.f); }
+  p.E(cx, cy - 0.06, rx * 0.14, ry * 0.14, K[2]);
+  for (var j = 0; j < 4; j++) { var b = rng() * 6.283, r = 0.3 + rng() * 0.35; p.R(cx + Math.cos(b) * rx * r, cy + Math.sin(b) * ry * r, p.f, p.f, "rgba(255,255,255,0.9)"); } // لمعة العصير
+}
+function ktLemonCutP(p, id, u, v) {
+  var C = ktLemCols(id), st = C.st, rng = mul(hs(id) + 57);
+  if (st.cut == 1) { // نصين: كل نص قبة قشرة تحت، والوجه المقطوع لفوق
+    [-1, 1].forEach(function (sd) { var cx = u + sd * 1.25, cy = v - 1.15;
+      p.E(cx + 0.3, v - 0.3, 1.2, 0.45, "rgba(0,0,0,0.2)");
+      p.E(cx, cy + 0.35, 1.15, 0.85, C.rim); p.E(cx - 0.1, cy + 0.25, 1.0, 0.7, C.body); // جنب القبة
+      ktLemFace(p, cx, cy, 1.1, 0.82, C, rng, 6); });
+  } else if (st.cut == 2) { // شرايح مسنودة على بعض بصف
+    for (var i = 0; i < 4; i++) { var cx = u - 2.1 + i * 1.4, cy = v - 0.95 - (i % 2) * 0.12;
+      p.E(cx + 0.25, v - 0.3, 0.85, 0.35, "rgba(0,0,0,0.18)");
+      p.R(cx - 0.8, cy, 1.6, 0.3, C.rim); ktLemFace(p, cx, cy, 0.82, 0.68, C, rng, 5); }
+  } else { // مكعبات: 6 قطع صغيرة بصفين، وجهها الفوقاني لب، وجنبها القدامي يبان (2.5D)، وبعضها بقشرتها
+    for (var k = 0; k < 6; k++) { var row = k < 3 ? 1 : 0, x = u - 1.75 + (k % 3) * 1.2 + (row ? 0.35 : 0) + (rng() - 0.5) * 0.15, y = v - 0.75 - row * 0.85, w = 0.9, h = 0.6, sd = 0.3;
+      p.R(x + 0.15, y + h + sd - 0.05, w, 0.2, "rgba(0,0,0,0.16)"); // ظل
+      p.R(x, y + h, w, sd, k % 2 ? C.rim : (C.st.mush ? "#b8a850" : "#e0bc30")); // الجنب القدامي (قشرة أو لب أغمق)
+      p.R(x, y, w, h, C.st.mush ? "#d8c868" : "#f2d440"); p.R(x, y, w, p.f, "#fff4b0"); p.R(x + 0.25, y + 0.2, p.f, p.f, "#fffbe0"); // الوجه الفوقاني
+      if (k % 3 == 0) p.R(x + w - p.f * 2, y, p.f * 2, h, C.body); }
+  }
+  ktLemFrost(p, u, v - 1, 2.3, 1, st, rng);
+}
+var _ktDims54 = ktDims;
+ktDims = function (id) {
+  if (fuIK(id) == "lemon") { var c = (FUST[id] || {}).cut || 0; return c == 1 ? [5.2, 2.6] : (c == 2 ? [5.6, 2.2] : (c == 3 ? [4.4, 2.6] : [3.6, 2.5])); }
+  return _ktDims54(id);
+};
+var _ktObjP54 = ktObjP;
+ktObjP = function (p, q, ctx2) {
+  if (q.hk == null && fuIK(q.id) == "lemon") {
+    var n = q.n || 1, sk = ktStackOf(q.id);
+    if (sk && sk[2]) { var hp = ktHeapPos(q.id, n); for (var h = 0; h < n; h++) ktLemonWholeP(p, q.ids && q.ids[h] || q.id, q.u + hp[h][0], q.v + hp[h][1]); return; }
+    for (var i = 0; i < n; i++) { var id = q.ids && q.ids[i] || q.id; if ((FUST[id] || {}).cut) ktLemonCutP(p, id, q.u + i * 0.6, q.v - i * 1.2); else ktLemonWholeP(p, id, q.u + i * 0.6, q.v - i * 1.2); }
+    return;
+  }
+  return _ktObjP54(p, q, ctx2);
+};
+// @@V54_END
 `;
 
 const PAGE_CSS = `#joy{position:fixed;left:18px;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);width:104px;height:104px;border-radius:50%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.3);z-index:15;touch-action:none}

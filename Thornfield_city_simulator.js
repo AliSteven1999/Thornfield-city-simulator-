@@ -81,7 +81,7 @@ const INTERIOR = {
       tiles: 6.4,
       res: 4
     },
-    "s4/gbath": { floor: "decorate/walls and floors /bath_floor_dark.png", wall: "decorate/walls and floors /bath_wall_white.png", tiles: 3.2, res: 4 },       // الحمام الأرضي: سيراميك أبيض ناصع + أرضية رمادية داكنة مانعة للانزلاق
+    "s4/gbath": { floor: "decorate/walls and floors /bath_floor_dark.png", wall: "decorate/walls and floors /bath_wall_white.png", tiles: 3.2, res: 4, skirt: "#d6dbdf" },       // الحمام الأرضي: سيراميك أبيض ناصع + أرضية رمادية داكنة مانعة للانزلاق
     "s4/kitchen": { floor: "decorate/walls and floors /kitchen_tile_gray.png", wall: "decorate/walls and floors /kitchen_wall_ceramic.png", tiles: 4.8, res: 4 }, // المطبخ: بلاط رمادي فاتح + سيراميك أبيض جزئي وبيج دافئ
     "s4/living": { floor: "decorate/walls and floors /warm_brown_wood_planks_128.png", wall: "decorate/walls and floors /warm_beige_wall.png", tiles: 6.4, res: 4 }, // الصالة: بيج دافئ (السجاد الأحمر فوق الخشب)
     "s4/hall": { floor: "decorate/walls and floors /warm_brown_wood_planks_128.png", wall: "decorate/walls and floors /warm_beige_wall.png", tiles: 6.4, res: 4 },   // ممر الأرضي والدرج
@@ -2814,7 +2814,8 @@ function bakeFloor(b, f) {
           var rwP = inn(c, r + 1) ? roomPat(leafK(c, r + 1), "wall") : null;
           var fcC = innerAt(c, r + 1);
           if (rwP || wiP) { g.fillStyle = rwP || wiP; g.fillRect(x2, fy, AP, T); } else { rr(g, x2, fy, AP, T, fcC); rr(g, x2, fy, AP, 1, shade(typeof fcC == "string" ? fcC : innerC, 0.08)); }
-          rr(g, x2, fy + T - 1, AP, 1, shade(typeof fcC == "string" ? fcC : innerC, -0.2));
+          var rcf = inn(c, r + 1) ? RMC[leafK(c, r + 1)] : null; // غرفة لها لون وزرة خاص (الحمام: سيراميك رمادي فاتح بدل البيج)
+          rr(g, x2, fy + T - 1, AP, 1, rcf && rcf.skirt ? rcf.skirt : shade(typeof fcC == "string" ? fcC : innerC, -0.2));
         }
       }
       // السطح العلوي بطبقتين: طبقة خارجية بلون المنزل + طبقة داخلية بلون الغرفة (مثل المخطط المرسوم)

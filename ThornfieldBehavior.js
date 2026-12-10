@@ -13669,10 +13669,10 @@ fuScene = function (C) {
 };
 var _fuSceneActL4h = fuSceneAct;
 fuSceneAct = function (C, a) {
-  if (a == "hmpO" && C.id == "hamper") { FUS.hmpO_hamper = 1 - FUS.hmpO_hamper; fuSnd("cloth"); fuClearCache("hamper"); log(FUS.hmpO_hamper ? "ستيفن رفع غطا سلة الغسيل وسنده على جنبها." : "ستيفن سكّر سلة الغسيل."); buildMenu("fu"); return; }
+  if (a == "hmpO" && C.id == "hamper") { FUS.hmpO_hamper = 1 - FUS.hmpO_hamper; fuSnd("cloth"); fuClearCache("hamper"); log(FUS.hmpO_hamper ? "رفع ستيفن غطاء سلة الغسيل وأسنده إلى جانبها الأيمن." : "أغلق ستيفن سلة الغسيل بغطائها."); buildMenu("fu"); return; }
   _fuSceneActL4h(C, a);
 };
-FUID.hamper.H = 7; FUID.hamper.d = 6; FUID.hamper.n = "سلة الغسيل (خوص بغطا)";
+FUID.hamper.H = 7; FUID.hamper.d = 6; FUID.hamper.n = "سلة الغسيل (خوص بغطاء)";
 
 // ======================================================================
 // ---------- كومدينو التلفاز: نفس الشكل بالعالم وبالصورة، وكل باب لحاله ----------
@@ -22234,12 +22234,12 @@ function kmEnv(o, g, G, q) {
   // القطع اللي جنبها (ورا أو بنفس الصف، مو اللي قدامها) مثل ما تنرسم بالعالم
   var R = [UX(0), UY(0), UX(W) - UX(0), UY(H) - UY(0)], fl = function (z) { return z.flat || z.kind == "mat" || z.kind == "rug" || z.kind == "lrug" ? 0 : 1; };
   var L = Object.keys(FUID).map(function (k) { return FUID[k]; }).filter(function (z) {
-    if (!z || z === o || z.b != o.b || (z.f || 0) != (o.f || 0) || z.wall || z.stEdge || GW_OBJK[z.kind]) return false;
+    if (!z || z === o || z.b != o.b || (z.f || 0) != (o.f || 0) || (z.wall && z.wall != "N") || z.stEdge || GW_OBJK[z.kind]) return false; // v51: أغراض الجدار الشمالي (المفاتيح، الرفوف المعلقة) تبان بالخلفية مثل العالم
     if (fl(z) && z.y + z.d > o.y + o.d + 0.3 && z.x < o.x + o.w && z.x + z.w > o.x) return false; // اللي قدامها ويغطيها ما ينرسم
     var pd = z.pad || [0, 0, 0], x0 = z.x - pd[0], y0 = z.y - z.H - pd[2], x1 = z.x + z.w + pd[1], y1 = z.y + z.d + 1;
     return x1 > R[0] && x0 < R[0] + R[2] && y1 > R[1] && y0 < R[1] + R[3];
   });
-  L.sort(function (a, b) { return fl(a) - fl(b) || (a.y + a.d) - (b.y + b.d); });
+  L.sort(function (a, b) { return (a.wall ? -1 : fl(a)) - (b.wall ? -1 : fl(b)) || (a.y + a.d) - (b.y + b.d); });
   var old = ctx, sa = seeA; ctx = g; seeA = function () { return 1; };
   try { L.forEach(function (z) { try { FU_DRAW(z); } catch (e) {} }); } finally { ctx = old; seeA = sa; }
 }
@@ -25671,7 +25671,7 @@ function gbHoldSprite(o) {
 fuDrawRaw0 = (function (prev) { return function (o) { if (o.kind != "thold") return prev(o); fuBlit(gbHoldSprite(o), fuBX(o) + o.x, fuBY(o) + o.y - o.H); }; })(fuDrawRaw0);
 // لمس الحامل بالعالم يفتح صورة المرحاض (والحامل يبان فيها بمكانه على الجدار)
 fuTouch = (function (prev) { return function (o) { if (o && o.kind == "thold") { fuOpen(FUID.gbToilet); return; } return prev(o); }; })(fuTouch);
-KM.gbToilet.M = 11; KM.gbToilet.acts.push({ r: [-9, 9, 9.5, 15], act: "tHold" });
+KM.gbToilet.M = Math.max(KM.gbToilet.M || 6, 11); KM.gbToilet.acts.push({ r: [-9, 9, 9.5, 15], act: "tHold" });
 // ---- اللمس: لفة باليد تنركّب (واللي على الحامل يطلع لنفس اليد)، واليد الفاضية تنزع اللي على الحامل ----
 function gbHoldNm(id) { var a = hmAmt(id); return a <= 0 ? "الكرتونة الفارغة" : (a >= 200 ? "لفة جديدة (200 ورقة)" : "لفة مستعملة (" + a + " ورقة)"); }
 function gbHoldDone() { gbRollSync(); GB_HOLD.k = null; FUICO2 = {}; fuSnd("paper"); plHudT = 0; buildMenu("fu"); }
@@ -25712,6 +25712,45 @@ fuLoad = function (d) {
 };
 FSPR = {};
 // @@V50_END
+// @@V51_BEGIN
+// ======================================================================
+// ---------- v51: سلة الغسيل جنب باب الحمام (بالممر) ----------
+// ======================================================================
+//   1) الرسم HD كان يقرأ غطاء سلة الوالدين ومحتواها (FUS.hmpO و FUC.prHamp): سلة الممر تنفتح وتنسكر معها، ولما تنفتح هي يبان غطاها مقفول والملابس فوقه.
+//   2) الغطاء المفتوح كان يتسند على جنبها اليسار، ويسارها جدار الحمام: كان يدخل بالجدار. صار على جنبها اليمين (أرضية فاضية قبل الدرج).
+//   3) صورتها كانت بخلفية الحمام (بلاط أبيض وأرضية رمادية) وهي واقفة بالممر على الخشب.
+function hpOpenOf(o) { return o.id == "prHamp" ? (FUS.hmpO || 0) : lvHpOpen(o.id); }
+var HP_RSIDE = { hamper: 1 }; // السلال اللي غطاها يتسند يمينها
+HDP.hamper = (function (prev) { return function (o, g, key, rng, wU, hU, paint) {
+  if (key == "lid") { if (!HP_RSIDE[o.id]) return prev(o, g, key, rng, wU, hU, paint); return hdGen(o, g, key, rng, wU, hU, function (g1, r) { g1.save(); g1.translate(3 * FR, 0); g1.scale(-1, 1); paint(g1, r); g1.restore(); }); }
+  g.translate(0, 16);
+  var W = o.w * FR * 2, D = o.d * FR * 2, HH = o.H * FR * 2, w1 = "#c8a46a", w2 = "#a8844a", w3 = "#8a6a38", op = hpOpenOf(o);
+  fR(g, 2, D, W - 4, HH, w3); prWeave(g, 3, D + 3, W - 6, HH - 8, w1, w2, w3, 8);
+  fR(g, 2, D, W - 4, 4, w3); fR(g, 2, D, W - 4, 1, hdS(w1, 0.1)); for (var x = 3; x < W - 3; x += 3) fP(g, x, D + 2, hdS(w3, -0.2));
+  fR(g, 2, D + HH - 5, W - 4, 5, w3); fR(g, 2, D + HH - 5, W - 4, 1, hdS(w1, -0.05)); fR(g, 2, D + HH - 1, W - 4, 1, "#5a4020");
+  fR(g, 2, D, 2, HH, hdS(w2, -0.25)); fR(g, W - 4, D, 2, HH, hdS(w2, -0.32));
+  [6, W - 16].forEach(function (hx) { fR(g, hx, D + 8, 10, 4, "#2a1e10"); fR(g, hx, D + 8, 10, 1, w3); fR(g, hx, D + 12, 10, 1, hdS(w1, 0.1)); }); // فتحات المسك
+  if (op) {
+    // الفتحة من فوق: حافة ملفوفة، الجدار الوراني من جوّا (خوص أغمق)، والجنبين، وقاع معتم. الملابس ترسمها طبقة الإظهار جوّا الفتحة
+    fR(g, 0, 0, W, D + 2, w3); fR(g, 0, 0, W, 2, hdS(w1, 0.15)); fR(g, 0, D, W, 2, hdS(w3, -0.15));
+    fR(g, 4, 4, W - 8, D - 6, "#2a1e10"); prWeave(g, 4, 4, W - 8, 10, "#6a5030", "#4a3620", "#3a2a18", 6);
+    fR(g, 4, 14, 3, D - 16, "#4a3620"); fR(g, W - 7, 14, 3, D - 16, "#3a2a18"); fR(g, 4, D - 3, W - 8, 1, "#1a120a");
+  } else {
+    fR(g, 0, 0, W, D + 2, w3); prWeave(g, 1, 1, W - 2, D, w1, w2, w3, 8); fR(g, 0, 0, W, 2, hdS(w1, 0.3)); fR(g, 0, D, W, 2, w3);
+    fR(g, W / 2 - 7, D / 2 - 3, 14, 5, w3); fR(g, W / 2 - 6, D / 2 - 3, 12, 2, hdS(w1, 0.05)); // مسكة الغطاء
+  }
+}; })(HDP.hamper);
+prDrawHamper = (function (prev) { return function (o) {
+  if (!HP_RSIDE[o.id]) return prev(o);
+  var bx = fuBX(o), by = fuBY(o), op = lvHpOpen(o.id);
+  if (op) fuBlit(fuSprite(o, "lid", function (g) { prPaintHampLid(o, g); }, 3, o.d + o.H + 1), bx + o.x + o.w - 0.25, by + o.y - o.H);
+  var c = fuSprite(o, hmSl(o.ct) + "|" + op + "r5", function (g, r) { g.translate(0, 8); lvWithHp(o.id, function () { prPaintHamp(o, g, r); }); }, o.w, o.d + o.H + 2);
+  fuBlit(c, bx + o.x, by + o.y - o.H - 2);
+}; })(prDrawHamper);
+KM.hamper.acts = [{ r: [0, 0, 26, 24], ro: [25, 18, 12, 34], k: "hmpO_hamper", act: "hmpO" }];
+kmRoomOf = (function (prev) { return function (o) { if (o.id == "hamper") return "living"; return prev(o); }; })(kmRoomOf); // واقفة بالممر: خشب وجدار بيج
+fuClearCache("hamper"); fuClearCache("prHamp");
+// @@V51_END
 `;
 
 const PAGE_CSS = `#joy{position:fixed;left:18px;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);width:104px;height:104px;border-radius:50%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.3);z-index:15;touch-action:none}

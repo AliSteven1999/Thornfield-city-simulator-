@@ -3060,6 +3060,7 @@ function sEndFade(wx, wy) {
 }
 // ---- عناصر الشارع (شقوق، رقع، حفر، بالوعات، أغطية، إنارة...) ----
 var SFEAT = [], SFIDX = {}, STHAS = {}, LAMPS = []; // LAMPS = أعمدة الإنارة (للإضاءة في الليل)
+var LAMP_H = 52, LAMP_ARM = 8; // عمود الإنارة بطول أعمدة الكهرباء العالية تقريبًا (وحدات: 5 = متر)، وذراعه ممدود نحو الشارع
 (function () {
   var rng = mul(7171);
   function add(x0, y0, x1, y1, f, z) { if (sEndFade((x0 + x1) / 2, (y0 + y1) / 2) > 0.25) return; SFEAT.push({ x0: x0, y0: y0, x1: x1, y1: y1, f: f, z: z || 0 }); }
@@ -3191,17 +3192,17 @@ var SFEAT = [], SFIDX = {}, STHAS = {}, LAMPS = []; // LAMPS = أعمدة الإ
     // أعمدة الإنارة القديمة (بعضها مطفأ)
     var lamps = [];
     if (vert) {
-      for (k = 50; k < L; k += 110) lamps.push([s.c * CS + 7, A.y + k]);
-      for (k = 105; k < L; k += 110) lamps.push([(s.c + s.w - 1) * CS + 3, A.y + k]);
-    } else for (k = 50; k < L; k += 110) lamps.push([A.x + k, (s.r + s.h - 1) * CS + 3.5]);
+      for (k = 50; k < L; k += 110) lamps.push([s.c * CS + 7, A.y + k, 1]); // الذراع نحو الشرق (الشارع)
+      for (k = 105; k < L; k += 110) lamps.push([(s.c + s.w - 1) * CS + 3, A.y + k, -1]); // الذراع نحو الغرب
+    } else for (k = 50; k < L; k += 110) lamps.push([A.x + k, (s.r + s.h - 1) * CS + 3.5, 0]); // الذراع نحو الشمال
     lamps.forEach(function (lp) {
       if (clsAt(lp[0], lp[1]) != 1 || NOP[ix(Math.floor(lp[0] / CS), Math.floor(lp[1] / CS))]) return;
       var broken = rng() < 0.2, sd = h2(Math.round(lp[0]), Math.round(lp[1]), 301);
       if (sEndFade(lp[0], lp[1]) > 0) return; // ما في أعمدة على طرف الشارع اللي يختفي في العشب
-      LAMPS.push({ x: lp[0], y: lp[1], broken: broken, seed: sd, buzz: broken && sd < 0.14, old: !broken && sd > 0.94 });
-      add(lp[0] - 8, lp[1] - 26, lp[0] + 20, lp[1] + 10, (function (fx, fy, broken) {
-        return function (B) { lampPx(B, Math.round(fx * SR), Math.round(fy * SR), broken); };
-      })(lp[0], lp[1], broken), 9);
+      // عمود الإنارة نفسه يُرسم مع الأجسام (له عمق وظل ويختفي لو ستيفن وراه)، والكابل مدفون من أقرب محوّل.
+      // الرأس على ارتفاع LAMP_H فوق الذراع الممدود نحو الشارع، وبقعة الضوء على الأرض تحت الرأس.
+      var arm = lp[2], hx = lp[0] + arm * LAMP_ARM, hy = lp[1] - (arm == 0 ? LAMP_ARM : 0);
+      LAMPS.push({ x: lp[0], y: lp[1], arm: arm, gx: hx, gy: hy, hx: hx, hh: hy - LAMP_H - 1, broken: broken, seed: sd, buzz: broken && sd < 0.14, old: !broken && sd > 0.94 });
     });
   });
   SFEAT.sort(function (a, b) { return a.z - b.z; });
@@ -3600,7 +3601,7 @@ function drawNight(s) {
     var R = L.yard ? 48 : 100;
     if (L.x + R < vx0 || L.x - R > vx0 + VW / s || L.y + R < vy0 || L.y - R - 30 > vy0 + VH / s) return;
     var lv = lampLevel(L, t); lights.push([L, lv, R]); if (lv <= 0) return;
-    glow((L.x + (L.yard ? 0 : 3) - ox) / u, (L.y - (L.yard ? 2 : 4) - oy) / u, R / u, R * 0.82 / u, lv, "255,170,80");
+    glow(((L.gx != null ? L.gx : L.x + (L.yard ? 0 : 3)) - ox) / u, ((L.gy != null ? L.gy : L.y - (L.yard ? 2 : 4)) - oy) / u, R / u, R * 0.82 / u, lv, "255,170,80");
   });
   NIGHT_LIGHTS.forEach(function (L) {
     var lv = L.on ? L.on(t) : 1; if (lv <= 0) return;
@@ -3637,7 +3638,7 @@ function drawNight(s) {
   // زجاج الفانوس يتوهج (هالة ناعمة صغيرة)
   lights.forEach(function (q) {
     var L = q[0], lv = q[1]; if (lv <= 0) return;
-    var hx = VW / 2 + (L.x - cam.x) * s, hy = VH / 2 + ((L.yard ? L.hy : L.y - 20) - cam.y) * s, a = 0.6 * lv * n, r = Math.max(3, 6 * s * (L.yard ? 0.6 : 1));
+    var hx = VW / 2 + ((L.hx != null ? L.hx : L.x) - cam.x) * s, hy = VH / 2 + ((L.yard ? L.hy : (L.hh != null ? L.hh : L.y - 20)) - cam.y) * s, a = 0.6 * lv * n, r = Math.max(3, 6 * s * (L.yard ? 0.6 : 1));
     var gg = ctx.createRadialGradient(hx, hy, 0, hx, hy, r);
     gg.addColorStop(0, "rgba(255,228,170," + a + ")"); gg.addColorStop(0.4, "rgba(255,200,120," + a * 0.45 + ")"); gg.addColorStop(1, "rgba(255,180,90,0)");
     ctx.fillStyle = gg; ctx.fillRect(hx - r, hy - r, r * 2, r * 2);

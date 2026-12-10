@@ -25886,6 +25886,151 @@ ktObjP = function (p, q, ctx2) {
   return _ktObjP54(p, q, ctx2);
 };
 // @@V54_END
+// @@V55_BEGIN
+// ======================================================================
+// v55: (1) الصحن رسمة وحدة بكل مكان: باليد والمخزون ونافذة الكميات وعلى أي سطح = نفس رسّام الرخامة (5 بكسل لكل بكسل عالم)
+//      (2) مرطبان الزيتون بطبقات: ظهر الزجاج، المحلول، حبات الزيتون (كل حبة لها مكان مرسوم)، الزجاج القدامي ولمعته، والغطا
+//          الكمية = عدد الحبات اللي باقية بالمرطبان، وكل حبة تنشال تختفي آخر حبة انحطت (اللي فوق)، وكل حبة ترجع ترجع لمكانها
+//          «افتح مرطبان الزيتون» يفتح الغطا وبعدها نافذة الكميات (ولو بيدك الثانية زيتون يسألك: ترجّع ولا تاخذ؟)
+//      (3) زيتونة وحدة غرض حقيقي، وتتجمّد: طبقة صقيع مقصوصة على شكلها بالضبط (قناع من بكسلات الرسمة نفسها)
+// ======================================================================
+KT.olive = fuIt("kt_olv", "olive", "زيتونة خضراء", "#6e9232", 24, { c2: "#a8c060", info: "زيتونة خضراء مخللة من المرطبان، طعمها مالح قليلًا." });
+FUICT.kt_olives = { scene: "box", cap: 24 * 0.04 + 0.001, def: KT.olive };
+FUVOL.olive = 0.04; FR_FRZK.olive = [40, 20]; KT_HEAP.olive = 10;
+var KT_PENK = { plate: 1, olives: 1, olive: 1 };
+// ---- طبقة الصقيع العامة: تنقص على بكسلات الغرض نفسه (القناع = الألفا) ----
+//   الحافة (بكسل غرض جنبه بكسل شفاف) تبيضّ أكثر لأن الصقيع يتراكم على الأطراف، والوسط يبرد لونه، وبلورات بنمط ثابت لكل غرض
+function ktFrostMask(c, frz, seed) {
+  if (!(frz > 0.05)) return c; var W = c.width, H = c.height, g = c.getContext("2d"), D = g.getImageData(0, 0, W, H), a = D.data, A = new Uint8Array(W * H), i, x, y;
+  for (i = 0; i < W * H; i++) A[i] = a[i * 4 + 3] > 60 ? 1 : 0;
+  function op(x, y) { return x >= 0 && y >= 0 && x < W && y < H && A[y * W + x]; }
+  for (y = 0; y < H; y++) for (x = 0; x < W; x++) {
+    if (!A[y * W + x]) continue; var j = (y * W + x) * 4, edge = !op(x - 1, y) || !op(x + 1, y) || !op(x, y - 1) || !op(x, y + 1), top = !op(x, y - 1);
+    var t = edge ? (top ? 0.8 : 0.62) * frz : 0.3 * frz, r = 228, gg = 242, b = 252;
+    var h = ((x * 73856093) ^ (y * 19349663) ^ (seed * 83492791)) >>> 0;
+    if (!edge && h % 100 < 16 * frz) { t = 0.85; r = 250; gg = 253; b = 255; } // بلورة
+    else if (!edge && h % 100 > 100 - 10 * frz) { t = Math.max(t, 0.45 * frz); r = 196; gg = 222; b = 240; } // ظل بلورة
+    a[j] = Math.round(a[j] + (r - a[j]) * t); a[j + 1] = Math.round(a[j + 1] + (gg - a[j + 1]) * t); a[j + 2] = Math.round(a[j + 2] + (b - a[j + 2]) * t);
+  }
+  g.putImageData(D, 0, 0); return c;
+}
+// يرسم الغرض بالقلم على لوحة جانبية (k=5) ويرجع اللوحة + نقطة الارتكاز (u, v)، وبعدها الصقيع
+function ktPenCanvas(key, wU, hU, au, av, draw, frz, seed) {
+  var C = ktPenCanvas.c[key]; if (C) return C; if (Object.keys(ktPenCanvas.c).length > 300) ktPenCanvas.c = {};
+  var k = 5, c = mk(Math.ceil(wU * k), Math.ceil(hU * k)), g = c.getContext("2d"); g.imageSmoothingEnabled = false;
+  var p = ktPen(g, k, au * k, av * k, mul(seed)); draw(p);
+  ktFrostMask(c, frz || 0, seed);
+  return (ktPenCanvas.c[key] = { c: c, ax: au * k, ay: av * k });
+}
+ktPenCanvas.c = {};
+function ktBlit(p, C, u, v) { var s = p.k / 5, sm = p.g.imageSmoothingEnabled; p.g.imageSmoothingEnabled = false; p.g.drawImage(C.c, Math.round(p.ox + u * p.k - C.ax * s), Math.round(p.oy + v * p.k - C.ay * s), Math.round(C.c.width * s), Math.round(C.c.height * s)); p.g.imageSmoothingEnabled = sm; }
+// ---- الزيتونة: ~2.5 × 1.9 سم، منسدحة، بلمعة الزيت ونقطة العنق ----
+// خريطة بكسل الزيتونة (6×4 بكسل حقيقي = 2.5 × 1.7 سم): o حافة، l فاتح، h لمعة الزيت، m لون، n أغمق تحت، d نقطة العنق
+var KT_OLPX = [" oooo ", "olhmmo", "onmmnd", " oooo "];
+var KT_OLPAL = { o: "#34501a", l: "#8cac4a", h: "#e8f2bc", m: "#6e9232", n: "#58782a", d: "#4a3418" };
+var KT_OLPALB = { o: "#26381a", l: "#5e7a34", h: "#a8b880", m: "#4e6a26", n: "#40581e", d: "#3a2a14" }; // اللي ورا بالمرطبان (المحلول والظل يغمّقونها)
+function ktOlivePix(p, cx, cy, pal, rot, flip) {
+  var M = KT_OLPX, W = rot ? 4 : 6, H = rot ? 6 : 4, x0 = cx - W / 2 * p.f, y0 = cy - H / 2 * p.f;
+  for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) {
+    var r = rot ? x : y, c = rot ? (flip ? 5 - y : y) : (flip ? 5 - x : x), ch = M[r].charAt(c); if (ch == " ") continue;
+    p.R(x0 + x * p.f, y0 + y * p.f, p.f, p.f, pal[ch]); }
+}
+function ktOliveRaw(p, id) {
+  var o = hs(id);
+  p.R(-2.5 * p.f, -p.f, 6 * p.f, p.f, "rgba(0,0,0,0.22)"); // الظل على السطح
+  ktOlivePix(p, 0, -3 * p.f, KT_OLPAL, false, o % 2 == 1);
+}
+function ktOliveCv(id) { var s = FUST[id] || {}, z = Math.round((s.frz || 0) * 10); return ktPenCanvas("ol|" + id + "|" + z, 2, 1.6, 1, 1.3, function (p) { ktOliveRaw(p, id); }, z / 10, hs(id) + 11); }
+// ---- مرطبان الزيتون: 7.5 سم عرض، 11 سم طول. أماكن الحبات مرسومة (خمس طبقات: ثنتين ورا، وثلاث قدام) ----
+var KT_OLSP = (function () { var o = [], i, r = mul(4242);
+  for (var lv = 0; lv < 5; lv++) { var h = 0.48 + lv * 0.72;
+    [-0.45, 0.45].forEach(function (x) { o.push({ x: x + (r() - 0.5) * 0.1, h: h + 0.2 + (r() - 0.5) * 0.1, z: 0, rot: r() < 0.5 }); });
+    [-0.82, 0, 0.82].forEach(function (x) { o.push({ x: x + (r() - 0.5) * 0.08, h: h + (r() - 0.5) * 0.1, z: 1, rot: r() < 0.4 }); }); }
+  return o.slice(0, 24); })();
+function ktJarCount(id) { var C = FUC["i:" + id]; return C ? C.s[0].slots.filter(function (z) { return z; }).length : 0; }
+function ktOlivesRaw(p, id, n, open) {
+  var R = 1.5, ry = 0.62, H = 4.4, L = 3.95, cyB = -ry, cyT = cyB - H;
+  p.E(0.4, -0.4, R + 0.3, ry * 0.75, "rgba(0,0,0,0.22)"); // ظل
+  // 1) ظهر الزجاج وقاعه
+  p.R(-R, cyT, 2 * R, H, "rgba(214,232,222,0.5)"); p.E(0, cyB, R, ry, "rgba(188,214,200,0.75)"); p.E(0, cyT, R, ry, "rgba(214,232,222,0.6)");
+  // 2) المحلول من ورا
+  p.R(-R + p.f, cyB - L, 2 * R - p.f * 2, L, "rgba(206,204,128,0.55)"); p.E(0, cyB, R - p.f, ry - p.f, "rgba(196,194,116,0.7)");
+  // 3) الحبات: اللي باقية = أول n مكان بترتيب التعبئة، وتنرسم اللي ورا أول وبعدها من تحت لفوق
+  KT_OLSP.slice(0, n).map(function (q, i) { return [q, i]; }).sort(function (a, b) { return a[0].z - b[0].z || b[0].h - a[0].h; }).forEach(function (e) {
+    var q = e[0], cx = q.x, cy = cyB - q.h + (q.z ? 0.2 : -0.12);
+    ktOlivePix(p, cx, cy, q.z ? KT_OLPAL : KT_OLPALB, q.rot, e[1] % 2 == 1); });
+  // 4) المحلول من قدام (يصبغ الحبات اللي تحته) وسطحه
+  p.R(-R + p.f, cyB - L, 2 * R - p.f * 2, L, "rgba(212,212,120,0.22)"); p.E(0, cyB - L, R - p.f, ry - p.f, "rgba(226,226,170,0.7)"); p.R(-R + 0.3, cyB - L - p.f * 0.5, 2 * R - 0.6, p.f, "rgba(255,255,230,0.8)");
+  // 5) الزجاج القدامي: الجنبين، لمعة طويلة، والقاع، وملصق الرقبة
+  p.R(-R, cyT, p.f, H, "#8aa898"); p.R(R - p.f, cyT, p.f, H, "#7a9888"); p.R(-R + 0.3, cyT + 0.5, p.f * 2, H - 1.3, "rgba(255,255,255,0.55)"); p.R(R - 0.55, cyT + 0.8, p.f, H - 2, "rgba(255,255,255,0.35)");
+  p.R(-R * 0.8, cyB + ry - p.f * 1.5, R * 1.6, p.f, "#8aa898");
+  p.R(-R, cyT + 0.15, 2 * R, 0.55, "#f2e8c8"); p.R(-R, cyT + 0.15, 2 * R, p.f, "#c84a2a"); p.R(-R, cyT + 0.7 - p.f, 2 * R, p.f, "#c84a2a"); p.E(-0.3, cyT + 0.42, 0.2, 0.12, "#5a7a2a"); p.E(0.15, cyT + 0.42, 0.2, 0.12, "#6e9232");
+  // 6) الفم والغطا
+  p.E(0, cyT, R * 0.86, ry * 0.86, "#a8c4b4"); p.E(0, cyT, R * 0.72, ry * 0.7, open ? "#b8b468" : "#c8dcd0");
+  if (!open) { p.R(-R * 0.88, cyT - 0.6, R * 1.76, 0.6, "#a07c30"); p.R(-R * 0.88, cyT - 0.6, p.f, 0.6, "#c8a050"); for (var t = -R * 0.8; t < R * 0.85; t += 0.3) p.R(t, cyT - 0.5, p.f, 0.4, "#8a6a28");
+    p.E(0, cyT - 0.6, R * 0.88, ry * 0.88, "#d8b050"); p.E(-0.25, cyT - 0.7, R * 0.45, ry * 0.4, "#ecd078"); p.R(-0.6, cyT - 0.85, p.f * 3, p.f, "#fff0b8"); }
+  else { p.E(0, cyT, R * 0.72, ry * 0.7, "#b8b468"); p.E(-0.2, cyT - 0.06, R * 0.3, ry * 0.25, "rgba(255,255,220,0.6)"); // سطح المحلول من الفم
+    var lx = R + 1.1; p.E(lx + 0.3, -0.3, 1.05, 0.4, "rgba(0,0,0,0.2)"); p.E(lx, -0.62, 1.15, 0.55, "#a07c30"); p.E(lx, -0.75, 1.0, 0.45, "#c8c4b0"); p.E(lx, -0.75, 0.8, 0.33, "#b0ac98"); } // الغطا مقلوب جنبه
+}
+function ktOlivesCv(id) { var s = FUST[id] || {}, n = ktJarCount(id), op = s.open ? 1 : 0, z = Math.round((s.frz || 0) * 10);
+  return ktPenCanvas("jar|" + id + "|" + n + "|" + op + "|" + z, 6.4, 7.4, 1.8, 7.0, function (p) { ktOlivesRaw(p, id, n, op); }, z / 10, hs(id) + 5); }
+// ---- الربط بالرسّام والمقاسات ----
+var _ktDims55 = ktDims;
+ktDims = function (id) { var k = fuIK(id); if (k == "olive") return [1.2, 0.9]; if (k == "olives") return (FUST[id] || {}).open ? [5.4, 2.2] : [3.2, 2.2]; return _ktDims55(id); };
+var _ktObjBox55 = ktObjBox;
+ktObjBox = function (q) { var k = fuIK(q.id); if (q.hk == null && k == "olive") { var w = ktHeapW(q.id, q.n || 1); return [q.u - w / 2 - 0.6, q.v - 2.2 - ((q.n || 1) > 3 ? 1 : 0), w + 1.2, 2.6 + ((q.n || 1) > 3 ? 1 : 0)]; }
+  if (q.hk == null && k == "olives") return [q.u - 1.9, q.v - 7.6, (FUST[q.id] || {}).open ? 6 : 3.8, 8]; return _ktObjBox55(q); };
+var _ktObjP55 = ktObjP;
+ktObjP = function (p, q, ctx2) {
+  var k = fuIK(q.id);
+  if (q.hk == null && k == "olives") { ktBlit(p, ktOlivesCv(q.id), q.u, q.v); return; }
+  if (q.hk == null && k == "olive") { var n = q.n || 1, hp = ktHeapPos(q.id, n); for (var h = 0; h < n; h++) ktBlit(p, ktOliveCv(q.ids && q.ids[h] || q.id), q.u + hp[h][0], q.v + hp[h][1]); return; }
+  return _ktObjP55(p, q, ctx2);
+};
+// ---- (1) نفس الرسمة باليد والمخزون ونافذة الكميات: لوحة مربعة، الرسمة بنصها وقاعدتها تحت ----
+var _fuIco55 = fuIco;
+fuIco = function (id) {
+  var k = fuIK(id); if (!KT_PENK[k] || !PKDEF[id]) return _fuIco55(id);
+  var s = FUST[id] || {}, key = "pen|" + id + "|" + fuSig(id) + "|" + fuStk(id).length + "|" + (s.open ? 1 : 0) + "|" + Math.round((s.frz || 0) * 10) + (k == "olives" ? "|" + ktJarCount(id) : "");
+  if (FUICO2[key]) return FUICO2[key];
+  var im = ktHandImg(id, 5); if (!im) return _fuIco55(id);
+  var S = Math.max(im.width, im.height) + 2, c = mk(S, S); c.getContext("2d").drawImage(im, Math.floor((S - im.width) / 2), S - 1 - im.height);
+  return (FUICO2[key] = c);
+};
+fuSig = (function (prev) { return function (id) { var b = prev(id), s = FUST[id]; if (!s || !KT_PENK[fuIK(id)]) return b; return b + (s.open ? "O" : "") + (fuIK(id) == "olives" ? "n" + ktJarCount(id) : ""); }; })(fuSig);
+// ---- (2) المرطبان: الفتح ونافذة الكميات ----
+fuAccept = (function (prev) { return function (sec, id) { var J = FUC["i:kt_olives#1"]; if (J && sec === J.s[0]) return fuIK(id) == "olive"; return prev(sec, id); }; })(fuAccept);
+function ktJarOpen(id) {
+  var s = fuSt(id), C = fuItemCt(id), ct = "i:" + id;
+  if (!s.open) { s.open = 1; fuSnd("lid"); plAdvance(0.2); log("فتح ستيفن غطاء مرطبان الزيتون، فخرجت رائحة المحلول المالح."); }
+  FUICO2 = {}; KT_LAYC = {}; var ids = C.s[0].slots.filter(function (z) { return z; });
+  if (ids.length) { fuQty({ ct: ct, si: 0, ids: ids }); return; }
+  var hs2 = ["R", "L"].filter(function (h) { var it = PS.hands[h]; return it && fuIK(it.id) == "olive"; });
+  if (!hs2.length) { log("المرطبان فارغ، ولم يبقَ فيه إلا المحلول."); buildMenu("fu"); return; }
+  var other = KT.olive.filter(function (z) { return hs2.every(function (h) { var it = PS.hands[h]; return it.id != z && fuStk(it.id).indexOf(z) < 0; }); })[0];
+  fuQtyBox({ ct: ct, si: 0 }, [other], true);
+}
+var _fuOpenItem55 = fuOpenItem;
+fuOpenItem = function (id) { if (PKDEF[id] && PKDEF[id].item == "kt_olives") { ktJarOpen(id); return; } return _fuOpenItem55(id); };
+var _fuHandActs55 = fuHandActs;
+fuHandActs = function (h) {
+  var a = _fuHandActs55(h), it = PS.hands[h]; if (!it || PKDEF[it.id].item != "kt_olives") {
+    if (it && fuIK(it.id) == "olive") a.unshift(["كُل " + fuItName(it.id).split(" · ")[0], function () { ktEatOlive(h); }]);
+    return a; }
+  var id = it.id, op = (FUST[id] || {}).open;
+  a.forEach(function (x) { if (x[0].indexOf("افتح ") == 0) x[0] = op ? "خذ زيتونًا أو أرجعه" : "افتح " + fuItName(id).split(" · ")[0]; });
+  if (op) a.push(["أغلق " + fuItName(id).split(" · ")[0], function () { fuSt(id).open = 0; FUICO2 = {}; KT_LAYC = {}; fuSnd("lid"); log("أغلق ستيفن غطاء مرطبان الزيتون."); buildMenu("fu"); }]);
+  return a;
+};
+function ktEatOlive(h) {
+  var it = PS.hands[h]; if (!it) return; var id = ktHandPop(h), s = FUST[id] || {}, fz = (s.frz || 0) > 0.5;
+  FUGONE[id] = 1; delete FUST[id]; PS.hunger = pClamp(PS.hunger + 1); PS.thirst = pClamp(PS.thirst - 0.5); FUICO2 = {}; plAdvance(0.3); fuSnd("paper");
+  log(fz ? "قضم ستيفن الزيتونة وهي مجمّدة، فكانت قاسية باردة، ثم ذابت في فمه مالحة. الشبع +1." : "أكل ستيفن زيتونة مالحة فيها حموضة المحلول. الشبع +1.");
+  buildMenu("fu");
+}
+fuItName = (function (prev) { return function (id) { var n = prev(id), s = FUST[id]; if (PKDEF[id] && PKDEF[id].item == "kt_olives") { var c = ktJarCount(id); n += " · " + (c ? c + " حبة" : "فارغ") + ((s && s.open) ? " · مفتوح" : ""); } return n; }; })(fuItName);
+fuItemCt("kt_olives#1"); KT.olive.forEach(function (z) { if (!FUDEFLOC[z]) FUDEFLOC[z] = ["i:kt_olives#1", 0]; });
+// @@V55_END
 `;
 
 const PAGE_CSS = `#joy{position:fixed;left:18px;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);width:104px;height:104px;border-radius:50%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.3);z-index:15;touch-action:none}

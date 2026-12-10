@@ -26958,15 +26958,17 @@ KA.zbag.box = function () { return [7.2, 5.4, 3.6]; }; KA.zbag.d = function () {
 KA.foil.d = function () { return [12.6, 3.2]; };
 FUICO2 = {}; KT_LAYC = {}; FSPR = {}; KA_C = {}; ktPenCanvas.c = {};
 // @@V56G_END
-// ---- اللاصق: لفة شريط واقفة على جنبها، بجسم مستطيل فيه طبقات الشريط وطرفين بيضاويين والنواة الكرتون ----
-KA.atape = { box: function () { return [4.2, 2.6, 2.1]; }, d: function () { return [3.8, 1.6]; }, mush: false,
-  draw: function (p, id) { var f = p.f, R = 1.0, L = 1.5, cy = -R - 0.1, body = "rgba(176,206,222,0.95)", hi = "rgba(232,244,250,0.95)";
-    p.E(0.3, -0.25, L + R * 0.6, 0.35, "rgba(0,0,0,0.2)");
-    p.R(-L, cy - R, L * 2, R * 2, body); for (var i = 0; i < 6; i++) p.R(-L, cy - R + 0.25 + i * 0.3, L * 2, f, i % 2 ? hi : "rgba(150,186,206,0.9)");
-    p.R(-L, cy - R, L * 2, f, "#ffffff"); p.R(-L, cy + R - f, L * 2, f, "rgba(120,160,184,0.95)");
-    p.R(-L + 0.4, cy - 0.4, 2.2, 0.8, "#2a4a8a"); p.R(-L + 0.5, cy - 0.25, 1.4, f * 2, "#f0d020");
-    [-1, 1].forEach(function (sd) { var ex = sd * L; p.E(ex, cy, 0.42, R, "#8ab0c4"); p.E(ex, cy, 0.3, R - 0.15, "#f4f8fb"); p.E(ex, cy, 0.42 * 0.5, (R - 0.15) * 0.5, "#c8b490"); });
-    p.R(L - 0.2, cy + R * 0.2, 1.0, R * 0.9, "rgba(190,220,234,0.9)"); p.R(L + 0.8, cy + R - 0.3, 0.6, 0.6, "#ffffff"); p.R(L + 0.85, cy + R - 0.1, 0.4, f, "#c8b490"); }
+// ---- اللاصق: لفة شريط شفاف واقفة على قاعدتها (ظهرها للحلقة الدايرية)، فيها ذيل مقطوع يتدلى من الجنب ----
+KA.atape = { box: function () { return [3.9, 3.2, 1.9]; }, d: function () { return [2.8, 2]; }, mush: false,
+  draw: function (p, id) { var f = p.f, rx = 1.25, ry = 0.5, H = 2.2, cy = -ry;
+    p.E(0.3, -0.25, rx + 0.4, 0.4, "rgba(0,0,0,0.2)");
+    p.R(-rx, cy - H, rx * 2, H, "rgba(190,220,234,0.9)"); p.R(-rx, cy - H, f, H, "rgba(140,176,196,0.95)"); p.R(rx - f, cy - H, f, H, "rgba(140,176,196,0.95)");
+    for (var i = 1; i < 4; i++) p.R(-rx + 0.2, cy - H + i * 0.5, rx * 2 - 0.4, f, "rgba(120,160,184,0.7)");
+    p.E(0, cy - H, rx, ry, "rgba(214,236,244,0.95)"); p.E(0, cy - H, rx - 0.25, ry - 0.2, "rgba(176,208,224,0.9)"); p.E(0, cy - H, 0.5, 0.25, "#c8b490"); p.E(0, cy - H, 0.32, 0.16, "#e9e5dc");
+    p.E(0, cy, rx, ry, "rgba(120,160,184,0.9)"); p.E(0, cy, rx - 0.2, ry - 0.15, "rgba(190,220,234,0.9)");
+    p.R(-rx + 0.4, cy - H + 0.25, 0.4, f, "#ffffff"); p.R(-rx + 0.2, cy - H + 1.2, f, 0.5, "#ffffff");
+    p.Q([[rx - 0.2, cy - 0.4], [rx + 0.35, cy + 0.3], [rx + 0.1, cy + 1.0], [rx + 0.5, cy + 1.4]], "rgba(190,220,234,0.95)", f * 3);
+    p.R(rx + 0.3, cy + 1.4, 0.5, 0.25, "rgba(200,226,240,0.95)"); }
 };
 // @@V56_END
 `;

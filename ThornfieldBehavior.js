@@ -26959,7 +26959,7 @@ KA.foil.d = function () { return [12.6, 3.2]; };
 FUICO2 = {}; KT_LAYC = {}; FSPR = {}; KA_C = {}; ktPenCanvas.c = {};
 // @@V56G_END
 // ---- اللاصق: لفة شريط شفاف واقفة على قاعدتها (ظهرها للحلقة الدايرية)، فيها ذيل مقطوع يتدلى من الجنب ----
-KA.atape = { box: function () { return [3.9, 3.2, 1.9]; }, d: function () { return [2.8, 2]; }, mush: false,
+KA.atape = { box: function () { return [4.4, 3.2, 1.9]; }, d: function () { return [2.8, 2]; }, mush: false,
   draw: function (p, id) { var f = p.f, rx = 1.25, ry = 0.5, H = 2.2, cy = -ry;
     p.E(0.3, -0.25, rx + 0.4, 0.4, "rgba(0,0,0,0.2)");
     p.R(-rx, cy - H, rx * 2, H, "rgba(190,220,234,0.9)"); p.R(-rx, cy - H, f, H, "rgba(140,176,196,0.95)"); p.R(rx - f, cy - H, f, H, "rgba(140,176,196,0.95)");

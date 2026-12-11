@@ -27313,6 +27313,347 @@ wdWall = (function (prev) { return function (g, x, y, w, h, c, rng) {
   g.save(); g.fillStyle = p; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); g.restore();
 }; })(wdWall);
 (function () { var b4 = BID.s4; if (b4) { b4.img = []; b4.wimg = {}; b4.wpc = null; } ST_ART = null; })();
+// ======================================================================
+// ---- الأزهار البرية في بيئة الصفصاف (محاكاة: موطن، دورة نمو، إجهاد، قطف، ذبول) ----
+//   الموطن: لكل موضع رطوبة تربة ثابتة (قرب النهرين والبرك والبئر، والمنخفضات الطينية والطحلب في العشب)
+//     + رطوبة التربة العامة FLS.soil (يرفعها المطر، ويجففها الصيف والشمس، وتتجمد بالشتاء)،
+//     وظل الصفصاف = قرب التاج × كثافة الأوراق حسب يوم السنة (خفيفة أول الربيع، كاملة بالصيف، تخف بالخريف).
+//   النبتة = كتلة (عدة سيقان) بجدول خاص بها: تبزغ → تنمو (برعم) → تتفتح → تذبل → تخمل حتى السنة القادمة.
+//     كل ساعة لعبة تُقاس شروطها؛ العطش أو الظل الزائد أو الشمس الزائدة يضيف إجهادًا يقصّر التفتح،
+//     وإن اشتد أثناء النمو لا تزهر هذه السنة.
+//   القطف: ساق مزهرة واحدة لكل قطفة تصير غرضًا باليد، والساق المقطوفة تبقى عقبًا أخضر في الكتلة.
+//     الزهرة المقطوفة: طازجة → مرتخية → ذابلة → جافة (تجفّ في الهواء وتبقى للزينة)، أسرع في الحر وأبطأ في البرد.
+// ======================================================================
+var FLSP = {
+  anem: { name: "شقائق النعمان البرية", item: "fl_anem", ic: "#f4f2ee", n: 40,
+    info: "زهرة بيضاء بخمس بتلات وقلب أصفر، تميل للوردي من تحت. تزهر أول الربيع تحت الصفصاف قبل أن تكتمل أوراقه.",
+    win: function (r) { return 0 + r() * 6; }, grow: [3, 4], bloom: [12, 15], mMin: 0.4, sMax: 0.62, sMin: 0 },
+  cows: { name: "زهرة الربيع (كاوسليب)", item: "fl_cows", ic: "#f2c63c", n: 40,
+    info: "عنقود أجراس صفراء متدلية على ساق بلا أوراق، وحولها وردة أوراق مجعدة. تحب الحواف الرطبة والضوء غير المباشر.",
+    win: function (r) { return 4 + r() * 7; }, grow: [4, 5], bloom: [18, 22], mMin: 0.45, sMax: 0.66, sMin: 0 },
+  marsh: { name: "نباتات المستنقع", item: "fl_marsh", ic: "#f6c21e", n: 30,
+    info: "قطيفة المستنقعات بكؤوس ذهبية لامعة، أو سوسن أصفر بأوراق كالسيوف. لا تعيش إلا في التربة المشبعة قرب الماء.",
+    win: function (r) { return 14 + r() * 10; }, grow: [5, 6], bloom: [15, 20], mMin: 0.68, sMax: 1, sMin: 0 },
+  daisy: { name: "الأقحوان البري (مارجريت)", item: "fl_daisy", ic: "#f8f8f4", n: 40,
+    info: "بتلات بيضاء حول قرص أصفر على ساق طويلة. يحب الفسحات المشمسة بين أشجار الصفصاف.",
+    win: function (r) { return 30 + 9 + r() * 10; }, grow: [4, 6], bloom: [14, 18], mMin: 0.18, sMax: 0.3, sMin: 0 },
+  viol: { name: "البنفسج البري والنعناع", item: "fl_viol", ic: "#8a5cc0", n: 40,
+    info: "بنفسج صغير بأوراق على شكل قلب، أو سنابل نعناع بري بزهر ليلكي ورائحة عشبية رطبة. يحب الظل والتربة الطينية.",
+    win: function (r) { return 30 + 19 + r() * 3; }, grow: null, bloom: [12, 16], mMin: 0.4, sMax: 1, sMin: 0.25 }
+};
+var FLK = Object.keys(FLSP), FL = [], FLS = { soil: -1, acc: 0 }, FLW_TREES = null;
+// عناصر القطف (نسخ لكل نوع)
+var FLIT = {};
+FLK.forEach(function (k) { var S = FLSP[k]; FLIT[k] = fuIt(S.item, "flower", S.name, S.ic, S.n, { info: S.info, size: 3 }); });
+function flKeyOfItem(item) { for (var i = 0; i < FLK.length; i++) if (FLSP[FLK[i]].item == item) return FLK[i]; return null; }
+// ---- الموطن ----
+function flCanopy(D) { // كثافة أوراق الصفصاف حسب يوم السنة
+  if (D < 30) { var t = Math.max(0, Math.min(1, D / 22)); return 0.25 + 0.75 * t * t * (3 - 2 * t); }
+  if (D < 60) return 1; if (D < 90) return 1 - 0.65 * (D - 60) / 30; return 0.12;
+}
+function flShade0(x, y) { // ظل التاج الكامل (قبل كثافة الموسم)
+  var lit = 1;
+  for (var i = 0; i < TREEL.length; i++) {
+    var t = TREEL[i], cx = t.x - 5 * t.k, cy = t.y - 4, dx = x - cx; if (dx > 40 || dx < -40) continue;
+    var dy = y - cy; if (dy > 40 || dy < -40) continue;
+    var R = 30 * t.k, d = Math.sqrt(dx * dx + dy * dy); if (d < R) lit *= 1 - 0.88 * (1 - d / R);
+  }
+  return 1 - lit;
+}
+function flWater(x, y) { // قرب الماء: النهر الشمالي، النهر الجنوبي، البرك، البئر
+  var dR = Math.min(Math.max(0, y - 82), Math.max(0, RIVER_S - 18 - y)), w = Math.exp(-dR / 30);
+  OBJS.forEach(function (o) { if (o.it && o.it.id == "water_hole") w = Math.max(w, 0.95 * Math.exp(-Math.hypot(o.x - x, o.y - y) / 11)); });
+  w = Math.max(w, 0.55 * Math.exp(-Math.hypot(1200 - x, 1550 - y) / 12));
+  return w;
+}
+function flMoist0(x, y) { // رطوبة التربة الثابتة للموضع
+  var F = GRZ_gFeat(x, y, 0, {});
+  return Math.max(0, Math.min(1, 0.26 + 0.2 * vn(x / 45, y / 45, 1771) + 0.6 * flWater(x, y) + 0.4 * F.mud + 0.22 * F.moss));
+}
+function flSoilInit() { return [0.62, 0.36, 0.58, 0.8][season]; }
+function flD() { return dayN % YEAR_DAYS + clockMin / 1440; }
+function flCond(p, D) { // الرطوبة والظل الآن عند الكتلة
+  return { m: Math.max(0, Math.min(1, p.ms * 0.72 + FLS.soil * 0.5 - 0.16)), s: p.sh * flCanopy(D) };
+}
+// ---- توزيع الكتل (ثابت لكل مدينة) ----
+function flBuild() {
+  var rng = mul(60817), cand = [], c, r, i;
+  for (r = 9; r < 222; r++) for (c = 3; c < GW - 3; c++) {
+    if (c >= 2 && c <= 8) continue;
+    var j = ix(c, r); if (!baseWalk(c, r) || bgrid[j] || roadId[j] || pathG[j] || blockG[j]) continue;
+    var x = c * CS + 2 + rng() * 6, y = r * CS + 3 + rng() * 6;
+    if (x > FIELD.x - 10 && x < FIELD.x + FIELD.w + 10 && y > FIELD.y - 10 && y < FIELD.y + FIELD.h + 10) continue;
+    cand.push({ x: x, y: y, ms: flMoist0(x, y), sh: flShade0(x, y) });
+  }
+  function ok(sp, q) {
+    if (sp == "anem") return q.ms >= 0.45 && q.sh >= 0.22 && q.sh <= 0.95;
+    if (sp == "cows") return q.ms >= 0.5 && q.sh >= 0.06 && q.sh <= 0.6;
+    if (sp == "marsh") return q.ms >= 0.74;
+    if (sp == "daisy") return q.sh < 0.1 && q.ms >= 0.22 && q.ms < 0.66;
+    return q.sh >= 0.42 && q.ms >= 0.45; // viol
+  }
+  var want = { anem: 46, cows: 40, marsh: 30, daisy: 52, viol: 42 }, si = 0;
+  FLK.forEach(function (sp) {
+    var L = cand.filter(function (q) { return ok(sp, q); }), n = 0, tries = 0;
+    while (n < want[sp] && L.length && tries < 4000) {
+      tries++; var q = L[Math.floor(rng() * L.length)];
+      if (vn(q.x / 70, q.y / 70, 1800 + si) < 0.45 && rng() < 0.85) continue; // تنبت في رقع، لا متناثرة بالتساوي
+      var bad = false;
+      for (i = 0; i < FL.length && !bad; i++) if (Math.abs(FL[i].x - q.x) < 9 && Math.abs(FL[i].y - q.y) < 9) bad = true;
+      for (i = 0; i < OBJS.length && !bad; i++) if (Math.abs(OBJS[i].x - q.x) < 8 && Math.abs(OBJS[i].y - q.y) < 8) bad = true;
+      if (bad) continue;
+      var R = mul(hs(sp) + FL.length * 131 + 7), S = FLSP[sp];
+      var e = S.win(R), g = S.grow ? S.grow[0] + R() * (S.grow[1] - S.grow[0]) : (60 + R() * 7) - e;
+      var p = { i: FL.length, sp: sp, v: R() < 0.5 ? 1 : 0, x: q.x, y: q.y, ms: q.ms, sh: q.sh, e: e, g: g, b: S.bloom[0] + R() * (S.bloom[1] - S.bloom[0]),
+        n: 3 + Math.floor(R() * 4), sd: Math.floor(R() * 1e6), str: 0, cut: 0, dead: 0 };
+      FL.push(p); n++;
+      OBJS.push({ it: { flw: 1, id: "flw" + p.i, size: 6 }, x: p.x, y: p.y, F: p });
+    }
+    si++;
+  });
+}
+// ---- الحالة ----
+//   st: 0 خامل · 1 بزوغ · 2 أوراق · 3 برعم · 4 متفتح · 5 ذبول · 6 اصفرار الأوراق
+function flStage(p, D) {
+  var t = D - p.e; if (t < 0 || D >= 90) return { st: 0 };
+  if (t < p.g) { var k = t / p.g; return { st: k < 0.3 ? 1 : k < 0.72 ? 2 : 3, k: k }; }
+  if (p.dead) { var w0 = t - p.dead; return w0 < 3 ? { st: 5, k: w0 / 3 } : w0 < 6 ? { st: 6, k: (w0 - 3) / 3 } : { st: 0 }; }
+  var bEnd = p.g + Math.max(0, p.b - p.str);
+  if (t < bEnd) return { st: 4, k: (t - p.g) / Math.max(0.1, bEnd - p.g) };
+  var w = t - bEnd;
+  if (w < 3) return { st: 5, k: w / 3 };
+  var keep = p.sp == "viol" ? 90 - p.e - bEnd : p.sp == "marsh" ? 12 : 3; // أوراق البنفسج والمستنقع تبقى أطول
+  if (w < 3 + Math.max(3, keep)) return { st: 6, k: (w - 3) / Math.max(3, keep) };
+  return { st: 0 };
+}
+function flHourly(hrs) {
+  var D = flD();
+  FL.forEach(function (p) {
+    var S = flStage(p, D);
+    if (S.st == 0) { if (D < p.e && (p.str || p.cut || p.dead)) { p.str = 0; p.cut = 0; p.dead = 0; } return; } // دورة جديدة
+    if (S.st > 4) return;
+    var C = flCond(p, D), sp = FLSP[p.sp], sev = 0;
+    if (C.m < sp.mMin) sev += (sp.mMin - C.m) * 3 + 0.25;            // عطش
+    if (C.s > sp.sMax) sev += (C.s - sp.sMax) * 3 + 0.2;              // ظل زائد (المظلة اكتملت)
+    if (C.s < sp.sMin) sev += (sp.sMin - C.s) * 2 + 0.1;              // شمس زائدة على نبتة ظل
+    if (season == 3) sev += 2;
+    if (!sev) return;
+    p.str += sev * 2 * hrs / 24;                                     // يوم إجهاد كامل ≈ يومان أقل تفتحًا
+    if (S.st < 4 && p.str > p.b * 0.7) p.dead = D - p.e;            // ما تزهر هذه السنة
+  });
+}
+function flTick(mins) {
+  if (FLS.soil < 0) FLS.soil = flSoilInit();
+  var rw = 0.9 * wxIs("thunder") + 0.45 * wxIs("drizzle") + 0.35 * wxIs("hail");
+  if (season == 3) FLS.soil += (0.8 - FLS.soil) * Math.min(1, mins / 1440);  // التربة مبلولة ومتجمدة شتاءً
+  else if (rw > 0) FLS.soil = Math.min(1, FLS.soil + rw * mins / 300);
+  else FLS.soil = Math.max(0.05, FLS.soil - mins / (season == 1 ? 24000 : season == 0 ? 48000 : 41000) * (1 + 1.5 * wxIs("sun"))); // يوم بلا مطر: ~0.03 ربيعًا، ~0.06 صيفًا
+  FLS.acc += mins;
+  if (FLS.acc >= 60) { var h = Math.floor(FLS.acc / 60); FLS.acc -= h * 60; for (var i = 0; i < h; i += 6) flHourly(Math.min(6, h - i)); }
+  flCutTick(mins);
+}
+// ---- الزهرة المقطوفة ----
+function flFresh(id) { var a = (FUST[id] || {}).ag || 0; return a < 1440 ? 0 : a < 2880 ? 1 : a < 5760 ? 2 : 3; } // 0 طازجة 1 مرتخية 2 ذابلة 3 جافة
+var FLFN = ["طازجة", "مرتخية", "ذابلة", "جافة"];
+function flCutTick(mins) {
+  FLK.forEach(function (k) {
+    FLIT[k].forEach(function (id) {
+      var st = FUST[id]; if (!st || !st.pk) return;
+      var w = hmWhere(id); if (!w) return;
+      var pos = prItemPos(id), T = pos && typeof tempAt == "function" ? tempAt(pos.x, pos.y) : 18, f0 = flFresh(id);
+      st.ag += mins * Math.max(0.35, Math.min(2.2, 0.55 + (T - 5) / 18));
+      var f1 = flFresh(id);
+      if (f1 != f0) { if (typeof fuClearCache == "function") try { fuClearCache(id); } catch (e) {}
+        if (w == "hand") log(FLSP[k].name + " في يد ستيفن صارت " + FLFN[f1] + "."); }
+    });
+  });
+}
+function flFreeId(k) { var L = FLIT[k]; for (var i = 0; i < L.length; i++) if (!hmWhere(L[i]) && !FUGONE[L[i]]) return L[i]; return null; }
+function flNear() {
+  if (!player || bAt(player.x, player.y)) return null;
+  var best = null, bd = 8, D = flD();
+  FL.forEach(function (p) { var d = Math.hypot(p.x - player.x, p.y - 1 - player.y); if (d < bd && flStage(p, D).st == 4 && p.cut < p.n) { bd = d; best = p; } });
+  return best;
+}
+function flPick(p) {
+  var h = plFreeHand(); if (!h) { log("يدا ستيفن ممتلئتان."); return; }
+  var id = flFreeId(p.sp); if (!id) { log("في يد ستيفن وبيته من هذه الزهرة ما يكفي."); return; }
+  p.cut++; var st = fuSt(id); st.pk = absMin(); st.ag = 0; st.fv = p.v;
+  try { fuClearCache(id); } catch (e) {}
+  PS.hands[h] = { key: PKDEF[id].item, id: id }; plAdvance(1);
+  log("ستيفن قطف ساقًا من " + FLSP[p.sp].name + (p.cut >= p.n ? " (آخر ساق مزهرة في هذه الكتلة)." : "."));
+  plHudT = 0; plActT = 0;
+}
+var _plActFLW = plActions;
+plActions = function () {
+  var a = _plActFLW(), p = flNear();
+  if (p) a.push(["اقطف " + FLSP[p.sp].name, function () { var q = flNear(); if (q) flPick(q); }, !plFreeHand(), null]);
+  return a;
+};
+// اسم الغرض مع حالته
+var _fuItNameFLW = fuItName;
+fuItName = function (id) { var d = PKDEF[id], k = d && flKeyOfItem(d.item); return k ? FLSP[k].name + " (" + FLFN[flFresh(id)] + ")" : _fuItNameFLW(id); };
+// ---- الرسم البكسلي (4 بكسل لكل وحدة عالم، مثل العشب) ----
+var FLC = {}, FLPX = 4, FLW_ = 28, FLH_ = 22;
+function flCol(a, t, b) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
+function flPaint(p, S, nOpen, wilt) {
+  var W = FLW_, H = FLH_, cv = mk(W, H), g = cv.getContext("2d"), id = g.createImageData(W, H), Dd = id.data, R = mul(p.sd), i, q;
+  function P(x, y, c, a) { x = Math.round(x); y = Math.round(y); if (x < 0 || y < 0 || x >= W || y >= H) return; var k = (y * W + x) * 4; Dd[k] = c[0]; Dd[k + 1] = c[1]; Dd[k + 2] = c[2]; Dd[k + 3] = a == null ? 255 : a; }
+  var st = S.st, k = S.k || 0, yel = st == 6 ? 0.4 + k * 0.5 : st == 5 ? k * 0.25 : 0; // اصفرار الأوراق
+  function leaf(c) { return flCol(c, yel, [168, 150, 76]); }
+  var gr = st == 1 ? 0.3 + k / 0.3 * 0.3 : st == 2 ? 0.6 + (k - 0.3) / 0.42 * 0.4 : 1; // حجم النبتة أثناء النمو
+  var by = H - 3, stems = [];
+  for (i = 0; i < p.n; i++) stems.push({ x: W / 2 + (R() - 0.5) * 12, y: by - Math.floor(R() * 3), r: R(), r2: R() });
+  stems.sort(function (a, b) { return a.y - b.y; });
+  for (i = 0; i < W; i++) if (Math.abs(i - W / 2) < 7) P(i, by + 1, [0, 0, 0], 40); // ظل خفيف
+  stems.forEach(function (s, si) {
+    var open = si < nOpen, cut = si >= p.n - p.cut && st >= 4, bx = s.x, y0 = s.y, lean = (s.r - 0.5) * 2;
+    if (wilt) lean += (s.r < 0.5 ? -1 : 1) * 1.5 * k;
+    var sp = p.sp, v = p.v, h, j, top;
+    function stem(h, c) { for (j = 0; j < h; j++) P(bx + lean * j / Math.max(1, h), y0 - j, c); return { x: bx + lean, y: y0 - h }; }
+    if (sp == "anem") {
+      h = Math.round((5 + s.r2 * 2) * gr); var L1 = leaf([52, 104, 44]), L2 = leaf([86, 138, 60]);
+      if (cut) { stem(Math.max(2, h >> 1), L1); return; }
+      top = stem(h, [96, 134, 70]);
+      var ly = y0 - Math.round(h * 0.55); P(bx - 1, ly, L1); P(bx - 2, ly + 1, L2); P(bx + 1, ly, L1); P(bx + 2, ly + 1, L2); P(bx, ly + 1, L1);
+      if (st == 3) { P(top.x, top.y, [236, 220, 222]); P(top.x + 1, top.y + 1, [214, 196, 200]); }
+      else if (st >= 4 && open) {
+        var pw = wilt ? flCol([246, 244, 240], k, [178, 150, 130]) : [246, 244, 240], pk = wilt ? flCol([238, 206, 218], k, [168, 136, 120]) : [238, 206, 218];
+        P(top.x, top.y, [236, 206, 80]); P(top.x - 1, top.y, pw); P(top.x + 1, top.y, pw); P(top.x, top.y - 1, pw); P(top.x - 1, top.y + 1, pk); P(top.x + 1, top.y + 1, pk);
+        if (!wilt) P(top.x, top.y - 2, [252, 252, 250], 120);
+      }
+    } else if (sp == "cows") {
+      var Lc = leaf([112, 156, 68]), Ld = leaf([84, 124, 52]), nl = 5;
+      for (q = 0; q < nl; q++) { var an = q / nl * 6.28 + s.r * 3, ln = Math.round((2 + q % 2 + 1) * gr); for (j = 1; j <= ln; j++) P(bx + Math.cos(an) * j, y0 + Math.sin(an) * j * 0.5, j == ln ? Lc : Ld); }
+      if (st < 2 || cut) { if (cut) stem(2, [150, 176, 96]); return; }
+      h = Math.round((6 + s.r2 * 3) * gr); top = stem(h, [150, 176, 96]);
+      if (st == 3) { P(top.x, top.y, [180, 196, 90]); P(top.x - 1, top.y + 1, [170, 190, 86]); P(top.x + 1, top.y + 1, [170, 190, 86]); }
+      else if (st >= 4 && open) {
+        var yc = wilt ? flCol([246, 206, 60], k, [176, 150, 80]) : [246, 206, 60], oc = [222, 136, 40];
+        [[-1, 1], [0, 1], [1, 1], [-1, 2], [1, 2], [0, 0]].forEach(function (o, oi) { P(top.x + o[0], top.y + o[1] + (wilt ? 1 : 0), oi == 1 && !wilt ? oc : yc); });
+      }
+    } else if (sp == "marsh") {
+      if (v == 0) { // قطيفة المستنقعات
+        var Lm = leaf([40, 92, 38]), Lh = leaf([92, 150, 66]);
+        for (q = -2; q <= 2; q++) { P(bx + q, y0 - 1, Lm); if (Math.abs(q) < 2) P(bx + q, y0 - 2, q == -1 ? Lh : Lm); }
+        if (st < 3 || cut) { if (cut) stem(3, [70, 116, 52]); return; }
+        h = Math.round(4 + s.r2 * 2); top = stem(h, [70, 116, 52]);
+        if (st == 3) P(top.x, top.y, [186, 176, 60]);
+        else if (open) {
+          var gc = wilt ? flCol([252, 204, 26], k, [170, 140, 60]) : [252, 204, 26];
+          P(top.x - 1, top.y, gc); P(top.x + 1, top.y, gc); P(top.x, top.y - 1, gc); P(top.x, top.y, [216, 150, 20]); P(top.x - 1, top.y - 1, gc); P(top.x + 1, top.y - 1, wilt ? gc : [255, 238, 140]);
+        }
+      } else { // السوسن الأصفر
+        var Ls = leaf([66, 118, 78]);
+        h = Math.round((9 + s.r2 * 3) * gr);
+        for (j = 0; j < h; j++) { P(bx - 1 + (j > h * 0.7 ? -1 : 0), y0 - j, Ls); if (j < h - 2) P(bx + 1 + (j > h * 0.6 ? 1 : 0), y0 - j, leaf([84, 138, 92])); }
+        if (st < 3 || cut) return;
+        var fy = y0 - h + 2;
+        if (st == 3) { P(bx, fy, [150, 170, 80]); P(bx, fy - 1, [196, 190, 70]); }
+        else if (open) { var ic = wilt ? flCol([246, 214, 56], k, [160, 140, 70]) : [246, 214, 56]; P(bx, fy - 1, ic); P(bx - 1, fy, ic); P(bx + 1, fy, ic); P(bx, fy, [150, 96, 40]); P(bx, fy + 1, ic); }
+      }
+    } else if (sp == "daisy") {
+      h = Math.round((8 + s.r2 * 3) * gr); var Ld2 = leaf([70, 120, 50]);
+      if (cut) { stem(Math.max(2, h >> 1), Ld2); return; }
+      top = stem(h, [92, 136, 62]);
+      for (j = 2; j < h - 2; j += 2) P(bx + lean * j / h + (j % 4 ? 1 : -1), y0 - j, Ld2);
+      if (st == 3) { P(top.x, top.y, [130, 160, 80]); P(top.x + 1, top.y, [120, 150, 70]); }
+      else if (st >= 4 && open) {
+        var dw = wilt ? flCol([250, 250, 246], k, [186, 170, 140]) : [250, 250, 246], dy = wilt ? 1 : 0;
+        [[-1, -1], [0, -2], [1, -2], [2, -1], [2, 0], [1, 1], [0, 1], [-1, 0]].forEach(function (o) { P(top.x + o[0], top.y + o[1] + dy, dw); });
+        P(top.x, top.y - 1 + dy, [232, 186, 36]); P(top.x + 1, top.y - 1 + dy, [222, 172, 30]); P(top.x, top.y + dy, [214, 164, 28]); P(top.x + 1, top.y + dy, [236, 196, 46]);
+      }
+    } else { // البنفسج / النعناع
+      if (v == 0) { // بنفسج
+        var Lv = leaf([46, 100, 46]);
+        P(bx - 1, y0 - 1, Lv); P(bx, y0 - 1, leaf([70, 126, 58])); P(bx + 1, y0, Lv); P(bx - 2, y0, Lv); P(bx + 2, y0 - 1, Lv);
+        if (st < 3 || cut) return;
+        top = stem(3 + Math.round(s.r2), [78, 118, 60]);
+        if (st == 3) P(top.x, top.y, [104, 84, 140]);
+        else if (open) { var vc = wilt ? flCol([122, 74, 176], k, [110, 90, 90]) : [122, 74, 176]; P(top.x, top.y, vc); P(top.x + 1, top.y, vc); P(top.x, top.y + 1, wilt ? vc : [158, 120, 208]); P(top.x + 1, top.y + 1, [240, 236, 240]); }
+      } else { // نعناع بري
+        h = Math.round((6 + s.r2 * 3) * gr); var Lt = leaf([98, 148, 80]);
+        if (cut) { stem(Math.max(2, h >> 1), [90, 120, 70]); return; }
+        top = stem(h, [90, 120, 70]);
+        for (j = 1; j < h - 1; j += 2) { P(bx - 1 + lean * j / h, y0 - j, Lt); P(bx + 1 + lean * j / h, y0 - j, Lt); }
+        if (st >= 4 && open) { var mc = wilt ? flCol([200, 172, 216], k, [150, 136, 120]) : [200, 172, 216]; P(top.x, top.y, mc); P(top.x, top.y + 1, mc); P(top.x, top.y + 2, flCol(mc, 0.2, [160, 120, 190])); }
+        else if (st == 3) P(top.x, top.y, [150, 160, 110]);
+      }
+    }
+  });
+  g.putImageData(id, 0, 0); return cv;
+}
+function flSprite(p, S) {
+  var nOpen = S.st == 4 || S.st == 5 ? p.n - p.cut : 0, wilt = S.st >= 5;
+  var key = p.i + "|" + S.st + "|" + (S.st == 1 || S.st == 2 || S.st >= 5 ? Math.floor(S.k * 4) : 0) + "|" + p.cut;
+  var c = FLC[key]; if (c) return c;
+  var ks = Object.keys(FLC); if (ks.length > 300) FLC = {};
+  return (FLC[key] = flPaint(p, { st: S.st, k: S.st >= 5 || S.st <= 2 ? Math.floor(S.k * 4) / 4 + 0.125 : S.k }, nOpen, wilt));
+}
+var _drawObjFLW = drawObj;
+drawObj = function (o) {
+  if (!o.it || !o.it.flw) { _drawObjFLW(o); return; }
+  var S = flStage(o.F, flD()); if (S.st == 0) return;
+  var c = flSprite(o.F, S), sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(c, o.x - FLW_ / 2 / FLPX, o.y - (FLH_ - 2) / FLPX, FLW_ / FLPX, FLH_ / FLPX);
+  ctx.imageSmoothingEnabled = sm;
+};
+// اللمس: معلومات الكتلة (نوعها وحالتها وتربتها)
+var FLSTN = ["", "تبزغ من الأرض", "تنمو أوراقها", "براعم مغلقة", "متفتحة", "تذبل", "أوراقها تصفر"];
+var _hitFLW = hitTest;
+hitTest = function (x, y) {
+  var D = flD(), best = null, bd = Math.max(2.5, 10 / scale());
+  if (!bAt(x, y)) FL.forEach(function (p) { var d = Math.hypot(p.x - x, p.y - 2 - y); if (d < bd && flStage(p, D).st) { bd = d; best = p; } });
+  if (!best) return _hitFLW(x, y);
+  var S = flStage(best, D), C = flCond(best, D), sp = FLSP[best.sp];
+  var nm = best.sp == "marsh" ? (best.v ? "السوسن الأصفر" : "قطيفة المستنقعات") : best.sp == "viol" ? (best.v ? "النعناع البري" : "البنفسج البري") : sp.name;
+  var l = [FLSTN[S.st] + (S.st == 4 ? " — " + (best.n - best.cut) + " من " + best.n + " سيقان مزهرة" : ""),
+    "التربة: " + (C.m > 0.75 ? "مشبعة بالماء" : C.m > 0.5 ? "رطبة" : C.m > 0.3 ? "نصف جافة" : "جافة") + " · الظل: " + (C.s > 0.6 ? "كثيف" : C.s > 0.3 ? "متوسط" : C.s > 0.1 ? "خفيف" : "شمس مباشرة")];
+  if (best.str > 1 && S.st <= 4) l.push("النبتة مجهدة: " + (C.m < sp.mMin ? "عطشى" : C.s > sp.sMax ? "الظل أكثر مما تحتمل" : C.s < sp.sMin ? "الشمس أكثر مما تحتمل" : "مرّت بأيام صعبة"));
+  return { t: nm, l: l, x: best.x, y: best.y - 2, r: 4 };
+};
+// ---- أيقونة الزهرة المقطوفة حسب نضارتها (32×32) ----
+var FLICO = {};
+function flIcon(k, f, v) {
+  var key = k + f + v; if (FLICO[key]) return FLICO[key];
+  var W = 32, cv = mk(W, W), g = cv.getContext("2d");
+  function P(x, y, c) { g.fillStyle = "rgb(" + Math.round(c[0]) + "," + Math.round(c[1]) + "," + Math.round(c[2]) + ")"; g.fillRect(x, y, 1, 1); }
+  function Rc(x, y, w, h, c) { for (var a = 0; a < w; a++) for (var b = 0; b < h; b++) P(x + a, y + b, c); }
+  var dry = f == 3, droop = f >= 1 ? f * 2 : 0, t = [0, 0.25, 0.6, 0.85][f];
+  var stemC = flCol([86, 132, 62], t, [150, 128, 80]), i;
+  var bend = function (j) { return j < 12 ? 0 : Math.round((j - 12) * droop / 10); };
+  for (i = 0; i < 20; i++) { P(15 + bend(i), 30 - i, stemC); }
+  var hx = 15 + bend(20), hy = 10 + droop;
+  function fc(c) { return flCol(c, t, dry ? [176, 150, 112] : [150, 120, 96]); }
+  if (k == "anem") { Rc(hx - 3, hy - 1, 7, 3, fc([246, 244, 240])); Rc(hx - 1, hy - 3, 3, 7, fc([246, 244, 240])); Rc(hx - 3, hy + 1, 2, 2, fc([238, 206, 218])); Rc(hx - 1, hy - 1, 3, 3, fc([236, 206, 80])); Rc(15, 20, 5, 2, fc([60, 110, 50])); }
+  else if (k == "cows") { [[-3, 0], [0, 1], [3, 0], [-2, 3], [2, 3], [0, 4]].forEach(function (o) { Rc(hx + o[0] - 1, hy + o[1], 2, 3, fc([246, 206, 60])); P(hx + o[0], hy + o[1] + 2, fc([222, 136, 40])); }); }
+  else if (k == "marsh") { if (v) { Rc(hx - 1, hy - 4, 3, 3, fc([246, 214, 56])); Rc(hx - 4, hy - 1, 3, 3, fc([246, 214, 56])); Rc(hx + 2, hy - 1, 3, 3, fc([246, 214, 56])); Rc(hx - 1, hy - 1, 3, 3, fc([150, 96, 40])); Rc(13, 14, 2, 14, fc([66, 118, 78])); }
+    else { Rc(hx - 4, hy - 3, 9, 6, fc([252, 204, 26])); Rc(hx - 2, hy - 1, 5, 3, fc([216, 150, 20])); Rc(hx - 3, hy - 3, 3, 1, fc([255, 238, 140])); } }
+  else if (k == "daisy") { for (i = 0; i < 12; i++) { var a = i / 12 * 6.28; Rc(hx + Math.round(Math.cos(a) * 4) - 1, hy + Math.round(Math.sin(a) * 4) - 1, 2, 2, fc([250, 250, 246])); } Rc(hx - 2, hy - 2, 4, 4, fc([232, 186, 36])); }
+  else { if (v) { for (i = 0; i < 6; i++) Rc(hx - 1, hy + i, 3, 1, fc(i % 2 ? [200, 172, 216] : [180, 150, 204])); Rc(12, 20, 3, 2, fc([98, 148, 80])); Rc(17, 22, 3, 2, fc([98, 148, 80])); }
+    else { Rc(hx - 2, hy - 2, 3, 3, fc([122, 74, 176])); Rc(hx + 1, hy - 2, 3, 3, fc([122, 74, 176])); Rc(hx - 1, hy + 1, 3, 3, fc([158, 120, 208])); P(hx, hy, [240, 236, 240]); Rc(11, 24, 4, 3, fc([46, 100, 46])); } }
+  if (f == 2 || f == 3) { P(hx - 5, 29, fc([200, 180, 160])); P(hx + 4, 30, fc([200, 180, 160])); } // بتلات متساقطة
+  return (FLICO[key] = cv);
+}
+var _fuIcoFLW = fuIco;
+fuIco = function (id) { var d = PKDEF[id], k = d && flKeyOfItem(d.item); if (!k) return _fuIcoFLW(id); return flIcon(k, flFresh(id), (FUST[id] || {}).fv || 0); };
+var _fuIconFLW = fuIcon;
+fuIcon = function (key) { var k = flKeyOfItem(key); return k ? flIcon(k, 0, 0) : _fuIconFLW(key); };
+// ---- الوقت: كل دقيقة لعبة (وتقديم الوقت بالنوم وغيره) ----
+var _updFLW = update;
+update = function (dt) { _updFLW(dt); if (!frozen) flTick(dt * GAME_MPS); };
+var _plAdvFLW = plAdvance;
+plAdvance = function (m) { var r = _plAdvFLW.apply(this, arguments); if (m > 0) flTick(m); return r; };
+// ---- الحفظ ----
+var _fuSaveFLW = fuSave;
+fuSave = function () { var s = _fuSaveFLW(); s.flw = { soil: Math.round(FLS.soil * 1000) / 1000, acc: Math.round(FLS.acc), p: FL.map(function (p) { return [Math.round(p.str * 100) / 100, p.cut, Math.round(p.dead * 100) / 100]; }) }; return s; };
+var _fuLoadFLW = fuLoad;
+fuLoad = function (d) {
+  _fuLoadFLW(d); if (!d || !d.flw) return;
+  if (typeof d.flw.soil == "number") FLS.soil = d.flw.soil; if (typeof d.flw.acc == "number") FLS.acc = d.flw.acc;
+  (d.flw.p || []).forEach(function (q, i) { var p = FL[i]; if (!p || !q) return; p.str = +q[0] || 0; p.cut = Math.min(p.n, +q[1] || 0); p.dead = +q[2] || 0; });
+};
+try { flBuild(); } catch (e) { try { console.error(e); } catch (e2) {} }
 // @@V57_END
 `;
 

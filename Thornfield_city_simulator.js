@@ -31,8 +31,7 @@ const TREES = [
   { file: "tree_autumn.png", w: 84, h: 92, trunk: 44 },
   { file: "tree_winter.png", w: 66, h: 90, trunk: 35 }
 ];
-// أرضية العشب لكل فصل (بلاطة مكررة)
-const TILES = ["ground_spring.png", "ground_summer.png", "ground_autumn.png", "ground_winter.png"];
+const TILES = []; // العشب صار يُرسم بكسليًا داخل اللعبة (bakeGrass) بدقة الأثاث
 
 // الصور الموضوعة في المدينة (أثاث، أغراض...). كل عنصر = صورة بمكان محدد، وعند الضغط عليه تظهر معلوماته.
 //   file     : اسم الصورة داخل IMAGE_DIR
@@ -4442,8 +4441,7 @@ function bakeBack(s) {
   function AX(x) { return (x + MX) / AR; }
   function AY(y) { return (y + MYT) / AR; }
   function RW(x, y, w, h, c) { g.fillStyle = c; g.fillRect(Math.round(AX(x)), Math.round(AY(y)), Math.max(1, Math.round(w / AR)), Math.max(1, Math.round(h / AR))); }
-  if (imgOK(GIMG[s])) { try { pat = g.createPattern(GIMG[s], "repeat"); } catch (e) { pat = null; } }
-  g.fillStyle = pat || BGCOL[s]; g.fillRect(0, 0, BW, BH);
+  // الأرضية شفافة هنا: العشب يُرسم تحتها بدقة عالية (drawGrass)
   // السماء فوق كاليدور: من الظلام فوق إلى لون الأفق
   var gt = g.createLinearGradient(0, 0, 0, AY(0));
   gt.addColorStop(0, "#1d2a22"); gt.addColorStop(0.45, "#5f7486"); gt.addColorStop(1, "#a9bccd");
@@ -4496,6 +4494,95 @@ function bakeBack(s) {
   fade(0, BH - FD, BW, BH, 0, BH - FD, 0, BH);
   fade(0, 0, BW, AY(-260), 0, AY(-260), 0, 0);
   return cvs;
+}
+// ======================================================================
+// ---- العشب بدقة عالية: بلاطة بكسلية تُخبز مرة لكل فصل (GHR بكسل لكل وحدة عالم) ----
+//   عشب فقط (لا أوراق ولا فطر ولا زهور ولا حجارة — هذه تأتي لاحقًا عناصر مستقلة).
+//   طبقتان: تربة وجذور داكنة تحت، ثم آلاف الشفرات تُرسم من الأعلى للأسفل كي تغطي القريبة البعيدة (2.5D).
+//   الربيع: أخضر طازج ونبت فاتح · الصيف: أخضر عميق وأطراف جافة قليلًا
+//   الخريف: عشب ذابل ذهبي زيتوني · الشتاء: ثلج ناعم تطل منه أطراف عشب يابس
+// ======================================================================
+var GHR = 4, GTS = 192, GRS = { s: -1, pat: null };
+function bakeGrass(s) {
+  var T = GTS, cv = mk(T, T), g = cv.getContext("2d"), id = g.createImageData(T, T), D = id.data;
+  var rng = mul(7700 + s * 131), x, y, i;
+  var P = [ // base, dark (root), mid, tip, accent tip
+    { b: [70, 112, 44], d: [38, 66, 28], m: [92, 142, 56], t: [146, 190, 84], a: [184, 210, 110] },
+    { b: [58, 98, 38], d: [30, 56, 24], m: [76, 122, 46], t: [118, 160, 66], a: [176, 168, 92] },
+    { b: [112, 98, 52], d: [70, 58, 32], m: [146, 128, 64], t: [192, 168, 96], a: [128, 132, 66] },
+    { b: [238, 243, 248], d: [96, 88, 64], m: [140, 128, 88], t: [178, 162, 112], a: [150, 140, 96] }
+  ][s];
+  function put(px, py, r, gg, b) {
+    px = ((px % T) + T) % T; py = ((py % T) + T) % T; var k = (py * T + px) * 4;
+    D[k] = r < 0 ? 0 : r > 255 ? 255 : r; D[k + 1] = gg < 0 ? 0 : gg > 255 ? 255 : gg; D[k + 2] = b < 0 ? 0 : b > 255 ? 255 : b; D[k + 3] = 255;
+  }
+  function mix(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
+  // ضوضاء متكررة على حدود البلاطة
+  function pn(px, py, cells, seed) { // value noise يتكرر في الاتجاهين
+    var c = T / cells, fx = px / c, fy = py / c, xi = Math.floor(fx), yi = Math.floor(fy); fx -= xi; fy -= yi;
+    fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
+    var x0 = md(xi, cells), x1 = md(xi + 1, cells), y0 = md(yi, cells), y1 = md(yi + 1, cells);
+    var a = h2(x0, y0, seed), b = h2(x1, y0, seed), cc = h2(x0, y1, seed), d = h2(x1, y1, seed);
+    return a + (b - a) * fx + (cc - a) * fy + (a - b - cc + d) * fx * fy;
+  }
+  // 1) الأرضية
+  for (y = 0; y < T; y++) for (x = 0; x < T; x++) {
+    var big = pn(x, y, 3, 501 + s), mid = pn(x, y, 8, 502 + s), fine = h2(x, y, 503 + s);
+    var v = (big - 0.5) * 18 + (mid - 0.5) * 12 + (fine - 0.5) * 8;
+    if (s == 3) {
+      // ثلج: انجرافات ناعمة بظلال زرقاء خفيفة، ولمعان متفرق
+      var dr = pn(x, y, 4, 520), sh = dr - pn(x + 3, y + 3, 4, 520); // ميل الانجراف
+      var c3 = [238 + v * 0.4, 243 + v * 0.4, 248 + v * 0.3];
+      if (sh > 0.02) c3 = mix(c3, [206, 218, 234], Math.min(1, sh * 7));
+      else if (sh < -0.03) c3 = mix(c3, [252, 253, 255], Math.min(1, -sh * 6));
+      if (fine > 0.995) c3 = [255, 255, 255];
+      put(x, y, c3[0], c3[1], c3[2]);
+    } else {
+      var c0 = mix(P.d, P.b, 0.55 + (mid - 0.5) * 0.6);
+      put(x, y, c0[0] + v, c0[1] + v, c0[2] + v * 0.6);
+    }
+  }
+  // 2) الشفرات: تُجمع ثم تُرتب حسب الجذر (y) كي تغطي القريبة البعيدة
+  var bl = [], NB = s == 3 ? 2600 : 15000;
+  for (i = 0; i < NB; i++) {
+    x = Math.floor(rng() * T); y = Math.floor(rng() * T);
+    var dens = pn(x, y, 6, 530 + s), tall = pn(x, y, 4, 540 + s);
+    if (s == 3) { var th = pn(x, y, 8, 560); if (th < 0.5 || rng() > (th - 0.5) * 3) continue; } // في الشتاء: فقط حيث الثلج رقيق
+    else if (rng() > 0.55 + dens * 0.6) continue;
+    var h = s == 3 ? 2 + Math.floor(rng() * 3) : 3 + Math.floor(rng() * 3 + tall * 4);
+    var lean = (pn(x, y, 5, 550) - 0.5) * 1.6 + (rng() - 0.5) * 1.2; // ميل عام كأن الريح مرت
+    bl.push({ x: x, y: y, h: h, l: lean, j: rng(), k: rng(), v: (rng() - 0.5) * 16 });
+  }
+  // نسخ الشفرات القريبة من الحافة العلوية تحت الحافة السفلية كي لا يظهر خط عند تكرار البلاطة
+  var nb0 = bl.length; for (i = 0; i < nb0; i++) if (bl[i].y < 10) { var cp = Object.assign({}, bl[i]); cp.y += T; cp.c = 1; bl.push(cp); }
+  bl.sort(function (a, b) { return a.y - b.y; });
+  for (i = 0; i < bl.length; i++) {
+    var B = bl[i], tipC = B.k < (s == 1 ? 0.12 : s == 2 ? 0.25 : 0.08) ? P.a : P.t;
+    if (s == 3 && !B.c) put(B.x, B.y + 1, 198, 208, 224); // ظل صغير في الثلج تحت الطرف
+    for (var q = 0; q < B.h; q++) {
+      var t = q / (B.h - 1), px2 = B.x + Math.round(B.l * t * t * B.h * 0.5), py2 = B.y - q;
+      var c = t < 0.5 ? mix(P.d, P.m, t * 2) : mix(P.m, tipC, (t - 0.5) * 2);
+      if (B.j < 0.35) c = mix(c, P.d, 0.18); // شفرة في الظل
+      if (B.c ? py2 >= T : py2 < 0) continue; // كل نسخة ترسم نصيبها فقط من حافة التكرار
+      put(px2, py2, c[0] + B.v, c[1] + B.v, c[2] + B.v * 0.5);
+    }
+    // لمعة ضوء من أعلى اليسار على بعض الشفرات
+    if (B.j > 0.82 && s != 3) { var tq = B.h - 2, tx = B.x + Math.round(B.l * 0.5 * B.h * 0.5); put(tx - 1, B.y - tq, tipC[0] + 18, tipC[1] + 20, tipC[2] + 10); }
+  }
+  g.putImageData(id, 0, 0);
+  return cv;
+}
+function grassPat() {
+  if (GRS.s !== season) { GRS.pat = null; GRS.pat = ctx.createPattern(bakeGrass(season), "repeat"); GRS.s = season; }
+  return GRS.pat;
+}
+function drawGrass(x0, y0, x1, y1, s) {
+  var p = grassPat(); if (!p) return;
+  var sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = s / GHR * dpr < 1;
+  ctx.save(); ctx.scale(1 / GHR, 1 / GHR); ctx.fillStyle = p;
+  x0 = Math.floor(x0 * GHR); y0 = Math.floor(y0 * GHR);
+  ctx.fillRect(x0, y0, Math.ceil(x1 * GHR) - x0, Math.ceil(y1 * GHR) - y0);
+  ctx.restore(); ctx.imageSmoothingEnabled = sm;
 }
 function getBack() {
   if (BACK.s !== season) { BACK.cv = null; BACK.cv = bakeBack(season); BACK.s = season; }
@@ -5814,6 +5901,7 @@ function draw() {
     var x1 = Math.min(ox + img.width * AR, Math.ceil(vx1 / AR) * AR), y1 = Math.min(oy + img.height * AR, Math.ceil(vy1 / AR) * AR);
     if (x1 > x0 && y1 > y0) ctx.drawImage(img, (x0 - ox) / AR, (y0 - oy) / AR, (x1 - x0) / AR, (y1 - y0) / AR, x0, y0, x1 - x0, y1 - y0);
   }
+  drawGrass(vx0, vy0, vx1, vy1, s);
   layer(getBack(), -MX, -MYT);
   drawRiver(vx0, vy0, vx1, vy1, s);
   drawStreets(vx0, vy0, vx1, vy1, s);

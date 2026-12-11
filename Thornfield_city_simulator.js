@@ -4496,101 +4496,85 @@ function bakeBack(s) {
   return cvs;
 }
 // ======================================================================
-// ---- العشب: ثلاث مستويات تفاصيل حسب التكبير، كلها دالة في إحداثيات العالم (لا تكرار ولا حواف) ----
-//   L0 خريطة خفيفة للمدينة كلها (ربع بكسل لكل وحدة) تُخبز عند التحميل: لا تظهر أرض فارغة أبدًا
-//   L1 قطع 128 وحدة ببكسل لكل وحدة (للمسافة المتوسطة)
-//   L2 قطع 32 وحدة بـ GHR بكسل لكل وحدة: الشفرات والنفل ولسان الحمل والقش... (عند التقريب)
-//   خصائص الأرض (طين، نفل، طحلب...) تُحسب مرة لكل وحدة عالم ثم تُستكمل بين النقاط (أسرع بكثير).
-//   الخبز محدود بوقت في كل إطار، والوقت الفائض يحضّر القطع المحيطة بالشاشة مسبقًا.
+// ---- العشب: دقة تتبع التكبير دائمًا (بكسل العشب ≈ بكسل الشاشة) فلا ضبابية ----
+//   كل شيء دالة في إحداثيات العالم: لا تكرار ولا حواف بين القطع.
+//   مستويات R = 4, 2, 1, 0.5 بكسل لكل وحدة؛ كل قطعة 128×128 بكسل (تغطي 128/R وحدة).
+//   كل القطع في لوحة أطلس واحدة ثابتة (لا إنشاء لوحات جديدة: ذاكرة الآيفون)، والأقدم استعمالًا يُستبدل.
+//   الخبز محدود بوقت في كل إطار، والوقت الفائض يحضّر ما حول الشاشة، وعند التحميل تُحضَّر الشاشة الأولى.
 //   تفاصيل الأرض نفسها (ليست أغراضًا): بقع طين/تراب مكشوف، رقع نفل، أوراق لسان الحمل الوردية،
 //   طحلب في المواضع الرطبة، قش عشب ميت، فضلات ديدان الأرض، عشب مدكوك فاتح ونجيل أطول داكن.
 //   الربيع: أخضر طازج وطين رطب لامع · الصيف: أخضر عميق وتراب جاف متشقق وقش
 //   الخريف: عشب ذابل ذهبي وطين وقش كثير · الشتاء: ثلج، وتحته بقع ذاب عنها يظهر عشب خامل
 // ======================================================================
-var GHR = 4, GCU = 32, GCP = GCU * GHR, GL1U = 128, GBUD = 7;
-var GST = { s: -1, map: null, L1: {}, L1q: [], L2: {}, L2q: [] };
-var GPAL = [ // b أرض, d جذر, m وسط, t طرف, a طرف مختلف, v متوسط اللون من بعيد
+var GRZ_GT = 128, GRZ_GBUD = 7, GRZ_GAC = 16, GRZ_GAR = 32; // الأطلس: 16×32 خانة = 2048×4096
+var GRZ_GST = { s: -1 }, GRZ_GAT = null;
+var GRZ_GPAL = [ // b أرض, d جذر, m وسط, t طرف, a طرف مختلف, v متوسط اللون من بعيد
   { b: [70, 112, 44], d: [38, 66, 28], m: [92, 142, 56], t: [146, 190, 84], a: [184, 210, 110], v: [92, 138, 56] },
   { b: [58, 98, 38], d: [30, 56, 24], m: [76, 122, 46], t: [118, 160, 66], a: [176, 168, 92], v: [74, 118, 45] },
   { b: [112, 98, 52], d: [70, 58, 32], m: [146, 128, 64], t: [192, 168, 96], a: [128, 132, 66], v: [146, 126, 66] },
   { b: [96, 104, 70], d: [70, 70, 52], m: [116, 118, 80], t: [160, 152, 108], a: [178, 166, 118], v: [116, 116, 80] }
 ];
-var GMUD = [[66, 52, 38], [146, 122, 88], [84, 64, 44], [92, 80, 66]];
-function gss(a, b, x) { x = (x - a) / (b - a); return x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x); }
-function gmix(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
-// خصائص الأرض عند نقطة عالم (تُحسب في نقاط الشبكة فقط)
-var GFN = ["mud", "clov", "moss", "lush", "snow", "n16", "n4", "lean", "wt", "dr", "dr2"];
-function gFeat(wx, wy, s, o) {
+var GRZ_GMUD = [[66, 52, 38], [146, 122, 88], [84, 64, 44], [92, 80, 66]];
+function GRZ_gss(a, b, x) { x = (x - a) / (b - a); return x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x); }
+function GRZ_gmix(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
+var GRZ_GFN = ["mud", "clov", "moss", "lush", "snow", "n16", "n4", "lean", "wt", "dr", "dr2"];
+function GRZ_gFeat(wx, wy, s, o) {
   var mud = vn(wx / 11, wy / 11, 610) * 0.65 + vn(wx / 3.5, wy / 3.5, 611) * 0.35;
-  o.mud = gss(0.78, 0.83, mud);                                   // 1 = طين/تراب كامل
-  o.clov = gss(0.66, 0.74, vn(wx / 8, wy / 8, 620));             // رقعة نفل
-  o.moss = gss(0.70, 0.78, vn(wx / 13, wy / 13, 630));           // طحلب
+  o.mud = GRZ_gss(0.78, 0.83, mud);                                   // 1 = طين/تراب كامل
+  o.clov = GRZ_gss(0.66, 0.74, vn(wx / 8, wy / 8, 620));             // رقعة نفل
+  o.moss = GRZ_gss(0.70, 0.78, vn(wx / 13, wy / 13, 630));           // طحلب
   o.lush = vn(wx / 20, wy / 20, 650);                             // نجيل أطول وأغمق ↔ مدكوك قصير
-  o.snow = s == 3 ? 1 - gss(0.69, 0.75, vn(wx / 14, wy / 14, 640) * 0.7 + vn(wx / 4, wy / 4, 641) * 0.3) : 0; // 0 = ذاب الثلج
+  o.snow = s == 3 ? 1 - GRZ_gss(0.69, 0.75, vn(wx / 14, wy / 14, 640) * 0.7 + vn(wx / 4, wy / 4, 641) * 0.3) : 0; // 0 = ذاب الثلج
   o.n16 = vn(wx / 16, wy / 16, 501);
   return o;
 }
-// شبكة خصائص لكل وحدة عالم تغطي القطعة مع هامش، ثم استكمال خطي بينها
-function gGrid(u0, v0, n, s) {
-  var N = n + 1, G = { u0: u0, v0: v0, N: N }, o = {}, i, j, k, f;
-  for (f = 0; f < GFN.length; f++) G[GFN[f]] = new Float32Array(N * N);
+// شبكة خصائص (خطوة sp وحدة) تغطي القطعة مع هامش، ثم استكمال خطي بينها
+function GRZ_gGrid(u0, v0, n, sp, s) {
+  var N = n + 1, G = { u0: u0, v0: v0, N: N, sp: sp }, o = {}, i, j, k, f;
+  for (f = 0; f < GRZ_GFN.length; f++) G[GRZ_GFN[f]] = new Float32Array(N * N);
   for (j = 0; j < N; j++) for (i = 0; i < N; i++) {
-    var wx = u0 + i, wy = v0 + j; k = j * N + i; gFeat(wx, wy, s, o);
+    var wx = u0 + i * sp, wy = v0 + j * sp; k = j * N + i; GRZ_gFeat(wx, wy, s, o);
     G.mud[k] = o.mud; G.clov[k] = o.clov; G.moss[k] = o.moss; G.lush[k] = o.lush; G.snow[k] = o.snow; G.n16[k] = o.n16;
     G.n4[k] = vn(wx / 4, wy / 4, 502); G.lean[k] = vn(wx / 7, wy / 7, 550);
     if (s == 3) { G.wt[k] = vn(wx / 6, wy / 6, 560); G.dr[k] = vn(wx / 5, wy / 5, 520); G.dr2[k] = vn(wx / 5 + 0.15, wy / 5 + 0.15, 520); }
   }
   return G;
 }
-function gs(G, A, wx, wy) {
-  var x = wx - G.u0, y = wy - G.v0, i = x | 0, j = y | 0, fx = x - i, fy = y - j, N = G.N, k = j * N + i;
+function GRZ_gs(G, A, wx, wy) {
+  var x = (wx - G.u0) / G.sp, y = (wy - G.v0) / G.sp, i = x | 0, j = y | 0, fx = x - i, fy = y - j, N = G.N, k = j * N + i;
   var a = A[k], b = A[k + 1], c = A[k + N], d = A[k + N + 1];
   return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy;
 }
-// لون الأرض من بعيد (L0 و L1): متوسط العشب مع البقع
-function gFar(F, s, fine) {
-  var P = GPAL[s], v = (F.n16 - 0.5) * 18 + (fine - 0.5) * 10, c = [P.v[0] + v - (F.lush - 0.5) * 10, P.v[1] + v - (F.lush - 0.5) * 12, P.v[2] + v * 0.6];
-  if (fine < 0.14) c = gmix(c, P.d, 0.35); else if (fine > 0.9) c = gmix(c, P.t, 0.4); // نسيج الشفرات
-  if (F.moss > 0) c = gmix(c, s == 2 ? [118, 124, 52] : [104, 140, 48], F.moss * 0.45);
-  if (F.clov > 0 && s != 3) c = gmix(c, s == 2 ? [108, 128, 58] : [84, 146, 70], F.clov * 0.2);
-  if (F.mud > 0) c = gmix(c, GMUD[s], F.mud * 0.95);
-  if (F.snow > 0) c = gmix(c, [234, 239, 245], F.snow * 0.96);
+function GRZ_gFar(F, s, fine) { // لون الأرض من بعيد جدًا (الخريطة الاحتياطية)
+  var P = GRZ_GPAL[s], v = (F.n16 - 0.5) * 18 + (fine - 0.5) * 10, c = [P.v[0] + v, P.v[1] + v, P.v[2] + v * 0.6];
+  if (F.moss > 0) c = GRZ_gmix(c, s == 2 ? [118, 124, 52] : [104, 140, 48], F.moss * 0.45);
+  if (F.mud > 0) c = GRZ_gmix(c, GRZ_GMUD[s], F.mud * 0.95);
+  if (F.snow > 0) c = GRZ_gmix(c, [234, 239, 245], F.snow * 0.96);
   return c;
 }
-function gImg(w, h) { var cv = mk(w, h), g = cv.getContext("2d"); return { cv: cv, g: g, id: g.createImageData(w, h) }; }
-function bakeGrassMap(s) { // L0: ربع بكسل لكل وحدة لكامل الخلفية
-  var W = Math.ceil((WW + 2 * MX) / 4), H = Math.ceil((WH + MYT + MYB) / 4), I = gImg(W, H), D = I.id.data, o = {}, x, y, k;
+function bakeGrassMap(s) { // ربع بكسل لكل وحدة لكامل الخلفية: تحت كل شيء فلا تظهر أرض فارغة
+  var W = Math.ceil((WW + 2 * MX) / 4), H = Math.ceil((WH + MYT + MYB) / 4), cv = mk(W, H), g = cv.getContext("2d"), id = g.createImageData(W, H), D = id.data, o = {}, x, y, k;
   for (y = 0; y < H; y++) for (x = 0; x < W; x++) {
-    var wx = -MX + x * 4 + 2, wy = -MYT + y * 4 + 2, c = gFar(gFeat(wx, wy, s, o), s, h2(x, y, 509));
+    var c = GRZ_gFar(GRZ_gFeat(-MX + x * 4 + 2, -MYT + y * 4 + 2, s, o), s, h2(x, y, 509));
     k = (y * W + x) * 4; D[k] = c[0]; D[k + 1] = c[1]; D[k + 2] = c[2]; D[k + 3] = 255;
   }
-  I.g.putImageData(I.id, 0, 0); return I.cv;
+  g.putImageData(id, 0, 0); return cv;
 }
-function bakeGrassL1(ci, cj, s) { // L1: بكسل لكل وحدة
-  var T = GL1U, I = gImg(T, T), D = I.id.data, G = gGrid(ci * T, cj * T, T + 1, s), F = {}, x, y, k, f;
-  for (y = 0; y < T; y++) for (x = 0; x < T; x++) {
-    var wx = ci * T + x + 0.5, wy = cj * T + y + 0.5;
-    for (f = 0; f < 6; f++) F[GFN[f]] = gs(G, G[GFN[f]], wx, wy);
-    var c = gFar(F, s, h2(ci * T + x, cj * T + y, 508));
-    k = (y * T + x) * 4; D[k] = c[0]; D[k + 1] = c[1]; D[k + 2] = c[2]; D[k + 3] = 255;
-  }
-  I.g.putImageData(I.id, 0, 0); return I.cv;
-}
-function bakeGrassChunk(ci, cj, s) { // L2: التفاصيل الكاملة
-  var T = GCP, I = gImg(T, T), D = I.id.data;
-  var P = GPAL[s], X0 = ci * T, Y0 = cj * T, x, y, X, Y, MUD = GMUD[s], SNOW = [238, 243, 248];
-  var G = gGrid(ci * GCU - 3, cj * GCU - 3, GCU + 6, s);
+// قطعة بدقة R بكسل لكل وحدة، تُكتب في D (128×128×4)
+function bakeGrassChunk(ci, cj, s, R, D) {
+  var T = GRZ_GT, P = GRZ_GPAL[s], X0 = ci * T, Y0 = cj * T, x, y, X, Y, MUD = GRZ_GMUD[s], SNOW = [238, 243, 248];
+  var sc = R / 4, gsp = Math.max(1, 2 / R), cu = T / R, M = Math.ceil(14 / R) + gsp;
+  var G = GRZ_gGrid(ci * cu - M, cj * cu - M, Math.ceil((cu + 2 * M) / gsp), gsp, s);
   function put(px, py, r, gg, b) {
     if (px < 0 || py < 0 || px >= T || py >= T) return; var k = (py * T + px) * 4;
     D[k] = r; D[k + 1] = gg; D[k + 2] = b; D[k + 3] = 255;
   }
-  var mix = gmix;
-  // 1) الأرضية (قيم مفردة بدل مصفوفات: هذه الحلقة هي الأثقل)
+  // 1) الأرضية
   var Pd = P.d, Pb = P.b, MC = s == 2 ? [118, 124, 52] : [104, 140, 48], k0;
   for (y = 0; y < T; y++) for (x = 0; x < T; x++) {
-    X = X0 + x; Y = Y0 + y; var wx = X / GHR, wy = Y / GHR;
-    var mud = gs(G, G.mud, wx, wy), moss = gs(G, G.moss, wx, wy), lush = gs(G, G.lush, wx, wy), snow = s == 3 ? gs(G, G.snow, wx, wy) : 0;
-    var fine = h2(X, Y, 503), v = (gs(G, G.n16, wx, wy) - 0.5) * 18 + (gs(G, G.n4, wx, wy) - 0.5) * 12 + (fine - 0.5) * 9;
+    X = X0 + x; Y = Y0 + y; var wx = (X + 0.5) / R, wy = (Y + 0.5) / R;
+    var mud = GRZ_gs(G, G.mud, wx, wy), moss = GRZ_gs(G, G.moss, wx, wy), lush = GRZ_gs(G, G.lush, wx, wy), snow = s == 3 ? GRZ_gs(G, G.snow, wx, wy) : 0;
+    var fine = h2(X, Y, 503 + R * 8), v = (GRZ_gs(G, G.n16, wx, wy) - 0.5) * 18 + (GRZ_gs(G, G.n4, wx, wy) - 0.5) * 12 + (fine - 0.5) * 9;
     var lt = 0.45 + lush * 0.3;
     var cr = Pd[0] + (Pb[0] - Pd[0]) * lt + v, cg = Pd[1] + (Pb[1] - Pd[1]) * lt + v, cb = Pd[2] + (Pb[2] - Pd[2]) * lt + v * 0.6;
     if (moss > 0) {
@@ -4604,134 +4588,150 @@ function bakeGrassChunk(ci, cj, s) { // L2: التفاصيل الكاملة
       cr += (m0 - cr) * mud; cg += (m1 - cg) * mud; cb += (m2b - cb) * mud;
     }
     if (snow > 0) {
-      var sh = gs(G, G.dr, wx, wy) - gs(G, G.dr2, wx, wy), sr = SNOW[0] + v * 0.3, sg = SNOW[1] + v * 0.3, sb = SNOW[2] + v * 0.2, st;
+      var sh = GRZ_gs(G, G.dr, wx, wy) - GRZ_gs(G, G.dr2, wx, wy), sr = SNOW[0] + v * 0.3, sg = SNOW[1] + v * 0.3, sb = SNOW[2] + v * 0.2, st;
       if (sh > 0.01) { st = Math.min(1, sh * 9); sr += (204 - sr) * st; sg += (216 - sg) * st; sb += (232 - sb) * st; }
       else if (sh < -0.02) { st = Math.min(1, -sh * 8); sr += (252 - sr) * st; sg += (253 - sg) * st; sb += (255 - sb) * st; }
       if (fine > 0.996) { sr = 255; sg = 255; sb = 255; }
-      if (snow < 1) { st = (1 - snow) * 0.6; sr += (214 - sr) * st; sg += (220 - sg) * st; sb += (226 - sb) * st; } // حافة ثلج رقيقة رمادية
+      if (snow < 1) { st = (1 - snow) * 0.6; sr += (214 - sr) * st; sg += (220 - sg) * st; sb += (226 - sb) * st; }
       cr += (sr - cr) * snow; cg += (sg - cg) * snow; cb += (sb - cb) * snow;
     }
-    k0 = (y * T + x) * 4; D[k0] = cr; D[k0 + 1] = cg; D[k0 + 2] = cb; D[k0 + 3] = 255; // Uint8Clamped يقص القيم وحده
+    k0 = (y * T + x) * 4; D[k0] = cr; D[k0 + 1] = cg; D[k0 + 2] = cb; D[k0 + 3] = 255;
   }
-  // 2) ما ينبت في الأرض: يمر على الجذور صفًا صفًا (الأبعد أولًا) مع هامش كي تلتحم القطع
-  var thatchP = [0.004, 0.012, 0.03, 0.006][s];
-  for (Y = Y0 - 2; Y < Y0 + T + 10; Y++) for (X = X0 - 8; X < X0 + T + 8; X++) {
-    var r = h2(X, Y, 700);
-    if (r > 0.5) continue; // نصف البكسلات فقط مرشحة (توفير)
-    var wx2 = X / GHR, wy2 = Y / GHR, px = X - X0, py = Y - Y0, q, t, cc;
-    var mud2 = gs(G, G.mud, wx2, wy2), snow2 = s == 3 ? gs(G, G.snow, wx2, wy2) : 0;
-    var bare = Math.max(mud2, snow2);
-    var r2 = h2(X, Y, 701), r3 = h2(X, Y, 702);
-    // لسان الحمل: وريقات عريضة على شكل وردة مسطحة (بدون زهر)
-    if (s != 3 && r < 0.0016 && bare < 0.3) {
+  // 2) ما ينبت في الأرض: الجذور صفًا صفًا (الأبعد أولًا) مع هامش كي تلتحم القطع
+  //    احتمالات الأشكال تُضرب في (4/R)² كي تبقى كثافتها في العالم نفسها في كل دقة
+  var ak = 16 / (R * R), thatchP = [0.004, 0.012, 0.03, 0.006][s] * ak, pPl = 0.0016 * ak, pWo = pPl + 0.002 * ak, pTh = pWo + thatchP;
+  var big = R >= 2, q, t;
+  for (Y = Y0 - 2; Y < Y0 + T + Math.ceil(10 * sc) + 1; Y++) for (X = X0 - 8; X < X0 + T + 8; X++) {
+    var r = h2(X, Y, 700 + R * 8);
+    if (r > 0.5) continue;
+    var wx2 = (X + 0.5) / R, wy2 = (Y + 0.5) / R, px = X - X0, py = Y - Y0;
+    var mud2 = GRZ_gs(G, G.mud, wx2, wy2), snow2 = s == 3 ? GRZ_gs(G, G.snow, wx2, wy2) : 0, bare = Math.max(mud2, snow2);
+    var r2 = h2(X, Y, 701 + R * 8), r3 = h2(X, Y, 702 + R * 8);
+    if (big && s != 3 && r < pPl && bare < 0.3) { // لسان الحمل: وريقات عريضة على شكل وردة مسطحة (بدون زهر)
       var nL = 5 + Math.floor(r2 * 3), base = r3 * 6.28, leafC = s == 2 ? [104, 112, 50] : [62, 108, 46];
       for (q = 0; q < nL; q++) {
-        var an = base + q * 6.28 / nL, ln = 4 + ((q * 7 + Math.floor(r2 * 9)) % 3);
+        var an = base + q * 6.28 / nL, ln = Math.max(2, Math.round((4 + ((q * 7 + Math.floor(r2 * 9)) % 3)) * sc));
         for (t = 0; t <= ln; t++) {
-          var lx = px + Math.round(Math.cos(an) * t), ly = py + Math.round(Math.sin(an) * t * 0.6), w = t > 0 && t < ln - 1 ? 1 : 0;
-          var sh2 = Math.sin(an) > 0 ? 10 : -6; // الوريقة القريبة أفتح
+          var lx = px + Math.round(Math.cos(an) * t), ly = py + Math.round(Math.sin(an) * t * 0.6), sh2 = Math.sin(an) > 0 ? 10 : -6;
           put(lx, ly, leafC[0] + sh2, leafC[1] + sh2, leafC[2] + sh2 * 0.5);
-          if (w) { put(lx + Math.round(-Math.sin(an)), ly + Math.round(Math.cos(an) * 0.6), leafC[0] - 10, leafC[1] - 12, leafC[2] - 6); }
+          if (R == 4 && t > 0 && t < ln - 1) put(lx + Math.round(-Math.sin(an)), ly + Math.round(Math.cos(an) * 0.6), leafC[0] - 10, leafC[1] - 12, leafC[2] - 6);
           if (t > 0 && t < ln) put(lx, ly, leafC[0] + 30, leafC[1] + 34, leafC[2] + 16); // العرق الأوسط
         }
       }
       continue;
     }
-    // فضلات ديدان الأرض: كومة تراب صغيرة ملتفة (الربيع والخريف)
-    if ((s == 0 || s == 2) && r < 0.0036 && bare < 0.3) {
-      var wc = [96, 78, 56]; put(px, py, wc[0], wc[1], wc[2]); put(px + 1, py, wc[0] - 12, wc[1] - 10, wc[2] - 8); put(px, py - 1, wc[0] + 16, wc[1] + 14, wc[2] + 10); put(px - 1, py, wc[0] - 6, wc[1] - 6, wc[2] - 4);
+    if (big && (s == 0 || s == 2) && r < pWo && bare < 0.3) { // فضلات ديدان الأرض
+      put(px, py, 96, 78, 56); put(px, py - 1, 112, 92, 66); if (R == 4) { put(px + 1, py, 84, 68, 48); put(px - 1, py, 90, 72, 52); }
       continue;
     }
-    // قش: شفرات ميتة ملقاة أفقيًا (الصيف والخريف أكثر)
-    if (r < 0.0036 + thatchP && bare < 0.6) {
-      var tl = 4 + Math.floor(r2 * 5), tdir = r3 < 0.5 ? 1 : -1, tc = s == 3 ? [150, 138, 100] : [176, 156, 98];
+    if (big && r < pTh && bare < 0.6) { // قش: شفرات ميتة ملقاة
+      var tl = Math.max(2, Math.round((4 + Math.floor(r2 * 5)) * sc)), tdir = r3 < 0.5 ? 1 : -1, tc = s == 3 ? [150, 138, 100] : [176, 156, 98];
       for (t = 0; t < tl; t++) put(px + t * tdir, py - Math.floor(t * r3 * 0.6), tc[0] + (t % 2) * 10, tc[1] + (t % 2) * 9, tc[2] + (t % 2) * 6);
       continue;
     }
-    var clov = s != 3 ? gs(G, G.clov, wx2, wy2) : 0, moss2 = gs(G, G.moss, wx2, wy2);
-    // نفل: ثلاث وريقات مستديرة
-    if (clov > 0.3 && r < 0.06 * clov && bare < 0.4) {
-      var cl = s == 2 ? [108, 128, 58] : [84, 146, 70], cm = [cl[0] + 40, cl[1] + 40, cl[2] + 34];
-      for (q = 0; q < 3; q++) {
-        var ox = q == 0 ? -2 : q == 1 ? 1 : -1, oy = q == 2 ? -3 : -1;
-        put(px + ox, py + oy, cl[0], cl[1], cl[2]); put(px + ox + 1, py + oy, cl[0] + 8, cl[1] + 10, cl[2] + 6);
-        put(px + ox, py + oy + 1, cl[0] - 16, cl[1] - 22, cl[2] - 12); put(px + ox + 1, py + oy + 1, cl[0] - 8, cl[1] - 12, cl[2] - 6);
-        if (r2 < 0.5) put(px + ox + (r3 < 0.5 ? 0 : 1), py + oy, cm[0], cm[1], cm[2]); // العلامة الفاتحة على الوريقة
-      }
+    var clov = s != 3 ? GRZ_gs(G, G.clov, wx2, wy2) : 0, moss2 = GRZ_gs(G, G.moss, wx2, wy2);
+    var cl = s == 2 ? [108, 128, 58] : [84, 146, 70];
+    if (clov > 0.3 && r < 0.06 * clov * (R == 4 ? 1 : 2) && bare < 0.4) { // نفل: ثلاث وريقات
+      if (R == 4) {
+        for (q = 0; q < 3; q++) {
+          var ox = q == 0 ? -2 : q == 1 ? 1 : -1, oy = q == 2 ? -3 : -1;
+          put(px + ox, py + oy, cl[0], cl[1], cl[2]); put(px + ox + 1, py + oy, cl[0] + 8, cl[1] + 10, cl[2] + 6);
+          put(px + ox, py + oy + 1, cl[0] - 16, cl[1] - 22, cl[2] - 12); put(px + ox + 1, py + oy + 1, cl[0] - 8, cl[1] - 12, cl[2] - 6);
+          if (r2 < 0.5) put(px + ox + (r3 < 0.5 ? 0 : 1), py + oy, cl[0] + 40, cl[1] + 40, cl[2] + 34);
+        }
+      } else { put(px - 1, py, cl[0], cl[1], cl[2]); put(px + 1, py, cl[0] - 10, cl[1] - 14, cl[2] - 8); put(px, py - 1, cl[0] + 24, cl[1] + 24, cl[2] + 20); }
       continue;
     }
     // شفرة عشب
     var dens = 0.78 * (1 - bare) * (1 - moss2 * 0.7) * (1 - clov * 0.5);
-    if (s == 3) dens = snow2 > 0.5 ? (gs(G, G.wt, wx2, wy2) > 0.6 ? 0.05 : 0.008) : 0.7 * (1 - mud2);
+    if (s == 3) dens = snow2 > 0.5 ? (GRZ_gs(G, G.wt, wx2, wy2) > 0.6 ? 0.05 : 0.008) : 0.7 * (1 - mud2);
     if (r2 > dens) continue;
-    var tipOnly = s == 3 && snow2 > 0.5, lush2 = gs(G, G.lush, wx2, wy2);
+    var tipOnly = s == 3 && snow2 > 0.5, lush2 = GRZ_gs(G, G.lush, wx2, wy2);
     var h = tipOnly ? 2 + Math.floor(r3 * 3) : 3 + Math.floor(r3 * 3 + lush2 * 4);
-    var lean = (gs(G, G.lean, wx2, wy2) - 0.5) * 1.8 + (h2(X, Y, 703) - 0.5) * 1.2;
+    h = Math.max(1, Math.round(h * sc));
+    var lean = ((GRZ_gs(G, G.lean, wx2, wy2) - 0.5) * 1.8 + (h2(X, Y, 703) - 0.5) * 1.2) * sc;
     var k = h2(X, Y, 704), j = h2(X, Y, 705), bv = (h2(X, Y, 706) - 0.5) * 16;
     var tipC = k < [0.08, 0.14, 0.25, 0.1][s] ? P.a : P.t;
-    if (tipOnly) put(px, py + 1, 198, 208, 224);
+    if (tipOnly && R >= 2) put(px, py + 1, 198, 208, 224);
     for (q = 0; q < h; q++) {
-      t = q / (h - 1);
+      t = h == 1 ? 0.8 : q / (h - 1);
       var A0 = t < 0.5 ? P.d : P.m, B0 = t < 0.5 ? P.m : tipC, u = t < 0.5 ? t * 2 : (t - 0.5) * 2;
       var br = A0[0] + (B0[0] - A0[0]) * u, bg = A0[1] + (B0[1] - A0[1]) * u, bb = A0[2] + (B0[2] - A0[2]) * u;
       if (j < 0.35) { br += (P.d[0] - br) * 0.18; bg += (P.d[1] - bg) * 0.18; bb += (P.d[2] - bb) * 0.18; }
       put(px + Math.round(lean * t * t * h * 0.5), py - q, br + bv, bg + bv, bb + bv * 0.5);
     }
-    if (j > 0.84 && !tipOnly) put(px + Math.round(lean * 0.5 * h * 0.5) - 1, py - h + 2, tipC[0] + 18, tipC[1] + 20, tipC[2] + 10);
+    if (R == 4 && j > 0.84 && !tipOnly) put(px + Math.round(lean * 0.5 * h * 0.5) - 1, py - h + 2, tipC[0] + 18, tipC[1] + 20, tipC[2] + 10);
   }
-  I.g.putImageData(I.id, 0, 0);
-  return I.cv;
 }
-function gReset() {
-  if (GST.s !== season) { GST = { s: season, map: null, L1: {}, L1q: [], L2: {}, L2q: [] }; GST.map = bakeGrassMap(season); }
+// الأطلس: لوحة واحدة ثابتة، خانات 128×128، والأقدم استعمالًا يُستبدل
+function GRZ_gAtlas() {
+  if (!GRZ_GAT) {
+    var cv = mk(GRZ_GAC * GRZ_GT, GRZ_GAR * GRZ_GT), g = cv.getContext("2d");
+    GRZ_GAT = { cv: cv, g: g, id: g.createImageData(GRZ_GT, GRZ_GT), key: [], use: [], map: {}, n: GRZ_GAC * GRZ_GAR, fr: 0 };
+    for (var i = 0; i < GRZ_GAT.n; i++) { GRZ_GAT.key[i] = null; GRZ_GAT.use[i] = -1; }
+  }
+  return GRZ_GAT;
 }
-// يمر على قطع مستوى واحد: يرسم الجاهز، ويخبز الناقص (الأقرب للمركز أولًا) ما دام في الوقت متسع
-//   pre = هامش قطع حول الشاشة يُحضَّر مسبقًا (بدون رسم)
-function gLod(C, Q, cu, cap, bake, x0, y0, x1, y1, end, draw, pre) {
-  var c0 = Math.floor(x0 / cu) - pre, c1 = Math.floor(x1 / cu) + pre, r0 = Math.floor(y0 / cu) - pre, r1 = Math.floor(y1 / cu) + pre;
-  var mx = (x0 + x1) / 2 / cu, my = (y0 + y1) / 2 / cu, L = [], ci, cj, i;
+function GRZ_gSlot(key, ci, cj, R) {
+  var A = GRZ_gAtlas(), i, best = 0;
+  for (i = 0; i < A.n; i++) { if (A.key[i] === null) { best = i; break; } if (A.use[i] < A.use[best]) best = i; }
+  if (A.use[best] == A.fr && A.key[best] !== null) return -1; // كل الخانات مستعملة في هذا الإطار
+  if (A.key[best] !== null) delete A.map[A.key[best]];
+  var D = A.id.data; bakeGrassChunk(ci, cj, GRZ_GST.s, R, D);
+  A.g.putImageData(A.id, (best % GRZ_GAC) * GRZ_GT, Math.floor(best / GRZ_GAC) * GRZ_GT);
+  A.key[best] = key; A.map[key] = best; A.use[best] = A.fr;
+  return best;
+}
+function GRZ_gReset() {
+  if (GRZ_GST.s !== season) {
+    GRZ_GST = { s: season, map: bakeGrassMap(season) };
+    if (GRZ_GAT) { GRZ_GAT.map = {}; for (var i = 0; i < GRZ_GAT.n; i++) { GRZ_GAT.key[i] = null; GRZ_GAT.use[i] = -1; } }
+  }
+}
+function GRZ_gLevel(sp) { return sp >= 3 ? 4 : sp >= 1.5 ? 2 : sp >= 0.75 ? 1 : 0.5; }
+// قطع مستوى R في المستطيل: يرسم الجاهز ويخبز الناقص (الأقرب للمركز أولًا) ما دام في الوقت متسع
+function GRZ_gPass(R, x0, y0, x1, y1, end, bake, draw, pre) {
+  var A = GRZ_gAtlas(), cu = GRZ_GT / R, c0 = Math.floor(x0 / cu) - pre, c1 = Math.floor(x1 / cu) + pre, r0 = Math.floor(y0 / cu) - pre, r1 = Math.floor(y1 / cu) + pre;
+  if ((c1 - c0 + 1) * (r1 - r0 + 1) > A.n * 0.9) { if (pre) return GRZ_gPass(R, x0, y0, x1, y1, end, bake, draw, 0); return; } // أكبر من الأطلس: نكتفي بالخريطة
+  var mx = (x0 + x1) / 2 / cu, my = (y0 + y1) / 2 / cu, L = [], ci, cj, i, did = 0;
   for (cj = r0; cj <= r1; cj++) for (ci = c0; ci <= c1; ci++) {
     var inV = ci * cu < x1 && (ci + 1) * cu > x0 && cj * cu < y1 && (cj + 1) * cu > y0;
     L.push({ ci: ci, cj: cj, v: inV, d: (inV ? 0 : 1e6) + (ci + 0.5 - mx) * (ci + 0.5 - mx) + (cj + 0.5 - my) * (cj + 0.5 - my) });
   }
   L.sort(function (a, b) { return a.d - b.d; });
-  if (L.length > cap) L.length = cap; // لا نخبز أكثر مما يتسع له المخزن
-  var did = 0;
   for (i = 0; i < L.length; i++) {
-    var e = L[i], key = e.ci + "," + e.cj, cv = C[key];
-    if (!cv && (performance.now() < end || (did == 0 && e.v))) {
-      cv = C[key] = bake(e.ci, e.cj, season); Q.push(key); did++;
-      if (Q.length > cap) delete C[Q.shift()];
+    var e = L[i], key = R + ":" + e.ci + "," + e.cj, sl = A.map[key];
+    if (sl === undefined) {
+      if (!bake || !(performance.now() < end || (did == 0 && e.v))) continue;
+      sl = GRZ_gSlot(key, e.ci, e.cj, R); did++;
+      if (sl < 0) return;
     }
-    if (cv && e.v && draw) ctx.drawImage(cv, e.ci * cu, e.cj * cu, cu + 0.04, cu + 0.04); // تداخل طفيف يخفي خط الالتحام
+    A.use[sl] = A.fr;
+    if (draw && e.v) ctx.drawImage(A.cv, (sl % GRZ_GAC) * GRZ_GT, Math.floor(sl / GRZ_GAC) * GRZ_GT, GRZ_GT, GRZ_GT, e.ci * cu, e.cj * cu, cu + 0.02, cu + 0.02);
   }
 }
 function drawGrass(x0, y0, x1, y1, s) {
-  gReset();
-  var sm = ctx.imageSmoothingEnabled, sp = s * dpr, end = performance.now() + GBUD;
-  // L0 دائمًا تحت (ناعمة لأنها بعيدة)
-  ctx.imageSmoothingEnabled = true;
-  var mx0 = Math.max(0, Math.floor((x0 + MX) / 4)), my0 = Math.max(0, Math.floor((y0 + MYT) / 4));
-  var mx1 = Math.min(GST.map.width, Math.ceil((x1 + MX) / 4)), my1 = Math.min(GST.map.height, Math.ceil((y1 + MYT) / 4));
-  if (mx1 > mx0 && my1 > my0) ctx.drawImage(GST.map, mx0, my0, mx1 - mx0, my1 - my0, mx0 * 4 - MX, my0 * 4 - MYT, (mx1 - mx0) * 4, (my1 - my0) * 4);
-  if (sp >= 0.9) {
-    ctx.imageSmoothingEnabled = sp < 1;
-    gLod(GST.L1, GST.L1q, GL1U, 320, bakeGrassL1, x0, y0, x1, y1, sp < 3 ? end : 0, true, sp < 3 ? 1 : 0);
-  }
-  if (sp >= 3) {
-    ctx.imageSmoothingEnabled = sp / GHR < 1;
-    gLod(GST.L2, GST.L2q, GCU, 260, bakeGrassChunk, x0, y0, x1, y1, end, true, 1);
-  }
-  ctx.imageSmoothingEnabled = sm;
+  var sm = ctx.imageSmoothingEnabled;
+  try {
+    GRZ_gReset(); var A = GRZ_gAtlas(); A.fr++;
+    var sp = s * dpr, R = GRZ_gLevel(sp), end = performance.now() + GRZ_GBUD;
+    ctx.imageSmoothingEnabled = true; // الخريطة الاحتياطية تحت كل شيء
+    var mx0 = Math.max(0, Math.floor((x0 + MX) / 4)), my0 = Math.max(0, Math.floor((y0 + MYT) / 4));
+    var mx1 = Math.min(GRZ_GST.map.width, Math.ceil((x1 + MX) / 4)), my1 = Math.min(GRZ_GST.map.height, Math.ceil((y1 + MYT) / 4));
+    if (mx1 > mx0 && my1 > my0) ctx.drawImage(GRZ_GST.map, mx0, my0, mx1 - mx0, my1 - my0, mx0 * 4 - MX, my0 * 4 - MYT, (mx1 - mx0) * 4, (my1 - my0) * 4);
+    ctx.imageSmoothingEnabled = false; // بكسلات حادة
+    if (R < 4) GRZ_gPass(R * 2, x0, y0, x1, y1, 0, false, true, 0); // ما هو جاهز من المستوى الأدق المجاور (أثناء التبعيد)
+    if (R > 0.5) GRZ_gPass(R / 2, x0, y0, x1, y1, 0, false, true, 0); // وما هو جاهز من الأخشن (أثناء التقريب)
+    GRZ_gPass(R, x0, y0, x1, y1, end, true, true, 1);
+    ctx.imageSmoothingEnabled = sm;
+  } catch (e) { ctx.imageSmoothingEnabled = sm; }
 }
 // عند التحميل: خريطة الفصل + ما تراه الكاميرا الأولى جاهز قبل أول إطار
 function grassWarm() {
   try {
-    gReset();
-    var s = scale(), sp = s * dpr, hw = VW / 2 / s + 20, hh = VH / 2 / s + 20, end = performance.now() + 1500;
-    var x0 = cam.x - hw, x1 = cam.x + hw, y0 = cam.y - hh, y1 = cam.y + hh;
-    if (sp >= 0.9) gLod(GST.L1, GST.L1q, GL1U, 320, bakeGrassL1, x0, y0, x1, y1, end, false, 0);
-    if (sp >= 3) gLod(GST.L2, GST.L2q, GCU, 260, bakeGrassChunk, x0, y0, x1, y1, end, false, 0);
+    GRZ_gReset(); GRZ_gAtlas().fr++;
+    var s = scale(), hw = VW / 2 / s + 20, hh = VH / 2 / s + 20;
+    GRZ_gPass(GRZ_gLevel(s * dpr), cam.x - hw, cam.y - hh, cam.x + hw, cam.y + hh, performance.now() + 1500, true, false, 0);
   } catch (e) {}
 }
 function getBack() {

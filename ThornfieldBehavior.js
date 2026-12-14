@@ -444,7 +444,7 @@ var PK = (OUTD && OUTD.pickups) || {}, PKDEF = {}, PKBY = {}, PKWANT = {}, PKTIM
 });
 function plItemImg(id) { var d = PKDEF[id]; if (d && d.fu) return fuIcon(d.item); return d && IIMG[d.img.other] && imgOK(IIMG[d.img.other]) ? IIMG[d.img.other] : null; }
 // صورة غرض على الأرض (أغراض الأثاث أيقونات مرسومة بالكود)
-function plObjImg(o) { return o.it.fu ? (typeof fuIco == "function" && fuIco(o.it.id) || fuIcon(o.it.item)) : seasonImg(o.it.img); }
+function plObjImg(o) { return o.it.fu ? (typeof fuIco == "function" && fuIco(o.it.id) || fuIcon(o.it.item)) : objSetImg(o, o.it.img); }
 // صور الأغراض فيها هوامش شفافة كبيرة (الفطر البني مثلًا 16 بكسل داخل صورة 64)، فنقصّها على الجزء المرئي.
 // لهذا size في pickups = عرض الجزء المرئي من الغرض.
 var PCROP = [];
@@ -504,7 +504,7 @@ function plDrop(h) {
   var it = PS.hands[h]; if (!it) return;
   var b = bAt(player.x, player.y), d = PKDROP[it.id] || PKDROP[(PKBY[it.key] || [{}])[0].id];
   PS.hands[h] = null;
-  if (d) OBJS.push({ it: d, x: player.x + (h == "R" ? 3 : -3), y: player.y + 5, b: b || null, f: b ? player.floor : 0, drop: 1 });
+  if (d) { var dx = player.x + (h == "R" ? 3 : -3), dy = player.y + 5; OBJS.push({ it: d, x: dx, y: dy, b: b || null, f: b ? player.floor : 0, drop: 1, sn: b ? 0 : groundSnowAt(dx, dy) }); } // فوق الثلج الحالي، ويُدفن إن تساقط عليه ثلج جديد
   log("ستيفن أسقط " + plItemName(it) + ".");
   plHudT = 0; plActT = 0;
 }
@@ -9230,8 +9230,9 @@ saveState = function () {
   var ps = {}; ["energy", "hunger", "sleep", "bladder", "thirst", "blood", "pain"].forEach(function (k) { ps[k] = Math.round(PS[k] * 10) / 10; });
   st.pl = { s: ps, inj: PS.injuries, h: PS.hands, run: PS.run ? 1 : 0, bt: Math.round(PS.bt * 100) / 100, wear: PS.wear, wx: { ev: WX.ev, next: WX.next, oc: WX.oc, pend: WX.pend, wet: Math.round(WX.wet * 1000) / 1000, dust: WX.dust, dry: WX.dry || 0 }, dr: DOORS.map(function (d) { return (d.open ? 1 : 0) + (d.locked ? 2 : 0); }).join(""),
     ln: PROPS.map(function (pr, i) { return pr.slots && pr.slots.some(function (x) { return x; }) ? [i, pr.slots] : null; }).filter(function (x) { return x; }),
-    g: OBJS.filter(function (o) { return o.it.item; }).map(function (o) { var g = [o.it.id, Math.round(o.x * 10) / 10, Math.round(o.y * 10) / 10]; if (o.drop) g.push(1, o.b ? o.b.id : "", o.f || 0); return g; }) };
+    g: OBJS.filter(function (o) { return o.it.item; }).map(function (o) { var g = [o.it.id, Math.round(o.x * 10) / 10, Math.round(o.y * 10) / 10]; if (o.drop) g.push(1, o.b ? o.b.id : "", o.f || 0, Math.round((o.sn || 0) * 100) / 100); return g; }) };
   st.pl.fu = fuSave();
+  st.pl.gr = glSave(); // الأرض: الثلج ورطوبة الطين وقناع القص
   var s = JSON.stringify(st);
   try { localStorage.setItem("thornfield_save", s); } catch (e) {}
   try { window.location.href = "thornsave://" + encodeURIComponent(s); } catch (e2) {}
@@ -9265,11 +9266,12 @@ reset = function () {
       if (!hadField) fieldNew.forEach(function (o) { OBJS.push(o); }); // حفظ قديم قبل حصى الملعب
       pl.g.forEach(function (g) {
         if (!PKDEF[g[0]]) return;
-        if (g[3]) OBJS.push({ it: PKDROP[g[0]], x: g[1], y: g[2], b: BID[g[4]] || null, f: g[5] || 0, drop: 1 });
+        if (g[3]) OBJS.push({ it: PKDROP[g[0]], x: g[1], y: g[2], b: BID[g[4]] || null, f: g[5] || 0, drop: 1, sn: g[6] || 0 });
         else OBJS.push({ it: PKDEF[g[0]], x: g[1], y: g[2] });
       });
     }
   }
+  glInit(pl && pl.gr); // الأرض: الثلج ورطوبة الطين وقناع القص (بلا حفظ: حسب الفصل)
   if (pl && pl.fu) fuLoad(pl.fu);
   if (pl && pl.fu && pl.fu.pose) { player.pose = pl.fu.pose; }
   ents.forEach(fuUnstick);

@@ -4514,12 +4514,10 @@ function bakeBack(s) {
 //             فيذوب أولًا في المواضع المشمسة ويبقى في الظل (شمال البيوت وتحت الأشجار). حيث يخف الثلج
 //             يُرسم بشفافية 75% فوق الشفرات فيبدو العشب مخلوطًا بالثلج.
 //   الطبقة 5: الصخور الكبيرة والأشجار (OUTDOOR.items والأشجار) فوق كل هذا.
-//   كل البلاطات 256×256 متصلة الحواف (4 بكسل لكل وحدة → 64 وحدة)، تُقرأ بإحداثيات العالم فلا حواف بين القطع،
-//   والأقنعة دوال في إحداثيات العالم فلا يظهر تكرار. المستويات R = 4, 2, 1, 0.5 بكسل لكل وحدة،
-//   وكل القطع (128×128) في لوحة أطلس واحدة ثابتة، والقطعة التي تغيّرت حالتها (ثلج، طين، قص) تُعاد بهدوء.
+//   كل البلاطات 512×512 متصلة الحواف (8 بكسل لكل وحدة → 64 وحدة)، وتُرسم نقوشًا متكررة بإحداثيات العالم.
+//   أطراف المدينة وما خارجها فيها مساحات جرداء عشوائية بلا عشب (glBare).
+//   لا خَبز ولا أطلس: كل طبقة مستطيل واحد يرسمه معالج الرسوم، وقناع العالم يقرر أين تظهر (انظر drawGrass).
 // ======================================================================
-var GRZ_GT = 128, GRZ_GBUD = 7, GRZ_GAC = 16, GRZ_GAR = 32; // الأطلس: 16×32 خانة = 2048×4096
-var GRZ_GAT = null;
 function GRZ_gss(a, b, x) { x = (x - a) / (b - a); return x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x); }
 function GRZ_gmix(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
 // خصائص الأرض الثابتة (تستعملها الأزهار البرية لرطوبة التربة) — نفس الضجيج القديم كي لا تتغير مواضعها
@@ -4655,20 +4653,32 @@ function groundCanMow(x, y) { var F = glFields(x, y, {}); return F.grass > 0.3 &
 
 // ---- الأقنعة في نقطة من العالم ----
 var GL_DRYTH = [0.76, 0.62, 0.68, 0.74];
+// ضجيج الأرض المشترك بين الرسم (أقنعة العالم) والأنظمة الأخرى (groundAt)، فما تراه هو ما تجده اللعبة
+function glBare(wx, wy) { // مساحات جرداء عشوائية على أطراف المدينة وخارجها
+  var d = Math.max(-wx, wx - WW, -wy, wy - WH), f = GRZ_gss(-160, 220, d);
+  return f <= 0 ? 0 : f * GRZ_gss(0.5, 0.6, vn(wx / 70, wy / 70, 700) * 0.7 + vn(wx / 16, wy / 16, 701) * 0.3);
+}
+function glNoise(wx, wy, o) {
+  o = o || {};
+  o.g = (1 - GRZ_gss(0.75, 0.81, vn(wx / 9, wy / 9, 660) * 0.7 + vn(wx / 5, wy / 5, 661) * 0.3)) * (1 - glBare(wx, wy));
+  o.mud = GRZ_gss(0.78, 0.83, vn(wx / 11, wy / 11, 610) * 0.65 + vn(wx / 5, wy / 5, 611) * 0.35);
+  o.dn = vn(wx / 15, wy / 15, 670) * 0.75 + vn(wx / 6, wy / 6, 671) * 0.25;
+  o.sn = vn(wx / 14, wy / 14, 640) * 0.7 + vn(wx / 6, wy / 6, 641) * 0.3;
+  o.wn = vn(wx / 6, wy / 6, 680);
+  return o;
+}
 function glSnowCov(wx, wy, ex) {
   if (GL.snow <= 0.001) return 0;
-  var n = vn(wx / 14, wy / 14, 640) * 0.7 + vn(wx / 4, wy / 4, 641) * 0.3;
+  var n = vn(wx / 14, wy / 14, 640) * 0.7 + vn(wx / 6, wy / 6, 641) * 0.3;
   var th = 0.08 + 0.12 * (n - 0.5) + GL.mx * (0.78 * ex + 0.35 * (n - 0.5));
   return GRZ_gss(th - 0.06, th + 0.06, GL.snow);
 }
 function glFields(wx, wy, o) {
   var ex = glExpo(wx, wy), th = GL_DRYTH[season];
-  o.ex = ex;
-  o.mud = GRZ_gss(0.78, 0.83, vn(wx / 11, wy / 11, 610) * 0.65 + vn(wx / 3.5, wy / 3.5, 611) * 0.35);
-  o.g = 1 - GRZ_gss(0.75, 0.81, vn(wx / 9, wy / 9, 660) * 0.7 + vn(wx / 3, wy / 3, 661) * 0.3); // فجوات التراب
+  glNoise(wx, wy, o); o.ex = ex;
   o.grass = o.g * (1 - o.mud);
-  o.dry = GRZ_gss(th - 0.12, th + 0.12, vn(wx / 15, wy / 15, 670) * 0.75 + vn(wx / 4, wy / 4, 671) * 0.25 + (ex - 0.5) * 0.22);
-  o.wet = GL.mw - 0.35 * (ex - 0.5) + (vn(wx / 6, wy / 6, 680) - 0.5) * 0.2;
+  o.dry = GRZ_gss(th - 0.12, th + 0.12, o.dn + (ex - 0.5) * 0.22);
+  o.wet = GL.mw - 0.35 * (ex - 0.5) + (o.wn - 0.5) * 0.2;
   o.snow = glSnowCov(wx, wy, ex);
   o.cut = glCutAmt(wx, wy);
   return o;
@@ -4686,219 +4696,127 @@ function groundSnowAt(x, y) {
   return glSnowCov(x, y, glExpo(x, y));
 }
 
-// ---- البلاطات المستوردة: تُفك مرة لكل فصل إلى مصفوفات، مع نسخ مصغرة لكل مستوى ----
-var GLT = { s: -1 }, GL_DTH = null;
-var GL_FB = { dirt: [116, 90, 62], grass: [70, 112, 44], dry: [140, 126, 70], cut: [86, 132, 52], mud: [74, 56, 40], crack: [160, 134, 96], snow: [236, 241, 247] };
-function glDecode(fn, fb) {
-  var T = 256, im = fn && IIMG[fn];
-  if (im && imgOK(im)) {
-    try { var c = mk(T, T), g = c.getContext("2d", { willReadFrequently: true }); g.drawImage(im, 0, 0, T, T); return g.getImageData(0, 0, T, T).data; } catch (e) {}
+// ---- الرسم بالنقوش والأقنعة (بلا خَبز ولا أطلس) ----
+//   كل طبقة نقش متكرر من صورتها الجاهزة (512×512 = 64 وحدة، 8 بكسل لكل وحدة)، ويرسمها معالج الرسوم مستطيلًا واحدًا
+//   بحجم الشاشة، ويقرر بكسلًا بكسلًا أين تظهر من قناع العالم (بكسل لكل 4 وحدات) مع حبيبات وتموج على الحواف.
+//   القناع الثابت GM.a: أحمر = العشب، أخضر = العشب الجاف، أزرق = الطين (يتغير مع الفصل فقط)
+//   القناع المتغير GM.b: أحمر = الثلج، أخضر = الطين المتشقق (يُحسب على دفعات حين تتغير كمية الثلج أو رطوبة الطين)
+//   والقص: قناع صغير 16×16 لكل كتلة 32 وحدة فيها عشب مقصوص.
+var GM_U = 4, GM = null;
+var GM_FB = { dirt: [116, 90, 62], grass: [70, 112, 44], dry: [140, 126, 70], mud: [74, 56, 40], crack: [160, 134, 96], snow: [236, 241, 247] };
+function gmBuild() {
+  var U = GM_U, W = Math.ceil((WW + 2 * MX) / U), H = Math.ceil((WH + MYT + MYB) / U), n = W * H, x, y;
+  var M = { W: W, H: H, x0: -MX, y0: -MYT, g: new Uint8Array(n), mud: new Uint8Array(n), dn: new Uint8Array(n), sn: new Uint8Array(n), wn: new Uint8Array(n),
+    a: mk(W, H), b: mk(W, H), sA: -1, kB: "", jobB: null, ov: null, ovK: "" };
+  for (y = 0; y < H; y++) for (x = 0; x < W; x++) {
+    var wx = M.x0 + (x + 0.5) * U, wy = M.y0 + (y + 0.5) * U, k = y * W + x, F = glNoise(wx, wy);
+    M.g[k] = F.g * 255; M.mud[k] = F.mud * 255; M.dn[k] = F.dn * 255; M.sn[k] = F.sn * 255; M.wn[k] = F.wn * 255;
   }
-  var D = new Uint8ClampedArray(T * T * 4); // احتياط لو لم تُحمّل الصورة: لون ثابت بتموج خفيف
-  for (var i = 0; i < T * T; i++) { var v = (h2(i & 255, i >> 8, 91) - 0.5) * 14; D[i * 4] = fb[0] + v; D[i * 4 + 1] = fb[1] + v; D[i * 4 + 2] = fb[2] + v * 0.7; D[i * 4 + 3] = 254; }
-  return D;
+  GM = M;
 }
-function glHalf(S, n) { // تصغير ×2: متوسط الألوان، والبكسل شفرة لو نصفه شفرات
-  var m = n >> 1, D = new Uint8ClampedArray(m * m * 4), x, y;
-  for (y = 0; y < m; y++) for (x = 0; x < m; x++) {
-    var a = ((y * 2) * n + x * 2) * 4, b = a + 4, c = a + n * 4, d = c + 4, k = (y * m + x) * 4;
-    D[k] = (S[a] + S[b] + S[c] + S[d]) >> 2; D[k + 1] = (S[a + 1] + S[b + 1] + S[c + 1] + S[d + 1]) >> 2; D[k + 2] = (S[a + 2] + S[b + 2] + S[c + 2] + S[d + 2]) >> 2;
-    D[k + 3] = ((S[a + 3] == 255) + (S[b + 3] == 255) + (S[c + 3] == 255) + (S[d + 3] == 255)) >= 2 ? 255 : 254;
+// القناع الثابت لفصل
+function gmA() {
+  if (!GM) gmBuild();
+  var M = GM; if (M.sA === season) return;
+  var W = M.W, H = M.H, g = M.a.getContext("2d"), id = g.createImageData(W, H), D = id.data, th = GL_DRYTH[season], x, y;
+  for (y = 0; y < H; y++) for (x = 0; x < W; x++) {
+    var k = y * W + x, ex = glExpo(M.x0 + (x + 0.5) * GM_U, M.y0 + (y + 0.5) * GM_U), mud = M.mud[k] / 255, gr = M.g[k] / 255 * (1 - mud);
+    var dry = GRZ_gss(th - 0.12, th + 0.12, M.dn[k] / 255 + (ex - 0.5) * 0.22), q = k * 4;
+    D[q] = gr * 255; D[q + 1] = gr * dry * 255; D[q + 2] = M.mud[k]; D[q + 3] = 255;
   }
-  return D;
+  g.putImageData(id, 0, 0); M.sA = season; M.ovK = "";
 }
-function glTiles() {
-  if (GLT.s === season) return GLT;
-  if (!GL_DTH) { GL_DTH = new Float32Array(4096); for (var q = 0; q < 4096; q++) GL_DTH[q] = h2(q & 63, q >> 6, 777); }
-  var F = (OUTD && OUTD.ground && OUTD.ground.files) || {}, sn = ["spring", "summer", "autumn", "winter"][season];
-  var src = { dirt: F.dirt, grass: F["grass_" + sn], dry: F["dry_" + sn], cut: F["cut_" + sn], mud: F.mud, crack: F.crack, snow: F.snow };
-  var lv = { 4: {}, 2: {}, 1: {}, 0.5: {} }, avg = {};
-  for (var k in src) {
-    var D = glDecode(src[k], GL_FB[k]), r = 0, g = 0, b = 0;
-    for (var i = 0; i < D.length; i += 16) { r += D[i]; g += D[i + 1]; b += D[i + 2]; }
-    var n = D.length / 16; avg[k] = [r / n, g / n, b / n];
-    lv[4][k] = D; lv[2][k] = glHalf(D, 256); lv[1][k] = glHalf(lv[2][k], 128); lv[0.5][k] = glHalf(lv[1][k], 64);
-  }
-  GLT = { s: season, lv: lv, avg: avg };
-  return GLT;
-}
-
-// ---- خبز قطعة 128×128 بدقة R بكسل لكل وحدة: تركيب الطبقات بكسلًا بكسلًا من البلاطات ----
-var GL_GN = 34; // شبكة الأقنعة: نقطة كل 4 بكسل (34×34 تغطي القطعة)
-var GL_GA = null;
-function glBakeChunk(ci, cj, R, D) {
-  var T = GRZ_GT, L = glTiles().lv[R], TS = 64 * R, msk = TS - 1, sp = 4 / R, N = GL_GN, cu = T / R, u0 = ci * cu, v0 = cj * cu, i, j, x, y;
-  if (!GL_GA) { GL_GA = {}; ["g", "mud", "dry", "wet", "snow", "cut"].forEach(function (f) { GL_GA[f] = new Float32Array(N * N); }); }
-  var A = GL_GA, o = {}, anySnow = false, anyCut = false;
-  for (j = 0; j < N; j++) for (i = 0; i < N; i++) {
-    var k = j * N + i; glFields(u0 + i * sp, v0 + j * sp, o);
-    A.g[k] = o.g; A.mud[k] = o.mud; A.dry[k] = o.dry; A.wet[k] = o.wet; A.snow[k] = o.snow; A.cut[k] = o.cut;
-    if (o.snow > 0) anySnow = true; if (o.cut > 0) anyCut = true;
-  }
-  var DT = GL_DTH, X0 = ci * T, Y0 = cj * T, Ld = L.dirt, Lg = L.grass, Ldr = L.dry, Lc = L.cut, Lm = L.mud, Lk = L.crack, Ls = L.snow;
-  for (y = 0; y < T; y++) {
-    var gy = (y + 0.5) / 4, jy = gy | 0, fy = gy - jy, Y = Y0 + y, ty = (Y & msk) * TS;
-    for (x = 0; x < T; x++) {
-      var gx = (x + 0.5) / 4, ix = gx | 0, fx = gx - ix, k0 = jy * N + ix, k1 = k0 + 1, k2 = k0 + N, k3 = k2 + 1;
-      var w0 = (1 - fx) * (1 - fy), w1 = fx * (1 - fy), w2 = (1 - fx) * fy, w3 = fx * fy;
-      var X = X0 + x, ti = (ty + (X & msk)) * 4, d = DT[((Y & 63) << 6) | (X & 63)], d2 = DT[(((Y + 17) & 63) << 6) | ((X + 29) & 63)];
-      var mud = A.mud[k0] * w0 + A.mud[k1] * w1 + A.mud[k2] * w2 + A.mud[k3] * w3;
-      var S = Ld, blade = false;
-      // الطبقة 1 و3: تراب أو طين أو طين متشقق
-      if (mud > 0.5 + (d - 0.5) * 0.4) {
-        var wet = A.wet[k0] * w0 + A.wet[k1] * w1 + A.wet[k2] * w2 + A.wet[k3] * w3;
-        S = wet > 0.42 + (d2 - 0.5) * 0.2 ? Lm : Lk;
+// القناع المتغير: يُحسب على دفعات (صفوف كل إطار) ثم يُستبدل مرة واحدة، فلا يتجمد الإطار أثناء تساقط الثلج
+function gmKeyB() { return season + "|" + Math.round(GL.snow * 48) + "|" + Math.round(GL.mx * 24) + "|" + Math.round(GL.mw * 24); }
+function gmB(force) {
+  var M = GM, key = gmKeyB();
+  if (M.kB === key && !M.jobB) return;
+  if (!M.jobB || M.jobB.key !== key) M.jobB = { key: key, y: 0, id: M.b.getContext("2d").createImageData(M.W, M.H) };
+  var J = M.jobB, W = M.W, H = M.H, D = J.id.data, y1 = force ? H : Math.min(H, J.y + 160), x, y;
+  var S = GL.snow, mx = GL.mx, mw = GL.mw, fx0 = FIELD.x, fx1 = FIELD.x + FIELD.w, fy0 = FIELD.y, fy1 = FIELD.y + FIELD.h;
+  for (y = J.y; y < y1; y++) {
+    var wy = M.y0 + (y + 0.5) * GM_U;
+    for (x = 0; x < W; x++) {
+      var k = y * W + x, q = k * 4, wx = M.x0 + (x + 0.5) * GM_U, ex = glExpo(wx, wy), sc = 0;
+      if (S > 0.001 && !(wx > fx0 && wx < fx1 && wy > fy0 && wy < fy1)) {
+        var nn = M.sn[k] / 255, t0 = 0.08 + 0.12 * (nn - 0.5) + mx * (0.78 * ex + 0.35 * (nn - 0.5));
+        sc = GRZ_gss(t0 - 0.06, t0 + 0.06, S);
       }
-      // الطبقة 2: العشب (الحصيرة تحتاج تغطية أكبر من الشفرة، فتتدلى الشفرات على حافة التراب)
-      var gv = (A.g[k0] * w0 + A.g[k1] * w1 + A.g[k2] * w2 + A.g[k3] * w3) * (1 - mud);
-      if (gv > 0.12) {
-        var cut = anyCut ? A.cut[k0] * w0 + A.cut[k1] * w1 + A.cut[k2] * w2 + A.cut[k3] * w3 : 0, G;
-        if (cut > d) G = Lc;
-        else G = (A.dry[k0] * w0 + A.dry[k1] * w1 + A.dry[k2] * w2 + A.dry[k3] * w3) > d2 ? Ldr : Lg;
-        var bl = G[ti + 3] == 255;
-        if (gv > (bl ? 0.3 : 0.52) + (d - 0.5) * 0.3) { S = G; blade = bl; }
-      }
-      var r = S[ti], g = S[ti + 1], b = S[ti + 2];
-      // الطبقة 4: الثلج
-      if (anySnow) {
-        var sn = A.snow[k0] * w0 + A.snow[k1] * w1 + A.snow[k2] * w2 + A.snow[k3] * w3;
-        if (sn > 0.001) {
-          var sr = Ls[ti], sg = Ls[ti + 1], sb = Ls[ti + 2], t;
-          if (sn > 0.82 + (d - 0.5) * 0.16) { r = sr; g = sg; b = sb; }
-          else if (sn > 0.22) { // ثلج خفيف: يملأ ما بين الشفرات، والشفرات تبرز من تحته بشفافية 75%
-            if (!blade && d2 < (sn - 0.22) * 1.8) { r = sr; g = sg; b = sb; }
-            else { r += (sr - r) * 0.25; g += (sg - g) * 0.25; b += (sb - b) * 0.25; }
-          } else { // بقايا: نُتف ثلج متفرقة
-            if (!blade && d2 < sn * 0.35) { r = sr; g = sg; b = sb; }
-            else { t = sn / 0.22 * 0.25; r += (sr - r) * t; g += (sg - g) * t; b += (sb - b) * t; }
-          }
-        }
-      }
-      var q = (y * T + x) * 4; D[q] = r; D[q + 1] = g; D[q + 2] = b; D[q + 3] = 255;
+      var wet = mw - 0.35 * (ex - 0.5) + (M.wn[k] / 255 - 0.5) * 0.2;
+      D[q] = sc * 255; D[q + 1] = M.mud[k] * GRZ_gss(0.46, 0.38, wet); D[q + 2] = 0; D[q + 3] = 255;
     }
   }
+  J.y = y1;
+  if (J.y >= H) { M.b.getContext("2d").putImageData(J.id, 0, 0); M.kB = key; M.jobB = null; M.ovK = ""; }
 }
-
-// ---- الخريطة البعيدة: بكسل لكل 8 وحدات للخلفية كلها (تحت القطع، تُلوَّن من متوسطات البلاطات) ----
-var GLM = null;
-function glMapBuild() {
-  var W = Math.ceil((WW + 2 * MX) / 8), H = Math.ceil((WH + MYT + MYB) / 8), n = W * H, M = { W: W, H: H, cv: mk(W, H), key: "", g: new Float32Array(n), mud: new Float32Array(n), dr: new Float32Array(n), sn: new Float32Array(n), wn: new Float32Array(n) }, x, y;
-  for (y = 0; y < H; y++) for (x = 0; x < W; x++) {
-    var wx = -MX + x * 8 + 4, wy = -MYT + y * 8 + 4, k = y * W + x;
-    M.mud[k] = GRZ_gss(0.78, 0.83, vn(wx / 11, wy / 11, 610) * 0.65 + vn(wx / 3.5, wy / 3.5, 611) * 0.35);
-    M.g[k] = 1 - GRZ_gss(0.75, 0.81, vn(wx / 9, wy / 9, 660) * 0.7 + vn(wx / 3, wy / 3, 661) * 0.3);
-    M.dr[k] = vn(wx / 15, wy / 15, 670) * 0.75 + vn(wx / 4, wy / 4, 671) * 0.25;
-    M.sn[k] = vn(wx / 14, wy / 14, 640) * 0.7 + vn(wx / 4, wy / 4, 641) * 0.3;
-    M.wn[k] = vn(wx / 6, wy / 6, 680);
+// أقنعة القص: 16×16 لكل كتلة 32 وحدة (أحمر = مقدار القص الآن)
+function gmCut(B) {
+  var tb = Math.floor(absMin() / 120), key = B.rev + "|" + (B.grow ? tb : 0);
+  if (B.mk && B.mkK === key) return B.mk;
+  if (!B.mk) B.mk = mk(16, 16);
+  var g = B.mk.getContext("2d"), id = g.createImageData(16, 16), D = id.data, now = absMin(), any = false;
+  for (var n = 0; n < 256; n++) { var t = B.t[n], v = t ? 1 - glCutH(t, now) : 0; if (v > 0) any = true; D[n * 4] = v * 255; D[n * 4 + 3] = 255; }
+  g.putImageData(id, 0, 0); B.mkK = key; B.any = any;
+  return B.mk;
+}
+function gmImg(k) {
+  var F = (OUTD && OUTD.ground && OUTD.ground.files) || {}, fn = F[k], im = fn && IIMG[fn];
+  return im && imgOK(im) ? im : null;
+}
+var GM_PM = [1 / 8, 0, 0, 1 / 8, 0, 0];
+// الرسم على الطريقة البديلة (Canvas 2D): نقش العشب + خريطة ملوّنة ناعمة للطبقات الأخرى
+function gmOverlay() {
+  var M = GM, key = M.sA + "|" + M.kB;
+  if (M.ov && M.ovK === key) return M.ov;
+  if (!M.ov) M.ov = mk(M.W, M.H);
+  var A = M.a.getContext("2d").getImageData(0, 0, M.W, M.H).data, B = M.b.getContext("2d").getImageData(0, 0, M.W, M.H).data;
+  var g = M.ov.getContext("2d"), id = g.createImageData(M.W, M.H), D = id.data, C = GM_FB;
+  var Ls = [C.dirt, C.mud, C.crack, C.dry, C.snow], v = [0, 0, 0, 0, 0];
+  for (var i = 0; i < D.length; i += 4) {
+    var r = C.grass[0], gg = C.grass[1], b = C.grass[2], a = 0;
+    v[0] = 1 - A[i] / 255; v[1] = A[i + 2] > 127 ? 1 : 0; v[2] = B[i + 1] > 127 ? 1 : 0; v[3] = A[i + 1] / 255; v[4] = B[i] / 255;
+    for (var j = 0; j < 5; j++) { var c = Ls[j], t = v[j]; if (t <= 0) continue; r += (c[0] - r) * t; gg += (c[1] - gg) * t; b += (c[2] - b) * t; a += (1 - a) * t; }
+    D[i] = r; D[i + 1] = gg; D[i + 2] = b; D[i + 3] = a * 255;
   }
-  GLM = M;
-}
-function glMapColor(key) {
-  if (!GLM) glMapBuild();
-  var M = GLM, Av = glTiles().avg, W = M.W, H = M.H, g = M.cv.getContext("2d"), id = g.createImageData(W, H), D = id.data, th = GL_DRYTH[season], x, y;
-  for (y = 0; y < H; y++) for (x = 0; x < W; x++) {
-    var k = y * W + x, wx = -MX + x * 8 + 4, wy = -MYT + y * 8 + 4, ex = glExpo(wx, wy), mud = M.mud[k];
-    var base = mud > 0.5 ? (GL.mw - 0.35 * (ex - 0.5) + (M.wn[k] - 0.5) * 0.2 > 0.42 ? Av.mud : Av.crack) : Av.dirt;
-    var dry = GRZ_gss(th - 0.12, th + 0.12, M.dr[k] + (ex - 0.5) * 0.22), gc = GRZ_gmix(Av.grass, Av.dry, dry), gv = Math.min(1, M.g[k] * (1 - mud) * 1.3);
-    var c = GRZ_gmix(base, gc, gv);
-    if (GL.snow > 0.001) { var n = M.sn[k], t0 = 0.08 + 0.12 * (n - 0.5) + GL.mx * (0.78 * ex + 0.35 * (n - 0.5)); c = GRZ_gmix(c, Av.snow, GRZ_gss(t0 - 0.06, t0 + 0.06, GL.snow)); }
-    var q = k * 4; D[q] = c[0]; D[q + 1] = c[1]; D[q + 2] = c[2]; D[q + 3] = 255;
-  }
-  g.putImageData(id, 0, 0); M.key = key;
-}
-
-// ---- الأطلس والرسم ----
-function GRZ_gAtlas() {
-  if (!GRZ_GAT) {
-    var cv = mk(GRZ_GAC * GRZ_GT, GRZ_GAR * GRZ_GT), g = cv.getContext("2d");
-    GRZ_GAT = { cv: cv, g: g, id: g.createImageData(GRZ_GT, GRZ_GT), key: [], use: [], ver: [], map: {}, n: GRZ_GAC * GRZ_GAR, fr: 0 };
-    for (var i = 0; i < GRZ_GAT.n; i++) { GRZ_GAT.key[i] = null; GRZ_GAT.use[i] = -1; GRZ_GAT.ver[i] = ""; }
-  }
-  return GRZ_GAT;
-}
-var GL_V = "";
-function glVer() { return season + "|" + Math.round(GL.snow * 24) + "|" + Math.round(GL.mx * 12) + "|" + Math.round(GL.mw * 10); }
-function glChunkVer(R, ci, cj) {
-  if (!GL.cutN) return GL_V;
-  var cu = GRZ_GT / R, a0 = Math.floor(ci * cu / 32), a1 = Math.floor(((ci + 1) * cu - 0.01) / 32), b0 = Math.floor(cj * cu / 32), b1 = Math.floor(((cj + 1) * cu - 0.01) / 32), v = 0, tb = Math.floor(absMin() / 240), i, j;
-  for (j = b0; j <= b1; j++) for (i = a0; i <= a1; i++) { var B = GL.cut[i + "," + j]; if (B) v += B.rev * 7 + (B.grow ? tb : 0); }
-  return GL_V + "|" + v;
-}
-function GRZ_gBake(sl, key, ci, cj, R, ver) {
-  var A = GRZ_GAT; glBakeChunk(ci, cj, R, A.id.data);
-  A.g.putImageData(A.id, (sl % GRZ_GAC) * GRZ_GT, Math.floor(sl / GRZ_GAC) * GRZ_GT);
-  A.key[sl] = key; A.map[key] = sl; A.use[sl] = A.fr; A.ver[sl] = ver;
-}
-function GRZ_gSlot(key, ci, cj, R, ver) {
-  var A = GRZ_gAtlas(), i, best = 0;
-  for (i = 0; i < A.n; i++) { if (A.key[i] === null) { best = i; break; } if (A.use[i] < A.use[best]) best = i; }
-  if (A.use[best] == A.fr && A.key[best] !== null) return -1; // كل الخانات مستعملة في هذا الإطار
-  if (A.key[best] !== null) delete A.map[A.key[best]];
-  GRZ_gBake(best, key, ci, cj, R, ver);
-  return best;
-}
-function GRZ_gLevel(sp) { return sp >= 3 ? 4 : sp >= 1.5 ? 2 : sp >= 0.75 ? 1 : 0.5; }
-// قطع مستوى R في المستطيل: يرسم الجاهز، ويخبز الناقص والقديم (الأقرب للمركز أولًا) ما دام في الوقت متسع
-function GRZ_gPass(R, x0, y0, x1, y1, end, bake, draw, pre) {
-  var A = GRZ_gAtlas(), cu = GRZ_GT / R, c0 = Math.floor(x0 / cu) - pre, c1 = Math.floor(x1 / cu) + pre, r0 = Math.floor(y0 / cu) - pre, r1 = Math.floor(y1 / cu) + pre;
-  if ((c1 - c0 + 1) * (r1 - r0 + 1) > A.n * 0.9) { if (pre) return GRZ_gPass(R, x0, y0, x1, y1, end, bake, draw, 0); return; }
-  var mx = (x0 + x1) / 2 / cu, my = (y0 + y1) / 2 / cu, L = [], ci, cj, i, did = 0;
-  for (cj = r0; cj <= r1; cj++) for (ci = c0; ci <= c1; ci++) {
-    var inV = ci * cu < x1 && (ci + 1) * cu > x0 && cj * cu < y1 && (cj + 1) * cu > y0;
-    L.push({ ci: ci, cj: cj, v: inV, d: (inV ? 0 : 1e6) + (ci + 0.5 - mx) * (ci + 0.5 - mx) + (cj + 0.5 - my) * (cj + 0.5 - my) });
-  }
-  L.sort(function (a, b) { return a.d - b.d; });
-  for (i = 0; i < L.length; i++) {
-    var e = L[i], key = R + ":" + e.ci + "," + e.cj, sl = A.map[key];
-    if (sl === undefined) {
-      if (!bake || !(performance.now() < end || (did == 0 && e.v))) continue;
-      sl = GRZ_gSlot(key, e.ci, e.cj, R, glChunkVer(R, e.ci, e.cj)); did++;
-      if (sl < 0) return;
-    } else if (bake && performance.now() < end) {
-      var cv = GL.cutN ? glChunkVer(R, e.ci, e.cj) : GL_V;
-      if (A.ver[sl] !== cv) { GRZ_gBake(sl, key, e.ci, e.cj, R, cv); did++; } // تغيّرت حالتها: تُعاد مكانها (وتبقى القديمة ظاهرة حتى ذلك)
-    }
-    A.use[sl] = A.fr;
-    if (draw && e.v) ctx.drawImage(A.cv, (sl % GRZ_GAC) * GRZ_GT, Math.floor(sl / GRZ_GAC) * GRZ_GT, GRZ_GT, GRZ_GT, e.ci * cu, e.cj * cu, cu + 0.02, cu + 0.02);
-  }
-}
-var GL_ATS = -1;
-function GRZ_gReset() {
-  if (!GL.ok) glInit(null);
-  if (GL_ATS !== season && GRZ_GAT) { // فصل جديد: تُفرغ القطع (الخريطة البعيدة الملوّنة فورًا تغطي حتى تُخبز)
-    GRZ_GAT.map = {}; for (var i = 0; i < GRZ_GAT.n; i++) { GRZ_GAT.key[i] = null; GRZ_GAT.use[i] = -1; GRZ_GAT.ver[i] = ""; }
-  }
-  var wasS = GL_ATS; GL_ATS = season;
-  if (wasS !== season && wasS >= 0 && typeof cam != "undefined") { // تحضير الشاشة الحالية فورًا بدل الضبابية
-    try { glTiles(); GL_V = glVer(); var s0 = scale(), hw = VW / 2 / s0 + 20, hh = VH / 2 / s0 + 20; GRZ_gAtlas().fr++; GRZ_gPass(GRZ_gLevel(s0 * dpr), cam.x - hw, cam.y - hh, cam.x + hw, cam.y + hh, performance.now() + 300, true, false, 0); } catch (e) {}
-  }
-  glTiles(); GL_V = glVer();
-  var mk2 = season + "|" + Math.round(GL.snow * 12) + "|" + Math.round(GL.mx * 6) + "|" + Math.round(GL.mw * 6);
-  if (!GLM || GLM.key !== mk2) glMapColor(mk2);
+  g.putImageData(id, 0, 0); M.ovK = key;
+  return M.ov;
 }
 function drawGrass(x0, y0, x1, y1, s) {
   var sm = ctx.imageSmoothingEnabled;
   try {
-    GRZ_gReset(); var A = GRZ_gAtlas(); A.fr++;
-    var sp = s * dpr, R = GRZ_gLevel(sp), end = performance.now() + GRZ_GBUD;
-    ctx.imageSmoothingEnabled = true; // الخريطة البعيدة تحت كل شيء
-    var mx0 = Math.max(0, Math.floor((x0 + MX) / 8)), my0 = Math.max(0, Math.floor((y0 + MYT) / 8));
-    var mx1 = Math.min(GLM.W, Math.ceil((x1 + MX) / 8)), my1 = Math.min(GLM.H, Math.ceil((y1 + MYT) / 8));
-    if (mx1 > mx0 && my1 > my0) ctx.drawImage(GLM.cv, mx0, my0, mx1 - mx0, my1 - my0, mx0 * 8 - MX, my0 * 8 - MYT, (mx1 - mx0) * 8, (my1 - my0) * 8);
-    ctx.imageSmoothingEnabled = false; // بكسلات حادة
-    if (R < 4) GRZ_gPass(R * 2, x0, y0, x1, y1, 0, false, true, 0); // الجاهز من المستوى الأدق (أثناء التبعيد)
-    if (R > 0.5) GRZ_gPass(R / 2, x0, y0, x1, y1, 0, false, true, 0); // والجاهز من الأخشن (أثناء التقريب)
-    GRZ_gPass(R, x0, y0, x1, y1, end, true, true, 1);
-    ctx.imageSmoothingEnabled = sm;
-  } catch (e) { ctx.imageSmoothingEnabled = sm; }
-}
-// عند التحميل: البلاطات + الخريطة + ما تراه الكاميرا الأولى جاهز قبل أول إطار
-function grassWarm() {
-  try {
-    GRZ_gReset(); GRZ_gAtlas().fr++;
-    var s = scale(), hw = VW / 2 / s + 20, hh = VH / 2 / s + 20;
-    GRZ_gPass(GRZ_gLevel(s * dpr), cam.x - hw, cam.y - hh, cam.x + hw, cam.y + hh, performance.now() + 1500, true, false, 0);
+    if (!GL.ok) glInit(null);
+    gmA(); gmB(false);
+    var sn = ["spring", "summer", "autumn", "winter"][season], M = GM, mr = [M.x0, M.y0, M.W * GM_U, M.H * GM_U];
+    var dirt = gmImg("dirt"), grass = gmImg("grass_" + sn), dry = gmImg("dry_" + sn), cut = gmImg("cut_" + sn), mud = gmImg("mud"), crack = gmImg("crack"), snow = gmImg("snow");
+    var w = x1 - x0, h = y1 - y0;
+    ctx.imageSmoothingEnabled = false;
+    if (!ctx.fillMaskedPattern) { // Canvas 2D
+      ctx.imageSmoothingEnabled = s * dpr < 6;
+      var p = grass && ctx.createPattern(grass, "repeat");
+      if (p) { p.setTransform(new DOMMatrix(GM_PM)); ctx.fillStyle = p; } else ctx.fillStyle = "rgb(" + GM_FB.grass + ")";
+      ctx.fillRect(x0, y0, w, h);
+      ctx.imageSmoothingEnabled = true;
+      ctx.drawImage(gmOverlay(), M.x0, M.y0, M.W * GM_U, M.H * GM_U);
+      ctx.imageSmoothingEnabled = sm; return;
+    }
+    function lay(im, mask, ch, mm, mw, a, b, c, d) { if (im) ctx.fillMaskedPattern(im, GM_PM, mask, a ? [a, b, c, d] : mr, a ? a : x0, a ? b : y0, a ? c : w, a ? d : h, { ch: ch, mm: mm, mw: mw, mip: true }); }
+    if (dirt) ctx.fillMaskedPattern(dirt, GM_PM, null, null, x0, y0, w, h, { mip: true }); else { ctx.fillStyle = "rgb(" + GM_FB.dirt + ")"; ctx.fillRect(x0, y0, w, h); }
+    lay(mud, M.a, [0, 0, 1, 0], 1, [0.3, 0.4, 0]);
+    lay(crack, M.b, [0, 1, 0, 0], 1, [0.3, 0.2, 0]);
+    lay(grass, M.a, [1, 0, 0, 0], 1, [0.35, 0.3, 0.22]);
+    lay(dry, M.a, [0, 1, 0, 0], 1, [0.45, 0.35, 0.1]);
+    if (GL.cutN && cut) for (var k in GL.cut) {
+      var B = GL.cut[k], bx = B.i * 32, by = B.j * 32;
+      if (bx > x1 || by > y1 || bx + 32 < x0 || by + 32 < y0) continue;
+      var cm = gmCut(B); if (B.any) lay(cut, cm, [1, 0, 0, 0], 1, [0.2, 0.25, 0], bx, by, 32, 32);
+    }
+    if (GL.snow > 0.001 && snow) lay(snow, M.b, [1, 0, 0, 0], 0, null);
   } catch (e) {}
+  ctx.imageSmoothingEnabled = sm;
+}
+// عند التحميل: الأقنعة جاهزة قبل أول إطار
+function grassWarm() {
+  try { if (!GL.ok) glInit(null); gmA(); gmB(true); } catch (e) {}
 }
 // صورة عنصر خارجي حسب الثلج فوق موضعه (لا حسب الفصل وحده):
 //   له صورة شتوية (صخور، جرس، بئر) → تظهر حين يغطيه الثلج · غرض يُلتقط بلا صورة شتوية (حجر صغير) → يُدفن تحت الثلج
@@ -5675,8 +5593,464 @@ function drawFlash() {
   }
 }
 
+// ======================================================================
+// ---- GL2D: يُرسم إطار العالم كله بـ WebGL (معالج الرسوم) بواجهة Canvas 2D نفسها ----
+//   كل كود الرسم في اللعبة يبقى كما هو (ctx.fillRect، ctx.drawImage، المسارات، التدرجات، النصوص...)،
+//   لكن ctx الرئيسي صار كائنًا يجمع هذه الأوامر في دفعات ويرسمها بمعالج الرسوم.
+//   الصور واللوحات الجانبية (الرسوم المخبوزة مرة) تُرفع إلى معالج الرسوم مرة واحدة،
+//   وتُرفع ثانية فقط إن تغيّرت (كل لوحة 2D تحمل رقم إصدار يزيد مع أي رسم عليها).
+//   ذاكرة معالج الرسوم محدودة: الصور التي لم تُستعمل منذ مدة تُحذف منه، وتُرفع ثانية حين تلزم.
+//   لو لم يتوفر WebGL (أو أُطفئ من الإعدادات) يُستعمل Canvas 2D العادي.
+// ======================================================================
+(function () {
+  var P = CanvasRenderingContext2D.prototype;
+  ["fillRect", "clearRect", "strokeRect", "fill", "stroke", "drawImage", "putImageData", "fillText", "strokeText"].forEach(function (k) {
+    var f = P[k]; if (!f) return;
+    P[k] = function () { var c = this.canvas; if (c) c.__glv = (c.__glv | 0) + 1; return f.apply(this, arguments); };
+  });
+  ["width", "height"].forEach(function (k) {
+    var d = Object.getOwnPropertyDescriptor(HTMLCanvasElement.prototype, k); if (!d || !d.set) return;
+    Object.defineProperty(HTMLCanvasElement.prototype, k, { configurable: true, enumerable: d.enumerable, get: d.get, set: function (v) { this.__glv = (this.__glv | 0) + 1; d.set.call(this, v); } });
+  });
+})();
+function GL2D(canvas) {
+  var gl = null;
+  try { gl = canvas.getContext("webgl", { alpha: false, antialias: false, stencil: true, depth: false, premultipliedAlpha: true, preserveDrawingBuffer: false, powerPreference: "high-performance" }); } catch (e) { gl = null; }
+  if (!gl) return null;
+  var VS = "attribute vec2 p;attribute vec2 t;attribute vec4 c;uniform vec2 R;varying vec2 vt;varying vec4 vc;" +
+    "void main(){vt=t;vc=c;gl_Position=vec4(p.x/R.x*2.0-1.0,1.0-p.y/R.y*2.0,0.0,1.0);}";
+  var FS = "precision highp float;varying vec2 vt;varying vec4 vc;uniform sampler2D T;uniform sampler2D B;uniform sampler2D M;uniform int md;uniform vec2 R;" +
+    "uniform mat3 iv;uniform vec4 g1;uniform vec4 g2;uniform vec4 sc[8];uniform float st[8];uniform int ns;uniform vec4 pt;uniform vec2 ps;uniform int pf;uniform int bl;uniform vec4 mk;uniform vec4 fc;uniform vec4 mch;uniform int mm;uniform vec3 mw;" +
+    "vec4 grad(float x){x=clamp(x,0.0,1.0);vec4 r=sc[0];for(int i=1;i<8;i++){if(i>=ns)break;if(x>=st[i-1]){float d=st[i]-st[i-1];float k=d>0.0?clamp((x-st[i-1])/d,0.0,1.0):1.0;r=mix(sc[i-1],sc[i],k);}}return vec4(r.rgb*r.a,r.a);}" +
+    "float hs(vec2 q){return fract(sin(dot(q,vec2(12.9898,78.233)))*43758.5453);}" +
+    "float lum(vec3 c){return dot(c,vec3(0.3,0.59,0.11));}" +
+    "vec3 clipc(vec3 c){float l=lum(c);float n=min(c.r,min(c.g,c.b));float x=max(c.r,max(c.g,c.b));if(n<0.0)c=l+(c-l)*l/(l-n);if(x>1.0)c=l+(c-l)*(1.0-l)/(x-l);return c;}" +
+    "void main(){vec2 dv=vec2(gl_FragCoord.x,R.y-gl_FragCoord.y);vec2 u=(iv*vec3(dv,1.0)).xy;vec4 o;" +
+    "if(md==0){o=texture2D(T,vt)*vc;}" +
+    "else if(md==1){vec2 d=g1.zw-g1.xy;float L=dot(d,d);o=grad(L>0.0?dot(u-g1.xy,d)/L:0.0)*vc.a;}" +
+    "else if(md==2){float r=length(u-g2.xy);o=grad(g1.w>g1.z?(r-g1.z)/(g1.w-g1.z):0.0)*vc.a;}" +
+    "else if(md==3){vec2 q=(u-pt.xy)/pt.zw;if(pf==1)q=fract(q);o=texture2D(T,q)*vc.a;}" +
+    "else if(md==4){vec2 q=(u-pt.xy)/pt.zw;vec4 s=texture2D(T,q);float m=dot(texture2D(M,(u-mk.xy)/mk.zw),mch);vec2 tx=floor(q*ps);float d=hs(tx);float d2=hs(tx+vec2(17.0,29.0));float a;" +
+    "if(mm==0){if(m>0.82+(d-0.5)*0.16)a=1.0;else if(m>0.22)a=d2<(m-0.22)*1.8?1.0:0.25;else a=d2<m*0.35?1.0:m/0.22*0.25;if(m<0.002)a=0.0;}" +
+    "else{vec2 wq=u/1.7;vec2 wi=floor(wq);vec2 wf=fract(wq);wf=wf*wf*(3.0-2.0*wf);float vn=mix(mix(hs(wi),hs(wi+vec2(1.0,0.0)),wf.x),mix(hs(wi+vec2(0.0,1.0)),hs(wi+vec2(1.0,1.0)),wf.x),wf.y);" +
+    "float e=m+(vn-0.5)*mw.x+(d-0.5)*mw.y;a=e>0.5-(s.a>0.998?mw.z:0.0)?1.0:0.0;if(m<0.01)a=0.0;}o=s*a*vc.a;}" +
+    "else{vec3 d=texture2D(B,gl_FragCoord.xy/R).rgb;vec3 s=fc.rgb;vec3 r;" +
+    "if(bl==1){vec3 e=mix(sqrt(d),((16.0*d-12.0)*d+4.0)*d,step(d,vec3(0.25)));r=mix(d-(1.0-2.0*s)*d*(1.0-d),d+(2.0*s-1.0)*(e-d),step(0.5,s));}" +
+    "else if(bl==2){float ss=max(s.r,max(s.g,s.b))-min(s.r,min(s.g,s.b));float mn=min(d.r,min(d.g,d.b));float mx=max(d.r,max(d.g,d.b));vec3 c=mx>mn?(d-mn)*ss/(mx-mn):vec3(0.0);r=clipc(c+(lum(d)-lum(c)));}" +
+    "else if(bl==3){r=mix(2.0*s*d,1.0-2.0*(1.0-s)*(1.0-d),step(0.5,d));}" +
+    "else if(bl==4){r=min(s,d);}else if(bl==5){r=max(s,d);}else if(bl==6){r=clipc(s+(lum(d)-lum(s)));}else r=s;" +
+    "o=vec4(mix(d,r,fc.a),1.0);}" +
+    "gl_FragColor=o;}";
+  function sh(t, s) { var o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; }
+  var pr;
+  try { pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr)); }
+  catch (e) { try { console.log("GL2D: " + e.message); } catch (e2) {} return null; }
+  gl.useProgram(pr);
+  var U = {}; ["T", "B", "M", "md", "R", "iv", "g1", "g2", "sc", "st", "ns", "pt", "ps", "pf", "bl", "mk", "fc", "mch", "mm", "mw"].forEach(function (k) { U[k] = gl.getUniformLocation(pr, k); });
+  gl.uniform1i(U.T, 0); gl.uniform1i(U.B, 1); gl.uniform1i(U.M, 2);
+  var aP = gl.getAttribLocation(pr, "p"), aT = gl.getAttribLocation(pr, "t"), aC = gl.getAttribLocation(pr, "c");
+  var MAXQ = 4096, VB = new Float32Array(MAXQ * 4 * 8), nq = 0;
+  var vbo = gl.createBuffer(), ibo = gl.createBuffer(), IB = new Uint16Array(MAXQ * 6);
+  for (var q = 0; q < MAXQ; q++) { IB[q * 6] = q * 4; IB[q * 6 + 1] = q * 4 + 1; IB[q * 6 + 2] = q * 4 + 2; IB[q * 6 + 3] = q * 4; IB[q * 6 + 4] = q * 4 + 2; IB[q * 6 + 5] = q * 4 + 3; }
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, IB, gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ARRAY_BUFFER, vbo); gl.bufferData(gl.ARRAY_BUFFER, VB.byteLength, gl.DYNAMIC_DRAW);
+  gl.enableVertexAttribArray(aP); gl.enableVertexAttribArray(aT); gl.enableVertexAttribArray(aC);
+  gl.vertexAttribPointer(aP, 2, gl.FLOAT, false, 32, 0); gl.vertexAttribPointer(aT, 2, gl.FLOAT, false, 32, 8); gl.vertexAttribPointer(aC, 4, gl.FLOAT, false, 32, 16);
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+  gl.enable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
+  var MAXT = gl.getParameter(gl.MAX_TEXTURE_SIZE) || 4096;
+  function mkTex() { var t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST); return t; }
+  var WHITE = mkTex(); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([255, 255, 255, 255]));
+  var BACK = mkTex(), BW = 0, BH = 0, EMPTY = WHITE;
+
+  // ---- الصور على معالج الرسوم: ذاكرة محدودة، والأقدم استعمالًا يُحذف ----
+  var TEXM = new Map(), TBYTES = 0, TBUDGET = 160e6, FRN = 0;
+  function isPOT(n) { return (n & (n - 1)) == 0; }
+  function texOf(src) {
+    var w = src.naturalWidth || src.videoWidth || src.width, h = src.naturalHeight || src.videoHeight || src.height;
+    if (!w || !h) return null;
+    if (src.tagName == "IMG" && !src.complete) return null;
+    var e = TEXM.get(src), v = src.__glv | 0, sk = src.tagName == "IMG" ? src.src : "";
+    if (e && e.v === v && e.w === w && e.h === h && e.sk === sk) { e.u = FRN; return e; }
+    flush(); bTex = null; gl.activeTexture(gl.TEXTURE0); // رفع صورة يغيّر الربط: ارسم المعلّق أولًا
+    if (!e) { e = { t: mkTex(), f: 0, wr: 0, mip: 0 }; TEXM.set(src, e); } else { TBYTES -= e.b; gl.bindTexture(gl.TEXTURE_2D, e.t); }
+    var up = src;
+    if (w > MAXT || h > MAXT) { var k = MAXT / Math.max(w, h), c = document.createElement("canvas"); c.width = Math.floor(w * k); c.height = Math.floor(h * k); c.getContext("2d").drawImage(src, 0, 0, c.width, c.height); up = c; }
+    try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, up); } catch (err) { return null; }
+    e.v = v; e.w = w; e.h = h; e.sk = sk; e.u = FRN; e.b = w * h * 4; e.pot = isPOT(w) && isPOT(h) && up === src; e.mip = 0; e.f = 0; e.wr = 0;
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    TBYTES += e.b;
+    return e;
+  }
+  function evict() {
+    if (TBYTES <= TBUDGET) return;
+    var L = []; TEXM.forEach(function (e, k) { if (e.u < FRN - 2) L.push([e.u, k, e]); });
+    L.sort(function (a, b) { return a[0] - b[0]; });
+    for (var i = 0; i < L.length && TBYTES > TBUDGET * 0.75; i++) { gl.deleteTexture(L[i][2].t); TBYTES -= L[i][2].b; TEXM.delete(L[i][1]); }
+  }
+  // فلتر الصورة: حاد (بكسل) أو ناعم، ومع التكرار (نقش) والتصغير الشديد: mipmap
+  function filt(e, smooth, wrap, mip) {
+    var f = (smooth ? 1 : 0) + (mip && e.pot ? 2 : 0), wr = wrap && e.pot ? 1 : 0;
+    if (f & 2 && !e.mip) { gl.generateMipmap(gl.TEXTURE_2D); e.mip = 1; }
+    if (e.f !== f) { gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, f == 3 ? gl.LINEAR_MIPMAP_LINEAR : f == 2 ? gl.NEAREST_MIPMAP_LINEAR : f == 1 ? gl.LINEAR : gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, f & 1 ? gl.LINEAR : gl.NEAREST); e.f = f; }
+    if (e.wr !== wr) { var m = wr ? gl.REPEAT : gl.CLAMP_TO_EDGE; gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, m); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, m); e.wr = wr; }
+  }
+
+  // ---- الألوان ----
+  var CC = new Map(), PC = document.createElement("canvas").getContext("2d");
+  function col(s) {
+    if (typeof s != "string") return null;
+    var c = CC.get(s); if (c) return c;
+    var t = s.trim().toLowerCase(), m;
+    if (t[0] == "#") {
+      if (t.length == 4) c = [parseInt(t[1] + t[1], 16), parseInt(t[2] + t[2], 16), parseInt(t[3] + t[3], 16), 1];
+      else if (t.length == 7) c = [parseInt(t.substr(1, 2), 16), parseInt(t.substr(3, 2), 16), parseInt(t.substr(5, 2), 16), 1];
+      else if (t.length == 9) c = [parseInt(t.substr(1, 2), 16), parseInt(t.substr(3, 2), 16), parseInt(t.substr(5, 2), 16), parseInt(t.substr(7, 2), 16) / 255];
+    } else if ((m = t.match(/^rgba?\\(([^)]+)\\)$/))) {
+      var p = m[1].split(/[\\s,\\/]+/).filter(function (x) { return x; });
+      c = [parseFloat(p[0]), parseFloat(p[1]), parseFloat(p[2]), p.length > 3 ? (p[3].indexOf("%") > 0 ? parseFloat(p[3]) / 100 : parseFloat(p[3])) : 1];
+    }
+    if (!c || c.some(function (x) { return isNaN(x); })) { PC.fillStyle = "#000"; PC.fillStyle = s; var n = PC.fillStyle; if (n === s) c = [0, 0, 0, 1]; else { c = col(n); CC.set(s, c); return c; } }
+    c = [c[0] / 255, c[1] / 255, c[2] / 255, Math.max(0, Math.min(1, c[3]))];
+    if (CC.size > 4000) CC.clear();
+    CC.set(s, c); return c;
+  }
+
+  // ---- الحالة ----
+  function St() { return { m: [1, 0, 0, 1, 0, 0], a: 1, op: "source-over", fs: "#000", ss: "#000", lw: 1, sm: true, cl: null, font: "10px sans-serif", ta: "start", tb: "alphabetic", lc: "butt", lj: "miter" }; }
+  var S = St(), STK = [], path = [], cur = null, sched = false;
+  var bTex = null, bKey = "", bSc = null, bOp = "", bSm = null;
+  var C = {
+    canvas: canvas, isGL: true, gl: gl,
+    get fillStyle() { return S.fs; }, set fillStyle(v) { S.fs = v; },
+    get strokeStyle() { return S.ss; }, set strokeStyle(v) { S.ss = v; },
+    get globalAlpha() { return S.a; }, set globalAlpha(v) { v = +v; if (v >= 0 && v <= 1) S.a = v; },
+    get globalCompositeOperation() { return S.op; }, set globalCompositeOperation(v) { S.op = v; },
+    get imageSmoothingEnabled() { return S.sm; }, set imageSmoothingEnabled(v) { S.sm = !!v; },
+    get lineWidth() { return S.lw; }, set lineWidth(v) { v = +v; if (v > 0) S.lw = v; },
+    get font() { return S.font; }, set font(v) { S.font = v; },
+    get textAlign() { return S.ta; }, set textAlign(v) { S.ta = v; },
+    get textBaseline() { return S.tb; }, set textBaseline(v) { S.tb = v; },
+    get lineCap() { return S.lc; }, set lineCap(v) { S.lc = v; },
+    get lineJoin() { return S.lj; }, set lineJoin(v) { S.lj = v; },
+    imageSmoothingQuality: "low", shadowBlur: 0, shadowColor: "rgba(0,0,0,0)", filter: "none", miterLimit: 10
+  };
+  C.save = function () { var s = St(); for (var k in S) s[k] = S[k]; s.m = S.m.slice(); STK.push(s); };
+  C.restore = function () { if (STK.length) S = STK.pop(); };
+  C.setTransform = function (a, b, c, d, e, f) { if (typeof a == "object" && a) { S.m = [a.a, a.b, a.c, a.d, a.e, a.f]; return; } S.m = [+a, +b, +c, +d, +e, +f]; };
+  C.resetTransform = function () { S.m = [1, 0, 0, 1, 0, 0]; };
+  C.transform = function (a, b, c, d, e, f) { var m = S.m; S.m = [m[0] * a + m[2] * b, m[1] * a + m[3] * b, m[0] * c + m[2] * d, m[1] * c + m[3] * d, m[0] * e + m[2] * f + m[4], m[1] * e + m[3] * f + m[5]]; };
+  C.translate = function (x, y) { C.transform(1, 0, 0, 1, x, y); };
+  C.scale = function (x, y) { C.transform(x, 0, 0, y, 0, 0); };
+  C.rotate = function (r) { var c = Math.cos(r), s = Math.sin(r); C.transform(c, s, -s, c, 0, 0); };
+  C.getTransform = function () { var m = S.m; return { a: m[0], b: m[1], c: m[2], d: m[3], e: m[4], f: m[5] }; };
+
+  // ---- الدفعات ----
+  function blendFor(op) {
+    switch (op) {
+      case "lighter": gl.blendFunc(gl.ONE, gl.ONE); return 1;
+      case "screen": gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_COLOR); return 1;
+      case "multiply": gl.blendFunc(gl.DST_COLOR, gl.ONE_MINUS_SRC_ALPHA); return 1;
+      case "destination-out": gl.blendFunc(gl.ZERO, gl.ONE_MINUS_SRC_ALPHA); return 1;
+      case "destination-in": gl.blendFunc(gl.ZERO, gl.SRC_ALPHA); return 1;
+      case "source-atop": gl.blendFunc(gl.DST_ALPHA, gl.ONE_MINUS_SRC_ALPHA); return 1;
+      case "source-in": gl.blendFunc(gl.DST_ALPHA, gl.ZERO); return 1;
+      case "destination-over": gl.blendFunc(gl.ONE_MINUS_DST_ALPHA, gl.ONE); return 1;
+      case "copy": gl.blendFunc(gl.ONE, gl.ZERO); return 1;
+      case "source-over": gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); return 1;
+      default: return 0;
+    }
+  }
+  var FBM = { "soft-light": 1, "saturation": 2, "overlay": 3, "darken": 4, "lighten": 5, "luminosity": 6, "color": 6 };
+  function scis(cl) {
+    if (!cl) { gl.disable(gl.SCISSOR_TEST); return; }
+    gl.enable(gl.SCISSOR_TEST);
+    var x0 = Math.max(0, Math.floor(cl[0])), y0 = Math.max(0, Math.floor(cl[1])), x1 = Math.min(canvas.width, Math.ceil(cl[2])), y1 = Math.min(canvas.height, Math.ceil(cl[3]));
+    gl.scissor(x0, canvas.height - Math.max(y0, y1), Math.max(0, x1 - x0), Math.max(0, y1 - y0));
+  }
+  function frameStart() {
+    if (sched) return; sched = true;
+    FRN++;
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.uniform2f(U.R, canvas.width, canvas.height);
+    Promise.resolve().then(endFrame);
+  }
+  function endFrame() { flush(); sched = false; evict(); }
+  function flush() {
+    if (!nq) return;
+    gl.bindBuffer(gl.ARRAY_BUFFER, vbo); gl.bufferSubData(gl.ARRAY_BUFFER, 0, VB.subarray(0, nq * 32));
+    gl.drawElements(gl.TRIANGLES, nq * 6, gl.UNSIGNED_SHORT, 0);
+    nq = 0;
+  }
+  var ID = [1, 0, 0, 1, 0, 0], IDM = new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1]);
+  // يجهّز الحالة لدفعة عادية (صورة × لون). يرجع false لو لا يُرسم شيء
+  function prep(tex, smooth) {
+    frameStart();
+    var cl = S.cl, ck = cl ? cl.join(",") : "";
+    if (tex !== bTex || S.op !== bOp || ck !== bKey || smooth !== bSm) {
+      flush();
+      if (S.op !== bOp) { if (!blendFor(S.op)) blendFor("source-over"); bOp = S.op; }
+      if (ck !== bKey) { scis(cl); bKey = ck; }
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex.t); if (tex.e) filt(tex.e, smooth, false, false);
+      gl.uniform1i(U.md, 0); gl.uniformMatrix3fv(U.iv, false, IDM);
+      bTex = tex; bSm = smooth;
+    }
+    if (nq >= MAXQ) flush();
+    return true;
+  }
+  function quad(x0, y0, x1, y1, x2, y2, x3, y3, u0, v0, u1, v1, r, g, b, a) {
+    var o = nq * 32, V = VB;
+    V[o] = x0; V[o + 1] = y0; V[o + 2] = u0; V[o + 3] = v0; V[o + 4] = r; V[o + 5] = g; V[o + 6] = b; V[o + 7] = a;
+    V[o + 8] = x1; V[o + 9] = y1; V[o + 10] = u1; V[o + 11] = v0; V[o + 12] = r; V[o + 13] = g; V[o + 14] = b; V[o + 15] = a;
+    V[o + 16] = x2; V[o + 17] = y2; V[o + 18] = u1; V[o + 19] = v1; V[o + 20] = r; V[o + 21] = g; V[o + 22] = b; V[o + 23] = a;
+    V[o + 24] = x3; V[o + 25] = y3; V[o + 26] = u0; V[o + 27] = v1; V[o + 28] = r; V[o + 29] = g; V[o + 30] = b; V[o + 31] = a;
+    nq++;
+  }
+  function rectQ(x, y, w, h, u0, v0, u1, v1, r, g, b, a) {
+    var m = S.m, X0 = x, Y0 = y, X1 = x + w, Y1 = y + h;
+    quad(m[0] * X0 + m[2] * Y0 + m[4], m[1] * X0 + m[3] * Y0 + m[5], m[0] * X1 + m[2] * Y0 + m[4], m[1] * X1 + m[3] * Y0 + m[5],
+      m[0] * X1 + m[2] * Y1 + m[4], m[1] * X1 + m[3] * Y1 + m[5], m[0] * X0 + m[2] * Y1 + m[4], m[1] * X0 + m[3] * Y1 + m[5], u0, v0, u1, v1, r, g, b, a);
+  }
+  var WT = { t: WHITE, e: null };
+  // تعبئة شكل بنمط خاص (تدرج، نقش، مزج يحتاج قراءة الشاشة): ترسم المثلثات/المستطيل المعطى بهذا النمط
+  function invM(m) { var d = m[0] * m[3] - m[1] * m[2]; if (!d) return IDM; var a = m[3] / d, b = -m[1] / d, c = -m[2] / d, e = m[0] / d; return new Float32Array([a, b, 0, c, e, 0, -(a * m[4] + c * m[5]), -(b * m[4] + e * m[5]), 1]); }
+  function special(style, drawGeom) {
+    frameStart(); flush();
+    var fb = FBM[S.op];
+    if (fb) {
+      var w = canvas.width, h = canvas.height;
+      gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, BACK);
+      if (BW !== w || BH !== h) { var bf = gl.getContextAttributes().alpha ? gl.RGBA : gl.RGB; gl.texImage2D(gl.TEXTURE_2D, 0, bf, w, h, 0, bf, gl.UNSIGNED_BYTE, null); BW = w; BH = h; }
+      gl.copyTexSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 0, 0, w, h);
+      gl.activeTexture(gl.TEXTURE0);
+      var c = col(typeof style == "string" ? style : "#000") || [0, 0, 0, 1];
+      gl.uniform1i(U.md, 5); gl.uniform1i(U.bl, fb); gl.uniform4f(U.fc, c[0], c[1], c[2], c[3] * S.a);
+      gl.blendFunc(gl.ONE, gl.ZERO); bOp = "";
+    } else {
+      if (S.op !== bOp) { if (!blendFor(S.op)) blendFor("source-over"); bOp = S.op; }
+      gl.uniformMatrix3fv(U.iv, false, invM(S.m));
+      if (style && style.__g) {
+        var n = Math.min(8, style.s.length), sc = new Float32Array(32), stp = new Float32Array(8);
+        var ss = style.s.slice().sort(function (a, b) { return a[0] - b[0]; });
+        for (var i = 0; i < n; i++) { var cc = col(ss[i][1]) || [0, 0, 0, 0]; sc.set(cc, i * 4); stp[i] = ss[i][0]; }
+        if (!n) { sc.set([0, 0, 0, 0], 0); n = 1; }
+        gl.uniform4fv(U.sc, sc); gl.uniform1fv(U.st, stp); gl.uniform1i(U.ns, n);
+        if (style.r) { gl.uniform1i(U.md, 2); gl.uniform4f(U.g1, style.a[0], style.a[1], style.a[2], style.a[5]); gl.uniform4f(U.g2, style.a[3], style.a[4], 0, 0); }
+        else { gl.uniform1i(U.md, 1); gl.uniform4f(U.g1, style.a[0], style.a[1], style.a[2], style.a[3]); }
+      } else if (style && style.__p) {
+        var e = texOf(style.img); if (!e) { return; }
+        gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, e.t); filt(e, S.sm, true, S.sm || style.mip);
+        var pm = style.m || [1, 0, 0, 1, 0, 0];
+        gl.uniform1i(U.md, style.mask ? 4 : 3); gl.uniform4f(U.pt, pm[4], pm[5], e.w * pm[0], e.h * pm[3]); gl.uniform1i(U.pf, e.pot ? 0 : 1); gl.uniform2f(U.ps, e.w, e.h);
+        if (style.mask) {
+          var me = texOf(style.mask); if (!me) return;
+          gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, me.t); filt(me, true, false, false); gl.activeTexture(gl.TEXTURE0);
+          gl.uniform4f(U.mk, style.mr[0], style.mr[1], style.mr[2], style.mr[3]);
+          var mo = style.opt || {}, ch = mo.ch || [0, 0, 0, 1], mwv = mo.mw || [0, 0, 0];
+          gl.uniform4f(U.mch, ch[0], ch[1], ch[2], ch[3]); gl.uniform1i(U.mm, mo.mm | 0); gl.uniform3f(U.mw, mwv[0], mwv[1], mwv[2]);
+        }
+      } else return;
+    }
+    bTex = null;
+    var savedSc = bKey; if ((S.cl ? S.cl.join(",") : "") !== bKey) { scis(S.cl); bKey = S.cl ? S.cl.join(",") : ""; }
+    drawGeom(S.a);
+    flush();
+  }
+  function fillCol(style) { var c = col(style); return c ? [c[0] * c[3] * S.a, c[1] * c[3] * S.a, c[2] * c[3] * S.a, c[3] * S.a] : null; }
+  C.fillRect = function (x, y, w, h) {
+    if (!(w && h)) return;
+    var st = S.fs;
+    if (typeof st == "string" && !FBM[S.op]) { var c = fillCol(st); if (!c || (c[3] <= 0 && S.op == "source-over")) return; prep(WT, false); rectQ(x, y, w, h, 0, 0, 1, 1, c[0], c[1], c[2], c[3]); return; }
+    special(st, function (a) { rectQ(x, y, w, h, 0, 0, 1, 1, a, a, a, a); });
+  };
+  C.clearRect = function (x, y, w, h) { var o = S.op, f = S.fs, a = S.a; S.op = "copy"; S.fs = "rgba(0,0,0,0)"; S.a = 1; C.fillRect(x, y, w, h); S.op = o; S.fs = f; S.a = a; };
+  C.drawImage = function (img, a1, a2, a3, a4, a5, a6, a7, a8) {
+    if (!img) return;
+    var sx, sy, sw, sh, dx, dy, dw, dh, n = arguments.length, self = img === canvas;
+    var iw = self ? canvas.width : (img.naturalWidth || img.width), ih = self ? canvas.height : (img.naturalHeight || img.height);
+    if (!iw || !ih) return;
+    if (n <= 5) { sx = 0; sy = 0; sw = iw; sh = ih; dx = a1; dy = a2; dw = n == 5 ? a3 : iw; dh = n == 5 ? a4 : ih; }
+    else { sx = a1; sy = a2; sw = a3; sh = a4; dx = a5; dy = a6; dw = a7; dh = a8; }
+    if (sw < 0) { sx += sw; sw = -sw; } if (sh < 0) { sy += sh; sh = -sh; }
+    // قص مستطيل المصدر على حدود الصورة (كما يفعل Canvas 2D)
+    if (sx < 0) { dx -= sx * dw / sw; dw += sx * dw / sw; sw += sx; sx = 0; }
+    if (sy < 0) { dy -= sy * dh / sh; dh += sy * dh / sh; sh += sy; sy = 0; }
+    if (sx + sw > iw) { dw *= (iw - sx) / sw; sw = iw - sx; }
+    if (sy + sh > ih) { dh *= (ih - sy) / sh; sh = ih - sy; }
+    if (sw <= 0 || sh <= 0 || !dw || !dh) return;
+    var a = S.a; if (a <= 0) return;
+    if (self) { // رسم الشاشة على نفسها (التموّج الحراري): نسخة من الإطار الحالي
+      frameStart(); flush();
+      var w = canvas.width, h = canvas.height;
+      gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, BACK);
+      if (BW !== w || BH !== h) { var bf = gl.getContextAttributes().alpha ? gl.RGBA : gl.RGB; gl.texImage2D(gl.TEXTURE_2D, 0, bf, w, h, 0, bf, gl.UNSIGNED_BYTE, null); BW = w; BH = h; }
+      gl.copyTexSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 0, 0, w, h); gl.activeTexture(gl.TEXTURE0);
+      var bt = { t: BACK, e: null }; prep(bt, false);
+      rectQ(dx, dy, dw, dh, sx / w, 1 - sy / h, (sx + sw) / w, 1 - (sy + sh) / h, a, a, a, a); flush(); bTex = null; return;
+    }
+    var e = texOf(img); if (!e) return;
+    var tk = e.tk || (e.tk = { t: e.t, e: e }); tk.t = e.t;
+    if (FBM[S.op]) { prep(tk, S.sm); } else prep(tk, S.sm);
+    rectQ(dx, dy, dw, dh, sx / iw, sy / ih, (sx + sw) / iw, (sy + sh) / ih, a, a, a, a);
+  };
+  // ---- المسارات ----
+  function tp(x, y) { var m = S.m; return [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]]; }
+  C.beginPath = function () { path = []; cur = null; };
+  C.moveTo = function (x, y) { cur = [tp(x, y)]; cur.ux = x; cur.uy = y; path.push(cur); };
+  C.lineTo = function (x, y) { if (!cur) { C.moveTo(x, y); return; } cur.push(tp(x, y)); cur.ux = x; cur.uy = y; };
+  C.closePath = function () { if (cur && cur.length) { cur.closed = true; var f = cur[0]; var u = cur.u0 || [cur.ux, cur.uy]; cur = [f]; cur.ux = u[0]; cur.uy = u[1]; path.push(cur); } };
+  C.rect = function (x, y, w, h) { C.moveTo(x, y); cur.u0 = [x, y]; C.lineTo(x + w, y); C.lineTo(x + w, y + h); C.lineTo(x, y + h); cur.closed = true; cur.isRect = [x, y, w, h, S.m.slice()]; cur = null; };
+  function segs(r) { var m = S.m, k = Math.sqrt(Math.abs(m[0] * m[3] - m[1] * m[2])) * r; return Math.max(8, Math.min(96, Math.ceil(k / 2))); }
+  C.ellipse = function (x, y, rx, ry, rot, a0, a1, ccw) {
+    if (rx < 0 || ry < 0) return;
+    var da = a1 - a0, T = 6.283185307179586;
+    if (!ccw && da < 0) da = da % T + T; if (ccw && da > 0) da = da % T - T;
+    if (Math.abs(a1 - a0) >= T) da = ccw ? -T : T;
+    var n = Math.max(2, Math.ceil(segs(Math.max(rx, ry)) * Math.abs(da) / T)), cr = Math.cos(rot || 0), sr = Math.sin(rot || 0);
+    for (var i = 0; i <= n; i++) {
+      var t = a0 + da * i / n, ex = Math.cos(t) * rx, ey = Math.sin(t) * ry, px = x + ex * cr - ey * sr, py = y + ex * sr + ey * cr;
+      if (i == 0 && cur) C.lineTo(px, py); else if (i == 0) C.moveTo(px, py); else C.lineTo(px, py);
+    }
+  };
+  C.arc = function (x, y, r, a0, a1, ccw) { C.ellipse(x, y, r, r, 0, a0, a1, ccw); };
+  C.quadraticCurveTo = function (cx, cy, x, y) {
+    if (!cur) C.moveTo(cx, cy);
+    var x0 = cur.ux, y0 = cur.uy, n = 12;
+    for (var i = 1; i <= n; i++) { var t = i / n, u = 1 - t; C.lineTo(u * u * x0 + 2 * u * t * cx + t * t * x, u * u * y0 + 2 * u * t * cy + t * t * y); }
+  };
+  C.bezierCurveTo = function (c1x, c1y, c2x, c2y, x, y) {
+    if (!cur) C.moveTo(c1x, c1y);
+    var x0 = cur.ux, y0 = cur.uy, n = 16;
+    for (var i = 1; i <= n; i++) { var t = i / n, u = 1 - t; C.lineTo(u * u * u * x0 + 3 * u * u * t * c1x + 3 * u * t * t * c2x + t * t * t * x, u * u * u * y0 + 3 * u * u * t * c1y + 3 * u * t * t * c2y + t * t * t * y); }
+  };
+  C.arcTo = function (x1, y1, x2, y2) { C.lineTo(x1, y1); C.lineTo(x2, y2); };
+  // تعبئة دقيقة لأي شكل (مقعر أو متقاطع) بطريقة الـ stencil: مراوح مثلثات تعدّ الالتفاف، ثم مستطيل يلوّن ما غُطّي
+  var TB = new Float32Array(8192 * 2), fanBuf = gl.createBuffer();
+  function stencilCover(tris, nTri, bb, style, evenodd) {
+    frameStart(); flush();
+    if (bb[2] <= bb[0] || bb[3] <= bb[1]) return;
+    var ck = S.cl ? S.cl.join(",") : ""; if (ck !== bKey) { scis(S.cl); bKey = ck; }
+    gl.enable(gl.STENCIL_TEST); gl.colorMask(false, false, false, false);
+    gl.stencilFunc(gl.ALWAYS, 0, 0xff);
+    if (evenodd) gl.stencilOp(gl.KEEP, gl.KEEP, gl.INVERT);
+    else { gl.stencilOpSeparate(gl.FRONT, gl.KEEP, gl.KEEP, gl.INCR_WRAP); gl.stencilOpSeparate(gl.BACK, gl.KEEP, gl.KEEP, gl.DECR_WRAP); }
+    gl.bindBuffer(gl.ARRAY_BUFFER, fanBuf); gl.bufferData(gl.ARRAY_BUFFER, tris.subarray(0, nTri * 6), gl.STREAM_DRAW);
+    gl.disableVertexAttribArray(aT); gl.disableVertexAttribArray(aC); gl.vertexAttrib2f(aT, 0, 0); gl.vertexAttrib4f(aC, 1, 1, 1, 1);
+    gl.vertexAttribPointer(aP, 2, gl.FLOAT, false, 8, 0);
+    gl.drawArrays(gl.TRIANGLES, 0, nTri * 3);
+    gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+    gl.enableVertexAttribArray(aT); gl.enableVertexAttribArray(aC);
+    gl.vertexAttribPointer(aP, 2, gl.FLOAT, false, 32, 0); gl.vertexAttribPointer(aT, 2, gl.FLOAT, false, 32, 8); gl.vertexAttribPointer(aC, 4, gl.FLOAT, false, 32, 16);
+    gl.colorMask(true, true, true, true);
+    gl.stencilFunc(gl.NOTEQUAL, 0, evenodd ? 1 : 0xff); gl.stencilOp(gl.ZERO, gl.ZERO, gl.ZERO);
+    var m0 = S.m; S.m = ID;
+    if (typeof style == "string" && !FBM[S.op]) { var c = fillCol(style); if (c) { bTex = null; prep(WT, false); rectQ(bb[0], bb[1], bb[2] - bb[0], bb[3] - bb[1], 0, 0, 1, 1, c[0], c[1], c[2], c[3]); flush(); } }
+    else { S.m = m0; var mm = m0; special(style, function (a) { S.m = ID; rectQ(bb[0], bb[1], bb[2] - bb[0], bb[3] - bb[1], 0, 0, 1, 1, a, a, a, a); S.m = mm; }); }
+    S.m = m0;
+    gl.disable(gl.STENCIL_TEST); bTex = null;
+  }
+  function addTri(buf, n, ax, ay, bx, by, cx, cy) { var o = n * 6; buf[o] = ax; buf[o + 1] = ay; buf[o + 2] = bx; buf[o + 3] = by; buf[o + 4] = cx; buf[o + 5] = cy; }
+  C.fill = function (a, b) {
+    var rule = typeof a == "string" ? a : b, n = 0, bb = [1e9, 1e9, -1e9, -1e9];
+    var cnt = 0; path.forEach(function (sp) { if (sp.length >= 3) cnt += sp.length - 2; });
+    if (!cnt) return;
+    if (TB.length < cnt * 6) TB = new Float32Array(cnt * 6 + 1024);
+    path.forEach(function (sp) {
+      if (sp.length < 3) return;
+      var o = sp[0];
+      for (var i = 1; i < sp.length - 1; i++) { addTri(TB, n++, o[0], o[1], sp[i][0], sp[i][1], sp[i + 1][0], sp[i + 1][1]); }
+      sp.forEach(function (p) { if (p[0] < bb[0]) bb[0] = p[0]; if (p[1] < bb[1]) bb[1] = p[1]; if (p[0] > bb[2]) bb[2] = p[0]; if (p[1] > bb[3]) bb[3] = p[1]; });
+    });
+    stencilCover(TB, n, bb, S.fs, rule == "evenodd");
+  };
+  C.stroke = function () {
+    var m = S.m, w = S.lw * Math.sqrt(Math.abs(m[0] * m[3] - m[1] * m[2])) / 2, n = 0, bb = [1e9, 1e9, -1e9, -1e9], cnt = 0;
+    if (w < 0.35) w = 0.35;
+    path.forEach(function (sp) { cnt += (sp.length + (sp.closed ? 1 : 0)) * 2 + 4; });
+    if (TB.length < cnt * 6) TB = new Float32Array(cnt * 6 + 1024);
+    var ext = S.lc == "butt" ? 0 : w;
+    path.forEach(function (sp) {
+      var L = sp.slice(); if (sp.closed && sp.length > 1) L.push(sp[0]);
+      for (var i = 0; i < L.length - 1; i++) {
+        var p = L[i], q = L[i + 1], dx = q[0] - p[0], dy = q[1] - p[1], d = Math.hypot(dx, dy); if (!d) continue;
+        var nx = -dy / d * w, ny = dx / d * w, ex = dx / d * (i == 0 && !sp.closed ? ext : 0), ey = dy / d * (i == 0 && !sp.closed ? ext : 0);
+        var fx = dx / d * (i == L.length - 2 && !sp.closed ? ext : (sp.closed || i < L.length - 2 ? w * 0.5 : 0)), fy = dy / d * (i == L.length - 2 && !sp.closed ? ext : (sp.closed || i < L.length - 2 ? w * 0.5 : 0));
+        var ax = p[0] - ex, ay = p[1] - ey, bx = q[0] + fx, by = q[1] + fy;
+        addTri(TB, n++, ax + nx, ay + ny, bx + nx, by + ny, bx - nx, by - ny);
+        addTri(TB, n++, ax + nx, ay + ny, bx - nx, by - ny, ax - nx, ay - ny);
+        [[ax, ay], [bx, by]].forEach(function (z) { bb[0] = Math.min(bb[0], z[0] - w); bb[1] = Math.min(bb[1], z[1] - w); bb[2] = Math.max(bb[2], z[0] + w); bb[3] = Math.max(bb[3], z[1] + w); });
+      }
+    });
+    if (!n) return;
+    // كل مثلث يعدّ مرة بنفس الاتجاه؟ نستعمل INVERT لا يصلح للتداخل، فنرسم بالالتفاف ونغطي ما ≠ 0
+    for (var k = 0; k < n; k++) { var o = k * 6, cr = (TB[o + 2] - TB[o]) * (TB[o + 5] - TB[o + 1]) - (TB[o + 3] - TB[o + 1]) * (TB[o + 4] - TB[o]); if (cr < 0) { var tx = TB[o + 2], ty = TB[o + 3]; TB[o + 2] = TB[o + 4]; TB[o + 3] = TB[o + 5]; TB[o + 4] = tx; TB[o + 5] = ty; } }
+    stencilCover(TB, n, bb, S.ss, false);
+  };
+  C.strokeRect = function (x, y, w, h) { var p = path, c = cur; C.beginPath(); C.rect(x, y, w, h); C.stroke(); path = p; cur = c; };
+  C.clip = function () {
+    var bb = [1e9, 1e9, -1e9, -1e9];
+    path.forEach(function (sp) { sp.forEach(function (p) { if (p[0] < bb[0]) bb[0] = p[0]; if (p[1] < bb[1]) bb[1] = p[1]; if (p[0] > bb[2]) bb[2] = p[0]; if (p[1] > bb[3]) bb[3] = p[1]; }); });
+    if (bb[2] < bb[0]) bb = [0, 0, 0, 0];
+    if (S.cl) bb = [Math.max(bb[0], S.cl[0]), Math.max(bb[1], S.cl[1]), Math.min(bb[2], S.cl[2]), Math.min(bb[3], S.cl[3])];
+    S.cl = [Math.round(bb[0]), Math.round(bb[1]), Math.round(Math.max(bb[0], bb[2])), Math.round(Math.max(bb[1], bb[3]))];
+  };
+  C.isPointInPath = function () { return false; };
+  // ---- التدرجات والنقوش ----
+  function G(r, a) { return { __g: 1, r: r, a: a, s: [], addColorStop: function (o, c) { this.s.push([+o, c]); } }; }
+  C.createLinearGradient = function (x0, y0, x1, y1) { return G(0, [x0, y0, x1, y1]); };
+  C.createRadialGradient = function (x0, y0, r0, x1, y1, r1) { return G(1, [x0, y0, r0, x1, y1, r1]); };
+  C.createPattern = function (img, rep) { return { __p: 1, img: img, rep: rep, m: null, setTransform: function (m) { this.m = m ? [m.a, m.b, m.c, m.d, m.e, m.f] : null; } }; };
+  // امتداد خاص بهذه اللعبة: نقش يُرسم حيث يقول قناع (طبقة الثلج والعشب المقصوص) بحواف بكسلية متقطعة
+  C.fillMaskedPattern = function (img, m, mask, mr, x, y, w, h, opt) { special({ __p: 1, img: img, m: m, mask: mask, mr: mr, opt: opt, mip: opt && opt.mip }, function (a) { rectQ(x, y, w, h, 0, 0, 1, 1, a, a, a, a); }); };
+  // ---- النصوص: تُرسم مرة في لوحة صغيرة بدقة الشاشة ثم تُستعمل كصورة ----
+  var TXC = new Map(), MC = document.createElement("canvas").getContext("2d");
+  C.measureText = function (t) { MC.font = S.font; return MC.measureText(t); };
+  function text(t, x, y, stroke) {
+    t = String(t); if (!t) return;
+    var m = S.m, k = Math.sqrt(Math.abs(m[0] * m[3] - m[1] * m[2])) || 1, sty = stroke ? S.ss : S.fs;
+    if (typeof sty != "string") sty = "#000";
+    var key = S.font + "|" + k.toFixed(2) + "|" + sty + "|" + (stroke ? S.lw : 0) + "|" + S.ta + "|" + S.tb + "|" + t, e = TXC.get(key);
+    if (!e) {
+      var f = S.font.replace(/(\\d+(?:\\.\\d+)?)px/, function (q, n) { return (parseFloat(n) * k) + "px"; });
+      MC.font = f; var mt = MC.measureText(t), fs = parseFloat((f.match(/(\\d+(?:\\.\\d+)?)px/) || [0, 12])[1]);
+      var pad = Math.ceil((stroke ? S.lw * k : 0) + 4), W = Math.ceil(mt.width) + pad * 2, H = Math.ceil(fs * 1.6) + pad * 2;
+      var c = document.createElement("canvas"); c.width = Math.max(1, W); c.height = Math.max(1, H);
+      var g = c.getContext("2d"); g.font = f; g.textBaseline = S.tb; g.textAlign = "left";
+      var by = S.tb == "top" || S.tb == "hanging" ? pad : S.tb == "middle" ? H / 2 : S.tb == "bottom" || S.tb == "ideographic" ? H - pad : pad + fs * 1.15;
+      if (stroke) { g.lineWidth = S.lw * k; g.strokeStyle = sty; g.lineJoin = "round"; g.strokeText(t, pad, by); } else { g.fillStyle = sty; g.fillText(t, pad, by); }
+      var dir = (canvas.dir || document.dir || "ltr") == "rtl";
+      var al = S.ta == "center" ? 0.5 : (S.ta == "right" || S.ta == "end" && !dir || S.ta == "start" && dir) ? 1 : 0;
+      e = { c: c, ox: -pad - mt.width * al, oy: -by, k: k };
+      if (TXC.size > 400) { TXC.forEach(function (v, kk) { var te = TEXM.get(v.c); if (te) { gl.deleteTexture(te.t); TBYTES -= te.b; TEXM.delete(v.c); } }); TXC.clear(); }
+      TXC.set(key, e);
+    }
+    var m0 = S.m, p = tp(x, y), sm = S.sm; S.m = [1, 0, 0, 1, 0, 0]; S.sm = true;
+    C.drawImage(e.c, Math.round(p[0] + e.ox), Math.round(p[1] + e.oy));
+    S.m = m0; S.sm = sm;
+  }
+  C.fillText = function (t, x, y) { text(t, x, y, false); };
+  C.strokeText = function (t, x, y) { text(t, x, y, true); };
+  C.getImageData = function (x, y, w, h) { return new ImageData(Math.max(1, w | 0), Math.max(1, h | 0)); };
+  C.putImageData = function () {};
+  C.createImageData = function (w, h) { return new ImageData(w, h); };
+  C.setLineDash = function () {}; C.getLineDash = function () { return []; };
+  C.flush = flush;
+  C.stats = function () { return { tex: TEXM.size, mb: Math.round(TBYTES / 1e6) }; };
+  canvas.addEventListener("webglcontextlost", function (ev) { ev.preventDefault(); }, false);
+  canvas.addEventListener("webglcontextrestored", function () { location.reload(); }, false);
+  return C;
+}
+
 // ---------- عناصر الصفحة والحالة ----------
-var cv = document.getElementById("c"), ctx = cv.getContext("2d");
+// الرسم بمعالج الرسوم (WebGL) افتراضيًا؛ يُطفأ من الإعدادات فيعود Canvas 2D عند التشغيل التالي
+var cv = document.getElementById("c"), ctx = null, USE_GL = !(SETSAVED && SETSAVED.gl === false);
+try { var LSSET = JSON.parse(localStorage.getItem("thornfield_settings") || "{}"); if (!SETSAVED && LSSET && LSSET.gl === false) USE_GL = false; } catch (e) {}
+if (USE_GL) { try { ctx = GL2D(cv); } catch (e) { ctx = null; } }
+if (!ctx) {
+  ctx = cv.getContext("2d");
+  if (!ctx) { var cvN = document.createElement("canvas"); cvN.id = "c"; cvN.className = cv.className; cv.parentNode.replaceChild(cvN, cv); cv = cvN; ctx = cv.getContext("2d"); }
+}
 var l1 = document.getElementById("l1"), l2 = document.getElementById("l2"), logEl = document.getElementById("log");
 var flEl = document.getElementById("fl"), ov = document.getElementById("ov"), items = document.getElementById("items"), infoEl = document.getElementById("info");
 var clk = document.getElementById("clk"), sv = document.getElementById("sv");
@@ -5866,6 +6240,8 @@ function buildMenu(page) {
     addItem("إظهار الطابق (المخططات): " + (ff == null ? "حسب مكان ستيفن" : FLN[ff]), function () {
       SET.viewFl = ff == null ? 0 : (ff >= 2 ? null : ff + 1); saveSettings(); buildMenu("settings");
     });
+    var glOn = SET.gl !== false;
+    addItem("الرسم: " + (glOn ? "معالج الرسوم (WebGL)" : "Canvas 2D") + (glOn !== !!ctx.isGL ? " — يُطبّق عند التشغيل القادم" : ""), function () { SET.gl = !glOn; saveSettings(); buildMenu("settings"); });
     if (typeof SETTINGS_EXTRA == "function") SETTINGS_EXTRA();
     addItem("رجوع", function () { buildMenu(); }, false, "cancel");
     return;

@@ -12,7 +12,7 @@
 //   snow.png                 الطبقة 4: سطح الثلج
 // ======================================================
 const fs = require("fs"), path = require("path"), zlib = require("zlib");
-const T = 256, OUT = path.join(__dirname, "..", "Thornfield", "ground");
+const T = +(process.env.TILE || 512), K = T / 256, OUT = path.join(__dirname, "..", "Thornfield", "ground");
 
 // ---------- PNG ----------
 const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
@@ -75,7 +75,7 @@ function quant(D, step) { for (let i = 0; i < D.length; i += 4) for (let c = 0; 
 function dirt() {
   const D = img(), B = [116, 90, 62];
   for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) {
-    const v = (pvn(x, y, 64, 11) - 0.5) * 16 + (pvn(x, y, 16, 12) - 0.5) * 14 + (pvn(x, y, 4, 13) - 0.5) * 10 + (h2(x, y, 14) - 0.5) * 8;
+    const v = (pvn(x, y, 64 * K, 11) - 0.5) * 16 + (pvn(x, y, 16 * K, 12) - 0.5) * 14 + (pvn(x, y, 4 * K, 13) - 0.5) * 10 + (h2(x, y, 14) - 0.5) * 8;
     set(D, x, y, add(B, v, 0.8));
   }
   // فتات داكن وحبيبات فاتحة وحصى صغير جدًا (تراب نظيف: بلا طين ولا شقوق)
@@ -110,7 +110,7 @@ const DRY = {
 };
 const MAT = 254; // alpha الحصيرة (بين الشفرات): اللعبة تفرّقها عن الشفرة (255) عند حواف الفجوات
 function grass(P, kind, seed) {
-  const D = img(), cut = kind == "cut", M = 16, EH = T + 2 * M, E = new Uint8Array(T * EH * 4);
+  const D = img(), cut = kind == "cut", M = 16 * K, EH = T + 2 * M, E = new Uint8Array(T * EH * 4);
   // تُرسم البلاطة على لوحة أطول (16 صفًا زائدًا فوق وتحت) والصفوف من الأبعد للأقرب بلا التفاف رأسي،
   // ثم يُقص الوسط: فالشفرات عند الحافة العليا والسفلى مرسومة بالترتيب الصحيح ولا يظهر خط حين تتكرر البلاطة
   let OFF = 0;
@@ -118,11 +118,11 @@ function grass(P, kind, seed) {
   // الحصيرة: جذور وأوراق متشابكة قريبة من الأرض
   for (let yy = -M; yy < T + M; yy++) for (let x = 0; x < T; x++) {
     const y = md(yy, T); OFF = yy - y;
-    const lush = pvn(x, y, 64, seed + 1), v = (pvn(x, y, 32, seed + 2) - 0.5) * 16 + (pvn(x, y, 8, seed + 3) - 0.5) * 12 + (h2(x, y, seed + 4) - 0.5) * 10;
+    const lush = pvn(x, y, 64 * K, seed + 1), v = (pvn(x, y, 32 * K, seed + 2) - 0.5) * 16 + (pvn(x, y, 8 * K, seed + 3) - 0.5) * 12 + (h2(x, y, seed + 4) - 0.5) * 10;
     const c = cut ? mix(P.b, P.m, 0.3 + lush * 0.3) : mix(P.d, P.b, 0.4 + lush * 0.35); // المقصوص: سيقان مكشوفة أفتح
     set(D, x, y, add(c, v * (cut ? 0.6 : 1), 0.6), MAT);
   }
-  const clovN = (x, y) => pvn(x, y, 32, seed + 5);
+  const clovN = (x, y) => pvn(x, y, 32 * K, seed + 5);
   // النفل (ثلاث وريقات) ولسان الحمل (وردة أوراق مسطحة) والقش، ثم الشفرات صفًا صفًا من الأبعد
   for (let YY = -M; YY < T + M; YY++) for (let X = 0; X < T; X++) {
     const Y = md(YY, T); OFF = YY - Y;
@@ -152,7 +152,7 @@ function grass(P, kind, seed) {
       continue;
     }
     if (r < 0.06 && r > 0.052 + (kind == "dry" ? -0.03 : 0)) { // قش: شفرة ميتة ملقاة
-      const tl = 4 + Math.floor(r2 * 5), dir = r3 < 0.5 ? 1 : -1, tc = kind == "dry" ? add(P.t, 8) : [176, 156, 98];
+      const tl = Math.round((4 + Math.floor(r2 * 5)) * (1 + (K - 1) * 0.5)), dir = r3 < 0.5 ? 1 : -1, tc = kind == "dry" ? add(P.t, 8) : [176, 156, 98];
       for (let t = 0; t < tl; t++) set(D, X + t * dir, Y - Math.floor(t * r3 * 0.6), add(tc, (t % 2) * 10));
       continue;
     }
@@ -164,9 +164,9 @@ function grass(P, kind, seed) {
     // شفرة عشب
     const dens = cut ? 0.62 : (kind == "dry" ? 0.5 : 0.56) * (1 - (cv > 0.68 ? 0.45 : 0));
     if (r2 > dens) continue;
-    const lush = pvn(X, Y, 64, seed + 1);
-    let h = cut ? 1 + Math.floor(r3 * 1.6) : 3 + Math.floor(r3 * 3 + lush * 4);
-    const lean = (pvn(X, Y, 28, seed + 13) - 0.5) * 1.8 + (h2(X, Y, seed + 14) - 0.5) * 1.2;
+    const lush = pvn(X, Y, 64 * K, seed + 1);
+    let h = cut ? 1 + Math.floor(r3 * 1.6 * K) : Math.round((3 + Math.floor(r3 * 3 + lush * 4)) * (1 + (K - 1) * 0.5));
+    const lean = (pvn(X, Y, 28 * K, seed + 13) - 0.5) * 1.8 + (h2(X, Y, seed + 14) - 0.5) * 1.2;
     const k = h2(X, Y, seed + 15), j = h2(X, Y, seed + 16), bv = (h2(X, Y, seed + 17) - 0.5) * 16;
     const tip = k < P.tipA ? P.a : P.t;
     for (let q = 0; q < h; q++) {
@@ -187,15 +187,15 @@ function grass(P, kind, seed) {
 function mud() {
   const D = img(), B = [78, 58, 40];
   for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) {
-    const n = pvn(x, y, 32, 31), v = (n - 0.5) * 18 + (pvn(x, y, 8, 32) - 0.5) * 12 + (h2(x, y, 33) - 0.5) * 6;
+    const n = pvn(x, y, 32 * K, 31), v = (n - 0.5) * 18 + (pvn(x, y, 8 * K, 32) - 0.5) * 12 + (h2(x, y, 33) - 0.5) * 6;
     let c = add(B, v, 0.8);
-    const wet = pvn(x, y, 24, 34);
+    const wet = pvn(x, y, 24 * K, 34);
     if (wet > 0.62) { c = mix(c, [56, 44, 34], Math.min(1, (wet - 0.62) * 6)); if (h2(x, y, 35) < 0.006 && wet > 0.7) { c = [138, 130, 120]; } } // ماء لامع في المنخفضات
     set(D, x, y, c);
   }
   // حواف المنخفضات (ضوء على الحافة العليا) وحصى مغروس
   for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) {
-    const a = pvn(x, y, 24, 34), b = pvn(x, y + 1, 24, 34);
+    const a = pvn(x, y, 24 * K, 34), b = pvn(x, y + 1, 24 * K, 34);
     if (a < 0.6 && b >= 0.6) set(D, x, y, add(get(D, x, y), 18));
     if (h2(x, y, 36) < 0.0012) { const g = 120 + h2(x, y, 37) * 30; set(D, x, y, [g, g * 0.94, g * 0.86]); set(D, x + 1, y, [g - 16, g * 0.94 - 16, g * 0.86 - 14]); set(D, x, y + 1, add(B, -26)); }
   }
@@ -213,12 +213,12 @@ function dryCrack() {
       const d = Math.sqrt(dx * dx + dy * dy);
       if (d < d1) { d2 = d1; d1 = d; best = i; } else if (d < d2) d2 = d;
     }
-    const plate = (h2(best, 3, 41) - 0.5) * 14, v = (pvn(x, y, 16, 42) - 0.5) * 10 + (h2(x, y, 43) - 0.5) * 6;
+    const plate = (h2(best, 3, 41) - 0.5) * 14, v = (pvn(x, y, 16 * K, 42) - 0.5) * 10 + (h2(x, y, 43) - 0.5) * 6;
     let c = add(B, plate + v, 0.8);
     const e = d2 - d1;
-    if (e < 1.3) c = [96, 74, 52];                      // الشق
-    else if (e < 2.3) c = add(c, y % 2 ? 16 : 10);         // حافة القشرة المرتفعة
-    else if (d1 < 3) c = add(c, -6);
+    if (e < 1.3 * (1 + (K - 1) * 0.5)) c = [96, 74, 52];                      // الشق
+    else if (e < 2.3 * (1 + (K - 1) * 0.5)) c = add(c, y % 2 ? 16 : 10);         // حافة القشرة المرتفعة
+    else if (d1 < 3 * K) c = add(c, -6);
     set(D, x, y, c);
   }
   quant(D, 4);
@@ -229,8 +229,8 @@ function dryCrack() {
 function snow() {
   const D = img(), B = [236, 241, 247];
   for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) {
-    const n = pvn(x, y, 64, 51) * 0.65 + pvn(x, y, 16, 52) * 0.35, n2 = pvn(x + 2, y + 2, 64, 51) * 0.65 + pvn(x + 2, y + 2, 16, 52) * 0.35, sh = n - n2;
-    let c = add(B, (pvn(x, y, 8, 53) - 0.5) * 6, 0.4);
+    const n = pvn(x, y, 64 * K, 51) * 0.65 + pvn(x, y, 16 * K, 52) * 0.35, n2 = pvn(x + 2, y + 2, 64 * K, 51) * 0.65 + pvn(x + 2, y + 2, 16 * K, 52) * 0.35, sh = n - n2;
+    let c = add(B, (pvn(x, y, 8 * K, 53) - 0.5) * 6, 0.4);
     if (sh > 0.008) c = mix(c, [204, 216, 232], Math.min(1, sh * 14));        // ظل الكثبان (يميل للأزرق)
     else if (sh < -0.012) c = mix(c, [252, 253, 255], Math.min(1, -sh * 12)); // الوجه المضيء
     const r = h2(x, y, 54);

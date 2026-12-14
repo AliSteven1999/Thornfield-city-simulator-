@@ -6596,14 +6596,19 @@ function drawTree(t) {
 }
 // ======================================================================
 // ---- مجال الرؤية: لا يُرى إلا ما يصل إليه نظر ستيفن، وكل ما سواه أسود تمامًا ----
-//   أشعة من موضع ستيفن على شبكة الخلايا (10 وحدات): الجدار والباب المغلق وكتلة البيت من الخارج تحجب ما خلفها،
-//   والنافذة والباب المفتوح لا يحجبان. المدى بعيد نهارًا ويتلاشى بنعومة شديدة، ويقصر ليلًا خارج البيوت وفي الضباب.
-//   ما خارج المدى لا يُرسم أصلًا (توفير)، والشخصيات خلف الجدران لا تظهر ولو كانت قريبة.
-//   والجدار أو البيت الذي يصطدم به النظر يظهر هو نفسه (وجهه المقابل وسقفه)، وما خلفه مظلم.
+//   1) أشعة (2048) من عين ستيفن على شبكة الخلايا: الجدار والباب المغلق وكتلة البيت من الخارج تحجب ما خلفها،
+//      والنافذة والباب المفتوح لا يحجبان.
+//   2) رؤية الأرض بكسلًا بكسلًا (بكسل العالم = 2 وحدة، ويكبر عند التبعيد: 5 ثم 10، فتبقى حوافه على حواف الجدران).
+//   3) الأشياء القائمة (جدار، نافذة، باب، واجهة بيت، شجرة، أثاث، شخص) تُرسم مرتفعة فوق أرضها، فتظهر
+//      عمودًا عمودًا حيث تُرى قاعدتها فقط: البيت البعيد يظهر منه ما يصله النظر حسب الزاوية، لا كله.
+//      والجدار يظهر إذا رُئيت الأرض الملاصقة له (فلا فراغ عند الزوايا).
+//   4) المدى: وضوح كامل ثم تلاشٍ بكسلي (نقاط متفرقة بلا تغبيش). يقصر ليلًا خارج البيوت وفي الضباب.
+//   ما خارج المدى لا يُرسم أصلًا، والشخص خلف الجدار لا يظهر ولو كان قريبًا.
 // ======================================================================
-var FOV = { on: false, n: 720, L: null, x: 0, y: 0, r0: 0, r1: 0, key: "", hitC: [], hitB: {}, cv: null, OG: null };
+var FOV = { on: false, N: 2048, L: null, L2: null, x: 0, y: 0, r0: 0, r1: 0, T: 2, key: "", t: 0, LUT: {}, tx0: 0, ty0: 0, W: 0, H: 0,
+  V: null, R: null, A: null, A2: null, cv: null, OG: null, hitB: {}, dkey: "", B: null, f: 0, vr: null };
+var FOV_BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 function fovEnabled() { return !(typeof SET != "undefined" && SET.fov === false) && forcedFl() == null && !!player; }
-// شبكة الخارج: خلية = رقم البيت + 1 حيث كتلة البيت مبنية
 function fovOut() {
   if (FOV.OG) return FOV.OG;
   var G = new Int16Array(GW * GH);
@@ -6612,98 +6617,335 @@ function fovOut() {
   });
   return (FOV.OG = G);
 }
-// المدى: كامل الوضوح حتى r0 ثم يتلاشى حتى r1
 function fovRange(inside) {
   var na = inside ? 0 : nightAmt(), k = (1 - 0.55 * wxIs("fog")) * (1 - 0.45 * wxIs("blizzard")) * (1 - 0.15 * wxIs("thunder"));
-  return [(230 + (90 - 230) * na) * k, (720 + (320 - 720) * na) * k];
+  var r1 = (720 + (320 - 720) * na) * k;
+  return [r1 * 0.6, r1]; // وضوح كامل حتى 60% من المدى، ثم تلاشٍ بكسلي
 }
-function fovCompute() {
-  var p = player, ex = p.x, ey = p.y - 3, B = viewB(), f = B ? shownFloor(B, mode()) : 0, R = fovRange(!!B), N = FOV.n;
-  var dk = ""; if (B) DOORS.forEach(function (d) { if (d.b === B && d.f == f) dk += d.a > 0.5 ? 1 : 0; });
-  var key = Math.round(ex * 4) + "," + Math.round(ey * 4) + "|" + (B ? B.i + ":" + f : "-") + "|" + Math.round(R[1]) + "|" + dk;
-  FOV.r0 = R[0]; FOV.r1 = R[1];
-  if (key === FOV.key && FOV.L) return;
-  FOV.key = key; FOV.x = ex; FOV.y = ey;
-  if (!FOV.L) FOV.L = new Float32Array(N);
-  var OG = fovOut(), L = FOV.L, hitC = [], hitB = {}, seen = {}, maxD = R[1];
-  function block(c, r) { // 0 = شفاف · 1 = جدار داخلي · 2 + رقم = بيت من الخارج
-    if (c < 0 || r < 0 || c >= GW || r >= GH) return 0;
-    if (B && c >= B.c && r >= B.r && c < B.c + B.w && r < B.r + B.h) {
-      var ch = B.maps[f][r - B.r].charAt(c - B.c);
-      if (ch == "#" || ch == "f") return 1;
-      if (ch == "d" || ch == "D") { var d = doorAt(B, f, c - B.c, r - B.r); return d && d.a < 0.5 ? 1 : 0; }
-      return 0;
-    }
-    var v = OG[r * GW + c]; return v ? 1 + v : 0;
+// الخلية: 0 شفافة · 1 جدار داخلي حاجب · 2+رقم كتلة بيت من الخارج
+function fovBlock(c, r) {
+  if (c < 0 || r < 0 || c >= GW || r >= GH) return 0;
+  var B = FOV.B;
+  if (B && c >= B.c && r >= B.r && c < B.c + B.w && r < B.r + B.h) {
+    var ch = B.maps[FOV.f][r - B.r].charAt(c - B.c);
+    if (ch == "#" || ch == "f") return 1;
+    if (ch == "d" || ch == "D") { var d = doorAt(B, FOV.f, c - B.c, r - B.r); return d && d.a < 0.5 ? 1 : 0; }
+    return 0;
   }
-  for (var i = 0; i < N; i++) {
+  var v = FOV.OG[r * GW + c]; return v ? 1 + v : 0;
+}
+// خلية قائمة داخل البيت المفتوح (جدار، نافذة، باب): تُرسم مرتفعة
+function fovTall(c, r) {
+  var B = FOV.B; if (!B || c < B.c || r < B.r || c >= B.c + B.w || r >= B.r + B.h) return false;
+  var ch = B.maps[FOV.f][r - B.r].charAt(c - B.c); return ch == "#" || ch == "f" || ch == "w" || ch == "d" || ch == "D";
+}
+function fovRays() {
+  var N = FOV.N, ex = FOV.x, ey = FOV.y, maxD = FOV.r1, L = FOV.L, i;
+  for (i = 0; i < N; i++) {
     var a = (i + 0.5) / N * Math.PI * 2, dx = Math.cos(a), dy = Math.sin(a);
     var c = Math.floor(ex / CS), r = Math.floor(ey / CS), sx = dx > 0 ? 1 : -1, sy = dy > 0 ? 1 : -1;
-    var tdx = Math.abs(CS / (dx || 1e-9)), tdy = Math.abs(CS / (dy || 1e-9));
-    var tx = (dx > 0 ? (c + 1) * CS - ex : ex - c * CS) / Math.abs(dx || 1e-9), ty = (dy > 0 ? (r + 1) * CS - ey : ey - r * CS) / Math.abs(dy || 1e-9), t = 0, len = maxD;
-    var b0 = block(c, r); // واقف داخل خلية حاجبة (عتبة باب): لا تحجب نفسها
+    var adx = Math.abs(dx) || 1e-9, ady = Math.abs(dy) || 1e-9, tdx = CS / adx, tdy = CS / ady;
+    var tx = (dx > 0 ? (c + 1) * CS - ex : ex - c * CS) / adx, ty = (dy > 0 ? (r + 1) * CS - ey : ey - r * CS) / ady, t = 0, len = maxD;
+    var b0 = fovBlock(c, r); // واقف في خلية حاجبة (عتبة باب): لا تحجب نفسها
     while (t < maxD) {
       if (tx < ty) { t = tx; tx += tdx; c += sx; } else { t = ty; ty += tdy; r += sy; }
       if (t >= maxD) break;
-      var bk = block(c, r);
-      if (bk && bk !== b0) {
-        len = t;
-        if (bk == 1) { var k = c + "," + r; if (!seen[k]) { seen[k] = 1; hitC.push(c, r); } }
-        else hitB[bk - 2] = 1;
-        break;
-      }
+      var bk = fovBlock(c, r);
+      if (bk && bk !== b0) { len = t; break; }
       if (!bk) b0 = 0;
     }
     L[i] = len;
   }
-  FOV.hitC = hitC; FOV.hitB = hitB;
 }
-// هل النقطة مرئية؟ (للشخصيات والأسماء)
-function fovSee(x, y, m) {
-  if (!FOV.on) return true;
-  var dx = x - FOV.x, dy = y - FOV.y, d = Math.hypot(dx, dy);
-  if (d < 6) return true;
-  if (d > FOV.r1 * 0.92) return false;
-  var N = FOV.n, a = Math.atan2(dy, dx); if (a < 0) a += Math.PI * 2;
-  var i = Math.floor(a / (Math.PI * 2) * N) % N, L = FOV.L;
-  return d <= Math.max(L[i], L[(i + 1) % N], L[(i + N - 1) % N]) + (m || 2);
+// جدول الزاوية لكل بكسل حول العين (يُبنى مرة لكل حجم بكسل)
+function fovLUT(Rt) {
+  var k = Rt + "|" + FOV.N; if (FOV.LUT.k === k) return FOV.LUT.a;
+  var S = 2 * Rt + 1, A = new Uint16Array(S * S), N = FOV.N, P2 = Math.PI * 2;
+  for (var j = 0; j < S; j++) for (var i = 0; i < S; i++) { var a = Math.atan2(j - Rt, i - Rt); if (a < 0) a += P2; A[j * S + i] = Math.floor(a / P2 * N) % N; }
+  FOV.LUT = { k: k, a: A };
+  return A;
 }
-function fovBldSeen(b) { return !FOV.on || !!FOV.hitB[BD.indexOf(b)] || fovSee(b.x + b.pw / 2, b.y + b.ph / 2, 0); }
-// قبل الرسم: يحسب الأشعة ويقص مستطيل الرسم على المدى
-function fovBegin(V) {
+function fovPick(s) { return 2 * s * dpr >= 2.5 ? 2 : 5 * s * dpr >= 2.5 ? 5 : 10; }
+function fovCompute(s) {
+  var p = player, B = viewB(), f = B ? shownFloor(B, mode()) : 0, R = fovRange(!!B), T = fovPick(s), vr = FOV.vr;
+  var eI = Math.floor(p.x / T), eJ = Math.floor((p.y - 3) / T), dk = "";
+  if (B) DOORS.forEach(function (d) { if (d.b === B && d.f == f) dk += d.a > 0.5 ? 1 : 0; });
+  var tx0 = Math.floor(vr[0] / T), ty0 = Math.floor(vr[1] / T), W = Math.ceil(vr[2] / T) - tx0, H = Math.ceil(vr[3] / T) - ty0, now = performance.now();
+  var key = T + "|" + eI + "," + eJ + "|" + (B ? B.i + ":" + f : "-") + "|" + Math.round(R[1]) + "|" + dk + "|" + tx0 + "," + ty0 + "," + W + "," + H + "|" + season;
+  FOV.r0 = R[0]; FOV.r1 = R[1];
+  if (key === FOV.key && now - FOV.t < 500) return;
+  FOV.key = key; FOV.t = now; FOV.gen = (FOV.gen || 0) + 1; FOV.T = T; FOV.B = B; FOV.f = f; FOV.tx0 = tx0; FOV.ty0 = ty0; FOV.W = W; FOV.H = H;
+  FOV.x = (eI + 0.5) * T; FOV.y = (eJ + 0.5) * T; fovOut();
+  var N = FOV.N, i, j, k;
+  if (!FOV.L) { FOV.L = new Float32Array(N); FOV.L2 = new Float32Array(N); }
+  fovRays();
+  for (i = 0; i < N; i++) { var lt = FOV.L[i] / T; FOV.L2[i] = lt * lt; }
+  var n = W * H;
+  if (!FOV.V || FOV.V.length < n) { FOV.V = new Uint8Array(n); FOV.R = new Uint8Array(n); FOV.A = new Uint8Array(n); }
+  var V = FOV.V, Rv = FOV.R, L2 = FOV.L2; V.fill(0, 0, n); Rv.fill(0, 0, n);
+  // (2) الأرض
+  var Rt = Math.ceil(FOV.r1 / T) + 1, LUT = fovLUT(Rt), S = 2 * Rt + 1, Rt2 = Rt * Rt, near2 = (40 / T) * (40 / T), N1 = N - 1;
+  var j0 = Math.max(0, eJ - Rt - ty0), j1 = Math.min(H - 1, eJ + Rt - ty0), i0 = Math.max(0, eI - Rt - tx0), i1 = Math.min(W - 1, eI + Rt - tx0);
+  for (j = j0; j <= j1; j++) {
+    var dj = j + ty0 - eJ, row = j * W, lrow = (dj + Rt) * S + Rt, dj2 = dj * dj;
+    for (i = i0; i <= i1; i++) {
+      var di = i + tx0 - eI, d2 = di * di + dj2;
+      if (d2 > Rt2) continue;
+      var ix = LUT[lrow + di];
+      if (d2 <= 2) { V[row + i] = 1; continue; }
+      if (d2 > L2[ix]) continue;
+      // بعيدًا: يلزم ثلاثة أشعة متجاورة، فلا تظهر شقوق رفيعة كالخيط عبر زوايا النوافذ
+      if (d2 > near2 && (d2 > L2[ix ? ix - 1 : N1] || d2 > L2[ix < N1 ? ix + 1 : 0])) continue;
+      V[row + i] = 1;
+    }
+  }
+  // فتح شكلي 2×2: لا يبقى مرئيًا إلا بكسل ضمن مربع 2×2 مرئي كله، فيزول الخيط بعرض بكسل (نظرة مائلة عبر باب)
+  //   والنقاط المنفردة، ولا تتآكل حواف المساحات العريضة
+  var DEL = [];
+  for (j = Math.max(1, j0); j <= Math.min(H - 2, j1); j++) for (i = Math.max(1, i0), k = j * W + i; i <= Math.min(W - 2, i1); i++, k++) {
+    if (!V[k]) continue;
+    var va = V[k - 1], vb = V[k + 1], vu = V[k - W], vd = V[k + W];
+    if ((vu && ((va && V[k - W - 1]) || (vb && V[k - W + 1]))) || (vd && ((va && V[k + W - 1]) || (vb && V[k + W + 1])))) continue;
+    var ddi = i + tx0 - eI, ddj = j + ty0 - eJ; if (ddi * ddi + ddj * ddj > 2) DEL.push(k);
+  }
+  for (i = 0; i < DEL.length; i++) V[DEL[i]] = 0;
+  // (3) الأشياء القائمة
+  fovReveals();
+  // (4) الصورة النهائية: 0 مرئي، 255 أسود (والتلاشي نقاط متفرقة)
+  var Aa = FOV.A, r0 = FOV.r0, r1 = FOV.r1, ex = FOV.x, ey = FOV.y, r02 = r0 * r0, r12 = r1 * r1;
+  Aa.fill(255, 0, n);
+  for (j = j0; j <= j1; j++) {
+    var gy = j + ty0, wy = (gy + 0.5) * T - ey, row2 = j * W, wy2 = wy * wy;
+    for (i = i0; i <= i1; i++) {
+      k = row2 + i; if (!V[k] && !Rv[k]) continue;
+      var gx = i + tx0, wx = (gx + 0.5) * T - ex, dd = wx * wx + wy2;
+      if (dd <= r02) { Aa[k] = 0; continue; }
+      if (dd >= r12) continue;
+      var d = Math.sqrt(dd);
+      var q = (d - r0) / (r1 - r0); q = q * q * (3 - 2 * q);
+      if (q * 16 < FOV_BAYER[(gx & 3) + ((gy & 3) << 2)] + 0.5) Aa[k] = 0;
+    }
+  }
+  FOV.dkey = "";
+}
+// كشف عمود عمود: كل عمود من [x0, x1) تُرى قاعدته (صفوف by0..by1) يُكشف من yTop إلى yBot
+//   smp: دالة (x, y) تقول هل في هذا البكسل شيء من رسم الشيء نفسه، فلا تنكشف الأرض المظللة حوله
+function fovCols(x0, x1, yTop, yBot, by0, by1, all, smp) {
+  var T = FOV.T, W = FOV.W, H = FOV.H, V = FOV.V, R = FOV.R, tx0 = FOV.tx0, ty0 = FOV.ty0;
+  var c0 = Math.max(0, Math.floor(x0 / T) - FOV.tx0), c1 = Math.min(W - 1, Math.ceil(x1 / T) - 1 - FOV.tx0);
+  var b0 = Math.max(0, Math.floor(by0 / T) - FOV.ty0), b1 = Math.min(H - 1, Math.ceil(by1 / T) - 1 - FOV.ty0);
+  var t0 = Math.max(0, Math.floor(yTop / T) - FOV.ty0), t1 = Math.min(H - 1, Math.ceil(yBot / T) - 1 - FOV.ty0), i, j, any = false;
+  if (c1 < c0 || t1 < t0) return false;
+  if (all) { // يظهر كله إن رُئيت أي نقطة من قاعدته (الشجرة)
+    var seen = false;
+    for (j = b0; j <= b1 && !seen; j++) for (i = c0; i <= c1; i++) if (V[j * W + i]) { seen = true; break; }
+    if (!seen) return false;
+    for (j = t0; j <= t1; j++) for (i = c0; i <= c1; i++) if (!R[j * W + i] && (!smp || smp((i + tx0 + 0.5) * T, (j + ty0 + 0.5) * T))) R[j * W + i] = 1;
+    return true;
+  }
+  for (i = c0; i <= c1; i++) {
+    var vis = false;
+    for (j = b0; j <= b1; j++) if (V[j * W + i]) { vis = true; break; }
+    if (!vis) continue;
+    any = true;
+    for (j = t0; j <= t1; j++) if (!R[j * W + i] && (!smp || smp((i + tx0 + 0.5) * T, (j + ty0 + 0.5) * T))) R[j * W + i] = 1;
+  }
+  return any;
+}
+// شفافية الصورة (تُقرأ مرة وتُحفظ) لكشف رسم الشيء نفسه بكسلًا بكسلًا
+var FOVA = typeof WeakMap != "undefined" ? new WeakMap() : null;
+function fovAlpha(img) {
+  if (!FOVA || !img || !img.width) return null;
+  var e = FOVA.get(img); if (e && e.w == img.width && e.h == img.height && e.v === img._fvv) return e.a ? e : null;
+  e = { w: img.width, h: img.height, a: null, v: img._fvv };
+  try {
+    var c = mk(e.w, e.h), g = c.getContext("2d"); g.drawImage(img, 0, 0);
+    var d = g.getImageData(0, 0, e.w, e.h).data, a = new Uint8Array(e.w * e.h);
+    for (var i = 0; i < a.length; i++) a[i] = d[i * 4 + 3];
+    e.a = a;
+  } catch (x) {}
+  FOVA.set(img, e); return e.a ? e : null;
+}
+// دالة كشف لصورة مرسومة في المستطيل (dx,dy,dw,dh) من جزئها (sx,sy,sw,sh): تسع عينات داخل البكسل
+function fovImgSmp(img, dx, dy, dw, dh, sx, sy, sw, sh) {
+  var e = fovAlpha(img); if (!e) return null;
+  if (sw == null) { sx = 0; sy = 0; sw = e.w; sh = e.h; }
+  var kx = sw / dw, ky = sh / dh, a = e.a, w = e.w, h = e.h, o = FOV.T * 0.4;
+  var OF = [0, 0, -o, -o, o, -o, -o, o, o, o, 0, -o, 0, o, -o, 0, o, 0]; // المركز أولًا (أغلب البكسلات تُحسم به)
+  return function (x, y) {
+    for (var q = 0; q < 18; q += 2) {
+      var px = Math.floor(sx + (x + OF[q] - dx) * kx), py = Math.floor(sy + (y + OF[q + 1] - dy) * ky);
+      if (px >= 0 && py >= 0 && px < w && py < h && px < sx + sw && py < sy + sh && a[py * w + px] > 40) return true;
+    }
+    return false;
+  };
+}
+// هل رُئيت الأرض الملاصقة لخلية (حلقة بكسل حولها)؟
+//   inB: داخل البيت المفتوح لا يُحسب إلا ما يُرى من داخله (جدار جناح آخر يُرى من النافذة من الخارج يبقى مظلمًا)
+function fovRing(c, r, inB) {
+  var T = FOV.T, n = CS / T, W = FOV.W, H = FOV.H, V = FOV.V, x0 = c * n - FOV.tx0 - 1, y0 = r * n - FOV.ty0 - 1, x1 = x0 + n + 1, y1 = y0 + n + 1, i, j;
+  function ok(a, b) {
+    if (a < 0 || b < 0 || a >= W || b >= H || !V[b * W + a]) return false;
+    if (!inB) return true;
+    var B = FOV.B, cc = Math.floor((a + FOV.tx0) * T / CS) - B.c, rr = Math.floor((b + FOV.ty0) * T / CS) - B.r;
+    return cc >= 0 && rr >= 0 && cc < B.w && rr < B.h && B.maps[FOV.f][rr].charAt(cc) != " ";
+  }
+  for (i = x0; i <= x1; i++) if (ok(i, y0) || ok(i, y1)) return true;
+  for (j = y0 + 1; j < y1; j++) if (ok(x0, j) || ok(x1, j)) return true;
+  return false;
+}
+function fovRevRect(x0, y0, x1, y1, smp) {
+  var T = FOV.T, W = FOV.W, H = FOV.H, R = FOV.R;
+  var c0 = Math.max(0, Math.floor(x0 / T) - FOV.tx0), c1 = Math.min(W - 1, Math.ceil(x1 / T) - 1 - FOV.tx0), r0 = Math.max(0, Math.floor(y0 / T) - FOV.ty0), r1 = Math.min(H - 1, Math.ceil(y1 / T) - 1 - FOV.ty0);
+  for (var j = r0; j <= r1; j++) for (var i = c0; i <= c1; i++) if (!R[j * W + i] && (!smp || smp((i + FOV.tx0 + 0.5) * T, (j + FOV.ty0 + 0.5) * T))) R[j * W + i] = 1;
+}
+function fovReveals() {
+  var T = FOV.T, ex = FOV.x, ey = FOV.y, RR = FOV.r1 + 30, B = FOV.B, f = FOV.f, WH2 = WALLH * AR, c, r;
+  var X0 = Math.max(FOV.tx0 * T, ex - RR), X1 = Math.min((FOV.tx0 + FOV.W) * T, ex + RR), Y0 = Math.max(FOV.ty0 * T, ey - RR), Y1 = Math.min((FOV.ty0 + FOV.H) * T + 40, ey + RR + 40);
+  FOV.hitB = {};
+  // جدران البيت المفتوح ونوافذه وأبوابه: الخلية تظهر (بوجهها المرتفع) إن رُئيت الأرض حولها
+  if (B) {
+    for (r = B.r; r < B.r + B.h; r++) for (c = B.c; c < B.c + B.w; c++) {
+      if (!fovTall(c, r) || c * CS > X1 || (c + 1) * CS < X0 || r * CS > Y1 + WH2 || (r + 1) * CS < Y0) continue;
+      if (fovRing(c, r, true)) fovRevRect(c * CS, r * CS - WH2, (c + 1) * CS, (r + 1) * CS);
+    }
+  }
+  // البيوت من الخارج: عمود العمود الذي يُرى طرفه (حسب الزاوية)
+  BD.forEach(function (b, bi) {
+    if (b === B || b.x > X1 + 30 || b.x + b.pw < X0 - 30 || b.y > Y1 + 30 || b.y + b.ph < Y0 - 60) return;
+    var cols = exLayout(b).cols, cmin = -1, cmax = -1, cc, smp;
+    for (cc = 0; cc < b.w; cc++) if (cols[cc][0] >= 0) { if (cmin < 0) cmin = cc; cmax = cc; }
+    for (cc = 0; cc < b.w; cc++) {
+      var q = cols[cc]; if (q[0] < 0) continue;
+      var seen = false;
+      for (var rr = q[0]; rr <= q[1] && !seen; rr++) if (exBuilt(b, cc, rr) && fovRing(b.c + cc, b.r + rr)) seen = true;
+      if (!seen) continue;
+      FOV.hitB[bi] = 1;
+      var xa = b.x + cc * CS - (cc == cmin ? EXPX * EXK : 0), xb = b.x + (cc + 1) * CS + (cc == cmax ? EXPX * EXK : 0);
+      if (smp === undefined) { var exi = getExt(b); smp = fovImgSmp(exi, b.x - EXPX * EXK, b.y - EXPT * EXK, exi.width * EXK, exi.height * EXK); }
+      fovRevRect(xa, b.y + q[0] * CS - EXPT * EXK, xb, b.y + (q[1] + 1) * CS + EXPB * EXK, smp);
+    }
+  });
+  // الأشجار: تظهر كلها إن رُئي جذعها
+  var tm = TMETA[season];
+  TREEL.forEach(function (t) {
+    if (t.x < X0 - 60 || t.x > X1 + 60 || t.y < Y0 - 10 || t.y > Y1 + 120) return;
+    t._fvc = FOV.gen;
+    var k = t.k, sn;
+    if (t.ex == "بيت شجرة") sn = fovCols(t.x - 70, t.x + 70, t.y - 150, t.y + 20, t.y - 4, t.y + 8, true);
+    else { var tx = t.x - tm[2] * k, ty = t.y + 6 - tm[1] * k; sn = fovCols(tx, tx + tm[0] * k, ty, t.y + 6, t.y - 2, t.y + 6, true, imgOK(TIMG[season]) ? fovImgSmp(TIMG[season], tx, ty, tm[0] * k, tm[1] * k) : null); }
+    if (sn) t._fvg = FOV.gen;
+  });
+  // الأغراض الخارجية والمجسمات
+  OBJS.forEach(function (o) {
+    if (o.x < X0 - 40 || o.x > X1 + 40 || o.y < Y0 - 10 || o.y > Y1 + 60) return;
+    o._fvc = FOV.gen;
+    var im = objSetImg(o, o.it.img); if (!im || o.it.flat) { o._fvg = FOV.gen; return; } // المسطح على الأرض يكفيه القناع
+    var q = objRect(o, im); if (fovCols(q.x, q.x + q.w, q.y, q.y + q.h, o.y - 3, o.y + 2, false, fovImgSmp(im, q.x, q.y, q.w, q.h))) o._fvg = FOV.gen;
+  });
+  if (typeof PROPS != "undefined") PROPS.forEach(function (pr) {
+    if (pr.x1 < X0 || pr.x0 > X1 || pr.y1 < Y0 || pr.y0 > Y1 + 20) return;
+    pr._fvc = FOV.gen;
+    var pc = null; try { pc = pr.name == "laundry" ? laundryCanvas(pr) : propCanvas(pr.name, season, pr.L); } catch (e) {}
+    if (fovCols(pr.x0, pr.x1, pr.y0 - 4, pr.by + 2, pr.by - 4, pr.by + 2, false, pc ? fovImgSmp(pc, pr.x - PPX, pr.y - PPX, pc.width * PPX, pc.height * PPX) : null)) pr._fvg = FOV.gen;
+  });
+  // الأثاث: عمود العمود حسب رؤية أرضه. وما لا تُرى أرضه لا يُرسم أصلًا (فلا يطل التلفاز من فوق جدار الحمام)
+  //   وأغراض الجدار تُرى إن رُئيت أرض الغرفة أمامها (لا من الغرفة التي خلف الجدار)
+  if (typeof FU != "undefined" && typeof fuShown == "function") FU.forEach(function (o) {
+    try {
+      if (!fuShown(o)) return;
+      if (!o.pad) return;
+      var bx = fuBX(o), by = fuBY(o), x = bx + o.x - o.pad[0], y = by + o.y - o.H - o.pad[2], w = o.w + o.pad[0] + o.pad[1], h = o.d + o.H + o.pad[2];
+      if (x > X1 || x + w < X0 || y > Y1 || y + h < Y0) return;
+      o._fvc = FOV.gen;
+      // رسم القطعة نفسها (من آخر رسم لها) بدل مستطيلها، فلا ينكشف ما خلفها
+      var fuSmp = o._sp && o._sp.length && typeof fuOpaqueAt == "function" && performance.now() - (o._spT || 0) < 2500 ? function (px, py) { return fuOpaqueAt(o, px, py, T * 0.4); } : null;
+      var ax = bx + o.x, ay = by + o.y, sn, wd = { N: [0, 1], S: [0, -1], W: [1, 0], E: [-1, 0] }[o.wall];
+      if (wd) sn = fovWallFront(BID[o.b], o.f, ax + o.w / 2, o.wall == "N" ? by + Math.floor(o.sy || 10) - CS / 2 : ay + o.d / 2, wd[0], wd[1], o.wall == "N" || o.wall == "S" ? o.w : o.d);
+      else if (o.kind == "ceil" || o.flat || o.H <= 1) sn = fovAnyV(ax - 1, ay - 1, ax + o.w + 1, ay + o.d + 1); // المسطح يكفيه أن تُرى أرضه، ولا يُكشف به شيء
+      else sn = fovCols(x, x + w, y, y + h, ay - 1, ay + o.d + 2, false, fuSmp);
+      if (!sn) return;
+      o._fvg = FOV.gen;
+      if (o.wall || o.kind == "ceil") fovRevRect(x, y, x + w, y + h, fuSmp);
+    } catch (e) {}
+  });
+}
+// هل النقطة مرئية؟ (أرض مرئية أو شيء قائم ظاهر)
+//   nb: نصف قطر البحث بالبكسل · withR: يحسب الأشياء القائمة الظاهرة أيضًا (للأسماء)، لا للشخصيات
+function fovSee(x, y, nb, withR) {
+  if (!FOV.on || !FOV.V) return true;
+  var T = FOV.T, i = Math.floor(x / T) - FOV.tx0, j = Math.floor(y / T) - FOV.ty0, W = FOV.W, H = FOV.H, k = nb || 0, a, b;
+  for (b = j - k; b <= j + k; b++) for (a = i - k; a <= i + k; a++) if (a >= 0 && b >= 0 && a < W && b < H && (FOV.V[b * W + a] || (withR && FOV.R[b * W + a]))) return true;
+  return false;
+}
+// هل رُئي أي بكسل أرض داخل المستطيل؟
+function fovAnyV(x0, y0, x1, y1, withR) {
+  if (!FOV.on || !FOV.V) return true;
+  var T = FOV.T, W = FOV.W, H = FOV.H, V = withR ? FOV.A : FOV.V, z = withR ? 0 : 1;
+  var c0 = Math.max(0, Math.floor(x0 / T) - FOV.tx0), c1 = Math.min(W - 1, Math.ceil(x1 / T) - 1 - FOV.tx0), r0 = Math.max(0, Math.floor(y0 / T) - FOV.ty0), r1 = Math.min(H - 1, Math.ceil(y1 / T) - 1 - FOV.ty0);
+  for (var j = r0; j <= r1; j++) for (var i = c0; i <= c1; i++) if (!V[j * W + i] == !z) return true;
+  return false;
+}
+// غرض على الجدار: يُرى إن رُئيت أرض الغرفة التي يواجهها (أول خلية غير جدار باتجاهه)، لا الغرفة التي خلف الجدار
+function fovWallFront(b, f, x, y, dx, dy, len) {
+  var M = b.maps[f], c = Math.floor((x - b.x) / CS), r = Math.floor((y - b.y) / CS), n = 0, ch;
+  function wallish(cc, rr) { var q = rr >= 0 && rr < b.h ? M[rr].charAt(cc) : " "; return q == "#" || q == "f" || q == "w" || q == "d" || q == "D"; }
+  while (n++ < 4 && wallish(c, r)) { c += dx; r += dy; }
+  ch = r >= 0 && r < b.h ? M[r].charAt(c) : " ";
+  if (ch == " " || ch == "") return false;
+  var h = len / 2 + 2, cx = b.x + (c + 0.5) * CS, cy = b.y + (r + 0.5) * CS;
+  return dx ? fovAnyV(cx - 5, y - h, cx + 5, y + h) : fovAnyV(x - h, cy - 5, x + h, cy + 5);
+}
+// هل يُرسم الشيء القائم؟ (رُئيت قاعدته في آخر حساب)
+//   (ما لم يُفحص — حافة الدرج، الأسلاك، ما خارج المدى — يُرسم كما هو ويغطيه القناع)
+function fovShow(o) { return !FOV.on || o._fvc !== FOV.gen || o._fvg === FOV.gen; }
+function fovBldSeen(b) { return !FOV.on || !!FOV.hitB[BD.indexOf(b)]; }
+// قبل الرسم: يحسب الرؤية ويقص مستطيل الرسم على المدى
+function fovBegin(V, s) {
   FOV.on = fovEnabled();
   if (!FOV.on) return V;
-  fovCompute();
+  FOV.vr = V.slice();
+  fovCompute(s);
   var R = FOV.r1 + 40;
   return [Math.max(V[0], FOV.x - R), Math.max(V[1], FOV.y - R - 40), Math.min(V[2], FOV.x + R), Math.min(V[3], FOV.y + R + 60)];
 }
-// بعد رسم العالم: قناع منخفض الدقة يُكبَّر بنعومة فوق الشاشة (أسود تمامًا خارج المرئي)
+// بعد رسم العالم: القناع البكسلي فوق كل شيء (الشخصيات المرئية تظهر كاملة فوقه)
 function fovDraw(s) {
-  if (!FOV.on) return;
-  var K = 4, W = Math.ceil(VW / K), H = Math.ceil(VH / K);
+  if (!FOV.on || !FOV.A) return;
+  var W = FOV.W, H = FOV.H, T = FOV.T, n = W * H, i, j;
+  // الشخصيات المرئية (تتحرك كل إطار): تُكشف فوق القناع الثابت
+  var L = [], dk = "";
+  ents.forEach(function (e) {
+    if (e !== player && !fovSee(e.x, e.y - 2, 1)) return;
+    var x0 = e.x - CHAX * PPX, y0 = e.y - CHAY * PPX, sm = null;
+    // رسم الشخص نفسه لا مستطيله (فلا تنكشف الأرض المظلمة حوله)
+    try { var act = e.act || "idle", fr = act == "walk" ? Math.floor((e.dist || 0) / 2.2) % 4 : act == "run" ? Math.floor((e.dist || 0) / 3) % 4 : 0; if (!e.fuBed && act != "yoga" && e.pal) sm = fovImgSmp(chFrame(e.pal, e.dir || "S", act, fr), x0, y0, CHW * PPX, CHH * PPX); } catch (x) {}
+    L.push([x0, y0, x0 + CHW * PPX, y0 + CHH * PPX, sm]); dk += Math.round(x0 / T) + "," + Math.round(y0 / T) + (e.dir || "") + (e.act || "") + ";";
+  });
+  dk += FOV.key + FOV.t;
   if (!FOV.cv) FOV.cv = mk(W, H);
-  var cv = FOV.cv; if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
-  var g = cv.getContext("2d"), ex = FOV.x, ey = FOV.y, N = FOV.n, L = FOV.L, i;
-  g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = "source-over";
-  g.fillStyle = "#000"; g.fillRect(0, 0, W, H);
-  g.setTransform(s / K, 0, 0, s / K, (VW / 2 - cam.x * s) / K, (VH / 2 - cam.y * s) / K);
-  g.globalCompositeOperation = "destination-out";
-  var gr = g.createRadialGradient(ex, ey, 0, ex, ey, FOV.r1), r0 = FOV.r0 / FOV.r1;
-  gr.addColorStop(0, "rgba(0,0,0,1)"); gr.addColorStop(r0, "rgba(0,0,0,1)");
-  for (i = 1; i <= 8; i++) { var t = i / 8, a = 1 - t * t * (3 - 2 * t); gr.addColorStop(r0 + (1 - r0) * t, "rgba(0,0,0," + a.toFixed(3) + ")"); }
-  g.fillStyle = gr;
-  g.beginPath();
-  for (i = 0; i < N; i++) { var a2 = (i + 0.5) / N * Math.PI * 2, x = ex + Math.cos(a2) * L[i], y = ey + Math.sin(a2) * L[i]; if (i) g.lineTo(x, y); else g.moveTo(x, y); }
-  g.closePath();
-  // الجدار المرئي يظهر بوجهه المرسوم للأعلى، والبيت المرئي من الخارج يظهر كله (سقفه وواجهته)
-  // (في المسار نفسه وتعبئة واحدة: لو تداخلت الأشكال لا يُمحى الظلام مرتين)
-  var hc = FOV.hitC, WH2 = WALLH * AR;
-  for (i = 0; i < hc.length; i += 2) g.rect(hc[i] * CS - 0.5, hc[i + 1] * CS - WH2 - 0.5, CS + 1, CS + WH2 + 1);
-  for (var bi in FOV.hitB) { var b = BD[bi]; g.rect(b.x - EXPX * EXK, b.y - EXPT * EXK, b.pw + 2 * EXPX * EXK, b.ph + (EXPT + EXPB) * EXK); }
-  g.fill("nonzero");
-  g.globalCompositeOperation = "source-over";
-  ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
-  ctx.imageSmoothingEnabled = true; ctx.drawImage(cv, 0, 0, W * K, H * K);
+  var cv = FOV.cv;
+  if (dk !== FOV.dkey) {
+    FOV.dkey = dk;
+    if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+    var g = cv.getContext("2d"), id = FOV.img && FOV.img.width == W && FOV.img.height == H ? FOV.img : (FOV.img = g.createImageData(W, H)), D32 = new Uint32Array(id.data.buffer), A = FOV.A;
+    for (i = 0; i < n; i++) D32[i] = A[i] ? 0xff000000 : 0;
+    var r0 = FOV.r0, r1 = FOV.r1, ex = FOV.x, ey = FOV.y;
+    L.forEach(function (q) {
+      var c0 = Math.max(0, Math.floor(q[0] / T) - FOV.tx0), c1 = Math.min(W - 1, Math.ceil(q[2] / T) - 1 - FOV.tx0), a0 = Math.max(0, Math.floor(q[1] / T) - FOV.ty0), a1 = Math.min(H - 1, Math.ceil(q[3] / T) - 1 - FOV.ty0);
+      for (j = a0; j <= a1; j++) for (i = c0; i <= c1; i++) {
+        var gx = i + FOV.tx0, gy = j + FOV.ty0, wx = (gx + 0.5) * T - ex, wy = (gy + 0.5) * T - ey, d = Math.sqrt(wx * wx + wy * wy);
+        if (d >= r1 || (q[4] && !q[4]((gx + 0.5) * T, (gy + 0.5) * T))) continue;
+        if (d > r0) { var t = (d - r0) / (r1 - r0); t = t * t * (3 - 2 * t); if (t * 16 >= FOV_BAYER[(gx & 3) + ((gy & 3) << 2)] + 0.5) continue; }
+        D32[j * W + i] = 0;
+      }
+    });
+    g.putImageData(id, 0, 0);
+  }
+  ctx.save();
+  ctx.setTransform(dpr * s, 0, 0, dpr * s, dpr * (VW / 2 - cam.x * s), dpr * (VH / 2 - cam.y * s));
+  ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over"; ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(cv, FOV.tx0 * T, FOV.ty0 * T, W * T, H * T);
   ctx.restore();
 }
 function draw() {
@@ -6713,7 +6955,7 @@ function draw() {
   ctx.setTransform(dpr * s, 0, 0, dpr * s, dpr * (VW / 2 - cam.x * s), dpr * (VH / 2 - cam.y * s));
   ctx.imageSmoothingEnabled = (s * AR) < 1;
   var vx0 = cam.x - VW / 2 / s - 20, vy0 = cam.y - VH / 2 / s - 20, vx1 = cam.x + VW / 2 / s + 20, vy1 = cam.y + VH / 2 / s + 20;
-  var VV = fovBegin([vx0, vy0, vx1, vy1]); vx0 = VV[0]; vy0 = VV[1]; vx1 = VV[2]; vy1 = VV[3]; // ما خارج مدى النظر لا يُرسم
+  var VV = fovBegin([vx0, vy0, vx1, vy1], s); vx0 = VV[0]; vy0 = VV[1]; vx1 = VV[2]; vy1 = VV[3]; // ما خارج مدى النظر لا يُرسم
   if (vx1 <= vx0 || vy1 <= vy0) { vx1 = vx0 + 1; vy1 = vy0 + 1; }
   // طبقة تغطي مستطيلًا من العالم يبدأ عند (ox, oy) وكل بكسل فيها = AR وحدة
   function layer(img, ox, oy) {
@@ -6764,7 +7006,7 @@ function draw() {
   });
   dl.sort(function (a, b2) { return a.y - b2.y; });
   dl.forEach(function (d) {
-    if (d.u) { FU_DRAW(d.u); return; }
+    if (d.u) { if (fovShow(d.u)) FU_DRAW(d.u); return; }
     if (d.wr) {
       var q = d.wr, wb = q[0], wim = getWalls(wb, q[1]), IRr = wim.width / (wb.w * AP), nC = q[4] - q[3] + 1;
       if (q[5] < 0.005) return;
@@ -6773,7 +7015,7 @@ function draw() {
       ctx.globalAlpha = 1; return;
     }
     if (d.dr) { drawDoor1(d.dr); return; }
-    if (d.e) { if (d.e === player || fovSee(d.e.x, d.e.y - 4)) chDraw(d.e); return; }
+    if (d.e) { if (d.e === player || fovSee(d.e.x, d.e.y - 2, 1)) chDraw(d.e); return; }
     if (d.b) {
       var b = d.b;
       if (inView(b)) { // البيت اللي فيه ستيفن (أو كل البيوت من الإعدادات): نشوف الدور من الداخل
@@ -6797,9 +7039,10 @@ function draw() {
       }
       ctx.drawImage(exi, eX, eY, eW, eH);
       drawExtDoor(b);
-    } else if (d.o) drawObj(d.o);
-    else if (d.p) drawProp(d.p);
+    } else if (d.o) { if (fovShow(d.o)) drawObj(d.o); }
+    else if (d.p) { if (fovShow(d.p)) drawProp(d.p); }
     else {
+      if (!fovShow(d.t)) return;
       var fade = vb.some(function (q) { return inView(q) && d.t.x > q.x - 30 && d.t.x < q.x + q.pw + 30 && d.t.y > q.y - 10 && d.t.y < q.y + q.ph + 80; });
       if (fade) ctx.globalAlpha = 0.3; drawTree(d.t); ctx.globalAlpha = 1;
     }
@@ -6807,7 +7050,7 @@ function draw() {
   drawPlaced(m);
   drawAtmos(s, vb, vx0, vy0, vx1, vy1);
   if (zoom >= 7 && (typeof SET == "undefined" || SET.names !== false)) ve.forEach(function (e) {
-    if (e.fuBed || (e !== player && !fovSee(e.x, e.y - 4))) return; // اللي نايم بالسرير ما نغطيه باسمه، ولا اسم لمن لا يُرى
+    if (e.fuBed || (e !== player && !fovSee(e.x, e.y - 2, 1))) return; // اللي نايم بالسرير ما نغطيه باسمه، ولا اسم لمن لا يُرى
     var ty = e.y - (e.act == "lie" || e.act == "bed" ? 6 : (e.act == "sitf" ? 9 : 12)) * (e.hk || 1);
     ctx.font = "5px -apple-system"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineWidth = 1.2; ctx.strokeStyle = "#000"; ctx.strokeText(e.name, e.x, ty); ctx.fillStyle = "#fff"; ctx.fillText(e.name, e.x, ty);
   });
@@ -6823,7 +7066,7 @@ function draw() {
     if (zoom >= 2.2) {
       ctx.font = "bold 11px -apple-system"; ctx.lineWidth = 3;
       vb.forEach(function (b) {
-        if (inView(b) || !fovBldSeen(b)) return;
+        if (inView(b) || !fovBldSeen(b) || !fovAnyV(b.x + b.pw / 2 - 30, b.y - 6, b.x + b.pw / 2 + 30, b.y + 2 * CS, true)) return; // الاسم فوق جزء ظاهر من البيت فقط
         var px = VW / 2 + (b.x + b.pw / 2 - cam.x) * s, py = VH / 2 + (b.y - cam.y) * s - 7;
         ctx.strokeStyle = "rgba(0,0,0,0.75)"; ctx.strokeText(b.n, px, py); ctx.fillStyle = "#fff"; ctx.fillText(b.n, px, py);
       });
@@ -6834,7 +7077,7 @@ function draw() {
         var f = shownFloor(b, m);
         b.lv[f].forEach(function (l) {
           if (l.nl || l.w * CS * s < 70 || l.h * CS * s < 26) return;
-          if (!fovSee(b.x + (l.x + l.w / 2) * CS, b.y + (l.y + l.h / 2) * CS, 6)) return;
+          if (!fovAnyV(b.x + (l.x + l.w / 2) * CS - 12, b.y + (l.y + 0.6) * CS, b.x + (l.x + l.w / 2) * CS + 12, b.y + (l.y + 1.8) * CS)) return; // اسم الغرفة فوق أرض مرئية منها فقط
           var txt = leafLabel(l), px = VW / 2 + (b.x + (l.x + l.w / 2) * CS - cam.x) * s, py = VH / 2 + (b.y + (l.y + 1.2) * CS - cam.y) * s;
           ctx.strokeStyle = "rgba(0,0,0,0.7)"; ctx.strokeText(txt, px, py); ctx.fillStyle = "#fff"; ctx.fillText(txt, px, py);
         });

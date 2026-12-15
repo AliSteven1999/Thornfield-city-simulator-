@@ -214,6 +214,8 @@ def strands(S,dens,seed):
     r.shuffle(out)
     return out
 
+# إطارات الرياح: سعة ميل أطراف الخيوط (1 يمين كامل، 2 يسار كامل، 3 و4 نصف ميل) — اللعبة تمرّ عليها بموجة جيبية بطيئة
+WIND_A={1:1.0,2:-1.0,3:0.5,4:-0.5}
 def draw_strands(img,S,sts,ramp,frame,leafy=True,leafp=0.42,twig=False,drop=None):
     W,H=S['W'],S['H']; P=np.array(ramp,np.uint8) if ramp is not None else None
     fol=S['fol']; lit=S['lit']; depth=S['depth']
@@ -223,7 +225,7 @@ def draw_strands(img,S,sts,ramp,frame,leafy=True,leafp=0.42,twig=False,drop=None
         for k in range(n+1):
             y=s['y0']+k; f=k/max(n,1)
             x=s['x']+int(round(s['drift']*f**1.6))
-            if frame: x+=int(round((1 if frame==1 else -1)*s['sway']*max(0,f-0.25)/0.75))
+            if frame: x+=int(round(WIND_A[frame]*s['sway']*max(0,f-0.25)/0.75))
             if not (0<=x<W and 0<=y<H): continue
             if not fol[y,min(max(x,0),W-1)] and not (k<n*0.85): continue
             if twig:
@@ -312,37 +314,115 @@ def save_indexed(A,path):
 
 LEAFY=['spring','summer','autumn','autumn_half','kautumn','kwinter','kwinter_snow']
 STATES=LEAFY+['bare','bare_snow']
+B4=np.array([[0,8,2,10],[12,4,14,6],[3,11,1,9],[15,7,13,5]])/16+1/32
+SHX,SHY,SHD=-0.45,0.10,0.45   # الظل: لكل وحدة ارتفاع ينزاح لليسار 0.45 ولتحت 0.10 (الشمس من اليمين مثل ظلال البيوت)، وعمق التاج 0.45 من نصف عرضه
+BARKC=set(tuple(c) for c in BARK+TWIG+SNOW)
+def shadow(im,ax,dref=None):
+    """ظل الشجرة على الأرض من رسمها نفسه (الشمس من اليمين مثل ظلال البيوت).
+    الجذع والأغصان: كل بكسل على ارتفاع z يقع ظله عند (x+SHX*z, القاعدة+SHY*z).
+    التاج: بقعة بيضاوية تحت التاج منزاحة لليسار، كثافتها من كثافة خيوط العمود نفسه في الرسم
+    (dref: كثافة الصيف المرجعية، فالتساقط يعطي ظلًا مخرّمًا أخف)، وبقع ضوء ناعمة بين الخيوط."""
+    A=im[...,3]>0; h,w=A.shape; base=h-1
+    bark=np.zeros_like(A)
+    ys,xs=np.nonzero(A)
+    for y,x in zip(ys,xs): bark[y,x]=tuple(im[y,x,:3]) in BARKC
+    leaf=A&~bark
+    mx=int(abs(SHX)*h)+6; my=int(SHD*w)+6
+    H2,W2=h+2*my,w+mx+6
+    S_=np.zeros((H2,W2))
+    # التاج
+    ly,lx=np.nonzero(leaf)
+    if len(lx)>8:
+        zc=base-np.mean(ly)                        # ارتفاع مركز التاج
+        xl,xr=np.percentile(lx,2),np.percentile(lx,98)
+        col=np.bincount(lx,minlength=w).astype(float)
+        col=np.convolve(col,np.ones(5)/5,'same')
+        ref=dref if dref is not None else col
+        cx=(xl+xr)/2+SHX*zc; rx=(xr-xl)/2+1; ry=rx*SHD
+        cy=base+SHY*zc+my-ry*0.25
+        Y,X=np.mgrid[0:H2,0:W2]
+        u=(X-mx-cx)/rx; v=(Y-cy)/ry; r2=u*u+v*v
+        xsrc=np.clip(np.round(X-mx-SHX*zc).astype(int),0,w-1)   # العمود المصدر في الرسم
+        dens=np.clip(col[xsrc]/max(1,np.percentile(ref[ref>0],70)),0,1)**0.6
+        N=vnoise(W2,H2,3,int(w*7+h))
+        lump=np.clip((r2<1)*(1-r2**3),0,1)
+        S_=np.maximum(S_,lump*dens*(0.55+0.6*N))
+    # الجذع والأغصان
+    BK=set(map(tuple,BARK))
+    for y,x in zip(*np.nonzero(bark)):
+        z=base-y; sx=int(round(x+SHX*z))+mx; sy=int(round(base+SHY*z))+my
+        if tuple(im[y,x,:3]) in BK:
+            S_[sy,sx]=1
+            if z<4: S_[sy+1,sx]=1
+        else: S_[sy,sx]+=0.3   # الأغصان الرفيعة: ظل خفيف لا يظهر إلا حيث تتراكم
+    th=B4[np.arange(H2)[:,None]%4,np.arange(W2)[None,:]%4]
+    M=S_>0.5+0.18*(th-0.5)
+    return M,mx,my,col if len(lx)>8 else None
+
+def trunk_runs(im,ax):
+    """الجذع عند الأرض (لصدّ المشي): مقاطع البكسلات البنية في الصفوف 5..8 فوق القاعدة"""
+    h=im.shape[0]; runs=[]
+    cols=set()
+    for y in range(h-8,h-4):   # فوق اتساع القاعدة
+        for x in range(im.shape[1]):
+            if im[y,x,3] and tuple(im[y,x,:3]) in set(map(tuple,BARK)): cols.add(x)
+    cols=sorted(cols)
+    for x in cols:
+        if runs and x<=runs[-1][1]+1: runs[-1][1]=x
+        else: runs.append([x,x])
+    return [[int(a_-ax),int(b_-ax+1)] for a_,b_ in runs if b_-a_>=1]
+
 if __name__=='__main__':
     TT=extract()
     os.makedirs(OUT,exist_ok=True)
+    RECOLOR=['spring','autumn','kautumn','kwinter']   # نفس رسم الصيف بألوان أخرى: تُلوَّن في اللعبة من أطلس الصيف
     frames={}   # (state,frame) -> list of 9 images
-    boxes=[]
+    boxes=[]; shadows=[]; runs=[]
     for i in range(9):
         ims={}
         for s in STATES:
-            for f in ((0,1,2) if s in LEAFY else (0,)):
+            if s in RECOLOR: continue
+            for f in ((0,1,2,3,4) if s in LEAFY else (0,)):
                 ims[(s,f)]=render(i,s,f)
         al=np.zeros(next(iter(ims.values())).shape[:2],bool)
         for im in ims.values(): al|=im[...,3]>0
         ys,xs=np.nonzero(al); x0,x1,y0,y1=xs.min(),xs.max()+1,ys.min(),ys.max()+1
-        # مرساة: منتصف قاعدة الجذع
-        bx=int(round(np.mean(np.nonzero(ims[('bare',0)][y1-1,:,3]>0)[0])))
+        bx=int(round(np.mean(np.nonzero(ims[('bare',0)][y1-1,:,3]>0)[0])))   # مرساة: منتصف قاعدة الجذع
         boxes.append(tuple(int(v) for v in (x0,y0,x1,y1,bx)))
         for k,im in ims.items(): frames.setdefault(k,[]).append(im[y0:y1,x0:x1])
-        print('shape',i+1,'size',x1-x0,y1-y0,file=sys.stderr)
+        sh={}
+        dref=None
+        for k,st in (('leaf','summer'),('half','autumn_half'),('bare','bare')):
+            r_=shadow(ims[(st,0)][y0:y1,x0:x1],bx-x0,dref); sh[k]=r_[:3]
+            if k=='leaf': dref=r_[3]
+        shadows.append(sh); runs.append(trunk_runs(ims[('bare',0)][y0:y1,x0:x1],bx-x0))
+        print('shape',i+1,'size',x1-x0,y1-y0,'trunk',runs[-1],file=sys.stderr)
     Hh=max(b[3]-b[1] for b in boxes); xo=0; layout=[]
     for (x0,y0,x1,y1,bx) in boxes:
         w=x1-x0; h=y1-y0; layout.append(dict(x=xo,y=Hh-h,w=w,h=h,ax=bx-x0)); xo+=w+2
     W=xo-2
-    # الربيع والخريف والدائمة (خريف/شتاء) نفس رسم الصيف بألوان أخرى: اللعبة تعيد تلوين أطلس الصيف عند التحميل
-    #   (مطابقة بكسلًا بكسلًا)، فلا تُحفظ ملفاتها
-    RECOLOR=['spring','autumn','kautumn','kwinter']
     for f_ in os.listdir(OUT):
         if f_.endswith('.png'): os.remove(os.path.join(OUT,f_))
     for (s,f),lst in frames.items():
-        if s in RECOLOR: continue
         A=np.zeros((Hh,W,4),np.uint8)
         for L,im in zip(layout,lst): A[L['y']:L['y']+L['h'],L['x']:L['x']+L['w']]=im
-        name=s+('' if f==0 else '_w%d'%f)+'.png'
-        save_indexed(A,os.path.join(OUT,name))
+        save_indexed(A,os.path.join(OUT,s+('' if f==0 else '_w%d'%f)+'.png'))
+    # أطلس الظلال: نفس صندوق كل شكل في الثلاثة (ورق، تساقط، عارية). ox,oy = زاوية الظل نسبة لقاعدة الجذع
+    sb=[]
+    for i,sh in enumerate(shadows):
+        U=None
+        for k,(M,mx,my) in sh.items(): U=M.copy() if U is None else U|M
+        ys,xs=np.nonzero(U); sb.append((xs.min(),ys.min(),xs.max()+1,ys.max()+1))
+    SH_=max(b[3]-b[1] for b in sb); xo=0; slay=[]
+    for i,(a0,b0,a1,b1) in enumerate(sb):
+        M,mx,my=shadows[i]['leaf']; L=layout[i]
+        slay.append(dict(x=int(xo),y=0,w=int(a1-a0),h=int(b1-b0),ox=int(a0-mx-L['ax']),oy=int(b0-my-(L['h']-1))))
+        xo+=a1-a0+2
+    SW=int(xo-2)
+    for k in ('leaf','half','bare'):
+        A=np.zeros((SH_,SW,4),np.uint8)
+        for i,(a0,b0,a1,b1) in enumerate(sb):
+            M=shadows[i][k][0][b0:b1,a0:a1]; A[0:b1-b0,slay[i]['x']:slay[i]['x']+a1-a0][M]=(0,0,0,255)
+        save_indexed(A,os.path.join(OUT,'shadow_'+k+'.png'))
+    for L,S2,tr in zip(layout,slay,runs): L['s']=S2; L['tr']=tr
     print(json.dumps(dict(W=W,H=Hh,shapes=layout,ramps={k:[list(c) for c in R[k]] for k in ['summer']+RECOLOR})))

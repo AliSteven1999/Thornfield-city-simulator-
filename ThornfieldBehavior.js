@@ -236,7 +236,11 @@ function bhStepTo(e, x, y) {
     return -1;
   }
   if (propBlock(x, y)) return -1; // أثاث الساحات له hitbox
-  return bhOutOK(Math.floor(x / CS), Math.floor(y / CS)) ? 0 : -1;
+  // الشجرة: الساق وحده يصدّ (يمشي تحت التاج وبين الخيوط)، ومن علق في ساق يقدر يطلع منه
+  if (treeHit(x, y) && !treeHit(e.x, e.y)) return -1;
+  var oc = Math.floor(x / CS), orr = Math.floor(y / CS);
+  if (inB(oc, orr) && treeG[ix(oc, orr)]) return baseWalk(oc, orr) && !bgrid[ix(oc, orr)] ? 0 : -1;
+  return bhOutOK(oc, orr) ? 0 : -1;
 }
 function bhJoyMove(dt) {
   if (player.pose) plStand();
@@ -18377,6 +18381,8 @@ plTick = (function (prev) { return function (dt, moved) {
     var wind = 1.5 * wxIs("breeze") + 3 * wxIs("gale") + 2 * wxIs("thunder") + 4 * (WX.ev && WX.ev.id == "blizzard" ? wxStormAt(player.x, player.y) : 0);
     if (wind > 0.2) { tgt -= wind * (1 - Math.min(0.8, Wm / 25)); why.push("هوا بارد"); }
     var day = (1 - nightAmt()) * (1 - wxOC()), sun = 3 * wxIs("sun") + 1.5 * wxIs("haze") + day * (season == 1 ? 1.4 : (season == 3 ? 0.3 : 0.7));
+    var tsh = sun > 0.3 ? treeShadeAt(player.x, player.y) : 0;   // تحت ظل أوراق شجرة: الشمس ما توصل الجسم كلها
+    if (tsh > 0.15) { sun *= 1 - 0.8 * tsh; why.push("ظل شجرة"); }
     if (sun > 0.3) { tgt += sun * (0.7 + kkDark() * 0.6); why.push(wxIs("sun") > 0.2 ? "إشعاع شمسي" : "شمس"); }
   }
   var st = kkStoveHeat(); if (st > 0.05) { tgt += st; why.push("قريب من النار"); }
@@ -27353,15 +27359,7 @@ function flCanopy(D) { // كثافة أوراق الصفصاف حسب يوم ا�
   if (D < 30) { var t = Math.max(0, Math.min(1, D / 22)); return 0.25 + 0.75 * t * t * (3 - 2 * t); }
   if (D < 60) return 1; if (D < 90) return 1 - 0.65 * (D - 60) / 30; return 0.12;
 }
-function flShade0(x, y) { // ظل التاج الكامل (قبل كثافة الموسم)
-  var lit = 1;
-  for (var i = 0; i < TREEL.length; i++) {
-    var t = TREEL[i], cx = t.x - 5 * t.k, cy = t.y - 4, dx = x - cx; if (dx > 40 || dx < -40) continue;
-    var dy = y - cy; if (dy > 40 || dy < -40) continue;
-    var R = 30 * t.k, d = Math.sqrt(dx * dx + dy * dy); if (d < R) lit *= 1 - 0.88 * (1 - d / R);
-  }
-  return 1 - lit;
-}
+function flShade0(x, y) { return treeShadeAt(x, y, true); } // ظل التاج الكامل (قبل كثافة الموسم): بقعة ظل الصفصاف نفسها
 function flWater(x, y) { // قرب الماء: النهر الشمالي، النهر الجنوبي، البرك، البئر
   var dR = Math.min(Math.max(0, y - 82), Math.max(0, RIVER_S - 18 - y)), w = Math.exp(-dR / 30);
   OBJS.forEach(function (o) { if (o.it && o.it.id == "water_hole") w = Math.max(w, 0.95 * Math.exp(-Math.hypot(o.x - x, o.y - y) / 11)); });

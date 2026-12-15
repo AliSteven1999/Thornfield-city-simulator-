@@ -6205,6 +6205,7 @@ function shownFloor(b, m) { var ff = forcedFl(), p = (typeof player != "undefine
 
 // ---------- الساعة والتقويم ----------
 function pad2(n) { return (n < 10 ? "0" : "") + n; }
+function arCount(n, one, two, few) { return n == 1 ? one : n == 2 ? two : n <= 10 ? n + " " + few : n + " " + one; }   // العدد مع المعدود بالفصحى
 function fmtTime() { var t = Math.floor(clockMin) % 1440; return pad2(Math.floor(t / 60)) + ":" + pad2(t % 60); }
 function updateClock() { var s = fmtTime(); if (s !== lastClk) { lastClk = s; clk.textContent = s; } }
 function onTimeChanged() { /* لاحقًا: نقل السكان إلى أماكنهم حسب الوقت */ }
@@ -6313,8 +6314,10 @@ function buildTime() {
   selH.value = Math.floor(cur / 60); selM.value = cur % 60;
   row.appendChild(selH); row.appendChild(selM); items.appendChild(row);
   addItem("تطبيق الوقت", function () {
-    clockMin = parseInt(selH.value, 10) * 60 + parseInt(selM.value, 10);
-    updateClock(); onTimeChanged(); log("تم ضبط الوقت على " + fmtTime()); closeMenu();
+    var to = parseInt(selH.value, 10) * 60 + parseInt(selM.value, 10), d = to - Math.floor(clockMin);
+    // تقديم الساعة يمرّر الوقت فعلًا على العالم كله (الزهور تذبل، الفطر ينمو، الملابس تنشف…)، والإرجاع يعدّل الساعة فقط
+    if (d > 0 && typeof plAdvance == "function") plAdvance(to - clockMin); else clockMin = to;
+    updateClock(); onTimeChanged(); log("تم ضبط الوقت على " + fmtTime() + (d > 0 ? " (مرّت " + (d >= 60 ? arCount(Math.floor(d / 60), "ساعة", "ساعتان", "ساعات") + (d % 60 ? " و" + arCount(d % 60, "دقيقة", "دقيقتان", "دقائق") : "") : arCount(d, "دقيقة", "دقيقتان", "دقائق")) + ")" : "")); closeMenu();
   });
   addItem("رجوع", function () { buildMenu(); }, false, "cancel");
 }

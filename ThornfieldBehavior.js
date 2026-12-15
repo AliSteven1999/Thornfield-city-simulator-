@@ -27488,7 +27488,7 @@ function flTick(mins) {
   flCutTick(mins);
 }
 // ---- الزهرة المقطوفة ----
-function flFresh(id) { var a = (FUST[id] || {}).ag || 0; return a < 1440 ? 0 : a < 2880 ? 1 : a < 5760 ? 2 : 3; } // 0 طازجة 1 مرتخية 2 ذابلة 3 جافة
+function flFresh(id) { var a = (FUST[id] || {}).ag || 0; return a < 240 ? 0 : a < 720 ? 1 : a < 2160 ? 2 : 3; } // 0 طازجة 1 مرتخية 2 ذابلة 3 جافة · مقطوفة بلا ماء: ترتخي بعد نحو 3 ساعات، وتذبل بعد نصف يوم، وتجف بعد يوم ونصف تقريبًا
 var FLFN = ["طازجة", "مرتخية", "ذابلة", "جافة"];
 function flCutTick(mins) {
   FLK.forEach(function (k) {
@@ -28532,16 +28532,18 @@ function icLeaf(P, x0, y0, a, L, w, R, f, serr) {
 var ICLEAF = [[40, 74, 40], [62, 106, 50], [90, 138, 62], [122, 166, 80]], ICSTEM = [[54, 92, 44], [78, 124, 58], [104, 152, 70]];
 // ---- الزهور المقطوفة ----
 var FLICO2 = {};
-flIcon = function (k, f, v) {
-  var key = k + f + "|" + (v || 0); if (FLICO2[key]) return FLICO2[key];
+var FLRAW = {}, FLRAWN = 0;
+function flIconRaw(k, f, v, lean) {   // lean: ميل رأس الساق بالبكسل (للباقة)
+  lean = lean || 0; var key = k + f + "|" + (v || 0) + "|" + lean; if (FLRAW[key]) return FLRAW[key];
+  if (++FLRAWN > 600) { FLRAW = {}; FLRAWN = 0; }
   var fade = [0, 0.16, 0.42, 0.72][f], droop = [0, 1, 3, 5][f], dry = f == 3;
   function PC(c) { return icMix(c, dry ? [168, 140, 100] : [176, 150, 128], fade); }
   function GC(c) { return icMix(c, [150, 136, 74], fade * 0.9); }
   var dims = { rose: [26, 48], daisy: [22, 44], anem: [22, 40], cows: [22, 42], marsh: [24, 40], viol: [22, 34] }[k] || [22, 40];
   var W = dims[0], H = dims[1];
-  var ic = icCv(W, H, function (P, A) {
-    var sx = Math.floor(W / 2), top = k == "rose" ? 11 : k == "daisy" ? 8 : 9, i, y;
-    function stemX(y) { var t = (y - top) / (H - 1 - top); return sx + (t < 0.35 ? Math.round((0.35 - t) / 0.35 * droop) : 0); }
+  var Lp = 9, ic = gpxCv(W + Lp * 2, H, function (P, A) {
+    var sx = Math.floor(W / 2) + Lp, top = k == "rose" ? 11 : k == "daisy" ? 8 : 9, i, y;
+    function stemX(y) { var t = (y - top) / (H - 1 - top); return sx + (t < 0.35 ? Math.round((0.35 - t) / 0.35 * droop) : 0) + Math.round(lean * Math.max(0, 1 - t)); }
     function stem(w, R) { for (y = top; y < H; y++) { var x = stemX(y); for (var j = 0; j < w; j++) P(x + j, y, GC(R[j == 0 ? 2 : j == w - 1 ? 0 : 1])); } }
     var hx = stemX(top) + (k == "rose" ? 1 : 0), hy = top + Math.floor(droop * 0.6);
     if (k == "rose") {
@@ -28615,17 +28617,32 @@ flIcon = function (k, f, v) {
         P(hx, hy + 1, PC([246, 244, 250])); P(hx + 1, hy + 1, PC([236, 220, 120]));
       }
     }
-    if (f >= 2) { P(1, H - 1, PC([200, 170, 150])); P(W - 3, H - 2, PC([196, 160, 140])); }   // بتلات متساقطة
+    if (f >= 2 && !lean) { P(Lp + 1, H - 1, PC([200, 170, 150])); P(Lp + W - 3, H - 2, PC([196, 160, 140])); }   // بتلات متساقطة
   });
-  return (FLICO2[key] = ic);
-};
+  ic._bx = Math.floor(W / 2) + Lp; return (FLRAW[key] = ic);
+}
+// يقص الرسم على حدوده، ويضيف الظل الصغير أسفل اليمين، ويضعه في مربع مثل أيقونات المطبخ
+function icFinish(src) {
+  var W = src.width, H = src.height, D = src.getContext("2d").getImageData(0, 0, W, H).data, x0 = W, y0 = H, x1 = -1, y1 = -1, x, y;
+  for (y = 0; y < H; y++) for (x = 0; x < W; x++) if (D[(y * W + x) * 4 + 3] > 0) { if (x < x0) x0 = x; if (y < y0) y0 = y; if (x > x1) x1 = x; if (y > y1) y1 = y; }
+  if (x1 < 0) return mk(4, 4);
+  var cv = gpxCv(x1 - x0 + 3, y1 - y0 + 3, function (P, A) {
+    for (y = y0; y <= y1; y++) for (x = x0; x <= x1; x++) { var k = (y * W + x) * 4; if (D[k + 3]) P(x - x0, y - y0, [D[k], D[k + 1], D[k + 2]], D[k + 3]); }
+    var S = []; for (y = 0; y <= y1 - y0 + 1; y++) for (x = 0; x <= x1 - x0 + 1; x++) if (A(x, y) > 200 && A(x + 1, y + 1) == 0) S.push([x + 1, y + 1]);
+    S.forEach(function (s) { P(s[0], s[1], [0, 0, 0], 70); });
+  });
+  var Sq = Math.max(cv.width, cv.height) + 2, c2 = mk(Sq, Sq); c2.getContext("2d").drawImage(cv, Math.floor((Sq - cv.width) / 2), Sq - 1 - cv.height);
+  return c2;
+}
+flIcon = function (k, f, v) { var key = k + f + "|" + (v || 0); return FLICO2[key] || (FLICO2[key] = icFinish(flIconRaw(k, f, v, 0))); };
 // ---- الفطر المقطوف ----
 var MSICO2 = {};
-msIcon = function (k, f) {
-  var key = k + f; if (MSICO2[key]) return MSICO2[key];
+var MSRAW = {};
+function msIconRaw(k, f) {
+  var key = k + f; if (MSRAW[key]) return MSRAW[key];
   function T(c) { var t = [0, 0.28, 0.62][f]; return icMix(c, f == 2 ? [92, 78, 62] : [168, 148, 118], t); }
   var dims = { field: [17, 15], ink: [9, 20], roll: [17, 13], oyster: [19, 16] }[k];
-  var ic = icCv(dims[0], dims[1], function (P, A) {
+  var ic = gpxCv(dims[0], dims[1], function (P, A) {
     var i, j;
     if (k == "field") {
       var SR = [[188, 178, 160], [214, 206, 190], [234, 228, 214]].map(T);
@@ -28661,8 +28678,9 @@ msIcon = function (k, f) {
     }
     if (f == 2 && k != "ink") for (i = 0; i < 8; i++) P(2 + (i * 7) % (dims[0] - 3), 1 + (i * 5) % (dims[1] - 4), [222, 226, 214]);   // عفن أبيض
   });
-  return (MSICO2[key] = ic);
-};
+  return (MSRAW[key] = ic);
+}
+msIcon = function (k, f) { var key = k + f; return MSICO2[key] || (MSICO2[key] = icFinish(msIconRaw(k, f))); };
 // ---- الحجر والحصاة باليد ----
 var GPXI2 = {};
 gpxIcon = function (k) {
@@ -28678,6 +28696,59 @@ gpxIcon = function (k) {
 // حفظ قديم فيه حصى أقل في الملعب: يكتمل العدد فورًا عند التحميل
 var _resetPEB = reset;
 reset = function () { _resetPEB(); if (!PKWANT.pebble) return; for (var n = 0; n < 400 && plCount("pebble") < PKWANT.pebble; n++) if (!plSpawn("pebble")) break; };
+// ---- الباقة وكومة الفطر: الزهور المضمومة في اليد تصير باقة مربوطة بخيط، والفطر يصير كومة ----
+FUVOL.flower = 0.4; FUVOL.mushroom = 0.5;   // ساق الزهرة خفيفة: اليد تضم نحو 12 ساقًا، أو 10 فطرات
+var BQC = {}, BQN = 0;
+function flBouquet(ids) {
+  var L = ids.map(function (id) { var d = PKDEF[id]; return { k: flKeyOfItem(d.item), f: flFresh(id), v: (FUST[id] || {}).fv || 0 }; });
+  var key = "B" + L.map(function (q) { return q.k + q.f + q.v; }).join(","); if (BQC[key]) return BQC[key];
+  if (++BQN > 200) { BQC = {}; BQN = 0; }
+  var n = L.length, maxLean = Math.min(9, 2 + n * 0.9), Wb = 80, Hb = 66, c = 40, I = [];
+  L.forEach(function (q, i) {
+    var s = n == 1 ? 0 : i / (n - 1) * 2 - 1, jit = ((i * 7 + 3) % 5) - 2;
+    I.push({ q: q, s: s, lean: Math.round(s * maxLean + (n > 3 ? jit * 0.6 : 0)), dx: Math.round(s * 1.5), dy: Math.round(Math.abs(s) * 5 + ((i * 5) % 3)) });
+  });
+  I.sort(function (a, b) { return Math.abs(b.s) - Math.abs(a.s) || b.dy - a.dy; });   // الأطراف أولًا والوسط فوقها
+  var cv = mk(Wb, Hb), g = cv.getContext("2d"); g.imageSmoothingEnabled = false;
+  I.forEach(function (it) { var r = flIconRaw(it.q.k, it.q.f, it.q.v, it.lean); g.drawImage(r, c + it.dx - r._bx, Hb - 3 - r.height + it.dy); });
+  // خيط قنب يربط السيقان، بعقدة وطرفين متدليين
+  var ty = Hb - 15;
+  function px(x, y, col) { g.fillStyle = "rgb(" + col.join(",") + ")"; g.fillRect(x, y, 1, 1); }
+  for (var x = c - 3; x <= c + 4; x++) { px(x, ty, [196, 162, 104]); px(x, ty + 1, [148, 114, 68]); }
+  px(c - 4, ty - 1, [196, 162, 104]); px(c - 5, ty - 2, [176, 142, 88]); px(c - 6, ty - 1, [148, 114, 68]); px(c - 5, ty, [148, 114, 68]);
+  px(c + 5, ty - 1, [196, 162, 104]); px(c + 6, ty - 2, [176, 142, 88]); px(c + 7, ty - 1, [148, 114, 68]); px(c + 6, ty, [148, 114, 68]);
+  px(c, ty + 2, [148, 114, 68]); px(c - 1, ty + 3, [148, 114, 68]); px(c + 1, ty + 2, [176, 142, 88]); px(c + 2, ty + 3, [148, 114, 68]);
+  return (BQC[key] = icFinish(cv));
+}
+function msPile(ids) {
+  var L = ids.map(function (id) { return { k: msKeyOfItem(PKDEF[id].item), f: msFresh(id) }; });
+  var key = "M" + L.map(function (q) { return q.k + q.f; }).join(","); if (BQC[key]) return BQC[key];
+  if (++BQN > 200) { BQC = {}; BQN = 0; }
+  var n = L.length, rows = [], left = n, cap = 4;
+  while (left > 0) { var b = Math.min(cap, rows.length ? Math.min(cap, left) : Math.min(4, Math.ceil((n + 1) / 2))); rows.push(b); left -= b; cap = b - 1; if (cap < 1) cap = 1; }
+  var Wb = 76, Hb = 60, c = 38, base = Hb - 3, i = 0, cv = mk(Wb, Hb), g = cv.getContext("2d"); g.imageSmoothingEnabled = false;
+  rows.forEach(function (cnt, r) {   // الصف السفلي أولًا، ثم ما فوقه
+    for (var j = 0; j < cnt && i < n; j++, i++) {
+      var q = L[i], im = msIconRaw(q.k, q.f), x = c + Math.round((j - (cnt - 1) / 2) * 12) + ((i * 3) % 3) - 1, y = base - r * 7 - ((i * 5) % 2);
+      g.drawImage(im, Math.round(x - im.width / 2), Math.round(y - im.height));
+    }
+  });
+  return (BQC[key] = icFinish(cv));
+}
+var _fuIcoBQ = fuIco;
+fuIco = function (id) {
+  var d = PKDEF[id], s = fuStk(id); if (!d || !s.length) return _fuIcoBQ(id);
+  if (flKeyOfItem(d.item)) return flBouquet([id].concat(s));
+  if (msKeyOfItem(d.item)) return msPile([id].concat(s));
+  return _fuIcoBQ(id);
+};
+var _plItemNameBQ = plItemName;
+plItemName = function (it) {
+  if (!it || !it.id || !PKDEF[it.id]) return _plItemNameBQ(it);
+  var k = flKeyOfItem(PKDEF[it.id].item), s = fuStk(it.id); if (!k || !s.length) return _plItemNameBQ(it);
+  var fr = [it.id].concat(s).map(flFresh), mn = Math.min.apply(null, fr), mx = Math.max.apply(null, fr);
+  return "باقة " + FLSP[k].name + " ×" + fr.length + " (" + (mn == mx ? FLFN[mn] : FLFN[mn] + " إلى " + FLFN[mx]) + ")";
+};
 // @@V57_END
 `;
 

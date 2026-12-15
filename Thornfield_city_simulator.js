@@ -7244,6 +7244,8 @@ loadImgs(function () { grassWarm(); requestAnimationFrame(frame); });
 const fm = FileManager.local();
 const SAVE_PATH = fm.joinPath(fm.documentsDirectory(), "thornfield_save.json");
 const SET_PATH = fm.joinPath(fm.documentsDirectory(), "thornfield_settings.json");
+// ذاكرة الشخصيات الحية (أمير وغيره) بملف مستقل عن حفظ اللعبة
+const NPC_PATH = fm.joinPath(fm.documentsDirectory(), "thornfield_npc.json");
 
 function imageDirs() {
   const dirs = [];
@@ -7330,16 +7332,30 @@ try { if (fm.fileExists(SAVE_PATH)) { const s = fm.readString(SAVE_PATH); JSON.p
 let setJSON = "null";
 try { if (fm.fileExists(SET_PATH)) { const s = fm.readString(SET_PATH); JSON.parse(s); setJSON = s; } } catch (e) { setJSON = "null"; }
 
+// ذاكرة الشخصيات (اختيارية): تُقرأ كما هي، مع تأمين "<" حتى لا يكسر كلامٌ مكتوب الصفحة
+let npcJSON = "null";
+try { if (fm.fileExists(NPC_PATH)) npcJSON = jsonForHtml(JSON.parse(fm.readString(NPC_PATH))); } catch (e) { npcJSON = "null"; }
+
 let html = HTML;
 // وحدة التصرفات والحوارات (اختيارية): إن لم تكن موجودة تعمل المدينة بدونها
 try {
   const BEH = importModule("ThornfieldBehavior");
   if (BEH && BEH.patch) html = BEH.patch(html);
 } catch (e) { console.log("ThornfieldBehavior غير محمّلة: " + e); }
+// وحدة الشخصيات الحية (ThornfieldNPC.js): تُقرأ من نسخة المشغّل على الجهاز، وإلا من سكربتات Scriptable
+try {
+  let NPCM = null;
+  if (typeof THORNFIELD_REMOTE !== "undefined" && THORNFIELD_REMOTE && THORNFIELD_REMOTE.read) {
+    const b64 = await THORNFIELD_REMOTE.read("thornfieldnpc.js");
+    if (b64) { const m = { exports: {} }; new Function("module", "exports", Data.fromBase64String(b64).toRawString())(m, m.exports); NPCM = m.exports; }
+  }
+  if (!NPCM) NPCM = importModule("ThornfieldNPC");
+  if (NPCM && NPCM.patch) html = NPCM.patch(html);
+} catch (e) { console.log("ThornfieldNPC غير محمّلة: " + e); }
 
 const subs = {
   "__IMAGES__": jsonForHtml(IMAGES), "__TREES__": jsonForHtml(TREES), "__TILES__": jsonForHtml(TILES),
-  "__PLACED__": jsonForHtml(PLACED), "__INTERIOR__": jsonForHtml(INTERIOR), "__OUTDOOR__": jsonForHtml(OUTDOOR), "__MISSING__": jsonForHtml(MISSING), "__SOUNDS__": jsonForHtml(SOUND_DATA), "__SAVED__": savedJSON, "__SETSAVED__": setJSON
+  "__PLACED__": jsonForHtml(PLACED), "__INTERIOR__": jsonForHtml(INTERIOR), "__OUTDOOR__": jsonForHtml(OUTDOOR), "__MISSING__": jsonForHtml(MISSING), "__SOUNDS__": jsonForHtml(SOUND_DATA), "__SAVED__": savedJSON, "__SETSAVED__": setJSON, "__NPCSAVED__": npcJSON
 };
 for (const k in subs) html = html.replace(k, () => subs[k]);
 
@@ -7348,6 +7364,15 @@ wv.shouldAllowRequest = function (req) {
   const u = req.url || "";
   if (u.startsWith("thornsave://")) {
     try { const data = decodeURIComponent(u.slice("thornsave://".length)); JSON.parse(data); fm.writeString(SAVE_PATH, data); } catch (e) {}
+    return false;
+  }
+  if (u.startsWith("thornnpc://")) {
+    const rest = u.slice("thornnpc://".length);
+    if (rest === "pull") {   // ذاكرة كبيرة: تُسحب من الصفحة بدل الرابط
+      wv.evaluateJavaScript("window.__NV_OUT || ''").then(s => { try { JSON.parse(s); fm.writeString(NPC_PATH, s); } catch (e) {} }).catch(() => {});
+      return false;
+    }
+    try { const data = decodeURIComponent(rest); JSON.parse(data); fm.writeString(NPC_PATH, data); } catch (e) {}
     return false;
   }
   if (u.startsWith("thornset://")) {

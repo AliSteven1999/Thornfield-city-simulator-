@@ -2562,7 +2562,7 @@ function fuTick(dt) {
   fuTickT -= dt; if (fuTickT > 0) return; fuTickT = 0.5;
   fuPowerTick();
   var t = Math.floor(clockMin) % 1440, am = fuNPC("أمير نجيم");
-  if (am && !am.path && fuInBro(am)) {
+  if (am && !am.path && fuInBro(am) && !(typeof NV_OWNS != "undefined" && NV_OWNS[am.name])) { // أمير صار بيد وحدة الشخصيات الحية (ThornfieldNPC.js)
     var night = t >= 22 * 60 || t < 6 * 60 + 45;
     if (night && !am.fuBed) { if (fuBedLie(am, FUID.bedA, ["back", "side", "sideN", "belly"][Math.floor(Math.random() * 4)], true)) { am.asleep = true; var c = FUC.bedA; if (!c.s[1].slots[0] && c.s[2].slots[0]) { c.s[1].slots[0] = c.s[2].slots[0]; c.s[2].slots[0] = null; } am.fuBed.q.cov = !!c.s[1].slots[0]; fuBedPlace(FUID.bedA); } }
     else if (!night && am.fuBed && am.asleep) { // يصحى ويطوي بطانيته
@@ -23785,8 +23785,8 @@ function hxThing(id) { return HX.dev[id] || HX.strip[id] || null; }
 })();
 
 // ---------------- المشتركات والتمديدات ----------------
-// السيّار على مكتب ستيفن وأمير (3 مكابس + زر أحمر بقاطع حراري 10A). فيشته بالمقبس اللي ورا المكتب.
-hxStrip("dkStrip", { n: "المشترك الكهربائي (على المكتب)", b: "s4", f: 1, slots: 3, maxA: 10, cordLen: 1.5, hAt: 0.75, at: function () { return [81.1, 46.5]; },
+// السيّار على مكتب ستيفن وأمير (3 مكابس + زر أحمر بقاطع حراري 10A). فيشته بالمقبس اللي ورا المكتب (سلكه 2 م: المقبس يبعد 1.6 م، فكان سلك 1.5 م ما يوصل والمكتب كله بلا كهربا).
+hxStrip("dkStrip", { n: "المشترك الكهربائي (على المكتب)", b: "s4", f: 1, slots: 3, maxA: 10, cordLen: 2, hAt: 0.75, at: function () { return [81.1, 46.5]; },
   onGet: function () { return FUS.dkStrip; }, onSet: function (v) { FUS.dkStrip = v ? 1 : 0; }, cord: { cut: 0, short: 0, path: null, col: "#26262c" }, noDraw: 1 });
 HX.strip.dkStrip.plug = { in: 1, tgt: "o_brDk1", slot: 0 };
 // وصلة التمديد بالصالة: بكرة بيضا 5 متر ممدودة على الأرض من الجدار الجنوبي للدفاية (مشترك 3 فتحات بقاطع 13A)

@@ -23,14 +23,32 @@
 const IMAGE_DIR = "Thornfield/images";   // داخل مجلد Scriptable (محلي أو iCloud)
 const ROOT_DIR = "Thornfield";            // المجلد الرئيسي: أي مسار صورة مثل "decorate/..." يُقرأ من هنا
 
-// الصفصاف: صورة لكل فصل بالترتيب (الربيع، الصيف، الخريف، الشتاء)
-// w,h = حجم الصورة بالبكسل، trunk = موضع الجذع الأفقي
-const TREES = [
-  { file: "tree_spring.png", w: 80, h: 93, trunk: 32 },
-  { file: "tree_summer.png", w: 68, h: 92, trunk: 31 },
-  { file: "tree_autumn.png", w: 84, h: 92, trunk: 44 },
-  { file: "tree_winter.png", w: 66, h: 90, trunk: 35 }
-];
+// الصفصاف (v63): أطالس جاهزة في Thornfield/trees/ يولّدها tools/gen_trees.py من صورة الأشكال المرجعية (tools/ref).
+//   كل أطلس فيه الأشكال التسعة جنبًا إلى جنب، والبكسل = نصف وحدة عالم (نفس دقة البيوت والعشب)، فلا تكبير ولا تصغير.
+//   shapes: x,y,w,h موضع الشكل في الأطلس بالبكسل، ax = عمود قاعدة الجذع. و_w1/_w2 إطارا الرياح العالية (أطراف الخيوط فقط).
+//   الربيع والخريف والدائمة الخضرة (خريف/شتاء) نفس رسم الصيف بألوان أخرى: تُلوَّن من أطلس الصيف بلوحات ramps عند التحميل.
+const TREES = {
+  dir: "trees/",
+  files: ["autumn_half.png", "autumn_half_w1.png", "autumn_half_w2.png", "bare.png", "bare_snow.png", "kwinter_snow.png", "kwinter_snow_w1.png", "kwinter_snow_w2.png", "summer.png", "summer_w1.png", "summer_w2.png"],
+  shapes: [
+    {x: 0, y: 54, w: 114, h: 100, ax: 54},
+    {x: 116, y: 58, w: 83, h: 96, ax: 12},
+    {x: 201, y: 60, w: 87, h: 94, ax: 40},
+    {x: 290, y: 58, w: 96, h: 96, ax: 56},
+    {x: 388, y: 53, w: 189, h: 101, ax: 80},
+    {x: 579, y: 37, w: 166, h: 117, ax: 31},
+    {x: 747, y: 56, w: 160, h: 98, ax: 74},
+    {x: 909, y: 58, w: 157, h: 96, ax: 72},
+    {x: 1068, y: 0, w: 140, h: 154, ax: 78}
+  ],
+  ramps: {
+    summer: [[20,34,32],[32,50,36],[52,74,40],[88,112,50],[124,148,66],[160,180,88],[194,206,124]],
+    spring: [[24,40,36],[38,60,40],[62,90,44],[104,134,56],[142,170,72],[180,202,96],[212,226,136]],
+    autumn: [[48,38,34],[74,56,36],[108,82,40],[152,118,48],[188,150,60],[216,182,84],[238,212,126]],
+    kautumn: [[28,38,34],[44,56,38],[68,80,42],[108,116,54],[144,146,70],[176,174,92],[204,200,124]],
+    kwinter: [[22,32,36],[34,48,46],[50,66,54],[76,96,68],[104,124,86],[134,152,108],[166,180,136]]
+  }
+};
 const TILES = []; // العشب صار طبقات من صور جاهزة: انظر OUTDOOR.ground
 
 // الصور الموضوعة في المدينة (أثاث، أغراض...). كل عنصر = صورة بمكان محدد، وعند الضغط عليه تظهر معلوماته.
@@ -273,8 +291,53 @@ function PXI(name, sc) {
   return '<img class="pxi" src="' + d.u + '" width="' + d.w * sc + '" height="' + d.h * sc + '">';
 }
 
-// ---------- صور الصفصاف والأرضيات (الربيع، الصيف، الخريف، الشتاء) ----------
-var TMETA = TCFG.map(function (t) { return [t.w, t.h, t.trunk]; });
+// ---------- الصفصاف (v63): أطالس الأشكال التسعة وحالاتها ----------
+//   كل شجرة لها شكل (t.sh من 9) ونوع: تُسقط أوراقها (t.keep=false) أو تحتفظ بها (t.keep=true).
+//   تُسقط: ربيع، صيف، خريف ذهبي ← تساقط (autumn_half) ← عارية، وشتاءً عارية أو عارية بثلج على الجذع والأغصان.
+//   تحتفظ: ربيع، صيف، خريف زيتوني، شتاء أخضر داكن أو مغطى بالثلج. والرياح العالية (عاصفة/زمهرير) تحرك أطراف الخيوط.
+var TSH = TCFG.shapes, TPX = 0.5, TBY = 5, TATL = {};   // TPX: وحدة عالم لكل بكسل شجرة، TBY: قاعدة الجذع تحت t.y
+var TRECOL = { spring: 1, autumn: 1, kautumn: 1, kwinter: 1 }, TWINDST = { summer: 1, spring: 1, autumn: 1, kautumn: 1, kwinter: 1, autumn_half: 1, kwinter_snow: 1 };
+function treeImgOK(im) { return !!(im && (im.tagName == "CANVAS" ? im.width : (im.complete && im.naturalWidth))); }
+// أطلس حالة وإطار: الملوّن يُبنى مرة من أطلس الصيف (مطابقة لون بلون، الجذع والأغصان كما هي)
+function treeAtlas(st, f) {
+  var key = st + (f ? "_w" + f : ""), a = TATL[key];
+  if (a) return a;
+  if (!TRECOL[st]) return null;
+  var src = TATL["summer" + (f ? "_w" + f : "")];
+  if (!treeImgOK(src)) return null;
+  try {
+    var c = mk(src.naturalWidth || src.width, src.naturalHeight || src.height), g = c.getContext("2d"); g.drawImage(src, 0, 0);
+    var d = g.getImageData(0, 0, c.width, c.height), px = d.data, R0 = TCFG.ramps.summer, R1 = TCFG.ramps[st], M = {};
+    for (var i = 0; i < R0.length; i++) M[(R0[i][0] << 16) | (R0[i][1] << 8) | R0[i][2]] = R1[i];
+    for (var j = 0; j < px.length; j += 4) {
+      if (!px[j + 3]) continue;
+      var q = M[(px[j] << 16) | (px[j + 1] << 8) | px[j + 2]];
+      if (q) { px[j] = q[0]; px[j + 1] = q[1]; px[j + 2] = q[2]; }
+    }
+    g.putImageData(d, 0, 0); TATL[key] = c; return c;
+  } catch (e) { return null; }
+}
+function treeBare(st) { return st == "bare" || st == "bare_snow"; }
+// حالة الشجرة الآن: الفصل، ويوم الخريف (التساقط تدريجي ويختلف قليلًا من شجرة لأخرى)، وكمية الثلج
+function treeState(t) {
+  if (season == 0) return "spring";
+  if (season == 1) return "summer";
+  if (season == 2) {
+    if (t.keep) return "kautumn";
+    var f = (dayN % MD + (clockMin % 1440) / 1440) / MD + t.lo;
+    return f < 0.42 ? "autumn" : (f < 0.8 ? "autumn_half" : "bare");
+  }
+  var sn = typeof GL != "undefined" && GL.snow > 0.25;
+  return t.keep ? (sn ? "kwinter_snow" : "kwinter") : (sn ? "bare_snow" : "bare");
+}
+// الرياح العالية فقط (عاصفة الخريف أو زمهرير الشتاء) تحرك الخيوط: إطار 1 ثم السكون ثم إطار 2
+function treeFrame(t, st) {
+  if (!TWINDST[st]) return 0;
+  var w = Math.min(1, wxIs("gale") + wxIs("blizzard"));
+  if (w < 0.3) return 0;
+  var ph = Math.floor(Date.now() / (300 - 120 * w) + t.ph) & 3;
+  return ph == 0 ? 1 : (ph == 2 ? 2 : 0);
+}
 
 // ---------- إعدادات ----------
 var CS = 10, AR = 2, AP = CS / AR, GW = 204, GH = 244, WW = GW * CS, WH = GH * CS, N = GW * GH;
@@ -1426,13 +1489,29 @@ BD.forEach(function (b) {
   b.main.forEach(function (m) { var xx = b.c + m.x + fv[0], yy = b.r + m.y + fv[1]; if (inB(xx, yy) && !roadId[ix(xx, yy)] && !bgrid[ix(xx, yy)]) pathG[ix(xx, yy)] = 1; });
 });
 
-// ---------- الأشجار: كلها صفصاف (نفس الصورة، تتبدل حسب الفصل) ----------
+// ---------- الأشجار: كلها صفصاف (تسعة أشكال من المرجع، تتبدل حسب الفصل) ----------
 var SPD = [{ n: "صفصاف", f: null }];
 var TREEL = [], trng = mul(777);
 var FM = { 1: 8, 2: 4, 3: 5 }; // يحافظ على نفس تسلسل الأرقام العشوائية فتبقى أماكن الأشجار كما في v7
+// شكل الشجرة ونوعها من بصمة خانتها (لا من trng، فتبقى الأماكن كما هي): يُختار أول شكل لا يدخل تاجه
+// على مبنى أو شارع، وإن لم يسلم شكل فالأقل تداخلًا
+function treeHash(c, r, k) { var h = Math.imul(c * 374761393 + r * 668265263 + k * 2246822519, 1274126177); h ^= h >>> 13; h = Math.imul(h, 1103515245); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
+function treeFit(t, s) {
+  var x0 = t.x - s.ax * TPX, x1 = x0 + s.w * TPX, y1 = t.y + TBY - 6, y0 = t.y + TBY - s.h * TPX, bad = 0, c, r;
+  for (r = Math.floor(y0 / CS); r <= Math.floor(y1 / CS); r++) for (c = Math.floor(x0 / CS); c <= Math.floor((x1 - 0.01) / CS); c++) {
+    if (!inB(c, r)) { bad++; continue; }
+    var i = ix(c, r); if (bgrid[i] || roadId[i]) bad++;
+  }
+  return bad;
+}
 function addTree(c, r, spi, age, extra) {
   if (FM[spi] && age >= FM[spi]) trng();
-  var t = { x: c * CS + 5, y: r * CS + 5, c: c, r: r, sp: SPD[0], age: age, fruit: false, ht: Math.round(Math.sqrt(age) * 1.8 + 2), k: 0.5 + 0.3 * Math.min(age, 80) / 80, ex: extra || null };
+  var t = { x: c * CS + 5, y: r * CS + 5, c: c, r: r, sp: SPD[0], age: age, fruit: false, ex: extra || null,
+    keep: treeHash(c, r, 1) < 0.35, lo: (treeHash(c, r, 2) - 0.5) * 0.16, ph: Math.floor(treeHash(c, r, 3) * 4) };
+  var st = Math.floor(treeHash(c, r, 4) * TSH.length), best = -1, bb = 1e9;
+  for (var k = 0; k < TSH.length; k++) { var si = (st + k) % TSH.length, b = treeFit(t, TSH[si]); if (b < bb) { bb = b; best = si; } if (!b) break; }
+  t.sh = best; t.W = TSH[best].w * TPX; t.H = TSH[best].h * TPX; t.cx = t.x + (TSH[best].w / 2 - TSH[best].ax) * TPX;
+  t.ht = extra == "بيت شجرة" ? Math.round(Math.sqrt(age) * 1.8 + 2) : Math.round(t.H * 0.2); // الوحدة ≈ 0.2 م
   TREEL.push(t); blockG[ix(c, r)] = 1;
 }
 addTree(100, 84, 6, 62, "صفصاف الشارع"); addTree(108, 84, 6, 55, "صفصاف الشارع"); addTree(98, 95, 6, 48, "صفصاف الشارع");
@@ -1522,13 +1601,13 @@ function seasonImg(set) {
   return fn && imgOK(IIMG[fn]) ? IIMG[fn] : null;
 }
 function objRect(o, im) { var w = o.it.size, h = w * im.naturalHeight / im.naturalWidth; return { x: o.x - w / 2, y: o.y - h, w: w, h: h }; }
-// الظلال الأرضية: ظل الشجرة (عدا الشتاء) + ظلال العناصر + العناصر المسطحة
+// الظلال الأرضية: ظل الشجرة (عدا العارية) + ظلال العناصر + العناصر المسطحة
 function drawGroundObjs(vt, vx0, vy0, vx1, vy1) {
-  var tsh = season == 3 ? null : seasonImg(OUTD && OUTD.treeShadow);
+  var tsf = OUTD && OUTD.treeShadow && OUTD.treeShadow.other, tsh = tsf && imgOK(IIMG[tsf]) ? IIMG[tsf] : null;
   if (tsh) vt.forEach(function (t) {
-    if (t.ex == "بيت شجرة") return;
-    var m = TMETA[season], k = t.k, sc = 0.75 * m[0] * k / 52;
-    ctx.drawImage(tsh, t.x - 68 * sc - 7 * k, t.y + 2 - 105 * sc, 128 * sc, 128 * sc); // لليسار مثل ظل الجرس
+    if (t.ex == "بيت شجرة" || treeBare(treeState(t))) return; // الشجرة العارية لا تلقي ظل تاج
+    var sc = 0.75 * Math.min(t.W, 84) / 52;
+    ctx.drawImage(tsh, t.cx - 68 * sc - 0.09 * t.W, t.y + 2 - 105 * sc, 128 * sc, 128 * sc); // لليسار مثل ظل الجرس
   });
   OBJS.forEach(function (o) {
     if (o.x < vx0 - 40 || o.x > vx1 + 40 || o.y < vy0 - 10 || o.y > vy1 + 60) return;
@@ -1556,11 +1635,11 @@ var YS = { crates: [22, 10], flowers: [20, 9], bench: [18, 7], chairs: [16, 8], 
   barrels: [20, 12], basil: [21, 9], bike: [17, 10], coal: [17, 10], lamp: [8, 11], fence: [20, 7] };
 // (YD القديم منخفض الدقة استُبدل بـ YD2 بدقة أعلى — انظر "أثاث الساحات بدقة بكسل أعلى")
 
-// ---- الصفصاف (صورة واحدة لكل فصل) ----
-var TIMG = [], GIMG = [], PIMG = {}, IIMG = {};
+// ---- الصور: أطالس الصفصاف (TATL) والأرضيات والأثاث ----
+var GIMG = [], PIMG = {}, IIMG = {};
 function loadImgs(done) {
   var jobs = [], seen = {}, cnt = 0;
-  TCFG.forEach(function (t, i) { jobs.push([t.file, function (im) { TIMG[i] = im; }]); });
+  TCFG.files.forEach(function (fn) { jobs.push([TCFG.dir + fn, function (im) { TATL[fn.replace(".png", "")] = im; }]); });
   TILES.forEach(function (f, i) { jobs.push([f, function (im) { GIMG[i] = im; }]); });
   PLACED.forEach(function (p) { if (p.file && !seen[p.file]) { seen[p.file] = 1; jobs.push([p.file, function (im) { PIMG[p.file] = im; }]); } });
   var iFiles = [];
@@ -1611,8 +1690,7 @@ function imgOK(im) { return !!(im && im.complete && im.naturalWidth); }
 // مركز التاج وحجمه (للنقر)
 function treeCrown(t) {
   if (t.ex == "بيت شجرة") return { x: t.x, y: t.y - 55, r: 36 };
-  var m = TMETA[season], k = t.k;
-  return { x: t.x, y: t.y + 6 - m[1] * k * 0.6, r: Math.max(m[0] * 0.5, m[1] * 0.38) * k };
+  return { x: t.cx, y: t.y + TBY - t.H * 0.58, r: Math.max(t.W * 0.42, t.H * 0.36) };
 }
 
 // ---- واجهات المباني بدقة عالية: الأسطح، الجدران، النوافذ، الأبواب، اللافتات ----
@@ -4482,13 +4560,15 @@ function bakeBack(s) {
   RW(-MX, 46, WW + 2 * MX, 34, "#58707e");
   for (i = 0; i < 900; i++) { x = -MX + r2() * (WW + 2 * MX); if (x > -20 && x < WW) continue; RW(x, 50 + r2() * 28, 12 + r2() * 10, 2, "#86a0ae"); }
   // الغابة
-  var im = TIMG[s], m = TMETA[s];
-  if (imgOK(im)) {
+  // أشكال الصفصاف التسعة بحالة الفصل (ثلثها دائم الخضرة)، مصغّرة قليلًا ومنعّمة لأنها بعيدة
+  var fs0 = ["spring", "summer", "autumn", "bare"][s], fs1 = ["spring", "summer", "kautumn", "kwinter"][s];
+  var fa0 = treeAtlas(fs0, 0), fa1 = treeAtlas(fs1, 0);
+  if (treeImgOK(fa0)) {
     g.imageSmoothingEnabled = true;
     try { g.imageSmoothingQuality = "high"; } catch (e2) {}
     for (i = 0; i < FOREST.length; i++) {
-      var f = FOREST[i], sc = f.k / AR;
-      g.drawImage(im, AX(f.x) - m[2] * sc, AY(f.y) - m[1] * sc, m[0] * sc, m[1] * sc);
+      var f = FOREST[i], sh = TSH[i % TSH.length], fa = (i % 3 == 0 && treeImgOK(fa1)) ? fa1 : fa0, sc = f.k * 1.15 * TPX / AR;
+      g.drawImage(fa, sh.x, sh.y, sh.w, sh.h, AX(f.x) - sh.ax * sc, AY(f.y) - sh.h * sc, sh.w * sc, sh.h * sc);
     }
   }
   // التلاشي في الظلام: بس على أطراف الخلفية البعيدة (مو عند حافة المدينة)
@@ -4602,7 +4682,7 @@ function glExpoBuild() {
     for (y = y0; y <= y1; y++) { var f = Math.max(0, (b.y - y * 4) / Ls), sh = 0.85 * (1 - f * 0.65); for (x = x0; x <= x1; x++) E[y * W + x] *= 1 - sh; }
   });
   TREEL.forEach(function (t) {
-    var R = 26 * t.k * (season == 3 ? 0.7 : 1), k0 = season == 3 ? 0.35 : 0.75, cx = t.x - 5 * t.k, cy = t.y - 4;
+    var wal = t.ex == "بيت شجرة", bare = !wal && treeBare(treeState(t)), R = wal ? 17 : Math.min(t.W, 84) * 0.36 * (bare ? 0.7 : 1), k0 = bare ? 0.35 : 0.75, cx = wal ? t.x - 3 : t.cx - 0.07 * t.W, cy = t.y - 4;
     for (y = Math.max(0, Math.floor((cy - R) / 4)); y <= Math.min(H - 1, Math.ceil((cy + R) / 4)); y++)
       for (x = Math.max(0, Math.floor((cx - R) / 4)); x <= Math.min(W - 1, Math.ceil((cx + R) / 4)); x++) {
         var d = Math.hypot(x * 4 - cx, y * 4 - cy); if (d < R) E[y * W + x] *= 1 - k0 * (1 - d / R);
@@ -6248,7 +6328,7 @@ function showInfo(title, lines, x, y, r) {
 }
 infoEl.onclick = function () { infoEl.style.display = "none"; sel = null; };
 function treeInfo(t) {
-  var l = ["النوع: " + t.sp.n, "العمر: " + t.age + " سنة", "الارتفاع التقريبي: " + t.ht + " م", "غير مثمرة"];
+  var l = ["النوع: " + t.sp.n + (t.ex == "بيت شجرة" ? "" : (t.keep ? " (تحتفظ بأوراقها في الشتاء)" : " (تُسقط أوراقها آخر الخريف)")), "العمر: " + t.age + " سنة", "الارتفاع التقريبي: " + t.ht + " م", "غير مثمرة"];
   if (t.ex == "بيت شجرة") l.push("عليها بيت شجرة في ملعب الحصى.");
   if (t.ex == "صفصاف الشارع") l.push("من شجرات الصفصاف الثلاث الباقية في شارع الصفصاف.");
   return l;
@@ -6554,10 +6634,10 @@ function resize() {
 }
 function drawTree(t) {
   if (t.ex == "بيت شجرة") { drawWalnut(t); return; } // شجرة الجوز وبيت الشجرة (ملعب الحصى)
-  var im = TIMG[season], m = TMETA[season];
-  if (!imgOK(im)) return;
-  var k = t.k;
-  ctx.drawImage(im, t.x - m[2] * k, t.y + 6 - m[1] * k, m[0] * k, m[1] * k);
+  var st = treeState(t), im = treeAtlas(st, treeFrame(t, st)), s = TSH[t.sh];
+  if (!treeImgOK(im)) im = treeAtlas(st, 0);
+  if (!treeImgOK(im)) return;
+  ctx.drawImage(im, s.x, s.y, s.w, s.h, t.x - s.ax * TPX, t.y + TBY - s.h * TPX, s.w * TPX, s.h * TPX);
 }
 // ======================================================================
 // ---- مجال الرؤية: لا يُرى إلا ما يصل إليه نظر ستيفن، وكل ما سواه أسود تمامًا ----
@@ -6792,13 +6872,15 @@ function fovReveals() {
     }
   });
   // الأشجار: تظهر كلها إن رُئي جذعها
-  var tm = TMETA[season];
   TREEL.forEach(function (t) {
-    if (t.x < X0 - 60 || t.x > X1 + 60 || t.y < Y0 - 10 || t.y > Y1 + 120) return;
+    if (t.x < X0 - 100 || t.x > X1 + 100 || t.y < Y0 - 10 || t.y > Y1 + 160) return;
     t._fvc = FOV.gen;
-    var k = t.k, sn;
+    var sn;
     if (t.ex == "بيت شجرة") sn = fovCols(t.x - 70, t.x + 70, t.y - 150, t.y + 20, t.y - 4, t.y + 8, true);
-    else { var tx = t.x - tm[2] * k, ty = t.y + 6 - tm[1] * k; sn = fovCols(tx, tx + tm[0] * k, ty, t.y + 6, t.y - 2, t.y + 6, true, imgOK(TIMG[season]) ? fovImgSmp(TIMG[season], tx, ty, tm[0] * k, tm[1] * k) : null); }
+    else {
+      var s = TSH[t.sh], ta = treeAtlas(treeState(t), 0), tx = t.x - s.ax * TPX, ty = t.y + TBY - s.h * TPX;
+      sn = fovCols(tx, tx + t.W, ty, t.y + 6, t.y - 2, t.y + 6, true, treeImgOK(ta) ? fovImgSmp(ta, tx, ty, t.W, t.H, s.x, s.y, s.w, s.h) : null);
+    }
     if (sn) t._fvg = FOV.gen;
   });
   // الأغراض الخارجية والمجسمات
@@ -6935,7 +7017,7 @@ function draw() {
   layer(OVER, 0, 0);
   drawWxGround(s, vx0, vy0, vx1, vy1);
   var vb = BD.filter(function (b) { return b.x < vx1 && b.x + b.pw > vx0 && b.y < vy1 && b.y + b.ph > vy0; });
-  var vt = TREEL.filter(function (t) { return t.x > vx0 - 40 && t.x < vx1 + 40 && t.y > vy0 - 40 && t.y < vy1 + 100; });
+  var vt = TREEL.filter(function (t) { return t.x > vx0 - 100 && t.x < vx1 + 100 && t.y > vy0 - 10 && t.y < vy1 + 160; });
   var ve = ents.filter(function (e) { return visible(e, m); });
   drawGroundObjs(vt, vx0, vy0, vx1, vy1);
   var vo = OBJS.filter(function (o) { return o.x > vx0 - 40 && o.x < vx1 + 40 && o.y > vy0 - 10 && o.y < vy1 + 60; });
@@ -7130,7 +7212,7 @@ function jsonForHtml(v) {
 
 // الصور المطلوبة = الأشجار + الأرضيات + الصور الموضوعة
 const wanted = [];
-TREES.forEach(t => wanted.push(t.file));
+TREES.files.forEach(f => wanted.push(TREES.dir + f));
 TILES.forEach(f => wanted.push(f));
 PLACED.forEach(p => { if (p.file) wanted.push(p.file); });
 Object.keys(INTERIOR.rooms || {}).forEach(k => { const r = INTERIOR.rooms[k]; if (r.floor) wanted.push(r.floor); if (r.wall) wanted.push(r.wall); });

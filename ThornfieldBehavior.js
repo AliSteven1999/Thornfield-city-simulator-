@@ -444,9 +444,9 @@ var PK = (OUTD && OUTD.pickups) || {}, PKDEF = {}, PKBY = {}, PKWANT = {}, PKTIM
   PKDEF[it.id] = it;
   (PKBY[it.item] = PKBY[it.item] || []).push(it);
   PKWANT[it.item] = (PKWANT[it.item] || 0) + (it.count || 1);
-  PKDROP[it.id] = { id: it.id, item: it.item, size: it.size, img: { other: it.img.other, winter: it.img.other } };
+  PKDROP[it.id] = it.px ? { id: it.id, item: it.item, size: it.size, px: it.px } : { id: it.id, item: it.item, size: it.size, img: { other: it.img.other, winter: it.img.other } };
 });
-function plItemImg(id) { var d = PKDEF[id]; if (d && d.fu) return fuIcon(d.item); return d && IIMG[d.img.other] && imgOK(IIMG[d.img.other]) ? IIMG[d.img.other] : null; }
+function plItemImg(id) { var d = PKDEF[id]; if (d && d.fu) return fuIcon(d.item); if (d && d.px) return typeof gpxIcon == "function" ? gpxIcon(d.px) : null; return d && d.img && IIMG[d.img.other] && imgOK(IIMG[d.img.other]) ? IIMG[d.img.other] : null; }
 // صورة غرض على الأرض (أغراض الأثاث أيقونات مرسومة بالكود)
 function plObjImg(o) { return o.it.fu ? (typeof fuIco == "function" && fuIco(o.it.id) || fuIcon(o.it.item)) : objSetImg(o, o.it.img); }
 // صور الأغراض فيها هوامش شفافة كبيرة (الفطر البني مثلًا 16 بكسل داخل صورة 64)، فنقصّها على الجزء المرئي.
@@ -464,7 +464,10 @@ function plCrop(im) {
   try { r.url = cc.toDataURL(); } catch (e2) { r.url = im.src; }
   PCROP.push(r); return r;
 }
-function plObjRect(o, im) { var q = plCrop(im), w = o.it.size, h = w * q.h / q.w; return { x: o.x - w / 2, y: o.y - h, w: w, h: h, q: q }; }
+function plObjRect(o, im) {
+  if (im._gx != null) { var R = objRect(o, im); R.q = { x: 0, y: 0, w: im.width, h: im.height }; return R; }   // رسم بالكود بلا هوامش
+  var q = plCrop(im), w = o.it.size, h = w * q.h / q.w; return { x: o.x - w / 2, y: o.y - h, w: w, h: h, q: q };
+}
 function plItemName(h) { return h ? (PK[h.key] ? PK[h.key].name : h.key) : "فاضية"; }
 function plWinterHidden(key) { return season == 3 && PK[key] && PK[key].winter === false; }
 // هل الغرض ظاهر الحين (الفطر يختفي بالشتاء، والمرمي داخل البيت يُرى بدوره فقط)
@@ -5302,7 +5305,7 @@ plHud = function () {
   parts.push(sm > 0.8 ? "ريحته مو حلوة" : (sm > 0.6 ? "عرقان" : (sm > 0.35 ? "عادي" : "نظيف")));
   if (w > 0.5) parts.push("مبلول"); else if (w > 0.15) parts.push("رطب");
   if (FUS.bDust > 0.3) parts.push("عليه تراب");
-  if (FUS.hDirty) parts.push("يديه تحتاج غسيل");
+  if (FUS.hDirty) parts.push("يديه تحتاج غسيل"); if (FUS.ftMud > 0.15) parts.push("قدماه متسختان بالوحل");
   var d = document.createElement("div"); d.className = "px"; d.innerHTML = PXI("drop") + " النظافة: " + parts.join(" · ");
   var ph = pstB.querySelector(".ph"); if (ph) pstB.insertBefore(d, ph); else pstB.appendChild(d);
 };
@@ -6048,7 +6051,7 @@ fuTick = function (dt) {
     var hot = FUS.shT == 2 && elHotW();
     if (hot) FUS.fog = Math.min(1, FUS.fog + m * (FUS.vent ? 0.05 : 0.12));
     if (!FUS.shCur && hmInShower()) FUS.flWet = Math.min(1, FUS.flWet + m * 0.08);
-    if (hmInShower() && player.pose == "shower") { FUS.bDirt = Math.max(0.3, FUS.bDirt - m * 0.01); FUS.bDust = Math.max(0, FUS.bDust - m * 0.1); FUS.hDirty = 0; if (FUS.shT == 0) PS.bt = Math.max(35.6, (PS.bt || 37) - m * 0.02); }
+    if (hmInShower() && player.pose == "shower") { FUS.ftMud = 0; FUS.bDirt = Math.max(0.3, FUS.bDirt - m * 0.01); FUS.bDust = Math.max(0, FUS.bDust - m * 0.1); FUS.hDirty = 0; if (FUS.shT == 0) PS.bt = Math.max(35.6, (PS.bt || 37) - m * 0.02); }
     fuClearCache("gbSink"); fuClearCache("gbShower");
   }
   // الغسالة (تتوقف لو انقطعت الكهرباء، وتكمل لما ترجع)
@@ -27347,7 +27350,13 @@ var FLSP = {
     win: function (r) { return 30 + 9 + r() * 10; }, grow: [4, 6], bloom: [14, 18], mMin: 0.18, sMax: 0.3, sMin: 0 },
   viol: { name: "البنفسج البري والنعناع", item: "fl_viol", ic: "#8a5cc0", n: 40,
     info: "بنفسج صغير بأوراق على شكل قلب، أو سنابل نعناع بري بزهر ليلكي ورائحة عشبية رطبة. يحب الظل والتربة الطينية.",
-    win: function (r) { return 30 + 19 + r() * 3; }, grow: null, bloom: [12, 16], mMin: 0.4, sMax: 1, sMin: 0.25 }
+    win: function (r) { return 30 + 19 + r() * 3; }, grow: null, bloom: [12, 16], mMin: 0.4, sMax: 1, sMin: 0.25 },
+  // الورد البري (v65): شجيرة أغصانها مقوسة شائكة، تبقى طوال السنة. تورق أول الربيع، تزهر من آخر الربيع لمنتصف الصيف،
+  //   تسقط بتلاتها فتعقد ثمار الورد (خضراء ثم برتقالية ثم حمراء)، تصفر أوراقها وتسقط في الخريف، وتبقى أغصانها العارية
+  //   وثمارها الذابلة تحت الثلج في الشتاء. ثلاثة ألوان: وردي (ورد الكلب)، أبيض، أحمر.
+  rose: { name: "الورد البري", item: "fl_rose", ic: "#f2a8bc", n: 60, W: 40, H: 32,
+    info: "وردة برية بخمس بتلات وقلب أصفر من شجيرة شائكة. رائحتها خفيفة حلوة، وتذبل بعد يوم من قطفها.",
+    win: function (r) { return 2 + r() * 6; }, grow: [14, 20], bloom: [12, 18], mMin: 0.22, sMax: 0.78, sMin: 0 }
 };
 var FLK = Object.keys(FLSP), FL = [], FLS = { soil: -1, acc: 0 }, FLW_TREES = null;
 // عناصر القطف (نسخ لكل نوع)
@@ -27390,23 +27399,27 @@ function flBuild() {
     if (sp == "cows") return q.ms >= 0.5 && q.sh >= 0.06 && q.sh <= 0.6;
     if (sp == "marsh") return q.ms >= 0.74;
     if (sp == "daisy") return q.sh < 0.1 && q.ms >= 0.22 && q.ms < 0.66;
+    if (sp == "rose") return q.ms < 0.8 && q.sh < 0.75;   // الورد البري: في كل مكان تقريبًا، إلا الطين المشبع والظل الكثيف
     return q.sh >= 0.42 && q.ms >= 0.45; // viol
   }
-  var want = { anem: 46, cows: 40, marsh: 30, daisy: 52, viol: 42 }, si = 0;
+  var want = { anem: 46, cows: 40, marsh: 30, daisy: 52, viol: 42, rose: 1500 }, si = 0, FH = {}, ROSET = [], nr = 0;
+  var OH = {}; OBJS.forEach(function (o) { if (o.F) return; var k = Math.floor(o.x / 16) + "," + Math.floor(o.y / 16); (OH[k] = OH[k] || []).push(o); });   // FH: شبكة للبحث السريع عن الجيران
   FLK.forEach(function (sp) {
     var L = cand.filter(function (q) { return ok(sp, q); }), n = 0, tries = 0;
-    while (n < want[sp] && L.length && tries < 4000) {
+    while (n < want[sp] && L.length && tries < (sp == "rose" ? 14000 : 4000)) {
       tries++; var q = L[Math.floor(rng() * L.length)];
-      if (vn(q.x / 70, q.y / 70, 1800 + si) < 0.45 && rng() < 0.85) continue; // تنبت في رقع، لا متناثرة بالتساوي
-      var bad = false;
-      for (i = 0; i < FL.length && !bad; i++) if (Math.abs(FL[i].x - q.x) < 9 && Math.abs(FL[i].y - q.y) < 9) bad = true;
-      for (i = 0; i < OBJS.length && !bad; i++) if (Math.abs(OBJS[i].x - q.x) < 8 && Math.abs(OBJS[i].y - q.y) < 8) bad = true;
+      if (vn(q.x / 70, q.y / 70, 1800 + si) < (sp == "rose" ? 0.3 : 0.45) && rng() < 0.85) continue; // تنبت في رقع، لا متناثرة بالتساوي
+      var bad = false, sep = sp == "rose" ? 13 : 9;
+      for (var gx = -1; gx <= 1 && !bad; gx++) for (var gy = -1; gy <= 1 && !bad; gy++) { var B = FH[(Math.floor(q.x / 16) + gx) + "," + (Math.floor(q.y / 16) + gy)]; if (B) for (i = 0; i < B.length && !bad; i++) { var f = B[i], sp2 = sp == "rose" || f.sp == "rose" ? sep : 9; if (Math.abs(f.x - q.x) < sp2 && Math.abs(f.y - q.y) < sp2 * 0.7) bad = true; } }
+      for (gx = -1; gx <= 1 && !bad; gx++) for (gy = -1; gy <= 1 && !bad; gy++) { var OB = OH[(Math.floor(q.x / 16) + gx) + "," + (Math.floor(q.y / 16) + gy)]; if (OB) for (i = 0; i < OB.length && !bad; i++) if (Math.abs(OB[i].x - q.x) < 8 && Math.abs(OB[i].y - q.y) < 8) bad = true; }
       if (bad) continue;
       var R = mul(hs(sp) + FL.length * 131 + 7), S = FLSP[sp];
       var e = S.win(R), g = S.grow ? S.grow[0] + R() * (S.grow[1] - S.grow[0]) : (60 + R() * 7) - e;
       var p = { i: FL.length, sp: sp, v: R() < 0.5 ? 1 : 0, x: q.x, y: q.y, ms: q.ms, sh: q.sh, e: e, g: g, b: S.bloom[0] + R() * (S.bloom[1] - S.bloom[0]),
         n: 3 + Math.floor(R() * 4), sd: Math.floor(R() * 1e6), str: 0, cut: 0, dead: 0 };
-      FL.push(p); n++;
+      if (sp == "rose") { var rv = R(); p.v = rv < 0.55 ? 0 : rv < 0.8 ? 1 : 2; p.n = 7 + Math.floor(R() * 9); p.cn = 4 + Math.floor(R() * 4); p.sz = 0.75 + R() * 0.3;
+        p.vi = nr++ % 80; var T0 = ROSET[p.vi]; if (T0) { p.v = T0.v; p.n = T0.n; p.cn = T0.cn; p.sz = T0.sz; p.sd = T0.sd; } else ROSET[p.vi] = p; }   // 80 شكلًا مشتركًا: رسم أقل وذاكرة أقل
+      FL.push(p); n++; var hk = Math.floor(q.x / 16) + "," + Math.floor(q.y / 16); (FH[hk] = FH[hk] || []).push(p);
       OBJS.push({ it: { flw: 1, id: "flw" + p.i, size: 6 }, x: p.x, y: p.y, F: p });
     }
     si++;
@@ -27414,7 +27427,28 @@ function flBuild() {
 }
 // ---- الحالة ----
 //   st: 0 خامل · 1 بزوغ · 2 أوراق · 3 برعم · 4 متفتح · 5 ذبول · 6 اصفرار الأوراق
+// الورد البري: 8 أغصان عارية · 1 تورق · 2 أوراق · 3 براعم · 4 متفتح · 5 تتساقط بتلاته · 7 ثمار · 6 أوراق تصفر وتسقط
+function flStageRose(p, D) {
+  var t = D - p.e;
+  if (D >= 88 || t < 0) return { st: 8 };
+  if (t < 4) return { st: 1, k: t / 4 };
+  if (t < p.g || (p.dead && D < 70)) return { st: 2, k: 0 };
+  if (p.dead) return { st: 6, k: Math.min(1, (D - 70) / 18) };
+  var b1 = p.g + 2, bEnd = b1 + Math.max(0, p.b - p.str);
+  if (t < b1) return { st: 3, k: (t - p.g) / 2 };
+  if (t < bEnd) return { st: 4, k: (t - b1) / Math.max(0.1, bEnd - b1) };
+  if (t < bEnd + 3) return { st: 5, k: (t - bEnd) / 3 };
+  if (D < 70) return { st: 7, k: 0 };
+  return { st: 6, k: Math.min(1, (D - 70) / 18) };
+}
+function flRoseHip(p, D) { // لون ثمرة الورد حسب اليوم (0 لا ثمار، 1 خضراء، 2 برتقالية، 3 حمراء، 4 ذابلة داكنة)
+  if (p.dead) return 0;
+  var t = D - p.e, bEnd = p.g + 2 + Math.max(0, p.b - p.str) + 2;
+  if (D >= 112 || (D < 88 && t < bEnd)) return 0;
+  return D >= 92 ? 4 : D >= 64 ? 3 : D >= 54 ? 2 : 1;
+}
 function flStage(p, D) {
+  if (p.sp == "rose") return flStageRose(p, D);
   var t = D - p.e; if (t < 0 || D >= 90) return { st: 0 };
   if (t < p.g) { var k = t / p.g; return { st: k < 0.3 ? 1 : k < 0.72 ? 2 : 3, k: k }; }
   if (p.dead) { var w0 = t - p.dead; return w0 < 3 ? { st: 5, k: w0 / 3 } : w0 < 6 ? { st: 6, k: (w0 - 3) / 3 } : { st: 0 }; }
@@ -27430,7 +27464,8 @@ function flHourly(hrs) {
   var D = flD();
   FL.forEach(function (p) {
     var S = flStage(p, D);
-    if (S.st == 0) { if (D < p.e && (p.str || p.cut || p.dead)) { p.str = 0; p.cut = 0; p.dead = 0; } return; } // دورة جديدة
+    if ((S.st == 0 || p.sp == "rose") && D < p.e && (p.str || p.cut || p.dead)) { p.str = 0; p.cut = 0; p.dead = 0; } // دورة جديدة
+    if (S.st == 0) return;
     if (S.st > 4) return;
     var C = flCond(p, D), sp = FLSP[p.sp], sev = 0;
     if (C.m < sp.mMin) sev += (sp.mMin - C.m) * 3 + 0.25;            // عطش
@@ -27583,31 +27618,119 @@ function flPaint(p, S, nOpen, wilt) {
   });
   g.putImageData(id, 0, 0); return cv;
 }
+// ---- رسم الورد البري (40×32 بكسل = 10×8 وحدات، 4 بكسل لكل وحدة مثل أغراض المطبخ) ----
+//   الضوء من اليمين (الشمس)، والأغصان مقوسة تتدلى أطرافها، والأوراق مجموعات صغيرة على الأغصان.
+var FLROSEC = [[[214, 134, 156], [240, 170, 188], [252, 214, 224]], [[206, 202, 192], [238, 236, 228], [254, 254, 250]], [[156, 32, 56], [202, 60, 86], [232, 108, 128]]];
+var FLHIPC = [null, [[86, 116, 48], [118, 150, 64]], [[184, 96, 34], [222, 134, 52]], [[160, 34, 30], [208, 64, 50]], [[92, 36, 36], [124, 56, 48]]];
+function flPaintRose(p, S, nOpen, hip, snow) {
+  var W = 40, H = 32, cv = mk(W, H), g = cv.getContext("2d"), id = g.createImageData(W, H), Dd = id.data, R = mul(p.sd), i, j;
+  function P(x, y, c, a) { x = Math.round(x); y = Math.round(y); if (x < 0 || y < 0 || x >= W || y >= H) return; var k = (y * W + x) * 4; Dd[k] = c[0]; Dd[k + 1] = c[1]; Dd[k + 2] = c[2]; Dd[k + 3] = a == null ? 255 : a; }
+  function A(x, y) { x = Math.round(x); y = Math.round(y); return x >= 0 && y >= 0 && x < W && y < H ? Dd[(y * W + x) * 4 + 3] : 0; }
+  var st = S.st, k = S.k || 0, by = H - 3, cx = W / 2, sz = p.sz || 0.9, PC = FLROSEC[p.v || 0];
+  // ظل خفيف تحت الشجيرة (الشمس من اليمين فيميل لليسار)
+  for (i = -12; i <= 9; i++) for (j = -1; j <= 1; j++) if (i * i / 110 + j * j / 2.2 < 1) P(cx + i, by + 1 + j, [0, 0, 0], 38);
+  // الأغصان
+  // شجيرة قبّية: أغصان كثيرة من قاعدة واحدة تصعد وتنحني للخارج (الخارجية أوطأ وأبعد)، ولكل غصن فرع جانبي قصير
+  var canes = [], cn = (p.cn || 5) + 3;
+  for (i = 0; i < cn; i++) {
+    var d = cn == 1 ? 0 : (i / (cn - 1)) * 2 - 1, r = R(), r2 = R();
+    canes.push({ bx: cx + (r - 0.5) * 6, hc: (13 + r2 * 9) * sz * (1 - 0.42 * d * d), reach: (d * 15 + (r - 0.5) * 5) * sz, pts: [] });
+  }
+  var nMain = canes.length;
+  for (i = 0; i < nMain; i++) { var c0 = canes[i], tt = 0.35 + R() * 0.25, u0 = tt * 1.55;
+    canes.push({ bx: c0.bx + c0.reach * tt, by0: by - c0.hc * (1 - (u0 - 1) * (u0 - 1)), hc: (3 + R() * 4) * sz, reach: (c0.reach >= 0 ? 1 : -1) * (4 + R() * 5) * sz, pts: [], side: 1 }); }
+  var old = st == 8 || st == 6, caneC = old ? [[78, 50, 44], [112, 76, 60]] : [[74, 86, 44], [104, 112, 58]];
+  canes.forEach(function (c) {
+    var lx = null, ly = null;
+    for (var s = 0; s <= 60; s++) {
+      var t = s / 60, u = t * 1.55, x = c.bx + c.reach * t, y = (c.by0 != null ? c.by0 : by) - c.hc * (1 - (u - 1) * (u - 1));
+      var rx = Math.round(x), ry = Math.round(y);
+      if (rx === lx && ry === ly) continue; lx = rx; ly = ry;
+      c.pts.push({ x: rx, y: ry, t: t });
+      P(rx, ry, c.reach >= 0 ? caneC[1] : caneC[0]);
+      if (old && R() < 0.12) P(rx + (R() < 0.5 ? -1 : 1), ry, [64, 34, 30]); // شوك
+    }
+  });
+  // الأوراق: مجموعات صغيرة على الأغصان، فاتحة من جهة الشمس (اليمين)
+  var dens = st == 8 ? 0 : st == 1 ? 0.25 + 0.5 * k : st == 6 ? 1 - k * 0.85 : 1, yel = st == 6 ? 0.25 + 0.7 * k : 0;
+  var LR = [[26, 52, 36], [40, 76, 42], [62, 104, 50], [96, 140, 62]], YR = [[120, 96, 40], [168, 136, 52], [204, 170, 70], [228, 200, 96]];
+  function lc(n) { var a = LR[n], b = YR[n]; if (st == 1) a = flCol(a, 0.35, [150, 196, 96]); return flCol(a, yel, b); }
+  if (dens > 0) canes.forEach(function (c) {
+    c.pts.forEach(function (q, qi) {
+      if (q.t < (c.side ? 0.05 : 0.15)) return;
+      if (R() > dens * 0.85) return;
+      var sd = R() < 0.5 ? -1 : 1, lit = (q.x - cx) / 20 - (q.y - by) / 40 > 0.35;   // جهة الشمس (اليمين والأعلى) أفتح
+      P(q.x - 1, q.y, lc(0)); P(q.x, q.y - 1, lc(lit ? 2 : 1)); P(q.x + 1, q.y - 1, lc(lit ? 3 : 2));
+      if (R() < 0.75) { P(q.x + sd, q.y + 1, lc(1)); P(q.x + sd + 1, q.y + 1, lc(lit ? 2 : 1)); }
+      if (R() < 0.45) { P(q.x, q.y - 2, lc(lit ? 3 : 2)); P(q.x - 1, q.y - 1, lc(1)); }
+    });
+  });
+  // أماكن الزهور/الثمار: في الأجزاء العليا والخارجية من الأغصان
+  var spots = [];
+  canes.forEach(function (c) { c.pts.forEach(function (q) { if (q.t > 0.32 && q.t < 0.95) spots.push(q); }); });
+  for (i = spots.length - 1; i > 0; i--) { j = Math.floor(R() * (i + 1)); var tq = spots[i]; spots[i] = spots[j]; spots[j] = tq; }
+  var chosen = [];
+  for (i = 0; i < spots.length && chosen.length < p.n; i++) { var q = spots[i], near = false; for (j = 0; j < chosen.length; j++) if (Math.abs(chosen[j].x - q.x) < 3 && Math.abs(chosen[j].y - q.y) < 3) near = true; if (!near) chosen.push(q); }
+  var left = p.n - p.cut;
+  chosen.forEach(function (q, fi) {
+    var fx = q.x, fy = q.y - 1;
+    if (st == 3) { if (fi < left) { P(fx, fy, [96, 128, 56]); P(fx, fy - 1, flCol(PC[1], 0.3 * (1 - k), [120, 150, 70])); } return; }
+    if (st == 4 && fi < nOpen) {
+      var sh = PC[0], md = PC[1], lt = PC[2];
+      P(fx - 1, fy - 1, md); P(fx, fy - 1, lt); P(fx + 1, fy - 1, lt); P(fx - 1, fy, sh); P(fx + 1, fy, lt); P(fx - 1, fy + 1, sh); P(fx, fy + 1, md); P(fx + 1, fy + 1, md);
+      P(fx, fy, [232, 194, 62]);
+      if (fi % 4 == 1) { P(fx, fy - 2, md); P(fx + 2, fy, md); }
+      return;
+    }
+    if (st == 5 && fi < nOpen) { // بتلات ذابلة متساقطة
+      var wc = flCol(PC[1], 0.35 + 0.4 * k, [170, 140, 110]);
+      if (R() > k * 0.8) P(fx - 1, fy, wc); if (R() > k) P(fx + 1, fy, flCol(wc, 0.2, [220, 200, 180]));
+      P(fx, fy, [150, 130, 60]);
+      return;
+    }
+    if (hip && fi < left) { var HC = FLHIPC[hip]; P(fx, fy, HC[1]); P(fx, fy + 1, HC[0]); if (hip >= 3) P(fx, fy - 1, [44, 30, 26]); }
+  });
+  // بتلات على الأرض بعد التفتح
+  if (st == 5 || (st == 7 && hip == 1)) for (i = 0; i < Math.min(14, p.n); i++) if (R() < 0.6) P(cx + (R() - 0.5) * 18, by + Math.round(R() * 2) - 1, flCol(PC[1], 0.3, [200, 180, 160]));
+  // الثلج: يستقر على الأسطح العليا للأغصان والأوراق
+  if (snow > 0.05) {
+    var top = [];
+    for (j = 1; j < H; j++) for (i = 0; i < W; i++) if (A(i, j) > 200 && A(i, j - 1) < 100) top.push([i, j]);
+    top.forEach(function (q) { if (R() < snow * 0.95) { P(q[0], q[1], R() < 0.3 ? [198, 210, 226] : [238, 243, 250]); if (snow > 0.55 && R() < snow - 0.3) P(q[0], q[1] - 1, [248, 250, 254]); } });
+  }
+  g.putImageData(id, 0, 0); return cv;
+}
+var FLCN = 0;
 function flSprite(p, S) {
-  var nOpen = S.st == 4 || S.st == 5 ? p.n - p.cut : 0, wilt = S.st >= 5;
-  var key = p.i + "|" + S.st + "|" + (S.st == 1 || S.st == 2 || S.st >= 5 ? Math.floor(S.k * 4) : 0) + "|" + p.cut;
+  var nOpen = S.st == 4 || S.st == 5 ? p.n - p.cut : 0, wilt = S.st >= 5, rose = p.sp == "rose";
+  var hip = rose ? flRoseHip(p, flD()) : 0, sn = rose ? Math.round(Math.max(0, Math.min(1, groundSnowAt(p.x, p.y))) * 4) / 4 : 0;
+  var key = (rose ? "R" + p.vi : p.i) + "|" + S.st + "|" + (S.st == 1 || S.st == 2 || S.st >= 5 ? Math.floor(S.k * 4) : 0) + "|" + p.cut + (rose ? "|" + hip + "|" + sn : "");
   var c = FLC[key]; if (c) return c;
-  var ks = Object.keys(FLC); if (ks.length > 300) FLC = {};
-  return (FLC[key] = flPaint(p, { st: S.st, k: S.st >= 5 || S.st <= 2 ? Math.floor(S.k * 4) / 4 + 0.125 : S.k }, nOpen, wilt));
+  if (++FLCN > 900) { FLC = {}; FLCN = 0; }
+  var S2 = { st: S.st, k: S.st >= 5 || S.st <= 2 ? Math.floor(S.k * 4) / 4 + 0.125 : S.k };
+  return (FLC[key] = rose ? flPaintRose(p, S2, nOpen, hip, sn) : flPaint(p, S2, nOpen, wilt));
 }
 var _drawObjFLW = drawObj;
 drawObj = function (o) {
   if (!o.it || !o.it.flw) { _drawObjFLW(o); return; }
   var S = flStage(o.F, flD()); if (S.st == 0) return;
-  var c = flSprite(o.F, S), sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(c, o.x - FLW_ / 2 / FLPX, o.y - (FLH_ - 2) / FLPX, FLW_ / FLPX, FLH_ / FLPX);
+  var c = flSprite(o.F, S), sm = ctx.imageSmoothingEnabled, sw = c.width, sh = c.height; ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(c, o.x - sw / 2 / FLPX, o.y - (sh - 2) / FLPX, sw / FLPX, sh / FLPX);
   ctx.imageSmoothingEnabled = sm;
 };
 // اللمس: معلومات الكتلة (نوعها وحالتها وتربتها)
-var FLSTN = ["", "تبزغ من الأرض", "تنمو أوراقها", "براعم مغلقة", "متفتحة", "تذبل", "أوراقها تصفر"];
+var FLSTN = ["", "تبزغ من الأرض", "تنمو أوراقها", "براعم مغلقة", "متفتحة", "تذبل", "أوراقها تصفر", "عقدت ثمار الورد", "أغصان عارية شائكة"];
+var FLHIPN = ["", "ثمار خضراء صغيرة", "ثمار برتقالية", "ثمار حمراء ناضجة", "ثمار ذابلة داكنة"];
 var _hitFLW = hitTest;
 hitTest = function (x, y) {
   var D = flD(), best = null, bd = Math.max(2.5, 10 / scale());
-  if (!bAt(x, y)) FL.forEach(function (p) { var d = Math.hypot(p.x - x, p.y - 2 - y); if (d < bd && flStage(p, D).st) { bd = d; best = p; } });
+  if (!bAt(x, y)) FL.forEach(function (p) { var ro = p.sp == "rose", d = Math.hypot(p.x - x, p.y - (ro ? 4 : 2) - y) - (ro ? 3.5 : 0); if (d < bd && flStage(p, D).st) { bd = d; best = p; } });
   if (!best) return _hitFLW(x, y);
+  if (best.sp == "rose" && groundSnowAt(best.x, best.y) > 0.5 && flStage(best, D).st == 8) return { t: "شجيرة ورد بري تحت الثلج", l: ["أغصانها العارية الشائكة مغطاة بالثلج حتى الربيع."], x: best.x, y: best.y - 4, r: 6 };
   var S = flStage(best, D), C = flCond(best, D), sp = FLSP[best.sp];
-  var nm = best.sp == "marsh" ? (best.v ? "السوسن الأصفر" : "قطيفة المستنقعات") : best.sp == "viol" ? (best.v ? "النعناع البري" : "البنفسج البري") : sp.name;
-  var l = [FLSTN[S.st] + (S.st == 4 ? " — " + (best.n - best.cut) + " من " + best.n + " سيقان مزهرة" : ""),
+  var nm = best.sp == "marsh" ? (best.v ? "السوسن الأصفر" : "قطيفة المستنقعات") : best.sp == "viol" ? (best.v ? "النعناع البري" : "البنفسج البري") : best.sp == "rose" ? ["الورد البري الوردي (ورد الكلب)", "الورد البري الأبيض", "الورد البري الأحمر"][best.v || 0] : sp.name;
+  var hp = best.sp == "rose" ? flRoseHip(best, D) : 0;
+  var l = [FLSTN[S.st] + (S.st == 4 ? " — " + (best.n - best.cut) + " من " + best.n + (best.sp == "rose" ? " وردة متفتحة" : " سيقان مزهرة") : "") + (hp ? " · " + FLHIPN[hp] : ""),
     "التربة: " + (C.m > 0.75 ? "مشبعة بالماء" : C.m > 0.5 ? "رطبة" : C.m > 0.3 ? "نصف جافة" : "جافة") + " · الظل: " + (C.s > 0.6 ? "كثيف" : C.s > 0.3 ? "متوسط" : C.s > 0.1 ? "خفيف" : "شمس مباشرة")];
   if (best.str > 1 && S.st <= 4) l.push("النبتة مجهدة: " + (C.m < sp.mMin ? "عطشى" : C.s > sp.sMax ? "الظل أكثر مما تحتمل" : C.s < sp.sMin ? "الشمس أكثر مما تحتمل" : "مرّت بأيام صعبة"));
   return { t: nm, l: l, x: best.x, y: best.y - 2, r: 4 };
@@ -27629,6 +27752,9 @@ function flIcon(k, f, v) {
   else if (k == "cows") { [[-3, 0], [0, 1], [3, 0], [-2, 3], [2, 3], [0, 4]].forEach(function (o) { Rc(hx + o[0] - 1, hy + o[1], 2, 3, fc([246, 206, 60])); P(hx + o[0], hy + o[1] + 2, fc([222, 136, 40])); }); }
   else if (k == "marsh") { if (v) { Rc(hx - 1, hy - 4, 3, 3, fc([246, 214, 56])); Rc(hx - 4, hy - 1, 3, 3, fc([246, 214, 56])); Rc(hx + 2, hy - 1, 3, 3, fc([246, 214, 56])); Rc(hx - 1, hy - 1, 3, 3, fc([150, 96, 40])); Rc(13, 14, 2, 14, fc([66, 118, 78])); }
     else { Rc(hx - 4, hy - 3, 9, 6, fc([252, 204, 26])); Rc(hx - 2, hy - 1, 5, 3, fc([216, 150, 20])); Rc(hx - 3, hy - 3, 3, 1, fc([255, 238, 140])); } }
+  else if (k == "rose") { var PCi = FLROSEC[v || 0]; Rc(12, 22, 4, 2, fc([58, 98, 46])); Rc(16, 17, 4, 2, fc([82, 126, 58])); P(14, 25, fc([96, 52, 44])); P(16, 21, fc([96, 52, 44]));
+    [[0, -3], [3, -1], [2, 3], [-2, 3], [-3, -1]].forEach(function (o, oi) { Rc(hx + o[0] - 2, hy + o[1] - 2, 4, 4, fc(PCi[oi == 0 || oi == 1 ? 2 : oi == 4 ? 1 : 0])); });
+    Rc(hx - 1, hy - 1, 3, 3, fc([230, 192, 64])); P(hx, hy, fc([196, 146, 40])); }
   else if (k == "daisy") { for (i = 0; i < 12; i++) { var a = i / 12 * 6.28; Rc(hx + Math.round(Math.cos(a) * 4) - 1, hy + Math.round(Math.sin(a) * 4) - 1, 2, 2, fc([250, 250, 246])); } Rc(hx - 2, hy - 2, 4, 4, fc([232, 186, 36])); }
   else { if (v) { for (i = 0; i < 6; i++) Rc(hx - 1, hy + i, 3, 1, fc(i % 2 ? [200, 172, 216] : [180, 150, 204])); Rc(12, 20, 3, 2, fc([98, 148, 80])); Rc(17, 22, 3, 2, fc([98, 148, 80])); }
     else { Rc(hx - 2, hy - 2, 3, 3, fc([122, 74, 176])); Rc(hx + 1, hy - 2, 3, 3, fc([122, 74, 176])); Rc(hx - 1, hy + 1, 3, 3, fc([158, 120, 208])); P(hx, hy, [240, 236, 240]); Rc(11, 24, 4, 3, fc([46, 100, 46])); } }
@@ -27654,6 +27780,705 @@ fuLoad = function (d) {
   (d.flw.p || []).forEach(function (q, i) { var p = FL[i]; if (!p || !q) return; p.str = +q[0] || 0; p.cut = Math.min(p.n, +q[1] || 0); p.dead = +q[2] || 0; });
 };
 try { flBuild(); } catch (e) { try { console.error(e); } catch (e2) {} }
+// ======================================================================
+// ---- غابة الصفصاف (v65): أغراض الأرض مرسومة بالكود بدقة أغراض المطبخ (4 بكسل لكل وحدة عالم) ----
+//   الصخور والحجارة والحصى والبرك وآثار الكلب (OUTDOOR.items فيها px)، والفطر الحي، وبقع الوحل والبقع الجافة،
+//   وآثار الأقدام الموحلة. الشمس من اليمين في كل الرسم (مثل الأشجار والبيوت)، والظل الملامس للأرض يميل لليسار.
+// ======================================================================
+var GB4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+function gpxBay(x, y) { return (GB4[(y & 3) * 4 + (x & 3)] + 0.5) / 16; }
+function gpxCv(W, H, fn) {
+  var cv = mk(W, H), g = cv.getContext("2d"), im = g.createImageData(W, H), D = im.data;
+  function P(x, y, c, a) { x = Math.round(x); y = Math.round(y); if (x < 0 || y < 0 || x >= W || y >= H) return; var k = (y * W + x) * 4; D[k] = c[0]; D[k + 1] = c[1]; D[k + 2] = c[2]; D[k + 3] = a == null ? 255 : a; }
+  function A(x, y) { return x >= 0 && y >= 0 && x < W && y < H ? D[(y * W + x) * 4 + 3] : 0; }
+  fn(P, A, D);
+  g.putImageData(im, 0, 0); return cv;
+}
+// درجات لون بتدرج دافئ في الضوء وبارد في الظل
+var GPX_STONE = [
+  [[40, 42, 52], [62, 64, 74], [88, 88, 94], [116, 114, 114], [146, 142, 136], [176, 170, 158], [204, 198, 182]],   // رمادي
+  [[54, 44, 42], [82, 68, 60], [112, 96, 82], [142, 124, 104], [170, 152, 126], [196, 180, 150], [220, 206, 176]],   // حجر رملي
+  [[30, 34, 44], [46, 52, 62], [66, 72, 82], [90, 96, 104], [116, 122, 126], [146, 150, 150], [176, 178, 174]]];   // أردوازي داكن
+var GPX_MOSS = [[36, 60, 34], [52, 86, 40], [80, 116, 50], [116, 146, 66]], GPX_SNOW = [[150, 166, 194], [194, 206, 224], [232, 238, 248], [250, 252, 255]];
+// صخرة: قبة بأوجه مكسورة (كل وجه يميل باتجاه مختلف)، تضاء من اليمين والأعلى، وطحلب على جهة الظل العليا
+function gpxRockPaint(seed, wU, hk, opt, snow) {
+  // نموذج ثلاثي الأبعاد صغير: نصف مجسم بيضاوي على الأرض، تقطعه مستويات مائلة فتصير له أوجه مكسورة مسطحة.
+  // يُرسم من الخلف إلى الأمام (منظور ثلاثة أرباع: العمق على محور y والارتفاع للأعلى)، ويضاء من أعلى اليمين.
+  var R = mul(seed), A = wU * 2, B = A * 0.5, C = Math.max(3, wU * 4 * hk);
+  var pad = Math.ceil(C * 0.45) + 3, W = Math.ceil(A * 2.25) + pad + 4, H = Math.ceil(C * 1.08 + B * 2) + 4;
+  var cx = pad + A * 1.12 + 1, base = H - 2, gy0 = base - B;
+  var pal = GPX_STONE[opt.pal || 0], NF = opt.facets || 6, PL = [], i;
+  var ph = R() * 6.28, ph2 = R() * 6.28, mossS = seed % 977;
+  for (i = 0; i < NF; i++) {
+    var th = (i + R() * 0.8) / NF * 6.28, el = 0.25 + R() * 0.9, ce = Math.cos(el);
+    var px = A * ce * Math.cos(th), py = B * ce * Math.sin(th), pz = C * Math.sin(el);
+    var nx = px / (A * A), ny = py / (B * B), nz = pz / (C * C);
+    var k0 = 1.02 + R() * 0.06;   // المستوى خارج المجسم قليلًا: يقطع قمته المدورة فقط
+    PL.push({ x: px * k0, y: py * k0, z: pz * k0, gx: -nx / nz, gy: -ny / nz, d: R() < 0.3 });
+  }
+  function rf(gx, gy) { var an = Math.atan2(gy / B, gx / A); return 1 + 0.08 * Math.sin(an * 3 + ph) + 0.05 * Math.sin(an * 5 + ph2); }
+  function hgt(gx, gy) {   // الارتفاع وأي مستوى يحكمه
+    var r = rf(gx, gy), u = gx / (A * r), v = gy / (B * r), q = 1 - u * u - v * v;
+    if (q <= 0) return null;
+    var h = C * Math.pow(q, 0.42) * 1.15, f = -1;
+    for (var j = 0; j < PL.length; j++) { var p = PL[j], z = p.z + p.gx * (gx - p.x) + p.gy * (gy - p.y); if (z < h) { h = z; f = j; } }
+    return h > 0.2 ? { h: h, f: f } : null;
+  }
+  var LX = 0.5, LY = 0.12, LZ = 0.85, LN = Math.sqrt(LX * LX + LY * LY + LZ * LZ); LX /= LN; LY /= LN; LZ /= LN;
+  var cv = gpxCv(W, H, function (P, A2) {
+    var x, y, FID = {}, gx, gy, st = 0.34;
+    // ظل ملامس للأرض، يميل لليسار
+    for (y = 0; y < H; y++) for (x = 0; x < W; x++) {
+      var su = (x - (cx - C * 0.45)) / (A * 1.05 + C * 0.3), sv = (y - gy0) / (B * 1.08);
+      if (su * su + sv * sv < 1) P(x, y, [0, 0, 0], 64);
+    }
+    for (gy = -B * 1.15; gy <= B * 1.15; gy += st) for (gx = -A * 1.15; gx <= A * 1.15; gx += st) {
+      var s = hgt(gx, gy); if (!s) continue;
+      var e = 0.3, sx1 = hgt(gx + e, gy), sy1 = hgt(gx, gy + e);
+      var dhx = sx1 ? (sx1.h - s.h) / e : -C / A * 2, dhy = sy1 ? (sy1.h - s.h) / e : -C / B * 2;
+      var nn = Math.sqrt(dhx * dhx + dhy * dhy + 1), nX = -dhx / nn, nY = -dhy / nn, nZ = 1 / nn;
+      var L = nX * LX + nY * LY + nZ * LZ, b = 0.16 + 0.82 * Math.max(0, L);
+      var X = Math.floor(cx + gx), Y = Math.floor(gy0 + gy - s.h);
+      var n = pal.length, idx = Math.floor(b * n + (gpxBay(X, Y) - 0.5) * 0.8);
+      var fid = s.f + 1, crack = s.f >= 0 && (PL[s.f].d || opt.cracks);
+      idx = Math.max(0, Math.min(n - 1, idx));
+      var col = pal[idx], sn = 0;
+      if (opt.moss && nZ > 0.55 && nX < 0.2 && vn((X + mossS) / 3.2, Y / 3.2, 7101) > 0.62 - opt.moss * 0.14)
+        col = GPX_MOSS[Math.max(0, Math.min(3, Math.floor(b * 4)))];
+      else if (opt.lichen && idx >= 3 && h2(X + seed, Y, 7202) < 0.04) col = [196, 198, 164];
+      if (snow > 0.05 && nZ > 0.95 - snow * 0.75 + 0.18 * (vn(X / 2.2, Y / 2.2, seed % 911) - 0.5))
+        { col = GPX_SNOW[Math.max(0, Math.min(3, Math.floor(b * 4 + 0.6 + (gpxBay(X, Y) - 0.5) * 0.7)))]; sn = 1; }
+      var G = Math.floor(gy0 + gy), fv = sn ? 0 : fid * (crack ? -1 : 1);
+      P(X, Y, col); P(X, Y + 1, col); FID[X + "," + Y] = fv; FID[X + "," + (Y + 1)] = fv;
+      if (G > Y + 1) {   // الوجه الأمامي الشبه عمودي حتى الأرض: يضاء بزاوية جانبه
+        var hl = Math.sqrt(dhx * dhx + dhy * dhy) || 1, bv = 0.1 + 0.7 * Math.max(0, (-dhx / hl) * LX + (-dhy / hl) * 0.55);
+        for (var yy = Y + 2; yy <= G; yy++) { var iv = Math.max(0, Math.min(n - 1, Math.floor((bv - (yy - Y) * 0.025) * n + (gpxBay(X, yy) - 0.5) * 0.8))); P(X, yy, pal[iv]); FID[X + "," + yy] = 0; }
+      }
+    }
+    // شقوق: حد بين وجهين أحدهما متشقق → خط داكن بدرجة واحدة
+    for (y = 1; y < H; y++) for (x = 1; x < W; x++) {
+      var a0 = FID[x + "," + y], a1 = FID[x + "," + (y - 1)], a2 = FID[(x - 1) + "," + y];
+      if (a0 == null || a1 == null || a2 == null) continue;
+      if (a0 && a1 && a2 && ((a0 != a1 && (a0 < 0 || a1 < 0)) || (a0 != a2 && (a0 < 0 || a2 < 0)))) P(x, y, pal[1]);
+    }
+    // حافة سفلية داكنة حيث تلامس الأرض
+    for (x = 0; x < W; x++) for (y = H - 1; y >= 0; y--) if (A2(x, y) == 255) { P(x, y, pal[0]); break; }
+  });
+  cv._gx = cx; cv._gy = base + 1; cv._ryf = B / 4; cv._rx = A / 4;
+  return cv;
+}
+// حجر صغير وحصاة: أملس بلا أوجه، ثلاث درجات ولمعة صغيرة
+function gpxPebblePaint(seed, wU, palI) {
+  var R = mul(seed), w = Math.max(2, Math.round(wU * 4)), h = Math.max(2, Math.round(w * (0.55 + R() * 0.2))), W = w + 3, H = h + 2;
+  var pal = GPX_STONE[palI], tone = R() < 0.3 ? 1 : 0;
+  var cv = gpxCv(W, H, function (P) {
+    for (var x = 0; x < w + 2; x++) P(x, H - 1, [0, 0, 0], 60);   // ظل خفيف
+    for (var y = 0; y < h; y++) for (x = 0; x < w; x++) {
+      var u = (x + 0.5 - w / 2) / (w / 2), v = (y + 0.5 - h / 2) / (h / 2); if (u * u + v * v > 1.05) continue;
+      var b = 0.55 + 0.45 * (u * 0.6 - v * 0.6), i = Math.max(1, Math.min(5, Math.floor(b * 5 + (gpxBay(x, y) - 0.5) * 0.8) + 1 + tone));
+      P(x + 2, y, pal[i]);
+    }
+    if (w >= 4) P(2 + Math.round(w * 0.65), Math.round(h * 0.25), pal[6]);
+  });
+  cv._gx = 2 + w / 2; cv._gy = H; return cv;
+}
+// بركة صغيرة (بدقة العشب: بكسلان لكل وحدة): تنكمش وتجف في الأيام الجافة، وتتجمد شتاءً
+function gpxPuddlePaint(seed, lv, ice) {
+  var R = mul(seed), rx = 8 * (0.35 + 0.65 * lv), ry = rx * 0.45, W = 22, H = 12, cx = 11, cy = 6, ph = R() * 6.28;
+  var cv = gpxCv(W, H, function (P) {
+    for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) {
+      var u = (x + 0.5 - cx) / (rx + 1.6), v = (y + 0.5 - cy) / (ry + 1.2), an = Math.atan2(v, u), q = u * u + v * v, rr = 1 + 0.12 * Math.sin(an * 3 + ph);
+      if (q > rr * rr) continue;
+      var u2 = (x + 0.5 - cx) / rx, v2 = (y + 0.5 - cy) / ry, q2 = u2 * u2 + v2 * v2;
+      if (q2 > rr * rr || lv < 0.08) { P(x, y, [70, 56, 40], 200); continue; }   // حافة طين رطب
+      if (ice) P(x, y, v2 < -0.2 ? [222, 232, 244] : (h2(x, y, seed) < 0.08 ? [150, 170, 196] : [190, 206, 226]));
+      else P(x, y, v2 < -0.3 && u2 > -0.2 ? [150, 172, 190] : (v2 > 0.3 ? [52, 64, 74] : [84, 104, 118]));
+    }
+  });
+  cv._gx = cx; cv._gy = H - 2; cv._s = 2; return cv;
+}
+// آثار مخالب كلب يمشي بشكل مائل (4 بكسل لكل وحدة)
+function gpxDogPaint(seed, a) {
+  var R = mul(seed), W = 40, H = 22, dir = R() < 0.5 ? 1 : -1;
+  var cv = gpxCv(W, H, function (P) {
+    var c = [74, 58, 42], al = Math.round(200 * a);
+    for (var i = 0; i < 6; i++) {
+      var px = 4 + i * 6 + (i % 2) * 1, py = (dir > 0 ? 3 + i * 2.6 : H - 6 - i * 2.6) + (i % 2 ? 2 : -1);
+      P(px, py + 1, c, al); P(px + 1, py + 1, c, al); P(px, py + 2, c, al * 0.8); P(px + 1, py + 2, c, al * 0.8);
+      P(px - 1, py, c, al * 0.8); P(px, py - 1, c, al * 0.8); P(px + 1, py - 1, c, al * 0.8); P(px + 2, py, c, al * 0.8);
+    }
+  });
+  cv._gx = W / 2; cv._gy = H; return cv;
+}
+// ---- الصورة حسب الغرض وحالته (الثلج والرطوبة) ----
+var GPXC = {};
+function gpxKey(o) { if (o.gs == null) o.gs = Math.floor(h2(Math.round(o.x * 7), Math.round(o.y * 7), 4111) * 1e6); return o.gs; }
+function gpxImg(o) {
+  var k = o.it.px, sd = gpxKey(o), cov = o.b ? 0 : Math.max(0, groundSnowAt(o.x, o.y) - (o.sn || 0)), key, R;
+  if (k == "boulder" || k == "rock") {
+    var snq = Math.round(Math.min(1, cov * 1.4) * 3) / 3;
+    key = k + sd + "|" + snq; if (GPXC[key]) return GPXC[key];
+    R = mul(sd + 5);
+    var c = k == "boulder" ? gpxRockPaint(sd, 10 + R() * 4, 0.48 + R() * 0.14, { pal: R() < 0.6 ? 0 : (R() < 0.6 ? 1 : 2), facets: 7, moss: 0.4 + R() * 0.6, lichen: 1, cracks: R() < 0.4 }, snq)
+                         : gpxRockPaint(sd, 4 + R() * 2.2, 0.36 + R() * 0.12, { pal: R() < 0.55 ? 0 : (R() < 0.5 ? 1 : 2), facets: 5, moss: R() < 0.5 ? 0.3 : 0, lichen: 1 }, snq);
+    return (GPXC[key] = c);
+  }
+  if (k == "stone" || k == "pebble") {
+    if (cov > 0.55) return null;   // مدفون تحت الثلج: يختفي وزر التقاطه ويرجع حين يذوب
+    key = k + sd; if (GPXC[key]) return GPXC[key]; R = mul(sd + 9);
+    return (GPXC[key] = k == "stone" ? gpxPebblePaint(sd, 1.2 + R() * 0.6, R() < 0.7 ? 0 : 1) : gpxPebblePaint(sd, 0.6 + R() * 0.35, Math.floor(R() * 3)));
+  }
+  if (k == "puddle") {
+    if (cov > 0.6) return null;
+    var lv = Math.max(0, Math.min(1, (FLS.soil - 0.2) / 0.55)), ice = season == 3 || (typeof tempOut == "function" && tempOut(o.x, o.y) < 0);
+    key = k + sd + "|" + Math.round(lv * 5) + (ice ? "i" : ""); if (GPXC[key]) return GPXC[key];
+    return (GPXC[key] = gpxPuddlePaint(sd, Math.round(lv * 5) / 5, ice));
+  }
+  if (k == "dogprints") {
+    if (cov > 0.4) return null;
+    var a = Math.max(0, Math.min(1, (FLS.soil - 0.25) / 0.4)); if (a < 0.15) return null;   // تظهر في التراب الرطب فقط
+    key = k + sd + "|" + Math.round(a * 3); if (GPXC[key]) return GPXC[key];
+    return (GPXC[key] = gpxDogPaint(sd, Math.round(a * 3) / 3 * 0.8 + 0.2));
+  }
+  return null;
+}
+// أيقونة الغرض باليد (32×32)
+var GPXI = {};
+function gpxIcon(k) {
+  if (GPXI[k]) return GPXI[k];
+  var src = k == "stone" ? gpxPebblePaint(321, 4, 0) : gpxPebblePaint(654, 2.6, 1), cv = mk(32, 32), g = cv.getContext("2d");
+  g.imageSmoothingEnabled = false; var s = Math.floor(26 / Math.max(src.width, src.height)) || 1;
+  g.drawImage(src, (32 - src.width * s) / 2, (32 - src.height * s) / 2, src.width * s, src.height * s);
+  return (GPXI[k] = cv);
+}
+// الصخور تصدّ المشي من قاعدتها فقط (مثل ساق الشجرة): أمامها أو خلفها، لا ملتصقًا بها
+var GPXB = null;
+function gpxBlockList() {
+  GPXB = [];
+  OBJS.forEach(function (o) { if (!o.it || (o.it.px != "boulder" && o.it.px != "rock")) return; var c = gpxImg(o); if (!c) return; o.dz = c._ryf; GPXB.push({ o: o, rx: c._rx, ry: c._ryf }); });
+}
+function gpxBlock(x, y) {
+  if (!GPXB) gpxBlockList();
+  for (var i = 0; i < GPXB.length; i++) {
+    var b = GPXB[i], dx = x - b.o.x; if (dx < -b.rx - 3 || dx > b.rx + 3) continue;
+    var dy = y - (b.o.y - b.ry); if (dy < -b.ry - 1 || dy > b.ry + 1.6) continue;
+    var u = dx / (b.rx + 2.2), v = dy / (b.ry + 1.4); if (u * u + v * v < 1) return b.o;
+  }
+  return null;
+}
+var _bhStepToGPX = bhStepTo;
+bhStepTo = function (e, x, y) { if (!bAt(x, y) && gpxBlock(x, y) && !gpxBlock(e.x, e.y)) return -1; return _bhStepToGPX(e, x, y); };
+
+// ======================================================================
+// ---- فطر غابة الصفصاف: يطلع بعد المطر في موسمه، ينمو، ينضج، ثم يتعفن أو يذوب ----
+//   كل مستعمرة (فطريات تحت الأرض) تطرح «دفعة» حين تتشبع التربة في موسمها: نتوءات ← أزرار ← قبعات مفتوحة ← نضج ← تعفن.
+//   البرد في الشتاء يقتل الدفعة (إلا فطر المحار على ساق الصفصاف فيحب البرد). وبعد الدفعة ترتاح المستعمرة أيامًا.
+//   القطف: فطرة واحدة كل مرة تصير غرضًا باليد يذبل ويتعفن مع الوقت (أسرع في الحر). فطر الحبر يذوب حبرًا أسود بعد ساعات.
+// ======================================================================
+var MSW = { t: 0 };   // دقائق لعبة متصلة (لا تلتف مع السنة)
+var MSP = {
+  field: { name: "فطر الحقل", item: "ms_field", n: 16, ic: "#f0ece2",
+    info: "فطر أبيض بقبعة ناعمة وخياشيم وردية تصير بنية داكنة مع العمر. ينبت في العشب المفتوح بعد المطر آخر الصيف والخريف. يؤكل مطبوخًا، ويشبهه فطر سام يصفرّ لحمه إذا خُدش.",
+    win: [[44, 89]], hrs: [8, 26, 50, 84, 120], cl: [4, 9], mMin: 0.42, want: 40 },
+  ink: { name: "فطر الحبر الأشعث", item: "ms_ink", n: 12, ic: "#f2efe8",
+    info: "فطر أبيض طويل كالقلم عليه قشور شعثاء. بعد نضجه تذوب قبعته من حافتها سائلًا أسود كالحبر خلال ساعات، حتى بعد قطفه. يؤكل صغيرًا فقط.",
+    win: [[8, 26], [58, 88]], hrs: [6, 18, 32, 40, 50], cl: [3, 7], mMin: 0.38, want: 30 },
+  roll: { name: "الفطر البني ملفوف الحافة", item: "ms_roll", n: 12, ic: "#8a6440", poison: 1,
+    info: "قبعة بنية مقعرة حافتها ملفوفة للداخل، ويسودّ مكان اللمس فيها. ينبت في ظل الأشجار. سام: سمّه يتراكم في الجسم مع كل أكلة.",
+    win: [[50, 88]], hrs: [10, 30, 60, 100, 140], cl: [3, 6], mMin: 0.4, want: 40 },
+  oyster: { name: "فطر المحار", item: "ms_oyster", n: 12, ic: "#a8a094",
+    info: "رفوف رمادية على شكل المروحة تنبت على ساق الصفصاف، تحب البرد والرطوبة في الخريف والشتاء. يؤكل.",
+    win: [[68, 120], [0, 8]], hrs: [24, 60, 110, 170, 230], cl: [3, 6], mMin: 0.34, want: 26, trunk: 1 }
+};
+var MSK = Object.keys(MSP), MS = [], MSIT = {};
+MSK.forEach(function (k) { var S = MSP[k]; MSIT[k] = fuIt(S.item, "mushroom", S.name, S.ic, S.n, { info: S.info, size: 2 }); });
+function msKeyOfItem(item) { for (var i = 0; i < MSK.length; i++) if (MSP[MSK[i]].item == item) return MSK[i]; return null; }
+function msInWin(sp, D) { return MSP[sp].win.some(function (w) { return D >= w[0] && D < w[1]; }); }
+function msBuild() {
+  var rng = mul(80233), cand = [], c, r;
+  for (r = 10; r < 221; r += 2) for (c = 4; c < GW - 4; c += 2) {
+    if (c >= 2 && c <= 9) continue;
+    var j = ix(c, r); if (!baseWalk(c, r) || bgrid[j] || roadId[j] || pathG[j] || blockG[j]) continue;
+    var x = c * CS + 2 + rng() * 6, y = r * CS + 3 + rng() * 6;
+    if (x > FIELD.x - 10 && x < FIELD.x + FIELD.w + 10 && y > FIELD.y - 10 && y < FIELD.y + FIELD.h + 10) continue;
+    cand.push({ x: x, y: y, ms: flMoist0(x, y), sh: flShade0(x, y) });
+  }
+  function far(x, y) { for (var i = 0; i < OBJS.length; i++) if (Math.abs(OBJS[i].x - x) < 7 && Math.abs(OBJS[i].y - y) < 5) return false; return true; }
+  MSK.forEach(function (sp) {
+    var S = MSP[sp], n = 0, tries = 0;
+    if (S.trunk) {   // على ساق شجرة صفصاف
+      var trees = TREEL.filter(function (t) { return t.ex != "بيت شجرة"; });
+      while (n < S.want && tries < 400) { tries++;
+        var t = trees[Math.floor(rng() * trees.length)]; if (t._ms) continue; t._ms = 1;
+        var tr = TSH[t.sh].tr, side = rng() < 0.5 ? 0 : 1, ex = t.x + (side ? tr[tr.length - 1][1] : tr[0][0]) * TPX * 0.78;
+        var p = { i: MS.length, sp: sp, x: ex, y: t.y + TBY + 0.15, hy: 2.5 + rng() * 4, side: side ? 1 : -1, sd: Math.floor(rng() * 1e6), ms: flMoist0(t.x, t.y), sh: 0.8, f: null, cool: 0, t: t };
+        MS.push(p); OBJS.push({ it: { msh: 1, id: "msh" + p.i, size: 4 }, x: p.x, y: p.y, M: p }); n++;
+      }
+      return;
+    }
+    var L = cand.filter(function (q) { return sp == "field" ? q.sh < 0.3 && q.ms >= 0.32 : sp == "roll" ? q.sh >= 0.35 && q.ms >= 0.3 : q.ms >= 0.28; });
+    while (n < S.want && L.length && tries < 3000) { tries++;
+      var q = L[Math.floor(rng() * L.length)]; if (!far(q.x, q.y)) continue;
+      var p2 = { i: MS.length, sp: sp, x: q.x, y: q.y, sd: Math.floor(rng() * 1e6), ms: q.ms, sh: q.sh, f: null, cool: 0 };
+      MS.push(p2); OBJS.push({ it: { msh: 1, id: "msh" + p2.i, size: 4 }, x: p2.x, y: p2.y, M: p2 }); n++;
+    }
+  });
+}
+// البداية بلا حفظ: بعض المستعمرات في موسمها في منتصف دفعة
+function msSeed() {
+  var D = flD(), R = mul(4407);
+  MS.forEach(function (p) { var S = MSP[p.sp]; if (!msInWin(p.sp, D) || R() > 0.35) return; p.f = { t0: MSW.t - R() * S.hrs[3] * 60, n: S.cl[0] + Math.floor(R() * (S.cl[1] - S.cl[0] + 1)), cut: 0 }; });
+}
+// المرحلة: 0 لا شيء · 1 نتوءات · 2 أزرار · 3 قبعات مفتوحة · 4 ناضج · 5 يتعفن (الحبر: يذوب)
+function msStage(p) {
+  if (!p.f) return 0;
+  var h = (MSW.t - p.f.t0) / 60 * (p.f.sp || 1), H = MSP[p.sp].hrs;
+  for (var i = 0; i < 5; i++) if (h < H[i]) return i + 1;
+  return 0;
+}
+function msHourly(hrs) {
+  var D = flD(), T = typeof tempOut == "function" ? tempOut(1000, 1000) : 12;
+  MS.forEach(function (p) {
+    var S = MSP[p.sp], st = msStage(p);
+    if (p.f && (st == 0 || (season == 3 && !S.trunk) || (S.trunk && T > 24))) { p.f = null; p.cool = MSW.t + (6 + h2(p.i, Math.floor(MSW.t / 1440), 77) * 8) * 1440; return; }   // انتهت الدفعة أو قتلها البرد/الحر
+    if (p.f) { p.f.sp = FLS.soil < 0.22 ? 1.6 : 1; return; }   // الجفاف يعجّل ذبوله
+    if (MSW.t < p.cool || !msInWin(p.sp, D)) return;
+    var m = Math.max(0, Math.min(1, p.ms * 0.72 + FLS.soil * 0.5 - 0.16));
+    if (m < S.mMin) return;
+    if (S.trunk && T > 15) return;   // فطر المحار يطلع في البرد
+    if (h2(p.i * 13 + 5, Math.floor(MSW.t / 60), 991) < 0.015 * hrs) {   // ليست كلها دفعة واحدة
+      var R = mul(p.sd + Math.floor(MSW.t / 60));
+      p.f = { t0: MSW.t, n: S.cl[0] + Math.floor(R() * (S.cl[1] - S.cl[0] + 1)), cut: 0, v: Math.floor(R() * 1e5) };
+    }
+  });
+}
+// ---- القطف والغرض المقطوف ----
+function msFresh(id) {   // 0 طازج · 1 ذابل · 2 متعفن (فطر الحبر: 0 طازج · 1 يذوب · 2 ذاب حبرًا)
+  var s = FUST[id] || {}, a = s.ag || 0, k = msKeyOfItem(PKDEF[id] && PKDEF[id].item);
+  if (k == "ink") return a < 240 ? 0 : a < 600 ? 1 : 2;
+  return a < 1440 ? 0 : a < 3600 ? 1 : 2;
+}
+var MSFN = ["طازج", "ذابل", "متعفن"], MSFNI = ["طازج", "يذوب حبرًا", "ذاب حبرًا أسود"];
+function msCutTick(mins) {
+  MSK.forEach(function (k) {
+    MSIT[k].forEach(function (id) {
+      var st = FUST[id]; if (!st || !st.pk) return;
+      var w = hmWhere(id); if (!w) return;
+      var pos = prItemPos(id), T = pos && typeof tempAt == "function" ? tempAt(pos.x, pos.y) : 18, f0 = msFresh(id);
+      st.ag += mins * Math.max(0.25, Math.min(2.4, 0.5 + (T - 4) / 16));
+      var f1 = msFresh(id);
+      if (f1 != f0) { try { fuClearCache(id); } catch (e) {} FUICO2 = {}; if (w == "hand") log(MSP[k].name + " في يد ستيفن صار " + (k == "ink" ? MSFNI[f1] : MSFN[f1]) + "."); }
+    });
+  });
+}
+function msFreeId(k) { var L = MSIT[k]; for (var i = 0; i < L.length; i++) if (!hmWhere(L[i]) && !FUGONE[L[i]]) return L[i]; return null; }
+function msNear() {
+  if (!player || bAt(player.x, player.y)) return null;
+  var best = null, bd = 8;
+  MS.forEach(function (p) { var st = msStage(p); if (st < 2 || st > 4 || p.f.cut >= p.f.n) return; var d = Math.hypot(p.x - player.x, p.y - 1 - player.y); if (d < bd) { bd = d; best = p; } });
+  return best;
+}
+function msPick(p) {
+  var h = plFreeHand(); if (!h) { log("يدا ستيفن ممتلئتان."); return; }
+  var id = msFreeId(p.sp); if (!id) { log("مع ستيفن من هذا الفطر ما يكفي."); return; }
+  var st0 = msStage(p); p.f.cut++;
+  var st = fuSt(id); st.pk = 1; st.ag = st0 == 4 ? 600 : 0; st.mst = st0;
+  try { fuClearCache(id); } catch (e) {} FUICO2 = {};
+  PS.hands[h] = { key: PKDEF[id].item, id: id }; plAdvance(1);
+  log("ستيفن قطف " + MSP[p.sp].name + " من قاعدته" + (p.f.cut >= p.f.n ? " (آخر واحدة في هذه المجموعة)." : "."));
+  plHudT = 0; plActT = 0;
+}
+var _plActMS = plActions;
+plActions = function () { var a = _plActMS(), p = msNear(); if (p) a.push(["اقطف " + MSP[p.sp].name, function () { var q = msNear(); if (q) msPick(q); }, !plFreeHand(), null]); return a; };
+var _fuItNameMS = fuItName;
+fuItName = function (id) { var d = PKDEF[id], k = d && msKeyOfItem(d.item); if (!k) return _fuItNameMS(id); var f = msFresh(id); return MSP[k].name + " (" + (k == "ink" ? MSFNI[f] : MSFN[f]) + (MSP[k].poison ? " · سام" : "") + ")"; };
+// ---- الرسم (4 بكسل لكل وحدة) ----
+var MSC = {}, MSCN = 0;
+function msBody(P, sp, st, x, y, R) {   // (x,y) منتصف قاعدة الفطرة · الضوء من أعلى اليمين
+  var i, j;
+  function cap(w, h, top, cs, gill, dip) {   // قبعة قبة: عرض w، ارتفاع h، أعلاها top · cs ثلاث درجات · gill صف الخياشيم تحتها
+    var rx = w / 2, cx = x + 0.5;
+    for (j = 0; j < h; j++) { var v = 1 - j / h, hw = rx * Math.sqrt(Math.max(0.12, 1 - v * v * 0.85));
+      for (i = Math.round(cx - hw); i < Math.round(cx + hw); i++) { var u = (i + 0.5 - cx) / rx, l = u * 0.55 - v * 0.6 + 0.15 + (gpxBay(i, top + j) - 0.5) * 0.3;
+        var c = cs[l > 0.3 ? 2 : l > -0.25 ? 1 : 0]; if (dip && j == 0 && Math.abs(u) < 0.4) c = dip; P(i, top + j, c); } }
+    if (gill) for (i = Math.round(cx - rx) + 1; i < Math.round(cx + rx) - 1; i++) P(i, top + h, gill);
+  }
+  function stem(h, w, cs) { for (j = 1; j <= h; j++) for (i = 0; i < w; i++) P(x - (w >> 1) + i, y - j, cs[i == w - 1 ? 2 : i == 0 ? 0 : 1]); }
+  if (sp == "field") {
+    var FC = [[200, 192, 176], [232, 226, 212], [250, 248, 240]], FS = [[190, 182, 166], [222, 216, 202], [236, 232, 222]];
+    if (st == 1) { P(x, y - 1, FC[1]); P(x + 1, y - 1, FC[2]); P(x, y - 2, FC[2]); return; }
+    if (st == 2) { cap(5, 4, y - 4, FC, null); return; }
+    if (st == 3) { stem(3, 2, FS); cap(8, 3, y - 6, FC, [190, 126, 116]); return; }
+    if (st == 4) { stem(4, 3, FS); cap(11, 3, y - 8, [[188, 176, 156], [220, 210, 190], [238, 230, 214]], [92, 62, 50]); P(x - 4, y - 5, [70, 48, 40]); return; }
+    stem(2, 3, [[138, 124, 104], [160, 144, 122], [170, 156, 132]]); cap(9, 2, y - 4, [[96, 80, 64], [122, 104, 84], [140, 122, 98]], [60, 44, 36]); P(x - 5, y, [70, 56, 44]); P(x + 5, y - 1, [80, 64, 50]); return;
+  }
+  if (sp == "ink") {
+    var IC = [[206, 202, 194], [238, 236, 230], [252, 250, 246]];
+    if (st == 1) { for (j = 1; j <= 3; j++) { P(x, y - j, IC[1]); P(x + 1, y - j, IC[2]); } return; }
+    var hh = st == 2 ? 5 : st == 3 ? 9 : 10, top = y - hh - (st >= 3 ? 3 : 0);
+    if (st == 5) { stem(6, 2, [[196, 192, 184], [226, 222, 214], [236, 232, 224]]);
+      for (i = -2; i <= 2; i++) { P(x + i, y - 7, [36, 32, 38]); P(x + i, y - 6, i == -2 || i == 2 ? [24, 22, 28] : [56, 52, 58]); }
+      P(x - 2, y - 5, [24, 22, 28]); P(x + 2, y - 4, [24, 22, 28]); P(x + 2, y - 3, [24, 22, 28]); P(x - 3, y, [24, 22, 28], 170); P(x + 3, y, [24, 22, 28], 170); P(x - 1, y, [24, 22, 28], 120); return; }
+    if (st >= 3) stem(3, 2, [[200, 196, 186], [228, 224, 216], [238, 234, 226]]);
+    for (j = 0; j < hh; j++) { var w2 = j == 0 ? 2 : (j == 1 || st == 2 && j == hh - 1) ? 3 : 4, x0 = x - (w2 >> 1);
+      for (i = 0; i < w2; i++) { var c2 = j == 0 ? [182, 144, 100] : j == 1 ? [208, 172, 124] : IC[i == 0 ? 0 : i == w2 - 1 ? 2 : 1];
+        if (j > 2 && (i + j) % 3 == 0 && i > 0) c2 = [204, 186, 160];   // قشور شعثاء
+        P(x0 + i, top + j, c2); } }
+    if (st == 4) for (i = -2; i < 2; i++) { P(x + i, top + hh - 1, [48, 44, 50]); P(x + i, top + hh - 2, i == -2 || i == 1 ? [70, 66, 72] : [214, 210, 202]); }
+    return;
+  }
+  if (sp == "roll") {
+    var RC = [[112, 80, 52], [146, 108, 70], [178, 140, 96]];
+    if (st == 1) { P(x, y - 1, RC[1]); P(x + 1, y - 1, RC[2]); return; }
+    if (st == 2) { cap(4, 3, y - 3, RC, null); return; }
+    if (st == 3) { stem(2, 2, [[142, 114, 84], [168, 138, 104], [182, 152, 118]]); cap(7, 3, y - 5, RC, [128, 100, 68]); return; }
+    if (st == 4) { stem(3, 3, [[142, 114, 84], [168, 138, 104], [182, 152, 118]]); cap(10, 3, y - 6, RC, [176, 146, 104], [96, 68, 44]); P(x - 5, y - 4, [188, 152, 108]); P(x + 4, y - 4, [196, 162, 116]); return; }
+    stem(2, 3, [[96, 74, 56], [112, 88, 66], [120, 96, 72]]); cap(9, 2, y - 4, [[62, 46, 34], [80, 60, 44], [96, 74, 54]], [50, 38, 30]); P(x - 4, y - 4, [214, 214, 204]); P(x + 2, y - 3, [214, 214, 204]); return;
+  }
+  // oyster: رف على الساق يتجه للخارج (x موجبة للخارج): ظهر القبعة فاتح، وتحته خياشيم أدكن
+  var oc = st == 5 ? [[96, 82, 60], [128, 110, 78], [152, 134, 96]] : [[100, 94, 90], [146, 138, 128], [188, 180, 168]];
+  var wd = [2, 4, 6, 8, 8][st - 1];
+  for (i = 0; i < wd; i++) { var lift = Math.round(Math.sin((i + 0.5) / wd * 3.14) * (wd > 4 ? 1.5 : 0.6)); P(x + i, y - 1 - lift, oc[2]); P(x + i, y - lift, oc[1]); if (wd >= 4) P(x + i, y + 1 - lift, i % 2 ? oc[0] : [118, 110, 104]); }
+  if (st == 5) { P(x + 2, y - 1, [210, 214, 200]); P(x + 5, y, [210, 214, 200]); }
+}
+function msSprite(p, st) {
+  var snq = p.sp == "oyster" ? Math.round(Math.min(1, groundSnowAt(p.x, p.y)) * 2) : 0;
+  var key = p.i + "|" + st + "|" + (p.f.n - p.f.cut) + "|" + (p.f.v || 0) + "|" + snq;
+  if (MSC[key]) return MSC[key];
+  if (++MSCN > 500) { MSC = {}; MSCN = 0; }
+  var R = mul(p.sd + (p.f.v || 0)), n = p.f.n - p.f.cut, W = p.sp == "oyster" ? 16 : 44, H = p.sp == "oyster" ? 10 + p.f.n * 5 : 22, B = [], i;
+  for (i = 0; i < p.f.n; i++) B.push(p.sp == "oyster" ? { x: 2 + Math.floor(R() * 2), y: 5 + i * 5 + Math.floor(R() * 2), s: R() } : { x: W / 2 + Math.round((R() - 0.5) * 26), y: H - 2 - Math.round(R() * 6), s: R() });
+  B = B.slice(0, n); B.sort(function (a, b) { return a.y - b.y; });
+  var cv = gpxCv(W, H, function (P) {
+    if (p.sp != "oyster") B.forEach(function (b) { if (st >= 2) for (var sx = -4; sx <= 1; sx++) P(b.x + sx, b.y, [0, 0, 0], sx < -2 ? 30 : 55); });
+    B.forEach(function (b) {
+      var bs = st;
+      if (st >= 3 && b.s < 0.25) bs = st - 1;   // بعضها أصغر من بعض
+      if (p.sp == "oyster") { msBody(function (x, y, c, a) { P(p.side > 0 ? x : W - 1 - x, y, c, a); }, "oyster", bs, b.x, b.y, R); if (snq && bs >= 3) P(p.side > 0 ? b.x + 1 : W - 2 - b.x, b.y - 2, [240, 244, 250]); }
+      else msBody(P, p.sp, bs, b.x, b.y, R);
+    });
+  });
+  cv._ms = 1; return (MSC[key] = cv);
+}
+var _drawObjMS = drawObj;
+drawObj = function (o) {
+  if (!o.it || !o.it.msh) { _drawObjMS(o); return; }
+  var p = o.M, st = msStage(p); if (!st || (season == 3 && p.sp != "oyster")) return;
+  if (p.sp != "oyster" && groundSnowAt(p.x, p.y) > 0.5) return;
+  var c = msSprite(p, st), sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false;
+  if (p.sp == "oyster") ctx.drawImage(c, p.side > 0 ? p.x - 1 : p.x - c.width / 4 + 1, p.y - p.hy - c.height / 4, c.width / 4, c.height / 4);
+  else ctx.drawImage(c, p.x - c.width / 8, p.y - c.height / 4 + 0.5, c.width / 4, c.height / 4);
+  ctx.imageSmoothingEnabled = sm;
+};
+var MSSTN = ["", "نتوءات صغيرة بيضاء تشق التربة", "أزرار صغيرة", "قبعات تتفتح", "ناضج", "يتعفن"];
+var _hitMS = hitTest;
+hitTest = function (x, y) {
+  var best = null, bd = Math.max(2.5, 10 / scale());
+  if (!bAt(x, y)) MS.forEach(function (p) { var st = msStage(p); if (!st) return; var d = Math.hypot(p.x - x, (p.sp == "oyster" ? p.y - p.hy : p.y - 1) - y); if (d < bd) { bd = d; best = p; } });
+  if (!best) return _hitMS(x, y);
+  var S = MSP[best.sp], st = msStage(best), n = best.f.n - best.f.cut;
+  var stn = best.sp == "ink" && st == 5 ? "قبعاته تذوب حبرًا أسود يقطر على العشب" : best.sp == "ink" && st == 4 ? "ناضج، وحافة قبعاته بدأت تسودّ" : MSSTN[st];
+  var l = [stn + " — " + n + (n > 2 ? " فطرات" : " فطرة"), S.info];
+  return { t: S.name, l: l, x: best.x, y: best.sp == "oyster" ? best.y - best.hy : best.y - 1, r: 3 };
+};
+// ---- أيقونة الفطرة المقطوفة (32×32) حسب نضارتها ----
+var MSICO = {};
+function msIcon(k, f) {
+  var key = k + f; if (MSICO[key]) return MSICO[key];
+  var cv = gpxCv(32, 32, function (P) {
+    function T(c) { var tt = [0, 0.35, 0.7][f], to = f == 2 ? [70, 62, 52] : [150, 132, 104]; return [c[0] + (to[0] - c[0]) * tt, c[1] + (to[1] - c[1]) * tt, c[2] + (to[2] - c[2]) * tt]; }
+    function Rc(x, y, w, h, c) { for (var a = 0; a < w; a++) for (var b = 0; b < h; b++) P(x + a, y + b, c); }
+    // قبة مضاءة من أعلى اليمين بثلاث درجات (حدود الدرجات بنقش صغير)
+    function Dome(cx, cy, rx, ry, cs, half) { for (var y = -ry; y <= (half ? 0 : ry); y++) for (var x = -rx; x <= rx; x++) {
+      var u = (x + 0.5) / rx, v = (y + 0.5) / ry; if (u * u + v * v > 1) continue;
+      var l = u * 0.5 - v * 0.7 + (gpxBay(x + 40, y + 40) - 0.5) * 0.35; P(cx + x, cy + y, T(cs[l > 0.45 ? 2 : l > -0.2 ? 1 : 0])); } }
+    function Stem(x, y0, y1, w, cs) { for (var y = y0; y <= y1; y++) for (var a = 0; a < w; a++) P(x + a, y, T(cs[a == w - 1 ? 2 : a == 0 ? 0 : 1])); }
+    if (k == "field") { Stem(14, 15, 27, 5, [[196, 188, 172], [226, 220, 206], [240, 236, 226]]); Rc(13, 27, 7, 1, T([170, 160, 140])); Dome(16, 14, 11, 7, [[204, 196, 180], [232, 226, 212], [248, 246, 238]], 1); Rc(6, 14, 21, 2, T([150, 96, 84])); Rc(8, 16, 17, 1, T([116, 74, 64])); }
+    else if (k == "ink") { if (f == 2) { Rc(10, 18, 12, 5, [30, 28, 34]); Rc(12, 17, 8, 1, [52, 48, 54]); Stem(14, 23, 29, 4, [[190, 186, 176], [214, 210, 200], [226, 222, 214]]); P(9, 24, [24, 22, 28]); P(9, 25, [24, 22, 28]); P(22, 26, [24, 22, 28]); Rc(8, 30, 16, 1, [24, 22, 28]); }
+      else { Dome(16, 6, 5, 3, [[170, 132, 94], [186, 148, 104], [204, 168, 120]], 1); Rc(11, 6, 11, 18, T([236, 234, 228])); Rc(11, 6, 2, 18, T([204, 200, 192])); Rc(20, 6, 2, 18, T([250, 248, 244]));
+        for (var i = 0; i < 8; i++) Rc(12 + (i * 5) % 8, 8 + i * 2, 2, 1, T([196, 172, 140])); Stem(14, 24, 30, 4, [[196, 192, 184], [224, 220, 212], [236, 232, 224]]);
+        if (f == 1) { Rc(11, 20, 11, 4, [52, 48, 54]); P(11, 24, [30, 28, 34]); P(11, 25, [30, 28, 34]); P(21, 24, [30, 28, 34]); } } }
+    else if (k == "roll") { Stem(14, 17, 28, 5, [[140, 112, 82], [170, 142, 110], [188, 160, 126]]); Dome(16, 15, 11, 6, [[118, 84, 54], [150, 112, 74], [182, 146, 102]], 1); Rc(5, 15, 23, 2, T([186, 150, 106])); Rc(12, 10, 8, 2, T([100, 72, 48])); Rc(8, 17, 17, 1, T([122, 94, 64])); }
+    else { Rc(4, 9, 3, 20, [96, 70, 54]); Rc(4, 9, 1, 20, [70, 50, 40]);
+      [[8, 12, 12], [9, 19, 10], [8, 25, 8]].forEach(function (s) { for (var a = 0; a < s[2]; a++) { var lift = Math.round(Math.sin(a / s[2] * 3.14) * 2); P(s[0] + a, s[1] - lift - 1, T([188, 180, 168])); P(s[0] + a, s[1] - lift, T([150, 142, 132])); P(s[0] + a, s[1] - lift + 1, T(a % 2 ? [112, 104, 98] : [128, 120, 112])); } }); }
+    if (f == 2 && k != "ink") for (var j = 0; j < 9; j++) P(8 + (j * 7) % 16, 10 + (j * 5) % 12, [214, 220, 206]);   // عفن أبيض
+  });
+  return (MSICO[key] = cv);
+}
+var _fuIcoMS = fuIco;
+fuIco = function (id) { var d = PKDEF[id], k = d && msKeyOfItem(d.item); return k ? msIcon(k, msFresh(id)) : _fuIcoMS(id); };
+var _fuIconMS = fuIcon;
+fuIcon = function (key) { var k = msKeyOfItem(key); return k ? msIcon(k, 0) : _fuIconMS(key); };
+// ---- الوقت والحفظ ----
+MSW.acc = 0;
+var _flTickMS = flTick;
+flTick = function (mins) {
+  _flTickMS(mins);
+  MSW.t += mins; MSW.acc += mins;
+  if (MSW.acc >= 60) { var h = Math.floor(MSW.acc / 60), tE = MSW.t; MSW.acc -= h * 60; for (var i = 0; i < h; i += 6) { var c = Math.min(6, h - i); MSW.t = tE - (h - i - c) * 60; msHourly(c); } MSW.t = tE; }   // كل دفعة ساعات بوقتها
+  msCutTick(mins);
+};
+var _fuSaveMS = fuSave;
+fuSave = function () { var s = _fuSaveMS(); s.msh = { t: Math.round(MSW.t), acc: Math.round(MSW.acc), p: MS.map(function (p) { return [p.f ? [Math.round(p.f.t0), p.f.n, p.f.cut, p.f.v || 0] : 0, Math.round(p.cool)]; }) }; return s; };
+var _fuLoadMS = fuLoad;
+fuLoad = function (d) {
+  _fuLoadMS(d); if (!d || !d.msh) return;
+  MSW.t = +d.msh.t || 0; MSW.acc = +d.msh.acc || 0;
+  MS.forEach(function (p) { p.f = null; p.cool = 0; });
+  (d.msh.p || []).forEach(function (q, i) { var p = MS[i]; if (!p || !q) return; var f = q[0]; p.f = f ? { t0: +f[0], n: +f[1], cut: Math.min(+f[1], +f[2] || 0), v: +f[3] || 0 } : null; p.cool = +q[1] || 0; });
+};
+try { msBuild(); msSeed(); } catch (e) { try { console.error(e); } catch (e2) {} }
+// ======================================================================
+// ---- بقع الوحل والبقع الجافة (20 + 20) وآثار الأقدام الموحلة ----
+//   الوحل: في المواضع المنخفضة الرطبة. يكبر ويلمع ماؤه بعد المطر، ويصغر ويتشقق طرفه في الجفاف، ويتجمد في البرد.
+//     المشي فيه يبطّئ ستيفن، ويلطّخ الحذاء بالطين (أو الجورب، أو القدمين الحافيتين)، ويترك بعده آثارًا موحلة.
+//   البقعة الجافة: تراب متشقق بلا عشب في المواضع المشمسة. تحتاج ماء (مطر، صب، رش) حتى يرجع لها العشب شيئًا فشيئًا
+//     من أطرافها إلى وسطها، فإذا غطاها العشب كلها اختفت. والجفاف في الصيف قد يكشف بعضها من جديد.
+// ======================================================================
+var GPM = [], GPD = [], GPF = [], GPT = { trail: 0, kind: 0, lx: 0, ly: 0, side: 0, acc: 0, in: null };
+function gpBuild() {
+  var rng = mul(52021), cand = [], c, r;
+  for (r = 12; r < 220; r += 3) for (c = 5; c < GW - 5; c += 3) {
+    if (c >= 2 && c <= 9) continue;
+    var j = ix(c, r); if (!baseWalk(c, r) || bgrid[j] || roadId[j] || pathG[j] || blockG[j]) continue;
+    var x = c * CS + 5 + (rng() - 0.5) * 6, y = r * CS + 5 + (rng() - 0.5) * 6;
+    if (x > FIELD.x - 20 && x < FIELD.x + FIELD.w + 20 && y > FIELD.y - 20 && y < FIELD.y + FIELD.h + 20) continue;
+    var ok = true;
+    for (var dc = -1; dc <= 1 && ok; dc++) for (var dr = -1; dr <= 1; dr++) { var jj = ix(c + dc, r + dr); if (bgrid[jj] || roadId[jj] || blockG[jj]) { ok = false; break; } }
+    if (!ok) continue;
+    cand.push({ x: x, y: y, ms: flMoist0(x, y), sh: flShade0(x, y) });
+  }
+  var all = [];
+  function far(x, y, d) { for (var i = 0; i < all.length; i++) if (Math.hypot(all[i].x - x, all[i].y - y) < d) return false;
+    for (i = 0; i < OBJS.length; i++) { var o = OBJS[i]; if (o.it && (o.it.px == "boulder" || o.it.px == "rock" || o.it.px == "puddle") && Math.hypot(o.x - x, o.y - y) < 16) return false; } return true; }
+  function pick(L, n, kind) {
+    var got = 0, tries = 0;
+    while (got < n && L.length && tries < 4000) { tries++;
+      var q = L[Math.floor(rng() * Math.min(L.length, 60 + tries / 10))]; if (!far(q.x, q.y, 70)) continue;
+      var rx = kind == "mud" ? 6 + rng() * 5 : 5 + rng() * 5, P = { i: kind == "mud" ? GPM.length : GPD.length, k: kind, x: q.x, y: q.y, rx: rx, ry: rx * (0.5 + rng() * 0.15), sd: Math.floor(rng() * 1e6), ms: q.ms, sh: q.sh };
+      if (kind == "dry") { P.w = 0.05; P.g = 0; P.on = 1; }
+      all.push(P); (kind == "mud" ? GPM : GPD).push(P); got++;
+      OBJS.push({ it: { px: kind, flat: true, size: rx * 2, name: kind == "mud" ? "بقعة وحل" : "بقعة جافة" }, x: P.x, y: P.y, G: P });
+    }
+  }
+  pick(cand.slice().sort(function (a, b) { return b.ms - a.ms; }), 20, "mud");                       // الأرطب أولًا
+  pick(cand.filter(function (q) { return q.sh < 0.3; }).sort(function (a, b) { return a.ms - b.ms; }), 20, "dry");   // الأشمس والأنشف
+  // الزهور والفطر لا تنبت في وسط الوحل أو التراب المتشقق: تُزاح لطرف البقعة
+  OBJS.forEach(function (o) {
+    var p = o.F || o.M; if (!p || (o.M && o.M.sp == "oyster")) return;
+    all.forEach(function (G) { var u = (o.x - G.x) / (G.rx + 1.5), v = (o.y - G.y) / (G.ry + 1.5), d = Math.hypot(u, v); if (d < 1) { var k = 1.05 / Math.max(0.15, d); if (d < 0.15) { u = 1; v = 0; k = 1.05; } o.x = G.x + u * k * (G.rx + 1.5); o.y = G.y + v * k * (G.ry + 1.5); p.x = o.x; p.y = o.y; } });
+  });
+}
+function gpWet(m) { if (gpFrozen(m)) return 0; return Math.max(0, Math.min(1, (FLS.soil - 0.12) / 0.55 * (0.7 + 0.5 * m.ms))); }
+function gpFrozen(m) { return season == 3 || (typeof tempOut == "function" && tempOut(m.x, m.y) < 0); }
+function gpSz(m) { return m.k == "mud" ? 0.55 + 0.45 * Math.max(gpWet(m), gpFrozen(m) ? 0.5 : 0) : 1; }
+function gpIn(m, x, y, pad) { var s = gpSz(m), u = (x - m.x) / (m.rx * s + (pad || 0)), v = (y - m.y) / (m.ry * s + (pad || 0)); return u * u + v * v < 1; }
+function gpMudAt(x, y) { if (bAt(x, y)) return null; for (var i = 0; i < GPM.length; i++) if (gpIn(GPM[i], x, y, 0) && groundSnowAt(GPM[i].x, GPM[i].y) < 0.5) return GPM[i]; return null; }
+function gpDryAt(x, y, pad) { for (var i = 0; i < GPD.length; i++) if (GPD[i].on && gpIn(GPD[i], x, y, pad)) return GPD[i]; return null; }
+// ---- الرسم: بدقة العشب (2 بكسل لكل وحدة)، مسطحة على الأرض ----
+var GPMUD = [[46, 34, 26], [60, 44, 32], [74, 55, 39], [90, 68, 48]], GPCRUST = [[112, 92, 68], [132, 110, 82], [150, 128, 96]];
+function gpxMudPaint(m, wq, fr) {
+  var s = 2, sz = 0.55 + 0.45 * Math.max(wq, fr ? 0.5 : 0), W = Math.ceil((m.rx + 1.5) * 2 * s) + 2, H = Math.ceil((m.ry + 1.5) * 2 * s) + 2, cx = W / 2, cy = H / 2, sd = m.sd % 997;
+  var cv = gpxCv(W, H, function (P) {
+    for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) {
+      var u = (x + 0.5 - cx) / (m.rx * s), v = (y + 0.5 - cy) / (m.ry * s), d = Math.sqrt(u * u + v * v) + 0.3 * (vn((x + sd) / 4, y / 4, 5501) - 0.5), n2 = vn((x + sd) / 3, (y + sd) / 3, 5502);
+      if (d < sz) {
+        var dep = 1 - d / sz, b = 0.35 + 0.4 * (1 - dep) + 0.3 * (n2 - 0.5), idx = Math.max(0, Math.min(3, Math.floor(b * 4 + (gpxBay(x, y) - 0.5) * 0.7)));
+        var col = GPMUD[idx];
+        if (fr) col = [col[0] + 34, col[1] + 32, col[2] + 30];
+        if (wq > 0.45 && n2 > 0.66 - (wq - 0.45) * 0.4 && dep > 0.25) {   // ماء راكد في المنخفضات
+          col = fr ? [188, 200, 210] : [64, 72, 74];
+          if (n2 < 0.7 - (wq - 0.45) * 0.4 && y > 0 && !fr) col = [86, 92, 90];
+          if (h2(x + sd, y, 5503) < (fr ? 0.12 : 0.05)) col = fr ? [232, 240, 248] : [150, 158, 160];   // لمعة
+        } else if (!fr && h2(x + sd, y, 5504) < 0.035) col = GPMUD[0];   // آثار أقدام وحجارة صغيرة غائصة
+        P(x, y, col);
+      } else if (d < sz + 0.22) {   // طرف يجف ويتقشر
+        var e = (d - sz) / 0.22, ci = Math.max(0, Math.min(2, Math.floor((1 - e) * 3 + (gpxBay(x, y) - 0.5))));
+        if (h2(x + sd, y + 7, 5505) < 0.85 - e * 0.6) P(x, y, fr ? [150, 140, 132] : GPCRUST[ci], Math.round(230 - e * 120));
+      }
+    }
+  });
+  cv._gx = cx; cv._gy = cy; cv._s = s; return cv;
+}
+var GPDRY = [[150, 126, 92], [168, 144, 106], [184, 162, 122], [198, 178, 138]], GPDRYW = [[96, 74, 52], [110, 86, 60], [124, 98, 70], [136, 110, 80]];
+function gpxDryPaint(D, gq, wq) {
+  var s = 2, W = Math.ceil((D.rx + 1) * 2 * s) + 2, H = Math.ceil((D.ry + 1) * 2 * s) + 2, cx = W / 2, cy = H / 2, sd = D.sd % 991, R = mul(D.sd), C = [];
+  for (var i = 0; i < 26; i++) C.push([R() * W, R() * H]);   // خلايا التشقق
+  var pal = [0, 1, 2, 3].map(function (k) { var a = GPDRY[k], b = GPDRYW[k]; return [a[0] + (b[0] - a[0]) * wq, a[1] + (b[1] - a[1]) * wq, a[2] + (b[2] - a[2]) * wq]; });
+  var cv = gpxCv(W, H, function (P) {
+    for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) {
+      var u = (x + 0.5 - cx) / (D.rx * s), v = (y + 0.5 - cy) / (D.ry * s), d = Math.sqrt(u * u + v * v) + 0.28 * (vn((x + sd) / 4, y / 4, 6601) - 0.5);
+      if (d >= 1) continue;
+      var keep = (1 - d) * 0.75 + 0.5 * vn((x + sd) / 3, (y + sd) / 3, 6602);   // العشب يزحف من الطرف ومن الشقوق الرطبة
+      if (keep < gq * 1.25) { if (keep > gq * 1.25 - 0.12 && h2(x + sd, y, 6603) < 0.35) P(x, y, h2(x, y + sd, 6604) < 0.5 ? [92, 134, 56] : [116, 156, 68]); continue; }   // براعم جديدة
+      var b1 = 1e9, b2 = 1e9; for (var k = 0; k < C.length; k++) { var dx = x - C[k][0], dy = (y - C[k][1]) * 1.6, dd = dx * dx + dy * dy; if (dd < b1) { b2 = b1; b1 = dd; } else if (dd < b2) b2 = dd; }
+      var crack = Math.sqrt(b2) - Math.sqrt(b1) < (wq > 0.5 ? 0.5 : 0.9);
+      var b = 0.55 + 0.35 * (1 - d) + 0.25 * (vn(x / 2.5, y / 2.5, 6605) - 0.5), idx = Math.max(0, Math.min(3, Math.floor(b * 4 + (gpxBay(x, y) - 0.5) * 0.6)));
+      var col = crack ? [pal[0][0] - 46, pal[0][1] - 42, pal[0][2] - 34] : pal[idx];
+      if (!crack && d > 0.82 && h2(x + sd, y + 3, 6606) < 0.4) continue;   // طرف متقطع يدخل فيه العشب
+      if (!crack && gq > 0.02 && h2(x, y + sd, 6607) < gq * 0.12) col = [104, 144, 60];   // نبتات متفرقة
+      P(x, y, col);
+    }
+  });
+  cv._gx = cx; cv._gy = cy; cv._s = s; return cv;
+}
+var _gpxImgGP = gpxImg;
+gpxImg = function (o) {
+  var k = o.it.px; if (k != "mud" && k != "dry") return _gpxImgGP(o);
+  var G = o.G, cov = groundSnowAt(G.x, G.y), key;
+  if (cov > 0.5) return null;
+  if (k == "mud") { var fr = gpFrozen(G), wq = Math.round(gpWet(G) * 6) / 6; key = "m" + G.i + "|" + wq + (fr ? "f" : ""); if (!GPXC[key]) GPXC[key] = gpxMudPaint(G, wq, fr); return GPXC[key]; }
+  if (!G.on) return null;
+  var gq = Math.round(G.g * 20) / 20, wq2 = Math.round(Math.min(1, G.w) * 4) / 4; key = "d" + G.i + "|" + gq + "|" + wq2;
+  if (!GPXC[key]) { if (++GPXN > 400) { GPXC = {}; GPXN = 0; GPXB = null; } GPXC[key] = gpxDryPaint(G, gq, wq2); }
+  return GPXC[key];
+};
+var GPXN = 0;
+// ---- آثار الأقدام الموحلة ----
+var GPFS = {};
+function gpPrintSpr(kind, dir) {   // kind 0 حذاء · 1 جورب · 2 قدم حافية · dir 0 عمودي 1 أفقي
+  var key = kind + "" + dir; if (GPFS[key]) return GPFS[key];
+  var cv = gpxCv(dir ? 9 : 5, dir ? 5 : 9, function (P) {
+    function Q(x, y, a) { if (dir) P(8 - y, x, [84, 62, 42], a); else P(x, y, [84, 62, 42], a); }
+    var x, y;
+    if (kind == 0) { for (y = 0; y < 9; y++) for (x = 0; x < 5; x++) { if (y == 4 && (x == 0 || x == 4)) continue; if ((y == 0 || y == 8) && (x == 0 || x == 4)) continue; Q(x, y, y == 4 ? 120 : 200); } for (x = 1; x < 4; x++) { Q(x, 2, 240); Q(x, 6, 240); } }
+    else if (kind == 1) { for (y = 1; y < 9; y++) for (x = 1; x < 4; x++) Q(x, y, 130); Q(2, 0, 110); }
+    else { for (y = 3; y < 9; y++) for (x = 1; x < 4; x++) if (!(y == 8 && x != 2)) Q(x, y, 190); Q(0, 1, 170); Q(1, 0, 170); Q(2, 0, 170); Q(3, 1, 170); Q(4, 2, 150); }
+  });
+  return (GPFS[key] = cv);
+}
+function gpDrawPrints(vx0, vy0, vx1, vy1) {
+  if (!GPF.length) return;
+  var sm = ctx.imageSmoothingEnabled, a0 = ctx.globalAlpha; ctx.imageSmoothingEnabled = false;
+  GPF.forEach(function (f) {
+    if (f.x < vx0 - 4 || f.x > vx1 + 4 || f.y < vy0 - 4 || f.y > vy1 + 4) return;
+    var age = (MSW.t - f.t) / 480; if (age >= 1) return;
+    var c = gpPrintSpr(f.k, f.d), off = f.d ? (f.s ? -0.7 : 0.7) : 0, offx = f.d ? 0 : (f.s ? -0.7 : 0.7);
+    ctx.globalAlpha = a0 * Math.min(1, (1 - age) * 1.4) * f.a;
+    ctx.drawImage(c, f.x + offx - c.width / 8, f.y + off - c.height / 8, c.width / 4, c.height / 4);
+  });
+  ctx.globalAlpha = a0; ctx.imageSmoothingEnabled = sm;
+}
+var _drawGroundObjsGP = drawGroundObjs;
+drawGroundObjs = function (vt, vx0, vy0, vx1, vy1) { _drawGroundObjsGP.apply(this, arguments); gpDrawPrints(vx0, vy0, vx1, vy1); };
+// ---- المشي في الوحل: أبطأ، والطين على القدم ----
+var _plSpeedGP = plSpeed;
+plSpeed = function () { var v = _plSpeedGP(), m = GPT.in; if (m) v *= 1 - 0.38 * Math.min(1, 0.4 + gpWet(m)); return v; };
+function gpFootKind() { if (PS.eq.shoes) return 0; if (PS.eq.socks) return 1; return 2; }
+function gpTick(mins) {
+  var m = player ? gpMudAt(player.x, player.y) : null;
+  if (m && (gpFrozen(m) || gpWet(m) < 0.08)) m = null;   // متجمد أو ناشف: أرض صلبة
+  GPT.in = m;
+  if (m) {
+    var w = gpWet(m), k = gpFootKind(), t = Math.min(1, mins * 0.5 * (0.3 + w));
+    if (k == 0) { var s = fuSt(PS.eq.shoes), m0 = s.mud || 0; s.mud = Math.min(1, m0 + t); s.mudW = 1; if ((m0 < 0.15) != (s.mud < 0.15)) { FUICO2 = {}; log("حذاء ستيفن غاص في الوحل وتلطّخ بالطين."); } }
+    else if (k == 1) { var so = fuSt(PS.eq.socks), d0 = so.dirt || 0; so.dirt = Math.min(1, d0 + t); so.wet = Math.min(1, (so.wet || 0) + t); if (d0 < 0.45 && so.dirt >= 0.45) { FUICO2 = {}; log("جوارب ستيفن غاصت في الوحل… صارت مبلولة ووسخة."); } }
+    else { var f0 = FUS.ftMud || 0; FUS.ftMud = Math.min(1, f0 + t); if (f0 < 0.2 && FUS.ftMud >= 0.2) log("قدما ستيفن الحافيتان غاصتا في الوحل البارد."); }
+    GPT.trail = 14; GPT.kind = k; GPT.lx = player.x; GPT.ly = player.y;
+  }
+  // جفاف الطين على الحذاء، وتقشّره مع المشي
+  if (PS.eq.shoes) { var ss = FUST[PS.eq.shoes]; if (ss && ss.mud > 0) { ss.mudW = Math.max(0, (ss.mudW || 0) - mins / 240); if (!m) ss.mud = Math.max(0, ss.mud - mins / (60 * 24 * 4)); } }
+  if (!m && FUS.ftMud > 0) FUS.ftMud = Math.max(0, FUS.ftMud - mins / (60 * 24 * 2));
+}
+function gpStepPrints() {   // كل خطوة بعد الخروج من الوحل تترك أثرًا يخف
+  if (!player || GPT.trail <= 0 || GPT.in) return;
+  if (bAt(player.x, player.y)) { GPT.trail = 0; return; }
+  var d = Math.hypot(player.x - GPT.lx, player.y - GPT.ly); if (d < 2.4) return;
+  GPT.side = 1 - GPT.side; GPT.lx = player.x; GPT.ly = player.y;
+  GPF.push({ x: player.x, y: player.y + 0.5, k: GPT.kind, d: player.dir == "E" || player.dir == "W" ? 1 : 0, s: GPT.side, t: MSW.t, a: Math.min(1, GPT.trail / 8) });
+  GPT.trail--; if (GPF.length > 80) GPF.splice(0, GPF.length - 80);
+}
+var _updGP = update;
+update = function (dt) { _updGP(dt); if (!frozen) try { gpStepPrints(); } catch (e) {} };
+// ---- الساعة: الماء والعشب في البقع الجافة ----
+function gpHourly(hrs) {
+  var rw = 0.9 * wxIs("thunder") + 0.45 * wxIs("drizzle") + 0.35 * wxIs("hail"), T = typeof tempOut == "function" ? tempOut(1000, 1000) : 12, opened = GPD.filter(function (d) { return d.on; }).length;
+  GPD.forEach(function (D) {
+    var g0 = Math.round(D.g * 20);
+    if (season != 3) D.w = Math.min(1.2, D.w + rw * hrs * 0.12);
+    D.w = Math.max(0, D.w - hrs * (season == 1 ? 0.012 : season == 3 ? 0.002 : 0.007) * (1 + 0.5 * wxIs("sun")) * (1 - 0.6 * D.sh));   // التراب العاري يجف في يوم أو يومين
+    if (!D.on) {   // جفاف الصيف الطويل يحرق العشب الضعيف فوق التراب الفقير فتنكشف البقعة من جديد
+      if (season == 1 && FLS.soil < 0.18 && opened < 20 && h2(D.i * 7 + 3, Math.floor(MSW.t / 60), 6611) < 0.004 * hrs) { D.on = 1; D.g = 0.95; D.w = 0; opened++; }
+      return;
+    }
+    if (D.w > 0.35 && season != 3 && T > 5) D.g = Math.min(1, D.g + hrs / (24 * 3.5) * Math.min(1, D.w / 0.6));
+    else if (D.w < 0.1 && season == 1) D.g = Math.max(0, D.g - hrs / (24 * 6));
+    if (D.g >= 1) { D.on = 0; D.g = 1; }
+  });
+}
+var _flTickGP = flTick;
+flTick = function (mins) {
+  _flTickGP(mins);
+  GPT.acc += mins;
+  if (GPT.acc >= 60) { var h = Math.floor(GPT.acc / 60); GPT.acc -= h * 60; for (var i = 0; i < h; i += 6) gpHourly(Math.min(6, h - i)); }
+  if (mins < 120) gpTick(mins);
+};
+// ---- السقاية: صب الماء أو رشه على البقعة الجافة ----
+function gpNearDry() { if (!player || bAt(player.x, player.y)) return null; return gpDryAt(player.x, player.y, 3.5); }
+function gpPour(D, src) {
+  var v = Math.min(src.ml, 250); if (v < 10) { log("ما فيه ماء كفاية."); return; }
+  src.use(v); D.w = Math.min(1.2, D.w + v / 1000); fuSnd("pour"); plAdvance(0.5); plActT = 0; plHudT = 0; FUICO2 = {};
+  log("ستيفن صب " + Math.round(v) + " مل ماء على التراب المتشقق. " + (D.w < 0.35 ? "شربه التراب بسرعة وغمق لونه… يحتاج ماء أكثر حتى ينبت فيه عشب." : "التراب ارتوى، والعشب سيزحف إليه من أطرافه في الأيام القادمة."));
+}
+function gpMist(D, sp) {
+  if (hmAmt(sp) < 10) { fuSnd("spray"); log("الرشاش فاضي… عبّه من الحنفية أو المغسلة أو الدش."); return; }
+  hmUse(sp, 15); D.w = Math.min(1.2, D.w + 0.015); fuSnd("spray"); plAdvance(1); plActT = 0; plHudT = 0;
+  log("ستيفن رش التراب الجاف رشات خفيفة. بلّل سطحه فقط… الرشاش صغير على بقعة بهذا الحجم. (باقي " + hmAmt(sp) + " مل)");
+}
+function gpWipe() {
+  var s = FUST[PS.eq.shoes]; if (!s) return;
+  var wet = (s.mudW || 0) > 0.3; s.mud = Math.max(0, s.mud * (wet ? 0.3 : 0.7)); FUICO2 = {}; plAdvance(1); plActT = 0;
+  log(wet ? "ستيفن مسح حذاءه بالعشب الرطب… راح أكثر الطين، وبقي شيء في شقوق النعل." : "الطين ناشف وملتصق… العشب ما يشيله كله. يحتاج فرشاة أو ماء.");
+}
+var _plActGP = plActions;
+plActions = function () {
+  var a = _plActGP(), D = gpNearDry();
+  if (D) { var ws = pl5Water(), sp = prSprayHand();
+    if (ws) a.unshift(["صبّ الماء على البقعة الجافة", function () { var q = gpNearDry(), w2 = pl5Water(); if (q && w2) gpPour(q, w2); }, ws.ml < 10, "drop"]);
+    else if (sp) a.unshift(["رش البقعة الجافة", function () { var q = gpNearDry(), s2 = prSprayHand(); if (q && s2) gpMist(q, s2.id); }, false, "drop"]); }
+  var sh = PS.eq.shoes && FUST[PS.eq.shoes];
+  if (sh && sh.mud > 0.15 && !bAt(player.x, player.y) && !GPT.in && !gpDryAt(player.x, player.y, 0)) a.push(["امسح الطين عن الحذاء بالعشب", gpWipe, false, null]);
+  return a;
+};
+// ---- أسماء وأيقونات الحذاء الموحل ----
+var _fuItNameGP = fuItName;
+fuItName = function (id) { var n = _fuItNameGP(id), s = FUST[id]; if (s && s.mud > 0.15 && fuIK(id) != "socks") n += (s.mudW || 0) > 0.3 ? " · عليه طين مبلول" : " · عليه طين ناشف"; return n; };
+var _fuSigGP = fuSig;
+fuSig = function (id) { var s = FUST[id], b = _fuSigGP(id); return s && s.mud > 0.15 ? b + "m" + Math.round(s.mud * 3) + ((s.mudW || 0) > 0.3 ? "w" : "") : b; };
+var _fuIcoGP = fuIco;
+fuIco = function (id) {
+  var c = _fuIcoGP(id), s = FUST[id]; if (!c || !s || !(s.mud > 0.15) || fuIK(id) == "socks") return c;
+  var cv = mk(c.width, c.height), g = cv.getContext("2d"), r = mul(7 + Math.round(s.mud * 9)), wet = (s.mudW || 0) > 0.3;
+  g.drawImage(c, 0, 0); g.globalCompositeOperation = "source-atop";
+  for (var i = 0; i < 26 * s.mud; i++) { g.fillStyle = wet ? (r() < 0.5 ? "#3e2c1e" : "#54402c") : (r() < 0.5 ? "#8a7458" : "#a08a6a"); g.fillRect(Math.floor(r() * c.width), Math.floor(c.height * (0.55 + r() * 0.45)), 1 + Math.floor(r() * 3), 1 + Math.floor(r() * 2)); }
+  return cv;
+};
+// ---- النقر: وصف البقعة ----
+var _hitGP = hitTest;
+hitTest = function (x, y) {
+  if (bAt(x, y)) return _hitGP(x, y);
+  var r = _hitGP(x, y); if (r && r.t && !/^بقعة|^بركة|^آثار/.test(r.t)) return r;
+  var m = null; GPM.forEach(function (q) { if (!m && gpIn(q, x, y, 1) && groundSnowAt(q.x, q.y) < 0.5) m = q; });
+  if (m) { var w = gpWet(m), fr = gpFrozen(m);
+    return { t: "بقعة وحل", l: [fr ? "الوحل متجمد وصلب، والماء في حفره صار جليدًا. يمشي عليه ستيفن بلا أن يغوص." : w > 0.6 ? "طين طري لامع، فيه ماء راكد من المطر. القدم تغوص فيه والمشي فيه بطيء." : w > 0.25 ? "طين لزج داكن، وطرفه بدأ يجف ويتقشر." : "الطين جف وتشقق طرفه، وبقي وسطه رطبًا قليلًا.",
+      "منخفض في التربة يتجمع فيه ماء المطر، فلا ينبت فيه عشب. المشي فيه يلطّخ الحذاء ويترك آثارًا بعده."], x: m.x, y: m.y, r: m.rx }; }
+  var D = gpDryAt(x, y, 1);
+  if (D) { var pct = Math.round(D.g * 100);
+    return { t: "بقعة جافة", l: [(D.w > 0.35 ? "التراب رطب وداكن الآن" : D.w > 0.12 ? "التراب فيه رطوبة قليلة" : "تراب متشقق ناشف كالفخار") + (pct > 3 ? "، والعشب غطى " + pct + "٪ منها من أطرافها." : "، ولا عشب فيه."),
+      season == 3 ? "في الشتاء لا ينبت العشب. يرجع النمو في الربيع إذا بقيت التربة رطبة." : D.w > 0.35 ? "العشب ينمو ما دامت التربة رطبة: بضعة أيام وتختفي البقعة." : "تحتاج ماء حتى ينبت فيها العشب: مطر، أو صب ماء عليها، أو رش (الرشاش لا يكفي وحده)."], x: D.x, y: D.y, r: D.rx }; }
+  return r;
+};
+// ---- الحفظ ----
+var _fuSaveGP = fuSave;
+fuSave = function () { var s = _fuSaveGP(); s.gpd = { acc: Math.round(GPT.acc), d: GPD.map(function (D) { return [Math.round(D.w * 100) / 100, Math.round(D.g * 100) / 100, D.on]; }), f: GPF.filter(function (f) { return MSW.t - f.t < 480; }).map(function (f) { return [Math.round(f.x * 10) / 10, Math.round(f.y * 10) / 10, f.k, f.d, f.s, Math.round(f.t), Math.round(f.a * 10) / 10]; }) }; return s; };
+var _fuLoadGP = fuLoad;
+fuLoad = function (d) {
+  _fuLoadGP(d); if (!d || !d.gpd) return;
+  GPT.acc = +d.gpd.acc || 0;
+  (d.gpd.d || []).forEach(function (q, i) { var D = GPD[i]; if (!D || !q) return; D.w = +q[0] || 0; D.g = +q[1] || 0; D.on = q[2] ? 1 : 0; });
+  GPF = (d.gpd.f || []).map(function (q) { return { x: q[0], y: q[1], k: q[2], d: q[3], s: q[4], t: q[5], a: q[6] }; });
+};
+try { gpBuild(); } catch (e) { try { console.error(e); } catch (e2) {} }
 // @@V57_END
 `;
 

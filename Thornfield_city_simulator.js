@@ -137,20 +137,15 @@ const OUTDOOR = {
     // البئر: في ملعب الحصى
     { id: "well", size: 30, at: [[1200, 1550]],
       img: { other: "other_sesons/locations/well_full_of_water.png", winter: "in_winter/locations/well_full_of_ice_water_with_snow.png" } },
-    { id: "huge_rock", count: 12, size: 30,
-      img: { other: "other_sesons/details/huge_rock_1.png", winter: "in_winter/details/huge_rock_1.png" } },
-    { id: "big_rock", count: 20, size: 22,
-      img: { other: "other_sesons/details/big_rock_1.png", winter: "in_winter/details/big_rock_1.png" } },
-    // item = نوع الغرض لو ستيفن يقدر يلتقطه (معرّف من pickups تحت). للأغراض هذي size = عرض الجزء المرئي فقط (بدون الهوامش الشفافة)
-    { id: "small_rock_1", item: "small_rock", count: 25, size: 20, img: { other: "other_sesons/details/small_rock_1.png" } },
-    { id: "small_rock_2", item: "small_rock", count: 25, size: 20, img: { other: "other_sesons/details/small_rock_2.png" } },
-    // حصى ملعب الحصى (zone: "field" = ينبت داخل الملعب فقط): نفس الحجر بحجم أصغر، تقدر تلتقطه
-    { id: "field_pebble_1", item: "small_rock", zone: "field", count: 14, size: 9, img: { other: "other_sesons/details/small_rock_1.png" } },
-    { id: "field_pebble_2", item: "small_rock", zone: "field", count: 14, size: 8, img: { other: "other_sesons/details/small_rock_2.png" } },
-    { id: "brown_mushroom", item: "brown_mushrooms", count: 20, size: 5, img: { other: "other_sesons/details/brown_mushroom.png" } },
-    { id: "white_mushrooms", item: "white_mushrooms", count: 20, size: 6, img: { other: "other_sesons/details/white_mushrooms.png" } },
-    { id: "dog_footprints", count: 12, size: 9, flat: true, img: { other: "other_sesons/details/dog_footprints.png" } },
-    { id: "water_hole", count: 10, size: 9, flat: true, img: { other: "other_sesons/details/hole_full_of_water.png" } }
+    // أغراض غابة الصفصاف (v65): مرسومة بالكود بكسلًا بكسلًا بدقة أغراض المطبخ (4 بكسل لكل وحدة عالم)، لا صور.
+    //   px = نوع الرسم (انظر gpx في ThornfieldBehavior.js). size هنا للتوزيع فقط (المسافة عن غيره)، والحجم الحقيقي من الرسم نفسه.
+    //   الصخرة الضخمة والصخرة ثابتتان (تصدّان المشي ويغطيهما الثلج)، والحجر والحصاة تُلتقط، والبركة وآثار الكلب على الأرض.
+    { id: "huge_rock", count: 12, size: 36, px: "boulder", name: "صخرة ضخمة", info: ["صخرة رمادية بحجم إنسان جالس، عليها طحلب وأشنات في جهة الظل. لا تتحرك."] },
+    { id: "big_rock", count: 20, size: 20, px: "rock", name: "صخرة", info: ["صخرة نصف مدفونة في العشب، أثقل من أن تُحمل."] },
+    { id: "small_rock_1", item: "small_rock", count: 50, size: 6, px: "stone" },
+    { id: "field_pebble_1", item: "pebble", zone: "field", count: 28, size: 3, px: "pebble" },
+    { id: "dog_footprints", count: 12, size: 9, flat: true, px: "dogprints", name: "آثار كلب", info: ["آثار مخالب كلب على التراب الرطب."] },
+    { id: "water_hole", count: 10, size: 9, flat: true, px: "puddle", name: "بركة ماء صغيرة", info: ["حفرة صغيرة فيها ماء المطر."] }
   ],
   // الأغراض اللي يقدر ستيفن يلتقطها من الأرض ويحملها بيده (يد يمنى + يد يسرى).
   // تنبت بأماكن عشوائية بعيدًا عن البيوت والشوارع والممرات، ولما تنلقط ترجع تنبت بمكان عشوائي ثاني.
@@ -159,9 +154,9 @@ const OUTDOOR = {
   //   respawn : كل كم دقيقة (بوقت اللعبة) ينبت واحد جديد بدل اللي انلقط
   //   winter  : false = ما ينبت ولا يُرى في الشتاء
   pickups: {
-    small_rock: { name: "حجر صغير", info: "حجر صغير بحجم الكف، أملس من المطر.", respawn: 45 },
-    white_mushrooms: { name: "فطر أبيض", info: "عنقود فطر أبيض صغير ينبت في العشب الرطب. لا تأكله قبل ما تتأكد إنه آمن.", respawn: 90, winter: false },
-    brown_mushrooms: { name: "فطر بني", info: "فطر بني بقبعة عريضة، ينبت في الظل تحت الأشجار.", respawn: 90, winter: false }
+    small_rock: { name: "حجر صغير", info: "حجر بحجم الكف، أملس من المطر.", respawn: 45 },
+    pebble: { name: "حصاة", info: "حصاة صغيرة ملساء من ملعب الحصى.", respawn: 30 }
+    // الفطر صار نظامًا حيًا (يطلع بعد المطر وينمو ثم يتعفن): انظر «فطر غابة الصفصاف» في ThornfieldBehavior.js
   }
 };
 
@@ -1624,6 +1619,7 @@ var OBJS = [];
   if (!OUTD || !OUTD.items) return;
   var orng = mul(31337), used = {};
   OUTD.items.forEach(function (it) {
+    if (it.sys) return;   // تُنشأ من نظامها الخاص
     var tries = 0, rad = it.size >= 20 ? 3 : (it.size >= 12 ? 2 : 1);
     if (it.at) {
       it.at.forEach(function (a) {
@@ -1680,7 +1676,10 @@ function seasonImg(set) {
   var fn = season == 3 ? set.winter : set.other;
   return fn && imgOK(IIMG[fn]) ? IIMG[fn] : null;
 }
-function objRect(o, im) { var w = o.it.size, h = w * im.naturalHeight / im.naturalWidth; return { x: o.x - w / 2, y: o.y - h, w: w, h: h }; }
+function objRect(o, im) {
+  if (im._gx != null) { var s = im._s || 4; return { x: o.x - im._gx / s, y: o.y - im._gy / s, w: im.width / s, h: im.height / s }; }   // رسم بالكود: 4 بكسل لكل وحدة، والمرساة عند القاعدة
+  var w = o.it.size, h = w * im.naturalHeight / im.naturalWidth; return { x: o.x - w / 2, y: o.y - h, w: w, h: h };
+}
 // الظلال الأرضية: ظل الشجرة (تاجها المخرّم وساقها) + ظلال العناصر + العناصر المسطحة
 function drawGroundObjs(vt, vx0, vy0, vx1, vy1) {
   var tsf = OUTD && OUTD.treeShadow && OUTD.treeShadow.other, tsh = tsf && imgOK(IIMG[tsf]) ? IIMG[tsf] : null;
@@ -1699,7 +1698,7 @@ function drawGroundObjs(vt, vx0, vy0, vx1, vy1) {
   OBJS.forEach(function (o) {
     if (o.x < vx0 - 40 || o.x > vx1 + 40 || o.y < vy0 - 10 || o.y > vy1 + 60) return;
     var im = objSetImg(o, o.it.img); if (!im) return;
-    var q = objRect(o, im), sh = objSetImg(o, o.it.shadow);
+    var q = objRect(o, im), sh = o.it.px ? null : objSetImg(o, o.it.shadow);   // المرسوم بالكود ظله في رسمه
     if (sh) ctx.drawImage(sh, q.x, q.y, q.w, q.h);
     if (o.it.flat) ctx.drawImage(im, q.x, q.y, q.w, q.h);
   });
@@ -4953,6 +4952,7 @@ function grassWarm() {
 //   له صورة شتوية (صخور، جرس، بئر) → تظهر حين يغطيه الثلج · غرض يُلتقط بلا صورة شتوية (حجر صغير) → يُدفن تحت الثلج
 //   فيختفي وزر التقاطه، وتبقى بياناته في مكانه ويعود حين يذوب · الفطر يموت في الشتاء
 function objSetImg(o, set) {
+  if (o.it && o.it.px) return typeof gpxImg == "function" ? gpxImg(o) : null;   // أغراض غابة الصفصاف المرسومة بالكود
   if (!set) return null;
   var pk = o.it.item && OUTD && OUTD.pickups && OUTD.pickups[o.it.item], fn;
   if (pk && pk.winter === false && season == 3) return null;
@@ -7120,7 +7120,7 @@ function draw() {
     dl.push({ y: y0 - 0.02, b: b, shd: 1 }); dl.push({ y: b.y + b.ph + 0.01, b: b, rest: 1 });
   });
   vt.forEach(function (t) { dl.push({ y: treeDepth(t), t: t }); });
-  vo.forEach(function (o) { dl.push({ y: o.y, o: o }); });
+  vo.forEach(function (o) { dl.push({ y: o.y - (o.dz || 0), o: o }); });
   if (typeof PROPS != "undefined") PROPS.forEach(function (pr) { if (pr.x1 > vx0 && pr.x0 < vx1 && pr.y1 > vy0 && pr.y0 < vy1 + 20) dl.push({ y: pr.by, p: pr }); });
   ve.forEach(function (e) { dl.push({ y: e.seat ? e.seat.pr.by + 0.1 : e.y, e: e }); });
   if (FU_DL) FU_DL(dl);

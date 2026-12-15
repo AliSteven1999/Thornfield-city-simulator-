@@ -143,7 +143,7 @@ const OUTDOOR = {
     { id: "huge_rock", count: 12, size: 36, px: "boulder", name: "صخرة ضخمة", info: ["صخرة رمادية بحجم إنسان جالس، عليها طحلب وأشنات في جهة الظل. لا تتحرك."] },
     { id: "big_rock", count: 20, size: 20, px: "rock", name: "صخرة", info: ["صخرة نصف مدفونة في العشب، أثقل من أن تُحمل."] },
     { id: "small_rock_1", item: "small_rock", count: 50, size: 6, px: "stone" },
-    { id: "field_pebble_1", item: "pebble", zone: "field", count: 28, size: 3, px: "pebble" },
+    { id: "field_pebble_1", item: "pebble", zone: "field", count: 260, size: 3, px: "pebble" },   // ملعب الحصى: حصى كثير متناثر
     { id: "dog_footprints", count: 12, size: 9, flat: true, px: "dogprints", name: "آثار كلب", info: ["آثار مخالب كلب على التراب الرطب."] },
     { id: "water_hole", count: 10, size: 9, flat: true, px: "puddle", name: "بركة ماء صغيرة", info: ["حفرة صغيرة فيها ماء المطر."] }
   ],
@@ -1631,9 +1631,9 @@ var OBJS = [];
     }
     var need = it.count || 1;
     if (it.zone == "field") {
-      while (need > 0 && tries < 3000) {
+      while (need > 0 && tries < 6000) {
         tries++;
-        var p = fieldSpot(orng);
+        var p = fieldSpot(orng, it.px == "pebble");
         if (p) { OBJS.push({ it: it, x: p.x, y: p.y }); need--; }
       }
       return;
@@ -1656,12 +1656,12 @@ var OBJS = [];
   });
 })();
 // مكان فاضي داخل ملعب الحصى (بعيد عن المرمى والمقعد والبئر والأغراض الثانية)
-function fieldSpot(rnd) {
+function fieldSpot(rnd, peb) {   // peb: حصاة صغيرة تقترب من أخواتها
   var x = FIELD.x + 12 + rnd() * (FIELD.w - 24), y = FIELD.y + 14 + rnd() * (FIELD.h - 24);
   if (x > FIELD.x + 22 && x < FIELD.x + 96 && y < FIELD.y + 46) return null;         // المرمى
   if (x > FIELD.x + 64 && x < FIELD.x + 116 && y > FIELD.y + FIELD.h - 30) return null; // المقعد
   for (var k = 0; k < OBJS.length; k++) {
-    var o = OBJS[k], R = o.it.size >= 25 ? 24 : 9;
+    var o = OBJS[k], R = o.it.size >= 25 ? 24 : (peb && o.it.px == "pebble" ? 2.2 : peb ? 5 : 9);
     if (Math.abs(o.x - x) < R && Math.abs(o.y - y) < R) return null;
   }
   return { x: x, y: y };

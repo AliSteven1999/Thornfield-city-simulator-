@@ -538,7 +538,7 @@ function plFreeSpot(rad) {
 function plSpawn(key) {
   var defs = PKBY[key]; if (!defs) return false;
   var it = defs[Math.floor(Math.random() * defs.length)], p = null, t;
-  if (it.zone == "field") { for (t = 0; t < 60 && !p; t++) { p = fieldSpot(Math.random); if (p && player && Math.hypot(p.x - player.x, p.y - player.y) < 40) p = null; } }
+  if (it.zone == "field") { for (t = 0; t < 60 && !p; t++) { p = fieldSpot(Math.random, it.px == "pebble"); if (p && player && Math.hypot(p.x - player.x, p.y - player.y) < 40) p = null; } }
   else p = plFreeSpot(it.size >= 20 ? 3 : (it.size >= 12 ? 2 : 1));
   if (!p) return false;
   OBJS.push({ it: it, x: p.x, y: p.y });
@@ -28479,6 +28479,205 @@ fuLoad = function (d) {
   GPF = (d.gpd.f || []).map(function (q) { return { x: q[0], y: q[1], k: q[2], d: q[3], s: q[4], t: q[5], a: q[6] }; });
 };
 try { gpBuild(); } catch (e) { try { console.error(e); } catch (e2) {} }
+// ======================================================================
+// ---- أيقونات الأغراض المقطوفة والملتقطة (v66) بدقة أيقونات المطبخ وتفاصيلها ----
+//   بحجمها الحقيقي تقريبًا بنفس مقياس الصحن والطماطم (5 بكسل لكل وحدة)، والضوء من أعلى اليسار، وظل صغير أسفل اليمين،
+//   والحافة البعيدة عن الضوء أدكن بدرجة. وكل أيقونة تتغير مع نضارة الغرض (تذبل، تجف، تتعفن).
+// ======================================================================
+function icMix(c, to, t) { return [c[0] + (to[0] - c[0]) * t, c[1] + (to[1] - c[1]) * t, c[2] + (to[2] - c[2]) * t]; }
+function icCv(W, H, fn) {
+  var cv = gpxCv(W + 2, H + 2, function (P, A) {
+    var M = [];
+    fn(function (x, y, c, a) { P(x, y, c, a); }, A, M);
+    // ظل صغير أسفل اليمين مثل أغراض المطبخ
+    var S = []; for (var y = 0; y < H + 1; y++) for (var x = 0; x < W + 1; x++) if (A(x, y) > 200 && A(x + 1, y + 1) == 0) S.push([x + 1, y + 1]);
+    S.forEach(function (s) { P(s[0], s[1], [0, 0, 0], 70); });
+  });
+  var Sq = Math.max(cv.width, cv.height) + 2, c2 = mk(Sq, Sq); c2.getContext("2d").drawImage(cv, Math.floor((Sq - cv.width) / 2), Sq - 1 - cv.height);
+  return c2;
+}
+// جسم بيضاوي مضاء من أعلى اليسار بتدرج الألوان R (من الأدكن للأفتح)، وحافته السفلى اليمنى أدكن بدرجة
+function icEll(P, A, cx, cy, rx, ry, R, o) {
+  o = o || {};
+  for (var y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++) for (var x = Math.floor(cx - rx); x <= Math.ceil(cx + rx); x++) {
+    var u = (x + 0.5 - cx) / rx, v = (y + 0.5 - cy) / ry, q = u * u + v * v; if (q > 1) continue;
+    if (o.top != null && y > o.top) continue; if (o.bot != null && y < o.bot) continue;
+    var l = 0.55 - (u * 0.5 + v * 0.62) * 0.55 - q * 0.18 + (o.k || 0), n = R.length;
+    var i = Math.floor(l * n + (gpxBay(x, y) - 0.5) * 0.7);
+    var edge = (u + 1 / rx) * (u + 1 / rx) + (v + 1 / ry) * (v + 1 / ry) > 1 && (u > 0 || v > 0);
+    if (edge) i -= 1;
+    P(x, y, R[Math.max(0, Math.min(n - 1, i))]);
+  }
+}
+function icLine(P, x0, y0, x1, y1, c) {
+  x0 = Math.round(x0); y0 = Math.round(y0); x1 = Math.round(x1); y1 = Math.round(y1);
+  var dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1, e = dx + dy;
+  for (var k = 0; k < 200; k++) { P(x0, y0, c); if (x0 == x1 && y0 == y1) break; var e2 = 2 * e; if (e2 >= dy) { e += dy; x0 += sx; } if (e2 <= dx) { e += dx; y0 += sy; } }
+}
+// ورقة نبات: من القاعدة (x0,y0) بزاوية a وطول L وعرض أقصى w، وجهها المواجه للضوء أفتح، وعرق أوسط بدرجة أدكن
+function icLeaf(P, x0, y0, a, L, w, R, f, serr) {
+  var ca = Math.cos(a), sa = Math.sin(a), nx = -sa, ny = ca, pts = {};
+  for (var t = 0; t <= 1; t += 0.5 / L) {
+    var hw = w * Math.pow(Math.sin(Math.PI * Math.min(1, t * 1.08)), 0.75) * (1 - 0.15 * t);
+    for (var s = -hw; s <= hw; s += 0.4) {
+      if (serr && Math.abs(s) > hw - 0.6 && Math.floor(t * L) % 2) continue;   // حافة مسننة
+      var x = Math.round(x0 + ca * t * L + nx * s), y = Math.round(y0 + sa * t * L + ny * s), key = x + "," + y;
+      var side = s * (nx * -0.6 + ny * -0.75) > 0 ? 1 : 0, lv = 1 + side - (t < 0.18 ? 1 : 0) + (t > 0.7 && side ? 1 : 0);
+      if (!pts[key] || pts[key] < lv) pts[key] = lv + 0.01;
+    }
+  }
+  for (var k in pts) { var p = k.split(","), c = R[Math.max(0, Math.min(R.length - 1, Math.floor(pts[k])))]; P(+p[0], +p[1], f ? icMix(c, [150, 130, 70], f) : c); }
+  icLine(P, x0, y0, x0 + ca * L * 0.82, y0 + sa * L * 0.82, f ? icMix(R[0], [120, 100, 60], f) : R[0]);
+}
+var ICLEAF = [[40, 74, 40], [62, 106, 50], [90, 138, 62], [122, 166, 80]], ICSTEM = [[54, 92, 44], [78, 124, 58], [104, 152, 70]];
+// ---- الزهور المقطوفة ----
+var FLICO2 = {};
+flIcon = function (k, f, v) {
+  var key = k + f + "|" + (v || 0); if (FLICO2[key]) return FLICO2[key];
+  var fade = [0, 0.16, 0.42, 0.72][f], droop = [0, 1, 3, 5][f], dry = f == 3;
+  function PC(c) { return icMix(c, dry ? [168, 140, 100] : [176, 150, 128], fade); }
+  function GC(c) { return icMix(c, [150, 136, 74], fade * 0.9); }
+  var dims = { rose: [26, 48], daisy: [22, 44], anem: [22, 40], cows: [22, 42], marsh: [24, 40], viol: [22, 34] }[k] || [22, 40];
+  var W = dims[0], H = dims[1];
+  var ic = icCv(W, H, function (P, A) {
+    var sx = Math.floor(W / 2), top = k == "rose" ? 11 : k == "daisy" ? 8 : 9, i, y;
+    function stemX(y) { var t = (y - top) / (H - 1 - top); return sx + (t < 0.35 ? Math.round((0.35 - t) / 0.35 * droop) : 0); }
+    function stem(w, R) { for (y = top; y < H; y++) { var x = stemX(y); for (var j = 0; j < w; j++) P(x + j, y, GC(R[j == 0 ? 2 : j == w - 1 ? 0 : 1])); } }
+    var hx = stemX(top) + (k == "rose" ? 1 : 0), hy = top + Math.floor(droop * 0.6);
+    if (k == "rose") {
+      stem(2, ICSTEM);
+      [[16, 0], [24, 1], [31, 0], [38, 1], [44, 0]].forEach(function (t) { var x = stemX(t[0]); if (t[1]) { P(x + 2, t[0], GC([132, 70, 54])); P(x + 2, t[0] - 1, GC([168, 96, 70])); } else { P(x - 1, t[0], GC([132, 70, 54])); P(x - 1, t[0] - 1, GC([168, 96, 70])); } });
+      // ورقة مركبة: عنق وثلاث وريقات
+      var lx = stemX(29) + 2; icLine(P, lx, 29, lx + 5, 24, GC([70, 110, 52]));
+      icLeaf(P, lx + 5, 24, -0.9, 6, 2.2, ICLEAF, fade, 1); icLeaf(P, lx + 2, 27, -0.1, 5, 1.8, ICLEAF, fade, 1); icLeaf(P, lx + 3, 26, -1.9, 4, 1.6, ICLEAF, fade, 1);
+      var lx2 = stemX(37) - 1; icLine(P, lx2, 37, lx2 - 4, 34, GC([70, 110, 52])); icLeaf(P, lx2 - 4, 34, -2.4, 5, 1.9, ICLEAF, fade, 1); icLeaf(P, lx2 - 2, 35, 2.9, 4, 1.6, ICLEAF, fade, 1);
+      // الوردة: خمس بتلات حول قلب أصفر، وكأس أخضر تحتها
+      var C = FLROSEC[v || 0], R4 = [[C[0][0] - 30, C[0][1] - 26, C[0][2] - 24], C[0], C[1], C[2]].map(PC);
+      P(hx - 1, hy + 5, GC([62, 102, 46])); P(hx + 2, hy + 5, GC([62, 102, 46])); P(hx, hy + 6, GC([62, 102, 46]));
+      var np = f >= 2 ? 5 - (f - 1) * 2 + 1 : 5, rr = dry ? 2.2 : 3.2, dd = dry ? 2.2 : 3.6;
+      for (i = 0; i < np; i++) { var a = -Math.PI / 2 + i * Math.PI * 2 / 5 + 0.25; icEll(P, A, hx + 0.5 + Math.cos(a) * dd, hy + 0.5 + Math.sin(a) * dd, rr, rr, R4, { k: -0.05 }); }
+      for (i = 0; i < np; i++) { var a2 = -Math.PI / 2 + (i + 0.5) * Math.PI * 2 / 5 + 0.25; P(Math.round(hx + 0.5 + Math.cos(a2) * 4.6), Math.round(hy + 0.5 + Math.sin(a2) * 4.6), [0, 0, 0], 0); P(Math.round(hx + 0.5 + Math.cos(a2) * 3.8), Math.round(hy + 0.5 + Math.sin(a2) * 3.8), R4[0]); }   // شق بين البتلات   // شق بين البتلات
+      var Y = [PC([176, 128, 36]), PC([222, 182, 58]), PC([246, 216, 96])];
+      icEll(P, A, hx + 0.5, hy + 0.5, 1.7, 1.7, [PC([150, 150, 60]), PC([176, 170, 70]), PC([196, 186, 84])]);   // القلب الأخضر
+      [[-2, -1], [-1, -2], [1, -2], [2, -1], [2, 1], [1, 2], [-1, 2], [-2, 1]].forEach(function (o, oi) { if (!dry || oi % 2) P(hx + o[0], hy + o[1], Y[o[0] + o[1] < 0 ? 2 : oi % 2 ? 1 : 0]); });   // حلقة الأسدية الصفراء
+    } else if (k == "daisy") {
+      stem(1, ICSTEM); P(stemX(H - 1) + 1, H - 1, GC(ICSTEM[0]));
+      [[24, -1], [31, 1], [37, -1]].forEach(function (t) { icLeaf(P, stemX(t[0]) + (t[1] > 0 ? 1 : 0), t[0], t[1] > 0 ? -0.5 : -2.6, 5, 1.4, ICLEAF, fade, 1); });
+      var nr = [16, 15, 12, 9][f], L = [4.6, 4.3, 3.6, 2.6][f];
+      for (i = 0; i < nr; i++) { var b = i / nr * Math.PI * 2 + 0.1, dn = Math.sin(b) > 0 ? droop * 0.25 : 0;
+        for (var t = 1.6; t <= L; t += 0.5) { var px = Math.round(hx + 0.5 + Math.cos(b) * t), py = Math.round(hy + 0.5 + Math.sin(b) * t * 0.8 + dn * (t - 1.6) / 3);
+          P(px, py, PC(t > L - 0.8 ? (Math.cos(b) > 0.3 ? [206, 206, 198] : [236, 236, 230]) : (Math.sin(b) < -0.3 ? [255, 255, 252] : [246, 246, 240]))); } }
+      icEll(P, A, hx + 0.5, hy + 0.5, 2.2, 1.9, [[176, 120, 20], [214, 160, 30], [238, 196, 50], [250, 222, 100]].map(function (c) { return dry ? icMix(c, [120, 90, 50], 0.6) : c; }));
+    } else if (k == "anem") {
+      stem(1, [[110, 70, 66], [132, 96, 80], [150, 116, 90]]);
+      var wy = 23; [-2.5, -0.6, 1.3].forEach(function (a3) { icLeaf(P, stemX(wy), wy, a3, 7, 2, ICLEAF, fade, 1); });   // ثلاث أوراق مشرّحة في دائرة
+      var np2 = f >= 2 ? 4 : 6;
+      for (i = 0; i < np2; i++) { var a4 = -Math.PI / 2 + i * Math.PI * 2 / 6, pin = Math.sin(a4) > 0.2;
+        icEll(P, A, hx + 0.5 + Math.cos(a4) * 2.8, hy + 0.5 + Math.sin(a4) * 2.4, dry ? 1.5 : 2.1, dry ? 1.3 : 1.7, (pin ? [[206, 170, 180], [226, 196, 204], [240, 220, 226], [250, 236, 240]] : [[214, 210, 204], [236, 234, 228], [248, 246, 242], [255, 255, 252]]).map(PC)); }
+      P(hx, hy, PC([214, 176, 50])); P(hx + 1, hy, PC([236, 206, 80])); P(hx, hy - 1, PC([244, 220, 110])); P(hx + 1, hy + 1, PC([196, 156, 40]));
+    } else if (k == "cows") {
+      stem(2, [[96, 130, 70], [126, 160, 88], [150, 182, 104]]);
+      for (i = 0; i < 4; i++) icLeaf(P, sx - 1 + (i % 2) * 3, H - 2, i % 2 ? -0.5 - i * 0.12 : -2.6 + i * 0.12, 6, 2.2, [[70, 110, 50], [96, 140, 64], [124, 166, 80], [150, 186, 98]], fade, 1);   // وردة أوراق مجعدة عند القاعدة
+      var nb = [7, 7, 6, 5][f];
+      for (i = 0; i < nb; i++) { var a5 = Math.PI * (0.15 + 0.7 * i / (nb - 1)), bx = Math.round(hx + Math.cos(a5) * 4.5), by = Math.round(hy + 2 + Math.sin(a5) * 2 + droop * 0.4);
+        icLine(P, hx + 1, hy, bx, by - 1, GC([120, 152, 86]));
+        P(bx, by, GC([176, 196, 116])); P(bx + 1, by, GC([150, 176, 98]));   // الكأس الأخضر الفاتح
+        P(bx, by + 1, PC([250, 214, 70])); P(bx + 1, by + 1, PC([226, 178, 40])); P(bx, by + 2, PC([244, 196, 50])); P(bx + 1, by + 2, PC([218, 150, 34])); if (!dry) P(bx, by + 3, PC([232, 140, 40])); }
+    } else if (k == "marsh") {
+      if (v) {   // سوسن أصفر: ورقة سيفية وزهرة بثلاث بتلات متدلية
+        stem(2, ICSTEM); for (y = 4; y < H; y++) { var xx = sx - 5 + Math.round((H - y) * 0.08); P(xx, y, GC(ICLEAF[1])); P(xx + 1, y, GC(ICLEAF[2])); }
+        var IR = [[196, 146, 20], [230, 184, 30], [248, 212, 60], [252, 234, 120]].map(PC);
+        icEll(P, A, hx + 0.5, hy - 2, 1.6, 2.6, IR); icEll(P, A, hx - 3, hy + 2.5, 2.4, 1.8, IR); icEll(P, A, hx + 4, hy + 2.5, 2.4, 1.8, IR); icEll(P, A, hx + 0.5, hy + 4, 1.8, 2.2, IR);
+        P(hx - 3, hy + 3, PC([140, 90, 40])); P(hx + 4, hy + 3, PC([140, 90, 40])); P(hx + 1, hy + 4, PC([140, 90, 40]));
+      } else {   // قطيفة المستنقعات: ورقة كلوية لامعة وكأس ذهبي لامع
+        stem(2, ICSTEM);
+        icEll(P, A, sx - 3, 27, 5, 3.6, [[30, 70, 34], [46, 98, 44], [70, 130, 56], [150, 196, 120]].map(GC));
+        icLine(P, sx - 3, 27, sx - 3, 24, GC([30, 66, 30]));
+        var MR = [[206, 140, 10], [236, 178, 18], [252, 210, 40], [255, 244, 150]].map(PC);
+        for (i = 0; i < (f >= 2 ? 4 : 5); i++) { var a6 = -Math.PI / 2 + i * Math.PI * 2 / 5; icEll(P, A, hx + 0.5 + Math.cos(a6) * 2.6, hy + 0.5 + Math.sin(a6) * 2.3, dry ? 1.6 : 2.3, dry ? 1.4 : 2, MR); }
+        P(hx, hy, PC([150, 150, 60])); P(hx + 1, hy, PC([184, 176, 70])); P(hx, hy + 1, PC([130, 130, 50]));
+      }
+    } else {   // viol
+      if (v) {   // نعناع الماء: ساق مربعة، أوراق متقابلة مسننة، ورأس زهر ليلكي كروي
+        stem(2, [[96, 70, 70], [120, 92, 84], [138, 112, 96]]);
+        [16, 24].forEach(function (yy) { icLeaf(P, stemX(yy) + 2, yy, -0.35, 5, 1.8, ICLEAF, fade, 1); icLeaf(P, stemX(yy) - 1, yy, Math.PI + 0.35, 5, 1.8, ICLEAF, fade, 1); });
+        var MN = [[134, 96, 150], [166, 128, 182], [196, 164, 210], [222, 200, 234]].map(PC);
+        icEll(P, A, hx + 1, hy + 1, 3, 3, MN); for (i = 0; i < 6; i++) P(hx - 1 + (i * 3) % 5, hy - 1 + Math.floor(i / 2) * 1.5, PC([240, 226, 246]));
+        icEll(P, A, hx + 1, hy + 7, 2.4, 1.3, MN);
+      } else {   // بنفسج الكلب: ساق معقوفة، زهرة متدلية بخمس بتلات، وورقة قلبية
+        stem(1, ICSTEM);
+        var hl = stemX(H - 8) - 3; icLine(P, stemX(H - 8), H - 8, hl, H - 12, GC(ICSTEM[1])); icEll(P, A, hl - 3, H - 15, 4, 3.4, ICLEAF.map(GC)); P(hl - 3, H - 18, [0, 0, 0], 0);
+        icLine(P, hl - 3, H - 13, hl - 3, H - 17, GC(ICLEAF[0]));
+        var VR = [[70, 40, 120], [104, 66, 168], [140, 104, 204], [176, 150, 230]].map(PC);
+        icEll(P, A, hx - 1.5, hy - 1, 1.8, 2.4, VR); icEll(P, A, hx + 2.5, hy - 1, 1.8, 2.4, VR);   // البتلتان العلويتان
+        icEll(P, A, hx - 2, hy + 2, 1.7, 1.5, VR); icEll(P, A, hx + 3, hy + 2, 1.7, 1.5, VR);   // الجانبيتان
+        icEll(P, A, hx + 0.5, hy + 3.5, 2, 1.8, VR); P(hx, hy + 3, PC([60, 30, 90])); P(hx + 1, hy + 4, PC([60, 30, 90]));   // السفلى بعروقها
+        P(hx, hy + 1, PC([246, 244, 250])); P(hx + 1, hy + 1, PC([236, 220, 120]));
+      }
+    }
+    if (f >= 2) { P(1, H - 1, PC([200, 170, 150])); P(W - 3, H - 2, PC([196, 160, 140])); }   // بتلات متساقطة
+  });
+  return (FLICO2[key] = ic);
+};
+// ---- الفطر المقطوف ----
+var MSICO2 = {};
+msIcon = function (k, f) {
+  var key = k + f; if (MSICO2[key]) return MSICO2[key];
+  function T(c) { var t = [0, 0.28, 0.62][f]; return icMix(c, f == 2 ? [92, 78, 62] : [168, 148, 118], t); }
+  var dims = { field: [17, 15], ink: [9, 20], roll: [17, 13], oyster: [19, 16] }[k];
+  var ic = icCv(dims[0], dims[1], function (P, A) {
+    var i, j;
+    if (k == "field") {
+      var SR = [[188, 178, 160], [214, 206, 190], [234, 228, 214]].map(T);
+      for (j = 8; j < 15; j++) for (i = 6; i < 10; i++) P(i, j, SR[i == 6 ? 0 : i == 9 ? 0 : i == 7 ? 2 : 1]);   // الساق
+      for (i = 5; i < 11; i++) P(i, 9, T([246, 242, 232])); for (i = 5; i < 11; i++) P(i, 10, T(i < 7 ? [204, 196, 180] : [226, 220, 206]));   // الحلقة البيضاء
+      icEll(P, A, 8.5, 6.5, 7.6, 2.2, (f == 0 ? [[150, 92, 84], [176, 112, 104], [198, 134, 124], [214, 156, 146]] : f == 1 ? [[86, 58, 48], [104, 72, 58], [122, 88, 70], [140, 104, 84]] : [[56, 40, 32], [70, 52, 40], [84, 64, 50], [98, 76, 60]]), { bot: 6 });   // الخياشيم تحت القبعة
+      icEll(P, A, 8.5, 6, 8, 5.2, [[196, 186, 168], [222, 214, 198], [240, 234, 222], [252, 250, 244]].map(T), { top: 6 });   // القبعة
+      for (i = 0; i < 6; i++) P(4 + (i * 5) % 10, 2 + (i * 3) % 3, T([210, 196, 176]));   // ألياف ناعمة على القبعة
+    } else if (k == "ink") {
+      if (f == 2) { icEll(P, A, 4.5, 11, 4, 3, [[16, 14, 20], [30, 28, 34], [46, 42, 50], [70, 66, 74]]); for (j = 13; j < 20; j++) { P(4, j, [216, 212, 202]); P(3, j, [196, 192, 182]); } P(1, 15, [24, 22, 28]); P(7, 16, [24, 22, 28]); P(7, 17, [24, 22, 28]); for (i = 0; i < 9; i++) P(i, 19, [24, 22, 28], 180); }
+      else {
+        for (j = 14; j < 20; j++) { P(3, j, T([198, 194, 184])); P(4, j, T([228, 224, 216])); P(5, j, T([236, 232, 224])); }
+        icEll(P, A, 4.5, 8, 4, 7.4, [[196, 192, 184], [226, 222, 214], [242, 240, 234], [252, 252, 248]].map(T));
+        P(3, 0, T([166, 128, 90])); P(4, 0, T([182, 144, 100])); P(5, 0, T([196, 160, 112])); P(3, 1, T([186, 150, 108])); P(4, 1, T([204, 170, 124])); P(5, 1, T([214, 182, 136])); P(6, 1, T([190, 156, 112]));
+        for (j = 3; j < 14; j += 2) for (i = 1 + (j % 4 ? 1 : 0); i < 8; i += 3) { P(i, j, T([200, 180, 150])); P(i, j + 1, T([176, 156, 128])); }   // قشور شعثاء مقلوبة
+        if (f == 1) { for (i = 1; i < 8; i++) { P(i, 13, [40, 36, 44]); P(i, 14, [30, 28, 34]); } P(1, 15, [30, 28, 34]); P(6, 15, [30, 28, 34]); P(6, 16, [30, 28, 34]); }
+      }
+    } else if (k == "roll") {
+      var RS = [[132, 104, 76], [160, 130, 98], [182, 152, 118]].map(T);
+      for (j = 7; j < 13; j++) for (i = 7; i < 10; i++) P(i, j, RS[i == 7 ? 0 : i == 9 ? 1 : 2]);
+      icEll(P, A, 8.5, 6.6, 7.2, 1.8, [[96, 70, 46], [118, 88, 58], [138, 104, 70], [156, 122, 84]].map(T), { bot: 7 });   // الخياشيم الصفراء البنية
+      icEll(P, A, 8.5, 5.5, 8, 4.6, [[104, 72, 44], [134, 98, 62], [162, 124, 82], [188, 152, 104]].map(T), { top: 6 });
+      for (i = 2; i < 16; i++) P(i, 6, T(i < 6 ? [150, 118, 80] : [190, 156, 110]));   // الحافة الملفوفة للداخل
+      icEll(P, A, 8.5, 2.4, 3, 1.2, [[82, 56, 36], [100, 70, 46], [116, 84, 56], [128, 94, 64]].map(T));   // التقعر في وسطها
+      if (f >= 1) { P(5, 4, [60, 40, 28]); P(11, 3, [60, 40, 28]); }   // اسودّ مكان اللمس
+    } else {
+      for (j = 2; j < 16; j++) { P(0, j, [86, 62, 46]); P(1, j, [110, 82, 60]); }   // قطعة لحاء الصفصاف
+      [[3, 3, 7.5, 2.6], [3, 8, 8, 2.8], [3, 12.5, 6.5, 2.4]].forEach(function (s) {
+        icEll(P, A, s[0] + s[2], s[1] + 1, s[2], s[3], [[112, 106, 100], [146, 138, 128], [176, 168, 156], [204, 198, 186]].map(T), { top: Math.floor(s[1] + 1) });
+        for (i = 0; i < Math.floor(s[2] * 2) - 1; i += 2) P(s[0] + 1 + i, Math.floor(s[1] + 2), T([100, 94, 88]));   // خياشيم نازلة على الساق
+        P(s[0], s[1] + 1, T([150, 142, 132])); P(s[0] + 1, s[1] + 1, T([164, 156, 144]));
+      });
+    }
+    if (f == 2 && k != "ink") for (i = 0; i < 8; i++) P(2 + (i * 7) % (dims[0] - 3), 1 + (i * 5) % (dims[1] - 4), [222, 226, 214]);   // عفن أبيض
+  });
+  return (MSICO2[key] = ic);
+};
+// ---- الحجر والحصاة باليد ----
+var GPXI2 = {};
+gpxIcon = function (k) {
+  if (GPXI2[k]) return GPXI2[k];
+  var big = k == "stone", W = big ? 15 : 7, H = big ? 10 : 5;
+  return (GPXI2[k] = icCv(W, H, function (P, A) {
+    var R = big ? [[70, 70, 76], [98, 98, 102], [126, 124, 122], [156, 152, 146], [186, 182, 172]] : [[96, 80, 66], [128, 110, 90], [160, 142, 118], [190, 174, 148], [214, 202, 180]];
+    icEll(P, A, W / 2, H / 2, W / 2 - 0.2, H / 2 - 0.2, R);
+    if (big) { for (var i = 0; i < 7; i++) P(3 + (i * 5) % 10, 3 + (i * 3) % 5, R[1]); P(4, 2, R[4]); P(5, 2, R[4]); }
+    else P(2, 1, R[4]);
+  }));
+};
+// حفظ قديم فيه حصى أقل في الملعب: يكتمل العدد فورًا عند التحميل
+var _resetPEB = reset;
+reset = function () { _resetPEB(); if (!PKWANT.pebble) return; for (var n = 0; n < 400 && plCount("pebble") < PKWANT.pebble; n++) if (!plSpawn("pebble")) break; };
 // @@V57_END
 `;
 

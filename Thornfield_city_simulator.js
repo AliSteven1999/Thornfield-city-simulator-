@@ -29,21 +29,21 @@ const ROOT_DIR = "Thornfield";            // المجلد الرئيسي: أي �
 //     _w1 ميل كامل لجهة و_w2 للجهة الأخرى، و_w3/_w4 نصف ميل، فتتأرجح الخيوط بنعومة لا قفزًا.
 //   s: صندوق الظل في أطالس shadow_leaf/half/bare (ox,oy زاويته نسبة لقاعدة الجذع بالبكسل): ظل التاج المخرّم وظل الساق،
 //     مرسوم من الشجرة نفسها والشمس من اليمين مثل ظلال البيوت.
-//   tr: مقاطع الساق عند الأرض بالبكسل نسبة لقاعدة الجذع (hitbox المشي: الساق فقط لا الخانة كلها).
+//   tr: مقاطع الساق عند الأرض مع اتساع قاعدته وجذوره، بالبكسل نسبة لقاعدة الجذع (hitbox المشي: الساق فقط لا الخانة كلها).
 //   الربيع والخريف والدائمة الخضرة (خريف/شتاء) نفس رسم الصيف بألوان أخرى: تُلوَّن من أطلس الصيف بلوحات ramps عند التحميل.
 const TREES = {
   dir: "trees/",
   files: ["autumn_half.png", "autumn_half_w1.png", "autumn_half_w2.png", "autumn_half_w3.png", "autumn_half_w4.png", "bare.png", "bare_snow.png", "kwinter_snow.png", "kwinter_snow_w1.png", "kwinter_snow_w2.png", "kwinter_snow_w3.png", "kwinter_snow_w4.png", "shadow_bare.png", "shadow_half.png", "shadow_leaf.png", "summer.png", "summer_w1.png", "summer_w2.png", "summer_w3.png", "summer_w4.png"],
   shapes: [
-    {x: 0, y: 54, w: 114, h: 100, ax: 54, s: {x: 0, w: 126, h: 42, ox: -78, oy: -20}, tr: [[-5, 9]]},
-    {x: 116, y: 58, w: 83, h: 96, ax: 12, s: {x: 128, w: 94, h: 30, ox: -35, oy: -14}, tr: [[-2, 12]]},
-    {x: 201, y: 60, w: 87, h: 94, ax: 40, s: {x: 224, w: 97, h: 31, ox: -63, oy: -14}, tr: [[-7, 7]]},
-    {x: 290, y: 58, w: 96, h: 96, ax: 56, s: {x: 323, w: 113, h: 36, ox: -82, oy: -17}, tr: [[-12, 5]]},
-    {x: 388, y: 53, w: 189, h: 101, ax: 80, s: {x: 438, w: 192, h: 72, ox: -97, oy: -40}, tr: [[-51, -47], [-46, -43], [-39, 11], [40, 44]]},
-    {x: 579, y: 37, w: 166, h: 117, ax: 31, s: {x: 632, w: 149, h: 60, ox: -39, oy: -31}, tr: [[-25, -21], [-10, 30]]},
-    {x: 747, y: 56, w: 160, h: 98, ax: 74, s: {x: 783, w: 165, h: 57, ox: -93, oy: -31}, tr: [[-11, 8]]},
-    {x: 909, y: 58, w: 157, h: 96, ax: 72, s: {x: 950, w: 166, h: 58, ox: -95, oy: -31}, tr: [[-40, -37], [-34, 5], [12, 14]]},
-    {x: 1068, y: 0, w: 140, h: 154, ax: 78, s: {x: 1118, w: 165, h: 51, ox: -120, oy: -24}, tr: [[-16, 12]]}
+    {x: 0, y: 54, w: 114, h: 100, ax: 54, s: {x: 0, w: 126, h: 42, ox: -78, oy: -20}, tr: [[-11, 11]]},
+    {x: 116, y: 58, w: 83, h: 96, ax: 12, s: {x: 128, w: 94, h: 30, ox: -35, oy: -14}, tr: [[-8, 12]]},
+    {x: 201, y: 60, w: 87, h: 94, ax: 40, s: {x: 224, w: 97, h: 31, ox: -63, oy: -14}, tr: [[-11, 13]]},
+    {x: 290, y: 58, w: 96, h: 96, ax: 56, s: {x: 323, w: 113, h: 36, ox: -82, oy: -17}, tr: [[-13, 13]]},
+    {x: 388, y: 53, w: 189, h: 101, ax: 80, s: {x: 438, w: 192, h: 72, ox: -97, oy: -40}, tr: [[-51, 52]]},
+    {x: 579, y: 37, w: 166, h: 117, ax: 31, s: {x: 632, w: 149, h: 60, ox: -39, oy: -31}, tr: [[-28, 38]]},
+    {x: 747, y: 56, w: 160, h: 98, ax: 74, s: {x: 783, w: 165, h: 57, ox: -93, oy: -31}, tr: [[-13, 14]]},
+    {x: 909, y: 58, w: 157, h: 96, ax: 72, s: {x: 950, w: 166, h: 58, ox: -95, oy: -31}, tr: [[-39, 40]]},
+    {x: 1068, y: 0, w: 140, h: 154, ax: 78, s: {x: 1118, w: 165, h: 51, ox: -120, oy: -24}, tr: [[-24, 18]]}
   ],
   ramps: {
     summer: [[20,34,32],[32,50,36],[52,74,40],[88,112,50],[124,148,66],[160,180,88],[194,206,124]],
@@ -364,18 +364,24 @@ function treeShadeAt(x, y, full) {
   }
   return 1 - lit;
 }
-// الساق عند الأرض: الـhitbox الوحيد للشجرة (المشي تحت التاج وبين الخيوط مسموح)
+// الساق عند الأرض: الـhitbox الوحيد للشجرة (المشي تحت التاج وبين الخيوط مسموح).
+// الساق أسطوانة: قاعدتها على الأرض بعرض المقطع وبعمق t.fd خلف خط القاعدة، والشخص عرضه نحو 5 وحدات،
+// فيُمنع الوقوف في الشريط الذي يلتبس فيه أيهما أمام الآخر: إما أمام الساق كله أو خلفه كله، فلا تبدو الشجرة
+// ملصوقة فوقه ولا تغطي جذورُها قدميه.
+var TPAD = 2.6;   // نصف عرض الشخص (وحدة)
 function treeHit(x, y) {
   for (var i = 0; i < TREEL.length; i++) {
-    var t = TREEL[i], by = t.y + TBY;
-    if (y < by - 3.2 || y > by + 0.8) continue;
-    if (t.ex == "بيت شجرة") { if (Math.abs(x - t.x) < 4.5) return t; continue; }
-    var tr = TSH[t.sh].tr, dx = (x - t.x) / TPX;
-    if (dx < -110 || dx > 110) continue;
-    for (var k = 0; k < tr.length; k++) if (dx >= tr[k][0] - 1 && dx <= tr[k][1] + 1) return t;
+    var t = TREEL[i], by = t.y + TBY, fd = t.fd || 3;
+    if (y < by - fd - 0.8 || y > by + 1.8) continue;
+    if (t.ex == "بيت شجرة") { if (Math.abs(x - t.x) < 4.5 + TPAD) return t; continue; }
+    var tr = TSH[t.sh].tr, dx = (x - t.x) / TPX, pd = TPAD / TPX;
+    if (dx < -130 || dx > 130) continue;
+    for (var k = 0; k < tr.length; k++) if (dx >= tr[k][0] - pd && dx <= tr[k][1] + pd) return t;
   }
   return null;
 }
+// عمق ترتيب الرسم: منتصف قاعدة الساق (من وقف أمام الشريط رُسم فوق الشجرة، ومن وقف خلفه رسمت الشجرة فوقه)
+function treeDepth(t) { return t.ex == "بيت شجرة" ? t.y + 6 : t.y + TBY - (t.fd || 3) * 0.5; }
 
 // ---------- إعدادات ----------
 var CS = 10, AR = 2, AP = CS / AR, GW = 204, GH = 244, WW = GW * CS, WH = GH * CS, N = GW * GH;
@@ -1554,6 +1560,8 @@ function addTree(c, r, spi, age, extra) {
 function treeShape(t) {
   var st = Math.floor(treeHash(t.c, t.r, 4) * TSH.length), best = -1, bb = 1e9;
   for (var k = 0; k < TSH.length; k++) { var si = (st + k) % TSH.length, b = treeFit(t, TSH[si]); if (b < bb) { bb = b; best = si; } if (!b) break; }
+  var tw = 0; TSH[best].tr.forEach(function (q) { tw = Math.max(tw, q[1] - q[0]); });
+  t.fd = Math.max(2, Math.min(3.5, tw * TPX * 0.35));   // عمق قاعدة الساق على الأرض (وحدة)
   t.sh = best; t.bad = bb; t.W = TSH[best].w * TPX; t.H = TSH[best].h * TPX; t.cx = t.x + (TSH[best].w / 2 - TSH[best].ax) * TPX;
 }
 var treeG = new Uint8Array(N);   // خانات الأشجار: blockG للمسارات، أما مشي ستيفن فيصدّه الساق فقط (treeHit)
@@ -7111,7 +7119,7 @@ function draw() {
     var y0 = 1e9; G.forEach(function (g) { y0 = Math.min(y0, b.y + (g.bot + 1) * CS); dl.push({ y: b.y + (g.bot + 1) * CS, b: b, g: g }); });
     dl.push({ y: y0 - 0.02, b: b, shd: 1 }); dl.push({ y: b.y + b.ph + 0.01, b: b, rest: 1 });
   });
-  vt.forEach(function (t) { dl.push({ y: t.y + 6, t: t }); });
+  vt.forEach(function (t) { dl.push({ y: treeDepth(t), t: t }); });
   vo.forEach(function (o) { dl.push({ y: o.y, o: o }); });
   if (typeof PROPS != "undefined") PROPS.forEach(function (pr) { if (pr.x1 > vx0 && pr.x0 < vx1 && pr.y1 > vy0 && pr.y0 < vy1 + 20) dl.push({ y: pr.by, p: pr }); });
   ve.forEach(function (e) { dl.push({ y: e.seat ? e.seat.pr.by + 0.1 : e.y, e: e }); });

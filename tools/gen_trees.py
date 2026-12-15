@@ -360,15 +360,15 @@ def shadow(im,ax,dref=None):
     return M,mx,my,col if len(lx)>8 else None
 
 def trunk_runs(im,ax):
-    """الجذع عند الأرض (لصدّ المشي): مقاطع البكسلات البنية في الصفوف 5..8 فوق القاعدة"""
+    """الجذع عند الأرض (لصدّ المشي): مقاطع البكسلات البنية في الصفوف الستة السفلى، مع اتساع القاعدة والجذور"""
     h=im.shape[0]; runs=[]
     cols=set()
-    for y in range(h-8,h-4):   # فوق اتساع القاعدة
+    for y in range(h-6,h):
         for x in range(im.shape[1]):
             if im[y,x,3] and tuple(im[y,x,:3]) in set(map(tuple,BARK)): cols.add(x)
     cols=sorted(cols)
     for x in cols:
-        if runs and x<=runs[-1][1]+1: runs[-1][1]=x
+        if runs and x<=runs[-1][1]+3: runs[-1][1]=x   # فجوة 2 بكسل لا تُعبر
         else: runs.append([x,x])
     return [[int(a_-ax),int(b_-ax+1)] for a_,b_ in runs if b_-a_>=1]
 

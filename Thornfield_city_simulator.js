@@ -97,14 +97,14 @@ const INTERIOR = {
 //   name   : لو موجود، الضغط على العنصر يُظهر الاسم والوصف (info)
 //   at     : أماكن ثابتة بدل العشوائي: [[x, y], ...] بوحدات العالم (x,y = منتصف أسفل الصورة)
 const OUTDOOR = {
-  // طبقات الأرض: بلاطات 256×256 جاهزة متصلة الحواف (4 بكسل لكل وحدة)، تُولَّد مرة بـ tools/gen_ground_tiles.js
-  // وتُستورد مع بقية الصور عند التشغيل، فلا يُرسم العشب داخل اللعبة.
+  // طبقات الأرض: بلاطات 256×256 جاهزة متصلة الحواف بدقة واجهات البيوت (بكسلان لكل وحدة → 128 وحدة)،
+  // تُولَّد مرة بـ tools/gen_ground_tiles.js وتُستورد مع بقية الصور عند التشغيل، فلا يُرسم العشب داخل اللعبة.
   ground: { files: {
-    dirt: "ground/dirt_base.png", mud: "ground/mud.png", crack: "ground/dry_crack.png", snow: "ground/snow.png",
-    grass_spring: "ground/grass_spring.png", dry_spring: "ground/grass_dry_spring.png", cut_spring: "ground/grass_cut_spring.png",
-    grass_summer: "ground/grass_summer.png", dry_summer: "ground/grass_dry_summer.png", cut_summer: "ground/grass_cut_summer.png",
-    grass_autumn: "ground/grass_autumn.png", dry_autumn: "ground/grass_dry_autumn.png", cut_autumn: "ground/grass_cut_autumn.png",
-    grass_winter: "ground/grass_winter.png", dry_winter: "ground/grass_dry_winter.png", cut_winter: "ground/grass_cut_winter.png"
+    snow: "ground/snow.png",
+    grass_spring: "ground/grass_spring.png", cut_spring: "ground/grass_cut_spring.png",
+    grass_summer: "ground/grass_summer.png", cut_summer: "ground/grass_cut_summer.png",
+    grass_autumn: "ground/grass_autumn.png", cut_autumn: "ground/grass_cut_autumn.png",
+    grass_winter: "ground/grass_winter.png", cut_winter: "ground/grass_cut_winter.png"
   } },
   treeShadow: { other: "other_sesons/shadows/tree_shadow.png" },   // ظل الشجرة: كل الفصول عدا الشتاء
   items: [
@@ -4505,18 +4505,16 @@ function bakeBack(s) {
   return cvs;
 }
 // ======================================================================
-// ---- الأرض الخارجية بالطبقات (الصور جاهزة في Thornfield/ground — لا يُرسم العشب داخل اللعبة) ----
-//   الطبقة 1: تراب نظيف (dirt_base)                        — تحت كل شيء
-//   الطبقة 2: العشب (grass_<فصل>) بفجوات تُظهر التراب، وعشب جاف باهت (grass_dry_<فصل>) في مواضع الجفاف،
-//             وعشب مقصوص (grass_cut_<فصل>) حيث سجّل قناع القص مرور مقص أو جزازة، ثم يعود فينمو بالوقت.
-//   الطبقة 3: رقع الطين (mud) وتصير طينًا جافًا متشققًا (dry_crack) حين تقل الرطوبة — المشمس يجف أولًا.
-//   الطبقة 4: الثلج (snow) بقناع كمية 0..1: يتراكم مع تساقط الثلج والعاصفة الثلجية، ويذوب بالحرارة والشمس
+// ---- الأرض الخارجية (الصور جاهزة في Thornfield/ground — لا يُرسم العشب داخل اللعبة) ----
+//   العشب (grass_<فصل>): عشب صافٍ فقط يغطي الأرض كلها، بلا تراب ولا طين ولا جفاف ولا مساحات جرداء
+//             (هذه تُضاف لاحقًا طبقات فوق العشب). ويُرسم العشب المقصوص (grass_cut_<فصل>) حيث سجّل قناع القص
+//             مرور مقص أو جزازة، ثم يعود فينمو بالوقت.
+//   الثلج (snow) بقناع كمية 0..1: يتراكم مع تساقط الثلج والعاصفة الثلجية، ويذوب بالحرارة والشمس
 //             فيذوب أولًا في المواضع المشمسة ويبقى في الظل (شمال البيوت وتحت الأشجار). حيث يخف الثلج
 //             يُرسم بشفافية 75% فوق الشفرات فيبدو العشب مخلوطًا بالثلج.
-//   الطبقة 5: الصخور الكبيرة والأشجار (OUTDOOR.items والأشجار) فوق كل هذا.
-//   كل البلاطات 512×512 متصلة الحواف (8 بكسل لكل وحدة → 64 وحدة)، وتُرسم نقوشًا متكررة بإحداثيات العالم.
-//   أطراف المدينة وما خارجها فيها مساحات جرداء عشوائية بلا عشب (glBare).
-//   لا خَبز ولا أطلس: كل طبقة مستطيل واحد يرسمه معالج الرسوم، وقناع العالم يقرر أين تظهر (انظر drawGrass).
+//   الصخور الكبيرة والأشجار (OUTDOOR.items والأشجار) فوق كل هذا.
+//   البلاطات 256×256 متصلة الحواف بدقة واجهات البيوت والشخصيات (بكسلان لكل وحدة → 128 وحدة)، وتُرسم نقوشًا
+//   متكررة بإحداثيات العالم: العشب مستطيل واحد بحجم الشاشة، والثلج يقرر قناعه أين يظهر (انظر drawGrass).
 // ======================================================================
 function GRZ_gss(a, b, x) { x = (x - a) / (b - a); return x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x); }
 function GRZ_gmix(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
@@ -4652,17 +4650,10 @@ function groundCut(x, y, r) {
 function groundCanMow(x, y) { var F = glFields(x, y, {}); return F.grass > 0.3 && F.snow < 0.3; }
 
 // ---- الأقنعة في نقطة من العالم ----
-var GL_DRYTH = [0.76, 0.62, 0.68, 0.74];
 // ضجيج الأرض المشترك بين الرسم (أقنعة العالم) والأنظمة الأخرى (groundAt)، فما تراه هو ما تجده اللعبة
-function glBare(wx, wy) { // مساحات جرداء عشوائية على أطراف المدينة وخارجها
-  var d = Math.max(-wx, wx - WW, -wy, wy - WH), f = GRZ_gss(-160, 220, d);
-  return f <= 0 ? 0 : f * GRZ_gss(0.5, 0.6, vn(wx / 70, wy / 70, 700) * 0.7 + vn(wx / 16, wy / 16, 701) * 0.3);
-}
 function glNoise(wx, wy, o) {
   o = o || {};
-  o.g = (1 - GRZ_gss(0.75, 0.81, vn(wx / 9, wy / 9, 660) * 0.7 + vn(wx / 5, wy / 5, 661) * 0.3)) * (1 - glBare(wx, wy));
-  o.mud = GRZ_gss(0.78, 0.83, vn(wx / 11, wy / 11, 610) * 0.65 + vn(wx / 5, wy / 5, 611) * 0.35);
-  o.dn = vn(wx / 15, wy / 15, 670) * 0.75 + vn(wx / 6, wy / 6, 671) * 0.25;
+  o.g = 1; o.mud = 0; // عشب صافٍ في كل مكان (الطين والجفاف والمساحات الجرداء تُضاف لاحقًا طبقات)
   o.sn = vn(wx / 14, wy / 14, 640) * 0.7 + vn(wx / 6, wy / 6, 641) * 0.3;
   o.wn = vn(wx / 6, wy / 6, 680);
   return o;
@@ -4674,10 +4665,10 @@ function glSnowCov(wx, wy, ex) {
   return GRZ_gss(th - 0.06, th + 0.06, GL.snow);
 }
 function glFields(wx, wy, o) {
-  var ex = glExpo(wx, wy), th = GL_DRYTH[season];
+  var ex = glExpo(wx, wy);
   glNoise(wx, wy, o); o.ex = ex;
   o.grass = o.g * (1 - o.mud);
-  o.dry = GRZ_gss(th - 0.12, th + 0.12, o.dn + (ex - 0.5) * 0.22);
+  o.dry = 0;
   o.wet = GL.mw - 0.35 * (ex - 0.5) + (o.wn - 0.5) * 0.2;
   o.snow = glSnowCov(wx, wy, ex);
   o.cut = glCutAmt(wx, wy);
@@ -4697,53 +4688,38 @@ function groundSnowAt(x, y) {
 }
 
 // ---- الرسم بالنقوش والأقنعة (بلا خَبز ولا أطلس) ----
-//   كل طبقة نقش متكرر من صورتها الجاهزة (512×512 = 64 وحدة، 8 بكسل لكل وحدة)، ويرسمها معالج الرسوم مستطيلًا واحدًا
-//   بحجم الشاشة، ويقرر بكسلًا بكسلًا أين تظهر من قناع العالم (بكسل لكل 4 وحدات) مع حبيبات وتموج على الحواف.
-//   القناع الثابت GM.a: أحمر = العشب، أخضر = العشب الجاف، أزرق = الطين (يتغير مع الفصل فقط)
-//   القناع المتغير GM.b: أحمر = الثلج، أخضر = الطين المتشقق (يُحسب على دفعات حين تتغير كمية الثلج أو رطوبة الطين)
-//   والقص: قناع صغير 16×16 لكل كتلة 32 وحدة فيها عشب مقصوص.
+//   العشب نقش متكرر من صورته الجاهزة (256×256 = 128 وحدة، بكسلان لكل وحدة)، يرسمه معالج الرسوم مستطيلًا واحدًا
+//   بحجم الشاشة. والثلج كذلك، ويقرر قناع العالم (بكسل لكل 4 وحدات، الأحمر = كمية الثلج) بكسلًا بكسلًا أين يظهر،
+//   ويُحسب على دفعات حين تتغير كمية الثلج. والقص: قناع صغير 16×16 لكل كتلة 32 وحدة فيها عشب مقصوص.
 var GM_U = 4, GM = null;
-var GM_FB = { dirt: [116, 90, 62], grass: [70, 112, 44], dry: [140, 126, 70], mud: [74, 56, 40], crack: [160, 134, 96], snow: [236, 241, 247] };
+var GM_FB = { grass: [70, 112, 44], snow: [236, 241, 247] };
 function gmBuild() {
   var U = GM_U, W = Math.ceil((WW + 2 * MX) / U), H = Math.ceil((WH + MYT + MYB) / U), n = W * H, x, y;
-  var M = { W: W, H: H, x0: -MX, y0: -MYT, g: new Uint8Array(n), mud: new Uint8Array(n), dn: new Uint8Array(n), sn: new Uint8Array(n), wn: new Uint8Array(n),
-    a: mk(W, H), b: mk(W, H), sA: -1, kB: "", jobB: null, ov: null, ovK: "" };
+  var M = { W: W, H: H, x0: -MX, y0: -MYT, sn: new Uint8Array(n), b: mk(W, H), kB: "", jobB: null, ov: null, ovK: "" };
   for (y = 0; y < H; y++) for (x = 0; x < W; x++) {
-    var wx = M.x0 + (x + 0.5) * U, wy = M.y0 + (y + 0.5) * U, k = y * W + x, F = glNoise(wx, wy);
-    M.g[k] = F.g * 255; M.mud[k] = F.mud * 255; M.dn[k] = F.dn * 255; M.sn[k] = F.sn * 255; M.wn[k] = F.wn * 255;
+    var wx = M.x0 + (x + 0.5) * U, wy = M.y0 + (y + 0.5) * U, k = y * W + x;
+    M.sn[k] = (vn(wx / 14, wy / 14, 640) * 0.7 + vn(wx / 6, wy / 6, 641) * 0.3) * 255;
   }
   GM = M;
 }
-// القناع الثابت لفصل
-function gmA() {
-  if (!GM) gmBuild();
-  var M = GM; if (M.sA === season) return;
-  var W = M.W, H = M.H, g = M.a.getContext("2d"), id = g.createImageData(W, H), D = id.data, th = GL_DRYTH[season], x, y;
-  for (y = 0; y < H; y++) for (x = 0; x < W; x++) {
-    var k = y * W + x, ex = glExpo(M.x0 + (x + 0.5) * GM_U, M.y0 + (y + 0.5) * GM_U), mud = M.mud[k] / 255, gr = M.g[k] / 255 * (1 - mud);
-    var dry = GRZ_gss(th - 0.12, th + 0.12, M.dn[k] / 255 + (ex - 0.5) * 0.22), q = k * 4;
-    D[q] = gr * 255; D[q + 1] = gr * dry * 255; D[q + 2] = M.mud[k]; D[q + 3] = 255;
-  }
-  g.putImageData(id, 0, 0); M.sA = season; M.ovK = "";
-}
-// القناع المتغير: يُحسب على دفعات (صفوف كل إطار) ثم يُستبدل مرة واحدة، فلا يتجمد الإطار أثناء تساقط الثلج
-function gmKeyB() { return season + "|" + Math.round(GL.snow * 48) + "|" + Math.round(GL.mx * 24) + "|" + Math.round(GL.mw * 24); }
+// قناع الثلج: يُحسب على دفعات (صفوف كل إطار) ثم يُستبدل مرة واحدة، فلا يتجمد الإطار أثناء تساقط الثلج
+function gmKeyB() { return season + "|" + Math.round(GL.snow * 48) + "|" + Math.round(GL.mx * 24); }
 function gmB(force) {
+  if (!GM) gmBuild();
   var M = GM, key = gmKeyB();
   if (M.kB === key && !M.jobB) return;
   if (!M.jobB || M.jobB.key !== key) M.jobB = { key: key, y: 0, id: M.b.getContext("2d").createImageData(M.W, M.H) };
   var J = M.jobB, W = M.W, H = M.H, D = J.id.data, y1 = force ? H : Math.min(H, J.y + 160), x, y;
-  var S = GL.snow, mx = GL.mx, mw = GL.mw, fx0 = FIELD.x, fx1 = FIELD.x + FIELD.w, fy0 = FIELD.y, fy1 = FIELD.y + FIELD.h;
+  var S = GL.snow, mx = GL.mx, fx0 = FIELD.x, fx1 = FIELD.x + FIELD.w, fy0 = FIELD.y, fy1 = FIELD.y + FIELD.h;
   for (y = J.y; y < y1; y++) {
     var wy = M.y0 + (y + 0.5) * GM_U;
     for (x = 0; x < W; x++) {
-      var k = y * W + x, q = k * 4, wx = M.x0 + (x + 0.5) * GM_U, ex = glExpo(wx, wy), sc = 0;
+      var k = y * W + x, q = k * 4, wx = M.x0 + (x + 0.5) * GM_U, sc = 0;
       if (S > 0.001 && !(wx > fx0 && wx < fx1 && wy > fy0 && wy < fy1)) {
-        var nn = M.sn[k] / 255, t0 = 0.08 + 0.12 * (nn - 0.5) + mx * (0.78 * ex + 0.35 * (nn - 0.5));
+        var nn = M.sn[k] / 255, t0 = 0.08 + 0.12 * (nn - 0.5) + mx * (0.78 * glExpo(wx, wy) + 0.35 * (nn - 0.5));
         sc = GRZ_gss(t0 - 0.06, t0 + 0.06, S);
       }
-      var wet = mw - 0.35 * (ex - 0.5) + (M.wn[k] / 255 - 0.5) * 0.2;
-      D[q] = sc * 255; D[q + 1] = M.mud[k] * GRZ_gss(0.46, 0.38, wet); D[q + 2] = 0; D[q + 3] = 255;
+      D[q] = sc * 255; D[q + 1] = 0; D[q + 2] = 0; D[q + 3] = 255;
     }
   }
   J.y = y1;
@@ -4763,21 +4739,14 @@ function gmImg(k) {
   var F = (OUTD && OUTD.ground && OUTD.ground.files) || {}, fn = F[k], im = fn && IIMG[fn];
   return im && imgOK(im) ? im : null;
 }
-var GM_PM = [1 / 8, 0, 0, 1 / 8, 0, 0];
-// الرسم على الطريقة البديلة (Canvas 2D): نقش العشب + خريطة ملوّنة ناعمة للطبقات الأخرى
+var GM_PM = [1 / 2, 0, 0, 1 / 2, 0, 0]; // بكسل الصورة = نصف وحدة (مثل واجهات البيوت)
+// الرسم على الطريقة البديلة (Canvas 2D): نقش العشب + الثلج خريطة ملوّنة ناعمة
 function gmOverlay() {
-  var M = GM, key = M.sA + "|" + M.kB;
+  var M = GM, key = M.kB;
   if (M.ov && M.ovK === key) return M.ov;
   if (!M.ov) M.ov = mk(M.W, M.H);
-  var A = M.a.getContext("2d").getImageData(0, 0, M.W, M.H).data, B = M.b.getContext("2d").getImageData(0, 0, M.W, M.H).data;
-  var g = M.ov.getContext("2d"), id = g.createImageData(M.W, M.H), D = id.data, C = GM_FB;
-  var Ls = [C.dirt, C.mud, C.crack, C.dry, C.snow], v = [0, 0, 0, 0, 0];
-  for (var i = 0; i < D.length; i += 4) {
-    var r = C.grass[0], gg = C.grass[1], b = C.grass[2], a = 0;
-    v[0] = 1 - A[i] / 255; v[1] = A[i + 2] > 127 ? 1 : 0; v[2] = B[i + 1] > 127 ? 1 : 0; v[3] = A[i + 1] / 255; v[4] = B[i] / 255;
-    for (var j = 0; j < 5; j++) { var c = Ls[j], t = v[j]; if (t <= 0) continue; r += (c[0] - r) * t; gg += (c[1] - gg) * t; b += (c[2] - b) * t; a += (1 - a) * t; }
-    D[i] = r; D[i + 1] = gg; D[i + 2] = b; D[i + 3] = a * 255;
-  }
+  var B = M.b.getContext("2d").getImageData(0, 0, M.W, M.H).data, g = M.ov.getContext("2d"), id = g.createImageData(M.W, M.H), D = id.data, C = GM_FB.snow;
+  for (var i = 0; i < D.length; i += 4) { D[i] = C[0]; D[i + 1] = C[1]; D[i + 2] = C[2]; D[i + 3] = B[i]; }
   g.putImageData(id, 0, 0); M.ovK = key;
   return M.ov;
 }
@@ -4785,26 +4754,21 @@ function drawGrass(x0, y0, x1, y1, s) {
   var sm = ctx.imageSmoothingEnabled;
   try {
     if (!GL.ok) glInit(null);
-    gmA(); gmB(false);
+    gmB(false);
     var sn = ["spring", "summer", "autumn", "winter"][season], M = GM, mr = [M.x0, M.y0, M.W * GM_U, M.H * GM_U];
-    var dirt = gmImg("dirt"), grass = gmImg("grass_" + sn), dry = gmImg("dry_" + sn), cut = gmImg("cut_" + sn), mud = gmImg("mud"), crack = gmImg("crack"), snow = gmImg("snow");
+    var grass = gmImg("grass_" + sn), cut = gmImg("cut_" + sn), snow = gmImg("snow");
     var w = x1 - x0, h = y1 - y0;
     ctx.imageSmoothingEnabled = false;
     if (!ctx.fillMaskedPattern) { // Canvas 2D
-      ctx.imageSmoothingEnabled = s * dpr < 6;
+      ctx.imageSmoothingEnabled = s * dpr < 2;
       var p = grass && ctx.createPattern(grass, "repeat");
       if (p) { p.setTransform(new DOMMatrix(GM_PM)); ctx.fillStyle = p; } else ctx.fillStyle = "rgb(" + GM_FB.grass + ")";
       ctx.fillRect(x0, y0, w, h);
-      ctx.imageSmoothingEnabled = true;
-      ctx.drawImage(gmOverlay(), M.x0, M.y0, M.W * GM_U, M.H * GM_U);
+      if (GL.snow > 0.001) { ctx.imageSmoothingEnabled = true; ctx.drawImage(gmOverlay(), M.x0, M.y0, M.W * GM_U, M.H * GM_U); }
       ctx.imageSmoothingEnabled = sm; return;
     }
     function lay(im, mask, ch, mm, mw, a, b, c, d) { if (im) ctx.fillMaskedPattern(im, GM_PM, mask, a ? [a, b, c, d] : mr, a ? a : x0, a ? b : y0, a ? c : w, a ? d : h, { ch: ch, mm: mm, mw: mw, mip: true }); }
-    if (dirt) ctx.fillMaskedPattern(dirt, GM_PM, null, null, x0, y0, w, h, { mip: true }); else { ctx.fillStyle = "rgb(" + GM_FB.dirt + ")"; ctx.fillRect(x0, y0, w, h); }
-    lay(mud, M.a, [0, 0, 1, 0], 1, [0.3, 0.4, 0]);
-    lay(crack, M.b, [0, 1, 0, 0], 1, [0.3, 0.2, 0]);
-    lay(grass, M.a, [1, 0, 0, 0], 1, [0.35, 0.3, 0.22]);
-    lay(dry, M.a, [0, 1, 0, 0], 1, [0.45, 0.35, 0.1]);
+    if (grass) ctx.fillMaskedPattern(grass, GM_PM, null, null, x0, y0, w, h, { mip: true }); else { ctx.fillStyle = "rgb(" + GM_FB.grass + ")"; ctx.fillRect(x0, y0, w, h); }
     if (GL.cutN && cut) for (var k in GL.cut) {
       var B = GL.cut[k], bx = B.i * 32, by = B.j * 32;
       if (bx > x1 || by > y1 || bx + 32 < x0 || by + 32 < y0) continue;
@@ -4816,7 +4780,7 @@ function drawGrass(x0, y0, x1, y1, s) {
 }
 // عند التحميل: الأقنعة جاهزة قبل أول إطار
 function grassWarm() {
-  try { if (!GL.ok) glInit(null); gmA(); gmB(true); } catch (e) {}
+  try { if (!GL.ok) glInit(null); gmB(true); } catch (e) {}
 }
 // صورة عنصر خارجي حسب الثلج فوق موضعه (لا حسب الفصل وحده):
 //   له صورة شتوية (صخور، جرس، بئر) → تظهر حين يغطيه الثلج · غرض يُلتقط بلا صورة شتوية (حجر صغير) → يُدفن تحت الثلج
@@ -5839,12 +5803,13 @@ function GL2D(canvas) {
         if (style.r) { gl.uniform1i(U.md, 2); gl.uniform4f(U.g1, style.a[0], style.a[1], style.a[2], style.a[5]); gl.uniform4f(U.g2, style.a[3], style.a[4], 0, 0); }
         else { gl.uniform1i(U.md, 1); gl.uniform4f(U.g1, style.a[0], style.a[1], style.a[2], style.a[3]); }
       } else if (style && style.__p) {
+        // القناع أولًا: رفعه (إن تغيّر) يربط على الوحدة 0، فلو جاء بعد ربط النقش لحلّ محله (فيظهر القناع أحمر)
+        var me = style.mask ? texOf(style.mask) : null; if (style.mask && !me) return;
         var e = texOf(style.img); if (!e) { return; }
         gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, e.t); filt(e, S.sm, true, S.sm || style.mip);
         var pm = style.m || [1, 0, 0, 1, 0, 0];
         gl.uniform1i(U.md, style.mask ? 4 : 3); gl.uniform4f(U.pt, pm[4], pm[5], e.w * pm[0], e.h * pm[3]); gl.uniform1i(U.pf, e.pot ? 0 : 1); gl.uniform2f(U.ps, e.w, e.h);
         if (style.mask) {
-          var me = texOf(style.mask); if (!me) return;
           gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, me.t); filt(me, true, false, false); gl.activeTexture(gl.TEXTURE0);
           gl.uniform4f(U.mk, style.mr[0], style.mr[1], style.mr[2], style.mr[3]);
           var mo = style.opt || {}, ch = mo.ch || [0, 0, 0, 1], mwv = mo.mw || [0, 0, 0];

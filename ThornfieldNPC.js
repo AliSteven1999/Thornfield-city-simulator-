@@ -1606,8 +1606,9 @@ nvTalkB.onclick = nvTalkOpen;
 // ---------------------------------------------------------------------
 var _doTapNV = doTap;
 doTap = function (sx, sy) {
-  var w = toWorld(sx, sy), h = hitTest(w.x, w.y);
-  if (h && h.ent && h.ent !== player && NV[h.ent.name]) { nvTapNPC(NV[h.ent.name]); return; }
+  // فحص بلا آثار: hitTest نفسه يلمس الأثاث (يقلب المفاتيح ويُجلس على الكراسي)، فاستدعاؤه هنا ثم في doTap الأصلي كان يكرّر كل لمسة
+  var w = toWorld(sx, sy), e = typeof tapEntTight == "function" ? tapEntTight(w.x, w.y) : null;
+  if (e && e !== player && NV[e.name]) { nvTapNPC(NV[e.name]); return; }
   return _doTapNV(sx, sy);
 };
 function nvLook(S) { // ما يراه ستيفن بعينه فقط

@@ -8297,6 +8297,8 @@ fuTapAt = function (x, y) {
       lv = fuOpaqueAt(o, x, y, 0.6) ? 3 : (x >= x0 && x <= x1 && y >= y0 && y <= y1 ? 2 : 1); }
     var dn = o.flat ? -1e6 + (o._dn || 0) : (o._dn || 0) + (o.by || 0) * 1e-6;
     if (o.flat && lv > 1) lv = 1.5; // السجادة تنلمس بس لو ما فوقها شي
+    // مفتاحان متجاوران (الممر والمعيشة): في الهامش المشترك يفوز الأقرب إلى النقرة
+    if (lv == bl && best && o.kind == "switch" && best.kind == "switch") { var cb = BID[best.b]; dn = -Math.abs(x - (b.x + o.x + o.w / 2)); bd = -Math.abs(x - (cb.x + best.x + best.w / 2)); }
     if (lv > bl || (lv == bl && dn > bd)) { best = o; bl = lv; bd = dn; }
   });
   if (best) best._in = bl >= 3 ? 2 : (bl >= 2 ? 1 : 0);

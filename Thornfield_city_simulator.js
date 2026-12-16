@@ -23,16 +23,37 @@
 const IMAGE_DIR = "Thornfield/images";   // داخل مجلد Scriptable (محلي أو iCloud)
 const ROOT_DIR = "Thornfield";            // المجلد الرئيسي: أي مسار صورة مثل "decorate/..." يُقرأ من هنا
 
-// الصفصاف: صورة لكل فصل بالترتيب (الربيع، الصيف، الخريف، الشتاء)
-// w,h = حجم الصورة بالبكسل، trunk = موضع الجذع الأفقي
-const TREES = [
-  { file: "tree_spring.png", w: 80, h: 93, trunk: 32 },
-  { file: "tree_summer.png", w: 68, h: 92, trunk: 31 },
-  { file: "tree_autumn.png", w: 84, h: 92, trunk: 44 },
-  { file: "tree_winter.png", w: 66, h: 90, trunk: 35 }
-];
-// أرضية العشب لكل فصل (بلاطة مكررة)
-const TILES = ["ground_spring.png", "ground_summer.png", "ground_autumn.png", "ground_winter.png"];
+// الصفصاف (v63): أطالس جاهزة في Thornfield/trees/ يولّدها tools/gen_trees.py من صورة الأشكال المرجعية (tools/ref).
+//   كل أطلس فيه الأشكال التسعة جنبًا إلى جنب، والبكسل = نصف وحدة عالم (نفس دقة البيوت والعشب)، فلا تكبير ولا تصغير.
+//   shapes: x,y,w,h موضع الشكل في الأطلس بالبكسل، ax = عمود قاعدة الجذع. و_w1.._w4 إطارات الرياح العالية (أطراف الخيوط فقط):
+//     _w1 ميل كامل لجهة و_w2 للجهة الأخرى، و_w3/_w4 نصف ميل، فتتأرجح الخيوط بنعومة لا قفزًا.
+//   s: صندوق الظل في أطالس shadow_leaf/half/bare (ox,oy زاويته نسبة لقاعدة الجذع بالبكسل): ظل التاج المخرّم وظل الساق،
+//     مرسوم من الشجرة نفسها والشمس من اليمين مثل ظلال البيوت.
+//   tr: مقاطع الساق عند الأرض مع اتساع قاعدته وجذوره، بالبكسل نسبة لقاعدة الجذع (hitbox المشي: الساق فقط لا الخانة كلها).
+//   الربيع والخريف والدائمة الخضرة (خريف/شتاء) نفس رسم الصيف بألوان أخرى: تُلوَّن من أطلس الصيف بلوحات ramps عند التحميل.
+const TREES = {
+  dir: "trees/",
+  files: ["autumn_half.png", "autumn_half_w1.png", "autumn_half_w2.png", "autumn_half_w3.png", "autumn_half_w4.png", "bare.png", "bare_snow.png", "kwinter_snow.png", "kwinter_snow_w1.png", "kwinter_snow_w2.png", "kwinter_snow_w3.png", "kwinter_snow_w4.png", "shadow_bare.png", "shadow_half.png", "shadow_leaf.png", "summer.png", "summer_w1.png", "summer_w2.png", "summer_w3.png", "summer_w4.png"],
+  shapes: [
+    {x: 0, y: 54, w: 114, h: 100, ax: 54, s: {x: 0, w: 126, h: 42, ox: -78, oy: -20}, tr: [[-11, 11]]},
+    {x: 116, y: 58, w: 83, h: 96, ax: 12, s: {x: 128, w: 94, h: 30, ox: -35, oy: -14}, tr: [[-8, 12]]},
+    {x: 201, y: 60, w: 87, h: 94, ax: 40, s: {x: 224, w: 97, h: 31, ox: -63, oy: -14}, tr: [[-11, 13]]},
+    {x: 290, y: 58, w: 96, h: 96, ax: 56, s: {x: 323, w: 113, h: 36, ox: -82, oy: -17}, tr: [[-13, 13]]},
+    {x: 388, y: 53, w: 189, h: 101, ax: 80, s: {x: 438, w: 192, h: 72, ox: -97, oy: -40}, tr: [[-51, 52]]},
+    {x: 579, y: 37, w: 166, h: 117, ax: 31, s: {x: 632, w: 149, h: 60, ox: -39, oy: -31}, tr: [[-28, 38]]},
+    {x: 747, y: 56, w: 160, h: 98, ax: 74, s: {x: 783, w: 165, h: 57, ox: -93, oy: -31}, tr: [[-13, 14]]},
+    {x: 909, y: 58, w: 157, h: 96, ax: 72, s: {x: 950, w: 166, h: 58, ox: -95, oy: -31}, tr: [[-39, 40]]},
+    {x: 1068, y: 0, w: 140, h: 154, ax: 78, s: {x: 1118, w: 165, h: 51, ox: -120, oy: -24}, tr: [[-24, 18]]}
+  ],
+  ramps: {
+    summer: [[20,34,32],[32,50,36],[52,74,40],[88,112,50],[124,148,66],[160,180,88],[194,206,124]],
+    spring: [[24,40,36],[38,60,40],[62,90,44],[104,134,56],[142,170,72],[180,202,96],[212,226,136]],
+    autumn: [[48,38,34],[74,56,36],[108,82,40],[152,118,48],[188,150,60],[216,182,84],[238,212,126]],
+    kautumn: [[28,38,34],[44,56,38],[68,80,42],[108,116,54],[144,146,70],[176,174,92],[204,200,124]],
+    kwinter: [[22,32,36],[34,48,46],[50,66,54],[76,96,68],[104,124,86],[134,152,108],[166,180,136]]
+  }
+};
+const TILES = []; // العشب صار طبقات من صور جاهزة: انظر OUTDOOR.ground
 
 // الصور الموضوعة في المدينة (أثاث، أغراض...). كل عنصر = صورة بمكان محدد، وعند الضغط عليه تظهر معلوماته.
 //   file     : اسم الصورة داخل IMAGE_DIR
@@ -81,7 +102,7 @@ const INTERIOR = {
       tiles: 6.4,
       res: 4
     },
-    "s4/gbath": { floor: "decorate/walls and floors /bath_floor_dark.png", wall: "decorate/walls and floors /bath_wall_white.png", tiles: 3.2, res: 4 },       // الحمام الأرضي: سيراميك أبيض ناصع + أرضية رمادية داكنة مانعة للانزلاق
+    "s4/gbath": { floor: "decorate/walls and floors /bath_floor_dark.png", wall: "decorate/walls and floors /bath_wall_white.png", tiles: 3.2, res: 4, skirt: "#d6dbdf" },       // الحمام الأرضي: سيراميك أبيض ناصع + أرضية رمادية داكنة مانعة للانزلاق
     "s4/kitchen": { floor: "decorate/walls and floors /kitchen_tile_gray.png", wall: "decorate/walls and floors /kitchen_wall_ceramic.png", tiles: 4.8, res: 4 }, // المطبخ: بلاط رمادي فاتح + سيراميك أبيض جزئي وبيج دافئ
     "s4/living": { floor: "decorate/walls and floors /warm_brown_wood_planks_128.png", wall: "decorate/walls and floors /warm_beige_wall.png", tiles: 6.4, res: 4 }, // الصالة: بيج دافئ (السجاد الأحمر فوق الخشب)
     "s4/hall": { floor: "decorate/walls and floors /warm_brown_wood_planks_128.png", wall: "decorate/walls and floors /warm_beige_wall.png", tiles: 6.4, res: 4 },   // ممر الأرضي والدرج
@@ -98,6 +119,15 @@ const INTERIOR = {
 //   name   : لو موجود، الضغط على العنصر يُظهر الاسم والوصف (info)
 //   at     : أماكن ثابتة بدل العشوائي: [[x, y], ...] بوحدات العالم (x,y = منتصف أسفل الصورة)
 const OUTDOOR = {
+  // طبقات الأرض: بلاطات 256×256 جاهزة متصلة الحواف بدقة واجهات البيوت (بكسلان لكل وحدة → 128 وحدة)،
+  // تُولَّد مرة بـ tools/gen_ground_tiles.js وتُستورد مع بقية الصور عند التشغيل، فلا يُرسم العشب داخل اللعبة.
+  ground: { files: {
+    snow: "ground/snow.png",
+    grass_spring: "ground/grass_spring.png", cut_spring: "ground/grass_cut_spring.png",
+    grass_summer: "ground/grass_summer.png", cut_summer: "ground/grass_cut_summer.png",
+    grass_autumn: "ground/grass_autumn.png", cut_autumn: "ground/grass_cut_autumn.png",
+    grass_winter: "ground/grass_winter.png", cut_winter: "ground/grass_cut_winter.png"
+  } },
   treeShadow: { other: "other_sesons/shadows/tree_shadow.png" },   // ظل الشجرة: كل الفصول عدا الشتاء
   items: [
     // الجرس النحاسي: وسط المدينة عند تقاطع شارع الخبز وشارع الصفصاف
@@ -107,20 +137,15 @@ const OUTDOOR = {
     // البئر: في ملعب الحصى
     { id: "well", size: 30, at: [[1200, 1550]],
       img: { other: "other_sesons/locations/well_full_of_water.png", winter: "in_winter/locations/well_full_of_ice_water_with_snow.png" } },
-    { id: "huge_rock", count: 12, size: 30,
-      img: { other: "other_sesons/details/huge_rock_1.png", winter: "in_winter/details/huge_rock_1.png" } },
-    { id: "big_rock", count: 20, size: 22,
-      img: { other: "other_sesons/details/big_rock_1.png", winter: "in_winter/details/big_rock_1.png" } },
-    // item = نوع الغرض لو ستيفن يقدر يلتقطه (معرّف من pickups تحت). للأغراض هذي size = عرض الجزء المرئي فقط (بدون الهوامش الشفافة)
-    { id: "small_rock_1", item: "small_rock", count: 25, size: 20, img: { other: "other_sesons/details/small_rock_1.png" } },
-    { id: "small_rock_2", item: "small_rock", count: 25, size: 20, img: { other: "other_sesons/details/small_rock_2.png" } },
-    // حصى ملعب الحصى (zone: "field" = ينبت داخل الملعب فقط): نفس الحجر بحجم أصغر، تقدر تلتقطه
-    { id: "field_pebble_1", item: "small_rock", zone: "field", count: 14, size: 9, img: { other: "other_sesons/details/small_rock_1.png" } },
-    { id: "field_pebble_2", item: "small_rock", zone: "field", count: 14, size: 8, img: { other: "other_sesons/details/small_rock_2.png" } },
-    { id: "brown_mushroom", item: "brown_mushrooms", count: 20, size: 5, img: { other: "other_sesons/details/brown_mushroom.png" } },
-    { id: "white_mushrooms", item: "white_mushrooms", count: 20, size: 6, img: { other: "other_sesons/details/white_mushrooms.png" } },
-    { id: "dog_footprints", count: 12, size: 9, flat: true, img: { other: "other_sesons/details/dog_footprints.png" } },
-    { id: "water_hole", count: 10, size: 9, flat: true, img: { other: "other_sesons/details/hole_full_of_water.png" } }
+    // أغراض غابة الصفصاف (v65): مرسومة بالكود بكسلًا بكسلًا بدقة أغراض المطبخ (4 بكسل لكل وحدة عالم)، لا صور.
+    //   px = نوع الرسم (انظر gpx في ThornfieldBehavior.js). size هنا للتوزيع فقط (المسافة عن غيره)، والحجم الحقيقي من الرسم نفسه.
+    //   الصخرة الضخمة والصخرة ثابتتان (تصدّان المشي ويغطيهما الثلج)، والحجر والحصاة تُلتقط، والبركة وآثار الكلب على الأرض.
+    { id: "huge_rock", count: 12, size: 36, px: "boulder", name: "صخرة ضخمة", info: ["صخرة رمادية بحجم إنسان جالس، عليها طحلب وأشنات في جهة الظل. لا تتحرك."] },
+    { id: "big_rock", count: 20, size: 20, px: "rock", name: "صخرة", info: ["صخرة نصف مدفونة في العشب، أثقل من أن تُحمل."] },
+    { id: "small_rock_1", item: "small_rock", count: 50, size: 6, px: "stone" },
+    { id: "field_pebble_1", item: "pebble", zone: "field", count: 260, size: 3, px: "pebble" },   // ملعب الحصى: حصى كثير متناثر
+    { id: "dog_footprints", count: 12, size: 9, flat: true, px: "dogprints", name: "آثار كلب", info: ["آثار مخالب كلب على التراب الرطب."] },
+    { id: "water_hole", count: 10, size: 9, flat: true, px: "puddle", name: "بركة ماء صغيرة", info: ["حفرة صغيرة فيها ماء المطر."] }
   ],
   // الأغراض اللي يقدر ستيفن يلتقطها من الأرض ويحملها بيده (يد يمنى + يد يسرى).
   // تنبت بأماكن عشوائية بعيدًا عن البيوت والشوارع والممرات، ولما تنلقط ترجع تنبت بمكان عشوائي ثاني.
@@ -129,9 +154,9 @@ const OUTDOOR = {
   //   respawn : كل كم دقيقة (بوقت اللعبة) ينبت واحد جديد بدل اللي انلقط
   //   winter  : false = ما ينبت ولا يُرى في الشتاء
   pickups: {
-    small_rock: { name: "حجر صغير", info: "حجر صغير بحجم الكف، أملس من المطر.", respawn: 45 },
-    white_mushrooms: { name: "فطر أبيض", info: "عنقود فطر أبيض صغير ينبت في العشب الرطب. لا تأكله قبل ما تتأكد إنه آمن.", respawn: 90, winter: false },
-    brown_mushrooms: { name: "فطر بني", info: "فطر بني بقبعة عريضة، ينبت في الظل تحت الأشجار.", respawn: 90, winter: false }
+    small_rock: { name: "حجر صغير", info: "حجر بحجم الكف، أملس من المطر.", respawn: 45 },
+    pebble: { name: "حصاة", info: "حصاة صغيرة ملساء من ملعب الحصى.", respawn: 30 }
+    // الفطر صار نظامًا حيًا (يطلع بعد المطر وينمو ثم يتعفن): انظر «فطر غابة الصفصاف» في ThornfieldBehavior.js
   }
 };
 
@@ -265,8 +290,93 @@ function PXI(name, sc) {
   return '<img class="pxi" src="' + d.u + '" width="' + d.w * sc + '" height="' + d.h * sc + '">';
 }
 
-// ---------- صور الصفصاف والأرضيات (الربيع، الصيف، الخريف، الشتاء) ----------
-var TMETA = TCFG.map(function (t) { return [t.w, t.h, t.trunk]; });
+// ---------- الصفصاف (v63): أطالس الأشكال التسعة وحالاتها ----------
+//   كل شجرة لها شكل (t.sh من 9) ونوع: تُسقط أوراقها (t.keep=false) أو تحتفظ بها (t.keep=true).
+//   تُسقط: ربيع، صيف، خريف ذهبي ← تساقط (autumn_half) ← عارية، وشتاءً عارية أو عارية بثلج على الجذع والأغصان.
+//   تحتفظ: ربيع، صيف، خريف زيتوني، شتاء أخضر داكن أو مغطى بالثلج. والرياح العالية (عاصفة/زمهرير) تحرك أطراف الخيوط.
+var TSH = TCFG.shapes, TPX = 0.5, TBY = 5, TATL = {};   // TPX: وحدة عالم لكل بكسل شجرة، TBY: قاعدة الجذع تحت t.y
+var TRECOL = { spring: 1, autumn: 1, kautumn: 1, kwinter: 1 }, TWINDST = { summer: 1, spring: 1, autumn: 1, kautumn: 1, kwinter: 1, autumn_half: 1, kwinter_snow: 1 };
+function treeImgOK(im) { return !!(im && (im.tagName == "CANVAS" ? im.width : (im.complete && im.naturalWidth))); }
+// أطلس حالة وإطار: الملوّن يُبنى مرة من أطلس الصيف (مطابقة لون بلون، الجذع والأغصان كما هي)
+function treeAtlas(st, f) {
+  var key = st + (f ? "_w" + f : ""), a = TATL[key];
+  if (a) return a;
+  if (!TRECOL[st]) return null;
+  var src = TATL["summer" + (f ? "_w" + f : "")];
+  if (!treeImgOK(src)) return null;
+  try {
+    var c = mk(src.naturalWidth || src.width, src.naturalHeight || src.height), g = c.getContext("2d"); g.drawImage(src, 0, 0);
+    var d = g.getImageData(0, 0, c.width, c.height), px = d.data, R0 = TCFG.ramps.summer, R1 = TCFG.ramps[st], M = {};
+    for (var i = 0; i < R0.length; i++) M[(R0[i][0] << 16) | (R0[i][1] << 8) | R0[i][2]] = R1[i];
+    for (var j = 0; j < px.length; j += 4) {
+      if (!px[j + 3]) continue;
+      var q = M[(px[j] << 16) | (px[j + 1] << 8) | px[j + 2]];
+      if (q) { px[j] = q[0]; px[j + 1] = q[1]; px[j + 2] = q[2]; }
+    }
+    g.putImageData(d, 0, 0); TATL[key] = c; return c;
+  } catch (e) { return null; }
+}
+function treeBare(st) { return st == "bare" || st == "bare_snow"; }
+// حالة الشجرة الآن: الفصل، ويوم الخريف (التساقط تدريجي ويختلف قليلًا من شجرة لأخرى)، وكمية الثلج
+function treeState(t) {
+  if (season == 0) return "spring";
+  if (season == 1) return "summer";
+  if (season == 2) {
+    if (t.keep) return "kautumn";
+    var f = (dayN % MD + (clockMin % 1440) / 1440) / MD + t.lo;
+    return f < 0.42 ? "autumn" : (f < 0.8 ? "autumn_half" : "bare");
+  }
+  var sn = typeof GL != "undefined" && GL.snow > 0.25;
+  return t.keep ? (sn ? "kwinter_snow" : "kwinter") : (sn ? "bare_snow" : "bare");
+}
+// الرياح العالية فقط (عاصفة الخريف أو زمهرير الشتاء) تحرك الخيوط: تأرجح بطيء ناعم (دورة ~3.6 ثانية)
+// بخمس درجات ميل (-1، -½، 0، +½، +1)، وموجة الهبّة تعبر الأشجار من الغرب للشرق فتتحرك الجارات معًا لا كلٌّ وحده.
+var TWLV = [2, 4, 0, 3, 1];   // درجة الميل -> الإطار
+function treeFrame(t, st) {
+  if (!TWINDST[st]) return 0;
+  var w = Math.min(1, wxIs("gale") + wxIs("blizzard"));
+  if (w < 0.3) return 0;
+  var T = Date.now() / 1000, amp = w < 0.75 ? 0.6 : 1.2;
+  amp *= 0.8 + 0.2 * Math.sin(T * 0.37 + t.ph);                          // الهبّة تقوى وتهدأ ببطء
+  var v = Math.sin(T * 1.75 - t.x * 0.012 - t.y * 0.004 + t.ph * 0.4) * amp;  // -1..1
+  return TWLV[Math.max(0, Math.min(4, Math.round(v * 2) + 2))];
+}
+// ظل الشجرة على الأرض: أطلس الظل حسب الحالة (ورق كامل، تساقط مخرّم، أغصان عارية)
+function treeShadowKey(st) { return treeBare(st) ? "shadow_bare" : (st == "autumn_half" ? "shadow_half" : "shadow_leaf"); }
+// كثافة ظل الأوراق عند نقطة (0..1): بقعة الظل البيضاوية تحت التاج نفسها، مضروبة في كثافة الحالة.
+// full: ظل التاج الكامل بلا موسم (لتوزيع النباتات)
+var TSHD = { shadow_leaf: 1, shadow_half: 0.45, shadow_bare: 0.06 };
+function treeShadeAt(x, y, full) {
+  var best = 0, lit = 1;
+  for (var i = 0; i < TREEL.length; i++) {
+    var t = TREEL[i]; if (t.ex == "بيت شجرة" || t.sh == null) continue;
+    var s = TSH[t.sh].s, rx = s.w * TPX * 0.46, ry = s.h * TPX * 0.46;
+    var dx = x - (t.x + (s.ox + s.w / 2) * TPX); if (dx > rx || dx < -rx) continue;
+    var dy = y - (t.y + TBY + (s.oy + s.h / 2) * TPX); if (dy > ry || dy < -ry) continue;
+    var q = dx * dx / (rx * rx) + dy * dy / (ry * ry); if (q >= 1) continue;
+    var k = full ? 1 : TSHD[treeShadowKey(treeState(t))];
+    lit *= 1 - 0.9 * k * Math.min(1, (1 - q) * 2.2);
+  }
+  return 1 - lit;
+}
+// الساق عند الأرض: الـhitbox الوحيد للشجرة (المشي تحت التاج وبين الخيوط مسموح).
+// الساق أسطوانة: قاعدتها على الأرض بعرض المقطع وبعمق t.fd خلف خط القاعدة، والشخص عرضه نحو 5 وحدات،
+// فيُمنع الوقوف في الشريط الذي يلتبس فيه أيهما أمام الآخر: إما أمام الساق كله أو خلفه كله، فلا تبدو الشجرة
+// ملصوقة فوقه ولا تغطي جذورُها قدميه.
+var TPAD = 2.6;   // نصف عرض الشخص (وحدة)
+function treeHit(x, y) {
+  for (var i = 0; i < TREEL.length; i++) {
+    var t = TREEL[i], by = t.y + TBY, fd = t.fd || 3;
+    if (y < by - fd - 0.8 || y > by + 1.8) continue;
+    if (t.ex == "بيت شجرة") { if (Math.abs(x - t.x) < 4.5 + TPAD) return t; continue; }
+    var tr = TSH[t.sh].tr, dx = (x - t.x) / TPX, pd = TPAD / TPX;
+    if (dx < -130 || dx > 130) continue;
+    for (var k = 0; k < tr.length; k++) if (dx >= tr[k][0] - pd && dx <= tr[k][1] + pd) return t;
+  }
+  return null;
+}
+// عمق ترتيب الرسم: منتصف قاعدة الساق (من وقف أمام الشريط رُسم فوق الشجرة، ومن وقف خلفه رسمت الشجرة فوقه)
+function treeDepth(t) { return t.ex == "بيت شجرة" ? t.y + 6 : t.y + TBY - (t.fd || 3) * 0.5; }
 
 // ---------- إعدادات ----------
 var CS = 10, AR = 2, AP = CS / AR, GW = 204, GH = 244, WW = GW * CS, WH = GH * CS, N = GW * GH;
@@ -278,7 +388,7 @@ var OL = "#2a1c18";
 var SEASONS = ["الربيع", "الصيف", "الخريف", "الشتاء"];
 var SEA_ICON = ["flower", "sun", "leaf", "snow"];   // أسماء أيقونات بكسلية (PXI)
 var MD = 30, YEAR_DAYS = 120;
-var BGCOL = ["#4b8a3a", "#3f7a32", "#b8832a", "#e8eef2"];
+var BGCOL = ["#5a8737", "#4a7a32", "#94804a", "#e8eef2"];
 
 // سكان ثورنفيلد الـ52 (من اللوربوك): [الاسم، المبنى، مفتاح الغرفة]
 var PEOPLE = [
@@ -1418,15 +1528,38 @@ BD.forEach(function (b) {
   b.main.forEach(function (m) { var xx = b.c + m.x + fv[0], yy = b.r + m.y + fv[1]; if (inB(xx, yy) && !roadId[ix(xx, yy)] && !bgrid[ix(xx, yy)]) pathG[ix(xx, yy)] = 1; });
 });
 
-// ---------- الأشجار: كلها صفصاف (نفس الصورة، تتبدل حسب الفصل) ----------
+// ---------- الأشجار: كلها صفصاف (تسعة أشكال من المرجع، تتبدل حسب الفصل) ----------
 var SPD = [{ n: "صفصاف", f: null }];
 var TREEL = [], trng = mul(777);
 var FM = { 1: 8, 2: 4, 3: 5 }; // يحافظ على نفس تسلسل الأرقام العشوائية فتبقى أماكن الأشجار كما في v7
+// شكل الشجرة ونوعها من بصمة خانتها (لا من trng، فتبقى الأماكن كما هي): يُختار أول شكل لا يدخل تاجه
+// على مبنى أو شارع، وإن لم يسلم شكل فالأقل تداخلًا
+function treeHash(c, r, k) { var h = Math.imul(c * 374761393 + r * 668265263 + k * 2246822519, 1274126177); h ^= h >>> 13; h = Math.imul(h, 1103515245); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
+function treeFit(t, s) {
+  var x0 = t.x - s.ax * TPX, x1 = x0 + s.w * TPX, y1 = t.y + TBY - 6, y0 = t.y + TBY - s.h * TPX, bad = 0, c, r;
+  if (y0 < 86) bad += Math.ceil((86 - y0) / CS) * 4;   // التاج لا يمتد فوق النهر الشمالي (الضفة عند ~82)
+  for (r = Math.floor(y0 / CS); r <= Math.floor(y1 / CS); r++) for (c = Math.floor(x0 / CS); c <= Math.floor((x1 - 0.01) / CS); c++) {
+    if (!inB(c, r)) { bad++; continue; }
+    var i = ix(c, r); if (bgrid[i] || roadId[i]) bad++;
+  }
+  return bad;
+}
 function addTree(c, r, spi, age, extra) {
   if (FM[spi] && age >= FM[spi]) trng();
-  var t = { x: c * CS + 5, y: r * CS + 5, c: c, r: r, sp: SPD[0], age: age, fruit: false, ht: Math.round(Math.sqrt(age) * 1.8 + 2), k: 0.5 + 0.3 * Math.min(age, 80) / 80, ex: extra || null };
-  TREEL.push(t); blockG[ix(c, r)] = 1;
+  var t = { x: c * CS + 5, y: r * CS + 5, c: c, r: r, sp: SPD[0], age: age, fruit: false, ex: extra || null,
+    keep: treeHash(c, r, 1) < 0.35, lo: (treeHash(c, r, 2) - 0.5) * 0.16, ph: Math.floor(treeHash(c, r, 3) * 4) };
+  treeShape(t);
+  t.ht = extra == "بيت شجرة" ? Math.round(Math.sqrt(age) * 1.8 + 2) : Math.round(t.H * 0.2); // الوحدة ≈ 0.2 م
+  TREEL.push(t); blockG[ix(c, r)] = 1; treeG[ix(c, r)] = 1;
 }
+function treeShape(t) {
+  var st = Math.floor(treeHash(t.c, t.r, 4) * TSH.length), best = -1, bb = 1e9;
+  for (var k = 0; k < TSH.length; k++) { var si = (st + k) % TSH.length, b = treeFit(t, TSH[si]); if (b < bb) { bb = b; best = si; } if (!b) break; }
+  var tw = 0; TSH[best].tr.forEach(function (q) { tw = Math.max(tw, q[1] - q[0]); });
+  t.fd = Math.max(2, Math.min(3.5, tw * TPX * 0.35));   // عمق قاعدة الساق على الأرض (وحدة)
+  t.sh = best; t.bad = bb; t.W = TSH[best].w * TPX; t.H = TSH[best].h * TPX; t.cx = t.x + (TSH[best].w / 2 - TSH[best].ax) * TPX;
+}
+var treeG = new Uint8Array(N);   // خانات الأشجار: blockG للمسارات، أما مشي ستيفن فيصدّه الساق فقط (treeHit)
 addTree(100, 84, 6, 62, "صفصاف الشارع"); addTree(108, 84, 6, 55, "صفصاف الشارع"); addTree(98, 95, 6, 48, "صفصاف الشارع");
 addTree(124, 151, 1, 41, "بيت شجرة"); addTree(40, 52, 2, 14, null); addTree(48, 52, 2, 17, null);
 (function () {
@@ -1449,6 +1582,35 @@ addTree(124, 151, 1, 41, "بيت شجرة"); addTree(40, 52, 2, 14, null); addTr
     if (bad) continue;
     addTree(c, r, Math.floor(trng() * 8), 4 + Math.floor(trng() * 80), null);
   }
+  // نقل الأشجار التي يدخل تاجها على شارع أو مبنى أو يمتد فوق النهر الشمالي إلى أقرب خانة يسلم فيها شكل كامل
+  // (بعد التوزيع، فتبقى بقية الأشجار في أماكنها)
+  TREEL.forEach(function (t) {
+    if (!t.bad || t.ex == "بيت شجرة") return;
+    var i0 = ix(t.c, t.r); blockG[i0] = 0; treeG[i0] = 0;
+    for (var R = 1; R <= 16; R++) {
+      var bestC = null, bd = 1e9;
+      for (var dr = -R; dr <= R; dr++) for (var dc = -R; dc <= R; dc++) {
+        if (Math.max(Math.abs(dc), Math.abs(dr)) != R) continue;
+        var c = t.c + dc, r = t.r + dr; if (!inB(c, r) || r < 8 || r > 219) continue;
+        var j = ix(c, r); if (!baseWalk(c, r) || bgrid[j] || roadId[j] || pathG[j] || blockG[j]) continue;
+        if ((c >= 2 && c <= 8) || c > 193 || (c >= 110 && c <= 132 && r >= 146 && r <= 165)) continue;
+        var ok = true;
+        for (var er = -2; er <= 2 && ok; er++) for (var ec = -2; ec <= 2 && ok; ec++) {
+          if (!inB(c + ec, r + er)) continue;
+          var q = ix(c + ec, r + er);
+          if (bgrid[q] || (blockG[q] && Math.abs(ec) < 2 && Math.abs(er) < 2) || (pathG[q] && Math.abs(ec) <= 1 && Math.abs(er) <= 1)) ok = false;
+        }
+        for (var er2 = -2; er2 <= 2 && ok; er2++) for (var ec2 = -4; ec2 <= 4 && ok; ec2++) if (inB(c + ec2, r + er2) && treeG[ix(c + ec2, r + er2)]) ok = false;   // لا تتكدّس المنقولة فوق جاراتها
+        if (!ok) continue;
+        var u = { x: c * CS + 5, y: r * CS + 5, c: c, r: r }, fit = false;
+        for (var k = 0; k < TSH.length && !fit; k++) if (!treeFit(u, TSH[k])) fit = true;
+        if (!fit) continue;
+        var d = dc * dc + dr * dr; if (d < bd) { bd = d; bestC = [c, r]; }
+      }
+      if (bestC) { t.c = bestC[0]; t.r = bestC[1]; t.x = t.c * CS + 5; t.y = t.r * CS + 5; break; }
+    }
+    treeShape(t); t.ht = Math.round(t.H * 0.2); blockG[ix(t.c, t.r)] = 1; treeG[ix(t.c, t.r)] = 1;
+  });
 })();
 
 // ---------- عناصر الخارج (جرس، آبار، صخور، فطر...) بأماكن عشوائية ثابتة ----------
@@ -1457,6 +1619,7 @@ var OBJS = [];
   if (!OUTD || !OUTD.items) return;
   var orng = mul(31337), used = {};
   OUTD.items.forEach(function (it) {
+    if (it.sys) return;   // تُنشأ من نظامها الخاص
     var tries = 0, rad = it.size >= 20 ? 3 : (it.size >= 12 ? 2 : 1);
     if (it.at) {
       it.at.forEach(function (a) {
@@ -1468,9 +1631,9 @@ var OBJS = [];
     }
     var need = it.count || 1;
     if (it.zone == "field") {
-      while (need > 0 && tries < 3000) {
+      while (need > 0 && tries < 6000) {
         tries++;
-        var p = fieldSpot(orng);
+        var p = fieldSpot(orng, it.px == "pebble");
         if (p) { OBJS.push({ it: it, x: p.x, y: p.y }); need--; }
       }
       return;
@@ -1493,12 +1656,12 @@ var OBJS = [];
   });
 })();
 // مكان فاضي داخل ملعب الحصى (بعيد عن المرمى والمقعد والبئر والأغراض الثانية)
-function fieldSpot(rnd) {
+function fieldSpot(rnd, peb) {   // peb: حصاة صغيرة تقترب من أخواتها
   var x = FIELD.x + 12 + rnd() * (FIELD.w - 24), y = FIELD.y + 14 + rnd() * (FIELD.h - 24);
   if (x > FIELD.x + 22 && x < FIELD.x + 96 && y < FIELD.y + 46) return null;         // المرمى
   if (x > FIELD.x + 64 && x < FIELD.x + 116 && y > FIELD.y + FIELD.h - 30) return null; // المقعد
   for (var k = 0; k < OBJS.length; k++) {
-    var o = OBJS[k], R = o.it.size >= 25 ? 24 : 9;
+    var o = OBJS[k], R = o.it.size >= 25 ? 24 : (peb && o.it.px == "pebble" ? 2.2 : peb ? 5 : 9);
     if (Math.abs(o.x - x) < R && Math.abs(o.y - y) < R) return null;
   }
   return { x: x, y: y };
@@ -1513,28 +1676,38 @@ function seasonImg(set) {
   var fn = season == 3 ? set.winter : set.other;
   return fn && imgOK(IIMG[fn]) ? IIMG[fn] : null;
 }
-function objRect(o, im) { var w = o.it.size, h = w * im.naturalHeight / im.naturalWidth; return { x: o.x - w / 2, y: o.y - h, w: w, h: h }; }
-// الظلال الأرضية: ظل الشجرة (عدا الشتاء) + ظلال العناصر + العناصر المسطحة
+function objRect(o, im) {
+  if (im._gx != null) { var s = im._s || 4; return { x: o.x - im._gx / s, y: o.y - im._gy / s, w: im.width / s, h: im.height / s }; }   // رسم بالكود: 4 بكسل لكل وحدة، والمرساة عند القاعدة
+  var w = o.it.size, h = w * im.naturalHeight / im.naturalWidth; return { x: o.x - w / 2, y: o.y - h, w: w, h: h };
+}
+// الظلال الأرضية: ظل الشجرة (تاجها المخرّم وساقها) + ظلال العناصر + العناصر المسطحة
 function drawGroundObjs(vt, vx0, vy0, vx1, vy1) {
-  var tsh = season == 3 ? null : seasonImg(OUTD && OUTD.treeShadow);
-  if (tsh) vt.forEach(function (t) {
-    if (t.ex == "بيت شجرة") return;
-    var m = TMETA[season], k = t.k, sc = 0.75 * m[0] * k / 52;
-    ctx.drawImage(tsh, t.x - 68 * sc - 7 * k, t.y + 2 - 105 * sc, 128 * sc, 128 * sc); // لليسار مثل ظل الجرس
+  var tsf = OUTD && OUTD.treeShadow && OUTD.treeShadow.other, tsh = tsf && imgOK(IIMG[tsf]) ? IIMG[tsf] : null;
+  // قوة الظل: أوضح في شمس النهار، وتخف مع الغيم والضباب والليل
+  var day = (1 - nightAmt()) * (1 - 0.7 * wxOC()) * (1 - 0.6 * wxIs("fog")), ga = 0.16 + 0.3 * day;
+  ctx.globalAlpha = ga;
+  vt.forEach(function (t) {
+    if (t.ex == "بيت شجرة") {   // شجرة الجوز: الظل القديم
+      if (tsh && !treeBare(treeState(t))) { ctx.globalAlpha = 1; var sc = 0.75 * Math.min(t.W, 84) / 52; ctx.drawImage(tsh, t.cx - 68 * sc - 0.09 * t.W, t.y + 2 - 105 * sc, 128 * sc, 128 * sc); ctx.globalAlpha = ga; }
+      return;
+    }
+    var im = TATL[treeShadowKey(treeState(t))], s = TSH[t.sh].s; if (!treeImgOK(im)) return;
+    ctx.drawImage(im, s.x, 0, s.w, s.h, t.x + s.ox * TPX, t.y + TBY + s.oy * TPX, s.w * TPX, s.h * TPX);
   });
+  ctx.globalAlpha = 1;
   OBJS.forEach(function (o) {
     if (o.x < vx0 - 40 || o.x > vx1 + 40 || o.y < vy0 - 10 || o.y > vy1 + 60) return;
-    var im = seasonImg(o.it.img); if (!im) return;
-    var q = objRect(o, im), sh = seasonImg(o.it.shadow);
+    var im = objSetImg(o, o.it.img); if (!im) return;
+    var q = objRect(o, im), sh = o.it.px ? null : objSetImg(o, o.it.shadow);   // المرسوم بالكود ظله في رسمه
     if (sh) ctx.drawImage(sh, q.x, q.y, q.w, q.h);
     if (o.it.flat) ctx.drawImage(im, q.x, q.y, q.w, q.h);
   });
 }
-function drawObj(o) { var im = seasonImg(o.it.img); if (!im || o.it.flat) return; var q = objRect(o, im); ctx.drawImage(im, q.x, q.y, q.w, q.h); }
+function drawObj(o) { var im = objSetImg(o, o.it.img); if (!im || o.it.flat) return; var q = objRect(o, im); ctx.drawImage(im, q.x, q.y, q.w, q.h); }
 function objHit(wx, wy) {
   for (var i = OBJS.length - 1; i >= 0; i--) {
     var o = OBJS[i]; if (!o.it.name) continue;
-    var im = seasonImg(o.it.img); if (!im) continue;
+    var im = objSetImg(o, o.it.img); if (!im) continue;
     var q = objRect(o, im);
     if (wx >= q.x && wx < q.x + q.w && wy >= q.y && wy < q.y + q.h) return { t: o.it.name, l: o.it.info || [], x: q.x + q.w / 2, y: q.y + q.h / 2, r: q.w / 2 };
   }
@@ -1548,11 +1721,11 @@ var YS = { crates: [22, 10], flowers: [20, 9], bench: [18, 7], chairs: [16, 8], 
   barrels: [20, 12], basil: [21, 9], bike: [17, 10], coal: [17, 10], lamp: [8, 11], fence: [20, 7] };
 // (YD القديم منخفض الدقة استُبدل بـ YD2 بدقة أعلى — انظر "أثاث الساحات بدقة بكسل أعلى")
 
-// ---- الصفصاف (صورة واحدة لكل فصل) ----
-var TIMG = [], GIMG = [], PIMG = {}, IIMG = {};
+// ---- الصور: أطالس الصفصاف (TATL) والأرضيات والأثاث ----
+var GIMG = [], PIMG = {}, IIMG = {};
 function loadImgs(done) {
   var jobs = [], seen = {}, cnt = 0;
-  TCFG.forEach(function (t, i) { jobs.push([t.file, function (im) { TIMG[i] = im; }]); });
+  TCFG.files.forEach(function (fn) { jobs.push([TCFG.dir + fn, function (im) { TATL[fn.replace(".png", "")] = im; }]); });
   TILES.forEach(function (f, i) { jobs.push([f, function (im) { GIMG[i] = im; }]); });
   PLACED.forEach(function (p) { if (p.file && !seen[p.file]) { seen[p.file] = 1; jobs.push([p.file, function (im) { PIMG[p.file] = im; }]); } });
   var iFiles = [];
@@ -1560,7 +1733,7 @@ function loadImgs(done) {
   ["wallInner", "wallOuter", "windowLight"].forEach(function (k) { if (INTR[k]) iFiles.push(INTR[k]); });
   if (INTR.rooms) for (var rk in INTR.rooms) { if (INTR.rooms[rk].floor) iFiles.push(INTR.rooms[rk].floor); if (INTR.rooms[rk].wall) iFiles.push(INTR.rooms[rk].wall); }
   function addSet(o) { if (o) for (var sk in o) if (o[sk]) iFiles.push(o[sk]); }
-  if (OUTD) { addSet(OUTD.treeShadow); (OUTD.items || []).forEach(function (it) { addSet(it.img); addSet(it.shadow); }); }
+  if (OUTD) { addSet(OUTD.treeShadow); if (OUTD.ground) addSet(OUTD.ground.files); (OUTD.items || []).forEach(function (it) { addSet(it.img); addSet(it.shadow); }); }
   iFiles.forEach(function (fn) { if (!seen["i:" + fn]) { seen["i:" + fn] = 1; jobs.push([fn, function (im) { IIMG[fn] = im; }]); } });
   if (MISSING.length) log("صور ناقصة في مجلد الصور: " + MISSING.join("، "));
   function ok() { cnt++; if (cnt >= jobs.length) done(); }
@@ -1603,8 +1776,7 @@ function imgOK(im) { return !!(im && im.complete && im.naturalWidth); }
 // مركز التاج وحجمه (للنقر)
 function treeCrown(t) {
   if (t.ex == "بيت شجرة") return { x: t.x, y: t.y - 55, r: 36 };
-  var m = TMETA[season], k = t.k;
-  return { x: t.x, y: t.y + 6 - m[1] * k * 0.6, r: Math.max(m[0] * 0.5, m[1] * 0.38) * k };
+  return { x: t.cx, y: t.y + TBY - t.H * 0.58, r: Math.max(t.W * 0.42, t.H * 0.36) };
 }
 
 // ---- واجهات المباني بدقة عالية: الأسطح، الجدران، النوافذ، الأبواب، اللافتات ----
@@ -2814,7 +2986,8 @@ function bakeFloor(b, f) {
           var rwP = inn(c, r + 1) ? roomPat(leafK(c, r + 1), "wall") : null;
           var fcC = innerAt(c, r + 1);
           if (rwP || wiP) { g.fillStyle = rwP || wiP; g.fillRect(x2, fy, AP, T); } else { rr(g, x2, fy, AP, T, fcC); rr(g, x2, fy, AP, 1, shade(typeof fcC == "string" ? fcC : innerC, 0.08)); }
-          rr(g, x2, fy + T - 1, AP, 1, shade(typeof fcC == "string" ? fcC : innerC, -0.2));
+          var rcf = inn(c, r + 1) ? RMC[leafK(c, r + 1)] : null; // غرفة لها لون وزرة خاص (الحمام: سيراميك رمادي فاتح بدل البيج)
+          rr(g, x2, fy + T - 1, AP, 1, rcf && rcf.skirt ? rcf.skirt : shade(typeof fcC == "string" ? fcC : innerC, -0.2));
         }
       }
       // السطح العلوي بطبقتين: طبقة خارجية بلون المنزل + طبقة داخلية بلون الغرفة (مثل المخطط المرسوم)
@@ -3060,6 +3233,7 @@ function sEndFade(wx, wy) {
 }
 // ---- عناصر الشارع (شقوق، رقع، حفر، بالوعات، أغطية، إنارة...) ----
 var SFEAT = [], SFIDX = {}, STHAS = {}, LAMPS = []; // LAMPS = أعمدة الإنارة (للإضاءة في الليل)
+var LAMP_H = 52, LAMP_ARM = 8; // عمود الإنارة بطول أعمدة الكهرباء العالية تقريبًا (وحدات: 5 = متر)، وذراعه ممدود نحو الشارع
 (function () {
   var rng = mul(7171);
   function add(x0, y0, x1, y1, f, z) { if (sEndFade((x0 + x1) / 2, (y0 + y1) / 2) > 0.25) return; SFEAT.push({ x0: x0, y0: y0, x1: x1, y1: y1, f: f, z: z || 0 }); }
@@ -3191,17 +3365,17 @@ var SFEAT = [], SFIDX = {}, STHAS = {}, LAMPS = []; // LAMPS = أعمدة الإ
     // أعمدة الإنارة القديمة (بعضها مطفأ)
     var lamps = [];
     if (vert) {
-      for (k = 50; k < L; k += 110) lamps.push([s.c * CS + 7, A.y + k]);
-      for (k = 105; k < L; k += 110) lamps.push([(s.c + s.w - 1) * CS + 3, A.y + k]);
-    } else for (k = 50; k < L; k += 110) lamps.push([A.x + k, (s.r + s.h - 1) * CS + 3.5]);
+      for (k = 50; k < L; k += 110) lamps.push([s.c * CS + 7, A.y + k, 1]); // الذراع نحو الشرق (الشارع)
+      for (k = 105; k < L; k += 110) lamps.push([(s.c + s.w - 1) * CS + 3, A.y + k, -1]); // الذراع نحو الغرب
+    } else for (k = 50; k < L; k += 110) lamps.push([A.x + k, (s.r + s.h - 1) * CS + 3.5, 0]); // الذراع نحو الشمال
     lamps.forEach(function (lp) {
       if (clsAt(lp[0], lp[1]) != 1 || NOP[ix(Math.floor(lp[0] / CS), Math.floor(lp[1] / CS))]) return;
       var broken = rng() < 0.2, sd = h2(Math.round(lp[0]), Math.round(lp[1]), 301);
       if (sEndFade(lp[0], lp[1]) > 0) return; // ما في أعمدة على طرف الشارع اللي يختفي في العشب
-      LAMPS.push({ x: lp[0], y: lp[1], broken: broken, seed: sd, buzz: broken && sd < 0.14, old: !broken && sd > 0.94 });
-      add(lp[0] - 8, lp[1] - 26, lp[0] + 20, lp[1] + 10, (function (fx, fy, broken) {
-        return function (B) { lampPx(B, Math.round(fx * SR), Math.round(fy * SR), broken); };
-      })(lp[0], lp[1], broken), 9);
+      // عمود الإنارة نفسه يُرسم مع الأجسام (له عمق وظل ويختفي لو ستيفن وراه)، والكابل مدفون من أقرب محوّل.
+      // الرأس على ارتفاع LAMP_H فوق الذراع الممدود نحو الشارع، وبقعة الضوء على الأرض تحت الرأس.
+      var arm = lp[2], hx = lp[0] + arm * LAMP_ARM, hy = lp[1] - (arm == 0 ? LAMP_ARM : 0);
+      LAMPS.push({ x: lp[0], y: lp[1], arm: arm, gx: hx, gy: hy, hx: hx, hh: hy - LAMP_H - 1, broken: broken, seed: sd, buzz: broken && sd < 0.14, old: !broken && sd > 0.94 });
     });
   });
   SFEAT.sort(function (a, b) { return a.z - b.z; });
@@ -3600,7 +3774,7 @@ function drawNight(s) {
     var R = L.yard ? 48 : 100;
     if (L.x + R < vx0 || L.x - R > vx0 + VW / s || L.y + R < vy0 || L.y - R - 30 > vy0 + VH / s) return;
     var lv = lampLevel(L, t); lights.push([L, lv, R]); if (lv <= 0) return;
-    glow((L.x + (L.yard ? 0 : 3) - ox) / u, (L.y - (L.yard ? 2 : 4) - oy) / u, R / u, R * 0.82 / u, lv, "255,170,80");
+    glow(((L.gx != null ? L.gx : L.x + (L.yard ? 0 : 3)) - ox) / u, ((L.gy != null ? L.gy : L.y - (L.yard ? 2 : 4)) - oy) / u, R / u, R * 0.82 / u, lv, "255,170,80");
   });
   NIGHT_LIGHTS.forEach(function (L) {
     var lv = L.on ? L.on(t) : 1; if (lv <= 0) return;
@@ -3637,7 +3811,7 @@ function drawNight(s) {
   // زجاج الفانوس يتوهج (هالة ناعمة صغيرة)
   lights.forEach(function (q) {
     var L = q[0], lv = q[1]; if (lv <= 0) return;
-    var hx = VW / 2 + (L.x - cam.x) * s, hy = VH / 2 + ((L.yard ? L.hy : L.y - 20) - cam.y) * s, a = 0.6 * lv * n, r = Math.max(3, 6 * s * (L.yard ? 0.6 : 1));
+    var hx = VW / 2 + ((L.hx != null ? L.hx : L.x) - cam.x) * s, hy = VH / 2 + ((L.yard ? L.hy : (L.hh != null ? L.hh : L.y - 20)) - cam.y) * s, a = 0.6 * lv * n, r = Math.max(3, 6 * s * (L.yard ? 0.6 : 1));
     var gg = ctx.createRadialGradient(hx, hy, 0, hx, hy, r);
     gg.addColorStop(0, "rgba(255,228,170," + a + ")"); gg.addColorStop(0.4, "rgba(255,200,120," + a * 0.45 + ")"); gg.addColorStop(1, "rgba(255,180,90,0)");
     ctx.fillStyle = gg; ctx.fillRect(hx - r, hy - r, r * 2, r * 2);
@@ -4440,8 +4614,7 @@ function bakeBack(s) {
   function AX(x) { return (x + MX) / AR; }
   function AY(y) { return (y + MYT) / AR; }
   function RW(x, y, w, h, c) { g.fillStyle = c; g.fillRect(Math.round(AX(x)), Math.round(AY(y)), Math.max(1, Math.round(w / AR)), Math.max(1, Math.round(h / AR))); }
-  if (imgOK(GIMG[s])) { try { pat = g.createPattern(GIMG[s], "repeat"); } catch (e) { pat = null; } }
-  g.fillStyle = pat || BGCOL[s]; g.fillRect(0, 0, BW, BH);
+  // الأرضية شفافة هنا: العشب يُرسم تحتها بدقة عالية (drawGrass)
   // السماء فوق كاليدور: من الظلام فوق إلى لون الأفق
   var gt = g.createLinearGradient(0, 0, 0, AY(0));
   gt.addColorStop(0, "#1d2a22"); gt.addColorStop(0.45, "#5f7486"); gt.addColorStop(1, "#a9bccd");
@@ -4473,13 +4646,15 @@ function bakeBack(s) {
   RW(-MX, 46, WW + 2 * MX, 34, "#58707e");
   for (i = 0; i < 900; i++) { x = -MX + r2() * (WW + 2 * MX); if (x > -20 && x < WW) continue; RW(x, 50 + r2() * 28, 12 + r2() * 10, 2, "#86a0ae"); }
   // الغابة
-  var im = TIMG[s], m = TMETA[s];
-  if (imgOK(im)) {
+  // أشكال الصفصاف التسعة بحالة الفصل (ثلثها دائم الخضرة)، مصغّرة قليلًا ومنعّمة لأنها بعيدة
+  var fs0 = ["spring", "summer", "autumn", "bare"][s], fs1 = ["spring", "summer", "kautumn", "kwinter"][s];
+  var fa0 = treeAtlas(fs0, 0), fa1 = treeAtlas(fs1, 0);
+  if (treeImgOK(fa0)) {
     g.imageSmoothingEnabled = true;
     try { g.imageSmoothingQuality = "high"; } catch (e2) {}
     for (i = 0; i < FOREST.length; i++) {
-      var f = FOREST[i], sc = f.k / AR;
-      g.drawImage(im, AX(f.x) - m[2] * sc, AY(f.y) - m[1] * sc, m[0] * sc, m[1] * sc);
+      var f = FOREST[i], sh = TSH[i % TSH.length], fa = (i % 3 == 0 && treeImgOK(fa1)) ? fa1 : fa0, sc = f.k * 1.15 * TPX / AR;
+      g.drawImage(fa, sh.x, sh.y, sh.w, sh.h, AX(f.x) - sh.ax * sc, AY(f.y) - sh.h * sc, sh.w * sc, sh.h * sc);
     }
   }
   // التلاشي في الظلام: بس على أطراف الخلفية البعيدة (مو عند حافة المدينة)
@@ -4494,6 +4669,298 @@ function bakeBack(s) {
   fade(0, BH - FD, BW, BH, 0, BH - FD, 0, BH);
   fade(0, 0, BW, AY(-260), 0, AY(-260), 0, 0);
   return cvs;
+}
+// ======================================================================
+// ---- الأرض الخارجية (الصور جاهزة في Thornfield/ground — لا يُرسم العشب داخل اللعبة) ----
+//   العشب (grass_<فصل>): عشب صافٍ فقط يغطي الأرض كلها، بلا تراب ولا طين ولا جفاف ولا مساحات جرداء
+//             (هذه تُضاف لاحقًا طبقات فوق العشب). ويُرسم العشب المقصوص (grass_cut_<فصل>) حيث سجّل قناع القص
+//             مرور مقص أو جزازة، ثم يعود فينمو بالوقت.
+//   الثلج (snow) بقناع كمية 0..1: يتراكم مع تساقط الثلج والعاصفة الثلجية، ويذوب بالحرارة والشمس
+//             فيذوب أولًا في المواضع المشمسة ويبقى في الظل (شمال البيوت وتحت الأشجار). حيث يخف الثلج
+//             يُرسم بشفافية 75% فوق الشفرات فيبدو العشب مخلوطًا بالثلج.
+//   الصخور الكبيرة والأشجار (OUTDOOR.items والأشجار) فوق كل هذا.
+//   البلاطات 256×256 متصلة الحواف بدقة واجهات البيوت والشخصيات (بكسلان لكل وحدة → 128 وحدة)، وتُرسم نقوشًا
+//   متكررة بإحداثيات العالم: العشب مستطيل واحد بحجم الشاشة، والثلج يقرر قناعه أين يظهر (انظر drawGrass).
+// ======================================================================
+function GRZ_gss(a, b, x) { x = (x - a) / (b - a); return x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x); }
+function GRZ_gmix(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
+// خصائص الأرض الثابتة (تستعملها الأزهار البرية لرطوبة التربة) — نفس الضجيج القديم كي لا تتغير مواضعها
+function GRZ_gFeat(wx, wy, s, o) {
+  var mud = vn(wx / 11, wy / 11, 610) * 0.65 + vn(wx / 3.5, wy / 3.5, 611) * 0.35;
+  o.mud = GRZ_gss(0.78, 0.83, mud);
+  o.clov = GRZ_gss(0.66, 0.74, vn(wx / 8, wy / 8, 620));
+  o.moss = GRZ_gss(0.70, 0.78, vn(wx / 13, wy / 13, 630));
+  o.lush = vn(wx / 20, wy / 20, 650);
+  o.snow = 0; o.n16 = vn(wx / 16, wy / 16, 501);
+  return o;
+}
+
+// ---- الحالة الحية للأرض (تُحفظ مع اللعبة) ----
+//   snow : كمية الثلج 0..1 · mx : تقدّم الذوبان 0..1 (0 = ثلج طازج يغطي بالتساوي، 1 = ذاب عن المشمس وبقي في الظل)
+//   mw   : رطوبة رقع الطين 0..1 (تحت ~0.42 تتشقق) · cut : قناع القص (كتل 32 وحدة، خلايا وحدتين، وقت القص)
+var GL = { snow: 0, mx: 0, mw: 0.6, last: -1, sea: -1, cut: {}, cutN: 0, ok: false };
+var GL_REGROW = [7, 9, 18, 60]; // أيام حتى يعود العشب المقصوص لطوله: الربيع أسرع، والشتاء شبه متوقف
+var GL_MW0 = [0.7, 0.25, 0.65, 0.8], GL_MWMIN = [0.5, 0, 0.45, 0.6]; // رطوبة الطين في بداية الفصل، وأدنى ما تجف إليه (الصيف وحده يشقق كل الطين)
+function glInit(sv) {
+  GL.cut = {}; GL.cutN = 0; GL.last = -1; GL.sea = season;
+  if (sv && typeof sv.s == "number") {
+    GL.snow = sv.s; GL.mx = sv.mx || 0; GL.mw = typeof sv.mw == "number" ? sv.mw : GL_MW0[season];
+    (sv.c || []).forEach(function (e) {
+      var B = glCutBlock(e[0], e[1], true);
+      for (var i = 2; i + 1 < e.length; i += 2) B.t[e[i]] = e[i + 1];
+      B.grow = true; B.rev++;
+    });
+  } else { GL.snow = season == 3 ? 0.9 : 0; GL.mx = 0.3; GL.mw = GL_MW0[season]; }
+  GL.ok = true;
+}
+function glSave() {
+  var c = [], now = absMin();
+  for (var k in GL.cut) {
+    var B = GL.cut[k], e = [B.i, B.j];
+    for (var n = 0; n < 256; n++) if (B.t[n] && glCutH(B.t[n], now) < 1) e.push(n, Math.round(B.t[n]));
+    if (e.length > 2) c.push(e);
+  }
+  return { s: Math.round(GL.snow * 1000) / 1000, mx: Math.round(GL.mx * 1000) / 1000, mw: Math.round(GL.mw * 1000) / 1000, c: c };
+}
+// الزمن: يتقدم بخطوات من 10 دقائق لعبة (يكفي لتخطي الوقت أيضًا)
+function glTick() {
+  if (!GL.ok) glInit(null);
+  var now = absMin();
+  if (GL.sea !== season) {
+    if (season == 3 && GL.snow < 0.6) { GL.snow = 0.9; GL.mx = 0; } // أول ثلج الشتاء
+    GL.sea = season;
+  }
+  if (GL.last < 0 || now < GL.last || now - GL.last > 4320) { GL.last = now; return; } // قفزة تاريخ كبيرة (ضبط الوقت من القائمة): لا تُحاكى
+  var left = now - GL.last; if (left < 1) return;
+  GL.last = now;
+  var T = tempOut(), sun = (1 - nightAmt()) * (1 - 0.7 * wxOC()) * (1 - 0.6 * wxIs("fog"));
+  var fall = 0.004 * wxIs("snow") + 0.012 * wxIs("blizzard");          // تساقط الثلج لكل دقيقة
+  var rain = 0.9 * wxIs("thunder") + 0.45 * wxIs("drizzle") + 0.35 * wxIs("hail");
+  var melt = (T > 0 ? T * 0.00025 : 0) + (T > -4 ? sun * 0.0001 : 0) + rain * 0.003; // الحرارة + الشمس + المطر
+  while (left > 0) {
+    var dm = Math.min(10, left); left -= dm;
+    if (fall > 0) { GL.snow = Math.min(1, GL.snow + fall * dm); GL.mx = Math.max(0, GL.mx - fall * dm * 4); }
+    if (GL.snow > 0 && melt > 0) {
+      var m = Math.min(GL.snow, melt * dm);
+      GL.snow -= m; GL.mx = Math.min(1, GL.mx + m * 3);
+      GL.mw = Math.min(1, GL.mw + m * 0.8);                                   // ماء الذوبان يرطّب الطين
+    }
+    if (GL.snow <= 0.001) { GL.snow = 0; GL.mx = 0; }
+    GL.mw = Math.min(1, GL.mw + rain * 0.006 * dm);
+    if (T > 0 && rain <= 0 && GL.mw > GL_MWMIN[season]) GL.mw = Math.max(GL_MWMIN[season], GL.mw - dm * T * 0.000013 * (0.4 + sun) * (GL.snow > 0.3 ? 0.2 : 1)); // يجف بالحرارة والشمس حتى رطوبة التربة في الفصل
+  }
+  // العشب المقصوص الذي اكتمل نموه
+  for (var k in GL.cut) {
+    var B = GL.cut[k]; if (!B.grow) continue;
+    var any = false; for (var n = 0; n < 256 && !any; n++) if (B.t[n] && glCutH(B.t[n], now) < 1) any = true;
+    if (!any) { B.grow = false; B.rev++; }
+  }
+}
+
+// ---- التعرض للشمس (ثابت لكل فصل، خلايا 4 وحدات): ظل شمال البيوت وظل تيجان الأشجار ----
+var GL_EX = null, GL_EXS = -1, GL_EW = 0, GL_EH = 0;
+function glExpoBuild() {
+  var W = Math.ceil(WW / 4) + 1, H = Math.ceil(WH / 4) + 1, E = new Float32Array(W * H), i, x, y;
+  for (i = 0; i < E.length; i++) E[i] = 1;
+  var Ls = [9, 6, 11, 17][season]; // الشمس منخفضة في الشتاء فالظل أطول
+  BD.forEach(function (b) {
+    var y0 = Math.max(0, Math.floor((b.y - Ls) / 4)), y1 = Math.min(H - 1, Math.floor(b.y / 4)), x0 = Math.max(0, Math.floor(b.x / 4)), x1 = Math.min(W - 1, Math.floor((b.x + b.pw) / 4));
+    for (y = y0; y <= y1; y++) { var f = Math.max(0, (b.y - y * 4) / Ls), sh = 0.85 * (1 - f * 0.65); for (x = x0; x <= x1; x++) E[y * W + x] *= 1 - sh; }
+  });
+  TREEL.forEach(function (t) {
+    var wal = t.ex == "بيت شجرة", bare = !wal && treeBare(treeState(t)), R = wal ? 17 : Math.min(t.W, 84) * 0.36 * (bare ? 0.7 : 1), k0 = bare ? 0.35 : 0.75, cx = wal ? t.x - 3 : t.cx - 0.07 * t.W, cy = t.y - 4;
+    for (y = Math.max(0, Math.floor((cy - R) / 4)); y <= Math.min(H - 1, Math.ceil((cy + R) / 4)); y++)
+      for (x = Math.max(0, Math.floor((cx - R) / 4)); x <= Math.min(W - 1, Math.ceil((cx + R) / 4)); x++) {
+        var d = Math.hypot(x * 4 - cx, y * 4 - cy); if (d < R) E[y * W + x] *= 1 - k0 * (1 - d / R);
+      }
+  });
+  var O = new Float32Array(W * H); // تنعيم 3×3
+  for (y = 0; y < H; y++) for (x = 0; x < W; x++) {
+    var s = 0, n = 0; for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) { var xx = x + dx, yy = y + dy; if (xx >= 0 && yy >= 0 && xx < W && yy < H) { s += E[yy * W + xx]; n++; } }
+    O[y * W + x] = s / n;
+  }
+  GL_EX = O; GL_EW = W; GL_EH = H; GL_EXS = season;
+}
+function glExpo(wx, wy) {
+  if (GL_EXS !== season) glExpoBuild();
+  var x = wx / 4, y = wy / 4; if (x < 0 || y < 0 || x >= GL_EW - 1 || y >= GL_EH - 1) return 1;
+  var i = x | 0, j = y | 0, fx = x - i, fy = y - j, k = j * GL_EW + i, E = GL_EX;
+  return E[k] + (E[k + 1] - E[k]) * fx + (E[k + GL_EW] - E[k]) * fy + (E[k] - E[k + 1] - E[k + GL_EW] + E[k + GL_EW + 1]) * fx * fy;
+}
+
+// ---- قناع القص ----
+function glCutBlock(i, j, make) {
+  var k = i + "," + j, B = GL.cut[k];
+  if (!B && make) { B = GL.cut[k] = { i: i, j: j, t: new Float64Array(256), rev: 0, grow: false }; GL.cutN++; }
+  return B;
+}
+function glCutH(t, now) { return now < t ? 1 : Math.min(1, (now - t) / (GL_REGROW[season] * 1440)); } // طول العشب 0..1 منذ القص
+function glCutAmt(wx, wy) { // 1 = مقصوص الآن، 0 = بطوله الكامل
+  if (!GL.cutN) return 0;
+  var B = GL.cut[Math.floor(wx / 32) + "," + Math.floor(wy / 32)]; if (!B) return 0;
+  var t = B.t[(Math.floor(md(wy, 32) / 2) << 4) | Math.floor(md(wx, 32) / 2)];
+  return t ? 1 - glCutH(t, absMin()) : 0;
+}
+// يقص العشب حول (x, y) بنصف قطر r وحدة. يرجع عدد الخلايا التي قُصّ فيها عشب فعلًا.
+// (الأداة نفسها — مقص أو جزازة — تقرر شروطها: الجزازة لا تقص في الشتاء ولا تمشي على الثلج)
+function groundCut(x, y, r) {
+  var now = Math.max(1, absMin()), n = 0, cx, cy;
+  for (cy = Math.floor((y - r) / 2); cy <= Math.floor((y + r) / 2); cy++) for (cx = Math.floor((x - r) / 2); cx <= Math.floor((x + r) / 2); cx++) {
+    var wx = cx * 2 + 1, wy = cy * 2 + 1; if (Math.hypot(wx - x, wy - y) > r + 1) continue;
+    var F = glFields(wx, wy, {}); if (F.grass < 0.3 || F.snow > 0.3 || bAt(wx, wy)) continue;
+    var B = glCutBlock(Math.floor(wx / 32), Math.floor(wy / 32), true), q = (Math.floor(md(wy, 32) / 2) << 4) | Math.floor(md(wx, 32) / 2);
+    B.t[q] = now; B.grow = true; B.rev++; n++;
+  }
+  return n;
+}
+function groundCanMow(x, y) { var F = glFields(x, y, {}); return F.grass > 0.3 && F.snow < 0.3; }
+
+// ---- الأقنعة في نقطة من العالم ----
+// ضجيج الأرض المشترك بين الرسم (أقنعة العالم) والأنظمة الأخرى (groundAt)، فما تراه هو ما تجده اللعبة
+function glNoise(wx, wy, o) {
+  o = o || {};
+  o.g = 1; o.mud = 0; // عشب صافٍ في كل مكان (الطين والجفاف والمساحات الجرداء تُضاف لاحقًا طبقات)
+  o.sn = vn(wx / 14, wy / 14, 640) * 0.7 + vn(wx / 6, wy / 6, 641) * 0.3;
+  o.wn = vn(wx / 6, wy / 6, 680);
+  return o;
+}
+function glSnowCov(wx, wy, ex) {
+  if (GL.snow <= 0.001) return 0;
+  var n = vn(wx / 14, wy / 14, 640) * 0.7 + vn(wx / 6, wy / 6, 641) * 0.3;
+  var th = 0.08 + 0.12 * (n - 0.5) + GL.mx * (0.78 * ex + 0.35 * (n - 0.5));
+  return GRZ_gss(th - 0.06, th + 0.06, GL.snow);
+}
+function glFields(wx, wy, o) {
+  var ex = glExpo(wx, wy);
+  glNoise(wx, wy, o); o.ex = ex;
+  o.grass = o.g * (1 - o.mud);
+  o.dry = 0;
+  o.wet = GL.mw - 0.35 * (ex - 0.5) + (o.wn - 0.5) * 0.2;
+  o.snow = glSnowCov(wx, wy, ex);
+  o.cut = glCutAmt(wx, wy);
+  return o;
+}
+// للأنظمة الأخرى: ماذا على الأرض هنا؟
+function groundAt(x, y) {
+  var F = glFields(x, y, {});
+  return { grass: F.grass, dry: F.dry, mud: F.mud > 0.5, crack: F.mud > 0.5 && F.wet < 0.42, snow: groundSnowAt(x, y), cut: F.cut, sun: F.ex };
+}
+// كمية الثلج الظاهرة فوق نقطة (0 داخل ملعب الحصى: أرضه مكشوفة، وداخل البيوت)
+function groundSnowAt(x, y) {
+  if (GL.snow <= 0.001) return 0;
+  if (x > FIELD.x && x < FIELD.x + FIELD.w && y > FIELD.y && y < FIELD.y + FIELD.h) return 0;
+  if (typeof bAt == "function" && bAt(x, y)) return 0;
+  return glSnowCov(x, y, glExpo(x, y));
+}
+
+// ---- الرسم بالنقوش والأقنعة (بلا خَبز ولا أطلس) ----
+//   العشب نقش متكرر من صورته الجاهزة (256×256 = 128 وحدة، بكسلان لكل وحدة)، يرسمه معالج الرسوم مستطيلًا واحدًا
+//   بحجم الشاشة. والثلج كذلك، ويقرر قناع العالم (بكسل لكل 4 وحدات، الأحمر = كمية الثلج) بكسلًا بكسلًا أين يظهر،
+//   ويُحسب على دفعات حين تتغير كمية الثلج. والقص: قناع صغير 16×16 لكل كتلة 32 وحدة فيها عشب مقصوص.
+var GM_U = 4, GM = null;
+var GM_FB = { grass: [70, 112, 44], snow: [236, 241, 247] };
+function gmBuild() {
+  var U = GM_U, W = Math.ceil((WW + 2 * MX) / U), H = Math.ceil((WH + MYT + MYB) / U), n = W * H, x, y;
+  var M = { W: W, H: H, x0: -MX, y0: -MYT, sn: new Uint8Array(n), b: mk(W, H), kB: "", jobB: null, ov: null, ovK: "" };
+  for (y = 0; y < H; y++) for (x = 0; x < W; x++) {
+    var wx = M.x0 + (x + 0.5) * U, wy = M.y0 + (y + 0.5) * U, k = y * W + x;
+    M.sn[k] = (vn(wx / 14, wy / 14, 640) * 0.7 + vn(wx / 6, wy / 6, 641) * 0.3) * 255;
+  }
+  GM = M;
+}
+// قناع الثلج: يُحسب على دفعات (صفوف كل إطار) ثم يُستبدل مرة واحدة، فلا يتجمد الإطار أثناء تساقط الثلج
+function gmKeyB() { return season + "|" + Math.round(GL.snow * 48) + "|" + Math.round(GL.mx * 24); }
+function gmB(force) {
+  if (!GM) gmBuild();
+  var M = GM, key = gmKeyB();
+  if (M.kB === key && !M.jobB) return;
+  if (!M.jobB || M.jobB.key !== key) M.jobB = { key: key, y: 0, id: M.b.getContext("2d").createImageData(M.W, M.H) };
+  var J = M.jobB, W = M.W, H = M.H, D = J.id.data, y1 = force ? H : Math.min(H, J.y + 160), x, y;
+  var S = GL.snow, mx = GL.mx, fx0 = FIELD.x, fx1 = FIELD.x + FIELD.w, fy0 = FIELD.y, fy1 = FIELD.y + FIELD.h;
+  for (y = J.y; y < y1; y++) {
+    var wy = M.y0 + (y + 0.5) * GM_U;
+    for (x = 0; x < W; x++) {
+      var k = y * W + x, q = k * 4, wx = M.x0 + (x + 0.5) * GM_U, sc = 0;
+      if (S > 0.001 && !(wx > fx0 && wx < fx1 && wy > fy0 && wy < fy1)) {
+        var nn = M.sn[k] / 255, t0 = 0.08 + 0.12 * (nn - 0.5) + mx * (0.78 * glExpo(wx, wy) + 0.35 * (nn - 0.5));
+        sc = GRZ_gss(t0 - 0.06, t0 + 0.06, S);
+      }
+      D[q] = sc * 255; D[q + 1] = 0; D[q + 2] = 0; D[q + 3] = 255;
+    }
+  }
+  J.y = y1;
+  if (J.y >= H) { M.b.getContext("2d").putImageData(J.id, 0, 0); M.kB = key; M.jobB = null; M.ovK = ""; }
+}
+// أقنعة القص: 16×16 لكل كتلة 32 وحدة (أحمر = مقدار القص الآن)
+function gmCut(B) {
+  var tb = Math.floor(absMin() / 120), key = B.rev + "|" + (B.grow ? tb : 0);
+  if (B.mk && B.mkK === key) return B.mk;
+  if (!B.mk) B.mk = mk(16, 16);
+  var g = B.mk.getContext("2d"), id = g.createImageData(16, 16), D = id.data, now = absMin(), any = false;
+  for (var n = 0; n < 256; n++) { var t = B.t[n], v = t ? 1 - glCutH(t, now) : 0; if (v > 0) any = true; D[n * 4] = v * 255; D[n * 4 + 3] = 255; }
+  g.putImageData(id, 0, 0); B.mkK = key; B.any = any;
+  return B.mk;
+}
+function gmImg(k) {
+  var F = (OUTD && OUTD.ground && OUTD.ground.files) || {}, fn = F[k], im = fn && IIMG[fn];
+  return im && imgOK(im) ? im : null;
+}
+var GM_PM = [1 / 2, 0, 0, 1 / 2, 0, 0]; // بكسل الصورة = نصف وحدة (مثل واجهات البيوت)
+// الرسم على الطريقة البديلة (Canvas 2D): نقش العشب + الثلج خريطة ملوّنة ناعمة
+function gmOverlay() {
+  var M = GM, key = M.kB;
+  if (M.ov && M.ovK === key) return M.ov;
+  if (!M.ov) M.ov = mk(M.W, M.H);
+  var B = M.b.getContext("2d").getImageData(0, 0, M.W, M.H).data, g = M.ov.getContext("2d"), id = g.createImageData(M.W, M.H), D = id.data, C = GM_FB.snow;
+  for (var i = 0; i < D.length; i += 4) { D[i] = C[0]; D[i + 1] = C[1]; D[i + 2] = C[2]; D[i + 3] = B[i]; }
+  g.putImageData(id, 0, 0); M.ovK = key;
+  return M.ov;
+}
+function drawGrass(x0, y0, x1, y1, s) {
+  var sm = ctx.imageSmoothingEnabled;
+  try {
+    if (!GL.ok) glInit(null);
+    gmB(false);
+    var sn = ["spring", "summer", "autumn", "winter"][season], M = GM, mr = [M.x0, M.y0, M.W * GM_U, M.H * GM_U];
+    var grass = gmImg("grass_" + sn), cut = gmImg("cut_" + sn), snow = gmImg("snow");
+    var w = x1 - x0, h = y1 - y0;
+    ctx.imageSmoothingEnabled = false;
+    if (!ctx.fillMaskedPattern) { // Canvas 2D
+      ctx.imageSmoothingEnabled = s * dpr < 2;
+      var p = grass && ctx.createPattern(grass, "repeat");
+      if (p) { p.setTransform(new DOMMatrix(GM_PM)); ctx.fillStyle = p; } else ctx.fillStyle = "rgb(" + GM_FB.grass + ")";
+      ctx.fillRect(x0, y0, w, h);
+      if (GL.snow > 0.001) { ctx.imageSmoothingEnabled = true; ctx.drawImage(gmOverlay(), M.x0, M.y0, M.W * GM_U, M.H * GM_U); }
+      ctx.imageSmoothingEnabled = sm; return;
+    }
+    function lay(im, mask, ch, mm, mw, a, b, c, d) { if (im) ctx.fillMaskedPattern(im, GM_PM, mask, a ? [a, b, c, d] : mr, a ? a : x0, a ? b : y0, a ? c : w, a ? d : h, { ch: ch, mm: mm, mw: mw, mip: true }); }
+    if (grass) ctx.fillMaskedPattern(grass, GM_PM, null, null, x0, y0, w, h, { mip: true }); else { ctx.fillStyle = "rgb(" + GM_FB.grass + ")"; ctx.fillRect(x0, y0, w, h); }
+    if (GL.cutN && cut) for (var k in GL.cut) {
+      var B = GL.cut[k], bx = B.i * 32, by = B.j * 32;
+      if (bx > x1 || by > y1 || bx + 32 < x0 || by + 32 < y0) continue;
+      var cm = gmCut(B); if (B.any) lay(cut, cm, [1, 0, 0, 0], 1, [0.2, 0.25, 0], bx, by, 32, 32);
+    }
+    if (GL.snow > 0.001 && snow) lay(snow, M.b, [1, 0, 0, 0], 0, null);
+  } catch (e) {}
+  ctx.imageSmoothingEnabled = sm;
+}
+// عند التحميل: الأقنعة جاهزة قبل أول إطار
+function grassWarm() {
+  try { if (!GL.ok) glInit(null); gmB(true); } catch (e) {}
+}
+// صورة عنصر خارجي حسب الثلج فوق موضعه (لا حسب الفصل وحده):
+//   له صورة شتوية (صخور، جرس، بئر) → تظهر حين يغطيه الثلج · غرض يُلتقط بلا صورة شتوية (حجر صغير) → يُدفن تحت الثلج
+//   فيختفي وزر التقاطه، وتبقى بياناته في مكانه ويعود حين يذوب · الفطر يموت في الشتاء
+function objSetImg(o, set) {
+  if (o.it && o.it.px) return typeof gpxImg == "function" ? gpxImg(o) : null;   // أغراض غابة الصفصاف المرسومة بالكود
+  if (!set) return null;
+  var pk = o.it.item && OUTD && OUTD.pickups && OUTD.pickups[o.it.item], fn;
+  if (pk && pk.winter === false && season == 3) return null;
+  var cov = o.b ? 0 : groundSnowAt(o.x, o.y) - (o.sn || 0);
+  if (set.winter && set.winter !== set.other) fn = cov > 0.5 ? set.winter : set.other;
+  else if (pk || o.drop) fn = cov > 0.55 ? null : set.other;
+  else fn = season == 3 ? set.winter : set.other;
+  return fn && imgOK(IIMG[fn]) ? IIMG[fn] : null;
 }
 function getBack() {
   if (BACK.s !== season) { BACK.cv = null; BACK.cv = bakeBack(season); BACK.s = season; }
@@ -5257,8 +5724,465 @@ function drawFlash() {
   }
 }
 
+// ======================================================================
+// ---- GL2D: يُرسم إطار العالم كله بـ WebGL (معالج الرسوم) بواجهة Canvas 2D نفسها ----
+//   كل كود الرسم في اللعبة يبقى كما هو (ctx.fillRect، ctx.drawImage، المسارات، التدرجات، النصوص...)،
+//   لكن ctx الرئيسي صار كائنًا يجمع هذه الأوامر في دفعات ويرسمها بمعالج الرسوم.
+//   الصور واللوحات الجانبية (الرسوم المخبوزة مرة) تُرفع إلى معالج الرسوم مرة واحدة،
+//   وتُرفع ثانية فقط إن تغيّرت (كل لوحة 2D تحمل رقم إصدار يزيد مع أي رسم عليها).
+//   ذاكرة معالج الرسوم محدودة: الصور التي لم تُستعمل منذ مدة تُحذف منه، وتُرفع ثانية حين تلزم.
+//   لو لم يتوفر WebGL (أو أُطفئ من الإعدادات) يُستعمل Canvas 2D العادي.
+// ======================================================================
+(function () {
+  var P = CanvasRenderingContext2D.prototype;
+  ["fillRect", "clearRect", "strokeRect", "fill", "stroke", "drawImage", "putImageData", "fillText", "strokeText"].forEach(function (k) {
+    var f = P[k]; if (!f) return;
+    P[k] = function () { var c = this.canvas; if (c) c.__glv = (c.__glv | 0) + 1; return f.apply(this, arguments); };
+  });
+  ["width", "height"].forEach(function (k) {
+    var d = Object.getOwnPropertyDescriptor(HTMLCanvasElement.prototype, k); if (!d || !d.set) return;
+    Object.defineProperty(HTMLCanvasElement.prototype, k, { configurable: true, enumerable: d.enumerable, get: d.get, set: function (v) { this.__glv = (this.__glv | 0) + 1; d.set.call(this, v); } });
+  });
+})();
+function GL2D(canvas) {
+  var gl = null;
+  try { gl = canvas.getContext("webgl", { alpha: false, antialias: false, stencil: true, depth: false, premultipliedAlpha: true, preserveDrawingBuffer: false, powerPreference: "high-performance" }); } catch (e) { gl = null; }
+  if (!gl) return null;
+  var VS = "attribute vec2 p;attribute vec2 t;attribute vec4 c;uniform vec2 R;varying vec2 vt;varying vec4 vc;" +
+    "void main(){vt=t;vc=c;gl_Position=vec4(p.x/R.x*2.0-1.0,1.0-p.y/R.y*2.0,0.0,1.0);}";
+  var FS = "precision highp float;varying vec2 vt;varying vec4 vc;uniform sampler2D T;uniform sampler2D B;uniform sampler2D M;uniform int md;uniform vec2 R;" +
+    "uniform mat3 iv;uniform vec4 g1;uniform vec4 g2;uniform vec4 sc[8];uniform float st[8];uniform int ns;uniform vec4 pt;uniform vec2 ps;uniform int pf;uniform int bl;uniform vec4 mk;uniform vec4 fc;uniform vec4 mch;uniform int mm;uniform vec3 mw;" +
+    "vec4 grad(float x){x=clamp(x,0.0,1.0);vec4 r=sc[0];for(int i=1;i<8;i++){if(i>=ns)break;if(x>=st[i-1]){float d=st[i]-st[i-1];float k=d>0.0?clamp((x-st[i-1])/d,0.0,1.0):1.0;r=mix(sc[i-1],sc[i],k);}}return vec4(r.rgb*r.a,r.a);}" +
+    "float hs(vec2 q){return fract(sin(dot(q,vec2(12.9898,78.233)))*43758.5453);}" +
+    "float lum(vec3 c){return dot(c,vec3(0.3,0.59,0.11));}" +
+    "vec3 clipc(vec3 c){float l=lum(c);float n=min(c.r,min(c.g,c.b));float x=max(c.r,max(c.g,c.b));if(n<0.0)c=l+(c-l)*l/(l-n);if(x>1.0)c=l+(c-l)*(1.0-l)/(x-l);return c;}" +
+    "void main(){vec2 dv=vec2(gl_FragCoord.x,R.y-gl_FragCoord.y);vec2 u=(iv*vec3(dv,1.0)).xy;vec4 o;" +
+    "if(md==0){o=texture2D(T,vt)*vc;}" +
+    "else if(md==1){vec2 d=g1.zw-g1.xy;float L=dot(d,d);o=grad(L>0.0?dot(u-g1.xy,d)/L:0.0)*vc.a;}" +
+    "else if(md==2){float r=length(u-g2.xy);o=grad(g1.w>g1.z?(r-g1.z)/(g1.w-g1.z):0.0)*vc.a;}" +
+    "else if(md==3){vec2 q=(u-pt.xy)/pt.zw;if(pf==1)q=fract(q);o=texture2D(T,q)*vc.a;}" +
+    "else if(md==4){vec2 q=(u-pt.xy)/pt.zw;vec4 s=texture2D(T,q);float m=dot(texture2D(M,(u-mk.xy)/mk.zw),mch);vec2 tx=floor(q*ps);float d=hs(tx);float d2=hs(tx+vec2(17.0,29.0));float a;" +
+    "if(mm==0){if(m>0.82+(d-0.5)*0.16)a=1.0;else if(m>0.22)a=d2<(m-0.22)*1.8?1.0:0.25;else a=d2<m*0.35?1.0:m/0.22*0.25;if(m<0.002)a=0.0;}" +
+    "else{vec2 wq=u/1.7;vec2 wi=floor(wq);vec2 wf=fract(wq);wf=wf*wf*(3.0-2.0*wf);float vn=mix(mix(hs(wi),hs(wi+vec2(1.0,0.0)),wf.x),mix(hs(wi+vec2(0.0,1.0)),hs(wi+vec2(1.0,1.0)),wf.x),wf.y);" +
+    "float e=m+(vn-0.5)*mw.x+(d-0.5)*mw.y;a=e>0.5-(s.a>0.998?mw.z:0.0)?1.0:0.0;if(m<0.01)a=0.0;}o=s*a*vc.a;}" +
+    "else{vec3 d=texture2D(B,gl_FragCoord.xy/R).rgb;vec3 s=fc.rgb;vec3 r;" +
+    "if(bl==1){vec3 e=mix(sqrt(d),((16.0*d-12.0)*d+4.0)*d,step(d,vec3(0.25)));r=mix(d-(1.0-2.0*s)*d*(1.0-d),d+(2.0*s-1.0)*(e-d),step(0.5,s));}" +
+    "else if(bl==2){float ss=max(s.r,max(s.g,s.b))-min(s.r,min(s.g,s.b));float mn=min(d.r,min(d.g,d.b));float mx=max(d.r,max(d.g,d.b));vec3 c=mx>mn?(d-mn)*ss/(mx-mn):vec3(0.0);r=clipc(c+(lum(d)-lum(c)));}" +
+    "else if(bl==3){r=mix(2.0*s*d,1.0-2.0*(1.0-s)*(1.0-d),step(0.5,d));}" +
+    "else if(bl==4){r=min(s,d);}else if(bl==5){r=max(s,d);}else if(bl==6){r=clipc(s+(lum(d)-lum(s)));}else r=s;" +
+    "o=vec4(mix(d,r,fc.a),1.0);}" +
+    "gl_FragColor=o;}";
+  function sh(t, s) { var o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; }
+  var pr;
+  try { pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr)); }
+  catch (e) { try { console.log("GL2D: " + e.message); } catch (e2) {} return null; }
+  gl.useProgram(pr);
+  var U = {}; ["T", "B", "M", "md", "R", "iv", "g1", "g2", "sc", "st", "ns", "pt", "ps", "pf", "bl", "mk", "fc", "mch", "mm", "mw"].forEach(function (k) { U[k] = gl.getUniformLocation(pr, k); });
+  gl.uniform1i(U.T, 0); gl.uniform1i(U.B, 1); gl.uniform1i(U.M, 2);
+  var aP = gl.getAttribLocation(pr, "p"), aT = gl.getAttribLocation(pr, "t"), aC = gl.getAttribLocation(pr, "c");
+  var MAXQ = 4096, VB = new Float32Array(MAXQ * 4 * 8), nq = 0;
+  var vbo = gl.createBuffer(), ibo = gl.createBuffer(), IB = new Uint16Array(MAXQ * 6);
+  for (var q = 0; q < MAXQ; q++) { IB[q * 6] = q * 4; IB[q * 6 + 1] = q * 4 + 1; IB[q * 6 + 2] = q * 4 + 2; IB[q * 6 + 3] = q * 4; IB[q * 6 + 4] = q * 4 + 2; IB[q * 6 + 5] = q * 4 + 3; }
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, IB, gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ARRAY_BUFFER, vbo); gl.bufferData(gl.ARRAY_BUFFER, VB.byteLength, gl.DYNAMIC_DRAW);
+  gl.enableVertexAttribArray(aP); gl.enableVertexAttribArray(aT); gl.enableVertexAttribArray(aC);
+  gl.vertexAttribPointer(aP, 2, gl.FLOAT, false, 32, 0); gl.vertexAttribPointer(aT, 2, gl.FLOAT, false, 32, 8); gl.vertexAttribPointer(aC, 4, gl.FLOAT, false, 32, 16);
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+  gl.enable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
+  var MAXT = gl.getParameter(gl.MAX_TEXTURE_SIZE) || 4096;
+  function mkTex() { var t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST); return t; }
+  var WHITE = mkTex(); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([255, 255, 255, 255]));
+  var BACK = mkTex(), BW = 0, BH = 0, EMPTY = WHITE;
+
+  // ---- الصور على معالج الرسوم: ذاكرة محدودة، والأقدم استعمالًا يُحذف ----
+  var TEXM = new Map(), TBYTES = 0, TBUDGET = 160e6, FRN = 0;
+  function isPOT(n) { return (n & (n - 1)) == 0; }
+  function texOf(src) {
+    var w = src.naturalWidth || src.videoWidth || src.width, h = src.naturalHeight || src.videoHeight || src.height;
+    if (!w || !h) return null;
+    if (src.tagName == "IMG" && !src.complete) return null;
+    var e = TEXM.get(src), v = src.__glv | 0, sk = src.tagName == "IMG" ? src.src : "";
+    if (e && e.v === v && e.w === w && e.h === h && e.sk === sk) { e.u = FRN; return e; }
+    flush(); bTex = null; gl.activeTexture(gl.TEXTURE0); // رفع صورة يغيّر الربط: ارسم المعلّق أولًا
+    if (!e) { e = { t: mkTex(), f: 0, wr: 0, mip: 0 }; TEXM.set(src, e); } else { TBYTES -= e.b; gl.bindTexture(gl.TEXTURE_2D, e.t); }
+    var up = src;
+    if (w > MAXT || h > MAXT) { var k = MAXT / Math.max(w, h), c = document.createElement("canvas"); c.width = Math.floor(w * k); c.height = Math.floor(h * k); c.getContext("2d").drawImage(src, 0, 0, c.width, c.height); up = c; }
+    try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, up); } catch (err) { return null; }
+    e.v = v; e.w = w; e.h = h; e.sk = sk; e.u = FRN; e.b = w * h * 4; e.pot = isPOT(w) && isPOT(h) && up === src; e.mip = 0; e.f = 0; e.wr = 0;
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    TBYTES += e.b;
+    return e;
+  }
+  function evict() {
+    if (TBYTES <= TBUDGET) return;
+    var L = []; TEXM.forEach(function (e, k) { if (e.u < FRN - 2) L.push([e.u, k, e]); });
+    L.sort(function (a, b) { return a[0] - b[0]; });
+    for (var i = 0; i < L.length && TBYTES > TBUDGET * 0.75; i++) { gl.deleteTexture(L[i][2].t); TBYTES -= L[i][2].b; TEXM.delete(L[i][1]); }
+  }
+  // فلتر الصورة: حاد (بكسل) أو ناعم، ومع التكرار (نقش) والتصغير الشديد: mipmap
+  function filt(e, smooth, wrap, mip) {
+    var f = (smooth ? 1 : 0) + (mip && e.pot ? 2 : 0), wr = wrap && e.pot ? 1 : 0;
+    if (f & 2 && !e.mip) { gl.generateMipmap(gl.TEXTURE_2D); e.mip = 1; }
+    if (e.f !== f) { gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, f == 3 ? gl.LINEAR_MIPMAP_LINEAR : f == 2 ? gl.NEAREST_MIPMAP_LINEAR : f == 1 ? gl.LINEAR : gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, f & 1 ? gl.LINEAR : gl.NEAREST); e.f = f; }
+    if (e.wr !== wr) { var m = wr ? gl.REPEAT : gl.CLAMP_TO_EDGE; gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, m); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, m); e.wr = wr; }
+  }
+
+  // ---- الألوان ----
+  var CC = new Map(), PC = document.createElement("canvas").getContext("2d");
+  function col(s) {
+    if (typeof s != "string") return null;
+    var c = CC.get(s); if (c) return c;
+    var t = s.trim().toLowerCase(), m;
+    if (t[0] == "#") {
+      if (t.length == 4) c = [parseInt(t[1] + t[1], 16), parseInt(t[2] + t[2], 16), parseInt(t[3] + t[3], 16), 1];
+      else if (t.length == 7) c = [parseInt(t.substr(1, 2), 16), parseInt(t.substr(3, 2), 16), parseInt(t.substr(5, 2), 16), 1];
+      else if (t.length == 9) c = [parseInt(t.substr(1, 2), 16), parseInt(t.substr(3, 2), 16), parseInt(t.substr(5, 2), 16), parseInt(t.substr(7, 2), 16) / 255];
+    } else if ((m = t.match(/^rgba?\\(([^)]+)\\)$/))) {
+      var p = m[1].split(/[\\s,\\/]+/).filter(function (x) { return x; });
+      c = [parseFloat(p[0]), parseFloat(p[1]), parseFloat(p[2]), p.length > 3 ? (p[3].indexOf("%") > 0 ? parseFloat(p[3]) / 100 : parseFloat(p[3])) : 1];
+    }
+    if (!c || c.some(function (x) { return isNaN(x); })) { PC.fillStyle = "#000"; PC.fillStyle = s; var n = PC.fillStyle; if (n === s) c = [0, 0, 0, 1]; else { c = col(n); CC.set(s, c); return c; } }
+    c = [c[0] / 255, c[1] / 255, c[2] / 255, Math.max(0, Math.min(1, c[3]))];
+    if (CC.size > 4000) CC.clear();
+    CC.set(s, c); return c;
+  }
+
+  // ---- الحالة ----
+  function St() { return { m: [1, 0, 0, 1, 0, 0], a: 1, op: "source-over", fs: "#000", ss: "#000", lw: 1, sm: true, cl: null, font: "10px sans-serif", ta: "start", tb: "alphabetic", lc: "butt", lj: "miter" }; }
+  var S = St(), STK = [], path = [], cur = null, sched = false;
+  var bTex = null, bKey = "", bSc = null, bOp = "", bSm = null;
+  var C = {
+    canvas: canvas, isGL: true, gl: gl,
+    get fillStyle() { return S.fs; }, set fillStyle(v) { S.fs = v; },
+    get strokeStyle() { return S.ss; }, set strokeStyle(v) { S.ss = v; },
+    get globalAlpha() { return S.a; }, set globalAlpha(v) { v = +v; if (v >= 0 && v <= 1) S.a = v; },
+    get globalCompositeOperation() { return S.op; }, set globalCompositeOperation(v) { S.op = v; },
+    get imageSmoothingEnabled() { return S.sm; }, set imageSmoothingEnabled(v) { S.sm = !!v; },
+    get lineWidth() { return S.lw; }, set lineWidth(v) { v = +v; if (v > 0) S.lw = v; },
+    get font() { return S.font; }, set font(v) { S.font = v; },
+    get textAlign() { return S.ta; }, set textAlign(v) { S.ta = v; },
+    get textBaseline() { return S.tb; }, set textBaseline(v) { S.tb = v; },
+    get lineCap() { return S.lc; }, set lineCap(v) { S.lc = v; },
+    get lineJoin() { return S.lj; }, set lineJoin(v) { S.lj = v; },
+    imageSmoothingQuality: "low", shadowBlur: 0, shadowColor: "rgba(0,0,0,0)", filter: "none", miterLimit: 10
+  };
+  C.save = function () { var s = St(); for (var k in S) s[k] = S[k]; s.m = S.m.slice(); STK.push(s); };
+  C.restore = function () { if (STK.length) S = STK.pop(); };
+  C.setTransform = function (a, b, c, d, e, f) { if (typeof a == "object" && a) { S.m = [a.a, a.b, a.c, a.d, a.e, a.f]; return; } S.m = [+a, +b, +c, +d, +e, +f]; };
+  C.resetTransform = function () { S.m = [1, 0, 0, 1, 0, 0]; };
+  C.transform = function (a, b, c, d, e, f) { var m = S.m; S.m = [m[0] * a + m[2] * b, m[1] * a + m[3] * b, m[0] * c + m[2] * d, m[1] * c + m[3] * d, m[0] * e + m[2] * f + m[4], m[1] * e + m[3] * f + m[5]]; };
+  C.translate = function (x, y) { C.transform(1, 0, 0, 1, x, y); };
+  C.scale = function (x, y) { C.transform(x, 0, 0, y, 0, 0); };
+  C.rotate = function (r) { var c = Math.cos(r), s = Math.sin(r); C.transform(c, s, -s, c, 0, 0); };
+  C.getTransform = function () { var m = S.m; return { a: m[0], b: m[1], c: m[2], d: m[3], e: m[4], f: m[5] }; };
+
+  // ---- الدفعات ----
+  function blendFor(op) {
+    switch (op) {
+      case "lighter": gl.blendFunc(gl.ONE, gl.ONE); return 1;
+      case "screen": gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_COLOR); return 1;
+      case "multiply": gl.blendFunc(gl.DST_COLOR, gl.ONE_MINUS_SRC_ALPHA); return 1;
+      case "destination-out": gl.blendFunc(gl.ZERO, gl.ONE_MINUS_SRC_ALPHA); return 1;
+      case "destination-in": gl.blendFunc(gl.ZERO, gl.SRC_ALPHA); return 1;
+      case "source-atop": gl.blendFunc(gl.DST_ALPHA, gl.ONE_MINUS_SRC_ALPHA); return 1;
+      case "source-in": gl.blendFunc(gl.DST_ALPHA, gl.ZERO); return 1;
+      case "destination-over": gl.blendFunc(gl.ONE_MINUS_DST_ALPHA, gl.ONE); return 1;
+      case "copy": gl.blendFunc(gl.ONE, gl.ZERO); return 1;
+      case "source-over": gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); return 1;
+      default: return 0;
+    }
+  }
+  var FBM = { "soft-light": 1, "saturation": 2, "overlay": 3, "darken": 4, "lighten": 5, "luminosity": 6, "color": 6 };
+  function scis(cl) {
+    if (!cl) { gl.disable(gl.SCISSOR_TEST); return; }
+    gl.enable(gl.SCISSOR_TEST);
+    var x0 = Math.max(0, Math.floor(cl[0])), y0 = Math.max(0, Math.floor(cl[1])), x1 = Math.min(canvas.width, Math.ceil(cl[2])), y1 = Math.min(canvas.height, Math.ceil(cl[3]));
+    gl.scissor(x0, canvas.height - Math.max(y0, y1), Math.max(0, x1 - x0), Math.max(0, y1 - y0));
+  }
+  function frameStart() {
+    if (sched) return; sched = true;
+    FRN++;
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.uniform2f(U.R, canvas.width, canvas.height);
+    Promise.resolve().then(endFrame);
+  }
+  function endFrame() { flush(); sched = false; evict(); }
+  function flush() {
+    if (!nq) return;
+    gl.bindBuffer(gl.ARRAY_BUFFER, vbo); gl.bufferSubData(gl.ARRAY_BUFFER, 0, VB.subarray(0, nq * 32));
+    gl.drawElements(gl.TRIANGLES, nq * 6, gl.UNSIGNED_SHORT, 0);
+    nq = 0;
+  }
+  var ID = [1, 0, 0, 1, 0, 0], IDM = new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1]);
+  // يجهّز الحالة لدفعة عادية (صورة × لون). يرجع false لو لا يُرسم شيء
+  function prep(tex, smooth) {
+    frameStart();
+    var cl = S.cl, ck = cl ? cl.join(",") : "";
+    if (tex !== bTex || S.op !== bOp || ck !== bKey || smooth !== bSm) {
+      flush();
+      if (S.op !== bOp) { if (!blendFor(S.op)) blendFor("source-over"); bOp = S.op; }
+      if (ck !== bKey) { scis(cl); bKey = ck; }
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex.t); if (tex.e) filt(tex.e, smooth, false, false);
+      gl.uniform1i(U.md, 0); gl.uniformMatrix3fv(U.iv, false, IDM);
+      bTex = tex; bSm = smooth;
+    }
+    if (nq >= MAXQ) flush();
+    return true;
+  }
+  function quad(x0, y0, x1, y1, x2, y2, x3, y3, u0, v0, u1, v1, r, g, b, a) {
+    var o = nq * 32, V = VB;
+    V[o] = x0; V[o + 1] = y0; V[o + 2] = u0; V[o + 3] = v0; V[o + 4] = r; V[o + 5] = g; V[o + 6] = b; V[o + 7] = a;
+    V[o + 8] = x1; V[o + 9] = y1; V[o + 10] = u1; V[o + 11] = v0; V[o + 12] = r; V[o + 13] = g; V[o + 14] = b; V[o + 15] = a;
+    V[o + 16] = x2; V[o + 17] = y2; V[o + 18] = u1; V[o + 19] = v1; V[o + 20] = r; V[o + 21] = g; V[o + 22] = b; V[o + 23] = a;
+    V[o + 24] = x3; V[o + 25] = y3; V[o + 26] = u0; V[o + 27] = v1; V[o + 28] = r; V[o + 29] = g; V[o + 30] = b; V[o + 31] = a;
+    nq++;
+  }
+  function rectQ(x, y, w, h, u0, v0, u1, v1, r, g, b, a) {
+    var m = S.m, X0 = x, Y0 = y, X1 = x + w, Y1 = y + h;
+    quad(m[0] * X0 + m[2] * Y0 + m[4], m[1] * X0 + m[3] * Y0 + m[5], m[0] * X1 + m[2] * Y0 + m[4], m[1] * X1 + m[3] * Y0 + m[5],
+      m[0] * X1 + m[2] * Y1 + m[4], m[1] * X1 + m[3] * Y1 + m[5], m[0] * X0 + m[2] * Y1 + m[4], m[1] * X0 + m[3] * Y1 + m[5], u0, v0, u1, v1, r, g, b, a);
+  }
+  var WT = { t: WHITE, e: null };
+  // تعبئة شكل بنمط خاص (تدرج، نقش، مزج يحتاج قراءة الشاشة): ترسم المثلثات/المستطيل المعطى بهذا النمط
+  function invM(m) { var d = m[0] * m[3] - m[1] * m[2]; if (!d) return IDM; var a = m[3] / d, b = -m[1] / d, c = -m[2] / d, e = m[0] / d; return new Float32Array([a, b, 0, c, e, 0, -(a * m[4] + c * m[5]), -(b * m[4] + e * m[5]), 1]); }
+  function special(style, drawGeom) {
+    frameStart(); flush();
+    var fb = FBM[S.op];
+    if (fb) {
+      var w = canvas.width, h = canvas.height;
+      gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, BACK);
+      if (BW !== w || BH !== h) { var bf = gl.getContextAttributes().alpha ? gl.RGBA : gl.RGB; gl.texImage2D(gl.TEXTURE_2D, 0, bf, w, h, 0, bf, gl.UNSIGNED_BYTE, null); BW = w; BH = h; }
+      gl.copyTexSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 0, 0, w, h);
+      gl.activeTexture(gl.TEXTURE0);
+      var c = col(typeof style == "string" ? style : "#000") || [0, 0, 0, 1];
+      gl.uniform1i(U.md, 5); gl.uniform1i(U.bl, fb); gl.uniform4f(U.fc, c[0], c[1], c[2], c[3] * S.a);
+      gl.blendFunc(gl.ONE, gl.ZERO); bOp = "";
+    } else {
+      if (S.op !== bOp) { if (!blendFor(S.op)) blendFor("source-over"); bOp = S.op; }
+      gl.uniformMatrix3fv(U.iv, false, invM(S.m));
+      if (style && style.__g) {
+        var n = Math.min(8, style.s.length), sc = new Float32Array(32), stp = new Float32Array(8);
+        var ss = style.s.slice().sort(function (a, b) { return a[0] - b[0]; });
+        for (var i = 0; i < n; i++) { var cc = col(ss[i][1]) || [0, 0, 0, 0]; sc.set(cc, i * 4); stp[i] = ss[i][0]; }
+        if (!n) { sc.set([0, 0, 0, 0], 0); n = 1; }
+        gl.uniform4fv(U.sc, sc); gl.uniform1fv(U.st, stp); gl.uniform1i(U.ns, n);
+        if (style.r) { gl.uniform1i(U.md, 2); gl.uniform4f(U.g1, style.a[0], style.a[1], style.a[2], style.a[5]); gl.uniform4f(U.g2, style.a[3], style.a[4], 0, 0); }
+        else { gl.uniform1i(U.md, 1); gl.uniform4f(U.g1, style.a[0], style.a[1], style.a[2], style.a[3]); }
+      } else if (style && style.__p) {
+        // القناع أولًا: رفعه (إن تغيّر) يربط على الوحدة 0، فلو جاء بعد ربط النقش لحلّ محله (فيظهر القناع أحمر)
+        var me = style.mask ? texOf(style.mask) : null; if (style.mask && !me) return;
+        var e = texOf(style.img); if (!e) { return; }
+        gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, e.t); filt(e, S.sm, true, S.sm || style.mip);
+        var pm = style.m || [1, 0, 0, 1, 0, 0];
+        gl.uniform1i(U.md, style.mask ? 4 : 3); gl.uniform4f(U.pt, pm[4], pm[5], e.w * pm[0], e.h * pm[3]); gl.uniform1i(U.pf, e.pot ? 0 : 1); gl.uniform2f(U.ps, e.w, e.h);
+        if (style.mask) {
+          gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, me.t); filt(me, true, false, false); gl.activeTexture(gl.TEXTURE0);
+          gl.uniform4f(U.mk, style.mr[0], style.mr[1], style.mr[2], style.mr[3]);
+          var mo = style.opt || {}, ch = mo.ch || [0, 0, 0, 1], mwv = mo.mw || [0, 0, 0];
+          gl.uniform4f(U.mch, ch[0], ch[1], ch[2], ch[3]); gl.uniform1i(U.mm, mo.mm | 0); gl.uniform3f(U.mw, mwv[0], mwv[1], mwv[2]);
+        }
+      } else return;
+    }
+    bTex = null;
+    var savedSc = bKey; if ((S.cl ? S.cl.join(",") : "") !== bKey) { scis(S.cl); bKey = S.cl ? S.cl.join(",") : ""; }
+    drawGeom(S.a);
+    flush();
+  }
+  function fillCol(style) { var c = col(style); return c ? [c[0] * c[3] * S.a, c[1] * c[3] * S.a, c[2] * c[3] * S.a, c[3] * S.a] : null; }
+  C.fillRect = function (x, y, w, h) {
+    if (!(w && h)) return;
+    var st = S.fs;
+    if (typeof st == "string" && !FBM[S.op]) { var c = fillCol(st); if (!c || (c[3] <= 0 && S.op == "source-over")) return; prep(WT, false); rectQ(x, y, w, h, 0, 0, 1, 1, c[0], c[1], c[2], c[3]); return; }
+    special(st, function (a) { rectQ(x, y, w, h, 0, 0, 1, 1, a, a, a, a); });
+  };
+  C.clearRect = function (x, y, w, h) { var o = S.op, f = S.fs, a = S.a; S.op = "copy"; S.fs = "rgba(0,0,0,0)"; S.a = 1; C.fillRect(x, y, w, h); S.op = o; S.fs = f; S.a = a; };
+  C.drawImage = function (img, a1, a2, a3, a4, a5, a6, a7, a8) {
+    if (!img) return;
+    var sx, sy, sw, sh, dx, dy, dw, dh, n = arguments.length, self = img === canvas;
+    var iw = self ? canvas.width : (img.naturalWidth || img.width), ih = self ? canvas.height : (img.naturalHeight || img.height);
+    if (!iw || !ih) return;
+    if (n <= 5) { sx = 0; sy = 0; sw = iw; sh = ih; dx = a1; dy = a2; dw = n == 5 ? a3 : iw; dh = n == 5 ? a4 : ih; }
+    else { sx = a1; sy = a2; sw = a3; sh = a4; dx = a5; dy = a6; dw = a7; dh = a8; }
+    if (sw < 0) { sx += sw; sw = -sw; } if (sh < 0) { sy += sh; sh = -sh; }
+    // قص مستطيل المصدر على حدود الصورة (كما يفعل Canvas 2D)
+    if (sx < 0) { dx -= sx * dw / sw; dw += sx * dw / sw; sw += sx; sx = 0; }
+    if (sy < 0) { dy -= sy * dh / sh; dh += sy * dh / sh; sh += sy; sy = 0; }
+    if (sx + sw > iw) { dw *= (iw - sx) / sw; sw = iw - sx; }
+    if (sy + sh > ih) { dh *= (ih - sy) / sh; sh = ih - sy; }
+    if (sw <= 0 || sh <= 0 || !dw || !dh) return;
+    var a = S.a; if (a <= 0) return;
+    if (self) { // رسم الشاشة على نفسها (التموّج الحراري): نسخة من الإطار الحالي
+      frameStart(); flush();
+      var w = canvas.width, h = canvas.height;
+      gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, BACK);
+      if (BW !== w || BH !== h) { var bf = gl.getContextAttributes().alpha ? gl.RGBA : gl.RGB; gl.texImage2D(gl.TEXTURE_2D, 0, bf, w, h, 0, bf, gl.UNSIGNED_BYTE, null); BW = w; BH = h; }
+      gl.copyTexSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 0, 0, w, h); gl.activeTexture(gl.TEXTURE0);
+      var bt = { t: BACK, e: null }; prep(bt, false);
+      rectQ(dx, dy, dw, dh, sx / w, 1 - sy / h, (sx + sw) / w, 1 - (sy + sh) / h, a, a, a, a); flush(); bTex = null; return;
+    }
+    var e = texOf(img); if (!e) return;
+    var tk = e.tk || (e.tk = { t: e.t, e: e }); tk.t = e.t;
+    if (FBM[S.op]) { prep(tk, S.sm); } else prep(tk, S.sm);
+    rectQ(dx, dy, dw, dh, sx / iw, sy / ih, (sx + sw) / iw, (sy + sh) / ih, a, a, a, a);
+  };
+  // ---- المسارات ----
+  function tp(x, y) { var m = S.m; return [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]]; }
+  C.beginPath = function () { path = []; cur = null; };
+  C.moveTo = function (x, y) { cur = [tp(x, y)]; cur.ux = x; cur.uy = y; path.push(cur); };
+  C.lineTo = function (x, y) { if (!cur) { C.moveTo(x, y); return; } cur.push(tp(x, y)); cur.ux = x; cur.uy = y; };
+  C.closePath = function () { if (cur && cur.length) { cur.closed = true; var f = cur[0]; var u = cur.u0 || [cur.ux, cur.uy]; cur = [f]; cur.ux = u[0]; cur.uy = u[1]; path.push(cur); } };
+  C.rect = function (x, y, w, h) { C.moveTo(x, y); cur.u0 = [x, y]; C.lineTo(x + w, y); C.lineTo(x + w, y + h); C.lineTo(x, y + h); cur.closed = true; cur.isRect = [x, y, w, h, S.m.slice()]; cur = null; };
+  function segs(r) { var m = S.m, k = Math.sqrt(Math.abs(m[0] * m[3] - m[1] * m[2])) * r; return Math.max(8, Math.min(96, Math.ceil(k / 2))); }
+  C.ellipse = function (x, y, rx, ry, rot, a0, a1, ccw) {
+    if (rx < 0 || ry < 0) return;
+    var da = a1 - a0, T = 6.283185307179586;
+    if (!ccw && da < 0) da = da % T + T; if (ccw && da > 0) da = da % T - T;
+    if (Math.abs(a1 - a0) >= T) da = ccw ? -T : T;
+    var n = Math.max(2, Math.ceil(segs(Math.max(rx, ry)) * Math.abs(da) / T)), cr = Math.cos(rot || 0), sr = Math.sin(rot || 0);
+    for (var i = 0; i <= n; i++) {
+      var t = a0 + da * i / n, ex = Math.cos(t) * rx, ey = Math.sin(t) * ry, px = x + ex * cr - ey * sr, py = y + ex * sr + ey * cr;
+      if (i == 0 && cur) C.lineTo(px, py); else if (i == 0) C.moveTo(px, py); else C.lineTo(px, py);
+    }
+  };
+  C.arc = function (x, y, r, a0, a1, ccw) { C.ellipse(x, y, r, r, 0, a0, a1, ccw); };
+  C.quadraticCurveTo = function (cx, cy, x, y) {
+    if (!cur) C.moveTo(cx, cy);
+    var x0 = cur.ux, y0 = cur.uy, n = 12;
+    for (var i = 1; i <= n; i++) { var t = i / n, u = 1 - t; C.lineTo(u * u * x0 + 2 * u * t * cx + t * t * x, u * u * y0 + 2 * u * t * cy + t * t * y); }
+  };
+  C.bezierCurveTo = function (c1x, c1y, c2x, c2y, x, y) {
+    if (!cur) C.moveTo(c1x, c1y);
+    var x0 = cur.ux, y0 = cur.uy, n = 16;
+    for (var i = 1; i <= n; i++) { var t = i / n, u = 1 - t; C.lineTo(u * u * u * x0 + 3 * u * u * t * c1x + 3 * u * t * t * c2x + t * t * t * x, u * u * u * y0 + 3 * u * u * t * c1y + 3 * u * t * t * c2y + t * t * t * y); }
+  };
+  C.arcTo = function (x1, y1, x2, y2) { C.lineTo(x1, y1); C.lineTo(x2, y2); };
+  // تعبئة دقيقة لأي شكل (مقعر أو متقاطع) بطريقة الـ stencil: مراوح مثلثات تعدّ الالتفاف، ثم مستطيل يلوّن ما غُطّي
+  var TB = new Float32Array(8192 * 2), fanBuf = gl.createBuffer();
+  function stencilCover(tris, nTri, bb, style, evenodd) {
+    frameStart(); flush();
+    if (bb[2] <= bb[0] || bb[3] <= bb[1]) return;
+    var ck = S.cl ? S.cl.join(",") : ""; if (ck !== bKey) { scis(S.cl); bKey = ck; }
+    gl.enable(gl.STENCIL_TEST); gl.colorMask(false, false, false, false);
+    gl.stencilFunc(gl.ALWAYS, 0, 0xff);
+    if (evenodd) gl.stencilOp(gl.KEEP, gl.KEEP, gl.INVERT);
+    else { gl.stencilOpSeparate(gl.FRONT, gl.KEEP, gl.KEEP, gl.INCR_WRAP); gl.stencilOpSeparate(gl.BACK, gl.KEEP, gl.KEEP, gl.DECR_WRAP); }
+    gl.bindBuffer(gl.ARRAY_BUFFER, fanBuf); gl.bufferData(gl.ARRAY_BUFFER, tris.subarray(0, nTri * 6), gl.STREAM_DRAW);
+    gl.disableVertexAttribArray(aT); gl.disableVertexAttribArray(aC); gl.vertexAttrib2f(aT, 0, 0); gl.vertexAttrib4f(aC, 1, 1, 1, 1);
+    gl.vertexAttribPointer(aP, 2, gl.FLOAT, false, 8, 0);
+    gl.drawArrays(gl.TRIANGLES, 0, nTri * 3);
+    gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+    gl.enableVertexAttribArray(aT); gl.enableVertexAttribArray(aC);
+    gl.vertexAttribPointer(aP, 2, gl.FLOAT, false, 32, 0); gl.vertexAttribPointer(aT, 2, gl.FLOAT, false, 32, 8); gl.vertexAttribPointer(aC, 4, gl.FLOAT, false, 32, 16);
+    gl.colorMask(true, true, true, true);
+    gl.stencilFunc(gl.NOTEQUAL, 0, evenodd ? 1 : 0xff); gl.stencilOp(gl.ZERO, gl.ZERO, gl.ZERO);
+    var m0 = S.m; S.m = ID;
+    if (typeof style == "string" && !FBM[S.op]) { var c = fillCol(style); if (c) { bTex = null; prep(WT, false); rectQ(bb[0], bb[1], bb[2] - bb[0], bb[3] - bb[1], 0, 0, 1, 1, c[0], c[1], c[2], c[3]); flush(); } }
+    else { S.m = m0; var mm = m0; special(style, function (a) { S.m = ID; rectQ(bb[0], bb[1], bb[2] - bb[0], bb[3] - bb[1], 0, 0, 1, 1, a, a, a, a); S.m = mm; }); }
+    S.m = m0;
+    gl.disable(gl.STENCIL_TEST); bTex = null;
+  }
+  function addTri(buf, n, ax, ay, bx, by, cx, cy) { var o = n * 6; buf[o] = ax; buf[o + 1] = ay; buf[o + 2] = bx; buf[o + 3] = by; buf[o + 4] = cx; buf[o + 5] = cy; }
+  C.fill = function (a, b) {
+    var rule = typeof a == "string" ? a : b, n = 0, bb = [1e9, 1e9, -1e9, -1e9];
+    var cnt = 0; path.forEach(function (sp) { if (sp.length >= 3) cnt += sp.length - 2; });
+    if (!cnt) return;
+    if (TB.length < cnt * 6) TB = new Float32Array(cnt * 6 + 1024);
+    path.forEach(function (sp) {
+      if (sp.length < 3) return;
+      var o = sp[0];
+      for (var i = 1; i < sp.length - 1; i++) { addTri(TB, n++, o[0], o[1], sp[i][0], sp[i][1], sp[i + 1][0], sp[i + 1][1]); }
+      sp.forEach(function (p) { if (p[0] < bb[0]) bb[0] = p[0]; if (p[1] < bb[1]) bb[1] = p[1]; if (p[0] > bb[2]) bb[2] = p[0]; if (p[1] > bb[3]) bb[3] = p[1]; });
+    });
+    stencilCover(TB, n, bb, S.fs, rule == "evenodd");
+  };
+  C.stroke = function () {
+    var m = S.m, w = S.lw * Math.sqrt(Math.abs(m[0] * m[3] - m[1] * m[2])) / 2, n = 0, bb = [1e9, 1e9, -1e9, -1e9], cnt = 0;
+    if (w < 0.35) w = 0.35;
+    path.forEach(function (sp) { cnt += (sp.length + (sp.closed ? 1 : 0)) * 2 + 4; });
+    if (TB.length < cnt * 6) TB = new Float32Array(cnt * 6 + 1024);
+    var ext = S.lc == "butt" ? 0 : w;
+    path.forEach(function (sp) {
+      var L = sp.slice(); if (sp.closed && sp.length > 1) L.push(sp[0]);
+      for (var i = 0; i < L.length - 1; i++) {
+        var p = L[i], q = L[i + 1], dx = q[0] - p[0], dy = q[1] - p[1], d = Math.hypot(dx, dy); if (!d) continue;
+        var nx = -dy / d * w, ny = dx / d * w, ex = dx / d * (i == 0 && !sp.closed ? ext : 0), ey = dy / d * (i == 0 && !sp.closed ? ext : 0);
+        var fx = dx / d * (i == L.length - 2 && !sp.closed ? ext : (sp.closed || i < L.length - 2 ? w * 0.5 : 0)), fy = dy / d * (i == L.length - 2 && !sp.closed ? ext : (sp.closed || i < L.length - 2 ? w * 0.5 : 0));
+        var ax = p[0] - ex, ay = p[1] - ey, bx = q[0] + fx, by = q[1] + fy;
+        addTri(TB, n++, ax + nx, ay + ny, bx + nx, by + ny, bx - nx, by - ny);
+        addTri(TB, n++, ax + nx, ay + ny, bx - nx, by - ny, ax - nx, ay - ny);
+        [[ax, ay], [bx, by]].forEach(function (z) { bb[0] = Math.min(bb[0], z[0] - w); bb[1] = Math.min(bb[1], z[1] - w); bb[2] = Math.max(bb[2], z[0] + w); bb[3] = Math.max(bb[3], z[1] + w); });
+      }
+    });
+    if (!n) return;
+    // كل مثلث يعدّ مرة بنفس الاتجاه؟ نستعمل INVERT لا يصلح للتداخل، فنرسم بالالتفاف ونغطي ما ≠ 0
+    for (var k = 0; k < n; k++) { var o = k * 6, cr = (TB[o + 2] - TB[o]) * (TB[o + 5] - TB[o + 1]) - (TB[o + 3] - TB[o + 1]) * (TB[o + 4] - TB[o]); if (cr < 0) { var tx = TB[o + 2], ty = TB[o + 3]; TB[o + 2] = TB[o + 4]; TB[o + 3] = TB[o + 5]; TB[o + 4] = tx; TB[o + 5] = ty; } }
+    stencilCover(TB, n, bb, S.ss, false);
+  };
+  C.strokeRect = function (x, y, w, h) { var p = path, c = cur; C.beginPath(); C.rect(x, y, w, h); C.stroke(); path = p; cur = c; };
+  C.clip = function () {
+    var bb = [1e9, 1e9, -1e9, -1e9];
+    path.forEach(function (sp) { sp.forEach(function (p) { if (p[0] < bb[0]) bb[0] = p[0]; if (p[1] < bb[1]) bb[1] = p[1]; if (p[0] > bb[2]) bb[2] = p[0]; if (p[1] > bb[3]) bb[3] = p[1]; }); });
+    if (bb[2] < bb[0]) bb = [0, 0, 0, 0];
+    if (S.cl) bb = [Math.max(bb[0], S.cl[0]), Math.max(bb[1], S.cl[1]), Math.min(bb[2], S.cl[2]), Math.min(bb[3], S.cl[3])];
+    S.cl = [Math.round(bb[0]), Math.round(bb[1]), Math.round(Math.max(bb[0], bb[2])), Math.round(Math.max(bb[1], bb[3]))];
+  };
+  C.isPointInPath = function () { return false; };
+  // ---- التدرجات والنقوش ----
+  function G(r, a) { return { __g: 1, r: r, a: a, s: [], addColorStop: function (o, c) { this.s.push([+o, c]); } }; }
+  C.createLinearGradient = function (x0, y0, x1, y1) { return G(0, [x0, y0, x1, y1]); };
+  C.createRadialGradient = function (x0, y0, r0, x1, y1, r1) { return G(1, [x0, y0, r0, x1, y1, r1]); };
+  C.createPattern = function (img, rep) { return { __p: 1, img: img, rep: rep, m: null, setTransform: function (m) { this.m = m ? [m.a, m.b, m.c, m.d, m.e, m.f] : null; } }; };
+  // امتداد خاص بهذه اللعبة: نقش يُرسم حيث يقول قناع (طبقة الثلج والعشب المقصوص) بحواف بكسلية متقطعة
+  C.fillMaskedPattern = function (img, m, mask, mr, x, y, w, h, opt) { special({ __p: 1, img: img, m: m, mask: mask, mr: mr, opt: opt, mip: opt && opt.mip }, function (a) { rectQ(x, y, w, h, 0, 0, 1, 1, a, a, a, a); }); };
+  // ---- النصوص: تُرسم مرة في لوحة صغيرة بدقة الشاشة ثم تُستعمل كصورة ----
+  var TXC = new Map(), MC = document.createElement("canvas").getContext("2d");
+  C.measureText = function (t) { MC.font = S.font; return MC.measureText(t); };
+  function text(t, x, y, stroke) {
+    t = String(t); if (!t) return;
+    var m = S.m, k = Math.sqrt(Math.abs(m[0] * m[3] - m[1] * m[2])) || 1, sty = stroke ? S.ss : S.fs;
+    if (typeof sty != "string") sty = "#000";
+    var key = S.font + "|" + k.toFixed(2) + "|" + sty + "|" + (stroke ? S.lw : 0) + "|" + S.ta + "|" + S.tb + "|" + t, e = TXC.get(key);
+    if (!e) {
+      var f = S.font.replace(/(\\d+(?:\\.\\d+)?)px/, function (q, n) { return (parseFloat(n) * k) + "px"; });
+      MC.font = f; var mt = MC.measureText(t), fs = parseFloat((f.match(/(\\d+(?:\\.\\d+)?)px/) || [0, 12])[1]);
+      var pad = Math.ceil((stroke ? S.lw * k : 0) + 4), W = Math.ceil(mt.width) + pad * 2, H = Math.ceil(fs * 1.6) + pad * 2;
+      var c = document.createElement("canvas"); c.width = Math.max(1, W); c.height = Math.max(1, H);
+      var g = c.getContext("2d"); g.font = f; g.textBaseline = S.tb; g.textAlign = "left";
+      var by = S.tb == "top" || S.tb == "hanging" ? pad : S.tb == "middle" ? H / 2 : S.tb == "bottom" || S.tb == "ideographic" ? H - pad : pad + fs * 1.15;
+      if (stroke) { g.lineWidth = S.lw * k; g.strokeStyle = sty; g.lineJoin = "round"; g.strokeText(t, pad, by); } else { g.fillStyle = sty; g.fillText(t, pad, by); }
+      var dir = (canvas.dir || document.dir || "ltr") == "rtl";
+      var al = S.ta == "center" ? 0.5 : (S.ta == "right" || S.ta == "end" && !dir || S.ta == "start" && dir) ? 1 : 0;
+      e = { c: c, ox: -pad - mt.width * al, oy: -by, k: k };
+      if (TXC.size > 400) { TXC.forEach(function (v, kk) { var te = TEXM.get(v.c); if (te) { gl.deleteTexture(te.t); TBYTES -= te.b; TEXM.delete(v.c); } }); TXC.clear(); }
+      TXC.set(key, e);
+    }
+    var m0 = S.m, p = tp(x, y), sm = S.sm; S.m = [1, 0, 0, 1, 0, 0]; S.sm = true;
+    C.drawImage(e.c, Math.round(p[0] + e.ox), Math.round(p[1] + e.oy));
+    S.m = m0; S.sm = sm;
+  }
+  C.fillText = function (t, x, y) { text(t, x, y, false); };
+  C.strokeText = function (t, x, y) { text(t, x, y, true); };
+  C.getImageData = function (x, y, w, h) { return new ImageData(Math.max(1, w | 0), Math.max(1, h | 0)); };
+  C.putImageData = function () {};
+  C.createImageData = function (w, h) { return new ImageData(w, h); };
+  C.setLineDash = function () {}; C.getLineDash = function () { return []; };
+  C.flush = flush;
+  C.stats = function () { return { tex: TEXM.size, mb: Math.round(TBYTES / 1e6) }; };
+  canvas.addEventListener("webglcontextlost", function (ev) { ev.preventDefault(); }, false);
+  canvas.addEventListener("webglcontextrestored", function () { location.reload(); }, false);
+  return C;
+}
+
 // ---------- عناصر الصفحة والحالة ----------
-var cv = document.getElementById("c"), ctx = cv.getContext("2d");
+// الرسم بمعالج الرسوم (WebGL) افتراضيًا؛ يُطفأ من الإعدادات فيعود Canvas 2D عند التشغيل التالي
+var cv = document.getElementById("c"), ctx = null, USE_GL = !(SETSAVED && SETSAVED.gl === false);
+try { var LSSET = JSON.parse(localStorage.getItem("thornfield_settings") || "{}"); if (!SETSAVED && LSSET && LSSET.gl === false) USE_GL = false; } catch (e) {}
+if (USE_GL) { try { ctx = GL2D(cv); } catch (e) { ctx = null; } }
+if (!ctx) {
+  ctx = cv.getContext("2d");
+  if (!ctx) { var cvN = document.createElement("canvas"); cvN.id = "c"; cvN.className = cv.className; cv.parentNode.replaceChild(cvN, cv); cv = cvN; ctx = cv.getContext("2d"); }
+}
 var l1 = document.getElementById("l1"), l2 = document.getElementById("l2"), logEl = document.getElementById("log");
 var flEl = document.getElementById("fl"), ov = document.getElementById("ov"), items = document.getElementById("items"), infoEl = document.getElementById("info");
 var clk = document.getElementById("clk"), sv = document.getElementById("sv");
@@ -5281,6 +6205,7 @@ function shownFloor(b, m) { var ff = forcedFl(), p = (typeof player != "undefine
 
 // ---------- الساعة والتقويم ----------
 function pad2(n) { return (n < 10 ? "0" : "") + n; }
+function arCount(n, one, two, few) { return n == 1 ? one : n == 2 ? two : n <= 10 ? n + " " + few : n + " " + one; }   // العدد مع المعدود بالفصحى
 function fmtTime() { var t = Math.floor(clockMin) % 1440; return pad2(Math.floor(t / 60)) + ":" + pad2(t % 60); }
 function updateClock() { var s = fmtTime(); if (s !== lastClk) { lastClk = s; clk.textContent = s; } }
 function onTimeChanged() { /* لاحقًا: نقل السكان إلى أماكنهم حسب الوقت */ }
@@ -5389,8 +6314,10 @@ function buildTime() {
   selH.value = Math.floor(cur / 60); selM.value = cur % 60;
   row.appendChild(selH); row.appendChild(selM); items.appendChild(row);
   addItem("تطبيق الوقت", function () {
-    clockMin = parseInt(selH.value, 10) * 60 + parseInt(selM.value, 10);
-    updateClock(); onTimeChanged(); log("تم ضبط الوقت على " + fmtTime()); closeMenu();
+    var to = parseInt(selH.value, 10) * 60 + parseInt(selM.value, 10), d = to - Math.floor(clockMin);
+    // تقديم الساعة يمرّر الوقت فعلًا على العالم كله (الزهور تذبل، الفطر ينمو، الملابس تنشف…)، والإرجاع يعدّل الساعة فقط
+    if (d > 0 && typeof plAdvance == "function") plAdvance(to - clockMin); else clockMin = to;
+    updateClock(); onTimeChanged(); log("تم ضبط الوقت على " + fmtTime() + (d > 0 ? " (مرّت " + (d >= 60 ? arCount(Math.floor(d / 60), "ساعة", "ساعتان", "ساعات") + (d % 60 ? " و" + arCount(d % 60, "دقيقة", "دقيقتان", "دقائق") : "") : arCount(d, "دقيقة", "دقيقتان", "دقائق")) + ")" : "")); closeMenu();
   });
   addItem("رجوع", function () { buildMenu(); }, false, "cancel");
 }
@@ -5448,6 +6375,9 @@ function buildMenu(page) {
     addItem("إظهار الطابق (المخططات): " + (ff == null ? "حسب مكان ستيفن" : FLN[ff]), function () {
       SET.viewFl = ff == null ? 0 : (ff >= 2 ? null : ff + 1); saveSettings(); buildMenu("settings");
     });
+    addItem("مجال الرؤية (ما خلف الجدران وبعيدًا مظلم): " + (SET.fov === false ? "متوقف" : "يعمل"), function () { SET.fov = SET.fov === false; saveSettings(); buildMenu("settings"); });
+    var glOn = SET.gl !== false;
+    addItem("الرسم: " + (glOn ? "معالج الرسوم (WebGL)" : "Canvas 2D") + (glOn !== !!ctx.isGL ? " — يُطبّق عند التشغيل القادم" : ""), function () { SET.gl = !glOn; saveSettings(); buildMenu("settings"); });
     if (typeof SETTINGS_EXTRA == "function") SETTINGS_EXTRA();
     addItem("رجوع", function () { buildMenu(); }, false, "cancel");
     return;
@@ -5488,7 +6418,7 @@ function showInfo(title, lines, x, y, r) {
 }
 infoEl.onclick = function () { infoEl.style.display = "none"; sel = null; };
 function treeInfo(t) {
-  var l = ["النوع: " + t.sp.n, "العمر: " + t.age + " سنة", "الارتفاع التقريبي: " + t.ht + " م", "غير مثمرة"];
+  var l = ["النوع: " + t.sp.n + (t.ex == "بيت شجرة" ? "" : (t.keep ? " (تحتفظ بأوراقها في الشتاء)" : " (تُسقط أوراقها آخر الخريف)")), "العمر: " + t.age + " سنة", "الارتفاع التقريبي: " + t.ht + " م", "غير مثمرة"];
   if (t.ex == "بيت شجرة") l.push("عليها بيت شجرة في ملعب الحصى.");
   if (t.ex == "صفصاف الشارع") l.push("من شجرات الصفصاف الثلاث الباقية في شارع الصفصاف.");
   return l;
@@ -5612,7 +6542,7 @@ function update(dt) {
     if (clockMin >= 1440) { clockMin -= 1440; dayN = (dayN + 1) % YEAR_DAYS; syncSeason(true); }
   }
   updateClock();
-  wxTick(dt); doorTick(dt);
+  wxTick(dt); doorTick(dt); glTick();
   if (sel) { sel.t -= dt; if (sel.t <= 0) sel = null; }
   hudT += dt;
   if (hudT > 0.5) { hudT = 0; hud(); }
@@ -5794,10 +6724,366 @@ function resize() {
 }
 function drawTree(t) {
   if (t.ex == "بيت شجرة") { drawWalnut(t); return; } // شجرة الجوز وبيت الشجرة (ملعب الحصى)
-  var im = TIMG[season], m = TMETA[season];
-  if (!imgOK(im)) return;
-  var k = t.k;
-  ctx.drawImage(im, t.x - m[2] * k, t.y + 6 - m[1] * k, m[0] * k, m[1] * k);
+  var st = treeState(t), im = treeAtlas(st, treeFrame(t, st)), s = TSH[t.sh];
+  if (!treeImgOK(im)) im = treeAtlas(st, 0);
+  if (!treeImgOK(im)) return;
+  ctx.drawImage(im, s.x, s.y, s.w, s.h, t.x - s.ax * TPX, t.y + TBY - s.h * TPX, s.w * TPX, s.h * TPX);
+}
+// ======================================================================
+// ---- مجال الرؤية: لا يُرى إلا ما يصل إليه نظر ستيفن، وكل ما سواه أسود تمامًا ----
+//   1) أشعة (2048) من عين ستيفن على شبكة الخلايا: الجدار والباب المغلق وكتلة البيت من الخارج تحجب ما خلفها،
+//      والنافذة والباب المفتوح لا يحجبان.
+//   2) رؤية الأرض بكسلًا بكسلًا (بكسل العالم = 2 وحدة، ويكبر عند التبعيد: 5 ثم 10، فتبقى حوافه على حواف الجدران).
+//   3) الأشياء القائمة (جدار، نافذة، باب، واجهة بيت، شجرة، أثاث، شخص) تُرسم مرتفعة فوق أرضها، فتظهر
+//      عمودًا عمودًا حيث تُرى قاعدتها فقط: البيت البعيد يظهر منه ما يصله النظر حسب الزاوية، لا كله.
+//      والجدار يظهر إذا رُئيت الأرض الملاصقة له (فلا فراغ عند الزوايا).
+//   4) المدى: وضوح كامل ثم تلاشٍ بكسلي (نقاط متفرقة بلا تغبيش). يقصر ليلًا خارج البيوت وفي الضباب.
+//   ما خارج المدى لا يُرسم أصلًا، والشخص خلف الجدار لا يظهر ولو كان قريبًا.
+// ======================================================================
+var FOV = { on: false, N: 2048, L: null, L2: null, x: 0, y: 0, r0: 0, r1: 0, T: 2, key: "", t: 0, LUT: {}, tx0: 0, ty0: 0, W: 0, H: 0,
+  V: null, R: null, A: null, A2: null, cv: null, OG: null, hitB: {}, dkey: "", B: null, f: 0, vr: null };
+var FOV_BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+function fovEnabled() { return !(typeof SET != "undefined" && SET.fov === false) && forcedFl() == null && !!player; }
+function fovOut() {
+  if (FOV.OG) return FOV.OG;
+  var G = new Int16Array(GW * GH);
+  BD.forEach(function (b, bi) {
+    for (var r = 0; r < b.h; r++) for (var c = 0; c < b.w; c++) if (exBuilt(b, c, r)) { var gc = b.c + c, gr = b.r + r; if (gc >= 0 && gr >= 0 && gc < GW && gr < GH) G[gr * GW + gc] = bi + 1; }
+  });
+  return (FOV.OG = G);
+}
+function fovRange(inside) {
+  var na = inside ? 0 : nightAmt(), k = (1 - 0.55 * wxIs("fog")) * (1 - 0.45 * wxIs("blizzard")) * (1 - 0.15 * wxIs("thunder"));
+  var r1 = (720 + (320 - 720) * na) * k;
+  return [r1 * 0.6, r1]; // وضوح كامل حتى 60% من المدى، ثم تلاشٍ بكسلي
+}
+// الخلية: 0 شفافة · 1 جدار داخلي حاجب · 2+رقم كتلة بيت من الخارج
+function fovBlock(c, r) {
+  if (c < 0 || r < 0 || c >= GW || r >= GH) return 0;
+  var B = FOV.B;
+  if (B && c >= B.c && r >= B.r && c < B.c + B.w && r < B.r + B.h) {
+    var ch = B.maps[FOV.f][r - B.r].charAt(c - B.c);
+    if (ch == "#" || ch == "f") return 1;
+    if (ch == "d" || ch == "D") { var d = doorAt(B, FOV.f, c - B.c, r - B.r); return d && d.a < 0.5 ? 1 : 0; }
+    return 0;
+  }
+  var v = FOV.OG[r * GW + c]; return v ? 1 + v : 0;
+}
+// خلية قائمة داخل البيت المفتوح (جدار، نافذة، باب): تُرسم مرتفعة
+function fovTall(c, r) {
+  var B = FOV.B; if (!B || c < B.c || r < B.r || c >= B.c + B.w || r >= B.r + B.h) return false;
+  var ch = B.maps[FOV.f][r - B.r].charAt(c - B.c); return ch == "#" || ch == "f" || ch == "w" || ch == "d" || ch == "D";
+}
+function fovRays() {
+  var N = FOV.N, ex = FOV.x, ey = FOV.y, maxD = FOV.r1, L = FOV.L, i;
+  for (i = 0; i < N; i++) {
+    var a = (i + 0.5) / N * Math.PI * 2, dx = Math.cos(a), dy = Math.sin(a);
+    var c = Math.floor(ex / CS), r = Math.floor(ey / CS), sx = dx > 0 ? 1 : -1, sy = dy > 0 ? 1 : -1;
+    var adx = Math.abs(dx) || 1e-9, ady = Math.abs(dy) || 1e-9, tdx = CS / adx, tdy = CS / ady;
+    var tx = (dx > 0 ? (c + 1) * CS - ex : ex - c * CS) / adx, ty = (dy > 0 ? (r + 1) * CS - ey : ey - r * CS) / ady, t = 0, len = maxD;
+    var b0 = fovBlock(c, r); // واقف في خلية حاجبة (عتبة باب): لا تحجب نفسها
+    while (t < maxD) {
+      if (tx < ty) { t = tx; tx += tdx; c += sx; } else { t = ty; ty += tdy; r += sy; }
+      if (t >= maxD) break;
+      var bk = fovBlock(c, r);
+      if (bk && bk !== b0) { len = t; break; }
+      if (!bk) b0 = 0;
+    }
+    L[i] = len;
+  }
+}
+// جدول الزاوية لكل بكسل حول العين (يُبنى مرة لكل حجم بكسل)
+function fovLUT(Rt) {
+  var k = Rt + "|" + FOV.N; if (FOV.LUT.k === k) return FOV.LUT.a;
+  var S = 2 * Rt + 1, A = new Uint16Array(S * S), N = FOV.N, P2 = Math.PI * 2;
+  for (var j = 0; j < S; j++) for (var i = 0; i < S; i++) { var a = Math.atan2(j - Rt, i - Rt); if (a < 0) a += P2; A[j * S + i] = Math.floor(a / P2 * N) % N; }
+  FOV.LUT = { k: k, a: A };
+  return A;
+}
+function fovPick(s) { return 2 * s * dpr >= 2.5 ? 2 : 5 * s * dpr >= 2.5 ? 5 : 10; }
+function fovCompute(s) {
+  var p = player, B = viewB(), f = B ? shownFloor(B, mode()) : 0, R = fovRange(!!B), T = fovPick(s), vr = FOV.vr;
+  var eI = Math.floor(p.x / T), eJ = Math.floor((p.y - 3) / T), dk = "";
+  if (B) DOORS.forEach(function (d) { if (d.b === B && d.f == f) dk += d.a > 0.5 ? 1 : 0; });
+  var tx0 = Math.floor(vr[0] / T), ty0 = Math.floor(vr[1] / T), W = Math.ceil(vr[2] / T) - tx0, H = Math.ceil(vr[3] / T) - ty0, now = performance.now();
+  var key = T + "|" + eI + "," + eJ + "|" + (B ? B.i + ":" + f : "-") + "|" + Math.round(R[1]) + "|" + dk + "|" + tx0 + "," + ty0 + "," + W + "," + H + "|" + season;
+  FOV.r0 = R[0]; FOV.r1 = R[1];
+  if (key === FOV.key && now - FOV.t < 500) return;
+  FOV.key = key; FOV.t = now; FOV.gen = (FOV.gen || 0) + 1; FOV.T = T; FOV.B = B; FOV.f = f; FOV.tx0 = tx0; FOV.ty0 = ty0; FOV.W = W; FOV.H = H;
+  FOV.x = (eI + 0.5) * T; FOV.y = (eJ + 0.5) * T; fovOut();
+  var N = FOV.N, i, j, k;
+  if (!FOV.L) { FOV.L = new Float32Array(N); FOV.L2 = new Float32Array(N); }
+  fovRays();
+  for (i = 0; i < N; i++) { var lt = FOV.L[i] / T; FOV.L2[i] = lt * lt; }
+  var n = W * H;
+  if (!FOV.V || FOV.V.length < n) { FOV.V = new Uint8Array(n); FOV.R = new Uint8Array(n); FOV.A = new Uint8Array(n); }
+  var V = FOV.V, Rv = FOV.R, L2 = FOV.L2; V.fill(0, 0, n); Rv.fill(0, 0, n);
+  // (2) الأرض
+  var Rt = Math.ceil(FOV.r1 / T) + 1, LUT = fovLUT(Rt), S = 2 * Rt + 1, Rt2 = Rt * Rt, near2 = (40 / T) * (40 / T), N1 = N - 1;
+  var j0 = Math.max(0, eJ - Rt - ty0), j1 = Math.min(H - 1, eJ + Rt - ty0), i0 = Math.max(0, eI - Rt - tx0), i1 = Math.min(W - 1, eI + Rt - tx0);
+  for (j = j0; j <= j1; j++) {
+    var dj = j + ty0 - eJ, row = j * W, lrow = (dj + Rt) * S + Rt, dj2 = dj * dj;
+    for (i = i0; i <= i1; i++) {
+      var di = i + tx0 - eI, d2 = di * di + dj2;
+      if (d2 > Rt2) continue;
+      var ix = LUT[lrow + di];
+      if (d2 <= 2) { V[row + i] = 1; continue; }
+      if (d2 > L2[ix]) continue;
+      // بعيدًا: يلزم ثلاثة أشعة متجاورة، فلا تظهر شقوق رفيعة كالخيط عبر زوايا النوافذ
+      if (d2 > near2 && (d2 > L2[ix ? ix - 1 : N1] || d2 > L2[ix < N1 ? ix + 1 : 0])) continue;
+      V[row + i] = 1;
+    }
+  }
+  // فتح شكلي 2×2: لا يبقى مرئيًا إلا بكسل ضمن مربع 2×2 مرئي كله، فيزول الخيط بعرض بكسل (نظرة مائلة عبر باب)
+  //   والنقاط المنفردة، ولا تتآكل حواف المساحات العريضة
+  var DEL = [];
+  for (j = Math.max(1, j0); j <= Math.min(H - 2, j1); j++) for (i = Math.max(1, i0), k = j * W + i; i <= Math.min(W - 2, i1); i++, k++) {
+    if (!V[k]) continue;
+    var va = V[k - 1], vb = V[k + 1], vu = V[k - W], vd = V[k + W];
+    if ((vu && ((va && V[k - W - 1]) || (vb && V[k - W + 1]))) || (vd && ((va && V[k + W - 1]) || (vb && V[k + W + 1])))) continue;
+    var ddi = i + tx0 - eI, ddj = j + ty0 - eJ; if (ddi * ddi + ddj * ddj > 2) DEL.push(k);
+  }
+  for (i = 0; i < DEL.length; i++) V[DEL[i]] = 0;
+  // (3) الأشياء القائمة
+  fovReveals();
+  // (4) الصورة النهائية: 0 مرئي، 255 أسود (والتلاشي نقاط متفرقة)
+  var Aa = FOV.A, r0 = FOV.r0, r1 = FOV.r1, ex = FOV.x, ey = FOV.y, r02 = r0 * r0, r12 = r1 * r1;
+  Aa.fill(255, 0, n);
+  for (j = j0; j <= j1; j++) {
+    var gy = j + ty0, wy = (gy + 0.5) * T - ey, row2 = j * W, wy2 = wy * wy;
+    for (i = i0; i <= i1; i++) {
+      k = row2 + i; if (!V[k] && !Rv[k]) continue;
+      var gx = i + tx0, wx = (gx + 0.5) * T - ex, dd = wx * wx + wy2;
+      if (dd <= r02) { Aa[k] = 0; continue; }
+      if (dd >= r12) continue;
+      var d = Math.sqrt(dd);
+      var q = (d - r0) / (r1 - r0); q = q * q * (3 - 2 * q);
+      if (q * 16 < FOV_BAYER[(gx & 3) + ((gy & 3) << 2)] + 0.5) Aa[k] = 0;
+    }
+  }
+  FOV.dkey = "";
+}
+// كشف عمود عمود: كل عمود من [x0, x1) تُرى قاعدته (صفوف by0..by1) يُكشف من yTop إلى yBot
+//   smp: دالة (x, y) تقول هل في هذا البكسل شيء من رسم الشيء نفسه، فلا تنكشف الأرض المظللة حوله
+function fovCols(x0, x1, yTop, yBot, by0, by1, all, smp) {
+  var T = FOV.T, W = FOV.W, H = FOV.H, V = FOV.V, R = FOV.R, tx0 = FOV.tx0, ty0 = FOV.ty0;
+  var c0 = Math.max(0, Math.floor(x0 / T) - FOV.tx0), c1 = Math.min(W - 1, Math.ceil(x1 / T) - 1 - FOV.tx0);
+  var b0 = Math.max(0, Math.floor(by0 / T) - FOV.ty0), b1 = Math.min(H - 1, Math.ceil(by1 / T) - 1 - FOV.ty0);
+  var t0 = Math.max(0, Math.floor(yTop / T) - FOV.ty0), t1 = Math.min(H - 1, Math.ceil(yBot / T) - 1 - FOV.ty0), i, j, any = false;
+  if (c1 < c0 || t1 < t0) return false;
+  if (all) { // يظهر كله إن رُئيت أي نقطة من قاعدته (الشجرة)
+    var seen = false;
+    for (j = b0; j <= b1 && !seen; j++) for (i = c0; i <= c1; i++) if (V[j * W + i]) { seen = true; break; }
+    if (!seen) return false;
+    for (j = t0; j <= t1; j++) for (i = c0; i <= c1; i++) if (!R[j * W + i] && (!smp || smp((i + tx0 + 0.5) * T, (j + ty0 + 0.5) * T))) R[j * W + i] = 1;
+    return true;
+  }
+  for (i = c0; i <= c1; i++) {
+    var vis = false;
+    for (j = b0; j <= b1; j++) if (V[j * W + i]) { vis = true; break; }
+    if (!vis) continue;
+    any = true;
+    for (j = t0; j <= t1; j++) if (!R[j * W + i] && (!smp || smp((i + tx0 + 0.5) * T, (j + ty0 + 0.5) * T))) R[j * W + i] = 1;
+  }
+  return any;
+}
+// شفافية الصورة (تُقرأ مرة وتُحفظ) لكشف رسم الشيء نفسه بكسلًا بكسلًا
+var FOVA = typeof WeakMap != "undefined" ? new WeakMap() : null;
+function fovAlpha(img) {
+  if (!FOVA || !img || !img.width) return null;
+  var e = FOVA.get(img); if (e && e.w == img.width && e.h == img.height && e.v === img._fvv) return e.a ? e : null;
+  e = { w: img.width, h: img.height, a: null, v: img._fvv };
+  try {
+    var c = mk(e.w, e.h), g = c.getContext("2d"); g.drawImage(img, 0, 0);
+    var d = g.getImageData(0, 0, e.w, e.h).data, a = new Uint8Array(e.w * e.h);
+    for (var i = 0; i < a.length; i++) a[i] = d[i * 4 + 3];
+    e.a = a;
+  } catch (x) {}
+  FOVA.set(img, e); return e.a ? e : null;
+}
+// دالة كشف لصورة مرسومة في المستطيل (dx,dy,dw,dh) من جزئها (sx,sy,sw,sh): تسع عينات داخل البكسل
+function fovImgSmp(img, dx, dy, dw, dh, sx, sy, sw, sh) {
+  var e = fovAlpha(img); if (!e) return null;
+  if (sw == null) { sx = 0; sy = 0; sw = e.w; sh = e.h; }
+  var kx = sw / dw, ky = sh / dh, a = e.a, w = e.w, h = e.h, o = FOV.T * 0.4;
+  var OF = [0, 0, -o, -o, o, -o, -o, o, o, o, 0, -o, 0, o, -o, 0, o, 0]; // المركز أولًا (أغلب البكسلات تُحسم به)
+  return function (x, y) {
+    for (var q = 0; q < 18; q += 2) {
+      var px = Math.floor(sx + (x + OF[q] - dx) * kx), py = Math.floor(sy + (y + OF[q + 1] - dy) * ky);
+      if (px >= 0 && py >= 0 && px < w && py < h && px < sx + sw && py < sy + sh && a[py * w + px] > 40) return true;
+    }
+    return false;
+  };
+}
+// هل رُئيت الأرض الملاصقة لخلية (حلقة بكسل حولها)؟
+//   inB: داخل البيت المفتوح لا يُحسب إلا ما يُرى من داخله (جدار جناح آخر يُرى من النافذة من الخارج يبقى مظلمًا)
+function fovRing(c, r, inB) {
+  var T = FOV.T, n = CS / T, W = FOV.W, H = FOV.H, V = FOV.V, x0 = c * n - FOV.tx0 - 1, y0 = r * n - FOV.ty0 - 1, x1 = x0 + n + 1, y1 = y0 + n + 1, i, j;
+  function ok(a, b) {
+    if (a < 0 || b < 0 || a >= W || b >= H || !V[b * W + a]) return false;
+    if (!inB) return true;
+    var B = FOV.B, cc = Math.floor((a + FOV.tx0) * T / CS) - B.c, rr = Math.floor((b + FOV.ty0) * T / CS) - B.r;
+    return cc >= 0 && rr >= 0 && cc < B.w && rr < B.h && B.maps[FOV.f][rr].charAt(cc) != " ";
+  }
+  for (i = x0; i <= x1; i++) if (ok(i, y0) || ok(i, y1)) return true;
+  for (j = y0 + 1; j < y1; j++) if (ok(x0, j) || ok(x1, j)) return true;
+  return false;
+}
+function fovRevRect(x0, y0, x1, y1, smp) {
+  var T = FOV.T, W = FOV.W, H = FOV.H, R = FOV.R;
+  var c0 = Math.max(0, Math.floor(x0 / T) - FOV.tx0), c1 = Math.min(W - 1, Math.ceil(x1 / T) - 1 - FOV.tx0), r0 = Math.max(0, Math.floor(y0 / T) - FOV.ty0), r1 = Math.min(H - 1, Math.ceil(y1 / T) - 1 - FOV.ty0);
+  for (var j = r0; j <= r1; j++) for (var i = c0; i <= c1; i++) if (!R[j * W + i] && (!smp || smp((i + FOV.tx0 + 0.5) * T, (j + FOV.ty0 + 0.5) * T))) R[j * W + i] = 1;
+}
+function fovReveals() {
+  var T = FOV.T, ex = FOV.x, ey = FOV.y, RR = FOV.r1 + 30, B = FOV.B, f = FOV.f, WH2 = WALLH * AR, c, r;
+  var X0 = Math.max(FOV.tx0 * T, ex - RR), X1 = Math.min((FOV.tx0 + FOV.W) * T, ex + RR), Y0 = Math.max(FOV.ty0 * T, ey - RR), Y1 = Math.min((FOV.ty0 + FOV.H) * T + 40, ey + RR + 40);
+  FOV.hitB = {};
+  // جدران البيت المفتوح ونوافذه وأبوابه: الخلية تظهر (بوجهها المرتفع) إن رُئيت الأرض حولها
+  if (B) {
+    for (r = B.r; r < B.r + B.h; r++) for (c = B.c; c < B.c + B.w; c++) {
+      if (!fovTall(c, r) || c * CS > X1 || (c + 1) * CS < X0 || r * CS > Y1 + WH2 || (r + 1) * CS < Y0) continue;
+      if (fovRing(c, r, true)) fovRevRect(c * CS, r * CS - WH2, (c + 1) * CS, (r + 1) * CS);
+    }
+  }
+  // البيوت من الخارج: عمود العمود الذي يُرى طرفه (حسب الزاوية)
+  BD.forEach(function (b, bi) {
+    if (b === B || b.x > X1 + 30 || b.x + b.pw < X0 - 30 || b.y > Y1 + 30 || b.y + b.ph < Y0 - 60) return;
+    var cols = exLayout(b).cols, cmin = -1, cmax = -1, cc, smp;
+    for (cc = 0; cc < b.w; cc++) if (cols[cc][0] >= 0) { if (cmin < 0) cmin = cc; cmax = cc; }
+    for (cc = 0; cc < b.w; cc++) {
+      var q = cols[cc]; if (q[0] < 0) continue;
+      var seen = false;
+      for (var rr = q[0]; rr <= q[1] && !seen; rr++) if (exBuilt(b, cc, rr) && fovRing(b.c + cc, b.r + rr)) seen = true;
+      if (!seen) continue;
+      FOV.hitB[bi] = 1;
+      var xa = b.x + cc * CS - (cc == cmin ? EXPX * EXK : 0), xb = b.x + (cc + 1) * CS + (cc == cmax ? EXPX * EXK : 0);
+      if (smp === undefined) { var exi = getExt(b); smp = fovImgSmp(exi, b.x - EXPX * EXK, b.y - EXPT * EXK, exi.width * EXK, exi.height * EXK); }
+      fovRevRect(xa, b.y + q[0] * CS - EXPT * EXK, xb, b.y + (q[1] + 1) * CS + EXPB * EXK, smp);
+    }
+  });
+  // الأشجار: تظهر كلها إن رُئي جذعها
+  TREEL.forEach(function (t) {
+    if (t.x < X0 - 100 || t.x > X1 + 100 || t.y < Y0 - 10 || t.y > Y1 + 160) return;
+    t._fvc = FOV.gen;
+    var sn;
+    if (t.ex == "بيت شجرة") sn = fovCols(t.x - 70, t.x + 70, t.y - 150, t.y + 20, t.y - 4, t.y + 8, true);
+    else {
+      var s = TSH[t.sh], ta = treeAtlas(treeState(t), 0), tx = t.x - s.ax * TPX, ty = t.y + TBY - s.h * TPX;
+      sn = fovCols(tx, tx + t.W, ty, t.y + 6, t.y - 2, t.y + 6, true, treeImgOK(ta) ? fovImgSmp(ta, tx, ty, t.W, t.H, s.x, s.y, s.w, s.h) : null);
+    }
+    if (sn) t._fvg = FOV.gen;
+  });
+  // الأغراض الخارجية والمجسمات
+  OBJS.forEach(function (o) {
+    if (o.x < X0 - 40 || o.x > X1 + 40 || o.y < Y0 - 10 || o.y > Y1 + 60) return;
+    o._fvc = FOV.gen;
+    var im = objSetImg(o, o.it.img); if (!im || o.it.flat) { o._fvg = FOV.gen; return; } // المسطح على الأرض يكفيه القناع
+    var q = objRect(o, im); if (fovCols(q.x, q.x + q.w, q.y, q.y + q.h, o.y - 3, o.y + 2, false, fovImgSmp(im, q.x, q.y, q.w, q.h))) o._fvg = FOV.gen;
+  });
+  if (typeof PROPS != "undefined") PROPS.forEach(function (pr) {
+    if (pr.x1 < X0 || pr.x0 > X1 || pr.y1 < Y0 || pr.y0 > Y1 + 20) return;
+    pr._fvc = FOV.gen;
+    var pc = null; try { pc = pr.name == "laundry" ? laundryCanvas(pr) : propCanvas(pr.name, season, pr.L); } catch (e) {}
+    if (fovCols(pr.x0, pr.x1, pr.y0 - 4, pr.by + 2, pr.by - 4, pr.by + 2, false, pc ? fovImgSmp(pc, pr.x - PPX, pr.y - PPX, pc.width * PPX, pc.height * PPX) : null)) pr._fvg = FOV.gen;
+  });
+  // الأثاث: عمود العمود حسب رؤية أرضه. وما لا تُرى أرضه لا يُرسم أصلًا (فلا يطل التلفاز من فوق جدار الحمام)
+  //   وأغراض الجدار تُرى إن رُئيت أرض الغرفة أمامها (لا من الغرفة التي خلف الجدار)
+  if (typeof FU != "undefined" && typeof fuShown == "function") FU.forEach(function (o) {
+    try {
+      if (!fuShown(o)) return;
+      if (!o.pad) return;
+      var bx = fuBX(o), by = fuBY(o), x = bx + o.x - o.pad[0], y = by + o.y - o.H - o.pad[2], w = o.w + o.pad[0] + o.pad[1], h = o.d + o.H + o.pad[2];
+      if (x > X1 || x + w < X0 || y > Y1 || y + h < Y0) return;
+      o._fvc = FOV.gen;
+      // رسم القطعة نفسها (من آخر رسم لها) بدل مستطيلها، فلا ينكشف ما خلفها
+      var fuSmp = o._sp && o._sp.length && typeof fuOpaqueAt == "function" && performance.now() - (o._spT || 0) < 2500 ? function (px, py) { return fuOpaqueAt(o, px, py, T * 0.4); } : null;
+      var ax = bx + o.x, ay = by + o.y, sn, wd = { N: [0, 1], S: [0, -1], W: [1, 0], E: [-1, 0] }[o.wall];
+      if (wd) sn = fovWallFront(BID[o.b], o.f, ax + o.w / 2, o.wall == "N" ? by + Math.floor(o.sy || 10) - CS / 2 : ay + o.d / 2, wd[0], wd[1], o.wall == "N" || o.wall == "S" ? o.w : o.d);
+      else if (o.kind == "ceil" || o.flat || o.H <= 1) sn = fovAnyV(ax - 1, ay - 1, ax + o.w + 1, ay + o.d + 1); // المسطح يكفيه أن تُرى أرضه، ولا يُكشف به شيء
+      else sn = fovCols(x, x + w, y, y + h, ay - 1, ay + o.d + 2, false, fuSmp);
+      if (!sn) return;
+      o._fvg = FOV.gen;
+      if (o.wall || o.kind == "ceil") fovRevRect(x, y, x + w, y + h, fuSmp);
+    } catch (e) {}
+  });
+}
+// هل النقطة مرئية؟ (أرض مرئية أو شيء قائم ظاهر)
+//   nb: نصف قطر البحث بالبكسل · withR: يحسب الأشياء القائمة الظاهرة أيضًا (للأسماء)، لا للشخصيات
+function fovSee(x, y, nb, withR) {
+  if (!FOV.on || !FOV.V) return true;
+  var T = FOV.T, i = Math.floor(x / T) - FOV.tx0, j = Math.floor(y / T) - FOV.ty0, W = FOV.W, H = FOV.H, k = nb || 0, a, b;
+  for (b = j - k; b <= j + k; b++) for (a = i - k; a <= i + k; a++) if (a >= 0 && b >= 0 && a < W && b < H && (FOV.V[b * W + a] || (withR && FOV.R[b * W + a]))) return true;
+  return false;
+}
+// هل رُئي أي بكسل أرض داخل المستطيل؟
+function fovAnyV(x0, y0, x1, y1, withR) {
+  if (!FOV.on || !FOV.V) return true;
+  var T = FOV.T, W = FOV.W, H = FOV.H, V = withR ? FOV.A : FOV.V, z = withR ? 0 : 1;
+  var c0 = Math.max(0, Math.floor(x0 / T) - FOV.tx0), c1 = Math.min(W - 1, Math.ceil(x1 / T) - 1 - FOV.tx0), r0 = Math.max(0, Math.floor(y0 / T) - FOV.ty0), r1 = Math.min(H - 1, Math.ceil(y1 / T) - 1 - FOV.ty0);
+  for (var j = r0; j <= r1; j++) for (var i = c0; i <= c1; i++) if (!V[j * W + i] == !z) return true;
+  return false;
+}
+// غرض على الجدار: يُرى إن رُئيت أرض الغرفة التي يواجهها (أول خلية غير جدار باتجاهه)، لا الغرفة التي خلف الجدار
+function fovWallFront(b, f, x, y, dx, dy, len) {
+  var M = b.maps[f], c = Math.floor((x - b.x) / CS), r = Math.floor((y - b.y) / CS), n = 0, ch;
+  function wallish(cc, rr) { var q = rr >= 0 && rr < b.h ? M[rr].charAt(cc) : " "; return q == "#" || q == "f" || q == "w" || q == "d" || q == "D"; }
+  while (n++ < 4 && wallish(c, r)) { c += dx; r += dy; }
+  ch = r >= 0 && r < b.h ? M[r].charAt(c) : " ";
+  if (ch == " " || ch == "") return false;
+  var h = len / 2 + 2, cx = b.x + (c + 0.5) * CS, cy = b.y + (r + 0.5) * CS;
+  return dx ? fovAnyV(cx - 5, y - h, cx + 5, y + h) : fovAnyV(x - h, cy - 5, x + h, cy + 5);
+}
+// هل يُرسم الشيء القائم؟ (رُئيت قاعدته في آخر حساب)
+//   (ما لم يُفحص — حافة الدرج، الأسلاك، ما خارج المدى — يُرسم كما هو ويغطيه القناع)
+function fovShow(o) { return !FOV.on || o._fvc !== FOV.gen || o._fvg === FOV.gen; }
+function fovBldSeen(b) { return !FOV.on || !!FOV.hitB[BD.indexOf(b)]; }
+// قبل الرسم: يحسب الرؤية ويقص مستطيل الرسم على المدى
+function fovBegin(V, s) {
+  FOV.on = fovEnabled();
+  if (!FOV.on) return V;
+  FOV.vr = V.slice();
+  fovCompute(s);
+  var R = FOV.r1 + 40;
+  return [Math.max(V[0], FOV.x - R), Math.max(V[1], FOV.y - R - 40), Math.min(V[2], FOV.x + R), Math.min(V[3], FOV.y + R + 60)];
+}
+// بعد رسم العالم: القناع البكسلي فوق كل شيء (الشخصيات المرئية تظهر كاملة فوقه)
+function fovDraw(s) {
+  if (!FOV.on || !FOV.A) return;
+  var W = FOV.W, H = FOV.H, T = FOV.T, n = W * H, i, j;
+  // الشخصيات المرئية (تتحرك كل إطار): تُكشف فوق القناع الثابت
+  var L = [], dk = "";
+  ents.forEach(function (e) {
+    if (e !== player && !fovSee(e.x, e.y - 2, 1)) return;
+    var x0 = e.x - CHAX * PPX, y0 = e.y - CHAY * PPX, sm = null;
+    // رسم الشخص نفسه لا مستطيله (فلا تنكشف الأرض المظلمة حوله)
+    try { var act = e.act || "idle", fr = act == "walk" ? Math.floor((e.dist || 0) / 2.2) % 4 : act == "run" ? Math.floor((e.dist || 0) / 3) % 4 : 0; if (!e.fuBed && act != "yoga" && e.pal) sm = fovImgSmp(chFrame(e.pal, e.dir || "S", act, fr), x0, y0, CHW * PPX, CHH * PPX); } catch (x) {}
+    L.push([x0, y0, x0 + CHW * PPX, y0 + CHH * PPX, sm]); dk += Math.round(x0 / T) + "," + Math.round(y0 / T) + (e.dir || "") + (e.act || "") + ";";
+  });
+  dk += FOV.key + FOV.t;
+  if (!FOV.cv) FOV.cv = mk(W, H);
+  var cv = FOV.cv;
+  if (dk !== FOV.dkey) {
+    FOV.dkey = dk;
+    if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+    var g = cv.getContext("2d"), id = FOV.img && FOV.img.width == W && FOV.img.height == H ? FOV.img : (FOV.img = g.createImageData(W, H)), D32 = new Uint32Array(id.data.buffer), A = FOV.A;
+    for (i = 0; i < n; i++) D32[i] = A[i] ? 0xff000000 : 0;
+    var r0 = FOV.r0, r1 = FOV.r1, ex = FOV.x, ey = FOV.y;
+    L.forEach(function (q) {
+      var c0 = Math.max(0, Math.floor(q[0] / T) - FOV.tx0), c1 = Math.min(W - 1, Math.ceil(q[2] / T) - 1 - FOV.tx0), a0 = Math.max(0, Math.floor(q[1] / T) - FOV.ty0), a1 = Math.min(H - 1, Math.ceil(q[3] / T) - 1 - FOV.ty0);
+      for (j = a0; j <= a1; j++) for (i = c0; i <= c1; i++) {
+        var gx = i + FOV.tx0, gy = j + FOV.ty0, wx = (gx + 0.5) * T - ex, wy = (gy + 0.5) * T - ey, d = Math.sqrt(wx * wx + wy * wy);
+        if (d >= r1 || (q[4] && !q[4]((gx + 0.5) * T, (gy + 0.5) * T))) continue;
+        if (d > r0) { var t = (d - r0) / (r1 - r0); t = t * t * (3 - 2 * t); if (t * 16 >= FOV_BAYER[(gx & 3) + ((gy & 3) << 2)] + 0.5) continue; }
+        D32[j * W + i] = 0;
+      }
+    });
+    g.putImageData(id, 0, 0);
+  }
+  ctx.save();
+  ctx.setTransform(dpr * s, 0, 0, dpr * s, dpr * (VW / 2 - cam.x * s), dpr * (VH / 2 - cam.y * s));
+  ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over"; ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(cv, FOV.tx0 * T, FOV.ty0 * T, W * T, H * T);
+  ctx.restore();
 }
 function draw() {
   var m = mode(), s = scale();
@@ -5806,19 +7092,22 @@ function draw() {
   ctx.setTransform(dpr * s, 0, 0, dpr * s, dpr * (VW / 2 - cam.x * s), dpr * (VH / 2 - cam.y * s));
   ctx.imageSmoothingEnabled = (s * AR) < 1;
   var vx0 = cam.x - VW / 2 / s - 20, vy0 = cam.y - VH / 2 / s - 20, vx1 = cam.x + VW / 2 / s + 20, vy1 = cam.y + VH / 2 / s + 20;
+  var VV = fovBegin([vx0, vy0, vx1, vy1], s); vx0 = VV[0]; vy0 = VV[1]; vx1 = VV[2]; vy1 = VV[3]; // ما خارج مدى النظر لا يُرسم
+  if (vx1 <= vx0 || vy1 <= vy0) { vx1 = vx0 + 1; vy1 = vy0 + 1; }
   // طبقة تغطي مستطيلًا من العالم يبدأ عند (ox, oy) وكل بكسل فيها = AR وحدة
   function layer(img, ox, oy) {
     var x0 = Math.max(ox, Math.floor(vx0 / AR) * AR), y0 = Math.max(oy, Math.floor(vy0 / AR) * AR);
     var x1 = Math.min(ox + img.width * AR, Math.ceil(vx1 / AR) * AR), y1 = Math.min(oy + img.height * AR, Math.ceil(vy1 / AR) * AR);
     if (x1 > x0 && y1 > y0) ctx.drawImage(img, (x0 - ox) / AR, (y0 - oy) / AR, (x1 - x0) / AR, (y1 - y0) / AR, x0, y0, x1 - x0, y1 - y0);
   }
+  drawGrass(vx0, vy0, vx1, vy1, s);
   layer(getBack(), -MX, -MYT);
   drawRiver(vx0, vy0, vx1, vy1, s);
   drawStreets(vx0, vy0, vx1, vy1, s);
   layer(OVER, 0, 0);
   drawWxGround(s, vx0, vy0, vx1, vy1);
   var vb = BD.filter(function (b) { return b.x < vx1 && b.x + b.pw > vx0 && b.y < vy1 && b.y + b.ph > vy0; });
-  var vt = TREEL.filter(function (t) { return t.x > vx0 - 40 && t.x < vx1 + 40 && t.y > vy0 - 40 && t.y < vy1 + 100; });
+  var vt = TREEL.filter(function (t) { return t.x > vx0 - 100 && t.x < vx1 + 100 && t.y > vy0 - 10 && t.y < vy1 + 160; });
   var ve = ents.filter(function (e) { return visible(e, m); });
   drawGroundObjs(vt, vx0, vy0, vx1, vy1);
   var vo = OBJS.filter(function (o) { return o.x > vx0 - 40 && o.x < vx1 + 40 && o.y > vy0 - 10 && o.y < vy1 + 60; });
@@ -5833,8 +7122,8 @@ function draw() {
     var y0 = 1e9; G.forEach(function (g) { y0 = Math.min(y0, b.y + (g.bot + 1) * CS); dl.push({ y: b.y + (g.bot + 1) * CS, b: b, g: g }); });
     dl.push({ y: y0 - 0.02, b: b, shd: 1 }); dl.push({ y: b.y + b.ph + 0.01, b: b, rest: 1 });
   });
-  vt.forEach(function (t) { dl.push({ y: t.y + 6, t: t }); });
-  vo.forEach(function (o) { dl.push({ y: o.y, o: o }); });
+  vt.forEach(function (t) { dl.push({ y: treeDepth(t), t: t }); });
+  vo.forEach(function (o) { dl.push({ y: o.y - (o.dz || 0), o: o }); });
   if (typeof PROPS != "undefined") PROPS.forEach(function (pr) { if (pr.x1 > vx0 && pr.x0 < vx1 && pr.y1 > vy0 && pr.y0 < vy1 + 20) dl.push({ y: pr.by, p: pr }); });
   ve.forEach(function (e) { dl.push({ y: e.seat ? e.seat.pr.by + 0.1 : e.y, e: e }); });
   if (FU_DL) FU_DL(dl);
@@ -5854,7 +7143,7 @@ function draw() {
   });
   dl.sort(function (a, b2) { return a.y - b2.y; });
   dl.forEach(function (d) {
-    if (d.u) { FU_DRAW(d.u); return; }
+    if (d.u) { if (fovShow(d.u)) FU_DRAW(d.u); return; }
     if (d.wr) {
       var q = d.wr, wb = q[0], wim = getWalls(wb, q[1]), IRr = wim.width / (wb.w * AP), nC = q[4] - q[3] + 1;
       if (q[5] < 0.005) return;
@@ -5863,7 +7152,7 @@ function draw() {
       ctx.globalAlpha = 1; return;
     }
     if (d.dr) { drawDoor1(d.dr); return; }
-    if (d.e) { chDraw(d.e); return; }
+    if (d.e) { if (d.e === player || fovSee(d.e.x, d.e.y - 2, 1)) chDraw(d.e); return; }
     if (d.b) {
       var b = d.b;
       if (inView(b)) { // البيت اللي فيه ستيفن (أو كل البيوت من الإعدادات): نشوف الدور من الداخل
@@ -5887,9 +7176,10 @@ function draw() {
       }
       ctx.drawImage(exi, eX, eY, eW, eH);
       drawExtDoor(b);
-    } else if (d.o) drawObj(d.o);
-    else if (d.p) drawProp(d.p);
+    } else if (d.o) { if (fovShow(d.o)) drawObj(d.o); }
+    else if (d.p) { if (fovShow(d.p)) drawProp(d.p); }
     else {
+      if (!fovShow(d.t)) return;
       var fade = vb.some(function (q) { return inView(q) && d.t.x > q.x - 30 && d.t.x < q.x + q.pw + 30 && d.t.y > q.y - 10 && d.t.y < q.y + q.ph + 80; });
       if (fade) ctx.globalAlpha = 0.3; drawTree(d.t); ctx.globalAlpha = 1;
     }
@@ -5897,7 +7187,7 @@ function draw() {
   drawPlaced(m);
   drawAtmos(s, vb, vx0, vy0, vx1, vy1);
   if (zoom >= 7 && (typeof SET == "undefined" || SET.names !== false)) ve.forEach(function (e) {
-    if (e.fuBed) return; // اللي نايم بالسرير ما نغطيه باسمه
+    if (e.fuBed || (e !== player && !fovSee(e.x, e.y - 2, 1))) return; // اللي نايم بالسرير ما نغطيه باسمه، ولا اسم لمن لا يُرى
     var ty = e.y - (e.act == "lie" || e.act == "bed" ? 6 : (e.act == "sitf" ? 9 : 12)) * (e.hk || 1);
     ctx.font = "5px -apple-system"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineWidth = 1.2; ctx.strokeStyle = "#000"; ctx.strokeText(e.name, e.x, ty); ctx.fillStyle = "#fff"; ctx.fillText(e.name, e.x, ty);
   });
@@ -5905,6 +7195,7 @@ function draw() {
   drawSky(s);
   drawNight(s);
   drawFlash();
+  fovDraw(s);
   // نصوص فوق الشاشة (واضحة)
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   if (showLabels) {
@@ -5912,7 +7203,7 @@ function draw() {
     if (zoom >= 2.2) {
       ctx.font = "bold 11px -apple-system"; ctx.lineWidth = 3;
       vb.forEach(function (b) {
-        if (inView(b)) return;
+        if (inView(b) || !fovBldSeen(b) || !fovAnyV(b.x + b.pw / 2 - 30, b.y - 6, b.x + b.pw / 2 + 30, b.y + 2 * CS, true)) return; // الاسم فوق جزء ظاهر من البيت فقط
         var px = VW / 2 + (b.x + b.pw / 2 - cam.x) * s, py = VH / 2 + (b.y - cam.y) * s - 7;
         ctx.strokeStyle = "rgba(0,0,0,0.75)"; ctx.strokeText(b.n, px, py); ctx.fillStyle = "#fff"; ctx.fillText(b.n, px, py);
       });
@@ -5923,6 +7214,7 @@ function draw() {
         var f = shownFloor(b, m);
         b.lv[f].forEach(function (l) {
           if (l.nl || l.w * CS * s < 70 || l.h * CS * s < 26) return;
+          if (!fovAnyV(b.x + (l.x + l.w / 2) * CS - 12, b.y + (l.y + 0.6) * CS, b.x + (l.x + l.w / 2) * CS + 12, b.y + (l.y + 1.8) * CS)) return; // اسم الغرفة فوق أرض مرئية منها فقط
           var txt = leafLabel(l), px = VW / 2 + (b.x + (l.x + l.w / 2) * CS - cam.x) * s, py = VH / 2 + (b.y + (l.y + 1.2) * CS - cam.y) * s;
           ctx.strokeStyle = "rgba(0,0,0,0.7)"; ctx.strokeText(txt, px, py); ctx.fillStyle = "#fff"; ctx.fillText(txt, px, py);
         });
@@ -5944,7 +7236,7 @@ function frame(ts) {
 window.addEventListener("resize", resize);
 resize();
 reset();
-loadImgs(function () { requestAnimationFrame(frame); });
+loadImgs(function () { grassWarm(); requestAnimationFrame(frame); });
 </script>
 </body></html>`;
 
@@ -5952,6 +7244,8 @@ loadImgs(function () { requestAnimationFrame(frame); });
 const fm = FileManager.local();
 const SAVE_PATH = fm.joinPath(fm.documentsDirectory(), "thornfield_save.json");
 const SET_PATH = fm.joinPath(fm.documentsDirectory(), "thornfield_settings.json");
+// ذاكرة الشخصيات الحية (أمير وغيره) بملف مستقل عن حفظ اللعبة
+const NPC_PATH = fm.joinPath(fm.documentsDirectory(), "thornfield_npc.json");
 
 function imageDirs() {
   const dirs = [];
@@ -6010,12 +7304,13 @@ function jsonForHtml(v) {
 
 // الصور المطلوبة = الأشجار + الأرضيات + الصور الموضوعة
 const wanted = [];
-TREES.forEach(t => wanted.push(t.file));
+TREES.files.forEach(f => wanted.push(TREES.dir + f));
 TILES.forEach(f => wanted.push(f));
 PLACED.forEach(p => { if (p.file) wanted.push(p.file); });
 Object.keys(INTERIOR.rooms || {}).forEach(k => { const r = INTERIOR.rooms[k]; if (r.floor) wanted.push(r.floor); if (r.wall) wanted.push(r.wall); });
 const addSet = o => { if (o) Object.keys(o).forEach(k => { if (o[k]) wanted.push(o[k]); }); };
 addSet(OUTDOOR.treeShadow);
+if (OUTDOOR.ground) addSet(OUTDOOR.ground.files);
 OUTDOOR.items.forEach(it => { addSet(it.img); addSet(it.shadow); });
 const IMAGES = {}, MISSING = [];
 // صور الداخل اختيارية: لو غير موجودة تُتجاهل بدون تحذير
@@ -6037,16 +7332,30 @@ try { if (fm.fileExists(SAVE_PATH)) { const s = fm.readString(SAVE_PATH); JSON.p
 let setJSON = "null";
 try { if (fm.fileExists(SET_PATH)) { const s = fm.readString(SET_PATH); JSON.parse(s); setJSON = s; } } catch (e) { setJSON = "null"; }
 
+// ذاكرة الشخصيات (اختيارية): تُقرأ كما هي، مع تأمين "<" حتى لا يكسر كلامٌ مكتوب الصفحة
+let npcJSON = "null";
+try { if (fm.fileExists(NPC_PATH)) npcJSON = jsonForHtml(JSON.parse(fm.readString(NPC_PATH))); } catch (e) { npcJSON = "null"; }
+
 let html = HTML;
 // وحدة التصرفات والحوارات (اختيارية): إن لم تكن موجودة تعمل المدينة بدونها
 try {
   const BEH = importModule("ThornfieldBehavior");
   if (BEH && BEH.patch) html = BEH.patch(html);
 } catch (e) { console.log("ThornfieldBehavior غير محمّلة: " + e); }
+// وحدة الشخصيات الحية (ThornfieldNPC.js): تُقرأ من نسخة المشغّل على الجهاز، وإلا من سكربتات Scriptable
+try {
+  let NPCM = null;
+  if (typeof THORNFIELD_REMOTE !== "undefined" && THORNFIELD_REMOTE && THORNFIELD_REMOTE.read) {
+    const b64 = await THORNFIELD_REMOTE.read("thornfieldnpc.js");
+    if (b64) { const m = { exports: {} }; new Function("module", "exports", Data.fromBase64String(b64).toRawString())(m, m.exports); NPCM = m.exports; }
+  }
+  if (!NPCM) NPCM = importModule("ThornfieldNPC");
+  if (NPCM && NPCM.patch) html = NPCM.patch(html);
+} catch (e) { console.log("ThornfieldNPC غير محمّلة: " + e); }
 
 const subs = {
   "__IMAGES__": jsonForHtml(IMAGES), "__TREES__": jsonForHtml(TREES), "__TILES__": jsonForHtml(TILES),
-  "__PLACED__": jsonForHtml(PLACED), "__INTERIOR__": jsonForHtml(INTERIOR), "__OUTDOOR__": jsonForHtml(OUTDOOR), "__MISSING__": jsonForHtml(MISSING), "__SOUNDS__": jsonForHtml(SOUND_DATA), "__SAVED__": savedJSON, "__SETSAVED__": setJSON
+  "__PLACED__": jsonForHtml(PLACED), "__INTERIOR__": jsonForHtml(INTERIOR), "__OUTDOOR__": jsonForHtml(OUTDOOR), "__MISSING__": jsonForHtml(MISSING), "__SOUNDS__": jsonForHtml(SOUND_DATA), "__SAVED__": savedJSON, "__SETSAVED__": setJSON, "__NPCSAVED__": npcJSON
 };
 for (const k in subs) html = html.replace(k, () => subs[k]);
 
@@ -6055,6 +7364,15 @@ wv.shouldAllowRequest = function (req) {
   const u = req.url || "";
   if (u.startsWith("thornsave://")) {
     try { const data = decodeURIComponent(u.slice("thornsave://".length)); JSON.parse(data); fm.writeString(SAVE_PATH, data); } catch (e) {}
+    return false;
+  }
+  if (u.startsWith("thornnpc://")) {
+    const rest = u.slice("thornnpc://".length);
+    if (rest === "pull") {   // ذاكرة كبيرة: تُسحب من الصفحة بدل الرابط
+      wv.evaluateJavaScript("window.__NV_OUT || ''").then(s => { try { JSON.parse(s); fm.writeString(NPC_PATH, s); } catch (e) {} }).catch(() => {});
+      return false;
+    }
+    try { const data = decodeURIComponent(rest); JSON.parse(data); fm.writeString(NPC_PATH, data); } catch (e) {}
     return false;
   }
   if (u.startsWith("thornset://")) {

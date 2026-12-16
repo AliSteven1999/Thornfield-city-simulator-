@@ -14,7 +14,7 @@ const OWNER = "AliSteven1999";
 const REPO = "Thornfield-city-simulator-";
 const BRANCH = "main";   // الفرع اللي ينزّل منه المشغّل
 const MAIN_FILE = "Thornfield_city_simulator.js";
-const MODULES = { ThornfieldBehavior: "ThornfieldBehavior.js" };  // ملفات importModule تُقرأ من النسخة أيضًا
+const MODULES = { ThornfieldBehavior: "ThornfieldBehavior.js", ThornfieldNPC: "ThornfieldNPC.js" };  // ملفات importModule تُقرأ من النسخة أيضًا
 const SKIP = ["README.md", ".gitignore", "ThornfieldLoader.js"];
 
 const lfm = FileManager.local();

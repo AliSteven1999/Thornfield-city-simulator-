@@ -214,8 +214,24 @@ const HTML = `<!DOCTYPE html>
  .cgh{text-align:center;font-size:9.5px;color:#A9D6B4;font-weight:bold;white-space:nowrap;overflow:hidden}
  .cg.wk .it.we{background:#3a3550}
  .pxi{image-rendering:pixelated;image-rendering:crisp-edges;vertical-align:middle}
+ .it.danger{background:#b3261e;font-weight:bold}
+ .cfrow{display:flex;gap:8px;margin-top:4px}
+ .cfrow .it{flex:1}
+ .cfmsg{font-size:13.5px;line-height:1.6;color:#cfd3e0;text-align:center;margin:0 4px 6px}
+ #rsOv{display:none;position:fixed;top:0;left:0;right:0;bottom:0;z-index:200}
+ #rsOv.on{display:block}
+ #rsOv.blk{background:#000}
+ #rsOv .rl{position:absolute;left:0;right:0;height:0;background:#000}
+ #rsOv .rl.t{top:0}
+ #rsOv .rl.b{bottom:0}
+ #rsBar{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:none;gap:5px;direction:ltr}
+ #rsBar i{display:block;width:13px;height:13px;background:rgba(255,255,255,.14)}
+ #rsBar i.f{background:#fff}
+ #rsC{position:absolute;top:0;left:0;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges;display:none}
  .tsel{flex:1;padding:12px;border:0;border-radius:12px;background:#343a50;color:#fff;font-size:20px;text-align:center}
 </style></head><body>
+<div id="rsOv"><div class="rl t"></div><div class="rl b"></div><div id="rsBar"></div><canvas id="rsC"></canvas></div>
+<script>var RESETFX = __RESETFX__; if (RESETFX) document.getElementById("rsOv").className = "on blk";</script>
 <canvas id="c"></canvas>
 <div id="top"><div id="clk">00:00</div><div id="l1"></div><div id="l2"></div></div>
 <button id="sv">Save at this moment</button>
@@ -6286,7 +6302,7 @@ function reset() {
   var saved = SAVED;
   if (!saved) { try { var ls = localStorage.getItem("thornfield_save"); if (ls) saved = JSON.parse(ls); } catch (e) { saved = null; } }
   placePeople(saved);
-  clockMin = 0; frozen = false; dayN = 0;
+  clockMin = 360; frozen = false; dayN = 0; WKOFF = 0;
   if (saved && typeof saved.t == "number") {
     clockMin = saved.t; frozen = true;
     if (typeof saved.d == "number") dayN = Math.max(0, Math.min(YEAR_DAYS - 1, Math.floor(saved.d)));
@@ -6405,7 +6421,94 @@ function buildMenu(page) {
   addItem("تغيير الطقس (" + wxCurName() + ")", function () { buildWeather(); });
   addItem("اذهب إلى مكان…", function () { buildMenu("places"); });
   addItem("الإعدادات", function () { buildMenu("settings"); });
+  addItem("إعادة البدء", function () { buildRestart(); });
   addItem("إغلاق", closeMenu, false, "cancel");
+}
+// ---------- إعادة البدء: تأكيد، ثم يغمض ستيفن عينيه، ويُمحى كل شيء ويبدأ العالم من أوله ----------
+var RS_N = 14, RS_HALF = 6;
+function buildRestart() {
+  items.innerHTML = ""; setTitle("هل أنت متأكد؟");
+  var m = document.createElement("div"); m.className = "cfmsg";
+  m.textContent = "سيعود كل شيء كما كان عند أول تشغيل: ترجع الأغراض إلى أماكنها، وتُمحى الذكريات والحفظ، ويبدأ ستيفن جالسًا على سريره الساعة 06:00.";
+  items.appendChild(m);
+  var row = document.createElement("div"); row.className = "cfrow"; items.appendChild(row);
+  [["إلغاء", function () { buildMenu(); }, ""], ["نعم", rsStart, " danger"]].forEach(function (q) {
+    var b = document.createElement("button"); b.className = "it" + q[2]; b.textContent = q[0]; b.onclick = q[1]; row.appendChild(b);
+  });
+}
+function rsBarSet(n) {
+  var bar = document.getElementById("rsBar");
+  if (bar.children.length != RS_N) { bar.innerHTML = ""; for (var i = 0; i < RS_N; i++) bar.appendChild(document.createElement("i")); }
+  for (var j = 0; j < RS_N; j++) bar.children[j].className = j < n ? "f" : "";
+  bar.style.display = "flex";
+}
+function rsAnim(ms, fn, done) {
+  var t0 = performance.now();
+  (function st() { var k = Math.min(1, (performance.now() - t0) / ms); fn(k); if (k < 1) requestAnimationFrame(st); else if (done) done(); })();
+}
+function rsStart() {
+  closeMenu(); paused = true; window.__TF_RESET = 1;
+  // لا حفظ بعد الآن في هذه الصفحة: الحفظ القديم سيُحذف
+  saveState = function () {}; if (typeof window.nvSave == "function") window.nvSave = function () {};
+  var o = document.getElementById("rsOv"), lids = o.querySelectorAll(".rl"); o.className = "on";
+  // جفن يثقل: ينزل، يرتفع قليلًا، ثم ينغلق
+  var K = [[0, 0], [0.34, 30], [0.55, 19], [1, 50.5]];
+  rsAnim(1000, function (k) {
+    var h = 0;
+    for (var i = 1; i < K.length; i++) if (k <= K[i][0]) { var a = K[i - 1], b = K[i], u = (k - a[0]) / (b[0] - a[0]); u = u * u * (3 - 2 * u); h = a[1] + (b[1] - a[1]) * u; break; }
+    lids[0].style.height = h + "%"; lids[1].style.height = h + "%";
+  }, function () {
+    o.className = "on blk"; lids[0].style.height = lids[1].style.height = "0";
+    var n = 0; rsBarSet(0);
+    var iv = setInterval(function () {
+      n++; rsBarSet(n);
+      if (n >= RS_HALF) {
+        clearInterval(iv);
+        try { localStorage.removeItem("thornfield_save"); localStorage.removeItem("thornfield_npc"); } catch (e) {}
+        if (typeof window.__TF_RESET_HOOK == "function") window.__TF_RESET_HOOK();
+        else try { window.location.href = "thornreset://"; } catch (e2) {}
+        // ينبض آخر مربع حتى تصل الصفحة الجديدة
+        var on = 1; setInterval(function () { on = !on; rsBarSet(on ? RS_HALF : RS_HALF - 1); }, 300);
+      }
+    }, 45);
+  });
+}
+// الصفحة الجديدة بعد إعادة البدء: يكتمل الشريط، ثم أشعة بيضاء من الوسط، ثم يتلاشى الأبيض والأسود
+function rsBoot() {
+  if (!RESETFX) return;
+  paused = true;
+  var o = document.getElementById("rsOv"), cv = document.getElementById("rsC"), bar = document.getElementById("rsBar"), n = RS_HALF;
+  rsBarSet(n);
+  var iv = setInterval(function () {
+    n++; rsBarSet(n); if (n < RS_N) return;
+    clearInterval(iv);
+    setTimeout(function () {
+      var S = 6, W = Math.ceil(innerWidth / S), H = Math.ceil(innerHeight / S), g = cv.getContext("2d"), cx = W / 2, cy = H / 2, R = Math.hypot(W, H);
+      cv.width = W; cv.height = H; g.imageSmoothingEnabled = false; cv.style.display = "block";
+      var RAYS = 16, rot = Math.random() * 6.28;
+      rsAnim(1500, function (k) {
+        g.clearRect(0, 0, W, H);
+        bar.style.opacity = String(Math.max(0, 1 - k * 4));
+        var len = R * Math.min(1, k * 1.6), wid = 0.02 + Math.pow(k, 2.2) * 0.5, white = Math.max(0, (k - 0.55) / 0.45);
+        g.fillStyle = "#fff";
+        for (var i = 0; i < RAYS; i++) {
+          var a = rot + k * 0.5 + i * 6.2832 / RAYS, w2 = wid * (i % 2 ? 0.7 : 1);
+          g.beginPath(); g.moveTo(cx, cy);
+          g.lineTo(cx + Math.cos(a - w2) * len, cy + Math.sin(a - w2) * len);
+          g.lineTo(cx + Math.cos(a + w2) * len, cy + Math.sin(a + w2) * len); g.closePath(); g.fill();
+        }
+        var cr = 1 + k * k * R * 0.5; g.fillRect(Math.round(cx - cr / 2), Math.round(cy - cr / 2), Math.round(cr), Math.round(cr));
+        if (white > 0) { g.globalAlpha = white; g.fillRect(0, 0, W, H); g.globalAlpha = 1; }
+      }, function () {
+        bar.style.display = "none"; o.className = "on";
+        rsAnim(1100, function (k) { cv.style.opacity = String(1 - k * k); }, function () {
+          o.className = ""; cv.style.display = "none"; cv.style.opacity = "1"; bar.style.opacity = "1";
+          paused = false; RESETFX = false;
+          log("بدأ كل شيء من جديد. الساعة " + fmtTime() + " — " + dateStr() + ".");
+        });
+      });
+    }, 180);
+  }, 40);
 }
 // الإعدادات تنحفظ على الجهاز
 var SET = {};
@@ -7249,7 +7352,7 @@ function frame(ts) {
 window.addEventListener("resize", resize);
 resize();
 reset();
-loadImgs(function () { grassWarm(); requestAnimationFrame(frame); });
+loadImgs(function () { grassWarm(); requestAnimationFrame(frame); rsBoot(); });
 </script>
 </body></html>`;
 
@@ -7366,15 +7469,35 @@ try {
   if (NPCM && NPCM.patch) html = NPCM.patch(html);
 } catch (e) { console.log("ThornfieldNPC غير محمّلة: " + e); }
 
+const HTML_T = html;
 const subs = {
   "__IMAGES__": jsonForHtml(IMAGES), "__TREES__": jsonForHtml(TREES), "__TILES__": jsonForHtml(TILES),
-  "__PLACED__": jsonForHtml(PLACED), "__INTERIOR__": jsonForHtml(INTERIOR), "__OUTDOOR__": jsonForHtml(OUTDOOR), "__MISSING__": jsonForHtml(MISSING), "__SOUNDS__": jsonForHtml(SOUND_DATA), "__SAVED__": savedJSON, "__SETSAVED__": setJSON, "__NPCSAVED__": npcJSON
+  "__PLACED__": jsonForHtml(PLACED), "__INTERIOR__": jsonForHtml(INTERIOR), "__OUTDOOR__": jsonForHtml(OUTDOOR), "__MISSING__": jsonForHtml(MISSING), "__SOUNDS__": jsonForHtml(SOUND_DATA), "__SAVED__": savedJSON, "__SETSAVED__": setJSON, "__NPCSAVED__": npcJSON, "__RESETFX__": "false"
 };
 for (const k in subs) html = html.replace(k, () => subs[k]);
 
 const wv = new WebView();
+// إعادة البدء: تُحذف ملفات الحفظ وذاكرة الشخصيات (الإعدادات تبقى)، وتُبنى الصفحة من جديد كأول تشغيل
+let resetting = false;
+function freshHTML() {
+  let sj = "null";
+  try { if (fm.fileExists(SET_PATH)) { const s = fm.readString(SET_PATH); JSON.parse(s); sj = s; } } catch (e) { sj = "null"; }
+  const o = Object.assign({}, subs, { "__SAVED__": "null", "__NPCSAVED__": "null", "__SETSAVED__": sj, "__RESETFX__": "true" });
+  let h = HTML_T; for (const k in o) h = h.replace(k, () => o[k]); return h;
+}
 wv.shouldAllowRequest = function (req) {
   const u = req.url || "";
+  if (u.startsWith("thornreset://")) {
+    if (!resetting) {
+      resetting = true;
+      for (const p of [SAVE_PATH, NPC_PATH]) { try { if (fm.fileExists(p)) fm.remove(p); } catch (e) {} }
+      const go = () => wv.loadHTML(freshHTML()).then(() => { resetting = false; }).catch(() => { resetting = false; });
+      if (typeof Timer !== "undefined") Timer.schedule(60, false, go); else go();
+    }
+    return false;
+  }
+  // حفظ متأخر من الصفحة القديمة أثناء إعادة البدء لا يُكتب
+  if (resetting && (u.startsWith("thornsave://") || u.startsWith("thornnpc://"))) return false;
   if (u.startsWith("thornsave://")) {
     try { const data = decodeURIComponent(u.slice("thornsave://".length)); JSON.parse(data); fm.writeString(SAVE_PATH, data); } catch (e) {}
     return false;

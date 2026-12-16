@@ -9283,6 +9283,13 @@ reset = function () {
   if (pl && pl.fu && pl.fu.pose) { player.pose = pl.fu.pose; }
   ents.forEach(fuUnstick);
   player.pal = fuEqPal();
+  // أول تشغيل (أو بعد إعادة البدء): ستيفن جالس على طرف سريره في غرفته
+  if (!pl && FUID.bedS) {
+    var bs = FUID.bedS, bb = BID[bs.b];
+    player.floor = bs.f; player.x = bb.x + bs.x + bs.w / 2; player.y = bb.y + bs.y + bs.d + 1;
+    var st0 = fuBedEdge(bs); player.preSit = { x: player.x, y: player.y }; player.seat = st0; st0.who = player;
+    player.x = st0.x; player.y = st0.y; player.dir = st0.face; player.pose = "sit"; player.ft = 0;
+  }
   if (!saved || typeof saved.cx != "number") { cam.x = player.x; cam.y = player.y; setZoom(ZT[2] + 1); }
   plRunBtn(); plHud();
 };

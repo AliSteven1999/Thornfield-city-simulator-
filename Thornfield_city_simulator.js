@@ -209,6 +209,10 @@ const HTML = `<!DOCTYPE html>
  .it.cur{background:#A9D6B4;color:#111;font-weight:bold}
  .cg{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;direction:ltr;margin-top:6px}
  .cg .it{margin:0;padding:11px 0;font-size:14px;text-align:center}
+ .cg.wk{grid-template-columns:repeat(7,1fr);gap:4px;direction:rtl}
+ .cg.wk .it{padding:10px 0}
+ .cgh{text-align:center;font-size:9.5px;color:#A9D6B4;font-weight:bold;white-space:nowrap;overflow:hidden}
+ .cg.wk .it.we{background:#3a3550}
  .pxi{image-rendering:pixelated;image-rendering:crisp-edges;vertical-align:middle}
  .tsel{flex:1;padding:12px;border:0;border-radius:12px;background:#343a50;color:#fff;font-size:20px;text-align:center}
 </style></head><body>
@@ -388,6 +392,11 @@ var OL = "#2a1c18";
 var SEASONS = ["الربيع", "الصيف", "الخريف", "الشتاء"];
 var SEA_ICON = ["flower", "sun", "leaf", "snow"];   // أسماء أيقونات بكسلية (PXI)
 var MD = 30, YEAR_DAYS = 120;
+// أيام الأسبوع: اليوم الأول في اللعبة أحد. السنة 120 يومًا (لا تقبل القسمة على 7)، فإزاحة الأسبوع تتقدم مع كل سنة وتُحفظ
+var DAYNAMES = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"], WKOFF = 0;
+function dowOf(d) { return ((d + WKOFF) % 7 + 7) % 7; }
+function dayName(d) { return DAYNAMES[dowOf(d == null ? dayN : d)]; }
+function dayNext() { dayN++; if (dayN >= YEAR_DAYS) { dayN = 0; WKOFF = (WKOFF + YEAR_DAYS) % 7; } }
 var BGCOL = ["#5a8737", "#4a7a32", "#94804a", "#e8eef2"];
 
 // سكان ثورنفيلد الـ52 (من اللوربوك): [الاسم، المبنى، مفتاح الغرفة]
@@ -6209,7 +6218,7 @@ function arCount(n, one, two, few) { return n == 1 ? one : n == 2 ? two : n <= 1
 function fmtTime() { var t = Math.floor(clockMin) % 1440; return pad2(Math.floor(t / 60)) + ":" + pad2(t % 60); }
 function updateClock() { var s = fmtTime(); if (s !== lastClk) { lastClk = s; clk.textContent = s; } }
 function onTimeChanged() { /* لاحقًا: نقل السكان إلى أماكنهم حسب الوقت */ }
-function dateStr() { return SEASONS[season] + " " + (dayN % MD + 1) + "/" + MD; }
+function dateStr() { return dayName() + " " + SEASONS[season] + " " + (dayN % MD + 1) + "/" + MD; }
 // عند دخول شهر جديد يتبدل الفصل: شكل الصفصاف + الأرضية
 function syncSeason(announce) {
   var m = Math.floor(dayN / MD);
@@ -6217,7 +6226,7 @@ function syncSeason(announce) {
 }
 function setDate(m, d) {
   dayN = m * MD + d; syncSeason(true); updateClock(); hud();
-  log("تم ضبط التاريخ: " + SEASONS[m] + " — يوم " + (d + 1)); closeMenu();
+  log("تم ضبط التاريخ: " + dayName() + "، " + SEASONS[m] + " — يوم " + (d + 1)); closeMenu();
 }
 
 // ---------- السكان (52 من اللوربوك) ----------
@@ -6256,7 +6265,7 @@ function placePeople(saved) {
 
 // ---------- الحفظ ----------
 function saveState() {
-  var st = { v: 4, t: clockMin, d: dayN, z: zoom, cx: cam.x, cy: cam.y, p: ents.map(function (e) { return [e.floor, Math.round(e.x * 10) / 10, Math.round(e.y * 10) / 10]; }) };
+  var st = { v: 4, t: clockMin, d: dayN, w: WKOFF, z: zoom, cx: cam.x, cy: cam.y, p: ents.map(function (e) { return [e.floor, Math.round(e.x * 10) / 10, Math.round(e.y * 10) / 10]; }) };
   var s = JSON.stringify(st);
   try { localStorage.setItem("thornfield_save", s); } catch (e) {}
   try { window.location.href = "thornsave://" + encodeURIComponent(s); } catch (e2) {}
@@ -6281,6 +6290,7 @@ function reset() {
   if (saved && typeof saved.t == "number") {
     clockMin = saved.t; frozen = true;
     if (typeof saved.d == "number") dayN = Math.max(0, Math.min(YEAR_DAYS - 1, Math.floor(saved.d)));
+    if (typeof saved.w == "number") WKOFF = ((Math.floor(saved.w) % 7) + 7) % 7;
     if (saved.z) setZoom(saved.z);
     if (typeof saved.cx == "number") { cam.x = saved.cx; cam.y = saved.cy; }
     log("تم تحميل آخر حفظ عند " + pad2(Math.floor(clockMin / 60)) + ":" + pad2(Math.floor(clockMin % 60)) + " — اضغط Play للمتابعة.");
@@ -6355,10 +6365,13 @@ function buildCal(m) {
     return;
   }
   setTitle("شهر " + SEASONS[m]);
-  var grid = document.createElement("div"); grid.className = "cg";
+  var grid = document.createElement("div"); grid.className = "cg wk";
+  DAYNAMES.forEach(function (n) { var h = document.createElement("div"); h.className = "cgh"; h.textContent = n; grid.appendChild(h); });
+  for (i = 0; i < dowOf(m * MD); i++) grid.appendChild(document.createElement("div"));   // فراغ قبل أول يوم في الشهر
   for (i = 0; i < MD; i++) (function (d) {
-    var b = document.createElement("button");
-    b.className = "it" + (m == cm && d == cd ? " cur" : ""); b.textContent = d + 1;
+    var b = document.createElement("button"), w = dowOf(m * MD + d);
+    b.className = "it" + (m == cm && d == cd ? " cur" : (w == 5 || w == 6 ? " we" : "")); b.textContent = d + 1;
+    b.title = DAYNAMES[w];
     b.onclick = function () { setDate(m, d); };
     grid.appendChild(b);
   })(i);
@@ -6539,7 +6552,7 @@ var GAME_MPS = 0.2; // دقائق لعبة لكل ثانية حقيقية: كل 
 function update(dt) {
   if (!frozen) {
     clockMin += dt * GAME_MPS;
-    if (clockMin >= 1440) { clockMin -= 1440; dayN = (dayN + 1) % YEAR_DAYS; syncSeason(true); }
+    if (clockMin >= 1440) { clockMin -= 1440; dayNext(); syncSeason(true); }
   }
   updateClock();
   wxTick(dt); doorTick(dt); glTick();

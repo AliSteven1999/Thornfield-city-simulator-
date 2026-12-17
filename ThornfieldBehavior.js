@@ -5015,7 +5015,7 @@ var _fuTickND = fuTick;
 fuTick = function (dt) {
   _fuTickND(dt); if (fuTickT != 0.5) return;
   var t = Math.floor(clockMin) % 1440, nd = fuNPC("نادين نجيم"), o = FUID.ndBed, c = FUC.ndBed;
-  if (!nd || nd.path || !fuInNd(nd)) return;
+  if (!nd || nd.path || !fuInNd(nd) || (typeof NV_OWNS != "undefined" && NV_OWNS[nd.name])) return; // نادين صارت بيد وحدة الشخصيات الحية (ThornfieldNPC.js): تنام وتقوم بروتينها
   var night = t >= 21 * 60 + 30 || t < 6 * 60 + 30;
   if (night && !nd.fuBed) {
     if (fuBedLie(nd, o, ["side", "sideN", "back"][Math.floor(Math.random() * 3)], true)) {
@@ -7056,7 +7056,7 @@ fuTick = function (dt) {
   _fuTickPR(dt); if (fuTickT != 0.5) return;
   var t = Math.floor(clockMin) % 1440, o = FUID.prBed, c = FUC.prBed, night = t >= 22 * 60 + 30 || t < 5 * 60;
   ["كريم نجيم", "ليلى نجيم"].forEach(function (nm) {
-    var e = fuNPC(nm); if (!e || e.path || !prInRoom(e)) return;
+    var e = fuNPC(nm); if (!e || e.path || !prInRoom(e) || (typeof NV_OWNS != "undefined" && NV_OWNS[nm])) return; // الوالدان بيد وحدة الشخصيات الحية
     var night = t >= 22 * 60 + 30 || t < (nm == "ليلى نجيم" && FUS.almD == Math.floor(clockMin / 1440) ? FUS.almT : 5 * 60); // ليلى تقوم على المنبه للفجر
     if (night && !e.fuBed) { if (fuBedLie(e, o, ["back", "side", "sideN"][Math.floor(Math.random() * 3)], true)) { e.asleep = true; e.fuBed.q.cov = !!c.s[1].slots[0]; FUS.prL = 0; FUS.prLampK = 0; fuClearCache("prCeil"); fuClearCache("prNsK"); fuBedPlace(o); if (prInRoom(player)) log(nm.indexOf("ليلى") == 0 ? "ليلى نامت بالسرير." : "كريم نام بالسرير."); } }
     else if (!night && e.fuBed && e.asleep) fuLeave(e);
@@ -11961,7 +11961,8 @@ fuTick = function (dt) {
   if (FUS.almOn && FUS.clkBat && hmWhere("pr_clock#1") && into < 10 && k != FUS.almK) {
     FUS.almK = k; FUS.almR = 1; FUS.almRS = absMin(); FUS.almD = Math.floor(clockMin / 1440);
     var lay = fuNPC("ليلى نجيم"), ap = prItemPos("pr_clock#1");
-    if (lay && lay.fuBed && prInRoom(lay) && prAlarmHere()) { FUS.almR = 0; FUS.almOn = 0; fuLeave(lay); if (player.floor == 1) log("رنّ منبه ليلى… ليلى نزّلت مفتاح التنبيه على طول وقامت تتوضأ للفجر."); }
+    if (lay && (typeof NV_OWNS != "undefined" && NV_OWNS[lay.name])) { if (prHearVol(ap, 70) > 0.05) log("منبه يرن" + (prHearVol(ap, 70) > 0.5 ? " قريبًا منك! ترررن…" : " في مكان بعيد… ترررن.")); } // ليلى الحية تسمعه وتقوم إليه بنفسها
+    else if (lay && lay.fuBed && prInRoom(lay) && prAlarmHere()) { FUS.almR = 0; FUS.almOn = 0; fuLeave(lay); if (player.floor == 1) log("رنّ منبه ليلى… ليلى نزّلت مفتاح التنبيه على طول وقامت تتوضأ للفجر."); }
     else if (lay && lay.fuBed && ap && prInRoom({ x: ap.x, y: ap.y, floor: ap.f })) { FUS.almLay = Math.floor(clockMin) % 1440 + 2; fuLeave(lay); }
     else if (prHearVol(ap, 70) > 0.05) log("منبه يرن" + (prHearVol(ap, 70) > 0.5 ? " قريب! ترررن…" : " بمكان بعيد… ترررن."));
   }

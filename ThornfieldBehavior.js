@@ -464,9 +464,12 @@ function plCrop(im) {
   try { r.url = cc.toDataURL(); } catch (e2) { r.url = im.src; }
   PCROP.push(r); return r;
 }
+var FU_WPX = 0.05; // وحدة عالم لكل بكسل أيقونة: الأيقونة الكاملة 46 بكسل = 2.3 وحدة، كما تُرسم على أسطح الأثاث
 function plObjRect(o, im) {
   if (im._gx != null) { var R = objRect(o, im); R.q = { x: 0, y: 0, w: im.width, h: im.height }; return R; }   // رسم بالكود بلا هوامش
-  var q = plCrop(im), w = o.it.size, h = w * q.h / q.w; return { x: o.x - w / 2, y: o.y - h, w: w, h: h, q: q };
+  var q = plCrop(im), w = o.it.size, h = w * q.h / q.w;
+  if (o.it.fu) { w = q.w * FU_WPX; h = q.h * FU_WPX; }   // أغراض البيت على الأرض بحجمها على الطاولة نفسه (لا شمعة بطول ستيفن)
+  return { x: o.x - w / 2, y: o.y - h, w: w, h: h, q: q };
 }
 function plItemName(h) { return h ? (PK[h.key] ? PK[h.key].name : h.key) : "فاضية"; }
 function plWinterHidden(key) { return season == 3 && PK[key] && PK[key].winter === false; }

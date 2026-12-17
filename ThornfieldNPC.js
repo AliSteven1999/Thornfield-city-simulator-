@@ -81,7 +81,7 @@ var NV_STC = {};     // نقاط الوقوف المحسوبة قرب كل قط�
 // 1) البيانات القابلة للضبط (كل الأرقام هنا، لا داخل المنطق)
 // ---------------------------------------------------------------------
 var NVD = {
-  hear: { talk: 95, loud: 140, shout: 190, under: 0.35, notice: 0.1, wall: 0.45, door: 0.6, floor: 0.22, inout: 0.15 },
+  hear: { talk: 105, loud: 150, shout: 200, under: 0.35, notice: 0.1, wall: 0.35, door: 0.55, floor: 0.2, inout: 0.15 },
   view: { inR: 150, dark: 0.35, outDay: 280, outNight: 110, cone: 0.57, near: 14 },   // cone: جيب تمام نصف زاوية الرؤية (~110°)
   stillMin: 45,      // دقائق لعبة بلا حراك حتى يستغرب
   askMin: 9,         // دقائق لعبة يبقى فيها سؤال الشخصية قائمًا (وأزرار جوابه الخضراء ظاهرة)
@@ -211,8 +211,8 @@ function nvDur(m) {
 function nvSnd(k, e, o) { if (!player || !e || (NV_SKIPPING)) return; if (bAt(e.x, e.y) !== bAt(player.x, player.y)) return; var d = Math.hypot(e.x - player.x, e.y - player.y); if (d < 70 && ((e.floor || 0) == (player.floor || 0) || d < 30)) try { fuSnd(k, o); } catch (er) {} }
 var NV_SKIPPING = 0;
 function nvFem(S, name) { return !!((S && S.P.fem[name]) || (NV_DEFS[name] && NV_DEFS[name].sx == "f") || (typeof NPC_LOOK != "undefined" && NPC_LOOK[name] && NPC_LOOK[name].sx == "f")); }
-function nvKin(S, name) { return (S && S.P.kin[name]) || (name == "ستيفن نجيم" ? "ستيفن" : String(name || "").split(" ")[0]); }
-function nvVoc(S, name) { return (S && S.P.call && S.P.call[name]) || nvKin(S, name); }
+function nvKin(S, name) { if (name === "player" || (typeof player != "undefined" && name === player) || name === "Player") name = "ستيفن نجيم"; else if (name && typeof name == "object") name = name.name; return (S && S.P.kin[name]) || (name == "ستيفن نجيم" ? "ستيفن" : String(name || "").split(" ")[0]); }
+function nvVoc(S, name) { if (name === "player" || (typeof player != "undefined" && name === player) || name === "Player") name = "ستيفن نجيم"; return (S && S.P.call && S.P.call[name]) || nvKin(S, name); }
 function nvPlaceOf(e) {
   var b = bAt(e.x, e.y); if (!b) return "الشارع";
   if (b.id == "s4") { var k = hmRoomK(e); return NVD.room[k] || b.n; }
@@ -245,7 +245,8 @@ function nvPrayNow(a) {
 }
 // الطقس بكلمات بسيطة يفهمها الكلام اليومي
 function nvWx() {
-  var id = WX.ev ? WX.ev.id : "", T = Math.round(tempOut()), oc = wxOC() > 0.4;
+  // الطقس كما يُرى: المطر يبدأ خفيفًا ويشتد، فلا يُعد مطرًا حتى ينزل فعلًا (wxInt)، وقبل ذلك هو غيم
+  var I = WX.ev ? wxInt() : 0, id = WX.ev && I > 0.3 ? WX.ev.id : "", T = Math.round(tempOut()), oc = wxOC() > 0.4 || (WX.ev && WXDEF[WX.ev.id] && WXDEF[WX.ev.id].oc && !id);
   return { id: id, T: T, rain: /drizzle|thunder|hail/.test(id), snow: /snow|blizzard/.test(id), storm: /blizzard|dust|thunder|gale/.test(id), wind: /breeze|gale/.test(id),
     fog: id == "fog", hot: T >= 30 || id == "sun" || id == "haze", cold: T <= 6, oc: oc, sea: season, n: id && WXDEF[id] ? WXDEF[id].n : (oc ? "جو غائم" : "جو صافٍ") };
 }
@@ -318,7 +319,7 @@ function nvNeeds(S, m, ctx) {
 }
 function nvCtx(S) { var e = S.e, J = S.job; return { sleep: !!(e.asleep && e.fuBed), walk: !!e.path, away: !!S.away, study: !!(J && J.id == "study"), work: !!(S.away && S.awayK == "work"), hot: nvWxCache().hot }; }
 var NV_WXC = null;
-function nvWxCache() { var k = Math.floor(absMin() / 5); if (!NV_WXC || NV_WXC.k != k) { NV_WXC = nvWx(); NV_WXC.k = k; } return NV_WXC; }
+function nvWxCache() { var k = Math.floor(absMin()); if (!NV_WXC || NV_WXC.k != k) { NV_WXC = nvWx(); NV_WXC.k = k; } return NV_WXC; }
 
 // ---------------------------------------------------------------------
 // 6) جدول اليوم: كتل زمنية لكل شخصية (تُبنى مرة كل يوم من اللوربوك + الفصل + اليوم)
@@ -435,6 +436,46 @@ function nvNearSpot(S, o) {
 // ---------------------------------------------------------------------
 // 8) المشي والجلوس والسرير (للجميع)
 // ---------------------------------------------------------------------
+// الدرج: ينزل من يأتي من فوق على امتداد الدرج نفسه (من أعلاه إلى أسفله ووجهه للأسفل) ثم يخرج من أسفله،
+// ومن يصعد يدخل من أسفل الدرج ويطلع عليه إلى أعلاه ثم يكمل في الطابق العلوي — لا يقطع الدرج من جانبه
+var NV_FLIGHT = {};
+function nvFlight(b, fa, fb) {
+  var k = b.id + "|" + fa + "|" + fb; if (NV_FLIGHT[k] !== undefined) return NV_FLIGHT[k];
+  var I = [], r, c, ok = function (f, x, y) { var ch = (b.maps[f][y] || "").charAt(x); return ch == "." || ch == "d" || ch == "D"; };
+  for (r = 0; r < b.h; r++) for (c = 0; c < b.w; c++) if (b.maps[fa][r].charAt(c) == "S" && b.maps[fb][r].charAt(c) == "S") I.push({ x: c, y: r });
+  var res = null;
+  if (I.length >= 2) {
+    var vert = I.every(function (q) { return q.x == I[0].x; }), hor = I.every(function (q) { return q.y == I[0].y; });
+    if (vert || hor) {
+      I.sort(function (p, q) { return vert ? p.y - q.y : p.x - q.x; });
+      var a = I[0], z = I[I.length - 1], dx = vert ? 0 : 1, dy = vert ? 1 : 0;
+      // الطرف الأسفل: الذي يُفضي إلى أرض في الطابق الأسفل
+      var lowZ = ok(fa, z.x + dx, z.y + dy), lowA = ok(fa, a.x - dx, a.y - dy);
+      if (lowZ || lowA) { var low = lowZ ? z : a, high = lowZ ? a : z, cells = lowZ ? I.slice() : I.slice().reverse();
+        res = { low: low, high: high, down: cells, out: lowZ ? { x: z.x + dx, y: z.y + dy } : { x: a.x - dx, y: a.y - dy } }; }
+    }
+  }
+  return (NV_FLIGHT[k] = res);
+}
+if (typeof bhWalkIn == "function") bhWalkIn = (function (prev) { return function (b, f0, x0, y0, f1, x1, y1, pts) {
+  if (f0 === f1 || !b || b.id != "s4" || Math.abs(f0 - f1) != 1) return prev.apply(this, arguments);
+  var lo = Math.min(f0, f1), hi = Math.max(f0, f1), F = nvFlight(b, lo, hi); if (!F) return prev.apply(this, arguments);
+  var n0 = pts.length, i, q;
+  if (f0 > f1) {   // نزول: إلى أعلى الدرج في الطابق العلوي، ثم عليه حتى أسفله، ثم الطابق الأسفل
+    if (!bhInLeg(b, f0, x0, y0, F.high.x, F.high.y, pts)) { pts.length = n0; return prev.apply(this, arguments); }
+    for (i = 1; i < F.down.length; i++) { q = F.down[i]; pts.push({ x: bhWx(b, q.x), y: bhWy(b, q.y), f: f0 }); }
+    pts.push({ x: bhWx(b, F.low.x), y: bhWy(b, F.low.y), f: f1 });
+    pts.push({ x: bhWx(b, F.out.x), y: bhWy(b, F.out.y), f: f1 });
+    if (!bhInLeg(b, f1, F.out.x, F.out.y, x1, y1, pts)) { pts.length = n0; return prev.apply(this, arguments); }
+    return true;
+  }
+  // صعود: إلى أسفل الدرج، ثم عليه حتى أعلاه، ثم الطابق العلوي
+  if (!bhInLeg(b, f0, x0, y0, F.out.x, F.out.y, pts)) { pts.length = n0; return prev.apply(this, arguments); }
+  for (i = 0; i < F.down.length; i++) { q = F.down[F.down.length - 1 - i]; pts.push({ x: bhWx(b, q.x), y: bhWy(b, q.y), f: f0 }); }
+  pts.push({ x: bhWx(b, F.high.x), y: bhWy(b, F.high.y), f: f1 });
+  if (!bhInLeg(b, f1, F.high.x, F.high.y, x1, y1, pts)) { pts.length = n0; return prev.apply(this, arguments); }
+  return true;
+}; })(bhWalkIn);
 function nvPath(e, T) {
   var pts = [], cb = bAt(e.x, e.y), cx = e.x, cy = e.y, tb = T.b || null, tc, tr;
   if (tb) { tc = Math.floor((T.x - tb.x) / CS); tr = Math.floor((T.y - tb.y) / CS); } else { tc = Math.floor(T.x / CS); tr = Math.floor(T.y / CS); }
@@ -473,8 +514,26 @@ function nvTeleport(S, k) {
   var e = S.e, T = nvSpot(k, S); if (!T) return false;
   nvStand(e); e.path = null; e.x = T.x; e.y = T.y; e.floor = T.f || 0; e.lx = e.x; e.ly = e.y; if (T.face) e.dir = T.face; return true;
 }
-function nvSit(e, id) { var o = FUID[id]; if (!o) return false; var st = fuChairSeat(o); if (st.who && st.who !== e) return false; if (st.who === e && e.seat === st) return true; return fuSitOn(st, e); }
-function nvSeatFree(id, e) { var o = FUID[id]; if (!o) return false; var st = fuChairSeat(o); return !st.who || st.who === e; }
+// الأريكة: مقاعدها الحقيقية نفسها التي يجلس عليها ستيفن (3 على الغربية و4 على الجنوبية)، لا مقعد الكرسي العام
+function nvSofaSeat(o, e) {
+  if (typeof lvSeat == "function") lvSeat(o);
+  var best = null, bd = 1e9;
+  (o.sts || []).forEach(function (st) { if (bd < 0) return; if (st.who === e) { best = st; bd = -1; return; } if (st.who) return; var d = Math.hypot(st.x - e.x, st.y - e.y); if (d < bd) { bd = d; best = st; } });
+  return best;
+}
+// الأريكة الجانبية (وجهها للشرق): من يجلس عليها يُرسم فوقها لا خلفها (كانت تخفي الجالس عليها)
+if (typeof lvSeat == "function") lvSeat = (function (prev) { return function (o) {
+  var r = prev.apply(this, arguments);
+  if (o && o.face == "E" && o.sts) { var b = BID[o.b]; o.sts.forEach(function (st) { st.pr.by = b.y + o.y + o.d + 0.1; }); }
+  return r;
+}; })(lvSeat);
+function nvSofaLying(o, e) { return typeof fuOcc == "function" && fuOcc(o).some(function (q) { return q.e !== e; }); }
+function nvSit(e, id) {
+  var o = FUID[id]; if (!o) return false;
+  if (o.kind == "sofa") { if (nvSofaLying(o, e)) return false; var ss = nvSofaSeat(o, e); if (!ss) return false; if (ss.who === e && e.seat === ss) return true; return fuSitOn(ss, e); }
+  var st = fuChairSeat(o); if (st.who && st.who !== e) return false; if (st.who === e && e.seat === st) return true; return fuSitOn(st, e);
+}
+function nvSeatFree(id, e) { var o = FUID[id]; if (!o) return false; if (o.kind == "sofa") return !nvSofaLying(o, e) && !!nvSofaSeat(o, e); var st = fuChairSeat(o); return !st.who || st.who === e; }
 function nvSitAt(e, x, y, dir, pose) { nvStand(e); e.preSit = { x: e.x, y: e.y }; e.x = x; e.y = y; e.dir = dir; e.pose = pose || "sit"; e.ft = 0; }
 function nvFace(e, o) { var dx = o.x - e.x, dy = o.y - e.y; if (Math.abs(dx) > Math.abs(dy) * 0.8) e.dir = dx > 0 ? "E" : "W"; else e.dir = dy > 0 ? "S" : "N"; }
 // السرير: كل شخصية بسريرها (السرير المزدوج للوالدين يتسع لاثنين)، والبطانية تُسحب من عند القدمين إن كانت مطوية
@@ -566,7 +625,7 @@ NV_XCL.forEach(function (q) {
 // ما يلبسه كل واحد عند بداية لعبة جديدة (يطابق رسمه الأصلي)
 var NV_START = {
   "كريم نجيم": ["pk_shirt#1", "nv_k_pants#1", "pk_u_blk#1", "nv_k_socks#1", "pk_vest#1"],
-  "ليلى نجيم": ["pl_dress_b#1", "pl_hijab1#1", "pl_u_red#1", "nv_l_socks#1"],
+  "ليلى نجيم": ["pl_dress_b#1", "pl_u_red#1", "nv_l_socks#1"],   // في البيت بلا حجاب: تلبسه حين تخرج أو حين يدخل غريب
   "أمير نجيم": ["am_shirt_blue#1", "am_pants_grey#1", "am_sweater#1", "am_u_blue#1", "am_sock_b#1"],
   "نادين نجيم": ["nd_dress_pink#1", "nv_n_under#1", "nd_sock_w#1"]
 };
@@ -634,8 +693,13 @@ function nvLookSync(S) {
   var sh = by.shoe || by.sneaker || by.sandal;
   o.sh = sh ? { k: nvClKind(sh) == "sneaker" ? "sneaker" : (S.P.sx == "f" ? "flat" : "shoe"), c: nvCol(sh, "#2a2020") } : (S.away || !nvHomeE(S.e) ? (base.sh || { k: "shoe", c: "#2a2020" }) : { k: "shoe", c: by.socks ? nvCol(by.socks, "#f4f2ea") : "#c8a888" });
   if (by.scarf && !by.hijab) o.scarf = nvCol(by.scarf, "#a8606e");
-  if (Lk.hr && Lk.hr.st == "hijab") { var hj = by.hijab || by.scarf; if (hj) Lk.hr.hij = nvCol(hj, Lk.hr.hij); }
-  var sig = JSON.stringify(o) + "|" + (Lk.hr ? Lk.hr.hij : "");
+  // الشعر: من تضع الحجاب (ليلى) يظهر شعرها الأسود معقوصًا حين لا يكون على رأسها حجاب ولا إسدال
+  if (Lk.hr && !S.hr0) S.hr0 = JSON.parse(JSON.stringify(Lk.hr));
+  if (S.hr0 && S.hr0.st == "hijab") {
+    var hj = by.hijab || by.isdal || (by.scarf && S.away ? by.scarf : null);
+    Lk.hr = hj ? { st: "hijab", c: S.hr0.c, hij: nvCol(hj, S.hr0.hij) } : { st: "bun", c: S.hr0.c || "black" };
+  } else if (Lk.hr && Lk.hr.st == "hijab") { var hj2 = by.hijab || by.scarf; if (hj2) Lk.hr.hij = nvCol(hj2, Lk.hr.hij); }
+  var sig = JSON.stringify(o) + "|" + (Lk.hr ? JSON.stringify(Lk.hr) : "");
   if (S.lookSig == sig) return; S.lookSig = sig;
   Lk.o = o; nvLookPurge(S.name);
 }
@@ -708,9 +772,10 @@ function nvCanSee(S, o) {
 // وضوح الصوت من a إلى b (0..1)
 function nvClarity(a, b, loud) {
   var H = NVD.hear, R = loud >= 2 ? H.shout : loud == 1 ? H.loud : H.talk, d = Math.hypot(a.x - b.x, a.y - b.y); if (d > R) return 0;
-  var c = 1 - d / R, ba = bAt(a.x, a.y), bb = bAt(b.x, b.y);
+  var c = 1 - Math.pow(d / R, 2), ba = bAt(a.x, a.y), bb = bAt(b.x, b.y);   // الكلام في الغرفة نفسها واضح، ويخفت بسرعة قرب حد المدى
   if (ba !== bb) c *= (ba && bb) ? 0.03 : H.inout;
   else if (ba) { if ((a.floor || 0) != (b.floor || 0)) c *= H.floor; else c *= nvLine(ba, a.floor || 0, a.x, a.y, b.x, b.y, true); }
+  if (ba && typeof nvNoise == "function") c *= 1 - Math.max(nvNoise(a), nvNoise(b));   // الراديو والتلفاز والدش تغطي الكلام
   return c;
 }
 function nvPerceive(S) {
@@ -779,7 +844,7 @@ function nvAbort(S) { var J = S.job; if (!J) return; S.job = null; S.e.path = nu
 // ما يجب ألا يبقى معلّقًا إن انقطعت مهمة في وسطها: الحمام المحجوز، الحنفية، الصلاة
 function nvJobClean(S, ab) {
   var e = S.e;
-  if (NV_BATH == S.name) { NV_BATH = ""; if (PR_BATHD && FUS.bLt && !hm9In()) { FUS.bLt = 0; try { sndDoor("unlock", PR_BATHD); } catch (er) {} } }
+  if (NV_BATH == S.name) { NV_BATH = ""; if (PR_BATHD && FUS.bLt && (!hm9In() || nvInRoom(e, "gbath"))) { FUS.bLt = 0; try { sndDoor("unlock", PR_BATHD); } catch (er) {} } }
   if (S.tap) { FUS[S.tap] = 0; fuClearCache(S.tap == "bTap" ? "gbSink" : "ktSinkC"); S.tap = ""; }
   if (S.shw) { FUS.shw = 0; fuClearCache("gbShCur"); fuClearCache("gbShower"); S.shw = 0; }
   if (ab && S.mat != null) nvMatFold(S, true);
@@ -793,6 +858,28 @@ function nvQueue(S, J, front) {
   else { S.next = S.next || []; if (front) S.next.unshift(J); else S.next.push(J); }
 }
 function nvHeldBath(e) { if (!PR_BATHD || !FUS.bLt || PR_BATHD.open || !e.path || !e.path.length) return false; var w = e.path[0]; return doorAtW(w.x, w.y, w.f) === PR_BATHD; }
+// لا يقف اثنان في النقطة نفسها: من يصل إلى مكان فيه أحد (فرد من العائلة أو ستيفن) يتنحى خطوة إلى أرض حرة في الغرفة نفسها
+function nvCrowd(e, x, y, R) {
+  if (player && player !== e && !player.away && (player.floor || 0) == (e.floor || 0) && bAt(player.x, player.y) === bAt(x, y) && Math.hypot(player.x - x, player.y - y) < R) return true;
+  return Object.keys(NV).some(function (n) {
+    var o = NV[n].e; if (o === e || o.away || o.fuBed) return false;
+    var q = o.path && o.path.length ? o.path[o.path.length - 1] : null;   // ومن هو ماشٍ إلى هناك
+    if (q && (q.f || 0) == (e.floor || 0) && bAt(q.x, q.y) === bAt(x, y) && Math.hypot(q.x - x, q.y - y) < R) return true;
+    return (o.floor || 0) == (e.floor || 0) && bAt(o.x, o.y) === bAt(x, y) && Math.hypot(o.x - x, o.y - y) < R; });
+}
+function nvUnstack(S) {
+  var e = S.e; if (e.seat || e.fuBed || e.pose || !nvCrowd(e, e.x, e.y, 3)) return false;
+  var b = bAt(e.x, e.y), f = e.floor || 0, G = b ? nvBgGrid(b, Math.min(f, b.fl - 1)) : null, rk = b ? hmRoomK(e) : "", best = null, bd = 1e9;
+  for (var r = 4; r <= 9 && !best; r += 2.5) for (var a = 0; a < 12; a++) {
+    var x = e.x + Math.cos(a * Math.PI / 6) * r, y = e.y + Math.sin(a * Math.PI / 6) * r;
+    if (b) { if (!nvBgFree(G, b, x, y) || hmRoomK({ x: x, y: y, floor: f }) != rk || doorAtW(x, y, f)) continue; }
+    else { var c = Math.floor(x / CS), rr = Math.floor(y / CS); if (!bhOutOK(c, rr) || PBLK[ix(c, rr)] || bAt(x, y)) continue; }
+    if (nvCrowd(e, x, y, 3)) continue;
+    var d = Math.abs(a * 30 - 90) % 360; if (d < bd) { bd = d; best = { x: x, y: y }; }   // يفضّل التنحي جانبًا لا للخلف
+  }
+  if (!best) return false;
+  var dir = e.dir; e.path = [{ x: best.x, y: best.y, f: f }]; e.afterDir = dir; return true;
+}
 function nvStep(S) {
   var J = S.job, e = S.e; if (!J) return false;
   var st = J.s[J.i], now = absMin();
@@ -806,7 +893,7 @@ function nvStep(S) {
       if (!T || !nvGoTo(e, T)) { nvFail(S, "لا يوجد طريق"); return false; }
       J.go = 1; J.stk = 0; J.lx = e.x; J.ly = e.y; J.lt = performance.now(); J.T = T;
       if (!e.path) done = true;
-    } else if (!e.path) { done = true; if (J.T && J.T.face) e.dir = J.T.face; }
+    } else if (!e.path) { done = true; if (J.T && J.T.face) e.dir = J.T.face; nvUnstack(S); }
     else {
       var rt = performance.now();
       if (Math.hypot(e.x - J.lx, e.y - J.ly) > 0.6) { J.lx = e.x; J.ly = e.y; J.lt = rt; }
@@ -866,32 +953,45 @@ function nvTap(S, k, on) { FUS[k] = on ? 1 : 0; S.tap = on ? k : ""; fuClearCach
 function nvBathBusy(S) { return hm9In() ? "player" : (NV_BATH && NV_BATH != S.name ? NV_BATH : ""); }
 function nvBathSteps(S, inner, label, latch) {
   return [
-    nvWhen(nvG("bOut", "ذاهب إلى الحمام"), function (S2) { return NV_BATH != S2.name; }),
+    nvWhen(nvG(function (S2) { return nvBQSpot(S2); }, "ذاهب إلى الحمام"), function (S2) { return NV_BATH != S2.name; }),
     nvD(function (S2, J) {
-      var who = nvBathBusy(S2); if (!who) return true;
+      if (NV_BATH == S2.name) return true;
+      if (NV_BQA.indexOf(S2.name) < 0) NV_BQA.push(S2.name);
+      if (PR_BATHD) nvFace(S2.e, doorCenter(PR_BATHD));
+      var who = nvBathBusy(S2);
+      if (who == "player") {
+        var w = nvWalkInTry(S2, J);
+        if (w == "in") { NV_BATH = S2.name; NV_BATHT = absMin(); nvBQOut(S2); return true; }
+        if (w == "flee") { J.kn = 1; S2.next = S2.next || []; S2.next.unshift(nvJob("flee", "هربت إلى غرفتها خجلًا", [nvG("room", "تركض إلى غرفتها"), nvW(4, "في غرفتها، محرجة")])); return "end"; }
+        if (w == "out") J.kn = 1;
+      }
+      // الدور: الأسبق وصولًا يدخل أولًا (إلا من أوشك أن لا يحتمل)
+      if (!who && NV_BQA[0] != S2.name && S2.b.bladder >= 8) { var F = NV[NV_BQA[0]]; if (F && !F.away && F.job && nvHomeE(F.e)) return J.t0 != null && absMin() - J.t0 > 30 ? "fail" : false; NV_BQA.shift(); }
+      if (!who) return true;
       if (!J.kn) { J.kn = 1;
         if (PR_BATHD && !PR_BATHD.open) doorKnock(PR_BATHD, S2.e);
         if (who == "player") { nvSay(S2, nvLine2(S2, "bathWaitP"), 1); nvMem(S2, "act", "انتظرتُ ستيفن حتى يخرج من الحمام.", { s: 0.25 }); }
         else { var O = NV[who]; nvSay(S2, nvLine2(S2, "bathKnock", { o: who }), 1); if (O) nvLater(1400, function () { if (NV_BATH == O.name) nvSay(O, nvLine2(O, "bathBusy", { o: S2.name }), 1); }); }
       }
-      if (S2.b.bladder < 10 && !J.urg) { J.urg = 1; nvSay(S2, nvLine2(S2, "bathHurry", { o: who }), 1); }
+      if (S2.b.bladder < 10 && !J.urg) { J.urg = 1; nvSay(S2, nvLine2(S2, "bathHurry", { o: who == "player" ? NV_ST : who }), 1); }
       if (J.t0 != null && absMin() - J.t0 > 30) return "fail";
       return false;
     }, "ينتظر أمام باب الحمام"),
-    nvD(function (S2) { NV_BATH = S2.name; return true; }),
+    nvD(function (S2) { NV_BATH = S2.name; NV_BATHT = absMin(); nvBQOut(S2); return true; }),
     nvG("bSw", label)
   ].concat(nvLitIn(S, "gbath"), [
     nvG("sink", label),
     nvD(function (S2, J) {
-      if (!latch) return true;
+      // يغلق الباب دائمًا، ويسحب المزلاج إن كان سيبقى (وقد ينساه بحسب طبعه)
       if (PR_BATHD && PR_BATHD.open) { if (!doorFree(PR_BATHD)) return J.t0 != null && absMin() - J.t0 > 2; doorSet(PR_BATHD, false, S2.e); }
-      // النسيان من الطبع: نادين تنسى المزلاج أحيانًا (فيدخل عليها من لا يعلم)
-      var forget = nvRoll("latch|" + S2.name + "|" + Math.floor(absMin())) < ({ nadine: 0.07, amir: 0.02, karim: 0.03 }[S2.P.voice] || 0);
-      if (PR_BATHD && !FUS.bLt && !hm9In() && !forget) { FUS.bLt = 1; sndDoor("lock", PR_BATHD); }
+      if (!latch) return true;
+      var forget = !J.share && nvRoll("latch|" + S2.name + "|" + Math.floor(absMin())) < ({ amir: 0.18, nadine: 0.08, karim: 0.04, layla: 0.01 }[S2.P.voice] || 0);
+      if (PR_BATHD && !FUS.bLt && (!hm9In() || J.share) && !forget) { FUS.bLt = 1; sndDoor("lock", PR_BATHD); }
+      if (forget) nvMem(S2, "act", "دخلتُ الحمام ونسيتُ أن أسحب المزلاج.", { s: 0.1 });
       return true;
     }, label)
   ], inner, [
-    nvD(function (S2) { if (PR_BATHD && FUS.bLt && !hm9In()) { FUS.bLt = 0; sndDoor("unlock", PR_BATHD); } return true; }),
+    nvD(function (S2, J) { if (PR_BATHD && FUS.bLt && (!hm9In() || J.share)) { FUS.bLt = 0; sndDoor("unlock", PR_BATHD); } return true; }),
     nvG("bSw", "يخرج من الحمام")
   ], nvLitOut(S, "gbath"), [nvD(function (S2) { if (NV_BATH == S2.name) NV_BATH = ""; return true; })]);
 }
@@ -1522,10 +1622,10 @@ function nvPraySteps(S, pk, where, o) {
   // المكان
   st.push(nvD(function (S2, J) {
     var T = typeof where == "function" ? where(S2, J) : where; if (!T) return "fail";
-    J.T = T; J.stand = { b: BID.s4, f: T.f, x: T.x + 3.5, y: T.y + 10, face: "N" }; return true; }));
+    J.matT = T; J.stand = { b: BID.s4, f: T.f, x: T.x + 3.5, y: T.y + 10, face: "N" }; return true; }));
   st.push({ k: "go", to: function (S2, J) { return J.stand; }, a: "يذهب إلى مكان الصلاة" });
-  st.push(nvD(function (S2, J) { if (J.mat) { if (nvMatOver(BID.s4, J.T.f, J.T.x, J.T.y)) { var T2 = nvMatSpot(hmRoomK(S2.e), J.T.f, { x: J.T.x + 3.5, y: J.T.y + 10 }); if (T2) { J.T = T2; J.stand = { b: BID.s4, f: T2.f, x: T2.x + 3.5, y: T2.y + 10, face: "N" }; S2.e.x = J.stand.x; S2.e.y = J.stand.y; } }
-    nvMatSpread(S2, J.mat, J.T); } S2.e.dir = "N"; S2.praying = 1; return true; }, "يفرش سجادة الصلاة باتجاه القبلة"));
+  st.push(nvD(function (S2, J) { if (J.mat) { if (nvMatOver(BID.s4, J.matT.f, J.matT.x, J.matT.y)) { var T2 = nvMatSpot(hmRoomK(S2.e), J.matT.f, { x: J.matT.x + 3.5, y: J.matT.y + 10 }); if (T2) { J.matT = T2; J.stand = { b: BID.s4, f: T2.f, x: T2.x + 3.5, y: T2.y + 10, face: "N" }; S2.e.x = J.stand.x; S2.e.y = J.stand.y; } }
+    nvMatSpread(S2, J.mat, J.matT); } S2.e.dir = "N"; S2.praying = 1; return true; }, "يفرش سجادة الصلاة باتجاه القبلة"));
   if (o.wait) st.push(nvD(o.wait, function (S2) { return "ينتظر الإمام"; }));
   // الركعات (يتابع الإمام في الجماعة)
   st.push(nvD(function (S2, J) {
@@ -1637,8 +1737,8 @@ var NV_FIT = {
     out: [["under"], ["socks"], ["vest"], ["thobe", /thobe_w/]]
   },
   layla: {
-    home: [["under"], ["socks"], ["dress", /hdress/], ["hijab", function () { return nvDow(absMin()) % 2 ? /hijab1/ : /hijab2/; }]],
-    out: [["under"], ["socks"], ["dress", /dress_[bg]/], ["hijab"], ["abaya", /pl_abaya/]]
+    home: [["under"], ["socks"], ["dress", /hdress/]],
+    out: [["under"], ["socks"], ["dress", /dress_[bg]/], ["hijab", function () { return nvDow(absMin()) % 2 ? /hijab1/ : /hijab2/; }], ["abaya", /pl_abaya/]]
   },
   amir: {
     uni: [["under"], ["socks"], ["shirt", /shirt_blue/], ["pants", /pants_grey|jeans/], ["sweater", null, nvCold]],
@@ -1681,6 +1781,19 @@ function nvJobDress(S, kind, label) {
 }
 // عند الباب: الحذاء والمعطف (وشال ليلى إن برد الجو)
 function nvShoesK(S) { return S.P.voice == "karim" ? "lv_kshoe#1" : S.P.voice == "layla" ? "lv_lsand#1" : S.P.voice == "nadine" ? "lv_nshoe#1" : null; }
+// الحجاب: ليلى تضعه حين تخرج من البيت أو حين يكون في البيت رجل غريب، وتنزعه في بيتها مع زوجها وأولادها
+function nvHijabWho(S) { var L = (NV_FIT[S.P.voice] || {}).out; return !!L && L.some(function (q) { return q[0] == "hijab" || q[0][0] == "hijab"; }); }
+function nvHijabPick(S) { var L = nvFitList(S, "out").filter(function (z) { return fuIK(z) == "hijab"; }); if (L.length) return L[0]; var any = ["pl_hijab1#1", "pl_hijab2#1"].filter(function (z) { return PKDEF[z] && !FUGONE[z] && nvFind(z) && !nvHeldByPl(z); }); return any[0] || null; }
+function nvHijabOn(S) { if (!nvHijabWho(S) || nvWornK(S, "hijab")) return false; var z = nvHijabPick(S); if (!z) return false; nvWear(S, z); nvLookSync(S); return true; }
+function nvHijabOff(S) { var z = nvWornK(S, "hijab"); if (!z || nvGuestIn()) return false; nvOff(S, z); nvLookSync(S); return true; }
+// رجل من خارج العائلة داخل البيت (ستيفن والعائلة محارم)
+function nvGuestIn() { var b = BID.s4; return ents.some(function (o) { if (!o || o === player || o.away || NV[o.name] || bAt(o.x, o.y) !== b) return false; var L = typeof NPC_LOOK != "undefined" && NPC_LOOK[o.name]; return !(L && L.sx == "f") && !(L && L.age < 12); }); }
+function nvHijabTick(S) {
+  if (!nvHijabWho(S) || S.away || S.e.away || !nvHomeE(S.e)) return;
+  var J = S.job, out = J && J.out && !nvHomeE(S.e), on = nvWornK(S, "hijab"), g = nvGuestIn();
+  if (g && !on) { if (nvHijabOn(S)) nvMem(S, "act", "وضعتُ حجابي؛ في البيت ضيف.", { s: 0.2 }); }
+  else if (!g && on && !out && !(J && J.out && J.i < 4)) nvHijabOff(S);
+}
 function nvOutSteps(S) {
   return [
     nvG("lvShoes", "يلبس حذاءه عند الباب"),
@@ -1689,6 +1802,7 @@ function nvOutSteps(S) {
       if (sh && nvFind(sh) && !nvHeldByPl(sh)) nvWear(S2, sh);
       else if (!sh) { var z = nvPickCl(S2, ["shoe", "sneaker"], "sh"); if (z) nvWear(S2, z); }
       else if (!nvWornK(S2, "shoe") && !nvWornK(S2, "sandal")) { S2.b.puzzle = nvC(S2.b.puzzle + 5); nvSay(S2, nvLine2(S2, "noShoes"), 0); var z2 = nvPickCl(S2, ["shoe", "sneaker", "sandal"], "sh2"); if (z2) nvWear(S2, z2); }
+      nvHijabOn(S2);
       if (cold || w.rain) {
         var ct = S2.P.voice == "karim" ? (w.T <= 6 ? "lv_coatK#1" : "lv_jackK#1") : S2.P.voice == "layla" ? "lv_scarfL#1" : S2.P.voice == "amir" ? "am_uni#1" : null;
         if (ct && PKDEF[ct] && nvFind(ct) && !nvHeldByPl(ct)) nvWear(S2, ct);
@@ -1708,7 +1822,7 @@ function nvInSteps(S) {
           if (wet) fuSt(z).dry = 1;
         }
       });
-      nvLookSync(S2); return true; }, "يضع حذاءه في خزانة الأحذية")
+      nvHijabOff(S2); nvLookSync(S2); return true; }, "يضع حذاءه في خزانة الأحذية")
   ];
 }
 
@@ -1745,8 +1859,20 @@ function nvListL(id) { id = id || nvListId(); if (!id) return []; var st = fuSt(
 var NV_LIST0 = [["kt_milk", "حليب"], ["kt_pita", "خبز"], ["kt_tom", "طماطم"], ["kt_onion", "بصل"], ["kt_sugar", "سكر"]];   // ما في الورقة الأصلية بخط ليلى
 function nvListHas(k) { var bk = nvBuyKey(k); return nvListL().some(function (q) { return !q.done && nvBuyKey(q.k) == bk; }); }
 // يلاحظ أن شيئًا نفد أو قارب: يحفظه في رأسه حتى يمر بالثلاجة ويكتبه (ونادين تريد أقلامًا)
+// المرطبان من الكيس: السكر والملح يُملآن من أكياسهما في المخزن قبل أن يُكتبا في القائمة
+var NV_REFILL = { kt_sugarJ: "kt_sugar", kt_sp_salt: "kt_saltB" };
+function nvRefill(S, jar) {
+  var bag = NV_REFILL[jar]; if (!bag) return false; var j = nvItem(jar), bg = nvItem(bag), A = HM_AMT[jar]; if (!j || !bg || !A) return false;
+  var ja = hmAmt(j) || 0, ba = hmAmt(bg) || 0, need = A[0] - ja; if (need < A[0] * 0.3 || ba < 40) return false;
+  if (S && S.e && nvHomeE(S.e) && hmRoomK(S.e) != "kitchen") return false;
+  var q = Math.min(need, ba); fuSt(bg).amt = Math.round(ba - q); fuSt(j).amt = Math.round(ja + q); FUICO2 = {};
+  if (S) nvMem(S, "act", "ملأتُ " + nvBaseName(j) + " من " + nvBaseName(bg) + " في المخزن.", { s: 0.12 });
+  return true;
+}
 function nvWantBuy(S, key, name) {
   if (!S || !key) return; var bk = nvBuyKey(key);
+  if (NV_REFILL[key] && nvLow(key)) nvRefill(S, key);
+  if (HM_AMT[bk] && nvItems(bk).length && !nvLow(bk)) return;   // في البيت منه ما يكفي (الكيس الكبير في المخزن مثلًا)
   if (!NV_SHOPN[bk] && !name) return;
   if (name && !NV_SHOPN[bk]) NV_SHOPN[bk] = name;   // اسم ما ليس في الجدول (شريط لاصق…) يُحفظ ليُكتب ويُشترى باسمه
   if (nvListHas(bk)) return;
@@ -1875,19 +2001,32 @@ function nvJobShop(S) {
     nvG("fridge", "تأخذ قائمة المشتريات"),
     nvD(function (S2, J) {
       var id = nvListId(); J.list = id; if (!id) return true;
+      // تراجع القائمة أمام الثلاجة والمخزن: ما يكفي منه في البيت تشطبه، وإن لم يبقَ شيء لا تخرج
+      var sk = []; nvListL(id).forEach(function (q) { if (!q.done && NV_BUY[nvBuyKey(q.k)] && !nvStillNeed(q.k)) { q.done = 1; q.skip = 1; q.skipM = 1; sk.push(q.n); } });
+      if (sk.length) { nvMem(S2, "act", "شطبتُ من القائمة ما في البيت منه ما يكفي: " + sk.join("، ") + ".", { s: 0.2 }); try { nvListPaint(id); } catch (er) {} }
+      if (!nvListL(id).some(function (q) { return !q.done && NV_BUY[nvBuyKey(q.k)]; })) { S2.day.shop = 1; if (sk.length) nvSay(S2, nvLine2(S2, "shopNoNeed"), 0); return "end"; }
       var P = frPos(id), d = FUC.frNote.s[0].slots.indexOf(id) >= 0 ? 0 : 1;
       FUC.frNote.s[d].slots = FUC.frNote.s[d].slots.filter(function (z) { return z != id; });
       if (P) frLeft().push([P[0], P[1], P[2], P[3] || ""]); delete fuSt(id).fN; delete FR_DEF[id];
       nvPut(id, NV_CTK[S2.P.voice].c, 0); FUICO2 = {}; fuClearCache("ktFridge"); return true; }, "تنزع القائمة عن باب الثلاجة"),
-    nvG(function (S2) { return nvItemSpot("pr_env#1") || "ns"; }, "تأخذ ظرف المصروف"),
-    nvD(function (S2, J) { if (nvFind("pr_env#1") && !nvHeldByPl("pr_env#1")) { nvGrab(S2, "pr_env#1"); J.env = "pr_env#1"; } else if (nvFind("pr_cpurse#1")) { nvGrab(S2, "pr_cpurse#1"); J.env = "pr_cpurse#1"; } return J.env ? true : "fail"; }, "تأخذ ظرف المصروف")
+    // النقود: من مكانها المعتاد فقط (لا تعرف بالسحر أين خبّأها أحد)، وإلا تطلب من كريم
+    nvG(function () { var h = nvHome("pr_env#1"); return h ? "fu:" + nvCtFu(h[0]) : "ns"; }, "تذهب إلى ظرف المصروف"),
+    nvD(function (S2, J) { return nvShopMoney(S2, J); }, "تأخذ ظرف المصروف"),
+    nvWhen(nvG(function (S2, J) { return "e:" + J.askK; }, "تذهب إلى كريم لتطلب نقودًا"), function (S2, J) { return !J.env && J.askK && NV[J.askK] && nvHomeE(NV[J.askK].e); }),
+    nvWhen(nvD(function (S2, J) { return nvShopAskK(S2, J); }, "تطلب من كريم نقودًا"), function (S2, J) { return !J.env && J.askK && NV[J.askK] && nvHomeE(NV[J.askK].e); })
   ], [nvG(S.P.sp.ward ? "ward" : "fu:prWard", "تلبس عباءتها"), nvD(function (S2) { nvFitList(S2, "out").forEach(function (z) { nvWear(S2, z); }); nvLookSync(S2); return true; }, "تلبس عباءتها")],
   nvOutSteps(S), [
+    // كريم عند عربته أمام الباب: تطلب منه في طريقها
+    nvWhen(nvG(function (S2, J) { return "e:" + J.askK; }, "تمر بكريم عند العربة"), function (S2, J) { return !J.env && !!J.askK; }),
+    nvWhen(nvD(function (S2, J) { return nvShopAskK(S2, J); }, "تطلب من كريم نقودًا"), function (S2, J) { return !J.env && !!J.askK; }),
     nvG("b:g1", "تمشي إلى سلة الجيران"),
     nvD(function (S2) { nvSnd("door", S2.e); return true; }),
     nvW(function (S2, J) { return 6 + Math.min(10, nvListL(J.list).filter(function (q) { return !q.done; }).length * 1.2); }, "تتسوق في سلة الجيران"),
     nvD(function (S2, J) { nvShopBuy(S2, J); return true; }, "تدفع عند الصندوق"),
     nvW(2, "تتحدث مع إيلينا عند الصندوق"),
+    // كريم ما زال عند عربته: تعيد إليه محفظته في طريق العودة
+    nvWhen(nvG(function (S2, J) { return "e:" + J.fromK; }, "تعيد المحفظة إلى كريم"), function (S2, J) { var K = J.fromK && NV[J.fromK]; return !!(K && !K.away && !nvHomeE(K.e) && nvJobId(K) == "cart" && nvHas(S2, J.env)); }),
+    nvWhen(nvD(function (S2, J) { var K = NV[J.fromK]; if (K && nvHas(S2, J.env) && Math.hypot(K.e.x - S2.e.x, K.e.y - S2.e.y) < 30) { nvGiveKey(S2, K, J.env); nvSay(S2, nvLine2(S2, "shopKBack", { o: K.name }), 0); } return true; }), function (S2, J) { return !!(J.fromK && nvHas(S2, J.env)); }),
     nvG("door", "تعود إلى البيت")
   ], nvInSteps(S), [
     nvG("fridge", "ترتب المشتريات"),
@@ -1899,11 +2038,54 @@ function nvJobShop(S) {
         if (left.length) { var st = fuSt(J.list), c = frClamp(1, 25, 64); st.fN = [c[0], c[1], "t", ""]; var tp = nvItem("kt_atape"); if (tp) hmUse(tp, 0.05); var sl = nvCarry(S2), i = sl.indexOf(J.list); if (i >= 0) sl[i] = null; FUC.frNote.s[1].slots.push(J.list); nvListPaint(J.list); }
         else { var sl2 = nvCarry(S2), i2 = sl2.indexOf(J.list); if (i2 >= 0) sl2[i2] = null; fuSt(J.list).cr = 1; nvPut(J.list, "ktTrash", 0); } }
       FUICO2 = {}; fuClearCache("ktFridge"); return true; }, "تعيد القائمة إلى الثلاجة"),
-    nvG(function (S2) { var h = nvHome("pr_env#1"); return h ? "fu:" + nvCtFu(h[0]) : "ns"; }, "تعيد ظرف المصروف"),
-    nvD(function (S2, J) { if (J.env && nvHas(S2, J.env)) nvPutHome(S2, J.env); S2.day.shop = 1; S2.lastShop = absMin(); return true; })
+    nvG(function (S2, J) { var K = J.fromK && NV[J.fromK]; if (K && !K.away && nvHomeE(K.e)) return "e:" + K.name; var h = nvHome(J.env || "pr_env#1"); return h ? "fu:" + nvCtFu(h[0]) : "ns"; }, function (S2) { return S2.job && S2.job.fromK ? "تعيد المحفظة إلى كريم" : "تعيد ظرف المصروف"; }),
+    nvD(function (S2, J) {
+      if (J.env && nvHas(S2, J.env)) {
+        var K = J.fromK && NV[J.fromK];
+        if (K && !K.away && Math.hypot(K.e.x - S2.e.x, K.e.y - S2.e.y) < 30 && (K.e.floor || 0) == (S2.e.floor || 0)) { nvGiveKey(S2, K, J.env); nvSay(S2, nvLine2(S2, "shopKBack", { o: K.name }), 0); }
+        else nvPutHome(S2, J.env);
+      }
+      S2.day.shop = 1; S2.lastShop = absMin(); return true; })
   ]), { sticky: 1, end: function (S2, J, ab) { if (ab) nvShopStore(S2, true); } });
 }
+// النقود في مكانها المعتاد فعلًا (لا في يد ستيفن ولا حيث خبّأها)
+function nvAtHome(id) { var w = PKDEF[id] && !FUGONE[id] ? nvFind(id) : null, h = FUDEFLOC[id]; return !!(w && h && w.k == h[0] && !nvHeldByPl(id)); }
+function nvShopSrc() {
+  if (nvAtHome("pr_env#1") && nvCashOf("pr_env#1") >= 200) return "pr_env#1";
+  if (nvAtHome("pr_cpurse#1") && nvCashOf("pr_cpurse#1") >= 200) return "pr_cpurse#1";
+  return null;
+}
+function nvShopMoney(S, J) {
+  var id = nvShopSrc();
+  if (id) { nvGrab(S, id); J.env = id; return true; }
+  var miss = !nvAtHome("pr_env#1");
+  nvSay(S, nvLine2(S, miss ? "shopNoEnv" : "shopEnvEmpty"), 1);
+  nvMem(S, "anom", miss ? "لم أجد ظرف المصروف في الكمودينو حين أردتُ التسوق." : "ظرف المصروف فارغ تقريبًا.", { s: 0.6 }); S.b.puzzle = nvC(S.b.puzzle + (miss ? 5 : 1)); S.b.stress = nvC(S.b.stress + 4);
+  var K = NV["كريم نجيم"];
+  if (K && K !== S && !K.away && (nvHas(K, "pr_wallet#1") || nvAtHome("pr_wallet#1"))) { J.askK = K.name; return true; }
+  nvSay(S, nvLine2(S, "shopNoMoney"), 0); S.day.shop = 1; return "end";
+}
+function nvShopAskK(S, J) {
+  var K = NV[J.askK]; if (!K || K.away) { nvSay(S, nvLine2(S, "shopNoMoney"), 0); S.day.shop = 1; return "end"; }
+  if (Math.hypot(K.e.x - S.e.x, K.e.y - S.e.y) > 30 || (K.e.floor || 0) != (S.e.floor || 0)) return J.t0 != null && absMin() - J.t0 > 6 ? (S.day.shop = 1, "end") : false;
+  if (!J.askd) { J.askd = absMin(); nvSay(S, nvLine2(S, "shopAskK", { o: K.name }), 0); return false; }
+  if (absMin() - J.askd < 0.4) return false;
+  var w = "pr_wallet#1";
+  if (!nvHas(K, w) && nvAtHome(w) && nvHomeE(K.e) && hmRoomK(K.e) == "parents") nvGrab(K, w);
+  if (nvHas(K, w) && nvCashOf(w) >= 200) {
+    nvGiveKey(K, S, w); J.env = w; J.fromK = K.name; nvFace(K.e, S.e);
+    nvSay(K, nvLine2(K, "shopKGive", { o: S.name }), 0); nvMem(K, "act", "أعطيتُ ليلى محفظتي لتتسوق؛ ظرف المصروف لم يكن في مكانه.", { who: S.name, s: 0.35 });
+    return true;
+  }
+  nvSay(K, nvLine2(K, nvAtHome(w) || nvHas(K, w) ? "shopKEmpty" : "shopKNo", { o: S.name }), 0);
+  nvMem(K, "anom", "طلبت ليلى نقودًا للتسوق ولم تكن محفظتي معي.", { s: 0.5 }); K.b.puzzle = nvC(K.b.puzzle + 4);
+  nvMem(S, "anom", "لم أجد ظرف المصروف، ولا محفظة كريم؛ لم أتسوق اليوم.", { s: 0.6 });
+  S.day.shop = 1; return "end";
+}
+// القائمة تُراجع قبل الدفع: ما في البيت منه ما يكفي يُشطب ولا يُشترى
+function nvStillNeed(k) { var bk = nvBuyKey(k); if (!HM_AMT[bk] && !nvItems(bk).length) return true; if (!HM_AMT[bk]) return nvLow(bk); return nvLow(bk); }
 function nvShopBuy(S, J) {
+  nvListL(J.list).forEach(function (q) { if (!q.done && NV_BUY[nvBuyKey(q.k)] && !nvStillNeed(q.k)) { q.done = 1; q.skip = 1; } });
   var L = nvListL(J.list), want = L.filter(function (q) { return !q.done && NV_BUY[nvBuyKey(q.k)]; }), cash = nvCashOf(J.env), got = [], miss = [], tot = 0;
   want.sort(function (a, b) { return (NV_ESS[b.k] ? 1 : 0) - (NV_ESS[a.k] ? 1 : 0); });
   var seen = {};
@@ -1912,6 +2094,8 @@ function nvShopBuy(S, J) {
     var cost = B[1] * B[2]; if (tot + cost > cash) { miss.push(q.n); return; }
     seen[bk] = 1; tot += cost; got.push([q, B]);
   });
+  var sk = L.filter(function (q) { return q.skip && !q.skipM; }); if (sk.length) { sk.forEach(function (q) { q.skipM = 1; }); nvMem(S, "act", "شطبتُ من القائمة ما في البيت منه ما يكفي: " + sk.map(function (q) { return q.n; }).join("، ") + ".", { s: 0.2 }); }
+  if (!want.length) return;
   if (!got.length) { nvMem(S, "obs", "لم يكفِ ما في الظرف لأي شيء من القائمة.", { s: 0.6 }); S.b.stress = nvC(S.b.stress + 8); return; }
   var r = nvPay(J.env, tot); if (!r) return;
   got.forEach(function (g) { var q = g[0], B = g[1]; for (var i = 0; i < B[1]; i++) nvPut(nvMakeBuy(B[0]), NV_BAG, 0); q.done = 1; });
@@ -1934,6 +2118,9 @@ var NV_CARTP = null;
 function nvCartSpot() {
   if (NV_CARTP) return NV_CARTP;
   var pr = null; PROPS.forEach(function (p) { if (p.name == "cart" && p.b && p.b.id == "s4") pr = p; }); if (!pr) return null;
+  // خلف العربة تمامًا، في وسطها ووجهه إلى الشارع (الزبائن)، والطاولة تغطي نصفه الأسفل كما يقف البائع
+  if (pr.hit) { var bx = pr.hit[0] + pr.hit[2] / 2, by = pr.hit[1] - 5.5, bc = Math.floor(bx / CS), br = Math.floor(by / CS);
+    if (bhOutOK(bc, br) && !PBLK[ix(bc, br)] && !bAt(bx, by)) return (NV_CARTP = { b: null, f: 0, x: bx, y: by, face: "S", sy: pr.hit[1] - 1 }); }
   var d = nvSpot("door"), best = null, bd = 1e9;
   for (var dx = -4; dx <= pr.w + 4; dx += 1.5) for (var dy = -4; dy <= pr.h + 4; dy += 1.5) {
     var x = pr.x + dx, y = pr.y + dy; if (x > pr.x - 1 && x < pr.x + pr.w + 1 && y > pr.y - 1 && y < pr.y + pr.h + 1) continue;
@@ -1943,13 +2130,15 @@ function nvCartSpot() {
   if (best) { best.face = Math.abs(best.y - (pr.y + pr.h / 2)) > Math.abs(best.x - (pr.x + pr.w / 2)) ? (best.y < pr.y ? "S" : "N") : (best.x < pr.x ? "E" : "W"); }
   return (NV_CARTP = best);
 }
+// يدخل خلف طاولة العربة (الطاولة تغطي نصفه الأسفل)، ويرجع خطوة حين يمشي (nvStand يعيده)
+function nvCartIn(e) { var T = nvCartSpot(); if (!T || !T.sy || e.preSit) return; e.preSit = { x: e.x, y: e.y }; e.y = T.sy; e.ly = e.y; e.dir = T.face || "S"; }
 function nvJobCart(S, until) {
   return nvJob("cart", "يجهّز عربة الفلافل", [
     nvG("ns", "يأخذ مفتاح العربة ومحفظته"),
     nvD(function (S2, J) { ["pr_cartkey#1", "pr_wallet#1"].forEach(function (z) { if (PKDEF[z] && nvFind(z) && !nvHeldByPl(z)) nvGrab(S2, z); }); J.key = nvHas(S2, "pr_cartkey#1"); if (!J.key) { nvSay(S2, nvLine2(S2, "noCartKey"), 1); S2.b.stress = nvC(S2.b.stress + 8); } return true; }, "يأخذ مفتاح العربة")
   ].concat(nvOutSteps(S), [
     { k: "go", to: function () { return nvCartSpot(); }, a: "يفتح عربة الفلافل" },
-    nvD(function (S2, J) { if (!(NV_CART && NV_CART.on && NV_CART.by == S2.name)) NV_CART = { on: 1, t: absMin(), by: S2.name }; S2.e.dir = (nvCartSpot() || {}).face || "S"; nvSnd("key", S2.e); return true; }, "يفتح المظلة ويشعل القلاية"),
+    nvD(function (S2, J) { if (!(NV_CART && NV_CART.on && NV_CART.by == S2.name)) NV_CART = { on: 1, t: absMin(), by: S2.name }; var T = nvCartSpot() || {}; S2.e.dir = T.face || "S"; nvCartIn(S2.e); nvSnd("key", S2.e); return true; }, "يفتح المظلة ويشعل القلاية"),
     nvD(function (S2, J) {
       var tm = nvTm(absMin()); if (tm >= until || nvWxCache().storm) return true;
       if (Math.floor(absMin()) % 3 == 0 && !J.fry) { J.fry = 1; nvSnd("sizzle", S2.e); } else if (Math.floor(absMin()) % 3) J.fry = 0;
@@ -2189,7 +2378,7 @@ function nvAlarmSet(S) {
 // 23) أدوات الكلام والانتظار (مشتركة)
 // ---------------------------------------------------------------------
 function nvLater(ms, f) { NV_Q.push({ at: performance.now() + ms, f: f }); }
-function nvSay(S, txt, loud) { if (!txt || S.away || S._sim || NV_SKIPPING) return; S.saidT = absMin(); nvSpeak(S.e, txt, loud || 0); nvMem(S, "said", "قلتُ: «" + txt + "»", { s: 0.2 }); }
+function nvSay(S, txt, loud) { if (!txt || S.away || S._sim || NV_SKIPPING) return; S.saidT = absMin(); nvSpeak(S.e, txt, loud || 0); nvMem(S, "said", "قلتُ: «" + txt + "»", { s: 0.2 }); try { nvQMark(S, txt); } catch (er) {} }
 function nvThink(S) { if (!S._sim && nvCan(S, "think", 20)) nvBubble(S.e, "", { th: 1 }); }
 function nvCan(S, k, mins) { var now = absMin(); if (S.cd[k] && now < S.cd[k]) return false; S.cd[k] = now + (mins || 6); return true; }
 function nvNearP(S) { return player && !player.asleep && !S.e.asleep && !S.away && nvClarity(S.e, player, 0) >= 0.45; }
@@ -2342,15 +2531,34 @@ function nvJobShower(S) {
     nvD(function (S2, J) { S2.day.fresh = 1; ["under", "socks"].forEach(function (k) { var z = nvPickCl(S2, [k], "sh" + k); if (z && nvGrab(S2, z)) (J.cl = J.cl || []).push(z); }); return true; }, "يأخذ ملابس نظيفة")
   ].concat(nvBathSteps(S, [
     nvG("shower", "يستحم"),
+    nvD(function (S2, J) {   // يخلع: الداخلية والجوارب إلى سلة الغسيل، والباقي يُعلّق على علّاقة الحمام
+      J.offs = [];
+      nvWornL(S2).slice().forEach(function (z) {
+        var k = fuIK(z); if (k == "under" || k == "socks") { nvOff(S2, z, "hamper"); return; }
+        var W = FUC[NV_CTK[S2.P.voice].w].s[0].slots, i = W.indexOf(z), R = FUC.gbRail && FUC.gbRail.s[1];
+        if (i < 0) return;
+        if (R && R.slots.filter(function (q) { return q; }).length < (R.cap || 8)) { W[i] = null; nvPut(z, "gbRail", 1); J.offs.push(z); }
+        else { W[i] = null; nvPut(z, "hamper", 0); }
+      });
+      fuClearCache(NV_CTK[S2.P.voice].w); nvLookSync(S2); return true; }, "يخلع ملابسه"),
     nvD(function (S2) { FUS.shw = 1; S2.shw = 1; fuClearCache("gbShCur"); fuClearCache("gbShower"); nvSnd("shower", S2.e); return true; }),
     nvW(function (S2) { return S2.P.voice == "layla" || S2.P.voice == "nadine" ? 14 : 9; }, "يستحم"),
     nvD(function (S2, J) { var hot = nvShowerUse(S2); FUS.shw = 0; S2.shw = 0; fuClearCache("gbShCur"); fuClearCache("gbShower"); S2.day.sh = 1; FUS.flWet = Math.min(1, (FUS.flWet || 0) + 0.5);
       nvWornL(S2).slice().forEach(function (z) { var k = fuIK(z); if (k == "under" || k == "socks") nvOff(S2, z, "hamper"); });
-      (J.cl || []).forEach(function (z) { if (nvHas(S2, z)) nvWear(S2, z); }); S2.day.fresh = 0; nvLookSync(S2);
+      (J.cl || []).forEach(function (z) { if (nvHas(S2, z)) nvWear(S2, z); });
+      var gone = (J.offs || []).filter(function (z) { if (!FUGONE[z] && nvFind(z) && !nvHeldByPl(z) && (nvFind(z).k == "gbRail" || nvFind(z).k == "hamper")) { nvWear(S2, z); return false; } return true; });
+      if (gone.length) { nvSay(S2, nvLine2(S2, "showerClothesGone", { it: nvBaseName(gone[0]) }), 1); nvMem(S2, "anom", "خرجتُ من الدش فلم أجد " + nvDefIt(nvBaseName(gone[0])) + " على العلّاقة.", { s: 0.6 }); S2.b.puzzle = nvC(S2.b.puzzle + 5); }
+      S2.day.fresh = 0; nvLookSync(S2);
       if (!hot) { nvSay(S2, nvLine2(S2, "coldShower"), 0); nvMem(S2, "obs", "كان ماء الدش باردًا؛ السخان لم يسخّن.", { s: 0.5 }); }
       if (S2.wetTowel) { S2.wetTowel = 0; nvSay(S2, nvLine2(S2, "wetTowel"), 0); nvRelAdd(S2, NV_ST, 0, 0, -1, 3, "وجدتُ منشفة الحمام مبللة."); }
       return true; }, "يجفف نفسه ويلبس")
-  ], "يستحم", true)), { sticky: 1 });
+  ], "يستحم", true)), { sticky: 1, end: function (S2, J, ab) {
+    // انقطع الاستحمام (نداء، حريق، طرق…): يوقف الماء ويلبس ما خلعه قبل أن يخرج
+    if (!ab || !J.offs) return;
+    if (S2.shw) { FUS.shw = 0; S2.shw = 0; fuClearCache("gbShCur"); fuClearCache("gbShower"); }
+    (J.offs || []).forEach(function (z) { if (!FUGONE[z] && nvFind(z) && !nvHeldByPl(z) && nvWornL(S2).indexOf(z) < 0) nvWear(S2, z); });
+    (J.cl || []).forEach(function (z) { if (nvHas(S2, z)) nvWear(S2, z); });
+    nvLookSync(S2); } });
 }
 // لقمة بين الوجبات: خبز وجبن من الثلاجة على الطاولة
 function nvJobSnack(S) {
@@ -2384,7 +2592,7 @@ NV_PLANS.layla = function (S, d0) {
   L.push(nvBlk("wash", d0 + 500, d0 + 600, { once: 1, at: "washer", ok: function () { return (nvWashDay(d0) || nvLaundryN() >= 9) && nvLaundryN() > 0 && !FUS.wEnd && !FUS.wDone && nvAllIn("washer").length == 0; }, live: function (S2) { return nvJobWash(S2); } }));
   L.push(nvBlk("hang", d0 + 500, d0 + 1080, { pri: 2, at: "washer", ok: function () { return FUS.wDone && !FUS.wEnd && nvAllIn("washer").length > 0; }, live: function (S2) { return nvJobHang(S2); } }));
   L.push(nvBlk("fold", d0 + 600, d0 + 1140, { pri: 1, at: "line", ok: function () { var w = nvWxCache(), A = nvLineAny(); return (A.length && (nvLineDry().length >= Math.min(3, A.length) || w.rain || w.snow || nightAmt() > 0.6)) || (FUS.dDone && nvAllIn("dryer").length > 0); }, live: function (S2) { var w = nvWxCache(); return nvJobFold(S2, w.rain || w.snow); } }));
-  L.push(nvBlk("shop", d0 + 540, d0 + 1200, { once: 1, at: "lvShoes", ok: function (S2) { var L2 = nvListL().filter(function (q) { return !q.done && NV_BUY[nvBuyKey(q.k)]; }); return !S2.day.shop && (L2.length >= NVD.shopMin || L2.some(function (q) { return NV_ESS[q.k]; })) && !nvWxCache().storm && nvTm(absMin()) < 1230; }, live: function (S2) { return nvJobShop(S2); } }));
+  L.push(nvBlk("shop", d0 + 540, d0 + 1200, { once: 1, at: "lvShoes", ok: function (S2) { var L2 = nvListL().filter(function (q) { return !q.done && NV_BUY[nvBuyKey(q.k)] && nvStillNeed(q.k); }); return !S2.day.shop && (L2.length >= NVD.shopMin || L2.some(function (q) { return NV_ESS[q.k]; })) && !nvWxCache().storm && nvTm(absMin()) < 1230; }, live: function (S2) { return nvJobShop(S2); } }));
   L.push(nvBlk("cook", d0 + 640, d0 + 740, { pri: 3, once: 1, at: "stove", live: function (S2) { S2.mealK = "lunch"; var r = nvRecPick(S2, d0); return r ? nvJobCook(S2, r) : "skip"; } }));
   L.push(nvBlk("clearL", d0 + 760, d0 + 860, { once: 1, at: "ksink", ok: function () { return NV_MEAL && NV_MEAL.k == "lunch" && NV_MEAL.st == "ready" && absMin() - NV_MEAL.ready > 30; }, live: function (S2) { return nvJobClear(S2); } }));
   L.push(nvBlk("water", d0 + 900, d0 + 1000, { once: 1, ok: function () { return (FUS.prPlW != null && FUS.prPlW < 0.75) || (FUS.lvPlW != null && FUS.lvPlW < 0.75); }, live: function (S2) { return nvJobWater(S2); } }));
@@ -2691,7 +2899,9 @@ function nvSimLaundry(S) {
 }
 function nvSimShop(S) {
   var lid = nvListId(); if (!lid) return;
-  var env = PKDEF["pr_env#1"] && nvFind("pr_env#1") && !nvHeldByPl("pr_env#1") ? "pr_env#1" : PKDEF["pr_cpurse#1"] && nvFind("pr_cpurse#1") ? "pr_cpurse#1" : null; if (!env) return;
+  var env = nvShopSrc(), K = NV["كريم نجيم"];
+  if (!env && K && !K.away && (nvHas(K, "pr_wallet#1") || nvAtHome("pr_wallet#1")) && nvCashOf("pr_wallet#1") >= 200) env = "pr_wallet#1";
+  if (!env) { if (!S.day.noEnv) { S.day.noEnv = 1; S.day.shop = 1; nvMem(S, "anom", "لم أجد ظرف المصروف ولا نقودًا أتسوق بها اليوم.", { s: 0.6 }); S.b.puzzle = nvC(S.b.puzzle + 5); } return; }
   nvShopBuy(S, { list: lid, env: env }); nvShopStore(S, true); S.day.shop = 1; S.lastShop = absMin();
   var left = nvListL(lid).filter(function (q) { return !q.done; });
   if (!left.length) { var P = typeof frPos == "function" ? frPos(lid) : null; [0, 1].forEach(function (d) { FUC.frNote.s[d].slots = FUC.frNote.s[d].slots.filter(function (z) { return z != lid; }); }); if (P) frLeft().push([P[0], P[1], P[2], P[3] || ""]); delete fuSt(lid).fN; delete FR_DEF[lid]; fuSt(lid).cr = 1; nvPut(lid, "ktTrash", 0); fuClearCache("ktFridge"); }
@@ -2728,7 +2938,7 @@ function nvSimEnter(S, bk, t, d0) {
   else if (k == "sewM" || k == "sewA") { var th = nvAllIn("prSew", function (z) { return /^pr_th_/.test(z) && (hmAmt(z) || 0) > 4; })[0]; if (th) hmUse(th, 4); B.mood = nvC(B.mood + 5); D.sew = (D.sew || 0) + 25; }
   else if (k == "water") { var any = 0; if (FUS.prPlW != null && FUS.prPlW < 0.75) { FUS.prPlW = 1; any = 1; } if (FUS.lvPlW != null && FUS.lvPlW < 0.75) { FUS.lvPlW = 1; any = 1; } if (any) nvMem(S, "act", "سقيتُ النباتات.", { s: 0.08 }); }
   else if (k == "wash") { if (nvWashDay(d0) || nvLaundryN() >= 9) nvSimLaundry(S); }
-  else if (k == "shop") { var tm = nvTm(t); if (!D.shop && tm >= 480 && tm < 1260) { var LL = nvListL().filter(function (q) { return !q.done && NV_BUY[nvBuyKey(q.k)]; }); if (LL.length >= NVD.shopMin || LL.some(function (q) { return NV_ESS[q.k]; })) nvSimShop(S); } }
+  else if (k == "shop") { var tm = nvTm(t); if (!D.shop && tm >= 480 && tm < 1260) { var LL = nvListL().filter(function (q) { return !q.done && NV_BUY[nvBuyKey(q.k)] && nvStillNeed(q.k); }); if (LL.length >= NVD.shopMin || LL.some(function (q) { return NV_ESS[q.k]; })) nvSimShop(S); } }
   else if (k == "bridge") { B.stress = nvC(B.stress - 10); B.mood = nvC(B.mood + 5); nvMem(S, "act", "تمشيتُ ليلًا عند جسر الحديد.", { s: 0.15 }); }
   else if (k == "nap") { B.energy = nvC(B.energy + 15); B.sleep = nvC(B.sleep + 12); }
   else if (k == "eve" || k == "news" || k == "cartoon") { B.social = nvC(B.social + 8); B.mood = nvC(B.mood + 3); }
@@ -2884,7 +3094,7 @@ function nvPlaceNow(S) {
   var at = blk && blk.at;
   if (blk && blk.work && at == "cart") {
     nvTeleport(S, "door"); S.job = nvJumpTo(S, nvJobCart(S, nvTm(blk.b)), "يفتح عربة الفلافل"); S.job.blk = blk.k;
-    var T = nvCartSpot(); if (T) { e.x = T.x; e.y = T.y; e.floor = 0; e.lx = e.x; e.ly = e.y; }
+    var T = nvCartSpot(); if (T) { nvStand(e); e.x = T.x; e.y = T.y; e.floor = 0; e.lx = e.x; e.ly = e.y; nvCartIn(e); }
     if (!NV_CART) NV_CART = { on: 1, t: now, by: S.name }; return;
   }
   if (blk && blk.k == "friday" && D.done.friday) {
@@ -2946,6 +3156,7 @@ function nvTags(S, c) {
   if (W.rain || W.snow || W.storm) T.badwx = 1;
   if (W.id == "sun" || (T.clear && (pt == "morn" || pt == "noon" || pt == "aft"))) T.sun = 1;
   var dw = nvDow(now); T["d" + dw] = 1; if (dw == 5) T.fri = 1; if (dw == 6) T.sat = 1; if (dw <= 4) T.sch = 1; else T.wkend = 1; if (dw == 4) T.thu = 1;
+  if (dw <= 4) { if (tm < 475) T.spre = 1; else if (tm < 645) T.sin = 1; else T.sdone = 1; }   // قبل الدوام، أثناءه، بعده
   if (B) {
     if (B.mood > 66) T.happy = 1; if (B.mood < 36) T.sad = 1; if (B.sleep < 30 || B.energy < 28) T.tired = 1; if (B.hunger < 32) T.hungry = 1; if (B.stress > 66) T.stress = 1; if (B.puzzle > 50) T.puz = 1;
     var R = nvRel(S, NV_ST); if (R.c > 72) T.close = 1; if (R.a > 45) T.annoy = 1; if (R.a > 70) T.angry = 1;
@@ -2989,7 +3200,8 @@ function nvLine2(S, key, c) {
     var txt = L.f ? L.f(S, c, T) : L.x;
     if (!txt) { fresh = fresh.filter(function (k) { return k != pick; }); if (!fresh.length) return ""; continue; }
     if (S) { H.push(pick); var cap = Math.max(1, Math.min(8, Math.floor(P.length * 0.6))); while (H.length > cap) H.shift(); }
-    return nvFill(S, txt, c);
+    var out = nvFill(S, txt, c); if (S) { S._lk = key; S._lx = out; S._lc = c; }
+    return out;
   }
   return "";
 }
@@ -3014,6 +3226,22 @@ function nvDef(n) {
     w[0] = "ال" + w[0]; return w.join(" ");
   }).join(" و");
 }
+// اسم غرض معرّفًا: «سترة رسمية» ← «السترة الرسمية»، «علبة أقلام رصاص» ← «علبة أقلام الرصاص»، «مفرش دانتيل أبيض» ← «مفرش الدانتيل الأبيض»
+var NV_ADJ = /^(جاف|سائل|لاصق|شفاف|مستعمل|مستعملة|صغير|صغيرة|كبير|كبيرة|مجمدة|مجمّدة|مجفف|مجفّف|مكرمشة|مثلث|مثلثة|مكسور|مكسورة|منقوش|منقوشة|مطرز|مطرزة|مشجر|مشجرة|حاسبة|متقاطعة|غامق|فاتح|قديم|قديمة|جديد|جديدة|طويل|طويلة|قصير|قصيرة|سادة|واحد|بيضاء|سوداء|حمراء|خضراء|صفراء|زرقاء|أبيض|أسود|أحمر|أخضر|أصفر|أزرق)$/;
+var NV_NOTADJ = /^(شاي|جلي|كاري|حلي|قلي|أحذية|هوية|أغطية|أدوية|أوعية|أودية)$/;
+function nvIsAdj(w) { return NV_ADJ.test(w) || (/ي$|ية$/.test(w) && !NV_NOTADJ.test(w)); }
+function nvDefIt(n) {
+  n = String(n || "").replace(/\s*\(.*$/, "").trim(); if (!n) return "";
+  var w = n.split(/\s+/);
+  if (/[0-9]|سنت|دولار/.test(n) || w.some(function (q, i) { return (i > 0 && /^ال/.test(q)) || /^(ليلى|أمير|نادين|ستيفن)$/.test(q); })) return n;
+  if (/^ال/.test(w[0])) return n;
+  if (n == "بيكنج باودر") return "البيكنج باودر";
+  var tail = []; for (var t = 1; t < w.length; t++) if (/^(بم|مع$|على$|في$)/.test(w[t])) { tail = w.slice(t); w = w.slice(0, t); break; }
+  var a = 1; while (a < w.length && !nvIsAdj(w[a])) a++;
+  var head = w.slice(0, a), adj = w.slice(a);
+  head[head.length - 1] = "ال" + head[head.length - 1];
+  return head.concat(adj.map(function (q) { return "ال" + q; })).concat(tail).join(" ");
+}
 var NV_FILL = {
   o: function (S, c) { return nvKin(S, c.o || NV_ST); },
   O: function (S, c) { return nvYa(nvVoc(S, c.o || NV_ST)); },
@@ -3028,6 +3256,7 @@ var NV_FILL = {
   y: function (S, c) { return c.y == null ? "" : String(c.y); },
   n: function (S, c) { return c.n == null ? "" : String(c.n); },
   it: function (S, c) { return c.it || "ذلك"; },
+  itd: function (S, c) { return c.it ? nvDefIt(c.it) : "ذلك"; },
   pl: function (S, c) { return c.pl || "هناك"; },
   T: function () { return String(Math.round(tempOut())); },
   wx: function () { return nvWxCache().n; },
@@ -3100,7 +3329,7 @@ nvLs("unflushed2", {
 // ---- الطعام ----
 nvLs("mealCall", {
   layla: ["[m_bf] الفطور جاهز! تعالوا يا أولاد!", "[m_lunch] الغداء جاهز! هيا قبل أن يبرد!", "[m_dinner] العشاء جاهز يا جماعة!", "يا أولاد! {m} جاهز، تعالوا!",
-    "[m_lunch cold] الغداء ساخن، تعالوا قبل أن يبرد في هذا البرد!", "[m_bf sch] الفطور! بسرعة قبل أن تتأخروا عن المدرسة!", "[m_bf wkend] الفطور جاهز… انهضوا، اليوم عطلة لكن الخبز لا ينتظر!",
+    "[m_lunch cold] الغداء ساخن، تعالوا قبل أن يبرد في هذا البرد!", "[m_bf spre] الفطور! بسرعة قبل أن تتأخروا عن المدرسة!", "[m_bf wkend] الفطور جاهز… انهضوا، اليوم عطلة لكن الخبز لا ينتظر!",
     "[m_dinner] يا أبا أمير، يا أولاد، العشاء على الطاولة!", "[m_lunch] ستيفن، نادين، أمير! الغداء!", "{m} جاهز! من يتأخر يأكله باردًا!"],
   karim: ["يا جماعة، {m} جاهز! من يتأخر لن يجد شيئًا!", "تعالوا! {m} جاهز والرائحة تفتح النفس!", "[m_bf] الفطور يا أولاد! هيا، البركة في البكور!", "يا أولاد! إلى الطاولة!"],
   amir: ["{m} جاهز.", "الطعام جاهز، تعالوا."],
@@ -3345,7 +3574,7 @@ nvLs("r_gm", {
   karim: ["صباح النور يا بني!", "صباح الخير والبركة يا ستيفن!", "[rain] صباح النور! صباح ممطر مبارك.", "[cold] صباح النور يا بني، البس جيدًا، الجو بارد اليوم.", "[fri] صباح النور يا بني، جمعة مباركة!", "[tired] صباح النور… لم أشبع نومًا بعد.", "صباح الورد يا ستيفن!", "[snow] صباح النور! انظر إلى الثلج يا بني، سبحان الله!", "[hot] صباح النور، سيكون يومًا حارًا، اشرب ماءً كثيرًا."],
   layla: ["صباح النور يا حبيبي.", "صباح الخير يا ستيفن، هل نمتَ جيدًا؟", "[sch] صباح النور، أسرع، الفطور على الطاولة.", "[cold] صباح النور يا حبيبي، البس شيئًا دافئًا.", "[rain] صباح النور، إنها تمطر، خذ ما يقيك المطر إن خرجت.", "صباح النور يا روحي.", "[fri] صباح النور يا حبيبي، جمعة مباركة.", "[fog] صباح النور، الضباب كثيف اليوم، انتبه إن خرجت."],
   amir: ["صباح النور.", "صباح الخير.", "[tired] صباح… الخير. لم أنم كفاية.", "[sch] صباح النور. عندي محاضرة باكرة.", "صباح النور يا ستيفن."],
-  nadine: ["صباح النور يا ستيفن!", "صباح الخير! تعرف ماذا حلمتُ الليلة؟", "[sch] صباح النور… لا أريد أن أذهب إلى المدرسة!", "[wkend] صباح النور! اليوم عطلة!", "[snow] صباح النور! انظر، الثلج!", "[rain] صباح النور! المطر يطرق النافذة، أتسمعه؟", "[tired] صباح… النور… أريد أن أنام أكثر."]
+  nadine: ["صباح النور يا ستيفن!", "صباح الخير! تعرف ماذا حلمتُ الليلة؟", "[spre] صباح النور… لا أريد أن أذهب إلى المدرسة!", "[wkend] صباح النور! اليوم عطلة!", "[snow] صباح النور! انظر، الثلج!", "[rain] صباح النور! المطر يطرق النافذة، أتسمعه؟", "[tired] صباح… النور… أريد أن أنام أكثر."]
 });
 nvLs("r_gmDawn", {
   karim: ["صباح النور يا بني! استيقظتَ باكرًا، ما شاء الله.", "صباح النور، البركة في البكور يا ستيفن."],
@@ -3609,7 +3838,7 @@ nvLs("r_howday", {
   karim: ["[happy] كان يومًا مباركًا والحمد لله.", "[tired] كان يومًا متعبًا يا بني.", "كان يومًا عاديًا، والحمد لله على كل حال.", "[rain] يوم ممطر، والزبائن قليلون، لكن الحمد لله."],
   layla: ["[happy] كان يومًا جميلًا والحمد لله.", "[tired] كان يومًا متعبًا يا حبيبي.", "كان يومًا عاديًا، كالعادة بين المطبخ والخياطة.", "الحمد لله، يوم هادئ."],
   amir: ["[happy] كان يومًا جيدًا.", "[tired] كان يومًا متعبًا.", "كان يومًا عاديًا.", "مر اليوم. هذا كل شيء."],
-  nadine: ["[happy] كان يومًا رائعًا!", "[tired] كان يومًا طويييلًا!", "كان يومًا عاديًا… لكن اسمع!", "[sch] المدرسة كانت… مدرسة."]
+  nadine: ["[happy] كان يومًا رائعًا!", "[tired] كان يومًا طويييلًا!", "كان يومًا عاديًا… لكن اسمع!", "[sdone] المدرسة كانت… مدرسة."]
 });
 nvLs("r_howdayEarly", {
   karim: ["بدأ يومي للتو يا بني، اسألني في المساء!"],
@@ -3709,7 +3938,7 @@ nvLs("r_work", {
   karim: ["[y_sold] الحمد لله، بعتُ اليوم بـ{x} دولار.", "[y_nocart] لم أفتح العربة اليوم يا بني.", "[y_now] العمل ماشٍ والحمد لله، الزبائن يحبون الفلافل الساخنة.", "[rain] المطر يقلل الزبائن، لكن الرزق على الله.", "العمل بخير، الحمد لله. الفلافل لا تخذل صاحبها."],
   layla: ["الخياطة بخير، عندي ثوب يكاد يكتمل.", "البيت عمل لا ينتهي يا حبيبي، لكن الحمد لله.", "[y_wash] اليوم يوم الغسيل، الحمد لله أنهيتُ نصفه.", "أعمل في البيت والخياطة، وأنتم أهم عملي."],
   amir: ["[sch] الجامعة متعبة. عندي مشروع كبير.", "[!sch] لا جامعة اليوم، لكن عندي مراجعة.", "الدراسة بخير… أظن.", "عندنا اختبار قريب في الفيزياء.", "المكتبة كانت هادئة اليوم. أحب ذلك."],
-  nadine: ["[sch] المدرسة؟ كانت مملة… إلا حصة الرسم.", "[!sch] لا مدرسة اليوم! يا سلام!", "ثانوية الصفصاف كبيرة، وأنا أحب صفي.", "المعلمة مدحت رسمتي اليوم!", "عندنا واجب كثير في الرياضيات."]
+  nadine: ["[sdone] المدرسة؟ كانت مملة… إلا حصة الرسم.", "[!sch] لا مدرسة اليوم! يا سلام!", "ثانوية الصفصاف كبيرة، وأنا أحب صفي.", "المعلمة مدحت رسمتي اليوم!", "عندنا واجب كثير في الرياضيات."]
 });
 nvLs("r_hw", {
   karim: ["واجباتي؟ العربة، والصلاة، وأنتم!", "لا واجبات عندي يا بني، إلا أن أراك تصلي."],
@@ -4112,10 +4341,10 @@ nvLs("odd_inMyBed", {
   nadine: ["ستيفن! هذا سريري! انهض! ستجعّد غطائي!", "اخرج من سريري! إنه لي!", "ستيفن! هذا سرير أميرة، لا سرير ولد!"]
 });
 nvLs("odd_myItem", {
-  karim: ["هذا {it} يا بني… لا بأس، لكن أعده إلى مكانه.", "{it}؟ ماذا تريد به يا بني؟", "انتبه لـ{it} يا بني، أحتاجه."],
-  layla: ["حبيبي، هذا {it}، أعده إلى مكانه بعد أن تنتهي.", "{it}؟ ماذا تريد به يا حبيبي؟", "انتبه يا حبيبي، هذا {it}."],
-  amir: ["هذا {it}. أعده بعد أن تنتهي.", "ستيفن، هذه أغراضي.", "{it}؟ لماذا تأخذه؟"],
-  nadine: ["ستيفن! هذا {it}! أعده!", "هذا لي! أعده! أعده!", "لماذا أخذتَ {it}؟ إنه لي!"]
+  karim: ["{itd}؟ هذا لي يا بني… لا بأس، لكن أعده إلى مكانه.", "{itd}؟ ماذا تريد به يا بني؟", "انتبه إلى {itd} يا بني، أحتاجه."],
+  layla: ["حبيبي، {itd} هذا لي، أعده إلى مكانه بعد أن تنتهي.", "{itd}؟ ماذا تريد به يا حبيبي؟", "انتبه يا حبيبي، {itd} هذا لي."],
+  amir: ["{itd} هذا لي. أعده بعد أن تنتهي.", "ستيفن، هذه أغراضي.", "{itd}؟ لماذا تأخذه؟"],
+  nadine: ["ستيفن! {itd} هذا لي! أعده!", "هذا لي! أعده! أعده!", "لماذا أخذتَ {itd}؟ إنه لي!"]
 });
 nvLs("odd_letters", { nadine: ["دفتر رسائلي! ستيفن! هذه أسرار! أعده الآن!", "لا تقرأه! أرجوك! أعده!", "ستيفن! هذا دفتري الخاص! لا أحد يقرؤه!"] });
 nvLs("odd_fatherChair", {
@@ -4243,9 +4472,9 @@ nvLs("obs_lightOn", { nadine: ["شكرًا ستيفن! النور أفضل!", "�
 // ---------------------------------------------------------------------
 nvLs("g_morning", {
   karim: ["صباح الخير يا بني!", "صباح الخير يا ستيفن، هل نمتَ جيدًا؟", "[cold] صباح الخير يا بني، البس جيدًا، الجو بارد.", "[fri] صباح الخير يا بني، جمعة مباركة!", "صباح الخير يا بطل!", "[rain] صباح الخير! صباح ممطر مبارك يا بني.", "[snow] صباح الخير! انظر إلى الثلج يا بني!"],
-  layla: ["صباح الخير يا حبيبي، الفطور جاهز.", "[sch] صباح الخير يا حبيبي، أسرع، لا تتأخر.", "صباح الخير يا روحي، هل نمتَ جيدًا؟", "[cold] صباح الخير يا حبيبي، البس شيئًا دافئًا.", "[fri] صباح الخير يا حبيبي، جمعة مباركة، لا تنسَ سورة الكهف.", "صباح الخير يا ستيفن، الله يصبحك بالخير."],
+  layla: ["صباح الخير يا حبيبي، الفطور جاهز.", "[spre] صباح الخير يا حبيبي، أسرع، لا تتأخر.", "صباح الخير يا روحي، هل نمتَ جيدًا؟", "[cold] صباح الخير يا حبيبي، البس شيئًا دافئًا.", "[fri] صباح الخير يا حبيبي، جمعة مباركة، لا تنسَ سورة الكهف.", "صباح الخير يا ستيفن، الله يصبحك بالخير."],
   amir: ["صباح الخير.", "صباح الخير يا ستيفن.", "[tired] صباح… الخير.", "[sch] صباح الخير. عندي محاضرة باكرة."],
-  nadine: ["صباح الخير يا ستيفن! حلمتُ حلمًا عجيبًا!", "صباح الخير! هل رأيتَ دبدوبي؟", "[sch] صباح الخير… لا أريد المدرسة!", "[wkend] صباح الخير! اليوم عطلة!", "[snow] صباح الخير! ثلج! ثلج!"]
+  nadine: ["صباح الخير يا ستيفن! حلمتُ حلمًا عجيبًا!", "صباح الخير! هل رأيتَ دبدوبي؟", "[spre] صباح الخير… لا أريد المدرسة!", "[wkend] صباح الخير! اليوم عطلة!", "[snow] صباح الخير! ثلج! ثلج!"]
 });
 nvLs("g_evening", {
   karim: ["مساء الخير يا بني!", "مساء الخير يا ستيفن، كيف كان يومك؟", "[tired] مساء الخير يا بني… يوم طويل.", "مساء الخير والسرور!"],
@@ -4287,8 +4516,8 @@ nvLs("r_salamBack", { karim: ["الله يحفظك يا بني."], layla: ["ال
 // ---------------------------------------------------------------------
 nvLs("gf_morning", {
   all: ["صباح الخير {O}.", "[tired] صباح الخير {O}… لم أنم جيدًا."],
-  karim: ["[o_layla] صباح الخير يا أم أمير، الله يصبحك بالخير.", "[o_nadine] صباح الخير يا أميرة البيت!", "[o_amir] صباح الخير يا دكتور المستقبل!", "[o_nadine sch] صباح الخير يا ابنتي، هيا، المدرسة!"],
-  layla: ["[o_karim] صباح الخير يا أبا أمير، الفطور جاهز.", "[o_nadine sch] صباح الخير يا حبيبتي، هيا، المدرسة!", "[o_amir sch] صباح الخير يا حبيبي، لا تفوّت الحافلة.", "[o_nadine] صباح الخير يا حبيبتي، هل نمتِ جيدًا؟"],
+  karim: ["[o_layla] صباح الخير يا أم أمير، الله يصبحك بالخير.", "[o_nadine] صباح الخير يا أميرة البيت!", "[o_amir] صباح الخير يا دكتور المستقبل!", "[o_nadine spre] صباح الخير يا ابنتي، هيا، المدرسة!"],
+  layla: ["[o_karim] صباح الخير يا أبا أمير، الفطور جاهز.", "[o_nadine spre] صباح الخير يا حبيبتي، هيا، المدرسة!", "[o_amir sch] صباح الخير يا حبيبي، لا تفوّت الحافلة.", "[o_nadine] صباح الخير يا حبيبتي، هل نمتِ جيدًا؟"],
   amir: ["[o_layla] صباح الخير يا أمي.", "[o_karim] صباح الخير يا أبي.", "[o_nadine] صباح الخير يا نادين."],
   nadine: ["[o_karim] صباح الخير يا أبي! هل ستحضر لي فلافل اليوم؟", "[o_layla] صباح الخير يا أمي!", "[o_amir] صباح الخير يا أمير! … هل أنت نائم وأنت تمشي؟"]
 });
@@ -4327,8 +4556,8 @@ nvLs("gf_nightR", { all: ["{وأنت/وأنتِ} من أهله {O}."], nadine: [
 // 37) الرعاية: ليلى (وكريم أحيانًا) تلاحظ جوع ستيفن وبرده ونعاسه وألمه
 // ---------------------------------------------------------------------
 nvLs("care_hungry", {
-  layla: ["[y_food] حبيبي، تبدو جائعًا. في المطبخ {x}.", "هل أكلتَ شيئًا يا ستيفن؟ وجهك شاحب.", "يا حبيبي، لا تنتظر الوجبة وأنت جائع، كُل شيئًا خفيفًا."],
-  karim: ["يا بني، كُل شيئًا، لا تبقَ على معدة فارغة.", "تبدو جائعًا يا بني، اذهب إلى المطبخ."]
+  layla: ["[y_food] حبيبي، تبدو جائعًا. هل أقلي لك بيضتين؟", "هل أنت جائع يا ستيفن؟ وجهك شاحب.", "يا حبيبي، هل أنت جائع؟ أحضّر لك شيئًا تأكله؟", "[y_food] في المطبخ {x} يا حبيبي… هل أنت جائع؟"],
+  karim: ["هل أنت جائع يا بني؟ لا تبقَ على معدة فارغة.", "تبدو جائعًا يا بني، هل تريد أن تأكل شيئًا؟"]
 });
 nvLs("care_cold", {
   layla: ["يا حبيبي، أنت ترتجف! البس معطفك.", "البرد سيمرضك يا ستيفن، البس شيئًا دافئًا.", "حبيبي، أين ملابسك الثقيلة؟ الجو بارد جدًا."],
@@ -4336,7 +4565,7 @@ nvLs("care_cold", {
 });
 nvLs("care_hot", { layla: ["حبيبي، أنت متعرق، اشرب ماءً وخفف ملابسك.", "الحر شديد يا حبيبي، لا تلبس هذا الثقيل."], karim: ["خفف ملابسك يا بني، الجو حار."] });
 nvLs("care_sleepy", { layla: ["عيناك تكادان تنغلقان يا حبيبي، اذهب ونَم.", "حبيبي، أنت متعب، نَم قليلًا."], karim: ["نَم يا بني، تبدو متعبًا.", "عيناك حمراوان يا بني، النوم!"] });
-nvLs("care_thirsty", { layla: ["اشرب ماءً يا حبيبي، شفتاك جافتان.", "حبيبي، هل شربتَ ماءً اليوم؟"], karim: ["اشرب ماءً يا بني."] });
+nvLs("care_thirsty", { layla: ["شفتاك جافتان يا حبيبي، هل أصب لك كأس ماء؟", "حبيبي، هل أنت عطشان؟"], karim: ["هل أنت عطشان يا بني؟ اشرب ماءً."] });
 nvLs("care_hurt", { layla: ["ما بك يا حبيبي؟ هل تؤلمك؟ دعني أرى.", "ستيفن! ماذا حدث لك؟ تعال أرني!"], karim: ["ما بك يا بني؟ هل أصبتَ؟", "تعال يا بني، أرني ما حدث."], nadine: ["ستيفن! هل أنت بخير؟"], amir: ["هل أنت بخير؟"] });
 nvLs("r_careOk", { layla: ["الله يرضى عليك يا حبيبي.", "أحسنت يا روحي."], karim: ["أحسنت يا بني."], amir: ["جيد."], nadine: ["جيد!"] });
 nvLs("r_careFine", { layla: ["أنت تقول «بخير» دائمًا… لكنني أمك، وأعرفك.", "حسنًا يا حبيبي… لكن انتبه لنفسك."], karim: ["بخير؟ حسنًا يا بني، أنت أدرى.", "الرجال يقولون «بخير» دائمًا يا بني!"], amir: ["حسنًا."], nadine: ["متأكد؟"] });
@@ -4519,7 +4748,7 @@ nvLs("r_giveNone", { all: ["ماذا تعطيني؟ يداك فارغتان."], 
 nvLs("r_giveFar", { all: ["لا أستطيع أخذه من هنا. اقترب."], karim: ["اقترب يا بني، يدي لا تصل إليك."], layla: ["اقترب يا حبيبي."], nadine: ["اقترب! لا أصل!"] });
 nvLs("r_giveNo", { all: ["احتفظ به."], karim: ["لا يا بني، ليس الآن."], layla: ["لا يا حبيبي، ليس الآن."], amir: ["لا. ليس الآن."], nadine: ["لا أريده!"] });
 nvLs("r_giveKeep", { all: ["احتفظ به أنت، لا أحتاجه."], layla: ["أبقِه معك يا حبيبي، أو ضعه في مكانه."], nadine: ["لا أحتاجه… احتفظ به."] });
-nvLs("r_giveMine", { all: ["{it}! هذا لي، شكرًا لأنك أعدته."], karim: ["الله يرضى عليك يا بني، كنتُ أبحث عن {it}."], layla: ["الله يرضى عليك يا حبيبي، كنتُ أبحث عن {it}."], amir: ["كنتُ أبحث عنه. شكرًا."], nadine: ["{it}! أين وجدته؟ شكرًا!"] });
+nvLs("r_giveMine", { all: ["{itd}! هذا لي، شكرًا لأنك أعدته."], karim: ["الله يرضى عليك يا بني، كنتُ أبحث عن {itd}."], layla: ["الله يرضى عليك يا حبيبي، كنتُ أبحث عن {itd}."], amir: ["كنتُ أبحث عنه. شكرًا."], nadine: ["{itd}! أين وجدته؟ شكرًا!"] });
 nvLs("r_giveOk", { all: ["شكرًا {V}. سأحتفظ به."], karim: ["شكرًا يا بني، سأحتفظ به."], layla: ["شكرًا يا حبيبي، سأضعه في مكانه."], amir: ["شكرًا. سأحتفظ به."], nadine: ["لي أنا؟ شكرًا!"] });
 // ستيفن يطلب غرضًا
 nvLs("r_askHaveFar", { all: ["{it} معي. تعال خذه."], karim: ["{it} معي يا بني، تعال خذه."], layla: ["{it} معي يا حبيبي، تعال خذه."], nadine: ["{it} معي! تعال!"] });
@@ -4565,6 +4794,600 @@ nvLs("ask_howday", {
   layla: ["كيف كان يومك يا حبيبي؟", "هل كان يومك جيدًا يا روحي؟"],
   amir: ["كيف كان يومك؟"],
   nadine: ["كيف كان يومك؟ يومي كان طويلًا!"]
+});
+
+// ---- بنك 9: أجوبة الشخصيات على «نعم/لا/حسنًا/لا أدري» بعد أسئلتها وعروضها ودعواتها ----
+// سؤال «ماذا/لماذا/أين…» أجابه ستيفن بـ«نعم» أو «لا»
+nvLs("q_whYN", {
+  karim: ["«نعم»؟ سألتك: {x} يا بني!", "هذا ليس جوابًا يا بني. {x}", "ها ها! «نعم» على ماذا؟ سألتك: {x}"],
+  layla: ["يا حبيبي، سألتك: {x}", "«نعم»؟ هذا ليس جوابًا يا روحي… {x}", "حبيبي، أجبني جيدًا: {x}"],
+  amir: ["هذا ليس جوابًا.", "سألتك: {x}", "…«نعم» ليست جوابًا عن هذا."],
+  nadine: ["«نعم» ماذا؟ سألتك: {x}", "هذا ليس جوابًا! {x}", "ها؟ أنت لا تسمعني! {x}"]
+});
+nvLs("q_whIdk", {
+  karim: ["لا تدري؟ حسنًا يا بني، فكّر ثم أخبرني.", "لا تدري… لا بأس يا بني."],
+  layla: ["لا تدري يا حبيبي؟ حسنًا، لا بأس.", "حسنًا يا روحي، إن تذكّرتَ فأخبرني."],
+  amir: ["حسنًا.", "لا بأس."],
+  nadine: ["لا تدري؟ غريب!", "أنت لا تدري أبدًا!"]
+});
+nvLs("q_whNone", {
+  karim: ["لا شيء؟ حسنًا يا بني.", "لا شيء… كما تقول."],
+  layla: ["لا شيء يا حبيبي؟ حسنًا.", "متأكد؟ حسنًا يا روحي."],
+  amir: ["حسنًا.", "لا شيء إذن."],
+  nadine: ["لا شيء؟ أنت تخفي شيئًا!", "حسنًا… لا شيء."]
+});
+// سؤال «هل…؟»
+nvLs("q_ynYes", {
+  karim: ["حسنًا يا بني.", "جيد يا بني، جيد.", "[t_tired] إذن ارتح قليلًا يا بني، لا تُتعب نفسك.", "[t_ate] الحمد لله، بالهناء يا بني.", "[t_prayed] تقبّل الله يا بني، هكذا أحب أن أسمع.", "[t_school] أحسنت يا بني، العلم نور.", "[t_slept] الحمد لله.", "[t_cold] البس شيئًا دافئًا إذن يا بني.", "[t_hot] اشرب ماءً وخفف ملابسك يا بني.", "[t_heard] جيد. إذن افعل ما قلته لك.", "[t_love] ها ها! وأنا أحبك أكثر يا بني.", "[t_sure] حسنًا، أصدقك يا بني.", "[t_hungry] إذن كُل شيئًا يا بني، المطبخ مليء بالخير."],
+  layla: ["حسنًا يا حبيبي.", "الحمد لله يا روحي.", "[t_tired] ارتح يا حبيبي، سأتركك تنام قليلًا.", "[t_ate] بالهناء والشفاء يا حبيبي.", "[t_prayed] تقبّل الله منك يا حبيبي.", "[t_school] ما شاء الله عليك يا روحي.", "[t_slept] الحمد لله، نوم العافية.", "[t_cold] البس معطفك إذن يا حبيبي، لا تمرض.", "[t_hot] اشرب ماءً باردًا يا حبيبي.", "[t_heard] جيد يا حبيبي.", "[t_love] وأنا أحبك أكثر من الدنيا يا روحي.", "[t_sure] حسنًا يا حبيبي، أصدقك.", "[t_hurt] أين يؤلمك يا حبيبي؟ اجلس ودعني أرى."],
+  amir: ["حسنًا.", "جيد.", "[t_tired] نَم إذن.", "[t_ate] جيد.", "[t_prayed] تقبّل الله.", "[t_school] جيد. استمر.", "[t_heard] جيد.", "[t_love] …وأنا أيضًا. لا تخبر أحدًا.", "[t_sure] حسنًا."],
+  nadine: ["حسنًا!", "رائع!", "[t_tired] أنت متعب دائمًا!", "[t_ate] ماذا أكلت؟ لم تترك لي شيئًا؟", "[t_prayed] وأنا أيضًا صليت!", "[t_school] أنت شاطر إذن!", "[t_love] وأنا أحبك! كثيرًا!", "[t_heard] جيد! إذن لا تنسَ!", "[t_sure] حسنًا، أصدقك… ربما."]
+});
+nvLs("q_ynNo", {
+  karim: ["حسنًا يا بني.", "لا؟ كما تقول.", "[t_ate] لم تأكل؟ لا يصح يا بني، كُل شيئًا الآن!", "[t_prayed] لم تصلِّ؟ قم الآن يا بني، الصلاة قبل كل شيء.", "[t_school] لا؟ يا بني، الدراسة قبل كل شيء.", "[t_slept] لم تنم جيدًا؟ نَم الليلة مبكرًا يا بني.", "[t_heard] إذن اسمعني جيدًا هذه المرة يا بني.", "[t_love] ها ها! أعرف أنك تمزح!", "[t_tired] جيد، إذن ساعدني قليلًا!", "[t_hungry] حسنًا، لكن لا تنسَ أن تأكل يا بني."],
+  layla: ["حسنًا يا حبيبي.", "لا؟ كما تريد يا روحي.", "[t_ate] لم تأكل؟! تعال، لا يصح أن تبقى بلا طعام.", "[t_prayed] قم صلِّ يا حبيبي قبل أن يفوت الوقت.", "[t_school] لا بأس يا حبيبي، المهم أن تحاول.", "[t_slept] يا حبيبي… نَم الليلة مبكرًا.", "[t_love] تمزح معي؟ أعرف أنك تحبني.", "[t_hungry] حسنًا يا حبيبي، إن جعتَ فأخبرني.", "[t_hurt] الحمد لله… لكن إن آلمك شيء فأخبرني."],
+  amir: ["حسنًا.", "لا؟ حسنًا.", "[t_ate] كُل شيئًا. لا تكن مثلي.", "[t_prayed] صلِّ الآن إذن.", "[t_school] حاول مرة أخرى.", "[t_love] …حسنًا. لم أسأل جادًا.", "[t_tired] جيد."],
+  nadine: ["حسنًا!", "لا؟ لماذا؟", "[t_ate] لم تأكل؟ سأخبر أمي!", "[t_prayed] سأخبر أبي!", "[t_love] لا تحبني؟! سأزعل منك!", "[t_school] ولا أنا! ها ها!"]
+});
+nvLs("q_ynIdk", {
+  karim: ["لا تدري يا بني؟ كيف لا تدري؟", "فكّر يا بني ثم أجبني."],
+  layla: ["لا تدري يا حبيبي؟ حسنًا…", "يا روحي، كيف لا تدري؟"],
+  amir: ["لا تدري؟ حسنًا.", "…غريب."],
+  nadine: ["كيف لا تدري؟!", "أنت لا تدري شيئًا اليوم!"]
+});
+// عرض («هل تريد…؟»)
+nvLs("q_offerYes", {
+  karim: ["حاضر يا بني!", "تكرم عيونك يا بني.", "على عيني يا بني!"],
+  layla: ["حاضر يا حبيبي.", "من عيوني يا روحي.", "حالًا يا حبيبي."],
+  amir: ["حسنًا.", "لحظة."],
+  nadine: ["حسنًا! انتظر!", "رائع! حالًا!"]
+});
+nvLs("q_offerNo", {
+  karim: ["كما تريد يا بني.", "حسنًا يا بني، أنت أدرى."],
+  layla: ["كما تريد يا حبيبي.", "حسنًا يا روحي، إن احتجتَ شيئًا فأنا هنا."],
+  amir: ["حسنًا.", "كما تريد."],
+  nadine: ["حسنًا… كما تريد.", "لماذا لا؟ حسنًا!"]
+});
+nvLs("q_offerIdk", {
+  karim: ["فكّر وأخبرني يا بني.", "لا تدري؟ إذن نعم! ها ها!"],
+  layla: ["فكّر يا حبيبي، وأنا هنا.", "إن أردتَ فأخبرني يا روحي."],
+  amir: ["أخبرني حين تقرر.", "حسنًا."],
+  nadine: ["قرّر بسرعة!", "نعم أو لا؟ قل!"]
+});
+// دعوة («تعال…»)
+nvLs("q_invYes", {
+  karim: ["هيا يا بني، أنتظرك.", "أنا هنا يا بني."],
+  layla: ["أنتظرك يا حبيبي.", "هيا يا روحي."],
+  amir: ["حسنًا، أنا هنا.", "تعال."],
+  nadine: ["هيا! بسرعة!", "أنتظرك! لا تتأخر!"]
+});
+nvLs("q_invNo", {
+  karim: ["حسنًا يا بني، كما تريد.", "لا؟ حسنًا يا بني."],
+  layla: ["حسنًا يا حبيبي.", "كما تريد يا روحي."],
+  amir: ["حسنًا.", "كما تريد."],
+  nadine: ["أنت لا تريد أن تلعب معي أبدًا!", "حسنًا… سأبقى وحدي.", "لماذا؟! حسنًا."]
+});
+nvLs("q_sitYes", {
+  karim: ["اجلس يا بني، المكان واسع.", "تعال اجلس بجانبي يا بني."],
+  layla: ["اجلس يا حبيبي.", "تعال اجلس بجانبي يا روحي."],
+  amir: ["اجلس.", "حسنًا، اجلس."],
+  nadine: ["هنا! بجانبي!", "اجلس هنا! الحلقة بدأت!"]
+});
+nvLs("q_helpYes", {
+  karim: ["بارك الله فيك يا بني، تعال.", "هكذا الرجال! تعال يا بني."],
+  layla: ["الله يرضى عليك يا حبيبي، تعال.", "تعال يا روحي، أحتاج يدك."],
+  amir: ["تعال إذن.", "جيد، تعال."],
+  nadine: ["رائع! تعال!", "أنت أفضل أخ! تعال!"]
+});
+nvLs("q_joinSit", {
+  karim: ["أهلًا يا بني، الجلسة معك أحلى.", "هكذا! العائلة معًا."],
+  layla: ["الحمد لله، جلستك تريحني يا حبيبي.", "أهلًا يا روحي."],
+  amir: ["…أهلًا.", "جيد."],
+  nadine: ["أخيرًا! انظر، انظر!", "هيه! جلستَ معي! انظر إلى هذه!"]
+});
+nvLs("q_helpCame", {
+  karim: ["بارك الله فيك يا بني. أمسك هذه.", "هكذا أحب أن أراك يا بني!"],
+  layla: ["الله يرضى عليك يا حبيبي، ناولني ذلك.", "يدك خفيفة يا روحي، شكرًا لك."],
+  amir: ["شكرًا.", "جيد. أمسك هنا."],
+  nadine: ["شكرًا! أنت أفضل أخ!", "هيا! معًا أسرع!"]
+});
+nvLs("q_came", {
+  karim: ["أهلًا يا بني.", "[k_look] انظر يا بني!", "ها أنت ذا يا بني."],
+  layla: ["أهلًا يا حبيبي.", "[k_look] انظر يا روحي.", "تعال يا حبيبي، قرّب."],
+  amir: ["أهلًا.", "[k_look] انظر."],
+  nadine: ["أخيرًا!", "[k_look] انظر! جميلة؟", "جئتَ!"]
+});
+nvLs("q_noShow", {
+  karim: ["قلتَ نعم ولم تأتِ يا بني!", "[k_sand] أين ذهبت يا بني؟ الشطيرة بردت!", "يا بني، ما زلتُ أنتظرك!"],
+  layla: ["حبيبي، ما زلتُ أنتظرك.", "[k_help] نسيتني يا حبيبي؟ ما زلتُ أنتظرك.", "قلتَ نعم يا روحي… ولم تأتِ."],
+  amir: ["لم تأتِ.", "…حسنًا، لا تأتِ."],
+  nadine: ["[k_sit] قلتَ إنك ستجلس معي! كاذب!", "ستيفن! لم تأتِ!", "أنت تقول نعم ولا تأتي أبدًا!"]
+});
+// كريم وشطيرة الفلافل
+nvLs("q_sandYes", { karim: ["لحظة يا بني، ألفّها لك ساخنة!", "سأضع لك طحينة زيادة يا بني!", "خذ يا بني، من أول الطبخة!"] });
+nvLs("q_sandFar", { karim: ["تعال إلى العربة يا بني، ألفّها لك!", "سألفّها الآن، تعال خذها يا بني!"] });
+nvLs("q_sandGive", { karim: ["تفضل يا بني، بالهناء!", "كُلها وهي ساخنة يا بني!", "هذه على حساب أبيك! ها ها!"] });
+nvLs("q_sandHome", { karim: ["الفلافل في العربة يا بني، ليست هنا.", "غدًا عند العربة ألفّ لك واحدة يا بني."], all: ["الفلافل عند أبي في العربة."] });
+// إطعام ستيفن
+nvLs("q_feedYes", {
+  layla: ["حاضر يا حبيبي، سأقلي لك بيضتين.", "الآن يا روحي، دقائق وأحضّر لك شيئًا تأكله.", "لا تبقَ جائعًا يا حبيبي، سأحضّر لك شيئًا حالًا."],
+  karim: ["حاضر يا بني، سأقلي لك بيضتين على طريقة أبيك!", "تعال يا بني، أبوك يطبخ لك الآن!"]
+});
+nvLs("q_feedBusy", { layla: ["أنا أحضّر لك الآن يا حبيبي، لحظة.", "دقيقة يا حبيبي، البيض على النار."], karim: ["أطبخ لك الآن يا بني، اصبر!"] });
+nvLs("q_feedLater", { layla: ["حبيبي، أنهي ما بيدي وأحضّر لك.", "لحظة يا حبيبي، بعد قليل."], karim: ["بعد قليل يا بني.", "انتظر قليلًا يا بني."], all: ["بعد قليل."] });
+nvLs("q_feedHeard", { layla: ["ستيفن جائع؟ سأحضّر له شيئًا!", "حاضر، سأحضّر لك شيئًا يا حبيبي!"], karim: ["جائع يا بني؟ أبوك يطبخ لك!"] });
+nvLs("q_feedTell", {
+  amir: ["[y_mom] أمي! ستيفن جائع.", "[y_dad] أبي، ستيفن جائع."],
+  nadine: ["[y_mom] أمي! ستيفن جائع!", "[y_dad] أبي! ستيفن جائع!"],
+  all: ["سأخبرهم."]
+});
+nvLs("q_feedReady", {
+  layla: ["الصحن على الطاولة يا حبيبي، كُل وهو ساخن.", "قليتُ لك بيضتين يا حبيبي، الصحن على الطاولة.", "تعال يا حبيبي، البيض جاهز على الطاولة. بالهناء."],
+  karim: ["البيض جاهز يا بني! على الطاولة، كُل وهو ساخن!", "قليتُ لك بيضتين يا بني، على طريقة أبيك!"]
+});
+nvLs("q_feedPan", { layla: ["لم أجد صحنًا نظيفًا يا حبيبي، البيض في المقلاة على الرخامة.", "البيض في المقلاة يا حبيبي، اغرفه بصحن."], karim: ["البيض في المقلاة يا بني، لا صحون نظيفة!"] });
+nvLs("q_feedAlt", { layla: ["البيض نفد يا حبيبي، وضعتُ لك {x} على الطاولة.", "لا بيض في الثلاجة يا روحي، لكن على الطاولة {x}."], karim: ["لا بيض يا بني! على الطاولة {x}، كُل."] });
+nvLs("q_feedNone", { layla: ["يا حبيبي… لا شيء في المطبخ! كتبتُ ما نحتاجه على ورقة الثلاجة.", "المطبخ فارغ يا حبيبي، سأشتري غدًا إن شاء الله."], karim: ["المطبخ فارغ يا بني! سنشتري إن شاء الله."] });
+nvLs("q_askMom", { amir: ["[y_tea] اطلب من أمي.", "لا أعرف أن أعمل الشاي مثلها."], nadine: ["[y_tea] أنا لا يُسمح لي بالموقد! اطلب من أمي!", "سأخبر أمي!"], all: ["اطلب من أمي."] });
+// الماء
+nvLs("q_waterYes", { layla: ["حاضر يا حبيبي، كاسة ماء.", "لحظة يا روحي، أصب لك ماءً."], karim: ["حاضر يا بني."], amir: ["حسنًا، لحظة."] });
+nvLs("q_waterGive", { layla: ["تفضل يا حبيبي، اشرب.", "اشرب يا روحي، صحة."], karim: ["خذ يا بني، اشرب."], amir: ["خذ."] });
+nvLs("q_waterTable", { layla: ["الكاسة على الطاولة يا حبيبي.", "حبيبي، وضعتُ لك الماء على الطاولة."], karim: ["الماء على الطاولة يا بني."], amir: ["الماء على الطاولة."] });
+nvLs("q_waterNoGlass", { layla: ["لا كاسات نظيفة يا حبيبي… كلها في الحوض.", "الكاسات كلها وسخة يا حبيبي."], karim: ["لا كاسات نظيفة يا بني!"], amir: ["لا كاسات نظيفة."] });
+nvLs("q_waterSelf", { nadine: ["اشرب من المطبخ! الماء هناك!", "الماء في المطبخ!"], all: ["اشرب من المطبخ."] });
+// نادين ترسم وتلعب وتسأل في الواجب
+nvLs("q_drawYes", { nadine: ["حسنًا! سأرسم لك شيئًا جميلًا! لا تنظر!", "انتظر! سأرسم لك الآن!", "لا تنظر حتى أنتهي!"] });
+nvLs("q_drawDone", { nadine: ["ستيفن! انتهيتُ! رسمتُ لك {x}!", "انظر! هذه لك! {x}!", "رسمتُ لك {x}! هل تعجبك؟"] });
+nvLs("q_playYes", { nadine: ["رائع! سأبدأ أنا!", "هيا! أنا أسأل أولًا!", "حسنًا! خمّن:"] });
+nvLs("q_hwYes", { nadine: ["شكرًا! هذه المسألة صعبة!", "رائع! انظر إلى هذه:", "أخيرًا! هذه:"] });
+nvLs("q_hwQ", { nadine: ["كم يساوي {x}؟", "{x}… كم الجواب؟", "المعلمة تسأل: كم {x}؟"] });
+nvLs("q_hwRight", { nadine: ["صحيح! {x} = {n}! شكرًا يا ستيفن!", "نعم! {n}! أنت عبقري!", "صحيح! سأكتبها الآن!"] });
+nvLs("q_hwWrong", { nadine: ["لا… أظن أنه ليس {n}. سأحسبها مرة أخرى.", "خطأ! ها ها! أنت لا تعرف الرياضيات!", "ليس {n}… المعلمة ستقول خطأ!"] });
+nvLs("q_hwIdk", { nadine: ["ولا أنت؟! سأسأل أمير.", "حتى أنت لا تعرف!"] });
+// «لا أدري» و«لا» عن الحال
+nvLs("q_sadAsk", {
+  layla: ["[y_no] ما بك يا حبيبي؟ أخبرني.", "[y_idk] كيف لا تدري يا روحي؟ ماذا حدث؟", "[y_yes] لماذا يا حبيبي؟ ما الذي يحزنك؟", "حبيبي، أخبر أمك، ما بك؟"],
+  karim: ["[y_no] ما بك يا بني؟ احكِ لأبيك.", "[y_idk] لا تدري؟ اجلس يا بني، ماذا يحدث؟", "[y_yes] لماذا يا بني؟ من أزعجك؟", "يا بني، أخبرني."],
+  amir: ["ماذا حدث؟", "…هل أحد أزعجك؟", "تكلم."],
+  nadine: ["ماذا حدث؟ أخبرني!", "لماذا؟ هل أحد ضربك؟", "ما بك؟"]
+});
+// أجوبة أسئلة الاهتمام بحاله
+nvLs("q_careNotHungry", { layla: ["حسنًا يا حبيبي، لكن لا تنسَ أن تأكل.", "متأكد؟ وجهك شاحب يا روحي…"], karim: ["حسنًا يا بني.", "لا؟ إذن ساعدني في حمل الأكياس! ها ها!"], all: ["حسنًا."] });
+nvLs("q_careNotThirsty", { layla: ["اشرب على أي حال يا حبيبي، الماء صحة.", "حسنًا يا روحي، لكن شفتاك جافتان."], karim: ["الماء لا يضر يا بني، اشرب قليلًا."], all: ["حسنًا."] });
+nvLs("q_careNotSleepy", { layla: ["لستَ نعسانًا؟ عيناك تقولان غير ذلك يا حبيبي.", "حسنًا يا روحي… لكن لا تسهر."], karim: ["ها ها! عيناك تقولان غير ذلك يا بني!", "لا تسهر يا بني، غدًا يوم طويل."], all: ["حسنًا."] });
+nvLs("q_careNot", { layla: ["[y_cold] لا تشعر بالبرد؟ يداك باردتان يا حبيبي!", "[y_hot] حسنًا يا حبيبي، لكن اشرب ماءً.", "حسنًا يا حبيبي."], karim: ["[y_cold] أنت ترتجف يا بني! البس شيئًا.", "[y_hot] أنت تتعرق يا بني!", "حسنًا يا بني."], all: ["حسنًا."] });
+nvLs("q_careHurtYes", { layla: ["اجلس يا حبيبي، دعني أرى أين يؤلمك.", "يا روحي! اجلس، سأحضر لك المسكّن إن احتجتَه."], karim: ["أرني يا بني. اجلس، لا تتحرك كثيرًا.", "تحمّل يا بني، أرني أين."], amir: ["أين؟ أرني.", "اجلس."], nadine: ["سأخبر أمي!", "يؤلمك كثيرًا؟"] });
+
+// ---- بنك 10: المدرسة، والاعتذار عن ذنب بعينه، والأغراض في يد ستيفن ----
+nvLs("sch_late", {
+  layla: ["ستيفن! الساعة {tm}، ستتأخر عن المدرسة يا حبيبي!", "حبيبي، الطلاب يمشون الآن إلى المدرسة، أسرع!", "[rain] خذ معك ما يقيك المطر يا حبيبي، والساعة {tm}، أسرع!"],
+  karim: ["الساعة {tm} يا بني! المدرسة!", "هيا يا بني، لا تتأخر عن الحصة الأولى!", "يا بني، الجرس يدق عند الثامنة، أسرع!"]
+});
+nvLs("sch_home", {
+  layla: ["ستيفن؟! لماذا أنت في البيت؟ أليس عندك دوام؟", "يا حبيبي، الساعة {tm}… لماذا لست في المدرسة؟", "[y_back] عدتَ؟! الدوام لم ينتهِ بعد يا حبيبي! ماذا حدث؟"],
+  karim: ["ستيفن! ماذا تفعل هنا؟ مكانك في المدرسة الآن!", "يا بني، الساعة {tm} ويوم {day}، لماذا لستَ في الصف؟", "[y_back] رجعتَ من المدرسة الآن؟ الدوام ينتهي عند العاشرة وخمس وأربعين!"],
+  amir: ["ألستَ في المدرسة؟", "…اليوم {day}. لماذا أنت هنا؟", "[y_back] رجعتَ مبكرًا؟"],
+  nadine: ["ستيفن؟! لماذا لستَ في المدرسة؟", "سأخبر أبي أنك لم تذهب!"]
+});
+nvLs("sch_sickOk", {
+  layla: ["[y_real] سلامتك يا حبيبي! جبينك حار، ادخل سريرك وسأحضر لك شايًا.", "سلامتك يا روحي… ارتح اليوم، والمدرسة غدًا إن شاء الله.", "يا حبيبي! لماذا لم تقل لي؟ ارتح، سأخبر أباك."],
+  karim: ["[y_real] سلامتك يا بني، تبدو متعبًا حقًا. ارتح اليوم.", "مريض؟ سلامتك يا بني، نَم وارتح."],
+  amir: ["سلامتك. ارتح.", "حسنًا. لن أزعجك."]
+});
+nvLs("sch_sickNo", { karim: ["مريض؟ لا تبدو مريضًا يا بني! هيا، سأمشي معك إلى المدرسة بنفسي.", "حرارتك عادية يا بني، ووجهك سليم. هيا، أوصلك إلى المدرسة."] });
+nvLs("sch_sickDoubt", { layla: ["سلامتك يا حبيبي… لكنك لا تبدو مريضًا. سأخبر أباك.", "مريض؟ جبينك ليس حارًا يا حبيبي… حسنًا، سنرى."], amir: ["…أنت لستَ مريضًا. لكنه شأنك."], nadine: ["أنت لست مريضًا! كاذب!"] });
+nvLs("sch_lie", {
+  karim: ["عطلة؟! اليوم {day} يا بني، والمدرسة مفتوحة! لا تكذب على أبيك. هيا، أوصلك بنفسي.", "لا تكذب يا بني! العطلة الجمعة والسبت. هيا معي."],
+  layla: ["عطلة؟ اليوم {day} يا حبيبي… لا تكذب علي.", "يا حبيبي، أنا أعرف الأيام، اليوم ليس عطلة."],
+  amir: ["اليوم {day}. ليس عطلة.", "…لا تكذب علي على الأقل."],
+  nadine: ["كاذب! أنا كنتُ في المدرسة الآن!"]
+});
+nvLs("sch_skip", {
+  karim: ["لا تريد؟! الدراسة ليست على هواك يا بني! هيا قم، سأمشي معك إلى المدرسة.", "أنا أقف عند العربة من الفجر لتتعلم، وتقول لا أريد؟ هيا معي!"],
+  layla: ["لا يصح يا حبيبي… أبوك سيغضب كثيرًا.", "يا حبيبي، هل حدث لك شيء في المدرسة؟ لماذا لا تريد؟"],
+  amir: ["…أفهمك. لكن اذهب.", "اذهب. صدقني، الغياب أسوأ."],
+  nadine: ["ستكون في مشكلة كبيرة!"]
+});
+nvLs("sch_lateGo", {
+  karim: ["تأخرت؟ لا بأس يا بني، المهم أن تصل. هيا، أمشي معك.", "هيا يا بني، سأوصلك وأكلم المعلم بنفسي."],
+  layla: ["أسرع يا حبيبي، البس واذهب، الحصة الأولى لم تنتهِ.", "يا حبيبي، اذهب الآن، والتأخير أهون من الغياب."],
+  amir: ["اذهب الآن. ما زال هناك وقت.", "اركض."],
+  nadine: ["أسرع!"]
+});
+nvLs("sch_callDad", { layla: ["يا أبا أمير! ستيفن لم يذهب إلى المدرسة!", "يا كريم! تعال، ستيفن في البيت!"] });
+nvLs("sch_dadComes", { karim: ["ستيفن! تعال يا بني، سأمشي معك إلى المدرسة بنفسي.", "هيا يا بني، المدرسة لا تنتظر. أنا معك."] });
+nvLs("esc_wait", { karim: ["هيا يا بني، امشِ بجانبي!", "ستيفن! لا تتأخر، تعال!", "أنا أنتظرك يا بني، هيا!"] });
+nvLs("esc_done", { karim: ["ادخل يا بني، وسأسأل عنك المعلمين.", "وصلنا. ادخل، وانتبه للدرس يا بني.", "هيا ادخل، وبعد الظهر أريد أن أسمع ماذا تعلمت."] });
+nvLs("esc_lost", { karim: ["ستيفن! أين ذهبت؟! حسابك عندي في البيت!", "هرب مني! والله لن أسكت على هذا يا ستيفن!"] });
+// دراسة نادين قبل الدوام وأثناءه
+nvLs("r_studyPre", { nadine: ["لم أذهب بعد! الدوام يبدأ عند الثامنة.", "ما زلتُ هنا! نحن ذاهبان معًا، أنسيت؟", "[!sch] لا مدرسة اليوم! يا سلام!"] });
+nvLs("r_studyIn", { nadine: ["أنا في الدوام الآن… أعني، يجب أن أكون فيه!", "الحصة الثانية الآن! لماذا أنا هنا؟"] });
+// «نذهب معًا إلى المدرسة»
+nvLs("r_goSchoolDay", {
+  nadine: ["[y_pre] نحن ذاهبان إليها أصلًا! عندنا دوام، نمشي معًا!", "[y_pre] طبعًا! نحن في المدرسة نفسها، ننتظر بعضنا عند الباب!", "[y_in] الآن؟ الحصص بدأت! نحن متأخران!", "نحن في المدرسة نفسها يا ستيفن!"],
+  layla: ["[y_pre] أنت ذاهب إليها على أي حال يا حبيبي، الدوام عند الثامنة.", "[y_in] أنت يجب أن تكون فيها الآن يا حبيبي!"],
+  karim: ["[y_pre] أنت ذاهب إليها كل يوم يا بني! امشِ مع أختك.", "[y_in] الآن؟ أنت متأخر أصلًا يا بني!"],
+  amir: ["[y_pre] أنت ذاهب إليها أصلًا.", "[y_in] أنت متأخر عنها أصلًا."]
+});
+nvLs("r_goSchoolOff", {
+  nadine: ["[y_wkend] إلى المدرسة؟ اليوم {day}، عطلة! لماذا؟", "[y_after] الدوام انتهى! لماذا نعود إليها؟", "[y_early] الآن؟ المدرسة مقفلة في هذا الوقت! لماذا؟"],
+  layla: ["[y_wkend] المدرسة؟ اليوم {day} يا حبيبي، لا دوام. لماذا تريد الذهاب؟", "[y_after] الدوام انتهى يا حبيبي، لماذا تعود؟", "[y_early] الآن؟ لا أحد هناك يا حبيبي. لماذا؟"],
+  karim: ["[y_wkend] المدرسة في العطلة؟ ما شاء الله! لماذا يا بني؟", "[y_after] انتهى الدوام يا بني، لماذا تعود؟", "[y_early] في هذا الوقت؟ لماذا يا بني؟"],
+  amir: ["[y_wkend] عطلة اليوم. لماذا؟", "[y_after] الدوام انتهى. لماذا؟", "[y_early] الآن؟ لماذا؟"]
+});
+nvLs("r_whySch_joke", { nadine: ["ها ها! خفتُ أنك جاد!"], layla: ["ها ها، أخفتني يا حبيبي."], karim: ["ها ها! أنت تمزح مع أبيك!"], amir: ["…مضحك."] });
+nvLs("r_whySch_forgot", { nadine: ["نسيتَ شيئًا؟ حسنًا!"], layla: ["حسنًا يا حبيبي، لكن الباب قد يكون مقفلًا."], karim: ["نسيتَ؟ حسنًا يا بني."], amir: ["حسنًا."] });
+nvLs("r_whySch_play", { nadine: ["الفناء! سلة الكرة! حسنًا!", "نلعب في الفناء؟ رائع!"], layla: ["الفناء؟ حسنًا يا حبيبي، لكن لا تتأخر.", "اذهب أنت يا حبيبي، وانتبه لنفسك."], karim: ["اذهب أنت يا بني، أبوك عنده عمل.", "العب يا بني، لكن ارجع قبل المغرب."], amir: ["اذهب أنت."] });
+// الاعتذار عن ذنب بعينه
+nvLs("r_sorryFor", {
+  layla: ["[y_hate] قلتَ إنك تكرهني… ذلك جرحني يا حبيبي. لكنني أمك، أسامحك.", "[y_hate y_fresh] حسنًا يا حبيبي… لا تقل هذه الكلمة مرة أخرى.", "[y_ignore] تجاهلتني حين سألتك… لا بأس يا حبيبي.", "[y_lie] لا تكذب علي مرة أخرى يا حبيبي. أسامحك.", "[y_leave] حسنًا يا حبيبي، أعرف أنك كنتَ متضايقًا.", "[y_rude] حسنًا يا حبيبي… لكن الكلام الجارح لا يُنسى بسرعة.", "[y_many] أسامحك يا حبيبي… لكنك أكثرت اليوم.", "سامحتك يا روحي."],
+  karim: ["[y_hate] تقول لأبيك إنك تكرهه؟ … حسنًا يا بني، أسامحك، لكنها لا تُقال.", "[y_hate y_fresh] الآن تعتذر؟ حسنًا… لا تكررها.", "[y_ignore] حين يكلمك أبوك تجيبه يا بني. أسامحك.", "[y_lie] الكذب عيب يا بني. أسامحك هذه المرة.", "[y_run] هربتَ مني! … حسنًا يا بني، لكن لا تكررها.", "[y_tease] ها ها، حسنًا يا بني.", "[y_many] أسامحك، لكن انتبه لكلامك يا بني.", "حسنًا يا بني، سامحتك."],
+  amir: ["[y_hate] …أعرف أنك لا تقصدها. لا بأس.", "[y_ignore] لا بأس.", "[y_lie] حسنًا. لا تكذب علي.", "[y_tease] لا بأس.", "حسنًا. انسَ الأمر."],
+  nadine: ["[y_hate] قلتَ إنك تكرهني! … حسنًا، أسامحك. لكن قل إنك تحبني!", "[y_ignore] تجاهلتني! حسنًا… أسامحك.", "[y_tease] حسنًا… لكن لا تعيدها!", "[y_lie] كاذب… لكن أسامحك.", "حسنًا! سامحتك!"]
+});
+// الأغراض يعطيها ستيفن
+nvLs("gift_flower", {
+  layla: ["يا روحي! زهرة لي؟ ما أجملها! سأضعها في كأس ماء.", "الله! من أين قطفتها يا حبيبي؟ شكرًا لك.", "زهرة من ابني… هذه أجمل هدية."],
+  karim: ["زهرة لأبيك؟ ها ها! شكرًا يا بني، سأعطيها لأمك.", "ما شاء الله، زهرة! شكرًا يا بني."],
+  amir: ["…زهرة؟ شكرًا. أظن.", "لماذا…؟ حسنًا، شكرًا."],
+  nadine: ["زهرة! لي أنا؟! شكرًا يا ستيفن!", "واااو! سأرسمها! شكرًا!", "أجمل زهرة في الدنيا! شكرًا!"]
+});
+nvLs("gift_underMine", {
+  amir: ["[y_alone] لماذا تعبث بملابسي الداخلية؟ أعطني إياها.", "[y_alone] …ماذا تفعل بسروالي؟ غريب.", "[y_crowd] هـ… هذه… أعطني إياها! لماذا تخرجها هنا؟!", "[y_crowd] ستيفن! أ… أنت… لا أصدق!"],
+  nadine: ["[y_alone] هذه لي! لماذا تحملها؟! أعطني!", "[y_crowd] ستيفن!!! هذه ملابسي! أمامهم؟!"],
+  karim: ["ما هذا يا ولد؟ ملابسي الداخلية؟ أعطني ولا تعبث بأغراضي!"],
+  layla: ["يا حبيبي… هذه ملابسي. أعطني إياها، عيب."]
+});
+nvLs("gift_underSaw", {
+  layla: ["ستيفن! ما هذا؟ عيب يا حبيبي!", "[y_his] لماذا تحمل ملابس {o} الداخلية يا ستيفن؟!"],
+  karim: ["ما هذا يا ولد؟ عيب!", "[y_his] ستيفن! ملابس {o} الداخلية؟! ما هذا الكلام؟"],
+  amir: ["…ماذا يحدث هنا؟", "ستيفن. لا."],
+  nadine: ["إيييه! مقرف!", "ستيفن! هذا مقرف جدًا!"]
+});
+nvLs("gift_underMom", { layla: ["[y_st] ضعها في سلة الغسيل يا حبيبي، لا تعطني إياها بيدي!", "حسنًا يا حبيبي، سأضعها مع الغسيل."] });
+nvLs("gift_underNo", {
+  karim: ["[y_st] ما هذا يا ولد؟! ضعه في الغسيل، لا تعطني إياه!", "لا أريده يا بني! ضعه مكانه."],
+  amir: ["[y_st] لماذا تعطيني سروالك؟ ضعه في الغسيل.", "لا. أعده مكانه."],
+  nadine: ["[y_st] إيييه! لا! مقرف!", "لا أريده! مقرف!"],
+  all: ["لا أريده."]
+});
+nvLs("gift_pegMom", { layla: ["آه، المشبك! كنتُ أبحث عنه. سأعيده إلى الحبل.", "شكرًا يا حبيبي، هذا من حبل الغسيل."] });
+nvLs("gift_peg", {
+  karim: ["مشبك غسيل؟ ماذا أفعل به يا بني؟ ها ها!", "ما هذا؟ أعطه لأمك يا بني."],
+  amir: ["…مشبك غسيل؟ لماذا؟", "ماذا أفعل بهذا؟"],
+  nadine: ["مشبك؟ سأعلقه على شعري! ها ها!", "ماذا أفعل به؟ أعلّق رسماتي؟"],
+  all: ["ماذا أفعل بهذا؟"]
+});
+nvLs("gift_key", {
+  layla: ["[y_mine] مفتاحي! أين وجدته يا حبيبي؟", "مفتاح؟ لماذا تعطيني إياه يا حبيبي؟", "حسنًا يا حبيبي، سأحتفظ به."],
+  karim: ["[y_mine] مفتاحي! الحمد لله، أين كان يا بني؟", "مفتاح؟ حسنًا يا بني، سأحفظه."],
+  amir: ["[y_mine] مفتاح غرفتنا؟ شكرًا.", "مفتاح؟ لماذا أنا؟"],
+  nadine: ["مفتاح! سأحفظه جيدًا! شكرًا!", "[y_mine] مفتاحي؟ شكرًا!"]
+});
+nvLs("gift_money", {
+  karim: ["[y_mine] محفظتي! الحمد لله، أين وجدتها يا بني؟ بارك الله فيك.", "فلوس؟ من أين هذه يا بني؟"],
+  layla: ["[y_mine] الظرف! الحمد لله يا حبيبي، أين كان؟", "فلوس؟ من أين يا حبيبي؟ هل هي لك؟"],
+  amir: ["هذه ليست لي. أعدها مكانها.", "…من أين هذا؟"],
+  nadine: ["فلوس! هل هي لي؟! سأشتري أقلام تلوين!", "فلوس؟ من أين؟"]
+});
+nvLs("gift_sharpNo", { nadine: ["لا! أمي لا تسمح لي بالسكاكين!", "لا أريدها! خطر!"] });
+nvLs("gift_sharp", { layla: ["انتبه يا حبيبي! أعطني إياها من المقبض.", "لا تمشِ بها هكذا يا حبيبي، ستجرح نفسك."], karim: ["انتبه يا بني، من المقبض!", "حسنًا يا بني، لكن السكاكين مكانها المطبخ."], amir: ["انتبه.", "حسنًا. سأعيدها."] });
+nvLs("gift_dirtyMom", { layla: ["هذا وسخ يا حبيبي، سأغسله.", "شكرًا يا حبيبي، ضعه في الحوض المرة القادمة."] });
+nvLs("gift_dirtyNo", { karim: ["هذا وسخ يا بني! ضعه في الحوض."], amir: ["وسخ. ضعه في الحوض."], nadine: ["إيييه! وسخ!"], all: ["هذا وسخ."] });
+nvLs("gift_stCloth", { layla: ["ملابسك يا حبيبي؟ سأضعها في مكانها.", "حسنًا يا حبيبي، سأطويها لك."], karim: ["ملابسك يا بني؟ ضعها في خزانتك!"], amir: ["هذه لك. لماذا تعطيني إياها؟"], nadine: ["لماذا تعطيني ملابسك؟ ها ها!"] });
+// ما في يد ستيفن
+nvLs("held_flower", {
+  layla: ["ما أجمل هذه الزهرة يا حبيبي! من أين قطفتها؟", "زهرة؟ لمن هذه يا روحي؟"],
+  karim: ["زهرة؟ لأمك يا بني؟ ها ها!", "ما شاء الله، زهرة جميلة."],
+  amir: ["…زهرة؟", "لمن هذه؟"],
+  nadine: ["زهرة! هل هي لي؟!", "ستيفن! من أين هذه الزهرة؟ أريد واحدة!"]
+});
+nvLs("held_under", {
+  layla: ["يا حبيبي، لماذا تحمل الملابس الداخلية هكذا؟ ضعها في الغسيل.", "[y_oth] لماذا معك ملابس غيرك الداخلية يا ستيفن؟"],
+  karim: ["ستيفن! لماذا تحمل هذا أمام الناس؟ ضعه مكانه!"],
+  amir: ["[y_oth] …هذا لي؟ لماذا تحمله؟", "ماذا تفعل بهذا؟"],
+  nadine: ["إيييه! لماذا تحمل سروالًا داخليًا؟! مقرف!"]
+});
+nvLs("held_peg", { layla: ["المشبك من حبل الغسيل يا حبيبي، أعده مكانه.", "لماذا تحمل المشبك يا حبيبي؟"], nadine: ["لماذا معك مشبك؟", "سأعلق به رسمتي!"], all: ["لماذا معك مشبك؟"] });
+nvLs("held_key", { layla: ["[y_oth] لماذا معك هذا المفتاح يا حبيبي؟", "مفتاح؟ أي مفتاح هذا يا حبيبي؟"], karim: ["[y_oth] هذا مفتاح غرفتنا يا بني! لماذا معك؟", "مفتاح؟ لا تضيّعه يا بني."], amir: ["[y_oth] لماذا معك ذلك المفتاح؟"], nadine: ["مفتاح! مفتاح ماذا؟"] });
+nvLs("held_money", { karim: ["[y_oth] لماذا معك هذه يا بني؟ هذه محفظتي!", "فلوس؟ لا تضيّعها يا بني."], layla: ["[y_oth] يا حبيبي، هذا مال البيت. لماذا معك؟", "انتبه للفلوس يا حبيبي."], amir: ["[y_oth] …هذه ليست لك.", "فلوس؟"], nadine: ["فلوس! هل نشتري حلوى؟"] });
+nvLs("held_sharp", { layla: ["انتبه يا حبيبي! لا تمشِ بالسكين هكذا!", "ستيفن! السكين إلى الأسفل!"], karim: ["انتبه يا بني، السكين!", "لا تلعب بها يا بني."], amir: ["انتبه."], nadine: ["ستيفن! خطر! أمي!"] });
+nvLs("held_food", { layla: ["بالهناء والشفاء يا حبيبي.", "كُل جالسًا يا حبيبي."], karim: ["بالهناء يا بني!", "اترك لأبيك لقمة! ها ها!"], amir: ["بالهناء."], nadine: ["ماذا تأكل؟ أعطني!", "أريد منه!"] });
+
+// ---- بنك 11: الطرق من الجهة الصحيحة، والأبواب المقفلة ومفاتيحها، والمزلاج، والدخول على ستيفن في الحمام ----
+nvLs("knockFromIn", {
+  layla: ["ستيفن؟ لماذا تطرق الباب من الداخل يا حبيبي؟", "حبيبي، أنت في الداخل… تطرق على من؟", "هل علق الباب يا حبيبي؟ افتحه من عندك.", "ستيفن؟ هل أنت بخير؟ هل تحتاج شيئًا؟"],
+  karim: ["يا بني، أنت في الداخل وتطرق؟ على من تطرق؟", "ستيفن؟ ما بك يا بني؟ هل علق المزلاج؟", "تطرق من الداخل؟ هل تريد شيئًا يا بني؟"],
+  amir: ["…تطرق من الداخل؟", "ستيفن، أنت في الحمام. لماذا تطرق؟", "هل تحتاج شيئًا؟ ورق؟ منشفة؟"],
+  nadine: ["ستيفن؟! لماذا تطرق من الداخل؟ هههه", "من يطرق؟ أنت في الداخل يا ستيفن!", "هل حُبستَ في الحمام؟", "طق طق… من هناك؟ ستيفن في الحمام! هههه"]
+});
+nvLs("knockFromInQ", {
+  layla: ["نحن ننتظرك هنا يا حبيبي، اخرج حين تنتهي.", "أنا خارج الباب يا حبيبي، لا تستعجل… لكن لا تطل.", "لماذا تطرق؟ أنت من في الداخل، ونحن ننتظر!"],
+  karim: ["نحن ننتظرك يا بني! اخرج حين تنتهي.", "تطرق علينا؟ نحن في الصف يا بني!", "يا بني، الطرق لمن هو خارج الباب، لا لمن في الداخل! أسرع."],
+  amir: ["ننتظرك. أسرع.", "…أنا في الصف. لا داعي للطرق."],
+  nadine: ["نحن ننتظرك يا ستيفن! اخرج!", "أنت تطرق علينا؟ نحن من ننتظر!", "ستيفن! اخرج بدل أن تطرق!"]
+});
+nvLs("knockOpen", {
+  layla: ["الباب مفتوح يا حبيبي، ادخل.", "تفضل يا حبيبي، الباب مفتوح.", "لماذا تطرق؟ ادخل، الباب مفتوح."],
+  karim: ["الباب مفتوح يا بني، تفضل.", "ادخل يا بني، لا داعي للطرق والباب مفتوح.", "تفضل، تفضل."],
+  amir: ["مفتوح. ادخل.", "الباب مفتوح يا ستيفن."],
+  nadine: ["ادخل! الباب مفتوح أصلًا!", "الباب مفتوح يا ستيفن!", "تفضل، تفضل! هههه"]
+});
+nvLs("knockLockedKey", {
+  layla: ["لحظة يا حبيبي، الباب مقفل، سأفتحه لك.", "انتظر، المفتاح معي، سأفتح.", "لحظة، الباب مقفل… من أقفله؟ سأفتح الآن."],
+  karim: ["لحظة يا بني، الباب مقفل، سأفتحه.", "انتظر، معي المفتاح.", "لحظة، سأفتح القفل."],
+  amir: ["لحظة. الباب مقفل.", "انتظر، سأفتح."],
+  nadine: ["لحظة! الباب مقفل، المفتاح معي!", "انتظر انتظر! سأفتح!", "من؟ ستيفن؟ لحظة، سأفتح القفل!"]
+});
+nvLs("knockLockedNoKey", {
+  layla: ["الباب مقفل يا حبيبي، وليس معي مفتاحه! من أقفله؟", "لا أستطيع فتحه، الباب مقفل والمفتاح ليس معي.", "ستيفن؟ الباب مقفل من الخارج! هل معك المفتاح؟"],
+  karim: ["الباب مقفل يا بني، وليس معي مفتاحه! من أقفله؟", "مقفل؟! من أقفل علينا الباب؟", "يا بني، الباب مقفل، هل معك المفتاح؟"],
+  amir: ["الباب مقفل. وليس معي المفتاح.", "مقفل. من أقفله؟", "إن كان معك المفتاح فافتح."],
+  nadine: ["الباب مقفل! وليس معي المفتاح!", "أنا محبوسة! من أقفل الباب؟", "ستيفن! هل أنت من أقفل الباب؟ افتح!"]
+});
+nvLs("lockHit", {
+  layla: ["غريب… باب {it} مقفل!", "من أقفل باب {it}؟", "الباب مقفل… أين المفتاح؟"],
+  karim: ["باب {it} مقفل؟ من أقفله؟", "سبحان الله، الباب مقفل!", "مقفل؟ عجيب."],
+  amir: ["…مقفل؟", "من أقفل باب {it}؟", "غريب. الباب مقفل."],
+  nadine: ["الباب مقفل!", "من أقفل باب {it}؟!", "لا يفتح! مقفل!"]
+});
+nvLs("lockKnock", {
+  layla: ["من في الداخل؟ افتح الباب يا حبيبي.", "{O}، الباب مقفل، افتح لي.", "افتح الباب يا حبيبي، هذه أمك."],
+  karim: ["من في الداخل؟ افتح الباب.", "{O}، افتح الباب يا بني.", "الباب مقفل! افتحوا."],
+  amir: ["{o}؟ افتح الباب.", "افتح. أنا أمير."],
+  nadine: ["افتح الباب! أنا نادين!", "{O}! الباب مقفل! افتح!", "من أقفل الباب؟ افتح!"]
+});
+nvLs("keyMissing", {
+  layla: ["مفتاح {it} ليس في مكانه!", "أين المفتاح؟ كان هنا في الكمودينو.", "غريب… المفتاح ليس هنا."],
+  karim: ["المفتاح ليس في مكانه!", "من أخذ مفتاح {it} من الكمودينو؟", "كان المفتاح هنا… أين ذهب؟"],
+  amir: ["المفتاح ليس هنا.", "…أين المفتاح؟"],
+  nadine: ["المفتاح اختفى!", "أين المفتاح؟ كان هنا!"]
+});
+nvLs("keyWho", {
+  layla: ["من أخذ مفتاح {it}؟ يا أولاد، من معه المفتاح؟", "يا جماعة، هل رأى أحدكم مفتاح {it}؟", "من أقفل الباب؟ أين المفتاح؟"],
+  karim: ["من معه مفتاح {it}؟", "يا أهل البيت! من أخذ مفتاح {it}؟", "يا أولاد، أين مفتاح {it}؟"],
+  amir: ["من معه مفتاح {it}؟", "هل رأى أحد مفتاح {it}؟"],
+  nadine: ["من معه مفتاح {it}؟!", "ماما! بابا! من أخذ مفتاح {it}؟"]
+});
+nvLs("keyNone", {
+  layla: ["لا أحد يعرف أين المفتاح… سأتركه الآن.", "سبحان الله، أين ذهب المفتاح؟ سأبحث عنه لاحقًا.", "حسنًا… سأنتظر حتى يظهر المفتاح."],
+  karim: ["لا أحد معه المفتاح؟ عجيب! سأرى لاحقًا.", "حسنًا، سنبحث عنه بعدين.", "غريب… سأتركه الآن."],
+  amir: ["…لا بأس. لاحقًا.", "غريب. سأتركه."],
+  nadine: ["لا أحد يعرف! سأتركه.", "هذا غريب جدًا!"]
+});
+nvLs("keyGiveN", {
+  layla: ["تفضل يا {حبيبي/حبيبتي}، المفتاح معي.", "خذ{/ي}، هذا هو المفتاح."],
+  karim: ["خذ{/ي} المفتاح، كان معي.", "تفضل{/ي}، هذا هو."],
+  amir: ["خذ{/ي}. كان معي.", "هذا هو."],
+  nadine: ["المفتاح معي! خذ{/ي}!", "هذا هو! كان معي!"]
+});
+nvLs("keyHave", {
+  layla: ["المفتاح معي يا {حبيبي/حبيبتي}، سآتي به.", "معي! انتظر{/ي}، أحضره لك."],
+  karim: ["المفتاح معي، انتظر{/ي}.", "معي، سآتي به الآن."],
+  amir: ["معي. سآتي.", "المفتاح عندي."],
+  nadine: ["معي! معي! سآتي به!", "المفتاح عندي! انتظر{/ي}!"]
+});
+nvLs("keyPlNot", { layla: ["لكنه ليس في يدك يا حبيبي."], karim: ["لا أرى المفتاح في يدك يا بني."], amir: ["ليس في يدك."], nadine: ["ليس معك! لا أراه!"] });
+nvLs("keyPlCome", { layla: ["تعال وأعطني إياه يا حبيبي."], karim: ["أحضره يا بني."], amir: ["أعطني إياه حين تمر."], nadine: ["تعال! أعطني إياه!"] });
+nvLs("keyPlThanks", {
+  layla: ["شكرًا يا حبيبي. ولماذا أقفلت الباب؟", "الله يرضى عليك. لا تقفل الأبواب يا حبيبي."],
+  karim: ["شكرًا يا بني. ولا تلعب بالمفاتيح مرة أخرى.", "بارك الله فيك. المفاتيح مكانها الكمودينو."],
+  amir: ["شكرًا.", "…حسنًا. شكرًا."],
+  nadine: ["شكرًا! لماذا أقفلته أصلًا؟", "أخيرًا! شكرًا!"]
+});
+nvLs("keyPlLie", {
+  layla: ["ليس معك؟ يا حبيبي، المفتاح في يدك!", "لا تكذب علي يا حبيبي، أراه في يدك."],
+  karim: ["ليس معك؟! وما هذا في يدك يا بني؟", "يا بني، المفتاح في يدك. لا تكذب."],
+  amir: ["…إنه في يدك.", "أراه في يدك يا ستيفن."],
+  nadine: ["كاذب! المفتاح في يدك!", "أراه! أراه في يدك!"]
+});
+nvLs("keyPlOk", { layla: ["حسنًا يا حبيبي."], karim: ["حسنًا، سأبحث عنه."], amir: ["حسنًا."], nadine: ["أين ذهب إذن؟"] });
+nvLs("bathLatchQ", {
+  layla: ["هل في الحمام أحد؟", "من في الداخل؟ المزلاج مقفل.", "يا أولاد، من في الحمام؟"],
+  karim: ["هل أحد في الحمام؟", "من في الداخل؟ الباب لا ينفتح.", "يا أهل البيت، من في الحمام؟"],
+  amir: ["هل أحد في الداخل؟", "…من في الحمام؟"],
+  nadine: ["من في الحمام؟", "هل أحد في الداخل؟ الباب لا يفتح!"]
+});
+nvLs("bathLatchEmpty", {
+  layla: ["لا أحد في الداخل والمزلاج مقفل! فتحته بقطعة نقود من الخارج. من فعل هذا؟", "سبحان الله، الحمام فارغ والمزلاج مقفل… فتحته بقطعة نقود.", "غريب… لا أحد في الداخل. حسنًا، فتحتُه."],
+  karim: ["الحمام فارغ والمزلاج مقفل؟! فتحته بقطعة نقود. من يعبث بالمزلاج؟", "لا أحد في الداخل! فتحت المزلاج بقطعة نقود.", "عجيب… مزلاج مقفل وحمام فارغ."],
+  amir: ["…لا أحد في الداخل. فتحتُه بقطعة نقود.", "غريب. المزلاج مقفل ولا أحد هنا."],
+  nadine: ["لا أحد في الحمام! من أقفل المزلاج؟ فتحتُه بقطعة نقود!", "هذا غريب جدًا! الحمام فارغ!"]
+});
+nvLs("walkIn", {
+  layla: ["[y_nude] آه! المعذرة يا حبيبي… لا بأس، أنا أمك، كنتُ أحممك وأنت صغير. لكن اسحب المزلاج.", "[y_nude] يا حبيبي! المعذرة… لا عليك، أنا أمك. سأنتظر خارجًا.", "[y_toilet] آه، المعذرة يا حبيبي! لم أعلم أنك في الداخل. أقفل المزلاج في المرة القادمة.", "[y_shower] المعذرة يا حبيبي! لا بأس، أكمل حمامك، سأنتظر.", "[y_sink] آه، أنت هنا يا حبيبي. المعذرة، سأنتظر حتى تنتهي.", "المعذرة يا حبيبي، لا بأس، أنا أمك. لكن لا تنسَ المزلاج."],
+  karim: ["[y_nude] أستغفر الله! المرة القادمة تأكد أن تقفل الباب يا بني!", "[y_nude] ستيفن! أقفل المزلاج يا بني! المرة القادمة تأكد!", "[y_toilet] أوه! المرة القادمة تأكد أن تقفل الباب!", "[y_shower] المرة القادمة اسحب المزلاج يا بني!", "[y_sink] أنت هنا؟ المرة القادمة أقفل الباب.", "المرة القادمة تأكد أن تقفل الباب!"],
+  amir: ["[y_nude] …مشكلتك أنك نسيت أن تقفل الباب. أكمل، لن أنظر.", "[y_toilet] مشكلتك أنك نسيت أن تقفل الباب. لا تهتم، سأغسل وجهي فقط.", "[y_shower] نسيتَ المزلاج. لا بأس، سأستعمل المغسلة بسرعة.", "[y_sink] مشكلتك أنك نسيت أن تقفل الباب. تحرك قليلًا.", "مشكلتك أنك نسيت أن تقفل الباب."],
+  nadine: ["[y_nude] آآه! آسفة آسفة آسفة!", "[y_nude] ستيفن! لماذا لم تقفل الباب؟! آسفة!", "[y_toilet] آآه! آسفة! لم أرَ شيئًا!", "[y_shower] آسفة! ظننتُ الحمام فارغًا!", "[y_sink] آه! آسفة، ظننتُ أنه فارغ!", "آسفة! آسفة!"]
+});
+nvLs("r_bathOutNo", { all: ["لستُ في الحمام أصلًا."], nadine: ["أنا لستُ في الحمام!"] });
+nvLs("r_bathOutMe", {
+  layla: ["أنا من كان في الحمام يا حبيبي! اخرج أنت ودعني أنتهي.", "يا حبيبي، أنت من دخل عليّ!"],
+  karim: ["أنت من دخل عليّ يا بني! اخرج واطرق الباب.", "أخرج؟ أنا كنتُ هنا قبلك يا بني!"],
+  amir: ["أنا كنتُ هنا أولًا. اخرج أنت.", "…أنت من دخل."],
+  nadine: ["أنت من دخل عليّ! اخرج أنت!", "لا! أنا كنتُ هنا أولًا! اخرج!"]
+});
+nvLs("r_bathOut1", { amir: ["حسنًا حسنًا، دقيقة وأنتهي.", "اهدأ، أغسل أسناني فقط وأخرج.", "نحن إخوة يا ستيفن. دقيقة."], all: ["دقيقة وأخرج."] });
+nvLs("r_bathOut2", { amir: ["حسنًا، سأخرج. نادني حين تنتهي.", "…طيب. سأنتظر في الخارج.", "حسنًا. لكن اسحب المزلاج إذن."], all: ["حسنًا، سأخرج."] });
+nvLs("r_noLookNo", { all: ["لا أنظر إليك أصلًا."], nadine: ["أنا لا أنظر إليك!"] });
+nvLs("r_noLook", {
+  amir: ["[y_share] لا أنظر إليك أصلًا. أنا مشغول بأسناني.", "[y_share] لا تقلق، عيني على المرآة.", "[y_share] كأنك لم تكن هنا.", "[y_his] أنت من دخل عليّ، ثم تقول لا تنظر إليّ؟"],
+  layla: ["[y_his] يا حبيبي، أنت من دخل عليّ!", "لا أنظر يا حبيبي، لا تقلق.", "حسنًا يا حبيبي، أنا خارجة."],
+  karim: ["[y_his] أنت من دخل يا بني!", "لا أنظر يا بني. أقفل الباب في المرة القادمة."],
+  nadine: ["[y_his] أنت من دخل عليّ! اخرج!", "أنا لا أنظر! أغمضتُ عيني!", "لم أرَ شيئًا! أقسم!"]
+});
+nvLs("r_knockFirstNo", { all: ["أطرق الباب دائمًا."], nadine: ["أنا أطرق دائمًا!"] });
+nvLs("r_knockFirst", {
+  layla: ["معك حق يا حبيبي، المعذرة. وأنت اسحب المزلاج.", "حسنًا يا حبيبي، سأطرق في المرة القادمة."],
+  karim: ["وأنت أقفل المزلاج يا بني! لكن معك حق، سأطرق.", "حسنًا يا بني. وأنت لا تنسَ المزلاج."],
+  amir: ["وأنت أقفل الباب.", "…حسنًا. سأطرق."],
+  nadine: ["آسفة! سأطرق في المرة القادمة!", "وأنت أقفل الباب! لكن… آسفة."]
+});
+nvLs("showerClothesGone", {
+  layla: ["أين {itd}؟ تركتُ ملابسي على العلّاقة!", "من أخذ {itd} من الحمام؟"],
+  karim: ["أين {itd}؟ تركتُ ملابسي على العلّاقة!", "يا أهل البيت، من أخذ {itd} من الحمام؟"],
+  amir: ["…أين {itd}؟", "من أخذ {itd}؟"],
+  nadine: ["ملابسي اختفت! من أخذ {itd}؟!", "أين {itd}؟!"]
+});
+// ---- التسوق بالنقود الحقيقية ----
+nvLs("shopNoEnv", {
+  layla: ["أين ظرف المصروف؟ كان هنا في الكمودينو!", "سبحان الله، ظرف المصروف ليس في مكانه! هل رأى أحدكم ظرف المصروف؟", "من أخذ ظرف المصروف من الكمودينو؟"]
+});
+nvLs("shopEnvEmpty", { layla: ["ظرف المصروف فارغ تقريبًا… سأطلب من أبي أمير.", "لم يبقَ في الظرف ما يكفي للتسوق."] });
+nvLs("shopNoMoney", { layla: ["لا نقود أتسوق بها اليوم… سأؤجل التسوق.", "حسنًا، لا تسوق اليوم. سنتدبر أمرنا بما في البيت."] });
+nvLs("shopAskK", { layla: ["يا أبا أمير، ظرف المصروف ليس في مكانه. أعطني من محفظتك لأتسوق.", "يا كريم، لم أجد الظرف… هل تعطيني محفظتك حتى أعود من سلة الجيران؟"] });
+nvLs("shopKGive", { karim: ["خذي المحفظة يا أم أمير، ولا تنسي الباقي.", "تفضلي. وأين ذهب الظرف؟ عجيب!", "خذيها، وأعيديها لي حين ترجعين."] });
+nvLs("shopKEmpty", { karim: ["المحفظة شبه فارغة يا أم أمير… لم أبع شيئًا يذكر اليوم.", "ليس فيها ما يكفي، الله يرزقنا."] });
+nvLs("shopKNo", { karim: ["محفظتي ليست معي! كانت في الكمودينو… أين ذهبت؟", "عجيب! المحفظة اختفت أيضًا!"] });
+nvLs("shopKBack", { layla: ["هذه محفظتك يا أبا أمير، والباقي فيها.", "تفضل محفظتك، وجزاك الله خيرًا."] });
+nvLs("shopNoNeed", { layla: ["كل ما في القائمة عندنا منه ما يكفي، لا حاجة للتسوق اليوم.", "شطبتُ ما يكفينا منه… لا داعي للذهاب إلى السوق الآن."] });
+// ---- النور والأجهزة ----
+nvLs("lightFlicker", {
+  layla: ["يا حبيبي، توقف عن العبث بالمفتاح، ستحرق المصباح!", "ستيفن! كفى يا حبيبي، عيناي!", "ما هذا يا ستيفن؟ اترك المفتاح."],
+  karim: ["يا بني! المصباح سيحترق! كفى!", "ستيفن! هل نحن في عرس؟ اترك المفتاح!", "الكهرباء ليست مجانية يا بني! كفى."],
+  amir: ["ستيفن… توقف عن العبث بالمفتاح.", "…كفى.", "هل انتهيت؟"],
+  nadine: ["هههه ديسكو! …لا، توقف يا ستيفن!", "ستيفن! توقف! سأخبر أبي!", "عيناي! كفى يا ستيفن!"]
+});
+nvLs("lightOffMe", {
+  layla: ["[y_need] ستيفن! أنا أخيط، لا أرى شيئًا! أشعل النور يا حبيبي.", "[y_pray] …", "لماذا أطفأت النور يا حبيبي؟", "يا حبيبي، أنا هنا! النور!"],
+  karim: ["[y_need] يا بني، أنا أقرأ! أشعل النور.", "لماذا أطفأت النور يا بني؟ أنا هنا!", "ستيفن! النور يا بني، لا أرى شيئًا."],
+  amir: ["[y_need] ستيفن، أنا أدرس.", "[y_need] …كنتُ أقرأ.", "أنا هنا يا ستيفن.", "النور."],
+  nadine: ["[y_need] ستيفن! أنا أكتب واجبي! أشعل النور!", "لماذا أطفأت النور؟! أخاف من الظلام!", "ستيفن! أنا هنا! أشعل النور!"]
+});
+nvLs("lightOffBed", { layla: ["شكرًا يا حبيبي، تصبح على خير.", "أحسنت، كنتُ سأنام."], karim: ["أحسنت يا بني، تصبح على خير."], amir: ["شكرًا."], nadine: ["لا! اتركه قليلًا… حسنًا، تصبح على خير."] });
+nvLs("powerOut", {
+  layla: ["انقطعت الكهرباء؟", "يا ساتر، انطفأ كل شيء!", "الكهرباء ذهبت… أين الشمعة؟"],
+  karim: ["انقطعت الكهرباء! سأرى اللوحة.", "الكهرباء؟ لا حول ولا قوة إلا بالله.", "يبدو أن الكهرباء انقطعت عن الحي."],
+  amir: ["انقطعت الكهرباء.", "…الكهرباء ذهبت."],
+  nadine: ["آه! انطفأ كل شيء!", "ماما! الكهرباء انقطعت!", "الظلام! ستيفن، أين أنت؟"]
+});
+nvLs("lampDead", { amir: ["المصباح لا يضيء… غريب.", "…مصباح المكتب لا يعمل.", "لا كهرباء في المصباح؟"] });
+nvLs("tvSockBusy", { all: ["المقبس مشغول بـ{it}… لا مكان لفيشة التلفاز."], nadine: ["أحد وضع {it} مكان فيشة التلفاز!"] });
+nvLs("tvFixPlug", {
+  layla: ["آه، فيشة التلفاز مفصولة! من فصلها؟", "الفيشة خارج المقبس… أعدتها."],
+  karim: ["الفيشة مفصولة يا جماعة! من فصلها؟", "ها هي المشكلة، الفيشة خارج المقبس."],
+  amir: ["الفيشة مفصولة.", "…كانت مفصولة."],
+  nadine: ["وجدتُها! الفيشة مفصولة!", "من فصل فيشة التلفاز؟!"]
+});
+nvLs("tvFixSw", {
+  layla: ["مفتاح المقبس مطفأ… شغّلته.", "من أطفأ المقبس؟"],
+  karim: ["المقبس مطفأ! من أطفأه؟", "ها هو، مفتاح المقبس كان مطفأً."],
+  amir: ["مفتاح المقبس كان مطفأً.", "…المقبس."],
+  nadine: ["المقبس مطفأ! شغّلته!", "وجدتُ السبب! المقبس كان مطفأً!"]
+});
+nvLs("brkFixed", { karim: ["القاطع كان نازلًا، رفعته. الحمد لله.", "تمام، رجعت الكهرباء."], layla: ["رفعتُ القاطع، رجعت الكهرباء.", "كان القاطع نازلًا."], amir: ["القاطع كان نازلًا. رفعته.", "تمام."] });
+nvLs("brkShort", { karim: ["القاطع ينزل كلما رفعته! هناك تماس، لا تلمسوا شيئًا.", "في تماس في مكان ما… لا أحد يقترب من المقابس."], layla: ["القاطع ينزل من جديد! يا أبا أمير، تعال انظر."], amir: ["تماس. القاطع ينزل فورًا."] });
+nvLs("brkHot", { karim: ["القاطع ساخن، ننتظر قليلًا. افصلوا بعض الأجهزة."], layla: ["القاطع ساخن… ننتظر."], amir: ["القاطع ساخن من الحمل. ننتظر."] });
+nvLs("tvNoIdea", { all: ["لا أعرف لماذا لا يعمل."], nadine: ["لا أعرف ماذا به!"], karim: ["عجيب… كل شيء سليم ولا يعمل."] });
+nvLs("tvTell", {
+  nadine: ["بابا! التلفاز لا يشتغل! تعال انظر!", "ماما، التلفاز معطل! أصلحه أرجوك!", "يا {o}! التلفاز لا يعمل!"],
+  amir: ["التلفاز لا يعمل يا أبي. القاطع؟", "أبي، التلفاز لا يشتغل."],
+  layla: ["يا أبا أمير، التلفاز لا يشتغل، انظر ما به.", "يا كريم، التلفاز معطل."]
+});
+nvLs("tvTellR", { karim: ["حسنًا، سأرى ما به.", "سآتي، دعيني أنظر.", "لحظة، سأتفقده."], layla: ["سأنظر ما به يا حبيبتي.", "حسنًا، لحظة."], amir: ["سأرى.", "حسنًا."] });
+nvLs("tvFixed", { all: ["اشتغل التلفاز."], nadine: ["اشتغل! يا سلام!", "رجع التلفاز!"], karim: ["تفضلوا، اشتغل التلفاز."], layla: ["اشتغل التلفاز يا حبيبتي."] });
+
+// ---- بنك 12: ما يلبسه ستيفن — العري، والعقاب، والملابس المستعارة، والمديح والنقد بحسب الذوق ----
+nvLs("bareSee", {
+  amir: ["[y_shirt] …قميصك؟ الجو ليس صيفًا.", "[y_shirt] البس قميصك، أمي ستراك.", "[y_shirt] تمشي بلا قميص؟ كما تريد.",
+    "[y_under] البس بنطالك يا ستيفن… بهدوء أقولها لك، لا أحد يريد أن يرى هذا.", "[y_under] ستيفن. بنطالك. الآن.", "[y_under] ألا تلاحظ أنك بملابسك الداخلية؟ البس شيئًا قبل أن تراك نادين.",
+    "[y_nude] البس ملابسك، لا تبقَ عاريًا هكذا… لو رآك أحد غيري.", "[y_nude] يا رجل! غطِّ نفسك… لا أريد أن أرى هذا.", "[y_nude] …لن أسأل. فقط البس شيئًا."],
+  layla: ["[y_shirt] البس شيئًا يا حبيبي، ستبرد.", "[y_shirt] أين قميصك؟ البسه قبل أن تمرض.", "[y_shirt] حبيبي، البس قميصك، البيت ليس دافئًا.",
+    "[y_under] ستيفن! البس ملابسك فورًا! أختك في البيت!", "[y_under] ما هذا يا ولد؟! البس بنطالك!", "[y_under] يا حبيبي، هكذا تمشي في البيت؟ اذهب والبس!",
+    "[y_nude] يا إلهي! ستيفن! غطِّ نفسك حالًا!", "[y_nude] أستغفر الله! البس ملابسك الآن يا ولد!", "[y_nude] ستيفن!! ماذا جرى لك؟ البس شيئًا فورًا!"],
+  karim: ["[y_shirt] البس قميصك، هذا ليس شاطئًا.", "[y_shirt] في بيتنا نلبس ملابسنا يا بني.", "[y_shirt] أختك في البيت، البس قميصك.",
+    "[y_under] ستيفن! ما هذا المنظر؟ اذهب والبس فورًا!", "[y_under] أهذا لباس تمشي به أمام أمك وأختك؟ البس الآن!", "[y_under] يا بني، البيت ليس غرفتك. البس بنطالك حالًا.",
+    "[y_nude] ستيفن!! اذهب إلى غرفتك والبس حالًا! سنتكلم بعدها.", "[y_nude] لا حول ولا قوة إلا بالله! البس ملابسك الآن، وبعدها تعال إليّ.", "[y_nude] ما هذا يا ولد؟! غطِّ نفسك فورًا!"],
+  nadine: ["[y_shirt] إيه! البس قميصك!", "[y_shirt] ستيفن! البس شيئًا، هذا مقرف!", "[y_shirt] لماذا بلا قميص؟ لست في المسبح!",
+    "[y_under] آآآه! عيني! البس بنطالك!", "[y_under] ستيفن!! لماذا تمشي هكذا؟! سأخبر بابا!", "[y_under] إيييه! غطِّ نفسك! بابا!",
+    "[y_nude] آآآآه! لا! سأخبر بابا!", "[y_nude] يا إلهي! عيني! بابااا!", "[y_nude] ستيفن!!! لماذا؟! باباااا!"]
+});
+nvLs("bareAgain", {
+  amir: ["قلتُ لك البس. ما زلتَ هكذا؟", "…ما زلتَ هكذا؟ جديًا؟"],
+  layla: ["ستيفن، قلتُ لك البس! لا تجعلني أكررها.", "ما زلتَ بلا ملابس؟ اذهب الآن يا ولد!"],
+  karim: ["قلتُ لك البس! ألم تسمع؟", "ستيفن! للمرة الثانية: اذهب والبس فورًا!", "هل تسمعني يا ولد؟ البس!"],
+  nadine: ["ما زلتَ هكذا؟! سأخبر بابا حقًا!", "ستيفن!! قلتُ لك البس!"]
+});
+nvLs("bareTell", {
+  nadine: ["[y_nude] بابا! ستيفن يمشي في البيت بلا ملابس!", "[y_nude] بابا، ستيفن لا يلبس شيئًا… رأيته بعيني!", "[y_under] بابا! ستيفن يمشي بملابسه الداخلية!", "[y_under] بابا، تعال انظر إلى ستيفن! يمشي بلا بنطال!",
+    "ماما! ستيفن يمشي بلا ملابس!", "ماما، قولي لستيفن أن يلبس!"]
+});
+nvLs("bareToldR", {
+  karim: ["حسنًا يا ابنتي، اذهبي إلى غرفتك، سأكلمه.", "أعوذ بالله… سأتفاهم معه.", "اذهبي يا حبيبتي، أنا سأتصرف."],
+  layla: ["اذهبي إلى غرفتك يا حبيبتي، سأكلمه.", "هذا الولد! سأكلمه، اذهبي أنتِ."]
+});
+nvLs("bareScold", {
+  karim: ["[y_still] أختك جاءتني مفزوعة! ما هذا يا ستيفن؟ البس ملابسك الآن.", "[y_still] ما زلتَ هكذا؟! البيت فيه أم وأخت، البس حالًا!",
+    "[y_dressed] أختك أخبرتني بما رأت. لا أريد أن يتكرر هذا، مفهوم؟", "[y_dressed] سمعتُ ما فعلت. البس دائمًا في البيت، مفهوم؟"],
+  layla: ["[y_still] نادين جاءتني تبكي تقريبًا! البس ملابسك يا ستيفن!", "[y_still] يا ولد، اذهب والبس الآن!",
+    "[y_dressed] نادين أخبرتني… يا حبيبي، لا تمشِ هكذا في البيت مرة أخرى، مفهوم؟", "[y_dressed] حبيبي، أختك انزعجت كثيرًا. لا تكررها، اتفقنا؟"]
+});
+nvLs("punGive", {
+  karim: ["وعقابك: لا تلفاز اليوم. وإن شغّلته سأعرف.", "أنت ممنوع من التلفاز حتى الغد. هذا عقابك.", "لا تلفاز الليلة يا ستيفن. لعلك تتعلم."]
+});
+nvLs("punTv", {
+  karim: ["أنت معاقب، لا تلفاز اليوم. أطفئه.", "ألم أقل لك لا تلفاز؟ أطفئه الآن.", "ستيفن! العقاب عقاب. أطفئ التلفاز."],
+  layla: ["أبوك قال لا تلفاز اليوم يا حبيبي… أطفئه.", "حبيبي، أنت معاقب، تذكر؟ أطفئه قبل أن يراك أبوك."],
+  amir: ["أبي سيغضب إن رآك… أنت معاقب، تذكر؟", "…ألستَ ممنوعًا من التلفاز اليوم؟"],
+  nadine: ["ستيفن معاقب! بابا قال لا تلفاز!", "سأخبر بابا أنك تشاهد التلفاز!"]
+});
+nvLs("r_bareOk", {
+  amir: ["جيد.", "شكرًا."], layla: ["أحسنت يا روحي.", "هكذا أحبك يا حبيبي."], karim: ["هكذا أريدك.", "جيد. ولا تكررها."], nadine: ["أخيرًا!", "شكرًا… عيني تؤلمني الآن."]
+});
+nvLs("r_bareNo", {
+  amir: ["…كما تريد، لكن لا تجلس على الأريكة هكذا.", "حسنًا، لكن أمي ستراك."],
+  layla: ["لا تجادلني يا ستيفن، البس!", "هذا ليس نقاشًا يا ولد. البس الآن."],
+  karim: ["في بيتي تحترم قواعدي. البس الآن.", "لا. ستلبس الآن، وانتهى الكلام."],
+  nadine: ["سأخبر بابا إذن!", "حسنًا، سأخبر بابا!"]
+});
+nvLs("borrowMine", {
+  amir: ["هذا {it} لي… لا بأس، لكن اغسله قبل أن تعيده.", "هذا {itd} من درجي… نتشارك كل شيء، أعرف، فقط أعده.", "…هذا {it} لي. يليق بك أكثر مني على كل حال."],
+  karim: ["هذا {it} لي يا ستيفن! هل ضاقت ملابسك؟", "تلبس {itd} الذي لي؟ إنه كبير عليك يا بني.", "هههه، تلبس ثياب أبيك؟ خذه إن أعجبك، لكن أعده."],
+  layla: ["هذا {it} لي! ماذا تفعل يا ولد؟ اخلعه قبل أن يراك أحد.", "هههه، {itd} الذي لي؟ يا مجنون، أعده إلى خزانتي.", "ستيفن! هذا {it} لي! ما هذه اللعبة؟"],
+  nadine: ["هذا {it} لي! اخلعه! ستوسّعه!", "ستيفن! لماذا تلبس {itd} الذي لي؟ أعده!", "{itd} الذي لي؟! أعده فورًا! سأخبر ماما!"]
+});
+nvLs("borrowOther", {
+  amir: ["أليس هذا من ملابس {o}؟", "…تلبس من ملابس {o}؟ هل يعرف؟"],
+  layla: ["هذا من ملابس {o}؟ هل استأذنته؟", "يا ولد، هذا {it} من ملابس {o}! هل أذن لك؟"],
+  karim: ["هذا من ملابس {o}، أليس كذلك؟ استأذنتَ؟", "تلبس من ملابس {o}؟ هل أخذت إذنه؟"],
+  nadine: ["ههه! أنت تلبس من ملابس {o}!", "هذا {it} من ملابس {o}! هل يعرف أنك أخذته؟"]
+});
+nvLs("r_brwMine", {
+  amir: ["[y_yes] جيد. فقط لا تضعه في الغسالة مع الألوان.", "[y_no] …ليس لك؟ هذا {it} لي، أعرف ملابسي.", "حسنًا."],
+  karim: ["[y_yes] لا بأس يا بني، لكن أعده مكانه.", "[y_no] لا تقل لي ليس لي، أعرف ملابسي!", "حسنًا يا بني."],
+  layla: ["[y_yes] حسنًا… لكن أعده مكويًا.", "[y_no] تقول ليس لي؟ أنا خطته بيدي!", "حسنًا يا حبيبي."],
+  nadine: ["[y_yes] أعده الآن!", "[y_no] كذاب! هذا لي!", "أعده!"]
+});
+nvLs("r_brwOther", {
+  all: ["[y_yes] جيد، المهم أنك استأذنت.", "[y_no] اسأله قبل أن تأخذ شيئًا له.", "حسنًا."],
+  nadine: ["[y_yes] حسنًا… لكنه لا يليق بك! ههه", "[y_no] سأخبره! ههه", "ههه."]
+});
+nvLs("fitLike", {
+  layla: ["ما أحلاك يا حبيبي! هذا يليق بك.", "ما شاء الله، كأنك عريس!", "هذا اللون جميل عليك، الله يحفظك.", "ما شاء الله عليك، هذا {it} يليق بك."],
+  karim: ["لبسك مرتب اليوم، هكذا الرجال.", "ما شاء الله، أنيق.", "هذا {it} جميل يا بني."],
+  nadine: ["واو! {it} جميل! من أين؟", "لونه حلو! يليق بك.", "أخيرًا لون جميل! هذا {it} يعجبني."],
+  amir: ["ليس سيئًا.", "هذا {it} جيد… من أين أخذته؟", "…هذا {it} يعجبني."]
+});
+nvLs("fitMeh", {
+  layla: ["هذا {it} قديم… دعني أخيط لك واحدًا جديدًا.", "البس شيئًا أرتب من هذا يا حبيبي.", "هذا {it} متسخ يا حبيبي، ضعه في السلة."],
+  karim: ["ما هذا الذي تلبسه؟ البس شيئًا محترمًا.", "ما هذا {itd}؟ في أيامنا لم نكن نلبس هكذا.", "هذا لا يليق بك يا بني."],
+  nadine: ["أسود مرة أخرى؟ صرتَ مثل أمير!", "ممل… البس شيئًا ملونًا!", "لون {itd} كئيب."],
+  amir: ["هذا اللون يؤذي عيني.", "…هل ستخرج بهذا؟", "هذا {it} صارخ جدًا."]
+});
+nvLs("r_fitThx", {
+  layla: ["عافاك الله يا روحي.", "الله يحفظك."], karim: ["بارك الله فيك.", "العفو يا بني."], nadine: ["عفوًا! ههه", "أنا أعرف في الألوان!"], amir: ["…لا شكر."]
+});
+nvLs("r_fitMeh", {
+  layla: ["[y_no] كما تريد يا حبيبي، أنا أقول رأيي فقط.", "حسنًا يا حبيبي."], karim: ["[y_no] رأيي قلته.", "حسنًا."],
+  nadine: ["[y_no] ذوقك غريب! ههه", "حسنًا."], amir: ["[y_no] كما تريد.", "حسنًا."]
+});
+nvLs("r_myShirtY", {
+  amir: ["نتشارك كل شيء منذ صغرنا… سأغسله وأعيده.", "كان على الكرسي، وكنتُ مستعجلًا. سأعيده.", "…ألم نتفق أن ما في الدرج للاثنين؟ حسنًا، سأعيده."]
+});
+nvLs("r_myShirtO", { all: ["هذا {itd} لك؟ ظننته لي… سأعيده.", "آه، المعذرة، سأعيده."] });
+nvLs("r_myShirtN", {
+  amir: ["أي قميص؟ هذا لي.", "ليس لك، انظر جيدًا.", "…هذا لي يا ستيفن."],
+  karim: ["قميصك؟ هذا قميصي يا بني!", "ما بك؟ هذا لي."], layla: ["قميصك؟ لا يا حبيبي، هذا لي.", "ههه، هذا لي يا حبيبي."], nadine: ["قميصك؟! هذا لي! ههه", "لا! هذا لي!"]
 });
 
 // ---------------------------------------------------------------------
@@ -4855,6 +5678,7 @@ function nvDispatch(A) {
   // سؤال للجميع: يرد صاحب السؤال القائم أولًا، ثم المذكور بالاسم، ثم الأقرب صوتًا
   var best = H.filter(function (h) { return h.S.ask && A.ans && h.S.ask.k == A.ans && now - h.S.ask.t <= NVD.askMin; })[0]
     || H.filter(function (h) { return A.v && A.v.per && A.v.per.w == h.S.name; })[0]
+    || (/^(yes|no|idk|ok)$/.test(A.it) ? H.filter(function (h) { return h.S.ask && nvAskOk(h.S, h.S.ask); }).sort(function (a, b) { return b.S.ask.t - a.S.ask.t; })[0] : null)
     || H.filter(function (h) { return nvNorm(A.txt).indexOf(nvNorm(h.S.P.short)) >= 0; })[0]
     || H[0];
   nvRespond(best.S, A, 0);
@@ -4884,7 +5708,7 @@ var NV_NOREP = { yes: 1, no: 1, idk: 1, ok: 1, cont: 1, ignore: 1, repeat: 1, no
 var NV_GRIT = { hi: 1, gm: 1, ge: 1, welcome: 1, back: 1 };
 function nvReplyFor(S, A) {
   var now = absMin(), ask = S.ask;
-  if (ask && now - ask.t > NVD.askMin) ask = S.ask = null;
+  if (ask && !nvAskOk(S, ask)) ask = S.ask = null;
   S.heardP = now; S.hN = (S.hN || 0) + 1; nvSocial(S, 1);
   // جواب سؤال الشخصية: زر أخضر (A.ans) أو «نعم/لا/لا أعلم» العامة
   if (ask && (A.ans == ask.k || (!A.ans && /^(yes|no|idk|ok)$/.test(A.it)))) {
@@ -5363,8 +6187,8 @@ var NV_SEATK = { chair: 1, kchair: 1, schair: 1, vstool: 1 };
 function nvSeatNear(S) {
   var e = S.e, b = bAt(e.x, e.y), rk = hmRoomK(e), best = null, bd = 1e9; if (!b) return null;
   FU.forEach(function (o) {
-    if (!NV_SEATK[o.kind] || BID[o.b] !== b || o.f != Math.min(e.floor || 0, b.fl - 1)) return;
-    var st = fuChairSeat(o); if (st.who && st.who !== e) return;
+    if (!(NV_SEATK[o.kind] || o.kind == "sofa") || BID[o.b] !== b || o.f != Math.min(e.floor || 0, b.fl - 1)) return;
+    var st = o.kind == "sofa" ? (nvSofaLying(o, e) ? null : nvSofaSeat(o, e)) : fuChairSeat(o); if (!st || (st.who && st.who !== e)) return;
     if (hmRoomK({ x: st.x, y: st.y, floor: o.f }) != rk) return;
     var d = Math.hypot(st.x - e.x, st.y - e.y); if (d < bd) { bd = d; best = { o: o, st: st }; }
   });
@@ -5501,7 +6325,7 @@ function nvSayAsk(S, key, c, ask, delay) {
     // كلّمه ستيفن قبل أن ينطق بتحيته (أو بادره هو بها): لا يحيّيه كأنه لم يسمعه
     if (ask && /^(gm|ge|pBack|sBack)$/.test(ask.k) && (S.hN || 0) != h0) return;
     nvSay(S, t, 0); S.lastSaid = t;
-    if (ask) { ask.t = absMin(); ask.say = t; S.ask = ask; nvAskFollow(S, ask, t); }
+    if (ask) { ask.t = absMin(); ask.say = t; ask.rk = S.rk; S.ask = ask; nvAskFollow(S, ask, t); }
   });
   return true;
 }
@@ -5603,7 +6427,7 @@ function nvCareCheck(S, now) {
     if (nvRnd(S, "care") > p) continue;
     var c = {}; if (k == "hungry") { var F = nvFridgeEats(); if (F.length) { c.tg = "y_food"; c.x = F.slice(0, 2).join(" و"); } }
     nvMem(S, "act", NV_CAREM[k], { who: NV_ST, s: 0.3 });
-    return nvSayAsk(S, "care_" + k, c, { k: "care", q: 1 }, 600);
+    return nvSayAsk(S, "care_" + k, c, { k: "care", q: 1, ck: k }, 600);
   }
   return false;
 }
@@ -5909,6 +6733,1310 @@ NV_R.tvOn = function (S) {
 NV_DOMAP.tvfix = "idle";
 // ---- «لقد عدتُ» ----
 NV_R.back = function (S) { var b = NV_PH && NV_PH.backT != null && absMin() - NV_PH.backT < 30; nvSocial(S, 2); return nvLine2(S, b ? "r_back" : "odd_back"); };
+
+// ---------------------------------------------------------------------
+// 46b) كل سؤال أو عرض أو دعوة تقولها الشخصية لستيفن يبقى قائمًا دقائق: «نعم» و«لا» و«حسنًا» و«لا أدري» جواب له
+//      والجواب يُنفَّذ فعلًا: «هل أقلي لك بيضتين؟ — نعم» فتقلي ليلى بيضتين حقيقيتين من الكرتونة وتضع الصحن على الطاولة،
+//      «اجلس معي! — حسنًا» فتنتظر نادين أن يجلس قربها، و«لا» يُفهم ويُقبل أو يُعاتب بحسب الشخصية
+// ---------------------------------------------------------------------
+var NV_QK = /^(r_|g_|care_|obs_|odd_|ask_|do_|idle_|by_|ign_|woke|tvDead|unflushed|wetTowel|noShoes|matTaken|teachOffer|puzzleTell)/;
+var NV_QX = /^(r_yesno|r_ok|r_idk|r_repeat|r_notUnd|r_far|r_callBusy|callback|knock|ign_ask|odd_rep|q_wh|q_noShow|r_hw$)/;
+var NV_QOFF = /(تريد|تريدين|تحب|تحبين|تودّ|تود) (أن |أن أ|شيئًا|سندويش|شطيرة|كأس|شاي|كوب|صحن|ماء)|تريد (شايًا|ماءً|سندويشة|شطيرة|أن)|هل (نلعب|نرسم|نشاهد|نقرأ|نذهب|نصلي|تساعدني|تساعديني|تلعب|تأتي|تجلس|أحضر|أحضّر|أعد|أعدّ|أصنع|أرسم|أحكي|أقلي|أجلب|أصبّ|أصب)|أ(تساعدني|تلعب معي|تأتي|نلعب|أحضر|أقلي)|ألا (تريد|تأتي|تأكل|تجلس)/;
+var NV_QINV = /(^|[\s،!.؟])(تعال|تعالي|تعالَ|اجلس معي|اجلسي معي|هيا ن|هيّا ن|ساعدني|ساعديني|العب معي|شاهد معي|صلِّ معنا|كُل معنا)/;
+// آخر جملة سؤال في الكلام («… هل تريد سندويشة؟»)
+function nvQSeg(t) { var m = String(t || "").match(/[^.!؟…]*؟/g); return m ? m[m.length - 1].replace(/^[\s«"(]+/, "").trim() : ""; }
+function nvQType(t) {
+  var s = String(t || ""), q = nvQSeg(s);
+  if (q) {
+    if (NV_QOFF.test(q)) return "offer";
+    var w = q.replace(/^(يا [^،؟]+،\s*|ستيفن[،!]\s*|حبيبي[،!]\s*|بني[،!]\s*|إذن[،]?\s*|و|ف)/, "");
+    if (/^(ماذا|لماذا|لمَ |لمَاذا|أين|كيف|مَن|من |متى|كم |ما |ما ب|أيّ |أي |بماذا|عمّ|ممّ|لمن)/.test(w)) return "wh";
+    return "yn";
+  }
+  if (NV_QINV.test(s)) return "inv";
+  return "";
+}
+// موضوع سؤال «نعم/لا» (ليتسق الجواب معه)
+var NV_QTOP = [["ate", /(أكلتَ|أكلت شيئًا|أكلت؟|تغديت|تعشيت|فطرت|تناولت)/], ["hungry", /(جائع|جوعان|جائعة)/], ["thirsty", /(عطشان|شربتَ ماءً|شربت ماء)/], ["tired", /(متعب|تعبان|نعسان|مرهق)/],
+  ["sad", /(حزين|زعلان|ما بك|ضايقك|أحد أزعجك)/], ["fine", /(بخير|على ما يرام|كل شيء جيد)/], ["prayed", /(صليتَ|صلّيت|صليت|توضأت)/], ["slept", /(نمتَ|نمت جيدًا|نمت؟)/],
+  ["school", /(المدرسة|الدرس|الواجب|واجبك|الامتحان|دراستك)/], ["cold", /(بارد|البرد|تبرد|ترتجف)/], ["hot", /(الحر|حرّ|متعرق)/], ["heard", /(سمعت|سمعتني|تسمعني)/], ["love", /(تحبني|تحبينني|تحبه)/], ["hurt", /(تؤلمك|أصبت|يؤلمك|تألم)/], ["sure", /(متأكد|حقًا|صحيح)/]];
+function nvQTop(t) { var q = nvQSeg(t) || String(t || ""); for (var i = 0; i < NV_QTOP.length; i++) if (NV_QTOP[i][1].test(q)) return NV_QTOP[i][0]; return ""; }
+// ما الذي يُفعل إن قال «نعم»
+var NV_QACT = [
+  ["feed", /(جائع|جوعان|أقلي لك|أحضّر لك شيئًا تأكله|أعد لك شيئًا|أعدّ لك شيئًا|تأكل شيئًا|تريد أن تأكل|أحضر لك طعام|بيضتين|بيضًا)/],
+  ["water", /(عطشان|كأس ماء|كأس من الماء|تشرب ماءً|تشرب ماء)/],
+  ["tea", /(شايًا|الشاي|كأس شاي|استكانة)/],
+  ["bring", /(أحضر لك شيئًا|أجلب لك شيئًا|أحضّر لك شيئًا)/],
+  ["sand", /(سندويش|شطيرة)/],
+  ["draw", /(أرسم لك|أرسمك)/],
+  ["story", /(قصة|أحكي لك)/],
+  ["hw", /((تساعدني|ساعدني|ساعديني).*(واجب|مسائل|مسألة|الرياضيات))|((واجب|مسائل|مسألة|الرياضيات).*(تساعدني|ساعدني))/],
+  ["play", /(نلعب|لعبة|العب معي)/],
+  ["sit", /(اجلس معي|اجلسي معي|شاهد معي|تجلس معي|تشاهد معي|اجلس هنا)/],
+  ["pray", /(صلِّ معنا|نصلي جماعة|تصلي معنا|توضأ وتعال|هيا نصلي|صلِّ معي)/],
+  ["eat", /(كُل معنا|تعال كُل|تأكل معنا|خذ صحنك|كُل معي)/],
+  ["help", /(ساعدني|ساعديني|تساعدني|تساعديني)/],
+  ["look", /(انظر|أرني|أريك|أخبرك به|دعني أرى|أتحسس)/],
+  ["come", /(تعال|تعالي|تعالَ)/]
+];
+function nvQAct(S, k, t) {
+  if (/^(do_hw|r_hw)/.test(k) && /تساعدني/.test(t)) return "hw";
+  for (var i = 0; i < NV_QACT.length; i++) if (NV_QACT[i][1].test(t)) return NV_QACT[i][0];
+  return "";
+}
+// يُستدعى من nvSay: هل كانت الجملة سؤالًا أو دعوة لستيفن؟ (سؤال خاص فُتح للتو يبقى هو الأَولى)
+function nvQMark(S, txt) {
+  var k = S._lx === txt ? S._lk || "" : "", c = S._lc || {}; S._lx = null; if (!k) return;
+  if (NV_QX.test(k)) return;
+  if (!(NV_QK.test(k) || (/^cv_/.test(k) && c.o === NV_ST))) return;
+  if (S.ask && S.ask.k != "q" && S.ask.t != null && absMin() - S.ask.t < 0.6 && !S.ask.say) return;   // سؤال خاص فُتح قبل الجملة مباشرة
+  if (!player || player.asleep || nvClarity(S.e, player, 0) < 0.3) return;
+  var qt = nvQType(txt); if (!qt) return;
+  S.ask = { k: "q", t: absMin(), say: txt, lk: k, qt: qt, top: nvQTop(txt), act: nvQAct(S, k, txt), life: qt == "wh" ? 4 : 6, x: nvQSeg(txt) };
+}
+// صلاحية السؤال القائم الآن: انتهت مدته، أو ابتعد ستيفن كثيرًا، أو تغير الموقف الذي سُئل فيه
+function nvAskOk(S, a) {
+  if (!a || a.t == null) return false;
+  var now = absMin(); if (now - a.t > (a.life || NVD.askMin)) return false;
+  if (a.k == "why_bath") return now - a.t < 4 && S.rk == (a.rk || S.rk) && !!player && nvClarity(S.e, player, 0) >= 0.2;
+  if (a.k == "q" || a.k == "care") return !!player && !player.asleep && nvClarity(S.e, player, 0) >= 0.2;
+  return true;
+}
+
+// ---- أجوبة السؤال العام ----
+function nvQVal(a, it) { return a == "ok" ? (it.qt == "wh" ? "ok" : "yes") : a; }
+NV_ASKR.q = function (S, a, ask) {
+  var v = nvQVal(a, ask), qt = ask.qt, c = { tg: "t_" + (ask.top || "x") + " qt_" + qt, x: ask.x };
+  if (qt == "wh") {
+    if (v == "idk") return nvLine2(S, "q_whIdk", c);
+    if (v == "none") return nvLine2(S, "q_whNone", c);
+    return nvLine2(S, "q_whYN", c);
+  }
+  if (v == "idk") { if (ask.top == "sad" || ask.top == "fine") return nvSadAsk(S, "y_idk"); return nvLine2(S, qt == "yn" ? "q_ynIdk" : "q_offerIdk", c); }
+  if (v == "yes") return nvQYes(S, ask, c);
+  return nvQNo(S, ask, c);
+};
+// «لا أدري» أو «لا» عن الحال: الأم تسأل لماذا، والأب يقترب، وأمير يقلق بصمت
+function nvSadAsk(S, tg) {
+  nvRelAdd(S, NV_ST, 0, 1, 0, 0, ""); if (S.P.voice == "layla") S.b.stress = nvC(S.b.stress + 4);
+  var t = nvLine2(S, "q_sadAsk", { tg: tg });
+  return { t: t, ask: { k: "sadWhy", t: absMin(), say: t } };
+}
+function nvQYes(S, ask, c) {
+  var act = ask.act, v = S.P.voice, qt = ask.qt;
+  nvRelAdd(S, NV_ST, 1, 0, 0, -1, ""); nvSocial(S, 3);
+  if (act == "bring") act = PS.hunger < 55 ? "feed" : "tea";
+  if (act == "feed") return nvQFeed(S);
+  if (act == "water") return nvQWater(S);
+  if (act == "tea") { if ((v == "layla" || v == "karim") && !nvBusy(S)) { nvQueue(S, nvJobTea(S)); S.didP = absMin(); return nvLine2(S, "r_teaYes"); } return nvLine2(S, "q_askMom", { tg: "y_tea" }); }
+  if (act == "sand") return nvQSand(S);
+  if (act == "draw" && v == "nadine") return nvQDraw(S);
+  if (act == "story" && NV_ASKR.storyOffer) return NV_ASKR.storyOffer(S, "yes", ask);
+  if (act == "hw" && v == "nadine") return nvMathAsk(S);
+  if (act == "play" && v == "nadine") { var r = nvRiddleQ(S); return { t: (nvLine2(S, "q_playYes") + " " + r.t).trim(), ask: r.ask }; }
+  if (act == "pray") { if (NV_JAMA && NV_JAMA.pl) { NV_JAMA.pl.yes = absMin(); return nvLine2(S, "r_jamaYes"); } nvInvSet(S, "come", 6); return nvLine2(S, "q_invYes", c); }
+  if (act == "eat") { if (NV_MEAL && NV_MEAL.st == "ready") { NV_PMEAL = NV_PMEAL || { k: NV_MEAL.k, t: absMin() }; NV_PMEAL.yes = absMin(); return nvLine2(S, "r_mealCome"); } nvInvSet(S, "come", 6); return nvLine2(S, "q_invYes", c); }
+  if (act == "sit") { nvInvSet(S, "sit", 6); return nvLine2(S, "q_sitYes", c); }
+  if (act == "help" || act == "look" || act == "come") { nvInvSet(S, act, 6); return nvLine2(S, act == "help" ? "q_helpYes" : "q_invYes", c); }
+  if (qt == "inv") { nvInvSet(S, "come", 6); return nvLine2(S, "q_invYes", c); }
+  if (qt == "offer") return nvLine2(S, "q_offerYes", c);
+  if (ask.top == "fine") return nvLine2(S, "q_ynYes", c);
+  if (ask.top == "sad" || ask.top == "hurt") { if (ask.top == "sad") return nvSadAsk(S, "y_yes"); }
+  if (ask.top == "tired" && (v == "layla" || v == "karim")) S.b.stress = nvC(S.b.stress + 2);
+  return nvLine2(S, "q_ynYes", c);
+}
+function nvQNo(S, ask, c) {
+  var act = ask.act, v = S.P.voice, qt = ask.qt;
+  if (act == "pray") { if (v == "karim") { nvRelAdd(S, NV_ST, 0, 0, -1, 3, ""); S.b.mood = nvC(S.b.mood - 2); } return nvLine2(S, "r_jamaNo"); }
+  if (act == "hw" && v == "nadine") { S.b.mood = nvC(S.b.mood - 3); nvRelAdd(S, NV_ST, -1, 0, 0, 1, ""); }
+  if (act == "sit" || act == "play" || act == "draw" || act == "story") { if (v == "nadine") { S.b.mood = nvC(S.b.mood - 4); nvRelAdd(S, NV_ST, -1, 0, 0, 2, "رفض ستيفن أن يلعب معي."); } }
+  if (qt == "inv") return nvLine2(S, "q_invNo", c);
+  if (qt == "offer") return nvLine2(S, "q_offerNo", c);
+  if (ask.top == "fine") return nvSadAsk(S, "y_no");
+  return nvLine2(S, "q_ynNo", c);
+}
+
+// ---- دعوة قائمة: تنتظر الشخصية أن يأتي ستيفن (أو يجلس قربها) فعلًا ----
+function nvInvSet(S, k, m) { S.inv = { k: k, t: absMin(), m: m || 6, rk: S.rk }; }
+function nvInvCheck(S, now) {
+  var I = S.inv; if (!I || nvQuiet(S) || !player) return;
+  if (player.asleep) { S.inv = null; return; }
+  var d = nvNear(S, I.k == "sit" ? 3.6 : 2.6);
+  if (d && (I.k != "sit" || player.seat || player.pose == "sit")) {
+    S.inv = null; nvSocial(S, 6); S.b.mood = nvC(S.b.mood + 3); nvRelAdd(S, NV_ST, 1, 0, 0, -1, "");
+    if (I.k == "sand") { nvSandGive(S); return; }
+    if (I.k == "help") { S.b.stress = nvC(S.b.stress - 5); nvMem(S, "act", "جاء ستيفن يساعدني.", { who: NV_ST, s: 0.3 }); }
+    if (I.k == "sit") nvMem(S, "act", "جلس ستيفن معي.", { who: NV_ST, s: 0.25 });
+    var t = nvLine2(S, I.k == "sit" ? "q_joinSit" : I.k == "help" ? "q_helpCame" : "q_came", { tg: "k_" + I.k });
+    nvLater(600, function () { nvSay(S, t, 0); S.lastSaid = t; });
+    return;
+  }
+  if (now - I.t > I.m) {
+    S.inv = null;
+    if (!nvHomeE(player) || !nvHomeE(S.e) || nvBusy(S) || S.e.asleep) return;
+    nvRelAdd(S, NV_ST, 0, 0, 0, S.P.voice == "nadine" ? 3 : 1, "");
+    if (S.P.voice == "nadine") S.b.mood = nvC(S.b.mood - 3);
+    if (nvClarity(S.e, player, 1) >= 0.25 && nvCan(S, "noShow", 20)) nvSay(S, nvLine2(S, "q_noShow", { tg: "k_" + I.k }), 1);
+  }
+}
+var _nvTrack4 = nvTrack;
+nvTrack = function (S) { _nvTrack4.apply(this, arguments); try { nvInvCheck(S, absMin()); } catch (er) { try { console.error(er); } catch (e2) {} } };
+
+// ---- كريم عند العربة: «هل تريد سندويشة؟ — نعم» يلف له شطيرة ساخنة فيأكلها ستيفن ----
+function nvQSand(S) {
+  var atCart = nvJobId(S) == "cart";
+  if (!atCart) return nvLine2(S, "q_sandHome");
+  if (nvNear(S, 3.2)) { nvLater(2600, function () { nvSandGive(S); }); return nvLine2(S, "q_sandYes"); }
+  nvInvSet(S, "sand", 8); return nvLine2(S, "q_sandFar");
+}
+function nvSandGive(S) {
+  if (!player || player.asleep) return;
+  PS.hunger = pClamp(PS.hunger + 30); PS.thirst = pClamp(PS.thirst - 3); plHudT = 0;
+  try { log("أعطاك كريم شطيرة فلافل ساخنة من العربة، بالطحينة والمخلل، فأكلتها. الشبع +30."); } catch (er) {}
+  nvMem(S, "act", "أعطيتُ ستيفن شطيرة فلافل من العربة.", { who: NV_ST, s: 0.3 }); S.b.mood = nvC(S.b.mood + 4);
+  var t = nvLine2(S, "q_sandGive"); nvSay(S, t, 0); S.lastSaid = t;
+}
+
+// ---- ستيفن جائع: ليلى تقلي له بيضتين (أو كريم إن غابت)، وإلا خبز وجبن على الطاولة ----
+// هل على طاولة المطبخ ما يؤكل فعلًا؟ (خبز، جبن، زيتون، لبنة، قدر فيه طبخ، صحن فيه أكل)
+function nvTableEats() { return nvAllIn("ktTable", function (z) { var k = fuIK(z), s = FUST[z] || {}; return /^(cheese|olives|labneh|butter)$/.test(k) || /^(kt_pita|kt_toastbag)$/.test((PKDEF[z] || {}).item) || (s.nvDish && s.nvDish.por > 0) || !!s.food; }, 0).length > 0; }
+function nvCook(S) { return S.P.voice == "layla" || S.P.voice == "karim"; }
+function nvQFeed(S) {
+  var M = NV_MEAL, now = absMin();
+  if (M && M.st == "ready" && now - M.ready < 50 && nvTableEats()) { NV_PMEAL = NV_PMEAL || { k: M.k, t: now }; NV_PMEAL.yes = now; return nvLine2(S, "r_imhungry", { tg: "y_ready" }); }
+  if (M && M.st == "prep") return nvLine2(S, "r_imhungry", { tg: "y_prep", d: M.n || NV_MEALN[M.k] });
+  if (!nvCook(S)) {
+    var C = NV.layla && !NV.layla.away && nvHomeE(NV.layla.e) ? NV.layla : NV.karim && !NV.karim.away && nvHomeE(NV.karim.e) ? NV.karim : null;
+    if (C && !nvBusy(C) && !C.e.asleep && nvJobId(C) != "feedP") { nvLater(2500, function () { if (nvJobId(C) == "feedP") return; nvQueue(C, nvJobFeedP(C)); nvSay(C, nvLine2(C, "q_feedHeard"), 1); }); return nvLine2(S, "q_feedTell", { tg: C.P.voice == "layla" ? "y_mom" : "y_dad" }); }
+    var L = nvFridgeEats(); return nvLine2(S, "r_imhungry", L.length ? { tg: "y_fridge", x: L.join(" و") } : { tg: "y_empty" });
+  }
+  if (nvJobId(S) == "feedP") return nvLine2(S, "q_feedBusy");
+  if (nvBusy(S) || S.job && S.job.pray) return nvLine2(S, "q_feedLater");
+  nvQueue(S, nvJobFeedP(S)); S.didP = now;
+  nvMem(S, "act", "قال لي ستيفن إنه جائع، فذهبتُ أحضّر له شيئًا يأكله.", { who: NV_ST, s: 0.35 });
+  return nvLine2(S, "q_feedYes");
+}
+function nvEggs() { return nvItems("kt_egg").filter(function (z) { var s = FUST[z] || {}; return !nvBad(z) && !nvFrozen(z) && !s.crk; }); }
+function nvPanGet(S) {
+  var ok = function (z) { var s = FUST[z] || {}; return !s.dirty && !s.eggs && nvOnStove(z) < 0; };
+  var id = nvFindK("pan", ok);
+  if (!id) { id = nvFindK("pan", function (z) { var s = FUST[z] || {}; return !s.eggs && nvOnStove(z) < 0; }); if (id) nvWashOne(S, id); }
+  if (id) nvGrab(S, id); return id;
+}
+function nvCleanPlate(S) {
+  var id = nvPlate(S); if (id) return id;
+  id = nvInCt("ktSink", function (z) { return fuIK(z) == "plate" && !(FUST[z] || {}).food; }); if (id) { nvWashOne(S, id); fuSt(id).dirty = 0; }
+  return id;
+}
+function nvJobFeedP(S) {
+  var lbl = nvGv(S, "يقلي بيضتين لستيفن");
+  return nvJob("feedP", lbl, nvLitIn(S, "kitchen").concat([
+    nvG("fridge", nvGv(S, "يفتح الثلاجة")),
+    nvD(function (S2, J) {
+      nvSnd("fridge", S2.e); var eg = nvEggs(); J.n = Math.min(2, eg.length);
+      if (!J.n) { J.alt = 1; return true; }
+      for (var i = 0; i < J.n; i++) nvEatUp(eg[i]);
+      if (eg.length - J.n <= 2) nvWantBuy(S2, "kt_carton", "بيض");
+      return true; }, nvGv(S, "يُخرج البيض")),
+    nvWhen(nvG("stove", nvGv(S, "يضع المقلاة على النار")), function (S2, J) { return !J.alt; }),
+    nvWhen(nvD(function (S2, J) {
+      J.pan = nvPanGet(S2); if (!J.pan) { J.alt = 1; J.noPan = 1; return true; }
+      J.bur = nvBurnerOn(S2, J.pan, 2); if (!J.bur) { J.alt = 1; nvDrop(S2, J.pan, "ktCounter", 0); return true; }
+      var oil = nvItem("kt_sunoil") || nvItem("kt_olive"); J.oilK = oil ? PKDEF[oil].item : ""; J.oil = 0;
+      if (oil && hmUse(oil, 10)) J.oil = 10; else nvWantBuy(S2, "kt_sunoil", "زيت");
+      if (oil && nvLow(J.oilK)) nvWantBuy(S2, J.oilK);
+      var st = fuSt(J.pan); st.oil = J.oil; FUICO2 = {}; nvSnd("gas", S2.e); return true; }, nvGv(S, "يصب الزيت في المقلاة")), function (S2, J) { return !J.alt; }),
+    nvWhen(nvW(4, nvGv(S, "يقلي بيضتين لستيفن")), function (S2, J) { return !J.alt; }),
+    nvD(function (S2, J) {
+      if (J.alt) return true;
+      nvBurnerOff(S2, J.pan); var bi = nvOnStove(J.pan); if (bi >= 0) FUC.ktStove.s[bi].slots = [];
+      var salt = nvItem("kt_sp_salt"), sp = {}; if (salt && hmUse(salt, 1)) sp.kt_sp_salt = 1;
+      J.pl = nvCleanPlate(S2);
+      if (!J.pl) { J.noPlate = 1; nvPut(J.pan, "ktCounter", 0); fuSt(J.pan).eggs = J.n; fuSt(J.pan).cook = 1; FUICO2 = {}; return true; }
+      var f = { eggs: J.n, type: "fried", cook: 1, oil: Math.min(J.oil, 6 + J.n * 2), oilK: J.oilK || "kt_sunoil", sp: sp, stick: J.oil ? 0 : 1, t: absMin() };
+      var ps = fuSt(J.pl); ps.food = f; ps.dirty = 0; fuSt(J.pan).oil = Math.max(0, J.oil - f.oil);
+      nvDirty(J.pan); FUICO2 = {}; return true; }, nvGv(S, "يغرف البيض في صحن")),
+    nvWhen(nvD(function (S2, J) {
+      var p = nvItem("kt_pita") || nvItem("kt_toastbag"), ch = nvFridgeK("cheese"), lb = nvFridgeK("labneh"), ol = nvFridgeK("olives");
+      J.parts = []; if (p) { nvToTable(S2, p); J.parts.push("الخبز"); }
+      [[ch, "الجبن"], [lb, "اللبنة"], [ol, "الزيتون"]].forEach(function (q) { if (q[0] && J.parts.length < 3) { nvToTable(S2, q[0]); J.parts.push(q[1]); } });
+      J.pl = nvCleanPlate(S2); if (J.pl && J.parts.length) nvToTable(S2, J.pl);
+      if (!p) nvWantBuy(S2, "kt_pita"); if (!ch && !lb) nvWantBuy(S2, "kt_cheese");
+      return true; }, nvGv(S, "يُخرج الخبز والجبن")), function (S2, J) { return !!J.alt; }),
+    nvG("fu:ktTable", nvGv(S, "يضع الصحن على الطاولة")),
+    nvD(function (S2, J) {
+      if (!J.alt && J.pl) { nvToTable(S2, J.pl); var fk = nvFindK("fork", function (z) { var f0 = nvFind(z); return !(FUST[z] || {}).dirty && f0 && f0.k != "ktTable"; }); if (fk) nvToTable(S2, fk); }
+      var key = J.alt ? (J.parts && J.parts.length ? "q_feedAlt" : "q_feedNone") : J.noPlate ? "q_feedPan" : "q_feedReady";
+      var c = { x: J.parts && J.parts.length ? J.parts.join(" و") : "", n: J.n };
+      nvMem(S2, "act", J.alt ? (J.parts && J.parts.length ? "لم أجد بيضًا، فوضعتُ لستيفن " + c.x + " على الطاولة." : "أردتُ أن أطعم ستيفن، لكن لا شيء في المطبخ.") : "قليتُ لستيفن " + (J.n == 1 ? "بيضة" : "بيضتين") + " ووضعتُ الصحن على الطاولة.", { who: NV_ST, s: 0.4 });
+      var t = nvLine2(S2, key, c); if (t) { nvSay(S2, t, 1); S2.lastSaid = t; }
+      NV_FEDP = { t: absMin(), by: S2.name, pl: J.pl || "" };
+      return true; })
+  ]).concat(nvLitOut(S, "kitchen")), { urgent: 0 });
+}
+var NV_FEDP = null;
+// ---- ستيفن عطشان: كاسة ماء من حنفية المطبخ، تُعطى في يده إن كانت حرة، وإلا على الطاولة ----
+function nvQWater(S) {
+  if (!nvCook(S) && S.P.voice != "amir") return nvLine2(S, "q_waterSelf");
+  if (nvBusy(S) || S.job && S.job.pray) return nvLine2(S, "q_waterSelf");
+  nvQueue(S, nvJobWaterP(S)); return nvLine2(S, "q_waterYes");
+}
+function nvJobWaterP(S) {
+  return nvJob("waterP", nvGv(S, "يصب كاسة ماء لستيفن"), nvLitIn(S, "kitchen").concat([
+    nvG("ksink", nvGv(S, "يصب كاسة ماء")),
+    nvD(function (S2, J) {
+      J.g = nvInCt("ktSink", function (z) { return fuIK(z) == "glass" && !(FUST[z] || {}).dirty && !((FUST[z] || {}).fill > 0); }) || nvFindK("glass", function (z) { var s = FUST[z] || {}; return !s.dirty && !(s.fill > 0); });
+      if (!J.g) return true; nvGrab(S2, J.g); nvTap(S2, "ktTap", 1); return true; }),
+    nvW(0.5, nvGv(S, "يملأ الكاسة")),
+    nvD(function (S2, J) { nvTap(S2, "ktTap", 0); if (J.g) { fuSt(J.g).fill = 200; FUICO2 = {}; } return true; }),
+    nvD(function (S2, J) {
+      if (!J.g) { nvSay(S2, nvLine2(S2, "q_waterNoGlass"), 0); return true; }
+      if (!player || player.asleep || !nvHomeE(player)) { nvToTable(S2, J.g); return true; }
+      var e = S2.e, rt = performance.now(); if (J.w0 == null) J.w0 = rt;
+      if (nvNear(S2, NVD.handR)) {
+        var h = plFreeHand();
+        if (h) { var sl = nvCarry(S2), i = sl.indexOf(J.g); if (i >= 0) sl[i] = null; PS.hands[h] = { key: PKDEF[J.g].item, id: J.g }; plHudT = 0; FUICO2 = {}; var t = nvLine2(S2, "q_waterGive"); nvSay(S2, t, 0); S2.lastSaid = t; nvMem(S2, "act", "أعطيتُ ستيفن كاسة ماء.", { who: NV_ST, s: 0.25 }); return true; }
+        nvToTable(S2, J.g); nvSay(S2, nvLine2(S2, "q_waterTable"), 0); return true;
+      }
+      if (rt - J.w0 > 25000) { nvToTable(S2, J.g); nvSay(S2, nvLine2(S2, "q_waterTable"), 1); return true; }
+      if (!e.path || rt - (J.rt || 0) > 2500) { J.rt = rt; var T = nvNearSpot(S2, player); if (T) nvGoTo(e, T); }
+      return false; }, nvGv(S, "يحمل كاسة الماء إلى ستيفن"))
+  ]).concat(nvLitOut(S, "kitchen")));
+}
+// ---- نادين ترسم لستيفن ثم تهديه الرسمة ----
+function nvQDraw(S) {
+  if (nvBusy(S)) return nvLine2(S, "q_feedLater");
+  var J = nvJobDraw(S, 12, false);
+  J.s.push(nvD(function (S2, J2) {
+    var w = J2.what || "رسمة"; S2.inv = null;
+    var t = nvLine2(S2, "q_drawDone", { x: w });
+    if (player && nvHomeE(player) && nvClarity(S2.e, player, 1) >= 0.3) { nvSay(S2, t, 1); S2.lastSaid = t; S2.ask = { k: "drawGift", t: absMin(), say: t, x: w }; }
+    return true; }));
+  nvQueue(S, J); return nvLine2(S, "q_drawYes");
+}
+// ---- نادين: «هل تساعدني في الواجب؟ — نعم»: مسألة حقيقية بأزرار جواب ----
+function nvMathAsk(S) {
+  var r = mul(Math.floor(absMin()) + 31), a = 3 + Math.floor(r() * 9), b = 2 + Math.floor(r() * 8), op = r() < 0.5 ? "×" : "+", ans = op == "×" ? a * b : a + b;
+  var O = [ans, ans + (1 + Math.floor(r() * 3)), Math.max(1, ans - (1 + Math.floor(r() * 4)))];
+  var t = (nvLine2(S, "q_hwYes") + " " + nvLine2(S, "q_hwQ", { x: a + " " + op + " " + b })).trim();
+  return { t: t, ask: { k: "math", t: absMin(), say: t, ans: ans, o: O, s: a + " " + op + " " + b } };
+}
+NV_ASKR.math = function (S, a, ask) {
+  var v = parseInt(a, 10);
+  if (v === ask.ans) { S.b.mood = nvC(S.b.mood + 5); S.b.stress = nvC(S.b.stress - 4); nvRelAdd(S, NV_ST, 2, 1, 1, 0, "ساعدني ستيفن في واجب الرياضيات."); nvMem(S, "act", "ساعدني ستيفن في مسألة " + ask.s + ".", { who: NV_ST, s: 0.3 }); return nvLine2(S, "q_hwRight", { x: ask.s, n: ask.ans }); }
+  if (a == "idk") return nvLine2(S, "q_hwIdk");
+  return nvLine2(S, "q_hwWrong", { x: ask.s, n: isNaN(v) ? "" : v });
+};
+// ---- أسئلة الاهتمام بحاله: الجواب بحسب السؤال («هل أنت جائع؟ — نعم» تطبخ له، «هل أنت عطشان؟ — نعم» تصب له ماءً) ----
+NV_ASKR.care = function (S, a, ask) {
+  var k = ask.ck || "", y = a == "yes" || a == "ok";
+  if (k == "hungry") return y ? nvQFeed(S) : nvLine2(S, "q_careNotHungry");
+  if (k == "thirsty") return y ? nvQWater(S) : nvLine2(S, "q_careNotThirsty");
+  if (k == "hurt") { if (a == "yes") { if (S.P.voice == "layla") S.b.stress = nvC(S.b.stress + 6); return nvLine2(S, "q_careHurtYes"); } return nvLine2(S, "r_careFine"); }
+  if (k == "sleepy" && a == "no") return nvLine2(S, "q_careNotSleepy");
+  if ((k == "cold" || k == "hot") && a == "no") return nvLine2(S, "q_careNot", { tg: "y_" + k });
+  return nvLine2(S, a == "fine" || a == "no" ? "r_careFine" : "r_careOk");
+};
+
+// ---------------------------------------------------------------------
+// 57) صدق الموقف: المدرسة، والاعتذار عن ذنب بعينه، والأغراض التي في يد ستيفن أو يعطيها
+// ---------------------------------------------------------------------
+// ستيفن في الصف 11 في ثانوية الصفصاف (اللوربوك): الدوام من الأحد إلى الخميس 08:00 إلى 10:45، والمشي إليها 07:40 إلى 07:55
+function nvPSch(now) { var tm = nvTm(now); if (!nvSchool(now)) return "off"; if (tm < 420) return "early"; if (tm < 475) return "pre"; if (tm < 645) return "class"; return "after"; }
+function nvPSick() { return PS.bt > 37.8 || PS.pain > 35 || !!(PS.injuries && PS.injuries.length); }
+var NV_PSCH = null;   // { d, why, ok } : سبب بقاء ستيفن في البيت وقت الدوام اليوم، وهل قبلوه
+function nvSchCheck(S, now) {
+  if (!player || S.e.asleep) return false;
+  var atCart = nvJobId(S) == "cart" && !nvHomeE(player) && Math.hypot(S.e.x - player.x, S.e.y - player.y) < 14 && (player.floor || 0) == 0;
+  if (!atCart && (!nvHomeE(player) || !nvHomeE(S.e) || nvBusy(S))) return false;
+  var ph = nvPSch(now), v = S.P.voice, D = S.day, tm = nvTm(now), d0 = nvD0(now);
+  if (ph == "pre" && tm >= 460 && (v == "layla" || v == "karim") && !D.schR && !NV_ESC) {
+    D.schR = 1; return nvSayAsk(S, "sch_late", {}, null, 500);
+  }
+  if (ph != "class" || D.schW) return false;
+  if (NV_PSCH && NV_PSCH.d == d0 && NV_PSCH.ok) return false;   // قبلوا عذره اليوم
+  if (NV_ESC) return false;
+  D.schW = 1;
+  var back = NV_PH && NV_PH.backT != null && now - NV_PH.backT < 20 && tm - 20 > 475;
+  nvMem(S, "anom", (back ? "عاد ستيفن إلى البيت وقت الدوام، الساعة " : "ستيفن في البيت وقت الدوام، الساعة ") + nvHM(now) + ".", { who: NV_ST, s: 0.7 });
+  S.b.puzzle = nvC(S.b.puzzle + 6); if (v == "layla") S.b.stress = nvC(S.b.stress + 8);
+  return nvSayAsk(S, "sch_home", { tg: back ? "y_back" : "" }, { k: "whyHome", q: 1 }, 500);
+}
+NV_ASKR.whyHome = function (S, a) {
+  var v = S.P.voice, d0 = nvD0(absMin()), sick = nvPSick(), K = NV.karim, R = nvRel(S, NV_ST);
+  NV_PSCH = { d: d0, why: a, ok: 0 };
+  if (a == "sick") {
+    if (sick || (v == "layla" && R.t > 45) || v == "amir") { NV_PSCH.ok = 1; nvMem(S, "event", "ستيفن مريض اليوم فلم يذهب إلى المدرسة.", { who: NV_ST, s: 0.5 }); if (v == "layla") S.b.stress = nvC(S.b.stress + 4); return nvLine2(S, "sch_sickOk", { tg: sick ? "y_real" : "" }); }
+    nvRelAdd(S, NV_ST, 0, -4, 0, 4, "قال ستيفن إنه مريض، ولا أظنه مريضًا.");
+    if (v == "karim") return nvEscStart(S, "sch_sickNo");
+    return nvLine2(S, "sch_sickDoubt");
+  }
+  if (a == "holiday") {
+    nvRelAdd(S, NV_ST, 0, -6, -1, 6, "كذب علي ستيفن وقال إن اليوم عطلة.");
+    nvOffense(S, "lie", "قال إن اليوم عطلة وهو ليس كذلك");
+    if (v == "karim") return nvEscStart(S, "sch_lie");
+    return nvLine2(S, "sch_lie");
+  }
+  if (a == "skip") { nvRelAdd(S, NV_ST, 0, -2, -2, v == "karim" ? 8 : 4, "قال ستيفن إنه لا يريد الذهاب إلى المدرسة."); if (v == "layla") S.b.stress = nvC(S.b.stress + 6); }
+  // تأخر أو لا يريد: الأب يأخذه بنفسه، والأم تستعجله أو تنادي أباه
+  if (v == "karim") return nvEscStart(S, a == "skip" ? "sch_skip" : "sch_lateGo");
+  // ليلى تنادي كريم (وإن كان عند العربة أمام الباب تخرج إليه)، فيأتي ويأخذه بنفسه
+  if (v == "layla" && K && !K.away && !K.e.asleep && (!nvBusy(K) || nvJobId(K) == "cart") && !nvBusy(S)) {
+    var cart = nvJobId(K) == "cart";
+    nvQueue(S, nvJob("callK", "تنادي كريم", [
+      nvWhen(nvG("door", "تذهب إلى الباب لتنادي كريم"), function () { return cart; }),
+      nvD(function (S2) { nvSay(S2, nvLine2(S2, "sch_callDad"), 2); nvMem(S2, "act", "ناديتُ كريم لأن ستيفن لم يذهب إلى المدرسة.", { who: NV_ST, s: 0.4 }); nvLater(2000, function () { if (!NV_ESC && player && nvHomeE(player)) { var t = nvEscStart(K, "sch_dadComes"); if (t) nvSay(K, typeof t == "string" ? t : t.t, 1); } }); return true; }),
+      nvW(2, "تنتظر كريم")
+    ]), true);
+    return nvLine2(S, a == "skip" ? "sch_skip" : "sch_lateGo");
+  }
+  return nvLine2(S, a == "skip" ? "sch_skip" : "sch_lateGo");
+};
+// ---- كريم يمشي مع ستيفن إلى ثانوية الصفصاف: يمشي أمامه، ويقف وينادي إن تأخر، ويرجع إن هرب ----
+var NV_ESC = null;
+function nvEscStart(S, key) {
+  if (NV_ESC || (nvBusy(S) && nvJobId(S) != "cart")) return nvLine2(S, key);
+  if (nvJobId(S) == "cart") nvAbort(S);   // يترك العربة دقائق ويمشي معه
+  NV_ESC = { by: S.name, t: absMin() };
+  nvMem(S, "act", "أخذتُ ستيفن إلى المدرسة بنفسي.", { who: NV_ST, s: 0.5 });
+  nvQueue(S, nvJobEscort(S), true);
+  return nvLine2(S, key);
+}
+function nvJobEscort(S) {
+  return nvJob("escort", "يأخذ ستيفن إلى المدرسة", [nvG("player", "يذهب إلى ستيفن"), nvD(function (S2) { nvFace(S2.e, player); return true; })].concat(nvOutSteps(S), [
+    nvD(function (S2, J) {
+      var e = S2.e, now = absMin(), rt = performance.now();
+      if (!J.T) { J.T = nvSpot("b:hs", S2); J.t0e = now; J.near = now; if (!J.T) return "fail"; }
+      if (!player || player.asleep) return true;
+      var same = (e.floor || 0) == (player.floor || 0) && bAt(e.x, e.y) === bAt(player.x, player.y), d = same ? Math.hypot(e.x - player.x, e.y - player.y) : 999;
+      var atS = Math.hypot(e.x - J.T.x, e.y - J.T.y) < 4 && (e.floor || 0) == (J.T.f || 0);
+      if (d < 14) J.near = now;
+      if (atS && d < 16) { J.ok = 1; return true; }
+      if (now - J.near > 6 || now - J.t0e > 45) { J.lost = 1; return true; }
+      if (d > 11) { if (e.path) e.path = null; nvFace(e, player); if (rt - (J.callRt || 0) > 7000) { J.callRt = rt; nvSay(S2, nvLine2(S2, "esc_wait"), 1); } return false; }
+      if (!e.path || rt - (J.rt || 0) > 4000) { J.rt = rt; nvGoTo(e, J.T); }
+      return false; }, "يمشي مع ستيفن إلى ثانوية الصفصاف"),
+    nvD(function (S2, J) {
+      var d0 = nvD0(absMin());
+      if (J.ok) { NV_PSCH = { d: d0, why: "esc", ok: 1, sch: 1 }; nvSay(S2, nvLine2(S2, "esc_done"), 0); nvMem(S2, "act", "أوصلتُ ستيفن إلى باب ثانوية الصفصاف.", { who: NV_ST, s: 0.45 }); S2.b.mood = nvC(S2.b.mood + 2); }
+      else { nvRelAdd(S2, NV_ST, -2, -6, -2, 14, "هرب مني ستيفن وأنا آخذه إلى المدرسة."); nvOffense(S2, "run", "هرب وأنا آخذه إلى المدرسة"); S2.b.mood = nvC(S2.b.mood - 6); nvSay(S2, nvLine2(S2, "esc_lost"), 2); nvMem(S2, "anom", "هرب ستيفن وأنا آخذه إلى المدرسة!", { who: NV_ST, s: 0.8 }); }
+      NV_ESC = null; return true; }),
+    nvG("door", "يعود إلى البيت")
+  ], nvInSteps(S)), { sticky: 1, out: 1, end: function () { NV_ESC = null; } });
+}
+var _nvSaw5 = nvSawPlayer;
+nvSawPlayer = function (S, now, gap) {
+  _nvSaw5.apply(this, arguments);
+  if (!player || player.asleep || nvQuiet(S) || S.e.chatting || nvInConv(S)) return;
+  try { if (!nvSchCheck(S, now)) nvHeldCheck(S, now); } catch (er) { try { console.error(er); } catch (e2) {} }
+};
+// «كيف كانت دراستك اليوم؟» قبل الدوام أو أثناءه أو بعده، والجامعة لأمير
+var _nvRWork5 = NV_R.work;
+NV_R.work = function (S, A) {
+  var v = S.P.voice, now = absMin(), ph = nvPSch(now);
+  if (v == "nadine") { if (ph == "early" || ph == "pre") return nvLine2(S, "r_studyPre"); if (ph == "class") return nvLine2(S, "r_studyIn"); }
+  return _nvRWork5.apply(this, arguments);
+};
+// «نذهب معًا إلى ثانوية الصفصاف»: نادين في المدرسة نفسها، والأهل يعرفون الدوام، والعطلة تثير السؤال
+var _nvGoT5 = nvGoTogether;
+nvGoTogether = function (S, pl, tm) {
+  if (pl && pl.b == "hs") {
+    var v = S.P.voice, t2 = nvTm(tm.a), sch = nvSchool(tm.a), c = { pl: pl.n, x: tm.lbl };
+    if (sch && t2 >= 420 && t2 < 645) {
+      if (v == "nadine") { S.day.walkP = 1; nvMem(S, "told", "اتفقتُ مع ستيفن أن نمشي معًا إلى المدرسة.", { who: NV_ST, s: 0.4 }); }
+      return nvLine2(S, "r_goSchoolDay", { tg: t2 < 475 ? "y_pre" : "y_in", pl: pl.n, x: tm.lbl });
+    }
+    var t = nvLine2(S, "r_goSchoolOff", { tg: sch ? (t2 >= 645 ? "y_after" : "y_early") : "y_wkend", x: tm.lbl });
+    S.b.puzzle = nvC(S.b.puzzle + 3);
+    return { t: t, ask: { k: "whySch", t: absMin(), say: t, pl: pl, tm: tm } };
+  }
+  return _nvGoT5.apply(this, arguments);
+};
+NV_ASKR.whySch = function (S, a, ask) {
+  var v = S.P.voice;
+  if (a == "joke") return nvLine2(S, "r_whySch_joke");
+  if (v == "nadine" || a == "forgot") {
+    var r = _nvGoT5(S, ask.pl, ask.tm);   // تقبل الموعد (أو ترفضه لسبب حقيقي من جدولها)
+    return (nvLine2(S, "r_whySch_" + (a == "forgot" ? "forgot" : "play")) + " " + r).trim();
+  }
+  return nvLine2(S, "r_whySch_play");
+};
+
+// ---- الذنوب: يتذكر كل واحد ما أساء به ستيفن إليه، فالاعتذار يكون عن شيء بعينه ----
+function nvOffense(S, k, n) { var O = S.odd; O.off = (O.off || []).filter(function (q) { return absMin() - q.t < 1440; }); O.off.push({ t: absMin(), k: k, n: n || "" }); while (O.off.length > 8) O.off.shift(); }
+var _nvRelAdd5 = nvRelAdd;
+nvRelAdd = function (S, who, c, t, r, a, why) {
+  _nvRelAdd5.apply(this, arguments);
+  if (who === NV_ST && (a || 0) >= 4 && S && S.odd && !S._noOff) nvOffense(S, S._offK || "x", why || "");
+};
+var NV_OFFK = { hate: "hate", leaveMe: "leave", tease: "tease", shutup: "rude", insult: "rude" };
+Object.keys(NV_OFFK).forEach(function (k) {
+  var f = NV_R[k]; if (!f) return;
+  NV_R[k] = function (S) { S._offK = NV_OFFK[k]; try { return f.apply(this, arguments); } finally { S._offK = ""; } };
+});
+var _nvIgn5 = nvIgnore;
+nvIgnore = function (S) { S._offK = "ignore"; try { return _nvIgn5.apply(this, arguments); } finally { S._offK = ""; } };
+NV_R.sorry = function (S) {
+  var now = absMin(), O = S.odd, R = nvRel(S, NV_ST);
+  var L = (O.off || []).filter(function (q) { return now - q.t < 720 && !q.ok; });
+  if (L.length) {
+    var q = L[L.length - 1]; L.forEach(function (z) { z.ok = 1; });
+    S._noOff = 1; R.a = nvC(R.a - (q.k == "hate" ? 20 : 14)); nvRelAdd(S, NV_ST, 2, 1, 0, 0, ""); S._noOff = 0;
+    nvMem(S, "rel", "اعتذر مني ستيفن" + (q.n ? " (" + q.n + ")" : "") + ".", { who: NV_ST, s: 0.5 });
+    var tg = "y_" + q.k + (now - q.t < 3 ? " y_fresh" : "") + (L.length > 2 ? " y_many" : "");
+    return nvLine2(S, "r_sorryFor", { tg: tg });
+  }
+  if (R.a > 15) { R.a = nvC(R.a - 15); nvRelAdd(S, NV_ST, 2, 1, 0, 0, "اعتذر مني ستيفن."); return nvLine2(S, "r_sorryForgive"); }
+  return nvLine2(S, "r_sorryNone");
+};
+
+// ---- الأغراض: ما يعطيه ستيفن، وما في يده ----
+function nvOwnerV(id) { if (/^st_/.test(id)) return "st"; for (var v in NV_PFX) if (NV_PFX[v].test(id)) return v; return ""; }
+var NV_CLK = /^(tee|shirt|pants|jeans|dress|skirt|socks|pajama|hoodie|sweater|jacket|coat|scarf|hijab|cap|thobe|isdal|abaya|vest|shorts)$/;
+function nvGiftK(id) {
+  var d = PKDEF[id] || {}, k = fuIK(id), key = d.item || "", s = FUST[id] || {};
+  if (/^fl_/.test(key)) return "flower";
+  if (k == "under") return "under";
+  if (k == "peg" || k == "bclip") return "peg";
+  if (k == "rkey") return "key";
+  if (k == "wallet" || k == "envel" || k == "coin" || k == "cash") return "money";
+  if (k == "knife" || k == "scissors" || k == "cleaver") return "sharp";
+  if (s.food || k == "egg") return "food";
+  if (NV_CLK.test(k)) return "cloth";
+  if (s.dirty) return "dirty";
+  return "";
+}
+// من يرى ستيفن الآن (غير المعطى له): للإحراج والاستغراب
+function nvWitness(S) { return NV_ORDER.map(function (n) { return NV[n]; }).filter(function (O) { return O && O !== S && !O.away && !O.e.asleep && nvHomeE(O.e) && nvClarity(O.e, player, 0) >= 0.45; }); }
+var _nvTake5 = nvTakeGift;
+nvTakeGift = function (S, h) {
+  var it = PS.hands[h]; if (!it || !it.id || !PKDEF[it.id]) return _nvTake5.apply(this, arguments);
+  var id = it.id, g = nvGiftK(id), v = S.P.voice, ow = nvOwnerV(id), nm = plItemName(it), c = { it: nm };
+  if (!g || !nvNear(S, NVD.handR) || nvRel(S, NV_ST).a > 70) return _nvTake5.apply(this, arguments);
+  var take = function (rel, why) { PS.hands[h] = null; plHudT = 0; nvPut(id, NV_CTK[v].c, 0); if (rel) nvRelAdd(S, NV_ST, rel, 1, 0, -1, why || ""); };
+  if (g == "flower") { take(3, "أهداني ستيفن زهرة."); S.b.mood = nvC(S.b.mood + 8); nvMem(S, "act", "أهداني ستيفن " + nm + ".", { who: NV_ST, s: 0.5 }); return nvLine2(S, "gift_flower", c); }
+  if (g == "under") {
+    var W = nvWitness(S), mine = ow == v;
+    S.b.puzzle = nvC(S.b.puzzle + 8);
+    if (W.length) W.forEach(function (O, i) { O.b.puzzle = nvC(O.b.puzzle + 6); nvLater(2400 + i * 900, function () { nvSay(O, nvLine2(O, "gift_underSaw", { tg: mine ? "y_his" : ow == "st" ? "y_st" : "" , o: S.name }), 0); }); nvMem(O, "anom", "رأيتُ ستيفن يعطي " + S.P.short + " سروالًا داخليًا!", { who: NV_ST, s: 0.6 }); });
+    if (mine) { take(0); nvRelAdd(S, NV_ST, 0, -2, 0, W.length ? 10 : 5, "عبث ستيفن بملابسي الداخلية."); if (v == "amir" || v == "nadine") nvPutHome(S, id); return nvLine2(S, "gift_underMine", { tg: W.length ? "y_crowd" : "y_alone" }); }
+    if (v == "layla") { take(0); return nvLine2(S, "gift_underMom", { tg: ow == "st" ? "y_st" : "" }); }
+    nvRelAdd(S, NV_ST, 0, 0, 0, 4, ""); return nvLine2(S, "gift_underNo", { tg: ow == "st" ? "y_st" : "" });
+  }
+  if (g == "peg") { if (v == "layla") { take(1); nvPutHome(S, id); return nvLine2(S, "gift_pegMom"); } S.b.puzzle = nvC(S.b.puzzle + 3); take(0); return nvLine2(S, "gift_peg", c); }
+  if (g == "key") { take(1); var my = ow == v || (/pr_rkey/.test(id) && (v == "karim" || v == "layla")) || (/pr_kbro/.test(id) && v == "amir"); return nvLine2(S, "gift_key", { tg: my ? "y_mine" : "", it: nm }); }
+  if (g == "money") { var mine2 = ow == v || (/pr_wallet/.test(id) && v == "karim") || (/pr_env/.test(id) && v == "layla"); take(mine2 ? 2 : 0); if (!mine2 && (v == "amir")) nvPutHome(S, id); return nvLine2(S, "gift_money", { tg: mine2 ? "y_mine" : "", it: nm }); }
+  if (g == "sharp") { if (v == "nadine") return nvLine2(S, "gift_sharpNo"); take(0); return nvLine2(S, "gift_sharp", c); }
+  if (g == "dirty") { if (v == "layla") { take(1); return nvLine2(S, "gift_dirtyMom", c); } return nvLine2(S, "gift_dirtyNo", c); }
+  if (g == "cloth" && ow == v) { take(1); return nvLine2(S, "r_giveMine", c); }
+  if (g == "cloth" && ow == "st") { take(0); return nvLine2(S, "gift_stCloth", c); }
+  return _nvTake5.apply(this, arguments);
+};
+// ما في يد ستيفن: يلاحظونه ويسألون عنه (مرة لكل غرض)
+function nvHeldCheck(S, now) {
+  var O = S.odd; O.held = O.held || {};
+  var hit = null; ["R", "L"].forEach(function (h) { var it = PS.hands[h]; if (hit || !it || !it.id || !PKDEF[it.id]) return; var g = nvGiftK(it.id); if (g && g != "cloth" && g != "dirty" && !O.held[it.id]) hit = { it: it, g: g }; });
+  if (!hit || nvClarity(S.e, player, 0) < 0.6 || !nvCanSee(S, player)) return false;
+  O.held[hit.it.id] = now; if (!nvCan(S, "held", 3)) return false;
+  var ow = nvOwnerV(hit.it.id), mine = ow == S.P.voice;
+  if (mine || (hit.it.id == "nd_letters#1")) return false;   // أغراضه هو يتولاها nvItemCheck
+  if (nvRnd(S, "held") > (hit.g == "sharp" || hit.g == "under" ? 0.9 : 0.55)) return false;
+  var c = { it: plItemName(hit.it), tg: "y_" + hit.g + (ow == "st" ? " y_st" : ow ? " y_oth" : "") };
+  if (hit.g == "flower") return nvSayAsk(S, "held_flower", c, null, 700);
+  return nvSayAsk(S, "held_" + hit.g, c, null, 700);
+}
+
+// =====================================================================
+// 57) الأبواب والمفاتيح والحمام (الجولة الثانية)
+//     - ستيفن «في الحمام» فقط إن كان داخل الحمام فعلًا
+//     - الطرق: يرد من في الغرفة على الجهة الأخرى من الباب فقط، والرد يطابق حال الباب (مفتوح، مقفل، معه مفتاح أو لا)
+//     - الباب المقفل لا ينفتح للساكن إلا بمفتاحه في يده: يبحث عنه في مكانه، ويسأل أهل البيت، ويطرق على من في الداخل
+//     - مزلاج الحمام: صف انتظار بلا تكدّس، ومزلاج مقفل ولا أحد في الداخل يُفتح من الخارج بقطعة نقود
+//     - من يجد ستيفن في الحمام دون مزلاج قد يدخل عليه، وكل واحد بطبعه
+// =====================================================================
+
+// ---- ستيفن داخل الحمام فعلًا (لا أي نقطة غرب الباب في الطابق الأرضي) ----
+hm9In = function () {
+  if (!PR_BATHD || !player || player.away) return false;
+  if (bAt(player.x, player.y) !== PR_BATHD.b || (player.floor || 0) != (PR_BATHD.f || 0)) return false;
+  if (hmRoomK(player) == "gbath") return true;
+  var c = doorCenter(PR_BATHD); return !prBathOut() && Math.abs(player.y - c.y) < CS * 0.6 && c.x - player.x < CS;
+};
+
+// ---- ما يلبسه ستيفن ظاهرًا: "" لابس، shirtless بلا قميص، nobot بلا بنطال، under بالداخلية فقط، nude عارٍ ----
+function nvPlBare() {
+  var E = (typeof PS != "undefined" && PS.eq) || {}, T = E.top || [], B = E.bot || [];
+  var top = T.length > 0, pj = T.some(function (q) { return fuIK(q) == "pajama"; }), pants = B.some(function (q) { return fuIK(q) != "under"; }) || pj, un = B.some(function (q) { return fuIK(q) == "under"; });
+  if (!top && !pants && !un) return "nude";
+  if (!top && !pants) return "under";
+  if (!pants) return un ? "nobot" : "nude";
+  if (!top) return "shirtless";
+  return "";
+}
+
+// ---- الضجيج في المكان يخفي الأصوات: الراديو في غرفة الوالدين، التلفاز في الصالة، الدش في الحمام ----
+function nvNoise(e) {
+  if (!e || !nvHomeE(e)) return 0;
+  var rk = hmRoomK(e), n = 0;
+  if (rk == "parents" && FUS.prRad) n = Math.max(n, 0.3);
+  if (rk == "living" && FUS.tv) n = Math.max(n, 0.25);
+  if (rk == "gbath" && FUS.shw) n = Math.max(n, 0.45);
+  return n;
+}
+
+// ---- جهتا الباب: نقطة في كل غرفة على جانبيه ----
+function nvDoorSides(d) {
+  var c = doorCenter(d), o = CS * 0.9, f = d.f || 0, A, B;
+  if (d.o == "v") { A = { x: c.x - o, y: c.y, floor: f }; B = { x: c.x + o, y: c.y, floor: f }; }
+  else { A = { x: c.x, y: c.y - o, floor: f }; B = { x: c.x, y: c.y + o, floor: f }; }
+  var kA = bAt(A.x, A.y) === d.b ? hmRoomK(A) : "", kB = bAt(B.x, B.y) === d.b ? hmRoomK(B) : "";
+  return [{ p: A, k: kA, ax: d.o == "v" ? [-1, 0] : [0, -1] }, { p: B, k: kB, ax: d.o == "v" ? [1, 0] : [0, 1] }];
+}
+// في أي جهة من الباب يقف e (0 أو 1)
+function nvDoorSideOf(d, e) {
+  var S2 = nvDoorSides(d), rk = nvHomeE(e) && (e.floor || 0) == (d.f || 0) ? hmRoomK(e) : "";
+  if (rk && rk == S2[0].k) return 0; if (rk && rk == S2[1].k) return 1;
+  var c = doorCenter(d), v = d.o == "v" ? e.x - c.x : e.y - c.y; return v < 0 ? 0 : 1;
+}
+// نقطة يقف فيها من يريد الباب من جهة بعينها (حرة، في نفس الغرفة)
+function nvDoorSpot(d, side) {
+  var S2 = nvDoorSides(d)[side], c = doorCenter(d), b = d.b, f = d.f || 0;
+  for (var k = 0.9; k <= 2.6; k += 0.4) for (var l = 0; l <= 1; l += 0.5) for (var sg = -1; sg <= 1; sg += 2) {
+    var x = c.x + S2.ax[0] * CS * k + (d.o == "v" ? 0 : sg * l * CS), y = c.y + S2.ax[1] * CS * k + (d.o == "v" ? sg * l * CS : 0);
+    if (nvOkAt(b, f, x, y) && (!S2.k || hmRoomK({ x: x, y: y, floor: f }) == S2.k)) return { b: b, f: f, x: x, y: y };
+  }
+  return { b: b, f: f, x: S2.p.x, y: S2.p.y };
+}
+var NV_DOORN = { "key:s4:1:8:9": "غرفة أمير وستيفن", "key:s4:1:7:12": "غرفة نادين", "key:s4:1:8:14": "غرفة أبي وأمي", "key:s4:main": "الباب الرئيسي", "key:s4:0:6:11": "الحمام" };
+function nvDoorName(d, S) {
+  var n = NV_DOORN[d.key] || "الباب";
+  if (S && d.key == "key:s4:1:8:14" && (S.P.voice == "karim" || S.P.voice == "layla")) n = "غرفتنا";
+  if (S && d.key == "key:s4:1:7:12" && S.P.voice == "nadine") n = "غرفتي";
+  if (S && d.key == "key:s4:1:8:9" && S.P.voice == "amir") n = "غرفتي";
+  return n;
+}
+
+// ---- المفاتيح: كل باب مقفل له مفتاح حقيقي (PR_KEYOF)، ولا يُفتح إلا به ----
+function nvKeyIds(d) { var k = d && PR_KEYOF[d.key]; if (!k) return []; return Object.keys(PKDEF).filter(function (i) { return PKDEF[i].item == k && !FUGONE[i]; }); }
+function nvKeyIn(list, d) { var K = nvKeyIds(d); for (var i = 0; i < list.length; i++) { var z = list[i]; if (!z) continue; var all = [z].concat(fuStk(z) || []); for (var j = 0; j < all.length; j++) if (K.indexOf(all[j]) >= 0) return all[j]; } return null; }
+function nvKeyFor(S, d) { return nvKeyIn(nvCarry(S), d); }
+function nvKeyPl(d) { var K = nvKeyIds(d); for (var i = 0; i < K.length; i++) if (nvHeldByPl(K[i])) return K[i]; return null; }
+function nvKeyNpc(d, not) { for (var i = 0; i < NV_ORDER.length; i++) { var O = NV[NV_ORDER[i]]; if (O && O !== not && !O.away && nvKeyFor(O, d)) return O; } return null; }
+// مكان المفتاح المعتاد (كمودينو كريم أو ليلى)
+function nvKeyHome(d) { var K = nvKeyIds(d); for (var i = 0; i < K.length; i++) { var h = FUDEFLOC[K[i]]; if (h && FUC[h[0]]) return h; } return null; }
+function nvKeyInCt(d, ct) { var r = null; var C = FUC[ct]; if (!C) return null; C.s.some(function (s) { r = nvKeyIn(s.slots, d); return !!r; }); return r; }
+// غرفة قطعة الأثاث
+function nvCtRoom(ct) { var T = nvSpot("fu:" + ct); return T && T.b === BID.s4 ? hmRoomK({ x: T.x, y: T.y, floor: T.f || 0 }) : ""; }
+// هل يصل S إلى غرفة rk دون أن يعبر بابًا مقفلًا لا مفتاح له معه؟
+function nvRoomReach(S, rk, skip) {
+  var me = nvHomeE(S.e) ? hmRoomK(S.e) : "";
+  if (!rk || rk == me) return true;
+  for (var i = 0; i < DOORS.length; i++) {
+    var d = DOORS[i]; if (d === skip || d.b !== BID.s4 || !d.locked || d === PR_BATHD || !PR_KEYOF[d.key]) continue;
+    var sd = nvDoorSides(d), mine = sd[0].k == me ? 0 : sd[1].k == me ? 1 : -1;
+    if (sd[0].k == rk || sd[1].k == rk) { if (nvKeyFor(S, d)) continue; if (mine < 0 || sd[mine].k != rk) return false; }
+    if (mine >= 0 && sd[1 - mine].k != rk && sd[mine].k == me && !d.main) { /* باب غرفته هو مقفل: يخرج منها فقط بالمفتاح */ var other = sd[1 - mine].k; if (other && other != rk && !nvKeyFor(S, d)) return false; }
+  }
+  return true;
+}
+// الباب المقفل بين S وبين نقطة T (للتمرير السريع والتخطيط)
+function nvLockedBetween(S, T) {
+  if (!T || T.b !== BID.s4 || !nvHomeE(S.e)) return null;
+  var me = hmRoomK(S.e), to = hmRoomK({ x: T.x, y: T.y, floor: T.f || 0 }); if (me == to) return null;
+  for (var i = 0; i < DOORS.length; i++) {
+    var d = DOORS[i]; if (d.b !== BID.s4 || !d.locked || d === PR_BATHD || !PR_KEYOF[d.key] || d.main) continue;
+    var sd = nvDoorSides(d); if ((sd[0].k == to || sd[1].k == to || sd[0].k == me || sd[1].k == me) && !nvKeyFor(S, d)) return d;
+  }
+  return null;
+}
+function nvGiveKey(from, to, id) {   // from/to: S أو "player"
+  if (!id) return false;
+  if (from == "player") { ["R", "L"].forEach(function (h) { var it = PS.hands[h]; if (it && it.id == id) { PS.hands[h] = null; plHudT = 0; } }); nvTake(id); }
+  else { var sl = nvCarry(from), i = sl.indexOf(id); if (i >= 0) sl[i] = null; else nvTake(id); }
+  if (to == "player") { var h2 = plFreeHand(); if (!h2) return false; PS.hands[h2] = { key: PKDEF[id].item, id: id }; plHudT = 0; return true; }
+  if (FUDEFLOC[id] && (to.keyRet || []).indexOf(id) < 0) to.keyRet = (to.keyRet || []).concat([id]);   // يعيده إلى مكانه حين ينتهي
+  return nvPut(id, NV_CTK[to.P.voice].c, 0);
+}
+
+// ---- الحاجز: الساكن الذي يصل بابًا مقفلًا بلا مفتاحه يقف عنده (لا قفل يُفتح بالسحر) ----
+bhMove = (function (prev) { return function (dt) {
+  var held = [];
+  if (!NV_SKIPPING) NV_ORDER.forEach(function (k) {
+    var S = NV[k]; if (!S || S.away || S._sim) return; var e = S.e;
+    if (!e.path || !e.path.length || e.chatting) return;
+    var bad = function (w) { var d0 = w && doorAtW(w.x, w.y, w.f); return d0 && !d0.open && d0.locked && d0 !== PR_BATHD && !nvKeyFor(S, d0) ? d0 : null; };
+    var w = e.path[0], d = bad(w);
+    if (!d && e.path[1]) {   // يصل النقطة التالية في هذه النبضة ثم الباب بعدها: يقف عند النقطة
+      var d1 = bad(e.path[1]), lim = SPEED * dt * wxSlowAt(e.x, e.y) + 0.5;
+      if (d1 && Math.hypot(w.x - e.x, w.y - e.y) <= lim) { e.x = w.x; e.y = w.y; e.floor = w.f; e.path.shift(); w = e.path[0]; d = d1; }
+    }
+    if (!d) return;                                      // لا باب مقفل، أو معه المفتاح: يفتح ويقفل وراءه (الأساس)
+    var dx = w.x - e.x, dy = w.y - e.y, dd = Math.hypot(dx, dy), stop = 7;
+    if (dd > stop) { var mv = Math.min(dd - stop, SPEED * dt); e.x += dx / dd * mv; e.y += dy / dd * mv; }
+    else if (!S.lockHit) S.lockHit = { d: d, t: absMin() };
+    held.push([e, e.path]); e.path = null;
+  });
+  prev(dt);
+  held.forEach(function (h) { if (!h[0].path) h[0].path = h[1]; });
+}; })(bhMove);
+// في التمرير السريع: المهمة التي يحول دونها باب مقفل لا تُنفّذ (ويتذكر ذلك)
+nvRunNow = (function (prev) { return function (S, J) {
+  if (J && S && !S.away && nvHomeE(S.e)) {
+    for (var i = 0; i < J.s.length; i++) {
+      var st = J.s[i]; if (st.k != "go") continue;
+      var T = null; try { T = nvSpot(typeof st.to == "function" ? st.to(S, J) : st.to, S); } catch (er) {}
+      var d = T && nvLockedBetween(S, T);
+      if (d) {
+        var h = nvKeyHome(d), id = h && nvKeyInCt(d, h[0]);
+        if (id && nvRoomReach(S, nvCtRoom(h[0]), d)) { d.locked = false; nvMem(S, "act", "وجدتُ باب " + nvDoorName(d) + " مقفلًا ففتحته بمفتاحه.", { s: 0.35 }); break; }
+        nvMem(S, "anom", "وجدتُ باب " + nvDoorName(d) + " مقفلًا ولم أجد مفتاحه.", { s: 0.5 }); S.b.puzzle = nvC(S.b.puzzle + 3);
+        if (J.end) try { J.end(S, J, true); } catch (er2) {} nvJobClean(S, true); return;
+      }
+    }
+  }
+  return prev(S, J);
+}; })(nvRunNow);
+
+// ---- ماذا يفعل عند الباب المقفل ----
+var NV_KEYT = {};   // طلبات المفاتيح الجارية: مفتاح الباب ← من يطلبه
+function nvLockHit(S) {
+  var H = S.lockHit; S.lockHit = null; if (!H) return;
+  var d = H.d, J = S.job, now = absMin(), nm = nvDoorName(d, S);
+  if (!d.locked) return;
+  S.lockCd = S.lockCd || {};
+  sndDoor("rattle", d);
+  if (J && J.id == "keyhunt") return;
+  if (S.lockCd[d.key] && now < S.lockCd[d.key]) { nvFail(S, "باب " + nm + " مقفل"); S.cd.fail = now + 12; return; }
+  var side = nvDoorSideOf(d, S.e), other = 1 - side, sd = nvDoorSides(d), inK = sd[other].k;
+  // من في الداخل؟
+  var plIn = player && nvHomeE(player) && (player.floor || 0) == (d.f || 0) && hmRoomK(player) == inK && !player.asleep;
+  var npIn = null; NV_ORDER.forEach(function (k) { var O = NV[k]; if (O && O !== S && !O.away && nvHomeE(O.e) && (O.e.floor || 0) == (d.f || 0) && hmRoomK(O.e) == inK && !npIn) npIn = O; });
+  nvMem(S, "anom", "وجدتُ باب " + nm + " مقفلًا.", { s: 0.4 });
+  S.b.puzzle = nvC(S.b.puzzle + 2);
+  if (J) { J.go = 0; J.t0 = null; S.next = S.next || []; S.next.unshift(J); }
+  S.job = nvJobKeyHunt(S, d, side, plIn, npIn);
+  S.e.path = null;
+}
+function nvJobKeyHunt(S, d, side, plIn, npIn) {
+  var nm = nvDoorName(d, S), home = nvKeyHome(d), hasIn = plIn || (npIn && !npIn.e.asleep);
+  var st = [
+    nvD(function (S2, J) { nvSay(S2, nvLine2(S2, hasIn ? "lockKnock" : "lockHit", { it: nm, o: npIn ? npIn.name : NV_ST }), hasIn ? 1 : 0); if (hasIn) doorKnock(d, S2.e); J.kt = absMin(); return true; }, "يجد الباب مقفلًا"),
+    // من في الداخل يفتح إن كان معه المفتاح
+    nvWhen(nvD(function (S2, J) { if (!d.locked) return true; return absMin() - J.kt > 1.2; }, "ينتظر عند الباب"), function () { return hasIn; }),
+    // مكان المفتاح المعتاد
+    nvWhen(nvG(function () { return "fu:" + home[0]; }, "يذهب ليحضر المفتاح"), function (S2) { return d.locked && home && !nvKeyFor(S2, d) && nvRoomReach(S2, nvCtRoom(home[0]), d); }),
+    nvD(function (S2, J) {
+      if (!d.locked || nvKeyFor(S2, d)) return true;
+      if (home && nvRoomReach(S2, nvCtRoom(home[0]), d) && Math.hypot(S2.e.x - (nvSpot("fu:" + home[0]) || S2.e).x, S2.e.y - (nvSpot("fu:" + home[0]) || S2.e).y) < 20) {
+        var id = nvKeyInCt(d, home[0]);
+        if (id && nvGrab(S2, id)) { nvSnd("click", S2.e); S2.keyRet = (S2.keyRet || []).concat([id]); J.got = 1; return true; }
+        nvSay(S2, nvLine2(S2, "keyMissing", { it: nm }), 0); J.miss = 1;
+      }
+      return true;
+    }, "يبحث عن المفتاح"),
+    // يسأل أهل البيت بصوت عالٍ
+    nvD(function (S2, J) {
+      if (!d.locked || nvKeyFor(S2, d)) return true;
+      if (!J.asked) { J.asked = absMin(); NV_KEYT[d.key] = S2.name; nvSay(S2, nvLine2(S2, "keyWho", { it: nm }), 2); nvKeyCall(S2, d); return false; }
+      var giving = NV_ORDER.some(function (k) { var G = NV[k]; return G && G.job && G.job.id == "givekey" && G.job.to == S2.name; });
+      if (absMin() - J.asked > (giving ? 16 : S2.keyProm && absMin() < S2.keyProm ? 8 : 3)) {
+        delete NV_KEYT[d.key];
+        nvSay(S2, nvLine2(S2, "keyNone", { it: nm }), 0);
+        nvMem(S2, "anom", "باب " + nm + " مقفل ولم أجد مفتاحه، ولم يعطني إياه أحد.", { s: 0.6 }); S2.b.puzzle = nvC(S2.b.puzzle + 5); S2.b.stress = nvC(S2.b.stress + 3);
+        S2.lockCd = S2.lockCd || {}; S2.lockCd[d.key] = absMin() + 40;
+        if (S2.next && S2.next.length) { var J0 = S2.next.shift(); if (J0 && J0.end) try { J0.end(S2, J0, true); } catch (er) {} }
+        return "end";
+      }
+      return false;
+    }, "ينتظر من يعطيه المفتاح"),
+    nvWhen(nvG(function () { return nvDoorSpot(d, side); }, "يعود إلى الباب"), function () { return d.locked; }),
+    nvD(function (S2) {
+      delete NV_KEYT[d.key];
+      if (!d.locked) return true;
+      if (!nvKeyFor(S2, d)) return "end";
+      if (d.open) return true;
+      d.locked = false; sndDoor("unlock", d); nvMem(S2, "act", "فتحتُ قفل باب " + nm + " بمفتاحه.", { s: 0.3 });
+      return true;
+    }, "يفتح القفل")
+  ];
+  return nvJob("keyhunt", "يبحث عن مفتاح " + nm, st, { sticky: 1 });
+}
+// ينادي على المفتاح: من معه يجيب (ويعطيه إن كان قريبًا أو يأتي به)، وستيفن يُسأل إن كان يسمع
+function nvKeyCall(S, d) {
+  var nm = nvDoorName(d, S), O = nvKeyNpc(d, S);
+  if (O && !O.e.asleep && nvClarity(S.e, O.e, 2) >= NVD.hear.notice) {
+    nvLater(1500, function () {
+      var id = nvKeyFor(O, d); if (!id || !d.locked) return;
+      var near = Math.hypot(O.e.x - S.e.x, O.e.y - S.e.y) < 30 && (O.e.floor || 0) == (S.e.floor || 0);
+      if (near) { nvGiveKey(O, S, id); nvSay(O, nvLine2(O, "keyGiveN", { o: S.name }), 0); nvMem(O, "act", "أعطيتُ " + nvKin(O, S.name) + " مفتاح " + nvDoorName(d) + ".", { who: S.name, s: 0.25 }); return; }
+      nvSay(O, nvLine2(O, "keyHave", { o: S.name }), 1); S.keyProm = absMin() + 8;
+      if (!nvBusy(O) || nvJobId(O) == "t") nvQueue(O, nvJob("givekey", "يحمل المفتاح إلى " + S.P.short, [nvG(function () { return "e:" + S.name; }, "يحمل المفتاح"), nvD(function (O2) { var z = nvKeyFor(O2, d); if (z && Math.hypot(O2.e.x - S.e.x, O2.e.y - S.e.y) < 30 && (O2.e.floor || 0) == (S.e.floor || 0)) { nvGiveKey(O2, S, z); nvFace(O2.e, S.e); nvSay(O2, nvLine2(O2, "keyGiveN", { o: S.name }), 0); nvMem(O2, "act", "أعطيتُ " + nvKin(O2, S.name) + " مفتاح " + nvDoorName(d) + ".", { who: S.name, s: 0.25 }); } return true; })], { sticky: 1, to: S.name }), true);
+    });
+  }
+  var pk = nvKeyPl(d);
+  if (player && nvHomeE(player) && nvClarity(S.e, player, 2) >= NVD.hear.under) {
+    S.ask = { k: "key", t: absMin(), say: S._lx, rk: S.rk, dk: d.key, life: 4, have: pk ? 1 : 0 };
+  }
+}
+NV_ASKR.key = function (S, v, ask) {
+  var d = DOORS.filter(function (z) { return z.key == ask.dk; })[0]; S.ask = null; if (!d) return "";
+  var pk = nvKeyPl(d);
+  if (!d.locked) return nvLine2(S, "r_ok");
+  if (v == "give" || v == "yes") {
+    if (!pk) return nvLine2(S, "keyPlNot");
+    if (!nvNear(S, NVD.handR)) { if (!nvBusy(S) || nvJobId(S) == "keyhunt") { S.wantKeyP = d.key; } return nvLine2(S, "keyPlCome"); }
+    nvGiveKey("player", S, pk); nvRelAdd(S, NV_ST, 1, 0, 0, -1, "أعطاني ستيفن مفتاح " + nvDoorName(d) + ".");
+    return nvLine2(S, "keyPlThanks");
+  }
+  if (v == "no" || v == "idk") {
+    if (pk && nvCanSee(S, player)) { nvRelAdd(S, NV_ST, 0, -1, -1, 4, "قال ستيفن إن المفتاح ليس معه وهو في يده."); try { nvOffense(S, "lie"); } catch (er) {} return nvLine2(S, "keyPlLie"); }
+    return nvLine2(S, "keyPlOk");
+  }
+  return "";
+};
+// ستيفن يقترب ومعه المفتاح الذي طُلب منه: يأخذه من يده
+function nvKeyFromPl(S) {
+  if (!S.wantKeyP) return; var d = DOORS.filter(function (z) { return z.key == S.wantKeyP; })[0];
+  if (!d || !d.locked) { S.wantKeyP = ""; return; }
+  var pk = nvKeyPl(d); if (!pk) return;
+  if (!nvNear(S, NVD.handR)) return;
+  S.wantKeyP = ""; nvGiveKey("player", S, pk); nvSay(S, nvLine2(S, "keyPlThanks"), 0);
+}
+// المفاتيح المستعارة تعود إلى مكانها
+function nvKeyBack(S) {
+  if (!S.keyRet || !S.keyRet.length || nvBusy(S) || (S.job && S.job.id != "idle")) return;
+  var id = S.keyRet[0], h = FUDEFLOC[id];
+  if (!h || FUGONE[id] || !nvHas(S, id)) { S.keyRet.shift(); return; }
+  if (DOORS.some(function (d) { return nvKeyIds(d).indexOf(id) >= 0 && d.locked; })) return;
+  if (!nvRoomReach(S, nvCtRoom(h[0]))) return;
+  nvQueue(S, nvJob("keyback", "يعيد المفتاح إلى مكانه", [nvG("fu:" + h[0], "يعيد المفتاح"), nvD(function (S2) { if (nvHas(S2, id)) nvPutHome(S2, id); S2.keyRet = (S2.keyRet || []).filter(function (z) { return z != id; }); nvSnd("click", S2.e); return true; })]));
+}
+
+// ---- الطرق على الأبواب (يحل محل الرد القديم): الجهة الأخرى فقط، وبحسب حال الباب ----
+nvDoorHeard = function (d, how) {
+  if (!player || NV_SKIPPING) return;
+  var c = doorCenter(d), now = absMin(), sd = nvDoorSides(d), mine = nvDoorSideOf(d, player), far = sd[1 - mine], near = sd[mine];
+  var fromBath = d === PR_BATHD && near.k == "gbath";
+  NV_ORDER.forEach(function (k) {
+    var S = NV[k]; if (!S || S.away || S._sim) return; var e = S.e;
+    if (bAt(e.x, e.y) !== d.b || (e.floor || 0) != (d.f || 0)) return;
+    var rk = hmRoomK(e), dd = Math.hypot(e.x - c.x, e.y - c.y);
+    if (!far.k || rk != far.k || dd > 115) return;
+    var nz = nvNoise(e); if (nz && nvRoll("kn|" + S.name + "|" + Math.floor(now * 8)) < nz) return;   // الراديو أو الدش يغطي الطرق أحيانًا
+    if (!nvCan(S, "door", 0.4)) return;
+    if (e.asleep) {
+      if (how == "knock" && dd < 60) { nvOnHear(S, player, "", 0.7, 1); if (!e.asleep) nvLater(900, function () { var t = nvLine2(S, "knockSleepy", { o: NV_ST }); if (t) nvSay(S, t, 1); }); }
+      return;
+    }
+    var j = nvJobId(S), key, waitQ = NV_BQA.indexOf(S.name) >= 0;
+    if (fromBath) key = waitQ ? "knockFromInQ" : "knockFromIn";
+    else if (rk == "gbath") key = "bathBusy";
+    else if (d.open) key = "knockOpen";
+    else if (d.locked) {
+      if (nvKeyFor(S, d)) { key = "knockLockedKey"; nvQueue(S, nvJobUnlockFor(S, d), true); }
+      else key = "knockLockedNoKey";
+    }
+    else key = nvPraying(S) ? "knockPray" : /^(dress|dressH)$/.test(j) ? "knockDress" : now - (S.odd.knT || -99) < 1 ? "knockAgain" : "knockIn";
+    S.odd.knT = now;
+    if (fromBath) { S.b.puzzle = nvC(S.b.puzzle + 1); nvMem(S, "heard", "طرق ستيفن باب الحمام من الداخل.", { who: NV_ST, s: 0.25 }); }
+    else nvMem(S, "heard", how == "knock" ? "طرق ستيفن باب " + nvDoorName(d) + " وأنا في " + nvPlaceOf(e) + "." : "حاول ستيفن فتح باب الحمام وأنا في الداخل.", { who: NV_ST, s: 0.2 });
+    nvLater(800, function () { var t = nvLine2(S, key, { o: NV_ST, it: nvDoorName(d, S) }); if (t) nvSay(S, t, 1); });
+  });
+};
+function nvJobUnlockFor(S, d) {
+  var side = nvDoorSideOf(d, S.e);
+  return nvJob("unlock", "يفتح الباب", [
+    nvG(function () { return nvDoorSpot(d, side); }, "يذهب إلى الباب"),
+    nvD(function (S2) { if (d.locked && nvKeyFor(S2, d)) { d.locked = false; sndDoor("unlock", d); } if (!d.locked && !d.open) doorSet(d, true, S2.e); return true; }, "يفتح القفل"),
+    nvW(0.4, "عند الباب")
+  ]);
+}
+// طرق الساكن على باب فيه ساكن آخر: يفتح له إن كان معه مفتاحه
+DOOR_KNOCK_HOOKS.push(function (d, who) {
+  if (!who || who === player || NV_SKIPPING) return; var K = NV[who.name]; if (!K) return;
+  var sd = nvDoorSides(d), mine = nvDoorSideOf(d, who), far = sd[1 - mine];
+  NV_ORDER.forEach(function (k) {
+    var S = NV[k]; if (!S || S === K || S.away || S.e.asleep || !nvHomeE(S.e)) return;
+    if ((S.e.floor || 0) != (d.f || 0) || hmRoomK(S.e) != far.k || far.k == "gbath") return;
+    if (d.locked && nvKeyFor(S, d)) { nvLater(1000, function () { nvSay(S, nvLine2(S, "knockLockedKey", { o: K.name }), 1); }); if (!nvBusy(S)) nvQueue(S, nvJobUnlockFor(S, d), true); }
+    else if (d.locked) nvLater(1000, function () { nvSay(S, nvLine2(S, "knockLockedNoKey", { o: K.name, it: nvDoorName(d, S) }), 1); });
+  });
+});
+
+// ---- الحمام: صف الانتظار، والمزلاج المقفل على حمام فارغ ----
+var NV_BQ = [], NV_BQA = [], NV_BATHT = 0;   // NV_BQ: من حُجز له مكان في الصف · NV_BQA: ترتيب الوصول
+var NV_BQP = {};   // مكان كل واحد في الصف (رقم)
+function nvBQSpot(S) {
+  if (NV_BQ.indexOf(S.name) < 0) NV_BQ.push(S.name);
+  var used = {}; NV_BQ.forEach(function (n) { if (n != S.name && NV_BQP[n] != null) used[NV_BQP[n]] = 1; });
+  var i = 0; while (used[i]) i++; NV_BQP[S.name] = i;
+  var b = BID.s4, o = NV_SP.bOut, x0 = b.x + o.x, y0 = b.y + o.y;
+  var OFF = [[0, 0], [12, -9], [12, 9], [24, 0], [24, -12], [24, 12]], q = OFF[Math.min(i, OFF.length - 1)];
+  for (var t = 0; t < 6; t++) {
+    var x = x0 + q[0] + t * 3, y = y0 + q[1];
+    if (nvOkAt(b, 0, x, y) && hmRoomK({ x: x, y: y, floor: 0 }) != "gbath") return { b: b, f: 0, x: x, y: y, face: "W" };
+  }
+  return nvAbs(o);
+}
+function nvBQOut(S) { delete NV_BQP[S.name]; var i = NV_BQ.indexOf(S.name); if (i >= 0) NV_BQ.splice(i, 1); i = NV_BQA.indexOf(S.name); if (i >= 0) NV_BQA.splice(i, 1); }
+nvJobClean = (function (prev) { return function (S, ab) { nvBQOut(S); return prev.apply(this, arguments); }; })(nvJobClean);
+// من في الحمام فعلًا؟
+function nvBathReal() {
+  if (hm9In()) return "player";
+  if (NV_BATH) { var O = NV[NV_BATH]; if (O && !O.away && nvInRoom(O.e, "gbath")) return O.name; }
+  return "";
+}
+function nvLatchCheck(S) {
+  var e = S.e, now = absMin();
+  if (!nvHeldBath(e) || hm9In() || (NV_BATH && NV_BATH != S.name && NV[NV_BATH] && nvInRoom(NV[NV_BATH].e, "gbath"))) { S.latchT = 0; S.latchK = 0; return; }
+  if (!S.latchT) { S.latchT = now; return; }
+  if (!S.latchK && now - S.latchT > 0.4) { S.latchK = 1; doorKnock(PR_BATHD, e); nvSay(S, nvLine2(S, "bathLatchQ"), 1); return; }
+  if (S.latchK && now - S.latchT > 1.4) {
+    S.latchT = 0; S.latchK = 0; FUS.bLt = 0; sndDoor("unlock", PR_BATHD);
+    nvSay(S, nvLine2(S, "bathLatchEmpty"), 0);
+    nvMem(S, "anom", "وجدتُ مزلاج الحمام مقفلًا ولا أحد في الداخل، ففتحته من الخارج بقطعة نقود في شق المزلاج.", { s: 0.6 });
+    S.b.puzzle = nvC(S.b.puzzle + 4);
+  }
+}
+// حجز الحمام القديم الذي لم يعد له صاحب (انقطعت مهمته أو خرج)
+function nvBathSane() {
+  if (!NV_BATH) return; var O = NV[NV_BATH];
+  if (!O || O.away || (!nvInRoom(O.e, "gbath") && absMin() - NV_BATHT > 8 && !(O.job && /ذاهب إلى الحمام|يستحم|يتوضأ|في الحمام|الصباح|للنوم/.test(String(O.job.a))))) { NV_BATH = ""; if (PR_BATHD && FUS.bLt && !hm9In()) { FUS.bLt = 0; sndDoor("unlock", PR_BATHD); } }
+}
+
+// ---- الدخول على ستيفن في الحمام (نسي المزلاج) ----
+var NV_WALKP = { amir: 0.8, layla: 0.35, karim: 0.3, nadine: 0.25 };
+var NV_WI = null;   // آخر من دخل على ستيفن: { n: الاسم، t: الوقت }
+function nvPlBathWhat() { if (!player) return ""; if (player.pose == "shower" || FUS.shw) return "shower"; if (player.seat && /gbToilet|wc/.test(String(player.seat.o && player.seat.o.id || player.seat.id || ""))) return "toilet"; if (player.pose == "sit") return "toilet"; return "sink"; }
+function nvWalkInTry(S2, J) {
+  if (J.wi || FUS.bLt || !hm9In()) return false; J.wi = 1;
+  var p = NV_WALKP[S2.P.voice] || 0.2; if (S2.b.bladder < 12) p += 0.15;
+  if (nvRoll("wi|" + S2.name + "|" + Math.floor(absMin())) >= p) return false;
+  var bare = nvPlBare(), what = nvPlBathWhat(), v = S2.P.voice, tg = bare == "nude" || bare == "under" || bare == "nobot" ? "y_nude" : what == "toilet" ? "y_toilet" : what == "shower" ? "y_shower" : "y_sink";
+  if (PR_BATHD && !PR_BATHD.open) doorSet(PR_BATHD, true, S2.e);
+  NV_WI = { n: S2.name, t: absMin(), tg: tg };
+  nvMem(S2, "event", "فتحتُ باب الحمام فوجدتُ ستيفن في الداخل" + (tg == "y_nude" ? " بلا ملابس" : "") + "؛ نسي المزلاج.", { who: NV_ST, s: 0.5 });
+  S2.odd.wiT = absMin(); var tm0 = nvTm(absMin()); if (tm0 < 690) S2.day.gmS = 1; else if (tm0 >= 1050) S2.day.geS = 1;
+  if (v == "amir") {   // أمير: يدخل عادي ويقفل الباب وراءه
+    J.share = 1; nvRelAdd(S2, NV_ST, 0, 0, 0, 1, "");
+    nvLater(500, function () { nvSay(S2, nvLine2(S2, "walkIn", { tg: tg, o: NV_ST }), 0); });
+    return "in";
+  }
+  nvRelAdd(S2, NV_ST, 0, 0, 0, v == "nadine" ? 3 : 1, "");
+  if (v == "nadine") S2.b.stress = nvC(S2.b.stress + 5);
+  nvLater(400, function () { nvSay(S2, nvLine2(S2, "walkIn", { tg: tg, o: NV_ST }), v == "nadine" ? 1 : 0); });
+  nvLater(1600, function () { if (PR_BATHD && PR_BATHD.open && doorFree(PR_BATHD)) doorSet(PR_BATHD, false, S2.e); });
+  if (v == "nadine" && nvRoll("wiN|" + Math.floor(absMin())) < 0.6) return "flee";   // تهرب إلى غرفتها
+  return "out";
+}
+// من دخل على ستيفن (أمير) لا يستغرب أن ستيفن معه في الحمام
+nvBathCheck = (function (prev) { return function (S, now) { if (S.job && S.job.share) { S.odd.bathIn = now; S.odd.bathS = 1; return; } return prev.apply(this, arguments); }; })(nvBathCheck);
+// ستيفن وأحدهم معًا في الحمام
+function nvBathWith() {
+  if (!hm9In()) return [];
+  return NV_ORDER.map(function (k) { return NV[k]; }).filter(function (S) { return S && !S.away && nvInRoom(S.e, "gbath"); });
+}
+NV_R.bathOut = function (S) {
+  if (!nvInRoom(S.e, "gbath")) return nvLine2(S, "r_bathOutNo");
+  var J = S.job, share = J && J.share;
+  if (!share) { nvRelAdd(S, NV_ST, 0, 0, 0, 2, ""); return nvLine2(S, "r_bathOutMe"); }   // ستيفن هو من دخل عليه
+  S.odd.bOut = (S.odd.bOut || 0) + 1;
+  if (S.odd.bOut < 2 && nvRel(S, NV_ST).a < 50) return nvLine2(S, "r_bathOut1");
+  S.odd.bOut = 0; nvRelAdd(S, NV_ST, 0, 0, 0, 2, "أخرجني ستيفن من الحمام.");
+  nvAbort(S); nvQueue(S, nvJob("out", "خرج من الحمام كما طلب ستيفن", [nvG("hall", "يخرج من الحمام"), nvW(6, "ينتظر حتى يخرج ستيفن")]), true);
+  return nvLine2(S, "r_bathOut2");
+};
+NV_R.noLook = function (S) {
+  if (!nvInRoom(S.e, "gbath") && !(NV_WI && NV_WI.n == S.name && absMin() - NV_WI.t < 3)) return nvLine2(S, "r_noLookNo");
+  var J = S.job; return nvLine2(S, "r_noLook", { tg: J && J.share ? "y_share" : "y_his" });
+};
+NV_R.knockFirst = function (S) {
+  var rec = NV_WI && NV_WI.n == S.name && absMin() - NV_WI.t < 5;
+  if (!rec) return nvLine2(S, "r_knockFirstNo");
+  nvRelAdd(S, NV_ST, 0, 0, 0, -1, ""); return nvLine2(S, "r_knockFirst");
+};
+// أزرار جديدة في نافذة الكلام، ومقترحات بحسب الحال
+var NV_OPTX = [
+  ["cmd", { id: "bathOut", s: ["اخرج من الحمام.", "اخرجي من الحمام.", "اخرجا من الحمام.", "اخرجوا من الحمام.", "اخرجن من الحمام."] }],
+  ["cmd", { id: "noLook", s: ["لا تنظر إليّ.", "لا تنظري إليّ.", "لا تنظرا إليّ.", "لا تنظروا إليّ.", "لا تنظرن إليّ."] }],
+  ["cmd", { id: "knockFirst", s: ["اطرق الباب أولًا!", "اطرقي الباب أولًا!", "اطرقا الباب أولًا!", "اطرقوا الباب أولًا!", "اطرقن الباب أولًا!"] }]
+];
+var NV_SUGX = [function (C, add) {
+  if (nvBathWith().length) { add("bathOut"); add("noLook"); }
+  if (NV_WI && absMin() - NV_WI.t < 3) { add("knockFirst"); add("noLook"); }
+}];
+
+// ---- كل نبضة: الباب المقفل، والمزلاج، والمفاتيح ----
+var NV_BSANE = 0;
+nvBrain = (function (prev) { return function (S, dt) {
+  var now = absMin(); if (now - NV_BSANE > 1 || now < NV_BSANE) { NV_BSANE = now; try { nvBathSane(); } catch (er) {} }
+  if (!S.away && !S._sim && !NV_SKIPPING) {
+    try { if (S.lockHit) nvLockHit(S); } catch (er) {}
+    try { nvLatchCheck(S); } catch (er) {}
+    try { nvKeyFromPl(S); } catch (er) {}
+    try { if (!S.job) nvKeyBack(S); } catch (er) {}
+  }
+  return prev(S, dt);
+}; })(nvBrain);
+
+// =====================================================================
+// 58) الأضواء والأجهزة: الوعي بما يحدث للنور (إطفاء، عبث بالمفتاح، انقطاع)، وتشخيص التلفاز الذي لا يعمل
+//     كله عام لكل الشخصيات: من في الغرفة يلاحظ، ومن يحتاج النور لعمله يعيده، ومن لا يعرف يخبر أباه أو أمه
+// =====================================================================
+var NV_LSNAP = null, NV_LBYNPC = {}, NV_LWT = 0;
+// ما يُشعَل بيد الساكن نفسه لا يُحسب على ستيفن
+nvLightSet = (function (prev) { return function (S, key, on) { if (!!FUS[key] != !!on) NV_LBYNPC[key] = performance.now(); return prev.apply(this, arguments); }; })(nvLightSet);
+function nvLightKeys() { var L = []; Object.keys(NVD.light).forEach(function (rk) { NVD.light[rk].forEach(function (k) { L.push([rk, k]); }); }); return L; }
+// الأعمال التي لا تُعمل في الظلام
+var NV_NEEDLIT = { study: 1, hw: 1, sew: 1, read: 1, draw: 1, quran: 1, dress: 1, dressH: 1, ironing: 1, fold: 1 };
+function nvLightWatch() {
+  var rt = performance.now(); if (rt - NV_LWT < 150) return; NV_LWT = rt;
+  var K = nvLightKeys();
+  if (!NV_LSNAP) { NV_LSNAP = {}; K.forEach(function (q) { NV_LSNAP[q[1]] = FUS[q[1]] && hxKeyOn(q[1]) ? 1 : 0; }); return; }
+  K.forEach(function (q) {
+    var k = q[1], v = FUS[k] && hxKeyOn(q[1]) ? 1 : 0; if (v == NV_LSNAP[k]) return; NV_LSNAP[k] = v;
+    if (NV_SKIPPING || rt - (NV_LBYNPC[k] || -1e9) < 2500) return;
+    var pw = !!FUS[k] && !hxKeyOn(k);   // المفتاح ما زال مشغّلًا والنور انطفأ: انقطعت الكهرباء
+    var byP = !pw && player && nvHomeE(player) && !player.asleep && (hmRoomK(player) == q[0] || nvNearFu(player, NVD.sw[k] || NV_LAMPFU[k] || k, 22));
+    nvLightEvent(q[0], k, v, byP, pw);
+  });
+}
+function nvNearFu(e, fid, r) { var T = fid && nvSpot("fu:" + fid); return !!(T && Math.hypot(e.x - T.x, e.y - T.y) < r && (e.floor || 0) == (T.f || 0)); }
+function nvLightEvent(rk, k, v, byP, pw) {
+  var now = absMin();
+  NV_ORDER.forEach(function (n) {
+    var S = NV[n]; if (!S || S.away || S._sim || !nvHomeE(S.e) || hmRoomK(S.e) != rk) return;
+    var e = S.e, O = S.odd;
+    if (e.asleep) return;
+    O.lt = (O.lt || []).filter(function (t) { return now - t < 1; }); if (byP) O.lt.push(now);
+    // عبث بالمفتاح: أربع مرات في دقيقة
+    if (byP && O.lt.length >= 4) {
+      if (now - (O.ltF || -99) < 5) return; O.ltF = now;
+      nvRelAdd(S, NV_ST, 0, 0, 0, 3, "ظل ستيفن يطفئ النور ويشعله.");
+      nvMem(S, "event", "ظل ستيفن يعبث بمفتاح النور.", { who: NV_ST, s: 0.35 });
+      nvLater(500, function () { nvSay(S, nvLine2(S, "lightFlicker", { o: NV_ST }), 1); });
+      return;
+    }
+    if (v) return;   // أُشعل: لا شيء يقال (إلا العبث أعلاه)
+    if (!nvDark(e)) return;   // ما زال في الغرفة نور كافٍ (نهار أو مصباح آخر)
+    if (pw) {
+      if (!nvCan(S, "pwOut", 10)) return;
+      nvMem(S, "obs", "انطفأ النور فجأة ومفتاحه مشغّل: " + hxWhy(HX_KEYFIX[k] || HX_KEYDEV[k] || k) + ".", { s: 0.5 }); S.b.puzzle = nvC(S.b.puzzle + 2);
+      nvLater(700, function () { nvSay(S, nvLine2(S, "powerOut"), 1); });
+      return;
+    }
+    if (!byP) return;
+    if (O.ltOff && now - O.ltOff < 0.3) return; O.ltOff = now;
+    var j = nvJobId(S), need = NV_NEEDLIT[j], tg = need ? "y_need" : nvPraying(S) ? "y_pray" : e.fuBed ? "y_bed" : "y_room";
+    if (e.fuBed) { nvLater(600, function () { var t = nvLine2(S, "lightOffBed"); if (t) nvSay(S, t, 0); }); return; }
+    nvRelAdd(S, NV_ST, 0, 0, 0, need ? 2 : 1, "");
+    nvLater(700, function () { nvSay(S, nvLine2(S, "lightOffMe", { tg: tg, o: NV_ST }), 1); });
+    if (need || S.P.tr.tidy > 0.6 || nvRoll("relit|" + S.name + "|" + Math.floor(now)) < 0.5) S.relit = { k: k, t: now };
+  });
+}
+// يعيد النور: المصباح المكتبي بيده وهو جالس، وإلا يمشي إلى المفتاح ويعود إلى عمله
+function nvRelight(S) {
+  var R = S.relit; if (!R) return; var now = absMin(); if (now - R.t < 0.05) return; S.relit = null;
+  var e = S.e, J = S.job, rk = nvHomeE(e) ? hmRoomK(e) : ""; if (!J || e.asleep || !nvDark(e)) return;
+  // أمير على مكتبه: مصباح المكتب في متناول يده
+  if (S.P.voice == "amir" && rk == "bro" && e.seat && e.seat.fu && e.seat.fu.id == "chairA") {
+    if (!FUS.lampA) { FUS.lampA = 1; nvSnd("click", e); fuClearCache("desk"); }
+    if (!hxKeyOn("lampA")) { nvSay(S, nvLine2(S, "lampDead"), 0); nvMem(S, "obs", "مصباح مكتبي لا يضيء: " + hxWhy("lampA") + ".", { s: 0.45 }); }
+    else { NV_LBYNPC.lampA = performance.now(); return; }
+  }
+  var key = NVD.roomL[rk]; if (!key || !NVD.sw[key]) return;
+  if (FUS[key] && !hxKeyOn(key)) return;   // مشغّل ولا كهرباء: لا فائدة
+  // الخطوات من آخر «ذهاب» قبل الخطوة الحالية حتى الحالية: تُعاد بعد إشعال النور
+  var g = J.i; while (g > 0 && J.s[g] && J.s[g].k != "go") g--;
+  var back = J.s[g] && J.s[g].k == "go" ? J.s.slice(g, J.i) : [];
+  nvStand(e);
+  J.s.splice(J.i, 0, nvG("fu:" + NVD.sw[key], "يعيد إشعال النور"), nvD(function (S2) { nvLightSet(S2, key, 1); return true; }, "يعيد إشعال النور"));
+  if (back.length) Array.prototype.splice.apply(J.s, [J.i + 2, 0].concat(back));
+  J.t0 = null; J.go = 0; e.path = null;
+}
+
+// ---- التلفاز لا يعمل: يتفقد القابس ومفتاح المقبس ولوحة القواطع، أو يخبر أباه أو أمه ----
+function nvDevWhy(dev) {
+  if (!fuPower()) return "grid";
+  if (dev == "tv") { if (FUS.tvPlug === 0) return "plug"; if (!FUS.sockOn_lvSock) return "sw"; }
+  var w = hxWhy(dev);
+  if (/قابسه غير موصول/.test(w)) return "plug";
+  if (/مفتاح المقبس مطفأ/.test(w)) return "sw";
+  if (/القاطع الرئيسي|مصهر|الجهد|كاليدور/.test(w) || (typeof hxFeedOut == "function" && hxFeedOut())) return "grid";
+  if (/قاطع/.test(w)) return "brk";
+  return "?";
+}
+var NV_BRKOK = { karim: 1, amir: 1, layla: 1 };   // من يعرف لوحة القواطع خلف الدرج
+function nvBrkFix(S) {
+  var fixed = 0, hot = 0;
+  Object.keys(HX.brk).forEach(function (id) {
+    var B = HX.brk[id]; if (B.b != "s4" || B.main || (!B.tripped && B.on)) return;
+    if (B.heat > 0.7 && B.tripped) { hot = 1; return; }
+    B.tripped = 0; B.on = 1; B.why = ""; HX.dirty = 1; hxSolve(0);
+    if (hxHasShort(id)) { hxTrip(B, "التماس ما زال قائمًا"); hot = 2; return; }
+    fixed++; nvMem(S, "act", "رفعتُ قاطع «" + B.n + "» في اللوحة خلف الدرج.", { s: 0.4 });
+  });
+  try { hxPost(); } catch (er) {}
+  return fixed ? "ok" : hot == 2 ? "short" : hot ? "hot" : "none";
+}
+function nvJobTvFix(S, ch) {
+  var can = NV_BRKOK[S.P.voice];
+  return nvJob("tvfix2", "يتفقد التلفاز", [
+    nvG("fu:lvSock", "يتفقد قابس التلفاز"),
+    nvD(function (S2, J) {
+      var k = nvDevWhy("tv");
+      if (k == "plug") {
+        var old = PR_SID; PR_SID = "lvSock"; var busy = prSockC(); PR_SID = old;
+        if (busy) { J.busy = 1; nvSay(S2, nvLine2(S2, "tvSockBusy", { it: fuItName(busy) }), 0); }
+        else { FUS.tvPlug = 1; fuClearCache("lvSock"); fuClearCache("lvTVCab"); fuClearCache("lvTV"); nvSnd("click", S2.e); nvSay(S2, nvLine2(S2, "tvFixPlug"), 0); nvMem(S2, "act", "وجدتُ فيشة التلفاز مفصولة فأعدتها إلى المقبس.", { s: 0.4 }); }
+      }
+      if (!J.busy && !FUS.sockOn_lvSock) { FUS.sockOn_lvSock = 1; fuClearCache("lvSock"); HX.dirty = 1; nvSnd("click", S2.e); nvSay(S2, nvLine2(S2, "tvFixSw"), 0); nvMem(S2, "act", "كان مفتاح مقبس التلفاز مطفأً فشغّلته.", { s: 0.4 }); }
+      try { hxSolve(0); } catch (er) {}
+      if (nvTvOK()) { J.ok = 1; return true; }
+      k = nvDevWhy("tv"); J.k = k;
+      if (k == "brk" && can) J.brk = 1; else if (k != "grid") J.tell = 1;
+      if (k == "grid") { nvSay(S2, nvLine2(S2, "powerOut"), 0); }
+      return true;
+    }, "يتفقد القابس والمقبس"),
+    nvWhen(nvG("fu:hxPanel", "يذهب إلى لوحة القواطع خلف الدرج"), function (S2, J) { return J.brk; }),
+    nvWhen(nvD(function (S2, J) {
+      var r = nvBrkFix(S2); nvSnd("click", S2.e);
+      if (r == "ok" && nvTvOK()) { J.ok = 1; nvSay(S2, nvLine2(S2, "brkFixed"), 0); return true; }
+      nvSay(S2, nvLine2(S2, r == "short" ? "brkShort" : r == "hot" ? "brkHot" : "tvNoIdea"), 0); J.tell = S2.P.voice != "karim";
+      return true;
+    }, "يرفع القاطع"), function (S2, J) { return J.brk; }),
+    // لا يعرف السبب: يخبر أباه (أو أمه)
+    nvWhen(nvG(function (S2) { var P = nvTvParent(S2); return P ? "e:" + P.name : null; }, "يخبر أهله أن التلفاز لا يعمل"), function (S2, J) { return J.tell && !!nvTvParent(S2); }),
+    nvWhen(nvD(function (S2, J) {
+      var P = nvTvParent(S2); if (!P) return true;
+      nvSay(S2, nvLine2(S2, "tvTell", { o: P.name }), 1);
+      nvLater(1500, function () { nvSay(P, nvLine2(P, "tvTellR", { o: S2.name }), 0); if (!nvBusy(P)) nvQueue(P, nvJobTvFix(P, 0), true); });
+      return true;
+    }, "يخبر أهله"), function (S2, J) { return J.tell && !!nvTvParent(S2); }),
+    nvD(function (S2, J) { if (J.ok) { nvSay(S2, nvLine2(S2, "tvFixed"), 0); if (ch) { S2.next = S2.next || []; S2.next.unshift(nvJobTV(S2, ch, 25)); } } return true; })
+  ]);
+}
+function nvTvParent(S) {
+  var L = ["كريم نجيم", "ليلى نجيم", "أمير نجيم"].map(function (n) { return NV[n]; }).filter(function (P) { return P && P !== S && !P.away && nvHomeE(P.e) && !P.e.asleep; });
+  return L[0] || null;
+}
+// يحل محل «التلفاز معطل» والانصراف: يتفقده
+nvJobTV = (function (prev) { return function (S, ch, m) {
+  var J = prev(S, ch, m);
+  J.s.forEach(function (st) {
+    if (st.k != "do" || st.a != "يشغّل التلفاز") return; var f = st.f;
+    st.f = function (S2, J2) { var r = f(S2, J2); if (r === "end" && J2.dead && !S2.day.tvFix) { S2.day.tvFix = 1; S2.next = S2.next || []; S2.next.unshift(nvJobTvFix(S2, ch)); } return r; };
+  });
+  return J;
+}; })(nvJobTV);
+nvBrain = (function (prev) { return function (S, dt) {
+  try { nvLightWatch(); } catch (er) {}
+  if (S.relit && !S.away && !S._sim) try { nvRelight(S); } catch (er) {}
+  if (S.e.afterDir && !S.e.path) { S.e.dir = S.e.afterDir; S.e.afterDir = null; }
+  if (!S._sim && (!S.hjT || absMin() - S.hjT > 1 || absMin() < S.hjT)) { S.hjT = absMin(); try { nvHijabTick(S); } catch (er) {} }
+  return prev(S, dt);
+}; })(nvBrain);
+
+// ---------------------------------------------------------------------
+// 70) ما يلبسه ستيفن: يرونه ويتصرفون — العري، والملابس المستعارة، والمديح بحسب ذوق كل واحد
+//     يُرى الظاهر فقط: القطعة الخارجية من الأعلى والأسفل، والحذاء أو الجورب، والقبعة، وما على الرقبة
+// ---------------------------------------------------------------------
+function nvPlVis() {
+  var E = (typeof PS != "undefined" && PS.eq) || {}, T = E.top || [], B = E.bot || [], L = [];
+  if (T[0]) L.push(T[0]);
+  if (B[0] && fuIK(B[0]) != "under") L.push(B[0]);
+  if (E.shoes) L.push(E.shoes); else if (E.socks) L.push(E.socks);
+  if (E.hat) L.push(E.hat); if (E.neck) L.push(E.neck);
+  return L.filter(function (z) { return z && PKDEF[z]; });
+}
+// ما يلبسه فرد من العائلة ويظهر (الأعلى والأسفل الخارجيان والحذاء وما على الرأس)
+function nvNpcVis(S) {
+  var by = {}; nvWornL(S).forEach(function (z) { by[nvClKind(z)] = z; });
+  var top = by.abaya || by.coat || by.jacket || by.hoodie || by.sweater || by.cardigan || by.pajama || by.thobe || by.dress || by.pinafore || by.blouse || by.shirt || by.tee;
+  return [top, by.pants, by.shoe || by.sneaker || by.sandal, by.hijab, by.scarf, by.cap].filter(function (z) { return z; });
+}
+function nvOwnerOf(id) { var v = nvOwnerV(id); if (!v || v == "st") return v; var n = null; Object.keys(NV).forEach(function (k) { if (NV[k].P.voice == v) n = k; }); return n; }
+function nvItNm(id) { return nvBaseName(id); }
+
+// ---- اللون: تدرّجه وتشبّعه وإضاءته (لذوق كل واحد) ----
+function nvHsl(hex) {
+  var m = /^#?([0-9a-f]{6})$/i.exec(String(hex || "")); if (!m) return null;
+  var n = parseInt(m[1], 16), r = (n >> 16 & 255) / 255, g = (n >> 8 & 255) / 255, b = (n & 255) / 255;
+  var mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn, s = d ? d / (1 - Math.abs(2 * l - 1)) : 0, h = 0;
+  if (d) { h = mx == r ? ((g - b) / d) % 6 : mx == g ? (b - r) / d + 2 : (r - g) / d + 4; h *= 60; if (h < 0) h += 360; }
+  return { h: h, s: s, l: l };
+}
+// الذوق: +1 يعجبه، -1 لا يعجبه، 0 لا رأي
+var NV_TASTE = {
+  layla: function (id, k, c) { if ((fuSt(id).dirt || 0) > 0.4) return -1; if (/^(thobe|shirt|blouse)$/.test(k)) return 1; if (/^(shorts|vest)$/.test(k)) return -1; if (c && c.s > 0.3 && c.h >= 20 && c.h <= 60) return 1; return 0; },
+  karim: function (id, k, c) { if (k == "thobe") return 1; if (k == "shirt" && (!c || c.s < 0.4)) return 1; if (/^(shorts|vest)$/.test(k)) return -1; if (k == "hoodie" && c && c.s > 0.5) return -1; return 0; },
+  nadine: function (id, k, c) { if (!c) return 0; if (c.s > 0.35 && c.l > 0.3 && c.l < 0.82) return 1; if (c.l < 0.22 || c.s < 0.1) return -1; return 0; },
+  amir: function (id, k, c) { if (!c) return 0; if (c.l < 0.32 || (c.s < 0.15 && c.l < 0.6)) return 1; if (c.s > 0.5 && c.l > 0.42) return -1; return 0; }
+};
+function nvTaste(S) {
+  var V = nvPlVis(), f = NV_TASTE[S.P.voice]; if (!V.length || !f) return null;
+  var main = V[0], k = fuIK(main), c = nvHsl(fuCol(main)), sc = f(main, k, c);
+  return sc ? { sc: sc, id: main } : null;
+}
+
+// ---- العقاب: كريم يمنع التلفاز الليلة، والكبار يذكّرون ستيفن إن شغّله ----
+var NV_PUN = null;   // { k: "tv", until, by, why }
+function nvPunish(S, k, mins, why) {
+  NV_PUN = { k: k, until: absMin() + mins, by: S.name, why: why || "" };
+  Object.keys(NV).forEach(function (n) { var O = NV[n]; if (!O.away) nvMem(O, "rel", "عاقب " + (O === S ? "" : S.P.short + " ") + "ستيفن: لا تلفاز حتى الغد" + (why ? " (" + why + ")" : "") + ".", { who: NV_ST, s: 0.5 }); });
+}
+function nvPunTv() {
+  if (!NV_PUN || NV_PUN.k != "tv" || absMin() > NV_PUN.until) return;
+  if (!FUS.tv || !player || !nvHomeE(player)) { NV_PUN.tvSeen = 0; return; }
+  if (Object.keys(NV).some(function (n) { return NV[n].tvOn; })) return;   // شغّله أحدهم لنفسه
+  if (NV_PUN.tvSeen && absMin() - NV_PUN.tvSeen < 4) return;
+  var W = ["كريم نجيم", "ليلى نجيم", "أمير نجيم", "نادين نجيم"].map(function (n) { return NV[n]; }).filter(function (O) { return O && !O.away && !O.e.asleep && nvHomeE(O.e) && nvClarity(O.e, player, 0) >= 0.45 && hmRoomK(O.e) == "living"; });
+  if (!W.length) return;
+  var O = W[0]; NV_PUN.tvSeen = absMin();
+  nvSay(O, nvLine2(O, "punTv"), 1);
+  if (O.P.voice == "karim" || O.P.voice == "layla") nvLater(2200, function () { if (FUS.tv && !O.away) { FUS.tv = 0; fuClearCache("lvTV"); nvSnd("click", O.e); } });
+  if (O.P.voice == "karim") nvRelAdd(O, NV_ST, 0, -1, -1, 4, "شغّل ستيفن التلفاز وهو معاقب.");
+}
+
+// ---- العري: كل واحد بطبعه ----
+function nvBareTag(b) { return b == "shirtless" ? "y_shirt" : b == "nude" ? "y_nude" : "y_under"; }
+function nvBareSeen(S, bare, now) {
+  var O = S.odd, v = S.P.voice, tg = nvBareTag(bare);
+  if (bare != "shirtless") { var tm0 = nvTm(now); if (tm0 < 690) S.day.gmS = 1; else if (tm0 >= 1050) S.day.geS = 1; S.hN = (S.hN || 0) + 1; }   // الصدمة أولًا: لا تحية بعدها (تُلغى التحية التي كانت على لسانه)
+  var again = O.bareT != null && now - O.bareT < 30 && O.bareK == bare;
+  O.bareK = bare; O.bareT = now; O.bareN = (O.bareN || 0) + 1;
+  if (bare == "shirtless" && (v == "amir" || (v == "karim" && !NV["نادين نجيم"]) ) && nvRnd(S, "shirt") < 0.5) return false;   // بلا قميص أمام أخيه: لا يعلّق كل مرة
+  nvMem(S, "anom", bare == "shirtless" ? "رأيتُ ستيفن بلا قميص." : bare == "nude" ? "رأيتُ ستيفن عاريًا في البيت!" : "رأيتُ ستيفن يمشي بملابسه الداخلية.", { who: NV_ST, s: bare == "shirtless" ? 0.25 : 0.7 });
+  S.b.puzzle = nvC(S.b.puzzle + (bare == "shirtless" ? 2 : 8));
+  if (again) { nvSayAsk(S, "bareAgain", { tg: tg }, { k: "bare", bare: bare }, 500); if (v == "karim") nvRelAdd(S, NV_ST, 0, -2, -3, 8, "لم يلبس ستيفن ملابسه بعد أن أمرته."); return true; }
+  if (v == "nadine" && bare != "shirtless") {
+    nvSay(S, nvLine2(S, "bareSee", { tg: tg }), 1); S.b.mood = nvC(S.b.mood - 4);
+    nvRelAdd(S, NV_ST, 0, 0, -1, 4, "مشى ستيفن أمامي بلا ملابس.");
+    nvBareTell(S, bare); return true;
+  }
+  if (v == "karim" && bare != "shirtless") {
+    nvOffense(S, "bare", bare); nvRelAdd(S, NV_ST, 0, -1, -2, 6, "مشى ستيفن في البيت بلا ملابس.");
+    nvSayAsk(S, "bareSee", { tg: tg }, { k: "bare", bare: bare }, 300);
+    if (bare == "nude" || (O.bareN || 0) >= 2) nvLater(4200, function () { if (!S.away) { nvPunish(S, "tv", Math.max(60, 1440 - nvTm(absMin()) + 240), "مشى بلا ملابس"); nvSay(S, nvLine2(S, "punGive"), 0); } });
+    return true;
+  }
+  if (v == "layla" && bare != "shirtless") nvRelAdd(S, NV_ST, 0, 0, 0, 3, "");
+  nvSayAsk(S, "bareSee", { tg: tg }, bare == "shirtless" ? null : { k: "bare", bare: bare }, 400);
+  return true;
+}
+// نادين تهرب وتخبر أباها (أو أمها إن لم يكن)؛ ومن يُخبَر يأتي ويوبخ ستيفن
+function nvBareTell(S, bare) {
+  var P = ["كريم نجيم", "ليلى نجيم"].map(function (n) { return NV[n]; }).filter(function (O) { return O && !O.away && !O.e.asleep && nvHomeE(O.e); })[0];
+  if (!P || S.away) { nvQueue(S, nvJob("goroom", "تهرب إلى غرفتها", [nvG("room", "تهرب إلى غرفتها"), nvW(6, "في غرفتها")]), true); return; }
+  nvQueue(S, nvJob("tell", "تخبر " + P.P.short + " بما رأت", [
+    { k: "go", to: function () { return "e:" + P.name; }, a: "تركض إلى " + P.P.short },
+    nvD(function (S2) { nvFace(S2.e, P.e); nvSay(S2, nvLine2(S2, "bareTell", { tg: nvBareTag(bare), o: P.name }), 1); return true; }, "تخبره"),
+    nvW(0.4, "تنتظر"),
+    nvD(function (S2) {
+      if (P.away || P.e.asleep) return true;
+      nvSay(P, nvLine2(P, "bareToldR"), 0); P.hN = (P.hN || 0) + 1; var tm1 = nvTm(absMin()); if (tm1 < 690) P.day.gmS = 1; else if (tm1 >= 1050) P.day.geS = 1; nvMem(P, "rel", "أخبرتني نادين أن ستيفن يمشي في البيت " + (bare == "nude" ? "عاريًا" : "بملابسه الداخلية") + ".", { who: NV_ST, s: 0.6 });
+      if (P.P.voice == "karim") { nvOffense(P, "bare", bare); nvRelAdd(P, NV_ST, 0, -1, -2, 6, "أخبرتني نادين أن ستيفن مشى بلا ملابس."); }
+      nvQueue(P, nvJob("scold", "ذاهب ليكلم ستيفن", [nvG("player", "ذاهب إلى ستيفن"),
+        nvD(function (S3) {
+          nvFace(S3.e, player); var still = !!nvPlBare() && nvPlBare() != "shirtless";
+          nvSayAsk(S3, "bareScold", { tg: still ? "y_still" : "y_dressed" }, { k: "bare", bare: bare, scold: 1 }, 200);
+          S3.odd.bareK = nvPlBare(); S3.odd.bareT = absMin();
+          if (S3.P.voice == "karim") nvLater(3600, function () { if (!S3.away) { nvPunish(S3, "tv", Math.max(60, 1440 - nvTm(absMin()) + 240), "مشى بلا ملابس"); nvSay(S3, nvLine2(S3, "punGive"), 0); } });
+          return true; }, "يوبخ ستيفن"), nvW(1.5, "واقف عند ستيفن")]), true);
+      return true; }, "تخبره"),
+    nvG("room", "تذهب إلى غرفتها"), nvW(5, "في غرفتها")
+  ], { sticky: 1 }), true);
+}
+NV_ASKR.bare = function (S, v, ask) {
+  var ok = v == "ok" || v == "yes";
+  if (ok) { nvRelAdd(S, NV_ST, 0, 1, 1, -2, ""); return nvLine2(S, "r_bareOk"); }
+  nvOffense(S, "bare", ask && ask.bare); nvRelAdd(S, NV_ST, 0, -1, -2, 5, "رفض ستيفن أن يلبس ملابسه.");
+  if (S.P.voice == "karim" && !(NV_PUN && absMin() < NV_PUN.until)) nvLater(2600, function () { nvPunish(S, "tv", Math.max(60, 1440 - nvTm(absMin()) + 240), "رفض أن يلبس"); nvSay(S, nvLine2(S, "punGive"), 0); });
+  if (S.P.voice == "nadine") nvLater(1800, function () { nvBareTell(S, (ask && ask.bare) || "under"); });
+  return nvLine2(S, "r_bareNo");
+};
+
+// ---- الملابس المستعارة: صاحبها يعرفها، والآخرون يعرفون لمن هي ----
+function nvBorrowSeen(S, now) {
+  var O = S.odd; O.brw = O.brw || {}; var d = nvD0(now);
+  var hit = nvPlVis().filter(function (z) { var w = nvOwnerOf(z); return w && w != "st" && O.brw[z] != d; })[0];
+  if (!hit) return false;
+  O.brw[hit] = d; var w = nvOwnerOf(hit), mine = w == S.name;
+  if (!mine && nvRnd(S, "brw") > 0.6) return false;
+  var c = { it: nvItNm(hit), o: w, tg: mine ? "" : "y_" + NV[w].P.voice };
+  if (mine) { nvMem(S, "obs", "ستيفن يلبس " + nvItNm(hit) + " الذي لي.", { who: NV_ST, s: 0.4 }); if (S.P.voice == "nadine" || S.P.voice == "layla") S.b.puzzle = nvC(S.b.puzzle + 6); return nvSayAsk(S, "borrowMine", c, { k: "brw", id: hit }, 500); }
+  nvMem(S, "obs", "ستيفن يلبس " + nvItNm(hit) + " " + NV[w].P.short + ".", { who: NV_ST, s: 0.3 });
+  return nvSayAsk(S, "borrowOther", c, { k: "brw", id: hit, o: w }, 500);
+}
+NV_ASKR.brw = function (S, v, ask) {
+  var mine = ask && nvOwnerOf(ask.id) == S.name;
+  if (mine) return nvLine2(S, "r_brwMine", { tg: v == "no" ? "y_no" : "y_yes" });
+  return nvLine2(S, "r_brwOther", { tg: v == "yes" || v == "ok" ? "y_yes" : "y_no", o: ask && ask.o });
+};
+
+// ---- المديح والنقد بحسب الذوق: مرة لكل لبسة جديدة ----
+function nvFitSeen(S, now) {
+  var V = nvPlVis(); if (!V.length) return false;
+  var O = S.odd, sig = V.slice().sort().join(",");
+  if (O.fitSig == null) { O.fitSig = sig; return false; }   // أول ما يراه: لا يعلّق على ما اعتاده
+  if (O.fitSig == sig) return false; O.fitSig = sig;
+  if (!nvCan(S, "fit", 90) || nvRnd(S, "fitc") > 0.65) return false;
+  var T = nvTaste(S); if (!T) return false;
+  nvMem(S, "obs", "غيّر ستيفن لبسه: " + nvItNm(T.id) + (T.sc > 0 ? "، وأعجبني." : "، ولم يعجبني."), { who: NV_ST, s: 0.2 });
+  return nvSayAsk(S, T.sc > 0 ? "fitLike" : "fitMeh", { it: nvItNm(T.id) }, { k: "fit", sc: T.sc }, 600);
+}
+NV_ASKR.fit = function (S, v, ask) {
+  var like = ask && ask.sc > 0;
+  if (like) { nvRelAdd(S, NV_ST, 1, 0, 0, 0, ""); return nvLine2(S, "r_fitThx"); }
+  return nvLine2(S, "r_fitMeh", { tg: v == "no" ? "y_no" : "y_ok" });
+};
+
+// ---- كل هذا يحدث حين يرى أحدهم ستيفن فعلًا ----
+var _nvSaw8 = nvSawPlayer;
+nvSawPlayer = function (S, now, gap) {
+  _nvSaw8.apply(this, arguments);
+  if (!player || player.asleep || S.away || S.e.asleep || nvQuiet(S) || S.e.chatting || nvInConv(S) || nvPraying(S)) return;
+  if (!nvCanSee(S, player) || nvClarity(S.e, player, 0) < 0.5) return;
+  if (S.wrT != null && now - S.wrT < 0.25 && now >= S.wrT) return; S.wrT = now;
+  try {
+    var bare = nvPlBare();
+    if (bare && nvInRoom(player, "gbath")) bare = "";   // في الحمام: طبيعي
+    if (bare && /^(tell|scold)$/.test(nvJobId(S))) return;   // في طريقه ليخبر أو ليوبخ: الكلام هناك
+    if (bare && (S.odd.bareK != bare || now - (S.odd.bareT || -999) >= 30)) { if (nvBareSeen(S, bare, now)) return; }
+    if (!bare) S.odd.bareK = "";
+    if (nvBorrowSeen(S, now)) return;
+    nvFitSeen(S, now);
+  } catch (er) { try { console.error(er); } catch (e2) {} }
+};
+nvBrain = (function (prev) { return function (S, dt) {
+  if (S.name == NV_ORDER[0]) try { nvPunTv(); } catch (er) {}
+  return prev(S, dt);
+}; })(nvBrain);
+
+// ---- أمير يستعير أحيانًا قميص ستيفن (يتشاركان كل شيء)، وستيفن يلاحظ ويقول: «هذا قميصي!» ----
+function nvStVisFree(kinds) {
+  return Object.keys(PKDEF).filter(function (z) { if (!/^st_/.test(z) || FUGONE[z] || nvHeldByPl(z)) return false; var k = fuIK(z); if (kinds.indexOf(k) < 0) return false; var w = nvFind(z); if (!w || /^nvW_|^nvC_/.test(w.k)) return false; if ((PS.eq.top || []).indexOf(z) >= 0) return false; return (fuSt(z).dirt || 0) < 0.3; });
+}
+nvFitList = (function (prev) { return function (S, kind) {
+  var L = prev.apply(this, arguments);
+  if (S.P.voice != "amir" || kind != "home" || !S.day) return L;
+  if (S.day.brw == null) S.day.brw = nvRoll("amBrw" + S.day.d) < 0.18 ? 1 : 0;
+  if (!S.day.brw) return L;
+  var c = nvStVisFree(["tee", "hoodie", "sweater"]).filter(function (z) { var h = nvHsl(fuCol(z)); return !h || h.l < 0.45 || h.s < 0.2; })[0];
+  if (!c) return L;
+  var k = fuIK(c); L = L.filter(function (z) { var k2 = fuIK(z); return !(k2 == k || (k == "tee" && k2 == "shirt")); }); L.push(c);
+  return L;
+}; })(nvFitList);
+function nvWearsSt(S) { return nvNpcVis(S).filter(function (z) { return /^st_/.test(z); })[0] || null; }
+NV_OPTX.push(["cmd", { id: "myShirt", s: "هذا قميصي!" }]);
+NV_R.myShirt = function (S) {
+  var z = nvWearsSt(S);
+  if (!z) return nvLine2(S, "r_myShirtN");
+  nvMem(S, "act", "قال لي ستيفن إن " + nvItNm(z) + " الذي ألبسه له.", { who: NV_ST, s: 0.3 });
+  if (S.P.voice == "amir") { S.day.brwRet = 1; return nvLine2(S, "r_myShirtY", { it: nvItNm(z) }); }
+  return nvLine2(S, "r_myShirtO", { it: nvItNm(z) });
+};
+NV_SUGX.push(function (C, add) { if ((C.one ? [C.one] : C.H).some(function (S) { return !!nvWearsSt(S); })) add("myShirt"); });
 
 // ---------------------------------------------------------------------
 // 57) محرك حوارات العائلة: كل بضع ثوانٍ يبحث عن اثنين (أو ثلاثة) معًا في مكان واحد،
@@ -6290,6 +8418,7 @@ var NV_OPTS = [
   NV_ORDER.forEach(function (w) { G.L.push({ key: "call_" + NV_DEFS[w].voice, id: "call", t: "نادِ " + nvPRef(w), s: NV_PCALL[w] + "!", loud: 1, voc: 0, toFree: 1, v: { per: { n: nvPRef(w), w: w } } }); });
   G.L.push({ key: "callAll", id: "call", t: "نادِ أهل البيت", s: "يا أهل البيت!", loud: 2, voc: 0, toFree: 1, pol: "all", v: {} });
 })();
+if (typeof NV_OPTX != "undefined") NV_OPTX.forEach(function (q) { var G = NV_OPTS.filter(function (g) { return g.g == q[0]; })[0]; if (G) G.L.push(q[1]); });
 var NV_OPTI = {};
 NV_OPTS.forEach(function (G) { G.L.forEach(function (o) { NV_OPTI[o.key || o.id] = o; }); });
 function nvOptText(o, C, v) {
@@ -6328,13 +8457,32 @@ var NV_ANS = {
   drawGift: function (S) { return [[nvG2(S, "رسمتك جميلة جدًا!", "رسمتكِ جميلة جدًا!"), "yes"], [nvG2(S, "ماذا رسمتَ؟", "ماذا رسمتِ؟"), "what"]]; },
   prayAsk: function () { return [["نعم، صليتُ.", "yes"], ["سأصلي الآن.", "now"], ["لا، لم أصلِّ بعد.", "no"]]; },
   tea: function (S) { return [[nvG2(S, "نعم، من فضلك.", "نعم، من فضلكِ."), "yes"], ["لا، شكرًا.", "no"]]; },
-  care: function (S) { return [[nvG2(S, "أنا بخير، لا تقلق.", "أنا بخير، لا تقلقي."), "fine"], [nvG2(S, "حسنًا، شكرًا لك.", "حسنًا، شكرًا لكِ."), "ok"]]; },
+  care: function (S, a) {
+    var k = a.ck || "";
+    if (k == "hungry") return [["نعم، أنا جائع.", "yes"], ["لا، لستُ جائعًا.", "no"]];
+    if (k == "thirsty") return [["نعم، أنا عطشان.", "yes"], ["لا، شكرًا.", "no"]];
+    if (k == "hurt") return [["نعم، يؤلمني.", "yes"], [nvG2(S, "أنا بخير، لا تقلق.", "أنا بخير، لا تقلقي."), "fine"]];
+    if (k == "cold" || k == "hot") return [["حسنًا، سأفعل.", "ok"], [k == "cold" ? "لا أشعر بالبرد." : "لا أشعر بالحر.", "no"]];
+    if (k == "sleepy") return [["حسنًا، سأنام.", "ok"], ["لستُ نعسانًا.", "no"]];
+    return [[nvG2(S, "أنا بخير، لا تقلق.", "أنا بخير، لا تقلقي."), "fine"], [nvG2(S, "حسنًا، شكرًا لك.", "حسنًا، شكرًا لكِ."), "ok"]]; },
+  q: function (S, a) {
+    if (a.qt == "wh") return [["لا أدري.", "idk"], ["لا شيء.", "none"]];
+    if (a.qt == "offer") return [[nvG2(S, "نعم، شكرًا لك.", "نعم، شكرًا لكِ."), "yes"], ["لا، شكرًا.", "no"]];
+    if (a.qt == "inv") return [["حسنًا، سآتي.", "yes"], ["ليس الآن.", "no"]];
+    return [["نعم.", "yes"], ["لا.", "no"], ["لا أدري.", "idk"]]; },
+  whyHome: function () { return [["أنا مريض.", "sick"], ["تأخرتُ في النوم.", "late"], ["لا أريد الذهاب اليوم.", "skip"], ["اليوم عطلة.", "holiday"]]; },
+  whySch: function () { return [["نسيتُ شيئًا هناك.", "forgot"], ["أريد أن ألعب في الفناء.", "play"], ["كنتُ أمزح فقط.", "joke"]]; },
+  math: function (S, a) { var O = (a.o || []).slice(), r = Math.floor(a.t * 7) % 3; O = O.slice(r).concat(O.slice(0, r)); return O.map(function (v) { return ["الجواب " + v + ".", String(v)]; }).concat([["لا أعرف.", "idk"]]); },
   gm: function () { return [["صباح النور.", "gm"], ["صباح الخير.", "gm"]]; },
   ge: function () { return [["مساء النور.", "ge"], ["مساء الخير.", "ge"]]; },
   pBack: function (S) { return [["السلام عليكم.", "salam"], [nvG2(S, "الله يسلمك.", "الله يسلمكِ."), "salam"]]; },
   sBack: function () { return [["وعليكم السلام.", "salam"], ["الحمد لله على السلامة.", "hamd"]]; },
   leaving: function () { return [["في أمان الله.", "aman"], ["إلى اللقاء.", "aman"]]; },
-  sadWhy: function () { return [["أشعر بالوحدة.", "lonely"], ["حدث معي شيء سيئ.", "bad"], ["لا شيء، سأكون بخير.", "ok"]]; }
+  sadWhy: function () { return [["أشعر بالوحدة.", "lonely"], ["حدث معي شيء سيئ.", "bad"], ["لا شيء، سأكون بخير.", "ok"]]; },
+  bare: function () { return [["حسنًا، سألبس الآن.", "ok"], ["لا، أنا مرتاح هكذا.", "no"]]; },
+  brw: function (S, a) { var mine = a && nvOwnerOf(a.id) == S.name; return mine ? [["آسف، سأعيده.", "yes"], ["ليس لك!", "no"]] : [["نعم، استأذنته.", "yes"], ["لا، لم أستأذن.", "no"]]; },
+  fit: function (S, a) { return a && a.sc > 0 ? [["شكرًا!", "ok"]] : [["حسنًا، سأغيّره.", "ok"], ["لكنه يعجبني.", "no"]]; },
+  key: function (S, a) { var L = []; var d = DOORS.filter(function (z) { return z.key == a.dk; })[0]; if (d && nvKeyPl(d)) L.push([nvG2(S, "نعم، هو معي، تفضل.", "نعم، هو معي، تفضلي."), "give"]); L.push(["ليس معي.", "no"]); L.push(["لا أعلم أين هو.", "idk"]); return L; }
 };
 function nvPlaces() {
   var L = BD.map(function (b) { return { n: b.n, b: b.id }; });
@@ -6390,6 +8538,7 @@ function nvSuggest(C) {
   var add = function (k) { if (NV_OPTI[k] && L.indexOf(k) < 0) L.push(k); };
   if (!player) return L;
   if (!H.length) { if (nvHomeE(player)) add("callAll"); return L; }
+  if (typeof NV_SUGX != "undefined") NV_SUGX.forEach(function (f) { try { f(C, add); } catch (er) {} });
   if (NV_PH && NV_PH.backT != null && now - NV_PH.backT < 10) { add("salam"); add("back"); }
   if (tm >= nvPrayT("fajr") && tm < 690 && H.some(function (S) { return !S.day.gmP; })) add("gm");
   if (tm >= 1050 && tm < 1320 && H.some(function (S) { return !S.day.geP; })) add("ge");
@@ -6416,7 +8565,7 @@ function nvSuggest(C) {
   if (key && nightAmt() > 0.4 && !FUS[key]) add("lightOn");
   if (rk == "living" && !FUS.tv && nvTvOK()) add("tvOn");
   if (nvHomeE(player) && nvListId()) add("missing");
-  return L.slice(0, 10);
+  return L.slice(0, 12);
 }
 function nvOptBtn(o, C, par, cls) {
   if (o.show && !o.show(C)) return;
@@ -6594,9 +8743,41 @@ function nvSaveObj() {
     var S = NV[k], b = {}, x = {};
     Object.keys(S.b).forEach(function (q) { b[q] = Math.round(S.b[q] * 100) / 100; });
     NV_SVK.forEach(function (q) { if (S[q] !== undefined && S[q] !== null) x[q] = S[q]; });
-    o.npc[k] = { b: b, rel: S.rel, mem: S.mem, seen: S.seen, lsp: S.lastSawP, x: x };
+    o.npc[k] = { b: b, rel: S.rel, mem: S.mem, seen: S.seen, lsp: S.lastSawP, x: x, pos: nvPosOf(S) };
   });
   return o;
+}
+// المكان والوضعية لحظة الحفظ: يرجع كل واحد حيث كان (جالسًا على كرسيه، نائمًا في سريره، واقفًا في الطابور…)
+function nvPosOf(S) {
+  var e = S.e; if (S.away || e.away) return null;
+  var p = { x: Math.round(e.x * 10) / 10, y: Math.round(e.y * 10) / 10, f: e.floor || 0, d: e.dir || "S" };
+  var T = e.path && e.path.length ? e.path[e.path.length - 1] : null; if (T) { p.tx = T.x; p.ty = T.y; p.tf = T.f || 0; }
+  if (e.seat && e.seat.fu) p.seat = e.seat.fu.id;
+  if (e.fuBed && e.fuBed.o) { p.bed = e.fuBed.o.id; p.how = e.fuBed.q && e.fuBed.q.how; p.cov = e.fuBed.q && e.fuBed.q.cov ? 1 : 0; }
+  if (e.asleep) p.sl = 1;
+  if (e.pose && !p.seat && !p.bed) p.pose = e.pose;
+  if (e.preSit) p.pre = { x: e.preSit.x, y: e.preSit.y };
+  return p;
+}
+function nvNpcBare(S) { return !nvWornL(S).some(function (z) { var k = fuIK(z); return k && k != "under" && k != "socks" && k != "bra"; }); }
+function nvPosRestore(S, p) {
+  var e = S.e; if (!p || S.away || typeof p.x != "number" || typeof p.y != "number") return false;
+  var f = p.f || 0, b = bAt(p.x, p.y);
+  if (b && (f >= b.fl || fuBlockAt(p.x, p.y, f)) && !p.seat && !p.bed) return false;
+  var job = S.job; nvStand(e); e.path = null; e.x = p.x; e.y = p.y; e.floor = f; e.lx = e.x; e.ly = e.y; e.dir = p.d || e.dir;
+  if (p.bed && FUID[p.bed]) {
+    if (p.bed == S.P.bed) { if (!nvBedIn(S, !p.sl)) nvTeleport(S, "bedSide"); }
+    else if (typeof fuBedLie == "function") { fuBedLie(e, FUID[p.bed], p.how || "back", !!p.cov); e.asleep = !!p.sl; }
+  } else if (p.seat && FUID[p.seat]) { nvSit(e, p.seat); }
+  else if (p.pose == "sitf" || p.pose == "sit") { nvSitAt(e, p.x, p.y, p.d || "S", p.pose); if (p.pre) e.preSit = { x: p.pre.x, y: p.pre.y }; }
+  else if (p.pre) { e.preSit = { x: p.pre.x, y: p.pre.y }; }   // خلف العربة: يرجع خطوة حين يمشي
+  // كان يمشي إلى مكان: يكمل إليه (لا يقف في نصف الممر)
+  if (p.tx != null && !e.seat && !e.fuBed) { var T = { b: bAt(p.tx, p.ty), f: p.tf || 0, x: p.tx, y: p.ty }; var pts = nvPath(e, T); if (pts) e.path = pts; }
+  // كان في الحمام: الحفظ قطع ما كان يفعله، فيوقف الماء ويفتح المزلاج ويلبس ما خلعه
+  if (nvInRoom(e, "gbath")) { NV_BATH = S.name; nvJobClean(S, true); if (FUS.shw) { FUS.shw = 0; fuClearCache("gbShCur"); fuClearCache("gbShower"); } }
+  if (nvNpcBare(S)) { try { nvSimFit(S, S.fit && S.fit != "sleep" ? S.fit : (nvFitNow(S, absMin()) || "home")); } catch (er) {} nvLookSync(S); }
+  if (job && job.id == "sleep" && e.fuBed) S.job = job; else if (job && job.id == "cart") S.job = job;
+  return true;
 }
 function nvSave() {
   var js = ""; try { js = JSON.stringify(nvSaveObj()); } catch (er) { try { console.error(er); } catch (e2) {} return; }
@@ -6654,7 +8835,7 @@ function nvInit() {
   var gap = sv && typeof sv.t == "number" ? now - sv.t : 0;
   if (sv && gap >= 20 && gap < 4320) { L.forEach(function (S) { S.t = sv.t; }); nvSkip(sv.t, gap); }   // ملف الشخصيات أقدم من حفظ اللعبة: يُحاكى الفرق
   else if (!sv && nvTm(now) >= 200) { var g0 = Math.min(240, nvTm(now) - 180); L.forEach(function (S) { S.t = now - g0; }); nvSkip(now - g0, g0); } // لعبة جديدة: عاشت العائلة ليلتها وفجرها قبل أن يفتح ستيفن عينيه
-  else L.forEach(function (S) { S.t = now; nvPlaceNow(S); });
+  else L.forEach(function (S) { S.t = now; nvPlaceNow(S); if (sv && sv.npc && sv.npc[S.name] && sv.npc[S.name].pos && gap < 20) try { nvPosRestore(S, sv.npc[S.name].pos); } catch (er) { try { console.error(er); } catch (e2) {} } });
   L.forEach(function (S) {
     nvLookSync(S);
     nvMem(S, "act", sv && sv.npc && sv.npc[S.name] ? "(تحميل الحفظ عند " + nvHM(now) + ")" : "بدأتُ يومي في بيت نجيم.", { s: sv ? 0 : 0.1 });

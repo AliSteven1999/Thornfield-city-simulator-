@@ -6258,7 +6258,7 @@ fuCt("ktLarder", "خزانة المؤونة", [["الباب اليسار · ال
   ["الباب اليمين · الرف 1", null, [], 7], ["الباب اليمين · الرف 2", null, [], 9], ["الباب اليمين · الرف 3", null, [], 9], ["الباب اليمين · تحت", null, KT.veg2.slice(5), 8]]);
 fuCt("ktTable", "طاولة المطبخ", [["على المفرش", null, KT.table, 10]]);
 fuCt("ktTrash", "سلة مهملات المطبخ", [["داخل السلة", null, [], 12]]);
-FUC.fridge.cap = 60; FUC.ktStove.cap = 30; FUC.ktTable.cap = 18; FUC.ktTrash.cap = 10;
+FUC.fridge.cap = 60; FUC.ktStove.cap = 30; FUC.ktTable.cap = 25; FUC.ktTrash.cap = 10;
 // القطع اللي تتحط على العين: مقلاة أو قدر بس. درج البهارات: مرطبانات بس. المحمصة: شرائح توست بس. الخلاط: خضار مقطّعة
 //   الأجهزة: على الرخامات أو بالخزانات اللي تحت بس. التعلاقة: أي غرض خفيف. لوح التقطيع: أغراض صغيرة
 var KT_APPOK = [["ktSink", 8], ["ktSink", 6], ["ktSink", 7], ["ktCounter", 0], ["ktCounter", 3], ["ktCounter", 4], ["ktCnr", 0], ["ktCnr", 3], ["ktCnr", 4], ["ktEast", 0], ["ktEast", 6], ["ktEast", 7], ["ktEast", 8], ["ktEast", 10], ["ktEast", 12]];
@@ -13263,7 +13263,7 @@ fuBuildUI = function () {
   _fuBuildUIL3();
   var o = FU_UI && FU_UI.o; if (!o) return; var C = fuCtOf(o, FU_UI.sub), side = document.getElementById("fuside"); if (!C || !side) return;
   var cd = side.querySelector(".fucap"), qt = String.fromCharCode(39);
-  if (cd && C.s.some(function (s) { return s.cap; })) cd.innerHTML = C.s.map(function (s) { if (!s.cap) return ""; var u = lvSecUsed(s); return "<div>" + s.n + ": <b>" + u + " / " + s.cap + "</b><i><u style=" + qt + "width:" + Math.min(100, u / s.cap * 100).toFixed(0) + "%" + qt + "></u></i></div>"; }).join("");
+  if (cd && C.s.some(function (s) { return s.cap; })) cd.innerHTML = C.s.map(function (s) { if (!s.cap) return ""; var u = lvSecUsed(s); if (s.a == "tcloth") { var on = s.slots.some(function (id) { return !!id; }); return "<div class=" + qt + "futc" + qt + ">" + s.n + ": <span class=" + qt + (on ? "on" : "") + qt + "></span></div>"; } return "<div>" + s.n + ": <b>" + u + " / " + s.cap + "</b><i><u style=" + qt + "width:" + Math.min(100, u / s.cap * 100).toFixed(0) + "%" + qt + "></u></i></div>"; }).join("");
   if (o.kind == "sofa") {
     var back = side.lastChild, gb = document.createElement("div"); gb.className = "cg"; gb.style.gridTemplateColumns = "repeat(2,1fr)";
     var sitting = player.seat && player.seat.fu === o, lying = player.fuBed && player.fuBed.o === o;
@@ -30329,6 +30329,7 @@ const PAGE_CSS = `#joy{position:fixed;left:18px;bottom:calc(env(safe-area-inset-
 .fucap{font-size:12px;color:#ddd;margin:4px 0 8px}
 .fucap i{display:block;height:6px;border-radius:3px;background:#1a1d28;margin-top:3px;overflow:hidden}
 .fucap u{display:block;height:100%;background:#A9D6B4}
+.fucap .futc{display:flex;align-items:center;gap:6px}.fucap .futc span{display:inline-block;width:11px;height:11px;border:1.5px solid #A9D6B4;border-radius:2px;box-sizing:border-box}.fucap .futc span.on{background:#A9D6B4}
 .fuhands{display:flex;flex-direction:column;gap:4px;margin:6px 0}
 .fuhands div{display:flex;align-items:center;gap:6px;background:#343a50;border-radius:8px;padding:4px 6px;font-size:11px;color:#eee}
 .fuhands img{width:28px;height:28px;image-rendering:pixelated;object-fit:contain}

@@ -30625,6 +30625,134 @@ fuLoad = function (d) {
   RH = d.v76.rh || {}; GTX.v = +d.v76.tx || 0; GTX.st = GTX.v >= 110 ? 4 : GTX.v >= 70 ? 3 : GTX.v >= 40 ? 2 : GTX.v >= 15 ? 1 : 0;
 };
 // @@V76_END
+// @@V77_BEGIN
+// ======================================================================
+// ---- v77: أوراق الصفصاف المتساقطة في الخريف ----
+//   تتساقط من الأشجار التي تُسقط أوراقها (لا من الدائمة) في طور التساقط، وتحط على الأرض أغراضًا تُلتقط وتُخزَّن وتُسقط.
+//   لا تتحرك إلا في العواصف (رياح قوية، مطر قوي ورعد، عاصفة ترابية، عاصفة ثلجية): تنزلق مع اتجاه الهواء (من الشرق إلى الغرب)
+//   وتتوقف عند جدار بيت أو ساق شجرة أو صخرة أو سياج، وتبقى مصدودة ما دام الهواء يدفعها. الورقة المسقطة في عاصفة تطير كذلك.
+//   الورقة على الأرض تتحلل في نحو 10 أيام، والمخزّنة تجف ببطء وتبقى حتى الشتاء.
+// ======================================================================
+FUVOL.leaf = 0.06;
+var LFIT = fuIt("wl_leaf", "leaf", "ورقة صفصاف", "#d8b438", 260, { info: "ورقة صفصاف رفيعة طويلة مدببة، صفراء ذهبية في الخريف. تجف وتتحول للبني، وتتحلل على الأرض في أيام. تطيرها العواصف مع الهواء.", size: 1 });
+var LF = { acc: 0, fall: [], sc: 0 };
+function lfFresh(id) { var a = (FUST[id] || {}).ag || 0; return a < 2880 ? 0 : a < 14400 ? 1 : 2; }
+var LFFN = ["طرية", "جافة", "هشّة"];
+function lfWindAt(x, y) { return Math.min(1, wxIs("gale") + 0.9 * wxIs("thunder") + wxStormAt(x, y)); }
+function lfBlocked(x, y) {
+  var c = Math.floor(x / CS), r = Math.floor(y / CS);
+  if (!baseWalk(c, r) || bAt(x, y)) return true;
+  var j = ix(c, r); if (blockG[j] && !treeG[j]) return true;
+  var tp = TPAD; TPAD = 0.7; var t = treeHit(x, y); TPAD = tp; if (t) return true;
+  for (var i = 0; i < OBJS.length; i++) { var o = OBJS[i], k = o.it && o.it.px; if ((k == "boulder" || k == "rock") && Math.abs(o.x - x) < 8 && Math.abs(o.y - y) < 8 && Math.hypot(o.x - x, (o.y - y) * 1.5) < (k == "boulder" ? 7 : 4)) return true; }
+  return false;
+}
+function lfGround() { var L = []; OBJS.forEach(function (o) { if (o.it && o.it.item == "wl_leaf" && !o.b) L.push(o); }); return L; }
+function lfFreeId(used) { for (var i = 0; i < LFIT.length; i++) { var id = LFIT[i]; if (!used[id] && !FUGONE[id] && !hmWhere(id)) return id; } return null; }
+function lfLand(x, y, v) {
+  var all = lfGround(), used = {}; OBJS.forEach(function (o) { if (o.it && o.it.item == "wl_leaf") used[o.it.id] = 1; });
+  var near = 0; all.forEach(function (o) { if (Math.abs(o.x - x) < 14 && Math.abs(o.y - y) < 14) near++; }); if (near >= 9) return;
+  var id = lfFreeId(used);
+  if (!id) { var far = null, fd = -1; all.forEach(function (o) { var d = Math.hypot(o.x - player.x, o.y - player.y); if (d > 260 && d > fd) { fd = d; far = o; } });   // تعاد أبعد ورقة عن ستيفن
+    if (!far) return; OBJS.splice(OBJS.indexOf(far), 1); id = far.it.id; delete FUST[id]; }
+  var st = fuSt(id); st.pk = 1; st.ag = 0; st.v = v; try { fuClearCache(id); } catch (e) {}
+  OBJS.push({ it: PKDROP[id], x: x, y: y, b: null, f: 0, drop: 1, sn: groundSnowAt(x, y) });
+}
+function lfSpawn(mins) {
+  if (season != 2 || !player || bAt(player.x, player.y) && false) return;
+  var n = 0, wd = lfWindAt(player.x, player.y);
+  TREEL.forEach(function (t) {
+    if (t.keep || t.ex == "بيت شجرة" || n > 14) return;
+    if (Math.abs(t.x - player.x) > 380 || Math.abs(t.y - player.y) > 380) return;
+    var st = treeState(t), rate = st == "autumn_half" ? 60 : st == "autumn" ? 6 : 0; if (!rate) return;
+    var ex = mins * rate / 60 * (1 + 2 * wd), k = Math.floor(ex) + (Math.random() < ex - Math.floor(ex) ? 1 : 0);
+    var s = TSH[t.sh].s;
+    for (var i = 0; i < k && n < 16; i++) {
+      var tx = t.x + (s.ox + Math.random() * s.w) * TPX, ty = t.y + TBY + (s.oy + Math.random() * s.h) * TPX;
+      tx -= (3 + 10 * wd) * Math.random(); n++;   // الهواء يزيح موضع الهبوط غربًا
+      LF.fall.push({ x0: tx + 2 + Math.random() * 3, x1: tx, y: ty, z: 12 + Math.random() * 12, t: 0, T: 2.2 + Math.random() * 2, ph: Math.random() * 6, v: Math.floor(Math.random() * 4) });
+    }
+  });
+}
+function lfFallStep(dt) {
+  var keep = [];
+  LF.fall.forEach(function (q) { q.t += dt; if (q.t >= q.T) { if (!lfBlocked(q.x1, q.y)) lfLand(q.x1, q.y, q.v); } else keep.push(q); });
+  LF.fall = keep;
+}
+function lfMove(dt) {
+  var any = false, T = Date.now() / 1000;
+  OBJS.forEach(function (o) {
+    if (!o.it || o.it.item != "wl_leaf" || o.b) return;
+    var s = lfWindAt(o.x, o.y); if (s < 0.12) return;
+    if (groundSnowAt(o.x, o.y) - (o.sn || 0) > 0.45) return;   // مدفونة تحت ثلج جديد
+    var h = (h2(o.it.id.length * 31 + o.it.id.charCodeAt(o.it.id.length - 1), o.it.id.charCodeAt(5) || 7, 77) * 0.6 + 0.7), sp = s * 16 * h, ph = (o.it.id.charCodeAt(o.it.id.length - 1) || 1);
+    var nx = o.x - sp * dt, ny = o.y + Math.sin(T * 0.9 + ph) * sp * 0.38 * dt;
+    if (lfBlocked(nx, o.y)) return;   // مصدودة: تبقى ملتصقة بالحاجز ما دام الهواء يدفعها
+    o.x = nx; any = true; if (!lfBlocked(nx, ny)) o.y = ny;
+  });
+  return any;
+}
+var LFSP = {};
+function lfFallSpr(k) {
+  if (LFSP[k]) return LFSP[k];
+  return (LFSP[k] = gpxCv(7, 5, function (P) {
+    var C = [[196, 156, 40], [226, 190, 64], [244, 216, 110]];
+    if (k == 0) { P(1, 2, C[0]); P(2, 2, C[1]); P(3, 2, C[2]); P(4, 2, C[1]); P(5, 2, C[0]); P(2, 1, C[2]); }
+    else { P(1, 3, C[0]); P(2, 2, C[1]); P(3, 2, C[2]); P(4, 1, C[1]); P(5, 1, C[0]); P(3, 3, C[0]); }
+  }));
+}
+function lfDrawFall(vx0, vy0, vx1, vy1) {
+  if (!LF.fall.length) return;
+  var sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false;
+  LF.fall.forEach(function (q) {
+    var u = q.t / q.T, x = q.x0 + (q.x1 - q.x0) * u + Math.sin(q.t * 3.1 + q.ph) * 2.2 * (1 - u), y = q.y - q.z * (1 - u * u);
+    if (x < vx0 || x > vx1 || y < vy0 - 30 || y > vy1) return;
+    var c = lfFallSpr(Math.floor(q.t * 3.5 + q.ph) % 2);
+    ctx.drawImage(c, x - c.width / 8, y - c.height / 8, c.width / 4, c.height / 4);
+  });
+  ctx.imageSmoothingEnabled = sm;
+}
+var _drawGroundObjsLF = drawGroundObjs;
+drawGroundObjs = function (vt, vx0, vy0, vx1, vy1) { _drawGroundObjsLF.apply(this, arguments); lfDrawFall(vx0, vy0, vx1, vy1); };
+var _updLF = update;
+update = function (dt) { _updLF(dt); if (frozen || !player) return; try { if (LF.fall.length) lfFallStep(dt); if (Math.max(wxIs("gale"), wxIs("thunder"), wxIs("blizzard"), wxIs("dust")) > 0) lfMove(dt); } catch (e) {} };
+// ---- الأيقونة ----
+var LFIC = {};
+function lfIcon(f, v) {
+  var key = f + "" + v; if (LFIC[key]) return LFIC[key];
+  var R = f == 2 ? [[62, 48, 34], [88, 68, 44], [112, 90, 58], [134, 110, 74]] : f == 1 ? [[84, 60, 34], [114, 84, 46], [146, 110, 62], [174, 138, 82]] : v % 2 ? [[110, 100, 30], [150, 140, 42], [184, 176, 60], [214, 208, 96]] : [[142, 104, 28], [184, 142, 38], [216, 178, 56], [240, 212, 100]];
+  var a = [-0.22, 0.12, -0.5, 0.3][v % 4], L = [16, 14, 17, 13][v % 4], w = [2.3, 2.0, 2.5, 2.1][v % 4];
+  var cv = icCv(20, 12, function (P) { icLeaf(P, 2, 6 + (v % 2), a, L, w, R, f == 0 ? 0 : f == 1 ? 0.25 : 0.5, f == 0); if (f == 2) P(9 + v, 5, [0, 0, 0], 0); });
+  return (LFIC[key] = icFinish(cv));
+}
+var _fuIcoLF = fuIco;
+fuIco = function (id) { var d = PKDEF[id]; if (d && d.item == "wl_leaf") return lfIcon(lfFresh(id), (FUST[id] || {}).v || 0); return _fuIcoLF(id); };
+var _fuIconLF = fuIcon;
+fuIcon = function (key) { return key == "wl_leaf" ? lfIcon(0, 0) : _fuIconLF(key); };
+var _fuSigLF = fuSig;
+fuSig = function (id) { var d = PKDEF[id], b = _fuSigLF(id); return d && d.item == "wl_leaf" ? b + "l" + lfFresh(id) + ((FUST[id] || {}).v || 0) : b; };
+var _fuItNameLF = fuItName;
+fuItName = function (id) { var d = PKDEF[id]; return d && d.item == "wl_leaf" ? "ورقة صفصاف (" + LFFN[lfFresh(id)] + ")" : _fuItNameLF(id); };
+// ---- العمر: على الأرض تتحلل في نحو 10 أيام، والمخزّنة تجف ببطء ----
+function lfAge(mins) {
+  var g = {}; OBJS.forEach(function (o) { if (o.it && o.it.item == "wl_leaf") g[o.it.id] = o; });
+  LFIT.forEach(function (id) {
+    var st = FUST[id]; if (!st || !st.pk) return;
+    var o = g[id], f0 = lfFresh(id);
+    if (o) {
+      var wet = o.b ? 0.3 : 1 + 1.5 * (wxIs("thunder") + wxIs("drizzle")); st.ag += mins * wet;
+      if (!o.b && st.ag > 17280 && groundSnowAt(o.x, o.y) < 0.3) { OBJS.splice(OBJS.indexOf(o), 1); delete FUST[id]; FUICO2 = {}; return; }   // تحللت
+    } else if (hmWhere(id)) st.ag += mins * 0.25;
+    if (lfFresh(id) != f0) { try { fuClearCache(id); } catch (e) {} FUICO2 = {}; }
+  });
+}
+var _flTickLF = flTick;
+flTick = function (mins) {
+  _flTickLF(mins);
+  LF.acc += mins; if (LF.acc >= 0.25) { var m = Math.min(LF.acc, 30); LF.acc = 0; try { lfSpawn(m); } catch (e) {} }
+  if (mins >= 1 || (LF.sc += mins) >= 5) { LF.sc = 0; try { lfAge(Math.max(mins, 5)); } catch (e) {} }
+};
+// @@V77_END
 `;
 
 const PAGE_CSS = `#joy{position:fixed;left:18px;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);width:104px;height:104px;border-radius:50%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.3);z-index:15;touch-action:none}

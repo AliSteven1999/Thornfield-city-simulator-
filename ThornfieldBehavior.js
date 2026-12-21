@@ -28000,21 +28000,31 @@ function bkSnowCol(x, y) { var v = vn(x / 5, y / 5, 63) + (gpxBay(x, y) - 0.5) *
 function bkSnowQ(o) { return Math.round(Math.min(1, Math.max(0, groundSnowAt(o.x, o.y)) * 1.4) * 3) / 3; }
 
 // ---- الجزيرة: حافة حجرية على شكل حلقة، عشب بلون الفصل، ورصيف حصى حول قاعدة الجرس ----
+// نقش عشب العالم: بيانات بكسلات صورة الفصل (بكسل الصورة = نصف وحدة، ويبدأ النقش من أصل العالم كما في drawGrass)
+var BGT = {};
+function bkGrassTile() {
+  var sn = ["spring", "summer", "autumn", "winter"][season], im = typeof gmImg == "function" ? gmImg("grass_" + sn) : null;
+  if (!im) return null;
+  if (BGT[sn] && BGT[sn].im === im) return BGT[sn];
+  var w = im.naturalWidth || im.width, h = im.naturalHeight || im.height, c = mk(w, h), g = c.getContext("2d"), d;
+  g.drawImage(im, 0, 0); try { d = g.getImageData(0, 0, w, h).data; } catch (e) { d = null; }
+  return (BGT[sn] = d ? { im: im, w: w, h: h, d: d } : null);
+}
+function bkGrassAt(T, wx, wy, GR) {
+  if (!T) return GR[1];
+  var tx = ((Math.floor(wx * 2) % T.w) + T.w) % T.w, ty = ((Math.floor(wy * 2) % T.h) + T.h) % T.h, k = (ty * T.w + tx) * 4;
+  return [T.d[k], T.d[k + 1], T.d[k + 2]];
+}
 function bkIslandImg(o) {
   var snq = bkSnowQ(o), key = "bi" + season + "|" + snq;
   if (GPXC[key]) return GPXC[key];
-  var R = BI.R * 4, FH = 3, W = R * 2 + 4, H = R * 2 + 4 + FH, cx = R + 2, cy = R + 2, pal = GPX_STONE[0], GR = BGR[season] || BGR[0], flo = [];
-  var rr = mul(777), i;
-  for (i = 0; i < 34; i++) { var fa = rr() * 6.283, fr = 30 + rr() * (R - 8 - 36); flo.push([Math.round(cx + Math.cos(fa) * fr), Math.round(cy + Math.sin(fa) * fr), rr()]); }
+  var R = BI.R * 4, W = R * 2 + 4, H = R * 2 + 4, cx = R + 2, cy = R + 2, pal = GPX_STONE[0], GR = BGR[season] || BGR[0], flo = [];
+  var GT = bkGrassTile(), i;   // عشب الجزيرة = نقش عشب العالم نفسه (بالإحداثيات العالمية، فيتصل بما حوله)
   var cv = gpxCv(W, H, function (P) {
     var x, y, dx, dy, r, ang, n, b, idx, c, seg, sf;
     for (y = 0; y < H; y++) for (x = 0; x < W; x++) {
       dx = x - cx; dy = y - cy; r = Math.sqrt(dx * dx + dy * dy);
-      if (r > R) {   // وجه الحافة الأمامي من جهة الجنوب (ارتفاعه 3 بكسل)
-        var r2 = Math.sqrt(dx * dx + (dy - FH) * (dy - FH));
-        if (r2 <= R && dy > 0) { b = 0.28 + 0.3 * ((dx / R + 1) / 2) - 0.08 * (dy - Math.sqrt(Math.max(0, R * R - dx * dx))); idx = bkCl(Math.floor(b * 7 + (gpxBay(x, y) - 0.5) * 0.9), 0, 4); P(x, y, pal[idx]); }
-        continue;
-      }
+      if (r > R) continue;   // منظور علوي (Top-down) خالص: لا وجه جانبي للحافة
       ang = Math.atan2(dy, dx);
       if (r > R - 8) {   // حلقة الحافة: حجارة متجاورة، اللمعة من أعلى اليمين
         seg = Math.floor((ang + 3.14159) / 6.28319 * 40); sf = (ang + 3.14159) / 6.28319 * 40 - seg;
@@ -28026,28 +28036,21 @@ function bkIslandImg(o) {
         if (snq > 0.6 && vn(x / 2.2, y / 2.2, 55) * 0.7 + h2(x, y, 56) * 0.3 < snq * 0.8) c = bkSnowCol(x, y);
         P(x, y, c); continue;
       }
-      var ex = dx / 52, ey = (dy - 2) / 15;   // رصيف حجري حول قاعدة الجرس (على قدّ بصمتها)
-      if (ex * ex + ey * ey + (h2(x >> 1, y >> 1, 12) - 0.5) * 0.12 < 1) {
-        var row = Math.floor(y / 4), off = (row & 1) * 3, col = Math.floor((x + off) / 6);
-        idx = 3 + Math.floor(h2(col, row, 31) * 3 + (gpxBay(x, y) - 0.5) * 0.6);
-        if ((y & 3) == 0 || ((x + off) % 6) == 0) idx = 2;
+      if (r < 46) {   // قاعدة الجرس من فوق: حلقة حجرية خارجية وقرص مرصوف داخلها
+        if (r > 38) {
+          seg = Math.floor((ang + 3.14159) / 6.28319 * 30); sf = (ang + 3.14159) / 6.28319 * 30 - seg;
+          idx = bkCl(Math.floor((0.62 + (h2(seg, 7, 5) - 0.5) * 0.3 + 0.12 * (dx - dy) / 90) * 7 + (gpxBay(x, y) - 0.5) * 0.7), 3, 6);
+          if (sf < 0.08 || r > 45 || r < 39) idx = 2;
+        } else {
+          var row = Math.floor(y / 4), off = (row & 1) * 3, col = Math.floor((x + off) / 6);
+          idx = 3 + Math.floor(h2(col, row, 31) * 3 + (gpxBay(x, y) - 0.5) * 0.6);
+          if ((y & 3) == 0 || ((x + off) % 6) == 0 || r > 37) idx = 2;
+        }
         c = pal[bkCl(idx, 2, 6)];
-      } else {
-        n = vn(x / 3, y / 3, 91) * 0.6 + h2(x, y, 92) * 0.4;
-        idx = bkCl(Math.floor(n * 4 + (gpxBay(x, y) - 0.5) * 0.9), 0, 3);
-        if (dx < 0 && r > R - 8 - 5) idx = Math.max(0, idx - 1);   // ظل الحافة على العشب (الشمس من اليمين)
-        c = GR[idx];
-      }
+      } else c = bkGrassAt(GT, o.x + dx / 4, o.y + dy / 4, GR);
       if (snq > 0 && vn(x / 2.2, y / 2.2, 55) * 0.7 + h2(x, y, 56) * 0.3 < snq * 1.05) c = bkSnowCol(x, y);
       P(x, y, c);
     }
-    flo.forEach(function (f, fi) {
-      var ex2 = (f[0] - cx) / 52, ey2 = (f[1] - cy - 2) / 15; if (ex2 * ex2 + ey2 * ey2 < 1.2 || snq > 0.5) return;
-      if (fi % 3 == 0) { var bc = GR[0]; P(f[0], f[1], bc); P(f[0] + 1, f[1], bc); P(f[0] - 1, f[1] + 1, GR[1]); P(f[0], f[1] + 1, GR[1]); P(f[0] + 1, f[1] + 1, GR[2]); return; }   // خصلة عشب أغمق
-      if (season >= 2) return;
-      var col = f[2] < 0.4 ? [250, 250, 240] : f[2] < 0.75 ? [250, 214, 70] : [240, 150, 190];   // زهيرات برية في الربيع والصيف
-      P(f[0], f[1], col); P(f[0] + 1, f[1], col); P(f[0], f[1] + 1, [60, 110, 50]);
-    });
   });
   cv._gx = cx; cv._gy = cy;
   return (GPXC[key] = cv);
@@ -28064,7 +28067,7 @@ function bkStatic(snq) {
   var key = "s" + snq; if (BKS[key]) return BKS[key];
   var cx = BI.cx, B = BI.B, pal = GPX_STONE[0], bk = bkLayer(), fr = bkLayer(), x, y, t, i;
   // ظل التلامس مع الأرض
-  for (y = B - 19; y <= B + 2; y++) for (x = cx - 49; x <= cx + 49; x++) { var u0 = (x - cx) / 49, v0 = (y - (B - 9)) / 11; if (u0 * u0 + v0 * v0 <= 1) bk.p(x, y, [10, 12, 24], 70); }
+  
   // القاعدة: طبقتان أسطوانيتان من الحجر (الطبقة السفلى أعرض)
   function tier(rx, ry, yb, h, seedN) {
     var yt = yb - h, X, Y, inTop, inMid, inBot, u, b, idx, course, jx;
@@ -28090,7 +28093,7 @@ function bkStatic(snq) {
     }
     return yt;
   }
-  var yt1 = tier(44, 9, B - 9, 7, 401), yt2 = tier(40, 7.5, yt1, 7, 411);
+  var yt2 = B - 23;   // القاعدة صارت في رسم الجزيرة (منظور علوي)؛ الأعمدة تقف عليها مباشرة
   // الأعمدة الحديدية
   var postTop = yt2 - 56;
   [cx - 37, cx + 33].forEach(function (px0) {
@@ -28155,7 +28158,7 @@ function bkBellSrc(snq) {
 var BELLF = { cv: null, g: null, key: "", img: null };
 function bkCompose(snq, a, pull, rel) {
   var S = bkStatic(snq), cx = BI.cx, B = BI.B, W = BI.W, H = BI.H, pyW = B - 75;
-  if (!BELLF.cv) { BELLF.cv = mk(W, H); BELLF.g = BELLF.cv.getContext("2d"); BELLF.img = BELLF.g.createImageData(W, H); BELLF.cv._gx = cx; BELLF.cv._gy = B + 1; BELLF.cv._rx = 11; BELLF.cv._ryf = 2.2; }
+  if (!BELLF.cv) { BELLF.cv = mk(W, H); BELLF.g = BELLF.cv.getContext("2d"); BELLF.img = BELLF.g.createImageData(W, H); BELLF.cv._gx = cx; BELLF.cv._gy = B + 1; BELLF.cv._rx = 10; BELLF.cv._ryf = 5; }
   var D = BELLF.img.data, F = S.front, X, Y, k, ca = Math.cos(a), sa = Math.sin(a), SR = S.src, i;
   D.set(S.back);
   // الجسم المدوَّر حول المحور (إسقاط عكسي بأقرب بكسل: يبقى بكسلات)
@@ -28186,7 +28189,7 @@ function bkCompose(snq, a, pull, rel) {
   // الطبقة الأمامية: العارضة والسقف
   for (k = 0; k < F.length; k += 4) if (F[k + 3]) { D[k] = F[k]; D[k + 1] = F[k + 1]; D[k + 2] = F[k + 2]; D[k + 3] = 255; }
   // الظل: الشمس من اليمين فيمتد الظل لليسار وينزل قليلًا (كل بكسل يُسقَط حسب ارتفاعه عن الأرض)
-  var gy = B - 7, sh = [];
+  var gy = B - 23, sh = [];
   for (Y = 0; Y < H; Y++) for (X = 0; X < W; X++) {
     k = (Y * W + X) * 4; if (D[k + 3] != 255) continue;
     var hh = Math.max(0, gy - Y), sx = Math.round(X - hh * 0.4), sy = Math.round(gy + hh * 0.15);

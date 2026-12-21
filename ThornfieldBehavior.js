@@ -27376,7 +27376,7 @@ function flShade0(x, y) { return treeShadeAt(x, y, true); } // ظل التاج �
 function flWater(x, y) { // قرب الماء: النهر الشمالي، النهر الجنوبي، البرك، البئر
   var dR = Math.min(Math.max(0, y - 82), Math.max(0, RIVER_S - 18 - y)), w = Math.exp(-dR / 30);
   OBJS.forEach(function (o) { if (o.it && o.it.id == "water_hole") w = Math.max(w, 0.95 * Math.exp(-Math.hypot(o.x - x, o.y - y) / 11)); });
-  w = Math.max(w, 0.55 * Math.exp(-Math.hypot(1200 - x, 1550 - y) / 12));
+  w = Math.max(w, 0.55 * Math.exp(-Math.hypot(1282 - x, 1622 - y) / 12));
   return w;
 }
 function flMoist0(x, y) { // رطوبة التربة الثابتة للموضع
@@ -31673,7 +31673,7 @@ closeMenu = function () { var w = FU_PAPER && FU_PAPER.wall; _closeMenuWSH(); if
 //   مستوى الماء FUS.wlL من 0 إلى 1: يمتلئ بعد نصف ساعة من المطر أو عند انتهائه، ويتبخر حسب الفصل والحرارة والرطوبة.
 //   الصيف جاف غالبًا، والشتاء جليد صلب وثلج متدلٍّ. الرشفة الواحدة 100 مل من أي وعاء أو من اليدين.
 // ======================================================================
-var WL = { x: 1200, y: 1550, CAP: 200000, SIP: 100, cx: 88, gy: 196, RX: 60, RY: 28, HW: 40, IX: 45, IY: 20, C: {}, n: 0, anim: -1e9 };
+var WL = { x: 1282, y: 1622, CAP: 200000, SIP: 100, cx: 88, gy: 196, RX: 60, RY: 28, HW: 40, IX: 45, IY: 20, C: {}, n: 0, anim: -1e9 };
 var WL_SEA = [0.7, 0, 0.55, 0.75];
 var WL_DIP = [0, 8, 18, 30, 42, 44, 36, 28, 20, 12, 6, 0];
 FUS.wlL = -1; FUS.wlT = -1; FUS.wlR = 0; FUS.wlSea = -1;
@@ -31874,7 +31874,7 @@ function wlPaint(L, frozen, sea, wet, rainF, dipF) {
         if (len < 14 && h2(x, 11, 9406) < 0.1) for (i = 0; i < 7; i++) P(x, Math.round(s0 + len) + i, [192, 222, 244], 215);
       }
     }
-    // حول القاعدة: ثلج متراكم شتاءً، وإلا أعشاب وأزهار أو أوراق حسب الفصل
+    // حول القاعدة: ثلج متراكم شتاءً، وإلا أعشاب أو أوراق حسب الفصل
     for (x = cx - RX - 14; x <= cx + RX + 14; x++) {
       u = (x - cx) / (RX + 3); var edge = by + RY * Math.sqrt(Math.max(0, 1 - Math.min(1, u * u)));
       if (snow) {
@@ -31886,7 +31886,6 @@ function wlPaint(L, frozen, sea, wet, rainF, dipF) {
         var gh = 3 + Math.floor(h2(x, 2, 9413) * (sea == 0 ? 10 : 7)), base = Math.round(edge + 1 + h2(x, 3, 9414) * 6);
         var gc = sea == 0 ? [[58, 100, 40], [88, 140, 52], [124, 170, 66]] : sea == 1 ? [[140, 116, 58], [176, 150, 78], [206, 182, 104]] : [[118, 84, 36], [160, 112, 44], [190, 144, 60]];
         for (i = 0; i < gh; i++) P(x + (i > gh * 0.6 ? (h2(x, 4, 9415) < 0.5 ? 1 : -1) : 0), base - i, gc[Math.min(2, Math.floor(i / gh * 3))]);
-        if (sea == 0 && h2(x, 5, 9416) < 0.16) { var fc = h2(x, 6, 9417) < 0.5 ? [244, 240, 228] : [240, 204, 66]; box(x - 1, base - gh - 1, 3, 2, fc); P(x, base - gh - 1, [232, 160, 40]); }
       }
       if (sea == 2 && h2(x, 8, 9418) < 0.2) { var lf = Math.round(edge + 2 + h2(x, 9, 9419) * 8), lc = h2(x, 10, 9420) < 0.5 ? [204, 140, 40] : [170, 90, 34]; box(x, lf, 4, 2, lc); P(x + 1, lf - 1, lc); }
     }

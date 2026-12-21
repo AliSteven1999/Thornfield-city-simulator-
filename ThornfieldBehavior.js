@@ -32696,7 +32696,7 @@ function flSnd(k) {
   var t = SND.ctx.currentTime + 0.02;
   try {
     if (k == "sneeze") {
-      var w = flSneezeWave(SND.ctx.sampleRate), bf = SND.ctx.createBuffer(1, w.length, SND.ctx.sampleRate); bf.getChannelData(0).set(w);
+      var w = flSneezeWave(SND.ctx.sampleRate, flSneezeKind()), bf = SND.ctx.createBuffer(1, w.length, SND.ctx.sampleRate); bf.getChannelData(0).set(w);
       var src = SND.ctx.createBufferSource(); src.buffer = bf; var gn = SND.ctx.createGain(); gn.gain.value = 0.85; src.connect(gn); gn.connect(SND.cur || SND.out); src.start(t);
     } else if (k == "cough") {
       for (var i = 0; i < 2; i++) { sNoise(t + i * 0.3, 0.16, "bandpass", 520 - i * 70, 1.3, 0.5 - i * 0.12, 0.008); sTone(t + i * 0.3, 0.13, 230, 120, 0.09, "sawtooth", 0.006); }
@@ -32710,6 +32710,8 @@ function flSnd(k) {
 //   البداية شهيق بالنَّفَس وحده (بلا حنجرة): شهقة قصيرة ثم شهقة أطول تعلو، ثم حبس نفس، ثم الانفجار عند 0.92.
 //   kind: 0 شهقتان · 1 شهقتان مع أثر صوت خافت في آخر الثانية · 2 شهقة طويلة واحدة
 var FL_BURST = 0.92;
+// لكل عطسة صوت من الثلاثة بالعشوائية
+function flSneezeKind() { return Math.floor(Math.random() * 3); }
 function flSneezeWave(sr, kind) {
   kind = kind || 0;
   var n = Math.ceil(sr * 1.5), out = new Float32Array(n), R = Math.random, pit = 0.92 + R() * 0.16;

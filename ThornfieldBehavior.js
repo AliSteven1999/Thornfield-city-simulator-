@@ -789,7 +789,7 @@ function plSit(st) {
   if (player.pose) plStand();
   player.preSit = { x: player.x, y: player.y }; player.seat = st; st.who = player;
   player.x = st.x; player.y = st.y; player.dir = st.face; player.pose = "sit"; player.ft = 0;
-  log("ستيفن جلس على " + st.pr.n + "."); plActT = 0;
+  log("ستيفن جلس على " + (st.pr.sitN || st.pr.n) + "."); plActT = 0;
 }
 // ---- حبل الغسيل: 6 أماكن تتعبى بأغراض ملابس (PK[key].cloth = { type: shirt/pants/towel/sock/dress, col }) ----
 function plNearProp(name, R0) {
@@ -1296,6 +1296,7 @@ hitTest = function (x, y) {
   var pp = (!r || !r.ent) && !(bAt(x, y)) ? propAt(x, y) : null;
   if (pp) {
     if (pp.name == "laundry" && plNearProp("laundry") === pp) { plLaundryUI(pp); return null; }
+    if (pp.info) return { t: pp.n, l: pp.info, x: pp.x + pp.w / 2, y: pp.y + pp.h / 2, r: pp.w / 2 };
     var tips = pp.seats ? "اقترب منه وبيظهر لك زر الجلوس." : (pp.name == "laundry" ? "اقترب منه عشان تعلّق أو تنزّل ملابس." : "");
     return { t: pp.n, l: [pp.b ? "قدام " + pp.b.n : "", tips], x: pp.x + pp.w / 2, y: pp.y + pp.h / 2, r: Math.max(pp.w, pp.h) / 2 };
   }
@@ -2446,7 +2447,7 @@ function fuSitOn(st, e) {
   if (e === player) plStandQuiet(); else fuLeave(e);
   if (st.who && st.who !== e) { if (e === player) log(st.who.name + " جالس هنا."); return false; }
   e.preSit = { x: e.x, y: e.y }; e.seat = st; st.who = e; e.x = st.x; e.y = st.y; e.dir = st.face; e.pose = "sit"; e.ft = 0;
-  if (e === player) { log("ستيفن جلس على " + st.pr.n + "."); plActT = 0; }
+  if (e === player) { log("ستيفن جلس على " + (st.pr.sitN || st.pr.n) + "."); plActT = 0; }
   return true;
 }
 function fuBedEdge(o) {
@@ -27924,6 +27925,9 @@ function gpxImg(o) {
   if (k == "wishwall") return wshWallImg(o);
   if (k == "well") return wlImg();
   if (k == "rustgate") return gtGateImg(o);
+  if (k == "bs9back") return bs9BackImg(o);
+  if (k == "bs9front") return bs9FrontImg(o);
+  if (k == "bs9pole") return bs9PoleImg(o);
   if (k == "ironbridge") return gtBridgeImg(o);
   sd = gpxKey(o); cov = o.b ? 0 : Math.max(0, groundSnowAt(o.x, o.y) - (o.sn || 0));
   if (k == "boulder" || k == "rock") {
@@ -31347,6 +31351,106 @@ function gtBridgeImg(o) {
   cv._gx = W / 2; cv._gy = H; return (GPXC[key] = cv);
 }
 
+// ---- موقف الحافلة رقم 9 عند بوابة الصدأ (v86): مظلة انتظار بدقة البيوت (4 بكسل للوحدة) ----
+//   طبقتان: الخلفية (أرضية وجدار طوب وزجاج ومقعد ولوحة المواعيد) بعمق الجدار، والأمامية (السقف والعمودان) بعمق مقدّمة المظلة
+//   فيجلس اللاعب بينهما. الإحداثيات: u = وحدات من منتصف المظلة، wy = صف العالم. اللوحة تغطي u من -24 إلى 24، وwy من 70 إلى 104
+var BS9 = { U: -24, T: 70, W: 192, H: 136 };
+var BS9_DIG = { "0": ["111", "101", "101", "101", "111"], "2": ["111", "001", "111", "100", "111"], "3": ["111", "001", "111", "001", "111"], "5": ["111", "100", "111", "001", "111"], ":": ["0", "1", "0", "1", "0"] };
+function bs9X(u) { return Math.round((u - BS9.U) * 4); }
+function bs9Y(wy) { return Math.round((wy - BS9.T) * 4); }
+function bs9Box(P, u0, w0, u1, w1, fn, al) { var x, y; for (y = bs9Y(w0); y < bs9Y(w1); y++) for (x = bs9X(u0); x < bs9X(u1); x++) P(x, y, fn(x, y), al); }
+function bs9Txt(P, x, y, str, c) { var i, r, k, g; for (i = 0; i < str.length; i++) { g = BS9_DIG[str.charAt(i)]; for (r = 0; r < 5; r++) for (k = 0; k < g[r].length; k++) if (g[r].charAt(k) == "1") P(x + k, y + r, c); x += g[0].length + 1; } }
+function bs9Flat(c) { return function () { return c; }; }
+function bs9BackImg(o) {
+  var key = "bs9b" + season; if (GPXC[key]) return GPXC[key];
+  var cv = gpxCv(BS9.W, BS9.H, function (P) {
+    var i, x, y;
+    // أرضية من بلاط إسمنتي تحت المظلة، مظلّلة عند الجدار
+    bs9Box(P, -22.5, 92, 22.5, 102.5, function (x, y) {
+      var sh = y < bs9Y(95.5) ? 0.72 : 1, n = (h2(x >> 1, y >> 1, 861) - 0.5) * 18, c = [150 + n, 144 + n, 130 + n];
+      if (x % 36 == 0 || y == bs9Y(97) || y >= bs9Y(102.5) - 1) c = [96, 90, 80];
+      return [c[0] * sh, c[1] * sh, c[2] * sh];
+    });
+    // الجدار الخلفي: قاعدة من طوب البيوت، وفوقها زجاج في إطار حديدي
+    bs9Box(P, -22, 88, 22, 93, function (x, y) {
+      var yy = y - bs9Y(88), by = Math.floor(yy / 5), ly = yy - by * 5, off = (by & 1) * 5, bx = Math.floor((x + off) / 10), lx = (x + off) - bx * 10;
+      return (ly == 0 || lx == 0) ? wshMortar(x, y) : wshBrick(bx, by, lx, ly, 10, 5);
+    });
+    bs9Box(P, -22, 76, 22, 88, function (x, y) {
+      var d = (x + y * 2) % 70, c = [74, 100, 112];
+      if (d < 7) c = [128, 158, 168]; else if (d > 12 && d < 15) c = [106, 136, 148];
+      if (y < bs9Y(84.5)) c = [c[0] * 0.55, c[1] * 0.55, c[2] * 0.58];   // ظل السقف
+      return c;
+    });
+    [-22, -11, 0, 9, 21].forEach(function (u) { bs9Box(P, u, 76, u + 1, 93, function (x, y) { return gtSteel(x == bs9X(u) ? 0.62 : 0.3, x, y); }); });
+    bs9Box(P, -22, 87.5, 22, 88.5, function (x, y) { return gtSteel(y == bs9Y(87.5) ? 0.72 : 0.34, x, y); });
+    // لوحة المواعيد: إطار، ورقة، رقم الخط، وأول حافلة 05:30 وآخر حافلة 23:00
+    bs9Box(P, 10, 83.5, 20.5, 93, function (x, y) { return gtSteel(0.14, x, y); });
+    bs9Box(P, 10.5, 84, 20, 92.5, function (x, y) { var n = (h2(x, y, 862) - 0.5) * 8; return [228 + n, 222 + n, 200 + n]; });
+    bs9Box(P, 10.5, 84, 20, 86, bs9Flat([168, 52, 42]));
+    var px = bs9X(10.5), py = bs9Y(84);
+    for (i = 0; i < 7; i++) for (x = 0; x < 5; x++) if (GT_NINE[i].charAt(x) == "1") P(px + 17 + x, py + 1 + i, [244, 236, 214]);
+    bs9Txt(P, px + 11, py + 11, "05:30", [40, 40, 44]);
+    bs9Txt(P, px + 11, py + 19, "23:00", [150, 40, 34]);
+    for (i = 0; i < 2; i++) { bs9Box(P, 11.5, 91 + i * 0.75, 19 - i * 3, 91.25 + i * 0.75, bs9Flat([150, 146, 134])); }
+    // الزجاج الجانبي (نراه من فوق): قائم رفيع من الجدار نحو المقدمة
+    [-22, 21].forEach(function (u) {
+      bs9Box(P, u, 92, u + 1, 97.5, function (x, y) { return x == bs9X(u) + 1 || x == bs9X(u) + 2 ? [120, 152, 162] : gtSteel(0.4, x, y); });
+      bs9Box(P, u, 97.5, u + 1, 98.5, function (x, y) { return gtSteel(0.66, x, y); });
+    });
+    // المقعد: مسند من لوحين على الجدار، ومقعدة من ثلاثة ألواح، وأرجل حديدية
+    function wood(base, top, bot, y0, y1) { return function (x, y) { var n = (h2(x >> 2, y, 863) - 0.5) * 22; if (y == y0) return top; if (y == y1 - 1) return bot; return [base[0] + n, base[1] + n * 0.8, base[2] + n * 0.6]; }; }
+    [88.5, 90.5].forEach(function (w) { bs9Box(P, -17, w, 6, w + 1.5, wood([142, 100, 64], [184, 142, 96], [72, 50, 34], bs9Y(w), bs9Y(w + 1.5))); });
+    bs9Box(P, -16, 96, -14.5, 98, function (x, y) { return gtSteel(0.22, x, y); }); bs9Box(P, 3.5, 96, 5, 98, function (x, y) { return gtSteel(0.22, x, y); });
+    bs9Box(P, -17, 98, 6, 98.5, bs9Flat([20, 20, 18]), 90);
+    [92.5, 93.75, 95].forEach(function (w) { bs9Box(P, -17.5, w, 6.5, w + 1.25, wood([156, 112, 72], [196, 156, 108], [80, 56, 38], bs9Y(w), bs9Y(w + 1.25))); });
+    bs9Box(P, -17.5, 96.25, 6.5, 96.75, bs9Flat([66, 46, 32]));
+  });
+  cv._gx = -BS9.U * 4; cv._gy = bs9Y(93); return (GPXC[key] = cv);
+}
+function bs9FrontImg(o) {
+  var snq = bkSnowQ(o), key = "bs9f" + season + "|" + snq; if (GPXC[key]) return GPXC[key];
+  var cv = gpxCv(BS9.W, BS9.H, function (P, A) {
+    // العمودان الأماميان وقاعدتاهما
+    [-22.5, 21].forEach(function (u) {
+      bs9Box(P, u - 0.25, 101.5, u + 2, 102.5, bs9Flat([20, 20, 18]), 90);
+      bs9Box(P, u, 84, u + 1.5, 101.5, function (x, y) { var k = x - bs9X(u); return k == 0 ? GT_STEEL[0] : gtSteel(k > 3 ? 0.62 : 0.4, x, y); });
+      bs9Box(P, u - 0.25, 100.5, u + 1.75, 101.75, function (x, y) { return gtSteel(y == bs9Y(100.5) ? 0.6 : 0.24, x, y); });
+    });
+    // السقف: صاج مضلّع صدئ يميل نحو الجنوب، ثم حافة أمامية
+    bs9Box(P, -23.5, 73, 23.5, 82, function (x, y) {
+      var r = x % 8, b = r == 0 ? 0.18 : r < 3 ? 0.66 : r < 6 ? 0.5 : 0.34, t = (y - bs9Y(73)) / 36;
+      b += 0.12 * t - 0.06;
+      if (x < bs9X(-23.5) + 2 || x >= bs9X(23.5) - 2 || y < bs9Y(73) + 2) return gtIron(0.22, x, y);
+      if (vn(x / 14, y / 9, 864) > 0.62) return gtIron(b, x, y);
+      return gtSteel(b, x, y);
+    });
+    bs9Box(P, -23.5, 82, 23.5, 84, function (x, y) { if (y < bs9Y(82) + 2) return gtIron(0.68, x, y); if (y == bs9Y(84) - 1) return GT_RUST[0]; return gtIron(0.36, x, y); });
+    var u; for (u = -21; u <= 21; u += 7) bs9Box(P, u, 82.75, u + 0.5, 83.25, bs9Flat(GT_RUST[6]));
+    // الثلج يغطي سطح المظلة بقدر ما تراكم على الأرض
+    var sx, sy; if (snq >= 0.3) for (sy = bs9Y(73); sy < bs9Y(82); sy++) for (sx = bs9X(-23.5); sx < bs9X(23.5); sx++) if (bkSnowAt(sx, sy, snq, 0.9)) P(sx, sy, bkSnowCol(sx, sy));
+    gtSnowCap(P, A, BS9.W, BS9.H, snq);
+  });
+  cv._gx = -BS9.U * 4; cv._gy = bs9Y(102); return (GPXC[key] = cv);
+}
+// عمود الموقف: قرص أحمر بالرقم 9 وتحته لويحة المواعيد
+function bs9PoleImg(o) {
+  var snq = bkSnowQ(o), key = "bs9p" + season + "|" + snq; if (GPXC[key]) return GPXC[key];
+  var W = 40, H = 100, cx = 20, cy = 19, cv = gpxCv(W, H, function (P, A) {
+    var x, y, d, rx, ry;
+    for (y = 96; y < H; y++) for (x = cx - 6; x < cx + 6; x++) P(x, y, [20, 20, 18], y < 98 ? 96 : 50);
+    for (y = cy; y < 97; y++) for (x = cx - 2; x < cx + 2; x++) P(x, y, gtSteel(x == cx - 2 ? 0.22 : x == cx + 1 ? 0.62 : 0.4, x, y));
+    for (y = cy - 18; y <= cy + 18; y++) for (x = cx - 18; x <= cx + 18; x++) {
+      d = Math.sqrt((x - cx) * (x - cx) + (y - cy) * (y - cy)); if (d > 18) continue;
+      P(x, y, d > 16.8 ? [110, 34, 30] : d > 14 ? [168, 52, 42] : [228, 224, 206]);
+    }
+    for (ry = 0; ry < 7; ry++) for (rx = 0; rx < 5; rx++) if (GT_NINE[ry].charAt(rx) == "1") for (d = 0; d < 4; d++) P(cx - 5 + rx * 2 + (d & 1), cy - 7 + ry * 2 + (d >> 1), [44, 40, 40]);
+    for (y = 42; y < 61; y++) for (x = 8; x < 33; x++) P(x, y, (y == 42 || y == 60 || x == 8 || x == 32) ? GT_STEEL[0] : [226, 220, 198]);
+    bs9Txt(P, 12, 45, "05:30", [40, 40, 44]); bs9Txt(P, 12, 53, "23:00", [150, 40, 34]);
+    gtSnowCap(P, A, W, H, snq);
+  });
+  cv._gx = cx; cv._gy = 97; return (GPXC[key] = cv);
+}
 // ---- قوس بوابة الصدأ: عمودان على قاعدة طوب، وقوس مشبّك، ولوحة معلّقة بسلاسل (سقط حرف الألف من أول كلمتها)، ومحطة الحافلة 9 ----
 function gtGateImg(o) {
   var snq = bkSnowQ(o), key = "gtgate" + season + "|" + snq;
@@ -31355,7 +31459,7 @@ function gtGateImg(o) {
     var x, y, dx, wy, c, i, lx, ly, bx, by, off, t, yi, yo, ad, s, n;
     function inPost(d) { return Math.abs(d) >= 36 && Math.abs(d) <= 44; }
     // ظلال التماس تحت العمودين
-    for (y = 192; y < 200; y++) for (x = 0; x < W; x++) { dx = x / 4 - 54; if ((Math.abs(dx) >= 34.5 && Math.abs(dx) <= 45.5) || (dx > 63 && dx < 87)) P(x, y, [20, 20, 18], y < 196 ? 96 : 56); }
+    for (y = 192; y < 200; y++) for (x = 0; x < W; x++) { dx = x / 4 - 54; if ((Math.abs(dx) >= 34.5 && Math.abs(dx) <= 45.5)) P(x, y, [20, 20, 18], y < 196 ? 96 : 56); }
     for (y = 0; y < H; y++) for (x = 0; x < W; x++) {
       dx = x / 4 - 54; wy = y / 4 + 60; ad = Math.abs(dx);
       // العمودان
@@ -31433,25 +31537,6 @@ function gtGateImg(o) {
       var sx = Math.round(PX0 + 4 + h2(i, 3, 85) * (PX1 - PX0 - 8)), sl = 3 + Math.floor(h2(i, 4, 85) * 9), yy;
       for (yy = 0; yy < sl; yy++) P(sx, PY1 + yy, [150, 80, 40], Math.round(190 - yy * 14));
     }
-    // محطة الحافلة: عمود وقرص أحمر بالرقم 9، ومقعد خشبي على ساقين من الإسمنت
-    var cx0 = Math.round((61 + 54) * 4), cy0 = Math.round((86 - 60) * 4), R = 18, dd, rx, ry;
-    for (y = cy0; y < 200; y++) for (x = cx0 - 2; x < cx0 + 2; x++) P(x, y, gtSteel(x == cx0 - 2 ? 0.5 : x == cx0 + 1 ? 0.22 : 0.36, x, y));
-    for (y = cy0 - R; y <= cy0 + R; y++) for (x = cx0 - R; x <= cx0 + R; x++) {
-      dd = Math.sqrt((x - cx0) * (x - cx0) + (y - cy0) * (y - cy0)); if (dd > R) continue;
-      c = dd > R - 3 ? [168, 52, 42] : [228, 224, 206];
-      if (dd > R - 1.2) c = [110, 34, 30];
-      P(x, y, c);
-    }
-    for (ry = 0; ry < 7; ry++) for (rx = 0; rx < 5; rx++) if (GT_NINE[ry].charAt(rx) == "1") { P(cx0 - 5 + rx * 2, cy0 - 7 + ry * 2, [44, 40, 40]); P(cx0 - 4 + rx * 2, cy0 - 7 + ry * 2, [44, 40, 40]); P(cx0 - 5 + rx * 2, cy0 - 6 + ry * 2, [44, 40, 40]); P(cx0 - 4 + rx * 2, cy0 - 6 + ry * 2, [44, 40, 40]); }
-    var bx0 = (64 + 54) * 4, bx1 = (86 + 54) * 4, sy0 = (103 - 60) * 4;
-    for (x = bx0 + 8; x < bx0 + 20; x++) for (y = sy0 + 12; y < 200 - 8; y++) { P(x, y, gtSteel(0.32 + (x - bx0 - 8) * 0.03, x, y)); P(x + (bx1 - bx0 - 28), y, gtSteel(0.32 + (x - bx0 - 8) * 0.03, x + 99, y)); }
-    for (i = 0; i < 3; i++) for (y = sy0 + i * 6; y < sy0 + i * 6 + 5; y++) for (x = bx0; x < bx1; x++) {   // ألواح المقعد
-      c = [150 - i * 8 + (h2(x, y, 86) - 0.5) * 22, 112 - i * 8 + (h2(x, y, 86) - 0.5) * 18, 76 - i * 6]; if (y == sy0 + i * 6) c = [188, 150, 104]; if (y == sy0 + i * 6 + 4) c = [76, 54, 38]; P(x, y, c);
-    }
-    for (i = 0; i < 2; i++) for (y = sy0 - 28 + i * 12; y < sy0 - 28 + i * 12 + 9; y++) for (x = bx0 + 6; x < bx1 - 6; x++) {   // الظهر
-      c = [140 + (h2(x, y, 87) - 0.5) * 20, 102 + (h2(x, y, 87) - 0.5) * 16, 68]; if (y == sy0 - 28 + i * 12) c = [180, 142, 98]; if (y == sy0 - 28 + i * 12 + 8) c = [70, 50, 36]; P(x, y, c);
-    }
-    for (y = sy0 - 28; y < sy0; y++) for (x = bx0 + 10; x < bx0 + 14; x++) { P(x, y, [92, 66, 46]); P(x + (bx1 - bx0 - 28), y, [92, 66, 46]); }
     gtSnowCap(P, A, W, H, snq);
   });
   cv._gx = 54 * 4; cv._gy = H; return (GPXC[key] = cv);

@@ -140,6 +140,10 @@ const OUTDOOR = {
     //   الجسر مسطح على الأرض، والقوس قائم يُرتَّب بعمقه فيعلو الجسر واللاعب، ويشفّ (fade) إذا صار اللاعب خلفه كالأثاث
     { id: "iron_bridge", size: 90, at: [[1035, 82]], px: "ironbridge", flat: true },
     { id: "rust_gate", size: 100, at: [[1035, 100]], px: "rustgate", fade: true },
+    //   (v86) موقف الحافلة رقم 9 شرق البوابة: خلفية المظلة، ومقدمتها (تشف إذا صار اللاعب خلف الجدار)، وعمود الرقم
+    { id: "bus_back", size: 14, at: [[1112, 93]], px: "bs9back" },
+    { id: "bus_front", size: 14, at: [[1112, 102]], px: "bs9front", fade: true, back: 9 },
+    { id: "bus_pole", size: 8, at: [[1085, 101]], px: "bs9pole", fade: true },
     // البئر: في ملعب الحصى
     //   (v83) مرسومة بالكود (4 بكسل للوحدة) بحالاتها: ماء، جفاف، جليد وثلج (انظر wlImg)
     { id: "well", size: 30, at: [[1282, 1622]], px: "well" },
@@ -1737,7 +1741,7 @@ function drawGroundObjs(vt, vx0, vy0, vx1, vy1) {
 }
 function drawObj(o) {
   var im = objSetImg(o, o.it.img); if (!im || o.it.flat) return; var q = objRect(o, im);
-  if (o.it.fade) { ctx.globalAlpha = seeA("o:" + o.it.id, seeBehind(q.x, q.y, q.w, q.h, o.y), 0.3); ctx.drawImage(im, q.x, q.y, q.w, q.h); ctx.globalAlpha = 1; return; }   // يشفّ إذا صار اللاعب خلفه
+  if (o.it.fade) { ctx.globalAlpha = seeA("o:" + o.it.id, seeBehind(q.x, q.y, q.w, q.h, o.y - (o.it.back || 0)), 0.3); ctx.drawImage(im, q.x, q.y, q.w, q.h); ctx.globalAlpha = 1; return; }   // يشفّ إذا صار اللاعب خلفه
   ctx.drawImage(im, q.x, q.y, q.w, q.h);
 }
 function objHit(wx, wy) {
@@ -4243,6 +4247,7 @@ function laundryCanvas(pr) {
   LNDRY = null; return c;
 }
 function drawProp(pr) {
+  if (pr.ghost) return;
   var c = pr.name == "laundry" ? laundryCanvas(pr) : propCanvas(pr.name, season, pr.L);
   var sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false;
   ctx.drawImage(c, pr.x - PPX, pr.y - PPX, c.width * PPX, c.height * PPX);
@@ -4314,6 +4319,14 @@ var YLAMPS = [], PBLK = new Uint8Array(N); // PBLK: خانات تحت الأثا
     });
   });
   Object.keys(SFIDX).forEach(function (k) { SFIDX[k].sort(function (a, b) { return a.z - b.z; }); });
+})();
+// موقف الحافلة رقم 9: رسمه غرض مستقل (bs9back/bs9front)، وهنا مقعده وحواجزه ومعلومات لوحته فقط (ghost: لا يُرسم)
+(function () {
+  var bs = { name: "busstop", ghost: 1, x: 1090, y: 74, w: 44, h: 26, by: 99, x0: 1088, y0: 72, x1: 1136, y1: 104, n: "موقف الحافلة رقم 9", sitN: "مقعد موقف الحافلة", hit: [1090, 91, 44, 1.5],
+    info: ["آخر محطة للحافلة رقم 9، وسائقها تونده أديبايو.", "تربط المدينة بالعاصمة كاليدور.", "أول حافلة 05:30، وآخر حافلة 23:00.", "18:30 عودة العمال من كاليدور.", "اقترب من المقعد ليظهر زر الجلوس."] };
+  bs.seats = [1100, 1106, 1112].map(function (x) { return { x: x, y: 98, face: "S", pr: bs, who: null }; });
+  PROPS.push(bs);
+  [1090, 1133].forEach(function (x) { PROPS.push({ name: "busside", ghost: 1, x: x, y: 92, w: 1, h: 6, by: 98, x0: x, y0: 92, x1: x + 1, y1: 98, n: bs.n, info: bs.info, hit: [x, 92, 1, 6] }); });
 })();
 // هل النقطة داخل hitbox عنصر؟
 function propBlock(x, y) {

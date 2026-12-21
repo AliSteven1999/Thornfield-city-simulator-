@@ -17943,7 +17943,7 @@ fuPaperUI = function () {
   PS.hands.W = { key: PKDEF[P.id].item, id: P.id };
   try { _fuPaperUIFR(); } finally { delete PS.hands.W; }
   var sd = document.getElementById("fuside"); if (sd) Array.prototype.slice.call(sd.querySelectorAll("button")).forEach(function (b) { if (b.textContent == "جعّد الورقة") b.remove(); });
-  var e2 = document.getElementById("fupinfo"); if (e2 && !fuTool("W")) e2.textContent = "الورقة ملصوقة على باب الثلاجة. خذ قلم أو قلم رصاص أو مساحة بأي يد عشان تكتب أو تمسح عليها.";
+  var e2 = document.getElementById("fupinfo"); if (e2 && !fuTool("W")) e2.textContent = P.wall == 2 ? "الورقة ملصوقة على حائط الأمنيات. خذ قلمًا أو قلم رصاص أو ممحاة بأي يد لتكتب عليها أو تمسح منها." : "الورقة ملصوقة على باب الثلاجة. خذ قلمًا أو قلم رصاص أو ممحاة بأي يد لتكتب عليها أو تمسح منها.";
 };
 // محتوى الورقتين الأصليتين (خط ليلى ورسمة نادين) ينرسم مرة وحدة
 function frPaperPrep(id) {
@@ -18350,7 +18350,7 @@ plOverlay = function () {
 };
 // بعد ما تسكّر ورقة ملصوقة ترجع لصورة الثلاجة
 var _closeMenuFR = closeMenu;
-closeMenu = function () { var w = FU_PAPER && FU_PAPER.wall; _closeMenuFR(); if (w && FUID.ktFridge) fuOpen(FUID.ktFridge); };
+closeMenu = function () { var w = FU_PAPER && FU_PAPER.wall; _closeMenuFR(); if (w === 1 && FUID.ktFridge) fuOpen(FUID.ktFridge); };
 // ======================================================================
 // ---------- v24: حرارة الجسم — اللب، الجلد (القشرة)، والمكان ----------
 // ======================================================================
@@ -27923,6 +27923,7 @@ function gpxImg(o) {
   var k = o.it.px, sd, cov, key, R;
   if (k == "bell") return bkBellImg(o);
   if (k == "bellisland") return bkIslandImg(o);
+  if (k == "wishwall") return wshWallImg(o);
   sd = gpxKey(o); cov = o.b ? 0 : Math.max(0, groundSnowAt(o.x, o.y) - (o.sn || 0));
   if (k == "boulder" || k == "rock") {
     var snq = Math.round(Math.min(1, cov * 1.4) * 3) / 3;
@@ -31155,6 +31156,319 @@ drawAtmos = function (s, vb, vx0, vy0, vx1, vy1) { try { lfAirDraw(vx0, vy0, vx1
 var _plObjImgLF = plObjImg;
 plObjImg = function (o) { if (o.it && o.it.item == "wl_leaf" && (o.z || 0) > 0.3) return null; return _plObjImgLF(o); };   // الطائرة لا تُلتقط
 // @@V77_END
+// @@V81_BEGIN
+// ======================================================================
+// ---- v81: حائط الأمنيات ----
+//   الحائط غرض بالعالم بدقة البيوت (4 بكسل للوحدة) مرسوم بالكود، وأوراق الأمنيات الملصوقة عليه تظهر فوقه.
+//   لمسه تفتح نافذة بصورة وجه الطوب (جزء طوله 15 وحدة من أصل 120): ورقة بيد وشريط لاصق بالأخرى = تلصق مكان النقرة،
+//   نقر الورقة = تقرأها أو تكتب عليها بقلم (نفس واجهة ورق الثلاجة)، ونقر شريطها العلوي = تنزعها ويبقى الشريط على الحائط.
+//   المنطق: كل ورقة غرض حقيقي بحاوية مخفية wshNote، ومكانها FUST[id].wN = [u طول الحائط 0..120، v ارتفاعه 0..11، لاصق، ملصق].
+// ======================================================================
+var WSH = { x0: 1290, x1: 1300, y0: 440, y1: 560, SL: 15, NS: 8, H: 11, WK: 40, M: 12, WT: 22, PW: 1.15, PH: 1.6 };
+WSH.SW = WSH.SL * WSH.WK + WSH.M * 2; WSH.SH = WSH.WT + WSH.H * WSH.WK + 24;
+// أمنيات الأطفال: [المفتاح، الاسم، السطور، لون الحبر، u، v، اللاصق، الملصق، وصف]
+var WSH_DATA = [
+  ["ws_leia", "أمنية ليا", ["أتمنى أن أصنع", "فيلمًا قصيرًا", "مع نادين،", "وأن يبقى المحل", "دافئًا في الشتاء.", "— ليا"], "#27456b", 5.0, 3.4, "t", "", "ورقة بخط ليا الصغير الواضح، ملصوقة بشريط لاصق."],
+  ["ws_nadine", "أمنية نادين", ["أتمنى أن تصير", "قصتي كتابًا", "حقيقيًا يومًا ما،", "وألّا ينطفئ نور", "غرفتي في الليل.", "— نادين"], "#c0407a", 21.0, 4.4, "s", "nd_stk_star", "ورقة بقلم وردي، لصقتها نادين بملصق نجمة."],
+  ["ws_john", "أمنية جون", ["أتمنى ألّا أخاف", "من الظلام،", "وأن أجد غطاء", "زجاجة نادرًا", "لعلبتي.", "— جون"], "#2e7a46", 34.5, 3.0, "t", "", "ورقة بخط جون هيل، فيها غطاء زجاجة مرسوم في الزاوية."],
+  ["ws_gabi", "أمنية غابي", ["أتمنى أن يعود", "أبي باكرًا", "ويشاهد مباراتنا", "في ملعب الحصى.", "— غابي"], "#4a3a8a", 37.2, 5.2, "t", "", "ورقة بخط غابي هورتون، مطويّة الطرف قليلًا."],
+  ["ws_snow", "أمنية طفل", ["أتمنى أن يتساقط", "الثلج غدًا", "وتُغلق المدرسة", "يومًا كاملًا."], "#8a5a1a", 50.8, 2.6, "t", "", "ورقة بلا اسم بخط طفل متعجّل."],
+  ["ws_pup", "أمنية طفلة", ["أتمنى أن يكون", "لي جرو صغير", "يلحق بي", "إلى المخبز."], "#a03a5a", 64.0, 4.8, "s", "nd_stk_heart", "ورقة بلا اسم، لصقتها صاحبتها بملصق قلب."],
+  ["ws_bell", "أمنية طفل (الجرس)", ["أتمنى أن يدقّ", "الجرس مرتين", "في المساء،", "لا مرة واحدة!"], "#b03030", 79.5, 3.2, "t", "", "ورقة بلا اسم، حبرها أحمر وخطها كبير."],
+  ["ws_rain", "أمنية طفلة (قوس قزح)", ["أتمنى أن أرى", "قوس قزح فوق", "ثانوية الصفصاف", "هذا الأسبوع."], "#2a6a9a", 96.0, 4.1, "t", "", "ورقة بلا اسم بحبر أزرق فاتح."]
+];
+var WSH_IDS = [], WSH_DEF = {}, WSH_INFO = {};
+WSH_DATA.forEach(function (d) {
+  var id = fuIt(d[0], "sheet", d[1], "#fbfaf4", 1, { info: d[8] + " الأمنية: " + d[2].join(" ").replace("— ", "توقيع: ") })[0];
+  WSH_IDS.push(id); WSH_DEF[id] = [d[4], d[5], d[6], d[7]]; WSH_INFO[id] = { lines: d[2], col: d[3] };
+});
+fuCt("wshNote", "أوراق حائط الأمنيات", [["على الحائط", null, WSH_IDS.slice(), 0]]);
+function wshPos(id) { return (FUST[id] && FUST[id].wN) || WSH_DEF[id] || null; }
+function wshIds() { return FUC.wshNote.s[0].slots.filter(function (z) { return z && wshPos(z); }); }
+function wshLeft() { var s = fuSt("~wsL"); if (!s.l) s.l = []; return s.l; }
+function wshSig() { return wshIds().map(function (id) { return id + wshPos(id).join("_"); }).join(",") + "L" + wshLeft().map(function (L) { return L.join("_"); }).join(","); }
+function wshRgb(hex) { var n = parseInt(hex.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
+// ---- ألوان الطوب: نفس لوحة العالم ونافذة الحائط ----
+var WSH_BR = [[152, 74, 56], [140, 66, 50], [163, 82, 60], [130, 62, 48], [148, 70, 58], [120, 58, 46]];
+function wshBrick(bx, by, lx, ly, bw, bh, age) {
+  // لون بكسل داخل طوبة (lx, ly) من أبعادها (bw, bh): ميلان الحواف، وحبيبات، وفروق بين الطوب
+  var hv = h2(bx, by, 811), c = WSH_BR[Math.floor(hv * 6) % 6], sh = (h2(bx, by, 812) - 0.5) * 26 + (h2(lx + bx * 31, ly + by * 17, 813) - 0.5) * 12;
+  if (ly == 1) sh += 14; else if (ly == bh - 1) sh -= 16;
+  if (lx == 0) sh += 8; else if (lx == bw - 1) sh -= 10;
+  var o = [c[0] + sh, c[1] + sh * 0.8, c[2] + sh * 0.7];
+  if (h2(bx, by, 814) < 0.07) o = [o[0] * 0.78, o[1] * 0.74, o[2] * 0.7];   // طوبة محروقة أغمق
+  return o;
+}
+function wshMortar(x, y) { var v = h2(x, y, 815); return [176 - v * 20, 162 - v * 20, 140 - v * 18]; }
+function wshMoss(x, y, k) { return vn(x / 5, y / 5, 816) * 0.7 + h2(x, y, 817) * 0.3 > k; }
+// ---- الحائط بالعالم: سطحه العلوي (طوب يمشي بالعرض) + وجهه الجنوبي، وأوراق الأمنيات فوقه ----
+var WSHC = {};
+function wshWallImg(o) {
+  var snq = bkSnowQ(o), sig = wshSig(), key = season + "|" + snq + "|" + sig;
+  if (WSHC.key == key && WSHC.cv) return WSHC.cv;
+  var ML = 8, MR = 4, TW = 40, LH = 480, FH = 10, MB = 3, W = ML + TW + MR, H = LH + FH + MB;
+  var cv = gpxCv(W, H, function (P, A) {
+    var x, y, X, bx, by, lx, ly, c, CH = 5, BL = 10, off, rr, k, e;
+    // ظل ناعم على الجهة الغربية (الشمس من اليمين) وتحت الوجه الجنوبي
+    for (y = 3; y < LH + FH + MB; y++) for (x = 0; x < ML; x++) { k = (x + 1) / ML; if (h2(x, y, 818) < k * 0.9) P(x, y, [20, 24, 18], Math.round(70 * k)); }
+    for (x = ML; x < ML + TW + 3; x++) for (y = LH + FH; y < H; y++) P(x, y, [20, 24, 18], 62 - (y - LH - FH) * 16);
+    // السطح العلوي: حجارة التتويج على الحافتين وطوب مرصوص بالعرض بينهما
+    for (y = 0; y < LH; y++) for (X = 0; X < TW; X++) {
+      x = ML + X;
+      if (X < 3 || X >= TW - 3) {   // حجر التتويج
+        var seg = Math.floor(y / 13), sy = y - seg * 13, sv = (h2(seg, X < 3 ? 1 : 2, 821) - 0.5) * 18;
+        c = [168 + sv - (X < 3 ? 12 : -4), 158 + sv - (X < 3 ? 12 : -4), 140 + sv - (X < 3 ? 12 : -4)];
+        if (sy == 0) c = [118, 108, 94]; else if (sy == 1) c = [c[0] + 10, c[1] + 10, c[2] + 10];
+        if (X == 0 || X == TW - 1) c = [c[0] - 24, c[1] - 24, c[2] - 24];
+        if (snq > 0.3 && bkSnowAt(x, y, snq, 1)) c = bkSnowCol(x, y);
+        P(x, y, c); continue;
+      }
+      by = Math.floor(y / CH); ly = y - by * CH; off = (by & 1) * (BL >> 1);
+      bx = Math.floor((X - 3 + off) / BL); lx = (X - 3 + off) - bx * BL;
+      if (ly == 0 || lx == 0) c = wshMortar(x, y); else c = wshBrick(bx, by, lx, ly, BL, CH);
+      if (wshMoss(x, y, 0.8) && h2(x, y, 822) < 0.5) c = [92 + h2(x, y, 823) * 20, 112 + h2(x, y, 824) * 20, 60];
+      if (snq > 0.5 && ly == 0 && bkSnowAt(x, y, snq, 0.9)) c = bkSnowCol(x, y);
+      P(x, y, c);
+    }
+    // الوجه الجنوبي: دورتا طوب أغمق (يبان وجه الجنوب فقط بمنظور اللعبة) فوق قاعدة حجرية
+    for (y = LH; y < LH + FH; y++) for (X = 0; X < TW; X++) {
+      x = ML + X; var fy = y - LH;
+      if (fy >= FH - 2) { c = [112 + (h2(X >> 3, 5, 825) - 0.5) * 16, 106, 96]; if (fy == FH - 1) c = [76, 72, 66]; }
+      else {
+        by = Math.floor(fy / CH); ly = fy - by * CH; off = (by & 1) * (BL >> 1); bx = Math.floor((X + off) / BL); lx = (X + off) - bx * BL;
+        if (ly == 0 || lx == 0) c = [140, 126, 108]; else { e = wshBrick(bx, by + 900, lx, ly, BL, CH); c = [e[0] * 0.72, e[1] * 0.7, e[2] * 0.68]; }
+      }
+      if (snq > 0.6 && fy < 1 && bkSnowAt(x, y, snq, 1)) c = bkSnowCol(x, y);
+      P(x, y, c);
+    }
+    // الأوراق الملصوقة (من فوق: الارتفاع v يمتد على عرض السطح) وقطع الشريط التي بقيت على الحائط
+    var K = TW / WSH.H;
+    wshLeft().forEach(function (L) { var px = ML + Math.round(L[1] * K) + 1, py = Math.round(L[0] * 4) - 1; for (var yy = 0; yy < 3; yy++) for (var xx = 0; xx < 2; xx++) P(px + xx, py + yy, [222, 232, 236], 200); });
+    wshIds().forEach(function (id) {
+      var Q = wshPos(id), px = ML + Math.round(Q[1] * K), py = Math.round(Q[0] * 4 - 2.3), w = 6, h = 5, tilt = Math.round((h2(hs(id), 3, 831) - 0.5) * 1.6), xx, yy;
+      for (yy = 0; yy < h; yy++) for (xx = 0; xx < w; xx++) {
+        var edge = xx == w - 1 || yy == h - 1, cc = edge ? [214, 210, 196] : [248, 244, 232];
+        if (!edge && yy == 2 && xx > 0 && xx < w - 2) cc = [150, 154, 170];
+        P(px + xx, py + yy + (xx > 2 ? tilt : 0), cc);
+      }
+      for (yy = 0; yy < h; yy++) P(px + w, py + yy + 1, [30, 20, 18], 70);
+      P(px, py + 1, [214, 228, 234]); P(px, py + 2, [214, 228, 234]); P(px + 1, py + 1, [190, 206, 214]);
+      if (Q[2] == "s") P(px + 1, py + 1, [240, 190, 40]);
+    });
+  });
+  cv._gx = ML + TW / 2; cv._gy = H; WSHC.key = key; WSHC.cv = cv; return cv;
+}
+// ---- نافذة الحائط: وجه الطوب وجزء من أوراقه ----
+var WSHS = { sec: 3 }, WSHH = [], WSHBG = {};
+function wshSecOf(u) { return Math.max(0, Math.min(WSH.NS - 1, Math.floor(u / WSH.SL))); }
+function wshSX(u) { return WSH.M + (u - WSHS.sec * WSH.SL) * WSH.WK; }
+function wshSY(v) { return WSH.WT + v * WSH.WK; }
+function wshBgCanvas(sec) {
+  if (WSHBG[sec] && WSHBG[sec].season == season) return WSHBG[sec];
+  var W = WSH.SW, H = WSH.SH, cv = gpxCv(W, H, function (P) {
+    var x, y, gx, c, CH = 16, BL = 44, bx, by, lx, ly, off, wallB = WSH.WT + WSH.H * WSH.WK, X0 = sec * WSH.SL * WSH.WK - WSH.M;
+    for (y = 0; y < H; y++) for (x = 0; x < W; x++) {
+      gx = x + X0;
+      if (y < WSH.WT - 10) { c = [150 - y, 190 - y, 214 - y * 0.5]; if (y > 2) c = [168, 200, 222]; P(x, y, c); continue; }   // سماء خفيفة فوق الحائط
+      if (y < WSH.WT) {   // حجر التتويج: قطع مستطيلة بفواصل
+        var sg = Math.floor(gx / 70), lxs = gx - sg * 70, sv = (h2(sg, 7, 841) - 0.5) * 16;
+        c = [176 + sv, 166 + sv, 148 + sv]; if (y == WSH.WT - 10) c = [200, 190, 172]; if (y == WSH.WT - 1) c = [98, 90, 78]; if (lxs == 0) c = [112, 102, 88];
+        P(x, y, c); continue;
+      }
+      if (y >= wallB + 2) {   // رصيف حجري تحت الحائط
+        var pg = Math.floor(gx / 36), py = Math.floor((y - wallB) / 12), pof = (py & 1) * 18, pq = Math.floor((gx + pof) / 36);
+        c = [118 + (h2(pq, py, 842) - 0.5) * 30, 114 + (h2(pq, py, 842) - 0.5) * 28, 104 + (h2(pq, py, 842) - 0.5) * 26];
+        if (((gx + pof) % 36) == 0 || (y - wallB) % 12 == 0) c = [78, 74, 66];
+        P(x, y, c); continue;
+      }
+      var yy = y - WSH.WT; by = Math.floor(yy / CH); ly = yy - by * CH; off = (by & 1) * (BL >> 1);
+      bx = Math.floor((gx + off) / BL); lx = (gx + off) - bx * BL;
+      if (ly < 2 || lx < 2) c = wshMortar(gx, yy); else c = wshBrick(bx, by, Math.floor(lx / 4.4), Math.floor(ly / 3.2), 10, 5);
+      var strk = vn(gx / 4, yy / 60, 843);   // خطوط وسخ عمودية
+      if (strk > 0.66) c = [c[0] * (1 - (strk - 0.66) * 0.7), c[1] * (1 - (strk - 0.66) * 0.7), c[2] * (1 - (strk - 0.66) * 0.7)];
+      if (yy > WSH.H * WSH.WK - 70 && wshMoss(gx, yy, 0.74) && h2(gx, yy, 844) < 0.5) c = [92 + h2(gx, yy, 845) * 20, 112 + h2(gx, yy, 846) * 20, 60];
+      if (h2(bx, by, 847) < 0.012 && ly > 3 && lx > 3 && lx < BL - 6) c = [c[0] * 0.55, c[1] * 0.5, c[2] * 0.5];   // طوبة مقشورة
+      P(x, y, c);
+    }
+    // آثار طباشير قديمة باهتة (قديمًا كانت الأمنيات تُكتب بالطباشير)
+    var rg = mul(sec * 77 + 5), n, qx, qy;
+    for (n = 0; n < 9; n++) {
+      qx = Math.floor(rg() * (W - 40)) + 20; qy = WSH.WT + 20 + Math.floor(rg() * (WSH.H * WSH.WK - 60)); c = [[214, 206, 190], [226, 214, 150], [170, 196, 214]][n % 3];
+      var kk = n % 3;
+      if (kk == 0) { for (var s = 0; s < 6; s++) { P(qx + s, qy, c, 120); P(qx, qy + s, c, 120); P(qx - 2 + s, qy - 2 + s, c, 90); } }
+      else if (kk == 1) { for (var s2 = 0; s2 < 8; s2++) P(qx + s2, qy + ((s2 & 1) ? 1 : 0), c, 110); }
+      else { for (var s3 = -3; s3 <= 3; s3++) P(qx + s3, qy + (s3 * s3 >> 2), c, 110); }
+    }
+  });
+  cv.season = season; WSHBG[sec] = cv; return cv;
+}
+function wshPaperGeo(Q) { var sx = wshSX(Q[0]), sy = wshSY(Q[1]), w = Math.round(WSH.PW * WSH.WK), h = Math.round(WSH.PH * WSH.WK); return { x: Math.round(sx - w / 2), y: Math.round(sy), w: w, h: h, sx: sx, sy: sy }; }
+function wshTapeP(g, x, y, used) {
+  var a = used ? 0.8 : 0.72;
+  g.fillStyle = "rgba(228,238,242," + a + ")"; g.fillRect(Math.round(x - 14), Math.round(y - 5), 28, 12);
+  g.fillStyle = "rgba(255,255,255,0.85)"; g.fillRect(Math.round(x - 14), Math.round(y - 5), 28, 2);
+  g.fillStyle = "rgba(170,186,194,0.7)"; g.fillRect(Math.round(x - 14), Math.round(y - 5), 2, 12); g.fillRect(Math.round(x + 12), Math.round(y - 5), 2, 12);
+  if (used) { g.fillStyle = "rgba(250,248,240,0.9)"; g.fillRect(Math.round(x - 9), Math.round(y - 1), 6, 3); g.fillRect(Math.round(x + 2), Math.round(y + 1), 7, 2); }
+}
+function wshStkP(g, x, y, sk) {
+  var q = { nd_stk_star: ["s", "#f0c030"], nd_stk_heart: ["h", "#e84a7a"], nd_stk_anim: ["a", "#b8845a"] }[sk] || ["s", "#f0c030"], c = q[1];
+  g.fillStyle = c;
+  if (q[0] == "s") { g.fillRect(x - 2, y - 9, 4, 18); g.fillRect(x - 9, y - 2, 18, 4); g.fillRect(x - 5, y - 5, 10, 10); g.fillStyle = "#fff6c8"; g.fillRect(x - 2, y - 7, 2, 2); }
+  else if (q[0] == "h") { g.fillRect(x - 8, y - 6, 6, 6); g.fillRect(x + 2, y - 6, 6, 6); g.fillRect(x - 8, y - 2, 16, 4); g.fillRect(x - 6, y + 2, 12, 3); g.fillRect(x - 3, y + 5, 6, 3); }
+  else { g.fillRect(x - 7, y - 4, 14, 10); g.fillRect(x - 8, y - 8, 4, 4); g.fillRect(x + 4, y - 8, 4, 4); }
+}
+function wshPaperP(g, id, Q) {
+  var G = wshPaperGeo(Q), x = G.x, y = G.y, w = G.w, h = G.h, st = FUST[id] || {}, info = WSH_INFO[id], i, n, r = mul(hs(id) + 3);
+  g.fillStyle = "rgba(0,0,0,0.2)"; g.fillRect(x + 4, y + 4, w, h);
+  g.fillStyle = "#fbfaf4"; g.fillRect(x, y, w, h); g.fillStyle = "#ffffff"; g.fillRect(x, y, w, 2);
+  g.fillStyle = "#e4e2d6"; g.fillRect(x + w - 3, y, 3, h); g.fillRect(x, y + h - 3, w, 3);
+  g.fillStyle = "#ece9dc"; g.fillRect(x + w - 9, y + h - 9, 9, 9); g.fillStyle = "#d4d1c4"; g.fillRect(x + w - 9, y + h - 9, 9, 2);   // طرف مطويّ
+  var col = info ? info.col : "#3a4a7a", lines = info ? info.lines.length : (st.pg ? 5 : 0);
+  g.fillStyle = col;
+  for (i = 0; i < lines; i++) { n = Math.round(w * (0.45 + r() * 0.38)); g.fillRect(x + w - 6 - n, y + 20 + i * 7, n, 2); }
+  if (lines == 0) { g.fillStyle = "rgba(110,112,126,0.3)"; for (i = 0; i < 6; i++) g.fillRect(x + 5, y + 20 + i * 7, w - 10 - (i % 2) * 8, 1); }
+  if (Q[2] == "t") wshTapeP(g, G.sx, G.sy + 3, 0); else wshStkP(g, Math.round(G.sx), Math.round(G.sy + 8), Q[3]);
+}
+function wshSceneBg(g, S, C, rng) {
+  FU_HITS = []; WSHH = [];
+  g.drawImage(wshBgCanvas(WSHS.sec), 0, 0);
+  var s0 = WSHS.sec * WSH.SL, s1 = s0 + WSH.SL;
+  wshLeft().forEach(function (L, i) {
+    if (L[0] < s0 - 1 || L[0] > s1 + 1) return;
+    wshTapeP(g, wshSX(L[0]), wshSY(L[1]) + 1, 1);
+    WSHH.push({ r: [Math.round(wshSX(L[0]) - 16), Math.round(wshSY(L[1]) - 8), 32, 20], a: "L:" + i });
+  });
+  wshIds().forEach(function (id) {
+    var Q = wshPos(id); if (Q[0] < s0 - 1.4 || Q[0] > s1 + 1.4) return;
+    wshPaperP(g, id, Q); var G = wshPaperGeo(Q);
+    WSHH.push({ r: [G.x, G.y, G.w, G.h], a: "N:" + id + ":b" });
+    WSHH.push({ r: [G.x, G.y - 6, G.w, 22], a: "N:" + id + ":t" });
+  });
+  // رقم الجزء على الإطار السفلي (بكسلات صغيرة بلا خطوط)
+  g.fillStyle = "rgba(0,0,0,0.35)"; for (var k = 0; k < WSH.NS; k++) g.fillRect(WSH.SW / 2 - WSH.NS * 7 + k * 14, WSH.SH - 8, 10, 3);
+  g.fillStyle = "#f0e2a8"; g.fillRect(WSH.SW / 2 - WSH.NS * 7 + WSHS.sec * 14, WSH.SH - 8, 10, 3);
+}
+var _fuSceneWSH = fuScene;
+fuScene = function (C) {
+  if (C && C.id == "wshNote") return { W: WSH.SW, H: WSH.SH, bg: wshSceneBg, secs: C.s.map(function () { return { r: [0, 0, 0, 0], lay: "ktz" }; }) };
+  return _fuSceneWSH.apply(this, arguments);
+};
+var _fuSceneTapWSH = fuSceneTap;
+fuSceneTap = function (C, x, y) { if (C && C.id == "wshNote") { wshTap(x, y); return; } _fuSceneTapWSH.apply(this, arguments); };
+var WSH_OBJ = { id: "wshObj", kind: "wshwall", n: "حائط الأمنيات", ct: "wshNote" };
+function wshReach(sec) { var y0 = WSH.y0 + sec * WSH.SL, y1 = y0 + WSH.SL; return player && player.y > y0 - 13 && player.y < y1 + 13 && player.x > WSH.x0 - 16 && player.x < WSH.x1 + 16; }
+function wshOpen(sec) { WSHS.sec = Math.max(0, Math.min(WSH.NS - 1, sec)); FU_UI = { o: WSH_OBJ, sub: null }; paused = true; buildMenu("fu"); ov.className = "show"; fuSnd("paper"); }
+var _fuBuildUIWSH = fuBuildUI;
+fuBuildUI = function () {
+  _fuBuildUIWSH.apply(this, arguments);
+  if (!FU_UI || FU_UI.o !== WSH_OBJ) return;
+  var side = document.getElementById("fuside"); if (!side) return;
+  var cap = side.querySelector(".fucap"); if (cap) cap.remove();
+  var nt = side.querySelector(".funote"); if (nt) nt.textContent = "الجزء " + (WSHS.sec + 1) + " من " + WSH.NS + " على امتداد الحائط." + ktHint(" ورقة بيد وشريط لاصق بالأخرى ثم انقر مكانًا فارغًا لتلصقها. انقر ورقة لتقرأها أو تكتب عليها بقلم. انقر شريطها العلوي لتنزعها.");
+  var back = side.lastChild;
+  [["نحو الشمال", -1], ["نحو الجنوب", 1]].forEach(function (t) {
+    var b = fuMkBtn(side, t[0], function () {
+      var ns = WSHS.sec + t[1]; if (ns < 0 || ns >= WSH.NS) { log("هذا طرف الحائط."); return; }
+      if (!wshReach(ns)) { log("بعيد. امشِ على طول الحائط لتصل إلى هذا الجزء."); return; }
+      WSHS.sec = ns; buildMenu("fu");
+    });
+    if (WSHS.sec + t[1] < 0 || WSHS.sec + t[1] >= WSH.NS) b.style.opacity = "0.45";
+  });
+  if (back && back.parentNode == side) side.appendChild(back);
+};
+// ---- النقر على الحائط ----
+function wshTap(x, y) {
+  ["fuqty", "fuch"].forEach(function (k) { var e = document.getElementById(k); if (e) e.remove(); });
+  for (var i = WSHH.length - 1; i >= 0; i--) {
+    var h = WSHH[i], r = h.r; if (x < r[0] || y < r[1] || x >= r[0] + r[2] || y >= r[1] + r[3]) continue;
+    var q = h.a.split(":");
+    if (q[0] == "L") { wshLeftTake(+q[1]); buildMenu("fu"); return; }
+    wshNoteTap(q[1], q[2]); if (!FU_PAPER) buildMenu("fu"); return;
+  }
+  if (y >= WSH.WT && y < WSH.WT + WSH.H * WSH.WK) wshStick(x, y);
+}
+function wshStick(x, y) {
+  var pp = ktHand(function (id, k) { return !!FR_PAPERK[k]; });
+  if (!pp) {
+    var nb = ktHand(function (id, k) { return k == "notebook" || k == "book"; });
+    log(nb ? fuItName(nb.id) + " ثقيل ومجلّد… لا يُلصق على الحائط. انزع ورقة منفصلة." : "الحائط من الطوب الخشن." + ktHint(" لتلصق أمنيتك: ورقة بيد وشريط لاصق أو ملصقات باليد الأخرى، ثم انقر مكانًا على الحائط."));
+    return;
+  }
+  var ad = frAdhesive();
+  if (!ad || ad.h == pp.h) {
+    var t0 = ktHand(function (id, k) { return k == "atape" || k == "stickers"; });
+    log(t0 ? (fuIK(t0.id) == "atape" ? "الشريط اللاصق خلص." : "ورقة الملصقات خلصت.") : "لتلصق " + fuItName(pp.id).split(" · ")[0] + " على الحائط تحتاج شريطًا لاصقًا (فوق الثلاجة) أو ملصقات (علبة نادين) باليد الأخرى.");
+    return;
+  }
+  if ((FUST[pp.id] || {}).cr == 1) { log("الورقة مجعّدة كالكرة. افتحها أولًا."); return; }
+  var s0 = WSHS.sec * WSH.SL, u = s0 + (x - WSH.M) / WSH.WK, v = (y - WSH.WT) / WSH.WK;
+  u = Math.max(s0 + WSH.PW / 2 + 0.3, Math.min(s0 + WSH.SL - WSH.PW / 2 - 0.3, u)); v = Math.max(0.5, Math.min(WSH.H - WSH.PH - 0.9, v - 0.1));
+  var id = ktHandPop(pp.h), tape = fuIK(ad.id) == "atape", sk = tape ? "" : PKDEF[ad.id].item;
+  if (tape) hmUse(ad.id, 0.05); else { var s3 = fuSt(ad.id); if (s3.n == null) s3.n = 24; s3.n--; }
+  var st = fuSt(id); st.wN = [Math.round(u * 10) / 10, Math.round(v * 10) / 10, tape ? "t" : "s", sk];
+  FUC.wshNote.s[0].slots.push(id); FUICO2 = {}; WSHC.key = null; plHudT = 0; fuSnd("paper"); plAdvance(0.2);
+  log("ستيفن لصق " + fuItName(id).split(" · ")[0] + " على حائط الأمنيات" + (tape ? " بقطعة شريط لاصق. (باقي بالرول " + hmAmt(ad.id) + " م)" : " بملصق. (باقي " + fuSt(ad.id).n + " بالورقة)"));
+  buildMenu("fu");
+}
+function wshNoteTap(id, part) {
+  if (!wshPos(id)) return;
+  if (part == "t") {   // الشريط العلوي: تنشال الورقة ويبقى اللاصق على الحائط
+    var sh = fuStackHand(id), h = sh || plFreeHand();
+    if (!h) { log("يدا ستيفن ممتلئتان. فرّغ يدًا لتأخذ الورقة."); return; }
+    var P = wshPos(id); FUC.wshNote.s[0].slots = FUC.wshNote.s[0].slots.filter(function (z) { return z != id; });
+    wshLeft().push([P[0], P[1], P[2], P[3] || ""]); delete fuSt(id).wN; delete WSH_DEF[id]; WSHC.key = null;
+    if (sh) fuStackAdd(sh, id); else PS.hands[h] = { key: PKDEF[id].item, id: id };
+    fuSnd("paper"); plHudT = 0; FUICO2 = {}; log("ستيفن أخذ " + fuItName(id).split(" · ")[0] + " عن الحائط. " + (P[2] == "t" ? "قطعة الشريط بقيت لاصقة" : "الملصق بقي لاصقًا") + " على الحائط.");
+    buildMenu("fu"); return;
+  }
+  wshPaperPrep(id);
+  FU_PAPER = { id: id, h: "W", p: 0, L: null, wall: 2 }; paused = true; buildMenu("paper"); ov.className = "show"; fuSnd("paper");
+}
+function wshLeftTake(i) {
+  var L = wshLeft()[i]; if (!L) return; var h = plFreeHand();
+  if (!h) { log("يدا ستيفن ممتلئتان."); return; }
+  var id = fuDynNew(L[2] == "t" ? "kt_utape" : "kt_ustk"); if (L[2] != "t") fuSt(id).sk = L[3] || "nd_stk_star";
+  wshLeft().splice(i, 1); WSHC.key = null; PS.hands[h] = { key: PKDEF[id].item, id: id }; fuSnd("paper"); plHudT = 0;
+  log("ستيفن قشط " + (L[2] == "t" ? "قطعة الشريط اللاصق" : "الملصق") + " عن الحائط. صارت مستعملة ولا تلصق، مكانها الزبالة.");
+}
+// أمنية جاهزة: يُرسم خطها مرة واحدة بحبر طفل (قناع بكسلات أبيض/أسود بلا تنعيم، مثل لافتات البيوت)
+function wshPaperPrep(id) {
+  var st = fuSt(id), I = WSH_INFO[id]; if (st.pg || !I) return;
+  var t = mk(FUPW, FUPH), g = t.getContext("2d"), sz = 14, i;
+  g.font = "bold " + sz + "px 'Geeza Pro','Noto Naskh Arabic','Traditional Arabic',Arial,sans-serif"; g.direction = "rtl"; g.textAlign = "right"; g.fillStyle = "#000";
+  var r = mul(hs(id) + 9);
+  I.lines.forEach(function (ln, k) { g.fillText(ln, FUPW - 14 - Math.floor(r() * 5), 44 + k * 23 + Math.floor(r() * 3)); });
+  var D = g.getImageData(0, 0, FUPW, FUPH), ink = mk(FUPW, FUPH), ig = ink.getContext("2d"), O = ig.createImageData(FUPW, FUPH), c = wshRgb(I.col);
+  for (i = 0; i < FUPW * FUPH; i++) if (D.data[i * 4 + 3] > 110) { O.data[i * 4] = c[0]; O.data[i * 4 + 1] = c[1]; O.data[i * 4 + 2] = c[2]; O.data[i * 4 + 3] = 255; }
+  ig.putImageData(O, 0, 0);
+  st.pg = { 0: [mk(FUPW, FUPH).toDataURL(), ink.toDataURL()] };
+}
+// ---- لمس الحائط من العالم، وزر «حائط الأمنيات» بقربه ----
+function wshHit(x, y) { return x >= WSH.x0 - 4 && x <= WSH.x1 + 4 && y >= WSH.y0 - 3 && y <= WSH.y1 + 4; }
+function wshNear() { return !!player && !player.asleep && !bAt(player.x, player.y) && player.x > WSH.x0 - 16 && player.x < WSH.x1 + 16 && player.y > WSH.y0 - 14 && player.y < WSH.y1 + 14; }
+function wshOpenNear(y) {
+  if (!wshNear()) { log("بعيد. اقترب من حائط الأمنيات بستيفن والمسه."); return; }
+  var sec = wshSecOf((y == null ? player.y : y) - WSH.y0); if (!wshReach(sec)) { var best = wshSecOf(player.y - WSH.y0); sec = best; }
+  wshOpen(sec);
+}
+var _hitTestWSH = hitTest;
+hitTest = function (x, y) {
+  if (wshHit(x, y) && !tapEntTight(x, y) && !plGroundAt(x, y)) {
+    if (wshNear()) { wshOpenNear(y); return null; }
+    return { t: "حائط الأمنيات", l: ["جدار طوب خلف المخبز يلصق عليه الأطفال أمنياتهم.", "بعيد. اقترب منه بستيفن والمسه."], x: (WSH.x0 + WSH.x1) / 2, y: Math.max(WSH.y0 + 6, Math.min(WSH.y1 - 6, y)), r: 10 };
+  }
+  return _hitTestWSH(x, y);
+};
+var _plActionsWSH = plActions;
+plActions = function () {
+  var a = _plActionsWSH.apply(this, arguments);
+  if (wshNear()) a.push(["حائط الأمنيات", function () { wshOpenNear(); }, false, "posters"]);
+  return a;
+};
+// @@V81_END
+// بعد ما تسكّر ورقة ملصقة على حائط الأمنيات ترجع صورة الحائط
+var _closeMenuWSH = closeMenu;
+closeMenu = function () { var w = FU_PAPER && FU_PAPER.wall; _closeMenuWSH(); if (w === 2) wshOpen(WSHS.sec); };
 `;
 
 const PAGE_CSS = `#joy{position:fixed;left:18px;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);width:104px;height:104px;border-radius:50%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.3);z-index:15;touch-action:none}

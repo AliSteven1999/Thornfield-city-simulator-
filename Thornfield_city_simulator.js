@@ -134,6 +134,8 @@ const OUTDOOR = {
     //   (v80) جزيرة دائرية مسطحة فوق الشارع + جرس نحاسي قائم عليها يتأرجح ويُقرع؛ كلاهما مرسوم بالكود (انظر bkIslandImg / bkBellImg)
     { id: "bell_island", size: 40, at: [[1035, 900]], px: "bellisland", flat: true },
     { id: "bell", size: 24, at: [[1035, 903]], px: "bell" },
+    //   (v81) حائط الأمنيات: طوب بدقة البيوت (4 بكسل للوحدة) مرسوم بالكود، وتظهر عليه أوراق الأمنيات الملصوقة بالشريط (انظر wwWallImg)
+    { id: "wishwall", size: 13, at: [[1295, 563.25]], px: "wishwall", flat: true },
     // البئر: في ملعب الحصى
     { id: "well", size: 30, at: [[1200, 1550]],
       img: { other: "other_sesons/locations/well_full_of_water.png", winter: "in_winter/locations/well_full_of_ice_water_with_snow.png" } },
@@ -3110,9 +3112,8 @@ function bakeGround() {
   // ملعب الحصى صار بدقة عالية (pxField / goalPx / benchPx)
   if (!hasObjImg("well")) { disc(g, 600, 770, 9, "#6a6a6a"); disc(g, 600, 770, 6, "#6a4a2a"); rr(g, 595, 769, 10, 1, "#3a2a1a"); }
   // حائط الأمنيات
-  RW(1290, 440, 10, 120, "#8a4a3a");
-  for (y = 440; y < 560; y += 6) RW(1290, y, 10, 2, "#6a3a2c");
-  for (i = 0; i < 34; i++) RW(1291 + rng() * 6, 442 + rng() * 112, 2 + rng() * 3, 2, ["#ffffff", "#ffe678", "#96d2ff"][i % 3]);
+  // (v81: صار الحائط غرضًا بدقة عالية مرسومًا بالكود: wishwall) — نستهلك نفس الأرقام العشوائية كي يبقى الباقي كما هو
+  for (i = 0; i < 34; i++) { rng(); rng(); rng(); }
   // الجرس
   if (!hasObjImg("bell")) { RW(1029, 884, 12, 12, "#8a867a"); RW(1033, 872, 4, 14, "#4a3a2a"); disc(g, 517, 433, 5, "#d9a63b"); rr(g, 512, 434, 11, 2, "#d9a63b"); rr(g, 516, 437, 2, 2, "#8a6a1a"); }
   // بوابة الصدأ

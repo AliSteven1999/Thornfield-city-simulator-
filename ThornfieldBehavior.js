@@ -28366,8 +28366,9 @@ function gpDrawPrints(vx0, vy0, vx1, vy1) {
   GPF.forEach(function (f) {
     if (f.x < vx0 - 4 || f.x > vx1 + 4 || f.y < vy0 - 4 || f.y > vy1 + 4) return;
     var age = (MSW.t - f.t) / 480; if (age >= 1) return;
+    var sn0 = groundSnowAt(f.x, f.y); if (sn0 >= 0.7) return;   // الأثر تحت طبقة الثلج
     var c = gpPrintSpr(f.k, f.d), off = f.d ? (f.s ? -0.7 : 0.7) : 0, offx = f.d ? 0 : (f.s ? -0.7 : 0.7);
-    ctx.globalAlpha = a0 * Math.min(1, (1 - age) * 1.4) * f.a;
+    ctx.globalAlpha = a0 * Math.min(1, (1 - age) * 1.4) * f.a * (1 - Math.min(1, sn0 * 1.4));
     ctx.drawImage(c, f.x + offx - c.width / 8, f.y + off - c.height / 8, c.width / 4, c.height / 4);
   });
   ctx.globalAlpha = a0; ctx.imageSmoothingEnabled = sm;
@@ -30447,10 +30448,12 @@ function gsStep() {
   if (GSF.length > 240) GSF.splice(0, GSF.length - 240);
 }
 function gsTick(mins) {   // عمر الأثر: يمحوه الثلج الجديد، ويذهب إذا ذاب الثلج تحته
+  var rn = Math.min(1, wxIs("thunder") + 0.6 * wxIs("drizzle") + 0.8 * wxIs("hail"));
+  if (rn > 0) GPF.forEach(function (f0) { f0.t -= mins * rn * 8; });   // المطر يغسل آثار الطين القديمة أيضًا
   if (!GSF.length) return;
-  var f = mins / 900 * (1 + 4 * wxIs("snow") + 9 * wxIs("blizzard") + 0.5 * wxIs("sun")), keep = [];
+  var f = mins / 900 * (1 + 5 * wxIs("snow") + 40 * wxIs("blizzard") + 0.5 * wxIs("sun")), keep = [];
   GSF.forEach(function (q) {
-    if (q.m) { var G = gpMudAt(q.x, q.y); q.a += mins / 1800 * (1 + 3 * (wxIs("thunder") + wxIs("drizzle"))) * (G && gpWet(G) < 0.15 ? 2 : 1); if (q.a < 1 && G) keep.push(q); return; }
+    if (q.m) { var G = gpMudAt(q.x, q.y); q.a += mins / 1800 * (1 + 40 * rn) * (G && gpWet(G) < 0.15 ? 2 : 1); if (q.a < 1 && G) keep.push(q); return; }
     q.a += f; if (q.a < 1 && groundSnowAt(q.x, q.y) >= 0.12) keep.push(q);
   });
   GSF = keep;
@@ -30460,9 +30463,9 @@ function gsDraw(vx0, vy0, vx1, vy1) {
   var sm = ctx.imageSmoothingEnabled, a0 = ctx.globalAlpha; ctx.imageSmoothingEnabled = false;
   GSF.forEach(function (q) {
     if (q.x < vx0 - 4 || q.x > vx1 + 4 || q.y < vy0 - 4 || q.y > vy1 + 4) return;
-    var sn = groundSnowAt(q.x, q.y); if (q.m ? sn > 0.5 : sn < 0.12) return;
+    var sn = groundSnowAt(q.x, q.y); if (q.m ? sn >= 0.7 : sn < 0.12) return;
     var c = gsSpr(q.k, q.d, q.m ? 2 : sn < 0.6 ? 1 : 0), off = q.d % 2 ? (q.s ? -0.7 : 0.7) : 0, offx = q.d % 2 ? 0 : (q.s ? -0.7 : 0.7);
-    ctx.globalAlpha = a0 * Math.min(1, (1 - q.a) * 1.6) * (q.m ? 0.9 : Math.min(1, sn * 1.6));
+    ctx.globalAlpha = a0 * Math.min(1, (1 - q.a) * 1.6) * (q.m ? 0.9 * (1 - Math.min(1, sn * 1.4)) : Math.min(1, sn * 1.6));
     ctx.drawImage(c, q.x + offx - c.width / 8, q.y + off - c.height / 8, c.width / 4, c.height / 4);
   });
   ctx.globalAlpha = a0; ctx.imageSmoothingEnabled = sm;
@@ -30607,6 +30610,9 @@ function gtxInj(sev) {
   if (!sev) { if (j) L.splice(L.indexOf(j), 1); plHudT = 0; return; }
   if (!j) { L.push({ part: "المعدة", type: "تسمم", sev: sev, bleed: 0, tx: 1 }); plHudT = 0; } else j.sev = sev;
 }
+// ---- ضبط التاريخ من القائمة يمرّر الزمن على الآثار أيضًا ----
+var _setDateGS = setDate;
+setDate = function (m, d) { var t0 = absMin(); var r = _setDateGS.apply(this, arguments); var dl = absMin() - t0; if (dl > 0) { MSW.t += dl; gsTick(dl); } return r; };
 // ---- الساعة والحفظ ----
 var _flTickGS = flTick;
 flTick = function (mins) { _flTickGS(mins); if (mins < 120) { gsTick(mins); hipAge(mins); gtxTick(mins); } else { gsTick(mins); hipAge(mins); var n = Math.min(40, Math.ceil(mins / 30)); for (var i = 0; i < n; i++) gtxTick(mins / n); } };

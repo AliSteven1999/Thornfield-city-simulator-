@@ -136,6 +136,9 @@ const OUTDOOR = {
     { id: "bell", size: 24, at: [[1035, 903]], px: "bell" },
     //   (v81) حائط الأمنيات: طوب بدقة البيوت (4 بكسل للوحدة) مرسوم بالكود، وتظهر عليه أوراق الأمنيات الملصوقة بالشريط (انظر wwWallImg)
     { id: "wishwall", size: 13, at: [[1295, 563.25]], px: "wishwall", flat: true },
+    //   (v82) قوس بوابة الصدأ والجسر الحديدي: بدقة البيوت (4 بكسل للوحدة) بدل طبقة الأرض القديمة (انظر gtGateImg / gtBridgeImg)
+    { id: "rust_gate", size: 100, at: [[1035, 112]], px: "rustgate", flat: true },
+    { id: "iron_bridge", size: 90, at: [[1035, 82]], px: "ironbridge", flat: true },
     // البئر: في ملعب الحصى
     { id: "well", size: 30, at: [[1200, 1550]],
       img: { other: "other_sesons/locations/well_full_of_water.png", winter: "in_winter/locations/well_full_of_ice_water_with_snow.png" } },
@@ -3093,11 +3096,7 @@ function bakeGround() {
   }
   RW(0, 46, WW, 34, "#58707e");
   for (i = 0; i < 700; i++) RW(rng() * WW, 50 + rng() * 28, 12 + rng() * 10, 2, "#86a0ae");
-  // جسر الحديد
-  RW(990, 46, 90, 34, "#6b645a");
-  for (x = 992; x < 1080; x += 8) RW(x, 46, 2, 34, "#554f46");
-  RW(988, 46, 12, 34, "#4a4e56"); RW(1070, 46, 12, 34, "#4a4e56");
-  for (y = 46; y < 76; y += 8) { RW(988, y, 12, 2, "#7a5a46"); RW(1070, y, 12, 2, "#7a5a46"); }
+  // (v82: جسر الحديد صار غرضًا بدقة البيوت مرسومًا بالكود: ironbridge)
   // النهر الجنوبي
   // (نهر الطين صار طبقة متحركة بدقة عالية: drawRiver) — نستهلك نفس الأرقام العشوائية
   for (i = 0; i < 700; i++) { rng(); rng(); rng(); }
@@ -3116,12 +3115,8 @@ function bakeGround() {
   for (i = 0; i < 34; i++) { rng(); rng(); rng(); }
   // الجرس
   if (!hasObjImg("bell")) { RW(1029, 884, 12, 12, "#8a867a"); RW(1033, 872, 4, 14, "#4a3a2a"); disc(g, 517, 433, 5, "#d9a63b"); rr(g, 512, 434, 11, 2, "#d9a63b"); rr(g, 516, 437, 2, 2, "#8a6a1a"); }
-  // بوابة الصدأ
-  RW(GATE_X - 50, 82, 10, 28, "#6a4a38"); RW(GATE_X + 40, 82, 10, 28, "#6a4a38");
-  RW(GATE_X - 50, 70, 100, 12, "#7a4a34"); RW(GATE_X - 36, 74, 72, 8, "#5a3a2c");
-  for (i = 0; i < 14; i++) RW(GATE_X - 32 + i * 5, 76, 3, 3, "#e8d8c0");
-  for (i = 0; i < 34; i++) RW(GATE_X - 50 + rng() * 100, 68 + rng() * 40, 2, 4, "rgba(150,70,30,0.6)");
-  RW(GATE_X + 56, 96, 26, 14, "#7a7468"); RW(GATE_X + 54, 94, 30, 4, "#5a5448");
+  // بوابة الصدأ (v82: صارت غرضًا بدقة البيوت: rustgate) — نستهلك نفس الأرقام العشوائية كي يبقى الباقي كما هو
+  for (i = 0; i < 34; i++) { rng(); rng(); }
   // أثاث الساحات صار بدقة أعلى داخل طبقة الشوارع (YD2 / propPaint)
   return cvs;
 }

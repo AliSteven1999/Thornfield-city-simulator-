@@ -4416,7 +4416,7 @@ function benchPx(B, fx, fy) {
 // ======================================================================
 var WALN = { s: -1, cv: null, ax: 0, ay: 0 };
 function bakeWalnut(sea) {
-  var W = 180, H = 200, AX = 90, AY = 186, D = new Uint8ClampedArray(W * H * 4), rng = mul(4040 + sea * 0), i, x, y;
+  var W = 260, H = 270, AX = 130, AY = 256, D = new Uint8ClampedArray(W * H * 4), rng = mul(4040 + sea * 0), i, x, y;
   function set(x, y, c, a) {
     x |= 0; y |= 0; if (x < 0 || y < 0 || x >= W || y >= H) return;
     var p = (y * W + x) * 4; a = a == null ? 255 : a;
@@ -4471,8 +4471,8 @@ function bakeWalnut(sea) {
     for (i = 0; i < 26; i++) { var a = rng() * Math.PI * 2, rd = Math.sqrt(rng()); clumps.push([AX + Math.cos(a) * 64 * rd, AY - 118 + Math.sin(a) * 40 * rd, 11 + rng() * 7]); }
     clumps.sort(function (a, b) { return a[1] - b[1]; });
   }
-  var HX = AX + 2, HY = AY - 66; // أرضية بيت الشجرة (عند تفرّع الجذع)
-  function inHouse(x, y) { return x > HX - 26 && x < HX + 26 && y > HY - 46 && y < HY + 6; }
+  var HX = AX, HY = AY - 112; // مركز بيت الشجرة (وسط التاج، منظر من الأعلى)
+  function inHouse(x, y) { return x > HX - 37 && x < HX + 37 && y > HY - 29 && y < HY + 29; } // المنصة بعد هامش بكسل واحد للأوراق
   function clump(c, front) {
     var cx = c[0], cy = c[1], R = c[2];
     for (var yy = -R - 3; yy <= R + 3; yy++) for (var xx = -R - 3; xx <= R + 3; xx++) {
@@ -4492,63 +4492,56 @@ function bakeWalnut(sea) {
   frontC.forEach(function (c) { clump(c, false); });
   // ثمار الجوز: خضراء صيفًا
   if (sea == 1) for (i = 0; i < 40; i++) { x = AX - 60 + rng() * 120; y = AY - 160 + rng() * 80; if (filled(x, y) && !inHouse(x, y)) { set(x, y, [150, 176, 78]); set(x + 1, y, [126, 154, 64]); set(x, y + 1, [104, 128, 52]); set(x + 1, y + 1, [104, 128, 52]); } }
-  // ---- بيت الشجرة الخشبي ----
+  // ---- بيت الشجرة الخشبي: منظر من الأعلى (Top-down) داخل التاج ----
   var PL = [[78, 48, 34], [112, 72, 46], [142, 96, 60], [172, 126, 80]], RF = [[74, 40, 38], [104, 56, 46], [136, 76, 56], [164, 100, 70]];
-  // دعامات مائلة تحت المنصة
-  for (i = 0; i < 16; i++) { set(HX - 22 + i, HY + 3 + i, PL[0]); set(HX - 21 + i, HY + 3 + i, PL[1]); set(HX + 22 - i, HY + 3 + i, PL[0]); set(HX + 21 - i, HY + 3 + i, PL[1]); }
-  // المنصة
-  for (x = -28; x <= 28; x++) { set(HX + x, HY, PL[3]); set(HX + x, HY + 1, PL[2]); set(HX + x, HY + 2, PL[1]); set(HX + x, HY + 3, PL[0]); if (md(x, 7) == 0) set(HX + x, HY + 1, PL[0]); }
-  // الجدار الأمامي: ألواح عمودية متفاوتة
-  for (y = HY - 22; y < HY; y++) for (x = -18; x <= 18; x++) {
-    var pi = Math.floor((x + 18) / 4), lx2 = (x + 18) % 4, tn = lx2 == 0 ? 0 : (lx2 == 1 ? 3 : 2);
-    if (h2(pi, 0, 405) < 0.3 && tn > 1) tn = 1;
-    if (h2(HX + x, y, 406) < 0.05) tn = 0;
-    set(HX + x, y, PL[tn]);
+  var DX0 = HX - 38, DX1 = HX + 38, DY0 = HY - 30, DY1 = HY + 30; // المنصة الخشبية
+  // ظل المنصة على الأوراق تحتها (يمين وأسفل: الضوء من أعلى اليسار)
+  for (y = DY0 + 5; y <= DY1 + 5; y++) for (x = DX0 + 5; x <= DX1 + 5; x++) if (!(x >= DX0 && x <= DX1 && y >= DY0 && y <= DY1)) set(x, y, [16, 22, 14], 80);
+  // أرضية المنصة: ألواح أفقية بفواصل وعقد وتفاوت لون
+  for (y = DY0; y <= DY1; y++) for (x = DX0; x <= DX1; x++) {
+    var pr = Math.floor((y - DY0) / 4), ly = (y - DY0) % 4, tn = ly == 3 ? 0 : (ly == 0 ? 3 : 2);
+    if (h2(pr, 0, 410) < 0.35 && tn > 1) tn = 1;
+    if (md(x + pr * 13, 29) == 0) tn = 0; // نهايات الألواح
+    if (h2(x, y, 411) < 0.04) tn = 0;      // عقد وشقوق
+    if (x == DX0 || x == DX1 || y == DY0 || y == DY1) tn = 0;
+    set(x, y, PL[tn]);
   }
-  // الجانب الأيمن (مظلل) ليعطي عمقًا
-  for (y = HY - 22; y < HY; y++) for (x = 19; x <= 23; x++) { var sy = y - (x - 19); if (sy > HY - 28) set(HX + x, sy, (x + y) % 4 == 0 ? PL[0] : PL[1]); }
-  // الباب
-  for (y = HY - 15; y < HY; y++) for (x = -13; x <= -5; x++) set(HX + x, y, (x == -13 || x == -5 || y == HY - 15) ? PL[0] : [40, 26, 26]);
-  set(HX - 7, HY - 8, [210, 176, 90]);
-  // نافذة بضوء دافئ ومصاريع
-  for (y = HY - 17; y <= HY - 9; y++) for (x = 3; x <= 13; x++) {
-    var fr = x == 3 || x == 13 || y == HY - 17 || y == HY - 9 || x == 8 || y == HY - 13;
-    set(HX + x, y, fr ? PL[0] : (y < HY - 13 ? [252, 220, 140] : [232, 176, 96]));
+  // درابزين: أعمدة بالزوايا وعارضتان، وفتحة بالجدار الجنوبي للسلّم
+  for (x = DX0; x <= DX1; x++) { if (x < HX - 30 || x > HX - 20) { set(x, DY1 - 1, PL[3]); set(x, DY1, PL[1]); } set(x, DY0 + 1, PL[3]); set(x, DY0, PL[1]); }
+  for (y = DY0; y <= DY1; y++) { set(DX0 + 1, y, PL[3]); set(DX0, y, PL[1]); set(DX1 - 1, y, PL[3]); set(DX1, y, PL[1]); }
+  [[DX0, DY0], [DX1 - 2, DY0], [DX0, DY1 - 2], [DX1 - 2, DY1 - 2], [HX - 30, DY1 - 2], [HX - 20, DY1 - 2]].forEach(function (p) { for (var a = 0; a < 3; a++) for (var b = 0; b < 3; b++) set(p[0] + a, p[1] + b, a + b == 0 ? PL[3] : (a + b == 4 ? PL[0] : PL[2])); });
+  // سلّم الحبل: حبلان مع درجات يتدلّيان من الفتحة فوق الأوراق
+  for (y = DY1 - 2; y < DY1 + 14; y++) { var sw = Math.round(Math.sin((y - DY1) / 5) * 0.6); set(HX - 28 + sw, y, [180, 150, 102]); set(HX - 22 + sw, y, [180, 150, 102]); if ((y - DY1) % 4 == 1) for (x = HX - 27; x < HX - 22; x++) { set(x + sw, y, [132, 92, 56]); set(x + sw, y + 1, [88, 60, 40]); } }
+  // الكوخ: سقف جملوني من الأعلى (الحدبة أفقية، المنحدر الشمالي أفتح)
+  var RX0 = HX - 29, RX1 = HX + 29, RY0 = HY - 22, RY1 = HY + 20, RR = HY - 1; // RR خط الحدبة
+  for (y = RY0 + 4; y <= RY1 + 3; y++) for (x = RX0 + 3; x <= RX1 + 3; x++) if (!(x >= RX0 && x <= RX1 && y >= RY0 && y <= RY1)) set(x, y, [20, 12, 10], 120); // ظل السقف على المنصة
+  for (y = RY0; y <= RY1; y++) for (x = RX0; x <= RX1; x++) {
+    var north = y < RR, row = north ? Math.floor((RR - y) / 3) : Math.floor((y - RR) / 3), ry = north ? (RR - y) % 3 : (y - RR) % 3;
+    var t2 = north ? (ry == 2 ? 2 : 3) : (ry == 2 ? 0 : 2);
+    if (md(x + row * 3, 6) == 0) t2 = Math.max(0, t2 - 2);                 // فواصل القرميد المتبادلة
+    if (h2(x >> 1, row + (north ? 0 : 50), 412) < 0.14) t2 = Math.max(0, t2 - 1); // ألواح باهتة
+    if (x == RX0 || x == RX1 || y == RY0 || y == RY1) t2 = 0;               // حافة السقف
+     else if (x == RX0 + 1 || y == RY0 + 1) t2 = Math.min(3, t2 + 1);
+    set(x, y, RF[t2]);
   }
-  for (y = HY - 17; y <= HY - 9; y++) { set(HX + 1, y, [96, 112, 88]); set(HX + 2, y, [72, 88, 66]); set(HX + 14, y, [96, 112, 88]); set(HX + 15, y, [72, 88, 66]); }
-  for (x = 2; x <= 14; x++) set(HX + x, HY - 8, PL[3]);
-  // السقف الجملوني بقرميد خشبي
-  for (y = 0; y < 18; y++) {
-    var hw = 22 - y * 1.15;
-    for (x = -Math.floor(hw); x <= Math.ceil(hw); x++) {
-      var ry = HY - 22 - y, row = Math.floor(y / 3), sh = md(x + row * 2, 5) == 0;
-      var t2 = y % 3 == 2 ? 0 : (x < 0 ? 3 : 2); if (sh) t2 = 1; if (x == -Math.floor(hw) || x == Math.ceil(hw)) t2 = 0;
-      set(HX + x, ry, RF[t2]);
-    }
-    // سطح السقف الجانبي (عمق)
-    for (x = 1; x <= 5; x++) set(HX + Math.ceil(hw) + x, HY - 22 - y - x + 1, RF[1]);
-  }
-  for (x = -24; x <= 24; x++) set(HX + x, HY - 22, RF[0]);
-  // لافتة صغيرة وعلم
-  for (y = 0; y < 12; y++) set(HX, HY - 40 - y, [70, 52, 40]);
-  for (y = 0; y < 5; y++) for (x = 1; x <= 8 - y; x++) set(HX + x, HY - 51 + y, y < 2 ? [214, 72, 60] : [180, 52, 46]);
-  // درابزين المنصة
-  for (x = -28; x <= 28; x += 4) for (y = 1; y <= 5; y++) if (x < -18 || x > 18) set(HX + x, HY - y, PL[1]);
-  for (x = -28; x <= 28; x++) if (x < -18 || x > 24) { set(HX + x, HY - 6, PL[3]); set(HX + x, HY - 5, PL[0]); }
-  // أوراق أمامية تؤطر البيت (لا تغطيه)
-  if (LV) frontC.concat(back.filter(function (c) { return c[1] > HY - 40; })).forEach(function (c) { if (Math.abs(c[0] - HX) > 26) clump(c, true); });
-  // سلّم حبل من المنصة للأرض
-  var LXa = HX - 24, LXb = HX - 18;
-  for (y = HY + 4; y < AY - 2; y++) {
-    var sw2 = Math.round(Math.sin((y - HY) / 10) * 0.8);
-    set(LXa + sw2, y, [168, 140, 96]); set(LXb + sw2, y, [168, 140, 96]);
-    if ((y - HY) % 7 == 0) for (x = LXa + 1; x < LXb; x++) { set(x + sw2, y, [132, 92, 56]); set(x + sw2, y + 1, [92, 62, 40]); }
-  }
+  for (x = RX0 - 1; x <= RX1 + 1; x++) { set(x, RR - 1, RF[3]); set(x, RR, [196, 132, 92]); set(x, RR + 1, RF[0]); } // عارضة الحدبة
+  // مدخنة صغيرة بقاعدة وغطاء
+  for (y = 0; y < 8; y++) for (x = 0; x < 8; x++) set(HX + 14 + x, HY - 17 + y, (x == 0 || y == 0 || x == 7 || y == 7) ? [58, 52, 52] : (x < 2 || y < 2 ? [150, 138, 130] : [98, 88, 84]));
+  for (y = 2; y < 6; y++) for (x = 2; x < 6; x++) set(HX + 14 + x, HY - 17 + y, [24, 20, 22]);
+  // كوّة سقفية بزجاج دافئ في المنحدر الجنوبي
+  for (y = 0; y < 7; y++) for (x = 0; x < 11; x++) { var fr2 = x == 0 || y == 0 || x == 10 || y == 6 || x == 5; set(HX - 19 + x, HY + 7 + y, fr2 ? PL[0] : (y < 3 ? [252, 224, 150] : [236, 184, 104])); }
+  // علم أحمر صغير على زاوية الدرابزين: سارية ورقعة قماش
+  for (y = 0; y < 3; y++) for (x = 0; x < 3; x++) set(DX1 - 2 + x, DY0 + y, x + y == 0 ? [120, 92, 64] : [70, 52, 40]);
+  for (y = 0; y < 4; y++) for (x = 1; x <= 9 - y * 2; x++) set(DX1 + x - 1, DY0 - 3 + y - Math.round(Math.sin(x / 2) * 0.7), y < 2 ? [214, 72, 60] : [176, 50, 44]);
+  // أوراق أمامية تعتلي حافة المنصة قليلًا فتدمج البيت بالتاج
+  if (LV) frontC.concat(back.filter(function (c) { return Math.abs(c[0] - HX) > 46 || Math.abs(c[1] - HY) > 40; })).forEach(function (c) { clump(c, true); });
   // ---- لمسات الفصول ----
   if (sea == 2) { // أوراق وجوز متساقط حول الجذع
     for (i = 0; i < 9; i++) { x = AX - 30 + rng() * 60; y = AY - 6 + rng() * 14; set(x, y, [110, 76, 46]); set(x + 1, y, [92, 62, 38]); set(x, y - 1, [140, 104, 66]); }
   }
   if (sea == 3) { // ثلج فوق الأغصان والسقف والمنصة
+    for (y = RY0 + 1; y < RY1; y++) for (x = RX0 + 1; x < RX1; x++) if (h2(x >> 1, y >> 1, 413) < 0.82 - Math.abs(y - RR) / 90) set(x, y, h2(x, y, 414) < 0.3 ? SNOW[0] : SNOW[1]); // غطاء ثلج على السقف
+    for (x = DX0; x <= DX1; x++) { if (h2(x, 2, 415) < 0.6) set(x, DY1 + 0, SNOW[0]); if (h2(x, 3, 415) < 0.6) set(x, DY0, SNOW[1]); }
     for (y = 1; y < H; y++) for (x = 0; x < W; x++) {
       if (!filled(x, y) || filled(x, y - 1)) continue;
       set(x, y, SNOW[1]); if (filled(x, y + 1) && h2(x, y, 407) < 0.6) set(x, y + 1, SNOW[0]);

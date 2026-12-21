@@ -137,8 +137,9 @@ const OUTDOOR = {
     //   (v81) حائط الأمنيات: طوب بدقة البيوت (4 بكسل للوحدة) مرسوم بالكود، وتظهر عليه أوراق الأمنيات الملصوقة بالشريط (انظر wwWallImg)
     { id: "wishwall", size: 13, at: [[1295, 563.25]], px: "wishwall", flat: true },
     //   (v82) قوس بوابة الصدأ والجسر الحديدي: بدقة البيوت (4 بكسل للوحدة) بدل طبقة الأرض القديمة (انظر gtGateImg / gtBridgeImg)
-    { id: "rust_gate", size: 100, at: [[1035, 112]], px: "rustgate", flat: true },
+    //   الجسر أولًا ثم القوس: ترتيب الرسم من الأسفل إلى الأعلى، فيظهر القوس فوق الجسر
     { id: "iron_bridge", size: 90, at: [[1035, 82]], px: "ironbridge", flat: true },
+    { id: "rust_gate", size: 100, at: [[1035, 112]], px: "rustgate", flat: true },
     // البئر: في ملعب الحصى
     { id: "well", size: 30, at: [[1200, 1550]],
       img: { other: "other_sesons/locations/well_full_of_water.png", winter: "in_winter/locations/well_full_of_ice_water_with_snow.png" } },

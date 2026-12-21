@@ -32695,10 +32695,9 @@ function flSnd(k) {
   if (!SND.ctx || !SND.on) return;
   var t = SND.ctx.currentTime + 0.02;
   try {
-    if (k == "sneeze") { // آه... آه... ثم عطسة
-      sTone(t, 0.22, 330, 420, 0.05, "sawtooth", 0.08); sNoise(t, 0.22, "bandpass", 900, 2, 0.05, 0.1);
-      sTone(t + 0.3, 0.3, 360, 540, 0.07, "sawtooth", 0.14); sNoise(t + 0.3, 0.3, "bandpass", 1100, 2, 0.08, 0.16);
-      sNoise(t + 0.66, 0.26, "highpass", 1900, 0.7, 0.6, 0.006); sNoise(t + 0.66, 0.34, "bandpass", 800, 1, 0.35, 0.008); sTone(t + 0.68, 0.24, 620, 190, 0.11, "sawtooth", 0.008);
+    if (k == "sneeze") {
+      var w = flSneezeWave(SND.ctx.sampleRate), bf = SND.ctx.createBuffer(1, w.length, SND.ctx.sampleRate); bf.getChannelData(0).set(w);
+      var src = SND.ctx.createBufferSource(); src.buffer = bf; var gn = SND.ctx.createGain(); gn.gain.value = 0.85; src.connect(gn); gn.connect(SND.cur || SND.out); src.start(t);
     } else if (k == "cough") {
       for (var i = 0; i < 2; i++) { sNoise(t + i * 0.3, 0.16, "bandpass", 520 - i * 70, 1.3, 0.5 - i * 0.12, 0.008); sTone(t + i * 0.3, 0.13, 230, 120, 0.09, "sawtooth", 0.006); }
     } else if (k == "sniff") { sNoise(t, 0.28, "bandpass", 2300, 2.5, 0.14, 0.18); sNoise(t + 0.34, 0.2, "bandpass", 2700, 2.5, 0.09, 0.12); }
@@ -32706,6 +32705,34 @@ function flSnd(k) {
     else if (k == "blow") { sNoise(t, 0.55, "bandpass", 700, 1.2, 0.3, 0.06); sTone(t, 0.5, 260, 210, 0.04, "square", 0.05); }
     else if (k == "chatter") { for (var j = 0; j < 9; j++) sNoise(t + j * 0.065, 0.02, "highpass", 2800, 2, 0.12, 0.001); }
   } catch (e) {}
+}
+// ---- صوت العطسة: حنجرة رجل (نبضات الحبال الصوتية) تمر برنينات الفم، ثم انفجار «تش» ثم «ووه» ----
+//   آه.. (0–0.3) ثم آآه أعلى (0.42–0.8) ثم حبس نفس ثم الانفجار عند 0.92. كل عطسة تختلف قليلًا.
+var FL_BURST = 0.92;
+function flSneezeWave(sr) {
+  var n = Math.ceil(sr * 1.5), out = new Float32Array(n), R = Math.random, pit = 0.92 + R() * 0.16;
+  function res() { var y1 = 0, y2 = 0; return function (x, f, bw) { var r = Math.exp(-Math.PI * bw / sr), a1 = 2 * r * Math.cos(2 * Math.PI * f / sr), y = (1 - r) * x + a1 * y1 - r * r * y2; y2 = y1; y1 = y; return y; }; }
+  // منحنى: نقاط [الزمن، القيمة] بينها خط مستقيم
+  function env(P, t) { if (t <= P[0][0]) return P[0][1]; for (var i = 1; i < P.length; i++) if (t <= P[i][0]) { var a = P[i - 1], b = P[i]; return a[1] + (b[1] - a[1]) * (t - a[0]) / (b[0] - a[0] || 1); } return P[P.length - 1][1]; }
+  var F0 = [[0, 165], [0.26, 205], [0.42, 190], [0.78, 285], [0.93, 300], [1.0, 255], [1.3, 110]];
+  var VA = [[0, 0], [0.09, 0.22], [0.22, 0.3], [0.3, 0], [0.42, 0], [0.6, 0.38], [0.76, 0.62], [0.82, 0], [0.95, 0], [0.985, 1], [1.06, 0.8], [1.18, 0.3], [1.32, 0]];
+  var BR = [[0, 0.02], [0.12, 0.09], [0.3, 0.03], [0.38, 0.14], [0.45, 0.06], [0.78, 0.1], [0.83, 0], [0.95, 0.05], [1.0, 0.3], [1.15, 0.14], [1.4, 0]]; // هواء الشهيق والزفير
+  var CH = [[0, 0], [0.918, 0], [0.922, 1], [0.95, 0.62], [1.0, 0.95], [1.06, 0.4], [1.14, 0.08], [1.22, 0]];                                              // انفجار «تش»
+  var G1 = [[0, 720], [0.8, 820], [0.96, 620], [1.08, 390], [1.4, 340]], G2 = [[0, 1150], [0.8, 1300], [0.96, 1100], [1.08, 900], [1.4, 800]];             // من «آ» إلى «و»
+  var v1 = res(), v2 = res(), v3 = res(), b1 = res(), b2 = res(), c1 = res(), c2 = res(), ph = 0, prevFlow = 0, jit = 1, lp = 0;
+  for (var i = 0; i < n; i++) {
+    var t = i / sr, f0 = env(F0, t) * pit;
+    ph += f0 * jit / sr; if (ph >= 1) { ph -= 1; jit = 1 + (R() - 0.5) * 0.06; }
+    var flow = ph < 0.4 ? 0.5 - 0.5 * Math.cos(Math.PI * ph / 0.4) : (ph < 0.56 ? Math.cos(Math.PI / 2 * (ph - 0.4) / 0.16) : 0), glot = (flow - prevFlow) * sr / f0 / 6; prevFlow = flow;
+    var noise = R() * 2 - 1, va = env(VA, t), br = env(BR, t), ch = env(CH, t), f1 = env(G1, t), f2 = env(G2, t);
+    var src = glot * va + noise * va * 0.09;
+    var voice = v1(src, f1, 110) * 1.0 + v2(src, f2, 130) * 0.8 + v3(src, 2600, 220) * 0.5;
+    var air = (b1(noise, f1 * 1.5, 500) + b2(noise, f2 * 1.3, 700) * 0.8) * br;
+    var hiss = (c1(noise, 2900, 1300) * 1.0 + c2(noise, 4700, 2200) * 0.9 + (noise - lp) * 0.12) * ch; lp = noise;
+    out[i] = Math.tanh(voice * 1.25 + air * 0.8 + hiss * 2.8);
+  }
+  var pk = 0.001; for (var j = 0; j < n; j++) pk = Math.max(pk, Math.abs(out[j])); for (var m = 0; m < n; m++) out[m] *= 0.95 / pk;
+  return out;
 }
 // ---- من يسمع العطسة يشمّته ----
 function flBless() {
@@ -32727,7 +32754,7 @@ function flSneeze() {
     if (tis) { fuSt(tis).used = 1; FUS.flMuc = 0.1; FUICO2 = {}; log("عطس ستيفن في المنديل فصار منديلًا مستعملًا."); }
     else { FUS.flMuc = Math.min(1, FUS.flMuc + 0.22); FUS.hDirty = 1; log("عطس ستيفن في كفّيه… يداه تحتاجان إلى غسل."); }
     PS.energy = Math.max(0, PS.energy - 0.4); flBless(); plHudT = 0; plActT = 0;
-  }, 660);
+  }, Math.round(FL_BURST * 1000) + 20);
 }
 // ---- مسح المخاط ----
 function flWipe(id) {
@@ -32834,15 +32861,24 @@ plHud = (function (prev) { return function () {
   var d = document.createElement("div"); d.className = "px"; d.style.whiteSpace = "normal"; d.innerHTML = PXI("temp") + " زكام في " + s.n + ": " + sym.join(" · ");
   var ph = pstB.querySelector(".ph"); if (ph) pstB.insertBefore(d, ph); else pstB.appendChild(d);
 }; })(plHud);
-// ---- على الشخصية: أنف محمر، وقطرة مخاط، ورذاذ العطسة (بكسلات) ----
+// ---- على وجهه: بكسل أو بكسلان من المخاط تحت الأنف، داخل رسمة الوجه نفسها (فيتحركان معها) ----
+//   فتحة واحدة = بكسل، والفتحتان = بكسلان. يمينُه عن يسار الناظر.
+sbLook = (function (prev) { return function () { var L = prev(); L.drip = flRunny() ? FUS.flSide : 0; return L; }; })(sbLook);
+sbWorldKey = (function (prev) { return function (L) { return prev(L) + (L.drip ? ",r" + L.drip : ""); }; })(sbWorldKey);
+sbFrontKey = (function (prev) { return function (L) { return prev(L) + (L.drip ? "|r" + L.drip : ""); }; })(sbFrontKey);
+var FL_DRIPC = "rgb(212,244,250)";
+// من الأمام (وفي المرآة): صف تحت الأنف على وجه الـ128
+sbFace128 = (function (prev) { return function (g, L, ox, oy) {
+  prev(g, L, ox, oy); if (!L.drip || SB_BACK) return; g.fillStyle = FL_DRIPC;
+  if (L.drip != 1) g.fillRect(63 + ox, 18 + oy, 1, 1); if (L.drip != 2) g.fillRect(64 + ox, 18 + oy, 1, 1);
+}; })(sbFace128);
+// من الجانب: بكسل واحد تحت طرف الأنف
+sbProfileHead = (function (prev) { return function (g, cx, cy, L) {
+  prev(g, cx, cy, L); if (!L.drip) return; g.fillStyle = FL_DRIPC; g.fillRect(cx - 8 + 14, cy - 11 + 12, 1, 1);
+}; })(sbProfileHead);
+// ---- رذاذ العطسة حول رأسه (بكسلات) ----
 chDraw = (function (prev) { return function (e) {
   prev(e); if (e !== player) return;
-  var s = flSt();
-  if (s && !e.fuBed && (e.act == "idle" || e.act == "walk" || e.act == "run") && e.dir != "N") {
-    var nx = e.x + (e.dir == "E" ? 0.95 : (e.dir == "W" ? -1.6 : -0.32)), ny = e.y - 15.2;
-    ctx.fillStyle = "rgba(214,74,70," + (0.45 + 0.4 * s.v).toFixed(2) + ")"; ctx.fillRect(nx, ny, 0.63, 0.63);
-    if (FUS.flMuc > 0.55) { var L = FUS.flMuc > 0.9 ? 1.3 : 0.65; ctx.fillStyle = "rgba(196,228,214,0.95)"; if (FUS.flSide != 2) ctx.fillRect(nx + 0.32, ny + 0.63, 0.32, L); if (FUS.flSide != 1) ctx.fillRect(nx, ny + 0.63, 0.32, L); }
-  }
   ctx.fillStyle = "rgba(214,236,244,0.9)"; FL_DROPS.forEach(function (q) { ctx.fillRect(Math.round(q.x * 4) / 4, Math.round(q.y * 4) / 4, 0.4, 0.4); });
 }; })(chDraw);
 // ---- حواف الشاشة: غشاوة مرض بكسلية تنبض، ودموع في الزوايا، ورجّة العطسة ----

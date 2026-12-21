@@ -30634,7 +30634,7 @@ fuLoad = function (d) {
 //   الورقة على الأرض تتحلل في نحو 10 أيام، والمخزّنة تجف ببطء وتبقى حتى الشتاء.
 // ======================================================================
 FUVOL.leaf = 0.06;
-var LFIT = fuIt("wl_leaf", "leaf", "ورقة صفصاف", "#d8b438", 260, { info: "ورقة صفصاف رفيعة طويلة مدببة، صفراء ذهبية في الخريف. تجف وتتحول للبني، وتتحلل على الأرض في أيام. تطيرها العواصف مع الهواء.", size: 1 });
+var LFIT = fuIt("wl_leaf", "leaf", "ورقة صفصاف", "#d8b438", 900, { info: "ورقة صفصاف رفيعة طويلة مدببة، صفراء ذهبية في الخريف. تجف وتتحول للبني، وتتحلل على الأرض في أيام. تطيرها العواصف مع الهواء.", size: 1 });
 var LF = { acc: 0, fall: [], sc: 0 };
 function lfFresh(id) { var a = (FUST[id] || {}).ag || 0; return a < 2880 ? 0 : a < 14400 ? 1 : 2; }
 var LFFN = ["طرية", "جافة", "هشّة"];
@@ -30644,31 +30644,38 @@ function lfBlocked(x, y) {
   if (!baseWalk(c, r) || bAt(x, y)) return true;
   var j = ix(c, r); if (blockG[j] && !treeG[j]) return true;
   var tp = TPAD; TPAD = 0.7; var t = treeHit(x, y); TPAD = tp; if (t) return true;
-  for (var i = 0; i < OBJS.length; i++) { var o = OBJS[i], k = o.it && o.it.px; if ((k == "boulder" || k == "rock") && Math.abs(o.x - x) < 8 && Math.abs(o.y - y) < 8 && Math.hypot(o.x - x, (o.y - y) * 1.5) < (k == "boulder" ? 7 : 4)) return true; }
+  if (!LFROCK) { LFROCK = []; OBJS.forEach(function (o) { var k = o.it && o.it.px; if (k == "boulder" || k == "rock") LFROCK.push([o.x, o.y, k == "boulder" ? 7 : 4]); }); }
+  for (var i = 0; i < LFROCK.length; i++) { var q = LFROCK[i]; if (Math.abs(q[0] - x) < 8 && Math.abs(q[1] - y) < 8 && Math.hypot(q[0] - x, (q[1] - y) * 1.5) < q[2]) return true; }
   return false;
 }
+var LFROCK = null;
 function lfGround() { var L = []; OBJS.forEach(function (o) { if (o.it && o.it.item == "wl_leaf" && !o.b) L.push(o); }); return L; }
 function lfFreeId(used) { for (var i = 0; i < LFIT.length; i++) { var id = LFIT[i]; if (!used[id] && !FUGONE[id] && !hmWhere(id)) return id; } return null; }
 function lfLand(x, y, v) {
   var all = lfGround(), used = {}; OBJS.forEach(function (o) { if (o.it && o.it.item == "wl_leaf") used[o.it.id] = 1; });
-  var near = 0; all.forEach(function (o) { if (Math.abs(o.x - x) < 14 && Math.abs(o.y - y) < 14) near++; }); if (near >= 9) return;
+  if (lfBlocked(x, y)) {   // حطت على حاجز: تنزلق إلى أقرب أرض حرة حوله
+    var ok = false; for (var k = 0; k < 24 && !ok; k++) { var a = k * 2.4, r = 1 + k * 0.35, x2 = x + Math.cos(a) * r, y2 = y + Math.sin(a) * r; if (!lfBlocked(x2, y2)) { x = x2; y = y2; ok = true; } }
+    if (!ok) return;
+  }
   var id = lfFreeId(used);
-  if (!id) { var far = null, fd = -1; all.forEach(function (o) { var d = Math.hypot(o.x - player.x, o.y - player.y); if (d > 260 && d > fd) { fd = d; far = o; } });   // تعاد أبعد ورقة عن ستيفن
+  if (!id) { var far = null, fd = -1; all.forEach(function (o) { var d = Math.hypot(o.x - player.x, o.y - player.y); if (d > fd) { fd = d; far = o; } });   // تعاد أبعد ورقة عن ستيفن
     if (!far) return; OBJS.splice(OBJS.indexOf(far), 1); id = far.it.id; delete FUST[id]; }
-  var st = fuSt(id); st.pk = 1; st.ag = 0; st.v = v; try { fuClearCache(id); } catch (e) {}
+  var st = fuSt(id); st.pk = 1; st.ag = Math.random() < 0.06 ? Math.random() * 1500 : 2900 + Math.random() * 4000; st.v = v; try { fuClearCache(id); } catch (e) {}   // أكثر ما يسقط يابس، والطري نادر
   OBJS.push({ it: PKDROP[id], x: x, y: y, b: null, f: 0, drop: 1, sn: groundSnowAt(x, y) });
 }
 function lfSpawn(mins) {
   if (season != 2 || !player || bAt(player.x, player.y) && false) return;
   var n = 0, wd = lfWindAt(player.x, player.y);
   TREEL.forEach(function (t) {
-    if (t.keep || t.ex == "بيت شجرة" || n > 14) return;
+    if (t.keep || t.ex == "بيت شجرة" || n > 40) return;
     if (Math.abs(t.x - player.x) > 380 || Math.abs(t.y - player.y) > 380) return;
-    var st = treeState(t), rate = st == "autumn_half" ? 60 : st == "autumn" ? 6 : 0; if (!rate) return;
+    var st = treeState(t), rate = st == "autumn_half" ? 150 : st == "autumn" ? 12 : 0; if (!rate) return;
     var ex = mins * rate / 60 * (1 + 2 * wd), k = Math.floor(ex) + (Math.random() < ex - Math.floor(ex) ? 1 : 0);
     var s = TSH[t.sh].s;
-    for (var i = 0; i < k && n < 16; i++) {
-      var tx = t.x + (s.ox + Math.random() * s.w) * TPX, ty = t.y + TBY + (s.oy + Math.random() * s.h) * TPX;
+    for (var i = 0; i < k && n < 44; i++) {
+      // تتراكم حول قاعدة الساق: حلقة بعرض التاج، أكثرها قرب الساق، وتمتد أمام الشجرة (جنوبها) حيث تُرى من تحت الستائر
+      var rr = Math.pow(Math.random(), 0.7), aa = Math.random() * 6.283, hw = Math.max(10, s.w * TPX * 0.5);
+      var tx = t.x + Math.cos(aa) * rr * hw, ty = t.y + TBY + 3 + Math.sin(aa) * rr * 11 + (Math.sin(aa) > 0 ? rr * 6 : 0);
       tx -= (3 + 10 * wd) * Math.random(); n++;   // الهواء يزيح موضع الهبوط غربًا
       LF.fall.push({ x0: tx + 2 + Math.random() * 3, x1: tx, y: ty, z: 12 + Math.random() * 12, t: 0, T: 2.2 + Math.random() * 2, ph: Math.random() * 6, v: Math.floor(Math.random() * 4) });
     }
@@ -30676,8 +30683,8 @@ function lfSpawn(mins) {
 }
 function lfFallStep(dt) {
   var keep = [];
-  LF.fall.forEach(function (q) { q.t += dt; if (q.t >= q.T) { if (!lfBlocked(q.x1, q.y)) lfLand(q.x1, q.y, q.v); } else keep.push(q); });
-  LF.fall = keep;
+  LF.fall.forEach(function (q) { q.t += dt; if (q.t >= q.T) lfLand(q.x1, q.y, q.v); else keep.push(q); });
+  LF.fall = keep;   // (الهبوط لا يُلغى: إن حطت على حاجز تنزلق لأقرب أرض حرة)
 }
 function lfMove(dt) {
   var any = false, T = Date.now() / 1000;
@@ -30742,7 +30749,7 @@ function lfAge(mins) {
     if (o) {
       var wet = o.b ? 0.3 : 1 + 1.5 * (wxIs("thunder") + wxIs("drizzle")); st.ag += mins * wet;
       if (!o.b && st.ag > 17280 && groundSnowAt(o.x, o.y) < 0.3) { OBJS.splice(OBJS.indexOf(o), 1); delete FUST[id]; FUICO2 = {}; return; }   // تحللت
-    } else if (hmWhere(id)) st.ag += mins * 0.25;
+    } else if (hmWhere(id)) st.ag += mins * 0.7;
     if (lfFresh(id) != f0) { try { fuClearCache(id); } catch (e) {} FUICO2 = {}; }
   });
 }
@@ -30751,6 +30758,79 @@ flTick = function (mins) {
   _flTickLF(mins);
   LF.acc += mins; if (LF.acc >= 0.25) { var m = Math.min(LF.acc, 30); LF.acc = 0; try { lfSpawn(m); } catch (e) {} }
   if (mins >= 1 || (LF.sc += mins) >= 5) { LF.sc = 0; try { lfAge(Math.max(mins, 5)); } catch (e) {} }
+};
+// ---- v78: ضبط التاريخ يمرّر الزمن على الأوراق وثمر الورد · الورق اليابس يتكسّر تحت القدم ----
+var _setDateLF = setDate;
+setDate = function (m, d) { var t0 = absMin(); var r = _setDateLF.apply(this, arguments); var dl = absMin() - t0; if (dl > 0) { try { lfAge(dl); hipAge(dl); lfCrAge(dl); } catch (e) {} } return r; };
+var _fuSndLF = fuSnd;
+fuSnd = function (k, o) {
+  if (k != "crunch") return _fuSndLF(k, o);
+  if (!SND.ctx || !SND.on) return; var t = SND.ctx.currentTime + 0.01, r = Math.random;
+  try { for (var i = 0; i < 5; i++) sNoise(t + i * 0.03 + r() * 0.02, 0.02 + r() * 0.03, i % 2 ? "highpass" : "bandpass", 2600 + r() * 2400, 1.2, 0.16, 0.001);
+    sNoise(t, 0.12, "bandpass", 1500, 0.8, 0.06, 0.01); } catch (e) {}
+};
+var LFCR = [], LFST = { x: 0, y: 0, snd: 0 }, LFCC = {};
+var LFCRC = [[132, 98, 52], [158, 120, 62], [110, 80, 44], [176, 140, 78], [92, 66, 38]];
+function lfCrSpr(c) { return LFCC[c] || (LFCC[c] = gpxCv(c % 3 == 0 ? 2 : 1, c % 3 == 2 ? 2 : 1, function (P) { P(0, 0, LFCRC[c]); P(1, 0, LFCRC[(c + 2) % 5]); P(0, 1, LFCRC[(c + 1) % 5]); })); }   // فتات من بكسل أو بكسلين
+function lfCrush(o) {
+  var id = o.it.id, f = lfFresh(id), n = f == 2 ? 10 : 7;
+  OBJS.splice(OBJS.indexOf(o), 1); delete FUST[id]; FUICO2 = {};
+  for (var i = 0; i < n; i++) { var a = Math.random() * 6.283, r = Math.random() * 1.4; LFCR.push({ x: o.x + Math.cos(a) * r, y: o.y + Math.sin(a) * r * 0.6, c: Math.floor(Math.random() * 5), a: 0 }); }
+  if (LFCR.length > 1800) LFCR.splice(0, LFCR.length - 1800);
+}
+function lfStep(dt) {   // ستيفن يمشي فوق الورق اليابس
+  if (!player || bAt(player.x, player.y)) return;
+  var d = Math.hypot(player.x - LFST.x, player.y - LFST.y); LFST.snd = Math.max(0, LFST.snd - dt); if (d < 0.6) return;
+  LFST.x = player.x; LFST.y = player.y;
+  var fx = player.x, fy = player.y + 0.5, got = 0;
+  for (var i = OBJS.length - 1; i >= 0; i--) { var o = OBJS[i]; if (!o.it || o.it.item != "wl_leaf" || o.b) continue;
+    if (Math.abs(o.x - fx) > 2.2 || Math.abs(o.y - fy) > 1.6) continue;
+    if (lfFresh(o.it.id) == 0) continue;   // الطرية لا تتكسر
+    if (groundSnowAt(o.x, o.y) - (o.sn || 0) > 0.45) continue;   // تحت الثلج
+    lfCrush(o); got++; }
+  if (got && LFST.snd <= 0) { fuSnd("crunch"); LFST.snd = 0.18; }
+}
+function lfCrMove(dt) {
+  if (!LFCR.length) return;
+  LFCR.forEach(function (q) { var s = lfWindAt(q.x, q.y); if (s < 0.12) return; var nx = q.x - s * 22 * dt * (0.7 + (q.c % 3) * 0.2), ny = q.y + (Math.random() - 0.5) * s * 6 * dt; if (!lfBlocked(nx, q.y)) { q.x = nx; if (!lfBlocked(nx, ny)) q.y = ny; } });
+}
+function lfCrAge(mins) {   // الفتات يتحلل في نحو يوم، وأسرع في المطر
+  if (!LFCR.length) return; var k = mins / 1440 * (1 + 3 * (wxIs("thunder") + wxIs("drizzle"))), keep = [];
+  LFCR.forEach(function (q) { q.a += k; if (q.a < 1) keep.push(q); }); LFCR = keep;
+}
+function lfCrDraw(vx0, vy0, vx1, vy1) {
+  if (!LFCR.length) return; var sm = ctx.imageSmoothingEnabled, a0 = ctx.globalAlpha; ctx.imageSmoothingEnabled = false;
+  LFCR.forEach(function (q) { if (q.x < vx0 || q.x > vx1 || q.y < vy0 || q.y > vy1) return; var sn = groundSnowAt(q.x, q.y); if (sn > 0.5) return;
+    ctx.globalAlpha = a0 * Math.min(1, (1 - q.a) * 2) * (1 - sn); var cs = lfCrSpr(q.c); ctx.drawImage(cs, q.x - 0.125, q.y - 0.125, cs.width / 4, cs.height / 4); });
+  ctx.globalAlpha = a0; ctx.imageSmoothingEnabled = sm;
+}
+var _drawGroundObjsLC = drawGroundObjs;
+drawGroundObjs = function (vt, vx0, vy0, vx1, vy1) { _drawGroundObjsLC.apply(this, arguments); lfCrDraw(vx0, vy0, vx1, vy1); };
+var _updLC = update;
+update = function (dt) { _updLC(dt); if (frozen || !player) return; try { lfStep(dt); if (LFCR.length && Math.max(wxIs("gale"), wxIs("thunder"), wxIs("blizzard"), wxIs("dust")) > 0) lfCrMove(dt); } catch (e) {} };
+var _flTickLC = flTick;
+flTick = function (mins) { _flTickLC(mins); LFST.ac = (LFST.ac || 0) + mins; if (LFST.ac >= 5) { try { lfCrAge(LFST.ac); } catch (e) {} LFST.ac = 0; } };
+var _fuSaveLC = fuSave;
+fuSave = function () { var s = _fuSaveLC(); s.lfcr = LFCR.slice(-900).map(function (q) { return [Math.round(q.x * 10) / 10, Math.round(q.y * 10) / 10, q.c, Math.round(q.a * 100) / 100]; }); return s; };
+var _fuLoadLC = fuLoad;
+fuLoad = function (d) { _fuLoadLC(d); LFCR = d && d.lfcr ? d.lfcr.map(function (q) { return { x: q[0], y: q[1], c: q[2], a: q[3] }; }) : []; };
+// ---- رسم الورقة على الأرض بدقة الفطر والزهور (4 بكسل لكل وحدة)، أربعة اتجاهات، والضوء من اليمين ----
+var LFGS = {}, LFGSH = [["..bb..", "adaaab", "..a..."], ["....b", "...ab", "..da.", ".aa..", "a...."], [".bba..", "aadaab"], ["b....", "ba...", ".ad..", "..aa.", "...aa"]];
+var LFGCOL = [[[214, 170, 44], [240, 206, 80], [168, 128, 34]], [[170, 120, 56], [198, 150, 78], [122, 86, 42]], [[124, 92, 58], [148, 114, 74], [92, 68, 44]]];
+function lfGSpr(f, v) {
+  var key = f + "" + v; if (LFGS[key]) return LFGS[key];
+  var S = LFGSH[v % 4], C = LFGCOL[f], alt = v >= 4;
+  return (LFGS[key] = gpxCv(S[0].length, S.length + 1, function (P) {
+    S.forEach(function (row, y) { for (var x = 0; x < row.length; x++) { var ch = row.charAt(x); if (ch == ".") continue;
+      var c = ch == "b" ? C[1] : ch == "d" ? C[2] : C[0]; if (alt) c = [c[0] - 14, c[1] - 6, c[2] + 4]; P(x, y, c); if (S[y + 1] == null || S[y + 1].charAt(x) == ".") P(x - 1, y + 1, [0, 0, 0], 60); } });
+  }));
+}
+var _drawObjLF = drawObj;
+drawObj = function (o) {
+  if (!o.it || o.it.item != "wl_leaf" || o.b) { _drawObjLF(o); return; }
+  if (groundSnowAt(o.x, o.y) - (o.sn || 0) > 0.45) return;   // تحت الثلج
+  var st = FUST[o.it.id] || {}, c = lfGSpr(lfFresh(o.it.id), ((st.v || 0) + (o.it.id.length * 7 + o.it.id.charCodeAt(o.it.id.length - 1)) % 2 * 4) % 8), sm = ctx.imageSmoothingEnabled;
+  ctx.imageSmoothingEnabled = false; ctx.drawImage(c, o.x - c.width / 8, o.y - c.height / 4, c.width / 4, c.height / 4); ctx.imageSmoothingEnabled = sm;
 };
 // @@V77_END
 `;

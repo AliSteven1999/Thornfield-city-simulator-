@@ -28018,38 +28018,50 @@ function bkGrassAt(T, wx, wy, GR) {
 function bkIslandImg(o) {
   var snq = bkSnowQ(o), key = "bi" + season + "|" + snq;
   if (GPXC[key]) return GPXC[key];
-  var R = BI.R * 4, W = R * 2 + 4, H = R * 2 + 4, cx = R + 2, cy = R + 2, pal = GPX_STONE[0], GR = BGR[season] || BGR[0], flo = [];
-  var GT = bkGrassTile(), i;   // عشب الجزيرة = نقش عشب العالم نفسه (بالإحداثيات العالمية، فيتصل بما حوله)
+  var R = BI.R * 4, FH = 6, W = R * 2 + 4, H = R * 2 + 4 + FH, cx = R + 2, cy = R + 2, pal = GPX_STONE[0], GR = BGR[season] || BGR[0], GT = bkGrassTile();
+  // منظور اللعبة (ثلاثة أرباع من فوق): الأقراص ترتفع فوق الأرض ويظهر وجهها الجنوبي فقط، أما الجهة الشمالية فيحجبها القرص نفسه فلا يظهر منها شيء
+  var LY = [{ y: cy, r: R, h: FH, k: 0 }, { y: cy - 4, r: 46, h: 4, k: 1 }, { y: cy - 8, r: 38, h: 4, k: 2 }];   // من الأسفل إلى الأعلى
   var cv = gpxCv(W, H, function (P) {
-    var x, y, dx, dy, r, ang, n, b, idx, c, seg, sf;
+    var x, y, dx, dy, r, ang, b, idx, c, seg, sf, L, q;
     for (y = 0; y < H; y++) for (x = 0; x < W; x++) {
-      dx = x - cx; dy = y - cy; r = Math.sqrt(dx * dx + dy * dy);
-      if (r > R) continue;   // منظور علوي (Top-down) خالص: لا وجه جانبي للحافة
-      ang = Math.atan2(dy, dx);
-      if (r > R - 8) {   // حلقة الحافة: حجارة متجاورة، اللمعة من أعلى اليمين
-        seg = Math.floor((ang + 3.14159) / 6.28319 * 40); sf = (ang + 3.14159) / 6.28319 * 40 - seg;
-        b = 0.62 + 0.2 * (dx - dy) / (R * 1.4) + (h2(seg, 3, 5) - 0.5) * 0.28;
-        idx = bkCl(Math.floor(b * 7 + (gpxBay(x, y) - 0.5) * 0.7), 2, 6);
-        if (sf < 0.07 || sf > 0.97) idx = 1;
-        if (r > R - 1.2) idx = 2; else if (r < R - 6.8) idx = Math.max(1, idx - 2);
-        c = pal[idx];
-        if (snq > 0.6 && vn(x / 2.2, y / 2.2, 55) * 0.7 + h2(x, y, 56) * 0.3 < snq * 0.8) c = bkSnowCol(x, y);
-        P(x, y, c); continue;
-      }
-      if (r < 46) {   // قاعدة الجرس من فوق: حلقة حجرية خارجية وقرص مرصوف داخلها
-        if (r > 38) {
-          seg = Math.floor((ang + 3.14159) / 6.28319 * 30); sf = (ang + 3.14159) / 6.28319 * 30 - seg;
-          idx = bkCl(Math.floor((0.62 + (h2(seg, 7, 5) - 0.5) * 0.3 + 0.12 * (dx - dy) / 90) * 7 + (gpxBay(x, y) - 0.5) * 0.7), 3, 6);
-          if (sf < 0.08 || r > 45 || r < 39) idx = 2;
-        } else {
-          var row = Math.floor(y / 4), off = (row & 1) * 3, col = Math.floor((x + off) / 6);
-          idx = 3 + Math.floor(h2(col, row, 31) * 3 + (gpxBay(x, y) - 0.5) * 0.6);
-          if ((y & 3) == 0 || ((x + off) % 6) == 0 || r > 37) idx = 2;
+      c = null;
+      for (q = LY.length - 1; q >= 0 && !c; q--) {
+        L = LY[q]; dx = x - cx; dy = y - L.y; r = Math.sqrt(dx * dx + dy * dy); ang = Math.atan2(dy, dx);
+        if (r <= L.r) {   // سطح القرص
+          if (L.k == 0) {
+            if (r > L.r - 8) {   // حلقة الحافة الحجرية
+              seg = Math.floor((ang + 3.14159) / 6.28319 * 40); sf = (ang + 3.14159) / 6.28319 * 40 - seg;
+              b = 0.62 + 0.2 * (dx - dy) / (L.r * 1.4) + (h2(seg, 3, 5) - 0.5) * 0.28;
+              idx = bkCl(Math.floor(b * 7 + (gpxBay(x, y) - 0.5) * 0.7), 2, 6);
+              if (sf < 0.07 || sf > 0.97) idx = 1;
+              if (r > L.r - 1.2) idx = 2; else if (r < L.r - 6.8) idx = Math.max(1, idx - 2);
+              c = pal[idx];
+              if (snq > 0.6 && vn(x / 2.2, y / 2.2, 55) * 0.7 + h2(x, y, 56) * 0.3 < snq * 0.8) c = bkSnowCol(x, y);
+            } else {   // العشب: نقش عشب العالم نفسه بالإحداثيات العالمية، مقصوص عند حافة الجزيرة
+              c = bkGrassAt(GT, o.x + dx / 4, o.y + dy / 4, GR);
+              if (snq > 0 && vn(x / 2.2, y / 2.2, 55) * 0.7 + h2(x, y, 56) * 0.3 < snq * 1.05) c = bkSnowCol(x, y);
+            }
+          } else if (L.k == 1) {   // حلقة حجرية خارجية للقاعدة
+            seg = Math.floor((ang + 3.14159) / 6.28319 * 30); sf = (ang + 3.14159) / 6.28319 * 30 - seg;
+            idx = bkCl(Math.floor((0.62 + (h2(seg, 7, 5) - 0.5) * 0.3 + 0.12 * (dx - dy) / 90) * 7 + (gpxBay(x, y) - 0.5) * 0.7), 3, 6);
+            if (sf < 0.08 || r > L.r - 1.2) idx = 2;
+            c = pal[idx]; if (snq > 0.3 && bkSnowAt(x, y, snq, 0.9)) c = bkSnowCol(x, y);
+          } else {   // قرص مرصوف
+            var row = Math.floor(y / 4), off = (row & 1) * 3, col = Math.floor((x + off) / 6);
+            idx = 3 + Math.floor(h2(col, row, 31) * 3 + (gpxBay(x, y) - 0.5) * 0.6);
+            if ((y & 3) == 0 || ((x + off) % 6) == 0 || r > L.r - 1.2) idx = 2;
+            c = pal[bkCl(idx, 2, 6)]; if (snq > 0.3 && bkSnowAt(x, y, snq, 0.9)) c = bkSnowCol(x, y);
+          }
+        } else if (dy > 0 || true) {   // الوجه الجنوبي: القرص نفسه مزاحًا للأسفل بارتفاعه
+          var r2 = Math.sqrt(dx * dx + (dy - L.h) * (dy - L.h));
+          if (r2 <= L.r && dy > 0) {
+            b = 0.3 + 0.3 * ((dx / L.r + 1) / 2) - 0.05 * (dy - L.h);
+            idx = bkCl(Math.floor(b * 7 + (gpxBay(x, y) - 0.5) * 0.9), 0, 4);
+            c = pal[idx];
+          }
         }
-        c = pal[bkCl(idx, 2, 6)];
-      } else c = bkGrassAt(GT, o.x + dx / 4, o.y + dy / 4, GR);
-      if (snq > 0 && vn(x / 2.2, y / 2.2, 55) * 0.7 + h2(x, y, 56) * 0.3 < snq * 1.05) c = bkSnowCol(x, y);
-      P(x, y, c);
+      }
+      if (c) P(x, y, c);
     }
   });
   cv._gx = cx; cv._gy = cy;

@@ -30686,18 +30686,37 @@ function lfFallStep(dt) {
   LF.fall.forEach(function (q) { q.t += dt; if (q.t >= q.T) lfLand(q.x1, q.y, q.v); else keep.push(q); });
   LF.fall = keep;   // (الهبوط لا يُلغى: إن حطت على حاجز تنزلق لأقرب أرض حرة)
 }
+function lfH(o) { var id = o.it.id, n = 0; for (var i = 0; i < id.length; i++) n = (n * 31 + id.charCodeAt(i)) % 9973; return n / 9973; }   // صفة ثابتة لكل ورقة
+function lfSettle(o) {   // هبطت: إن كانت فوق سطح أو حاجز تنزلق لأقرب أرض حرة
+  if (lfBlocked(o.x, o.y)) { for (var k = 0; k < 220; k++) { var a = k * 2.4, r = 1 + k * 0.5, x2 = o.x + Math.cos(a) * r, y2 = o.y + Math.sin(a) * r; if (!lfBlocked(x2, y2)) { o.x = x2; o.y = y2; break; } } }
+  o.z = 0; o.pt = 0; o.sn = groundSnowAt(o.x, o.y);
+}
+// 70% من الأوراق ترتفع في الهواء فوق كل شيء، والباقية تنزلق على الأرض. الملاصقة لحاجز تبقى مصدودة ثوانيَ حتى يرفعها الهواء فوقه.
+// وإذا سكن الهواء فجأة تهبط المرتفعة ببطء متأرجحة.
 function lfMove(dt) {
-  var any = false, T = Date.now() / 1000;
+  var air = 0, T = Date.now() / 1000, X0 = CS * 1.5, X1 = WW - CS * 1.5;
   OBJS.forEach(function (o) {
     if (!o.it || o.it.item != "wl_leaf" || o.b) return;
-    var s = lfWindAt(o.x, o.y); if (s < 0.12) return;
-    if (groundSnowAt(o.x, o.y) - (o.sn || 0) > 0.45) return;   // مدفونة تحت ثلج جديد
-    var h = (h2(o.it.id.length * 31 + o.it.id.charCodeAt(o.it.id.length - 1), o.it.id.charCodeAt(5) || 7, 77) * 0.6 + 0.7), sp = s * 16 * h, ph = (o.it.id.charCodeAt(o.it.id.length - 1) || 1);
-    var nx = o.x - sp * dt, ny = o.y + Math.sin(T * 0.9 + ph) * sp * 0.38 * dt;
-    if (lfBlocked(nx, o.y)) return;   // مصدودة: تبقى ملتصقة بالحاجز ما دام الهواء يدفعها
-    o.x = nx; any = true; if (!lfBlocked(nx, ny)) o.y = ny;
+    var z = o.z || 0, h = lfH(o), s = lfWindAt(o.x, o.y), ph = h * 40;
+    if (s < 0.12) {   // سكن الهواء
+      if (z <= 0) return;
+      z = Math.max(0, z - dt * (1 + 0.8 * h)); o.x += Math.sin(T * 2.3 + ph) * dt * 1.6; o.y += dt * 0.25;
+      if (z <= 0) lfSettle(o); else { o.z = z; air++; } return;
+    }
+    if (z <= 0 && groundSnowAt(o.x, o.y) - (o.sn || 0) > 0.45) return;   // مدفونة تحت ثلج جديد
+    var sp = s * 16 * (0.7 + h * 0.6) * (z > 2.5 ? 1.35 : 1), nx = Math.max(X0, o.x - sp * dt), ny = o.y + Math.sin(T * (z > 2.5 ? 1.6 : 0.9) + ph) * sp * (z > 2.5 ? 0.6 : 0.38) * dt;
+    if (z < 2.5) {
+      if (lfBlocked(nx, o.y)) {   // مصدودة: تنتظر حتى يرفعها الهواء فوق الحاجز
+        o.pt = (o.pt || 0) + dt; if (o.pt > 2 + h * 4) z += dt * 2.2 * s;
+        o.z = z; if (z > 0) air++; return;
+      }
+      o.pt = 0;
+    }
+    o.x = nx; if (z >= 2.5 || !lfBlocked(nx, ny)) o.y = ny;
+    if (h < 0.7 || z > 0) { var top = 4 + 14 * s * (0.4 + h); z = z < top ? Math.min(top, z + dt * 1.6 * s) : Math.max(top, z - dt); }   // تطير وترتفع تدريجيًا
+    o.z = z; if (z > 0) air++;
   });
-  return any;
+  LF.air = air;
 }
 var LFSP = {};
 function lfFallSpr(k) {
@@ -30722,7 +30741,7 @@ function lfDrawFall(vx0, vy0, vx1, vy1) {
 var _drawGroundObjsLF = drawGroundObjs;
 drawGroundObjs = function (vt, vx0, vy0, vx1, vy1) { _drawGroundObjsLF.apply(this, arguments); lfDrawFall(vx0, vy0, vx1, vy1); };
 var _updLF = update;
-update = function (dt) { _updLF(dt); if (frozen || !player) return; try { if (LF.fall.length) lfFallStep(dt); if (Math.max(wxIs("gale"), wxIs("thunder"), wxIs("blizzard"), wxIs("dust")) > 0) lfMove(dt); } catch (e) {} };
+update = function (dt) { _updLF(dt); if (frozen || !player) return; try { if (LF.fall.length) lfFallStep(dt); if (LF.air || Math.max(wxIs("gale"), wxIs("thunder"), wxIs("blizzard"), wxIs("dust")) > 0) lfMove(dt); } catch (e) {} };
 // ---- الأيقونة ----
 var LFIC = {};
 function lfIcon(f, v) {
@@ -30785,14 +30804,20 @@ function lfStep(dt) {   // ستيفن يمشي فوق الورق اليابس
   var fx = player.x, fy = player.y + 0.5, got = 0;
   for (var i = OBJS.length - 1; i >= 0; i--) { var o = OBJS[i]; if (!o.it || o.it.item != "wl_leaf" || o.b) continue;
     if (Math.abs(o.x - fx) > 2.2 || Math.abs(o.y - fy) > 1.6) continue;
-    if (lfFresh(o.it.id) == 0) continue;   // الطرية لا تتكسر
+    if ((o.z || 0) > 0.3 || lfFresh(o.it.id) == 0) continue;   // الطرية والطائرة لا تتكسر
     if (groundSnowAt(o.x, o.y) - (o.sn || 0) > 0.45) continue;   // تحت الثلج
     lfCrush(o); got++; }
   if (got && LFST.snd <= 0) { fuSnd("crunch"); LFST.snd = 0.18; }
 }
-function lfCrMove(dt) {
-  if (!LFCR.length) return;
-  LFCR.forEach(function (q) { var s = lfWindAt(q.x, q.y); if (s < 0.12) return; var nx = q.x - s * 22 * dt * (0.7 + (q.c % 3) * 0.2), ny = q.y + (Math.random() - 0.5) * s * 6 * dt; if (!lfBlocked(nx, q.y)) { q.x = nx; if (!lfBlocked(nx, ny)) q.y = ny; } });
+function lfCrMove(dt) {   // الفتات يطير دائمًا فوق كل شيء ما دام في الهواء ريح، ولا يصده حاجز، ويهبط ببطء حين تسكن
+  var air = 0, T = Date.now() / 1000, X0 = CS * 1.5, keep = [];
+  LFCR.forEach(function (q) {
+    var s = lfWindAt(q.x, q.y), z = q.z || 0, ph = q.c * 1.7 + (q.x % 7);
+    if (s < 0.12) { if (z > 0) { z = Math.max(0, z - dt * 1.4); q.x += Math.sin(T * 3 + ph) * dt; if (z <= 0 && bAt(q.x, q.y)) return; q.z = z; if (z > 0) air++; } keep.push(q); return; }   // ما يسقط على سطح يبقى هناك فلا يُرى
+    var top = 3 + 10 * s * (0.5 + (q.c % 3) * 0.25); z = z < top ? Math.min(top, z + dt * 6 * s) : z;
+    q.x = Math.max(X0, q.x - s * 22 * dt * (0.7 + (q.c % 3) * 0.2)); q.y += Math.sin(T * 2 + ph) * s * 4 * dt; q.z = z; air++; keep.push(q);
+  });
+  LFCR = keep; LF.cair = air;
 }
 function lfCrAge(mins) {   // الفتات يتحلل في نحو يوم، وأسرع في المطر
   if (!LFCR.length) return; var k = mins / 1440 * (1 + 3 * (wxIs("thunder") + wxIs("drizzle"))), keep = [];
@@ -30800,14 +30825,14 @@ function lfCrAge(mins) {   // الفتات يتحلل في نحو يوم، وأ�
 }
 function lfCrDraw(vx0, vy0, vx1, vy1) {
   if (!LFCR.length) return; var sm = ctx.imageSmoothingEnabled, a0 = ctx.globalAlpha; ctx.imageSmoothingEnabled = false;
-  LFCR.forEach(function (q) { if (q.x < vx0 || q.x > vx1 || q.y < vy0 || q.y > vy1) return; var sn = groundSnowAt(q.x, q.y); if (sn > 0.5) return;
+  LFCR.forEach(function (q) { if ((q.z || 0) > 0.2 || q.x < vx0 || q.x > vx1 || q.y < vy0 || q.y > vy1) return; var sn = groundSnowAt(q.x, q.y); if (sn > 0.5) return;
     ctx.globalAlpha = a0 * Math.min(1, (1 - q.a) * 2) * (1 - sn); var cs = lfCrSpr(q.c); ctx.drawImage(cs, q.x - 0.125, q.y - 0.125, cs.width / 4, cs.height / 4); });
   ctx.globalAlpha = a0; ctx.imageSmoothingEnabled = sm;
 }
 var _drawGroundObjsLC = drawGroundObjs;
 drawGroundObjs = function (vt, vx0, vy0, vx1, vy1) { _drawGroundObjsLC.apply(this, arguments); lfCrDraw(vx0, vy0, vx1, vy1); };
 var _updLC = update;
-update = function (dt) { _updLC(dt); if (frozen || !player) return; try { lfStep(dt); if (LFCR.length && Math.max(wxIs("gale"), wxIs("thunder"), wxIs("blizzard"), wxIs("dust")) > 0) lfCrMove(dt); } catch (e) {} };
+update = function (dt) { _updLC(dt); if (frozen || !player) return; try { lfStep(dt); if (LFCR.length && (LF.cair || Math.max(wxIs("gale"), wxIs("thunder"), wxIs("blizzard"), wxIs("dust")) > 0)) lfCrMove(dt); } catch (e) {} };
 var _flTickLC = flTick;
 flTick = function (mins) { _flTickLC(mins); LFST.ac = (LFST.ac || 0) + mins; if (LFST.ac >= 5) { try { lfCrAge(LFST.ac); } catch (e) {} LFST.ac = 0; } };
 var _fuSaveLC = fuSave;
@@ -30828,10 +30853,32 @@ function lfGSpr(f, v) {
 var _drawObjLF = drawObj;
 drawObj = function (o) {
   if (!o.it || o.it.item != "wl_leaf" || o.b) { _drawObjLF(o); return; }
+  if ((o.z || 0) > 0.3) return;   // في الهواء: تُرسم فوق كل شيء
   if (groundSnowAt(o.x, o.y) - (o.sn || 0) > 0.45) return;   // تحت الثلج
   var st = FUST[o.it.id] || {}, c = lfGSpr(lfFresh(o.it.id), ((st.v || 0) + (o.it.id.length * 7 + o.it.id.charCodeAt(o.it.id.length - 1)) % 2 * 4) % 8), sm = ctx.imageSmoothingEnabled;
   ctx.imageSmoothingEnabled = false; ctx.drawImage(c, o.x - c.width / 8, o.y - c.height / 4, c.width / 4, c.height / 4); ctx.imageSmoothingEnabled = sm;
 };
+// ---- طبقة الهواء: الأوراق والفتات الطائرة تُرسم فوق كل شيء (الأشجار والبيوت)، وتحتها ظل خفيف على الأرض ----
+function lfAirDraw(vx0, vy0, vx1, vy1) {
+  if (!LF.air && !LF.cair) return;
+  var sm = ctx.imageSmoothingEnabled, a0 = ctx.globalAlpha, T = Date.now() / 1000; ctx.imageSmoothingEnabled = false;
+  if (LF.air) OBJS.forEach(function (o) {
+    var z = o.z || 0; if (z <= 0.3 || !o.it || o.it.item != "wl_leaf" || o.b) return;
+    if (o.x < vx0 - 4 || o.x > vx1 + 4 || o.y - z < vy0 - 4 || o.y - z > vy1 + 4) return;
+    var h = lfH(o), fr = Math.floor(T * (3 + h * 3) + h * 10) % 4, c = lfGSpr(lfFresh(o.it.id), fr);   // تتقلب في الهواء
+    if (!bAt(o.x, o.y)) { ctx.globalAlpha = a0 * Math.max(0, 0.3 - z * 0.012); ctx.drawImage(lfCrSpr(4), o.x - 0.25, o.y - 0.1, 0.5, 0.25); }
+    ctx.globalAlpha = a0; ctx.drawImage(c, o.x - c.width / 8, o.y - z - c.height / 4, c.width / 4, c.height / 4);
+  });
+  if (LF.cair) LFCR.forEach(function (q) {
+    var z = q.z || 0; if (z <= 0.2 || q.x < vx0 || q.x > vx1 || q.y - z < vy0 || q.y - z > vy1) return;
+    var cs = lfCrSpr(q.c); ctx.globalAlpha = a0 * Math.min(1, (1 - q.a) * 2); ctx.drawImage(cs, q.x - 0.125, q.y - z - 0.125, cs.width / 4, cs.height / 4);
+  });
+  ctx.globalAlpha = a0; ctx.imageSmoothingEnabled = sm;
+}
+var _drawAtmosLF = drawAtmos;
+drawAtmos = function (s, vb, vx0, vy0, vx1, vy1) { try { lfAirDraw(vx0, vy0, vx1, vy1); } catch (e) {} return _drawAtmosLF.apply(this, arguments); };
+var _plObjImgLF = plObjImg;
+plObjImg = function (o) { if (o.it && o.it.item == "wl_leaf" && (o.z || 0) > 0.3) return null; return _plObjImgLF(o); };   // الطائرة لا تُلتقط
 // @@V77_END
 `;
 

@@ -664,6 +664,7 @@ function plActions() {
     }
     a.push([dr.locked ? "افتح القفل" : "اقفل " + nm, function () { var d2 = plNearDoor(); if (d2) doorUse(d2, d2.locked ? "unlock" : "lock"); }, dr.open, "key"]);
   }
+  if (plNearBell()) { var bRing = BELLA.pulls > 0 || Math.abs(BELLA.a) > 0.05; a.push([bRing ? "الجرس يدقّ…" : "دقّ الجرس", plBellRing, bRing, "bell"]); }
   var ln = plNearProp("laundry"); if (ln) a.push(["حبل الغسيل", function () { var l2 = plNearProp("laundry"); if (l2) plLaundryUI(l2); }, false, "bag"]);
   return a;
 }
@@ -1168,9 +1169,9 @@ function sndBird(vol) {
   var t = SND.ctx.currentTime, n = 2 + Math.floor(Math.random() * 4), f = 2400 + Math.random() * 1600;
   for (var i = 0; i < n; i++) sTone(t + i * (0.09 + Math.random() * 0.05), 0.07, f * (0.9 + Math.random() * 0.25), f * (1.25 + Math.random() * 0.3), vol, "sine", 0.008);
 }
-// ---- الجرس النحاسي: يدق 6 دقات الساعة 18:00 (ملف "bell" لو موجود يحل محله) ----
+// ---- الجرس النحاسي: يدق 6 دقات الساعة 18:00 (ملف "bell" لو موجود يحل محله). الحركة والاصطدام في v80 أسفل الملف ----
 //   نغمات غير متناسقة (مثل أجراس الكنائس) بذيل طويل، أعلى كل ما قربت من الجرس، ومكتوم داخل البيوت
-var BELL = { x: 1035, y: 907, at: 18 * 60, n: 6, gap: 2.3, last: null };
+var BELL = { x: 1035, y: 903, at: 18 * 60, n: 6, gap: 2.3, last: null };
 function sndBellStrike(t, vol) {
   var f = 392, P = [[0.5, 0.5, 7], [1, 1, 5.5], [1.19, 0.55, 4], [1.5, 0.4, 3.4], [2, 0.6, 3], [2.51, 0.25, 2], [2.99, 0.2, 1.6], [4.17, 0.12, 1.1], [5.43, 0.07, 0.8]];
   P.forEach(function (p) {
@@ -1184,14 +1185,6 @@ function sndBellStrike(t, vol) {
   });
   sNoise(t, 0.08, "bandpass", 2400, 1.2, vol * 0.5, 0.002); // ضربة المطرقة
 }
-function sndBell() {
-  var d = Math.hypot(player.x - BELL.x, player.y - BELL.y), b = bAt(player.x, player.y);
-  var vol = 0.26 * Math.max(0.12, 1 - d / 1500), t = SND.ctx.currentTime + 0.05;
-  for (var i = 0; i < BELL.n; i++) {
-    if (SND.buf.bell) { (function (k) { setTimeout(function () { sOut(function () { sFile("bell", vol * 2.5, 1); }); }, k * BELL.gap * 1000); })(i); }
-    else sOut(function () { sndBellStrike(t + i * BELL.gap, vol); });
-  }
-}
 function bellTick() {
   var m = Math.floor(clockMin) % 1440, last = BELL.last; BELL.last = m;
   if (last == null || m == last) return;
@@ -1200,12 +1193,12 @@ function bellTick() {
   var k = (BELL.at - last + 1440) % 1440;
   if (k > 0 && k <= dm) { // عبرنا الساعة 18:00
     log("الجرس النحاسي دق " + BELL.n + " دقات: الساعة 6 المسا.");
-    if (SND.ctx && SND.on) sndBell();
+    bellRing(BELL.n, BELL.gap);   // يشدّ الحبل ست مرات، وكل اصطدام للسان بالحافة يُصدر الصوت
   }
 }
 // ---- تحديث كل إطار ----
 function sndTick(dt, moved) {
-  if (player) bellTick();
+  if (player) { bellTick(); bellAnim(dt); }
   if (SND.ctx && SND.fz !== frozen) { SND.fz = frozen; sndVol(); } // الحفظ (تجميد العالم) يوقف الأصوات
   if (!SND.ctx || !SND.on || !player) return;
   var c = SND.ctx, nt = nightAmt(), b = bAt(player.x, player.y), inside = 1, t = (SND.t += dt);
@@ -27927,7 +27920,10 @@ function gpxDogPaint(seed, a) {
 var GPXC = {};
 function gpxKey(o) { if (o.gs == null) o.gs = Math.floor(h2(Math.round(o.x * 7), Math.round(o.y * 7), 4111) * 1e6); return o.gs; }
 function gpxImg(o) {
-  var k = o.it.px, sd = gpxKey(o), cov = o.b ? 0 : Math.max(0, groundSnowAt(o.x, o.y) - (o.sn || 0)), key, R;
+  var k = o.it.px, sd, cov, key, R;
+  if (k == "bell") return bkBellImg(o);
+  if (k == "bellisland") return bkIslandImg(o);
+  sd = gpxKey(o); cov = o.b ? 0 : Math.max(0, groundSnowAt(o.x, o.y) - (o.sn || 0));
   if (k == "boulder" || k == "rock") {
     var snq = Math.round(Math.min(1, cov * 1.4) * 3) / 3;
     key = k + sd + "|" + snq; if (GPXC[key]) return GPXC[key];
@@ -27968,7 +27964,7 @@ function gpxIcon(k) {
 var GPXB = null;
 function gpxBlockList() {
   GPXB = [];
-  OBJS.forEach(function (o) { if (!o.it || (o.it.px != "boulder" && o.it.px != "rock")) return; var c = gpxImg(o); if (!c) return; o.dz = c._ryf; GPXB.push({ o: o, rx: c._rx, ry: c._ryf }); });
+  OBJS.forEach(function (o) { if (!o.it || (o.it.px != "boulder" && o.it.px != "rock" && o.it.px != "bell")) return; var c = gpxImg(o); if (!c) return; o.dz = c._ryf; GPXB.push({ o: o, rx: c._rx, ry: c._ryf }); });
 }
 function gpxBlock(x, y) {
   if (!GPXB) gpxBlockList();
@@ -27981,6 +27977,270 @@ function gpxBlock(x, y) {
 }
 var _bhStepToGPX = bhStepTo;
 bhStepTo = function (e, x, y) { if (!bAt(x, y) && gpxBlock(x, y) && !gpxBlock(e.x, e.y)) return -1; return _bhStepToGPX(e, x, y); };
+
+// ======================================================================
+// ---- الجرس النحاسي على جزيرة دائرية وسط التقاطع (v80) ----
+//   الجزيرة غرض مسطح فوق الشارع (لا يُعاد رسم الشارع نفسه)، والجرس غرض قائم فوقها. كلاهما مرسوم بالكود بكسلًا بكسلًا (4 بكسل لكل وحدة).
+//   الجرس يتأرجح بفيزياء حقيقية: بندول للجسم، وبندول للّسان داخله يصطدم بحافة الجرس، وكل اصطدام يُصدر الصوت.
+//   الحبل يشدّه ستيفن بزر «دقّ الجرس»، وتشدّه المدينة وحدها كل يوم الساعة 18:00 ست مرات.
+// ======================================================================
+var BI = { R: 20, W: 144, H: 118, cx: 84, B: 106, PX: 24 };   // R: نصف قطر الجزيرة (وحدات)، B: صف قاعدة الجرس، PX: عمود محور الجرس في رسمه
+var BCU = [[58, 28, 18], [96, 46, 24], [140, 72, 34], [184, 102, 48], [220, 138, 72], [244, 182, 116], [255, 224, 176]];   // نحاس: من الظل إلى اللمعة
+var BPAT = [[52, 100, 88], [84, 144, 120], [124, 176, 148]];                                                              // زنجار
+var BFE = [[26, 26, 32], [44, 44, 54], [70, 70, 84], [102, 102, 118]];                                                    // حديد
+var BWD = [[44, 28, 18], [72, 48, 30], [104, 74, 46], [136, 102, 66]];                                                    // خشب
+var BRF = [[44, 90, 80], [64, 120, 102], [92, 152, 126], [130, 186, 156], [172, 214, 186]];                               // سقف نحاسي مزنجر
+var BGR = [   // عشب الجزيرة حسب الفصل (ربيع، صيف، خريف، شتاء)
+  [[70, 120, 48], [88, 144, 56], [110, 168, 70], [136, 190, 92]],
+  [[48, 96, 40], [62, 118, 46], [80, 140, 56], [104, 162, 72]],
+  [[104, 98, 46], [126, 112, 52], [150, 126, 56], [176, 142, 64]],
+  [[96, 102, 84], [116, 118, 96], [136, 136, 110], [158, 154, 126]]];
+function bkCl(v, a, b) { return v < a ? a : v > b ? b : v; }
+function bkSnowCol(x, y) { var v = vn(x / 5, y / 5, 63) + (gpxBay(x, y) - 0.5) * 0.12; return GPX_SNOW[v < 0.3 ? 1 : v < 0.62 ? 2 : 3]; }
+function bkSnowQ(o) { return Math.round(Math.min(1, Math.max(0, groundSnowAt(o.x, o.y)) * 1.4) * 3) / 3; }
+
+// ---- الجزيرة: حافة حجرية على شكل حلقة، عشب بلون الفصل، ورصيف حصى حول قاعدة الجرس ----
+function bkIslandImg(o) {
+  var snq = bkSnowQ(o), key = "bi" + season + "|" + snq;
+  if (GPXC[key]) return GPXC[key];
+  var R = BI.R * 4, FH = 3, W = R * 2 + 4, H = R * 2 + 4 + FH, cx = R + 2, cy = R + 2, pal = GPX_STONE[0], GR = BGR[season] || BGR[0], flo = [];
+  var rr = mul(777), i;
+  for (i = 0; i < 34; i++) { var fa = rr() * 6.283, fr = 30 + rr() * (R - 8 - 36); flo.push([Math.round(cx + Math.cos(fa) * fr), Math.round(cy + Math.sin(fa) * fr), rr()]); }
+  var cv = gpxCv(W, H, function (P) {
+    var x, y, dx, dy, r, ang, n, b, idx, c, seg, sf;
+    for (y = 0; y < H; y++) for (x = 0; x < W; x++) {
+      dx = x - cx; dy = y - cy; r = Math.sqrt(dx * dx + dy * dy);
+      if (r > R) {   // وجه الحافة الأمامي من جهة الجنوب (ارتفاعه 3 بكسل)
+        var r2 = Math.sqrt(dx * dx + (dy - FH) * (dy - FH));
+        if (r2 <= R && dy > 0) { b = 0.28 + 0.3 * ((dx / R + 1) / 2) - 0.08 * (dy - Math.sqrt(Math.max(0, R * R - dx * dx))); idx = bkCl(Math.floor(b * 7 + (gpxBay(x, y) - 0.5) * 0.9), 0, 4); P(x, y, pal[idx]); }
+        continue;
+      }
+      ang = Math.atan2(dy, dx);
+      if (r > R - 8) {   // حلقة الحافة: حجارة متجاورة، اللمعة من أعلى اليمين
+        seg = Math.floor((ang + 3.14159) / 6.28319 * 40); sf = (ang + 3.14159) / 6.28319 * 40 - seg;
+        b = 0.62 + 0.2 * (dx - dy) / (R * 1.4) + (h2(seg, 3, 5) - 0.5) * 0.28;
+        idx = bkCl(Math.floor(b * 7 + (gpxBay(x, y) - 0.5) * 0.7), 2, 6);
+        if (sf < 0.07 || sf > 0.97) idx = 1;
+        if (r > R - 1.2) idx = 2; else if (r < R - 6.8) idx = Math.max(1, idx - 2);
+        c = pal[idx];
+        if (snq > 0.6 && vn(x / 2.2, y / 2.2, 55) * 0.7 + h2(x, y, 56) * 0.3 < snq * 0.8) c = bkSnowCol(x, y);
+        P(x, y, c); continue;
+      }
+      var ex = dx / 52, ey = (dy - 2) / 15;   // رصيف حجري حول قاعدة الجرس (على قدّ بصمتها)
+      if (ex * ex + ey * ey + (h2(x >> 1, y >> 1, 12) - 0.5) * 0.12 < 1) {
+        var row = Math.floor(y / 4), off = (row & 1) * 3, col = Math.floor((x + off) / 6);
+        idx = 3 + Math.floor(h2(col, row, 31) * 3 + (gpxBay(x, y) - 0.5) * 0.6);
+        if ((y & 3) == 0 || ((x + off) % 6) == 0) idx = 2;
+        c = pal[bkCl(idx, 2, 6)];
+      } else {
+        n = vn(x / 3, y / 3, 91) * 0.6 + h2(x, y, 92) * 0.4;
+        idx = bkCl(Math.floor(n * 4 + (gpxBay(x, y) - 0.5) * 0.9), 0, 3);
+        if (dx < 0 && r > R - 8 - 5) idx = Math.max(0, idx - 1);   // ظل الحافة على العشب (الشمس من اليمين)
+        c = GR[idx];
+      }
+      if (snq > 0 && vn(x / 2.2, y / 2.2, 55) * 0.7 + h2(x, y, 56) * 0.3 < snq * 1.05) c = bkSnowCol(x, y);
+      P(x, y, c);
+    }
+    flo.forEach(function (f, fi) {
+      var ex2 = (f[0] - cx) / 52, ey2 = (f[1] - cy - 2) / 15; if (ex2 * ex2 + ey2 * ey2 < 1.2 || snq > 0.5) return;
+      if (fi % 3 == 0) { var bc = GR[0]; P(f[0], f[1], bc); P(f[0] + 1, f[1], bc); P(f[0] - 1, f[1] + 1, GR[1]); P(f[0], f[1] + 1, GR[1]); P(f[0] + 1, f[1] + 1, GR[2]); return; }   // خصلة عشب أغمق
+      if (season >= 2) return;
+      var col = f[2] < 0.4 ? [250, 250, 240] : f[2] < 0.75 ? [250, 214, 70] : [240, 150, 190];   // زهيرات برية في الربيع والصيف
+      P(f[0], f[1], col); P(f[0] + 1, f[1], col); P(f[0], f[1] + 1, [60, 110, 50]);
+    });
+  });
+  cv._gx = cx; cv._gy = cy;
+  return (GPXC[key] = cv);
+}
+
+// ---- الطبقات الثابتة للجرس: قاعدة وأعمدة (خلف الجرس)، وعارضة وسقف (أمامه)، ورسم الجرس نفسه ----
+var BKS = {};
+function bkLayer() {
+  var D = new Uint8ClampedArray(BI.W * BI.H * 4);
+  return { d: D, p: function (x, y, c, a) { x = Math.round(x); y = Math.round(y); if (x < 0 || y < 0 || x >= BI.W || y >= BI.H) return; var k = (y * BI.W + x) * 4; D[k] = c[0]; D[k + 1] = c[1]; D[k + 2] = c[2]; D[k + 3] = a == null ? 255 : a; } };
+}
+function bkSnowAt(x, y, snq, sc) { return snq > 0 && vn(x / 2.2, y / 2.2, 57) * 0.7 + h2(x, y, 58) * 0.3 < snq * (sc || 1.05); }
+function bkStatic(snq) {
+  var key = "s" + snq; if (BKS[key]) return BKS[key];
+  var cx = BI.cx, B = BI.B, pal = GPX_STONE[0], bk = bkLayer(), fr = bkLayer(), x, y, t, i;
+  // ظل التلامس مع الأرض
+  for (y = B - 19; y <= B + 2; y++) for (x = cx - 49; x <= cx + 49; x++) { var u0 = (x - cx) / 49, v0 = (y - (B - 9)) / 11; if (u0 * u0 + v0 * v0 <= 1) bk.p(x, y, [10, 12, 24], 70); }
+  // القاعدة: طبقتان أسطوانيتان من الحجر (الطبقة السفلى أعرض)
+  function tier(rx, ry, yb, h, seedN) {
+    var yt = yb - h, X, Y, inTop, inMid, inBot, u, b, idx, course, jx;
+    for (Y = yt - ry - 1; Y <= yb + ry + 1; Y++) for (X = cx - rx - 1; X <= cx + rx + 1; X++) {
+      u = (X + 0.5 - cx) / rx;
+      var vt = (Y + 0.5 - yt) / ry, vb = (Y + 0.5 - yb) / ry;
+      inTop = u * u + vt * vt <= 1; inBot = u * u + vb * vb <= 1; inMid = Math.abs(u) <= 1 && Y + 0.5 >= yt && Y + 0.5 <= yb;
+      if (inTop) {
+        b = 0.6 + 0.26 * ((u + 1) / 2) + (h2(X, Y, seedN) - 0.5) * 0.16 - (u * u + vt * vt > 0.8 ? 0.1 : 0);
+        idx = bkCl(Math.floor(b * 7 + (gpxBay(X, Y) - 0.5) * 0.8), 2, 6);
+        var cc = pal[idx];
+        if (bkSnowAt(X, Y, snq)) cc = GPX_SNOW[bkCl(Math.floor(gpxBay(X, Y) * 3 + 1), 1, 3)];
+        bk.p(X, Y, cc);
+      } else if (inMid || inBot) {
+        b = 0.28 + 0.58 * ((u + 1) / 2) - 0.2 * Math.max(0, u - 0.85) / 0.15 - 0.12 * (Y - yt) / h;
+        idx = bkCl(Math.floor(b * 7 + (gpxBay(X, Y) - 0.5) * 0.9), 0, 5);
+        course = Math.floor((Y - yt) / (h / 2)); jx = (X + (course ? 7 : 0)) % 14;
+        if (Y - yt == Math.floor(h / 2)) idx = Math.max(0, idx - 2); else if (jx == 0) idx = Math.max(0, idx - 2);
+        var c2 = pal[idx];
+        if (Y > yb + 2 && h2(X, Y, seedN + 3) < 0.4 - 0.15 * (u + 1)) c2 = GPX_MOSS[bkCl(Math.floor(h2(X, Y, 9) * 3), 0, 3)];   // طحلب عند القاعدة
+        bk.p(X, Y, c2);
+      }
+    }
+    return yt;
+  }
+  var yt1 = tier(44, 9, B - 9, 7, 401), yt2 = tier(40, 7.5, yt1, 7, 411);
+  // الأعمدة الحديدية
+  var postTop = yt2 - 56;
+  [cx - 37, cx + 33].forEach(function (px0) {
+    for (y = postTop; y <= yt2; y++) { bk.p(px0, y, BFE[0]); bk.p(px0 + 1, y, BFE[2]); bk.p(px0 + 2, y, BFE[3]); bk.p(px0 + 3, y, BFE[1]); }
+    [10, 31, 52].forEach(function (hh) { for (i = -1; i <= 4; i++) { bk.p(px0 + i, yt2 - hh, BFE[3]); bk.p(px0 + i, yt2 - hh - 1, BFE[2]); } });
+    for (i = -2; i <= 5; i++) { bk.p(px0 + i, yt2, BFE[3]); bk.p(px0 + i, yt2 + 1, BFE[1]); }
+  });
+  // العارضة الخشبية
+  var by0 = B - 80;
+  for (x = cx - 40; x <= cx + 39; x++) {
+    fr.p(x, by0, BWD[3]); fr.p(x, by0 + 1, h2(x, 1, 33) < 0.2 ? BWD[1] : BWD[2]); fr.p(x, by0 + 2, h2(x, 2, 33) < 0.3 ? BWD[1] : BWD[2]); fr.p(x, by0 + 3, BWD[1]); fr.p(x, by0 + 4, BWD[0]);
+    if (bkSnowAt(x, by0 - 1, snq, 1.0)) fr.p(x, by0 - 1, GPX_SNOW[bkCl(Math.floor(gpxBay(x, 1) * 3 + 1), 1, 3)]);
+  }
+  [cx - 36, cx + 35].forEach(function (bx) { fr.p(bx, by0 + 2, BFE[3]); fr.p(bx + 1, by0 + 2, BFE[2]); fr.p(bx, by0 + 3, BFE[1]); fr.p(bx + 1, by0 + 3, BFE[1]); });
+  for (i = 0; i <= 7; i++) { fr.p(cx - 33 + i, by0 + 12 - i, BFE[2]); fr.p(cx + 32 - i, by0 + 12 - i, BFE[2]); }   // كتفا حديد
+  // خطاف التعليق تحت العارضة
+  for (i = -2; i <= 2; i++) { fr.p(cx + i, by0 + 5, BFE[2]); fr.p(cx + i, by0 + 6, BFE[1]); }
+  // القوس الحديدي فوق العارضة مع كرة نحاسية في القمة
+  var ya = by0 - 1, AX = 35, AY = 15, u1, v1, q1;
+  for (y = ya - AY - 1; y <= ya; y++) for (x = cx - AX - 2; x <= cx + AX + 1; x++) {
+    u1 = (x + 0.5 - cx) / AX; v1 = (y + 0.5 - ya) / AY; q1 = u1 * u1 + v1 * v1;
+    if (q1 <= 1 && q1 >= 0.82) { var ac = q1 > 0.96 ? BFE[0] : (x >= cx ? BFE[3] : BFE[2]); if (q1 < 0.88) ac = BFE[1]; fr.p(x, y, ac); if (bkSnowAt(x, y, snq, 0.9) && v1 < -0.5) fr.p(x, y, bkSnowCol(x, y)); }
+  }
+  for (y = -3; y <= 3; y++) for (x = -3; x <= 3; x++) if (x * x + y * y <= 8) fr.p(cx + x, ya - AY - 3 + y, BCU[bkCl(3 + Math.round((x - y) / 2), 1, 6)]);   // كرة القمة
+  fr.p(cx, ya - AY - 7, BCU[4]); fr.p(cx, ya - AY - 8, BCU[2]);
+  for (i = -3; i <= 3; i++) { fr.p(cx + i, ya - AY + 1, BFE[2]); fr.p(cx + i, ya - AY + 2, BFE[1]); }
+  [-1, 1].forEach(function (sg) { for (i = 0; i < 9; i++) { var sx0 = cx + sg * (10 + i), sy0 = ya - 4 - Math.round(Math.sin(i / 8 * 3.14159) * 5); fr.p(sx0, sy0 + 5, BFE[3]); fr.p(sx0, sy0 + 6, BFE[1]); } });   // لفّات زخرفية
+  return (BKS[key] = { back: bk.d, front: fr.d, src: bkBellSrc(snq) });
+}
+// الجرس النحاسي نفسه: جسم يتسع نحو الحافة، حزام منقوش، حافة غامقة، لمعة عمودية، وبقع زنجار؛ وذراع حديد للحبل
+var BHW0 = [3, 5, 6, 7, 7.5, 8, 8, 8, 8.2, 8.5, 8.9, 9.3, 9.8, 10.3, 10.8, 11.3, 11.8, 12.3, 12.8, 13.1, 13.3, 13.5, 13.6, 14, 14], BROWS = 29, BHW = [];
+(function () { for (var r = 0; r < BROWS; r++) { var f = r * 24 / (BROWS - 1), i = Math.floor(f), t = f - i; BHW.push((BHW0[i] + (BHW0[Math.min(24, i + 1)] - BHW0[i]) * t) * 1.2); } })();
+function bkBellSrc(snq) {
+  var W = 56, H = 44, D = new Uint8ClampedArray(W * H * 4), PXc = BI.PX + 4;
+  function p(x, y, c) { x += PXc; if (x < 0 || y < 0 || x >= W || y >= H) return; var k = (y * W + x) * 4; D[k] = c[0]; D[k + 1] = c[1]; D[k + 2] = c[2]; D[k + 3] = 255; }
+  var r, x, y;
+  // حلقة التعليق والنير الحديدي والذراع
+  p(-1, 0, BFE[2]); p(1, 0, BFE[2]); p(-2, 1, BFE[2]); p(2, 1, BFE[1]); p(-1, 2, BFE[3]); p(1, 2, BFE[1]);
+  for (x = -9; x <= 9; x++) { p(x, 3, x > 3 ? BFE[3] : BFE[2]); p(x, 2, BFE[1]); }
+  for (x = 9; x <= 25; x++) { p(x, 3, BFE[3]); p(x, 4, BFE[1]); }
+  p(25, 5, BFE[2]); p(26, 4, BFE[2]); p(24, 5, BFE[1]); p(25, 6, BFE[1]); p(26, 5, BFE[1]);
+  var RB = [[0.1, 1], [0.28, 2], [0.5, 3], [0.64, 4], [0.7, 5], [0.76, 6], [0.88, 5], [0.95, 4], [1.1, 3]];
+  for (r = 0; r < BROWS; r++) {
+    y = 4 + r; var hw = Math.floor(BHW[r] + 0.5);
+    for (x = -hw; x <= hw; x++) {
+      var u = (x + hw) / (2 * hw) + (gpxBay(x + 30, y) - 0.5) * 0.05, idx = 3, q;
+      for (q = 0; q < RB.length; q++) if (u < RB[q][0]) { idx = RB[q][1]; break; }
+      if (Math.abs(x) >= hw) idx = x > 0 ? 2 : 0;                                         // الحافة الخارجية
+      if (r == 9 || r == 10) idx = Math.max(0, idx - 3);                                    // حزام منقوش غامق
+      if (r == 19) idx = Math.min(6, idx + 1);                                              // حلقة بارزة
+      if (r >= BROWS - 4) idx = Math.max(0, idx - (r == BROWS - 1 ? 4 : r == BROWS - 2 ? 3 : 2));   // الشفة الغامقة
+      var col = BCU[idx];
+      if (r > 5 && vn(x / 2.4 + 9, y / 3.2, 77) > 0.76 && h2(x, y, 78) < 0.75) col = BPAT[bkCl(Math.floor(idx / 2.4), 0, 2)];   // زنجار متفرق
+      if (snq > 0.6 && r < 2 && Math.abs(x) < hw) col = bkSnowCol(x, y);
+      p(x, y, col);
+    }
+  }
+  return { d: D, W: W, H: H };
+}
+
+// ---- تركيب إطار واحد: الحالة (زاوية الجرس، شدّ الحبل، انحراف اللسان) → صورة ----
+var BELLF = { cv: null, g: null, key: "", img: null };
+function bkCompose(snq, a, pull, rel) {
+  var S = bkStatic(snq), cx = BI.cx, B = BI.B, W = BI.W, H = BI.H, pyW = B - 75;
+  if (!BELLF.cv) { BELLF.cv = mk(W, H); BELLF.g = BELLF.cv.getContext("2d"); BELLF.img = BELLF.g.createImageData(W, H); BELLF.cv._gx = cx; BELLF.cv._gy = B + 1; BELLF.cv._rx = 11; BELLF.cv._ryf = 2.2; }
+  var D = BELLF.img.data, F = S.front, X, Y, k, ca = Math.cos(a), sa = Math.sin(a), SR = S.src, i;
+  D.set(S.back);
+  // الجسم المدوَّر حول المحور (إسقاط عكسي بأقرب بكسل: يبقى بكسلات)
+  for (Y = pyW - 4; Y <= pyW + 48; Y++) for (X = cx - 46; X <= cx + 46; X++) {
+    var dx = X - cx, dy = Y - pyW, lx = Math.round(dx * ca - dy * sa), ly = Math.round(dx * sa + dy * ca);
+    if (lx < -BI.PX - 4 || lx >= SR.W - BI.PX - 4 || ly < 0 || ly >= SR.H) continue;
+    var s = (ly * SR.W + lx + BI.PX + 4) * 4; if (!SR.d[s + 3]) continue;
+    k = (Y * W + X) * 4; D[k] = SR.d[s]; D[k + 1] = SR.d[s + 1]; D[k + 2] = SR.d[s + 2]; D[k + 3] = 255;
+  }
+  // لسان الجرس: كرة حديد تتدلى تحت الشفة وتتأرجح خلفها
+  var rv = bkCl(rel * 1.2, -0.5, 0.5), blx = 28 * Math.sin(rv), bly = 6 + 28 * Math.cos(rv);
+  for (Y = -4; Y <= 4; Y++) for (X = -4; X <= 4; X++) {
+    var qx = Math.round(blx) + X, qy = Math.round(bly) + Y, dd = X * X + Y * Y; if (dd > 9) continue;
+    if (qy < 4 + BROWS) continue;   // ما فوق الشفة يخفيه جسم الجرس
+    var wx = Math.round(cx + qx * ca + qy * sa), wy = Math.round(pyW - qx * sa + qy * ca);
+    if (wx < 0 || wy < 0 || wx >= W || wy >= H) continue;
+    var bc = BFE[dd <= 1 ? 3 : (X + Y <= -2 ? 3 : (X + Y >= 3 ? 0 : 2))]; k = (wy * W + wx) * 4; D[k] = bc[0]; D[k + 1] = bc[1]; D[k + 2] = bc[2]; D[k + 3] = 255;
+  }
+  // الحبل: من طرف الذراع إلى الأسفل، يهبط عند الشدّ
+  var ax = 25, ay = 4, x0 = Math.round(cx + ax * ca + ay * sa), y0 = Math.round(pyW - ax * sa + ay * ca);
+  var x1 = x0 + Math.round(-a * 7), y1 = B - 30 + Math.round(7 * pull), n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
+  for (i = 0; i <= n; i++) {
+    var rx = Math.round(x0 + (x1 - x0) * i / n), ry = Math.round(y0 + (y1 - y0) * i / n), rc = (i % 3 == 0) ? [150, 116, 70] : [198, 162, 106];
+    for (var w = 0; w < 2; w++) { k = (ry * W + rx + w) * 4; D[k] = rc[0]; D[k + 1] = rc[1]; D[k + 2] = rc[2]; D[k + 3] = 255; }
+  }
+  for (Y = 0; Y < 4; Y++) for (X = -1; X < 3; X++) { var kc = Y == 0 || X == -1 ? [120, 90, 54] : [160, 124, 76]; k = ((y1 + 1 + Y) * W + x1 + X) * 4; D[k] = kc[0]; D[k + 1] = kc[1]; D[k + 2] = kc[2]; D[k + 3] = 255; }
+  for (Y = 0; Y < 3; Y++) { k = ((y1 + 5 + Y) * W + x1) * 4; D[k] = 196; D[k + 1] = 158; D[k + 2] = 100; D[k + 3] = 255; D[k + 4] = 150; D[k + 5] = 116; D[k + 6] = 70; D[k + 7] = 255; }   // شرّابة
+  // الطبقة الأمامية: العارضة والسقف
+  for (k = 0; k < F.length; k += 4) if (F[k + 3]) { D[k] = F[k]; D[k + 1] = F[k + 1]; D[k + 2] = F[k + 2]; D[k + 3] = 255; }
+  // الظل: الشمس من اليمين فيمتد الظل لليسار وينزل قليلًا (كل بكسل يُسقَط حسب ارتفاعه عن الأرض)
+  var gy = B - 7, sh = [];
+  for (Y = 0; Y < H; Y++) for (X = 0; X < W; X++) {
+    k = (Y * W + X) * 4; if (D[k + 3] != 255) continue;
+    var hh = Math.max(0, gy - Y), sx = Math.round(X - hh * 0.4), sy = Math.round(gy + hh * 0.15);
+    if (sx >= 0 && sy >= 0 && sx < W && sy < H) sh.push((sy * W + sx) * 4);
+  }
+  for (i = 0; i < sh.length; i++) { k = sh[i]; if (D[k + 3] == 0) { D[k] = 10; D[k + 1] = 12; D[k + 2] = 24; D[k + 3] = 70; } }
+  BELLF.g.putImageData(BELLF.img, 0, 0);
+}
+function bkBellImg(o) {
+  var snq = bkSnowQ(o), B = BELLA;
+  var ai = Math.round(bkCl(B.a, -0.6, 0.6) * 57.3), pi = Math.round(B.pull * 2), ri = Math.round((B.c - B.a) * 57.3), key = snq + "|" + ai + "|" + pi + "|" + ri;
+  if (BELLF.key != key || !BELLF.cv) { BELLF.key = key; bkCompose(snq, ai / 57.3, pi / 2, ri / 57.3); }
+  return BELLF.cv;
+}
+
+// ---- فيزياء التأرجح: بندول للجسم وبندول للسان؛ اصطدام اللسان بالحافة يُصدر الصوت ----
+var BELLA = { a: 0, w: 0, c: 0, cw: 0, pulls: 0, gap: 2.3, next: 0, dir: 1, pull: 0 };
+var BELL_P = { Wb: 4.0, Wc: 5.2, db: 1.7, dc: 0.3, lim: 0.36, hitA: 0.36, imp: 2.7 };   // Wb/Wc: تردد الجسم واللسان، db/dc: التخميد، lim: أقصى انحراف للسان عن محور الجرس، hitA: أصغر ميل يُحدث ضربة
+function bellRing(n, gap) { BELLA.pulls = n; BELLA.gap = gap; BELLA.next = 0.05; }
+function bellHit(imp) {
+  if (imp < 1 || !SND.ctx || !SND.on || !player) return;
+  var d = Math.hypot(player.x - BELL.x, player.y - BELL.y), vol = 0.26 * Math.max(0.12, 1 - d / 1500) * (0.55 + 0.45 * Math.min(1, imp / 3)), t = SND.ctx.currentTime + 0.02;
+  if (SND.buf.bell) sOut(function () { sFile("bell", vol * 2.5, 1); }); else sOut(function () { sndBellStrike(t, vol); });
+}
+function bellAnim(dt) {
+  var B = BELLA, P = BELL_P, s, n, h;
+  if (frozen || !(dt > 0)) return;
+  dt = Math.min(dt, 0.05);
+  if (B.pulls > 0) {
+    B.next -= dt;
+    if (B.next <= 0) { B.pulls--; B.next = B.gap; B.dir = -B.dir; B.w = B.w * 0.4 + B.dir * P.imp; B.pull = 1; }
+  }
+  if (B.pull > 0) B.pull = Math.max(0, B.pull - dt * 3);
+  if (!B.pulls && Math.abs(B.a) < 0.003 && Math.abs(B.w) < 0.02 && Math.abs(B.c) < 0.003 && Math.abs(B.cw) < 0.02) { B.a = B.w = B.c = B.cw = 0; return; }
+  n = Math.ceil(dt / 0.004); h = dt / n;
+  for (s = 0; s < n; s++) {
+    var w0 = B.w;
+    B.w += (-P.Wb * P.Wb * Math.sin(B.a) - P.db * B.w) * h; B.a += B.w * h;
+    B.cw += (-P.Wc * P.Wc * Math.sin(B.c) - P.dc * B.cw) * h; B.c += B.cw * h;
+    // نهاية التأرجح الكبير: اللسان يندفع إلى حافة الجرس من جهة الميلان ويضرب فيُسمع الصوت (حتمي: ضربة لكل شدّة حبل)
+    if (w0 * B.w <= 0 && w0 != B.w && Math.abs(B.a) >= P.hitA) { var sg0 = B.a > 0 ? 1 : -1; B.c = B.a + sg0 * P.lim; B.cw = 0; bellHit(Math.abs(B.a) / 0.15); }
+    var r = B.c - B.a;
+    if (Math.abs(r) > P.lim) { B.c = B.a + (r > 0 ? 1 : -1) * P.lim; B.cw = B.w; }   // اللسان لا يخرج من حدّ الجرس
+  }
+}
+function plNearBell() { return !!player && !player.asleep && !bAt(player.x, player.y) && Math.hypot(player.x - BELL.x, player.y - BELL.y) < 30; }
+function plBellRing() {
+  if (!plNearBell() || BELLA.pulls > 0) return;
+  var dx = BELL.x - player.x, dy = BELL.y - 30 - player.y;
+  player.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "E" : "W") : (dy > 0 ? "S" : "N");
+  bellRing(3, 1.9);
+  log("ستيفن شدّ حبل الجرس النحاسي فدقّ ثلاث دقّات.");
+  plAdvance(1);
+}
 
 // ======================================================================
 // ---- فطر غابة الصفصاف: يطلع بعد المطر في موسمه، ينمو، ينضج، ثم يتعفن أو يذوب ----

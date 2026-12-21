@@ -131,9 +131,9 @@ const OUTDOOR = {
   treeShadow: { other: "other_sesons/shadows/tree_shadow.png" },   // ظل الشجرة: كل الفصول عدا الشتاء
   items: [
     // الجرس النحاسي: وسط المدينة عند تقاطع شارع الخبز وشارع الصفصاف
-    { id: "bell", size: 34, at: [[1035, 907]],
-      img: { other: "other_sesons/locations/copper_bell_other_seasons.png", winter: "in_winter/locations/copper_bell_with_snow.png" },
-      shadow: { other: "other_sesons/shadows/copper_bell_shadow.png", winter: "in_winter/shadows/copper_bell_shadow.png" } },
+    //   (v80) جزيرة دائرية مسطحة فوق الشارع + جرس نحاسي قائم عليها يتأرجح ويُقرع؛ كلاهما مرسوم بالكود (انظر bkIslandImg / bkBellImg)
+    { id: "bell_island", size: 40, at: [[1035, 900]], px: "bellisland", flat: true },
+    { id: "bell", size: 24, at: [[1035, 903]], px: "bell" },
     // البئر: في ملعب الحصى
     { id: "well", size: 30, at: [[1200, 1550]],
       img: { other: "other_sesons/locations/well_full_of_water.png", winter: "in_winter/locations/well_full_of_ice_water_with_snow.png" } },
@@ -291,6 +291,7 @@ var PXD = {
   coat: [".kk.kk.", "kddkddk", "kdnnndk", "kdnknd.", "kdnnndk", "kdnknd.", "kdnnndk", "kkkkkkk"],
   door: ["kkkkkkk", "kdnnndk", "kdnnndk", "kdnnndk", "kdnnnyk", "kdnnndk", "kdnnndk", "kkkkkkk"],
   key: [".kkk......", "kyYyk.....", "ky.ykkkkkk", "kyYyyyyyyk", "kyyyk.kyk.", ".kkk...kk."],
+  bell: ["...kk...", "..kNnk..", ".kNnnnk.", ".knnnnk.", ".knnndk.", "kNnnnddk", "kkkkkkkk", "..kyyk.."],
   knock: [".kkkk..", "kskskk.", "kssssk.", "kSsssk.", "kSssskk", ".kSSSk.", "..kkk.."],
   body: ["..kkk..", ".kssk..", "..kkk..", ".kbbbk.", "kbbbbbk", "kskbksk", ".kbkbk.", ".kckck.", ".kk.kk."]
 };
@@ -988,7 +989,7 @@ var STREETS = [
 var RIVER_S = 2240, GATE_X = 1035;
 var FIELD = { x: 1110, y: 1480, w: 200, h: 160 };
 var LM = [
-  { id: "bell", x: 1035, y: 890, r: 12, t: "الجرس النحاسي", l: ["يُقرع كل يوم الساعة 18:00 مساءً.", "إعلان نهاية يوم العمل في المدينة.", "تقاطع شارع الخبز وشارع الصفصاف"] },
+  { id: "bell", x: 1035, y: 888, r: 24, t: "الجرس النحاسي", l: ["جرس من النحاس معلّق بين عمودين حديديين، على جزيرة دائرية وسط التقاطع.", "يُقرع كل يوم الساعة 18:00 مساءً: إعلان نهاية يوم العمل في المدينة.", "يمكن قرعه بشدّ حبله، بزر «دقّ الجرس» عند الاقتراب منه.", "تقاطع شارع الخبز وشارع الصفصاف"] },
   { id: "gate", x: GATE_X, y: 95, r: 50, t: "قوس بوابة الصدأ", l: ["قوس حديدي صدئ مكتوب عليه «أهلًا بكم في ثورنفيلد»،", "وقد سقط حرف الألف من أول كلمة فصارت «هلًا».", "آخر محطة للحافلة رقم 9 عند البوابة."] },
   { id: "bridge", x: GATE_X, y: 62, r: 40, t: "جسر الحديد", l: ["جسر حديدي قديم يفصل ثورنفيلد عن العاصمة كاليدور.", "حراس الجسر يفتشون العابرين."] },
   { id: "sky", x: GATE_X, y: 22, r: 600, t: "أبراج كاليدور", l: ["العاصمة الغنية. أبراجها الزجاجية تُرى من كل شارع في ثورنفيلد.", "يسميها سكانها بسخرية: «الظل»."] },
@@ -1694,7 +1695,7 @@ function fieldSpot(rnd, peb) {   // peb: حصاة صغيرة تقترب من أ�
 // هل صورة العنصر موجودة؟ (لو لا، يُرسم الشكل القديم)
 function hasObjImg(id) {
   var it = OUTD && OUTD.items && OUTD.items.filter(function (x) { return x.id == id; })[0];
-  return !!(it && it.img && IMAGES[it.img.other]);
+  return !!(it && (it.px || (it.img && IMAGES[it.img.other])));
 }
 function seasonImg(set) {
   if (!set) return null;

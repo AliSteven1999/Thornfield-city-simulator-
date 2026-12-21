@@ -30394,6 +30394,231 @@ ktLarderTopP = (function (prev) { return function (p, o) {
 }; })(ktLarderTopP);
 FSPR = {}; FUICO2 = {}; KT_ZC = {}; KT_LAYC = {};
 // @@V75_END
+// @@V76_BEGIN
+// ======================================================================
+// ---- v76: آثار الأقدام على الثلج · غسل الحذاء الموحل · ثمرة الورد · أكل الفطر وتسممه ----
+//   آثار الثلج: كل خطوة على ثلج كثافته 30% فأكثر تترك أثرًا منخفضًا (قاعه أغمق وحافته اليمنى لامعة، الضوء من اليمين).
+//     يشكل الأثر ما في القدم: نعل أو جورب أو قدم حافية. ويمحوه تساقط ثلج جديد، ويختفي حين يذوب الثلج تحته.
+//   ثمرة الورد: تُقطف حين تصير برتقالية أو حمراء (من شجيرة 12 ثمرة على الأكثر في السنة)، تلين بعد أيام ثم تجف.
+//   الفطر يُؤكل نيئًا: السام يراكم سمًّا في الجسم، والمتعفن يسمم، والسم يزول ببطء.
+// ======================================================================
+var GSF = [], GSS = { lx: -1e9, ly: -1e9, side: 0 }, GSC = {};
+function gsMask(kind) {   // قناع القدم، الإصبع للأعلى (4 أعمدة × 7 صفوف) · 1 ينخفض الثلج · 2 نقش النعل
+  var R = kind == 2 ? ["XXX.", "XXXX", "XXXX", ".XXX", ".XX.", ".XX.", ".XX."] : ["XXX.", "XXXX", "XXXX", ".XX.", ".XXX", "XXXX", ".XX."], M = [];
+  R.forEach(function (row, y) { M.push([]); for (var x = 0; x < 4; x++) M[y].push(row.charAt(x) == "X" ? (kind == 0 && (y == 1 || y == 5) && x > 0 ? 2 : 1) : 0); });
+  if (kind == 0) { M[0] = [0, 1, 1, 0]; M[6] = [0, 1, 1, 0]; M[3] = [0, 1, 1, 0]; }
+  if (kind == 1) { M[0] = [0, 1, 1, 0]; M[6] = [0, 1, 1, 0]; M[3] = [0, 1, 1, 0]; }
+  return M;
+}
+function gsSpr(kind, r, thin) {   // r: 0 شمال (الإصبع لأعلى) · 1 شرق · 2 جنوب · 3 غرب · thin: 0 ثلج كثيف · 1 ثلج رقيق · 2 وحل
+  var key = kind + "" + r + thin; if (GSC[key]) return GSC[key];
+  var M = gsMask(kind), odd = r % 2, W = odd ? 9 : 6, H = odd ? 6 : 9;
+  function m(x, y) {
+    var u, v; x -= 1; y -= 1;
+    if (r == 0) { u = x; v = y; } else if (r == 2) { u = 3 - x; v = 6 - y; } else if (r == 1) { v = 6 - x; u = y; } else { v = x; u = 3 - y; }
+    return u >= 0 && u < 4 && v >= 0 && v < 7 ? M[v][u] : 0;
+  }
+  var cv = gpxCv(W, H, function (P) {
+    for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) {
+      var q = m(x, y);
+      if (q) {
+        var left = !m(x - 1, y), base = thin == 2 ? [40, 29, 21] : thin ? [150, 164, 140] : [170, 184, 210], dk = thin == 2 ? [26, 18, 13] : thin ? [108, 124, 100] : [120, 138, 172];
+        P(x, y, left || (q == 2 && thin != 1) ? dk : base, 255);
+      } else if (m(x - 1, y)) P(x, y, thin == 2 ? [112, 86, 62] : [252, 253, 255], 235);   // حافة لامعة جهة الشمس
+      else if (m(x, y + 1) && !m(x + 1, y)) P(x, y, thin == 2 ? [70, 54, 40] : [206, 218, 238], 110);   // ظل خفيف للحافة العليا
+    }
+  });
+  return (GSC[key] = cv);
+}
+function gsStep() {
+  if (!player || frozen) return;
+  if (bAt(player.x, player.y)) { GSS.lx = player.x; GSS.ly = player.y; return; }
+  var d = Math.hypot(player.x - GSS.lx, player.y - GSS.ly); if (d < 2.4) return;
+  GSS.lx = player.x; GSS.ly = player.y;
+  var dd = player.dir == "E" ? 1 : player.dir == "S" ? 2 : player.dir == "W" ? 3 : 0;
+  if (GPT.in) {   // المشي في الوحل الطري يحفر آثارًا فيه تبقى يومًا
+    if (gpWet(GPT.in) < 0.3) return; GSS.side = 1 - GSS.side;
+    GSF.push({ x: player.x, y: player.y + 0.5, k: gpFootKind(), d: dd, s: GSS.side, a: 0, th: 0, m: 1 });
+  } else {
+    var sn = groundSnowAt(player.x, player.y); if (sn < 0.3) return;
+    GSS.side = 1 - GSS.side;
+    GSF.push({ x: player.x, y: player.y + 0.5, k: gpFootKind(), d: dd, s: GSS.side, a: 0, th: sn < 0.6 ? 1 : 0 });
+  }
+  if (GSF.length > 240) GSF.splice(0, GSF.length - 240);
+}
+function gsTick(mins) {   // عمر الأثر: يمحوه الثلج الجديد، ويذهب إذا ذاب الثلج تحته
+  if (!GSF.length) return;
+  var f = mins / 900 * (1 + 4 * wxIs("snow") + 9 * wxIs("blizzard") + 0.5 * wxIs("sun")), keep = [];
+  GSF.forEach(function (q) {
+    if (q.m) { var G = gpMudAt(q.x, q.y); q.a += mins / 1800 * (1 + 3 * (wxIs("thunder") + wxIs("drizzle"))) * (G && gpWet(G) < 0.15 ? 2 : 1); if (q.a < 1 && G) keep.push(q); return; }
+    q.a += f; if (q.a < 1 && groundSnowAt(q.x, q.y) >= 0.12) keep.push(q);
+  });
+  GSF = keep;
+}
+function gsDraw(vx0, vy0, vx1, vy1) {
+  if (!GSF.length) return;
+  var sm = ctx.imageSmoothingEnabled, a0 = ctx.globalAlpha; ctx.imageSmoothingEnabled = false;
+  GSF.forEach(function (q) {
+    if (q.x < vx0 - 4 || q.x > vx1 + 4 || q.y < vy0 - 4 || q.y > vy1 + 4) return;
+    var sn = groundSnowAt(q.x, q.y); if (q.m ? sn > 0.5 : sn < 0.12) return;
+    var c = gsSpr(q.k, q.d, q.m ? 2 : sn < 0.6 ? 1 : 0), off = q.d % 2 ? (q.s ? -0.7 : 0.7) : 0, offx = q.d % 2 ? 0 : (q.s ? -0.7 : 0.7);
+    ctx.globalAlpha = a0 * Math.min(1, (1 - q.a) * 1.6) * (q.m ? 0.9 : Math.min(1, sn * 1.6));
+    ctx.drawImage(c, q.x + offx - c.width / 8, q.y + off - c.height / 8, c.width / 4, c.height / 4);
+  });
+  ctx.globalAlpha = a0; ctx.imageSmoothingEnabled = sm;
+}
+var _drawGroundObjsGS = drawGroundObjs;
+drawGroundObjs = function (vt, vx0, vy0, vx1, vy1) { _drawGroundObjsGS.apply(this, arguments); gsDraw(vx0, vy0, vx1, vy1); };
+var _updGS = update;
+update = function (dt) { _updGS(dt); try { gsStep(); } catch (e) {} };
+// ---- غسل الحذاء والقدمين ----
+function gsWashShoe(src) {
+  var s = FUST[PS.eq.shoes]; if (!s || !(s.mud > 0.05)) return;
+  var v = Math.min(src.ml, 200); if (v < 30) { log("ما فيه ماء كفاية."); return; }
+  src.use(v); fuSnd("pour"); plAdvance(1.5); plActT = 0; plHudT = 0;
+  var m0 = s.mud; s.mud = Math.max(0, s.mud * (v >= 120 ? 0.08 : 0.35)); if ((s.mud < 0.05)) s.mud = 0; s.mudW = 0; FUICO2 = {};
+  log(s.mud < 0.05 ? "ستيفن صب الماء على حذائه وفركه بيده، فنزل الطين عن النعل وسال ماؤه بنيًّا. الحذاء نظيف الآن." : "ستيفن غسل حذاءه بالماء، وبقي الطين في ثنايا النعل.");
+}
+function gsWashFeet(src) {
+  if (!(FUS.ftMud > 0.05)) return;
+  var v = Math.min(src.ml, 150); if (v < 30) { log("ما فيه ماء كفاية."); return; }
+  src.use(v); fuSnd("pour"); plAdvance(1.5); plActT = 0; plHudT = 0;
+  FUS.ftMud = v >= 100 ? 0 : FUS.ftMud * 0.4; if (FUS.ftMud < 0.05) FUS.ftMud = 0;
+  log(FUS.ftMud ? "ستيفن سكب ماء على قدميه، وبقي طين بين أصابعه." : "ستيفن غسل قدميه الحافيتين بالماء فصارتا نظيفتين.");
+}
+function gsSnowRub() {
+  var s = FUST[PS.eq.shoes]; if (!s) return;
+  var m0 = s.mud; s.mud = Math.max(0, s.mud * ((s.mudW || 0) > 0.3 ? 0.35 : 0.6)); s.mudW = Math.max(0, (s.mudW || 0) * 0.5); FUICO2 = {}; plAdvance(1); plActT = 0; plHudT = 0;
+  log(m0 > s.mud + 0.3 ? "ستيفن حكّ حذاءه بالثلج، فتفتّت الطين ونزل أكثره." : "ستيفن حكّ حذاءه بالثلج فنزل بعض الطين وبقي أكثره ملتصقًا.");
+}
+var _plActGS = plActions;
+plActions = function () {
+  var a = _plActGS(), out = player && !bAt(player.x, player.y), sh = PS.eq.shoes && FUST[PS.eq.shoes], ws = pl5Water();
+  if (out && !GPT.in && sh && sh.mud > 0.05 && ws) a.push(["اغسل الحذاء بالماء", function () { var w2 = pl5Water(); if (w2) gsWashShoe(w2); }, ws.ml < 30, "drop"]);
+  if (out && !GPT.in && !PS.eq.shoes && FUS.ftMud > 0.05 && ws) a.push(["اغسل القدمين بالماء", function () { var w2 = pl5Water(); if (w2) gsWashFeet(w2); }, ws.ml < 30, "drop"]);
+  if (out && !GPT.in && sh && sh.mud > 0.15 && groundSnowAt(player.x, player.y) > 0.5) a.push(["احكك الحذاء بالثلج", gsSnowRub, false, null]);
+  return a;
+};
+// ---- ثمرة الورد ----
+FUVOL.hip = 0.3;
+var HIPIT = fuIt("fl_hip", "hip", "ثمرة الورد", "#d8402a", 40, { info: "ثمرة حمراء بيضاوية من الورد البري، قشرتها لامعة وفي طرفها بقايا الكأس. لحمها حامض حلو وغنيّ بفيتامين سي، وداخلها بذور تغطيها شعيرات مهيّجة تحكّ الفم. تلين بعد أيام وتجف إن تُركت.", size: 1 });
+var RH = {};   // ما قُطف من كل شجيرة ورد (بالترتيب في FL)
+function hipFresh(id) { var a = (FUST[id] || {}).ag || 0; return a < 4320 ? 0 : a < 14400 ? 1 : 2; }   // 0 صلبة · 1 ليّنة حلوة · 2 جافة
+var HIPFN = ["صلبة", "ليّنة", "جافة"];
+function hipFreeId() { for (var i = 0; i < HIPIT.length; i++) if (!hmWhere(HIPIT[i]) && !FUGONE[HIPIT[i]]) return HIPIT[i]; return null; }
+function hipNear() {
+  if (!player || bAt(player.x, player.y)) return null;
+  var D = flD(), best = null, bd = 9;
+  FL.forEach(function (p, i) {
+    if (p.sp != "rose") return; var h = flRoseHip(p, D); if (h != 2 && h != 3) return;
+    if ((RH[i] || 0) >= 12) return; var d = Math.hypot(p.x - player.x, p.y - 1 - player.y); if (d < bd) { bd = d; best = i; }
+  });
+  return best;
+}
+function hipPick(i) {
+  var h = plFreeHand(); if (!h) { log("يدا ستيفن ممتلئتان."); return; }
+  var id = hipFreeId(); if (!id) { log("مع ستيفن من ثمر الورد ما يكفي."); return; }
+  var p = FL[i], ripe = flRoseHip(p, flD()) == 3, st = fuSt(id); st.pk = 1; st.ag = ripe ? 0 : -1500; st.ripe = ripe ? 1 : 0;
+  RH[i] = (RH[i] || 0) + 1; try { fuClearCache(id); } catch (e) {} FUICO2 = {};
+  var inH = null; ["R", "L"].forEach(function (q) { var t = PS.hands[q]; if (!inH && t && PKDEF[t.id] && PKDEF[t.id].item == "fl_hip" && fuCanStack(t.id) && fuStk(t.id).length < 12) inH = q; });
+  if (inH) { var T = fuSt(PS.hands[inH].id); (T.stk = T.stk || []).push(id); } else PS.hands[h] = { key: "fl_hip", id: id };
+  plAdvance(0.5); log("ستيفن قطف ثمرة " + (ripe ? "حمراء ناضجة" : "برتقالية لم تنضج بعد") + " من شجيرة الورد من بين الشوك" + (RH[i] >= 12 ? " (آخر ما عليها هذه السنة)." : ".")); plHudT = 0; plActT = 0;
+}
+function hipEat(h) {
+  var it = PS.hands[h]; if (!it) return; var id = ktHandPop(h), f = hipFresh(id), rp = (FUST[id] || {}).ripe;
+  FUGONE[id] = 1; delete FUST[id]; FUICO2 = {}; plAdvance(0.4); fuSnd("paper");
+  PS.hunger = pClamp(PS.hunger + (f == 1 ? 1.3 : f == 2 ? 0.7 : 0.9)); PS.thirst = pClamp(PS.thirst - (f == 2 ? 0.5 : 0));
+  log(f == 1 ? "أكل ستيفن ثمرة ورد ليّنة، حلوة حامضة طرية، وحكّت شعيرات بذورها لسانه قليلًا." : f == 2 ? "قضم ستيفن ثمرة ورد جافة، قاسية مجعدة، حلاوتها مركّزة، وبذورها تصرّ بين أسنانه." : rp ? "عضّ ستيفن ثمرة ورد صلبة حامضة. فركت شعيرات البذور فمه فبصق البذور." : "عضّ ستيفن ثمرة ورد لم تنضج، عفصة مرّة، وكان داخلها شعيرات تحكّ.");
+  buildMenu("fu");
+}
+var _plActHIP = plActions;
+plActions = function () {
+  var a = _plActHIP(), i = hipNear();
+  if (i != null) a.push(["اقطف ثمرة ورد", function () { var j = hipNear(); if (j != null) hipPick(j); }, !plFreeHand() && !["R", "L"].some(function (q) { var t = PS.hands[q]; return t && PKDEF[t.id] && PKDEF[t.id].item == "fl_hip" && fuCanStack(t.id); }), null]);
+  ["R", "L"].forEach(function (h) { var t = PS.hands[h]; if (t && PKDEF[t.id] && PKDEF[t.id].item == "fl_hip") a.push(["كُل ثمرة ورد" + (a.some(function (z) { return z[0].indexOf("كُل ثمرة ورد") == 0; }) ? " (اليد الأخرى)" : ""), function () { hipEat(h); }, false, "food"]); });
+  return a;
+};
+var _fuItNameHIP = fuItName;
+fuItName = function (id) { var d = PKDEF[id]; if (d && d.item == "fl_hip") { var s = FUST[id] || {}, n = "ثمرة الورد (" + HIPFN[hipFresh(id)] + (s.ripe ? "" : " · لم تنضج") + ")"; return n; } return _fuItNameHIP(id); };
+var HIPIC = {};
+function hipIcon(f, ripe) {
+  var key = f + "" + ripe; if (HIPIC[key]) return HIPIC[key];
+  var R = f == 2 ? [[62, 34, 24], [96, 54, 34], [128, 78, 46], [158, 104, 62]] : f == 1 ? [[104, 24, 24], [148, 34, 30], [186, 52, 38], [214, 86, 58]] : ripe ? [[120, 26, 22], [168, 38, 28], [208, 58, 36], [236, 98, 62]] : [[146, 62, 24], [190, 92, 34], [226, 130, 52], [246, 172, 90]];
+  var cv = icCv(12, 13, function (P, A) {
+    icEll(P, A, 6, 7.6, 4.3, 5.2, R, {});
+    if (f == 2) { for (var k = 0; k < 7; k++) P(3 + (k * 5) % 7, 4 + (k * 3) % 8, R[0]); }
+    else { P(4, 5, [255, 214, 200]); P(4, 6, f == 1 ? [240, 150, 130] : [255, 190, 170]); }
+    var G = [[44, 70, 34], [86, 112, 50]];
+    P(6, 2, G[0]); P(5, 2, G[0]); P(7, 2, G[0]); P(6, 1, G[1]); P(6, 3, G[0]); P(4, 3, G[1]); P(8, 3, G[1]);
+    P(8, 0, [96, 120, 54]); P(7, 1, [96, 120, 54]);
+  });
+  return (HIPIC[key] = icFinish(cv));
+}
+var _fuIcoHIP = fuIco;
+fuIco = function (id) { var d = PKDEF[id]; if (d && d.item == "fl_hip") return hipIcon(hipFresh(id), (FUST[id] || {}).ripe ? 1 : 0); return _fuIcoHIP(id); };
+var _fuIconHIP = fuIcon;
+fuIcon = function (key) { return key == "fl_hip" ? hipIcon(0, 1) : _fuIconHIP(key); };
+var _fuSigHIP = fuSig;
+fuSig = function (id) { var d = PKDEF[id], b = _fuSigHIP(id); return d && d.item == "fl_hip" ? b + "h" + hipFresh(id) + ((FUST[id] || {}).ripe ? "r" : "") : b; };
+function hipAge(mins) {
+  if (flD() < 20 && Object.keys(RH).length) RH = {};   // سنة جديدة: تعقد الشجيرات ثمارًا جديدة
+  HIPIT.forEach(function (id) {
+    var st = FUST[id]; if (!st || !st.pk) return; var w = hmWhere(id); if (!w) return;
+    var pos = prItemPos(id), T = pos && typeof tempAt == "function" ? tempAt(pos.x, pos.y) : 18, f0 = hipFresh(id);
+    st.ag += mins * Math.max(0.3, Math.min(2, 0.6 + (T - 6) / 20));
+    if (hipFresh(id) != f0) { try { fuClearCache(id); } catch (e) {} FUICO2 = {}; if (w == "hand") log("ثمرة الورد في يد ستيفن صارت " + HIPFN[hipFresh(id)] + "."); }
+  });
+}
+// ---- أكل الفطر والتسمم ----
+var GTX = { v: 0, st: 0, acc: 0 };
+var MSEAT = { field: [3, 0], ink: [2.2, 0], oyster: [2.8, 0], roll: [2.4, 38] };   // [شبع، سم لكل فطرة]
+function msEat(h) {
+  var it = PS.hands[h]; if (!it) return; var d0 = PKDEF[it.id], k = d0 && msKeyOfItem(d0.item); if (!k) return;
+  var id = ktHandPop(h), f = msFresh(id), E = MSEAT[k], tx = E[1], hg = E[0], msg;
+  FUGONE[id] = 1; delete FUST[id]; FUICO2 = {}; plAdvance(0.5); fuSnd("paper");
+  if (k == "ink") { if (f == 2) { hg = 0; tx = 0; msg = "فطر الحبر ذاب سائلًا أسود ما بقي منه شيء يؤكل؛ لحس ستيفن حبره من يده فكان مرًّا معدنيًّا."; tx = 6; } else if (f == 1) { tx = 10; msg = "أكل ستيفن فطر الحبر وهو يذوب حبرًا، طعمه مائي مرّ وبقي لسانه أسود."; } else msg = "أكل ستيفن فطر الحبر الصغير نيئًا. طري كالحليب، قليل الطعم."; }
+  else if (f == 2) { tx += 26; msg = "أكل ستيفن فطرة متعفنة عليها عفن أبيض. رائحتها نتنة وطعمها فاسد، وبصق ما في فمه."; hg = 0.5; }
+  else if (f == 1) { tx += 5; msg = "أكل ستيفن " + MSP[k].name + " الذابل، طعمه مطاطي مائل للحموضة."; hg *= 0.7; }
+  else msg = k == "field" ? "أكل ستيفن فطر الحقل نيئًا. مقرمش قليلًا، طعم ترابي حلو، وخياشيمه الوردية جافة." : k == "oyster" ? "أكل ستيفن فطر المحار نيئًا. رفوفه قاسية مطاطية، طعم خفيف يشبه البحر." : "أكل ستيفن الفطر البني. طعمه لطيف حلو يشبه الجوز… ولا شيء يدل على سمّه.";
+  PS.hunger = pClamp(PS.hunger + hg); if (tx) { GTX.v = Math.min(160, GTX.v + tx); plHudT = 0; }
+  log(msg + (hg ? " الشبع +" + (Math.round(hg * 10) / 10) + "." : ""));
+  buildMenu("fu");
+}
+var _plActMSE = plActions;
+plActions = function () {
+  var a = _plActMSE(), seen = {};
+  ["R", "L"].forEach(function (h) { var t = PS.hands[h]; if (!t || !PKDEF[t.id]) return; var k = msKeyOfItem(PKDEF[t.id].item); if (!k) return;
+    var lbl = "كُل " + MSP[k].name + (seen[k] ? " (اليد الأخرى)" : ""); seen[k] = 1; a.push([lbl, function () { msEat(h); }, false, "food"]); });
+  return a;
+};
+function gtxTick(mins) {
+  if (GTX.v <= 0) { GTX.v = 0; if (GTX.st) { GTX.st = 0; gtxInj(0); log("زال أثر السم من جسم ستيفن، وهدأ بطنه."); } return; }
+  var v0 = GTX.v; GTX.v = Math.max(0, GTX.v - mins * 0.012);
+  var st = GTX.v >= 110 ? 4 : GTX.v >= 70 ? 3 : GTX.v >= 40 ? 2 : GTX.v >= 15 ? 1 : 0;
+  if (st > GTX.st) log(st == 1 ? "ستيفن يحس بغثيان خفيف ودوار في رأسه… ربما أكل شيئًا لا يناسبه." : st == 2 ? "ألم يعتصر معدة ستيفن، ويتصبب عرقًا باردًا. تسمم الطعام يشتد." : st == 3 ? "ستيفن يتقيأ، وجسمه يرتجف من الضعف. السم في دمه يتراكم." : "ستيفن بالكاد يقف، قيء متواصل وجفاف شديد وشحوب. يحتاج طبيبًا فورًا.");
+  if (st >= 2 && GTX.st < 2) gtxInj(st == 2 ? 24 : 40); else if (st < 2 && GTX.st >= 2) gtxInj(0); else if (st >= 2) gtxInj(st == 2 ? 24 : st == 3 ? 40 : 60);
+  GTX.st = st;
+  if (st >= 1) PS.energy = Math.max(0, PS.energy - mins * 0.02 * st);
+  if (st >= 3) { GTX.acc += mins; if (GTX.acc >= 180) { GTX.acc = 0; PS.hunger = Math.max(0, PS.hunger - 22); PS.thirst = Math.max(0, PS.thirst - 14); log("ستيفن تقيأ ما في معدته، وصار أجوع وأعطش."); } }
+  if (st >= 4) PS.blood = Math.max(0, PS.blood - mins * 0.03);
+}
+function gtxInj(sev) {
+  var L = PS.injuries, j = null, i; for (i = 0; i < L.length; i++) if (L[i].tx) { j = L[i]; break; }
+  if (!sev) { if (j) L.splice(L.indexOf(j), 1); plHudT = 0; return; }
+  if (!j) { L.push({ part: "المعدة", type: "تسمم", sev: sev, bleed: 0, tx: 1 }); plHudT = 0; } else j.sev = sev;
+}
+// ---- الساعة والحفظ ----
+var _flTickGS = flTick;
+flTick = function (mins) { _flTickGS(mins); if (mins < 120) { gsTick(mins); hipAge(mins); gtxTick(mins); } else { gsTick(mins); hipAge(mins); var n = Math.min(40, Math.ceil(mins / 30)); for (var i = 0; i < n; i++) gtxTick(mins / n); } };
+var _fuSaveGS = fuSave;
+fuSave = function () { var s = _fuSaveGS(); s.v76 = { f: GSF.map(function (q) { return [Math.round(q.x * 10) / 10, Math.round(q.y * 10) / 10, q.k, q.d, q.s, Math.round(q.a * 100) / 100, q.th, q.m ? 1 : 0]; }), rh: RH, tx: Math.round(GTX.v * 10) / 10 }; return s; };
+var _fuLoadGS = fuLoad;
+fuLoad = function (d) {
+  _fuLoadGS(d); GSF = []; RH = {}; GTX.v = 0; GTX.st = 0; if (!d || !d.v76) return;
+  GSF = (d.v76.f || []).map(function (q) { return { x: q[0], y: q[1], k: q[2], d: q[3], s: q[4], a: q[5], th: q[6], m: q[7] ? 1 : 0 }; });
+  RH = d.v76.rh || {}; GTX.v = +d.v76.tx || 0; GTX.st = GTX.v >= 110 ? 4 : GTX.v >= 70 ? 3 : GTX.v >= 40 ? 2 : GTX.v >= 15 ? 1 : 0;
+};
+// @@V76_END
 `;
 
 const PAGE_CSS = `#joy{position:fixed;left:18px;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);width:104px;height:104px;border-radius:50%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.3);z-index:15;touch-action:none}

@@ -32807,18 +32807,33 @@ function flExpose(gm) {
   acc("flFew", !bIn && !cov && To < 10 && !PS.wear && fuWarmth() < 11, To < 4 ? 1.5 : 1, "ملابس خفيفة في البرد");
   if (!FUS.flBath && !FUS.flInN && !FUS.flOutN && !FUS.flFew) FL_WARN = 0;
 }
+// ---- الشفاء: حين يكتمل عمر المرض، ثم مناعة يومين ----
+function flHeal() {
+  var over = FUS.flAge - FUS.flInc - FUS.flLen; if (!FUS.flT || over < 0) return false;
+  FUS.flT = 0; FUS.flMuc = 0; FUS.flImm = Math.max(0, 2880 - over); log("تعافى ستيفن من الزكام. عاد يتنفس من أنفه بحرية."); plHudT = 0; plActT = 0; return true;
+}
+// التقويم: الأيام المتخطاة تمضي من عمر المرض والمناعة. والسنة دائرة: اختيار يوم أسبق معناه السنة التالية
+setDate = (function (prev) { return function () {
+  var t0 = absMin(), r = prev.apply(this, arguments), dl = absMin() - t0; if (dl < 0) dl += YEAR_DAYS * 1440;
+  FL_LAST = absMin(); if (!dl) return r;
+  FUS.flBath = FUS.flInN = FUS.flOutN = FUS.flFew = 0;
+  if (FUS.flT) { FUS.flAge += dl; flHeal(); } else FUS.flImm = Math.max(0, FUS.flImm - dl);
+  return r;
+}; })(setDate);
+fuLoad = (function (prev) { return function (d) { prev(d); FL_LAST = null; }; })(fuLoad);
 // ---- التحديث ----
 plTick = (function (prev) { return function (dt, moved) {
   prev(dt, moved);
   var now = absMin(), gm = FL_LAST == null ? 0 : now - FL_LAST; FL_LAST = now;
-  if (gm < 0 || gm > 960) gm = 0;   // تغيير التاريخ من الإعدادات لا يُحسب
+  if (gm < -YEAR_DAYS * 720) gm += YEAR_DAYS * 1440;   // آخر السنة إلى أولها
+  if (gm < 0 || gm > 1440) gm = 0;   // إرجاع الساعة لا يُحسب، والتقويم يحسبه setDate أدناه
   if (gm) { flExpose(gm); if (FUS.flImm > 0) FUS.flImm = Math.max(0, FUS.flImm - gm); }
   FL_FX = Math.max(0, FL_FX - dt); FL_SNZ = Math.max(0, FL_SNZ - dt);
   FL_DROPS.forEach(function (q) { q.t += dt; q.x += q.vx * dt; q.y += q.vy * dt; q.vy += 16 * dt; q.vx *= 1 - 2 * dt; });
   FL_DROPS = FL_DROPS.filter(function (q) { return q.t < 0.55; });
   if (!FUS.flT) return;
   var was = FUS.flAge - FUS.flInc; FUS.flAge += gm;
-  if (FUS.flAge - FUS.flInc >= FUS.flLen) { FUS.flT = 0; FUS.flMuc = 0; FUS.flImm = 2880; log("تعافى ستيفن من الزكام. عاد يتنفس من أنفه بحرية."); plHudT = 0; plActT = 0; return; }
+  if (flHeal()) return;
   var s = flSt(); if (!s) return;
   if (was < 0) { flSnd("throat"); log("استيقظ الزكام: حلق ستيفن يحرقه ويخزه عند البلع."); FL_SNZ = 0; FL_COU = 50; FL_SNF = 20; }
   if (was < 600 && was >= 0 && FUS.flAge - FUS.flInc >= 600) log("اشتد الزكام: رأسه ثقيل، وأنفه مسدود، وجسمه يقشعر وحرارته ترتفع.");

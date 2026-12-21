@@ -32667,6 +32667,217 @@ KA.doll.draw = function (p, id) {
   p.E(-0.45, -6.0, 0.2, 0.24, "#2a2026"); p.E(0.45, -6.0, 0.2, 0.24, "#2a2026"); p.R(-0.5, -6.1, f, f, "#ffffff"); p.R(0.4, -6.1, f, f, "#ffffff"); p.E(-0.8, -5.5, 0.22, 0.12, "#f4a0a8"); p.E(0.8, -5.5, 0.22, 0.12, "#f4a0a8"); p.R(-0.2, -5.3, 0.4, f, "#c8506a");
 };
 // @@V85_END
+// @@V87_BEGIN
+// ======================================================================
+// ---------- v87: الزكام: التعرض للبرد، الحضانة، الأعراض، المخاط والمنديل ----------
+// ======================================================================
+//   كل الأزمنة بدقائق اللعبة (5 ثوان = دقيقة). «الشتاء» هنا معناه حرارة منخفضة، لا اسم الفصل.
+//   الأسباب: ماء بارد في جو بارد · عريٌ داخل البيت 5 ساعات · عريٌ خارجه ساعتين · ملابس خفيفة في البرد خارجًا مدة طويلة.
+//   البرد لا يصنع الفيروس، لكنه يضيّق أوعية الأنف فتضعف مقاومته (تجربة تبريد القدمين، جونسون وإكلز 2005).
+var FL_NEED = { flBath: 4, flInN: 300, flOutN: 120, flFew: 90 };
+FUS.flT = 0; FUS.flAge = 0; FUS.flInc = 0; FUS.flLen = 0; FUS.flImm = 0;
+FUS.flBath = 0; FUS.flInN = 0; FUS.flOutN = 0; FUS.flFew = 0;
+FUS.flMuc = 0; FUS.flSide = 3; FUS.flSideT = 0;
+var FL_LAST = null, FL_SNZ = 0, FL_COU = 0, FL_SNF = 0, FL_FX = 0, FL_DRIP = 0, FL_WARN = 0, FL_DROPS = [], FL_OV = null, FL_OVT = 0;
+function flNaked() { return !PS.wear && !PS.eq.top.length && !PS.eq.bot.length; }
+// مرحلة المرض: null (سليم أو في الحضانة) أو { n: اسمها, v: شدتها 0..1, i: 1 بداية 2 ذروة 3 تعافٍ }
+function flSt() {
+  if (!FUS.flT) return null; var s = FUS.flAge - FUS.flInc; if (s < 0) return null;
+  if (s < 600) return { i: 1, n: "بدايته", v: 0.3 + 0.5 * s / 600 };
+  if (s < Math.max(1800, FUS.flLen * 0.62)) return { i: 2, n: "ذروته", v: 1 };
+  var a = Math.max(1800, FUS.flLen * 0.62); return { i: 3, n: "آخره", v: Math.max(0.15, 0.8 * (1 - (s - a) / Math.max(1, FUS.flLen - a))) };
+}
+function flRunny() { return !!flSt() && FUS.flMuc > 0.3; }
+function flSideTxt() { return FUS.flSide == 1 ? "فتحة الأنف اليسرى" : (FUS.flSide == 2 ? "فتحة الأنف اليمنى" : "فتحتي الأنف كلتيهما"); }
+function flThroat() { var s = flSt(); return !s ? 0 : (s.i == 1 ? s.v : (s.i == 2 ? 0.75 : 0.25)); }
+// ---- الأصوات (مولّدة) ----
+function flSnd(k) {
+  if (!SND.ctx || !SND.on) return;
+  var t = SND.ctx.currentTime + 0.02;
+  try {
+    if (k == "sneeze") { // آه... آه... ثم عطسة
+      sTone(t, 0.22, 330, 420, 0.05, "sawtooth", 0.08); sNoise(t, 0.22, "bandpass", 900, 2, 0.05, 0.1);
+      sTone(t + 0.3, 0.3, 360, 540, 0.07, "sawtooth", 0.14); sNoise(t + 0.3, 0.3, "bandpass", 1100, 2, 0.08, 0.16);
+      sNoise(t + 0.66, 0.26, "highpass", 1900, 0.7, 0.6, 0.006); sNoise(t + 0.66, 0.34, "bandpass", 800, 1, 0.35, 0.008); sTone(t + 0.68, 0.24, 620, 190, 0.11, "sawtooth", 0.008);
+    } else if (k == "cough") {
+      for (var i = 0; i < 2; i++) { sNoise(t + i * 0.3, 0.16, "bandpass", 520 - i * 70, 1.3, 0.5 - i * 0.12, 0.008); sTone(t + i * 0.3, 0.13, 230, 120, 0.09, "sawtooth", 0.006); }
+    } else if (k == "sniff") { sNoise(t, 0.28, "bandpass", 2300, 2.5, 0.14, 0.18); sNoise(t + 0.34, 0.2, "bandpass", 2700, 2.5, 0.09, 0.12); }
+    else if (k == "throat") { sTone(t, 0.14, 150, 120, 0.09, "sawtooth", 0.02); sNoise(t, 0.14, "lowpass", 600, 1, 0.2, 0.02); sTone(t + 0.2, 0.2, 170, 110, 0.1, "sawtooth", 0.02); sNoise(t + 0.2, 0.2, "lowpass", 700, 1, 0.22, 0.02); }
+    else if (k == "blow") { sNoise(t, 0.55, "bandpass", 700, 1.2, 0.3, 0.06); sTone(t, 0.5, 260, 210, 0.04, "square", 0.05); }
+    else if (k == "chatter") { for (var j = 0; j < 9; j++) sNoise(t + j * 0.065, 0.02, "highpass", 2800, 2, 0.12, 0.001); }
+  } catch (e) {}
+}
+// ---- من يسمع العطسة يشمّته ----
+function flBless() {
+  if (typeof NV == "undefined" || typeof nvSay != "function") return;
+  var said = 0;
+  Object.keys(NV).forEach(function (n) {
+    var S = NV[n]; if (said || !S || S.away || S.e.asleep || !nvNearP(S) || !nvCan(S, "flBless", 45)) return;
+    var par = n == "كريم نجيم" || n == "ليلى نجيم";
+    nvSay(S, par ? (FUS.flAge - FUS.flInc > 600 ? "يرحمك الله يا بني. تدثّر جيدًا." : "يرحمك الله يا بني.") : "يرحمك الله!", 0); said = 1;
+  });
+  if (said) log("ردّ ستيفن بصوت مبحوح: يهديكم الله ويصلح بالكم.");
+}
+function flSneeze() {
+  flSnd("sneeze"); FL_FX = 1.5;
+  var tis = null; ["R", "L"].forEach(function (h) { var it = PS.hands[h]; if (!tis && it && fuIK(it.id) == "tissuef" && !(FUST[it.id] || {}).used && !fuStk(it.id).length) tis = it.id; });
+  setTimeout(function () {
+    PS.blinkA = 1; FL_SNZ = 0.45;
+    for (var i = 0; i < 16 && !tis; i++) FL_DROPS.push({ x: player.x, y: player.y - 15, vx: (Math.random() - 0.5) * 9 + (player.dir == "E" ? 6 : (player.dir == "W" ? -6 : 0)), vy: (player.dir == "N" ? -5 : 1) + Math.random() * 4 - 2, t: 0 });
+    if (tis) { fuSt(tis).used = 1; FUS.flMuc = 0.1; FUICO2 = {}; log("عطس ستيفن في المنديل فصار منديلًا مستعملًا."); }
+    else { FUS.flMuc = Math.min(1, FUS.flMuc + 0.22); FUS.hDirty = 1; log("عطس ستيفن في كفّيه… يداه تحتاجان إلى غسل."); }
+    PS.energy = Math.max(0, PS.energy - 0.4); flBless(); plHudT = 0; plActT = 0;
+  }, 660);
+}
+// ---- مسح المخاط ----
+function flWipe(id) {
+  fuSt(id).used = 1; flSnd("blow"); FUS.flMuc = 0; FL_DRIP = 0; FUICO2 = {}; plAdvance(1); plHudT = 0; plActT = 0;
+  log("مسح ستيفن المخاط ونفخ أنفه. صار المنديل منديلًا مستعملًا، ومكانه سلة المهملات.");
+}
+function flSleeve() {
+  var t = PS.eq.top, id = t.length ? t[t.length - 1] : null; flSnd("sniff"); FUS.flMuc = 0.25; FL_DRIP = 0;
+  if (id) { var s = fuSt(id); s.dirt = Math.min(1, (s.dirt || 0) + 0.12); FUICO2 = {}; log("مسح ستيفن أنفه بكمّه… اتسخ الكمّ. المنديل أنظف."); }
+  else { FUS.hDirty = 1; log("مسح ستيفن أنفه بظاهر يده… يده تحتاج إلى غسل."); }
+  plAdvance(0.5); plHudT = 0; plActT = 0;
+}
+// ---- التقاط العدوى ----
+function flCatch(why) {
+  if (FUS.flT) {
+    if (!flSt() || FUS.flLen >= 4320) return;
+    FUS.flLen = Math.min(4320, FUS.flLen + 360); log("زاد البرد زكام ستيفن سوءًا (" + why + ")، وسيطول مرضه."); return;
+  }
+  if (FUS.flImm > 0) return;
+  FUS.flT = 1; FUS.flAge = 0; FUS.flInc = 150 + Math.round(Math.random() * 120); FUS.flLen = 2640 + Math.round(Math.random() * 600); FUS.flMuc = 0;
+  log("سرت قشعريرة في جسم ستيفن (" + why + ")… ربما التقط بردًا.");
+}
+function flExpose(gm) {
+  var bIn = bAt(player.x, player.y), To = tempOut(player.x, player.y), Ta = tempAt(player.x, player.y), cov = kkCovered();
+  var shw = FUS.shw && hmInShower(), nk = flNaked() && !cov && !shw && player.pose != "shower";
+  function acc(k, on, rate, why) {
+    if (on) FUS[k] += gm * rate; else FUS[k] = Math.max(0, FUS[k] - gm * (cov ? 2 : 0.5));
+    if (FUS[k] >= FL_NEED[k]) { FUS[k] = 0; flCatch(why); }
+    else if (on && !FUS.flT && !(FUS.flImm > 0) && FL_WARN != k && FUS[k] > 0.6 * FL_NEED[k]) { FL_WARN = k; flSnd("chatter"); log("ستيفن يشعر بأن البرد ينفذ إلى عظامه. إن استمر هكذا فقد يُصاب بالزكام."); }
+  }
+  acc("flBath", shw && hm8WaterT() < 20 && To < 14, 1, "الاستحمام بماء بارد في جو بارد");
+  acc("flInN", !!bIn && nk && Ta < 24, 1, "البقاء عاريًا داخل البيت ساعات");
+  acc("flOutN", !bIn && nk && To < 22, 1, "البقاء عاريًا في الخارج");
+  acc("flFew", !bIn && !cov && To < 10 && !PS.wear && fuWarmth() < 11, To < 4 ? 1.5 : 1, "ملابس خفيفة في البرد");
+  if (!FUS.flBath && !FUS.flInN && !FUS.flOutN && !FUS.flFew) FL_WARN = 0;
+}
+// ---- التحديث ----
+plTick = (function (prev) { return function (dt, moved) {
+  prev(dt, moved);
+  var now = absMin(), gm = FL_LAST == null ? 0 : now - FL_LAST; FL_LAST = now;
+  if (gm < 0 || gm > 960) gm = 0;   // تغيير التاريخ من الإعدادات لا يُحسب
+  if (gm) { flExpose(gm); if (FUS.flImm > 0) FUS.flImm = Math.max(0, FUS.flImm - gm); }
+  FL_FX = Math.max(0, FL_FX - dt); FL_SNZ = Math.max(0, FL_SNZ - dt);
+  FL_DROPS.forEach(function (q) { q.t += dt; q.x += q.vx * dt; q.y += q.vy * dt; q.vy += 16 * dt; q.vx *= 1 - 2 * dt; });
+  FL_DROPS = FL_DROPS.filter(function (q) { return q.t < 0.55; });
+  if (!FUS.flT) return;
+  var was = FUS.flAge - FUS.flInc; FUS.flAge += gm;
+  if (FUS.flAge - FUS.flInc >= FUS.flLen) { FUS.flT = 0; FUS.flMuc = 0; FUS.flImm = 2880; log("تعافى ستيفن من الزكام. عاد يتنفس من أنفه بحرية."); plHudT = 0; plActT = 0; return; }
+  var s = flSt(); if (!s) return;
+  if (was < 0) { flSnd("throat"); log("استيقظ الزكام: حلق ستيفن يحرقه ويخزه عند البلع."); FL_SNZ = 0; FL_COU = 50; FL_SNF = 20; }
+  if (was < 600 && was >= 0 && FUS.flAge - FUS.flInc >= 600) log("اشتد الزكام: رأسه ثقيل، وأنفه مسدود، وجسمه يقشعر وحرارته ترتفع.");
+  // جانب السيلان يتبدل (دورة الأنف)، وفي الذروة يغلب أن ينسد الجانبان
+  if (FUS.flAge >= FUS.flSideT) { FUS.flSideT = FUS.flAge + 70 + Math.random() * 100; FUS.flSide = s.i == 2 && Math.random() < 0.6 ? 3 : 1 + Math.floor(Math.random() * (s.i == 2 ? 3 : 2)); plHudT = 0; }
+  var hot = FUS.shw && hmInShower() && hm8WaterT() > 30;
+  if (hot) FUS.flMuc = Math.max(0.1, FUS.flMuc - gm * 0.1);   // بخار الدش الحار يفتح الأنف مؤقتًا
+  else FUS.flMuc = Math.min(1, FUS.flMuc + gm * 0.012 * s.v);
+  // القشعريرة: موجات، ويخففها اللبس الدافئ والغطاء
+  if (s.i < 3 || s.v > 0.5) {
+    var warm = kkCovered() || fuWarmth() >= 16, fl = s.v * (warm ? 0.14 : 0.45) * Math.max(0, Math.sin(FUS.flAge / 9));
+    if (fl > PS.cold) { if (PS.cold < 0.2 && fl > 0.2 && Math.random() < 0.02) flSnd("chatter"); PS.cold = fl; player.shiv = PS.cold; }
+  }
+  // الحمى خفيفة: ترفع حرارة اللب، وتزيد العطش، وتهدّ الطاقة
+  var fev = s.i == 2 ? 1 : (s.i == 1 ? 0.3 * s.v : 0.25 * s.v);
+  FUS.core += fev * Math.min(1, gm / 20);
+  PS.thirst = pClamp(PS.thirst - PRATE.thirst * gm * 0.35 * fev);
+  PS.energy = Math.max(0, PS.energy - gm * 0.02 * s.v);
+  if (player.asleep || PL_SEQ || paused) return;
+  // العطاس (يكثر في البداية)، والسعال (يكثر في الآخر)، وشهقة الأنف
+  if (!FL_SNZ) { FL_COU -= dt; FL_SNF -= dt; FL_SNZT -= dt; }
+  if (FL_SNZT <= 0) { FL_SNZT = (s.i == 1 ? 40 : (s.i == 2 ? 60 : 130)) * (0.6 + Math.random() * 0.8); flSneeze(); }
+  if (FL_COU <= 0) { FL_COU = (s.i == 1 ? 140 : (s.i == 2 ? 70 : 45)) * (0.6 + Math.random() * 0.8) * (PS.run && moved ? 0.4 : 1); flSnd("cough"); FL_FX = 0.6; log(s.i == 3 ? "سعل ستيفن سعالًا فيه بلغم." : "سعل ستيفن، وآلمه حلقه."); }
+  if (FL_SNF <= 0) { FL_SNF = 25 + Math.random() * 35; if (FUS.flMuc > 0.45) flSnd("sniff"); }
+  if (FUS.flMuc > 0.9 && !FL_DRIP) { FL_DRIP = 1; log("المخاط يسيل من " + flSideTxt() + " إلى شفته. يحتاج إلى منديل."); }
+}; })(plTick);
+var FL_SNZT = 8;
+// ---- أثر المرض على الجسد ----
+plPain = (function (prev) { return function () { var s = flSt(); return Math.min(100, prev() + (s ? flThroat() * 9 + (s.i == 2 ? 8 : 0) : 0)); }; })(plPain);
+plEnergyCap = (function (prev) { return function () { var s = flSt(); return Math.max(10, prev() - (s ? 22 * s.v : 0)); }; })(plEnergyCap);
+plSpeed = (function (prev) { return function () { var s = flSt(); return prev() * (s ? 1 - 0.13 * s.v : 1); }; })(plSpeed);
+plSleepQual = (function (prev) { return function () {
+  var r = prev(), s = flSt(); if (s) { r.q = Math.max(0.1, r.q - 0.22 * s.v); r.why.unshift("الزكام: أنف مسدود وحلق مؤلم"); } return r;
+}; })(plSleepQual);
+// ---- الأزرار ----
+plActions = (function (prev) { return function () {
+  var a = prev(); if (!flRunny()) return a;
+  var tis = null; ["R", "L"].forEach(function (h) { var it = PS.hands[h]; if (!tis && it && fuIK(it.id) == "tissuef" && !(FUST[it.id] || {}).used && !fuStk(it.id).length) tis = it.id; });
+  if (a.some(function (x) { return x[0] == "امسح المخاط بالمنديل"; })) return a;
+  if (tis) a.unshift(["امسح المخاط بالمنديل", function () { flWipe(tis); }, false, "drop"]);
+  else if (player.pose != "shower") a.push(["امسح أنفك بكمّك", flSleeve, false, "drop"]);
+  return a;
+}; })(plActions);
+fuUseActs = (function (prev) { return function (h, id, k, st, o, ok, a) {
+  prev(h, id, k, st, o, ok, a);
+  if (k == "tissuef" && flRunny()) for (var i = a.length - 1; i >= 0; i--) if (a[i][0] == "امسح وجهك بالمنديل") a[i] = ["امسح المخاط بالمنديل", function () { flWipe(id); }];
+}; })(fuUseActs);
+// ---- لوحة الحالة ----
+plHud = (function (prev) { return function () {
+  prev(); var s = flSt(); if (!s || pstMin) return;
+  var hy = null; [].forEach.call(pstB.children, function (d) { if (d.textContent.indexOf("النظافة:") >= 0) hy = d; });
+  if (hy) hy.style.whiteSpace = "normal";
+  if (hy && FUS.flMuc > 0.3) hy.appendChild(document.createTextNode(" · " + (FUS.flMuc > 0.9 ? "مخاط سائل" : "سيلان") + " من " + flSideTxt()));
+  var sym = [flThroat() > 0.5 ? "حلق ملتهب" : "حلق يخز"];
+  if (s.i == 2) sym.push("حمى خفيفة", "صداع"); if (PS.cold > 0.2) sym.push("رجفة"); if (s.i == 3) sym.push("سعال");
+  var d = document.createElement("div"); d.className = "px"; d.style.whiteSpace = "normal"; d.innerHTML = PXI("temp") + " زكام في " + s.n + ": " + sym.join(" · ");
+  var ph = pstB.querySelector(".ph"); if (ph) pstB.insertBefore(d, ph); else pstB.appendChild(d);
+}; })(plHud);
+// ---- على الشخصية: أنف محمر، وقطرة مخاط، ورذاذ العطسة (بكسلات) ----
+chDraw = (function (prev) { return function (e) {
+  prev(e); if (e !== player) return;
+  var s = flSt();
+  if (s && !e.fuBed && (e.act == "idle" || e.act == "walk" || e.act == "run") && e.dir != "N") {
+    var nx = e.x + (e.dir == "E" ? 0.95 : (e.dir == "W" ? -1.6 : -0.32)), ny = e.y - 15.2;
+    ctx.fillStyle = "rgba(214,74,70," + (0.45 + 0.4 * s.v).toFixed(2) + ")"; ctx.fillRect(nx, ny, 0.63, 0.63);
+    if (FUS.flMuc > 0.55) { var L = FUS.flMuc > 0.9 ? 1.3 : 0.65; ctx.fillStyle = "rgba(196,228,214,0.95)"; if (FUS.flSide != 2) ctx.fillRect(nx + 0.32, ny + 0.63, 0.32, L); if (FUS.flSide != 1) ctx.fillRect(nx, ny + 0.63, 0.32, L); }
+  }
+  ctx.fillStyle = "rgba(214,236,244,0.9)"; FL_DROPS.forEach(function (q) { ctx.fillRect(Math.round(q.x * 4) / 4, Math.round(q.y * 4) / 4, 0.4, 0.4); });
+}; })(chDraw);
+// ---- حواف الشاشة: غشاوة مرض بكسلية تنبض، ودموع في الزوايا، ورجّة العطسة ----
+var FL_BAY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+function flOvPaint(s, now) {
+  var W = Math.max(8, Math.ceil(VW / 5)), H = Math.max(8, Math.ceil(VH / 5));
+  if (!FL_OV || FL_OV.width != W || FL_OV.height != H) FL_OV = mk(W, H);
+  var g = FL_OV.getContext("2d"); g.clearRect(0, 0, W, H);
+  var beat = Math.pow(Math.max(0, Math.sin(now / 420)), 4), v = s ? s.v : 0.3, col = s && s.i == 2 ? "214,86,92" : "190,110,140";
+  var str = v * (0.32 + (s && s.i == 2 ? 0.14 * beat : 0.03)) + (FL_SNZ > 0 ? 0.6 * FL_SNZ / 0.45 : 0), inner = 0.74 - 0.08 * v - (FL_SNZ > 0 ? 0.2 : 0);
+  for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) {
+    var dx = (x + 0.5) / W * 2 - 1, dy = (y + 0.5) / H * 2 - 1, d = Math.sqrt(Math.sqrt(dx * dx * dx * dx + dy * dy * dy * dy));
+    if (d <= inner) continue;
+    var a = Math.min(1, (d - inner) / (1.1 - inner)) * str, lv = Math.floor(a * 6 + FL_BAY[(y & 3) * 4 + (x & 3)] / 16);
+    if (lv > 0) { g.fillStyle = "rgba(" + (FL_SNZ > 0.2 ? "226,238,244" : col) + "," + Math.min(0.75, lv / 7).toFixed(2) + ")"; g.fillRect(x, y, 1, 1); }
+  }
+  // دموع الزكام: قطرات في الزاويتين السفليتين والعلويتين تنزلق ببطء
+  if (s && s.v > 0.5) for (var i = 0; i < 14; i++) {
+    var side = i % 2, px = side ? W - 3 - (i * 7) % (W * 0.14 | 0) : 2 + (i * 5) % (W * 0.14 | 0), py = Math.floor((now / 90 / (2 + i % 3) + i * 37) % H);
+    if (py > H * 0.22 && py < H * 0.62) continue;
+    g.fillStyle = "rgba(190,220,244,0.55)"; g.fillRect(px, py, 1, 3); g.fillStyle = "rgba(240,250,255,0.9)"; g.fillRect(px, py + 3, 2, 1);
+  }
+  // رذاذ العطسة يندفع من أسفل الشاشة
+  if (FL_SNZ > 0) { var p = 1 - FL_SNZ / 0.45; for (var j = 0; j < 70; j++) { var an = -Math.PI * (0.08 + 0.84 * ((j * 37) % 70) / 70), r = p * H * (0.25 + ((j * 13) % 29) / 45); g.fillStyle = "rgba(220,240,250," + (0.9 * (1 - p)).toFixed(2) + ")"; g.fillRect(Math.round(W / 2 + Math.cos(an) * r), Math.round(H + Math.sin(an) * r), 1 + j % 2, 1 + j % 2); } }
+}
+plOverlay = (function (prev) { return function () {
+  prev();
+  var cvs = cv, jolt = FL_SNZ > 0 && SET.fx !== false && !paused && !frozen ? Math.sin(FL_SNZ * 70) * FL_SNZ * 14 : 0, tr = jolt ? "translate(0px," + jolt.toFixed(1) + "px)" : "";
+  if (cvs.style.transform != tr) cvs.style.transform = tr;
+  var s = flSt(); if (!s) return;
+  var now = performance.now(); if (!FL_OV || now - FL_OVT > (FL_SNZ > 0 ? 30 : 110)) { FL_OVT = now; flOvPaint(s, now); }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); var sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false;
+  ctx.globalAlpha = SET.fx === false ? 0.5 : 1; ctx.drawImage(FL_OV, 0, 0, VW, VH); ctx.globalAlpha = 1; ctx.imageSmoothingEnabled = sm;
+}; })(plOverlay);
+// @@V87_END
 `;
 
 const PAGE_CSS = `#joy{position:fixed;left:18px;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);width:104px;height:104px;border-radius:50%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.3);z-index:15;touch-action:none}

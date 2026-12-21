@@ -235,7 +235,7 @@ function bhStepTo(e, x, y) {
     if (ch == "." || ch == "d" || ch == "D" || ch == "S") { if (fuBlockAt(x, y, f) && !fuBlockAt(e.x, e.y, f)) return -1; return f; } // الأثاث له hitbox
     return -1;
   }
-  if (propBlock(x, y)) return -1; // أثاث الساحات له hitbox
+  if (propBlock(x, y) && !propBlock(e.x, e.y)) return -1; // أثاث الساحات له hitbox (ومن علق داخل حد يقدر يطلع منه)
   // الشجرة: الساق وحده يصدّ (يمشي تحت التاج وبين الخيوط)، ومن علق في ساق يقدر يطلع منه
   if (treeHit(x, y) && !treeHit(e.x, e.y)) return -1;
   var oc = Math.floor(x / CS), orr = Math.floor(y / CS);

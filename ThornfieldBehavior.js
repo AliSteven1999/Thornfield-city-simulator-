@@ -31264,6 +31264,199 @@ function wshWallImg(o) {
   });
   cv._gx = ML + TW / 2; cv._gy = H - OY; WSHC.key = key; WSHC.cv = cv; return cv;
 }
+// ======================================================================
+// ---- بوابة الصدأ والجسر الحديدي (v82): رسم بالكود بدقة البيوت (4 بكسل لكل وحدة عالم) ----
+//   كانا مرسومين في طبقة الأرض القديمة بدقة بكسل لكل وحدتين (حبيبات كبيرة لا تناسب نسيج البيوت)؛ صارا غرضين مسطحين مرسومين هنا
+//   الألوان: درجات صدأ للقوس، وفولاذ باهت للجسر، وطوب البيوت نفسه (wshBrick) لقاعدة العمودين
+// ======================================================================
+var GT_RUST = [[30, 25, 26], [54, 40, 35], [84, 56, 42], [116, 68, 40], [148, 86, 46], [176, 106, 56], [200, 134, 78]];
+var GT_STEEL = [[34, 38, 46], [52, 58, 68], [74, 80, 90], [98, 104, 112], [124, 128, 134], [150, 152, 154], [178, 176, 170]];
+// لون حديد صدئ: b سطوع 0..1 والبقع تُدخل برتقاليّ الصدأ على الحديد الداكن
+function gtIron(b, x, y) {
+  var n = vn(x / 4, y / 4, 81) * 0.55 + h2(x, y, 82) * 0.45;
+  return GT_RUST[bkCl(Math.floor((b + (n - 0.5) * 0.7) * 7 + (gpxBay(x, y) - 0.5) * 0.9), 0, 6)];
+}
+function gtSteel(b, x, y) { return GT_STEEL[bkCl(Math.floor(b * 7 + (gpxBay(x, y) - 0.5) * 0.9), 0, 6)]; }
+// ثلج على الحواف العلوية: أول بكسلين من كل عمود مرئي
+function gtSnowCap(P, A, W, H, snq) {
+  if (snq < 0.3) return;
+  var x, y, L = [], i;
+  for (y = 0; y < H; y++) for (x = 0; x < W; x++) if (A(x, y) && (!A(x, y - 1) || !A(x, y - 2)) && bkSnowAt(x, y, snq, 1.15)) L.push([x, y]);
+  for (i = 0; i < L.length; i++) P(L[i][0], L[i][1], bkSnowCol(L[i][0], L[i][1]));
+}
+var GT_NINE = ["01110", "10001", "10001", "01111", "00001", "10001", "01110"];
+
+// ---- الجسر الحديدي: سطح أسفلت على صفائح فولاذ بين عارضتين صدئتين (عرض 98 وحدة، منها 70 للسطح) ----
+function gtBridgeImg(o) {
+  var snq = bkSnowQ(o), key = "gtbr" + season + "|" + snq;
+  if (GPXC[key]) return GPXC[key];
+  var W = 392, H = 144, DH = 136, cv = gpxCv(W, H, function (P, A) {
+    var x, y, u, c, b, n, ym, inW, inE, side, lip;
+    for (y = 0; y < H; y++) for (x = 0; x < W; x++) {
+      ym = y & 31; inW = x >= 8 && x < 56; inE = x >= 336 && x < 384;
+      if (y >= DH) {   // الوجه الجنوبي للعارضتين (يبان وجه الجنوب فقط)
+        if (!(inW || inE)) continue;
+        u = inW ? x - 8 : x - 336; c = gtSteel(0.22 + 0.1 * (1 - (y - DH) / 8), x, y);
+        if (y == DH) c = gtSteel(0.55, x, y); if (y == H - 1) c = GT_STEEL[0];
+        if (u % 16 == 8 && y > DH + 1 && y < H - 2) c = gtIron(0.62, x, y);   // مسمار
+        P(x, y, c); continue;
+      }
+      if (inW || inE) {   // العارضة: سطح علوي فاتح، حافة خارجية داكنة، حافة داخلية مظللة
+        u = inW ? x - 8 : x - 336; side = inW ? u : 47 - u;   // البعد عن الحافة الخارجية
+        b = 0.5 + 0.2 * (u / 47);
+        n = vn(x / 5, y / 5, 71) * 0.6 + h2(x, y, 72) * 0.4;
+        if (side < 3) c = gtSteel(0.16 + side * 0.04, x, y);
+        else if (side >= 44) c = gtSteel(0.26, x, y);
+        else if (ym < 8) { c = gtIron(0.46 + (ym == 0 ? -0.1 : ym > 5 ? 0.05 : 0.08), x, y); }   // شريط عرضي صدئ كل ثمانِ وحدات
+        else if (n > 0.64) c = gtIron(0.5 + (n - 0.64) * 1.4, x, y);   // بقعة صدأ
+        else c = gtSteel(b, x, y);
+        if (side == 23 || side == 24) c = [c[0] * 0.8, c[1] * 0.8, c[2] * 0.82];   // درز طولي
+        if (ym >= 14 && ym <= 16 && (side >= 7 && side <= 9 || side >= 38 && side <= 40)) c = ym == 16 ? GT_STEEL[0] : gtSteel(0.78, x, y);   // رؤوس مسامير
+        P(x, y, c); continue;
+      }
+      if (x >= 56 && x < 336) {   // السطح
+        u = x - 56;
+        if (u < 8 || u >= 272) {   // شريط فولاذ بمحاذاة العارضة
+          c = gtSteel(u < 8 ? 0.44 + u * 0.01 : 0.36, x, y);
+          if (u == (x < 100 ? 0 : 271)) c = GT_STEEL[1];
+          if (ym == 8 && (u == 3 || u == 4 || u == 267 || u == 268)) c = gtSteel(0.8, x, y);
+          if (h2(x >> 1, y >> 1, 73) < 0.07) c = gtIron(0.5, x, y);
+          P(x, y, c); continue;
+        }
+        n = vn(x / 3, y / 3, 75) * 0.5 + h2(x, y, 76) * 0.5;
+        c = [Math.round(52 + n * 40), Math.round(51 + n * 38), Math.round(52 + n * 34)];   // أسفلت
+        if (Math.abs(vn(x / 7, y / 7, 77) - 0.5) < 0.012 && h2(x, y, 78) < 0.8) c = [30, 30, 32];   // شقوق
+        if (ym < 2) c = GT_STEEL[0]; else if (ym == 2) c = gtSteel(0.62, x, y);   // فاصل تمدد
+        if ((x == 195 || x == 196) && (y & 63) < 32 && h2(x, y, 79) < 0.7) c = [190, 168, 96];   // خط المنتصف باهت متقطع
+        if (x == 66 || x == 67 || x == 324 || x == 325) c = [168, 160, 140];   // خط الحافة
+        if ((u < 22 || u >= 258) && h2(x, y, 74) < 0.12 * (1 - Math.min(u, 271 - u) / 22)) c = gtIron(0.42, x, y);   // سيلان صدأ من العارضة
+        P(x, y, c);
+      }
+    }
+    // صفيحتا ترقيع فولاذيتان بمسامير في الزوايا
+    [[120, 40, 56, 28], [232, 92, 56, 24]].forEach(function (r) {
+      var px, py;
+      for (py = r[1]; py < r[1] + r[3]; py++) for (px = r[0]; px < r[0] + r[2]; px++) {
+        c = gtSteel(0.42 + 0.12 * (px - r[0]) / r[2] + (h2(px, py, 80) - 0.5) * 0.1, px, py);
+        if (px == r[0] || py == r[1]) c = gtSteel(0.7, px, py); else if (px == r[0] + r[2] - 1 || py == r[1] + r[3] - 1) c = GT_STEEL[1];
+        P(px, py, c);
+      }
+      [[r[0] + 3, r[1] + 3], [r[0] + r[2] - 5, r[1] + 3], [r[0] + 3, r[1] + r[3] - 5], [r[0] + r[2] - 5, r[1] + r[3] - 5]].forEach(function (q) { P(q[0], q[1], gtSteel(0.85, q[0], q[1])); P(q[0] + 1, q[1], gtSteel(0.7, q[0], q[1])); P(q[0], q[1] + 1, GT_STEEL[1]); P(q[0] + 1, q[1] + 1, GT_STEEL[0]); });
+    });
+    gtSnowCap(P, A, W, H, snq);
+  });
+  cv._gx = W / 2; cv._gy = H; return (GPXC[key] = cv);
+}
+
+// ---- قوس بوابة الصدأ: عمودان على قاعدة طوب، وقوس مشبّك، ولوحة معلّقة بسلاسل (سقط حرف الألف من أول كلمتها)، ومحطة الحافلة 9 ----
+function gtGateImg(o) {
+  var snq = bkSnowQ(o), key = "gtgate" + season + "|" + snq;
+  if (GPXC[key]) return GPXC[key];
+  var W = 576, H = 208, cv = gpxCv(W, H, function (P, A) {
+    var x, y, dx, wy, c, i, lx, ly, bx, by, off, t, yi, yo, ad, s, n;
+    function inPost(d) { return Math.abs(d) >= 40 && Math.abs(d) <= 50; }
+    // ظلال التماس تحت العمودين
+    for (y = 192; y < 200; y++) for (x = 0; x < W; x++) { dx = x / 4 - 54; if ((Math.abs(dx) >= 38.5 && Math.abs(dx) <= 51.5) || (dx > 63 && dx < 87)) P(x, y, [20, 20, 18], y < 196 ? 96 : 56); }
+    for (y = 0; y < H; y++) for (x = 0; x < W; x++) {
+      dx = x / 4 - 54; wy = y / 4 + 60; ad = Math.abs(dx);
+      // العمودان
+      if (inPost(dx) && wy >= 84 && wy <= 110) {
+        lx = Math.floor((ad - 40) * 4);   // 0..39 من الداخل للخارج
+        if (wy >= 98) {   // قاعدة طوب بدقة طوب البيوت
+          by = Math.floor((y - 152) / 5); ly = (y - 152) - by * 5; off = (by & 1) * 5; bx = Math.floor((x + off) / 10); i = (x + off) - bx * 10;
+          c = (ly == 0 || i == 0) ? wshMortar(x, y) : wshBrick(bx, by, i, ly, 10, 5);
+          if (y >= 196) c = [c[0] * 0.8, c[1] * 0.8, c[2] * 0.8];
+          if (wy < 98.8) c = [c[0] * 0.8, c[1] * 0.78, c[2] * 0.76];   // حجر التتويج أغمق
+          if (wy < 99.4 && wy >= 98.8) c = [172, 160, 140];
+          if (wshMoss(x, y, 0.82) && h2(x, y, 823) < 0.5) c = [92 + h2(x, y, 823) * 20, 112 + h2(x, y, 824) * 20, 60];
+        } else {   // عمود حديد: أفتح جهة اليمين، بشرائح مسامير
+          c = gtIron(0.2 + 0.5 * (dx > 0 ? lx / 39 : 1 - lx / 39), x, y);
+          if (lx == 0 || lx == 39) c = GT_RUST[1];
+          if ((wy < 86 || (wy > 91 && wy < 92) || wy > 96) && (lx % 36 >= 3 && lx % 36 < 5) && (y % 8 == 3)) c = GT_RUST[6];
+          if (y % 24 < 2) c = GT_RUST[1];
+        }
+        P(x, y, c); continue;
+      }
+      // رأس العمود (تاج أعرض)
+      if (wy >= 82.2 && wy < 84 && ad >= 38.6 && ad <= 51.4) { c = gtIron(wy < 83 ? 0.7 : 0.38, x, y); if (ad < 38.9 || ad > 51.1) c = GT_RUST[1]; P(x, y, c); continue; }
+      // القوس المشبّك
+      if (ad <= 50.2) {
+        yi = 86 - 16 * (1 - (ad / 50) * (ad / 50)); yo = yi - 6;
+        if (wy >= yo && wy < yi) {
+          t = (wy - yo) / 6;
+          s = Math.floor(dx * 4 + 400); i = Math.floor(t * 24);
+          if (t < 0.17 || t > 0.83) c = gtIron(t < 0.17 ? 0.62 : 0.3, x, y);   // شفتان
+          else if (((s + i) % 24) < 4 || (((s - i) % 24) + 24) % 24 < 4) c = gtIron(0.46, x, y);   // أوتار الشبك المتقاطعة
+          else c = null;
+          if (c) { P(x, y, c); continue; }
+        }
+      }
+      // سنّ زخرفي في قمة القوس
+      if (ad < 2.2 && wy >= 60.2 && wy < 64.2 && wy >= 60.2 + ad * 1.6) { P(x, y, gtIron(0.55 - ad * 0.1, x, y)); continue; }
+    }
+    // سلاسل التعليق: عند ±14 و±30 من الشبك إلى اللوحة
+    [-30, -14, 14, 30].forEach(function (cx) {
+      var X0 = Math.round((cx + 54) * 4) - 1, yy, yTop = Math.round((86 - 16 * (1 - (Math.abs(cx) / 50) * (Math.abs(cx) / 50)) - 60) * 4);
+      for (yy = yTop; yy < 80; yy++) for (i = 0; i < 3; i++) {
+        if (i == 1 || (yy & 7) < 3) P(X0 + i, yy, gtIron(0.36 + 0.12 * i + ((yy & 7) < 2 ? 0.1 : 0), X0 + i, yy));
+      }
+    });
+    // اللوحة المعلّقة: إطار صدئ ولوحة داكنة وحروف كريمية بالية
+    var PX0 = Math.round((-36 + 54) * 4), PX1 = Math.round((36 + 54) * 4), PY0 = 80, PY1 = 124;
+    for (y = PY0; y < PY1; y++) for (x = PX0; x < PX1; x++) {
+      if (y < PY0 + 3 || y >= PY1 - 3 || x < PX0 + 3 || x >= PX1 - 3) c = gtIron(y < PY0 + 2 ? 0.66 : 0.34, x, y);
+      else { n = h2(x, y, 83); c = [Math.round(66 + n * 10 + (y - PY0) * 0.1), Math.round(44 + n * 8), Math.round(36 + n * 6)]; if (vn(x / 6, y / 8, 84) > 0.7) c = [c[0] + 24, c[1] + 12, c[2] + 4]; }
+      P(x, y, c);
+    }
+    // الحروف: من اليمين إلى اليسار؛ الحرف الأول (الألف) ساقط فيبقى أثر فاتح ومسماران
+    var words = [4, 3, 2, 8], pitch = 13, gap = 9, gx = PX1 - 12, li = 0, wi, k, gx0, base = PY0 + 29;
+    for (wi = 0; wi < words.length; wi++) {
+      for (k = 0; k < words[wi]; k++) {
+        gx0 = gx - 10; var kind = Math.floor(h2(li, wi, 90) * 5), ix, iy;
+        if (wi == 0 && k == 0) {   // أثر الألف الساقطة
+          for (iy = PY0 + 9; iy < base + 3; iy++) for (ix = gx0 + 3; ix < gx0 + 7; ix++) P(ix, iy, [88, 60, 46], 255);
+          P(gx0 + 4, PY0 + 12, [18, 14, 14]); P(gx0 + 4, base - 3, [18, 14, 14]);
+        } else {
+          for (ix = gx0; ix < gx0 + 10; ix++) for (iy = base; iy < base + 3; iy++) if (h2(ix, iy, 91) > 0.12) P(ix, iy, [226 - h2(ix, iy, 92) * 30, 212 - h2(ix, iy, 92) * 30, 186 - h2(ix, iy, 92) * 30]);
+          var ascend = kind == 0 || (wi == 0 && k == 3);
+          if (ascend) for (iy = PY0 + 9; iy < base; iy++) for (ix = gx0 + 4; ix < gx0 + 7; ix++) if (h2(ix, iy, 91) > 0.12) P(ix, iy, [226 - h2(ix, iy, 92) * 30, 212 - h2(ix, iy, 92) * 30, 186 - h2(ix, iy, 92) * 30]);
+          if (kind == 1 || kind == 2) { P(gx0 + 4, base - 5, [222, 208, 182]); P(gx0 + 5, base - 5, [222, 208, 182]); P(gx0 + 4, base - 4, [222, 208, 182]); P(gx0 + 5, base - 4, [222, 208, 182]); }
+          if (kind == 2) { P(gx0 + 1, base - 7, [222, 208, 182]); P(gx0 + 2, base - 7, [222, 208, 182]); P(gx0 + 1, base - 6, [222, 208, 182]); P(gx0 + 2, base - 6, [222, 208, 182]); }
+          if (kind == 3) { P(gx0 + 4, base + 5, [222, 208, 182]); P(gx0 + 5, base + 5, [222, 208, 182]); P(gx0 + 4, base + 6, [222, 208, 182]); P(gx0 + 5, base + 6, [222, 208, 182]); }
+          if (kind == 4) for (iy = base - 6; iy < base; iy++) for (ix = gx0 + 3; ix < gx0 + 8; ix++) if (ix == gx0 + 3 || ix == gx0 + 7 || iy == base - 6) P(ix, iy, [222, 208, 182]);
+        }
+        li++; gx -= pitch;
+      }
+      gx -= gap;
+    }
+    // سيلان الصدأ تحت اللوحة وعلى العمودين
+    for (i = 0; i < 46; i++) {
+      var sx = Math.round(PX0 + 4 + h2(i, 3, 85) * (PX1 - PX0 - 8)), sl = 3 + Math.floor(h2(i, 4, 85) * 9), yy;
+      for (yy = 0; yy < sl; yy++) P(sx, PY1 + yy, [150, 80, 40], Math.round(190 - yy * 14));
+    }
+    // محطة الحافلة: عمود وقرص أحمر بالرقم 9، ومقعد خشبي على ساقين من الإسمنت
+    var cx0 = Math.round((61 + 54) * 4), cy0 = Math.round((86 - 60) * 4), R = 18, dd, rx, ry;
+    for (y = Math.round((92 - 60) * 4); y < 200; y++) for (x = cx0 - 2; x < cx0 + 2; x++) P(x, y, gtSteel(x == cx0 - 2 ? 0.5 : x == cx0 + 1 ? 0.22 : 0.36, x, y));
+    for (y = cy0 - R; y <= cy0 + R; y++) for (x = cx0 - R; x <= cx0 + R; x++) {
+      dd = Math.sqrt((x - cx0) * (x - cx0) + (y - cy0) * (y - cy0)); if (dd > R) continue;
+      c = dd > R - 3 ? [168, 52, 42] : [228, 224, 206];
+      if (dd > R - 1.2) c = [110, 34, 30];
+      P(x, y, c);
+    }
+    for (ry = 0; ry < 7; ry++) for (rx = 0; rx < 5; rx++) if (GT_NINE[ry].charAt(rx) == "1") { P(cx0 - 5 + rx * 2, cy0 - 7 + ry * 2, [44, 40, 40]); P(cx0 - 4 + rx * 2, cy0 - 7 + ry * 2, [44, 40, 40]); P(cx0 - 5 + rx * 2, cy0 - 6 + ry * 2, [44, 40, 40]); P(cx0 - 4 + rx * 2, cy0 - 6 + ry * 2, [44, 40, 40]); }
+    var bx0 = (64 + 54) * 4, bx1 = (86 + 54) * 4, sy0 = (103 - 60) * 4;
+    for (x = bx0 + 8; x < bx0 + 20; x++) for (y = sy0 + 12; y < 200 - 8; y++) { P(x, y, gtSteel(0.32 + (x - bx0 - 8) * 0.03, x, y)); P(x + (bx1 - bx0 - 28), y, gtSteel(0.32 + (x - bx0 - 8) * 0.03, x + 99, y)); }
+    for (i = 0; i < 3; i++) for (y = sy0 + i * 6; y < sy0 + i * 6 + 5; y++) for (x = bx0; x < bx1; x++) {   // ألواح المقعد
+      c = [150 - i * 8 + (h2(x, y, 86) - 0.5) * 22, 112 - i * 8 + (h2(x, y, 86) - 0.5) * 18, 76 - i * 6]; if (y == sy0 + i * 6) c = [188, 150, 104]; if (y == sy0 + i * 6 + 4) c = [76, 54, 38]; P(x, y, c);
+    }
+    for (i = 0; i < 2; i++) for (y = sy0 - 28 + i * 12; y < sy0 - 28 + i * 12 + 9; y++) for (x = bx0 + 6; x < bx1 - 6; x++) {   // الظهر
+      c = [140 + (h2(x, y, 87) - 0.5) * 20, 102 + (h2(x, y, 87) - 0.5) * 16, 68]; if (y == sy0 - 28 + i * 12) c = [180, 142, 98]; if (y == sy0 - 28 + i * 12 + 8) c = [70, 50, 36]; P(x, y, c);
+    }
+    for (y = sy0 - 28; y < sy0; y++) for (x = bx0 + 10; x < bx0 + 14; x++) { P(x, y, [92, 66, 46]); P(x + (bx1 - bx0 - 28), y, [92, 66, 46]); }
+    gtSnowCap(P, A, W, H, snq);
+  });
+  cv._gx = 54 * 4; cv._gy = H; return (GPXC[key] = cv);
+}
 // ---- نافذة الحائط: وجه الطوب وجزء من أوراقه ----
 var WSHS = { sec: 3 }, WSHH = [], WSHBG = {};
 function wshSecOf(u) { return Math.max(0, Math.min(WSH.NS - 1, Math.floor(u / WSH.SL))); }
@@ -31587,196 +31780,3 @@ function patch(html) {
 }
 
 module.exports.patch = patch;
-// ======================================================================
-// ---- بوابة الصدأ والجسر الحديدي (v82): رسم بالكود بدقة البيوت (4 بكسل لكل وحدة عالم) ----
-//   كانا مرسومين في طبقة الأرض القديمة بدقة بكسل لكل وحدتين (حبيبات كبيرة لا تناسب نسيج البيوت)؛ صارا غرضين مسطحين مرسومين هنا
-//   الألوان: درجات صدأ للقوس، وفولاذ باهت للجسر، وطوب البيوت نفسه (wshBrick) لقاعدة العمودين
-// ======================================================================
-var GT_RUST = [[30, 25, 26], [54, 40, 35], [84, 56, 42], [116, 68, 40], [148, 86, 46], [176, 106, 56], [200, 134, 78]];
-var GT_STEEL = [[34, 38, 46], [52, 58, 68], [74, 80, 90], [98, 104, 112], [124, 128, 134], [150, 152, 154], [178, 176, 170]];
-// لون حديد صدئ: b سطوع 0..1 والبقع تُدخل برتقاليّ الصدأ على الحديد الداكن
-function gtIron(b, x, y) {
-  var n = vn(x / 4, y / 4, 81) * 0.55 + h2(x, y, 82) * 0.45;
-  return GT_RUST[bkCl(Math.floor((b + (n - 0.5) * 0.7) * 7 + (gpxBay(x, y) - 0.5) * 0.9), 0, 6)];
-}
-function gtSteel(b, x, y) { return GT_STEEL[bkCl(Math.floor(b * 7 + (gpxBay(x, y) - 0.5) * 0.9), 0, 6)]; }
-// ثلج على الحواف العلوية: أول بكسلين من كل عمود مرئي
-function gtSnowCap(P, A, W, H, snq) {
-  if (snq < 0.3) return;
-  var x, y, L = [], i;
-  for (y = 0; y < H; y++) for (x = 0; x < W; x++) if (A(x, y) && (!A(x, y - 1) || !A(x, y - 2)) && bkSnowAt(x, y, snq, 1.15)) L.push([x, y]);
-  for (i = 0; i < L.length; i++) P(L[i][0], L[i][1], bkSnowCol(L[i][0], L[i][1]));
-}
-var GT_NINE = ["01110", "10001", "10001", "01111", "00001", "10001", "01110"];
-
-// ---- الجسر الحديدي: سطح أسفلت على صفائح فولاذ بين عارضتين صدئتين (عرض 98 وحدة، منها 70 للسطح) ----
-function gtBridgeImg(o) {
-  var snq = bkSnowQ(o), key = "gtbr" + season + "|" + snq;
-  if (GPXC[key]) return GPXC[key];
-  var W = 392, H = 144, DH = 136, cv = gpxCv(W, H, function (P, A) {
-    var x, y, u, c, b, n, ym, inW, inE, side, lip;
-    for (y = 0; y < H; y++) for (x = 0; x < W; x++) {
-      ym = y & 31; inW = x >= 8 && x < 56; inE = x >= 336 && x < 384;
-      if (y >= DH) {   // الوجه الجنوبي للعارضتين (يبان وجه الجنوب فقط)
-        if (!(inW || inE)) continue;
-        u = inW ? x - 8 : x - 336; c = gtSteel(0.22 + 0.1 * (1 - (y - DH) / 8), x, y);
-        if (y == DH) c = gtSteel(0.55, x, y); if (y == H - 1) c = GT_STEEL[0];
-        if (u % 16 == 8 && y > DH + 1 && y < H - 2) c = gtIron(0.62, x, y);   // مسمار
-        P(x, y, c); continue;
-      }
-      if (inW || inE) {   // العارضة: سطح علوي فاتح، حافة خارجية داكنة، حافة داخلية مظللة
-        u = inW ? x - 8 : x - 336; side = inW ? u : 47 - u;   // البعد عن الحافة الخارجية
-        b = 0.5 + 0.2 * (u / 47);
-        n = vn(x / 5, y / 5, 71) * 0.6 + h2(x, y, 72) * 0.4;
-        if (side < 3) c = gtSteel(0.16 + side * 0.04, x, y);
-        else if (side >= 44) c = gtSteel(0.26, x, y);
-        else if (ym < 8) { c = gtIron(0.46 + (ym == 0 ? -0.1 : ym > 5 ? 0.05 : 0.08), x, y); }   // شريط عرضي صدئ كل ثمانِ وحدات
-        else if (n > 0.64) c = gtIron(0.5 + (n - 0.64) * 1.4, x, y);   // بقعة صدأ
-        else c = gtSteel(b, x, y);
-        if (side == 23 || side == 24) c = [c[0] * 0.8, c[1] * 0.8, c[2] * 0.82];   // درز طولي
-        if (ym >= 14 && ym <= 16 && (side >= 7 && side <= 9 || side >= 38 && side <= 40)) c = ym == 16 ? GT_STEEL[0] : gtSteel(0.78, x, y);   // رؤوس مسامير
-        P(x, y, c); continue;
-      }
-      if (x >= 56 && x < 336) {   // السطح
-        u = x - 56;
-        if (u < 8 || u >= 272) {   // شريط فولاذ بمحاذاة العارضة
-          c = gtSteel(u < 8 ? 0.44 + u * 0.01 : 0.36, x, y);
-          if (u == (x < 100 ? 0 : 271)) c = GT_STEEL[1];
-          if (ym == 8 && (u == 3 || u == 4 || u == 267 || u == 268)) c = gtSteel(0.8, x, y);
-          if (h2(x >> 1, y >> 1, 73) < 0.07) c = gtIron(0.5, x, y);
-          P(x, y, c); continue;
-        }
-        n = vn(x / 3, y / 3, 75) * 0.5 + h2(x, y, 76) * 0.5;
-        c = [Math.round(52 + n * 40), Math.round(51 + n * 38), Math.round(52 + n * 34)];   // أسفلت
-        if (Math.abs(vn(x / 7, y / 7, 77) - 0.5) < 0.012 && h2(x, y, 78) < 0.8) c = [30, 30, 32];   // شقوق
-        if (ym < 2) c = GT_STEEL[0]; else if (ym == 2) c = gtSteel(0.62, x, y);   // فاصل تمدد
-        if ((x == 195 || x == 196) && (y & 63) < 32 && h2(x, y, 79) < 0.7) c = [190, 168, 96];   // خط المنتصف باهت متقطع
-        if (x == 66 || x == 67 || x == 324 || x == 325) c = [168, 160, 140];   // خط الحافة
-        if ((u < 22 || u >= 258) && h2(x, y, 74) < 0.12 * (1 - Math.min(u, 271 - u) / 22)) c = gtIron(0.42, x, y);   // سيلان صدأ من العارضة
-        P(x, y, c);
-      }
-    }
-    // صفيحتا ترقيع فولاذيتان بمسامير في الزوايا
-    [[120, 40, 56, 28], [232, 92, 56, 24]].forEach(function (r) {
-      var px, py;
-      for (py = r[1]; py < r[1] + r[3]; py++) for (px = r[0]; px < r[0] + r[2]; px++) {
-        c = gtSteel(0.42 + 0.12 * (px - r[0]) / r[2] + (h2(px, py, 80) - 0.5) * 0.1, px, py);
-        if (px == r[0] || py == r[1]) c = gtSteel(0.7, px, py); else if (px == r[0] + r[2] - 1 || py == r[1] + r[3] - 1) c = GT_STEEL[1];
-        P(px, py, c);
-      }
-      [[r[0] + 3, r[1] + 3], [r[0] + r[2] - 5, r[1] + 3], [r[0] + 3, r[1] + r[3] - 5], [r[0] + r[2] - 5, r[1] + r[3] - 5]].forEach(function (q) { P(q[0], q[1], gtSteel(0.85, q[0], q[1])); P(q[0] + 1, q[1], gtSteel(0.7, q[0], q[1])); P(q[0], q[1] + 1, GT_STEEL[1]); P(q[0] + 1, q[1] + 1, GT_STEEL[0]); });
-    });
-    gtSnowCap(P, A, W, H, snq);
-  });
-  cv._gx = W / 2; cv._gy = H; return (GPXC[key] = cv);
-}
-
-// ---- قوس بوابة الصدأ: عمودان على قاعدة طوب، وقوس مشبّك، ولوحة معلّقة بسلاسل (سقط حرف الألف من أول كلمتها)، ومحطة الحافلة 9 ----
-function gtGateImg(o) {
-  var snq = bkSnowQ(o), key = "gtgate" + season + "|" + snq;
-  if (GPXC[key]) return GPXC[key];
-  var W = 576, H = 208, cv = gpxCv(W, H, function (P, A) {
-    var x, y, dx, wy, c, i, lx, ly, bx, by, off, t, yi, yo, ad, s, n;
-    function inPost(d) { return Math.abs(d) >= 40 && Math.abs(d) <= 50; }
-    // ظلال التماس تحت العمودين
-    for (y = 192; y < 200; y++) for (x = 0; x < W; x++) { dx = x / 4 - 54; if ((Math.abs(dx) >= 38.5 && Math.abs(dx) <= 51.5) || (dx > 63 && dx < 87)) P(x, y, [20, 20, 18], y < 196 ? 96 : 56); }
-    for (y = 0; y < H; y++) for (x = 0; x < W; x++) {
-      dx = x / 4 - 54; wy = y / 4 + 60; ad = Math.abs(dx);
-      // العمودان
-      if (inPost(dx) && wy >= 84 && wy <= 110) {
-        lx = Math.floor((ad - 40) * 4);   // 0..39 من الداخل للخارج
-        if (wy >= 98) {   // قاعدة طوب بدقة طوب البيوت
-          by = Math.floor((y - 152) / 5); ly = (y - 152) - by * 5; off = (by & 1) * 5; bx = Math.floor((x + off) / 10); i = (x + off) - bx * 10;
-          c = (ly == 0 || i == 0) ? wshMortar(x, y) : wshBrick(bx, by, i, ly, 10, 5);
-          if (y >= 196) c = [c[0] * 0.8, c[1] * 0.8, c[2] * 0.8];
-          if (wy < 98.8) c = [c[0] * 0.8, c[1] * 0.78, c[2] * 0.76];   // حجر التتويج أغمق
-          if (wy < 99.4 && wy >= 98.8) c = [172, 160, 140];
-          if (wshMoss(x, y, 0.82) && h2(x, y, 823) < 0.5) c = [92 + h2(x, y, 823) * 20, 112 + h2(x, y, 824) * 20, 60];
-        } else {   // عمود حديد: أفتح جهة اليمين، بشرائح مسامير
-          c = gtIron(0.2 + 0.5 * (dx > 0 ? lx / 39 : 1 - lx / 39), x, y);
-          if (lx == 0 || lx == 39) c = GT_RUST[1];
-          if ((wy < 86 || (wy > 91 && wy < 92) || wy > 96) && (lx % 36 >= 3 && lx % 36 < 5) && (y % 8 == 3)) c = GT_RUST[6];
-          if (y % 24 < 2) c = GT_RUST[1];
-        }
-        P(x, y, c); continue;
-      }
-      // رأس العمود (تاج أعرض)
-      if (wy >= 82.2 && wy < 84 && ad >= 38.6 && ad <= 51.4) { c = gtIron(wy < 83 ? 0.7 : 0.38, x, y); if (ad < 38.9 || ad > 51.1) c = GT_RUST[1]; P(x, y, c); continue; }
-      // القوس المشبّك
-      if (ad <= 50.2) {
-        yi = 86 - 16 * (1 - (ad / 50) * (ad / 50)); yo = yi - 6;
-        if (wy >= yo && wy < yi) {
-          t = (wy - yo) / 6;
-          s = Math.floor(dx * 4 + 400); i = Math.floor(t * 24);
-          if (t < 0.17 || t > 0.83) c = gtIron(t < 0.17 ? 0.62 : 0.3, x, y);   // شفتان
-          else if (((s + i) % 24) < 4 || (((s - i) % 24) + 24) % 24 < 4) c = gtIron(0.46, x, y);   // أوتار الشبك المتقاطعة
-          else c = null;
-          if (c) { P(x, y, c); continue; }
-        }
-      }
-      // سنّ زخرفي في قمة القوس
-      if (ad < 2.2 && wy >= 60.2 && wy < 64.2 && wy >= 60.2 + ad * 1.6) { P(x, y, gtIron(0.55 - ad * 0.1, x, y)); continue; }
-    }
-    // سلاسل التعليق: عند ±14 و±30 من الشبك إلى اللوحة
-    [-30, -14, 14, 30].forEach(function (cx) {
-      var X0 = Math.round((cx + 54) * 4) - 1, yy, yTop = Math.round((86 - 16 * (1 - (Math.abs(cx) / 50) * (Math.abs(cx) / 50)) - 60) * 4);
-      for (yy = yTop; yy < 80; yy++) for (i = 0; i < 3; i++) {
-        if (i == 1 || (yy & 7) < 3) P(X0 + i, yy, gtIron(0.36 + 0.12 * i + ((yy & 7) < 2 ? 0.1 : 0), X0 + i, yy));
-      }
-    });
-    // اللوحة المعلّقة: إطار صدئ ولوحة داكنة وحروف كريمية بالية
-    var PX0 = Math.round((-36 + 54) * 4), PX1 = Math.round((36 + 54) * 4), PY0 = 80, PY1 = 124;
-    for (y = PY0; y < PY1; y++) for (x = PX0; x < PX1; x++) {
-      if (y < PY0 + 3 || y >= PY1 - 3 || x < PX0 + 3 || x >= PX1 - 3) c = gtIron(y < PY0 + 2 ? 0.66 : 0.34, x, y);
-      else { n = h2(x, y, 83); c = [Math.round(66 + n * 10 + (y - PY0) * 0.1), Math.round(44 + n * 8), Math.round(36 + n * 6)]; if (vn(x / 6, y / 8, 84) > 0.7) c = [c[0] + 24, c[1] + 12, c[2] + 4]; }
-      P(x, y, c);
-    }
-    // الحروف: من اليمين إلى اليسار؛ الحرف الأول (الألف) ساقط فيبقى أثر فاتح ومسماران
-    var words = [4, 3, 2, 8], pitch = 13, gap = 9, gx = PX1 - 12, li = 0, wi, k, gx0, base = PY0 + 29;
-    for (wi = 0; wi < words.length; wi++) {
-      for (k = 0; k < words[wi]; k++) {
-        gx0 = gx - 10; var kind = Math.floor(h2(li, wi, 90) * 5), ix, iy;
-        if (wi == 0 && k == 0) {   // أثر الألف الساقطة
-          for (iy = PY0 + 9; iy < base + 3; iy++) for (ix = gx0 + 3; ix < gx0 + 7; ix++) P(ix, iy, [88, 60, 46], 255);
-          P(gx0 + 4, PY0 + 12, [18, 14, 14]); P(gx0 + 4, base - 3, [18, 14, 14]);
-        } else {
-          for (ix = gx0; ix < gx0 + 10; ix++) for (iy = base; iy < base + 3; iy++) if (h2(ix, iy, 91) > 0.12) P(ix, iy, [226 - h2(ix, iy, 92) * 30, 212 - h2(ix, iy, 92) * 30, 186 - h2(ix, iy, 92) * 30]);
-          var ascend = kind == 0 || (wi == 0 && k == 3);
-          if (ascend) for (iy = PY0 + 9; iy < base; iy++) for (ix = gx0 + 4; ix < gx0 + 7; ix++) if (h2(ix, iy, 91) > 0.12) P(ix, iy, [226 - h2(ix, iy, 92) * 30, 212 - h2(ix, iy, 92) * 30, 186 - h2(ix, iy, 92) * 30]);
-          if (kind == 1 || kind == 2) { P(gx0 + 4, base - 5, [222, 208, 182]); P(gx0 + 5, base - 5, [222, 208, 182]); P(gx0 + 4, base - 4, [222, 208, 182]); P(gx0 + 5, base - 4, [222, 208, 182]); }
-          if (kind == 2) { P(gx0 + 1, base - 7, [222, 208, 182]); P(gx0 + 2, base - 7, [222, 208, 182]); P(gx0 + 1, base - 6, [222, 208, 182]); P(gx0 + 2, base - 6, [222, 208, 182]); }
-          if (kind == 3) { P(gx0 + 4, base + 5, [222, 208, 182]); P(gx0 + 5, base + 5, [222, 208, 182]); P(gx0 + 4, base + 6, [222, 208, 182]); P(gx0 + 5, base + 6, [222, 208, 182]); }
-          if (kind == 4) for (iy = base - 6; iy < base; iy++) for (ix = gx0 + 3; ix < gx0 + 8; ix++) if (ix == gx0 + 3 || ix == gx0 + 7 || iy == base - 6) P(ix, iy, [222, 208, 182]);
-        }
-        li++; gx -= pitch;
-      }
-      gx -= gap;
-    }
-    // سيلان الصدأ تحت اللوحة وعلى العمودين
-    for (i = 0; i < 46; i++) {
-      var sx = Math.round(PX0 + 4 + h2(i, 3, 85) * (PX1 - PX0 - 8)), sl = 3 + Math.floor(h2(i, 4, 85) * 9), yy;
-      for (yy = 0; yy < sl; yy++) P(sx, PY1 + yy, [150, 80, 40], Math.round(190 - yy * 14));
-    }
-    // محطة الحافلة: عمود وقرص أحمر بالرقم 9، ومقعد خشبي على ساقين من الإسمنت
-    var cx0 = Math.round((61 + 54) * 4), cy0 = Math.round((86 - 60) * 4), R = 18, dd, rx, ry;
-    for (y = Math.round((92 - 60) * 4); y < 200; y++) for (x = cx0 - 2; x < cx0 + 2; x++) P(x, y, gtSteel(x == cx0 - 2 ? 0.5 : x == cx0 + 1 ? 0.22 : 0.36, x, y));
-    for (y = cy0 - R; y <= cy0 + R; y++) for (x = cx0 - R; x <= cx0 + R; x++) {
-      dd = Math.sqrt((x - cx0) * (x - cx0) + (y - cy0) * (y - cy0)); if (dd > R) continue;
-      c = dd > R - 3 ? [168, 52, 42] : [228, 224, 206];
-      if (dd > R - 1.2) c = [110, 34, 30];
-      P(x, y, c);
-    }
-    for (ry = 0; ry < 7; ry++) for (rx = 0; rx < 5; rx++) if (GT_NINE[ry].charAt(rx) == "1") { P(cx0 - 5 + rx * 2, cy0 - 7 + ry * 2, [44, 40, 40]); P(cx0 - 4 + rx * 2, cy0 - 7 + ry * 2, [44, 40, 40]); P(cx0 - 5 + rx * 2, cy0 - 6 + ry * 2, [44, 40, 40]); P(cx0 - 4 + rx * 2, cy0 - 6 + ry * 2, [44, 40, 40]); }
-    var bx0 = (64 + 54) * 4, bx1 = (86 + 54) * 4, sy0 = (103 - 60) * 4;
-    for (x = bx0 + 8; x < bx0 + 20; x++) for (y = sy0 + 12; y < 200 - 8; y++) { P(x, y, gtSteel(0.32 + (x - bx0 - 8) * 0.03, x, y)); P(x + (bx1 - bx0 - 28), y, gtSteel(0.32 + (x - bx0 - 8) * 0.03, x + 99, y)); }
-    for (i = 0; i < 3; i++) for (y = sy0 + i * 6; y < sy0 + i * 6 + 5; y++) for (x = bx0; x < bx1; x++) {   // ألواح المقعد
-      c = [150 - i * 8 + (h2(x, y, 86) - 0.5) * 22, 112 - i * 8 + (h2(x, y, 86) - 0.5) * 18, 76 - i * 6]; if (y == sy0 + i * 6) c = [188, 150, 104]; if (y == sy0 + i * 6 + 4) c = [76, 54, 38]; P(x, y, c);
-    }
-    for (i = 0; i < 2; i++) for (y = sy0 - 28 + i * 12; y < sy0 - 28 + i * 12 + 9; y++) for (x = bx0 + 6; x < bx1 - 6; x++) {   // الظهر
-      c = [140 + (h2(x, y, 87) - 0.5) * 20, 102 + (h2(x, y, 87) - 0.5) * 16, 68]; if (y == sy0 - 28 + i * 12) c = [180, 142, 98]; if (y == sy0 - 28 + i * 12 + 8) c = [70, 50, 36]; P(x, y, c);
-    }
-    for (y = sy0 - 28; y < sy0; y++) for (x = bx0 + 10; x < bx0 + 14; x++) { P(x, y, [92, 66, 46]); P(x + (bx1 - bx0 - 28), y, [92, 66, 46]); }
-    gtSnowCap(P, A, W, H, snq);
-  });
-  cv._gx = 54 * 4; cv._gy = H; return (GPXC[key] = cv);
-}

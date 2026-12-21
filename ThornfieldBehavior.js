@@ -32063,6 +32063,409 @@ fuItName = function (id) {
 var _fuSigWL = fuSig;
 fuSig = function (id) { var s = FUST[id], b = _fuSigWL(id); return s ? b + (s.liq == "water" ? "W" : "") + (s.roseP != null ? "R" + Math.round(s.roseP * 4) : "") : b; };
 // @@V83_END
+// @@V84_BEGIN
+// ======================================================================
+// ---- v84: صناديق البريد (Letterbox) ----
+//   صندوق على عمود بجانب ممر الباب الرئيسي لكل موقع (عدا كوخ الخردة)، بابه باتجاه باب المبنى، ولكل صندوق مسؤول عن بريده.
+//   لمسه بستيفن تفتح نافذة فيها باب الصندوق وحده، ولمس الباب يفتحه فيظهر باطنه الضيّق، ولا يتسع إلا للورق.
+// ======================================================================
+// المسؤول عن بريد كل موقع: [الاسم، مؤنث؟]
+var MB_OWN = {
+  g1: ["ديميتري كوفاك", 0], g2: ["روزاليند بينهيل", 1], g3: ["أوليفر هيل", 0], g4: ["سميرة حداد", 1], g5: ["هيلغا براندت", 1],
+  s1: ["د. إنغريد سولهايم", 1], s2: ["فيداليا هيل", 1], s3: ["روث دالتون", 1], s4: ["كريم نجيم", 0], s5: ["ديزموند «ديز» أوكافور", 0],
+  yam: ["أيكو ياماموتو", 1], ade: ["تونده أديبايو", 0], hs: ["المدير ألدوس ريد", 0], jul: ["جوليان كروس", 0], nei: ["بيرل أوسي", 1],
+  ele: ["المديرة أوديت برويت", 1], del: ["ميك ديلاني", 0], tav: ["فيك موريتي", 0], sta: ["الأستاذ فولفغانغ", 0],
+  r1: ["بريا ناير", 1], r2: ["د. أوسوالد", 0], r3: ["ماري-كلير ديبوا", 1], r4: ["بيتر كوالسكي", 0], r5: ["لوكاس فان دير مير", 0],
+  sut: ["برنارد سوتر", 0], dot: ["دوت بروكتر", 1], hor: ["راي هورتون", 0]
+};
+var MB_COL = { s1: "#e6e4d6", hs: "#34486e", ele: "#2f6a9a", sta: "#7c5a40" };
+var MB = [], MBID = {}, MBC = {};
+function mbStyle(b) { return b.k == "house" ? "arch" : (b.k == "school" || b.k == "hospital" || b.k == "hall" || b.k == "station" ? "civic" : "shop"); }
+function mbWho(M) { return (M.fem ? "المسؤولة عن البريد: " : "المسؤول عن البريد: ") + M.who; }
+
+// ---------- أين يقف الصندوق ----------
+// خانات ممر الفناء من الباب الرئيسي إلى الرصيف بالترتيب
+function mbPathCells(b) {
+  var fv = FV[b.face], d0 = b.main[0], s = [b.c + d0.x + fv[0], b.r + d0.y + fv[1]], q = [s], head = 0, par = {}, seen = {}, end = null, k;
+  if (!inB(s[0], s[1]) || roadId[ix(s[0], s[1])]) return [];
+  seen[ix(s[0], s[1])] = 1;
+  while (head < q.length && !end) {
+    var p = q[head++];
+    for (k = 0; k < 4; k++) {
+      var nx = p[0] + DX[k], ny = p[1] + DY[k]; if (!inB(nx, ny)) continue;
+      var i = ix(nx, ny);
+      if (roadId[i]) { end = p; break; }
+      if (seen[i] || !pathG[i]) continue;
+      seen[i] = 1; par[i] = p; q.push([nx, ny]);
+    }
+  }
+  var out = [], c = end || q[q.length - 1];
+  while (c) { out.unshift(c); c = par[ix(c[0], c[1])]; }
+  return out;
+}
+function mbClear(x, y, road, hw) {
+  var c = Math.floor(x / CS), r = Math.floor((y - 1) / CS); if (!inB(c, r)) return false;
+  var i = ix(c, r); if (pathG[i] || bgrid[i] || blockG[i] || (!road && roadId[i])) return false;
+  if (PROPS.some(function (p) { return x + hw > p.x && x - hw < p.x + p.w && y + 1 > p.y && y - 9 < p.y + p.h; })) return false;
+  if (MB.some(function (m) { return Math.abs(m.x - x) < 12 && Math.abs(m.y - y) < 12; })) return false;
+  return !OBJS.some(function (o) { return o.it && Math.abs(o.x - x) < 5 && Math.abs(o.y - y) < 5; });
+}
+function mbSpot(b) {
+  var P = mbPathCells(b), k, s, fv = FV[b.face], hw = b.face == "E" || b.face == "W" ? 5 : 3.5;
+  // بجانب الممر، وكلما كان أقرب إلى الرصيف فهو أفضل (ساعي البريد لا يدخل الفناء)
+  for (k = P.length - 1; k >= 0; k--) {
+    var c = P[k], prev = k ? P[k - 1] : [c[0] - fv[0], c[1] - fv[1]], vert = prev[0] == c[0];
+    var sides = vert ? [[1, 0], [-1, 0]] : [[0, 1], [0, -1]];
+    for (s = 0; s < 2; s++) {
+      var sx = c[0] + sides[s][0], sy = c[1] + sides[s][1];
+      var x = vert ? sx * CS + (sides[s][0] > 0 ? 3.5 : 6.5) : sx * CS + 5;
+      var y = vert ? sy * CS + 7 : sy * CS + (sides[s][1] > 0 ? 8.5 : 9);
+      if (mbClear(x, y, 0, hw)) return { x: x, y: y };
+    }
+  }
+  // الباب على الرصيف مباشرة: الصندوق بجانب الباب ملاصقًا للواجهة
+  var cs = b.main.map(function (m) { return [b.c + m.x, b.r + m.y]; });
+  var x0 = Math.min.apply(null, cs.map(function (z) { return z[0]; })), x1 = Math.max.apply(null, cs.map(function (z) { return z[0]; }));
+  var y0 = Math.min.apply(null, cs.map(function (z) { return z[1]; })), y1 = Math.max.apply(null, cs.map(function (z) { return z[1]; }));
+  // على العشب أولًا، ولا يقف على الإسفلت إلا إن لم يوجد غيره
+  for (var road = 0; road < 2; road++) for (k = 1; k < 7; k++) for (s = 0; s < 2; s++) {
+    var X, Y;
+    if (fv[1]) { X = (s ? x0 - k : x1 + k) * CS + 5; Y = fv[1] > 0 ? (y1 + 1) * CS + 7 : y0 * CS - 3; }
+    else { X = fv[0] > 0 ? (x1 + 1) * CS + 5 : x0 * CS - 5; Y = (s ? y0 - k : y1 + k) * CS + 8; }
+    if (mbClear(X, Y, road, hw)) return { x: X, y: Y };
+  }
+  return null;
+}
+BD.forEach(function (b) {
+  var own = MB_OWN[b.id]; if (!own) return;
+  var p = mbSpot(b); if (!p) { warns.push("no letterbox " + b.id); return; }
+  var M = { bid: b.id, x: p.x, y: p.y, who: own[0], fem: own[1], n: "صندوق بريد " + b.n, sty: mbStyle(b), col: MB_COL[b.id] || b.st.dc, ct: "mb_" + b.id, open: "mbO_" + b.id, face: b.face };
+  MB.push(M); MBID[M.ct] = M; FUS[M.open] = 0;
+  M.o = { id: "mbx_" + b.id, kind: "mailbox", n: M.n, ct: M.ct };
+  fuCt(M.ct, M.n, [["قاع الصندوق", "mbpaper", [], 0]]); lvSecCaps(M.ct, [2]);
+  OBJS.push({ it: { id: "mailbox", px: "mailbox", size: 9 }, x: M.x, y: M.y, mb: M });
+  var ci = ix(Math.floor(M.x / CS), Math.floor((M.y - 1) / CS)); if (!pathG[ci] && !roadId[ci]) PBLK[ci] = 1;
+});
+var _fuAcceptMB = fuAccept;
+fuAccept = function (sec, id) { if (sec.a == "mbpaper") return !!FR_PAPERK[fuIK(id)]; return _fuAcceptMB(sec, id); };
+var _propBlockMB = propBlock;
+propBlock = function (x, y) {
+  for (var i = 0; i < MB.length; i++) { var M = MB[i]; if (Math.abs(x - M.x) < 2 && y > M.y - 2 && y < M.y + 0.8) return M; }
+  return _propBlockMB(x, y);
+};
+
+// ---------- ألوان ورسم الصندوق بالعالم (4 بكسل لكل وحدة) ----------
+function mbRgb(h) { return wshRgb(h); }
+function mbSh(c, k) { return [Math.max(0, Math.min(255, c[0] * k)), Math.max(0, Math.min(255, c[1] * k)), Math.max(0, Math.min(255, c[2] * k))]; }
+function mbLine(c) { return c[0] + c[1] + c[2] > 200 ? mbSh(c, 0.48) : [30, 26, 24]; }
+// داخل شكل الباب؟ arch = رأس نصف دائري، غيره مستطيل بزوايا مكسورة
+function mbIn(sty, x, y, x0, y0, w, h) {
+  if (x < x0 || x >= x0 + w || y < y0 || y >= y0 + h) return false;
+  if (sty == "arch") { var r = w / 2; if (y < y0 + r) { var dx = x + 0.5 - x0 - r, dy = y + 0.5 - y0 - r; return dx * dx + dy * dy <= r * r; } return true; }
+  var k = w > 60 ? 6 : 1, ex = Math.min(x - x0, x0 + w - 1 - x), ey = Math.min(y - y0, y0 + h - 1 - y);
+  return ex + ey >= k;
+}
+// باب الصندوق يتجه اتجاه باب المبنى (M.face): S تظهر الواجهة، N يظهر ظهره، E وW يظهر جنبه وبابه على الطرف
+function mbWorldPaint(M, open, snow, full) {
+  var W = 44, H = 52, c = mbRgb(M.col), sty = M.sty, face = M.face, ln = mbLine(c), sd = hs(M.bid), side = face == "E" || face == "W";
+  var cv = gpxCv(W, H, function (P0) {
+    var P = face == "W" ? function (x, y, col, a) { P0(W - 1 - x, y, col, a); } : P0;   // الغرب مرآة الشرق
+    var x, y, u, v;
+    function box(a, b, w, h, col) { var i, j; for (j = b; j < b + h; j++) for (i = a; i < a + w; i++) P(i, j, col); }
+    var bw = side ? 30 : (sty == "civic" ? 26 : 22), bx = 22 - (bw >> 1), top = side ? 8 : 5;
+    var by = side ? 17 : (sty == "civic" ? 11 : 10), bh = side ? 13 : 19, base = by + bh;
+    for (y = 45; y < H; y++) for (x = 0; x < W; x++) { u = (x - 18) / (side ? 16 : 12); v = (y - 48.5) / 3.2; if (u * u + v * v < 1) P(x, y, [10, 14, 10], 70); }
+    // العمود: خشب للبيوت والمحلات، وحديد للمؤسسات
+    var pw = sty == "civic" ? 8 : 6, px = 22 - pw / 2;
+    for (y = base - 1; y < 49; y++) for (x = 0; x < pw; x++) {
+      var pc = sty == "civic" ? [78, 82, 90] : [112, 78, 46];
+      pc = mbSh(pc, x < 2 ? 0.72 : x >= pw - 2 ? 1.22 : 1);
+      if (sty != "civic" && h2(x, y >> 2, sd % 97) < 0.22) pc = mbSh(pc, 0.8);
+      if (x == 0 || x == pw - 1 || y == 48) pc = [44, 32, 22];
+      P(px + x, y, pc);
+    }
+    if (sty == "civic") { box(px - 3, 46, pw + 6, 3, [66, 68, 76]); box(px - 3, 46, pw + 6, 1, [130, 134, 144]); }
+    function wear(x, y, col) { if (h2(x, y, sd % 89) < (M.bid == "sta" ? 0.3 : 0.025)) return M.bid == "sta" ? [128, 70, 40] : mbSh(col, 0.82); return col; }
+    function emblem(cx, cy) {
+      if (M.bid == "s1") { box(cx - 2, cy - 4, 4, 8, [58, 148, 96]); box(cx - 4, cy - 2, 8, 4, [58, 148, 96]); }
+      else if (sty == "civic") { box(cx - 8, cy - 2, 16, 2, [232, 214, 150]); box(cx - 8, cy + 1, 16, 1, [232, 214, 150]); }
+    }
+    var snowTop = [];
+    if (side) {   // من الجنب: طول الصندوق من الشرق إلى الغرب، وسطحه المقوّس يُرى من فوق
+      var round = sty == "arch";
+      for (y = by - top; y < by; y++) for (x = bx; x < bx + bw; x++) {
+        var t = (y - (by - top)) / top;
+        if (round && t < 0.25 && (x == bx || x == bx + bw - 1)) continue;
+        var col = round ? mbSh(c, 0.94 + 0.5 * Math.sin(Math.PI * Math.min(1, t * 0.85 + 0.1)) - 0.12 * t) : mbSh(c, 1.26 - 0.1 * t);
+        if (y == by - top || x == bx || x == bx + bw - 1) col = ln;
+        P(x, y, col);
+      }
+      for (y = by; y < base; y++) for (x = bx; x < bx + bw; x++) {
+        var col2 = wear(x, y, mbSh(c, 0.98 - 0.16 * (y - by) / bh));
+        if (y == by) col2 = mbSh(c, 0.72);
+        if (x == bx || x == bx + bw - 1 || y == base - 1) col2 = ln;
+        P(x, y, col2);
+      }
+      emblem(bx + 13, by + 6);
+      var ex = bx + bw;   // طرف الباب
+      if (open) {
+        for (y = by - top + 2; y < base - 1; y++) { P(ex - 3, y, [24, 20, 20]); P(ex - 2, y, [24, 20, 20]); P(ex - 1, y, mbSh(c, 1.3)); }
+        if (full) box(ex - 3, base - 5, 5, 2, [236, 234, 224]);
+        for (y = 0; y < 17; y++) {   // الباب متدلٍّ من مفصلته السفلى، مائل للخارج قليلًا
+          var dx = ex - 1 + (y >> 2);
+          P(dx, base - 1 + y, ln); P(dx + 1, base - 1 + y, mbSh(c, 1.2)); P(dx + 2, base - 1 + y, mbSh(c, 1.05)); P(dx + 3, base - 1 + y, ln);
+        }
+        box(ex + 3, base + 15, 4, 1, ln); box(ex - 1, base + 10, 2, 2, [206, 170, 84]);
+      } else {
+        // لوح الباب بارز عن الطرف وأفتح لونًا، فيُعرف من بعيد أين الباب
+        var dt = by - top - 1;
+        for (y = dt; y < base; y++) for (x = ex - 2; x < ex + 2; x++) {
+          if (round && y == dt && x != ex - 1 && x != ex) continue;
+          var dp = mbSh(c, x == ex - 1 ? 1.55 : 1.3);
+          if (x == ex - 2 || x == ex + 1 || y == dt || y == base - 1 || (round && y == dt + 1 && x == ex)) dp = ln;
+          P(x, y, dp);
+        }
+        box(ex + 2, by + 1, 3, 4, [222, 186, 96]); box(ex + 2, by + 4, 3, 1, [130, 100, 40]); box(ex + 2, by + 1, 3, 1, [250, 226, 150]);   // المقبض بارز
+        box(ex - 4, base - 2, 4, 2, [70, 72, 80]);   // المفصلة
+      }
+      for (x = bx; x < bx + bw; x++) snowTop.push([x, by - top]);
+    } else {
+      // ظهر الصندوق (سطحه العلوي يُرى من فوق)
+      for (y = by - top; y < by + bh - top; y++) for (x = bx; x < bx + bw; x++) if (mbIn(sty, x, y, bx, by - top, bw, bh)) {
+        P(x, y, mbSh(c, 1.18 + 0.2 * ((x - bx) / bw - 0.5) - (y < by - top + 2 ? 0.1 : 0)));
+      }
+      for (x = bx; x < bx + bw; x++) for (y = by - top; y < by; y++) if (mbIn(sty, x, y, bx, by - top, bw, bh) && !mbIn(sty, x, y - 1, bx, by - top, bw, bh)) P(x, y, ln);
+      for (y = by; y < base; y++) for (x = bx; x < bx + bw; x++) if (mbIn(sty, x, y, bx, by, bw, bh)) {
+        var edge = !mbIn(sty, x - 1, y, bx, by, bw, bh) || !mbIn(sty, x + 1, y, bx, by, bw, bh) || !mbIn(sty, x, y - 1, bx, by, bw, bh) || y == base - 1;
+        var rim = !edge && (x < bx + 3 || x >= bx + bw - 3 || y >= base - 3 || !mbIn(sty, x, y - 3, bx, by, bw, bh));
+        var col3 = mbSh(c, (face == "N" ? 0.82 : 0.9) + 0.2 * (x - bx) / bw);
+        if (rim && face == "S") col3 = mbSh(c, x >= bx + bw - 3 ? 1.12 : 0.74);
+        col3 = wear(x, y, col3);
+        if (edge) col3 = ln;
+        P(x, y, col3);
+      }
+      var cx = 22;
+      if (face == "N") {   // الظهر: لحام ومسامير، والباب في الجهة الأخرى
+        box(bx + 3, base - 5, bw - 6, 1, mbSh(c, 0.62));
+        [[bx + 3, by + 9], [bx + bw - 5, by + 9], [bx + 3, base - 9], [bx + bw - 5, base - 9]].forEach(function (q) { box(q[0], q[1], 2, 2, mbSh(c, 0.55)); P(q[0] + 1, q[1], mbSh(c, 1.4)); });
+        if (open) {   // لا يظهر من الباب المفتوح إلا طرفاه
+          [bx - 2, bx + bw - 1].forEach(function (ax) { box(ax, base - 6, 3, 10, mbSh(c, 1.15)); box(ax, base + 3, 3, 1, ln); });
+          box(bx, base, bw, 3, mbSh(c, 0.7));
+        }
+      } else if (open) {   // الباب مفتوح: جوف مظلم، والباب متدلٍّ للأمام
+        for (y = by + 3; y < base - 3; y++) for (x = bx + 3; x < bx + bw - 3; x++) if (mbIn(sty, x, y, bx + 3, by + 3, bw - 6, bh - 5)) P(x, y, y > base - 7 ? mbSh(c, 0.42) : [24, 20, 20]);
+        if (full) { box(cx - 5, base - 7, 10, 2, [236, 234, 224]); box(cx - 3, base - 8, 7, 1, [206, 204, 194]); }
+        for (y = 0; y < 9; y++) for (x = bx + 1 - (y >> 2); x < bx + bw - 1 + (y >> 2); x++) {
+          var dc = mbSh(c, 1.14 - y * 0.02);
+          if (y == 8 || x == bx + 1 - (y >> 2) || x == bx + bw - 2 + (y >> 2)) dc = ln; else if (y == 0) dc = mbSh(c, 0.6);
+          P(x, base - 1 + y, dc);
+        }
+        box(cx - 2, base + 4, 4, 2, [206, 170, 84]);
+      } else {
+        box(cx - 2, by + (sty == "shop" ? 11 : 5), 4, 3, [214, 178, 90]); box(cx - 2, by + (sty == "shop" ? 13 : 7), 4, 1, [130, 100, 40]);   // مقبض نحاسي
+        box(bx + 4, base - 3, 3, 2, [70, 72, 80]); box(bx + bw - 7, base - 3, 3, 2, [70, 72, 80]);   // مفصلتان
+        if (sty == "shop") { box(bx + 5, by + 6, bw - 10, 2, [20, 16, 16]); box(bx + 5, by + 8, bw - 10, 1, mbSh(c, 1.35)); }
+        emblem(cx, by + 13);
+      }
+      for (x = bx; x < bx + bw; x++) { var ty = by - top; while (ty < by && !mbIn(sty, x, ty, bx, by - top, bw, bh)) ty++; snowTop.push([x, ty]); }
+    }
+    if (snow) snowTop.forEach(function (q) {
+      var th = 2 + Math.floor(vn(q[0] / 4, 3, sd % 53) * 4 * snow);
+      for (y = q[1] - 2; y < q[1] + th; y++) P(q[0], y, GPX_SNOW[y < q[1] ? 3 : y < q[1] + th - 1 ? 2 : 1]);
+    });
+  });
+  cv._gx = 22; cv._gy = 49; return cv;
+}
+function mbMail(M) { return FUC[M.ct].s[0].slots.filter(function (z) { return z; }); }
+function mbImg(o) {
+  var M = o.mb, open = FUS[M.open] ? 1 : 0, full = open && mbMail(M).length ? 1 : 0, sn = bkSnowQ(o), key = M.bid + "|" + open + full + "|" + sn;
+  return MBC[key] || (MBC[key] = mbWorldPaint(M, open, sn, full));
+}
+var _gpxImgMB = gpxImg;
+gpxImg = function (o) { return o.mb ? mbImg(o) : _gpxImgMB(o); };
+
+// ---------- الصورة: باب الصندوق وحده، ثم باطنه ----------
+var MBU = { W: 240, H: 232 };
+// الفتحة، وأرضية الصندوق (تُرى من فوق): خلفها أضيق من قدّامها
+var MB_F = { x: 40, y: 14, w: 160, h: 128 }, MB_VP = { x: 120, y: 30 }, MB_T = 0.6, MB_BG = [38, 40, 48];
+var MB_FL = { y0: MB_VP.y + (MB_F.y + MB_F.h - MB_VP.y) * MB_T, y1: MB_F.y + MB_F.h };
+function mbFloorX(v) { var t = MB_T + (1 - MB_T) * v; return [MB_VP.x - MB_F.w / 2 * t, MB_VP.x + MB_F.w / 2 * t]; }
+function mbInT(sty, x, y, t) { return mbIn(sty, x, y, MB_VP.x - MB_F.w / 2 * t, MB_VP.y + (MB_F.y - MB_VP.y) * t, MB_F.w * t, MB_F.h * t); }
+function mbMetal(c, x, y, sd, rust) {
+  var k = 1 + (h2(x, y >> 2, sd) - 0.5) * 0.07 + (vn(x / 22, y / 30, sd + 1) - 0.5) * 0.12;
+  var o = mbSh(c, k);
+  if (vn(x / 9, y / 9, sd + 2) > (rust ? 0.62 : 0.87)) o = [o[0] * 0.55 + 70, o[1] * 0.55 + 38, o[2] * 0.55 + 20];
+  return o;
+}
+function mbClosedPaint(M) {
+  var c = mbRgb(M.col), sty = M.sty, ln = mbLine(c), sd = hs(M.bid) % 211, rust = M.bid == "sta";
+  var F = { x: 40, y: sty == "arch" ? 18 : 30, w: 160, h: sty == "arch" ? 196 : 176 };
+  function inF(x, y, m) { return mbIn(sty, x, y, F.x + m, F.y + m, F.w - 2 * m, F.h - 2 * m); }
+  return gpxCv(MBU.W, MBU.H, function (P) {
+    var x, y, i;
+    function box(a, b, w, h, col) { var p, q; for (q = b; q < b + h; q++) for (p = a; p < a + w; p++) P(p, q, col); }
+    function disc(a, b, r, col) { var p, q; for (q = -r; q <= r; q++) for (p = -r; p <= r; p++) if (p * p + q * q <= r * r) P(a + p, b + q, col); }
+    for (y = 0; y < MBU.H; y++) for (x = 0; x < MBU.W; x++) P(x, y, mbSh(MB_BG, 1 - Math.abs(x - 120) / 600 + (h2(x, y, 4) - 0.5) * 0.04));
+    for (y = F.y - 2; y < F.y + F.h + 8; y++) for (x = F.x - 8; x < F.x + F.w + 8; x++) if (inF(x + 6, y - 6, 0)) P(x, y, [20, 21, 26]);
+    for (y = F.y; y < F.y + F.h; y++) for (x = F.x; x < F.x + F.w; x++) {
+      if (!inF(x, y, 0)) continue;
+      var col = mbMetal(c, x, y, sd, rust), lit = 0.86 + 0.26 * (x - F.x) / F.w;
+      col = mbSh(col, lit);
+      if (!inF(x, y, 4)) col = ln;
+      else if (!inF(x, y, 9)) col = mbSh(col, x > 120 ? 1.16 : 0.8);
+      else if (!inF(x, y, 12)) col = mbSh(col, x > 120 ? 0.74 : 1.14);
+      P(x, y, col);
+    }
+    // مسامير الإطار
+    [[F.x + 17, F.y + F.h - 17], [F.x + F.w - 18, F.y + F.h - 17], [F.x + 17, F.y + (sty == "arch" ? 86 : 17)], [F.x + F.w - 18, F.y + (sty == "arch" ? 86 : 17)]].forEach(function (q) { disc(q[0], q[1], 3, mbSh(c, 0.55)); disc(q[0] + 1, q[1] - 1, 1, mbSh(c, 1.5)); });
+    var kx = 120, ky = sty == "shop" ? F.y + 74 : F.y + (sty == "arch" ? 40 : 30);
+    if (sty == "shop") { box(70, F.y + 30, 100, 11, ln); box(73, F.y + 32, 94, 6, [14, 12, 12]); box(73, F.y + 41, 94, 3, mbSh(c, 1.4)); }
+    disc(kx + 2, ky + 3, 13, mbSh(c, 0.55)); disc(kx, ky, 13, [150, 112, 46]); disc(kx, ky, 11, [208, 170, 82]); disc(kx + 3, ky - 4, 4, [248, 222, 146]); box(kx - 7, ky + 3, 14, 2, [150, 112, 46]);
+    if (M.bid == "s1") { box(108, 96, 24, 68, [62, 150, 98]); box(86, 118, 68, 24, [62, 150, 98]); box(108, 96, 24, 3, [110, 190, 140]); box(86, 139, 68, 3, [40, 104, 68]); }
+    else if (sty == "civic") { box(66, 116, 108, 8, [232, 214, 150]); box(66, 130, 108, 4, [232, 214, 150]); box(66, 123, 108, 1, [160, 140, 90]); }
+    // مفصلتان في أسفل الباب
+    [62, 154].forEach(function (hx) { box(hx, F.y + F.h - 9, 24, 10, [62, 66, 74]); box(hx, F.y + F.h - 9, 24, 3, [130, 136, 148]); for (i = 0; i < 24; i += 6) box(hx + i, F.y + F.h - 9, 1, 10, [34, 36, 42]); });
+    // خدوش الأيدي حول المقبض
+    for (i = 0; i < 26; i++) { var sx = kx - 34 + Math.floor(h2(i, 1, sd) * 68), sy = ky - 18 + Math.floor(h2(i, 2, sd) * 56), sl = 3 + Math.floor(h2(i, 3, sd) * 9); if ((sx - kx) * (sx - kx) + (sy - ky) * (sy - ky) < 260) continue; for (var j = 0; j < sl; j++) P(sx + j, sy + (j >> 2), mbSh(c, 1.32), 120); }
+  });
+}
+function mbOpenPaint(M) {
+  var c = mbRgb(M.col), sty = M.sty, ln = mbLine(c), sd = hs(M.bid) % 211, rust = M.bid == "sta", F = MB_F;
+  var tin = [126, 130, 138];   // باطن الصندوق: صاج مجلفن
+  return gpxCv(MBU.W, MBU.H, function (P) {
+    var x, y, i;
+    function box(a, b, w, h, col) { var p, q; for (q = b; q < b + h; q++) for (p = a; p < a + w; p++) P(p, q, col); }
+    for (y = 0; y < MBU.H; y++) for (x = 0; x < MBU.W; x++) P(x, y, mbSh(MB_BG, 1 - Math.abs(x - 120) / 600 + (h2(x, y, 4) - 0.5) * 0.04));
+    for (y = F.y - 7; y < F.y + F.h + 1; y++) for (x = F.x - 7; x < F.x + F.w + 7; x++) {
+      if (mbInT(sty, x, y, 1)) {
+        var fv = (y - MB_FL.y0) / (MB_FL.y1 - MB_FL.y0), fx = fv >= 0 ? mbFloorX(fv) : null, col;
+        if (fx && x >= fx[0] && x < fx[1]) {   // القاع من فوق: أفتح كلما اقترب
+          col = mbSh(tin, 0.82 + 0.4 * fv + (h2(x >> 3, y, sd) - 0.5) * 0.08);
+          if (y < MB_FL.y0 + 2) col = mbSh(tin, 0.42);
+          if (x < fx[0] + 2 || x >= fx[1] - 2) col = mbSh(col, 0.66);
+        } else if (mbInT(sty, x, y, MB_T)) {   // الظهر
+          col = mbSh(tin, 0.5 + (h2(x, y >> 3, sd) - 0.5) * 0.05 - (mbInT(sty, x - 3, y, MB_T) && mbInT(sty, x, y - 3, MB_T) ? 0 : 0.14));
+        } else {   // الجانبان والسقف: يغمقان نحو العمق
+          var lo = MB_T, hi = 1;
+          for (i = 0; i < 8; i++) { var md = (lo + hi) / 2; if (mbInT(sty, x, y, md)) hi = md; else lo = md; }
+          var k = (hi - MB_T) / (1 - MB_T), side = x < 120 ? 0.92 : 0.74, up = Math.max(0, Math.min(1, (MB_VP.y + 50 - y) / 44));
+          side += (0.6 - side) * up;
+          col = mbSh(tin, side * (0.62 + 0.45 * k));
+          if (Math.abs(k - 0.5) < 0.04) col = mbSh(col, 1.2);   // ضلع تقوية في الصاج
+        }
+        if (vn(x / 7, y / 7, sd + 5) > (rust ? 0.66 : 0.86)) col = [col[0] * 0.6 + 50, col[1] * 0.6 + 28, col[2] * 0.6 + 14];
+        P(x, y, col);
+      } else {
+        var near = false;
+        for (i = 2; i <= 6 && !near; i += 2) near = mbInT(sty, x - i, y, 1) || mbInT(sty, x + i, y, 1) || mbInT(sty, x, y + i, 1) || mbInT(sty, x, y - i, 1);
+        if (near) P(x, y, mbSh(mbMetal(c, x, y, sd, rust), x > 120 ? 1.06 : 0.82));
+      }
+    }
+    // الحافة الأمامية للقاع
+    box(F.x, F.y + F.h - 1, F.w, 2, mbSh(tin, 1.5)); box(F.x - 4, F.y + F.h + 1, F.w + 8, 4, ln);
+    // الباب المفتوح: مقلوب للأمام، ونرى وجهه الداخلي من فوق
+    var y0 = F.y + F.h + 5, hh = 70;
+    for (y = y0; y < y0 + hh; y++) {
+      var t = (y - y0) / hh, half = F.w / 2 + t * 12, a = Math.round(120 - half), b = Math.round(120 + half), rr = sty == "arch" ? 26 : 6;
+      if (t * hh > hh - rr) { var q = (t * hh - (hh - rr)) / rr; var cut = Math.round((1 - Math.sqrt(Math.max(0, 1 - q * q))) * (sty == "arch" ? 56 : 6)); a += cut; b -= cut; }
+      for (x = a; x < b; x++) {
+        var dc = mbSh(mbMetal(tin, x, y, sd + 9, rust), 1.18 - 0.22 * t);
+        if (x < a + 5 || x >= b - 5 || y >= y0 + hh - 4) dc = mbSh(c, 0.92);
+        if (x < a + 2 || x >= b - 2 || y >= y0 + hh - 2) dc = ln;
+        P(x, y, dc);
+      }
+    }
+    box(108, y0 + hh - 18, 24, 7, [78, 82, 90]); box(108, y0 + hh - 18, 24, 2, [190, 194, 204]);   // لسان المقبض من الداخل
+    [62, 154].forEach(function (hx) { box(hx, y0 - 4, 24, 8, [62, 66, 74]); box(hx, y0 - 4, 24, 2, [150, 156, 168]); });
+  });
+}
+function mbDrawMail(g, M) {
+  var ids = mbMail(M), sm = g.imageSmoothingEnabled; g.imageSmoothingEnabled = false;
+  ids.map(function (id, i) { var p = FUPOS[id]; return { id: id, u: p && p[2] == "mb" ? p[0] : 0.2 + (i % 4) * 0.2, v: p && p[2] == "mb" ? p[1] : 0.45 + (i % 2) * 0.3, i: i }; })
+    .sort(function (a, b) { return a.v - b.v || a.i - b.i; }).forEach(function (it, n) {
+      var ic = kmIco(it.id); if (!ic) return;
+      var sc = 1.5 * (MB_T + (1 - MB_T) * it.v) + 0.2, w = Math.round(ic.width * sc), h = Math.max(6, Math.round(ic.height * sc * 0.45)), X = mbFloorX(it.v);
+      var cx = X[0] + (X[1] - X[0]) * it.u, by = MB_FL.y0 + (MB_FL.y1 - MB_FL.y0) * it.v;
+      var x = Math.round(Math.max(X[0] + 1, Math.min(X[1] - w - 1, cx - w / 2))), y = Math.round(by - h - (n % 3));
+      if (!ic._mbSh) { var sh = mk(ic.width, ic.height), sg = sh.getContext("2d"); sg.drawImage(ic, 0, 0); sg.globalCompositeOperation = "source-in"; sg.fillStyle = "#14141a"; sg.fillRect(0, 0, ic.width, ic.height); ic._mbSh = sh; }
+      g.globalAlpha = 0.34; g.drawImage(ic._mbSh, x + 2, y + 3, w, h); g.globalAlpha = 1;   // ظل بشكل الورقة نفسها
+      g.drawImage(ic, x, y, w, h); fuHit(x - 2, y - 3, w + 4, h + 6, { id: it.id, ids: [it.id], ct: M.ct, si: 0 });
+    });
+  g.imageSmoothingEnabled = sm;
+}
+var MBUC = {};
+function mbSceneBg(M) {
+  return function (g) {
+    FU_HITS = [];
+    var open = FUS[M.open] ? 1 : 0, key = M.bid + "|" + open;
+    g.drawImage(MBUC[key] || (MBUC[key] = open ? mbOpenPaint(M) : mbClosedPaint(M)), 0, 0);
+    if (!open) { fuHit(40, 18, 160, 196, { act: "mbDoor" }); return; }
+    fuHit(30, MB_F.y + MB_F.h + 3, 180, 76, { act: "mbDoor" });
+    mbDrawMail(g, M);
+  };
+}
+var _fuSceneMB = fuScene;
+fuScene = function (C) {
+  var M = C && MBID[C.id]; if (!M) return _fuSceneMB.apply(this, arguments);
+  return { W: MBU.W, H: MBU.H, bg: mbSceneBg(M), secs: [{ r: [0, 0, 0, 0], lay: "ktz" }] };
+};
+// النقر داخل الصورة: الباب يُفتح ويُغلق، والورقة تُؤخذ، وقاع الصندوق يُوضع عليه الورق
+function mbTap(M, C, x, y) {
+  for (var i = FU_HITS.length - 1; i >= 0; i--) {
+    var h = FU_HITS[i]; if (x < h.x || y < h.y || x > h.x + h.w || y > h.y + h.h) continue;
+    if (h.id) { _fuSceneTapMB(C, x, y); return; }
+    FUS[M.open] = FUS[M.open] ? 0 : 1; fuSnd("click"); log(FUS[M.open] ? "ستيفن فتح باب صندوق البريد." : "ستيفن أغلق باب صندوق البريد."); buildMenu("fu"); return;
+  }
+  if (!FUS[M.open]) return;
+  var v = (y - MB_FL.y0) / (MB_FL.y1 - MB_FL.y0), X = mbFloorX(Math.max(0, Math.min(1, v)));
+  if (v < -0.05 || v > 1.05 || x < X[0] || x > X[1]) { log("ضع الورقة على قاع الصندوق."); return; }
+  var sec = C.s[0], hs2 = ["R", "L"].filter(function (hh) { return PS.hands[hh] && fuAccept(sec, PS.hands[hh].id); });
+  if (!hs2.length) { log(PS.hands.R || PS.hands.L ? "صندوق البريد ضيّق، لا يتسع إلا للورق." : (mbMail(M).length ? "المس ورقة لتأخذها." : "الصندوق فارغ. لا بريد فيه.")); return; }
+  var go = function (hh) {
+    var id = PS.hands[hh] && PS.hands[hh].id; if (!id) return;
+    if (fuUsed(C) + fuVol(id) > fuCap(C) + 0.001) { log("صندوق البريد ضيّق، لا يتسع لهذا القدر من الورق. (المشغول " + fuUsed(C) + " من " + fuCap(C) + ")"); return; }
+    // الرزمة غير المدبّسة تتفرّق على القاع ورقةً ورقة، والمدبّسة تبقى معًا
+    var ids = [id], st = fuSt(id); if (st.stk && st.stk.length && !st.stp) { ids = ids.concat(st.stk); st.stk = []; }
+    var u = Math.max(0, Math.min(1, (x - X[0]) / (X[1] - X[0]))), vv = Math.round(Math.max(0, Math.min(1, v)) * 100) / 100;
+    ids.forEach(function (z, n) { sec.slots.push(z); FUPOS[z] = [Math.round(Math.min(1, u + n * 0.02) * 100) / 100, vv, "mb"]; });
+    PS.hands[hh] = null; FUICO2 = {}; plHudT = 0; fuSnd("paper");
+    log("ستيفن وضع " + (ids.length > 1 ? "رزمة ورق (" + ids.length + ")" : fuItName(id)) + " في " + M.n + ".");
+    buildMenu("fu");
+  };
+  if (hs2.length == 1) go(hs2[0]); else fuChoose(hs2, go);
+}
+var _fuSceneTapMB = fuSceneTap;
+fuSceneTap = function (C, x, y) { var M = C && MBID[C.id]; if (M) { mbTap(M, C, x, y); return; } _fuSceneTapMB.apply(this, arguments); };
+var _fuBuildUIMB = fuBuildUI;
+fuBuildUI = function () {
+  _fuBuildUIMB.apply(this, arguments);
+  var M = FU_UI && FU_UI.o && FU_UI.o.kind == "mailbox" && MBID[FU_UI.o.ct]; if (!M) return;
+  var side = document.getElementById("fuside"); if (!side) return;
+  var nt = side.querySelector(".funote");
+  if (nt) nt.textContent = mbWho(M) + "." + ktHint(FUS[M.open] ? " انقر ورقة لتأخذها، وانقر القاع لتضع ورقة، وانقر الباب المتدلّي لتغلقه." : " انقر الباب لتفتحه.");
+};
+
+// ---------- اللمس من العالم والزر ----------
+function mbNear(M) { return !!player && !player.asleep && !bAt(player.x, player.y) && Math.hypot(player.x - M.x, player.y - M.y) < 15; }
+function mbOpen(M) { FU_UI = { o: M.o, sub: null }; paused = true; buildMenu("fu"); ov.className = "show"; }
+var _hitTestMB = hitTest;
+hitTest = function (x, y) {
+  for (var i = 0; i < MB.length; i++) {
+    var M = MB[i]; if (Math.abs(x - M.x) > 5 || y < M.y - 12 || y > M.y + 1.5) continue;
+    if (tapEntTight(x, y) || plGroundAt(x, y)) break;
+    if (mbNear(M)) { mbOpen(M); return null; }
+    return { t: M.n, l: [mbWho(M) + ".", "بعيد. اقترب منه بستيفن والمسه."], x: M.x, y: M.y - 6, r: 6 };
+  }
+  return _hitTestMB(x, y);
+};
+var _plActionsMB = plActions;
+plActions = function () {
+  var a = _plActionsMB.apply(this, arguments);
+  var M = MB.filter(mbNear).sort(function (p, q) { return Math.hypot(player.x - p.x, player.y - p.y) - Math.hypot(player.x - q.x, player.y - q.y); })[0];
+  if (M) a.push(["صندوق البريد", function () { mbOpen(M); }, false, "posters"]);
+  return a;
+};
+// @@V84_END
 `;
 
 const PAGE_CSS = `#joy{position:fixed;left:18px;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);width:104px;height:104px;border-radius:50%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.3);z-index:15;touch-action:none}

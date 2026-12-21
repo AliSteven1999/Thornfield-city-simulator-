@@ -137,9 +137,9 @@ const OUTDOOR = {
     //   (v81) حائط الأمنيات: طوب بدقة البيوت (4 بكسل للوحدة) مرسوم بالكود، وتظهر عليه أوراق الأمنيات الملصوقة بالشريط (انظر wwWallImg)
     { id: "wishwall", size: 13, at: [[1295, 563.25]], px: "wishwall", flat: true },
     //   (v82) قوس بوابة الصدأ والجسر الحديدي: بدقة البيوت (4 بكسل للوحدة) بدل طبقة الأرض القديمة (انظر gtGateImg / gtBridgeImg)
-    //   الجسر أولًا ثم القوس: ترتيب الرسم من الأسفل إلى الأعلى، فيظهر القوس فوق الجسر
-    { id: "iron_bridge", size: 90, at: [[1035, 72]], px: "ironbridge", flat: true },
-    { id: "rust_gate", size: 100, at: [[1035, 112]], px: "rustgate", flat: true },
+    //   الجسر مسطح على الأرض، والقوس قائم يُرتَّب بعمقه فيعلو الجسر واللاعب، ويشفّ (fade) إذا صار اللاعب خلفه كالأثاث
+    { id: "iron_bridge", size: 90, at: [[1035, 82]], px: "ironbridge", flat: true },
+    { id: "rust_gate", size: 100, at: [[1035, 100]], px: "rustgate", fade: true },
     // البئر: في ملعب الحصى
     { id: "well", size: 30, at: [[1200, 1550]],
       img: { other: "other_sesons/locations/well_full_of_water.png", winter: "in_winter/locations/well_full_of_ice_water_with_snow.png" } },
@@ -1728,14 +1728,18 @@ function drawGroundObjs(vt, vx0, vy0, vx1, vy1) {
   });
   ctx.globalAlpha = 1;
   OBJS.forEach(function (o) {
-    if (o.x < vx0 - 40 || o.x > vx1 + 40 || o.y < vy0 - 10 || o.y > vy1 + 60) return;
+    if (o.x < vx0 - 100 || o.x > vx1 + 100 || o.y < vy0 - 10 || o.y > vy1 + 60) return;
     var im = objSetImg(o, o.it.img); if (!im) return;
     var q = objRect(o, im), sh = o.it.px ? null : objSetImg(o, o.it.shadow);   // المرسوم بالكود ظله في رسمه
     if (sh) ctx.drawImage(sh, q.x, q.y, q.w, q.h);
     if (o.it.flat) ctx.drawImage(im, q.x, q.y, q.w, q.h);
   });
 }
-function drawObj(o) { var im = objSetImg(o, o.it.img); if (!im || o.it.flat) return; var q = objRect(o, im); ctx.drawImage(im, q.x, q.y, q.w, q.h); }
+function drawObj(o) {
+  var im = objSetImg(o, o.it.img); if (!im || o.it.flat) return; var q = objRect(o, im);
+  if (o.it.fade) { ctx.globalAlpha = seeA("o:" + o.it.id, seeBehind(q.x, q.y, q.w, q.h, o.y), 0.3); ctx.drawImage(im, q.x, q.y, q.w, q.h); ctx.globalAlpha = 1; return; }   // يشفّ إذا صار اللاعب خلفه
+  ctx.drawImage(im, q.x, q.y, q.w, q.h);
+}
 function objHit(wx, wy) {
   for (var i = OBJS.length - 1; i >= 0; i--) {
     var o = OBJS[i]; if (!o.it.name) continue;
@@ -7220,7 +7224,7 @@ function draw() {
   var vt = TREEL.filter(function (t) { return t.x > vx0 - 100 && t.x < vx1 + 100 && t.y > vy0 - 10 && t.y < vy1 + 160; });
   var ve = ents.filter(function (e) { return visible(e, m); });
   drawGroundObjs(vt, vx0, vy0, vx1, vy1);
-  var vo = OBJS.filter(function (o) { return o.x > vx0 - 40 && o.x < vx1 + 40 && o.y > vy0 - 10 && o.y < vy1 + 60; });
+  var vo = OBJS.filter(function (o) { return o.x > vx0 - 100 && o.x < vx1 + 100 && o.y > vy0 - 10 && o.y < vy1 + 60; });
   var IB = viewB();
   var dl = [], shCol = "rgba(0,0,0," + (0.28 * (1 - 0.75 * wxOC()) * (1 - 0.6 * wxIs("fog"))).toFixed(3) + ")";
   // البيت من برا: كل مجموعة أعمدة (جزء من شكل البيت) لها عمقها الخاص، عشان اللي واقف بزاوية فاضية من مستطيل البيت

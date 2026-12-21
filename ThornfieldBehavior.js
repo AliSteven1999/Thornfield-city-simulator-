@@ -31436,7 +31436,7 @@ function gtGateImg(o) {
     }
     // محطة الحافلة: عمود وقرص أحمر بالرقم 9، ومقعد خشبي على ساقين من الإسمنت
     var cx0 = Math.round((61 + 54) * 4), cy0 = Math.round((86 - 60) * 4), R = 18, dd, rx, ry;
-    for (y = Math.round((92 - 60) * 4); y < 200; y++) for (x = cx0 - 2; x < cx0 + 2; x++) P(x, y, gtSteel(x == cx0 - 2 ? 0.5 : x == cx0 + 1 ? 0.22 : 0.36, x, y));
+    for (y = cy0; y < 200; y++) for (x = cx0 - 2; x < cx0 + 2; x++) P(x, y, gtSteel(x == cx0 - 2 ? 0.5 : x == cx0 + 1 ? 0.22 : 0.36, x, y));
     for (y = cy0 - R; y <= cy0 + R; y++) for (x = cx0 - R; x <= cx0 + R; x++) {
       dd = Math.sqrt((x - cx0) * (x - cx0) + (y - cy0) * (y - cy0)); if (dd > R) continue;
       c = dd > R - 3 ? [168, 52, 42] : [228, 224, 206];

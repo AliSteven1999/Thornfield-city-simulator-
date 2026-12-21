@@ -31202,16 +31202,34 @@ function wshBrick(bx, by, lx, ly, bw, bh, age) {
 function wshMortar(x, y) { var v = h2(x, y, 815); return [176 - v * 20, 162 - v * 20, 140 - v * 18]; }
 function wshMoss(x, y, k) { return vn(x / 5, y / 5, 816) * 0.7 + h2(x, y, 817) * 0.3 > k; }
 // ---- الحائط بالعالم: سطحه العلوي (طوب يمشي بالعرض) + وجهه الجنوبي، وأوراق الأمنيات فوقه ----
+// اتجاه الشمس وطول ظل الجدار: الشمس من الشرق صباحًا إلى الغرب عصرًا (الظل عكسها: غربًا ثم شرقًا)
+function wshSunVec() {
+  var h = (clockMin % 1440) / 60, rise = SUN[season][0], set = SUN[season][1], t = (h - rise) / (set - rise), na = nightAmt();
+  if (t <= 0.02 || t >= 0.98 || na >= 0.98) return { a: 0, vx: 0, vy: 0, key: "n" };
+  t = Math.round(t * 48) / 48;
+  var el = 0.22 + (season == 1 ? 0.95 : season == 3 ? 0.4 : 0.7) * Math.sin(Math.PI * t), L = Math.min(110, 40 / Math.tan(Math.min(1.3, el)));
+  var vx = Math.round(-Math.cos(Math.PI * t) * L / 3) * 3, vy = Math.round(-Math.sin(Math.PI * t) * L * 0.35 / 3) * 3;
+  var oc = typeof wxOC == "function" ? wxOC() : 0, a = Math.round(130 * (1 - na) * (1 - 0.65 * oc) / 6) * 6;
+  return { a: a, vx: vx, vy: vy, key: a + "," + vx + "," + vy };
+}
 var WSHC = {};
 function wshWallImg(o) {
-  var snq = bkSnowQ(o), sig = wshSig(), key = season + "|" + snq + "|" + sig;
+  var snq = bkSnowQ(o), SV = wshSunVec(), key = season + "|" + snq + "|" + SV.key;
   if (WSHC.key == key && WSHC.cv) return WSHC.cv;
-  var ML = 8, MR = 4, TW = 40, LH = 480, FH = 10, MB = 3, W = ML + TW + MR, H = LH + FH + MB;
-  var cv = gpxCv(W, H, function (P, A) {
+  var ML = 100, MR = 100, TW = 40, LH = 480, FH = 10, MB = 3, OY = 56, W = ML + TW + MR, H = LH + FH + MB + OY * 2;
+  var cv = gpxCv(W, H, function (P0, A) {
+    var P = function (x, y, c, a) { P0(x, y + OY, c, a); };
     var x, y, X, bx, by, lx, ly, c, CH = 5, BL = 10, off, rr, k, e;
-    // ظل ناعم على الجهة الغربية (الشمس من اليمين) وتحت الوجه الجنوبي
-    for (y = 3; y < LH + FH + MB; y++) for (x = 0; x < ML; x++) { k = (x + 1) / ML; if (h2(x, y, 818) < k * 0.9) P(x, y, [20, 24, 18], Math.round(70 * k)); }
-    for (x = ML; x < ML + TW + 3; x++) for (y = LH + FH; y < H; y++) P(x, y, [20, 24, 18], 62 - (y - LH - FH) * 16);
+    // ظل الجدار: يمتد عكس اتجاه الشمس (تشرق من الشرق فيقع الظل غربًا صباحًا، وشرقًا عصرًا) ويقصر عند الظهيرة ويزول ليلًا
+    if (SV.a > 0) {
+      var vx = SV.vx, vy = SV.vy, hx = ML + TW, hy = LH + FH, lo, hi, t1, t2, s0, s1, yy0;
+      for (yy0 = -OY; yy0 < H - OY; yy0++) for (x = 0; x < W; x++) {
+        lo = 0; hi = 1;
+        if (vx != 0) { t1 = (x - hx) / vx; t2 = (x - ML) / vx; s0 = Math.min(t1, t2); s1 = Math.max(t1, t2); lo = Math.max(lo, s0); hi = Math.min(hi, s1); } else if (x < ML || x > hx) continue;
+        if (vy != 0) { t1 = (yy0 - hy) / vy; t2 = (yy0 - 0) / vy; s0 = Math.min(t1, t2); s1 = Math.max(t1, t2); lo = Math.max(lo, s0); hi = Math.min(hi, s1); } else if (yy0 < 0 || yy0 > hy) continue;
+        if (lo <= hi) P(x, yy0, [18, 24, 18], Math.round(SV.a * (0.55 + 0.45 * (1 - lo))));
+      }
+    }
     // السطح العلوي: حجارة التتويج على الحافتين وطوب مرصوص بالعرض بينهما
     for (y = 0; y < LH; y++) for (X = 0; X < TW; X++) {
       x = ML + X;
@@ -31241,22 +31259,8 @@ function wshWallImg(o) {
       if (snq > 0.6 && fy < 1 && bkSnowAt(x, y, snq, 1)) c = bkSnowCol(x, y);
       P(x, y, c);
     }
-    // الأوراق الملصوقة (من فوق: الارتفاع v يمتد على عرض السطح) وقطع الشريط التي بقيت على الحائط
-    var K = TW / WSH.H;
-    wshLeft().forEach(function (L) { var px = ML + Math.round(L[1] * K) + 1, py = Math.round(L[0] * 4) - 1; for (var yy = 0; yy < 3; yy++) for (var xx = 0; xx < 2; xx++) P(px + xx, py + yy, [222, 232, 236], 200); });
-    wshIds().forEach(function (id) {
-      var Q = wshPos(id), px = ML + Math.round(Q[1] * K), py = Math.round(Q[0] * 4 - 2.3), w = 6, h = 5, tilt = Math.round((h2(hs(id), 3, 831) - 0.5) * 1.6), xx, yy;
-      for (yy = 0; yy < h; yy++) for (xx = 0; xx < w; xx++) {
-        var edge = xx == w - 1 || yy == h - 1, cc = edge ? [214, 210, 196] : [248, 244, 232];
-        if (!edge && yy == 2 && xx > 0 && xx < w - 2) cc = [150, 154, 170];
-        P(px + xx, py + yy + (xx > 2 ? tilt : 0), cc);
-      }
-      for (yy = 0; yy < h; yy++) P(px + w, py + yy + 1, [30, 20, 18], 70);
-      P(px, py + 1, [214, 228, 234]); P(px, py + 2, [214, 228, 234]); P(px + 1, py + 1, [190, 206, 214]);
-      if (Q[2] == "s") P(px + 1, py + 1, [240, 190, 40]);
-    });
   });
-  cv._gx = ML + TW / 2; cv._gy = H; WSHC.key = key; WSHC.cv = cv; return cv;
+  cv._gx = ML + TW / 2; cv._gy = H - OY; WSHC.key = key; WSHC.cv = cv; return cv;
 }
 // ---- نافذة الحائط: وجه الطوب وجزء من أوراقه ----
 var WSHS = { sec: 3 }, WSHH = [], WSHBG = {};

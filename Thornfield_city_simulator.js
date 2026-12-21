@@ -138,7 +138,7 @@ const OUTDOOR = {
     { id: "wishwall", size: 13, at: [[1295, 563.25]], px: "wishwall", flat: true },
     //   (v82) قوس بوابة الصدأ والجسر الحديدي: بدقة البيوت (4 بكسل للوحدة) بدل طبقة الأرض القديمة (انظر gtGateImg / gtBridgeImg)
     //   الجسر أولًا ثم القوس: ترتيب الرسم من الأسفل إلى الأعلى، فيظهر القوس فوق الجسر
-    { id: "iron_bridge", size: 90, at: [[1035, 82]], px: "ironbridge", flat: true },
+    { id: "iron_bridge", size: 90, at: [[1035, 72]], px: "ironbridge", flat: true },
     { id: "rust_gate", size: 100, at: [[1035, 112]], px: "rustgate", flat: true },
     // البئر: في ملعب الحصى
     { id: "well", size: 30, at: [[1200, 1550]],

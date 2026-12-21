@@ -31354,14 +31354,14 @@ function gtGateImg(o) {
   if (GPXC[key]) return GPXC[key];
   var W = 576, H = 208, cv = gpxCv(W, H, function (P, A) {
     var x, y, dx, wy, c, i, lx, ly, bx, by, off, t, yi, yo, ad, s, n;
-    function inPost(d) { return Math.abs(d) >= 40 && Math.abs(d) <= 50; }
+    function inPost(d) { return Math.abs(d) >= 36 && Math.abs(d) <= 44; }
     // ظلال التماس تحت العمودين
-    for (y = 192; y < 200; y++) for (x = 0; x < W; x++) { dx = x / 4 - 54; if ((Math.abs(dx) >= 38.5 && Math.abs(dx) <= 51.5) || (dx > 63 && dx < 87)) P(x, y, [20, 20, 18], y < 196 ? 96 : 56); }
+    for (y = 192; y < 200; y++) for (x = 0; x < W; x++) { dx = x / 4 - 54; if ((Math.abs(dx) >= 34.5 && Math.abs(dx) <= 45.5) || (dx > 63 && dx < 87)) P(x, y, [20, 20, 18], y < 196 ? 96 : 56); }
     for (y = 0; y < H; y++) for (x = 0; x < W; x++) {
       dx = x / 4 - 54; wy = y / 4 + 60; ad = Math.abs(dx);
       // العمودان
       if (inPost(dx) && wy >= 84 && wy <= 110) {
-        lx = Math.floor((ad - 40) * 4);   // 0..39 من الداخل للخارج
+        lx = Math.floor((ad - 36) * 4);   // 0..31 من الداخل للخارج
         if (wy >= 98) {   // قاعدة طوب بدقة طوب البيوت
           by = Math.floor((y - 152) / 5); ly = (y - 152) - by * 5; off = (by & 1) * 5; bx = Math.floor((x + off) / 10); i = (x + off) - bx * 10;
           c = (ly == 0 || i == 0) ? wshMortar(x, y) : wshBrick(bx, by, i, ly, 10, 5);
@@ -31370,18 +31370,18 @@ function gtGateImg(o) {
           if (wy < 99.4 && wy >= 98.8) c = [172, 160, 140];
           if (wshMoss(x, y, 0.82) && h2(x, y, 823) < 0.5) c = [92 + h2(x, y, 823) * 20, 112 + h2(x, y, 824) * 20, 60];
         } else {   // عمود حديد: أفتح جهة اليمين، بشرائح مسامير
-          c = gtIron(0.2 + 0.5 * (dx > 0 ? lx / 39 : 1 - lx / 39), x, y);
-          if (lx == 0 || lx == 39) c = GT_RUST[1];
-          if ((wy < 86 || (wy > 91 && wy < 92) || wy > 96) && (lx % 36 >= 3 && lx % 36 < 5) && (y % 8 == 3)) c = GT_RUST[6];
+          c = gtIron(0.2 + 0.5 * (dx > 0 ? lx / 31 : 1 - lx / 31), x, y);
+          if (lx == 0 || lx == 31) c = GT_RUST[1];
+          if ((wy < 86 || (wy > 91 && wy < 92) || wy > 96) && (lx % 28 >= 3 && lx % 28 < 5) && (y % 8 == 3)) c = GT_RUST[6];
           if (y % 24 < 2) c = GT_RUST[1];
         }
         P(x, y, c); continue;
       }
       // رأس العمود (تاج أعرض)
-      if (wy >= 82.2 && wy < 84 && ad >= 38.6 && ad <= 51.4) { c = gtIron(wy < 83 ? 0.7 : 0.38, x, y); if (ad < 38.9 || ad > 51.1) c = GT_RUST[1]; P(x, y, c); continue; }
+      if (wy >= 82.2 && wy < 84 && ad >= 34.6 && ad <= 45.4) { c = gtIron(wy < 83 ? 0.7 : 0.38, x, y); if (ad < 34.9 || ad > 45.1) c = GT_RUST[1]; P(x, y, c); continue; }
       // القوس المشبّك
-      if (ad <= 50.2) {
-        yi = 86 - 16 * (1 - (ad / 50) * (ad / 50)); yo = yi - 6;
+      if (ad <= 44.2) {
+        yi = 86 - 16 * (1 - (ad / 44) * (ad / 44)); yo = yi - 6;
         if (wy >= yo && wy < yi) {
           t = (wy - yo) / 6;
           s = Math.floor(dx * 4 + 400); i = Math.floor(t * 24);
@@ -31395,21 +31395,21 @@ function gtGateImg(o) {
       if (ad < 2.2 && wy >= 60.2 && wy < 64.2 && wy >= 60.2 + ad * 1.6) { P(x, y, gtIron(0.55 - ad * 0.1, x, y)); continue; }
     }
     // سلاسل التعليق: عند ±14 و±30 من الشبك إلى اللوحة
-    [-30, -14, 14, 30].forEach(function (cx) {
-      var X0 = Math.round((cx + 54) * 4) - 1, yy, yTop = Math.round((86 - 16 * (1 - (Math.abs(cx) / 50) * (Math.abs(cx) / 50)) - 60) * 4);
+    [-26, -12, 12, 26].forEach(function (cx) {
+      var X0 = Math.round((cx + 54) * 4) - 1, yy, yTop = Math.round((86 - 16 * (1 - (Math.abs(cx) / 44) * (Math.abs(cx) / 44)) - 60) * 4);
       for (yy = yTop; yy < 80; yy++) for (i = 0; i < 3; i++) {
         if (i == 1 || (yy & 7) < 3) P(X0 + i, yy, gtIron(0.36 + 0.12 * i + ((yy & 7) < 2 ? 0.1 : 0), X0 + i, yy));
       }
     });
     // اللوحة المعلّقة: إطار صدئ ولوحة داكنة وحروف كريمية بالية
-    var PX0 = Math.round((-36 + 54) * 4), PX1 = Math.round((36 + 54) * 4), PY0 = 80, PY1 = 124;
+    var PX0 = Math.round((-31 + 54) * 4), PX1 = Math.round((31 + 54) * 4), PY0 = 80, PY1 = 124;
     for (y = PY0; y < PY1; y++) for (x = PX0; x < PX1; x++) {
       if (y < PY0 + 3 || y >= PY1 - 3 || x < PX0 + 3 || x >= PX1 - 3) c = gtIron(y < PY0 + 2 ? 0.66 : 0.34, x, y);
       else { n = h2(x, y, 83); c = [Math.round(66 + n * 10 + (y - PY0) * 0.1), Math.round(44 + n * 8), Math.round(36 + n * 6)]; if (vn(x / 6, y / 8, 84) > 0.7) c = [c[0] + 24, c[1] + 12, c[2] + 4]; }
       P(x, y, c);
     }
     // الحروف: من اليمين إلى اليسار؛ الحرف الأول (الألف) ساقط فيبقى أثر فاتح ومسماران
-    var words = [4, 3, 2, 8], pitch = 13, gap = 9, gx = PX1 - 12, li = 0, wi, k, gx0, base = PY0 + 29;
+    var words = [4, 3, 2, 8], pitch = 12, gap = 8, gx = PX1 - 12, li = 0, wi, k, gx0, base = PY0 + 29;
     for (wi = 0; wi < words.length; wi++) {
       for (k = 0; k < words[wi]; k++) {
         gx0 = gx - 10; var kind = Math.floor(h2(li, wi, 90) * 5), ix, iy;

@@ -39123,9 +39123,9 @@ function sjFaceDef(id, o, side, n, keys, temp, sty) { SJ_FC[id] = { id: id, o: o
 })();
 // لافتة كل رف: الكلمة ولونها. وقطع تحتاج فراغًا فوق حافتها الخلفية (بوحدات العالم)
 (function () {
-  var S = { drk: ["مشروبات", "#2f6a9a"], dair: ["ألبان وبيض", "#3a6a90"], prk: ["لحم خنزير", "#9a4a4a"], bread: ["خبز", "#8a5a28"], meat: ["لحوم", "#a03030"], fish: ["أسماك", "#2a6a8a"], grain: ["حبوب", "#8a641e"], pulse: ["بقول", "#6a5a22"], spice: ["بهارات", "#b0442e"], oil: ["زيوت ومعلبات", "#56702a"], sweet: ["حلويات", "#a8487a"], nut: ["مكسرات", "#7a5230"], snack: ["مسليات", "#3a72a8"], paper: ["ورقيات", "#4a6272"], skin: ["عناية البشرة", "#b8507a"], clean: ["تنظيف وعناية", "#2f7a7a"], alc: ["كحول", "#6a2a30"], veg: ["خضار", "#3a7a3a"], fru: ["فواكه", "#a85a24"], herb: ["فطر وأعشاب", "#4a6a3a"], back: ["متنوعات", "#55556a"] };
+  var S = { drk: ["مشروبات", "#2f6a9a"], dair: ["ألبان وبيض", "#3a6a90"], prk: ["لحم خنزير", "#9a4a4a"], bread: ["خبز", "#8a5a28"], meat: ["لحوم", "#a03030"], fish: ["أسماك", "#2a6a8a"], grain: ["حبوب", "#8a641e"], pulse: ["بقوليات", "#6a5a22"], spice: ["بهارات", "#b0442e"], oil: ["زيوت ومعلبات", "#56702a"], sweet: ["حلويات", "#a8487a"], nut: ["مكسرات", "#7a5230"], snack: ["مسليات", "#3a72a8"], paper: ["ورقيات", "#4a6272"], skin: ["عناية البشرة", "#b8507a"], clean: ["تنظيف وعناية", "#2f7a7a"], alc: ["كحول", "#6a2a30"], veg: ["خضار", "#3a7a3a"], fru: ["فواكه", "#a85a24"], herb: ["فطر وأعشاب", "#4a6a3a"], back: ["متنوعات", "#55556a"] };
   Object.keys(S).forEach(function (f) { SJ_FC[f].sg = S[f]; });
-  Object.keys(SJ_PF).forEach(function (id) { var o = SJ_PF[id], two = (o.fcs || []).some(function (f) { return SJ_FC[f].side == "N"; }), h = two || o.st == "stand" ? 3.4 : o.st == "chest" ? 1.6 : 0; if (h) { o.sh = h; o.ph = h; o.pad = [0, 0, h]; } });
+  Object.keys(SJ_PF).forEach(function (id) { var o = SJ_PF[id], h = o.st == "stand" ? 3.4 : o.st == "chest" ? 1.6 : 0; if (h) { o.sh = h; o.ph = h; o.pad = [0, 0, h]; } });
 })();
 var SJ_HOME = {};               // الصنف ← الواجهة التي يُعرض فيها
 Object.keys(SJ_FC).forEach(function (f) { SJ_FC[f].keys.forEach(function (k) { SJ_HOME[k] = f; }); });
@@ -39370,12 +39370,12 @@ function sjSign(g, W, y, sg) { // لافتة بارزة على حاملين، و
   for (j = 0; j < t.h; j++) for (i = 0; i < t.w; i++) if (t.m[j * t.w + i]) fR(g, x + 6 + i, ty + j + 1, 1, 1, hdS(c, -0.55));
   for (j = 0; j < t.h; j++) for (i = 0; i < t.w; i++) if (t.m[j * t.w + i]) fR(g, x + 5 + i, ty + j, 1, 1, "#fffaea");
 }
+// الرف الخلفي لا يُرى من فوق، فلا لافتة له في العالم؛ تظهر لافتته حين يُفتح.
 // مكان اللافتة الأمامية: كم تنزل حافتها السفلى تحت حافة السطح العلوي الأمامية
 var SJ_SGY = { gond: 9, fridge: 12, cooler: 4, bread: 5, wine: 8, back: 3 };
 function sjSigns(g, o, fid, W, D) {
   if (!fid) return; var sh = o.sh ? Math.round(o.sh * SJ_U) : 0;
   if (o.st == "stand") { sjSign(g, W, -sh + 1, SJ_FC[fid].sg); return; } if (o.st == "chest") { sjSign(g, W, -sh, SJ_FC[fid].sg); return; }
-  var back = SJ_PF[o.id.split(":")[0]].fcs.filter(function (f) { return f != fid; })[0]; if (back) sjSign(g, W, -sh + 1, SJ_FC[back].sg);
   sjSign(g, W, D + (SJ_SGY[o.st] || 6) - 20, SJ_FC[fid].sg);
 }
 var SJ_CC = {};                 // الصور المركّبة: أثاث + بضاعة + طبقة عليا

@@ -39123,7 +39123,7 @@ function sjFaceDef(id, o, side, n, keys, temp, sty) { SJ_FC[id] = { id: id, o: o
 })();
 // لافتة كل رف: الكلمة ولونها. وقطع تحتاج فراغًا فوق حافتها الخلفية (بوحدات العالم)
 (function () {
-  var S = { drk: ["مشروبات", "#2f6a9a"], dair: ["ألبان وبيض", "#3a6a90"], prk: ["لحم خنزير", "#9a4a4a"], bread: ["خبز", "#8a5a28"], meat: ["لحوم", "#a03030"], fish: ["أسماك", "#2a6a8a"], grain: ["حبوب", "#8a641e"], pulse: ["بقوليات", "#6a5a22"], spice: ["بهارات", "#b0442e"], oil: ["زيوت ومعلبات", "#56702a"], sweet: ["حلويات", "#a8487a"], nut: ["مكسرات", "#7a5230"], snack: ["مسليات", "#3a72a8"], paper: ["ورقيات", "#4a6272"], skin: ["عناية البشرة", "#b8507a"], clean: ["تنظيف وعناية", "#2f7a7a"], alc: ["كحول", "#6a2a30"], veg: ["خضار", "#3a7a3a"], fru: ["فواكه", "#a85a24"], herb: ["فطر وأعشاب", "#4a6a3a"], back: ["متنوعات", "#55556a"] };
+  var S = { drk: ["مشروبات", "#2f6a9a"], dair: ["ألبان وبيض", "#3a6a90"], prk: ["لحم خنزير", "#9a4a4a"], bread: ["خبز", "#8a5a28"], meat: ["لحوم", "#a03030"], fish: ["أسماك", "#2a6a8a"], grain: ["حبوب", "#8a641e"], pulse: ["بقوليات", "#6a5a22"], spice: ["بهارات", "#b0442e"], oil: ["زيوت ومعلبات", "#56702a"], sweet: ["حلويات", "#a8487a"], nut: ["مكسرات", "#7a5230"], snack: ["مسليات", "#3a72a8"], paper: ["ورقيات", "#4a6272"], skin: ["عناية البشرة", "#b8507a"], clean: ["تنظيف وعناية", "#2f7a7a"], alc: ["كحول", "#6a2a30"], veg: ["خضار", "#3a7a3a"], fru: ["فواكه", "#a85a24"], herb: ["فطر وأعشاب", "#4a6a3a"] };
   Object.keys(S).forEach(function (f) { SJ_FC[f].sg = S[f]; });
   Object.keys(SJ_PF).forEach(function (id) { var o = SJ_PF[id], two = (o.fcs || []).some(function (f) { return SJ_FC[f].side == "N"; }), h = two || o.st == "stand" ? 3.4 : o.st == "chest" ? 1.6 : 0; if (h) { o.sh = h; o.ph = h; o.pad = [0, 0, h]; } });
 })();
@@ -39342,21 +39342,11 @@ SJ_PO.chest = function (g, W, D, H, o) { // غطاء زجاج منزلق: نصف
   for (var k = 0; k < Math.min(22, h - 4); k++) { fP(g, W * 0.3 + k, y + h - 3 - k, "rgba(255,255,255,0.5)"); fP(g, W * 0.3 + 5 + k, y + h - 3 - k, "rgba(255,255,255,0.26)"); } fR(g, W / 2 - 6, y + h - 4, 12, 2, "#46545c");
 };
 SJ_PB.counter = function (g, W, D, H, o, r) {
-  var T = D + H, i, y = D, c = WT.candy, lit = sjLitK("sjLc");
+  var T = D + H, i, y = D;
   sjWood(g, 0, 0, W, D, "#b07c48", r); for (i = 13; i < D; i += 14) fR(g, 0, i, W, 1, "#8a5c32"); fR(g, 0, 0, W, 2, "#d9ab74"); fR(g, 0, D - 3, W, 3, "#c18c56"); fR(g, 0, D - 1, W, 1, "#6b4526"); fR(g, W * 0.38, D * 0.3, W * 0.3, 1, "rgba(255,236,200,0.35)");
   fEl(g, W * 0.5, D * 0.62, 26, 8, "rgba(255,238,206,0.13)"); // بهتان من كثرة ما مرّت البضاعة
   sjWood(g, 0, y, W, H, "#7a5030", r); fR(g, 0, y, W, 2, "#4a2e18"); for (i = 0; i < 5; i++) { var px = 4 + i * (W - 8) / 5, pw = (W - 8) / 5 - 4; fR(g, px, y + 6, pw, H - 13, "#5e3b20"); sjWood(g, px + 1, y + 7, pw - 1, H - 15, "#8c6038", r); fR(g, px + 1, y + 7, pw - 1, 1, "#b98650"); }
   fR(g, 0, T - 4, W, 4, "#3a2412"); for (i = 0; i < 8; i++) fR(g, r() * W, T - 4 + r() * 3, 3 + r() * 5, 1, "rgba(200,190,166,0.3)");
-  // آلة حاسبة كبيرة الأزرار، دفتر أسود «الحساب»، درج نقود مقفول، ومرطبان الحلوى، وميزان، وراديو، ومصباح
-  var ax = W - 44, ay = 12; fR(g, ax, ay + 14, 17, 1, "rgba(0,0,0,0.3)"); fR(g, ax, ay - 6, 17, 20, "#33373c"); fR(g, ax, ay - 6, 17, 1, "#5e646a"); fR(g, ax + 2, ay - 4, 13, 5, "#a9c49a"); fR(g, ax + 2, ay - 4, 13, 1, "#7d9870");
-  for (i = 0; i < 12; i++) fR(g, ax + 2 + (i % 4) * 3.4, ay + 3 + Math.floor(i / 4) * 3.4, 2, 2, i % 4 == 3 ? "#e08a3a" : "#e6e4da");
-  if (SJ.led) { fR(g, W - 74, 4, 25, 17, "#1a1a1e"); fR(g, W - 73, 5, 11, 15, "#f0ead8"); fR(g, W - 61, 5, 11, 15, "#ece5d0"); for (i = 0; i < 6; i++) { fR(g, W - 72, 7 + i * 2, 5 + r() * 4, 1, "#4a5a8a"); fR(g, W - 60, 7 + i * 2, 5 + r() * 4, 1, i < 3 ? "#4a5a8a" : "#ddd5bd"); } }
-  else { fR(g, W - 70, 5, 16, 17, "#16161a"); fR(g, W - 70, 5, 16, 1, "#3a3a42"); fR(g, W - 69, 21, 15, 1, "#e6e0cc"); fR(g, W - 67, 9, 10, 4, "#c8b060"); fR(g, W - 66, 10, 8, 1, "#7a6220"); fR(g, W - 58, 5, 1, 19, "#a8302a"); }
-  fR(g, W - 24, 2, 21, 15, "#5a4a3a"); fR(g, W - 24, 2, 21, 1, "#8a7660"); fR(g, W - 23, 10, 19, 6, "#46382c"); fR(g, W - 15, 12, 3, 2, "#d8b860"); fP(g, W - 14, 13, "#2a2016"); // درج النقود وقفله
-  fEl(g, 14, 12, 8, 7, "rgba(190,216,224,0.75)"); fEl(g, 14, 12, 6.4, 5.4, "#eaf4f6"); for (i = 0; i < Math.min(14, c); i++) { var a2 = i * 2.4, rr = i ? 1.6 + (i % 5) * 0.75 : 0; fR(g, 13 + Math.cos(a2) * rr, 11 + Math.sin(a2) * rr * 0.8, 2, 2, ["#f2d22e", "#f6e27a", "#e8b820"][i % 3]); } fR(g, 8, 6, 12, 1, "#ffffff");
-  fR(g, 27, 4, 20, 12, "#c3cad0"); fR(g, 27, 4, 20, 1, "#eef2f4"); fEl(g, 37, 9, 8, 4, "#e6ecef"); fEl(g, 37, 9, 6, 3, "#b2bcc3"); fR(g, 30, 16, 14, 4, "#2a3a2e"); fR(g, 33, 17, 8, 1, sjPow("sjscale") ? "#70f090" : "#1c2a20"); // ميزان
-  fR(g, 53, 3, 21, 11, "#6a3a26"); fR(g, 53, 3, 21, 1, "#96583c"); for (i = 0; i < 4; i++) fR(g, 55, 6 + i * 2, 9, 1, "#3a1e12"); fEl(g, 70, 8, 2.6, 2.6, "#d8c088"); fR(g, 72, -0, 1, 4, "#c8ccd0"); if (sjPow("sjradio") && SJ.rad) fP(g, 66, 5, "#ff5040");
-  fEl(g, 82, 9, 5, 4, "#3a5a48"); fEl(g, 82, 7, 5, 3, lit ? "#ffe9a0" : "#4f7a62"); fEl(g, 82, 7, 3, 1.6, lit ? "#fffbe0" : "#6a9a80"); // مصباح صغير من فوق
 };
 SJ_PB.baskets = function (g, W, D, H, o, r) {
   var T = D + H, n = SJ.bsk, i, j; fR(g, 3, T - 4, W - 6, 3, "#4a4e52"); fR(g, 3, T - 4, W - 6, 1, "#8a9096"); fEl(g, 6, T - 1, 2, 1, "#1a1a1c"); fEl(g, W - 7, T - 1, 2, 1, "#1a1a1c"); fR(g, 3, T - 26, 1, 22, "#8a9096"); fR(g, W - 4, T - 26, 1, 22, "#6a7076");
@@ -39375,7 +39365,7 @@ function sjSign(g, W, y, sg, blank) { // لافتة بارزة على حاملي
 // مكان اللافتة الأمامية: كم تنزل حافتها السفلى تحت حافة السطح العلوي الأمامية
 var SJ_SGY = { gond: 9, fridge: 12, cooler: 4, bread: 5, wine: 8, back: 3 };
 function sjSigns(g, o, fid, W, D) {
-  if (!fid) return; var sh = o.sh ? Math.round(o.sh * SJ_U) : 0;
+  if (!fid || !SJ_FC[fid].sg) return; var sh = o.sh ? Math.round(o.sh * SJ_U) : 0;
   if (o.st == "stand") { sjSign(g, W, -sh + 1, SJ_FC[fid].sg); return; } if (o.st == "chest") { sjSign(g, W, -sh, SJ_FC[fid].sg); return; }
   var back = SJ_PF[o.id.split(":")[0]].fcs.filter(function (f) { return f != fid; })[0]; if (back) sjSign(g, W, -sh + 1, SJ_FC[back].sg, 1);
   sjSign(g, W, D + (SJ_SGY[o.st] || 6) - 20, SJ_FC[fid].sg);
@@ -39414,7 +39404,7 @@ fuDrawRaw0 = function (o) { if (o.kind != "sj") { _fuDrawRaw0SJ(o); return; } sj
 //   SJ.bk[صنف] = ما في المخزن · SJ.bin = ما أُزيل لتلفه وينتظر الرمي · SJ.box = صناديق كاليدور التي لم تُفرَّغ
 var SJ = null;
 function sjDef() {
-  return { v: 1, st: {}, bk: {}, bin: [], box: {}, boxN: 0, bsk: 8, np: {}, sp: {}, lost: {}, owe: 0, oweN: [], ret: [], task: null, tT: 0, lastT: -1, tripD: -1, on: 0, dopen: "", T: {}, led: 0, rad: 1, seen: 0,
+  return { v: 1, st: {}, bk: {}, bin: [], box: {}, boxN: 0, bsk: 8, np: {}, sp: {}, lost: {}, owe: 0, oweN: [], ret: [], task: null, tT: 0, lastT: -1, tripD: -1, on: 0, dopen: "", T: {}, led: 0, dsk: null, radOn: 0, radCh: 2, bell: 0, sclT: 0, lg: [], rcp: [], had: {}, rad: 1, seen: 0,
     cs: null, out: {}, ate: 0, gnd: {}, trip: 0, acc: 0, fillT: 0, noted: 0, w: { vM: 1, vS: 1, vT: 1, vU: 1, tap: 0, tapU: 0, cist: 6, m: 8421.4, roll: 60, soap: 40, bowl: 0, ket: 0, ketT: 20, wet: 0 }, dump: -1, trap: 1, mouse: 0, tube: 1, kwh: 0, sold: 0, day: -1, bo: 0 };
 }
 SJ = sjDef();
@@ -39631,12 +39621,12 @@ WT_SP.counter = [0, 13, 1];
 (function () { var o = FUID.sj_cnt;
   o.sig = function () { return [WT.candy, sjLitK("sjLc") ? 1 : 0, SJ.led, SJ.rad, sjPow("sjradio") ? 1 : 0, sjPow("sjscale") ? 1 : 0, SJ.cs ? SJ.cs.st + SJ.cs.i + SJ.cs.bsk : "", sjS("sjcnt").join(), sjS("sjalc").join(), sjS("sjlost").length].join("|"); };
   o.top = function (g) { // ما على الطاولة: قبل العدّ يسارًا، وبعده يمينًا، والمرفوض عند ديميتري
-    var ids = sjS("sjcnt"), n = SJ.cs && SJ.cs.st == "scan" ? SJ.cs.i : SJ.cs && SJ.cs.st == "ask" ? ids.length : 0, xa = SJ.cs && SJ.cs.bsk ? 92 : 14, xb = 218, ya = 96, yb = 96;
-    if (SJ.cs && SJ.cs.bsk) { var B = sjIc("sj_bskt").a; g.drawImage(B, 8, 98 - B.height); }
-    ids.forEach(function (id, i) { var im = sjItemIco(id); if (!im) return; if (i < n) { if (xb + im.width > 384) { xb = 226; yb = 72; } g.drawImage(im, xb, yb - im.height); xb += Math.min(im.width + 2, 22); } else { if (xa + im.width > 212) { xa = 100; ya = 74; } g.drawImage(im, xa, ya - im.height); xa += Math.min(im.width + 2, 20); } });
-    sjS("sjalc").slice(0, 5).forEach(function (id, i) { var im = sjItemIco(id); if (im) g.drawImage(im, 262 + i * 14, 50 - im.height); });
-    if (sjS("sjlost").length) { fR(g, 6, 40, 34, 16, "#b8864e"); fR(g, 6, 40, 34, 2, "#dcae74"); fR(g, 21, 40, 4, 16, "#e8dcb0"); }
-    if (SJ.cs) { var t = String(Math.round(SJ.cs.sum)); while (t.length < 3) t = "0" + t; pxNum(g, 330 - t.length * 4, 18, t, "#24341c"); }
+    var ids = sjS("sjcnt"), n = SJ.cs && SJ.cs.st == "scan" ? SJ.cs.i : SJ.cs && SJ.cs.st == "ask" ? ids.length : 0, xa = SJ.cs && SJ.cs.bsk ? 172 : 104, xb = 268, ya = 104, yb = 104;
+    sjDeskPaint(g);
+    if (SJ.cs && SJ.cs.bsk) { var B = sjIc("sj_bskt").a; g.drawImage(B, 96, 106 - B.height); }
+    ids.forEach(function (id, i) { var im = sjItemIco(id); if (!im) return; if (i < n) { if (xb + im.width > 396) { xb = 276; yb = 82; } g.drawImage(im, xb, yb - im.height); xb += Math.min(im.width + 2, 22); } else { if (xa + im.width > 264) { xa = 116; ya = 84; } g.drawImage(im, xa, ya - im.height); xa += Math.min(im.width + 2, 20); } });
+    sjS("sjalc").slice(0, 5).forEach(function (id, i) { var im = sjItemIco(id); if (im) g.drawImage(im, 262 + i * 14, 72 - im.height); });
+    if (sjS("sjlost").length) { fR(g, 362, 62, 34, 16, "#b8864e"); fR(g, 362, 62, 34, 2, "#dcae74"); fR(g, 377, 62, 4, 16, "#e8dcb0"); }
   }; })();
 function sjHas() { return !!sjBskHand() || sjHeldNp().length > 0; }
 function sjCntPlace() { // السلة وما في اليد إلى الطاولة
@@ -39692,9 +39682,9 @@ function sjBagTake() { var S = sjS("sjcnt"); while (S.length) { var f = plFreeHa
 function sjTabCash() { var b = FUS.igTab || 0, v = Math.min(b, wtCash()); if (!v) { wtDimSays("عليكم " + prFmt(b) + ". أمسك النقود بيدك ثم كلّمني."); return; } if (!wtCashPay(v)) return; FUS.igTab -= v; SJ.led = 1; SJ.ledT = absMin(); plAdvance(1); fuSnd("paper"); wtDimSays("شطبتُ " + prFmt(v) + (FUS.igTab ? ". بقي " + prFmt(FUS.igTab) + "." : ". دفتركم أبيض، الحمد لله.")); }
 SJ_TC.counter = function (o) {
   sjOpen(o, "S", {
-    text: function () { var c = SJ.cs, at = wtAtCounter(); if (c && c.st == "wait") return at ? "ديميتري يمدّ يده إلى المشتريات…" : "المشتريات على الطاولة. ستيفن ينتظر ديميتري."; if (c && c.st == "scan") return "يعدّ… " + prFmt(c.sum); if (c && c.st == "ask") return "المجموع " + prFmt(c.sum) + " · كيف تدفع؟"; if (c && c.st == "bag") return "الكيس جاهز."; return at ? "ديميتري خلف الصندوق." : "لا أحد خلف الصندوق."; },
+    text: function () { var c = SJ.cs, at = wtAtCounter(); if (c && c.st == "wait") return at ? "ديميتري يمدّ يده إلى المشتريات…" : "المشتريات على الطاولة. ستيفن ينتظر ديميتري."; if (c && c.st == "scan") return "يعدّ… " + prFmt(c.sum); if (c && c.st == "ask") return "المجموع " + prFmt(c.sum) + " · كيف تدفع؟"; if (c && c.st == "bag") return "الكيس جاهز."; return (at ? "ديميتري خلف الصندوق." : "لا أحد خلف الصندوق.") + " المس الغرض لاستعماله، وأسفله لحمله."; },
     btns: function () {
-      var a = [], c = SJ.cs, at = wtAtCounter(), op = igShopOpen();
+      var a = [], c = SJ.cs, at = wtAtCounter(), op = igShopOpen(); if (SJ.radOn && sjOnDesk("sj_radio#1")) a.push(["قلّب موجة الراديو", function () { SJ.radCh = SJ.radCh == 1 ? 2 : 1; fuSnd("key"); sjMsg(SJ.radCh == 1 ? "إذاعة القرآن." : "موجة الأخبار والأغاني القديمة."); }]);
       if (c && c.st == "ask" && at) return [["على حسابنا · الدين الآن " + prFmt(FUS.igTab || 0), sjPayTab], ["نقدًا · في يدك " + prFmt(wtCash()), sjPayCash], ["بطاقة", sjPayCard], ["لا أريدها", sjNoBuy, "x"]];
       if (c && c.st == "bag") a.push(["خذ الكيس", sjBagTake, "on"]);
       if (sjHas() && !(c && c.st == "bag")) a.push([sjBskHand() ? "ضع السلة على الطاولة" : "ضع ما في يدك على الطاولة", function () { var w = sjCntPlace(); if (SJV) SJV.msg = w; }, "on"]);
@@ -39707,19 +39697,9 @@ SJ_TC.counter = function (o) {
       }
       return a;
     },
-    tap: function (px, py) { // كل ما على الطاولة يُلمس
-      var u = px / 2, v = py / 2, W = o.w * SJ_U; if (v > o.d * SJ_U || v < -4) return; if (v > 24 || u < W * 0.52 && v > 20) { if (SJ.cs && SJ.cs.st == "bag") sjBagTake(); else if (sjHas()) SJV.msg = sjCntPlace(); return; }
-      if (u < 24) { wtCandy(); return; } if (u < 50) { sjWeigh(); return; } if (u < 76) { if (!sjPow("sjradio")) { SJV.msg = "الراديو صامت: " + sjWhy("sjradio") + "."; return; } SJ.rad = SJ.rad ? 0 : 1; fuSnd("click"); SJV.msg = SJ.rad ? "عاد الراديو إلى الأخبار والموسيقا القديمة." : "أطفأ ستيفن الراديو."; return; }
-      if (u < 92) { FUS.sjLc = FUS.sjLc ? 0 : 1; fuSnd("click"); SJV.msg = sjLitK("sjLc") ? "أضاء مصباح الطاولة." : FUS.sjLc ? "ضغط ستيفن المفتاح ولم يضئ: " + sjWhy("sjlamp") + "." : "انطفأ مصباح الطاولة."; return; }
-      if (u > W - 76 && u < W - 48) { SJV.msg = "دفتر «الحساب» الأسود. صفحة بيت نجيم: " + (FUS.igTab ? "عليهم " + prFmt(FUS.igTab) + "." : "لا دين."); return; }
-      if (u >= W - 48 && u < W - 25) { SJV.msg = "آلة حاسبة بأزرار كبيرة" + (SJ.cs ? "، وعلى شاشتها " + prFmt(SJ.cs.sum) : "") + "."; return; }
-      if (u >= W - 25) SJV.msg = "درج النقود، مقفول بمفتاح لا يفارق جيب ديميتري.";
-    }
+    tap: sjDeskTap
   });
 };
-function sjWeigh() { // الميزان يزن فعلًا ما في اليد
-  if (!sjPow("sjscale")) { SJV.msg = "الميزان مطفأ: " + sjWhy("sjscale") + "."; return; } var it = PS.hands.R || PS.hands.L; if (!it) { SJV.msg = "الميزان فارغ: 0 غ."; return; } var ids = sjIdsIn(it.id), w = sjKg(ids.length > 1 && (it.key == "ig_bag" || it.key == "sj_bskt") ? ids.slice(1) : ids); SJV.msg = "على الميزان: " + igWt(w) + "."; fuSnd("click");
-}
 wtCounterOpen = function () { var o = FUID.sj_cnt; if (sjIn() && fuDist(o, player.x, player.y) < 9) SJ_TC.counter(o); else wtSay("اقترب من طاولة الحساب."); };
 
 // ------------------------- 9) الخروج بما لم يُدفع -------------------------
@@ -40040,13 +40020,229 @@ fuSave = function () { var s = _fuSaveSJ(), st = {}; Object.keys(SJ.st).forEach(
 var _fuLoadSJ = fuLoad;
 fuLoad = function (d) {
   if (d && d.dyn) { fuDynRestore(d.dyn); Object.keys(d.dyn).forEach(function (id) { if (d.dyn[id] == "sj_bskt" && PKDEF[id]) fuItemCt(id); }); }
-  if (d) ["sjsp", "sjcnt", "sjalc", "sjdim", "sjlost", "sjfrg"].forEach(function (k) { FUC[k].s[0].slots = []; });
+  if (d) ["sjsp", "sjcnt", "sjalc", "sjdim", "sjlost", "sjfrg", "sjdesk", "sjscl"].forEach(function (k) { FUC[k].s[0].slots = []; });
   _fuLoadSJ(d); if (!d) return; sjClose(); var z = sjDef(); if (d.sj) { for (var k in d.sj) z[k] = d.sj[k]; z.w = Object.assign(sjDef().w, d.sj.w || {}); } // حفظ قديم بلا متجر: يبدأ بمخزون منتصف الأسبوع
   SJ = z; SJ.lastT = -1; SJ.dopen = ""; SJ_WASIN = 0; SJ_LAST = null; SJ_OWN = {}; SJ_PWS = ""; SJ_BRT = {}; SJ_II = {}; SJ_PRD = -1; HX.dirty = 1;
   Object.keys(SJ.np).concat(Object.keys(SJ.sp)).forEach(function (id) { if (!PKDEF[id]) { delete SJ.np[id]; delete SJ.sp[id]; } }); if (SJ.task && SJ.task.L == null) SJ.task = null;
   if (SJ_READY) { if (!SJ.on) sjSeed(); else sjClamp(); sjFrgSeed(); } sjBumpAll();
 };
 function sjFrgSeed() { if (SJ.frg) return; SJ.frg = 1; ["kt_milk", "kt_cheese", "ig_cola", "ig_apple"].forEach(function (k) { if (PK[k] && sjS("sjfrg").length < 4) sjS("sjfrg").push(sjMake(k, sjLife(k) < 1e8 ? sjLife(k) * 0.1 : 0)); }); }
+// ------------------------- 20) طاولة الحساب: أغراضها أغراض حقيقية -------------------------
+//   SJ.dsk[id] = [س، ص] موضع قاعدة الغرض على سطح الطاولة ببكسل الأيقونة (400 × 107)
+//   sjdesk = ما على الطاولة · sjscl = ما على كفة الميزان · الصندوق وحده مثبّت
+fuCt("sjdesk", "فوق طاولة الحساب", [["", null, [], 0]]); FUC.sjdesk.cap = 999;
+fuCt("sjscl", "كفة الميزان", [["", null, [], 0]]); FUC.sjscl.cap = 999;
+[["sj_ledger", "book", "دفتر «الحساب»", "#24242c", "#d8b860", "دفتر ديميتري الأسود: دين البيوت، وطلبية الجمعة، وما تلف."],
+ ["sj_pen", "pen", "قلم دفتر الحساب", "#1e3a6a", "#c8ccd4", "قلم جاف يبقى بجانب الدفتر."],
+ ["sj_calc", "calc", "آلة حاسبة علمية (ديميتري)", "#3a3c44", null, "آلة ديميتري التي يعدّ عليها المشتريات."],
+ ["sj_radio", "radio", "راديو المحل", "#6a3e22", "#c8a050", "راديو خشب بموجتين، سلكه إلى مقبس يسار الصندوق."],
+ ["sj_scale", "sjscale", "ميزان المحل", "#dfe2e6", "#8a9096", "ميزان إلكتروني بكفة فولاذ وشاشة تقرأ بالغرام. يعمل بالكهرباء."],
+ ["sj_lamp", "sjlamp", "مصباح الطاولة", "#2f6a4a", "#c8a050", "مصباح مكتب بقبعة خضراء وقاعدة نحاس."],
+ ["sj_bell", "sjbell", "جرس الطاولة", "#cfd6dc", "#26262c", "جرس يُضرب بالكف فيأتي ديميتري."],
+ ["sj_spike", "sjspike", "مسمار الإيصالات", "#8a5a32", "#c8ccd4", "ديميتري يغرز فيه نسخة من كل إيصال."],
+ ["sj_candy", "sjcandy", "مرطبان الحلوى", "#cfe6ee", "#c8443a", "حلوى بخمسة عشر سنتًا للحبة."],
+ ["sj_cash", "sjcash", "صندوق النقود", "#3e5a46", "#c8a050", "صندوق معدني مثبّت بمسامير من داخل الطاولة، ومفتاحه في جيب ديميتري."]
+].forEach(function (q) { fuIt(q[0], q[1], q[2], q[3], 1, { c2: q[4], info: q[5] }); });
+var SJ_DSK = { "sj_lamp#1": [22, 48], "sj_ledger#1": [76, 36], "sj_pen#1": [101, 74], "sj_calc#1": [124, 46], "sj_candy#1": [162, 46], "sj_radio#1": [214, 50], "sj_bell#1": [262, 46], "sj_spike#1": [294, 46], "sj_cash#1": [358, 50], "sj_scale#1": [40, 104] };
+var SJ_DW = 400, SJ_DD = 107;
+Object.assign(FUVOL, { sjscale: 8, sjlamp: 6, sjbell: 1, sjspike: 1, sjcandy: 3, sjcash: 20 });
+["sjscale", "sjlamp", "sjbell", "sjspike", "sjcandy", "sjcash"].forEach(function (k) { KT_PENK[k] = 1; });
+
+// ---- الرسّامات (بدقة أغراض بيت نجيم) ----
+var SJ_DIG = ["111101101101111", "010110010010111", "111001111100111", "111001111001111", "101101111001001", "111100111001111", "111100111101111", "111001001001001", "111101111101111", "111101111001111"];
+function sjDigits(p, xr, y, n, c) { var f = p.f, s = String(Math.max(0, Math.round(n))), i, j; for (i = s.length - 1; i >= 0; i--) { var b = SJ_DIG[+s.charAt(i)]; for (j = 0; j < 15; j++) if (b.charAt(j) == "1") p.R(xr - 3 * f + (j % 3) * f, y + Math.floor(j / 3) * f, f, f, c); xr -= 4 * f; } }
+kh("sjscale", [13.0, 9.6, 6.5], [11.4, 5.0], function (p, id) {
+  var c = fuCol(id), f = p.f, on = sjPow("sjscale") && sjOnDesk(id), g = on ? sjPanG() : 0; khShR(p, 11.4, 0.55);
+  p.R(-4.9, -0.45, 1.2, 0.4, "#26262c"); p.R(3.7, -0.45, 1.2, 0.4, "#26262c"); khBox(p, -5.4, -0.4, 10.8, 1.9, 3.1, khS(c, 0.08), khS(c, -0.14));
+  p.R(-3.3, -3.1, 6.6, 2.0, "#10160f"); p.R(-3.1, -2.9, 6.2, 1.6, on ? "#173322" : "#1b1f1c"); if (on) sjDigits(p, 2.6, -2.7, g, "#7dffa0"); if (on) p.R(2.8, -2.1, f, f * 3, "#3f9a60");
+  p.E(-4.3, -2.1, 0.45, 0.45, "#c8443a"); p.E(4.3, -2.1, 0.45, 0.45, "#3a5a8a"); p.R(-4.5, -2.4, 0.4, f, "rgba(255,255,255,0.6)"); p.R(4.1, -2.4, 0.4, f, "rgba(255,255,255,0.6)");
+  p.R(-1.6, -5.3, 3.2, 0.6, "#70767e"); khRR(p, -5.9, -7.3, 11.8, 2.4, 0.6, "#848c94"); khRR(p, -5.7, -7.2, 11.4, 1.9, 0.5, "#c6ced6"); p.R(-4.9, -6.8, 9.8, f, "#f2f6f8"); p.R(-4.6, -6.1, 9.2, f, "#a8b0b8"); p.R(-3.0, -6.6, 1.6, f, "#ffffff");
+});
+A_SIG.sjscale = function (id) { var on = sjPow("sjscale") && sjOnDesk(id); return on ? "n" + sjPanG() : "o"; };
+kh("sjlamp", [9.6, 11.0, 4.8], [6.0, 3.0], function (p, id) {
+  var c = fuCol(id), h = khC2(id), f = p.f, on = sjLitK("sjLc") && sjOnDesk(id); khShR(p, 6.0, 0.5);
+  p.E(0, -0.9, 3.0, 1.1, khS(h, -0.4)); p.E(0, -1.15, 2.8, 1.0, h); p.E(-0.8, -1.4, 1.0, 0.25, khS(h, 0.45));
+  p.R(-0.3, -7.0, 0.6, 5.9, khS(h, -0.2)); p.R(-0.3, -7.0, f, 5.9, khS(h, 0.4)); p.E(0, -3.4, 0.55, 0.35, h); p.R(0.9, -1.7, 0.5, 0.5, "#26262c");
+  if (on) { p.E(0, -6.5, 3.9, 1.0, "rgba(255,236,160,0.45)"); p.E(0, -6.8, 3.4, 0.7, "#fff4c0"); }
+  khRR(p, -4.3, -9.6, 8.6, 2.9, 1.3, khS(c, -0.45)); khRR(p, -4.1, -9.5, 8.2, 2.5, 1.2, c); p.R(-3.2, -9.2, 5.0, f, khS(c, 0.45)); p.R(-3.6, -8.7, 1.4, f, khS(c, 0.25)); p.R(-4.1, -7.2, 8.2, f * 2, h);
+});
+A_SIG.sjlamp = function (id) { return sjLitK("sjLc") && sjOnDesk(id) ? 1 : 0; };
+kh("sjbell", [5.0, 5.0, 2.5], [4.0, 2.4], function (p, id) {
+  var c = fuCol(id), h = khC2(id), f = p.f; khShR(p, 4.0, 0.45);
+  p.E(0, -0.7, 2.2, 0.8, h); p.E(0, -0.9, 2.1, 0.7, khS(h, 0.25)); p.E(0, -1.9, 1.85, 1.35, khS(c, -0.35)); p.E(0, -2.05, 1.7, 1.25, c); p.E(-0.55, -2.55, 0.55, 0.4, "#ffffff"); p.R(-1.6, -1.35, 3.2, f, khS(c, -0.45));
+  p.R(-0.18, -3.7, 0.36, 0.55, khS(c, -0.3)); p.E(0, -3.85, 0.55, 0.32, "#26262c"); p.R(-0.3, -4.05, 0.4, f, "rgba(255,255,255,0.6)");
+});
+kh("sjspike", [5.2, 9.4, 2.6], [4.0, 2.4], function (p, id) {
+  var c = fuCol(id), f = p.f; khShR(p, 4.0, 0.45); p.E(0, -0.8, 2.0, 0.85, khS(c, -0.35)); p.E(0, -1.05, 1.9, 0.75, c); p.E(-0.5, -1.2, 0.7, 0.2, khS(c, 0.4));
+  [[-1.5, -2.5, "#f6f4ee"], [-1.2, -3.0, "#ece8dc"], [-1.6, -3.5, "#fbf9f2"]].forEach(function (q, i) { p.R(q[0], q[1], 3.0, 0.75, q[2]); p.R(q[0], q[1] + 0.75 - f, 3.0, f, "#b8b2a2"); p.R(q[0] + 0.4, q[1] + 0.25, 1.6 - i * 0.3, f, "#7a7a86"); });
+  p.R(-0.12, -8.4, 0.24, 4.9, "#9aa0a8"); p.R(-0.12, -8.4, f, 4.9, "#eef2f4"); p.R(-f / 2, -8.7, f, 0.35, "#c8ccd4");
+});
+kh("sjcandy", [6.4, 9.4, 3.2], [5.0, 3.0], function (p, id) {
+  var f = p.f, n = typeof WT != "undefined" ? WT.candy : 0, cap = khC2(id), i; khShR(p, 5.0, 0.55);
+  p.E(0, -0.9, 2.6, 0.9, "rgba(150,190,205,0.9)"); p.R(-2.6, -5.9, 5.2, 5.0, "rgba(205,232,240,0.55)"); p.R(-2.6, -5.9, f, 5.0, "#8fb4c2"); p.R(2.6 - f, -5.9, f, 5.0, "#8fb4c2");
+  for (i = 0; i < Math.min(30, n); i++) { var r = Math.floor(i / 6), k = i % 6; p.E(-1.9 + k * 0.76 + (r % 2) * 0.25, -1.1 - r * 0.8, 0.42, 0.36, ["#f2d22e", "#e8542e", "#4a9a5a", "#f6a0b8", "#4a7ac8"][(i * 7) % 5]); }
+  p.R(-1.9, -5.4, f, 4.0, "rgba(255,255,255,0.75)"); p.E(0, -5.9, 2.6, 0.8, "rgba(230,246,250,0.6)"); p.R(-2.2, -7.2, 4.4, 1.3, khS(cap, -0.15)); p.E(0, -7.2, 2.2, 0.7, cap); p.E(0, -7.9, 0.7, 0.45, khS(cap, 0.3)); p.R(-1.6, -6.7, 3.2, f, khS(cap, 0.45));
+});
+A_SIG.sjcandy = function () { return typeof WT != "undefined" ? WT.candy : 0; };
+kh("sjcash", [16.0, 10.2, 8.0], [14.6, 5.4], function (p, id) {
+  var c = fuCol(id), h = khC2(id), f = p.f; khShR(p, 14.6, 0.6);
+  khBox(p, -7.2, -0.3, 14.4, 4.0, 4.2, khS(c, 0.14), c); p.R(-7.2, -4.5, 14.4, 0.6, khS(c, -0.3)); p.R(-7.2, -4.5, 14.4, f, khS(c, 0.35)); p.R(-6.6, -8.2, 13.2, f, khS(c, 0.45)); p.R(-6.6, -5.0, 13.2, f, khS(c, -0.25)); p.R(-6.6, -8.2, f, 3.2, khS(c, 0.3)); p.R(6.4, -8.2, f, 3.2, khS(c, -0.25));
+  p.R(-2.6, -7.3, 0.5, 0.9, khS(h, -0.3)); p.R(2.1, -7.3, 0.5, 0.9, khS(h, -0.3)); p.R(-2.6, -7.5, 5.2, 0.55, h); p.R(-2.6, -7.5, 5.2, f, khS(h, 0.45));
+  p.E(0, -2.2, 1.05, 1.05, khS(h, -0.4)); p.E(0, -2.3, 0.9, 0.9, h); p.R(-f, -2.6, f * 2, 0.7, "#26200f"); p.R(-6.4, -0.9, 12.8, f, khS(c, -0.35)); p.R(-5.8, -3.3, 2.4, f, khS(c, 0.3)); p.R(3.2, -1.5, 1.8, f, khS(c, -0.3));
+});
+
+// ---- أين الغرض، وما عليه ----
+function sjOnDesk(id) { return sjS("sjdesk").indexOf(id) >= 0; }
+function sjGrams(id) { // وزن غرض بالغرام: من قائمة المحل، وإلا من نوعه
+  var k = fuIK(id), T = { book: 420, notebook: 220, calc: 140, pen: 12, pencil: 8, radio: 1600, sjlamp: 1300, sjbell: 260, sjspike: 210, sjcandy: 650, cup: 300, teacup: 240, phone: 190, inv: 60, eraser: 20, ruler: 90, scissors: 80, toaster: 1500, blender: 2300 };
+  var q = sjPrices()[sjKeyOf(id)], g = q ? q.w : T[k] != null ? T[k] : Math.round(fuVol(id) * 350); if (k == "sjcandy") g += WT.candy * 6; return g;
+}
+function sjPanG() { return sjS("sjscl").reduce(function (a, z) { return a + sjIdsIn(z).reduce(function (b, y) { return b + sjGrams(y); }, 0); }, 0); }
+function sjDeskImg(id) { return sjItemIco(id); }
+function sjDeskBox(id) { var im = sjDeskImg(id), q = SJ.dsk[id]; return im && q ? [Math.round(q[0] - im.width / 2), q[1] - im.height, im.width, im.height] : null; }
+function sjDeskFree(u, v, w, h, skip) { var f = Math.min(h, 14); return !sjS("sjdesk").some(function (z) { if (z == skip) return false; var B = sjDeskBox(z); if (!B) return false; var g = Math.min(B[3], 14), q = SJ.dsk[z]; return Math.abs(u - q[0]) < (w + B[2]) / 2 - 4 && v - f < q[1] - 2 && v > q[1] - g + 2; }); }
+function sjDeskSpot(id, u, v) { // أقرب موضع خالٍ من الملموس، وقاعدته على السطح
+  var im = sjDeskImg(id), w = im ? im.width : 20, h = im ? im.height : 20, best = null, r, a;
+  for (r = 0; r <= 48 && !best; r += 6) for (a = 0; a < 12 && !best; a++) { var x = Math.round(Math.max(w / 2, Math.min(SJ_DW - w / 2, u + r * Math.cos(a * 0.5236)))), y = Math.round(Math.max(14, Math.min(SJ_DD - 1, v + r * Math.sin(a * 0.5236)))); if (sjDeskFree(x, y, w, h, id)) best = [x, y]; }
+  return best;
+}
+function sjDeskHome(id) { // يعود الغرض إلى موضعه على الطاولة
+  ["R", "L"].forEach(function (h) { if (PS.hands[h] && PS.hands[h].id == id) PS.hands[h] = null; }); sjLeave(id);
+  ["sjlost", "sjsp", "sjdim", "sjalc", "sjcnt", "sjscl"].forEach(function (c) { var a = sjS(c), i = a.indexOf(id); if (i >= 0) a.splice(i, 1); });
+  if (!sjOnDesk(id)) sjS("sjdesk").push(id); SJ.dsk[id] = SJ_DSK[id].slice(); sjBump("sj_cnt"); sjDirty();
+}
+function sjDeskSync() {
+  if (!SJ.dsk) { SJ.dsk = {}; Object.keys(SJ_DSK).forEach(function (id) { var held = ["R", "L"].some(function (h) { return PS.hands[h] && PS.hands[h].id == id; }); if (held || sjOnDesk(id)) return; sjS("sjdesk").push(id); SJ.dsk[id] = SJ_DSK[id].slice(); }); sjBump("sj_cnt"); }
+  SJ.had = SJ.had || {};
+  [["sjscale", "sj_scale#1"], ["sjradio", "sj_radio#1"], ["sjlamp", "sj_lamp#1"]].forEach(function (q) { // ما رُفع عن الطاولة انسحب قابسه، ويعود إلى مقبسه حين يُعاد
+    var on = sjOnDesk(q[1]) ? 1 : 0, D = HX.dev[q[0]]; if (!D || (SJ.had[q[0]] == on && (on || !D.plug.in))) return; SJ.had[q[0]] = on; D.plug.in = on; HX.dirty = 1; if (!on && q[0] == "sjradio") SJ.radOn = 0; if (!on && q[0] == "sjlamp") FUS.sjLc = 0; sjBump("sj_cnt"); });
+}
+
+// ---- الصورة: نفسها في العالم وفي النظرة المقرّبة ----
+function sjDeskSig() { return sjS("sjdesk").map(function (id) { var q = SJ.dsk && SJ.dsk[id]; return id + (q ? q.join(",") : "") + fuSig(id) + (A_SIG[fuIK(id)] ? A_SIG[fuIK(id)](id) : ""); }).join(";") + "|" + sjS("sjscl").join() + "|" + (sjPow("sjradio") && SJ.radOn ? 1 : 0); }
+function sjDeskPaint(g) {
+  if (!SJ.dsk) return; var L = sjS("sjdesk").filter(function (id) { return SJ.dsk[id]; }).sort(function (a, b) { return SJ.dsk[a][1] - SJ.dsk[b][1]; });
+  if (sjLitK("sjLc") && sjOnDesk("sj_lamp#1")) { var q = SJ.dsk["sj_lamp#1"]; fEl(g, q[0] + 4, q[1] - 4, 34, 13, "rgba(255,232,150,0.22)"); }
+  L.forEach(function (id) { var im = sjDeskImg(id), B = sjDeskBox(id); if (!im) return; g.drawImage(im, B[0], B[1]);
+    if (id == "sj_scale#1") sjS("sjscl").slice(0, 3).forEach(function (z, i) { var m = sjItemIco(z); if (m) g.drawImage(m, Math.round(SJ.dsk[id][0] - m.width / 2 + [0, -14, 14][i]), Math.round(B[1] + B[3] * 0.22 - m.height + i)); }); });
+}
+(function () { var o = FUID.sj_cnt, s0 = o.sig; o.sig = function () { return s0() + "|" + sjDeskSig(); }; })();
+
+// ---- اللمس على الطاولة ----
+function sjDeskHit(px, py) { // أقرب غرض من الأمام تحت الإصبع
+  var L = sjS("sjdesk").filter(function (id) { return SJ.dsk[id]; }).sort(function (a, b) { return SJ.dsk[b][1] - SJ.dsk[a][1]; });
+  for (var i = 0; i < L.length; i++) { var B = sjDeskBox(L[i]); if (!B) continue; var lift = L[i] == "sj_scale#1" ? sjS("sjscl").reduce(function (a, z) { var m = sjItemIco(z); return Math.max(a, m ? m.height : 0); }, 0) : 0;
+    if (px >= B[0] - 3 && px <= B[0] + B[2] + 3 && py >= B[1] - lift - 2 && py <= B[1] + B[3] + 3) return { id: L[i], low: py >= B[1] + B[3] - Math.max(9, Math.round(B[3] * 0.4)), pan: L[i] == "sj_scale#1" && py < B[1] + B[3] * 0.4 }; }
+  return null;
+}
+function sjMsg(t) { if (SJV) SJV.msg = t; }
+function sjPanPut(id) { // وضع غرض على الكفة
+  if (fuVol(id) > 8 || sjKeyOf(id) == "sj_bskt" || id == "sj_scale#1" || id == "sj_cash#1") return "لا يتسع هذا على كفة الميزان."; if (sjS("sjscl").length >= 3) return "الكفة ممتلئة.";
+  sjLeave(id); ["R", "L"].forEach(function (h) { if (PS.hands[h] && PS.hands[h].id == id) { var st = fuStk(id); if (st.length) { var nx = st[0]; fuSt(nx).stk = st.slice(1); delete fuSt(id).stk; PS.hands[h] = { key: sjKeyOf(nx), id: nx }; } else PS.hands[h] = null; } });
+  sjS("sjscl").push(id); SJ.sclT = absMin(); plAdvance(0.1); fuSnd("drop"); sjDirty(); sjBump("sj_cnt"); return sjPow("sjscale") ? "على الميزان: " + igWt(sjPanG()) + "." : "وضعه على الكفة، والميزان مطفأ: " + sjWhy("sjscale") + ".";
+}
+function sjPanTake() { var a = sjS("sjscl"), id = a[a.length - 1]; if (!id) return; var why = sjGive(id, SJV && SJV.dst == "B" ? "B" : "H"); if (why) { sjMsg(why); return; } a.pop(); plAdvance(0.1); fuSnd("paper"); sjDirty(); sjBump("sj_cnt"); sjMsg("رفع ستيفن " + fuItName(id) + " عن الميزان."); }
+function sjDeskTake(id) { // حمل غرض من الطاولة
+  if (id == "sj_cash#1") { sjMsg("صندوق النقود مثبّت بمسامير من داخل الطاولة. لا يُحمل، ومفتاحه في جيب ديميتري."); fuSnd("click"); return; }
+  if (id == "sj_scale#1" && sjS("sjscl").length) { sjMsg("ارفع ما على الكفة أولًا."); return; }
+  var h = plFreeHand(); if (!h) { sjMsg("يدا ستيفن ممتلئتان."); return; }
+  var a = sjS("sjdesk"), i = a.indexOf(id); if (i < 0) return; a.splice(i, 1); delete SJ.dsk[id]; PS.hands[h] = { key: sjKeyOf(id), id: id }; plAdvance(0.1); fuSnd("paper"); sjDeskSync(); sjDirty(); sjBump("sj_cnt"); sjMsg("حمل ستيفن " + fuItName(id) + ".");
+}
+function sjDeskPut(id, px, py) { // وضع غرض غير مشترى على سطح الطاولة
+  if (px < 0 || px > SJ_DW || py < 0 || py > SJ_DD + 4) return "المس سطح الطاولة نفسه."; if (fuVol(id) > 14 || sjKeyOf(id) == "sj_bskt") return "لا مكان لهذا على الطاولة.";
+  var s = sjDeskSpot(id, px, py); if (!s) return "الموضع مزدحم. المس مكانًا آخر.";
+  sjLeave(id); ["R", "L"].forEach(function (h) { if (PS.hands[h] && PS.hands[h].id == id) PS.hands[h] = null; }); if (!sjOnDesk(id)) sjS("sjdesk").push(id); SJ.dsk[id] = s; plAdvance(0.1); fuSnd("drop"); sjDeskSync(); sjDirty(); sjBump("sj_cnt");
+  return "وضع ستيفن " + fuItName(id) + " على الطاولة.";
+}
+function sjRing() {
+  try { if (SND.ctx && SND.on) { var t = SND.ctx.currentTime; sTone(t, 0.7, 2350, 2340, 0.07, "sine", 0.001); sTone(t, 0.4, 4700, 4660, 0.02, "sine", 0.001); } } catch (e) {}
+  if (wtAtCounter()) { wtDimSays("أنا أمامك يا بنيّ. الجرس لمن لا يراني."); return; }
+  var e = wtDim(); if (!e || e.away || WT.sleep) { sjMsg("رنّ الجرس، ولم يُجب أحد."); return; }
+  SJ.bell = absMin(); sjMsg("رنّ الجرس."); wtDimSays("قادم!");
+}
+function sjUseDesk(id) {
+  if (id == "sj_ledger#1") { sjClose(); FU_PAPER = { id: id, h: "W", p: 0, L: null, wall: 3 }; paused = true; buildMenu("paper"); ov.className = "show"; fuSnd("paper"); return; }
+  if (id == "sj_calc#1") { sjClose(); fuOpenCalc(id); return; }
+  if (id == "sj_radio#1") { if (!sjPow("sjradio")) { sjMsg("الراديو صامت: " + sjWhy("sjradio") + "."); return; } SJ.radOn = SJ.radOn ? 0 : 1; fuSnd("click"); sjBump("sj_cnt"); sjMsg(SJ.radOn ? (SJ.radCh == 1 ? "الراديو: إذاعة القرآن." : "الراديو: أخبار المدينة وأغانٍ قديمة.") : "أطفأ ستيفن الراديو."); return; }
+  if (id == "sj_lamp#1") { FUS.sjLc = FUS.sjLc ? 0 : 1; HX.dirty = 1; fuSnd("click"); sjBump("sj_cnt"); sjMsg(sjLitK("sjLc") ? "أضاء مصباح الطاولة." : FUS.sjLc ? "ضغط ستيفن المفتاح ولم يضئ: " + sjWhy("sjlamp") + "." : "انطفأ مصباح الطاولة."); return; }
+  if (id == "sj_bell#1") { sjRing(); return; }
+  if (id == "sj_candy#1") { wtCandy(); sjBump("sj_cnt"); return; }
+  if (id == "sj_spike#1") { var R = SJ.rcp || []; if (!R.length) { sjMsg("المسمار خالٍ: لا إيصالات بعد."); return; } SJ.rcpI = (SJ.rcpI || 0) % R.length; var q = R[R.length - 1 - SJ.rcpI]; SJ.rcpI++; fuSnd("paper"); sjMsg("إيصال " + SJ.rcpI + " من " + R.length + " · اليوم " + (q.d + 1) + " · " + q.n + " · " + prFmt(q.s) + " · " + q.how); return; }
+  if (id == "sj_cash#1") { sjDeskTake(id); return; }
+  if (id == "sj_pen#1") { sjMsg("قلم الدفتر. احمله ثم افتح الدفتر لتكتب فيه."); return; }
+  sjMsg(fuItName(id) + ". المس أسفله لحمله.");
+}
+function sjDeskTap(px, py) {
+  var V = SJV; if (!V) return; sjDeskSync(); V.msg = ""; var H = sjDeskHit(px, py), sel = V.sel;
+  if (sel) { V.sel = null; if (H && H.id == "sj_scale#1") { V.msg = sjPanPut(sel); return; } if (sjNp(sel)) { V.msg = sjCntPlace(); return; } V.msg = sjDeskPut(sel, px, py); return; }
+  if (H && H.id == "sj_scale#1" && !H.low) { var it = [PS.hands.R, PS.hands.L].filter(function (z) { return z && z.key != "sj_bskt"; })[0]; /* على الغرض = رفعه، وعلى الكفة واليد ممسكة = وضعه */
+    if (sjS("sjscl").length && (!it || py < sjDeskBox(H.id)[1] + 4)) { sjPanTake(); return; } if (it) { V.msg = sjPanPut(it.id); return; } V.msg = sjPow("sjscale") ? "الميزان فارغ: 0 غ." : "الميزان مطفأ: " + sjWhy("sjscale") + "."; return; }
+  if (H) { if (H.low) sjDeskTake(H.id); else sjUseDesk(H.id); return; }
+  if (py > SJ_DD + 30 || py < -6) return; if (SJ.cs && SJ.cs.st == "bag") sjBagTake(); else if (sjHas()) V.msg = sjCntPlace();
+}
+
+// ---- الدفتر: صفحاته من حال المحل نفسه ----
+PR_TXT.sj_ledger = { bg: "lined", t: "دفتر الحساب", hand: 1, ink: "#1e2a5a", p: [[""], [""], [""]] };
+function sjLedger() {
+  var p1 = ["دفتر «الحساب» · سلة الجيران", "بيت نجيم", "الدين الآن: " + prFmt(FUS.igTab || 0), "سقف الحساب: " + prFmt(IG_TABMAX), "آخر القيود:"].concat((SJ.lg || []).slice(-9).reverse());
+  var low = SJ_KEYS.filter(function (k) { return PK[k] && sjN(k) + sjBkN(k) < sjCap(k) * 0.35; }).slice(0, 13);
+  var p2 = ["طلبية الجمعة من كاليدور"].concat(low.length ? low.map(function (k) { return "- " + sjName(k) + " · بقي " + (sjN(k) + sjBkN(k)); }) : ["الرفوف والمخزن بخير."]);
+  var c = {}; SJ.bin.forEach(function (k) { c[k] = (c[k] || 0) + 1; }); var bad = Object.keys(c).slice(0, 13);
+  var p3 = ["تالف أُخرج من الرفوف"].concat(bad.length ? bad.map(function (k) { return "- " + sjName(k) + " · " + c[k]; }) : ["لا شيء في البرميل."]);
+  PR_TXT.sj_ledger.p = [p1, p2, p3];
+}
+var _fuPaperBgDK = fuPaperBg; fuPaperBg = function (g, id, p) { if (id == "sj_ledger#1") sjLedger(); _fuPaperBgDK(g, id, p); };
+var _fuPaperUIDK = fuPaperUI; fuPaperUI = function () { _fuPaperUIDK(); var P = FU_PAPER; if (P && P.wall == 3 && !fuTool("W")) { var e = document.getElementById("fupinfo"); if (e) e.textContent = "دفتر ديميتري مفتوح على الطاولة. خذ قلمه بإحدى يديك إن أردت أن تكتب فيه."; } };
+function sjNote(t) { (SJ.lg = SJ.lg || []).push("اليوم " + (dayN + 1) + " · " + t); if (SJ.lg.length > 30) SJ.lg.shift(); }
+var _sjPayTabDK = sjPayTab; sjPayTab = function () { var a = FUS.igTab || 0; SJ.how = "على الحساب"; _sjPayTabDK(); if ((FUS.igTab || 0) > a) sjNote("مشتريات +" + prFmt(FUS.igTab - a)); };
+var _sjPayCashDK = sjPayCash; sjPayCash = function () { SJ.how = "نقدًا"; _sjPayCashDK(); };
+var _sjPayCardDK = sjPayCard; sjPayCard = function () { SJ.how = "بالبطاقة"; _sjPayCardDK(); };
+var _sjPayOweDK = sjPayOwe; sjPayOwe = function (tab) { var a = FUS.igTab || 0; _sjPayOweDK(tab); if ((FUS.igTab || 0) > a) sjNote("ما أُخذ دون حساب +" + prFmt(FUS.igTab - a)); };
+var _sjTabCashDK = sjTabCash; sjTabCash = function () { var a = FUS.igTab || 0; _sjTabCashDK(); if ((FUS.igTab || 0) < a) sjNote("سدّد " + prFmt(a - FUS.igTab)); };
+var _sjBagUpDK = sjBagUp; sjBagUp = function () { var c = SJ.cs, n = sjS("sjcnt").length, s = c ? c.sum : 0; _sjBagUpDK(); if (s) { (SJ.rcp = SJ.rcp || []).push({ d: dayN, s: s, n: n == 1 ? "غرض واحد" : n == 2 ? "غرضان" : n < 11 ? n + " أغراض" : n + " غرضًا", how: SJ.how || "على الحساب" }); if (SJ.rcp.length > 12) SJ.rcp.shift(); SJ.rcpI = 0; sjBump("sj_cnt"); } };
+
+// ---- الأغراض المستعارة من بيت نجيم تبقى بشكلها ----
+var _fuIcoDK = fuIco;
+fuIco = function (id) {
+  if (id == "sj_calc#1") return _fuIcoDK("am_calc#1");
+  if (id != "sj_radio#1") return _fuIcoDK(id);
+  var h = hxOn, r = FUS.prRad; FUS.prRad = SJ && SJ.radOn ? 1 : 0; hxOn = function (k) { return k == "radio" ? sjPow("sjradio") : h(k); };
+  try { return _fuIcoDK("pr_radio#1"); } finally { hxOn = h; FUS.prRad = r; }
+};
+// صوت راديو المحل: الصوت نفسه، من مكانه على الطاولة
+var _prRadTickDK = prRadTick;
+prRadTick = function () {
+  if (!(SJ && SJ.radOn && sjIn() && sjPow("sjradio"))) { _prRadTickDK(); return; }
+  var r = FUS.prRad, ch = FUS.prRadCh, hx = hxOn, pos = prRadPos, o = FUID.sj_cnt, b = BID.g1;
+  FUS.prRad = 1; FUS.prRadCh = SJ.radCh || 2; hxOn = function (k) { return k == "radio" ? true : hx(k); }; prRadPos = function () { return { x: b.x + o.x + o.w / 2, y: b.y + o.y + o.d / 2, f: 0, b: b, muf: 1 }; };
+  try { _prRadTickDK(); } finally { FUS.prRad = r; FUS.prRadCh = ch; hxOn = hx; prRadPos = pos; }
+};
+var _plActionsDK = plActions;
+plActions = function () { // راديو المحل المحمول مفصول: لا تنطبق عليه أزرار راديو كريم
+  var a = _plActionsDK(), H = [PS.hands.R, PS.hands.L], mine = H.some(function (h) { return h && h.id == "sj_radio#1"; }), kar = H.some(function (h) { return h && h.id == "pr_radio#1"; });
+  if (mine && !kar) a = a.filter(function (q) { return q[0] != "طفّ الراديو" && q[0] != "شغّل الراديو القديم" && q[0] != "قلّب الموجة"; });
+  return a;
+};
+
+// ---- كل دقيقة، والخروج، والجرس ----
+var _sjTickDK = sjTick;
+sjTick = function () {
+  _sjTickDK(); if (!SJ_READY) return; sjDeskSync();
+  sjS("sjlost").filter(function (id) { return SJ_DSK[id]; }).forEach(sjDeskHome);
+  var np = sjS("sjscl").filter(sjNp); if (np.length && !sjIn() && absMin() - (SJ.sclT || 0) > 5) np.forEach(function (id) { var a = sjS("sjscl"); a.splice(a.indexOf(id), 1); delete SJ.np[id]; sjS("sjalc").push(id); SJ.ret.push(id); sjBump("sj_cnt"); });
+};
+var _sjExitDK = sjExit;
+sjExit = function () {
+  var was = SJ_WASIN; _sjExitDK(); if (!was || sjIn() || !SJ.dsk || !sjSees()) return;
+  var mine = []; ["R", "L"].forEach(function (h) { var it = PS.hands[h]; if (it && SJ_DSK[it.id]) mine.push(it.id); }); if (!mine.length) return;
+  mine.forEach(sjDeskHome); sjDeskSync(); wtDimSays("هذا من طاولتي يا ستيفن. أعدتُه إلى مكانه.");
+};
+var _wtDimTickDK = wtDimTick;
+wtDimTick = function () {
+  var e = wtDim(); if (SJ.bell && e && !e.away && !WT.sleep && absMin() - SJ.bell < 6 && SJ.trip != 1) { if (!wtAtCounter()) { SJ.task = null; wtGoSpot(e, "counter"); return; } SJ.bell = 0; e.dir = "S"; wtDimSays("نعم يا ستيفن؟"); }
+  _wtDimTickDK();
+};
+var _fuLoadDK = fuLoad; fuLoad = function (d) { _fuLoadDK(d); if (d) sjDeskSync(); }; // حفظ أقدم: تمتلئ الطاولة فور فتحه
 var _updSJ0 = update; update = function (dt) { _updSJ0(dt); if (!SJ_READY) { sjPrep(6); if (SJ_READY) sjFrgSeed(); return; } sjWraps(); if (frozen) return; sjExit(); SJ_DT -= dt; if (SJ_DT > 0) return; SJ_DT = 0.4; sjTick(); };
 // @@V93_END
 `;

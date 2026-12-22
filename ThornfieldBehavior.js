@@ -39063,7 +39063,7 @@ bakeFloor = (function (prev) { return function (b, f) {
 
 // ------------------------- 2) البضاعة: الأصناف وأسعارها وأماكنها -------------------------
 // أغراض البيت التي يبيعها المحل فوق الطعام: [المفتاح، السعر بالسنت]
-var SJ_HH = [["ln_det", 640], ["kt_dsoap", 210], ["kt_sponge", 90], ["kt_foil", 240], ["kt_zbag", 220], ["kt_binbag", 260], ["gb_roll", 75], ["gb_paste", 230], ["gb_shamp", 380], ["gb_bwash", 360], ["gb_lsoap", 240], ["tissues", 130], ["sch_nb", 180], ["pencil", 25]];
+var SJ_HH = [["ln_det", 640], ["kt_dsoap", 210], ["kt_sponge", 90], ["kt_foil", 240], ["kt_zbag", 220], ["kt_binbag", 260], ["gb_roll", 75], ["gb_paste", 230], ["gb_shamp", 380], ["gb_bwash", 360], ["gb_lsoap", 240], ["tissues", 130], ["sch_nb", 180], ["pencil", 25], ["sk_clean", 260], ["gb_fwash", 320], ["sk_niac", 650], ["sk_sun", 520], ["sk_snail", 780], ["sk_coco", 380], ["sk_almond", 450], ["sk_orchid", 420], ["pr_lbalm", 140], ["sk_m_cucum", 150], ["sk_m_apri", 150], ["sk_m_peach", 150], ["sk_m_aloe", 170], ["kt_sp_zaatar", 160], ["kt_sp_garlic", 130], ["kt_sp_mint", 110], ["kt_sp_wpep", 220]];
 var SJ_KB = [["pr_aa", 120], ["lv_candle", 90], ["lv_match", 40], ["pr_th", 110], ["kt_atape", 160], ["ig_gum", 60], ["pp_pen_blue", 45]];
 var SJ_PF = {};                 // قطع الأثاث: المعرف ← تعريفه
 var SJ_FC = {};                 // الواجهات المعروضة: المعرف ← { o، side، keys }
@@ -39072,7 +39072,7 @@ function sjKeysOf(cat, f) { return IGL.filter(function (D) { return D.cat == cat
 function sjPrices() {
   if (SJ_PR && SJ_PRD == dayN) return SJ_PR; SJ_PR = {}; SJ_PRD = dayN;
   igShopList().forEach(function (q) { SJ_PR[q.key] = { p: q.price, n: q.name, w: q.w, D: q.D }; });
-  SJ_HH.concat(SJ_KB).forEach(function (q) { if (PK[q[0]] && !SJ_PR[q[0]]) SJ_PR[q[0]] = { p: q[1], n: PK[q[0]].name.split(" (")[0], w: Math.round(80 + igShopVol(q[0]) * 90), D: null }; });
+  SJ_HH.concat(SJ_KB).forEach(function (q) { if (PK[q[0]] && !SJ_PR[q[0]]) SJ_PR[q[0]] = { p: q[1], n: q[0].indexOf("kt_sp_") == 0 && PK[q[0]].name.indexOf("(") > 0 ? PK[q[0]].name.split("(")[1].split(")")[0] : PK[q[0]].name.split(" (")[0], w: Math.round(80 + igShopVol(q[0]) * 90), D: null }; });
   return SJ_PR;
 }
 function sjPrice(key) { var q = sjPrices()[key]; return q ? q.p : 100; }
@@ -39094,10 +39094,10 @@ function sjFaceDef(id, o, side, n, keys, temp, sty) { SJ_FC[id] = { id: id, o: o
   sjAdd("sj_zmeat", "مجمّدة اللحوم", "chest", 10.4, 22, 10, 28, 5, { cold: "z", dev: "sjfr4" });
   sjAdd("sj_zfish", "مجمّدة السمك", "chest", 10.4, 55, 10, 24, 5, { cold: "z", dev: "sjfr5" });
   sjAdd("sj_a1", "رف الحبوب والبقوليات", "gond", 34, 43, 28, 8, 13, { hdr: "#b98a3a" });
-  sjAdd("sj_a2", "رف المعلبات والبهارات", "gond", 63, 43, 28, 8, 13, { hdr: "#b0442e" });
+  sjAdd("sj_a2", "رف البهارات والزيوت", "gond", 63, 43, 28, 8, 13, { hdr: "#b0442e" });
   sjAdd("sj_b1", "رف الحلويات والمكسرات", "gond", 34, 73, 28, 8, 13, { hdr: "#a8487a" });
   sjAdd("sj_b2", "رف الوجبات الخفيفة", "gond", 63, 73, 28, 8, 13, { hdr: "#3a72a8" });
-  sjAdd("sj_c1", "رف التنظيف والعناية", "gond", 68, 103, 27, 8, 13, { hdr: "#2f8a8a", one: 1 });
+  sjAdd("sj_c1", "رف العناية بالبشرة والتنظيف", "gond", 68, 103, 27, 8, 13, { hdr: "#2f8a8a" });
   sjAdd("sj_c2", "رف المشروبات الكحولية", "wine", 99, 103, 25, 7, 13, { one: 1 });
   sjAdd("sj_veg", "بسطة الخضار", "stand", 104, 57, 42, 10, 5.4, { cols: 8, rows: 4 });
   sjAdd("sj_fru", "بسطة الفاكهة", "stand", 104, 82, 42, 10, 5.4, { cols: 8, rows: 4 });
@@ -39112,13 +39112,20 @@ function sjFaceDef(id, o, side, n, keys, temp, sty) { SJ_FC[id] = { id: id, o: o
   var meat = sjKeysOf(6, function (D) { return D.lifeK == "meat" || D.lifeK == "mince" || D.lifeK == "cured"; }), fish = sjKeysOf(6, function (D) { return D.lifeK == "fish"; }), cans = sjKeysOf(6, function (D) { return D.lifeK == "cancl"; });
   sjFaceDef("meat", "sj_zmeat", "T", "مجمّدة اللحوم", meat, "z", "chest"); sjFaceDef("fish", "sj_zfish", "T", "مجمّدة السمك وثمار البحر", fish, "z", "chest");
   sjFaceDef("grain", "sj_a1", "S", "رف الحبوب والنشويات", sjKeysOf(3), "r", "shelf"); sjFaceDef("pulse", "sj_a1", "N", "رف البقوليات", sjKeysOf(5), "r", "shelf");
-  sjFaceDef("oil", "sj_a2", "S", "رف الزيوت والمعلبات", sjKeysOf(8).concat(cans), "r", "shelf"); sjFaceDef("spice", "sj_a2", "N", "رف البهارات", sjKeysOf(9), "r", "shelf");
+  sjFaceDef("spice", "sj_a2", "S", "رف البهارات", sjKeysOf(9).concat(["kt_sp_zaatar", "kt_sp_garlic", "kt_sp_mint", "kt_sp_wpep"]), "r", "shelf"); sjFaceDef("oil", "sj_a2", "N", "رف الزيوت والمعلبات", sjKeysOf(8).concat(cans), "r", "shelf");
   sjFaceDef("sweet", "sj_b1", "S", "رف الحلويات ومواد الخبز", sjKeysOf(10), "r", "shelf"); sjFaceDef("nut", "sj_b1", "N", "رف المكسرات والمجففات", sjKeysOf(11), "r", "shelf");
   sjFaceDef("snack", "sj_b2", "S", "رف الوجبات الخفيفة", sjKeysOf(13), "r", "shelf"); sjFaceDef("paper", "sj_b2", "N", "رف الورقيات والقرطاسية", ["tissues", "gb_roll", "kt_foil", "kt_zbag", "sch_nb", "pencil"], "r", "shelf");
-  sjFaceDef("clean", "sj_c1", "S", "رف التنظيف والعناية", ["ln_det", "kt_dsoap", "kt_sponge", "kt_binbag", "gb_paste", "gb_shamp", "gb_bwash", "gb_lsoap"], "r", "shelf");
+  sjFaceDef("skin", "sj_c1", "S", "رف العناية بالبشرة", ["sk_clean", "gb_fwash", "sk_niac", "sk_sun", "sk_snail", "sk_coco", "sk_almond", "sk_orchid", "pr_lbalm", "sk_m_cucum", "sk_m_apri", "sk_m_peach", "sk_m_aloe"], "r", "shelf");
+  sjFaceDef("clean", "sj_c1", "N", "رف التنظيف والعناية", ["ln_det", "kt_dsoap", "kt_sponge", "kt_binbag", "gb_paste", "gb_shamp", "gb_bwash", "gb_lsoap"], "r", "shelf");
   sjFaceDef("alc", "sj_c2", "S", "رف المشروبات الكحولية", sjKeysOf(15), "r", "shelf");
   sjFaceDef("veg", "sj_veg", "S", "بسطة الخضار", sjKeysOf(0), "r", "crate"); sjFaceDef("fru", "sj_fru", "S", "بسطة الفاكهة", sjKeysOf(1), "r", "crate"); sjFaceDef("herb", "sj_herb", "S", "طاولة الفطر والأعشاب", sjKeysOf(2), "r", "crate");
   sjFaceDef("back", "sj_back", "S", "الرف خلف الصندوق", SJ_KB.map(function (q) { return q[0]; }), "r", "shelf");
+})();
+// لافتة كل رف: الكلمة ولونها. وقطع تحتاج فراغًا فوق حافتها الخلفية (بوحدات العالم)
+(function () {
+  var S = { drk: ["مشروبات", "#2f6a9a"], dair: ["ألبان وبيض", "#3a6a90"], prk: ["لحم خنزير", "#9a4a4a"], bread: ["خبز", "#8a5a28"], meat: ["لحوم", "#a03030"], fish: ["أسماك", "#2a6a8a"], grain: ["حبوب", "#8a641e"], pulse: ["بقول", "#6a5a22"], spice: ["بهارات", "#b0442e"], oil: ["زيوت ومعلبات", "#56702a"], sweet: ["حلويات", "#a8487a"], nut: ["مكسرات", "#7a5230"], snack: ["مسليات", "#3a72a8"], paper: ["ورقيات", "#4a6272"], skin: ["عناية البشرة", "#b8507a"], clean: ["تنظيف وعناية", "#2f7a7a"], alc: ["كحول", "#6a2a30"], veg: ["خضار", "#3a7a3a"], fru: ["فواكه", "#a85a24"], herb: ["فطر وأعشاب", "#4a6a3a"], back: ["متنوعات", "#55556a"] };
+  Object.keys(S).forEach(function (f) { SJ_FC[f].sg = S[f]; });
+  Object.keys(SJ_PF).forEach(function (id) { var o = SJ_PF[id], two = (o.fcs || []).some(function (f) { return SJ_FC[f].side == "N"; }), h = two || o.st == "stand" ? 3.4 : o.st == "chest" ? 1.6 : 0; if (h) { o.sh = h; o.ph = h; o.pad = [0, 0, h]; } });
 })();
 var SJ_HOME = {};               // الصنف ← الواجهة التي يُعرض فيها
 Object.keys(SJ_FC).forEach(function (f) { SJ_FC[f].keys.forEach(function (k) { SJ_HOME[k] = f; }); });
@@ -39356,6 +39363,21 @@ SJ_PB.baskets = function (g, W, D, H, o, r) {
   for (i = 0; i < n; i++) { var y = T - 11 - i * 4, last = i == n - 1; fR(g, 5, y, W - 10, 7, "#2f8a50"); fR(g, 4, y - 1, W - 8, 2, "#49ad6c"); fR(g, 4, y - 1, W - 8, 1, "#8adba4"); for (j = 7; j < W - 7; j += 3) fR(g, j, y + 2, 1, 4, "#1c5a32");
     if (last) { fEl(g, W / 2, y - 6, (W - 10) / 2, 6, "#49ad6c"); fEl(g, W / 2, y - 6, (W - 14) / 2, 4.4, "#1c4a2c"); for (j = 9; j < W - 9; j += 3) fR(g, j, y - 9, 1, 6, "#2c7446"); fR(g, 5, y - 8, 2, 4, "#22282c"); fR(g, W - 7, y - 8, 2, 4, "#22282c"); fR(g, 6, y - 13, W - 12, 2, "#2a3034"); fR(g, 6, y - 13, 1, 6, "#2a3034"); fR(g, W - 7, y - 13, 1, 6, "#2a3034"); } }
 };
+function sjSign(g, W, y, sg) { // لافتة بارزة على حاملين، وحروفها بكسلات بلا تنعيم
+  var px = 15, t = exText(sg[0], px), i, j; if (t.w > W - 12) { px = Math.max(8, Math.floor(px * (W - 12) / t.w)); t = exText(sg[0], px); }
+  var w = t.w + 10, h = Math.max(18, t.h + 6), x = Math.round(W / 2 - w / 2), c = sg[1], ty = y + Math.floor((h - t.h) / 2);
+  fR(g, x + 4, y + h, 2, 4, "#5a5e64"); fR(g, x + w - 6, y + h, 2, 4, "#5a5e64"); fR(g, x - 1, y - 1, w + 2, h + 2, hdS(c, -0.6)); fR(g, x, y, w, h, c); fR(g, x, y, w, 1, hdS(c, 0.4)); fR(g, x, y + h - 2, w, 2, hdS(c, -0.3)); fR(g, x, y + h + 1, w, 1, "rgba(20,14,6,0.3)");
+  for (j = 0; j < t.h; j++) for (i = 0; i < t.w; i++) if (t.m[j * t.w + i]) fR(g, x + 6 + i, ty + j + 1, 1, 1, hdS(c, -0.55));
+  for (j = 0; j < t.h; j++) for (i = 0; i < t.w; i++) if (t.m[j * t.w + i]) fR(g, x + 5 + i, ty + j, 1, 1, "#fffaea");
+}
+// مكان اللافتة الأمامية: كم تنزل حافتها السفلى تحت حافة السطح العلوي الأمامية
+var SJ_SGY = { gond: 9, fridge: 12, cooler: 4, bread: 5, wine: 8, back: 3 };
+function sjSigns(g, o, fid, W, D) {
+  if (!fid) return; var sh = o.sh ? Math.round(o.sh * SJ_U) : 0;
+  if (o.st == "stand") { sjSign(g, W, -sh + 1, SJ_FC[fid].sg); return; } if (o.st == "chest") { sjSign(g, W, -sh, SJ_FC[fid].sg); return; }
+  var back = SJ_PF[o.id.split(":")[0]].fcs.filter(function (f) { return f != fid; })[0]; if (back) sjSign(g, W, -sh + 1, SJ_FC[back].sg);
+  sjSign(g, W, D + (SJ_SGY[o.st] || 6) - 20, SJ_FC[fid].sg);
+}
 var SJ_CC = {};                 // الصور المركّبة: أثاث + بضاعة + طبقة عليا
 var SJ_VER = {};                // رقم نسخة كل قطعة، يزيد حين يتغير ما عليها
 function sjBump(oid) { SJ_VER[oid] = (SJ_VER[oid] || 0) + 1; }
@@ -39370,7 +39392,8 @@ function sjComp(o) {
   g.drawImage(f1, 0, 0, cv.width, cv.height);
   g.save(); g.translate(SJ_PAD, SJ_PAD + ph * 2); if (fid) sjPaintGoods(g, fid); g.restore();
   if (SJ_PO[o.st]) { var f2 = mk(W + 4, D + H + ph + 4), g2 = f2.getContext("2d"); g2.translate(2, 2 + ph); SJ_PO[o.st](g2, W, D, H, o, mul(hs(o.id) + 9)); g.drawImage(f2, 0, 0, cv.width, cv.height); }
-  if (fid && SJ_FC[fid].sty != "chest") { g.save(); g.translate(SJ_PAD, SJ_PAD); sjLay(fid).gs.forEach(function (q) { sjTag(g, q.x + (q.heap ? ((q.fw - 1) * q.step + q.iw) / 2 : q.w / 2), q.heap ? q.bx[1] + q.bx[3] + 1 : q.y + 1, sjPrice(q.key)); }); g.restore(); }
+  if (fid && SJ_FC[fid].sty != "chest") { g.save(); g.translate(SJ_PAD, SJ_PAD + ph * 2); sjLay(fid).gs.forEach(function (q) { sjTag(g, q.x + (q.heap ? ((q.fw - 1) * q.step + q.iw) / 2 : q.w / 2), q.heap ? q.bx[1] + q.bx[3] + 1 : q.y + 1, sjPrice(q.key)); }); g.restore(); }
+  if (fid) { var f3 = mk(W + 4, D + H + ph + 4), g3 = f3.getContext("2d"); g3.translate(2, 2 + ph); sjSigns(g3, o, fid, W, D); g.drawImage(f3, 0, 0, cv.width, cv.height); }
   if (o.top) { g.save(); g.translate(SJ_PAD, SJ_PAD + ph * 2); o.top(g, o); g.restore(); }
   SJ_CC[o.id] = { sig: sig, cv: cv }; return cv;
 }
@@ -39521,19 +39544,18 @@ function sjSideComp(o, side) { // وجه القطعة الشمالي: يُركّ
 var _sjShLv0 = sjShLv; sjShLv = function (o) { return o.face ? sjLay(o.fcs[0]) : _sjShLv0(o); };
 function sjFidOf(o, side) { return (o.fcs || []).filter(function (f) { return side == "N" ? SJ_FC[f].side == "N" : SJ_FC[f].side != "N"; })[0] || null; }
 function sjScene(cv, o, side) { // المشهد حول القطعة: أرضية المحل وجداره وما يجاورها، ثم هي نفسها بلا أي رسم بديل
-  var b = BID.g1, N = side == "N", ph = o.ph || 0, tall = o.H >= 8 && !ph, mx = o.st == "stand" ? 2.5 : 4, x0 = o.x - mx, w = o.w + 2 * mx, y0 = o.y - o.H - ph + (tall ? Math.max(-1.5, o.d - 3.5) : -1.5), h = o.y + o.d + 4 - y0, W = Math.round(w * SJ_K), Ht = Math.round(h * SJ_K), g; if (cv.width != W || cv.height != Ht) { cv.width = W; cv.height = Ht; } g = cv.getContext("2d"); g.imageSmoothingEnabled = false; g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = "#1a1612"; g.fillRect(0, 0, W, Ht);
+  var b = BID.g1, ph = (o.ph || 0) - (o.sh || 0), tall = o.H >= 8 && !ph, mx = o.st == "stand" ? 2.5 : 4, x0 = o.x - mx, w = o.w + 2 * mx, y0 = o.y - o.H - ph + (tall ? Math.max(-1.5, o.d - 3.5) : -Math.max(1.5, o.sh || 0)), h = o.y + o.d + 4 - y0, W = Math.round(w * SJ_K), Ht = Math.round(h * SJ_K), g; if (cv.width != W || cv.height != Ht) { cv.width = W; cv.height = Ht; } g = cv.getContext("2d"); g.imageSmoothingEnabled = false; g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = "#1a1612"; g.fillRect(0, 0, W, Ht);
   if (!b.img[0]) bakeFloor(b, 0); var F = b.img[0], S = b.wimg[0], I = F.width / (b.w * CS), T = WALLH * AR;
-  if (N) { g.save(); g.translate(W, Ht); g.rotate(Math.PI); }
-  [F, S].forEach(function (im, i) { if (!im || (N && i)) return; g.drawImage(im, x0 * I, (y0 + (N ? 6 : 0) + T) * I, w * I, h * I, 0, 0, W, Ht); });
-  if (N) g.restore();
-  var L = FU.filter(function (p) { return p.b == "g1" && p.f == 0 && p.kind == "sj" && p.id != o.id && p.x < x0 + w && p.x + p.w > x0 && (N ? Math.abs(p.y - o.y) < 2 && p.st == "gond" : p.y + p.d <= o.y + o.d + 0.5 && p.y + p.d > y0); }).concat([o]); L.sort(function (p, q) { return (p === o) - (q === o) || p.y + p.d - q.y - q.d; });
-  L.forEach(function (p) { var c = sjSideComp(p, side), px = N ? 2 * o.x + o.w - p.x - p.w : p.x; g.fillStyle = "rgba(20,14,6,0.22)"; if (!p.wall) g.fillRect((px - x0 - 1.2) * SJ_K, (p.y - y0 + 0.8) * SJ_K, p.w * SJ_K, p.d * SJ_K); g.drawImage(c, Math.round((px - x0) * SJ_K) - SJ_PAD, Math.round((p.y - p.H - (p.el || 0) - (p.ph || 0) - y0) * SJ_K) - SJ_PAD); });
+  [F, S].forEach(function (im) { if (!im) return; g.drawImage(im, x0 * I, (y0 + T) * I, w * I, h * I, 0, 0, W, Ht); });
+  var L = FU.filter(function (p) { return p.b == "g1" && p.f == 0 && p.kind == "sj" && p.id != o.id && p.x < x0 + w && p.x + p.w > x0 && p.y + p.d <= o.y + o.d + 0.5 && p.y + p.d > y0; }).concat([o]); L.sort(function (p, q) { return (p === o) - (q === o) || p.y + p.d - q.y - q.d; });
+  L.forEach(function (p) { var c = p === o ? sjSideComp(p, side) : sjComp(p), px = p.x; g.fillStyle = "rgba(20,14,6,0.22)"; if (!p.wall) g.fillRect((px - x0 - 1.2) * SJ_K, (p.y - y0 + 0.8) * SJ_K, p.w * SJ_K, p.d * SJ_K); g.drawImage(c, Math.round((px - x0) * SJ_K) - SJ_PAD, Math.round((p.y - p.H - (p.el || 0) - (p.ph || 0) - y0) * SJ_K) - SJ_PAD); });
   cv._o = [Math.round((o.x - x0) * SJ_K), Math.round((o.y - o.H - y0) * SJ_K)];
 }
 function sjClose() { var d = document.getElementById("sjUI"); if (d) d.remove(); if (SJV && SJV.t) clearInterval(SJV.t); var o = SJV && SJV.o; SJV = null; if (SJ.dopen) { var q = SJ.dopen; SJ.dopen = ""; sjBump(q); if (SJ_PF[q] && SJ_PF[q].st == "fridge") fuSnd("ward"); } var a = document.getElementById("acts"); if (a) a.style.visibility = ""; plActKey = null; }
 function sjOpen(o, side, ex) {
   sjClose(); if (typeof hxPicClose == "function") hxPicClose(); if (typeof prSheetClose == "function") prSheetClose(); if (typeof igShopClose == "function" && document.getElementById("igShop")) igShopClose();
-  SJV = Object.assign({ o: o, side: side, fid: sjFidOf(o, side), dst: "B", sel: null, msg: "", k: "" }, ex || {}); if (o.st == "fridge" || o.st == "chest") { SJ.dopen = o.id; sjBump(o.id); fuSnd("ward"); } else fuSnd("click");
+  SJV = Object.assign({ o: o, side: side, fid: sjFidOf(o, side), dst: "B", sel: null, msg: "", k: "" }, ex || {}); if (!SJV.text && SJV.fid && sjFidOf(o, "N")) SJV.text = function () { return SJ_FC[SJV.fid].n + (side == "N" ? " · الرف الخلفي" : " · الرف الأمامي"); };
+  if (o.st == "fridge" || o.st == "chest") { SJ.dopen = o.id; sjBump(o.id); fuSnd("ward"); } else fuSnd("click");
   var d = document.createElement("div"); d.id = "sjUI"; document.body.appendChild(d); var cv = document.createElement("canvas"); cv.className = "st"; d.appendChild(cv); SJV.cv = cv;
   [["inf", "inf"], ["bar", "bar"], ["btns", "btnE"]].forEach(function (c) { var e = document.createElement("div"); e.className = c[0]; d.appendChild(e); SJV[c[1]] = e; });
   sjOnTap(cv, function (ev) { var r = cv.getBoundingClientRect(), t = ev.touches ? ev.touches[0] : ev; sjTapAt((t.clientX - r.left - 3) / (r.width - 6) * cv.width - cv._o[0], (t.clientY - r.top - 3) / (r.height - 6) * cv.height - cv._o[1]); });
@@ -39580,10 +39602,14 @@ function sjTapAt(px, py) {
 var _fuOpaqueAtSJ = fuOpaqueAt;
 fuOpaqueAt = function (o, x, y, r) { if (o.kind != "sj") return _fuOpaqueAtSJ(o, x, y, r); var b = BID.g1, lx = x - b.x - o.x, ly = y - b.y - o.y + o.H + (o.el || 0) + (o.ph || 0); return lx >= -0.3 && ly >= -0.3 && lx <= o.w + 0.3 && ly <= o.d + o.H + (o.ph || 0) + 0.3; };
 var SJ_TC = {};                 // لمس القطع التي ليست رفوفًا: النوع ← دالة
+var SJ_TP = null;               // موضع اللمسة في العالم أثناء معالجتها
+var _htSJT = hitTest;
+hitTest = function (x, y) { SJ_TP = { x: x, y: y }; try { return _htSJT(x, y); } finally { SJ_TP = null; } };
 var _fuTouchSJ = fuTouch;
 fuTouch = function (o) {
   if (!o || o.kind != "sj") return _fuTouchSJ(o); if (!SJ_READY) sjPrep(1e9); if (SJ_TC[o.st]) { SJ_TC[o.st](o); return; }
-  var ly = player.y - BID.g1.y, side = ly < o.y + o.d / 2 && sjFidOf(o, "N") ? "N" : "S"; if (o.one && ly < o.y) { wtSay("هذا ظهر الرف. بضاعته في الجهة الأخرى."); return; }
+  var ly = player.y - BID.g1.y, side = ly < o.y + o.d / 2 && sjFidOf(o, "N") ? "N" : "S";
+  if (SJ_TP && sjFidOf(o, "N")) side = SJ_TP.y - BID.g1.y < o.y - o.H + o.d / 2 ? "N" : "S"; // فوق الخط الفاصل: الرف الخلفي if (o.one && ly < o.y) { wtSay("هذا ظهر الرف. بضاعته في الجهة الأخرى."); return; }
   sjOpen(o, side, o.st == "back" ? { ask: 1, text: function () { return "ما خلف الصندوق يناوله ديميتري بيده."; } } : null);
 };
 function sjCanAsk() { var e = wtDim(); if (!wtAtCounter() || !igShopOpen()) return "لا أحد خلف الصندوق ليناولك."; return ""; }

@@ -35530,6 +35530,169 @@ plActions = (function (prev) { return function () {
   return a;
 }; })(plActions);
 // ======================================================================
+// ---------- وصفات البيت (v89): يعرفها أهل البيت، وتُكتب في كتاب الطبخ ومجلة المطبخ ----------
+//   كل مكوّن بمفتاحه الحقيقي وغرامه، وكل أداة بغرضها الحقيقي: لا طبخ بلا أدواته ولا بلا مكوّناته
+// ======================================================================
+var AR_TOOLS = {
+  pot: ["قدر", ["kt_pot"]], pan: ["مقلاة", ["kt_pan"]], tray: ["صينية فرن", ["kt_tray"]], cakepan: ["قالب كيك", ["kt_cakepan"]],
+  ladle: ["مغرفة", ["kt_ladle"]], spoon: ["ملعقة", ["kt_spoon"]], tspoon: ["ملعقة صغيرة", ["kt_tspoon"]], whisk: ["خفّاقة", ["kt_whisk"]],
+  spat: ["مقلّب خشب", ["kt_spat"]], knife: ["سكين مطبخ", ["kt_bknife", "kt_knife"]], board: ["لوح تقطيع", ["kt_board"]],
+  mbowl: ["وعاء خلط كبير", ["kt_mbowl", "kt_bowl"]], bowl: ["وعاء", ["kt_bowl", "kt_mbowl"]], mcup: ["كوب قياس", ["kt_mcup"]],
+  grater: ["مبشرة", ["kt_grater"]], colander: ["مصفاة", ["kt_colander"]], peeler: ["مقشّرة", ["kt_peeler"]], rollpin: ["شوبك", ["kt_rollpin"]],
+  blender: ["خلّاط", ["kt_blender"]], platter: ["صحن تقديم", ["kt_platter", "kt_plate"]], teapot: ["إبريق شاي", ["lv_teapot"]],
+  tglass: ["استكانات", ["kt_tglass"]], canop: ["فتّاحة علب", ["kt_canop"]]
+};
+var AR_CAT = { rice: "أرز", grain: "حبوب وبقول", stew: "مرق وشوربة", main: "أطباق رئيسية", breakfast: "فطور", salad: "سلطات ومقبلات", sweet: "حلويات", drink: "مشروبات" };
+// الملح والسكر والطحين من الكيس أو من المرطبان، والدجاج المجمّد أو الطازج
+var AR_SALT = "kt_sp_salt|kt_saltB", AR_SUG = "kt_sugarJ|kt_sugar", AR_FLO = "kt_flour|kt_flourJ", AR_CHK = "ig_thigh|ig_breast|ig_wchick|kt_chicken";
+var AR_REC = {};
+function arR(id, n, cat, por, min, m, water, ing, tools, steps, o) {
+  var r = { id: id, n: n, cat: cat, por: por, min: min, m: m, wat: water, ing: ing, tools: tools, steps: steps };
+  if (o) for (var k in o) r[k] = o[k];
+  AR_REC[id] = r; return r;
+}
+// ---- الأرز ----
+arR("arz", "أرز أبيض مفلفل", "rice", 6, 30, "pot", 750, [["ig_wrice|kt_rice", 450], ["kt_sunoil", 30], [AR_SALT, 8]],
+  ["pot", "mcup", "colander", "spoon"], ["اغسل الأرز في المصفاة حتى يصفو ماؤه، وانقعه ربع ساعة.", "سخّن الزيت في القدر وقلّب الأرز دقيقة بالملعقة.", "أضف كوبًا ونصفًا من الماء لكل كوب أرز، والملح.", "بعد الغليان خفّف النار وغطِّه 15 دقيقة دون تحريك."]);
+arR("shaireya", "أرز بالشعيرية", "rice", 6, 30, "pot", 750, [["ig_wrice|kt_rice", 420], ["ig_vermic", 80], ["kt_butter", 35], [AR_SALT, 8]],
+  ["pot", "spat", "mcup", "colander"], ["حمّر الشعيرية بالزبدة حتى تصير ذهبية، وقلّبها دون توقف.", "أضف الأرز المغسول وقلّبه معها.", "صبّ الماء والملح، وبعد الغليان اتركه على نار هادئة."]);
+arR("kabsa", "كبسة دجاج", "rice", 6, 70, "pot", 900, [[AR_CHK, 900], ["kt_rice", 500], ["kt_onion", 150], ["kt_tom", 200], ["kt_tpaste", 40], ["kt_sunoil", 40], ["kt_sp_seven", 8], ["kt_sp_card", 2, 1], ["ig_cloves", 1, 1], ["kt_sp_cinn", 2, 1], ["ig_dlime", 8, 1], [AR_SALT, 10]],
+  ["pot", "knife", "board", "ladle", "colander"], ["قطّع البصل على اللوح وحمّره بالزيت.", "أضف الدجاج وقلّبه حتى يتغيّر لونه، ثم الطماطم والمعجون والبهارات.", "اغمره بالماء واطبخه 30 دقيقة، ثم ارفع الدجاج.", "أضف الأرز المنقوع إلى المرق واتركه على نار هادئة."], { week: 1 });
+arR("biryani", "برياني دجاج", "rice", 6, 75, "pot", 800, [[AR_CHK, 800], ["kt_rice", 450], ["kt_yog", 180], ["kt_onion", 300], ["kt_sp_curry", 8], ["kt_sp_seven", 4], ["ig_saffron", 0.4, 1], ["kt_butter", 30], [AR_SALT, 10]],
+  ["pot", "knife", "board", "mbowl", "ladle"], ["تبّل الدجاج باللبن والبهارات في الوعاء.", "حمّر البصل شرائح حتى يصير بنيًا.", "اطبخ الدجاج، ثم افرشه بالأرز نصف المطبوخ والزعفران.", "غطِّ القدر واتركه على أهدأ نار 20 دقيقة."], { week: 1 });
+arR("maqluba", "مقلوبة الباذنجان", "rice", 6, 70, "pot", 750, [["kt_rice", 450], ["ig_egg_pl", 600], ["ig_mince", 300], ["kt_onion", 100], ["kt_sunoil", 80], ["kt_sp_seven", 6], [AR_SALT, 9]],
+  ["pot", "pan", "knife", "board", "platter", "spoon"], ["قطّع الباذنجان شرائح واقلِه قليلًا حتى يحمرّ.", "حمّص اللحم المفروم مع البصل والبهارات.", "صُفّ في القدر الباذنجان ثم اللحم ثم الأرز، وأضف الماء.", "بعد النضج اقلب القدر على صحن التقديم."], { week: 1 });
+arR("ricepot", "أرز بالبطاطا", "rice", 6, 45, "pot", 800, [["kt_rice", 400], ["kt_potato", 450], ["kt_onion", 150], ["kt_sunoil", 40], ["kt_sp_turm", 2, 1], ["kt_sp_seven", 3, 1], [AR_SALT, 7]],
+  ["pot", "knife", "board", "peeler", "ladle"], ["قشّر البطاطا وقطّعها مكعبات، وحمّرها مع البصل.", "أضف الأرز والكركم والبهارات وقلّب.", "صبّ الماء والملح وغطِّ القدر حتى ينضج."]);
+arR("zafran", "أرز بالزعفران والزبيب", "rice", 6, 35, "pot", 750, [["kt_rice", 450], ["ig_saffron", 0.4], ["ig_raisin", 60], ["ig_almond|ig_pine|ig_cashew", 50, 1], ["kt_butter", 35], [AR_SUG, 10, 1], [AR_SALT, 7]],
+  ["pot", "pan", "mcup", "spoon"], ["انقع الزعفران في قليل من الماء الدافئ.", "اطبخ الأرز بالماء والملح، وصبّ عليه الزعفران قبل آخر 10 دقائق.", "حمّر الزبيب والمكسرات بالزبدة وانثرها على الوجه."], { week: 1 });
+// ---- الحبوب والبقول ----
+arR("mujad", "مجدّرة", "grain", 6, 50, "pot", 1100, [["ig_blentil|kt_lentil", 250], ["kt_rice|ig_wrice", 300], ["kt_onion", 300], ["kt_sunoil", 60], ["kt_sp_cumin", 3, 1], [AR_SALT, 7]],
+  ["pot", "pan", "knife", "board", "spat"], ["اسلق العدس حتى ينضج نصف نضج.", "أضف الأرز والملح والكمون.", "اقلِ البصل شرائح حتى يغمق.", "غطِّ المجدّرة بالبصل المقلي عند التقديم."]);
+arR("kushari", "كشري", "grain", 6, 60, "pot", 1400, [["kt_rice|ig_wrice", 250], ["ig_blentil|kt_lentil", 200], ["kt_penne|kt_spag", 150], ["kt_chick", 150], ["kt_tpaste", 70], ["kt_tom", 200, 1], ["kt_garlic", 12, 1], ["ig_vinegar", 20, 1], ["kt_onion", 300], ["kt_sunoil", 50], [AR_SALT, 9]],
+  ["pot", "pan", "colander", "knife", "board", "spoon"], ["اسلق الحمص المنقوع والعدس كلًّا على حدة.", "اطبخ الأرز، واسلق المعكرونة وصفّها.", "اصنع صلصة الطماطم بالثوم والخل.", "رتّبها طبقات وانثر البصل المقرمش فوقها."]);
+arR("bulgur", "برغل بالطماطم", "grain", 5, 35, "pot", 800, [["kt_bulgur", 350], ["kt_tpaste", 60], ["kt_onion", 150], ["kt_sunoil", 30], [AR_SALT, 6]],
+  ["pot", "knife", "board", "mcup", "spoon"], ["حمّر البصل، وأضف المعجون وقلّب.", "أضف البرغل المغسول ثم ضعف حجمه ماءً.", "اتركه على نار هادئة حتى يتشرّب."]);
+arR("freekeh", "فريكة بالدجاج", "grain", 6, 70, "pot", 1100, [["ig_freekeh", 400], [AR_CHK, 800], ["kt_onion", 150], ["kt_butter", 40], ["kt_sp_seven", 5, 1], [AR_SALT, 9]],
+  ["pot", "knife", "board", "ladle"], ["نقّ الفريكة من الحصى واغسلها.", "اسلق الدجاج بالبصل واحتفظ بمرقه.", "حمّص الفريكة بالزبدة ثم اغمرها بالمرق."], { week: 1 });
+// ---- المرق والشوربة ----
+arR("mbamya", "مرق البامية باللحم", "stew", 6, 75, "pot", 1200, [["ig_okra", 600], ["ig_lamb|ig_beef", 600], ["kt_tom", 300], ["kt_tpaste", 60], ["kt_onion", 100], ["kt_garlic", 15], ["ig_dlime", 8, 1], ["kt_sunoil", 40], [AR_SALT, 9]],
+  ["pot", "knife", "board", "ladle"], ["اسلق اللحم حتى يلين وانزع الزبد بالمغرفة.", "قلّب البامية بالزيت دقيقتين.", "أضف الطماطم والمعجون والثوم والليمون الأسود.", "اتركه يغلي على مهل حتى يثقل المرق."]);
+arR("mfas", "مرق الفاصوليا البيضاء", "stew", 6, 90, "pot", 1500, [["ig_wbeans", 350], ["ig_lamb|ig_beef", 400], ["kt_tpaste", 70], ["kt_tom", 200], ["kt_onion", 150], ["kt_sunoil", 40], [AR_SALT, 9]],
+  ["pot", "knife", "board", "ladle", "colander"], ["انقع الفاصوليا من الليلة السابقة.", "اطبخ اللحم مع البصل، ثم أضف الفاصوليا المصفّاة.", "أضف الطماطم والمعجون واتركه حتى تلين تمامًا."]);
+arR("mkhudar", "مرق الخضار", "stew", 6, 50, "pot", 1400, [["kt_potato", 300], ["ig_carrot", 200], ["ig_zucch", 300, 1], ["kt_tom", 300], ["kt_onion", 150], ["kt_tpaste", 40], ["kt_sunoil", 30], ["kt_sp_seven", 3, 1], [AR_SALT, 9]],
+  ["pot", "knife", "board", "peeler", "ladle"], ["قشّر الخضار وقطّعها قطعًا متقاربة.", "حمّر البصل ثم الجزر والبطاطا.", "أضف الطماطم والماء، ثم الكوسا آخر ربع ساعة."]);
+arR("mdajaj", "مرق الدجاج بالبطاطا", "stew", 6, 60, "pot", 1500, [[AR_CHK, 800], ["kt_potato", 400], ["kt_onion", 150], ["kt_tom", 200], ["kt_tpaste", 50], ["kt_sp_curry", 4, 1], ["kt_sp_turm", 2, 1], [AR_SALT, 9]],
+  ["pot", "knife", "board", "ladle"], ["حمّر البصل، وأضف الدجاج وقلّبه.", "أضف البهارات والطماطم والماء.", "بعد 30 دقيقة أضف البطاطا حتى تنضج."]);
+arR("molokh", "ملوخية بالدجاج", "stew", 6, 60, "pot", 1200, [["ig_molokh", 500], ["ig_breast|ig_thigh", 500], ["kt_garlic", 20], ["kt_sp_cori", 4], ["kt_butter", 30], ["ig_stock", 200, 1], [AR_SALT, 8]],
+  ["pot", "pan", "knife", "board", "ladle"], ["اسلق الدجاج واحتفظ بمرقه.", "افرم الملوخية ناعمًا على اللوح.", "أضفها إلى المرق دون تغطية القدر.", "اقلِ الثوم والكزبرة وأضف الطشّة إلى القدر."]);
+arR("lentil", "شوربة العدس", "stew", 6, 40, "pot", 1500, [["kt_lentil", 300], ["kt_onion", 150], ["ig_carrot", 80, 1], ["kt_sp_cumin", 4], ["kt_sunoil", 25], [AR_SALT, 7]],
+  ["pot", "knife", "board", "ladle"], ["اغسل العدس وضعه مع البصل والماء.", "بعد أن ينضج اهرسه بالمغرفة جيدًا.", "أضف الكمون والملح والزيت."], { win: 1 });
+arR("harira", "شوربة الحريرة", "stew", 6, 60, "pot", 1600, [["kt_chick", 120], ["kt_lentil|ig_blentil", 120], ["ig_vermic", 50], ["ig_lamb|ig_beef", 250, 1], ["kt_tom", 300], ["kt_tpaste", 50], ["ig_celery", 60, 1], ["ig_coriand", 20, 1], [AR_SALT, 9]],
+  ["pot", "knife", "board", "ladle", "whisk"], ["اطبخ اللحم والحمص والعدس حتى تلين.", "أضف الطماطم والمعجون والأعشاب.", "أضف الشعيرية، وحرّك بالخفّاقة مع قليل من الطحين والماء."], { win: 1 });
+// ---- أطباق رئيسية ----
+arR("chick", "دجاج بالأرز", "main", 6, 70, "pot", 1100, [[AR_CHK, 900], ["kt_rice", 400], ["kt_onion", 150], ["kt_sunoil", 30], ["kt_sp_seven", 4], ["kt_sp_card", 1, 1], [AR_SALT, 9]],
+  ["pot", "knife", "board", "ladle"], ["اسلق الدجاج بالبصل والهيل.", "ارفعه واطبخ الأرز بمرقه.", "حمّر الدجاج وضعه فوق الأرز."], { week: 1 });
+arR("kofta", "كفتة بالصينية", "main", 6, 50, "oven", 0, [["ig_mince", 600], ["kt_potato", 500], ["kt_tom", 300], ["kt_onion", 200], ["ig_parsley", 30, 1], ["kt_tpaste", 40], ["kt_sp_seven", 5], [AR_SALT, 10]],
+  ["tray", "mbowl", "knife", "board", "grater"], ["اعجن اللحم مع البصل المبشور والبقدونس والبهارات.", "افرد الكفتة في الصينية، وصُفّ البطاطا والطماطم.", "صبّ عليها المعجون المخفف واخبزها حتى تحمرّ."]);
+arR("djfurn", "دجاج بالفرن مع البطاطا", "main", 6, 55, "oven", 0, [["ig_wchick|ig_thigh|kt_chicken", 1200], ["kt_potato", 600], ["kt_lemon", 80], ["kt_garlic", 20], ["kt_olive", 40], ["kt_sp_papr", 4, 1], [AR_SALT, 12]],
+  ["tray", "knife", "board", "peeler", "mbowl"], ["تبّل الدجاج بالثوم والليمون والزيت والملح.", "رتّب البطاطا حوله في الصينية.", "اخبزه حتى يحمرّ ويصفو عصيره."], { week: 1 });
+arR("mahshi", "محشي الكوسا", "main", 6, 80, "pot", 1100, [["ig_zucch", 900], ["kt_rice|ig_wrice", 250], ["ig_mince", 250], ["kt_tpaste", 70], ["ig_mint|kt_sp_mint", 4, 1], ["kt_sp_seven", 4], [AR_SALT, 10]],
+  ["pot", "knife", "board", "peeler", "mbowl", "spoon"], ["احفر الكوسا بلطف واحتفظ باللب.", "اخلط الأرز واللحم والبهارات في الوعاء.", "احشُ الكوسا ثلاثة أرباعها وصُفّها في القدر.", "صبّ صلصة الطماطم واطبخ على نار هادئة."]);
+arR("waraq", "ورق عنب محشي", "main", 6, 90, "pot", 900, [["ig_vleaf", 300], ["kt_rice|ig_wrice", 250], ["kt_tom", 200], ["ig_parsley", 40], ["kt_lemon", 80], ["kt_olive", 60], [AR_SALT, 9]],
+  ["pot", "knife", "board", "mbowl", "platter"], ["اسلق ورق العنب دقيقتين.", "اخلط الأرز بالطماطم والبقدونس.", "لُفّ كل ورقة لفًّا محكمًا وصُفّها في القدر.", "صبّ الليمون والزيت والماء واطبخه على مهل."]);
+arR("musaqa", "مسقعة الباذنجان", "main", 6, 55, "pan", 200, [["ig_egg_pl", 800], ["kt_tom", 400], ["kt_onion", 150], ["ig_chili|ig_bellp", 80, 1], ["kt_garlic", 15], ["kt_sunoil", 80], [AR_SALT, 8]],
+  ["pan", "knife", "board", "spat"], ["اقلِ الباذنجان حلقات وصفّه من الزيت.", "اصنع صلصة الطماطم بالبصل والثوم.", "رتّب الباذنجان فيها واتركه يتشرّبها."]);
+arR("pasta", "معكرونة بصلصة الطماطم", "main", 5, 30, "pot", 2500, [["kt_spag|kt_penne", 500], ["kt_tpaste", 70], ["kt_tom", 250, 1], ["kt_garlic", 12, 1], ["kt_olive", 25], [AR_SALT, 8]],
+  ["pot", "pan", "colander", "spat"], ["اغلِ الماء بالملح واسلق المعكرونة.", "صفّها، واصنع الصلصة بالثوم والزيت.", "اخلطهما معًا."]);
+arR("tuna", "معكرونة بالتونة", "main", 5, 25, "pot", 2500, [["kt_spag|kt_penne", 500], ["kt_tuna", 320], ["kt_tpaste", 40], ["kt_garlic", 12, 1], ["kt_olive", 20], [AR_SALT, 6]],
+  ["pot", "colander", "canop", "spoon"], ["اسلق المعكرونة وصفّها.", "افتح علب التونة وصفّ زيتها.", "قلّبها مع الثوم والمعجون واخلطها بالمعكرونة."]);
+// ---- فطور ----
+arR("shakshuka", "شكشوكة", "breakfast", 5, 20, "pan", 0, [["kt_egg", 275], ["kt_tom", 500], ["ig_bellp", 150, 1], ["kt_onion", 150], ["kt_olive", 30], ["kt_sp_cumin", 2, 1], [AR_SALT, 5]],
+  ["pan", "knife", "board", "spat"], ["حمّر البصل والفلفل.", "أضف الطماطم حتى تذبل وتثخن.", "اصنع حفرًا واكسر البيض فيها وغطِّ المقلاة."]);
+arR("ful", "فول مدمّس", "breakfast", 5, 40, "pot", 800, [["ig_fava", 350], ["kt_lemon", 60], ["kt_garlic", 12], ["kt_olive", 40], ["kt_sp_cumin", 3], ["kt_tom", 150, 1], [AR_SALT, 6]],
+  ["pot", "spoon", "bowl", "knife", "board"], ["انقع الفول ليلة واطبخه حتى يلين.", "اهرس نصفه بالملعقة.", "أضف الثوم والليمون والزيت والكمون."]);
+arR("fatte", "فتّة حمص", "breakfast", 5, 30, "pot", 900, [["kt_chick", 250], ["kt_pita", 180], ["kt_yog", 360], ["kt_tahini", 60], ["kt_garlic", 10], ["kt_butter", 30], ["ig_pine", 20, 1], [AR_SALT, 5]],
+  ["pot", "pan", "mbowl", "whisk", "platter", "spoon"], ["اسلق الحمص المنقوع.", "قطّع الخبز وحمّصه.", "اخفق اللبن بالطحينة والثوم.", "رتّب الخبز ثم الحمص ثم اللبن، واسقِه بالزبدة والصنوبر."]);
+// ---- سلطات ومقبلات ----
+arR("tabbule", "تبّولة", "salad", 6, 25, "cold", 0, [["ig_parsley", 150], ["kt_bulgur", 60], ["kt_tom", 300], ["ig_mint|kt_sp_mint", 5, 1], ["kt_onion|ig_scall", 80], ["kt_lemon", 80], ["kt_olive", 50], [AR_SALT, 5]],
+  ["knife", "board", "mbowl", "spoon"], ["انقع البرغل بعصير الليمون.", "افرم البقدونس والنعناع ناعمًا بسكين حاد.", "قطّع الطماطم والبصل صغيرًا واخلط الجميع بالزيت والملح."]);
+arR("fatush", "فتّوش", "salad", 6, 20, "cold", 0, [["ig_lettuce", 150], ["kt_tom", 250], ["kt_cuc", 200], ["ig_radish", 80, 1], ["kt_pita", 90], ["kt_sp_sumac", 3], ["ig_pmolas", 20, 1], ["kt_lemon", 60], ["kt_olive", 40], [AR_SALT, 4]],
+  ["knife", "board", "mbowl", "pan"], ["حمّص قطع الخبز حتى تتقرمش.", "قطّع الخضار قطعًا متوسطة.", "اخلط السمّاق والليمون والزيت ودبس الرمان.", "أضف الخبز آخر لحظة حتى يبقى مقرمشًا."]);
+arR("hummus", "حمص بالطحينة", "salad", 6, 40, "cold", 0, [["kt_chick", 250], ["kt_tahini", 80], ["kt_lemon", 80], ["kt_garlic", 8], ["ig_ice", 60, 1], ["kt_olive", 20], [AR_SALT, 6]],
+  ["blender", "bowl", "spoon"], ["اسلق الحمص المنقوع حتى يتفتّت.", "اخلطه بالخلاط مع الطحينة والليمون والثوم والثلج.", "قدّمه بدائرة من زيت الزيتون."]);
+arR("mtabbal", "متبّل الباذنجان", "salad", 6, 40, "cold", 0, [["ig_egg_pl", 700], ["kt_tahini", 50], ["kt_yog", 90, 1], ["kt_lemon", 60], ["kt_garlic", 8], ["kt_olive", 20], [AR_SALT, 4]],
+  ["knife", "board", "bowl", "spoon"], ["اشوِ الباذنجان حتى يلين ويتدخّن طعمه.", "قشّره واهرسه بالملعقة.", "أضف الطحينة والثوم والليمون والملح."]);
+// ---- حلويات ----
+arR("cake", "كيكة إسفنجية بالفانيلا", "sweet", 8, 36, "cake", 0, [[AR_FLO, 250], [AR_SUG, 200], ["kt_butter", 120], ["kt_egg", 165], ["kt_milk", 150], ["kt_bpow", 10], ["ig_vanilla", 5], [AR_SALT, 2, 1]],
+  ["mbowl", "whisk", "mcup", "spat", "cakepan"], ["ليّن الزبدة، واخفقها مع السكر بالخفّاقة حتى تبيضّ.", "أضف البيض واحدة واحدة ثم الفانيلا.", "أضف الطحين والبيكنج باودر، ثم الحليب بالتناوب، دون إفراط في الخفق.", "صبّها في القالب المدهون واخبزها على 180 درجة 35 دقيقة."]);
+arR("ckchoc", "كيكة الشوكولاتة", "sweet", 8, 36, "cake", 0, [[AR_FLO, 220], [AR_SUG, 220], ["ig_cocoa", 45], ["kt_butter|kt_sunoil", 110], ["kt_egg", 165], ["kt_milk", 200], ["kt_bpow", 10], ["ig_vanilla", 4, 1]],
+  ["mbowl", "whisk", "mcup", "spat", "cakepan"], ["اخفق البيض والسكر حتى يفتح لونه.", "أضف الزبدة الذائبة والحليب والفانيلا.", "انخل الطحين والكاكاو والبيكنج باودر وقلّب بالمقلّب.", "اخبزها 35 دقيقة، ولا تفتح الفرن أول عشرين دقيقة."], { choc: 1 });
+arR("ckor", "كيكة البرتقال", "sweet", 8, 36, "cake", 0, [[AR_FLO, 250], [AR_SUG, 200], ["ig_ojuice|ig_orange", 180], ["kt_egg", 165], ["kt_sunoil|kt_butter", 100], ["kt_bpow", 10], ["ig_vanilla", 3, 1]],
+  ["mbowl", "whisk", "mcup", "grater", "cakepan"], ["ابشر قشر البرتقال بالمبشرة دون الأبيض.", "اخفق البيض والسكر، ثم أضف الزيت والعصير.", "أضف الطحين والبيكنج باودر برفق.", "اخبزها على 180 درجة حتى يخرج العود نظيفًا."]);
+arR("basbusa", "بسبوسة", "sweet", 9, 40, "oven", 0, [["ig_semol", 300], [AR_SUG, 180], ["kt_yog", 200], ["kt_butter", 90], ["ig_coconut", 40, 1], ["kt_bpow", 6], ["ig_almond", 25, 1]],
+  ["tray", "mbowl", "spoon", "knife"], ["اخلط السميد والسكر وجوز الهند.", "أضف اللبن والزبدة وقلّب دون عجن.", "افردها في الصينية وقطّعها معيّنات واخبزها.", "اسقِها شرابًا وهي ساخنة."]);
+arR("rizlaban", "أرز بالحليب", "sweet", 6, 45, "pot", 200, [["ig_wrice|kt_rice", 150], ["kt_milk", 1000], [AR_SUG, 120], ["ig_vanilla", 3, 1], ["ig_pista|ig_raisin", 30, 1], ["kt_sp_cinn", 2, 1]],
+  ["pot", "spoon", "ladle", "bowl"], ["اسلق الأرز بقليل من الماء حتى يلين.", "أضف الحليب وحرّك حتى لا يلتصق.", "أضف السكر والفانيلا حتى يثخن.", "اغرفه في الزبديات وزيّنه."]);
+arR("muhalabi", "مهلبية", "sweet", 6, 20, "pot", 0, [["kt_milk", 800], ["ig_starch", 60], [AR_SUG, 100], ["ig_vanilla", 3, 1], ["ig_pista", 20, 1]],
+  ["pot", "whisk", "ladle", "bowl"], ["أذب النشا في قليل من الحليب البارد.", "سخّن الباقي مع السكر.", "صبّ النشا وحرّك بالخفّاقة حتى تثخن.", "اغرفها وبرّدها في الثلاجة."]);
+arR("umali", "أم علي", "sweet", 8, 35, "oven", 0, [["ig_puff|ig_croiss", 300], ["kt_milk", 700], ["ig_wcream", 150, 1], [AR_SUG, 90], ["ig_raisin", 40, 1], ["ig_coconut", 30, 1], ["ig_pista|ig_almond|ig_walnut", 50, 1]],
+  ["tray", "pot", "ladle", "spoon"], ["اخبز العجين حتى يتقرمش وكسّره في الصينية.", "انثر المكسرات والزبيب وجوز الهند.", "صبّ الحليب المغلي بالسكر، ثم القشطة.", "أدخلها الفرن حتى يحمرّ وجهها."]);
+arR("maamul", "معمول التمر", "sweet", 12, 30, "oven", 0, [["ig_semol", 250], [AR_FLO, 150], ["ig_ghee|kt_butter", 150], ["ig_dates", 300], [AR_SUG, 30], ["kt_sp_card", 1, 1]],
+  ["tray", "mbowl", "rollpin", "spoon"], ["ابسس السميد والطحين بالسمن واتركه ساعة.", "اعجن التمر مع الهيل.", "احشُ كرات العجين بالتمر وشكّلها.", "اخبزها حتى يحمرّ أسفلها."]);
+// ---- مشروبات ----
+arR("tea", "شاي أحمر بالنعناع", "drink", 6, 12, "tea", 900, [["kt_teabox", 10], [AR_SUG, 40], ["kt_sp_mint|ig_mint", 2, 1]],
+  ["teapot", "pot", "tglass", "tspoon"], ["اغلِ الماء في القدر الصغير.", "ضع الشاي والنعناع في الإبريق وصبّ عليه الماء المغلي.", "غطِّه خمس دقائق ثم صبّه في الاستكانات وحلّه."]);
+arR("karak", "شاي كرك", "drink", 5, 15, "drink", 500, [["kt_teabox", 10], ["kt_milk", 500], [AR_SUG, 50], ["kt_sp_card", 2, 1]],
+  ["pot", "ladle", "tglass"], ["اغلِ الماء مع الشاي والهيل حتى يغمق.", "أضف الحليب وارفعه عن النار حين يفور.", "صفّه في الاستكانات."]);
+arR("gahwa", "قهوة عربية", "drink", 6, 25, "drink", 600, [["kt_coffee", 35], ["kt_sp_card", 4], ["ig_saffron", 0.3, 1]],
+  ["pot", "teapot", "tglass", "tspoon"], ["اغلِ الماء وأضف القهوة واتركها على نار هادئة.", "أطفئ النار دقيقتين ليرسب التفل.", "صبّها على الهيل والزعفران في الإبريق."]);
+arR("limon", "عصير ليمون بالنعناع", "drink", 5, 10, "drink", 700, [["kt_lemon", 200], [AR_SUG, 80], ["ig_mint|kt_sp_mint", 5, 1], ["ig_ice", 100, 1]],
+  ["blender", "tglass", "knife", "board"], ["اعصر الليمون وانزع البذور.", "اخلطه بالخلاط مع الماء والسكر والنعناع والثلج.", "قدّمه باردًا."]);
+
+// ---- أسماء المكوّنات والأدوات كما تُكتب وتُقال ----
+function arKey1(k) { return String(k).split("|")[0]; }
+var AR_IGNAME = { kt_sugarJ: "سكر", kt_sugar: "سكر", kt_saltB: "ملح", kt_sp_salt: "ملح", kt_flourJ: "طحين", kt_egg: "بيض", kt_teabox: "شاي", kt_coffee: "قهوة", kt_spag: "معكرونة", kt_penne: "معكرونة", kt_chicken: "دجاج", ig_thigh: "دجاج", kt_chick: "حمص", kt_toastbag: "خبز توست", kt_water: "ماء" };
+function arIName(k) { var k1 = arKey1(k), k0 = k1 == "ig_thigh" && String(k).indexOf("kt_chicken") > 0 ? "kt_chicken" : k1; return AR_IGNAME[k0] || (IG[IG_ALIAS[k1] || k1] || {}).name || (PK[k1] || {}).name || k1; }
+function arAmt(k, g) {
+  var k1 = arKey1(k);
+  if (k1 == "kt_egg") { var n = Math.round(g / 55); return n == 1 ? "بيضة" : (n == 2 ? "بيضتان" : n + (n <= 10 ? " بيضات" : " بيضة")); }
+  if (k1 == "kt_milk" || k1 == "kt_olive" || k1 == "kt_sunoil" || k1 == "ig_ojuice" || k1 == "ig_stock") return g >= 1000 ? igNum(g / 1000) + " لتر" : igNum(g / 1000) + " لتر";
+  if (g < 1) return "رشّة";
+  return g >= 1000 ? igNum(g / 1000) + " كغ" : igNum(g) + " غ";
+}
+function arIngText(u) { return arIName(u[0]) + ": " + arAmt(u[0], u[1]) + (u[2] ? " (اختياري)" : ""); }
+function arToolName(t) { return AR_TOOLS[t] ? AR_TOOLS[t][0] : t; }
+function arToolList(r) { return r.tools.map(arToolName).concat(r.m == "oven" || r.m == "cake" ? ["فرن"] : []).concat(r.m == "pot" || r.m == "pan" || r.m == "tea" || r.m == "drink" ? ["موقد"] : []); }
+
+// ---- كتاب الطبخ في غرفة ليلى وكريم، ومجلة المطبخ عند الباب ----
+var AR_BOOK = ["cake", "ckchoc", "kabsa", "arz", "maqluba", "mbamya", "molokh", "mkhudar", "lentil", "mujad", "kofta", "mahshi", "tabbule", "basbusa", "rizlaban", "tea"];
+var AR_MAG = ["ckor", "umali", "biryani", "waraq", "fatte", "hummus", "muhalabi", "karak"];
+function arPages(k) {
+  var r = AR_REC[k];
+  var a = [r.n, "يكفي " + r.por + " · الوقت " + r.min + " دقيقة", "المكوّنات:"].concat(r.ing.map(function (u) { return "• " + arIngText(u); })).concat(r.wat ? ["• ماء: " + igNum(r.wat / 1000) + " لتر"] : []);
+  var b = [r.n + " — الطريقة", "الأدوات: " + arToolList(r).join("، ") + "."].concat(r.steps.map(function (t, i) { return (i + 1) + ") " + t; }));
+  return [a, b];
+}
+// الفهرس: صفحة أو صفحتان، ورقم كل وصفة صفحتها الفعلية
+function arIndex(L, title) { var n = L.length > 11 ? 2 : 1, out = []; for (var q = 0; q < n; q++) { var o = [q ? title + " (تابع)" : title], a = n > 1 ? q * Math.ceil(L.length / 2) : 0, b = n > 1 && !q ? Math.ceil(L.length / 2) : L.length; for (var i = a; i < b; i++) o.push("• " + AR_REC[L[i]].n + " .... " + (n + 1 + i * 2)); out.push(o); } return out; }
+PR_TXT.pr_bk_cook = { bg: "book", t: "أطباق بيتية عربية", a: "دفتر وصفات ليلى", p: arIndex(AR_BOOK, "المحتويات").concat([].concat.apply([], AR_BOOK.map(arPages))), notes: { 3: "بقلم ليلى: «لا تفتحي الفرن قبل عشرين دقيقة».", 7: "بقلم رصاص (خط كريم): «زيدي الهيل قليلًا»." } };
+PR_TXT.lv_magz = { bg: "book", t: "البيت والمطبخ", a: "مجلة شهرية · عدد الربيع", p: arIndex(AR_MAG, "وصفات هذا العدد").concat([].concat.apply([], AR_MAG.map(arPages))).concat([
+  ["ركن الضيوف", "مفرش دانتيل أبيض على طاولة القهوة، وصحن مكسرات في وسطها، يجعل الصالة تستقبل أي ضيف."],
+  ["تنظيف السجاد", "انثر بيكربونات الصوديوم ربع ساعة ثم اكنس. للبقع الصعبة ماء بارد لا ساخن."]]), notes: { 1: "على صفحة الكيك نجمة بقلم ليلى: «جرّبيها يوم الجمعة»." } };
+var _fuItInfoAR = null;
+PK.lv_magz && (PK.lv_magz.info = "مجلة شهرية فيها وصفات بالمكوّنات والأدوات، وليلى معلّمة على صفحة كيكة البرتقال.");
+PK.pr_bk_cook && (PK.pr_bk_cook.info = "كتاب طبخ عليه بقع زيت. فيه وصفات البيت: الكيك والأرز والمرق، ومعها الأدوات.");
+PK.pr_bk_cook && (PK.pr_bk_cook.name = "كتاب طبخ: أطباق بيتية عربية (ليلى)");
+
+// ---------- فطر سام يقع في القدر: يُقطّع ويُطبخ، ولا يزيل الطبخ سمّه ----------
+MSK.forEach(function (k) {
+  var M = MSP[k]; if (!M || !M.item || IG[M.item]) return;
+  igPseudo(M.item, M.name, 9, M.ic || "#8a6440", { eat: 0, w: 45, poison: M.poison ? 1 : 0, den: 0.6, wild: 1 });
+});
+var _igBadWhyPz = igBadWhy;
+igBadWhy = function (list, hygiene) { var p = list.filter(function (e) { return e.D.poison; })[0]; return p ? p.D.name + " سامّ" : _igBadWhyPz(list, hygiene); };
+// ======================================================================
 // ---------- سلة الجيران: الشراء بالنقد من يده أو على الحساب، وكيس المشتريات، ومؤونة البيت الأولى ----------
 // ======================================================================
 FUS.hRaw = 0; FUS.igTab = 0; FUS.igStock = 0; FUS.ovT = 0; FUS.igT = 0; FUS.like = 0;

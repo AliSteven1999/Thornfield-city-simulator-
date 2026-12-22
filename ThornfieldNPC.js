@@ -11141,7 +11141,7 @@ function nvBubUpdate() {
   G.forEach(function (g) {
     var e = g.e;
     if (!nvBubbleShown(e)) { g.L.forEach(function (B) { B.el.style.display = "none"; }); return; }
-    var hk = e.hk || 1, sx = VW / 2 + (e.x - cam.x) * s, sy = VH / 2 + (e.y - 10.5 * hk - cam.y) * s;   // فوق الرأس مباشرة
+    var hk = e.hk || 1, sx = VW / 2 + (e.x - cam.x) * s, sy = VH / 2 + (e.y + outDY(e) - 10.5 * hk - cam.y) * s;   // فوق الرأس مباشرة
     if (sx < -60 || sx > VW + 60 || sy < -20 || sy > VH + 120) { g.L.forEach(function (B) { B.el.style.display = "none"; }); return; }
     g.L.sort(function (a, b) { return a.t0 - b.t0; });
     var h = 0, w = 0; g.L.forEach(function (B, k) { h += B.h + (k ? 6 : 0); w = Math.max(w, B.w); });

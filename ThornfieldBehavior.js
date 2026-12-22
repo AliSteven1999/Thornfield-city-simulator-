@@ -24512,14 +24512,14 @@ hxSolve(0);
 //    الرسم الخارجي مضغوط داخل مستطيل المبنى: الواجهة تبدأ من الصف الأخير وترتفع wh/2 وحدة، والحافة الشمالية على خط أول صف.
 function elAttach(b, p, front) {
   var L = exLayout(b), K = CS / EP, best = null;
-  function cand(x, y, h, w) { var d = Math.hypot(x - p.x, y - p.y) * w; if (!best || d < best.d) best = { x: x, y: y, h: h, d: d }; }
+  function cand(x, y, h, w, bk) { var d = Math.hypot(x - p.x, y - p.y) * w; if (!best || d < best.d) best = { x: x, y: y, h: h, d: d, back: bk }; }
   L.segs.forEach(function (s) {
     var x0 = b.x + s.c0 * CS + 3, x1 = b.x + (s.c1 + 1) * CS - 3; if (x1 < x0) return;
     cand(Math.max(x0, Math.min(x1, p.x)), b.y + (s.bot + 1) * CS, s.wh * K - 3, 0.85);
   });
   if (!front) L.groups.forEach(function (g) {
     var x0 = b.x + g.c0 * CS + 3, x1 = b.x + (g.c1 + 1) * CS - 3, yn = b.y + g.top * CS, ys = b.y + (g.bot + 1) * CS, wh = g.wh * K;
-    if (x1 >= x0) cand(Math.max(x0, Math.min(x1, p.x)), yn, 0, 1.05); // الحافة الخلفية: يركب عليها صاري صغير
+    if (x1 >= x0) cand(Math.max(x0, Math.min(x1, p.x)), yn, EXUW, 1.05, 1); // الحافة الخلفية المرفوعة: يركب عليها صاري صغير
     // الحافة الجانبية: الحامل تحت الطنف على ارتفاع الجدار، ومكانه على الشاشة يقع على حافة السقف المرسومة
     var hh = Math.max(2, wh - 3), gy = Math.max(yn + hh + 1, Math.min(ys - 4, p.y)), r = Math.floor((gy - b.y) / CS);
     if (gy - hh < ys - wh + 1) {
@@ -24529,11 +24529,12 @@ function elAttach(b, p, front) {
   });
   return best;
 }
+function elOnFront(b, a) { return exLayout(b).segs.some(function (s) { return Math.abs(b.y + (s.bot + 1) * CS - a.y) < 0.01; }) ? 1 : 0; } // الحامل على الواجهة الجنوبية؟
 function elFixDrops() {
   if (!EL.built || EL.dropFix) return; EL.dropFix = 1;
   Object.keys(EL.B).forEach(function (id) {
     var q = EL.B[id], a = elAttach(q.b, EL.P[q.p], id == "s4"); if (!a) return;
-    q.ax = a.x; q.ay = a.y; q.ah = a.h; q.mast = a.h < 1 ? 6 : 0;
+    q.ax = a.x; q.ay = a.y; q.ah = a.h; q.mast = a.back ? 6 : 0; q.back = a.back; q.front = elOnFront(q.b, a);
     // إذا كان الخط الهوائي طويلًا جدًا أو يعبر فوق سقف بيت ثانٍ، فالتغذية تكون بكابل مدفون:
     // أنبوب نازل من المحول على العمود، وأنبوب صاعد على جدار البيت إلى صندوق صغير
     var P = EL.P[q.p], L = Math.hypot(P.x - q.ax, P.y - q.ay);
@@ -24549,9 +24550,9 @@ var _elBuild47 = elBuild;
 elBuild = function () { if (EL.built) { elFixDrops(); return; } _elBuild47(); elFixDrops(); };
 elFixDrops();
 // نهاية السلك: حامل معدني صغير بعازل على الجدار، والسلك يلف حلقة تقطير قبل ما يدخل
-// عندما يكون ستيفن داخل البيت تُرسم جدرانه مقطوعة بلا واجهة عالية، فينزل طرف السلك إلى أعلى الجدار المقطوع
+// عندما يكون ستيفن داخل البيت تُرسم الواجهة حتى سقف دوره فقط، فينزل طرف السلك إلى أعلى ما هو مرسوم منها (OUTDN = ارتفاع الأدوار تحته)
 elDrawDrop = function (e) {
-  var q0 = EL.B[e.id]; if (q0 && typeof inView == "function" && inView(q0.b) && !q0._in) { var sh = q0.ah, sm = q0.mast; q0.ah = Math.min(q0.ah, 4); q0.mast = 0; q0._in = 1; try { elDrawDrop(e); } finally { q0.ah = sh; q0.mast = sm; q0._in = 0; } return; }
+  var q0 = EL.B[e.id]; if (q0 && typeof inView == "function" && inView(q0.b) && !q0._in) { var sh = q0.ah, sm = q0.mast; q0.ah = q0.back ? EXUW + OUTDN : Math.min(q0.ah, OUTDN + (q0.front ? EXFL - 3 : EXUW - 1)); q0.mast = 0; q0._in = 1; try { elDrawDrop(e); } finally { q0.ah = sh; q0.mast = sm; q0._in = 0; } return; }
   var q = EL.B[e.id], P = EL.P[q.p], side = q.ax < P.x ? -1 : 1, H = (q.ah == null ? EL_HA : q.ah) + (q.mast || 0), A = [P.x + side * 0.8 * EL_K, P.y, EL_HD * EL_K], B = [q.ax, q.ay, H + 0.6], L = Math.hypot(A[0] - B[0], A[1] - B[1]);
   if (q.ug) { // كابل مدفون: أنبوب على العمود وأنبوب على الجدار، ولا سلك في الهواء
     ctx.fillStyle = "#3c4046"; ctx.fillRect(P.x + side * 0.9, P.y - EL_HD * EL_K + 1, 0.3, EL_HD * EL_K - 1); ctx.fillStyle = "#55595f"; ctx.fillRect(P.x + side * 0.9 - 0.15, P.y - 0.4, 0.6, 0.4);
@@ -24559,7 +24560,7 @@ elDrawDrop = function (e) {
     if (e.id == "s4") elDrawMeter(q); return;
   }
   if (q.mast) { // صاري الخدمة على الحافة الخلفية للسقف، برأس مقوّس يمنع المطر
-    ctx.fillStyle = "#7a7e84"; ctx.fillRect(q.ax - 0.35, q.ay - H, 0.7, H); ctx.fillStyle = "#a0a4aa"; ctx.fillRect(q.ax - 0.35, q.ay - H, 0.2, H); ctx.fillStyle = "#3a3e44"; ctx.fillRect(q.ax - 0.6, q.ay - H - 0.7, 1.2, 0.7); ctx.fillRect(q.ax - 0.6 + side * 0.5, q.ay - H - 0.3, 0.6, 0.7); ctx.fillStyle = "#5a5e64"; ctx.fillRect(q.ax - 0.7, q.ay - 0.4, 1.4, 0.4);
+    var mh = q.mast + 0.4; ctx.fillStyle = "#7a7e84"; ctx.fillRect(q.ax - 0.35, q.ay - H, 0.7, mh); ctx.fillStyle = "#a0a4aa"; ctx.fillRect(q.ax - 0.35, q.ay - H, 0.2, mh); ctx.fillStyle = "#3a3e44"; ctx.fillRect(q.ax - 0.6, q.ay - H - 0.7, 1.2, 0.7); ctx.fillRect(q.ax - 0.6 + side * 0.5, q.ay - H - 0.3, 0.6, 0.7); ctx.fillStyle = "#5a5e64"; ctx.fillRect(q.ax - 0.7, q.ay - q.ah - 0.4, 1.4, 0.4);
   }
   var f = EL.F.filter(function (g) { return g.k == "drop" && g.b == e.id; })[0];
   if (f) { ctx.fillStyle = "rgba(24,22,22,0.9)"; for (var i = 0; i < 70; i++) { var t = i / 70; ctx.fillRect(A[0] + side * Math.sin(t * 3) * 1.6, P.y - EL_HD * EL_K + t * (EL_HD * EL_K - 0.5) + Math.sin(t * 20 + performance.now() / 500) * 0.15, 0.22, 0.22); } }
@@ -37007,8 +37008,8 @@ var _FU_DLV9 = FU_DL;
 FU_DL = function (dl) {
   if (_FU_DLV9) _FU_DLV9(dl);
   V9_DISHES.forEach(function (D) {
-    if (!D.roof || inView(D.b)) return;
-    dl.push({ y: D.b.y + D.b.ph + 0.2, u: { v9d: D, k: "dish" } });
+    if (!D.roof) return;
+    if (!inView(D.b)) dl.push({ y: D.b.y + D.b.ph + 0.2, u: { v9d: D, k: "dish" } }); // من الداخل السقف مرفوع: يبقى السلم على الواجهة
     dl.push({ y: D.ly + 0.1, u: { v9d: D, k: "ladder" } });
   });
   if (V9_TOWER && !inView(V9_TOWER.b)) dl.push({ y: V9_TOWER.b.y + V9_TOWER.b.ph + 0.3, u: { v9d: V9_TOWER, k: "tower" } });
@@ -37018,9 +37019,12 @@ var _FU_DRAWV9 = FU_DRAW;
 FU_DRAW = function (o) {
   if (!o.v9d) return _FU_DRAWV9.apply(this, arguments);
   var D = o.v9d;
+  ctx.globalAlpha = SEE_F["xb" + D.b.id] == null || o.k == "ladder" ? 1 : SEE_F["xb" + D.b.id]; // تشف مع البيت
   if (o.k == "tower") v9DrawAt(v9TowerImg(Math.floor(performance.now() / 700) % 2), D.x, D.y, 17, 72);
   else if (o.k == "dish") v9DrawAt(v9DishImg(v9Dir(D.bid), v9Snowy()), D.x, D.y, 12, 26);
-  else { if (!D.lim) D.lim = v9LadderImg(D.ly - D.lt); v9DrawAt(D.lim, D.lx, D.ly, 6, D.lim.height); }
+  else { if (!D.lim) D.lim = v9LadderImg(D.ly - D.lt); var lh = D.lim.height, cut = inView(D.b) ? Math.min(lh, Math.round((OUTDN + EXFL) * 2)) : lh, la = inView(D.b) ? 1 : (SEE_F["xb" + D.b.id] == null ? 1 : SEE_F["xb" + D.b.id]);
+    ctx.globalAlpha = la; ctx.drawImage(D.lim, 0, lh - cut, D.lim.width, cut, D.lx - 3, D.ly - cut / 2, D.lim.width / 2, cut / 2); }
+  ctx.globalAlpha = 1;
 };
 // ---- اللمس والأزرار ----
 function v9NearDish() {

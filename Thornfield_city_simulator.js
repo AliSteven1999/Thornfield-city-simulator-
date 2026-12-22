@@ -466,6 +466,7 @@ function hs(s) {
 }
 function mk(w, h) { var c = document.createElement("canvas"); c.width = Math.ceil(w); c.height = Math.ceil(h); return c; }
 function hexRGB(h) {
+  if (h.charAt(0) == "r") return h.slice(h.indexOf("(") + 1).split(",").map(parseFloat).slice(0, 3); // "rgb(…)" ناتج shade سابق
   h = h.replace("#", "");
   if (h.length == 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
   return [parseInt(h.substr(0, 2), 16), parseInt(h.substr(2, 2), 16), parseInt(h.substr(4, 2), 16)];
@@ -1542,6 +1543,61 @@ function drawExtDoor(b, g) {
   });
 }
 
+// ---------- البيت من برا على الشاشة (بشفافية واحدة لكل أجزائه) ----------
+// مستطيلات البيت المرسومة على الشاشة: كل مجموعة أعمدة مرفوعة بارتفاع up (بلا تداخل بينها)
+function bldRects(b, up) {
+  return exLayout(b).groups.map(function (g) { return [b.x + g.c0 * CS, b.y + g.top * CS - up, (g.c1 - g.c0 + 1) * CS, (g.bot - g.top + 1) * CS + up]; });
+}
+// النقطة على سقف بيت مرفوع (خارج خاناته) → البيت
+function exCover(x, y) {
+  for (var i = 0; i < BD.length; i++) {
+    var b = BD[i]; if (inView(b) || x < b.x || x >= b.x + b.pw || y < b.y - EXUW || y >= b.y + b.ph) continue;
+    if (bldRects(b, EXUW).some(function (r) { return x >= r[0] && x < r[0] + r[2] && y >= r[1] && y < r[1] + r[3]; })) return b;
+  }
+  return null;
+}
+function exPart(b, x, y, w, h) { // جزء من لوح البيت الخارجي (بكسلات البيت المحلية) في مكانه
+  if (w <= 0 || h <= 0) return;
+  ctx.drawImage(getExt(b), EXPX + x, EXPT + y, w, h, b.x + x * EXK, b.y + y * EXK, w * EXK, h * EXK);
+}
+function exFenced(b) { if (b.exF == null) b.exF = b.maps[0].some(function (r) { return r.indexOf("f") >= 0; }); return b.exF; }
+function exGroupDraw(b, g, al) {
+  ctx.globalAlpha = al; exPart(b, g.x0, g.y0, g.x1 - g.x0, (g.bot + 1) * EP - g.y0); drawExtDoor(b, g); ctx.globalAlpha = 1;
+}
+// كل ما هو خارج أجزاء البيت (مظلات، لافتات بارزة، سور). كل قطعة مستطيل صريح: القص في GL2D مستطيل واحد فقط
+//   ins: 0 من الخارج · 1 داخل الدور الأرضي (المظلة وحدها) · 4 داخل الدور الأرضي (سور الحديقة) · 2 داخل دور علوي (كل ما ليس خلف البيت)
+function exRestDraw(b, al, ins) {
+  var G = exLayout(b).groups, W = b.w * EP, H = b.h * EP + EXPB, x = -EXPX, q = null;
+  if (exFenced(b)) al = 1; // سور الحديقة لا يشف مع البيت
+  if (ins == 4) q = [0, 0, W, b.h * EP];
+  if (ins == 1) { getExt(b); if (!(q = b.extCan)) return; }
+  function part(x0, y0, x1, y1) { if (q) { x0 = Math.max(x0, q[0]); y0 = Math.max(y0, q[1]); x1 = Math.min(x1, q[0] + q[2]); y1 = Math.min(y1, q[1] + q[3]); } if (x1 > x0) exPart(b, x0, y0, x1 - x0, y1 - y0); }
+  G.forEach(function (g) {
+    ctx.globalAlpha = al;
+    part(x, -EXPT, g.x0, H); if (ins != 2) part(g.x0, -EXPT, g.x1, g.y0);
+    ctx.globalAlpha = 1; part(g.x0, (g.bot + 1) * EP, g.x1, H); // ما أمام البيت (سور الحديقة) لا يشف
+    x = g.x1;
+  });
+  ctx.globalAlpha = al; part(x, -EXPT, W + EXPX, H); ctx.globalAlpha = 1;
+}
+// شريحة دور من الواجهة (نسخة من لوح البيت الخارجي بكسلًا ببكسل): الدور k من الصف r، ترسم وأسفلها عند yb
+function exStorey(b, r, c0, c1, k, yb) {
+  ctx.drawImage(getExt(b), EXPX + c0 * EP, EXPT + (r + 1) * EP - (k + 1) * EFH, (c1 - c0 + 1) * EP, EFH, b.x + c0 * CS, yb - EXFL, (c1 - c0 + 1) * CS, EXFL);
+}
+// هل الخانة (c, r) أسفل الواجهة؟
+function exFront(b, c, r) { var q = exLayout(b).cols[c]; return !!q && q[0] >= 0 && q[1] == r; }
+// ستيفن في دور علوي: دوره يُرسم مكانه، والشارع وما حوله ينزل بارتفاع الأدوار التي تحته، فتظهر واجهاتها تحت دوره كما هي من الخارج
+var OUTDN = 0;
+function outDown() { var b = viewB(); return b && forcedFl() == null ? Math.min(shownFloor(b, 1), b.nf) * EXFL : 0; }
+function outIs(x, y) { var b = viewB(); return !b || bAt(x, y) !== b; }        // النقطة خارج البيت الذي فيه ستيفن؟
+function outDY(e) { return OUTDN && outIs(e.x, e.y) ? OUTDN : 0; }              // كم ينزل رسم الشخص على الشاشة
+function outCam(fn) { // ينفّذ رسمًا خارجيًا والكاميرا منزاحة
+  if (!OUTDN) return fn();
+  var d = OUTDN; cam.y -= d; worldT();
+  try { return fn(); } finally { cam.y += d; worldT(); }
+}
+function worldT() { var s = scale(); ctx.setTransform(dpr * s, 0, 0, dpr * s, dpr * (VW / 2 - cam.x * s), dpr * (VH / 2 - cam.y * s)); }
+
 // ---------- ممرات الأبواب إلى الشوارع ----------
 BD.forEach(function (b) {
   var fv = FV[b.face], d0 = b.main[0], sc = b.c + d0.x + fv[0], sr = b.r + d0.y + fv[1];
@@ -1823,7 +1879,10 @@ function treeCrown(t) {
 // الدقة صارت 4 أضعاف القديمة: 20 بكسل لكل خانة = بكسلين لكل وحدة عالم (نفس دقة الشوارع والغرف المخصصة).
 // اللوحة فيها هامش حول المبنى (للمظلات واللافتات البارزة والدرجات). كل بكسل يُحسب بيدنا ثم يُوضع مرة وحدة (putImageData).
 // المرجع: وصف كل مبنى باللوربوك (لون الطوب أو الخشب، القرميد، النوافذ، الأبواب، اللافتات).
-var EXR = 4, EP = AP * EXR, EFH = FHP * EXR, EXK = CS / EP, EXPX = 24, EXPT = 16, EXPB = 10;
+var EXR = 4, EP = AP * EXR, EFH = FHP * EXR, EXK = CS / EP, EXPX = 24, EXPB = 10;
+// EXU: السقف مرفوع على الشاشة بارتفاع جدار الطابق (14 وحدة)، فحافته الخلفية = أعلى الجدار الشمالي من الداخل،
+//      ومن يقف خلف البيت يختفي وراءه. EXFL: ارتفاع الدور الواحد على الواجهة بوحدات العالم
+var EXU = (INTR.wallH || 7) * EXR, EXPT = 16 + EXU, EXUW = EXU * EXK, EXFL = EFH * EXK;
 // تفاصيل كل مبنى. rm مادة السقف: rt قرميد مقوّس، tl قرميد مسطح، sl أردواز، sg شنكل، wd ألواح خشب، mt صفيح مموّج
 //   rt: "f" سطح مستوٍ بحصى ومعدات (المستشفى)، "t" سطح مبلّط يُطلع له (الثانوية). age: القِدم (طحالب، وسخ، تسويد)
 //   rs شكل السقف: h هرمي (الافتراضي)، gx جملوني قمته شرق-غرب، gy جملوني قمته شمال-جنوب (مثلث الجدار من قدام)، fl مسطح.
@@ -2612,6 +2671,8 @@ function exSideDoors(B, b, E) {
   if (b.face == "E" || b.face == "W") {
     var e = b.face == "E", wx = e ? (m0.x + 1) * EP : m0.x * EP, x0 = e ? wx - 2 : wx - D, x1 = e ? wx + D : wx + 2, y0 = a0 - 3, y1 = a1 + 3, L = x1 - x0;
     for (y = y0 + 3; y < y1 + 4; y++) for (x = x0 - 4; x < x1 - 3; x++) if (!B.on(x, y)) B.p(x, y, [0, 0, 0], 0.22); // ظل على الأرض
+    y0 -= EXU; y1 -= EXU; // المظلة نفسها فوق الباب: مرفوعة مع السقف
+    b.extCan = [e ? wx : wx - EXPX, y0 - 26, EXPX, y1 - y0 + 30 + EXU];
     for (y = y0; y < y1; y++) for (x = x0; x < x1; x++) { var d = e ? (x - x0) / L : (x1 - 1 - x) / L; B.p(x, y, px(x, y, d, y - y0, Math.round((1 - d) * L), 4, e ? 0.08 : -0.12)); }
     var ex = e ? x1 - 1 : x0, eo = e ? 1 : -1;
     for (y = y0; y < y1; y++) {
@@ -2623,7 +2684,7 @@ function exSideDoors(B, b, E) {
     if (kind == "slab") { B.r(e ? x1 - 3 : x0 + 1, y0 + 1, 2, 2, [110, 110, 108]); B.r(e ? x1 - 3 : x0 + 1, y1 - 3, 2, 2, [110, 110, 108]); }
     if (E.x.icon && E.x.icon != "raven") exBlade(B, E, wx, y0 - 20, eo);
   } else if (b.face == "N") {
-    var wy = m0.y * EP, ny0 = wy - D, ny1 = wy + 2, nx0 = a0 - 3, nx1 = a1 + 3, LN = ny1 - ny0;
+    var wy = m0.y * EP - EXU, ny0 = wy - D, ny1 = wy + 2, nx0 = a0 - 3, nx1 = a1 + 3, LN = ny1 - ny0; b.extCan = [nx0 - 4, ny0 - 2, nx1 - nx0 + 8, wy - ny0 + 2];
     for (y = ny0 + 3; y < ny1; y++) for (x = nx0 - 4; x < nx1 - 4; x++) if (!B.on(x, y)) B.p(x, y, [0, 0, 0], 0.22);
     for (y = ny0; y < ny1; y++) for (x = nx0; x < nx1; x++) { var dn = (ny1 - 1 - y) / LN; B.p(x, y, px(x, y, dn, x - nx0, y - ny0, 5, -0.18)); }
     for (x = nx0; x < nx1; x++) {
@@ -2844,7 +2905,7 @@ function exLayout(b) {
   segs.forEach(function (s2) { s2.wh = Math.min(nf * EFH, s2.span * EP - 30); });
   groups.forEach(function (g2) {
     var s3 = segs.filter(function (q2) { return g2.c0 >= q2.c0 && g2.c1 <= q2.c1; })[0];
-    g2.wh = s3.wh; g2.x0 = g2.c0 * EP; g2.x1 = (g2.c1 + 1) * EP; g2.y0 = g2.top * EP; g2.y1 = (g2.bot + 1) * EP - g2.wh;
+    g2.wh = s3.wh; g2.x0 = g2.c0 * EP; g2.x1 = (g2.c1 + 1) * EP; g2.y0 = g2.top * EP - EXU; g2.y1 = (g2.bot + 1) * EP - g2.wh;
   });
   return (b.exL = { cols: cols, segs: segs, groups: groups });
 }
@@ -2913,7 +2974,7 @@ function bakeFloor(b, f) {
   var RMC = {}, hasRM = false;
   (b.lv[f] || []).forEach(function (l) { var cfg = INTR.rooms && INTR.rooms[b.id + "/" + l.k]; if (l.k && cfg) { RMC[l.k] = cfg; hasRM = true; } });
   var IR = hasRM ? (INTR.res || 4) : 2, cvs = mk(W * IR, (H + T) * IR), g = cvs.getContext("2d");
-  var wcv = mk(W * IR, (H + T) * IR), gW = wcv.getContext("2d"), gF = g; // الجدران بطبقة منفصلة (تختفي لوحدها لو ستيفن وراها)
+  var wcv = mk(W * IR, (H + T) * IR), gW = wcv.getContext("2d"); // الجدران بطبقة منفصلة (تختفي لوحدها لو ستيفن وراها)
   g.scale(IR, IR); gW.scale(IR, IR);
   var rmPat = {};
   function roomPat(k3, which) {
@@ -2953,7 +3014,7 @@ function bakeFloor(b, f) {
   function inn(c2, r2) { var x = ch(c2, r2); return isFl(x) && leafT(c2, r2) != "garden"; }
   // 1) الأرضيات
   for (r = 0; r < b.h; r++) for (c = 0; c < b.w; c++) {
-    var k = ch(c, r); if (!isFl(k)) continue;
+    var k = ch(c, r); if (!isFl(k) || leafT(c, r) == "garden") continue; // أرض الحديقة = أرض المدينة نفسها كما تُرى من برا
     var x = c * AP, y = T + r * AP, ty = leafT(c, r) || "room", pal = RM[ty] || RM.room;
     if (k == "S" && STAIR_OWN && STAIR_OWN(b)) continue; // درج مرسوم بالتفصيل (STAIR_PAINT)
     if (k == "S") { rr(g, x, y, AP, AP, "#b8925a"); for (var q = 0; q < AP; q++) rr(g, x, y + q, AP, 1, q % 2 ? "#8d6d3d" : "#c9a56a"); continue; }
@@ -3012,7 +3073,7 @@ function bakeFloor(b, f) {
   }
   for (r = 0; r < b.h; r++) for (c = 0; c < b.w; c++) {
     var k2 = ch(c, r), x2 = c * AP, y2 = T + r * AP, cy0 = y2 - T, fy = cy0 + AP;
-    g = (k2 == "f") ? gF : gW;
+    g = gW;
     if (k2 == "#" || k2 == "w") {
       var sS = ch(c, r + 1), faceOuter = out(c, r + 1) && !isW(sS);
       var anyOut = out(c, r - 1) || out(c, r + 1) || out(c - 1, r) || out(c + 1, r);
@@ -3058,8 +3119,6 @@ function bakeFloor(b, f) {
           if (ch(c + 1, r) != "w") rr(g, x2 + AP - 1, fy + 1, 1, T - 3, st.tc);
         }
       }
-    } else if (k2 == "f") {
-      rr(g, x2 + 2, y2 - 1, 1, 5, "#8a7048"); rr(g, x2, y2, AP, 1, "#cdb98c"); rr(g, x2, y2 + 2, AP, 1, "#cdb98c");
     }
   }
   b.img[f] = cvs; if (!b.wimg) b.wimg = {}; b.wimg[f] = wcv;
@@ -3076,6 +3135,11 @@ function wallPieces(b, f) {
     if (vert) { var key = c + ":" + r, g0 = isW2(r - 1, c) && vg[c + ":" + (r - 1)] != null ? vg[c + ":" + (r - 1)] : gid++; vg[key] = g0; P.push({ r: r, c0: c, c1: c, g: g0 }); c++; continue; }
     var c0 = c; while (c < b.w && isW2(r, c) && !(isW2(r - 1, c) || isW2(r + 1, c))) c++;
     P.push({ r: r, c0: c0, c1: c - 1, g: gid++ });
+  }
+  if (f == 0) for (r = 0; r < b.h; r++) for (c = 0; c < b.w; c++) { // عتبة الباب الرئيسي: تكمل الواجهة فوق الباب وحوله
+    if (rows[r].charAt(c) != "D" || !exFront(b, c, r)) continue;
+    var d0 = c; while (c + 1 < b.w && rows[r].charAt(c + 1) == "D" && exFront(b, c + 1, r)) c++;
+    P.push({ r: r, c0: d0, c1: c, g: gid++, D: 1 });
   }
   P.ng = gid; b.wpc[f] = P; return P;
 }
@@ -3812,21 +3876,20 @@ function drawNight(s) {
   // ضوء الشارع تحت طبقة البيوت: ما ينزل على الأسطح ولا يدخل داخل البيت
   g.globalCompositeOperation = "source-over"; g.fillStyle = dk; gl.globalCompositeOperation = "destination-out"; gl.fillStyle = "#000";
   BD.forEach(function (b) {
-    var top = b.y - WALLH * AR - 2;
-    if (b.x > vx0 + VW / s || b.x + b.pw < vx0 || b.y + b.ph < vy0 || top > vy0 + VH / s) return;
-    var rs = b.sh ? b.sh.map(function (q) { return [b.x + q[0] * CS, b.y + q[1] * CS, q[2] * CS, q[3] * CS]; }) : [[b.x, b.y, b.pw, b.ph]];
-    rs.forEach(function (q) {
-      var y0 = q[1] - (q[1] <= b.y + 1 ? WALLH * AR : 0), x0 = (q[0] - ox) / u, yy = (y0 - oy) / u, w = q[2] / u, h = (q[1] + q[3] - y0) / u;
+    var up = EXUW + (OUTDN && inView(b) ? OUTDN : 0);
+    if (b.x > vx0 + VW / s || b.x + b.pw < vx0 || b.y + b.ph < vy0 || b.y - up > vy0 + VH / s) return;
+    bldRects(b, up).forEach(function (q) {
+      var x0 = (q[0] - ox) / u, yy = (q[1] - oy) / u, w = q[2] / u, h = q[3] / u;
       g.clearRect(x0, yy, w, h); g.fillRect(x0, yy, w, h); gl.fillRect(x0, yy, w, h);
     });
   });
   // أضواء داخل الغرف (مقصوصة على حدود الغرفة حتى ما تطلع برا الجدار)
   if (INDOOR_LIGHTS) INDOOR_LIGHTS().forEach(function (L) {
     var lv = L.lv != null ? L.lv : 1; if (lv <= 0) return;
-    var q = L.clip, c = L.col || [255, 220, 170];
-    [g, gl].forEach(function (cx) { cx.save(); cx.beginPath(); cx.rect((q[0] - ox) / u, (q[1] - oy) / u, q[2] / u, q[3] / u); cx.clip(); });
+    var q = L.clip, c = L.col || [255, 220, 170], dn = OUTDN && !outIs(L.x, L.y) ? OUTDN : 0; // الدور العلوي لا ينزاح مع الشارع
+    [g, gl].forEach(function (cx) { cx.save(); cx.beginPath(); cx.rect((q[0] - ox) / u, (q[1] - dn - oy) / u, q[2] / u, q[3] / u); cx.clip(); });
     g.globalCompositeOperation = "destination-out"; gl.globalCompositeOperation = "source-over";
-    glow((L.x - ox) / u, (L.y - oy) / u, L.r / u, (L.ry || L.r) / u, lv, typeof c == "string" ? c : c.join(","));
+    glow((L.x - ox) / u, (L.y - dn - oy) / u, L.r / u, (L.ry || L.r) / u, lv, typeof c == "string" ? c : c.join(","));
     g.restore(); gl.restore();
     g.globalCompositeOperation = "source-over"; gl.globalCompositeOperation = "destination-out";
   });
@@ -5348,7 +5411,7 @@ function drawWeather(s, vb, vx0, vy0, vx1, vy1) {
   // قص: الطقس ما ينرسم فوق البيوت (أسطحها أو داخلها)
   ctx.beginPath(); ctx.rect(vx0 - 50, vy0 - 50, vx1 - vx0 + 100, vy1 - vy0 + 100);
   vb.forEach(function (b) {
-    var rs = inView(b) ? [[b.x, b.y - WALLH * AR, b.pw, b.ph + WALLH * AR]] : (b.sh ? b.sh.map(function (q) { return [b.x + q[0] * CS, b.y + q[1] * CS, q[2] * CS, q[3] * CS]; }) : [[b.x, b.y, b.pw, b.ph]]);
+    var rs = bldRects(b, EXUW + (inView(b) ? OUTDN : 0));
     rs.forEach(function (r) { ctx.moveTo(r[0], r[1]); ctx.lineTo(r[0], r[1] + r[3]); ctx.lineTo(r[0] + r[2], r[1] + r[3]); ctx.lineTo(r[0] + r[2], r[1]); ctx.closePath(); });
   });
   ctx.clip();
@@ -5579,7 +5642,7 @@ function drawAtmos(s, vb, vx0, vy0, vx1, vy1) {
   ctx.save(); ctx.imageSmoothingEnabled = true;
   if (iv.length) {
     ctx.beginPath(); ctx.rect(vx0 - 50, vy0 - 50, vx1 - vx0 + 100, vy1 - vy0 + 100);
-    iv.forEach(function (b) { var r = [b.x, b.y - WALLH * AR, b.pw, b.ph + WALLH * AR]; ctx.moveTo(r[0], r[1]); ctx.lineTo(r[0], r[1] + r[3]); ctx.lineTo(r[0] + r[2], r[1] + r[3]); ctx.lineTo(r[0] + r[2], r[1]); ctx.closePath(); });
+    iv.forEach(function (b) { bldRects(b, EXUW + OUTDN).forEach(function (r) { ctx.moveTo(r[0], r[1]); ctx.lineTo(r[0], r[1] + r[3]); ctx.lineTo(r[0] + r[2], r[1] + r[3]); ctx.lineTo(r[0] + r[2], r[1]); ctx.closePath(); }); });
     ctx.clip();
   }
   if (D && D.a > 0.01) wxDrawDust(D, vx0, vy0, vx1, vy1);
@@ -6579,7 +6642,7 @@ function hitTest(wx, wy) {
   if (best) return { t: best.name, l: [], x: best.x, y: best.y, r: 10 };
   var ph = placedHit(wx, wy, m); if (ph) return ph;
   var oh = objHit(wx, wy); if (oh) return oh;
-  var b = bAt(wx, wy), pick = null, pd = -1;
+  var b = bAt(wx, wy) || exCover(wx, wy), pick = null, pd = -1;
   var ins = inView(b);
   if (b) { pick = { k: "b" }; pd = ins ? 1e9 : b.y + b.ph; }
   if (!ins) {
@@ -6612,7 +6675,14 @@ function doTap(sx, sy) {
 // ---------- الكاميرا واللمس ----------
 function baseScale() { return Math.min(VW / WW, VH / WH); }
 function scale() { return baseScale() * zoom; }
-function toWorld(sx, sy) { var s = scale(); return { x: cam.x + (sx - VW / 2) / s, y: cam.y + (sy - VH / 2) / s }; }
+function toWorldRaw(sx, sy) { var s = scale(); return { x: cam.x + (sx - VW / 2) / s, y: cam.y + (sy - VH / 2) / s }; }
+// موضع اللمسة: وستيفن في دور علوي، الشارع مرسوم أنزل من مكانه، وواجهة الأدوار التي تحته ليست شيئًا يُلمس
+function toWorld(sx, sy) {
+  var w = toWorldRaw(sx, sy), d = outDown(), b = d ? viewB() : null; if (!b) return w;
+  if (bldRects(b, EXUW).some(function (r) { return w.x >= r[0] && w.x < r[0] + r[2] && w.y >= r[1] && w.y < r[1] + r[3]; })) return w;
+  if (bldRects(b, 0).some(function (r) { return w.x >= r[0] && w.x < r[0] + r[2] && w.y >= r[1] && w.y < r[1] + r[3] + d; })) return { x: -1e6, y: b.y };
+  w.y -= d; return w;
+}
 // الكاميرا: ما تطلع الشاشة برا الخلفية (وإلا يبان حد أسود مقطوع)
 function clampCam() {
   cam.x = Math.max(0, Math.min(WW, cam.x)); cam.y = Math.max(0, Math.min(WH, cam.y));
@@ -6645,9 +6715,9 @@ cv.addEventListener("touchmove", function (ev) {
     tap.ok = false;
     var p0 = P(t[0]), p1 = P(t[1]), mx = (p0.x + p1.x) / 2, my = (p0.y + p1.y) / 2, d = td(t);
     if (gs.n != 2) { gs.n = 2; gs.d = d; gs.x = mx; gs.y = my; return; }
-    var before = toWorld(mx, my);
+    var before = toWorldRaw(mx, my);
     if (gs.d > 0) setZoom(zoom * d / gs.d);
-    var after = toWorld(mx, my);
+    var after = toWorldRaw(mx, my);
     cam.x += before.x - after.x - (mx - gs.x) / scale(); cam.y += before.y - after.y - (my - gs.y) / scale();
     gs.d = d; gs.x = mx; gs.y = my; clampCam();
   }
@@ -7209,9 +7279,22 @@ function fovDraw(s) {
   ctx.save();
   ctx.setTransform(dpr * s, 0, 0, dpr * s, dpr * (VW / 2 - cam.x * s), dpr * (VH / 2 - cam.y * s));
   ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over"; ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(cv, FOV.tx0 * T, FOV.ty0 * T, W * T, H * T);
+  if (!OUTDN || !FOV.B) ctx.drawImage(cv, FOV.tx0 * T, FOV.ty0 * T, W * T, H * T);
+  else { // دور علوي: قناع البيت مكانه، وقناع الخارج ينزل معه، وواجهة كل دور تحته تظهر حيث يظهر جدار دوره
+    var X0 = FOV.tx0 * T, Y0 = FOV.ty0 * T, X1 = X0 + W * T, Y1 = Y0 + H * T, D = OUTDN, xc = X0;
+    var part = function (a, b0, c, d, dy) { a = Math.max(a, X0); b0 = Math.max(b0, Y0); c = Math.min(c, X1); d = Math.min(d, Y1); if (c > a && d > b0) ctx.drawImage(cv, (a - X0) / T, (b0 - Y0) / T, (c - a) / T, (d - b0) / T, a, b0 + dy, c - a, d - b0); };
+    bldRects(FOV.B, EXUW).forEach(function (r) {
+      var xa = r[0], xb = r[0] + r[2], yb = r[1] + r[3];
+      part(xc, Y0, xa, Y1, D); part(xa, Y0, xb, r[1] - D, D); part(xa, r[1], xb, yb, 0);
+      for (var k = EXFL; k <= D; k += EXFL) part(xa, yb - EXFL, xb, yb, k);
+      part(xa, yb, xb, Y1, D); xc = xb;
+    });
+    part(xc, Y0, X1, Y1, D);
+  }
   ctx.restore();
 }
+// عناصر FU_DL التي مكانها خارج البيت (أعمدة وأسلاك، إنارة، سخان وخزان الفناء، صحون الأسطح، حبل الغسيل)
+function outItem(u) { return !!(u.out || u.elP || u.elS || u.elD || u.slamp || u.whT || u.wt || u.v9d || (u.wtBag && outIs(u.wtBag.x, u.wtBag.y))); }
 function draw() {
   var m = mode(), s = scale();
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -7219,6 +7302,7 @@ function draw() {
   ctx.setTransform(dpr * s, 0, 0, dpr * s, dpr * (VW / 2 - cam.x * s), dpr * (VH / 2 - cam.y * s));
   ctx.imageSmoothingEnabled = (s * AR) < 1;
   var vx0 = cam.x - VW / 2 / s - 20, vy0 = cam.y - VH / 2 / s - 20, vx1 = cam.x + VW / 2 / s + 20, vy1 = cam.y + VH / 2 / s + 20;
+  var OB = viewB(), OD = OUTDN = outDown(); vy0 -= OD; // ما خارج البيت ينزل OD (يُرسم داخل outCam)
   var VV = fovBegin([vx0, vy0, vx1, vy1], s); vx0 = VV[0]; vy0 = VV[1]; vx1 = VV[2]; vy1 = VV[3]; // ما خارج مدى النظر لا يُرسم
   if (vx1 <= vx0 || vy1 <= vy0) { vx1 = vx0 + 1; vy1 = vy0 + 1; }
   // طبقة تغطي مستطيلًا من العالم يبدأ عند (ox, oy) وكل بكسل فيها = AR وحدة
@@ -7227,27 +7311,35 @@ function draw() {
     var x1 = Math.min(ox + img.width * AR, Math.ceil(vx1 / AR) * AR), y1 = Math.min(oy + img.height * AR, Math.ceil(vy1 / AR) * AR);
     if (x1 > x0 && y1 > y0) ctx.drawImage(img, (x0 - ox) / AR, (y0 - oy) / AR, (x1 - x0) / AR, (y1 - y0) / AR, x0, y0, x1 - x0, y1 - y0);
   }
-  drawGrass(vx0, vy0, vx1, vy1, s);
-  layer(getBack(), -MX, -MYT);
-  drawRiver(vx0, vy0, vx1, vy1, s);
-  drawStreets(vx0, vy0, vx1, vy1, s);
-  layer(OVER, 0, 0);
-  drawWxGround(s, vx0, vy0, vx1, vy1);
-  var vb = BD.filter(function (b) { return b.x < vx1 && b.x + b.pw > vx0 && b.y < vy1 && b.y + b.ph > vy0; });
+  outCam(function () {
+    drawGrass(vx0, vy0, vx1, vy1, s);
+    layer(getBack(), -MX, -MYT);
+    drawRiver(vx0, vy0, vx1, vy1, s);
+    drawStreets(vx0, vy0, vx1, vy1, s);
+    layer(OVER, 0, 0);
+    drawWxGround(s, vx0, vy0, vx1, vy1);
+  });
+  var vb = BD.filter(function (b) { return b.x < vx1 && b.x + b.pw > vx0 && b.y - EXUW < vy1 && b.y + b.ph > vy0; });
   var vt = TREEL.filter(function (t) { return t.x > vx0 - 100 && t.x < vx1 + 100 && t.y > vy0 - 10 && t.y < vy1 + 160; });
   var ve = ents.filter(function (e) { return visible(e, m); });
-  drawGroundObjs(vt, vx0, vy0, vx1, vy1);
+  outCam(function () { drawGroundObjs(vt, vx0, vy0, vx1, vy1); });
   var vo = OBJS.filter(function (o) { return o.x > vx0 - 100 && o.x < vx1 + 100 && o.y > vy0 - 10 && o.y < vy1 + 60; });
   var IB = viewB();
   var dl = [], shCol = "rgba(0,0,0," + (0.28 * (1 - 0.75 * wxOC()) * (1 - 0.6 * wxIs("fog"))).toFixed(3) + ")";
   // البيت من برا: كل مجموعة أعمدة (جزء من شكل البيت) لها عمقها الخاص، عشان اللي واقف بزاوية فاضية من مستطيل البيت
   // يبان قدام الجزء اللي وراه بدل ما يختفي البيت كله
   vb.forEach(function (b) {
-    if (inView(b)) { dl.push({ y: -1e9, b: b }); return; }
     var G = exLayout(b).groups;
-    if (G.length < 2) { dl.push({ y: b.y + b.ph, b: b }); return; }
-    var y0 = 1e9; G.forEach(function (g) { y0 = Math.min(y0, b.y + (g.bot + 1) * CS); dl.push({ y: b.y + (g.bot + 1) * CS, b: b, g: g }); });
-    dl.push({ y: y0 - 0.02, b: b, shd: 1 }); dl.push({ y: b.y + b.ph + 0.01, b: b, rest: 1 });
+    if (inView(b)) {
+      dl.push({ y: -1e9, b: b }); dl.push({ y: b.y + b.ph + 0.01, b: b, rest: OD ? 2 : 1 });
+      if (!OD && exFenced(b)) dl.push({ y: -1e9 + 1, b: b, rest: 4 }); // السور نفسه كما هو من برا
+      if (OD) exLayout(b).segs.forEach(function (sg) { dl.push({ y: b.y + (sg.bot + 1) * CS, b: b, sg: sg }); }); // واجهات الأدوار التي تحته
+      return;
+    }
+    // ستيفن خلف البيت: البيت كله يشف بنسبة الأثاث نفسها (WALL_SEE)
+    var xr = bldRects(b, EXUW), ya = seeA("xb" + b.id, xr.some(function (q) { return seeBehind(q[0], q[1], q[2], q[3], q[1] + q[3]); }));
+    var y0 = 1e9; G.forEach(function (g) { y0 = Math.min(y0, b.y + (g.bot + 1) * CS); dl.push({ y: b.y + (g.bot + 1) * CS, b: b, g: g, a: ya }); });
+    dl.push({ y: y0 - 0.02, b: b, shd: 1 }); dl.push({ y: b.y + b.ph + 0.01, b: b, rest: 3, a: ya });
   });
   vt.forEach(function (t) { dl.push({ y: treeDepth(t), t: t }); });
   vo.forEach(function (o) { dl.push({ y: o.y - (o.dz || 0), o: o }); });
@@ -7261,48 +7353,63 @@ function draw() {
     var f = shownFloor(b, m), P = wallPieces(b, f), beh = [], i, pyF = player ? (player.seat ? player.seat.pr.by : player.y) : 0;
     for (i = 0; i < P.length; i++) {
       var q = P[i], wx0 = b.x + q.c0 * CS, wy0 = b.y + q.r * CS - WALLH * AR, dy = b.y + (q.r + 1) * CS - 0.05;
-      if (pyF < b.y + q.r * CS + 0.5 && seeBehind(wx0 + 1, wy0, (q.c1 - q.c0 + 1) * CS - 2, (AP + WALLH) * AR, dy)) beh[q.g] = 1; // بس لو رجوله ورا الجدار فعلًا
+      if (pyF < b.y + (q.D ? q.r + 1 : q.r) * CS + 0.5 && seeBehind(wx0 + 1, wy0, (q.c1 - q.c0 + 1) * CS - 2, (AP + WALLH) * AR, dy)) beh[q.g] = 1; // بس لو رجوله ورا الجدار فعلًا
     }
     var al = [];
     for (i = 0; i < P.ng; i++) al[i] = seeA("w" + b.id + ":" + f + ":" + i, !!beh[i], WALL_SEE_W);
-    for (i = 0; i < P.length; i++) { var q2 = P[i]; dl.push({ y: b.y + (q2.r + 1) * CS - 0.05, wr: [b, f, q2.r, q2.c0, q2.c1, al[q2.g]] }); }
+    for (i = 0; i < P.length; i++) { var q2 = P[i]; dl.push({ y: b.y + (q2.r + 1) * CS - (q2.D ? 0.03 : 0.05), wr: [b, f, q2.r, q2.c0, q2.c1, al[q2.g], q2.D] }); }
    doorsDL(b, f, dl);
   });
+  if (OD) dl.forEach(function (d) { // الخارجي ينزل، وما خلف البيت منه يُرسم قبل الدور
+    var x = null;
+    if (d.t) x = d.t.x; else if (d.o) x = d.o.x; else if (d.p) x = (d.p.x0 + d.p.x1) / 2;
+    else if (d.e) { if (!outIs(d.e.x, d.e.y)) return; x = d.e.x; }
+    else if (d.b) { if (d.b !== OB) d.out = 1; else if (d.rest) d.out = 1; if (!d.out || d.rest == 2) return; x = d.b.x + d.b.pw / 2; }
+    else if (d.u) { if (!outItem(d.u)) return; if (d.u.out) x = BID[d.u.b].x + d.u.x + (d.u.w || 0) / 2; else { var uo = d.u.elP || d.u.slamp || d.u.wtBag; x = uo ? uo.x : null; } }
+    else return;
+    d.out = 1;
+    var tp = -1; exLayout(OB).groups.forEach(function (g) { if (x == null || (x > OB.x + g.c0 * CS - 3 && x < OB.x + (g.c1 + 1) * CS + 3)) tp = Math.max(tp, OB.y + g.top * CS); });
+    if (d.y > -1e8 && d.y <= tp + 0.5) d.y -= 2e9;
+  });
   dl.sort(function (a, b2) { return a.y - b2.y; });
-  dl.forEach(function (d) {
+  dl.forEach(function (d) { if (d.out) outCam(function () { item(d); }); else item(d); });
+  function item(d) {
     if (d.u) { if (fovShow(d.u)) FU_DRAW(d.u); return; }
     if (d.wr) {
       var q = d.wr, wb = q[0], wim = getWalls(wb, q[1]), IRr = wim.width / (wb.w * AP), nC = q[4] - q[3] + 1;
       if (q[5] < 0.005) return;
       ctx.globalAlpha = q[5];
-      ctx.drawImage(wim, q[3] * AP * IRr, q[2] * AP * IRr, nC * AP * IRr, (AP + WALLH) * IRr, wb.x + q[3] * CS, wb.y + q[2] * CS - WALLH * AR, nC * CS, (AP + WALLH) * AR);
+      // الواجهة من الداخل = شريحة هذا الدور من لوح البيت الخارجي نفسه (نوافذ، ستائر، لافتات، مزاريب... كما هي من برا)
+      var fr = q[1] < wb.nf, c = q[3], yb = wb.y + (q[2] + 1) * CS;
+      while (c <= q[4]) {
+        var c9 = c, fc = fr && exFront(wb, c, q[2]);
+        while (c < q[4] && (fr && exFront(wb, c + 1, q[2])) == fc) c++;
+        if (fc) exStorey(wb, q[2], c9, c, q[1], yb);
+        else ctx.drawImage(wim, c9 * AP * IRr, q[2] * AP * IRr, (c - c9 + 1) * AP * IRr, (AP + WALLH) * IRr, wb.x + c9 * CS, wb.y + q[2] * CS - WALLH * AR, (c - c9 + 1) * CS, (AP + WALLH) * AR);
+        c++;
+      }
+      if (q[6]) drawExtDoor(wb, { c0: q[3], c1: q[4] });
       ctx.globalAlpha = 1; return;
     }
     if (d.dr) { drawDoor1(d.dr); return; }
     if (d.e) { if (d.e === player || fovSee(d.e.x, d.e.y - 2, 1)) chDraw(d.e); return; }
     if (d.b) {
       var b = d.b;
+      if (d.sg) { // دور علوي: واجهات ما تحته كما هي من برا (الشارع نازل OD)
+        var sg = d.sg;
+        for (var k = OD / EXFL - 1; k >= 0; k--) exStorey(b, sg.bot, sg.c0, sg.c1, k, b.y + (sg.bot + 1) * CS + OD - k * EXFL);
+        outCam(function () { drawExtDoor(b, sg); }); return;
+      }
+      if (d.rest) { exRestDraw(b, d.a == null ? 1 : d.a, d.rest == 3 ? 0 : d.rest); return; } // كل شي برا أجزاء البيت بعمق آخر البيت
       if (inView(b)) { // البيت اللي فيه ستيفن (أو كل البيوت من الإعدادات): نشوف الدور من الداخل
         var f = shownFloor(b, m);
         ctx.drawImage(getFloor(b, f), b.x, b.y - WALLH * AR, b.pw, b.ph + WALLH * AR);
         if (showReds) { ctx.fillStyle = "rgba(255,30,30,0.6)"; b.wr[f].forEach(function (r) { ctx.fillRect(b.x + r[0], b.y + r[1], r[2], r[3]); }); }
         return;
       }
-      var exi = getExt(b), eX = b.x - EXPX * EXK, eY = b.y - EXPT * EXK, eW = exi.width * EXK, eH = exi.height * EXK, LG = exLayout(b).groups;
       // الظل لليسار ونازل شوي (الشمس من اليمين، مثل ظل الجرس النحاسي)؛ الغيوم والضباب يخففونه
-      if (d.shd || (!d.g && !d.rest)) { ctx.fillStyle = shCol; LG.forEach(function (g) { ctx.fillRect(b.x + g.c0 * CS - 9, b.y + g.top * CS + 4, (g.c1 - g.c0 + 1) * CS, (g.bot - g.top + 1) * CS); }); if (d.shd) return; }
-      if (d.g) { // جزء واحد من البيت (أعمدة g)
-        var g = d.g, sx = EXPX + g.c0 * EP, sy = EXPT + g.top * EP, sw = (g.c1 - g.c0 + 1) * EP, sh = (g.bot - g.top + 1) * EP;
-        ctx.drawImage(exi, sx, sy, sw, sh, b.x + g.c0 * CS, b.y + g.top * CS, sw * EXK, sh * EXK);
-        drawExtDoor(b, g); return;
-      }
-      if (d.rest) { // كل شي برا أجزاء البيت (مظلات، لافتات بارزة، سور) بعمق آخر البيت
-        ctx.save(); ctx.beginPath(); ctx.rect(eX, eY, eW, eH);
-        LG.forEach(function (g) { ctx.rect(b.x + g.c0 * CS, b.y + g.top * CS, (g.c1 - g.c0 + 1) * CS, (g.bot - g.top + 1) * CS); });
-        ctx.clip("evenodd"); ctx.drawImage(exi, eX, eY, eW, eH); ctx.restore(); return;
-      }
-      ctx.drawImage(exi, eX, eY, eW, eH);
-      drawExtDoor(b);
+      if (d.shd) { ctx.fillStyle = shCol; exLayout(b).groups.forEach(function (g) { ctx.fillRect(b.x + g.c0 * CS - 9, b.y + g.top * CS + 4, (g.c1 - g.c0 + 1) * CS, (g.bot - g.top + 1) * CS); }); return; }
+      exGroupDraw(b, d.g, d.a); // جزء واحد من البيت (أعمدة g) بسقفه وواجهته وبابه
     } else if (d.o) { if (fovShow(d.o)) drawObj(d.o); }
     else if (d.p) { if (fovShow(d.p)) drawProp(d.p); }
     else {
@@ -7310,18 +7417,18 @@ function draw() {
       var fade = vb.some(function (q) { return inView(q) && d.t.x > q.x - 30 && d.t.x < q.x + q.pw + 30 && d.t.y > q.y - 10 && d.t.y < q.y + q.ph + 80; });
       if (fade) ctx.globalAlpha = 0.3; drawTree(d.t); ctx.globalAlpha = 1;
     }
-  });
+  }
   drawPlaced(m);
-  drawAtmos(s, vb, vx0, vy0, vx1, vy1);
+  outCam(function () { drawAtmos(s, vb, vx0, vy0, vx1, vy1); });
   if (zoom >= 7 && (typeof SET == "undefined" || SET.names !== false)) ve.forEach(function (e) {
     if (e.fuBed || (e !== player && !fovSee(e.x, e.y - 2, 1))) return; // اللي نايم بالسرير ما نغطيه باسمه، ولا اسم لمن لا يُرى
-    var ty = e.y - (e.act == "lie" || e.act == "bed" ? 6 : (e.act == "sitf" ? 9 : 12)) * (e.hk || 1);
+    var ty = e.y + outDY(e) - (e.act == "lie" || e.act == "bed" ? 6 : (e.act == "sitf" ? 9 : 12)) * (e.hk || 1);
     ctx.font = "5px -apple-system"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineWidth = 1.2; ctx.strokeStyle = "#000"; ctx.strokeText(e.name, e.x, ty); ctx.fillStyle = "#fff"; ctx.fillText(e.name, e.x, ty);
   });
-  drawWeather(s, vb, vx0, vy0, vx1, vy1);
-  drawSky(s);
-  drawNight(s);
-  drawFlash();
+  outCam(function () { drawWeather(s, vb, vx0, vy0, vx1, vy1); });
+  outCam(function () { drawSky(s); });
+  outCam(function () { drawNight(s); });
+  outCam(function () { drawFlash(); });
   fovDraw(s);
   // نصوص فوق الشاشة (واضحة)
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -7331,7 +7438,7 @@ function draw() {
       ctx.font = "bold 11px -apple-system"; ctx.lineWidth = 3;
       vb.forEach(function (b) {
         if (inView(b) || !fovBldSeen(b) || !fovAnyV(b.x + b.pw / 2 - 30, b.y - 6, b.x + b.pw / 2 + 30, b.y + 2 * CS, true)) return; // الاسم فوق جزء ظاهر من البيت فقط
-        var px = VW / 2 + (b.x + b.pw / 2 - cam.x) * s, py = VH / 2 + (b.y - cam.y) * s - 7;
+        var px = VW / 2 + (b.x + b.pw / 2 - cam.x) * s, py = VH / 2 + (b.y - EXUW + OD - cam.y) * s - 7;
         ctx.strokeStyle = "rgba(0,0,0,0.75)"; ctx.strokeText(b.n, px, py); ctx.fillStyle = "#fff"; ctx.fillText(b.n, px, py);
       });
     }

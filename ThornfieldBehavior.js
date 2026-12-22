@@ -39550,7 +39550,7 @@ function sjScene(cv, o, side) { // المشهد حول القطعة: أرضية 
   if (!b.img[0]) bakeFloor(b, 0); var F = b.img[0], S = b.wimg[0], I = F.width / (b.w * CS), T = WALLH * AR;
   [F, S].forEach(function (im) { if (!im) return; g.drawImage(im, x0 * I, (y0 + T) * I, w * I, h * I, 0, 0, W, Ht); });
   var L = FU.filter(function (p) { return p.b == "g1" && p.f == 0 && p.kind == "sj" && p.id != o.id && p.x < x0 + w && p.x + p.w > x0 && p.y + p.d <= o.y + o.d + 0.5 && p.y + p.d > y0; }).concat([o]); L.sort(function (p, q) { return (p === o) - (q === o) || p.y + p.d - q.y - q.d; });
-  L.forEach(function (p) { var c = p === o ? sjSideComp(p, side) : sjComp(p), px = p.x; g.fillStyle = "rgba(20,14,6,0.22)"; if (!p.wall) g.fillRect((px - x0 - 1.2) * SJ_K, (p.y - y0 + 0.8) * SJ_K, p.w * SJ_K, p.d * SJ_K); g.drawImage(c, Math.round((px - x0) * SJ_K) - SJ_PAD, Math.round((p.y - p.H - (p.el || 0) - (p.ph || 0) - y0) * SJ_K) - SJ_PAD); });
+  L.forEach(function (p) { var c = sjSideComp(p, side), px = p.x; /* المجاور يُرى من الجهة نفسها */ g.fillStyle = "rgba(20,14,6,0.22)"; if (!p.wall) g.fillRect((px - x0 - 1.2) * SJ_K, (p.y - y0 + 0.8) * SJ_K, p.w * SJ_K, p.d * SJ_K); g.drawImage(c, Math.round((px - x0) * SJ_K) - SJ_PAD, Math.round((p.y - p.H - (p.el || 0) - (p.ph || 0) - y0) * SJ_K) - SJ_PAD); });
   cv._o = [Math.round((o.x - x0) * SJ_K), Math.round((o.y - o.H - y0) * SJ_K)];
 }
 function sjClose() { var d = document.getElementById("sjUI"); if (d) d.remove(); if (SJV && SJV.t) clearInterval(SJV.t); var o = SJV && SJV.o; SJV = null; if (SJ.dopen) { var q = SJ.dopen; SJ.dopen = ""; sjBump(q); if (SJ_PF[q] && SJ_PF[q].st == "fridge") fuSnd("ward"); } var a = document.getElementById("acts"); if (a) a.style.visibility = ""; plActKey = null; }

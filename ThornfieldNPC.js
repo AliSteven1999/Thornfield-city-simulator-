@@ -3024,17 +3024,19 @@ function nvSimFam(L, t, d0) {
     if (!cook || !nvSimHome(cook)) return;
     if (E.k == "tea") { var tb = nvItem("kt_teabox"), su = nvItem("kt_sugarJ"); if (tb) hmUse(tb, 8); if (su) hmUse(su, 25); eaters.forEach(function (S) { S.day.ate = S.day.ate || {}; S.day.ate.tea = 1; S.b.thirst = nvC(S.b.thirst + 16); S.b.social = nvC(S.b.social + 8); S.day.done.tea = 1; }); return; }
     var dish = "";
-    if (E.k == "lunch") { var r = nvRecPick(cook, d0), R = r && NV_REC[r]; if (R) { nvRecUse(cook, R); dish = R.n; cook.lastRec = r; } else return; }
+    var pot = null;
+    if (E.k == "lunch") { pot = arSimLunch(cook, d0); if (!pot) return; dish = FUST[pot].nvDish.n; }
+    if (E.k == "dinner") pot = arLeftVes(true);
     if (E.k == "bf") { var tb2 = nvItem("kt_teabox"); if (tb2) hmUse(tb2, 8); }
     cook.day.done[E.cook] = 1;
     eaters.forEach(function (S) {
       var D = S.day, out = { parts: [] }; D.ate = D.ate || {}; D.ate[E.k] = 1;
-      if (E.k == "lunch") { S.b.hunger = nvC(S.b.hunger + (S.P.age < 16 ? 38 : 45)); out.parts.push(dish); nvBread(S, 1, out); }
-      else out = nvEatNow(S, { k: E.k == "bf" ? "bf" : "dinner", eat: {}, tea: E.k == "bf" ? 150 : 0 });
+      out = nvEatNow(S, { k: E.k == "bf" ? "bf" : E.k, pot: pot, eat: {}, tea: E.k == "bf" ? 150 : 0 });
       S.b.social = nvC(S.b.social + 6); D.done["clear" + (E.k == "bf" ? "Bf" : E.k == "lunch" ? "L" : "D")] = 1;
       var g = (out.parts || []).filter(function (x) { return x != "ماء"; });
       nvMem(S, "act", (E.k == "bf" ? "تناولنا الفطور معًا" : E.k == "lunch" ? "تغدينا معًا" : "تعشينا معًا") + (g.length ? ": " + g.join(" و") : "") + ".", { s: 0.2 });
     });
+    if (pot) arTidy(pot);
     if (E.k == "lunch") nvMem(cook, "act", "طبختُ " + dish + " للغداء.", { s: 0.2 });
   });
 }
@@ -11923,7 +11925,7 @@ nvJobCook = function (S, rk, o) {
     nvG("pantry", "تُخرج المكوّنات"),
     nvW(1, "تُخرج المكوّنات من الرف"),
     nvG("fridge", "تُخرج ما في الثلاجة"),
-    nvD(function (S2, J) { nvSnd("fridge", S2.e); nvRecUse(S2, R); J.parts = S2.arParts || []; return true; }),
+    nvD(function (S2, J) { nvSnd("fridge", S2.e); nvRecUse(S2, R); J.rk = rk; J.parts = S2.arParts || []; return true; }),
     nvG("fu:ktEast", "تأخذ " + R.tools.slice(0, 3).map(arToolName).join(" و")),
     nvW(0.6, "تأخذ الأدوات")
   ];
@@ -11935,7 +11937,7 @@ nvJobCook = function (S, rk, o) {
   if (heat) {
     if (R.wat) steps.push(nvG("ksink", "تملأ ماءً"), nvD(function (S2, J) { nvTap(S2, "ktTap", 1); fuSt(J.pot).nvWat = Math.min(3000, R.wat); return true; }, "تملأ القدر ماءً"), nvW(1, "تملأ القدر ماءً"), nvD(function (S2) { nvTap(S2, "ktTap", 0); return true; }));
     steps.push(nvG("stove", "تضعه على النار"),
-      nvD(function (S2, J) { J.bur = nvBurnerOn(S2, J.pot, R.m == "pan" ? 2 : 2); if (!J.bur) { nvSay(S2, nvLine2(S2, "food_nobur", { d: R.n }), 1); return false; } fuSt(J.pot).nvDish = { k: rk, n: R.n, por: 0, t: absMin(), cook: 0 }; J.t0 = absMin(); FUICO2 = {}; return true; }, "تطبخ " + R.n),
+      nvD(function (S2, J) { J.bur = nvBurnerOn(S2, J.pot, R.m == "pan" ? 2 : 2); if (!J.bur) { nvSay(S2, nvLine2(S2, "food_nobur", { d: R.n }), 1); return false; } fuSt(J.pot).nvDish = { k: rk, n: R.n, por: 0, t: absMin(), cook: 0 }; fuSt(J.pot).arRk = rk; fuSt(J.pot).arParts = J.parts; J.t0 = absMin(); FUICO2 = {}; return true; }, "تطبخ " + R.n),
       nvW(Math.round(R.min * 0.4), "تطبخ " + R.n),
       nvG("stove", "تحرّك بالمغرفة"),
       nvD(function (S2) { nvSnd("key", S2.e); return true; }),
@@ -11952,7 +11954,7 @@ nvJobCook = function (S, rk, o) {
       nvD(function (S2, J) {
         var C = FUC.ktStove.s[4]; if (C.slots.filter(function (z) { return z; }).length) { if (J.ow == null) { J.ow = 1; nvSay(S2, nvLine2(S2, "food_oven", { d: R.n }), 1); } return false; }
         nvTake(J.pot); C.slots = [J.pot]; FUS.oven = 1; FUS.ovT = 10; fuClearCache("ktStove"); nvSnd("gas", S2.e);
-        var s = fuSt(J.pot); s.nvDish = { k: rk, n: R.n, por: 0, t: absMin(), cook: 0 }; if (R.m == "cake") s.cake = arCakeObj(R, J.parts); J.t0 = absMin(); FUICO2 = {}; return true; }, "تخبز " + R.n),
+        var s = fuSt(J.pot); s.nvDish = { k: rk, n: R.n, por: 0, t: absMin(), cook: 0 }; if (R.m == "cake") s.cake = arCakeObj(R, J.parts); s.arRk = rk; s.arParts = J.parts; J.t0 = absMin(); FUICO2 = {}; return true; }, "تخبز " + R.n),
       nvW(function () { return R.min - 2; }, "تنتظر " + R.n + " في الفرن"),
       nvG("stove", "تنظر إلى الفرن"),
       nvD(function (S2, J) {
@@ -11965,7 +11967,7 @@ nvJobCook = function (S, rk, o) {
     steps.push(nvG("kcount", "ترتّب " + R.n), nvW(Math.max(3, Math.round(R.min * 0.4)), "تحضّر " + R.n), nvD(function (S2, J) { J.t0 = absMin() - R.min; return true; }));
   }
   steps.push(nvD(function (S2, J) {
-    var V = fuSt(J.pot), late = absMin() - (J.t0 || absMin()) - R.min - 3;
+    var V = fuSt(J.pot); delete V.arRk; delete V.arParts; J.done = 1; var late = absMin() - (J.t0 || absMin()) - R.min - 3;
     var ck = (R.m == "cold" || R.cat == "salad") ? 0 : (heat || oven) && late > 14 ? 1.75 : (heat || oven) && late > 7 ? 1.45 : 1;
     if (R.m == "cake") {
       var c = V.cake || arCakeObj(R, J.parts); c.bake = Math.max(c.bake, ck > 1 ? ck - 0.1 : 1); c.hot = absMin() + 20; delete V.nvDish;
@@ -12318,6 +12320,88 @@ nvShopPlace = function (id) {
   if (D && key.indexOf("kt_") != 0 && !FUDEFLOC[key + "#1"]) { if ((D.life || 999) < 20 || D.meat || D.cat == 6 || D.cat == 7) return ["fridge", 2]; var right = []; (FUC.ktLarder ? FUC.ktLarder.s : []).forEach(function (s, i) { if (s.n.indexOf("اليمين") >= 0) right.push(i); }); if (right.length) return ["ktLarder", right[0]]; }
   return _nvShopPlaceAR(id);
 };
+// ---- الوقت المتخطى (النوم وغيره): يُطبخ الأكل فعلًا في وعائه ويبقى ما زاد منه في المطبخ ----
+function arHotKind(z) { return /^(pot|pan|tray)$/.test(fuIK(z)); }
+function arAllVes() { var L = []; ["kt_pot", "kt_pan", "kt_tray", "kt_cakepan"].forEach(function (k) { nvItems(k).forEach(function (z) { if (L.indexOf(z) < 0) L.push(z); }); }); return L; }
+// قدر فيه طعام مطبوخ باقٍ (ويُقبل علبة الحفظ إن طُلب)
+function arLeftVes(tup) {
+  var ok = function (z) { var s = FUST[z]; return s && s.mx && s.mx.length && s.nvDish && s.nvDish.por > 0 && s.nvDish.pg && !nvHeldByPl(z) && !arNvBad(z); };
+  var L = arAllVes().filter(ok); if (!L.length && tup) L = nvItems("kt_tupper").filter(ok);
+  L.sort(function (a, b) { return FUST[b].nvDish.t - FUST[a].nvDish.t; }); return L[0] || null;
+}
+function arTidy(z) { var s = FUST[z]; if (!s || !s.nvDish || (s.mx && s.mx.length && s.nvDish.por > 0)) return; delete s.nvDish; delete s.nvCooked; delete s.mx; s.dirty = 1; s.mxD = 1; igRepaint(z); }
+// قبل طبخة جديدة: بقايا سابقة في القدر تُنقل إلى علبة حفظ في الثلاجة
+function arStore(S, before) {
+  arAllVes().forEach(function (z) {
+    var s = FUST[z]; if (!s || !s.mx || !s.nvDish || s.nvDish.t >= before || nvHeldByPl(z)) return;
+    var tb = nvItems("kt_tupper").filter(function (q) { var t = FUST[q] || {}; return !nvHeldByPl(q) && !(t.mx && t.mx.length); })[0];
+    if (tb && s.nvDish.por > 0) { var t = fuSt(tb); t.mx = s.mx; t.nvDish = s.nvDish; t.nvCooked = 1; t.dirty = 0; t.mxD = 1; arFit(t.mx, igCap(tb) * 0.95); nvTake(tb); nvPut(tb, "fridge", 2); igRepaint(tb); }
+    else if (absMin() - s.nvDish.t < 1440) return;
+    delete s.mx; delete s.nvDish; delete s.nvCooked; s.dirty = 1; s.mxD = 1; igRepaint(z);
+  });
+  igChange();
+}
+function arStoveSlot(z) { if (nvOnStove(z) >= 0) return; for (var i = 0; i < 4; i++) { var C = FUC.ktStove.s[i]; if (!C.slots.filter(function (q) { return q; }).length) { nvTake(z); C.slots = [z]; fuClearCache("ktStove"); return; } } nvTake(z); nvPut(z, "ktCounter", 0); }
+// إتمام طبخة من مكوّناتها المستهلكة: تظهر في وعائها
+function arMake(S, rk, parts, pot) {
+  var R = AR_REC[rk]; if (!R) return null;
+  if (!pot) pot = arVesGet(S, R.m == "pan" ? "pan" : R.m == "oven" ? "tray" : R.m == "cake" ? "cakepan" : "pot");
+  if (!pot) return null;
+  var V = fuSt(pot); delete V.arRk; delete V.arParts;
+  var oi = FUC.ktStove.s[4].slots.indexOf(pot); if (oi >= 0) { FUC.ktStove.s[4].slots = []; FUS.oven = 0; fuClearCache("ktStove"); nvPut(pot, "ktCounter", 0); }
+  if (R.m == "cake") { var c = V.cake || arCakeObj(R, parts); c.bake = 1; c.cut = 1; c.left = 8; delete V.nvDish; var pl = arVesGet(S, "platter"); if (pl) { var Q = fuSt(pl); Q.cake = c; Q.nvServ = 1; delete V.cake; nvDirty(pot); nvToTable(S, pl); igRepaint(pl); return pl; } V.cake = c; nvTake(pot); nvPut(pot, "ktCounter", 0); return pot; }
+  var mx = arFit(arDishParts(R, parts, R.cat == "salad" ? 0 : 1), Math.max(0.3, igCap(pot) * 0.95)); if (!mx.length) return null;
+  V.mx = mx; V.mxD = 1; V.nvCooked = 1; V.dirty = 0; V.nvDish = { k: rk, n: R.n, por: R.por, pg: Math.round(arSum(mx) / R.por), t: absMin(), cook: 1 };
+  if (R.m == "cold") nvToTable(S, pot); else if (arHotKind(pot) && fuIK(pot) != "tray") arStoveSlot(pot); else { nvTake(pot); nvPut(pot, "ktCounter", 0); }
+  igChange(); igRepaint(pot); FUICO2 = {}; return pot;
+}
+function arSimLunch(cook, d0) {
+  var have = arLeftVes(false); if (have && FUST[have].nvDish.t >= d0) return have;   // طُبخ غداء اليوم قبل التخطي
+  arStore(cook, d0 + 1440);
+  var r = nvRecPick(cook, d0), R = r && NV_REC[r]; if (!R) return null;
+  nvRecUse(cook, R); var pot = arMake(cook, r, cook.arParts || [], null); if (!pot) return null;
+  cook.lastRec = r; cook.recHist = [r].concat(cook.recHist || []).slice(0, 4); if (cook.dishPlan && cook.dishPlan.k == r) cook.dishPlan = null;
+  return pot;
+}
+// طبخة انقطعت (بنوم ستيفن أو إغلاق اللعبة): مكوّناتها لا تضيع
+function arFinishPending() {
+  try {
+    var S = NV["ليلى نجيم"]; if (!S) return;
+    Object.keys(NV).forEach(function (n) { var O = NV[n]; [O.job, O.susp].forEach(function (J) { if (J && J.id == "cook" && J.rk && !J.done) { J.done = 1; var pot = J.pot && FUST[J.pot] ? J.pot : null; arMake(O, J.rk, J.parts || [], pot); } }); });
+    arAllVes().forEach(function (z) { var s = FUST[z]; if (s && s.arRk) arMake(S, s.arRk, s.arParts || [], z); });
+    nvDropAll(S);
+  } catch (er) { try { console.error(er); } catch (e2) {} }
+}
+var _nvSkipAR = nvSkip;
+nvSkip = function (t0, m) {
+  if (m >= 20) {
+    arFinishPending();
+    // صحون وجبة انقطعت: رُفعت
+    nvAllIn("ktTable", function (z) { var s = FUST[z] || {}; return s.nvServ && !s.cake && s.mx; }).forEach(function (z) { var s = fuSt(z); delete s.mx; delete s.nvServ; s.dirty = 1; s.mxD = 1; igRepaint(z); });
+  }
+  return _nvSkipAR.apply(this, arguments);
+};
+var _nvInitAR = nvInit;
+nvInit = function () { var r = _nvInitAR.apply(this, arguments); if (NV["ليلى نجيم"] && !(NV["ليلى نجيم"].job && NV["ليلى نجيم"].job.id == "cook")) arFinishPending(); return r; };
+var _nvRecPickAR = nvRecPick;
+nvRecPick = function (S, d0) { arStore(S, d0); return _nvRecPickAR(S, d0); };
+// العشاء: إن كانت بقايا الغداء في قدرها سُخّنت مكانها
+var _nvDinPotAR = nvJobDinnerPrep;
+nvJobDinnerPrep = function (S) {
+  var lo = arLeftVes(false);
+  if (!lo || fuIK(lo) == "tray") return _nvDinPotAR(S);
+  return nvJob("dinprep", "تحضّر العشاء", nvLitIn(S, "kitchen").concat([
+    nvD(function () { NV_MEAL = { k: "dinner", st: "prep", t: absMin(), by: S.name, eat: {}, tea: 0 }; return true; }),
+    nvG("stove", "تسخّن الأكل"),
+    nvD(function (S2, J) { nvBurnerOn(S2, lo, 2); return true; }),
+    nvW(6, "تسخّن الأكل"),
+    nvD(function (S2) { nvBurnerOff(S2, lo); if (NV_MEAL) { NV_MEAL.pot = lo; NV_MEAL.n = (FUST[lo].nvDish || {}).n; } return true; }),
+    nvG("fu:ktEast", "تأخذ الصحون والخبز"),
+    nvD(function (S2) { for (var i = 0; i < 5; i++) { var pl = nvPlate(S2); if (pl) nvToTable(S2, pl); } var p = nvItem("kt_pita") || nvItem("kt_toastbag"); if (p) nvToTable(S2, p); return true; }),
+    nvG("fu:ktTable", "تجهّز الطاولة"),
+    nvD(function (S2) { nvCallMeal(S2, "dinner"); return true; })
+  ]), { sticky: 1 });
+};
 // الإضافة: «مرق الخضار» معرّف بنفسه فلا يصير «المرق الخضار»
 var _nvDefAR = nvDef;
 nvDef = function (n) { var w = String(n || "").split(" "); if (w.length >= 2 && /^ال/.test(w[1])) return String(n); return _nvDefAR(n); };
@@ -12352,6 +12436,7 @@ NV_R.cookFor = function (S, A) {
   var tm = nvTm(absMin()); if (tm < 360 || tm >= 1380) return nvLine2(S, "food_late", { d: r.n });
   if (S.job && S.job.id == "cook") return nvLine2(S, "food_busy", { d: r.n });
   if (r.m == "tea") { if (!arTotal("kt_teabox")) { nvWantBuy(S, "kt_teabox"); return nvLine2(S, "food_missing", { d: r.n, x: "الشاي" }); } nvQueue(S, nvJobTea(S), true); return nvLine2(S, "food_yes", { d: r.n }); }
+  arStore(S, absMin() + 1);
   var m = arMissing(r);
   if (m.ing.length || m.tool.length) { arShopIng(S, m.ing); S.dishPlan = { k: k, d: nvD0(absMin()) }; return nvLine2(S, "food_missing", { d: r.n, x: arListTxt(m.ing.map(function (u) { return arIName(u[0]); }).concat(m.tool)) }); }
   var main = /^(rice|grain|stew|main)$/.test(r.cat), o = main ? { mealK: tm < 900 ? "lunch" : "dinner" } : { treat: 1 };

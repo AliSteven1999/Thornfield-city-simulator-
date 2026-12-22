@@ -1051,7 +1051,7 @@ function nvWuduOk(S) { return S.wudu && absMin() - S.wudu < 360; }
 // الوضوء: في الحمام إن كان فارغًا، وإلا من حنفية المطبخ (كما يفعل الناس حين يكون الحمام مشغولًا)
 function nvWuduSteps(S) {
   if (!nvBathBusy(S) || S.e.floor) return nvBathSteps(S, nvSinkInner(S, "wudu"), "يتوضأ", false);
-  return [nvG("ksink", "يتوضأ من حنفية المطبخ"), nvD(function (S2) { nvTap(S2, "ktTap", 1); nvWuduDone(S2); return true; }), nvW(3, "يتوضأ"), nvD(function (S2) { nvTap(S2, "ktTap", 0); return true; })];
+  return [nvG("ksink", "يتوضأ من حنفية المطبخ"), nvD(function (S2) { if (!nvTap(S2, "ktTap", 1)) return "end"; wtDraw(3, !wtCold()); nvWuduDone(S2); return true; }), nvW(3, "يتوضأ"), nvD(function (S2) { nvTap(S2, "ktTap", 0); return true; })];
 }
 function nvJobToilet(S, urgent) { return nvJob("toilet", "ذاهب إلى الحمام", nvBathSteps(S, nvToiletInner(S, false), "يستعمل الحمام", true), { urgent: !!urgent }); }
 
@@ -1078,7 +1078,7 @@ function nvJobDrink(S) {
   var hasB = function () { return !!nvInCt("fridge", function (z) { return fuIK(z) == "wbottle" && !nvFrozen(z) && (hmAmt(z) || 0) >= 100; }); };
   return nvJob("drink", "ذاهب ليشرب", nvLitIn(S, "kitchen").concat([
     { k: "go", to: function () { return hasB() ? "fridge" : "ksink"; }, a: function () { return hasB() ? "يأخذ قنينة الماء من الثلاجة" : "يملأ كأسًا من الحنفية"; } },
-    nvD(function (S2) { var b = hasB(); if (b) nvSnd("fridge", S2.e); else nvTap(S2, "ktTap", 1); nvDrink(S2); nvSnd("pour", S2.e); if (!b) nvTap(S2, "ktTap", 0); return true; }, "يشرب"),
+    nvD(function (S2) { var b = hasB(); if (b) nvSnd("fridge", S2.e); else { if (!nvTap(S2, "ktTap", 1)) return "end"; wtDraw(0.25, !wtCold()); } nvDrink(S2); nvSnd("pour", S2.e); if (!b) nvTap(S2, "ktTap", 0); return true; }, "يشرب"),
     nvW(1, "يشرب")]).concat(nvLitOut(S, "kitchen")), { urgent: 1 });
 }
 
@@ -1208,7 +1208,7 @@ function nvJobBfPrep(S) {
     nvG("fu:ktCounterB", "تأخذ القدر الصغير"),
     nvD(function (S2, J) { J.pot = nvPotGet(S2, "kt_pot#2"); return true; }),
     nvG("ksink", "تملأ القدر ماءً"),
-    nvD(function (S2, J) { nvTap(S2, "ktTap", 1); if (J.pot) fuSt(J.pot).nvWat = 900; return true; }), nvW(1, "تملأ القدر ماءً"),
+    nvD(function (S2, J) { if (!nvTap(S2, "ktTap", 1)) return "end"; wtDraw(0.9, !wtCold()); if (J.pot) fuSt(J.pot).nvWat = 900; return true; }), nvW(1, "تملأ القدر ماءً"),
     nvD(function (S2) { nvTap(S2, "ktTap", 0); return true; }),
     nvG("stove", "تضع الماء على النار"),
     nvD(function (S2, J) { if (J.pot) J.bur = nvBurnerOn(S2, J.pot, 3); return true; }),
@@ -1245,7 +1245,7 @@ function nvJobCook(S, rk) {
     nvG("fu:ktCounterB", "تأخذ القدر الكبير"),
     nvD(function (S2, J) { J.pot = nvPotGet(S2, "kt_pot#1"); return J.pot ? true : "fail"; }, "تأخذ القدر الكبير"),
     nvG("ksink", "تملأ القدر ماءً"),
-    nvD(function (S2, J) { nvTap(S2, "ktTap", 1); fuSt(J.pot).nvWat = R.wat; return true; }), nvW(1, "تملأ القدر ماءً"),
+    nvD(function (S2, J) { if (!nvTap(S2, "ktTap", 1)) return "end"; wtDraw(R.wat / 1000, !wtCold()); fuSt(J.pot).nvWat = R.wat; return true; }), nvW(1, "تملأ القدر ماءً"),
     nvD(function (S2) { nvTap(S2, "ktTap", 0); return true; }),
     nvG("stove", "تضع القدر على النار"),
     nvD(function (S2, J) { J.bur = nvBurnerOn(S2, J.pot, 2); fuSt(J.pot).nvDish = { k: rk, n: R.n, por: 0, t: absMin(), cook: 0 }; FUICO2 = {}; return true; }, "تطبخ " + R.n),
@@ -1340,7 +1340,7 @@ function nvJobClear(S) {
 // الجلي: كل قطعة في الحوض تُغسل بسائل الجلي والإسفنجة، ثم إلى رف التنشيف
 function nvDishSteps(S) {
   return [nvG("ksink", "تجلي الصحون"),
-    nvD(function (S2, J) { var L = nvAllIn("ktSink", null, 1); J.dn = L.length; if (!L.length) return true; nvTap(S2, "ktTap", 1);
+    nvD(function (S2, J) { var L = nvAllIn("ktSink", null, 1); J.dn = L.length; if (!L.length) return true; if (!nvTap(S2, "ktTap", 1)) return "end"; wtDraw(3 * J.dn, !wtCold());
       var ds = nvItem("kt_dsoap"); if (!ds || (hmAmt(ds) || 0) < 10) { nvWantBuy(S2, "kt_dsoap"); }
       L.forEach(function (z) { nvWashOne(S2, z); nvTake(z); nvPut(z, "ktSink", 0); });
       return true; }, "تجلي الصحون"),
@@ -1363,7 +1363,7 @@ function nvJobTea(S) {
     nvG("fu:ktCounterB", "يأخذ القدر الصغير"),
     nvD(function (S2, J) { J.pot = nvPotGet(S2, "kt_pot#2"); return true; }),
     nvG("ksink", "يملأ القدر ماءً"),
-    nvD(function (S2, J) { nvTap(S2, "ktTap", 1); return true; }), nvW(1, "يملأ القدر ماءً"), nvD(function (S2) { nvTap(S2, "ktTap", 0); return true; }),
+    nvD(function (S2, J) { if (!nvTap(S2, "ktTap", 1)) return "end"; wtDraw(1, !wtCold()); return true; }), nvW(1, "يملأ القدر ماءً"), nvD(function (S2) { nvTap(S2, "ktTap", 0); return true; }),
     nvG("stove", "يغلي الماء"),
     nvD(function (S2, J) { if (J.pot) J.bur = nvBurnerOn(S2, J.pot, 3); return true; }),
     nvW(6, "ينتظر الماء حتى يغلي"),
@@ -1379,7 +1379,7 @@ function nvJobTea(S) {
     nvWhen(nvG("ksink", "تغسل الاستكانات"), function (S2, J) { return !J.none && !nvTGlassCt() && nvAllIn("ktSink", function (z) { return fuIK(z) == "tglass"; }).length > 0; }),
     nvWhen(nvD(function (S2, J) {
       var n = Math.min(5, 1 + nvFamHome(S2)); J.gls = [];
-      nvTap(S2, "ktTap", 1);
+      if (!nvTap(S2, "ktTap", 1)) return "end"; wtDraw(3, !wtCold());
       nvAllIn("ktSink", function (z) { return fuIK(z) == "tglass"; }).slice(0, n).forEach(function (z) { var st = fuSt(z); st.dirty = 0; st.tea = 0; if (nvGrab(S2, z)) J.gls.push(z); });
       J.washed = 1; return true; }, "تغسل الاستكانات"), function (S2, J) { return !J.none && !nvTGlassCt() && nvAllIn("ktSink", function (z) { return fuIK(z) == "tglass"; }).length > 0; }),
     nvWhen(nvW(1.5, "تغسل الاستكانات وتنشفها"), function (S2, J) { return !!J.washed; }),
@@ -2253,7 +2253,7 @@ function nvJobVanity(S) {
 function nvJobWater(S) {
   return nvJob("water", "تسقي النباتات", nvLitIn(S, "kitchen").concat([
     nvG("ksink", "تملأ كأسًا بالماء"),
-    nvD(function (S2, J) { J.g = nvGlass(S2); if (J.g) nvGrab(S2, J.g); nvTap(S2, "ktTap", 1); return true; }), nvW(0.5, "تملأ كأسًا بالماء"), nvD(function (S2) { nvTap(S2, "ktTap", 0); return true; }),
+    nvD(function (S2, J) { J.g = nvGlass(S2); if (J.g) nvGrab(S2, J.g); if (!nvTap(S2, "ktTap", 1)) return "end"; wtDraw(0.25, !wtCold()); return true; }), nvW(0.5, "تملأ كأسًا بالماء"), nvD(function (S2) { nvTap(S2, "ktTap", 0); return true; }),
     nvWhen(nvG("fu:lvPlant", "تسقي نبتة غرفة المعيشة"), function () { return (FUS.lvPlW == null ? 1 : FUS.lvPlW) < 0.75; }),
     nvWhen(nvD(function (S2) { FUS.lvPlW = 1; fuClearCache("lvPlant"); nvSnd("pour", S2.e); return true; }), function () { return (FUS.lvPlW == null ? 1 : FUS.lvPlW) < 0.75; }),
     nvWhen(nvG("ksink", "تعيد ملء الكأس"), function () { return FUS.prPlW < 0.75; }),
@@ -7696,7 +7696,7 @@ function nvJobWaterP(S) {
     nvG("ksink", nvGv(S, "يصب كاسة ماء")),
     nvD(function (S2, J) {
       J.g = nvInCt("ktSink", function (z) { return fuIK(z) == "glass" && !(FUST[z] || {}).dirty && !((FUST[z] || {}).fill > 0); }) || nvFindK("glass", function (z) { var s = FUST[z] || {}; return !s.dirty && !(s.fill > 0); });
-      if (!J.g) return true; nvGrab(S2, J.g); nvTap(S2, "ktTap", 1); return true; }),
+      if (!J.g) return true; nvGrab(S2, J.g); if (!nvTap(S2, "ktTap", 1)) return "end"; wtDraw(0.2, !wtCold()); return true; }),
     nvW(0.5, nvGv(S, "يملأ الكاسة")),
     nvD(function (S2, J) { nvTap(S2, "ktTap", 0); if (J.g) { fuSt(J.g).fill = 200; FUICO2 = {}; } return true; }),
     nvD(function (S2, J) {
@@ -11943,7 +11943,7 @@ nvJobCook = function (S, rk, o) {
   steps.push(nvG(vk == "pot" || vk == "pan" ? "fu:ktCounterB" : "fu:ktEast", "تأخذ " + (vk == "pan" ? "المقلاة" : vk == "tray" ? "صينية الفرن" : vk == "cakepan" ? "قالب الكيك" : vk == "bowl" || vk == "mbowl" ? "الوعاء" : "القدر")),
     nvD(function (S2, J) { J.pot = arVesGet(S2, vk); if (!J.pot) { nvSay(S2, nvLine2(S2, "food_cant", { d: R.n, x: arToolName(vk) + " نظيف" }), 1); if (NV_MEAL && NV_MEAL.rec == rk) NV_MEAL = null; return "end"; } return true; }, "تأخذ الوعاء"));
   if (heat) {
-    if (R.wat) steps.push(nvG("ksink", "تملأ ماءً"), nvD(function (S2, J) { nvTap(S2, "ktTap", 1); fuSt(J.pot).nvWat = Math.min(3000, R.wat); return true; }, "تملأ القدر ماءً"), nvW(1, "تملأ القدر ماءً"), nvD(function (S2) { nvTap(S2, "ktTap", 0); return true; }));
+    if (R.wat) steps.push(nvG("ksink", "تملأ ماءً"), nvD(function (S2, J) { if (!nvTap(S2, "ktTap", 1)) return "end"; wtDraw(Math.min(3000, R.wat) / 1000, !wtCold()); fuSt(J.pot).nvWat = Math.min(3000, R.wat); return true; }, "تملأ القدر ماءً"), nvW(1, "تملأ القدر ماءً"), nvD(function (S2) { nvTap(S2, "ktTap", 0); return true; }));
     steps.push(nvG("stove", "تضعه على النار"),
       nvD(function (S2, J) { J.bur = nvBurnerOn(S2, J.pot, R.m == "pan" ? 2 : 2); if (!J.bur) { nvSay(S2, nvLine2(S2, "food_nobur", { d: R.n }), 1); return false; } fuSt(J.pot).nvDish = { k: rk, n: R.n, por: 0, t: absMin(), cook: 0 }; fuSt(J.pot).arRk = rk; fuSt(J.pot).arParts = J.parts; J.t0 = absMin(); FUICO2 = {}; return true; }, "تطبخ " + R.n),
       nvW(Math.round(R.min * 0.4), "تطبخ " + R.n),
@@ -12597,6 +12597,168 @@ var NV_TEST = {
     nvTalkSend({ id: "ans" }, r[0], { a: r[1] }, { it: "ans", ans: a.k, to: name, opt: { pol: "one" } }); return r[0];
   }
 };
+// @@WATERNPC_BEGIN
+// ======================================================================
+// ---------- v91: العائلة والماء، وزر الدفع عند ديميتري ----------
+// ======================================================================
+var NV_WT = { fixT: -999, offAt: 0, byFam: 0, billDay: -1, retry: 0, knows: 0, repAt: 0 };
+var NV_WTDRY = {
+  karim: ["لا حول ولا قوة إلا بالله، ولا قطرة! من أغلق الماء؟", "أين الماء؟ الفاتورة تأتينا ولا يأتينا الماء!"],
+  layla: ["لماذا لا يوجد ماء؟ كنتُ أحتاجه الآن!", "الماء انقطع… فليذهب أحدكم ويرى المحابس."],
+  amir: ["لا ماء؟ في هذا الوقت تحديدًا؟", "ممتاز. لا ماء."],
+  nadine: ["ماما! لا يخرج ماء!", "الماء اختفى! أنا لم ألمس شيئًا!"]
+};
+function wtNvQuiet(S) { return !S || S.away || S.e.away || S._sim || NV_SKIPPING; }
+function wtNvFree(S) { return !wtNvQuiet(S) && !S.e.asleep && nvHomeE(S.e) && !(S.job && (S.job.urgent || S.job.sticky || /^wt/.test(S.job.id))); }
+// متاح لمهمة تُصَفّ بعد ما بيده (صلاة مثلًا): في البيت ومستيقظ
+function wtNvAvail(S) { return !wtNvQuiet(S) && !S.e.asleep && nvHomeE(S.e) && !(S.job && (S.job.urgent || /^wt/.test(S.job.id))) && !(S.next || []).some(function (J) { return /^wt/.test(J.id); }); }
+function wtNvAdult(prefer) {
+  var A = NV_ORDER.map(function (k) { return NV[k]; }).filter(function (S) { return S && S.P.voice != "nadine"; });
+  var L = A.filter(wtNvFree); if (!L.length) L = A.filter(wtNvAvail);
+  return L.filter(function (S) { return S === prefer; })[0] || L.filter(function (S) { return S.P.voice == "layla"; })[0] || L[0] || null;
+}
+function wtNvSpot(lx, ly) { var b = BID.s4; return { b: null, f: 0, x: b.x + lx, y: b.y + ly }; }
+function wtNvBusy(id) { return NV_ORDER.some(function (k) { var S = NV[k]; return S && ((S.job && S.job.id == id) || (S.next || []).some(function (J) { return J.id == id; })); }); }
+function wtFamilyDry(S, where) {
+  if (wtNvQuiet(S)) return;
+  if (nvCan(S, "wtdry", 30)) { var L = NV_WTDRY[S.P.voice]; nvSay(S, L[Math.floor(Math.random() * L.length)] + (where ? " (" + where + ")" : ""), 1); }
+  wtStartFix(S, "dry");
+}
+function wtStartFix(S, why) {
+  var now = absMin(); if (wtNvBusy("wtfix") || now - NV_WT.fixT < 25 || wtHomeEmpty()) return;
+  var F = wtNvAdult(S); if (!F) return; NV_WT.fixT = now;
+  var opened = function (S2, J) {
+    var c = [];
+    if (why == "dry" && !WT.vM) { WT.vM = 1; c.push("الصمام الرئيسي"); }
+    if (!WT.vH) { WT.vH = 1; c.push("صمام السخان"); }
+    if (why == "dry" && !WT.vO) { WT.vO = 1; c.push("صمام المنزل"); }
+    J.closed = c.length; if (c.length) { fuSnd("click"); nvSay(S2, "وجدتُ " + c.join(" و") + " مغلقًا! فتحتُه.", 1); }
+    return true;
+  };
+  var steps = [nvG(wtNvSpot(48, 76), "يتفقد المحابس خلف البيت"), nvW(1, "يتفقد المحابس"), nvD(opened)];
+  if (why == "dry") steps = steps.concat([
+    nvD(function (S2) { if (wtFrozen()) { nvSay(S2, "الأنابيب متجمّدة من البرد. لا حيلة حتى تطلع الشمس.", 1); return "end"; } return true; }),
+    nvG(wtNvSpot(37, 73), "يتفقد الخزان"), nvW(1, "ينظر في الخزان"),
+    nvD(function (S2, J) {
+      if (WT.tank > 80) { if (!J.closed) nvSay(S2, "المحابس مفتوحة وفي الخزان ماء… عاد الأمر طبيعيًا.", 0); return "end"; }
+      nvSay(S2, WT.cut ? "الخزان فارغ… وكاليدور أغلقت محبس الشارع! إنها الفاتورة." : "الخزان فارغ! سأشغّل الماطور من تحت الدرج.", 1);
+      if (WT.cut) { NV_WT.knows = 1; NV_WT.billDay = -1; return "end"; }
+      return true;
+    }),
+    nvG("fu:hxPanel", "يتجه إلى لوحة القواطع"),
+    nvD(function (S2) {
+      wtPumpSet(1); NV_WT.byFam = 1; NV_WT.offAt = 0; fuSnd("thunk");
+      if (WT.pB) { NV_WT.repAt = absMin() + 240; nvSay(S2, "رفعتُ القاطع والماطور لا يدور… يبدو أنه احترق.", 1); wtPumpSet(0); NV_WT.byFam = 0; }
+      else if (!hxOn("wpump")) nvSay(S2, "رفعتُ قاطع الماطور ولا كهرباء تصل إليه.", 1);
+      else nvSay(S2, "شغّلتُ الماطور. انتظروا قليلًا حتى يمتلئ الخزان.", 0);
+      return true;
+    })
+  ]);
+  else steps = steps.concat([
+    nvG("fu:hxPanel", "يتفقد قاطع السخان"),
+    nvD(function (S2) {
+      var B = HX.brk.c_wh;
+      if (!B.on || B.tripped) { B.on = 1; B.tripped = 0; HX.dirty = 1; hxSolve(0); hxPost(); fuSnd("thunk"); nvSay(S2, "قاطع السخان كان نازلًا! رفعتُه، والماء يسخن بعد ساعة.", 1); }
+      else nvSay(S2, FUS.whIso ? "مفتاح العزل بجانب السخان مطفأ." : "القاطع مرفوع… السخان يحتاج وقتًا ليسخن.", 0);
+      FUS.whIso = 0; return true;
+    })
+  ]);
+  if (F !== S && !wtNvQuiet(S)) nvSay(S, "سيذهب " + nvPRef(F.name) + " ليرى.", 0);
+  nvQueue(F, nvJob("wtfix", why == "dry" ? "يبحث عن سبب انقطاع الماء" : "يبحث عن سبب برودة الماء", steps), 1);
+}
+function wtHomeEmpty() { return !NV_ORDER.some(function (k) { var S = NV[k]; return S && !S.away && !S.e.away && !S.e.asleep && nvHomeE(S.e); }); }
+
+// الحنفيات: من يفتحها على لا شيء يتفاجأ
+var _nvTapWT = nvTap;
+nvTap = function (S, k, on) {
+  if (on && (k == "bTap" || k == "ktTap") && !wtAny()) { wtFamilyDry(S, k == "ktTap" ? "حنفية المطبخ" : "المغسلة"); return false; }
+  _nvTapWT(S, k, on); return true;
+};
+var _nvWashWT = nvWashHands;
+nvWashHands = function (S) { if (!wtAny()) { wtFamilyDry(S, "المغسلة"); return; } wtDraw(1.5, !wtCold()); return _nvWashWT.apply(this, arguments); };
+var _nvBrushWT = nvBrush;
+nvBrush = function (S) { if (!wtAny()) { wtFamilyDry(S, "المغسلة"); return; } wtDraw(1, !wtCold()); return _nvBrushWT.apply(this, arguments); };
+var _nvToiletWT = nvUseToilet;
+nvUseToilet = function (S, priv) {
+  var out = _nvToiletWT.apply(this, arguments);
+  if (WT.cist) { WT.cist = 0; WT.cistT = absMin(); }
+  else if (wtCold()) wtDraw(6, false);
+  else { wtFamilyDry(S, "السيفون"); }
+  return out;
+};
+var _nvShowerWT = nvShowerUse;
+nvShowerUse = function (S, sim) {
+  var f = wtShFlow(), dry = !wtCold() && !wtHot();
+  if (dry) { wtFamilyDry(S, "الدش"); return true; }
+  var hot = _nvShowerWT.apply(this, arguments) && wtHot();
+  if (sim) { wtDraw(30, false); wtDraw(15, hot); return hot; }
+  if (!wtNvQuiet(S)) {
+    if (!hot) { wtStartFix(S, "cold"); }
+    else if (WT.tT > 36) nvSay(S, "حتى البارد ساخن! الشمس طبخت الخزان.", 0);
+  }
+  return hot;
+};
+
+// الماطور والفاتورة
+function wtNvPumpWatch() {
+  var now = absMin();
+  if (!NV_WT.byFam || !HX.brk.c_pump.on) { NV_WT.byFam = 0; return; }
+  if (WT.tank < 985) return;
+  if (!NV_WT.offAt) NV_WT.offAt = now + (Math.random() < 0.25 ? 35 : 2); // أحيانًا ينسونه حتى يفيض
+  if (now < NV_WT.offAt || wtNvBusy("wtoff")) return;
+  var F = wtNvAdult(); if (!F) return;
+  nvQueue(F, nvJob("wtoff", "يطفئ الماطور", [nvG("fu:hxPanel", "يتجه إلى لوحة القواطع"), nvD(function (S2) { wtPumpSet(0); NV_WT.byFam = 0; NV_WT.offAt = 0; fuSnd("thunk"); nvSay(S2, WT.ov > 0 ? "نسينا الماطور والخزان يفيض! أطفأتُه." : "امتلأ الخزان، أطفأتُ الماطور.", 1); return true; })]), 1);
+}
+function wtNvKarim(S) {
+  var now = absMin(), tm = wtTm();
+  if (WT.pB && NV_WT.repAt && now >= NV_WT.repAt && wtNvAvail(S) && !wtNvBusy("wtrep")) {
+    NV_WT.repAt = 0;
+    nvQueue(S, nvJob("wtrep", "يصلح الماطور", [nvG("fu:hxPanel", "يطفئ قاطع الماطور"), nvD(function () { wtPumpSet(0); return true; }), nvG(wtNvSpot(54, 74), "يتجه إلى الماطور"), nvW(20, "يبدّل جلدة الماطور"),
+      nvD(function (S2) { if (!nvPay("pr_wallet#1", 650)) { nvSay(S2, "الماطور يحتاج طقمًا بستة دولارات ونصف، وليس معي.", 1); NV_WT.repAt = absMin() + 720; return "end"; } WT.pB = 0; WT.pH = 0; nvSay(S2, "الحمد لله، عاد الماطور. كلّفنا طقم إصلاح من عند ديميتري.", 1); return true; }),
+      nvG("fu:hxPanel", "يشغّل الماطور"), nvD(function () { wtPumpSet(1); NV_WT.byFam = 1; return true; })]), 0);
+    return;
+  }
+  var due = wtDue(); if (!due) { NV_WT.knows = 0; return; }
+  if (NV_WT.billDay == dayN || now < NV_WT.retry || tm < 330 || tm > 1260 || !wtNvAvail(S) || wtNvBusy("wtbill")) return;
+  var box = FUC.mb_s4 ? FUC.mb_s4.s[0].slots : [], paper = box.filter(function (z) { return /^wt_(billK|redK)/.test(z || ""); });
+  if (!paper.length && !NV_WT.knows && !WT.cut) return;   // لا يعرف بالفاتورة
+  NV_WT.billDay = dayN;
+  var M = MB.filter(function (m) { return m.bid == "s4"; })[0], steps = [];
+  if (paper.length && M) steps = steps.concat([nvG({ b: null, f: 0, x: M.x, y: M.y + 7 }, "يتفقد صندوق البريد"), nvD(function (S2) {
+    var s = FUC.mb_s4.s[0].slots, got = 0; for (var i = s.length - 1; i >= 0; i--) if (/^wt_(billK|redK)/.test(s[i] || "")) { fuDynKill(s[i]); s.splice(i, 1); got = 1; }
+    if (!got) return "end"; NV_WT.knows = 1; fuClearCache("mb_s4"); FUICO2 = {}; nvSay(S2, "فاتورة الماء: " + prFmt(wtDue()) + "!", 1); return true; })]);
+  if (WT.card >= due) steps = steps.concat([nvW(2, "يدفع من تطبيق البنك"), nvD(function (S2) {
+    var d = wtDue(); if (!d) return "end"; if (!wtCardPay(d)) return "end"; wtMarkPaid("bank"); NV_WT.knows = 0; nvSay(S2, "دفعتُ فاتورة الماء من البنك. بقي في البطاقة " + prFmt(WT.card) + ".", 0); return true; })]);
+  else {
+    var b = BID.g1;
+    steps = steps.concat([nvG({ b: b, f: 0, x: b.x + 137, y: b.y + 65 }, "يذهب إلى «سلة الجيران» ليدفع"), nvD(function (S2) {
+      var d = wtDue(); if (!d) return "end";
+      if (!wtAtCounter()) { nvSay(S2, "ديميتري ليس على الصندوق. أعود لاحقًا.", 0); NV_WT.knows = 1; NV_WT.billDay = -1; NV_WT.retry = absMin() + 120; return "end"; }
+      if (!nvPay("pr_wallet#1", d)) { nvSay(S2, "الفاتورة " + prFmt(d) + " وليس معي ما يكفي. الله يعين.", 1); NV_WT.knows = 1; return "end"; }
+      fuSnd("paper"); wtMarkPaid("cash"); NV_WT.knows = 0; nvSay(S2, "تفضّل يا ديميتري، فاتورة الماء.", 0); wtDimSays("وصلت. أشطب اسمكم قبل أن تغيّر كاليدور رأيها."); return true; })]);
+  }
+  nvQueue(S, nvJob("wtbill", "يتولّى فاتورة الماء", steps), 0);
+}
+var WT_NVT = 0;
+nvBrain = (function (prev) { return function (S, dt) {
+  if (!wtNvQuiet(S) && S.P.voice == "karim") { WT_NVT -= dt; if (WT_NVT <= 0) { WT_NVT = 3; wtNvKarim(S); wtNvPumpWatch(); } }
+  return prev(S, dt);
+}; })(nvBrain);
+
+// قائمة Talk: ديميتري يسمعك إن كنت قربه
+var _nvTalkMainWT = nvTalkMain;
+nvTalkMain = function () {
+  _nvTalkMainWT.apply(this, arguments);
+  if (!wtNearDim(40)) return;
+  var box = nvEl("div", "");
+  nvEl("div", "nvsub", "يسمعك ديميتري:", box);
+  [["دفع فاتورة المياه المطلوبة", "pay"], ["كم المبلغ المستحق على بيتنا؟", "due"], ["السلام عليكم يا ديميتري", "salam"]].forEach(function (q) {
+    if (q[1] == "pay" && !wtDue()) return;
+    nvEl("button", "it", q[0], box).onclick = function () { nvTalkClose(); wtTalkDim(q[1]); };
+  });
+  items.insertBefore(box, items.firstChild);
+};
+// @@WATERNPC_END
 `;
 
 function patch(html) {

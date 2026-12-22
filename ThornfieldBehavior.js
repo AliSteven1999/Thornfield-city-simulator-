@@ -39684,7 +39684,6 @@ SJ_TC.counter = function (o) {
       var a = [], c = SJ.cs, at = wtAtCounter(), op = igShopOpen(); if (SJ.radOn && sjOnDesk("sj_radio#1")) a.push(["قلّب موجة الراديو", function () { SJ.radCh = SJ.radCh == 1 ? 2 : 1; fuSnd("key"); sjMsg(SJ.radCh == 1 ? "إذاعة القرآن." : "موجة الأخبار والأغاني القديمة."); }]);
       if (c && c.st == "ask" && at) return [["على حسابنا · الدين الآن " + prFmt(FUS.igTab || 0), sjPayTab], ["نقدًا · في يدك " + prFmt(wtCash()), sjPayCash], ["بطاقة", sjPayCard], ["لا أريدها", sjNoBuy, "x"]];
       if (c && c.st == "bag") a.push(["خذ الكيس", sjBagTake, "on"]);
-      if (sjHas() && !(c && c.st == "bag")) a.push([sjBskHand() ? "ضع السلة على الطاولة" : "ضع ما في يدك على الطاولة", function () { var w = sjCntPlace(); if (SJV) SJV.msg = w; }, "on"]);
       if (sjS("sjlost").length && at) a.push(["خذ أغراضك المحفوظة", sjLostTake]);
       if (at && op && !c) {
         if (sjOwe() && SJ.noted) { a.push(["ادفع ثمن ما أخذته · " + prFmt(sjOwe()), function () { sjPayOwe(0); }]); a.push(["سجّله على الحساب", function () { sjPayOwe(1); }]); }
@@ -40252,11 +40251,10 @@ fuOpaqueAt = function (o, x, y, r) { if (o.kind == "sj" && o.mg && y - BID.g1.y 
 function sjRise(o) { var m = 0; sjS(SJ_TBV[o.id]).forEach(function (id) { var q = SJ.dsk && SJ.dsk[id], im = q && sjDeskImg(id); if (im) m = Math.max(m, im.height - q[1]); }); return Math.max(0, m / SJ_K - 1.2); }
 // ---- النافذة كنافذة الرفوف، ومعها اليدان دائمًا ----
 function sjHeldList() { return ["R", "L"].map(function (h) { return PS.hands[h]; }).filter(function (z) { return z && z.key != "sj_bskt"; }); }
-var _sjOpenTB = sjOpen;
+var _sjOpenTB = sjOpen; // لا أزرار للوضع: يكفي لمس السطح، ومن أراد غير ما وُضع حمله ثم أعاد وضعه
 sjOpen = function (o, side, ex) {
-  _sjOpenTB(o, side, ex); if (!SJV || !SJ_TBV[o.id]) return; var b0 = SJV.btns;
-  SJV.tbl = 1; SJV.ask2 = null; SJV.k = SJV.bk = "";
-  SJV.btns = function () { var a = b0 ? b0() : []; if (SJV.ask2) a = sjHeldList().map(function (it) { return ["ضع " + plItemName(it) + " هنا", function () { var p = SJV.ask2; SJV.ask2 = null; sjTblPlace(it.id, p[0], p[1]); }, "on"]; }).concat(a); return a; };
+  _sjOpenTB(o, side, ex); if (!SJV || !SJ_TBV[o.id]) return;
+  SJV.tbl = 1; SJV.k = SJV.bk = "";
   sjDeskSync(); sjRefresh(1);
 };
 function sjTblPlace(id, u, v) { // ما يوضع على الطاولة: المشتريات غير المدفوعة تذهب للحساب، وغيرها حيث لمست
@@ -40267,7 +40265,7 @@ function sjTblPlace(id, u, v) { // ما يوضع على الطاولة: المش
 var _sjTapAtTB = sjTapAt;
 sjTapAt = function (u, v) { // س، ص من ركن السطح العلوي، كما يُرسم في العالم
   var V = SJV; if (!V || !V.tbl) { _sjTapAtTB(u, v); return; }
-  var ct = SJ_TBV[V.o.id], T = sjTbl(ct), sel = V.sel, held = sjHeldList(); sjDeskSync(); V.msg = ""; V.ask2 = null;
+  var ct = SJ_TBV[V.o.id], T = sjTbl(ct), sel = V.sel, held = sjHeldList(); sjDeskSync(); V.msg = "";
   var H = sjDeskHit(u, v, ct), on = u >= -6 && u <= T.W + 6 && v >= -8 && v <= T.D + 8;
   if (H && H.id == "sj_scale#1" && !H.low) { // على الغرض فوق الكفة = رفعه، وعلى الكفة واليد ممسكة = وضعه
     var w = sel || (held[0] && held[0].id);
@@ -40278,7 +40276,7 @@ sjTapAt = function (u, v) { // س، ص من ركن السطح العلوي، ك�
   if (ct == "sjdesk" && SJ.cs && SJ.cs.st == "bag") { sjBagTake(); sjRefresh(1); return; }
   if (ct == "sjdesk" && (held.some(function (z) { return sjNp(z.id); }) || (!held.length && sjHas()))) V.msg = sjCntPlace(); /* المشتريات تذهب للحساب دفعة واحدة */
   else if (!on) { sjRefresh(0); return; }
-  else if (held.length > 1) { V.ask2 = [u, v]; V.msg = "أيّ غرض تضع هنا؟"; } else if (held.length == 1) sjTblPlace(held[0].id, u, v);
+  else if (held.length) sjTblPlace(held[0].id, u, v); // اليمنى أولًا
   sjRefresh(1);
 };
 var _updSJ0 = update; update = function (dt) { _updSJ0(dt); if (!SJ_READY) { sjPrep(6); if (SJ_READY) sjFrgSeed(); return; } sjWraps(); if (frozen) return; sjExit(); SJ_DT -= dt; if (SJ_DT > 0) return; SJ_DT = 0.4; sjTick(); };

@@ -6551,8 +6551,8 @@ plActions = function () {
       if (put) { PS.hands[dirty.h] = null; R.slots.push(dirty.id); fuAfter("ktSink"); }
       log("ستيفن غسل " + fuItName(dirty.id).split(" · ")[0] + (ds ? " بسائل الجلي" + (spg ? " والإسفنجة." : ".") : " بالماء بس… لسا فيه دهون.") + (put ? " وحطه على رف التنشيف يقطّر." : " رف التنشيف مليان، خلاه بيده.")); if (!ds) s.dirty = 0.5;
     }, false, "wash");
-    if (ktHand(function (id) { return id.indexOf("cup_water") == 0; })) A("عبّي كوب الماء", function () { FUS.cup = 1; fuSnd("pour"); fuClearCache("dresser"); log("ستيفن عبّى الكوب ماء من حنفية المطبخ."); }, FUS.cup, "thirst");
-    var gl = ktHandK("glass"); if (gl) A("عبّي الكاسة ماء", function () { var s = fuSt(gl.id); s.fill = 250; s.liq = "water"; FUICO2 = {}; fuSnd("pour"); log("ستيفن عبّى الكاسة (250 مل)."); }, false, "thirst");
+    if (ktHand(function (id) { return id.indexOf("cup_water") == 0; })) A("عبّئ كوب الماء من الحنفية", function () { if (!FUS.ktTap) { log(KT_TAPMSG); return; } FUS.cup = 1; fuSnd("pour"); fuClearCache("dresser"); log("ملأ ستيفن الكوب من حنفية المطبخ."); }, FUS.cup, "thirst");
+    var gl = ktHandK("glass"); if (gl) A("عبّئ الكأس من الحنفية", function () { if (!FUS.ktTap) { log(KT_TAPMSG); return; } var s = fuSt(gl.id); s.fill = 250; s.liq = "water"; FUICO2 = {}; fuSnd("pour"); log("ملأ ستيفن الكأس من الحنفية (0.25 لتر)."); }, (fuSt(gl.id).fill || 0) >= 250, "thirst");
     A("اغسل يديك بسائل الجلي", function () { var ds = ktFindIn("kt_dsoap"); if (ds) hmUse(ds, 1.5); FUS.hDirty = 0; plAdvance(1); fuSnd("tap"); log("ستيفن غسل يديه بحوض المطبخ" + (ds ? " (ريحة ليمون)." : ".")); }, false, "wash");
     A("اشرب من الحنفية", function () { PS.thirst = pClamp(PS.thirst + 10); PS.bladder = pClamp(PS.bladder - 1.25); plAdvance(1); fuSnd("tap"); log("ستيفن شرب 100 مل من حنفية المطبخ."); }, PS.thirst > 95, "thirst");
   }
@@ -7493,7 +7493,7 @@ plActions = function () {
   // كاسة ليلى: اشرب، عبّيها، اسقِ النبتة
   var gl = ktHand(function (id) { return id.indexOf("pr_wglass") == 0; });
   if (gl) { var gs = fuSt(gl.id); if (gs.fill == null) gs.fill = 180;
-    if (hmNear("ktSinkC", 8)) A("عبّي " + fuItName(gl.id) + " من الحنفية", function () { gs.fill = 250; fuSnd("pour"); FUICO2 = {}; log("ستيفن عبّى الكاسة (250 مل)."); }, gs.fill >= 250, "thirst");
+    if (hmNear("ktSinkC", 8)) A("عبّئ " + fuItName(gl.id) + " من الحنفية", function () { if (!FUS.ktTap) { log(KT_TAPMSG); return; } gs.fill = 250; gs.liq = "water"; fuSnd("pour"); FUICO2 = {}; log("ملأ ستيفن الكأس من الحنفية (0.25 لتر)."); }, gs.fill >= 250, "thirst");
     if (hmNear("prPlant", 8) && player.floor == 1) A("اسقِ النبتة", function () { if (gs.fill < 50) { log("الكاسة ما فيها ماء كفاية."); return; } gs.fill -= 100; if (gs.fill < 0) gs.fill = 0; FUS.prPlW = Math.min(1, FUS.prPlW + 0.5); fuSnd("pour"); fuClearCache("prPlant"); FUICO2 = {}; log("ستيفن سقى نبتة أمه. التربة شربت الماء."); }, gs.fill < 50, "drop");
   }
   // مسبحة، مسواك، عود، حبوب، دفاتر، كريم يدين، سجادة الصلاة، الراديو
@@ -17030,7 +17030,7 @@ var _fuTakeIdKT19 = fuTakeId;
 fuTakeId = function (ct, si, id) {
   var k = fuIK(id);
   if (k == "toaster" && FUS.tstOn) { log("المحمصة شغالة وحامية. استنى تطلع الشرائح أو ارفع الذراع."); return false; }
-  if (k == "blender" && FUS.blOn) { log("الخلاط شغال! طفّه أول."); return false; }
+  if (k == "blender" && FUS.blOn) { log("الخلاط يعمل! أطفئه أولًا."); return false; }
   if (ktZone(ct, si)) ktFreeze(ct, si);
   var r = _fuTakeIdKT19(ct, si, id);
   if (r) { if (k == "toaster" && FUS.ktPlgT) ktUnplug("toaster", 1); if (k == "blender" && FUS.ktPlgB) ktUnplug("blender", 1); KT_LAYC = {}; }
@@ -17048,7 +17048,7 @@ fuVol = (function (prev) { return function (id) { var v = prev(id); if (fuIK(id)
 // ---- لوحة الجنب ----
 function ktNote(ct) {
   var t = "انقر أي باب أو درج ينفتح لحاله. انقر غرض تاخذه، وانقر أي مكان فاضي على سطح أو رف مفتوح واللي بيدك ينحط بالضبط هناك (الصحون والصواني تنحط فوق بعض لو نقرت على الكومة).";
-  if (ct == "ktCnr" || ct == "ktEast") t += " المحمصة والخلاط: انقر طرفهم السفلي تشيلهم، والسلك قصير: يشتغلون بس على رخامة الزاوية جنب المقبسين. انقر المقبس توصل أو تفصل.";
+  if (ct == "ktCnr" || ct == "ktEast") t += " المحمصة والخلاط: انقر الطرف السفلي لترفع الجهاز. السلك قصير، فلا يعملان إلا على رخامة الزاوية قرب المقبسين. انقر المقبس لتوصل القابس أو تفصله.";
   if (ct == "ktCounter") t += " التعلاقة: انقرها واللي بيدك ينعلّق على أقرب خطاف فاضي (أي غرض خفيف، مو بس أدوات المطبخ).";
   if (ct == "ktStove") t += " الأزرار تحت: كل نقرة تكبّر النار، والرابعة تطفيها.";
   return t;
@@ -17134,7 +17134,7 @@ function ktPlug(k, sid) {
 function ktUnplug(k, auto) {
   if (!ktPlugN(k)) return; ktPlugSet(k, 0);
   if (k == "toaster" && FUS.tstOn) ktToastPop(true, "انسحبت الفيشة");
-  if (k == "blender" && FUS.blOn) ktBlendStop("انسحبت الفيشة");
+  if (k == "blender" && FUS.blOn) ktBlendStop("انسحب القابس");
   fuSnd("click");
   log(auto ? "فيشة " + ktAppNm(k) + " انسحبت من المقبس لما ستيفن شاله، والسلك تدلّى معه." : "ستيفن سحب فيشة " + ktAppNm(k) + " من المقبس ولفّ السلك جنبه.");
 }
@@ -17225,18 +17225,18 @@ function ktCleanBowl() { return ["R", "L"].filter(function (h) { var it = PS.han
 function ktBlenderTap(h, part) {
   if (part == "pick") { ktTake(h); return; }
   if (part == "btn") { ktBlendBtn(); ktRefreshUI(); return; }
-  if (part == "lid") { if (FUS.blOn) { log("الخلاط شغال! طفّه قبل تشيل الغطا."); return; } FUS.blLid = FUS.blLid ? 0 : 1; fuSnd("lid"); log(FUS.blLid ? "ستيفن سكّر غطا الخلاط." : "ستيفن شال غطا الخلاط وحطه جنبه."); ktRefreshUI(); return; }
+  if (part == "lid") { if (FUS.blOn) { log("الخلاط يعمل! أطفئه قبل أن ترفع الغطاء."); return; } FUS.blLid = FUS.blLid ? 0 : 1; fuSnd("lid"); log(FUS.blLid ? "أغلق ستيفن غطاء الخلاط." : "رفع ستيفن غطاء الخلاط ووضعه بجانبه."); ktRefreshUI(); return; }
   if (part == "plug") { ktPlugAct("blender"); ktRefreshUI(); return; }
-  if (FUS.blOn) { log("الخلاط شغال!"); return; }
+  if (FUS.blOn) { log("الخلاط يعمل!"); return; }
   var L = ktBlSlots(), bw = ktCleanBowl();
   if (bw && L.length && L.every(function (z) { return (FUST[z] || {}).mush; })) { ktPour(bw); ktRefreshUI(); return; }
   var hh = ["R", "L"].filter(function (x) { var it = PS.hands[x]; return it && KT_BLOK[fuIK(it.id)] && (FUST[it.id] || {}).cut; })[0];
-  if (hh) { if (FUS.blLid) { log("غطا الخلاط مسكّر." + ktHint(" انقر الغطا تشيله أول.")); return; } ktBlPut(hh); ktRefreshUI(); return; }
+  if (hh) { if (FUS.blLid) { log("غطاء الخلاط مغلق." + ktHint(" انقر الغطاء لترفعه أولًا.")); return; } ktBlPut(hh); ktRefreshUI(); return; }
   var raw = ["R", "L"].filter(function (x) { var it = PS.hands[x]; return it && KT_BLOK[fuIK(it.id)]; })[0];
-  if (raw) { log("قطّع " + fuItName(PS.hands[raw].id) + " على لوح التقطيع أول. حبة كاملة ما تنفرم زين."); return; }
-  if (PS.hands.R || PS.hands.L) { log(bw && L.length ? "الخليط لسا ما انفرم. شغّل الخلاط أول." : "هذا ما يدخل الخلاط."); return; }
-  if (L.length) { if (FUS.blLid) { log("شيل الغطا أول."); return; } fuTakeId("ktBlJ", 0, L[L.length - 1]); ktRefreshUI(); return; }
-  log("إبريق الخلاط فاضي" + (FUS.blDirty ? "، بس وسخ من آخر مرة. اغسله بالحوض." : "."));
+  if (raw) { log("قطّع " + fuItName(PS.hands[raw].id) + " على لوح التقطيع أولًا، فالحبة الكاملة لا تُفرم جيدًا."); return; }
+  if (PS.hands.R || PS.hands.L) { log(bw && L.length ? "لم يُفرم الخليط بعد. شغّل الخلاط أولًا." : "هذا لا يدخل الخلاط."); return; }
+  if (L.length) { if (FUS.blLid) { log("ارفع الغطاء أولًا."); return; } fuTakeId("ktBlJ", 0, L[L.length - 1]); ktRefreshUI(); return; }
+  log("إبريق الخلاط فارغ" + (FUS.blDirty ? "، لكنه متّسخ من المرة السابقة. اغسله في الحوض." : "."));
 }
 function ktBlPut(hh) {
   var it = PS.hands[hh], one = fuVol(it.id) / (1 + fuStk(it.id).length);
@@ -17245,12 +17245,12 @@ function ktBlPut(hh) {
   fuSnd("paper"); plAdvance(0.05); plHudT = 0; log("ستيفن حط " + fuItName(z) + " بإبريق الخلاط."); fuAfter("ktBlJ");
 }
 function ktBlendBtn() {
-  if (FUS.blOn) { ktBlendStop("ستيفن طفّى الخلاط"); return; }
-  if (!ktPlugN("blender")) { fuSnd("click"); log("ستيفن ضغط الزر… ولا شي. فيشة الخلاط مو بالمقبس."); return; }
-  if (!ktLive("b")) { fuSnd("click"); log("الخلاط ما اشتغل: " + hxWhy("blender") + "."); return; }
+  if (FUS.blOn) { ktBlendStop("أطفأ ستيفن الخلاط"); return; }
+  if (!ktPlugN("blender")) { fuSnd("click"); log("ضغط ستيفن الزر… ولم يحدث شيء. قابس الخلاط ليس في المقبس."); return; }
+  if (!ktLive("b")) { fuSnd("click"); log("لم يعمل الخلاط: " + hxWhy("blender") + "."); return; }
   var L = ktBlSlots(); FUS.blOn = 1; KT_BLT0 = performance.now(); fuSnd("blend");
-  if (!FUS.blLid && L.length) { ktBlMess(); log("ستيفن شغّل الخلاط بدون غطا! الخليط طار على الرخامة والبلاط."); }
-  else log(L.length ? "ستيفن ضغط الزر. الخلاط يهدر ويفرم…" + (FUS.blDirty ? " (الإبريق كان وسخ من قبل)" : "") : "الخلاط يدور فاضي بصوت عالي.");
+  if (!FUS.blLid && L.length) { ktBlMess(); log("شغّل ستيفن الخلاط دون غطاء! تطاير الخليط على الرخامة والبلاط."); }
+  else log(L.length ? "ضغط ستيفن الزر، فأخذ الخلاط يهدر ويفرم…" + (FUS.blDirty ? " (كان الإبريق متّسخًا من قبل)" : "") : "الخلاط يدور فارغًا بصوت عالٍ.");
 }
 function ktBlendDone() {
   if (!FUS.blOn) return; FUS.blOn = 0;
@@ -17258,7 +17258,7 @@ function ktBlendDone() {
   if (L.length) { plAdvance(1); log("الخلاط وقف. اللي بالإبريق (" + L.map(function (z) { return fuItName(z).split(" · ")[0]; }).join(" و") + ") صار خليط ناعم" + (FUS.blLid ? "." : "… والباقي منه قليل.")); }
   fuAfter("ktBlJ"); ktRefreshUI();
 }
-function ktBlendStop(why) { if (!FUS.blOn) return; FUS.blOn = 0; fuSnd("key"); log(why + "، والخلاط وقف قبل ما يخلص."); fuAfter("ktBlJ"); ktRefreshUI(); }
+function ktBlendStop(why) { if (!FUS.blOn) return; FUS.blOn = 0; fuSnd("key"); log(why + "، وتوقف الخلاط قبل أن ينتهي."); fuAfter("ktBlJ"); ktRefreshUI(); }
 // بدون غطا: بقعة على السطح اللي تحته + حبة من الخليط تضيع
 function ktBlMess() {
   var A = ktAppPos("blender"), L = ktBlSlots(); if (!A || !L.length) return;
@@ -17450,7 +17450,7 @@ HM_AMT.kt_butter = [200, 180, "غ"];
 HM_WASH.rag = 1; HM_WASH.dtowel = 1;
 var KT_CLOTH = { rag: "الخرقة", dtowel: "منشفة الصحون", sponge: "الإسفنجة" };
 var KT_TOOLN = { spatula: "بالمقلّب", fork: "بالشوكة", spoon: "بالملعقة" };
-var KT_TAPMSG = "الحنفية مسكّرة. افتحها أول (انقر ذراع الحنفية بصورة الحوض).";
+var KT_TAPMSG = "الحنفية مغلقة. افتحها أولًا (انقر ذراع الحنفية في صورة الحوض).";
 var KT_GREASY = { pan: 1, pot: 1, plate: 1, bowl: 1, fork: 1, spoon: 1, tspoon: 1, knife: 1, bknife: 1, spatula: 1, whisk: 1, ladle: 1, board: 1, tray: 1, cakepan: 1, platter: 1 };
 function ktSpongeUse(id, n) { var s = fuSt(id); s.soap = Math.max(0, (s.soap || 0) - n); s.dirt = Math.min(1, (s.dirt || 0) + 0.02 * n); s.wet = 1; s.use = (s.use || 0) + n; FUICO2 = {}; }
 function ktSpongeH() { return ktHand(function (id, k) { return k == "sponge"; }); }
@@ -18224,7 +18224,7 @@ plActions = (function (prev) { return function () {
       hmUse(wb.id, v); PS.thirst = pClamp(PS.thirst + v / 10); PS.bladder = pClamp(PS.bladder - v / 80); plAdvance(1); fuSnd("pour"); FUICO2 = {}; plHudT = 0;
       log("ستيفن شرب " + v + " مل ماء" + (part < 1 ? " من بين قطع الثلج اللي لسا بالقارورة" : ((ws.frz || 0) > 0 || frAt(wb.id) != "room" ? " بارد" : "")) + ". (باقي " + hmAmt(wb.id) + " مل)");
     }, wa <= 0, "thirst");
-    if (hmNear("ktSinkC", 8)) A("عبّي القارورة من الحنفية", function () { if (!FUS.ktTap) { log(KT_TAPMSG); return; } if ((ws.frz || 0) >= 0.5) { log("القارورة فيها ثلج متجمّد. ما يدخلها ماء."); return; } ws.amt = 1500; plAdvance(1); fuSnd("tap"); FUICO2 = {}; log("ستيفن عبّى القارورة ماء من الحنفية (1.5 لتر)."); }, wa >= 1500, "thirst");
+    if (hmNear("ktSinkC", 8)) A("عبّئ القارورة من الحنفية", function () { if (!FUS.ktTap) { log(KT_TAPMSG); return; } if ((ws.frz || 0) >= 0.5) { log("في القارورة ثلج متجمّد، فلا يدخلها ماء."); return; } ws.amt = 1500; plAdvance(1); fuSnd("tap"); FUICO2 = {}; log("ملأ ستيفن القارورة من الحنفية (1.5 لتر)."); }, wa >= 1500, "thirst");
   }
   var mk2 = ktHand(function (id, k) { return k == "milk"; });
   if (mk2 && (fuSt(mk2.id).frz || 0) < 0.5) A("اشرب حليب من الكرتون", function () {
@@ -18246,7 +18246,7 @@ plActions = (function (prev) { return function () {
     var ts = frTray(tr.id);
     if (ts.cubes > 0) A("طلّع مكعبات ثلج من القالب", function () { frCubeSheet(tr.id); }, false, "hand");
     if (hmNear("ktSinkC", 8)) {
-      A("عبّي قالب الثلج ماء", function () { if (!FUS.ktTap) { log(KT_TAPMSG); return; } var n = 12 - ts.cubes - (ts.wat || 0); ts.wat = 12 - ts.cubes; ts.fz = 0; FUICO2 = {}; plAdvance(0.5); fuSnd("tap"); log("ستيفن عبّى " + n + " خانة بالقالب ماء. رجّعه للفريزر ويصير ثلج بعد ساعتين ونص تقريبًا."); }, ts.cubes + (ts.wat || 0) >= 12, "drop");
+      A("املأ قالب الثلج ماءً", function () { if (!FUS.ktTap) { log(KT_TAPMSG); return; } var n = 12 - ts.cubes - (ts.wat || 0); ts.wat = 12 - ts.cubes; ts.fz = 0; FUICO2 = {}; plAdvance(0.5); fuSnd("tap"); log("ملأ ستيفن " + n + " خانة من القالب ماءً. أعده إلى المجمّد ليصير ثلجًا بعد ساعتين ونصف تقريبًا."); }, ts.cubes + (ts.wat || 0) >= 12, "drop");
       if (ts.wat > 0) A("كب الماء من قالب الثلج", function () { ts.wat = 0; ts.fz = 0; FUICO2 = {}; fuSnd("pour"); log("ستيفن كب الماء من القالب بالحوض."); }, false, "drop");
     }
   }
@@ -34818,7 +34818,7 @@ function igStateLine(id, D) {
 }
 function igCard(lines) {
   prSheetClose(); var d = document.createElement("div"); d.id = "prSheet"; var r = document.createElement("div");
-  lines.forEach(function (l, i) { var p = document.createElement("div"); p.className = "t"; if (i == 0) p.style.fontWeight = "700"; if (i > 1) { p.style.direction = "ltr"; p.style.textAlign = "left"; } p.textContent = l; r.appendChild(p); });
+  lines.forEach(function (l, i) { var p = document.createElement("div"); p.className = "t"; if (i == 0) p.style.fontWeight = "700"; if (i > 1 && /^[A-Za-z]/.test(l)) { p.style.direction = "ltr"; p.style.textAlign = "left"; } p.textContent = l; r.appendChild(p); });
   d.appendChild(r); var bb = document.createElement("div"); bb.className = "r"; var x = document.createElement("button"); x.className = "x"; x.textContent = "إغلاق";
   var cx = function (ev) { ev.preventDefault(); ev.stopPropagation(); prSheetClose(); }; x.addEventListener("touchstart", cx, { passive: false }); x.onclick = cx; bb.appendChild(x); d.appendChild(bb);
   document.body.appendChild(d); var a = document.getElementById("acts"); if (a) a.style.visibility = "hidden";
@@ -34827,6 +34827,7 @@ function igExamine(id) {
   var D = igRec(id);
   if (igMx(id)) {
     var list = igContList(igMx(id)), L = [igCName(id) + " · " + igLit(igMxVol(id)) + " من " + igLit(igCap(id)), igMxText(id)];
+    if (id == IG_BLJ) L.splice(2, 0, "القوام: " + igBlLevel()); else if ((FUST[id] || {}).blended) L.splice(2, 0, "القوام: " + igThinName(igThin(id)));
     L = L.concat(igNutLines(list)); var tl = igTasteLine(list); if (tl) L.push(tl); if (igTox(list)) L.push("سام");
     if (list.some(function (e) { return e.p.b; })) L.push("فاسد"); igCard(L); return;
   }
@@ -34993,7 +34994,7 @@ plActions = (function (prev) { return function () {
   var tl3 = igToolIn(["spoon", "spatula", "ladle"]);
   if (tl3) igNearStoveVessels().forEach(function (v) { if (igMx(v)) A("حرّك ما في " + igCName(v), function () { igStir(v, tl3); }, false, "food"); });
   // كاسة أو مج فيه خليط: أزرار تعبئة الماء وسقي النبتة ما تنطبق عليه
-  if (igHandsOf(function (z) { var k = fuIK(z); return (k == "glass" || k == "mug" || k == "tglass") && (FUST[z] || {}).mx; }).length) a = a.filter(function (x) { var l = x[0] || ""; return !(l == "عبّي الكاسة ماء" || l == "اسقِ النبتة" || (l.indexOf("عبّي ") == 0 && l.indexOf("من الحنفية") > 0)); });
+  if (igHandsOf(function (z) { var k = fuIK(z); return (k == "glass" || k == "mug" || k == "tglass") && (FUST[z] || {}).mx; }).length) a = a.filter(function (x) { var l = x[0] || ""; return !(l == "اسقِ النبتة" || (l.indexOf("عبّئ ") == 0 && l.indexOf("من الحنفية") > 0)); });
   // المقفول ما ينفع تاكل منه قبل ما تفتحه، وزر «كل الزبادي» القديم صار «كله بالملعقة»
   ["L", "R"].forEach(function (h) {
     var it = PS.hands[h]; if (!it || !igRec(it.id)) return; var nm = igShort(it.id), lock = igNeedOpen(it.id);
@@ -35016,29 +35017,157 @@ plActions = (function (prev) { return function () {
   return a;
 }; })(plActions);
 // ======================================================================
-// ---------- الخلاط: قطع وسوائل بحصصها، يفرم ويخلط، ويصب بوعاء أو كاسة ----------
+// ---------- الخلاط: قوام الخليط، الماء للتخفيف، والصبّ في الكأس ----------
+// القوام من نسبة السائل الحرّ: أقل من 0.45 عجينة لا تدور، ثم كثيف، متوسط، خفيف، خفيف جدًا
 // ======================================================================
-function igPourJar(cup) {
-  if (FUS.blLid) { log("انزع غطاء الخلاط أولًا كي تصبّ."); return; }
-  var m = igMx(IG_BLJ); if (!m) return; var col = igGlassCol(m), bl = fuSt(IG_BLJ).blended;
-  var mv = igMove(IG_BLJ, cup, 1e9); if (!mv) return;
-  FUS.blDirty = 1; FUS.blDirtyC = parseInt(col.substr(1), 16); if (bl) fuSt(cup).blended = 1;
-  fuSnd("pour"); plAdvance(0.3); log("أمال ستيفن الإبريق وصبّ " + (bl ? "الخليط" : "المحتوى") + " في " + igCName(cup) + (igMx(IG_BLJ) ? "… وبقي قليل في الإبريق." : ".")); ktRefreshUI();
+function igThinPart(D) {
+  var nu = D.nu || {}, wat = Math.max(0, 100 - (nu.p || 0) - (nu.f || 0) - (nu.c || 0)) / 100;
+  if (D.key == "kt_water") return { j: 1, m: 1 };
+  if (D.key == "ig_ice") return { j: 0.6, m: 1 };
+  if (D.pow || D.dry || D.cat == 3 || D.cat == 11) return D.liq ? { j: 0.9, m: 1 } : { j: 0, m: 2 }; // الناشف يشرب السائل
+  if (D.liq) return { j: Math.max(0, Math.min(1, (wat - 0.3) / 0.65)), m: 1 };
+  return { j: Math.max(0, Math.min(1, (wat - 0.65) / 0.27 - (nu.fb || 0) * 0.08)), m: 1 };
 }
+function igThinList(list) {
+  var w = 0, t = 0;
+  list.forEach(function (e) { var D = e.D; if (!D || D.cat == 9 || D.key == "kt_sugar") return; var q = igThinPart(D); w += e.g * q.j; t += e.g * (q.j + (1 - q.j) * q.m); });
+  return t ? w / t : 1;
+}
+function igThin(cid) { return igThinList(igContList(igMx(cid) || [])); }
+function igThinName(x) { return x < 0.45 ? "ثقيل كالعجين" : (x < 0.68 ? "كثيف" : (x < 0.84 ? "متوسط" : (x < 0.94 ? "خفيف" : "خفيف جدًا"))); }
+function igWaterShare(list) { var w = 0, t = 0; list.forEach(function (e) { t += e.g; if (e.D && (e.D.key == "kt_water" || e.D.key == "ig_ice")) w += e.g; }); return t ? w / t : 0; }
+function igBlSolid(p) { var D = igPD(p); return !!D && !D.liq && !D.pow && D.cat != 9 && D.key != "kt_sugar"; }
+function igBlLevel() { var m = igMx(IG_BLJ); if (!m) return "فارغ"; return (fuSt(IG_BLJ).blended || !m.some(igBlSolid)) ? igThinName(igThin(IG_BLJ)) : "قطع لم تُفرم"; }
+// لون العصير: صبغة الفاكهة أقوى من الحليب، والماء يبهّته
+igGlassCol = function (mx) {
+  var r = 0, g = 0, b = 0, n = 0, wat = 0, tot = 0;
+  mx.forEach(function (p) {
+    var D = igPD(p), c = D ? D.c : "#c8a870", v = parseInt(String(c).substr(1, 6), 16) || 0; tot += p.g;
+    if (p.k == "kt_water" || p.k == "ig_ice") { wat += p.g; return; }
+    var w = p.g * (D && D.cat == 7 ? 0.8 : 1.8); r += (v >> 16 & 255) * w; g += (v >> 8 & 255) * w; b += (v & 255) * w; n += w;
+  });
+  if (!n) return "#d8eef8";
+  function h2(x) { return ("0" + Math.round(x / n).toString(16)).slice(-2); }
+  var col = "#" + h2(r) + h2(g) + h2(b); return wat ? igMix(col, "#e4f2f8", wat / Math.max(1, tot) * 0.65) : col;
+};
+var _igDrinkableBl = igDrinkable;
+igDrinkable = function (cid) { var k = fuIK(cid); if (k != "glass" && k != "tglass" && k != "mug" && (FUST[cid] || {}).blended) return igThin(cid) >= 0.68; return _igDrinkableBl(cid); };
+var _igConsumeBl = igConsume;
+igConsume = function (list, how) {
+  var R = _igConsumeBl(list, how); if (how != "drink" || list.length < 2) return R;
+  var d = 0, why = "";
+  if (igWaterShare(list) > 0.62) { d = -1.5; why = "خفّفه الماء كثيرًا فبهت طعمه"; }
+  else if (igThinList(list) < 0.68) { d = -0.5; why = "ثقيل ويُشرب بصعوبة"; }
+  if (d) { R.like = Math.max(0, Math.round((R.like + d) * 10) / 10); R.why.push(why); FUS.like = R.like; }
+  return R;
+};
+// الإبريق وسخه محفوظ في FUS.blDirty وحده، فلا يمنع الصبّ فيه
+var _igMxClearBl = igMxClear;
+igMxClear = function (cid, dirty) { _igMxClearBl(cid, cid == IG_BLJ ? false : dirty); if (cid == IG_BLJ) delete fuSt(cid).dirty; };
+// قطعة صحيحة تُضاف بعد الخلط: يحتاج إلى تشغيل جديد
+var _igMxAddBl = igMxAdd;
+igMxAdd = function (cid, po) { var n = _igMxAddBl(cid, po); if (n && cid == IG_BLJ && po.f != 4 && igBlSolid(po)) fuSt(cid).blended = 0; return n; };
+
+var IG_BLV = { glass: 1, mug: 1, tglass: 1, mcup: 1, bowl: 1, pot: 1 };
+function igBlCupKind(id) { var k = fuIK(id); return k == "glass" || k == "mug" || k == "tglass" || k == "mcup"; }
+function igBlHeld() { var h = igHandsOf(function (z) { return !!IG_BLV[fuIK(z)]; }); var c = h.filter(function (x) { return igBlCupKind(PS.hands[x].id); })[0] || h[0]; return c ? PS.hands[c].id : null; }
+// رفع الغطاء وإرجاعه يحتاج إلى يد ثانية فارغة
+function igBlLidOk(holding) {
+  if (!FUS.blLid) return true;
+  if (plFreeHand()) return true;
+  log("يداك مشغولتان. تحتاج إلى يد فارغة لرفع غطاء الخلاط."); return false;
+}
+function igPourJar(cup, lit) {
+  if (FUS.blOn) { log("الخلاط يعمل! انتظر حتى يتوقف."); return; }
+  var m = igMx(IG_BLJ); if (!m) { log("إبريق الخلاط فارغ."); return; }
+  if (fuStk(cup).length) { log("بيدك أوعية مكدّسة. ضع الزائد وأبقِ واحدًا."); return; }
+  if (!igBlLidOk()) return;
+  var nm = igCName(cup), bl = !!fuSt(IG_BLJ).blended, solid = m.some(igBlSolid), x = igThin(IG_BLJ);
+  if (bl && x < 0.45) { log("الخليط ثقيل كالعجين ولا ينصبّ. أضف ماءً أو حليبًا ثم شغّل الخلاط."); return; }
+  var free = igFree(cup); if (free <= 0.001) { log("لا متّسع في " + nm + ". اشرب ما فيه أولًا."); return; }
+  if (igBlCupKind(cup)) delete fuSt(cup).dirty; // كأس شُرب منها تُملأ من جديد
+  else if ((FUST[cup] || {}).dirty) { log(nm + " متّسخ. اغسله أولًا."); return; }
+  var want = Math.min(free, lit || free), moved = 0, tail = "";
+  if (!bl && solid) {
+    var liq = m.filter(function (p) { return !igBlSolid(p); }), lv = 0; liq.forEach(function (p) { lv += igVol1(p); });
+    if (lv < 0.005) { log("لا ينصبّ شيء: في الإبريق قطع لم تُفرم. شغّل الخلاط أولًا."); return; }
+    var r = Math.min(1, want / lv);
+    liq.forEach(function (p) { var c = {}; for (var k in p) c[k] = p[k]; c.g = Math.round(p.g * r * 10) / 10; var got = igMxAdd(cup, c); moved += got / (igDen(igPD(p)) * 1000); p.g = Math.round((p.g - got) * 10) / 10; });
+    fuSt(IG_BLJ).mx = igMx(IG_BLJ).filter(function (p) { return p.g >= 0.5; }); igSync(cup);
+    tail = " القطع الصلبة بقيت في الإبريق.";
+  } else {
+    var vol = igMxVol(IG_BLJ), tot = igMxG(IG_BLJ), col = igGlassCol(m), thick = x < 0.68, all = want >= vol * (thick ? 0.9 : 0.999);
+    var g = all && thick ? tot * 0.9 : tot * Math.min(1, want / vol);
+    var f0 = igFree(cup); if (!igMove(IG_BLJ, cup, g)) return; moved = f0 - igFree(cup);
+    if (all && thick && igMx(IG_BLJ)) { igMxClear(IG_BLJ, false); tail = " نزل ببطء لثخانته، وعلق باقيه بجدار الإبريق."; }
+    if (bl) fuSt(cup).blended = 1;
+    FUS.blDirtyC = parseInt(col.substr(1), 16);
+  }
+  FUS.blDirty = 1; fuSnd("pour"); plAdvance(x < 0.68 ? 0.6 : 0.3);
+  log("صبّ ستيفن " + igLit(moved) + " من " + (bl ? "العصير" : "السائل") + " في " + nm + "." + (igMx(IG_BLJ) ? " بقي في الإبريق " + igLit(igMxVol(IG_BLJ)) + "." : " فرغ الإبريق.") + tail);
+  igRepaint(cup); igRepaint(IG_BLJ); ktRefreshUI(); igDone();
+}
+function igBlWater(from, lit) {
+  if (FUS.blOn) { log("الخلاط يعمل! انتظر حتى يتوقف."); return; }
+  var w = igPlainW(from); if (!w) return;
+  if (!igBlLidOk()) return;
+  if (igFree(IG_BLJ) <= 0.001) { log("إبريق الخلاط ممتلئ (" + igLit(1.5) + ")."); return; }
+  var got = igMxAdd(IG_BLJ, { k: "kt_water", g: Math.min(w, lit ? lit * 1000 : w), f: 0, ck: 0 }); if (!got) return;
+  var s = fuSt(from); s.fill = Math.max(0, Math.round((w - got) * 10) / 10); if (s.fill < 1) { s.fill = 0; delete s.liq; }
+  fuSnd("pour"); plAdvance(0.3);
+  var raw = !fuSt(IG_BLJ).blended && igMx(IG_BLJ).some(igBlSolid), x = igThin(IG_BLJ);
+  log("أضاف ستيفن " + igLit(got / 1000) + " من الماء إلى الإبريق (" + igLit(igMxVol(IG_BLJ)) + "). " + (raw ? (x < 0.45 ? "ما زال الخليط يحتاج إلى سائل أكثر." : "صار فيه من السائل ما يكفي. شغّل الخلاط.") : "صار القوام " + igThinName(x) + "."));
+  igRepaint(from); igRepaint(IG_BLJ); ktRefreshUI(); igDone();
+}
+function igBlDump(from) {
+  if (FUS.blOn) { log("الخلاط يعمل!"); return; }
+  if (!igBlLidOk()) return;
+  if (igMove(from, IG_BLJ, 1e9)) { fuSnd("pour"); plAdvance(0.3); log("أفرغ ستيفن ما في " + igCName(from) + " في إبريق الخلاط."); }
+  ktRefreshUI(); igDone();
+}
+function igBlFood(fid) {
+  if (FUS.blOn) { log("الخلاط يعمل!"); return; }
+  if (!igBlLidOk()) return;
+  igAddMenu(fid, IG_BLJ, function () { ktRefreshUI(); });
+}
+function igBlRinse() {
+  if (!hmNear("ktSinkC", 8)) { log("الحوض بعيد."); return; }
+  igMxClear(IG_BLJ, false); FUS.blDirty = 0.6; fuSnd("tap"); plAdvance(1); log("أفرغ ستيفن الإبريق في الحوض، وما زال يحتاج إلى الغسل بالصابون."); igRepaint(IG_BLJ); ktRefreshUI();
+}
+function igBlTitle() { var m = igMx(IG_BLJ); var lv = m ? igBlLevel() : ""; return "الخلاط · " + (m ? igLit(igMxVol(IG_BLJ)) + " من " + igLit(1.5) + " · " + (lv == "قطع لم تُفرم" ? lv : "القوام " + lv) : "فارغ"); }
 var _ktBlTapIG = ktBlenderTap;
 ktBlenderTap = function (h, part) {
-  if (part == "pick" || part == "btn" || part == "lid" || part == "plug") return _ktBlTapIG(h, part);
-  if (FUS.blOn) { log("الخلاط يعمل!"); return; }
-  var jm = igMx(IG_BLJ);
-  var cups = igHandsOf(function (z) { var k = fuIK(z); return (k == "bowl" || k == "glass" || k == "mug" || k == "tglass") && !fuStk(z).length; });
-  var food = igHandsOf(function (z) { return igAddable(z) && !igCap(z); })[0];
-  if (food) { if (FUS.blLid) { log("غطاء الخلاط مغلق." + ktHint(" انقر الغطاء لتنزعه أولًا.")); return; } igAddMenu(PS.hands[food].id, IG_BLJ, function () { ktRefreshUI(); }); return; }
-  var cont = igHandsOf(function (z) { return igCap(z) > 0 && igMx(z) && !jm; })[0];
-  if (cont) { if (FUS.blLid) { log("غطاء الخلاط مغلق."); return; } if (igMove(PS.hands[cont].id, IG_BLJ, 1e9)) { fuSnd("pour"); plAdvance(0.3); log("أفرغ ستيفن المحتوى في إبريق الخلاط."); } ktRefreshUI(); return; }
-  if (cups.length && jm) { igPourJar(PS.hands[cups[0]].id); return; }
-  if (jm) {
-    if (PS.hands.R || PS.hands.L) { log("تحتاج إلى وعاء أو كأس نظيفة لتصبّ فيها."); return; }
-    prSheet("إبريق الخلاط (" + igLit(igMxVol(IG_BLJ)) + " من " + igLit(1.5) + ")", [["افحص المحتوى", function () { igExamine(IG_BLJ); }], ["أفرغه في الحوض واشطفه", function () { if (!hmNear("ktSinkC", 8)) { log("الحوض بعيد."); return; } igMxClear(IG_BLJ, false); FUS.blDirty = 0.6; fuSnd("tap"); plAdvance(1); log("أفرغ ستيفن الإبريق في الحوض، وما زال يحتاج إلى الغسل بالصابون."); ktRefreshUI(); }]]);
+  if (part == "lid" || part == "plug") return _ktBlTapIG(h, part);
+  var v = igBlHeld(), m = igMx(IG_BLJ);
+  var food = igHandsOf(function (z) { return igAddable(z) && !igCap(z); })[0], fid = food ? PS.hands[food].id : null;
+  if (FUS.blOn) { if (part == "btn") return _ktBlTapIG(h, part); log("الخلاط يعمل!"); return; }
+  if (v) {
+    var o = [], nm = igCName(v), w = igMx(v) ? 0 : igPlainW(v);
+    if (m) {
+      var can = Math.min(igFree(v), igMxVol(IG_BLJ));
+      if (can > 0.001 && (fuSt(IG_BLJ).blended || m.some(function (p) { return !igBlSolid(p); }))) {
+        o.push(["صبّ في " + nm + " (" + igLit(can) + ")", function () { igPourJar(v); }, v]);
+        if (can >= 0.2) o.push(["صبّ نصف ذلك (" + igLit(can / 2) + ")", function () { igPourJar(v, can / 2); }, v]);
+      }
+    }
+    if (w > 0) {
+      o.push(["أضف الماء إلى الإبريق (" + igLit(w / 1000) + ")", function () { igBlWater(v); }, v]);
+      if (w >= 100) o.push(["أضف نصف الماء (" + igLit(w / 2000) + ")", function () { igBlWater(v, w / 2000); }, v]);
+    }
+    if (igMx(v)) o.push(["أفرغ ما في " + nm + " في الإبريق", function () { igBlDump(v); }, v]);
+    if (fid) o.push(["أضف " + igShort(fid) + " إلى الإبريق", function () { igBlFood(fid); }, fid]);
+    if (m) { o.push(["شغّل الخلاط", function () { ktBlendBtn(); ktRefreshUI(); }]); o.push(["افحص الإبريق", function () { igExamine(IG_BLJ); }]); }
+    if (plFreeHand()) o.push(["خذ الخلاط", function () { ktTake(h); }]);
+    if (!o.length) { log("الإبريق فارغ. ضع فيه الفاكهة أو السائل أولًا."); return; }
+    if (m && !w && igFree(v) <= 0.001) log("لا متّسع في " + nm + ". اشرب ما فيه أولًا.");
+    prSheet(igBlTitle(), o); return;
+  }
+  if (part == "pick" || part == "btn") return _ktBlTapIG(h, part);
+  if (fid) { igBlFood(fid); return; }
+  if (m) {
+    var x = igThin(IG_BLJ);
+    if (x < 0.68) log("لتخفيف الخليط: املأ كأسًا من الحنفية، ثم انقر الإبريق وهي في يدك.");
+    prSheet(igBlTitle(), [["شغّل الخلاط", function () { ktBlendBtn(); ktRefreshUI(); }], ["افحص المحتوى", function () { igExamine(IG_BLJ); }], ["أفرغه في الحوض واشطفه", igBlRinse]]);
     return;
   }
   return _ktBlTapIG(h, part);
@@ -35048,32 +35177,53 @@ ktBlendBtn = function () {
   var jm = igMx(IG_BLJ); if (FUS.blOn || !jm) return _ktBlendBtnIG();
   if (!ktPlugN("blender")) { fuSnd("click"); log("ضغط ستيفن الزر… ولم يحدث شيء. قابس الخلاط ليس في المقبس."); return; }
   if (!ktLive("b")) { fuSnd("click"); log("لم يعمل الخلاط: " + hxWhy("blender") + "."); return; }
+  var s = fuSt(IG_BLJ), steam = !!(FUS.blLid && s.stEnd && absMin() < s.stEnd);
+  if (steam) { FUS.blLid = 0; delete s.stEnd; }
   FUS.blOn = 1; KT_BLT0 = performance.now(); fuSnd("blend");
   if (!FUS.blLid) {
     jm.forEach(function (p) { p.g = Math.round(p.g * 6.5) / 10; });
     var A = ktAppPos("blender"); if (A) { FUS.ktMess = Math.max(1, KT_MESSCT.indexOf(A.ct)); FUS.ktMessU = Math.round(A.q.u * 10) / 10; FUS.ktMessV = Math.round(A.q.v * 10) / 10; FUS.ktMessC = parseInt(igGlassCol(jm).substr(1), 16); fuAfter(A.ct); }
-    log("شغّل ستيفن الخلاط دون غطاء! تطاير الخليط على الرخامة والبلاط وضاع جزء منه.");
+    log(steam ? "الخليط ساخن: دفع البخار الغطاء وطار، وتناثر الخليط على الرخامة." : "شغّل ستيفن الخلاط دون غطاء! تطاير الخليط على الرخامة والبلاط وضاع جزء منه.");
   } else log("ضغط ستيفن الزر، فأخذ الخلاط يهدر ويفرم…" + (FUS.blDirty ? " (كان الإبريق متّسخًا من قبل)" : ""));
 };
 var _ktBlendDoneIG = ktBlendDone;
 ktBlendDone = function () {
   if (!FUS.blOn) return; var jm = igMx(IG_BLJ); if (!jm) return _ktBlendDoneIG();
-  FUS.blOn = 0; jm.forEach(function (p) { var D = igPD(p); if (D && !D.liq) p.f = 4; p.ck = p.ck || 0; }); var s = fuSt(IG_BLJ); s.blended = 1; FUS.blDirty = 1;
-  plAdvance(1); log("توقف الخلاط. صار في الإبريق خليط ناعم (" + igLit(igMxVol(IG_BLJ)) + ")."); igRepaint(IG_BLJ); ktRefreshUI();
+  FUS.blOn = 0; FUS.blDirty = 1; var s = fuSt(IG_BLJ), x = igThin(IG_BLJ), solid = jm.some(igBlSolid);
+  plAdvance(1);
+  if (x < 0.45 && solid) {
+    jm.forEach(function (p) { var D = igPD(p); if (igBlSolid(p) && D.w > 40 && (p.f || 0) < 3) p.f = 3; }); s.blended = 0;
+    log("السكاكين تدور في فراغ والمحرك يئنّ: الخليط ثقيل لا يتحرك، ولم ينفرم إلا قليلًا. أضف ماءً أو حليبًا ثم شغّله من جديد.");
+  } else {
+    jm.forEach(function (p) { var D = igPD(p); if (D && !D.liq) p.f = 4; p.ck = p.ck || 0; }); s.blended = 1;
+    log("توقف الخلاط. صار في الإبريق خليط ناعم (" + igLit(igMxVol(IG_BLJ)) + ")، وقوامه " + igThinName(x) + "." + (x < 0.68 ? " إن أردته أخف فأضف ماءً." : ""));
+  }
+  igRepaint(IG_BLJ); ktRefreshUI();
 };
 var _ktBlPIG = ktBlP;
 ktBlP = function (p, id, u, v) {
   _ktBlPIG(p, id, u, v); var m = igMx(IG_BLJ); if (!m) return;
-  var jb = v - 5, jt = jb - 10.6, vol = igMxVol(IG_BLJ), lvl = Math.min(9.5, 0.9 + vol / 1.5 * 8.8), col = igGlassCol(m), run = !!FUS.blOn, t = performance.now(), bl = (FUST[IG_BLJ] || {}).blended;
-  for (var yy = jb - lvl; yy < jb; yy += p.f) { var fr = (yy - jt) / (jb - jt), hw = 3 - fr * 0.55 - p.f; p.R(u - hw, yy, hw * 2, p.f, kaRgba(col, bl ? 0.88 : 0.42)); if (run) p.R(u + Math.sin(yy * 3 + t / 60) * 0.7, yy, 0.45, p.f, kaRgba(igMix(col, "#ffffff", 0.4), 0.7)); }
+  var bl = (FUST[IG_BLJ] || {}).blended, x = igThin(IG_BLJ), run = !!FUS.blOn, t = performance.now();
+  var liq = m.filter(function (z) { return !igBlSolid(z); }), lcol = liq.length ? igGlassCol(liq) : null, col = bl || !lcol ? igGlassCol(m) : lcol;
+  var jb = v - 5, jt = jb - 10.6, vol = igMxVol(IG_BLJ), lvl = Math.min(9.5, 0.9 + vol / 1.5 * 8.8), al = bl ? (x > 0.94 ? 0.62 : (x > 0.84 ? 0.78 : 0.93)) : 0.42;
+  if (bl || liq.length) for (var yy = jb - lvl; yy < jb; yy += p.f) { var fr = (yy - jt) / (jb - jt), hw = 3 - fr * 0.55 - p.f; p.R(u - hw, yy, hw * 2, p.f, kaRgba(col, al)); if (run) p.R(u + Math.sin(yy * 3 + t / 60) * 0.7, yy, 0.45, p.f, kaRgba(igMix(col, "#ffffff", 0.4), 0.7)); }
+  var r = mul(hs("jar" + m.length));
   if (!bl) {
-    var r = mul(hs("jar" + m.length)), n = Math.min(14, 3 + Math.round(vol * 10));
-    for (var i = 0; i < n; i++) { var po = m[i % m.length], D = igPD(po); if (!D || D.liq) continue; var x = u + (r() - 0.5) * 3.6, y = jb - 0.7 - (i / n) * (lvl - 1.2) - (run ? Math.abs(Math.sin(t / 80 + i)) * 2 : 0); igPc(p, x, y, 0.62, D, po.f == 0 && D.w > 40 ? 3 : po.f, po.ck || 0, r); }
+    var sol = m.filter(igBlSolid), n = sol.length ? Math.min(14, 3 + Math.round(vol * 10)) : 0;
+    for (var i = 0; i < n; i++) { var po = sol[i % sol.length], D = igPD(po), px = u + (r() - 0.5) * 3.6, py = jb - 0.7 - (i / n) * (lvl - 1.2) - (run ? Math.abs(Math.sin(t / 80 + i)) * 2 : 0); igPc(p, px, py, 0.62, D, po.f == 0 && D.w > 40 ? 3 : po.f, po.ck || 0, r); }
   }
-  p.E(u, jb - lvl, 2.55, 0.35, igMix(col, "#ffffff", 0.35));
+  if (bl && x < 0.68) for (var b = 0; b < 7; b++) p.E(u - 1.8 + r() * 3.6, jb - lvl + (r() - 0.5) * 0.5, 0.55, 0.35, igMix(col, b % 2 ? "#ffffff" : "#000000", 0.18)); // سطح متكتّل
+  else if (bl || liq.length) p.E(u, jb - lvl, 2.55, 0.35, igMix(col, "#ffffff", 0.35));
   p.R(u - 2.55, jt + 1, p.f * 2, 9.2, "rgba(255,255,255,0.55)");
 };
 ktAppSig = (function (prev) { return function () { var s = FUST[IG_BLJ]; return prev() + (s && s.mx ? "|" + fuSig(IG_BLJ) + (s.blended ? 1 : 0) : ""); }; })(ktAppSig);
+plActions = (function (prev) { return function () {
+  var a = prev(); if (player.pose == "toilet" || player.pose == "shower" || FUS.blOn || !igNearBlender()) return a;
+  var v = igBlHeld(); if (!v) return a;
+  if (!igMx(v) && igPlainW(v) > 0) a.unshift(["أضف الماء من " + igCName(v) + " إلى الخلاط", function () { igBlWater(v); }, false, "thirst"]);
+  if (igMx(IG_BLJ) && igFree(v) > 0.001) a.unshift(["صبّ من الخلاط في " + igCName(v), function () { igPourJar(v); }, false, "food"]);
+  return a;
+}; })(plActions);
 // ======================================================================
 // ---------- الطبخ على النار وبالفرن: الاستوا، غليان الماء، انتفاخ الحبوب، الاحتراق ----------
 // ======================================================================

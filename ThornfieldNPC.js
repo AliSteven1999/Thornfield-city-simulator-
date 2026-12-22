@@ -2197,18 +2197,26 @@ function nvJobQuran(S, m) {
 }
 // التلفاز: الريموت من الطاولة، والقابس والكهرباء حقيقيان، والقناة بحسب من يشاهد
 function nvTvOK() { return FUS.tvPlug !== 0 && hxOn("tv"); }
+// القنوات: 6 الأخبار و11 الكرتون. لو القناة لا تصل من اتجاه الصحن يختار المشاهد أقرب قناة متاحة.
+function nvTvPick(ch) {
+  if (typeof v9Avail != "function" || v9Avail(ch)) return ch;
+  var L = [6, 4, 3, 1, 2, 8, 7, 9, 5, 10, 11]; for (var i = 0; i < L.length; i++) if (v9Avail(L[i])) return L[i];
+  return ch;
+}
+function nvTvShow() { return FUS.tvCh == 11 ? "يشاهد الرسوم المتحركة" : (FUS.tvCh == 6 ? "يشاهد نشرة الأخبار" : "يشاهد التلفاز"); }
 function nvJobTV(S, ch, m) {
-  return nvJob("tv", ch == 1 ? "يشاهد الرسوم المتحركة" : "يشاهد الأخبار", nvLitIn(S, "living").concat([
+  return nvJob("tv", ch == 11 ? "يشاهد الرسوم المتحركة" : (ch == 6 ? "يشاهد الأخبار" : "يشاهد التلفاز"), nvLitIn(S, "living").concat([
     nvG("fu:lvTable", "يأخذ الريموت"),
     nvD(function (S2, J) { var r = nvFind("lv_remote#1") && !nvHeldByPl("lv_remote#1") ? "lv_remote#1" : null; J.r = r; if (r) nvGrab(S2, r); return true; }),
     nvD(function (S2, J) {
       var seat = ["lvSofaS", "lvSofaW"].filter(function (c) { return nvSeatFree(c, S2.e); })[0];
       if (seat) nvSit(S2.e, seat); else nvFace(S2.e, { x: BID.s4.x + 35, y: BID.s4.y + 141 });
-      if (!FUS.tv) { FUS.tv = 1; FUS.tvCh = ch; nvSnd("tv", S2.e); fuClearCache("lvTV"); if (!J.r) J.hand = 1; }
-      else if (FUS.tvCh != ch && !nvOthersWatch(S2)) { FUS.tvCh = ch; fuClearCache("lvTV"); }
+      var want = nvTvPick(ch);
+      if (!FUS.tv) { FUS.tv = 1; FUS.tvCh = want; nvSnd("tv", S2.e); fuClearCache("lvTV"); if (!J.r) J.hand = 1; }
+      else if (FUS.tvCh != want && !nvOthersWatch(S2)) { FUS.tvCh = want; fuClearCache("lvTV"); }
       if (!nvTvOK()) { J.dead = 1; nvMem(S2, "obs", "التلفاز لا يعمل: " + hxWhy("tv") + ".", { s: 0.5 }); nvSay(S2, nvLine2(S2, "tvDead"), 0); return "end"; }
       S2.tvOn = 1; return true; }, "يشغّل التلفاز"),
-    nvW(m || 25, function () { return FUS.tvCh == 1 ? "يشاهد الرسوم المتحركة" : "يشاهد نشرة الأخبار"; }),
+    nvW(m || 25, nvTvShow),
     nvD(function (S2, J) { S2.tvOn = 0; S2.b.mood = nvC(S2.b.mood + 4); S2.b.stress = nvC(S2.b.stress - 4); if (!nvOthersWatch(S2) && !(player && !player.asleep && nvInRoom(player, "living"))) { FUS.tv = 0; fuClearCache("lvTV"); nvSnd("click", S2.e); } nvStand(S2.e); if (J.r && nvHas(S2, J.r)) nvDrop(S2, J.r, "lvTable", 0); return true; }, "يطفئ التلفاز")
   ]).concat(nvLitOut(S, "living")));
 }
@@ -2686,7 +2694,7 @@ NV_PLANS.karim = function (S, d0) {
   L.push(nvBlk("dressH", d0 + 1085, d0 + 1140, { once: 1, fit: "home", ok: function (S2) { return S2.fit != "home"; }, live: function (S2) { return nvJobDress(S2, "home", "يلبس ثوبه"); } }));
   if (fri) L.push(nvBlk("friday", d0 + 1110, d0 + 1230, { pri: 4, once: 1, at: "b:nei", live: function (S2) { return nvJobNei(S2); } }));
   if (!wk) L.push(nvBlk("nap", d0 + 870, d0 + 930, { once: 1, live: function (S2) { return nvJobNap(S2, 40); } }));
-  L.push(nvBlk("news", d0 + 1200, d0 + 1290, { free: 1, at: "lvMid", live: function (S2) { return nvJobTV(S2, 2, 25); } }));
+  L.push(nvBlk("news", d0 + 1200, d0 + 1290, { free: 1, at: "lvMid", live: function (S2) { return nvJobTV(S2, 6, 25); } }));
   L.push(nvBlk("eve", d0 + 1140, d0 + 1340, { free: 1, at: "lvMid", live: function (S2) { return nvJobSitLv(S2, 20); } }));
   L.push(nvBlk("quran", d0 + 1260, d0 + 1330, { once: 1, at: "arm", live: function (S2) { return S2.day.qr ? "skip" : nvJobQuran(S2, 15); } }));
   L.push(nvBlk("shower", d0 + 1300, d0 + 1345, { once: 1, ok: function (S2) { return S2.b.hygiene < 55; }, live: function (S2) { return nvJobShower(S2); } }));
@@ -2729,7 +2737,7 @@ NV_PLANS.nadine = function (S, d0) {
     L.push(nvBlk("hw", d0 + 810, d0 + 900, { once: 1, at: "desk", live: function (S2) { return nvJobHomework(S2, 40); } }));
   } else L.push(nvBlk("dress", W + 10, W + 60, { once: 1, fit: "home", live: function (S2) { return nvJobDress(S2, "home", "تبدّل ملابسها"); } }));
   if (dw == 5) L.push(nvBlk("friday", d0 + 1125, d0 + 1230, { pri: 4, once: 1, at: "b:nei", live: function (S2) { return nvJobNei(S2); } }));
-  L.push(nvBlk("cartoon", d0 + (sch ? 900 : 540), d0 + (sch ? 1000 : 660), { free: 1, at: "lvMid", live: function (S2) { return nvJobTV(S2, 1, 25); } }));
+  L.push(nvBlk("cartoon", d0 + (sch ? 900 : 540), d0 + (sch ? 1000 : 660), { free: 1, at: "lvMid", live: function (S2) { return nvJobTV(S2, 11, 25); } }));
   L.push(nvBlk("draw", d0 + 960, d0 + 1080, { free: 1, at: "desk", live: function (S2) { var fr = nvRoll("frd" + d0) < 0.25 && !S2.day.frd; if (fr) S2.day.frd = 1; return nvJobDraw(S2, 20, fr); } }));
   L.push(nvBlk("letters", d0 + 1230, d0 + 1270, { once: 1, at: "desk", ok: function () { return nvRoll("let" + d0) < 0.6; }, live: function (S2) { return nvJobLetters(S2); } }));
   L.push(nvBlk("eve", d0 + 1140, d0 + 1280, { free: 1, at: "lvMid", live: function (S2) { return nvJobSitLv(S2, 15); } }));
@@ -2889,10 +2897,10 @@ function nvFree(S) {
   // ما زال بثياب النوم والنهار قد بدأ (فاتته كتلة اللبس بسبب الفطور أو الصلاة): يبدّل أولًا
   if (S.fit == "sleep" && tm >= 380 && tm < 1260 && nvHomeE(S.e) && (S.day.drF = (S.day.drF || 0) + 1) <= 2) { var Jd = nvJobDress(S, "home", NV_DRESSL[v]); if (Jd) return Jd; }
   var ps = nvPraySoon(S); if (ps != null && ps < 12 && S.P.tr.pious > 0.6) return nvJobIdle(S, "ينتظر الأذان", Math.max(2, Math.min(8, ps)));
-  if (v == "karim") return r < 0.3 && !S.day.qr ? nvJobQuran(S, 12) : r < 0.6 && tm > 1080 ? nvJobTV(S, 2, 20) : nvJobSitLv(S, 15);
+  if (v == "karim") return r < 0.3 && !S.day.qr ? nvJobQuran(S, 12) : r < 0.6 && tm > 1080 ? nvJobTV(S, 6, 20) : nvJobSitLv(S, 15);
   if (v == "layla") return r < 0.45 ? nvJobSew(S, 25) : r < 0.75 ? nvJobSitLv(S, 15) : nvJobIdle(S, "ترتب غرفتها", 6);
   if (v == "amir") return r < 0.7 ? nvJobStudy(S, 30) : nvJobIdle(S, "يفكر وهو ينظر من النافذة", 6);
-  return r < 0.35 ? nvJobDraw(S, 15, false) : r < 0.6 ? nvJobTV(S, 1, 20) : r < 0.8 ? nvJobLetters(S) : nvJobIdle(S, "تلعب بدميتها", 8);
+  return r < 0.35 ? nvJobDraw(S, 15, false) : r < 0.6 ? nvJobTV(S, 11, 20) : r < 0.8 ? nvJobLetters(S) : nvJobIdle(S, "تلعب بدميتها", 8);
 }
 var _nvEndJob0 = nvEndJob;
 nvEndJob = function (S) { var J = S.job; if (J && J.blkOnce) nvBlockDone(S, J.blkOnce); _nvEndJob0(S); if (!S.job && S.susp) { S.job = S.susp; S.susp = null; } };
@@ -6606,7 +6614,7 @@ NV_R.tvQ = function (S) {
   var dead = !nvTvOK(), v = S.P.voice;
   if (dead) return nvLine2(S, "r_tvQ", { tg: "y_dead" });
   if (nvBusy(S)) return nvLine2(S, "r_tvQ", { tg: "y_busy" });
-  if ((v == "karim" || v == "nadine") && nvHomeE(S.e)) nvQueue(S, nvJobTV(S, v == "karim" ? 2 : 1, 20));
+  if ((v == "karim" || v == "nadine") && nvHomeE(S.e)) nvQueue(S, nvJobTV(S, v == "karim" ? 6 : 11, 20));
   return nvLine2(S, "r_tvQ");
 };
 // الطقس والوقت
@@ -7429,7 +7437,7 @@ NV_R.tvOn = function (S) {
   if (FUS.tv) return nvLine2(S, "r_tvOn", { tg: "y_already" });
   if (nvBusy(S) || !nvHomeE(S.e)) return nvLine2(S, "r_busy");
   S.didP = absMin();
-  nvQueue(S, nvJob("tvfix", "يشغّل التلفاز", [nvG("fu:lvTable", "يأخذ الريموت"), nvD(function (S2) { if (!FUS.tv && nvTvOK()) { FUS.tv = 1; FUS.tvCh = S2.P.voice == "nadine" ? 1 : (FUS.tvCh || 2); nvSnd("tv", S2.e); fuClearCache("lvTV"); } return true; }, "يشغّل التلفاز")]), true);
+  nvQueue(S, nvJob("tvfix", "يشغّل التلفاز", [nvG("fu:lvTable", "يأخذ الريموت"), nvD(function (S2) { if (!FUS.tv && nvTvOK()) { FUS.tv = 1; FUS.tvCh = nvTvPick(S2.P.voice == "nadine" ? 11 : (FUS.tvCh || 6)); nvSnd("tv", S2.e); fuClearCache("lvTV"); } return true; }, "يشغّل التلفاز")]), true);
   return nvLine2(S, "r_tvOn", { tg: "y_do" });
 };
 NV_DOMAP.tvfix = "idle";

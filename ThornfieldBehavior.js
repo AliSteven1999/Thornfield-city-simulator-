@@ -7034,7 +7034,7 @@ INDOOR_LIGHTS = function () {
   var out = _INDOOR_LV(), b = BID.s4; if (!b || !inView(b)) return out;
   var fl = shownFloor(b, mode());
   function L(x, y, r, lv, col, cl) { out.push({ x: b.x + x, y: b.y + y, r: r, lv: lv, col: col, clip: [b.x + cl[0], b.y + cl[1], cl[2], cl[3]] }); }
-  if (fl == 0) { if (fuLit("lvL")) L(50, 172, 70, 1, "255,214,150", [10, 126, 140, 94]); if (FUS.tv && hxOn("tv")) L(35, 150, 22, 0.35, FUS.tvCh == 1 ? "180,230,255" : "150,170,255", [10, 126, 140, 94]); }
+  if (fl == 0) { if (fuLit("lvL")) L(50, 172, 70, 1, "255,214,150", [10, 126, 140, 94]); if (FUS.tv && hxOn("tv")) L(35, 150, 22, 0.35, FUS.tvCh == 11 ? "180,230,255" : "150,170,255", [10, 126, 140, 94]); }
   if (fl == 1) {
     if (fuLit("c1L")) L(108, 120, 40, 0.85, "255,230,190", [80, 86, 70, 54]);
     if (fuLit("prL")) L(62, 182, 60, 0.95, "255,232,190", [10, 136, 140, 84]);
@@ -23731,7 +23731,7 @@ function hxIsStrip(id) { return !!HX.strip[id]; }
 function hxThing(id) { return HX.dev[id] || HX.strip[id] || null; }
 
 // ---------------- بيت عائلة نجيم (s4): الطوبولوجيا الحقيقية ----------------
-//   اللوحة والعداد تحت الدرج على جدار الممر الشمالي (x 124–135، y 100). سلك الخدمة نازل من عمود الشارع للعداد.
+//   اللوحة تحت الدرج على جدار الممر الشمالي (x 124–135، y 100)، والعداد برا على واجهة البيت. سلك الخدمة نازل من عمود الشارع للعداد.
 (function () {
   var S = hxSvcNew("s4", { panel: { x: 106, y: 86, f: 0 }, meter: { x: 3, y: 230, f: 0 }, dropCond: 1 });
   hxBrk("s4_main", "s4", "القاطع الرئيسي", 63, { main: 1 });
@@ -35874,6 +35874,2291 @@ function igStarter() {
 var _fuTickShop = fuTick;
 fuTick = function (dt) { _fuTickShop(dt); if (!FUS.igStock) igStarter(); };
 // @@FOOD_END
+// @@V90_BEGIN
+// ======================================================================
+// v90 — نظام الشاشات: طقس محسوب لكل يوم، أخبار، قنوات التلفاز، صحون الدش،
+//       برج الإنترنت، الشواحن والأسلاك، الهواتف، الحاسوب.
+//   كل شيء هنا يوسّع الدوال القديمة بتغليفها، ولا يحذف نظامًا قديمًا.
+// ======================================================================
+var V9_NL = String.fromCharCode(10);
+function v9Rng(a, b, c) { return mul(Math.floor(h2(a | 0, b | 0, c | 0) * 2147483000) + 1); }
+function v9Pick(r, L) { return L[Math.floor(r() * L.length) % L.length]; }
+function v9Shuf(r, L) { var a = L.slice(), i, j, t; for (i = a.length - 1; i > 0; i--) { j = Math.floor(r() * (i + 1)); t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+function v9C01(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
+function v9Sm(v) { v = v9C01(v); return v * v * (3 - 2 * v); }
+
+// ---------------- (1) الطقس: خطة لكل يوم محسوبة من رقم ثابت، فالتوقعات مضمونة ----------------
+FUS.wxSeed = 1 + Math.floor(Math.random() * 999983);
+var V9_WXC = {}, V9_WXN = 0;
+// اليوم بعد off يوم: رقم اليوم داخل السنة وإزاحة أيام الأسبوع
+function v9Day(off) {
+  var d = dayN + (off || 0), w = WKOFF;
+  while (d >= YEAR_DAYS) { d -= YEAR_DAYS; w = (w + YEAR_DAYS) % 7; }
+  while (d < 0) { d += YEAR_DAYS; w = (w + 7 - YEAR_DAYS % 7) % 7; }
+  return { d: d, w: w };
+}
+function v9DayName(k) { return DAYNAMES[((k.d + k.w) % 7 + 7) % 7]; }
+function v9WxPlan(d, w) {
+  var key = FUS.wxSeed + ":" + d + ":" + w; if (V9_WXC[key]) return V9_WXC[key];
+  if (++V9_WXN > 60) { V9_WXC = {}; V9_WXN = 0; }
+  var r = v9Rng(FUS.wxSeed, d, w * 31 + 7), S = Math.floor(d / MD) % 4, P = { S: S, off: (h2(d, 1, 913) - 0.5) * 6, ev: [], oc: null };
+  var q = r(), n = q < 0.42 ? 0 : (q < 0.9 ? 1 : 2);
+  var ids = Object.keys(WXDEF).filter(function (k) { return WXDEF[k].w && wxSeas(WXDEF[k]).indexOf(S) >= 0; });
+  var tot = 0; ids.forEach(function (k) { tot += WXDEF[k].w; });
+  for (var i = 0; i < n; i++) {
+    var x = r() * tot, id = ids[0];
+    for (var j = 0; j < ids.length; j++) { x -= WXDEF[ids[j]].w; if (x <= 0) { id = ids[j]; break; } }
+    var D = WXDEF[id], dur = Math.round(D.d[0] + r() * (D.d[1] - D.d[0]));
+    var lo = D.morn ? 250 : D.noon ? 600 : D.day ? 480 : D.oc ? 560 : 300, hi = D.morn ? 500 : D.noon ? 880 : D.day ? 900 : 1300 - dur;
+    var t0 = Math.min(Math.round(lo + r() * Math.max(1, hi - lo)), 1438 - dur);
+    if (P.ev.some(function (e) { return !(t0 + dur + 20 < e.t0 || t0 > e.t0 + e.dur + 20); })) continue;
+    P.ev.push({ id: id, t0: t0, dur: dur, y: 350 + r() * 1700, dy: (r() - 0.5) * 500 });
+    if (D.oc) {
+      var lead = Math.round(180 + r() * 300), c0 = Math.max(0, t0 - lead), c1 = t0 + dur;
+      P.oc = P.oc ? { t0: Math.min(P.oc.t0, c0), t1: Math.max(P.oc.t1, c1) } : { t0: c0, t1: c1 };
+      if ((id == "drizzle" || id == "thunder") && S != 3 && c1 < 1000 && r() < 0.6) P.ev.push({ id: "rainbow", t0: c1 + 3, dur: Math.round(40 + r() * 45), y: 0, dy: 0 });
+    }
+  }
+  if (!P.oc && r() < 0.18) { var a = Math.round(300 + r() * 600); P.oc = { t0: a, t1: a + Math.round(200 + r() * 450) }; }
+  // الشمس والسراب لا يأتيان والسماء ملبدة
+  if (P.oc) P.ev = P.ev.filter(function (e) { return !(WXDEF[e.id].day && e.id != "rainbow" && e.t0 < P.oc.t1 && e.t0 + e.dur > P.oc.t0); });
+  P.ev.sort(function (a, b) { return a.t0 - b.t0; });
+  return (V9_WXC[key] = P);
+}
+function v9WxOC(P, t) { var o = P.oc; if (!o) return 0; return v9Sm(Math.min(v9C01((t - o.t0) / 90), v9C01(1 - (t - o.t1) / 120))); }
+function v9Temp(P, t) {
+  var b = TBASE[P.S], h = t / 60, day = (Math.cos((h - 15) / 24 * 6.2832) + 1) / 2, T = b[0] + (b[1] - b[0]) * day + P.off;
+  P.ev.forEach(function (e) {
+    if (t < e.t0 || t > e.t0 + e.dur) return; var D = WXDEF[e.id], k = (t - e.t0) / e.dur, i = v9Sm(Math.min(1, k / 0.12, (1 - k) / 0.12));
+    T += D.storm ? D.dT * i * 0.25 : (D.dT || 0) * i;
+  });
+  return T - 2 * v9WxOC(P, t);
+}
+var V9_WXPRI = { thunder: 10, blizzard: 10, dust: 9, hail: 8, snow: 8, drizzle: 7, gale: 6, fog: 5, frost: 5, breeze: 4, haze: 3, sun: 3, rainbow: 2 };
+var V9_WXN_AR = { clear: "صحو", cloud: "غائم" };
+function v9Fc(off) {
+  var k = v9Day(off), P = v9WxPlan(k.d, k.w), lo = 99, hi = -99, t;
+  for (t = 0; t < 1440; t += 15) { var v = v9Temp(P, t); if (v < lo) lo = v; if (v > hi) hi = v; }
+  var best = null; P.ev.forEach(function (e) { if (!best || V9_WXPRI[e.id] > V9_WXPRI[best.id]) best = e; });
+  var ic = best ? best.id : (P.oc ? "cloud" : "clear");
+  return { k: k, P: P, name: v9DayName(k), lo: Math.round(lo), hi: Math.round(hi), ic: ic, n: best ? WXDEF[best.id].n : V9_WXN_AR[ic], at: best ? best.t0 : null };
+}
+function v9Clock(m) { var h = Math.floor(m / 60) % 24, mm = Math.floor(m % 60), h12 = h % 12 || 12; return h12 + ":" + (mm < 10 ? "0" : "") + mm + (h < 12 ? " صباحًا" : " مساءً"); }
+function v9FcTxt(f, pre) {
+  return (pre || f.name) + ": " + f.n + (f.at != null ? " من الساعة " + v9Clock(f.at) : "") + "، العظمى " + f.hi + " والصغرى " + f.lo + " درجة.";
+}
+// المحرك القديم يختار الطقس عشوائيًا؛ الآن يتبع الخطة. قائمة الطقس اليدوية تبقى تتغلب عليها مؤقتًا.
+var _wxTickV9 = wxTick;
+wxTick = function (dt) {
+  var now = absMin(), dm = dayN * 1440, t = clockMin;
+  if (!(WX.manUntil != null && now < WX.manUntil && WX.manUntil - now < 1500)) {
+    WX.manUntil = null;
+    var P = v9WxPlan(dayN, WKOFF), cur = null, i;
+    for (i = 0; i < P.ev.length; i++) if (t >= P.ev[i].t0 && t < P.ev[i].t0 + P.ev[i].dur) { cur = P.ev[i]; break; }
+    if (cur) {
+      if (!WX.ev || WX.ev.id != cur.id || WX.ev.t0 != dm + cur.t0) {
+        if (WX.ev) wxEnd(true, 1);
+        WX.ev = { id: cur.id, t0: dm + cur.t0, dur: cur.dur, y: cur.y, dy: cur.dy, man: 1 };
+        if (t - cur.t0 < 5) log("الطقس: " + WXDEF[cur.id].n + (WXDEF[cur.id].storm ? " قادمة من الشرق." : "."));
+      }
+    } else if (WX.ev) wxEnd(false, 1);
+    WX.oc = P.oc && t >= P.oc.t0 && t <= P.oc.t1 + 122 ? { t0: dm + P.oc.t0, t1: dm + P.oc.t1 } : null;
+    WX.pend = null;
+  }
+  WX.next = now + 2000; WX.dry = 0;
+  _wxTickV9(dt);
+};
+var _wxSetV9 = wxSet;
+wxSet = function (v) { _wxSetV9(v); WX.manUntil = absMin() + Math.min(1400, WX.ev ? WX.ev.dur + 1 : 360); WX.next = absMin() + 2000; };
+
+// ---------------- (2) الأخبار وأسعار البقالة ----------------
+var V9_WATER = 1.97;
+function v9Week() { return Math.floor(dayN / 7) + WKOFF * 53; }
+// ديميتري يغيّر أسعار ستة أصناف كل أسبوع، ثلاثة تنخفض وثلاثة ترتفع
+var V9_PW = { k: null, m: {} };
+function v9PriceMap() {
+  var wk = v9Week(); if (V9_PW.k == wk) return V9_PW.m;
+  var keys = IGL.filter(function (D) { return D.price > 0 && PK[D.key === "kt_egg" ? "kt_carton" : D.key]; }).map(function (D) { return D.key == "kt_egg" ? "kt_carton" : D.key; });
+  var r = v9Rng(wk, 4242, FUS.wxSeed), L = v9Shuf(r, keys).slice(0, 6), m = {};
+  L.forEach(function (k, i) { m[k] = i < 3 ? (0.72 + r() * 0.13) : (1.12 + r() * 0.16); });
+  V9_PW = { k: wk, m: m }; return m;
+}
+var _igShopListV9 = igShopList;
+igShopList = function () {
+  var m = v9PriceMap();
+  return _igShopListV9().map(function (q) { if (m[q.key]) { q.price0 = q.price; q.price = Math.max(5, Math.round(q.price * m[q.key] / 5) * 5); } return q; });
+};
+var V9_TOWN = [
+  "يُقرع جرس المدينة النحاسي عند السادسة مساءً كالمعتاد، إيذانًا بانتهاء يوم العمل.",
+  "كلب المدينة «عمدة» شوهد ينتظر أمام مخبز الدفء حتى حصل على رغيفه.",
+  "الحافلة رقم 9 قد تتأخر عشر دقائق مساء اليوم بسبب صيانة على جسر الحديد.",
+  "امتلأ حائط الأمنيات خلف المخبز بأمنيات جديدة من أطفال الحي.",
+  "ملعب الحصى يستضيف مباراة أطفال الحي عصر الخميس.",
+  "المستشفى يذكّر الأهالي بمواعيد تطعيم الأطفال هذا الأسبوع.",
+  "المدرسة تعلن معرض الرسم السنوي، وتدعو الأهالي إلى الحضور.",
+  "مقهى فنجان الفجر يعلن كعكة جديدة مع قهوة الصباح.",
+  "إصلاح عمود إنارة مكسور في شارع الخبز خلال هذا الأسبوع.",
+  "منسوب نهر الطين طبيعي، والرائحة أخف من الأسبوع الماضي."
+];
+var V9_KAL = [
+  "كاليدور: أسعار الأقمشة في سوق الميناء ترتفع قليلًا مع دخول الموسم.",
+  "كاليدور: محطة جديدة للحافلة رقم 9 قرب برج الساعة الزجاجي.",
+  "كاليدور: مهرجان الأضواء يبدأ الأسبوع المقبل، وتُرى أنواره من ثورنفيلد.",
+  "كاليدور: البلدية تبدأ ترميم الضفة الشمالية لنهر الطين.",
+  "كاليدور: متاجر الأجهزة تعلن خصمًا على أسلاك الشحن والمقابس."
+];
+var V9_FAKE = [
+  "عاجل!! انقطاع الإنترنت عن ثورنفيلد كلها غدًا ولمدة أسبوع كامل.",
+  "إعصار مدمر يقترب من المدينة الليلة، خزّنوا الماء فورًا!!",
+  "البلدية ستوزع دراجات مجانية على كل بيت صباح الجمعة.",
+  "الكهرباء ستصبح مجانية طوال الشهر القادم حسب مصدر خاص!!",
+  "شوهد تمساح في نهر الطين قرب جسر الحديد!"
+];
+// أخبار اليوم: كل عنصر {t عنوان، b نص، by ناشر، ic رمز، fake}
+function v9News() {
+  var r = v9Rng(dayN, WKOFF, 77), L = [], fb = 38 + Math.floor(v9Rng(Math.floor(dayN / MD), WKOFF, 5)() * 26);
+  L.push({ t: "الكهرباء هذا الشهر", b: "سعر الكيلوواط ساعة " + EL_RATE.toFixed(2) + " دولار، وتتوقع الشركة أن تبلغ فاتورة البيت المتوسط نحو " + fb + " دولارًا.", by: "شركة الكهرباء", ic: "bolt" });
+  L.push({ t: "الماء هذا الشهر", b: "سعر المتر المكعب " + V9_WATER.toFixed(2) + " دولار، ويُنصح بإصلاح الصنابير التي تقطر.", by: "مصلحة المياه", ic: "drop" });
+  var m = v9PriceMap(), list = igShopList(), down = [], up = [];
+  list.forEach(function (q) { if (!m[q.key]) return; (m[q.key] < 1 ? down : up).push(q); });
+  if (down.length) L.push({ t: "بشرى من البقالة", b: "انخفضت أسعار " + down.map(function (q) { return q.name + " إلى " + prFmt(q.price); }).join("، ") + " طوال هذا الأسبوع.", by: "ديميتري", ic: "tag" });
+  if (up.length) L.push({ t: "تنبيه من البقالة", b: "ارتفعت أسعار " + up.map(function (q) { return q.name + " إلى " + prFmt(q.price); }).join("، ") + " بسبب غلاء النقل هذا الأسبوع.", by: "ديميتري", ic: "tag" });
+  var f = v9Fc(1); L.push({ t: "طقس الغد", b: v9FcTxt(f, "غدًا " + f.name), by: "محطة الأرصاد", ic: "sky" });
+  var town = v9Shuf(r, V9_TOWN).slice(0, 3);
+  town.forEach(function (b) { L.push({ t: "من ثورنفيلد", b: b, by: "مراسل الحي", ic: "town" }); });
+  L.push({ t: "من كاليدور", b: v9Pick(r, V9_KAL), by: "مكتب كاليدور", ic: "city" });
+  return L;
+}
+function v9Rumor() { var r = v9Rng(dayN, WKOFF, 1313); return { t: "خبر متداول", b: v9Pick(r, V9_FAKE), by: "حساب مجهول", ic: "q", fake: 1 }; }
+
+// ---------------- (3) رسم بكسلي: أدوات ومكوّنات الطبخ ----------------
+function v9Cv(w, h) { var c = mk(w, h); c.getContext("2d").imageSmoothingEnabled = false; return c; }
+function v9Tri(g, x0, y0, x1, y1, x2, y2, col) {
+  var lo = Math.ceil(Math.min(y0, y1, y2)), hi = Math.floor(Math.max(y0, y1, y2)), y, E = [[x0, y0, x1, y1], [x1, y1, x2, y2], [x2, y2, x0, y0]];
+  for (y = lo; y <= hi; y++) {
+    var a = 1e9, b = -1e9;
+    E.forEach(function (e) { var p = e[1], q = e[3]; if (p == q) { if (y == p) { a = Math.min(a, e[0], e[2]); b = Math.max(b, e[0], e[2]); } return; } if (y < Math.min(p, q) || y > Math.max(p, q)) return; var x = e[0] + (e[2] - e[0]) * (y - p) / (q - p); a = Math.min(a, x); b = Math.max(b, x); });
+    if (b >= a) fR(g, Math.round(a), y, Math.round(b) - Math.round(a) + 1, 1, col);
+  }
+}
+// مستطيل بزوايا مقصوصة
+function v9Box(g, x, y, w, h, c) { fR(g, x + 1, y, w - 2, h, c); fR(g, x, y + 1, w, h - 2, c); }
+// نقاط متناثرة داخل بيضاوي
+function v9Dots(g, cx, cy, rx, ry, n, cols, seed, sz) {
+  var r = mul(seed || 7); for (var i = 0; i < n; i++) { var a = r() * 6.283, q = Math.sqrt(r()); fR(g, cx + Math.cos(a) * rx * q, cy + Math.sin(a) * ry * q, sz || 1, sz || 1, cols[i % cols.length]); }
+}
+function v9Ball(g, cx, cy, rx, ry, c) { fEl(g, cx, cy, rx, ry, shade(c, -0.3)); fEl(g, cx - 0.5, cy - 0.5, rx - 1, ry - 1, c); fEl(g, cx - rx * 0.35, cy - ry * 0.4, Math.max(1, rx * 0.25), Math.max(1, ry * 0.2), shade(c, 0.4)); }
+// ---- مكوّنات على لوحة 24×24 ----
+var V9ING = {
+  cup: function (g) { fR(g, 6, 4, 12, 18, "#7aa4bc"); fR(g, 7, 5, 10, 16, "#e8f4fa"); fR(g, 7, 12, 10, 9, "#bcdcee"); [8, 11, 14, 17].forEach(function (y) { fR(g, 13, y, 4, 1, "#3a6a86"); }); fR(g, 18, 8, 3, 2, "#7aa4bc"); fR(g, 20, 9, 2, 7, "#7aa4bc"); fR(g, 18, 15, 3, 2, "#7aa4bc"); fR(g, 8, 6, 1, 13, "#ffffff"); },
+  milk: function (g) { fR(g, 7, 8, 11, 15, "#f6f6f2"); fR(g, 15, 8, 3, 15, "#d4d6da"); v9Tri(g, 7, 8, 12, 2, 17, 8, "#e8eaee"); fR(g, 11, 1, 3, 3, "#d4d6da"); fR(g, 7, 12, 11, 6, "#3a78c8"); fEl(g, 11, 15, 3, 2, "#ffffff"); fR(g, 8, 9, 1, 13, "#ffffff"); },
+  choco: function (g) { fR(g, 4, 3, 14, 18, "#4a2a14"); fR(g, 5, 4, 12, 16, "#6a3c1c"); [4, 9, 14].forEach(function (y) { [5, 11].forEach(function (x) { fR(g, x, y, 6, 1, "#8a5a32"); fR(g, x, y, 1, 4, "#8a5a32"); fR(g, x + 5, y + 1, 1, 4, "#3a2010"); }); }); fR(g, 3, 13, 16, 9, "#b02838"); fR(g, 3, 13, 16, 2, "#d8d0c0"); fR(g, 6, 17, 10, 2, "#f0c030"); },
+  sugar: function (g) { fEl(g, 12, 11, 8, 4, "#e8e8e4"); v9Dots(g, 12, 10, 7, 3, 26, ["#ffffff", "#c8c8c4"], 3); for (var y = 12; y < 20; y++) fR(g, 3 + (y - 12), y, 18 - (y - 12) * 2 + 1, 1, y < 14 ? "#5a8ac8" : "#4272ae"); fR(g, 8, 20, 9, 2, "#365e90"); fR(g, 4, 12, 16, 1, "#8ab4e4"); },
+  marsh: function (g) { [[8, 14], [15, 15], [11, 9], [17, 8], [6, 7]].forEach(function (p, i) { v9Box(g, p[0] - 3, p[1] - 3, 7, 7, i % 2 ? "#f8c8d8" : "#fbf6f0"); fR(g, p[0] - 2, p[1] - 3, 4, 1, "#ffffff"); fR(g, p[0] - 2, p[1] + 3, 5, 1, i % 2 ? "#dc9ab2" : "#d8cec0"); }); },
+  chicken: function (g) { fEl(g, 12, 13, 9, 7, "#d8a088"); fEl(g, 11, 12, 8, 6, "#f0bfa4"); fEl(g, 7, 17, 3, 4, "#e8ae90"); fEl(g, 17, 17, 3, 4, "#d8a088"); fR(g, 6, 20, 2, 3, "#f6efe2"); fR(g, 17, 20, 2, 3, "#f6efe2"); fEl(g, 9, 9, 3, 2, "#fbd8c4"); fR(g, 12, 8, 1, 8, "#d8a088"); },
+  oil: function (g) { fR(g, 10, 1, 4, 3, "#c83a2a"); fR(g, 10, 4, 4, 4, "#c8a830"); v9Box(g, 7, 7, 10, 16, "#d8b830"); fR(g, 8, 8, 2, 13, "#f4e070"); fR(g, 8, 13, 8, 6, "#3a7a3a"); fEl(g, 12, 16, 2, 2, "#c8d870"); },
+  lemon: function (g) { fEl(g, 12, 13, 9, 7, "#d8b020"); fEl(g, 11, 12, 8, 6, "#f8d830"); fR(g, 2, 13, 2, 2, "#e8c428"); fR(g, 20, 12, 2, 2, "#d8b020"); fEl(g, 8, 9, 3, 2, "#fff4a0"); v9Tri(g, 14, 6, 21, 3, 17, 8, "#4a9a3a"); },
+  garlic: function (g) { v9Tri(g, 12, 2, 9, 10, 15, 10, "#e8e0d0"); fEl(g, 12, 15, 8, 7, "#d8cfc0"); fEl(g, 11, 14, 7, 6, "#f6f1e6"); fR(g, 8, 11, 1, 9, "#c8b8c8"); fR(g, 14, 10, 1, 10, "#c8b8c8"); fR(g, 9, 22, 6, 1, "#a89068"); [9, 11, 13].forEach(function (x) { fR(g, x, 22, 1, 2, "#a89068"); }); },
+  spice: function (g) { fR(g, 8, 4, 9, 3, "#3a3a42"); fR(g, 7, 7, 11, 16, "#dce8ec"); fR(g, 8, 10, 9, 12, "#b8501c"); v9Dots(g, 12, 16, 4, 5, 26, ["#d86a28", "#8a3810", "#e8a040"], 9); fR(g, 8, 14, 9, 5, "#f4ecd8"); fR(g, 10, 16, 5, 1, "#b8501c"); },
+  flour: function (g) { v9Box(g, 4, 7, 16, 16, "#e8dcc0"); fR(g, 6, 5, 12, 2, "#d8caa8"); fR(g, 8, 4, 8, 1, "#8a6a3a"); fR(g, 8, 2, 3, 2, "#e8dcc0"); fR(g, 13, 2, 3, 2, "#e8dcc0"); fEl(g, 12, 15, 5, 4, "#c8a050"); fR(g, 12, 12, 1, 7, "#8a6428"); [13, 15, 17].forEach(function (y) { fR(g, 10, y - 1, 2, 1, "#8a6428"); fR(g, 13, y - 1, 2, 1, "#8a6428"); }); },
+  yeast: function (g) { fR(g, 5, 5, 14, 17, "#f0c850"); fR(g, 5, 5, 14, 2, "#c89a30"); fR(g, 5, 20, 14, 2, "#c89a30"); fEl(g, 12, 13, 5, 5, "#d84030"); v9Dots(g, 12, 13, 3, 3, 9, ["#fbe8c0"], 5); },
+  water: function (g) { fR(g, 6, 6, 11, 17, "#7aa4bc"); fR(g, 7, 7, 9, 15, "#e8f4fa"); fR(g, 7, 10, 9, 12, "#8ac4ec"); fR(g, 6, 4, 8, 2, "#7aa4bc"); fR(g, 17, 8, 4, 2, "#7aa4bc"); fR(g, 19, 10, 2, 8, "#7aa4bc"); fR(g, 17, 17, 3, 2, "#7aa4bc"); fR(g, 8, 8, 1, 12, "#ffffff"); },
+  sauce: function (g) { fR(g, 7, 3, 10, 4, "#d8d4c8"); v9Box(g, 5, 7, 14, 16, "#c02818"); fR(g, 7, 9, 2, 12, "#e85a40"); fR(g, 6, 13, 12, 7, "#f4ecd8"); fEl(g, 12, 16, 3, 3, "#d83020"); fR(g, 10, 13, 4, 1, "#4a9a3a"); },
+  cheese: function (g) { v9Tri(g, 2, 13, 21, 6, 21, 13, "#f8d860"); fR(g, 2, 13, 20, 8, "#e8b830"); fR(g, 2, 20, 20, 1, "#c89820"); [[7, 16], [14, 18], [18, 15], [16, 11]].forEach(function (p) { fEl(g, p[0], p[1], 1.5, 1.5, "#b88818"); }); },
+  pepper: function (g) { fEl(g, 9, 14, 6, 8, "#2a8a30"); fEl(g, 15, 14, 6, 8, "#2a8a30"); fEl(g, 12, 14, 5, 8, "#38a83c"); fR(g, 11, 3, 3, 5, "#6a7a2a"); fR(g, 7, 10, 2, 6, "#7ad870"); },
+  mushroom: function (g) { fEl(g, 12, 10, 9, 6, "#a87a52"); fEl(g, 11, 9, 7, 4, "#c8986a"); fR(g, 3, 11, 19, 3, "#e8d8c0"); v9Box(g, 9, 13, 7, 9, "#f4ecdc"); fR(g, 14, 14, 1, 7, "#d8cab0"); },
+  olive: function (g) { [[8, 9, "#5a7a28"], [16, 10, "#2a1a2a"], [11, 16, "#2a1a2a"], [17, 18, "#5a7a28"]].forEach(function (p) { v9Ball(g, p[0], p[1], 4, 5, p[2]); fR(g, p[0] - 1, p[1] - 5, 2, 1, "#c89870"); }); },
+  egg: function (g) { fEl(g, 8, 12, 5, 7, "#d8b890"); fEl(g, 7, 11, 4, 6, "#f4dcb8"); fEl(g, 17, 14, 5, 7, "#e0d8cc"); fEl(g, 16, 13, 4, 6, "#fbf7ee"); fR(g, 2, 20, 21, 3, "#b89a6a"); },
+  cocoa: function (g) { fR(g, 6, 4, 12, 3, "#e8c040"); v9Box(g, 5, 7, 14, 16, "#7a3a1c"); fR(g, 6, 11, 12, 8, "#f4e4c0"); fEl(g, 12, 15, 4, 3, "#6a3418"); v9Dots(g, 12, 14, 3, 2, 8, ["#a05a30"], 4); },
+  honey: function (g) { fR(g, 6, 4, 12, 3, "#c8a050"); v9Box(g, 4, 7, 16, 16, "#e8981c"); fR(g, 6, 9, 3, 12, "#ffc850"); fR(g, 7, 12, 11, 7, "#f8ecc8"); v9Tri(g, 12, 13, 9, 17, 15, 17, "#c87810"); },
+  lentil: function (g) { fEl(g, 12, 12, 9, 4, "#e8702a"); v9Dots(g, 12, 11, 8, 3, 34, ["#f89040", "#c85818", "#ffb060"], 11); for (var y = 13; y < 21; y++) fR(g, 3 + (y - 13), y, 19 - (y - 13) * 2, 1, y < 15 ? "#a87a50" : "#8a5c36"); },
+  onion: function (g) { v9Tri(g, 12, 1, 9, 8, 15, 8, "#c8b060"); fEl(g, 12, 14, 9, 8, "#a8582a"); fEl(g, 11, 13, 8, 7, "#c8743a"); fR(g, 8, 9, 1, 10, "#e8a060"); fR(g, 13, 8, 1, 12, "#e8a060"); fR(g, 10, 22, 5, 1, "#e8dcc0"); [10, 12, 14].forEach(function (x) { fR(g, x, 23, 1, 1, "#e8dcc0"); }); },
+  carrot: function (g) { v9Tri(g, 5, 22, 13, 7, 19, 12, "#e86a18"); v9Tri(g, 7, 20, 13, 8, 16, 10, "#f88c30"); [[11, 13], [13, 10], [9, 17]].forEach(function (p) { fR(g, p[0], p[1], 3, 1, "#c05010"); }); v9Tri(g, 15, 9, 15, 1, 18, 7, "#3a8a2a"); v9Tri(g, 16, 10, 23, 3, 19, 10, "#4aaa3a"); },
+  lettuce: function (g) { fEl(g, 12, 13, 10, 9, "#4a9a2a"); [[6, 9], [12, 6], [18, 10], [5, 16], [19, 16], [12, 19]].forEach(function (p) { fEl(g, p[0], p[1], 4, 4, "#62b838"); }); fEl(g, 12, 13, 5, 6, "#a8dc70"); fR(g, 12, 9, 1, 9, "#e8f4c8"); fLine(g, 12, 13, 8, 9, "#e8f4c8"); fLine(g, 12, 15, 17, 11, "#e8f4c8"); },
+  tomato: function (g) { fEl(g, 12, 14, 9, 8, "#a81c10"); fEl(g, 11, 13, 8, 7, "#e03420"); fEl(g, 8, 10, 3, 2, "#ff8a70"); v9Tri(g, 12, 7, 5, 6, 10, 9, "#3a8a2a"); v9Tri(g, 12, 7, 19, 6, 14, 9, "#3a8a2a"); fR(g, 11, 3, 2, 5, "#4a9a30"); },
+  cucumber: function (g) { for (var i = 0; i < 16; i++) fEl(g, 4 + i, 20 - i, 3, 3, "#2a6a24"); for (var j = 0; j < 14; j++) fR(g, 4 + j, 18 - j, 1, 2, "#5aa844"); v9Dots(g, 12, 12, 8, 8, 9, ["#a8d880"], 6); fR(g, 19, 3, 3, 2, "#c8d870"); },
+  bread: function (g) { fEl(g, 12, 14, 11, 8, "#a8641c"); fEl(g, 12, 13, 10, 7, "#d08a34"); [5, 10, 15].forEach(function (x) { fLine(g, x, 15, x + 4, 9, "#f4d090"); fLine(g, x + 1, 15, x + 5, 9, "#8a4c10"); }); fR(g, 3, 20, 18, 2, "#8a4c10"); },
+  sumac: function (g) { fEl(g, 12, 12, 9, 4, "#8a1c34"); v9Dots(g, 12, 11, 8, 3, 30, ["#b0304a", "#60101e", "#d0506a"], 12); for (var y = 13; y < 21; y++) fR(g, 3 + (y - 13), y, 19 - (y - 13) * 2, 1, y < 15 ? "#f4f0e8" : "#d8d4c8"); },
+  rice: function (g) { fEl(g, 12, 12, 9, 5, "#f4f0e4"); v9Dots(g, 12, 11, 8, 4, 36, ["#ffffff", "#d8d0bc"], 13); for (var y = 13; y < 21; y++) fR(g, 3 + (y - 13), y, 19 - (y - 13) * 2, 1, y < 15 ? "#3a8a7a" : "#2a6a5e"); },
+  nuts: function (g) { [[7, 9], [16, 8], [11, 14], [6, 18], [18, 17]].forEach(function (p, i) { fEl(g, p[0], p[1], 3, 4, "#8a4a20"); fEl(g, p[0] - 0.5, p[1] - 0.5, 2, 3, i % 2 ? "#c8844a" : "#d89a60"); fR(g, p[0], p[1] - 2, 1, 4, "#a8642c"); }); },
+  pasta: function (g) { for (var x = 4; x < 20; x += 2) { fR(g, x, 3, 1, 19, "#f4d060"); fR(g, x + 1, 3, 1, 19, "#c89a30"); } fR(g, 3, 10, 19, 6, "#2a5ac0"); fR(g, 5, 12, 15, 2, "#f0c030"); },
+  basil: function (g) { fR(g, 11, 10, 2, 13, "#3a7a22"); [[7, 8], [16, 7], [12, 4], [6, 15], [18, 14]].forEach(function (p) { fEl(g, p[0], p[1], 5, 3, "#2a8a2a"); fEl(g, p[0] - 1, p[1] - 1, 3, 2, "#48b040"); fR(g, p[0] - 2, p[1], 5, 1, "#8ad870"); }); },
+  bun: function (g) { fEl(g, 12, 10, 11, 7, "#c87a24"); fR(g, 1, 10, 22, 3, "#c87a24"); fEl(g, 11, 8, 8, 4, "#e8a040"); fR(g, 2, 15, 20, 6, "#d89036"); fR(g, 2, 15, 20, 1, "#f4dcae"); [[7, 7], [11, 5], [15, 8], [9, 10], [17, 10]].forEach(function (p) { fR(g, p[0], p[1], 2, 1, "#fbf0d0"); }); },
+  meat: function (g) { fEl(g, 12, 13, 10, 8, "#8a1820"); fEl(g, 11, 12, 9, 7, "#c83038"); fLine(g, 5, 11, 12, 14, "#f4dcd8"); fLine(g, 12, 14, 18, 10, "#f4dcd8"); fLine(g, 10, 17, 16, 16, "#f4dcd8"); fEl(g, 17, 15, 2, 2, "#f6eee8"); },
+  potato: function (g) { fEl(g, 12, 13, 10, 7, "#9a6a30"); fEl(g, 11, 12, 9, 6, "#c89454"); [[7, 11], [14, 9], [16, 15], [10, 16]].forEach(function (p) { fR(g, p[0], p[1], 2, 1, "#8a5a24"); }); fEl(g, 8, 9, 3, 2, "#e4b878"); },
+  salt: function (g) { fR(g, 8, 2, 8, 4, "#a8acb4"); v9Dots(g, 12, 3, 3, 1, 6, ["#55585e"], 2); v9Box(g, 6, 6, 12, 17, "#eef2f6"); fR(g, 7, 7, 2, 14, "#ffffff"); fR(g, 8, 12, 8, 6, "#3a6ac0"); v9Dots(g, 12, 15, 3, 2, 8, ["#ffffff"], 8); },
+  parsley: function (g) { [[8, 13, 4, 10], [12, 22, 12, 7], [16, 13, 20, 9]].forEach(function (p) { fLine(g, 12, 22, p[2], p[3], "#4a7a2a"); }); [[5, 9], [9, 5], [14, 4], [19, 8], [8, 12], [16, 12], [12, 9]].forEach(function (p) { fEl(g, p[0], p[1], 3, 3, "#2a7a28"); v9Dots(g, p[0], p[1], 3, 3, 6, ["#5ab848"], p[0] * 7); }); fR(g, 9, 18, 7, 2, "#c83a3a"); },
+  pickle: function (g) { fR(g, 6, 3, 12, 3, "#d0a030"); v9Box(g, 5, 6, 14, 17, "#c8dcb0"); [8, 12, 16].forEach(function (x) { fEl(g, x, 15, 1.6, 6, "#4a7a20"); fR(g, x, 11, 1, 6, "#8ab040"); }); fR(g, 6, 7, 2, 14, "rgba(255,255,255,0.6)"); },
+  yogurt: function (g) { for (var y = 7; y < 22; y++) fR(g, 5 + Math.floor((y - 7) / 5), y, 14 - Math.floor((y - 7) / 5) * 2, 1, "#f4f6fa"); fR(g, 4, 5, 16, 3, "#4a90d8"); fR(g, 6, 12, 12, 5, "#4a90d8"); fEl(g, 12, 14, 3, 2, "#ffffff"); },
+  chickpea: function (g) { fEl(g, 12, 12, 9, 4, "#d8b060"); [[6, 11], [10, 9], [14, 10], [18, 11], [8, 13], [12, 12], [16, 13]].forEach(function (p) { v9Ball(g, p[0], p[1], 2.4, 2.4, "#e8c478"); }); for (var y = 14; y < 21; y++) fR(g, 3 + (y - 14), y, 19 - (y - 14) * 2, 1, y < 16 ? "#5a8ac8" : "#4272ae"); },
+  tahini: function (g) { fR(g, 6, 4, 12, 3, "#3a7a3a"); v9Box(g, 5, 7, 14, 16, "#d8c08a"); fR(g, 7, 9, 2, 12, "#f0dcae"); fR(g, 6, 12, 12, 8, "#f6f0e0"); fEl(g, 12, 16, 3, 2, "#c8a860"); fR(g, 9, 13, 6, 1, "#3a7a3a"); },
+  butter: function (g) { fR(g, 2, 14, 20, 7, "#d8dce4"); v9Tri(g, 2, 14, 7, 10, 7, 14, "#eef0f4"); fR(g, 6, 9, 13, 10, "#f8d850"); fR(g, 6, 9, 13, 3, "#fce88a"); fR(g, 19, 10, 2, 9, "#d8b430"); fR(g, 9, 10, 1, 8, "#d8b430"); },
+  fish: function (g) { fEl(g, 11, 12, 9, 6, "#4a6a86"); fEl(g, 10, 11, 8, 4, "#7a9cb8"); fEl(g, 10, 14, 7, 3, "#c8dce8"); v9Tri(g, 18, 12, 23, 6, 23, 18, "#4a6a86"); fR(g, 4, 10, 2, 2, "#ffffff"); fR(g, 4, 11, 1, 1, "#101018"); fLine(g, 8, 8, 8, 16, "#3a566e"); v9Dots(g, 13, 11, 4, 3, 6, ["#dcecf4"], 3); },
+  cream: function (g) { fR(g, 6, 9, 12, 14, "#f6f6f2"); v9Tri(g, 6, 9, 12, 4, 18, 9, "#e4e6ea"); fR(g, 6, 13, 12, 6, "#e84a6a"); fEl(g, 12, 15, 4, 2, "#ffffff"); v9Tri(g, 12, 12, 10, 15, 14, 15, "#ffffff"); },
+  strawberry: function (g) { fEl(g, 12, 11, 8, 5, "#d82030"); v9Tri(g, 4, 11, 20, 11, 12, 23, "#d82030"); fEl(g, 9, 10, 2, 2, "#ff7080"); [[9, 13], [14, 12], [12, 16], [16, 10], [8, 9], [12, 20]].forEach(function (p) { fR(g, p[0], p[1], 1, 1, "#ffe070"); }); [[6, 4], [12, 2], [18, 4]].forEach(function (p) { v9Tri(g, 12, 9, p[0], p[1], p[0] + 2, 8, "#3a9a2a"); }); },
+  vanilla: function (g) { [[4, 20, 17, 3], [7, 22, 21, 6]].forEach(function (p) { fLine(g, p[0], p[1], p[2], p[3], "#3a2010"); fLine(g, p[0] + 1, p[1], p[2] + 1, p[3], "#5a3418"); }); fEl(g, 7, 7, 4, 4, "#fbf4e0"); fEl(g, 7, 7, 1.5, 1.5, "#f0c830"); },
+  banana: function (g) { for (var i = 0; i <= 18; i++) { var t = i / 18, x = 3 + i, y = 9 + Math.sin(t * 3.14) * 9; fEl(g, x, y, 2.6, 3, "#c8a018"); fEl(g, x, y - 0.8, 2, 2.2, "#f8d838"); } fR(g, 2, 7, 3, 3, "#6a5a18"); fR(g, 21, 7, 2, 2, "#5a3a10"); },
+  ice: function (g) { [[3, 8], [12, 4], [10, 13]].forEach(function (p) { fR(g, p[0], p[1], 10, 10, "#8ac4e8"); fR(g, p[0] + 1, p[1] + 1, 8, 8, "#c8e8fa"); fR(g, p[0] + 2, p[1] + 2, 3, 1, "#ffffff"); fR(g, p[0] + 2, p[1] + 3, 1, 3, "#ffffff"); }); },
+  apple: function (g) { fEl(g, 9, 14, 6, 7, "#b81c18"); fEl(g, 15, 14, 6, 7, "#b81c18"); fEl(g, 9, 13, 5, 6, "#e03428"); fEl(g, 14, 13, 5, 6, "#e03428"); fR(g, 12, 4, 1, 6, "#6a4a20"); v9Tri(g, 13, 6, 20, 3, 17, 8, "#4a9a3a"); fEl(g, 8, 10, 2, 2, "#ff9080"); },
+  orange: function (g) { fEl(g, 12, 13, 9, 9, "#c86a10"); fEl(g, 11, 12, 8, 8, "#f89018"); v9Dots(g, 12, 13, 7, 7, 18, ["#e07810", "#ffb040"], 21); fEl(g, 8, 9, 2, 2, "#ffd080"); fR(g, 11, 4, 3, 2, "#3a8a2a"); },
+  semolina: function (g) { v9Box(g, 4, 6, 16, 17, "#f0c860"); fR(g, 6, 4, 12, 2, "#d8a840"); fR(g, 6, 10, 12, 9, "#fbf0d0"); v9Dots(g, 12, 14, 5, 3, 30, ["#e0b040", "#c89020"], 17); },
+  kunafa: function (g) { fEl(g, 12, 14, 10, 7, "#c87a18"); v9Dots(g, 12, 13, 9, 6, 70, ["#f0a830", "#ffc860", "#a85c08"], 19); [[6, 10], [18, 11], [10, 18], [16, 17]].forEach(function (p) { fLine(g, p[0], p[1], p[0] + 3, p[1] - 2, "#ffd880"); }); },
+  syrup: function (g) { fR(g, 10, 2, 4, 3, "#8a6a2a"); v9Box(g, 7, 5, 10, 18, "#e8a830"); fR(g, 8, 6, 2, 15, "#ffd870"); fR(g, 8, 12, 8, 6, "#fbf0d0"); fEl(g, 12, 15, 2, 2, "#e8a830"); },
+  cinnamon: function (g) { [[3, 17, 19, 6], [5, 20, 21, 10]].forEach(function (p) { for (var k = -1; k <= 1; k++) fLine(g, p[0], p[1] + k, p[2], p[3] + k, k == 0 ? "#a85c24" : "#7a3c14"); fEl(g, p[0], p[1], 2, 2, "#5a2c0c"); }); },
+  mint: function (g) { fR(g, 11, 8, 2, 15, "#2a6a32"); [[6, 9], [18, 8], [12, 3], [7, 17], [17, 17]].forEach(function (p) { fEl(g, p[0], p[1], 4, 3, "#1e8a54"); fR(g, p[0] - 3, p[1], 7, 1, "#8ae0a8"); fR(g, p[0] - 1, p[1] - 2, 3, 1, "#40b470"); }); },
+  dates: function (g) { [[8, 8], [16, 11], [9, 17], [17, 19]].forEach(function (p) { fEl(g, p[0], p[1], 5, 3.5, "#3a1c0a"); fEl(g, p[0] - 0.5, p[1] - 0.5, 4, 2.5, "#6a3414"); fR(g, p[0] - 2, p[1] - 2, 3, 1, "#b8743c"); }); },
+  biscuit: function (g) { [[9, 9], [14, 15]].forEach(function (p) { fEl(g, p[0], p[1], 7, 7, "#b87c30"); fEl(g, p[0], p[1], 6, 6, "#e0ac5c"); v9Dots(g, p[0], p[1], 4, 4, 7, ["#8a5418"], p[0]); }); },
+  sesame: function (g) { fEl(g, 12, 13, 9, 5, "#e8d8a8"); v9Dots(g, 12, 12, 8, 4, 40, ["#fbf0cc", "#c8b070", "#ffffff"], 23); for (var y = 14; y < 21; y++) fR(g, 3 + (y - 14), y, 19 - (y - 14) * 2, 1, y < 16 ? "#8a5c36" : "#6a4426"); }
+};
+var V9_INGC = {};
+function v9IngCv(k) {
+  if (V9_INGC[k]) return V9_INGC[k];
+  var c = v9Cv(24, 24), g = c.getContext("2d"); if (V9ING[k]) V9ING[k](g); return (V9_INGC[k] = c);
+}
+// ---- خلفيات النتيجة: 0 بيضاء، 1 خشبية، 2 رخامية، 3 مربعات أحمر وأبيض ----
+function v9DishBg(g, bg) {
+  var x, y, r = mul(31 + bg);
+  if (bg == 0) { fR(g, 0, 0, 96, 60, "#f7f7f3"); fR(g, 0, 40, 96, 20, "#eeeee8"); fR(g, 0, 40, 96, 1, "#dcdcd4"); }
+  else if (bg == 1) { fR(g, 0, 0, 96, 60, "#9a6a38"); for (y = 0; y < 60; y += 12) { fR(g, 0, y, 96, 1, "#6a441e"); fR(g, 0, y + 1, 96, 1, "#b8854a"); for (var i = 0; i < 14; i++) fR(g, Math.floor(r() * 90), y + 3 + Math.floor(r() * 8), 5 + r() * 12, 1, r() < 0.5 ? "#8a5c2c" : "#aa7840"); fR(g, Math.floor(r() * 80) + 8, y, 1, 12, "#6a441e"); } }
+  else if (bg == 2) { fR(g, 0, 0, 96, 60, "#dfe2e6"); for (var v = 0; v < 5; v++) { x = v * 22 - 10 + r() * 10; y = r() * 20; for (var s = 0; s < 12; s++) { var nx = x + 2 + r() * 5, ny = y + 1 + r() * 7; fLine(g, x, y, nx, ny, v % 2 ? "#c2c7d0" : "#cdd1d9"); x = nx; y = ny; } } v9Dots(g, 48, 30, 48, 30, 60, ["#f4f6f8"], 41); }
+  else { for (y = 0; y < 60; y += 8) for (x = 0; x < 96; x += 8) { var a = (x / 8) % 2, b = (y / 8) % 2; fR(g, x, y, 8, 8, a && b ? "#b81c24" : (a || b ? "#e07078" : "#fbf6f2")); if (a || b) for (var q = 0; q < 8; q += 2) fR(g, x + q, y + ((q / 2) % 2), 1, 8, "rgba(255,255,255,0.10)"); } }
+}
+// ---- أدوات الأطباق ----
+function v9Plate(g, rx, ry, c) { fEl(g, 49, 44, rx, ry, "rgba(0,0,0,0.22)"); fEl(g, 48, 41, rx, ry, c || "#c8ced6"); fEl(g, 48, 40, rx - 1, ry - 1, "#ffffff"); fEl(g, 48, 40, rx - 7, ry - 4, "#e9edf1"); }
+function v9Bowl(g, c, fill) {
+  fEl(g, 49, 50, 24, 5, "rgba(0,0,0,0.22)");
+  for (var y = 30; y < 50; y++) { var w = Math.round(30 * Math.sqrt(Math.max(0, 1 - Math.pow((y - 30) / 23, 2)))); fR(g, 48 - w, y, w * 2, 1, y < 33 ? shade(c, 0.25) : (y > 45 ? shade(c, -0.25) : c)); }
+  fEl(g, 48, 30, 30, 9, shade(c, 0.35)); fEl(g, 48, 30, 27, 7, shade(c, -0.3)); fEl(g, 48, 31, 26, 6, fill);
+}
+function v9Steam(g, x, y, t, n) { for (var i = 0; i < (n || 3); i++) { for (var k = 0; k < 10; k++) { var yy = y - k * 2 - ((t * 6 + i * 5) % 6); fR(g, x + i * 7 + Math.round(Math.sin(k * 0.9 + t * 2 + i * 2) * 2), yy, 1, 2, "rgba(150,160,176," + (0.55 - k * 0.05) + ")"); } } }
+function v9Slice(g, x, y, r, rind, flesh) { fEl(g, x, y, r, r * 0.6, rind); fEl(g, x, y, r - 1, r * 0.6 - 1, flesh); fR(g, x - r + 2, y, r * 2 - 4, 1, rind); fR(g, x, y - r * 0.5, 1, r, rind); }
+function v9Leaf(g, x, y) { fEl(g, x, y, 3, 2, "#2a8a2a"); fR(g, x - 2, y, 5, 1, "#7ad060"); }
+// ---- الأطباق النهائية ----
+var V9DISH = {
+  hotchoc: function (g, t) { fEl(g, 49, 51, 26, 5, "rgba(0,0,0,0.22)"); fEl(g, 48, 49, 27, 6, "#e8ecf0"); fR(g, 30, 22, 34, 24, "#b83a3a"); fEl(g, 47, 46, 17, 4, "#b83a3a"); fR(g, 33, 24, 3, 20, "#e06060"); fR(g, 64, 27, 7, 3, "#b83a3a"); fR(g, 69, 29, 3, 10, "#b83a3a"); fR(g, 64, 38, 7, 3, "#b83a3a"); fEl(g, 47, 22, 17, 5, "#e8a0a0"); fEl(g, 47, 23, 15, 4, "#5a2e14"); [[41, 22], [50, 21], [47, 25]].forEach(function (p) { v9Box(g, p[0] - 3, p[1] - 3, 7, 5, "#fbf6f0"); fR(g, p[0] - 2, p[1] - 3, 4, 1, "#ffffff"); }); v9Steam(g, 41, 16, t); },
+  chicken: function (g, t) { v9Plate(g, 38, 15); fEl(g, 46, 36, 20, 13, "#9a5410"); fEl(g, 45, 35, 19, 11, "#d8861c"); fEl(g, 40, 31, 9, 5, "#f0aa38"); fEl(g, 62, 40, 9, 5, "#c87414"); fR(g, 69, 41, 7, 3, "#f6eee0"); fEl(g, 77, 42, 2, 2, "#f6eee0"); fEl(g, 30, 43, 9, 5, "#c87414"); fR(g, 19, 44, 7, 3, "#f6eee0"); [[44, 40], [52, 33], [38, 36]].forEach(function (p) { fLine(g, p[0], p[1], p[0] + 6, p[1] - 3, "#8a4408"); }); v9Slice(g, 24, 35, 6, "#f0c820", "#fdf0a0"); v9Slice(g, 72, 33, 6, "#f0c820", "#fdf0a0"); v9Leaf(g, 58, 48); v9Leaf(g, 34, 49); v9Leaf(g, 66, 47); v9Steam(g, 38, 22, t, 2); },
+  pizza: function (g) { fEl(g, 49, 41, 34, 17, "rgba(0,0,0,0.22)"); fEl(g, 48, 37, 34, 18, "#b8742a"); fEl(g, 48, 36, 32, 16, "#e8b060"); fEl(g, 48, 36, 28, 13, "#c83a20"); fEl(g, 48, 36, 27, 12, "#f4d060"); v9Dots(g, 48, 36, 25, 11, 40, ["#fbe490", "#e8b838"], 51); [[36, 32], [58, 31], [47, 41], [66, 39], [30, 39]].forEach(function (p) { fEl(g, p[0], p[1], 4, 2.5, "#a82018"); fEl(g, p[0], p[1], 2, 1, "#d84030"); }); [[44, 30], [55, 37], [38, 41]].forEach(function (p) { fR(g, p[0], p[1], 5, 2, "#2a8a30"); }); [[50, 33], [61, 44], [26, 35], [42, 36]].forEach(function (p) { fEl(g, p[0], p[1], 2, 2, "#2a1a20"); fR(g, p[0], p[1], 1, 1, "#e8b060"); }); fLine(g, 48, 18, 48, 54, "#b8742a"); fLine(g, 14, 36, 82, 36, "#b8742a"); },
+  choccake: function (g) { v9Plate(g, 32, 12); v9Tri(g, 24, 24, 66, 18, 66, 30, "#4a2410"); fR(g, 24, 24, 42, 1, "#4a2410"); v9Tri(g, 24, 24, 66, 30, 24, 30, "#4a2410"); fR(g, 24, 28, 42, 18, "#6a3418"); fR(g, 24, 33, 42, 3, "#e8c8a0"); fR(g, 24, 40, 42, 2, "#e8c8a0"); fR(g, 66, 22, 6, 22, "#4a2410"); v9Tri(g, 24, 28, 66, 22, 72, 26, "#3a1c0a"); fR(g, 24, 26, 46, 3, "#3a1c0a"); [28, 37, 49, 58].forEach(function (x) { fR(g, x, 29, 2, 3 + (x % 4), "#3a1c0a"); }); v9Ball(g, 45, 19, 6, 6, "#d82030"); v9Leaf(g, 48, 13); },
+  pancake: function (g) { v9Plate(g, 34, 13); [42, 36, 30].forEach(function (y, i) { fEl(g, 48, y + 3, 24 - i, 7, "#a86414"); fEl(g, 48, y, 24 - i, 7, "#f0b850"); fEl(g, 46, y - 1, 16 - i, 4, "#f8cc70"); }); fEl(g, 48, 29, 18, 5, "#a85808"); [[31, 30, 8], [64, 32, 10], [56, 33, 6]].forEach(function (p) { fR(g, p[0], p[1], 2, p[2], "#a85808"); }); v9Box(g, 43, 23, 11, 7, "#fce88a"); v9Ball(g, 68, 43, 4, 4, "#d82030"); v9Ball(g, 26, 43, 4, 4, "#3a4ab0"); v9Ball(g, 33, 47, 4, 4, "#3a4ab0"); },
+  soup: function (g, t) { v9Bowl(g, "#3a6ab0", "#e87820"); v9Dots(g, 48, 31, 22, 4, 16, ["#f89838", "#d06010"], 61); v9Slice(g, 38, 30, 6, "#f0c820", "#fdf0a0"); v9Leaf(g, 56, 31); v9Leaf(g, 60, 29); fLine(g, 72, 16, 60, 30, "#c8ccd4"); fLine(g, 73, 16, 61, 30, "#e8ecf0"); v9Steam(g, 40, 20, t); },
+  fattoush: function (g) { v9Bowl(g, "#e8e4da", "#3a8a2a"); v9Dots(g, 48, 27, 24, 8, 50, ["#4aa838", "#62c040", "#2a7a20"], 71, 3); [[34, 26], [52, 23], [62, 28], [44, 31]].forEach(function (p) { v9Box(g, p[0] - 3, p[1] - 3, 6, 6, "#e03420"); fR(g, p[0] - 2, p[1] - 2, 2, 2, "#ff8a70"); }); [[40, 22], [57, 31], [29, 30]].forEach(function (p) { fEl(g, p[0], p[1], 3.5, 3, "#2a6a24"); fEl(g, p[0], p[1], 2.4, 2, "#c8e8a0"); }); [[47, 19], [37, 33], [66, 22], [56, 17]].forEach(function (p) { v9Tri(g, p[0] - 4, p[1] + 3, p[0] + 4, p[1] + 2, p[0], p[1] - 4, "#c8862c"); v9Tri(g, p[0] - 2, p[1] + 2, p[0] + 2, p[1] + 1, p[0], p[1] - 2, "#e8b050"); }); v9Dots(g, 48, 27, 22, 8, 24, ["#8a1c34"], 72); },
+  kabsa: function (g, t) { v9Plate(g, 44, 17, "#c8a040"); fEl(g, 48, 38, 34, 12, "#d88c30"); fEl(g, 48, 34, 27, 11, "#eaa840"); v9Dots(g, 48, 36, 32, 11, 150, ["#f8c860", "#fbdc90", "#c87820"], 81); [[36, 30, 11], [56, 33, 12], [47, 24, 9]].forEach(function (p) { fEl(g, p[0], p[1], p[2], p[2] * 0.6, "#8a440c"); fEl(g, p[0] - 1, p[1] - 1, p[2] - 2, p[2] * 0.6 - 2, "#c87420"); fR(g, p[0] + p[2] - 2, p[1] - 2, 5, 2, "#f4ecd8"); }); v9Dots(g, 48, 35, 30, 10, 22, ["#f0d8a0", "#5a1c28"], 83, 2); v9Steam(g, 40, 18, t, 3); },
+  pasta: function (g, t) { v9Plate(g, 36, 15); fEl(g, 48, 37, 24, 10, "#e8b440"); var r = mul(91); for (var i = 0; i < 46; i++) { var x = 30 + r() * 32, y = 30 + r() * 13, w = 5 + r() * 8; fR(g, x, y, w, 1, i % 3 ? "#f8d060" : "#d09828"); fR(g, x + w, y + 1, 1, 2, "#e8b440"); } fEl(g, 48, 33, 15, 6, "#c02818"); v9Dots(g, 48, 33, 14, 5, 26, ["#e04830", "#901808"], 92, 2); v9Leaf(g, 46, 31); v9Leaf(g, 53, 33); v9Dots(g, 48, 32, 18, 7, 18, ["#fbf4d8"], 93); v9Steam(g, 42, 22, t, 2); },
+  burger: function (g) { v9Plate(g, 34, 12); fEl(g, 48, 44, 25, 6, "#c87a24"); fR(g, 23, 39, 50, 5, "#e8a040"); fR(g, 22, 34, 52, 6, "#5a2c10"); v9Dots(g, 48, 37, 25, 3, 24, ["#7a4018", "#3a1c08"], 101); v9Tri(g, 24, 33, 72, 33, 66, 40, "#f8c820"); fR(g, 23, 31, 50, 3, "#f8c820"); fR(g, 23, 28, 50, 4, "#e03420"); for (var x = 20; x < 76; x += 4) fEl(g, x + 2, 27 + (x % 8 ? 1 : 0), 3, 2.5, "#56b034"); fEl(g, 48, 18, 25, 11, "#c87a24"); fR(g, 23, 18, 50, 7, "#d08830"); fEl(g, 46, 16, 19, 7, "#e8a448"); v9Dots(g, 47, 15, 18, 6, 18, ["#fbf0d0"], 102, 2); },
+  fries: function (g) { v9Plate(g, 34, 12); for (var i = 0; i < 16; i++) { var x = 29 + i * 2.4, h = 16 + ((i * 7) % 11); fR(g, x, 30 - h, 3, h + 4, "#f8c838"); fR(g, x, 30 - h, 1, h + 4, "#fbe080"); fR(g, x, 30 - h, 3, 1, "#c88c18"); } v9Tri(g, 27, 26, 69, 26, 62, 48, "#c82820"); v9Tri(g, 27, 26, 62, 48, 34, 48, "#c82820"); fR(g, 28, 26, 40, 3, "#e84840"); fEl(g, 48, 37, 8, 6, "#f8c838"); fEl(g, 48, 37, 4, 3, "#c82820"); v9Ball(g, 73, 43, 7, 4, "#b81c14"); },
+  kebab: function (g, t) { v9Plate(g, 42, 15); fEl(g, 48, 40, 32, 9, "#f0e4c8"); [28, 36, 44].forEach(function (y, i) { fLine(g, 14, y + 7, 82, y - 1, "#8a8e98"); for (var k = 0; k < 5; k++) { var x = 26 + k * 10, yy = y + 6 - (x - 14) * 8 / 68; fEl(g, x, yy, 5.5, 3.6, "#5a2808"); fEl(g, x - 0.5, yy - 0.5, 4.5, 2.6, "#9a5018"); fR(g, x - 2, yy - 2, 3, 1, "#c87830"); fR(g, x + 1, yy, 2, 2, "#3a1804"); } }); v9Leaf(g, 20, 46); v9Leaf(g, 25, 49); v9Ball(g, 73, 46, 6, 5, "#e03420"); fEl(g, 62, 49, 5, 2.5, "#f4f0e8"); v9Steam(g, 40, 22, t, 2); },
+  shawarma: function (g) { v9Plate(g, 36, 13); [[36, 34, -1], [58, 36, 1]].forEach(function (p) { var x = p[0], y = p[1]; for (var i = -12; i < 14; i++) fEl(g, x + i * p[2] * 0.5, y + i * 0.6, 8, 7, i > 5 ? "#f4f4ec" : "#e0b068"); fEl(g, x - 6 * p[2], y - 8, 9, 6, "#c8924a"); fEl(g, x - 6 * p[2], y - 8, 7, 4, "#8a4a14"); v9Dots(g, x - 6 * p[2], y - 8, 6, 3, 22, ["#c87428", "#f4f0e0", "#4a9a30", "#e05038"], x, 2); [2, 6].forEach(function (k) { fLine(g, x + k * p[2] - 6, y + k * 0.7 - 5, x + k * p[2] + 4, y + k * 0.7 + 3, "#b07c34"); }); }); v9Dots(g, 76, 46, 4, 3, 8, ["#4a7a20", "#8ab040"], 111, 3); },
+  falafel: function (g) { v9Plate(g, 40, 15); [[30, 38], [44, 42], [58, 39], [37, 30], [52, 30]].forEach(function (p) { v9Ball(g, p[0], p[1], 8, 7, "#9a5c14"); v9Dots(g, p[0], p[1], 6, 5, 12, ["#c8862c", "#6a3c08"], p[0] * 3); }); fEl(g, 67, 33, 8, 7, "#7a4408"); fEl(g, 67, 33, 6, 5, "#6a9a30"); v9Dots(g, 67, 33, 5, 4, 14, ["#98c050", "#3a6a18"], 121); fEl(g, 72, 46, 9, 5, "#3a6ab0"); fEl(g, 72, 45, 7, 3, "#e8d8a8"); v9Leaf(g, 20, 44); v9Ball(g, 22, 36, 5, 5, "#e03420"); },
+  hummus: function (g) { v9Bowl(g, "#a8501c", "#e8d098"); fEl(g, 48, 27, 25, 8, "#e8d098"); [[20, 6, "#f4e0ac"], [14, 4, "#d8bc7c"], [8, 2.6, "#f4e0ac"]].forEach(function (s) { fEl(g, 48, 27, s[0], s[1], s[2]); }); fEl(g, 48, 27, 7, 2.4, "#c8b020"); fR(g, 45, 26, 3, 1, "#fbe870"); [[41, 22], [48, 21], [55, 23]].forEach(function (p) { v9Ball(g, p[0], p[1], 3, 3, "#e8c478"); }); v9Dots(g, 34, 28, 7, 3, 12, ["#c83818"], 131); v9Dots(g, 63, 28, 7, 3, 12, ["#c83818"], 132); v9Leaf(g, 56, 30); },
+  friedeggs: function (g, t) { fEl(g, 43, 45, 32, 12, "rgba(0,0,0,0.22)"); fEl(g, 42, 38, 32, 17, "#1c1c22"); fEl(g, 42, 37, 29, 14, "#3a3a44"); fR(g, 72, 33, 22, 6, "#1c1c22"); fR(g, 88, 34, 6, 4, "#5a3418"); [[31, 34], [52, 41]].forEach(function (p) { fEl(g, p[0], p[1], 13, 8, "#f8f4e4"); fEl(g, p[0] + 5, p[1] + 3, 7, 4, "#f8f4e4"); fEl(g, p[0] - 1, p[1] - 1, 6, 4.5, "#e89810"); fEl(g, p[0] - 1, p[1] - 1.5, 5, 3.5, "#fcc020"); fR(g, p[0] - 3, p[1] - 3, 2, 1, "#fff0a0"); }); v9Dots(g, 42, 37, 24, 11, 26, ["#1c1c22", "#c8a870"], 141); v9Steam(g, 34, 24, t, 2); },
+  shakshuka: function (g, t) { fEl(g, 43, 45, 33, 13, "rgba(0,0,0,0.22)"); fEl(g, 42, 38, 33, 18, "#1c1c22"); fEl(g, 42, 37, 30, 15, "#b82a10"); fR(g, 73, 33, 21, 6, "#1c1c22"); v9Dots(g, 42, 37, 28, 13, 60, ["#e04820", "#8a1808", "#f07030"], 151, 2); [[30, 32], [52, 34], [41, 44]].forEach(function (p) { fEl(g, p[0], p[1], 8, 5, "#f8f4e4"); fEl(g, p[0], p[1], 3.6, 2.8, "#fcb818"); fR(g, p[0] - 1, p[1] - 2, 2, 1, "#fff0a0"); }); [[22, 40], [56, 43], [46, 27], [62, 35]].forEach(function (p) { v9Leaf(g, p[0], p[1]); }); v9Steam(g, 34, 24, t, 3); },
+  grillfish: function (g) { v9Plate(g, 44, 16); fEl(g, 44, 37, 27, 11, "#8a4c14"); fEl(g, 43, 36, 26, 9, "#d8902c"); v9Tri(g, 68, 37, 84, 27, 84, 47, "#a86418"); fEl(g, 23, 34, 3, 3, "#fbf4e0"); fR(g, 22, 34, 2, 2, "#201008"); [32, 40, 48, 56].forEach(function (x) { fLine(g, x, 29, x + 6, 44, "#5a2c08"); }); v9Slice(g, 36, 34, 6, "#f0c820", "#fdf0a0"); v9Slice(g, 52, 36, 6, "#f0c820", "#fdf0a0"); v9Leaf(g, 24, 46); v9Leaf(g, 62, 47); v9Leaf(g, 29, 49); },
+  cookies: function (g) { v9Plate(g, 40, 14); [[31, 37], [62, 38], [47, 29]].forEach(function (p) { fEl(g, p[0], p[1] + 2, 14, 9, "#8a5414"); fEl(g, p[0], p[1], 14, 9, "#d8983c"); fEl(g, p[0] - 2, p[1] - 2, 9, 5, "#e8ae54"); [[-6, -2], [2, -4], [6, 1], [-2, 3], [-8, 2], [3, 1]].forEach(function (q) { fR(g, p[0] + q[0], p[1] + q[1], 3, 2, "#3a1c08"); fR(g, p[0] + q[0], p[1] + q[1], 1, 1, "#6a3c18"); }); }); },
+  donuts: function (g) { v9Plate(g, 42, 15); [[29, 38, "#f070a0"], [64, 39, "#5a2c10"], [47, 29, "#fbf0d8"]].forEach(function (p) { fEl(g, p[0], p[1] + 2, 15, 10, "#a86414"); fEl(g, p[0], p[1], 15, 10, "#e8a848"); fEl(g, p[0], p[1] - 1, 13, 8, p[2]); fEl(g, p[0], p[1] - 1, 4, 2.6, "#a86414"); fEl(g, p[0], p[1], 3, 1.6, "#e9edf1"); v9Dots(g, p[0], p[1] - 3, 10, 4, 18, ["#e03440", "#3aa850", "#3a68d8", "#f8d030"], p[0] * 5, 2); }); },
+  icecream: function (g) { fEl(g, 49, 54, 18, 4, "rgba(0,0,0,0.22)"); fEl(g, 48, 53, 15, 4, "#b8d0dc"); fR(g, 46, 44, 4, 9, "#b8d0dc"); v9Tri(g, 24, 28, 72, 28, 48, 46, "#cfe4ee"); v9Tri(g, 28, 30, 68, 30, 48, 44, "#e8f4fa"); [[36, 27], [60, 27], [48, 18]].forEach(function (p) { v9Ball(g, p[0], p[1], 12, 11, "#f4a0b8"); v9Dots(g, p[0], p[1], 8, 7, 9, ["#d8405c"], p[0], 2); }); v9Ball(g, 48, 8, 5, 5, "#d82030"); v9Leaf(g, 52, 4); fR(g, 62, 6, 4, 18, "#d8a050"); fR(g, 62, 6, 1, 18, "#f0c880"); },
+  bananamilk: function (g) { fEl(g, 49, 55, 18, 4, "rgba(0,0,0,0.22)"); for (var y = 12; y < 54; y++) { var w = 17 - Math.floor((y - 12) / 9); fR(g, 48 - w, y, w * 2, 1, "#b8d8e8"); fR(g, 48 - w + 2, y, w * 2 - 4, 1, y < 18 ? "#fbf6dc" : "#f8e690"); } fEl(g, 48, 12, 17, 3, "#e8f4fa"); fEl(g, 48, 13, 15, 2, "#fbf6dc"); fR(g, 36, 18, 2, 30, "#ffffff"); fLine(g, 54, 34, 66, 2, "#e03440"); fLine(g, 55, 34, 67, 2, "#e03440"); fLine(g, 56, 34, 68, 2, "#ffffff"); v9Slice(g, 33, 13, 7, "#d8b020", "#fdf0b0"); v9Dots(g, 48, 24, 10, 6, 10, ["#e8cc60"], 161); },
+  fruitsalad: function (g) { v9Bowl(g, "#b8d8e8", "#e8a038"); var r = mul(171), C = ["#e03420", "#f89018", "#f8d830", "#d82050", "#58b038", "#fbf4e0", "#8a3aa8"]; for (var i = 0; i < 44; i++) { var x = 26 + r() * 42, y = 17 + r() * 15 + Math.abs(x - 48) * 0.18; v9Box(g, x, y, 7, 6, C[i % C.length]); fR(g, x + 1, y + 1, 2, 2, "rgba(255,255,255,0.55)"); } v9Leaf(g, 46, 17); v9Leaf(g, 51, 15); },
+  basbousa: function (g) { fEl(g, 49, 45, 42, 15, "rgba(0,0,0,0.22)"); fR(g, 10, 20, 76, 30, "#8a8e98"); fR(g, 12, 22, 72, 26, "#c8ccd4"); fR(g, 14, 24, 68, 22, "#e8a030"); v9Dots(g, 48, 35, 32, 10, 120, ["#f8bc50", "#c87c14"], 181); for (var x = -10; x < 80; x += 14) { fLine(g, Math.max(14, 14 + x), 24, Math.min(81, 36 + x), 45, "#a86408"); fLine(g, Math.min(81, 36 + x), 24, Math.max(14, 14 + x), 45, "#a86408"); } for (var i = 0; i < 4; i++) for (var j = 0; j < 2; j++) { fEl(g, 25 + i * 15, 29 + j * 11, 3, 2, "#f4e4c0"); fR(g, 24 + i * 15, 29 + j * 11, 3, 1, "#c8a060"); } },
+  kunafa: function (g, t) { v9Plate(g, 42, 17, "#c8a040"); fEl(g, 48, 39, 33, 14, "#a85808"); fEl(g, 48, 36, 33, 13, "#f08c18"); var r = mul(191); for (var i = 0; i < 130; i++) { var a = r() * 6.283, q = Math.sqrt(r()); fR(g, 48 + Math.cos(a) * 31 * q, 36 + Math.sin(a) * 12 * q, 3, 1, i % 2 ? "#ffb840" : "#c86808"); } fEl(g, 48, 34, 12, 5, "#5a9a28"); v9Dots(g, 48, 34, 11, 4, 36, ["#8ac840", "#3a6a14"], 192); fLine(g, 48, 36, 74, 46, "#a85808"); fLine(g, 48, 36, 68, 27, "#a85808"); v9Steam(g, 34, 22, t, 2); },
+  luqaimat: function (g) { v9Plate(g, 36, 14); var P = [[34, 41], [46, 43], [58, 41], [28, 36], [40, 35], [52, 35], [64, 36], [34, 29], [46, 28], [58, 29], [40, 22], [52, 22], [46, 16]]; P.forEach(function (p) { v9Ball(g, p[0], p[1], 7, 6, "#d8901c"); fR(g, p[0] - 4, p[1] - 4, 3, 2, "#fbd060"); }); for (var x = 34; x < 62; x += 7) fLine(g, x, 14 + Math.abs(x - 46) * 0.7, x + 4, 30 + Math.abs(x - 46) * 0.5, "rgba(122,56,4,0.85)"); v9Dots(g, 46, 28, 18, 10, 14, ["#fbf0cc"], 201); },
+  ricepudding: function (g) { fEl(g, 50, 51, 38, 6, "rgba(0,0,0,0.22)"); [29, 67].forEach(function (x, k) { for (var y = 28; y < 50; y++) { var w = 17 - Math.floor((y - 28) / 5); fR(g, x - w, y, w * 2, 1, "#c8dce8"); fR(g, x - w + 2, y, w * 2 - 4, 1, "#fbf6e8"); } fEl(g, x, 28, 17, 5, "#e8f4fa"); fEl(g, x, 28, 15, 4, "#fbf6e8"); v9Dots(g, x, 28, 11, 3, 34, ["#a8581c", "#c87830"], 211 + k); v9Dots(g, x, 38, 10, 7, 22, ["#e8dcc0"], 213 + k, 2); }); fR(g, 24, 24, 12, 2, "#8a4414"); },
+  lemonade: function (g) { fEl(g, 49, 55, 20, 4, "rgba(0,0,0,0.22)"); for (var y = 14; y < 54; y++) { var w = 18 - Math.floor((y - 14) / 8); fR(g, 48 - w, y, w * 2, 1, "#a8d0e4"); fR(g, 48 - w + 2, y, w * 2 - 4, 1, y < 19 ? "#e8f4fa" : "#e8ec80"); } [[38, 26], [50, 34], [42, 42]].forEach(function (p) { fR(g, p[0], p[1], 9, 9, "rgba(255,255,255,0.6)"); fR(g, p[0] + 1, p[1] + 1, 3, 1, "#ffffff"); }); fLine(g, 52, 40, 64, 3, "#3aa850"); fLine(g, 53, 40, 65, 3, "#3aa850"); v9Slice(g, 31, 15, 9, "#f0c820", "#fdf0a0"); [[55, 18], [60, 14], [50, 15]].forEach(function (p) { fEl(g, p[0], p[1], 4, 3, "#1e8a54"); fR(g, p[0] - 2, p[1], 5, 1, "#8ae0a8"); }); },
+  dateballs: function (g) { v9Plate(g, 38, 14); [[31, 40], [48, 43], [65, 39], [39, 31], [56, 31], [47, 22]].forEach(function (p, i) { v9Ball(g, p[0], p[1], 8, 7, "#5a2c10"); v9Dots(g, p[0], p[1], 6, 5, 14, i % 2 ? ["#fbf0cc"] : ["#f8f4ea", "#c8a860"], p[0] * 9); }); fEl(g, 77, 46, 6, 3.5, "#4a2008"); fEl(g, 19, 46, 6, 3.5, "#4a2008"); },
+  loaf: function (g, t) { fEl(g, 50, 49, 42, 8, "rgba(0,0,0,0.22)"); fR(g, 8, 40, 80, 9, "#a8743c"); fR(g, 8, 40, 80, 2, "#c8945a"); fEl(g, 38, 32, 26, 15, "#8a4c10"); fEl(g, 38, 30, 25, 14, "#c87c24"); fEl(g, 34, 26, 17, 8, "#dc9438"); [22, 34, 46].forEach(function (x) { fLine(g, x, 34, x + 10, 20, "#f8dca0"); fLine(g, x + 1, 34, x + 11, 20, "#f8dca0"); fLine(g, x + 2, 34, x + 12, 20, "#8a4c10"); }); [68, 77].forEach(function (x) { fEl(g, x, 34, 7, 10, "#a86418"); fEl(g, x, 34, 5, 8, "#f8e4b8"); v9Dots(g, x, 34, 3, 6, 8, ["#e8cc90"], x); }); v9Steam(g, 28, 16, t, 3); }
+};
+
+// ---------------- (4) ثلاثون وصفة: [الاسم، الخلفية، المكونات، الخطوات، رسمة الطبق] ----------------
+// الخطوات: s تحريك بالقدر، m خفق بالوعاء، c تقطيع، o فرن، p مقلاة، h المذيع يشرح
+var V9REC = [
+ ["الشوكولاتة الساخنة", 0, "cup:كوبًا بسعة 250 مل|milk:كوب حليب|choco:لوح شوكولاتة|sugar:ملعقة سكر|marsh:حبات المارشميلو", "s:نسخّن الحليب على نار هادئة دون أن يغلي.|s:نضيف قطع الشوكولاتة ونحرّك حتى تذوب تمامًا.|h:نصبّه في الكوب ونزيّنه بالمارشميلو.", "hotchoc"],
+ ["الدجاج المشوي", 3, "chicken:دجاجة كاملة|oil:ملعقتي زيت زيتون|lemon:ليمونتين|garlic:أربعة فصوص ثوم|spice:ملعقة بهارات", "m:نخلط الزيت والليمون والثوم والبهارات.|h:ندهن الدجاجة من الداخل والخارج ونتركها ساعة.|o:نشويها في الفرن ساعة حتى تتحمّر.", "chicken"],
+ ["البيتزا بالخضار", 1, "flour:كوبين من الطحين|yeast:ملعقة خميرة|water:كوب ماء دافئ|sauce:صلصة طماطم|cheese:جبنة مبشورة|pepper:فلفل أخضر|mushroom:حبات فطر|olive:زيتون", "m:نعجن الطحين مع الخميرة والماء ونتركه يختمر.|h:نفرد العجين ونضع الصلصة والجبنة والخضار.|o:نخبزها في فرن حار ربع ساعة.", "pizza"],
+ ["كيك الشوكولاتة", 0, "flour:كوبين من الطحين|egg:ثلاث بيضات|sugar:كوب سكر|cocoa:نصف كوب كاكاو|milk:كوب حليب|oil:نصف كوب زيت", "m:نخفق البيض مع السكر حتى يصبح فاتحًا.|m:نضيف الحليب والزيت ثم الطحين والكاكاو.|o:نخبزه نصف ساعة ولا نفتح الفرن مبكرًا.", "choccake"],
+ ["فطائر البانكيك", 2, "flour:كوب طحين|egg:بيضة واحدة|milk:كوب حليب|sugar:ملعقة سكر|butter:قطعة زبدة|honey:عسل للتزيين", "m:نخلط المكونات حتى يختفي التكتل.|p:نصب مغرفة في مقلاة دافئة وننتظر الفقاعات.|h:نقلبها ثم نرصّها ونسكب العسل.", "pancake"],
+ ["شوربة العدس", 1, "lentil:كوب عدس أحمر|onion:بصلة|carrot:جزرة|water:أربعة أكواب ماء|spice:كمون وملح|lemon:ليمونة", "c:نقطّع البصل والجزر قطعًا صغيرة.|s:نطبخ العدس مع الخضار حتى يلين.|h:نهرسها ونقدّمها مع عصرة ليمون.", "soup"],
+ ["سلطة الفتوش", 3, "lettuce:خسة|tomato:حبتي طماطم|cucumber:حبتي خيار|bread:خبزًا محمصًا|sumac:ملعقة سماق|oil:زيت زيتون", "c:نقطّع الخضار قطعًا متوسطة.|h:نحمّص الخبز ونكسّره.|m:نضيف السماق والزيت ونقلّب بلطف.", "fattoush"],
+ ["الكبسة بالدجاج", 0, "rice:ثلاثة أكواب أرز|chicken:دجاجة مقطّعة|tomato:حبتي طماطم|onion:بصلة|spice:بهارات الكبسة|nuts:لوزًا للتزيين", "p:نقلّي البصل والدجاج مع البهارات.|s:نضيف الطماطم والماء ونتركه ينضج.|h:نضيف الأرز المغسول ونغطي القدر.", "kabsa"],
+ ["المعكرونة بالصلصة الحمراء", 2, "pasta:علبة معكرونة|tomato:ثلاث حبات طماطم|garlic:فصّين ثوم|oil:زيت زيتون|basil:أوراق ريحان|cheese:جبنة مبشورة", "s:نسلق المعكرونة في ماء مملّح.|p:نقلّي الثوم ثم نضيف الطماطم المهروسة.|h:نخلط المعكرونة بالصلصة ونرشّ الجبنة.", "pasta"],
+ ["البرجر المنزلي", 1, "bun:خبز البرجر|meat:لحمًا مفرومًا|cheese:شريحة جبنة|lettuce:ورق خس|tomato:شرائح طماطم", "m:نعجن اللحم بالملح والفلفل ونشكّله أقراصًا.|p:نقلّيها على النار حتى تنضج من الوجهين.|h:نركّب البرجر طبقة فوق طبقة.", "burger"],
+ ["البطاطس المقلية", 3, "potato:أربع حبات بطاطس|oil:زيتًا للقلي|salt:ملحًا|water:ماءً باردًا", "c:نقطّع البطاطس أصابع متساوية.|h:ننقعها في الماء البارد ثم نجفّفها جيدًا.|p:نقليها في زيت حار حتى تصبح ذهبية.", "fries"],
+ ["الكباب المشوي", 2, "meat:نصف كيلو لحم مفروم|onion:بصلة|parsley:حزمة بقدونس|spice:بهارات مشكلة|salt:ملحًا", "c:نفرم البصل والبقدونس ناعمًا.|m:نعجنها مع اللحم والبهارات ونتركها في البرّاد.|h:نشكّلها على الأسياخ ونشويها على الفحم.", "kebab"],
+ ["الشاورما", 1, "chicken:صدور دجاج|yogurt:علبة لبن|spice:بهارات الشاورما|bread:خبزًا رقيقًا|pickle:مخلل|garlic:ثومية", "m:ننقع الدجاج في اللبن والبهارات ساعتين.|p:نطبخه على نار قوية حتى يتحمّر.|h:نلفّه بالخبز مع المخلل والثومية.", "shawarma"],
+ ["الفلافل", 3, "chickpea:كوبين من الحمص المنقوع|parsley:بقدونس|onion:بصلة|garlic:ثلاثة فصوص ثوم|spice:كمون وكزبرة|oil:زيتًا للقلي", "m:نطحن الحمص مع الخضرة والبهارات.|h:نشكّل أقراصًا صغيرة دون أن نضغطها كثيرًا.|p:نقليها حتى تتحمّر وتبقى خضراء من الداخل.", "falafel"],
+ ["الحمص بالطحينة", 1, "chickpea:حمصًا مسلوقًا|tahini:نصف كوب طحينة|lemon:ليمونة|garlic:فص ثوم|oil:زيت زيتون|salt:ملحًا", "m:نهرس الحمص وهو ساخن حتى ينعم.|m:نضيف الطحينة والليمون والثوم.|h:نفرده في الصحن ونسكب الزيت في الوسط.", "hummus"],
+ ["البيض المقلي", 0, "egg:بيضتين|butter:قطعة زبدة|salt:رشة ملح|spice:رشة فلفل أسود", "p:نذيب الزبدة على نار متوسطة.|p:نكسر البيض بهدوء حتى لا ينفجر الصفار.|h:نغطي المقلاة دقيقتين ثم نقدّمه.", "friedeggs"],
+ ["الشكشوكة", 1, "egg:ثلاث بيضات|tomato:ثلاث حبات طماطم|onion:بصلة|pepper:فلفل أخضر|oil:زيت زيتون|spice:بهارات", "c:نقطّع البصل والفلفل والطماطم.|p:نطبخ الخضار حتى تصير صلصة.|p:نصنع فجوات ونكسر فيها البيض.", "shakshuka"],
+ ["السمك المشوي", 2, "fish:سمكتين منظفتين|lemon:ليمونتين|garlic:ثومًا مهروسًا|parsley:بقدونس|oil:زيت زيتون|salt:ملحًا", "c:نشقّ السمكة شقوقًا خفيفة.|h:ندهنها بالثوم والليمون والزيت.|o:نشويها عشرين دقيقة حتى تتحمّر.", "grillfish"],
+ ["بسكويت قطع الشوكولاتة", 0, "flour:كوبين من الطحين|butter:قالب زبدة|sugar:كوب سكر|egg:بيضة|choco:قطع شوكولاتة|vanilla:فانيلا", "m:نخفق الزبدة مع السكر ثم البيضة.|h:نضيف الطحين والشوكولاتة ونكوّر العجين.|o:نخبزه اثنتي عشرة دقيقة حتى تتحمّر أطرافه.", "cookies"],
+ ["الدونات", 3, "flour:ثلاثة أكواب طحين|yeast:ملعقة خميرة|milk:كوب حليب دافئ|sugar:سكرًا|egg:بيضة|choco:شوكولاتة للتغطية", "m:نعجن ونترك العجين حتى يتضاعف.|p:نقطّعه حلقات ونقليه على نار هادئة.|h:نغمس الحلقات في التغطية ونرشّ الملبّس.", "donuts"],
+ ["مثلجات الفراولة", 2, "cream:علبة قشطة للخفق|strawberry:كوبين من الفراولة|sugar:نصف كوب سكر|vanilla:فانيلا", "m:نهرس الفراولة مع السكر.|m:نخفق القشطة ثم نضيف إليها الفراولة.|h:نضعها في المجمّد ست ساعات.", "icecream"],
+ ["عصير الموز بالحليب", 0, "banana:ثلاث موزات|milk:كوبين حليب|honey:ملعقة عسل|ice:مكعبات ثلج", "c:نقشّر الموز ونقطّعه.|m:نضرب الجميع في الخلاط دقيقة.|h:نصبّه ونقدّمه باردًا.", "bananamilk"],
+ ["سلطة الفواكه", 3, "apple:تفاحتين|orange:برتقالتين|banana:موزتين|strawberry:حبات فراولة|honey:ملعقة عسل|lemon:عصرة ليمون", "c:نقطّع الفواكه مكعبات صغيرة.|h:نعصر الليمون حتى لا يسمرّ التفاح.|m:نضيف العسل ونقلّب بلطف.", "fruitsalad"],
+ ["البسبوسة", 1, "semolina:كوبين سميد|yogurt:كوب لبن|sugar:كوب سكر|butter:نصف كوب زبدة|nuts:لوزًا|syrup:قَطْرًا", "m:نخلط السميد مع السكر والزبدة واللبن.|h:نفردها في الصينية ونقطّعها ونزيّنها.|o:نخبزها ثم نسقيها بالقَطْر البارد.", "basbousa"],
+ ["الكنافة", 0, "kunafa:نصف كيلو كنافة|butter:كوب زبدة ذائبة|cheese:جبنة حلوة|syrup:قَطْرًا|nuts:فستقًا مطحونًا", "m:نفتّت الكنافة ونخلطها بالزبدة.|h:نضع طبقة ثم الجبنة ثم طبقة ثانية.|o:نخبزها حتى تحمرّ ونقلبها ونسقيها.", "kunafa"],
+ ["اللقيمات", 2, "flour:كوبين من الطحين|yeast:ملعقة خميرة|water:كوب ونصف ماء دافئ|oil:زيتًا للقلي|syrup:دبس التمر|sesame:سمسمًا", "m:نخلط العجينة السائلة ونتركها ساعة.|p:نسقط كرات صغيرة في الزيت الحار.|h:نسكب عليها الدبس ونرشّ السمسم.", "luqaimat"],
+ ["الأرز بالحليب", 3, "rice:نصف كوب أرز|milk:أربعة أكواب حليب|sugar:نصف كوب سكر|cinnamon:قرفة|water:كوب ماء", "s:نسلق الأرز في الماء حتى يلين.|s:نضيف الحليب والسكر ونحرّك حتى يثخن.|h:نوزّعه في الأكواب ونرشّ القرفة.", "ricepudding"],
+ ["الليمون بالنعناع", 1, "lemon:أربع ليمونات|mint:حزمة نعناع|sugar:ثلاث ملاعق سكر|water:لترًا من الماء|ice:ثلجًا", "c:نعصر الليمون ونزيل البذور.|m:نخلطه مع النعناع والسكر والماء.|h:نصفّيه ونقدّمه مع الثلج.", "lemonade"],
+ ["كرات التمر", 2, "dates:كوبين من التمر|biscuit:بسكويتًا مطحونًا|butter:ملعقة زبدة|sesame:سمسمًا محمصًا", "c:ننزع النوى ونهرس التمر.|m:نعجنه مع الزبدة والبسكويت.|h:نكوّره ونمرّغه في السمسم.", "dateballs"],
+ ["الخبز المنزلي", 0, "flour:أربعة أكواب طحين|yeast:ملعقة خميرة|water:ماءً دافئًا|salt:ملعقة ملح|oil:ملعقتي زيت", "m:نعجن عشر دقائق حتى يصير العجين أملس.|h:نغطيه بمنشفة ونتركه يختمر ساعة.|o:نخبزه حتى يصير وجهه ذهبيًا.", "loaf"]
+];
+// ---------------- (5) أقمشة وخيوط: [الاسم، المعلومة، أين يُشترى في كاليدور، النقشة] ----------------
+var V9FAB = [
+ ["القطن", "خفيف ويمتص العرق ولا يزعج البشرة، وهو الأفضل لملابس الأطفال.", "يباع بالمتر في محل «دار النسيج» بسوق كاليدور القديم.", "cotton"],
+ ["الكتان", "يبرّد الجسم في الصيف، ويزداد نعومة مع كل غسلة.", "تجدونه في سوق الميناء بكاليدور.", "linen"],
+ ["الحرير", "ناعم ولامع، ويحتاج إلى غسل يدوي بماء بارد.", "أجوده في متجر «خيوط الشرق» قرب جسر الحديد من جهة كاليدور.", "silk"],
+ ["الصوف", "يحفظ الدفء في الشتاء، والماء الساخن يقلّصه.", "محل العم نعمان في حي الصاغة بكاليدور يبيعه لفّات.", "wool"],
+ ["المخمل", "كثيف الملمس ويعطي الثياب فخامة، ويُقص باتجاه واحد.", "الطابق الثاني من مركز كاليدور التجاري.", "velvet"],
+ ["الشيفون", "شفاف وخفيف، يصلح للأوشحة وأكمام الصيف.", "محل «وردة» في شارع النخيل بكاليدور.", "chiffon"],
+ ["الجينز", "قوي ومتين، ويحتاج إلى إبرة سميكة وخيط متين.", "سوق الأقمشة بالجملة خلف محطة الحافلة رقم 9 في كاليدور.", "denim"],
+ ["الساتان", "له وجه لامع وآخر مطفي، وينزلق عند القص فثبّتوه بالدبابيس.", "في «دار النسيج» بكاليدور.", "satin"],
+ ["الفليس", "دافئ وخفيف، ولا تتنسّل أطرافه عند القص.", "متجر «المغامر» للملابس الشتوية في كاليدور.", "fleece"],
+ ["التويل", "خطوطه مائلة ولا يتجعد بسرعة، ممتاز للبناطيل.", "تجدونه في سوق الميناء بكاليدور.", "twill"]
+];
+var V9THR = [
+ ["خيط القطن", "يناسب الأقمشة القطنية ويتحمل المكواة الساخنة.", "العقدة البسيطة: لفّتان حول الإبرة ثم نسحب بهدوء.", "knot"],
+ ["خيط البوليستر", "قوي ومرن ولا ينقطع بسهولة.", "غرزة الرجوع هي الأمتن لخياطة الجوانب.", "back"],
+ ["خيط الحرير", "رفيع ولامع للأقمشة الرقيقة.", "العقدة الفرنسية تزيّن أطراف الأوشحة.", "french"],
+ ["خيط التطريز", "ستة خيوط رفيعة يمكن فصلها حسب السماكة المطلوبة.", "غرزة السلسلة ترسم حدود الرسمة بشكل جميل.", "chain"],
+ ["الخيط المشمّع", "يقاوم الماء ويصلح للجلد والأحذية.", "غرزة السرج تُخاط بإبرتين متقابلتين.", "saddle"],
+ ["خيط الكروشيه", "سميك ودافئ للقبعات والأغطية.", "غرزة السلسلة هي بداية كل قطعة كروشيه.", "chain"],
+ ["خيط الأزرار", "مضاعف وسميك حتى لا يفلت الزر.", "نلفّ تحت الزر ثلاث لفّات ثم نعقد من الخلف.", "button"],
+ ["خيط التسريج", "رخو ومؤقت، نزيله بعد الخياطة.", "غرزة السراجة طويلة ومتباعدة لتثبيت القطع.", "baste"]
+];
+var V9SEWP = [
+  { n: "أم سلمى", skin: "#d8a078", hair: "#7a3a8a", style: "hijab", top: "#8a4a9a", v: 215 },
+  { n: "العم فارس", skin: "#c88c64", hair: "#8a8a90", style: "short", top: "#3a5a4a", glasses: 1, beard: 1, v: 108 },
+  { n: "الآنسة دانة", skin: "#e8b890", hair: "#5a3018", style: "curly", top: "#e8b830", v: 265 }
+];
+// ---------------- (6) الحيوانات: [الاسم، الرسمة، البيئة، معلومات] ----------------
+var V9ANM = [
+ ["الأسد", "lion", "savanna", ["ينام الأسد قرابة عشرين ساعة في اليوم.", "زئيره يُسمع على بعد ثمانية كيلومترات.", "اللبؤات هنّ من يقمن بأغلب الصيد."]],
+ ["الجمل", "camel", "desert", ["يخزّن الجمل الدهن في سنامه لا الماء.", "يستطيع أن يشرب مئة لتر في دقائق.", "رموشه الطويلة تحمي عينيه من الرمل."]],
+ ["البطريق", "penguin", "ice", ["البطريق طائر لا يطير لكنه سبّاح ماهر.", "يتجمّع في دوائر ليتدفأ من البرد.", "يحضن الأب البيضة فوق قدميه."]],
+ ["الدلفين", "dolphin", "sea", ["ينام الدلفين بنصف دماغه والنصف الآخر يقظ.", "يتعرف على رفاقه بصفير خاص لكل واحد.", "يقفز عاليًا فوق الأمواج."]],
+ ["البومة", "owl", "night", ["تدير البومة رأسها أكثر من نصف دورة.", "طيرانها صامت لا تسمعه فرائسها.", "ترى جيدًا في الضوء الخافت."]],
+ ["السلحفاة البحرية", "turtle", "beach", ["تعود إلى الشاطئ الذي وُلدت فيه لتضع بيضها.", "تعيش عشرات السنين.", "صغارها تتجه نحو لمعان البحر."]],
+ ["الفيل", "elephant", "savanna", ["خرطوم الفيل يحمل أكثر من أربعين ألف عضلة.", "يتذكر أماكن الماء لسنوات.", "يرشّ نفسه بالطين ليحمي جلده."]],
+ ["الزرافة", "giraffe", "savanna", ["رقبة الزرافة فيها سبع فقرات كرقبة الإنسان.", "لسانها طويل داكن يلتف حول الأغصان.", "تنام ساعات قليلة وهي واقفة غالبًا."]],
+ ["ثعلب الثلج", "fox", "ice", ["يتغير لون فروه بين الصيف والشتاء.", "يسمع الفأر وهو تحت الثلج ثم يقفز عليه.", "يلف ذيله حوله كالبطانية."]],
+ ["الأخطبوط", "octopus", "sea", ["للأخطبوط ثلاثة قلوب ودمه أزرق.", "يغيّر لونه ليختفي بين الصخور.", "يمر من فتحة صغيرة لأنه بلا عظام."]]
+];
+var V9GAR = [
+ ["تجهيز التربة", "نقلب التربة ونزيل الحجارة ثم نخلطها بالسماد البلدي.", "soil"],
+ ["بذر البذور", "نضع البذرة على عمق ضعف حجمها ونغطيها بلطف.", "seed"],
+ ["الري", "نسقي صباحًا أو عند الغروب حتى لا يتبخر الماء.", "water"],
+ ["البادرة", "تظهر أول ورقتين بعد أيام، فلا تغرقوها بالماء.", "sprout"],
+ ["الشمس", "الطماطم تحتاج ست ساعات من الشمس على الأقل.", "grow"],
+ ["الآفات", "نرشّ ماء الصابون الخفيف على حشرات المنّ.", "bugs"],
+ ["الحصاد", "نقطف الثمرة حين يكتمل لونها وتلين قليلًا.", "harvest"],
+ ["أدوات البستاني", "المجرفة الصغيرة والشوكة ومرشّ الماء والقفازات.", "tools"]
+];
+var V9PAINT = [
+ ["منظر الغروب", "sunset", ["نبدأ بالسماء من الأعلى إلى الأسفل بضربات عريضة.", "نرسم الشمس نصف دائرة فوق خط البحر.", "نضيف انعكاس الضوء على الماء بخطوط قصيرة."]],
+ ["البيت الريفي", "house", ["نرسم مربع البيت ثم مثلث السقف.", "نلوّن الحديقة بطبقة خضراء ثم نضيف العشب.", "النوافذ الصفراء تعطي البيت دفئًا."]],
+ ["باقة الزهور", "flowers", ["نرسم المزهرية أولًا في أسفل اللوحة.", "السيقان خطوط رفيعة بدرجتين من الأخضر.", "نوزّع الزهور بأحجام مختلفة حتى تبدو طبيعية."]],
+ ["جسر الحديد", "bridge", ["السماء الرمادية أولًا ثم نهر الطين البني.", "نرسم أقواس الجسر بخط غامق ثابت.", "أبراج كاليدور في الخلف بلون باهت لتبدو بعيدة."]]
+];
+var V9CIN = [
+  ["train", "كان مساءً ضبابيًا حين وصل القطار الأخير إلى البلدة."],
+  ["walk", "نزل منه رجل يحمل قبعته وحقيبة صغيرة."],
+  ["walk", "قال في نفسه: عشرون عامًا ولم يتغير هذا الشارع."],
+  ["dog", "تبعه كلب عجوز... كأنه يعرفه."],
+  ["rain", "ثم بدأ المطر، وأضاءت نافذة واحدة في آخر الحي."],
+  ["door", "طرق الباب ثلاث طرقات، كما كان يفعل صغيرًا."],
+  ["moon", "وانفتح الباب... وكانت الحكاية قد بدأت."]
+];
+var V9TOON = [
+  ["balloon", "فستق: بالوني طار! انتظرني يا بالون!"],
+  ["balloon", "زقزوق: أنا أطير، سأمسكه لك!"],
+  ["treasure", "فستق: انظر يا زقزوق! خريطة كنز تحت الشجرة!"],
+  ["treasure", "زقزوق: الكنز... علبة بسكويت كبيرة!"],
+  ["rain", "فستق: المطر ينزل! لا أحب البلل!"],
+  ["rain", "زقزوق: تحت المظلة معي، هيا نغني أغنية المطر."],
+  ["space", "فستق: صنعت صاروخًا من علب الكرتون. إلى القمر!"],
+  ["space", "زقزوق: القمر ليس من الجبن يا فستق، تأكدت بنفسي."],
+  ["picnic", "فستق: من يشاركني الغداء يصير صديقي."],
+  ["picnic", "زقزوق: إذن أنا صديقك مرتين، لأني أكلت مرتين!"]
+];
+var V9DRV = [["سالم", "#d83028"], ["نورا", "#2a6ad8"], ["ماجد", "#e8c020"], ["هاني", "#2a9a48"]];
+
+// ---------------- (7) مشاهد القنوات (كلها على لوحة 96×60) ----------------
+function v9Person(g, x, y, o, t, talk) {
+  var sk = o.skin, top = o.top, hr = o.hair, st = o.style, blink = ((t + x * 0.1) % 3.7) < 0.14;
+  if (st == "long") fR(g, x - 7, y - 31, 14, 18, hr);
+  fR(g, x - 8, y - 17, 16, 2, top); fR(g, x - 10, y - 15, 20, 2, top); fR(g, x - 11, y - 13, 22, 13, top);
+  fR(g, x - 11, y - 13, 3, 13, shade(top, -0.2)); fR(g, x + 8, y - 13, 3, 13, shade(top, -0.2)); fR(g, x - 1, y - 16, 2, 16, shade(top, -0.12));
+  fR(g, x - 2, y - 20, 4, 4, shade(sk, -0.14));
+  if (st == "hijab") { fEl(g, x, y - 26, 9, 9, hr); fR(g, x - 9, y - 26, 18, 8, hr); fR(g, x - 11, y - 18, 22, 3, hr); }
+  fEl(g, x, y - 26, 6, 7, sk);
+  if (st == "short") { fR(g, x - 5, y - 34, 10, 2, hr); fR(g, x - 6, y - 32, 12, 2, hr); fR(g, x - 7, y - 30, 2, 4, hr); fR(g, x + 5, y - 30, 2, 4, hr); }
+  else if (st == "curly") { [[-6, -31], [-3, -34], [1, -34], [5, -32], [-7, -27], [6, -27], [-1, -35]].forEach(function (p) { fEl(g, x + p[0], y + p[1], 3, 3, hr); }); }
+  else if (st == "long") { fR(g, x - 6, y - 33, 12, 4, hr); fR(g, x - 7, y - 30, 2, 8, hr); fR(g, x + 5, y - 30, 2, 8, hr); }
+  else if (st == "hijab") { fR(g, x - 5, y - 33, 10, 2, shade(hr, 0.15)); }
+  if (o.hat) { fR(g, x - 6, y - 36, 12, 4, "#ffffff"); fEl(g, x - 4, y - 39, 4, 4, "#ffffff"); fEl(g, x + 4, y - 39, 4, 4, "#ffffff"); fEl(g, x, y - 41, 4, 4, "#ffffff"); fR(g, x - 6, y - 33, 12, 1, "#d8d8d8"); }
+  if (o.glasses) { fR(g, x - 5, y - 28, 10, 1, "#5a5e6a"); [-5, -1, 0, 4].forEach(function (d) { fR(g, x + d, y - 27, 1, 2, "#5a5e6a"); }); }
+  fR(g, x - 3, y - 27, 2, blink ? 1 : 2, "#23180f"); fR(g, x + 1, y - 27, 2, blink ? 1 : 2, "#23180f");
+  if (o.beard) { fEl(g, x, y - 21, 5, 3, hr); }
+  fR(g, x - 2, y - 22, 4, talk && Math.floor(t * 9) % 2 ? 2 : 1, "#8a2a2a");
+}
+var V9_CHEF = { skin: "#d8a078", hair: "#3a2414", style: "short", top: "#f4f4f0", beard: 1, hat: 1 };
+function v9Kitchen(g, t) {
+  var x, y; fR(g, 0, 0, 96, 60, "#e8dcc4");
+  for (y = 0; y < 40; y += 8) { fR(g, 0, y, 96, 1, "#d8c8a8"); for (x = (y / 8) % 2 ? 4 : 0; x < 96; x += 8) fR(g, x, y, 1, 8, "#d8c8a8"); }
+  fR(g, 64, 4, 28, 18, "#8a5a32"); fR(g, 66, 6, 24, 14, "#9ad0f4"); fR(g, 77, 6, 2, 14, "#8a5a32"); fEl(g, 71, 11, 4, 2, "#ffffff"); fR(g, 66, 17, 24, 3, "#6aa84a");
+  fR(g, 2, 12, 24, 2, "#8a5a32"); [[5, "#c83a2a"], [12, "#e8b830"], [19, "#3a8a4a"]].forEach(function (j) { fR(g, j[0], 5, 5, 7, "#e8f0f4"); fR(g, j[0] + 1, 7, 3, 4, j[1]); fR(g, j[0], 4, 5, 1, "#5a5a62"); });
+}
+function v9Counter(g) { fR(g, 0, 46, 96, 3, "#d8dce4"); fR(g, 0, 49, 96, 11, "#8a5a32"); fR(g, 0, 49, 96, 1, "#5a3a20"); [2, 34, 66].forEach(function (x) { fR(g, x, 51, 28, 8, "#9a6a3e"); fR(g, x + 12, 54, 4, 1, "#d8c8a8"); }); }
+var V9_DC = {};
+function v9DishSmall(g, art, x, y, w, h) {
+  var c = V9_DC[art]; if (!c) { c = V9_DC[art] = v9Cv(96, 60); V9DISH[art](c.getContext("2d"), 0); }
+  g.drawImage(c, 0, 0, 96, 60, x, y, w, h);
+}
+// ---- الطبخ ----
+function v9CookIntro(art) {
+  return function (g, lt, t) {
+    v9Kitchen(g, t); v9Person(g, 30, 50, V9_CHEF, t, true); v9Counter(g);
+    fR(g, 52, 24, 40, 25, "#f4ecd8"); fR(g, 54, 26, 36, 21, "#ffffff"); v9DishSmall(g, art, 54, 25, 36, 22);
+    if (Math.floor(t * 3) % 2) { fR(g, 90, 22, 1, 3, "#f8c830"); fR(g, 89, 23, 3, 1, "#f8c830"); }
+  };
+}
+function v9CookItem(k) {
+  return function (g, lt, t) {
+    fR(g, 0, 0, 96, 60, "#ffffff"); fR(g, 0, 46, 96, 14, "#f2f2ee");
+    var drop = lt < 0.35 ? Math.round((1 - lt / 0.35) * -18) : 0;
+    fEl(g, 48, 52, 20, 3, "rgba(0,0,0,0.14)"); g.drawImage(v9IngCv(k), 0, 0, 24, 24, 24, 4 + drop, 48, 48);
+  };
+}
+function v9CookStep(kind, art, ing) {
+  return function (g, lt, t) {
+    v9Kitchen(g, t); v9Person(g, 22, 50, V9_CHEF, t, true); v9Counter(g);
+    var i, a = t * 4;
+    if (kind == "s") {
+      fR(g, 50, 45, 34, 3, "#2a2a30"); for (i = 0; i < 5; i++) fR(g, 55 + i * 6, 43 - (Math.floor(t * 8 + i) % 2), 3, 3, i % 2 ? "#f87818" : "#4a9af8");
+      fR(g, 52, 28, 30, 15, "#8a8e9a"); fR(g, 52, 28, 30, 3, "#c8ccd6"); fR(g, 48, 31, 4, 3, "#3a3a42"); fR(g, 82, 31, 4, 3, "#3a3a42"); fEl(g, 67, 29, 14, 3, "#b86a2a");
+      var sx = 67 + Math.round(Math.cos(a) * 8), sy = 29 + Math.round(Math.sin(a) * 2); fLine(g, sx, sy, sx + 2, sy - 14, "#a8743c"); fLine(g, sx + 1, sy, sx + 3, sy - 14, "#c8945a"); fLine(g, 32, 40, sx + 1, sy - 9, V9_CHEF.skin); fLine(g, 32, 41, sx + 1, sy - 8, V9_CHEF.top);
+      v9Steam(g, 60, 20, t, 3);
+    } else if (kind == "m") {
+      for (var y = 32; y < 46; y++) { var w = Math.round(18 * Math.sqrt(Math.max(0, 1 - Math.pow((y - 32) / 15, 2)))); fR(g, 66 - w, y, w * 2, 1, y < 34 ? "#8ac4e8" : "#4a86c0"); }
+      fEl(g, 66, 32, 17, 4, "#f4e0ac"); var mx = 66 + Math.round(Math.cos(a * 1.6) * 7); fLine(g, mx, 34, mx + 6, 16, "#c8ccd4"); [-3, 0, 3].forEach(function (d) { fLine(g, mx, 28, mx + d, 34, "#8a8e98"); });
+      fLine(g, 32, 40, mx + 5, 20, V9_CHEF.skin); fLine(g, 32, 41, mx + 5, 21, V9_CHEF.top); v9Dots(g, 66, 30, 14, 3, 10, ["#ffffff"], Math.floor(t * 6));
+    } else if (kind == "c") {
+      fR(g, 44, 40, 46, 7, "#c8945a"); fR(g, 44, 40, 46, 1, "#e8b880"); var up = Math.floor(t * 6) % 2 ? 6 : 0;
+      for (i = 0; i < 6; i++) { fR(g, 50 + i * 5, 37 + (i % 2), 4, 4, ["#e03420", "#4aaa38", "#f4f0e0", "#f89018"][i % 4]); }
+      fR(g, 76, 26 - up, 14, 6, "#d8dce4"); fR(g, 76, 26 - up, 14, 2, "#ffffff"); fR(g, 68, 27 - up, 8, 4, "#2a1c14");
+      fLine(g, 32, 40, 68, 29 - up, V9_CHEF.skin); fLine(g, 32, 41, 68, 30 - up, V9_CHEF.top);
+    } else if (kind == "o") {
+      fR(g, 48, 12, 44, 35, "#3a3a44"); fR(g, 50, 14, 40, 6, "#2a2a32"); [54, 62, 70].forEach(function (x) { fEl(g, x, 17, 2, 2, "#c8ccd4"); }); pxNum(g, 77, 15, 180, "#f87818");
+      fR(g, 52, 23, 36, 20, "#140c08"); fR(g, 54, 25, 32, 16, Math.floor(t * 2) % 2 ? "#6a2c08" : "#5a2406"); v9DishSmall(g, art, 55, 23, 30, 19); fR(g, 54, 42, 32, 1, "#f87818"); fR(g, 56, 21, 28, 1, "#c8ccd4");
+    } else if (kind == "p") {
+      fR(g, 48, 45, 40, 3, "#2a2a30"); for (i = 0; i < 6; i++) fR(g, 54 + i * 5, 43 - (Math.floor(t * 9 + i) % 2), 3, 3, i % 2 ? "#f87818" : "#4a9af8");
+      fEl(g, 66, 38, 20, 6, "#1c1c22"); fEl(g, 66, 37, 17, 4, "#3a3a44"); fR(g, 42, 37, 8, 3, "#5a3418");
+      if (ing) g.drawImage(v9IngCv(ing), 0, 0, 24, 24, 56, 20, 20, 20);
+      for (i = 0; i < 9; i++) { var p = (t * 3 + i * 0.37) % 1; fR(g, 52 + i * 3.4, 37 - p * 12, 1, 1, p < 0.5 ? "#ffe8a0" : "#ffffff"); }
+      fLine(g, 32, 40, 43, 38, V9_CHEF.skin); fLine(g, 32, 41, 43, 39, V9_CHEF.top); v9Steam(g, 58, 18, t, 3);
+    } else {
+      fEl(g, 66, 45, 22, 3, "#ffffff"); v9DishSmall(g, art, 48, 24, 38, 24);
+      fLine(g, 32, 38, 42, 32 + Math.round(Math.sin(t * 3) * 2), V9_CHEF.skin); fLine(g, 32, 39, 42, 33 + Math.round(Math.sin(t * 3) * 2), V9_CHEF.top);
+    }
+  };
+}
+function v9CookEnd(art, bg) {
+  return function (g, lt, t) {
+    v9DishBg(g, bg); V9DISH[art](g, t);
+    [[10, 12], [84, 10], [88, 40]].forEach(function (p, i) { if ((Math.floor(t * 3) + i) % 3 == 0) { fR(g, p[0], p[1] - 2, 1, 5, "#f8c830"); fR(g, p[0] - 2, p[1], 5, 1, "#f8c830"); fR(g, p[0], p[1], 1, 1, "#ffffff"); } });
+  };
+}
+// ---- الخياطة ----
+function v9SewBg(g, bg) {
+  var x;
+  if (bg == 0) { fR(g, 0, 0, 96, 60, "#f7f6f2"); fR(g, 0, 8, 96, 1, "#e4e2da"); }
+  else if (bg == 1) { fR(g, 0, 0, 96, 60, "#7a58a8"); for (x = 4; x < 96; x += 12) v9Dots(g, x, 26, 3, 24, 7, ["#9a78c8", "#6a4896"], x); }
+  else { fR(g, 0, 0, 96, 60, "#ffffff"); for (x = 0; x < 96; x += 12) fR(g, x, 0, 6, 60, "#f8e070"); }
+}
+function v9Swatch(g, k, c, x, y, w, h) {
+  var i, j, d = shade(c, -0.28), l = shade(c, 0.28);
+  fR(g, x + 2, y + 2, w, h, "rgba(0,0,0,0.2)"); fR(g, x, y, w, h, c);
+  if (k == "cotton") { for (j = 0; j < h; j += 2) for (i = (j / 2) % 2; i < w; i += 2) fR(g, x + i, y + j, 1, 1, d); }
+  else if (k == "linen") { for (i = 1; i < w; i += 3) fR(g, x + i, y, 1, h, i % 2 ? d : l); for (j = 2; j < h; j += 3) fR(g, x, y + j, w, 1, j % 2 ? l : d); }
+  else if (k == "silk") { for (i = 0; i < w + h; i += 9) for (j = 0; j < h; j++) { var xx = i - j; if (xx >= 0 && xx < w - 2) { fR(g, x + xx, y + j, 2, 1, l); } } }
+  else if (k == "wool") { for (j = 0; j < h - 3; j += 5) for (i = 0; i < w - 3; i += 5) { fLine(g, x + i, y + j, x + i + 2, y + j + 3, d); fLine(g, x + i + 4, y + j, x + i + 2, y + j + 3, l); } }
+  else if (k == "velvet") { for (i = 0; i < w; i++) fR(g, x + i, y, 1, h, shade(c, Math.sin(i * 0.45) * 0.25 - 0.05)); }
+  else if (k == "chiffon") { for (i = 0; i < w; i += 2) fR(g, x + i, y, 1, h, "rgba(255,255,255,0.45)"); for (j = 0; j < h; j += 2) fR(g, x, y + j, w, 1, "rgba(255,255,255,0.35)"); fEl(g, x + w * 0.6, y + h * 0.55, w * 0.3, h * 0.3, "rgba(255,255,255,0.35)"); }
+  else if (k == "denim") { fR(g, x, y, w, h, "#3a5a8a"); for (j = 0; j < h; j++) for (i = (j * 3) % 4; i < w; i += 4) fR(g, x + i, y + j, 1, 1, "#9ab4d8"); fR(g, x, y + h - 5, w, 1, "#e8a830"); fR(g, x, y + h - 3, w, 1, "#e8a830"); }
+  else if (k == "satin") { for (j = 0; j < h; j++) fR(g, x, y + j, w, 1, shade(c, Math.sin(j * 0.3) * 0.32)); fLine(g, x + 3, y + 6, x + w - 8, y + 3, "#ffffff"); }
+  else if (k == "fleece") { v9Dots(g, x + w / 2, y + h / 2, w * 0.66, h * 0.66, 150, [l, d, c], 77, 2); fR(g, x - 1, y - 1, w + 2, 1, c); }
+  else { for (j = 0; j < h; j++) for (i = (j) % 5; i < w; i += 5) fR(g, x + i, y + j, 2, 1, d); }
+  for (i = 0; i < w; i += 4) { fR(g, x + i, y + h, 2, 2, c); fR(g, x + i + 2, y - 1, 2, 1, c); }
+}
+function v9Knot(g, k, c, x, y) {
+  var i;
+  fR(g, x, y, 34, 16, "#f4ecd8"); fR(g, x, y, 34, 1, "#c8b890");
+  if (k == "knot") { fLine(g, x + 2, y + 9, x + 13, y + 9, c); fEl(g, x + 17, y + 8, 5, 4, c); fEl(g, x + 17, y + 8, 3, 2, "#f4ecd8"); fLine(g, x + 16, y + 4, x + 20, y + 13, c); fLine(g, x + 21, y + 9, x + 31, y + 9, c); }
+  else if (k == "french") { fLine(g, x + 2, y + 12, x + 14, y + 10, c); for (i = 0; i < 3; i++) { fEl(g, x + 16 + i * 2, y + 8 - (i % 2), 4, 4, shade(c, i * 0.12)); } fR(g, x + 18, y + 7, 2, 2, "#f4ecd8"); fLine(g, x + 22, y + 10, x + 31, y + 12, c); }
+  else if (k == "back") { for (i = 0; i < 6; i++) { fR(g, x + 3 + i * 5, y + 7, 5, 2, i % 2 ? c : shade(c, 0.25)); fR(g, x + 3 + i * 5, y + 6, 1, 4, "#8a8274"); } }
+  else if (k == "chain") { for (i = 0; i < 5; i++) { fEl(g, x + 6 + i * 6, y + 8, 4, 3, c); fEl(g, x + 6 + i * 6, y + 8, 2, 1, "#f4ecd8"); } }
+  else if (k == "saddle") { for (i = 0; i < 6; i++) { fR(g, x + 3 + i * 5, y + 5, 4, 2, c); fR(g, x + 3 + i * 5, y + 10, 4, 2, shade(c, -0.3)); fR(g, x + 7 + i * 5, y + 5, 1, 7, "#6a5a40"); } }
+  else if (k == "button") { fEl(g, x + 17, y + 8, 8, 7, "#3a4a6a"); fEl(g, x + 17, y + 8, 6, 5, "#5a6a8a"); fLine(g, x + 14, y + 5, x + 20, y + 11, c); fLine(g, x + 20, y + 5, x + 14, y + 11, c); }
+  else { for (i = 0; i < 4; i++) { fR(g, x + 3 + i * 8, y + 7, 5, 2, c); } }
+}
+function v9SewScene(who, bg, item) {
+  return function (g, lt, t) {
+    var P = V9SEWP[who]; v9SewBg(g, bg); v9Person(g, 24, 52, P, t, true);
+    fR(g, 0, 50, 96, 3, "#c8945a"); fR(g, 0, 53, 96, 7, "#8a5a32");
+    if (item.fab) {
+      v9Swatch(g, item.fab[3], item.col, 52, 10, 36, 34);
+      fLine(g, 34, 40, 50, 30 + Math.round(Math.sin(t * 2)), P.skin); fLine(g, 34, 41, 50, 31 + Math.round(Math.sin(t * 2)), P.top);
+    } else {
+      var i, c = item.col, ph = Math.sin(t * 2.2);
+      fLine(g, 52, 34, 88, 8, "#8a8e98"); fLine(g, 52, 35, 88, 9, "#d8dce4"); fEl(g, 86, 10, 3, 2, "#8a8e98"); fR(g, 85, 10, 3, 1, "#2a2a30");
+      var px = 86, py = 10; for (i = 0; i < 40; i++) { var nx = 86 - i * 0.9, ny = 10 + Math.sin(i * 0.32 + ph) * 6 + i * 0.3; fLine(g, px, py, nx, ny, c); px = nx; py = ny; }
+      v9Knot(g, item.thr[3], c, 54, 33);
+    }
+  };
+}
+// ---- الحيوانات ----
+function v9Habitat(g, h, t) {
+  var i, x;
+  if (h == "savanna") { fR(g, 0, 0, 96, 40, "#f8b860"); fEl(g, 74, 16, 9, 9, "#fbe070"); fR(g, 0, 40, 96, 20, "#c89a3a"); v9Dots(g, 48, 50, 48, 9, 60, ["#a87a24", "#dcb050"], 5); fR(g, 14, 26, 3, 16, "#6a441c"); fEl(g, 16, 22, 14, 5, "#4a7a24"); fEl(g, 10, 20, 8, 4, "#5a8a2c"); }
+  else if (h == "desert") { fR(g, 0, 0, 96, 34, "#8ac4f0"); fEl(g, 20, 12, 7, 7, "#fbe070"); fEl(g, 24, 52, 44, 20, "#e8b858"); fEl(g, 76, 56, 44, 22, "#d8a444"); fR(g, 0, 48, 96, 12, "#e0ac4c"); }
+  else if (h == "ice") { fR(g, 0, 0, 96, 36, "#b8d8f0"); v9Tri(g, 4, 38, 24, 14, 42, 38, "#e8f4fc"); v9Tri(g, 56, 38, 78, 10, 96, 38, "#dcecf8"); fR(g, 0, 36, 96, 24, "#f4f8fc"); v9Dots(g, 48, 48, 48, 10, 30, ["#c8dcec"], 9); for (i = 0; i < 18; i++) fR(g, (i * 37 + t * 6) % 96, (i * 23 + t * 9) % 40, 1, 1, "#ffffff"); }
+  else if (h == "sea") { fR(g, 0, 0, 96, 60, "#1e6aa8"); fR(g, 0, 0, 96, 14, "#3a92cc"); for (x = 0; x < 96; x += 6) fR(g, x, 12 + Math.round(Math.sin(t * 2 + x * 0.2) * 2), 4, 1, "#a8e0f8"); for (i = 0; i < 8; i++) fR(g, (i * 29) % 90 + 3, 56 - ((t * 8 + i * 9) % 40), 2, 2, "#b8e8fc"); fR(g, 0, 54, 96, 6, "#c8b070"); [[10, 54], [80, 52], [62, 55]].forEach(function (p) { fLine(g, p[0], p[1], p[0] + Math.round(Math.sin(t + p[0]) * 3), p[1] - 12, "#2a8a4a"); }); }
+  else if (h == "night") { fR(g, 0, 0, 96, 60, "#141a3a"); fEl(g, 76, 13, 8, 8, "#f4ecc0"); fEl(g, 79, 11, 6, 6, "#141a3a"); for (i = 0; i < 26; i++) fR(g, (i * 41) % 96, (i * 17) % 34, 1, 1, (Math.floor(t * 2) + i) % 5 ? "#c8d0f0" : "#ffffff"); fR(g, 0, 44, 96, 4, "#4a2e18"); fR(g, 6, 40, 20, 3, "#4a2e18"); fEl(g, 8, 38, 8, 4, "#1e3a24"); }
+  else { fR(g, 0, 0, 96, 30, "#9ad0f4"); fR(g, 0, 26, 96, 12, "#2a7ab8"); for (x = 0; x < 96; x += 8) fR(g, x, 36 + Math.round(Math.sin(t * 2 + x) * 1), 6, 1, "#e8f8ff"); fR(g, 0, 37, 96, 23, "#e8cc90"); v9Dots(g, 48, 48, 48, 10, 50, ["#d8b470", "#f4e0b0"], 7); }
+}
+function v9Animal(g, k, t) {
+  var x = 48 + Math.round(Math.sin(t * 0.5) * 8), w = Math.floor(t * 4) % 2, y;
+  function legs(xs, yy, h, c, ww) { xs.forEach(function (dx, i) { var f = (i % 2 == w) ? 2 : 0; fR(g, x + dx, yy, ww || 3, h - f, c); }); }
+  var blink = (t % 3) < 0.15;
+  if (k == "lion") { legs([-14, -8, 4, 10], 40, 11, "#d89a3a"); fEl(g, x - 2, 36, 16, 8, "#e8ac48"); fLine(g, x - 17, 34, x - 24, 24 + w, "#e8ac48"); fEl(g, x - 24, 23 + w, 2, 3, "#8a4a14"); fEl(g, x + 16, 28, 11, 11, "#9a5418"); fEl(g, x + 16, 28, 9, 9, "#b86c20"); fEl(g, x + 17, 29, 6, 6, "#f0c068"); fR(g, x + 14, 27, 2, blink ? 1 : 2, "#201008"); fR(g, x + 19, 27, 2, blink ? 1 : 2, "#201008"); fR(g, x + 16, 31, 3, 2, "#5a2c10"); }
+  else if (k == "camel") { legs([-13, -7, 6, 12], 40, 14, "#c89450"); fEl(g, x, 35, 16, 8, "#d8a860"); fEl(g, x - 3, 27, 8, 7, "#d8a860"); fLine(g, x + 13, 34, x + 19, 18, "#d8a860"); fLine(g, x + 14, 34, x + 20, 18, "#d8a860"); fLine(g, x + 15, 34, x + 21, 18, "#d8a860"); fEl(g, x + 22, 17, 6, 4, "#d8a860"); fR(g, x + 22, 15, 2, blink ? 1 : 2, "#201008"); fR(g, x + 27, 18, 2, 2, "#8a5a28"); fR(g, x + 18, 12, 2, 3, "#c89450"); }
+  else if (k == "penguin") { [[-18, 0], [6, 1], [24, 0]].forEach(function (p, i) { var px = x + p[0], by = 48 + (i == 1 ? 3 : 0) - ((w + i) % 2); fEl(g, px, by - 12, 7, 12, "#1c2030"); fEl(g, px, by - 9, 4.5, 8, "#f4f8fc"); fEl(g, px, by - 24, 5, 5, "#1c2030"); fR(g, px - 2, by - 25, 1, 1, "#ffffff"); fR(g, px + 1, by - 25, 1, 1, "#ffffff"); v9Tri(g, px - 2, by - 22, px + 2, by - 22, px, by - 19, "#f89a20"); fR(g, px - 5, by, 4, 2, "#f89a20"); fR(g, px + 1, by, 4, 2, "#f89a20"); fR(g, px - 8, by - 16 + w, 2, 8, "#1c2030"); fR(g, px + 6, by - 16 + (1 - w), 2, 8, "#1c2030"); }); }
+  else if (k == "dolphin") { var ph = (t * 0.55) % 1; x = 12 + Math.round(ph * 70); y = 36 - Math.round(Math.sin(ph * 3.14) * 24); fEl(g, x, y, 14, 6, "#5a7a96"); fEl(g, x + 1, y + 2, 11, 3, "#c8dcea"); v9Tri(g, x - 3, y - 4, x + 4, y - 4, x - 2, y - 12, "#5a7a96"); v9Tri(g, x - 13, y, x - 20, y - 6, x - 18, y + 6, "#5a7a96"); fR(g, x + 13, y, 6, 2, "#5a7a96"); fR(g, x + 7, y - 2, 2, 2, "#101820"); }
+  else if (k == "owl") { x = 46; fEl(g, x, 32, 11, 13, "#8a5c30"); fEl(g, x, 35, 7, 9, "#d8b880"); v9Dots(g, x, 36, 6, 7, 16, ["#8a5c30"], 3); v9Tri(g, x - 10, 24, x - 7, 14, x - 3, 21, "#8a5c30"); v9Tri(g, x + 10, 24, x + 7, 14, x + 3, 21, "#8a5c30"); var hx = Math.round(Math.sin(t * 0.8) * 3); [-5, 5].forEach(function (d) { fEl(g, x + d + hx, 25, 4.5, 4.5, "#f4e0b0"); if (blink) fR(g, x + d + hx - 2, 25, 4, 1, "#201408"); else { fEl(g, x + d + hx, 25, 2.5, 2.5, "#f8b818"); fR(g, x + d + hx - 1, 24, 2, 2, "#140c04"); } }); v9Tri(g, x + hx - 2, 28, x + hx + 2, 28, x + hx, 32, "#e89018"); fR(g, x - 5, 44, 3, 3, "#e89018"); fR(g, x + 3, 44, 3, 3, "#e89018"); }
+  else if (k == "turtle") { x = 20 + Math.round((t * 4) % 56); fEl(g, x, 45, 14, 8, "#3a6a2a"); fEl(g, x, 43, 12, 6, "#5a9a38"); [[-6, 42], [0, 40], [6, 42], [-3, 46], [4, 46]].forEach(function (p) { fEl(g, x + p[0], p[1], 3, 2, "#3a6a2a"); }); fEl(g, x + 16, 45, 5, 4, "#8ab060"); fR(g, x + 17, 43, 2, 2, "#101808"); fR(g, x - 11 + w * 2, 50, 7, 3, "#8ab060"); fR(g, x + 6 - w * 2, 50, 7, 3, "#8ab060"); }
+  else if (k == "elephant") { legs([-15, -7, 3, 11], 38, 15, "#7a8290", 6); fEl(g, x - 1, 30, 18, 12, "#8a94a4"); fEl(g, x + 17, 26, 10, 10, "#8a94a4"); fEl(g, x + 10, 27, 7, 10, "#a0aaba"); var sw = Math.round(Math.sin(t * 1.6) * 3); for (var i = 0; i < 16; i++) fR(g, x + 24 + Math.round(i * i * sw / 120), 28 + i, 4, 1, "#8a94a4"); fR(g, x + 20, 23, 2, blink ? 1 : 2, "#141820"); fLine(g, x + 22, 33, x + 29, 37, "#f4f0e0"); fLine(g, x - 19, 28, x - 23, 38, "#7a8290"); }
+  else if (k == "giraffe") { legs([-10, -5, 5, 9], 39, 14, "#e8b840", 3); fEl(g, x, 36, 13, 7, "#f0c850"); for (var q = 0; q < 5; q++) fR(g, x + 8 + q, 30 - q * 5, 6, 6, "#f0c850"); fEl(g, x + 16, 8, 6, 4, "#f0c850"); fR(g, x + 13, 2, 1, 4, "#8a5a18"); fR(g, x + 17, 2, 1, 4, "#8a5a18"); fR(g, x + 17, 7, 2, blink ? 1 : 2, "#201408"); v9Dots(g, x, 36, 11, 5, 16, ["#b07820"], 4, 3); v9Dots(g, x + 12, 22, 3, 12, 8, ["#b07820"], 5, 2); }
+  else if (k == "fox") { legs([-9, -4, 4, 8], 42, 10, "#e8ecf4", 3); fEl(g, x - 1, 39, 12, 6, "#f8fafc"); fEl(g, x - 16, 36 + w, 8, 5, "#f8fafc"); fEl(g, x - 20, 35 + w, 4, 3, "#dce4f0"); fEl(g, x + 12, 33, 7, 6, "#f8fafc"); v9Tri(g, x + 6, 30, x + 9, 21, x + 12, 28, "#dce4f0"); v9Tri(g, x + 13, 28, x + 17, 21, x + 18, 31, "#dce4f0"); fR(g, x + 14, 32, 2, blink ? 1 : 2, "#141820"); fR(g, x + 18, 35, 2, 2, "#141820"); }
+  else { x = 48 + Math.round(Math.sin(t * 0.6) * 14); y = 26 + Math.round(Math.sin(t * 1.3) * 4); for (var a = 0; a < 6; a++) { var bx = x - 12 + a * 5; for (var s = 0; s < 18; s++) fR(g, bx + Math.round(Math.sin(t * 3 + s * 0.4 + a) * s * 0.18) + Math.round((a - 2.5) * s * 0.35), y + 6 + s, 3, 1, s % 3 ? "#d8486a" : "#f0809a"); } fEl(g, x, y, 13, 11, "#c83a60"); fEl(g, x - 2, y - 2, 9, 7, "#e05a7c"); [-5, 4].forEach(function (d) { fEl(g, x + d, y + 2, 3, 3, "#ffffff"); if (!blink) fR(g, x + d, y + 2, 2, 2, "#140810"); }); }
+}
+function v9AnimalScene(i) { return function (g, lt, t) { v9Habitat(g, V9ANM[i][2], t); v9Animal(g, V9ANM[i][1], t); }; }
+// ---- أيقونات الطقس (14×14) — يستعملها التلفاز وتطبيق الطقس ----
+function v9WxIco(g, ic, x, y) {
+  var i;
+  function sun(cx, cy, r, c) { fEl(g, x + cx, y + cy, r, r, c); for (i = 0; i < 8; i++) { var a = i * 0.785; fR(g, x + cx + Math.cos(a) * (r + 2), y + cy + Math.sin(a) * (r + 2), 1, 1, c); fR(g, x + cx + Math.cos(a) * (r + 3), y + cy + Math.sin(a) * (r + 3), 1, 1, c); } }
+  function cl(c, dy) { fEl(g, x + 5, y + 6 + dy, 4, 3.4, c); fEl(g, x + 9, y + 5 + dy, 4, 4, c); fR(g, x + 2, y + 6 + dy, 11, 3, c); }
+  if (ic == "clear") sun(7, 7, 3, "#f8d030");
+  else if (ic == "sun") { sun(7, 7, 4, "#f87818"); fEl(g, x + 7, y + 7, 2, 2, "#fbd040"); }
+  else if (ic == "cloud") { sun(9, 4, 2, "#f8d030"); cl("#e8ecf4", 2); }
+  else if (ic == "haze") { sun(7, 5, 3, "#f8a828"); [10, 12].forEach(function (yy) { for (i = 0; i < 13; i++) fR(g, x + i, y + yy + Math.round(Math.sin(i * 0.9)), 1, 1, "#f8c868"); }); }
+  else if (ic == "drizzle") { cl("#b8c4d8", -2); [[4, 9], [8, 10], [11, 9]].forEach(function (p) { fR(g, x + p[0], y + p[1], 1, 3, "#4aa8f0"); }); }
+  else if (ic == "thunder") { cl("#6a7488", -2); v9Tri(g, x + 8, y + 7, x + 4, y + 11, x + 8, y + 10, "#f8d830"); v9Tri(g, x + 6, y + 10, x + 10, y + 9, x + 5, y + 14, "#f8d830"); }
+  else if (ic == "snow") { cl("#d8e0ec", -2); [[3, 10], [7, 12], [11, 10]].forEach(function (p) { fR(g, x + p[0], y + p[1], 2, 2, "#ffffff"); }); }
+  else if (ic == "hail") { cl("#98a4bc", -2); [[3, 10], [7, 11], [11, 10], [5, 12]].forEach(function (p) { fEl(g, x + p[0], y + p[1], 1.4, 1.4, "#e8f4fc"); }); }
+  else if (ic == "blizzard") { [3, 7, 11].forEach(function (yy, k) { fR(g, x + k, y + yy, 9, 1, "#e8f0fc"); fR(g, x + 10 + k, y + yy - 1, 2, 1, "#e8f0fc"); }); [[2, 5], [12, 9], [6, 13]].forEach(function (p) { fR(g, x + p[0], y + p[1], 2, 2, "#ffffff"); }); }
+  else if (ic == "frost") { fR(g, x + 6, y + 1, 1, 12, "#b8e4fc"); fR(g, x + 1, y + 6, 12, 1, "#b8e4fc"); fLine(g, x + 2, y + 2, x + 11, y + 11, "#b8e4fc"); fLine(g, x + 11, y + 2, x + 2, y + 11, "#b8e4fc"); fR(g, x + 5, y + 5, 3, 3, "#ffffff"); }
+  else if (ic == "fog") { [3, 6, 9, 12].forEach(function (yy, k) { fR(g, x + (k % 2 ? 2 : 0), y + yy, 11, 2, k % 2 ? "#c8d0dc" : "#e4e8f0"); }); }
+  else if (ic == "breeze" || ic == "gale") { var c = ic == "gale" ? "#7ac0d8" : "#c8ecf4"; [[3, 8], [7, 11], [11, 7]].forEach(function (p) { fR(g, x, y + p[0], p[1], 1, c); fR(g, x + p[1], y + p[0] - 1, 2, 1, c); fR(g, x + p[1] + 1, y + p[0] - 2, 1, 1, c); }); }
+  else if (ic == "dust") { [3, 6, 9, 12].forEach(function (yy, k) { fR(g, x + k % 3, y + yy, 11, 1, "#c89a50"); }); v9Dots(g, x + 7, y + 7, 7, 6, 14, ["#e8c078", "#a8782c"], 5); }
+  else { [["#e03030", 7], ["#f8a020", 6], ["#f8e030", 5], ["#40b040", 4], ["#3878e0", 3]].forEach(function (q) { for (i = 0; i <= 20; i++) { var a = 3.1416 + i * 3.1416 / 20; fR(g, x + 7 + Math.cos(a) * q[1], y + 11 + Math.sin(a) * q[1], 1, 1, q[0]); } }); }
+}
+function v9Num(g, x, y, n, c) { if (n < 0) { fR(g, x, y + 2, 3, 1, c); x += 4; n = -n; } pxNum(g, x, y, n, c); return x + String(n).length * 4; }
+var V9_WXPRES = { skin: "#d8a078", hair: "#2a1a10", style: "long", top: "#c8385a" };
+function v9WeatherScene(off) {
+  return function (g, lt, t) {
+    var f = v9Fc(off), i, night = f.ic == "clear" && false;
+    fR(g, 0, 0, 96, 60, "#2a6ac0"); fR(g, 0, 0, 96, 14, "#1e56a0"); fEl(g, 22, 20, 22, 14, "#3a8a58"); fEl(g, 34, 24, 14, 9, "#4a9a62"); fLine(g, 2, 30, 46, 14, "#8a6a3a");
+    g.drawImage(v9WxBig(f.ic), 0, 0, 14, 14, 10, 8, 28, 28);
+    v9Num(g, 44, 10, f.hi, "#ffd850"); fR(g, 44, 16, 9, 1, "#ffffff"); v9Num(g, 44, 19, f.lo, "#a8e0ff");
+    v9Person(g, 76, 40, V9_WXPRES, t, true); fLine(g, 66, 30, 54, 26 + Math.round(Math.sin(t * 2) * 2), V9_WXPRES.skin);
+    fR(g, 0, 40, 96, 20, "#14305a");
+    for (i = 0; i < 5; i++) {
+      var q = v9Fc(i + 1), x = 1 + i * 19;
+      if (i + 1 == off) fR(g, x, 40, 18, 20, "#3a70b0");
+      v9WxIco(g, q.ic, x + 2, 41); var w = String(Math.abs(q.hi)).length * 4; v9Num(g, x + 9 - w / 2, 54, q.hi, "#ffffff");
+    }
+  };
+}
+var V9_WXB = {};
+function v9WxBig(ic) { if (V9_WXB[ic]) return V9_WXB[ic]; var c = v9Cv(14, 14); v9WxIco(c.getContext("2d"), ic, 0, 0); return (V9_WXB[ic] = c); }
+// ---- سباق السيارات ----
+function v9RaceOrder(seed, t) { return V9DRV.map(function (d, i) { return { i: i, p: t * 1 + Math.sin(t * (0.21 + i * 0.05) + seed + i * 2.1) * 3 + Math.sin(t * 0.09 * (i + 1) + seed * 2) * 2 }; }).sort(function (a, b) { return b.p - a.p; }); }
+function v9Car(g, x, y, s, c) {
+  var w = Math.round(14 * s), h = Math.max(2, Math.round(7 * s));
+  fEl(g, x, y + 1, w * 0.62, 2 * s + 1, "rgba(0,0,0,0.3)");
+  fR(g, x - w / 2, y - h, w, h, c); fR(g, x - w / 2 + 1, y - h - Math.round(3 * s), w - 2, Math.round(3 * s), shade(c, -0.15)); fR(g, x - w / 4, y - h - Math.round(3 * s) + 1, w / 2, Math.max(1, Math.round(2 * s)), "#bce4fc");
+  fR(g, x - w / 2 - 1, y - Math.round(2 * s), Math.max(1, Math.round(3 * s)), Math.max(2, Math.round(3 * s)), "#141418"); fR(g, x + w / 2 - Math.round(2 * s), y - Math.round(2 * s), Math.max(1, Math.round(3 * s)), Math.max(2, Math.round(3 * s)), "#141418");
+  fR(g, x - w / 2, y - h - Math.round(5 * s), w, 1, shade(c, 0.3));
+}
+function v9RaceScene(seed, lap) {
+  return function (g, lt, t) {
+    var y, i;
+    fR(g, 0, 0, 96, 22, "#8ad0f8"); fR(g, 0, 12, 96, 12, "#6a6e80"); for (i = 0; i < 80; i++) fR(g, (i * 13) % 96, 14 + (i * 7) % 8, 2, 2, ["#e04040", "#f8d040", "#4080e0", "#ffffff"][(i + Math.floor(t * 3) * (i % 5 == 0 ? 1 : 0)) % 4]);
+    fR(g, 0, 23, 96, 37, "#3a9a3a");
+    for (y = 23; y < 60; y++) { var k = (y - 23) / 37, hw = 8 + k * 46, cx = 48 + Math.sin(t * 0.4) * (1 - k) * 14, z = 1 / (k + 0.12), band = Math.floor(z * 2 + t * 9) % 2; fR(g, cx - hw, y, hw * 2, 1, "#55586a"); fR(g, cx - hw - 3, y, 3, 1, band ? "#e83030" : "#ffffff"); fR(g, cx + hw, y, 3, 1, band ? "#e83030" : "#ffffff"); if (band) fR(g, cx - 1, y, 2, 1, "#f4f4f4"); }
+    var O = v9RaceOrder(seed, performance.now() / 1000);
+    for (i = O.length - 1; i >= 0; i--) { var q = O[i], d = O[0].p - q.p, s = Math.max(0.45, Math.min(1.25, 1.25 - d * 0.16 - i * 0.1)), yy = 27 + s * 22, xx = 48 + [-20, 14, -4, 24][q.i] * s; v9Car(g, xx, yy + (Math.floor(t * 14 + q.i) % 2), s, V9DRV[q.i][1]); }
+    var lx = lap > 9 ? 70 : 74; fR(g, lx - 2, 2, 97 - lx, 8, "rgba(0,0,0,0.6)"); pxNum(g, lx, 3, lap, "#ffffff"); fLine(g, lx + String(lap).length * 4 + 1, 7, lx + String(lap).length * 4 + 3, 3, "#ffffff"); pxNum(g, lx + String(lap).length * 4 + 5, 3, 12, "#ffffff");
+    fR(g, 13, 1, 12, 7, "rgba(0,0,0,0.55)"); fR(g, 15, 3, 8, 3, V9DRV[O[0].i][1]);
+  };
+}
+// ---- الأخبار ----
+function v9NewsIco(g, ic, x, y) {
+  if (ic == "bolt") { v9Tri(g, x + 8, y, x + 2, y + 9, x + 8, y + 7, "#f8d830"); v9Tri(g, x + 5, y + 7, x + 11, y + 6, x + 4, y + 15, "#f8d830"); }
+  else if (ic == "drop") { v9Tri(g, x + 7, y, x + 2, y + 9, x + 12, y + 9, "#4aa8f0"); fEl(g, x + 7, y + 10, 5, 4.5, "#4aa8f0"); fR(g, x + 4, y + 9, 1, 3, "#c8ecfc"); }
+  else if (ic == "tag") { v9Tri(g, x, y + 7, x + 5, y + 2, x + 5, y + 12, "#e86a30"); fR(g, x + 5, y + 2, 9, 11, "#e86a30"); fEl(g, x + 4, y + 7, 1.5, 1.5, "#ffffff"); fR(g, x + 8, y + 5, 4, 1, "#ffffff"); fR(g, x + 8, y + 9, 4, 1, "#ffffff"); }
+  else if (ic == "sky") v9WxIco(g, v9Fc(1).ic, x, y);
+  else if (ic == "town") { fR(g, x + 2, y + 6, 10, 8, "#b8583a"); v9Tri(g, x, y + 7, x + 14, y + 7, x + 7, y, "#e8904a"); fR(g, x + 6, y + 9, 3, 5, "#4a2a18"); }
+  else if (ic == "city") { [[1, 4], [6, 0], [10, 7]].forEach(function (p) { fR(g, x + p[0], y + p[1], 4, 15 - p[1], "#6ab0d8"); for (var k = p[1] + 2; k < 13; k += 3) fR(g, x + p[0] + 1, y + k, 2, 1, "#e8f8ff"); }); }
+  else { fEl(g, x + 7, y + 7, 7, 7, "#8a5ac8"); fR(g, x + 5, y + 3, 4, 2, "#ffffff"); fR(g, x + 8, y + 5, 2, 3, "#ffffff"); fR(g, x + 6, y + 7, 2, 2, "#ffffff"); fR(g, x + 6, y + 11, 2, 2, "#ffffff"); }
+}
+var V9_ANCHOR = { skin: "#c8906a", hair: "#2a2018", style: "short", top: "#2a3248", glasses: 1 };
+function v9NewsScene(ic) {
+  return function (g, lt, t) {
+    var x, i; fR(g, 0, 0, 96, 60, "#1c3666"); for (x = 4; x < 96; x += 10) fR(g, x, 0, 4, 46, "#24447c");
+    fR(g, 54, 6, 36, 28, "#c8d4e8"); fR(g, 56, 8, 32, 24, "#e8eef8"); v9NewsIco(g, ic, 65, 12);
+    v9Person(g, 28, 46, V9_ANCHOR, t, true);
+    fR(g, 6, 42, 46, 8, "#8a5a32"); fR(g, 6, 42, 46, 2, "#b8854a"); fR(g, 14, 40, 10, 2, "#f4f4ee");
+    fR(g, 0, 50, 96, 10, "#c02428"); fR(g, 80, 50, 16, 10, "#f0c030"); var off = (t * 22) % 140;
+    for (i = 0; i < 14; i++) { var bx = 80 - ((off + i * 10) % 140) + 40; if (bx > 0 && bx < 74) { fR(g, bx, 54, 7, 2, "#ffffff"); fR(g, bx + 8, 54, 1, 2, "#f4a0a0"); } }
+  };
+}
+// ---- الزراعة ----
+var V9_GARD = { skin: "#b87c50", hair: "#4a2c18", style: "short", top: "#4a7a3a", beard: 1 };
+function v9GardenScene(k) {
+  return function (g, lt, t) {
+    var i; fR(g, 0, 0, 96, 36, "#a8d8f8"); fEl(g, 80, 10, 7, 7, "#fbe070"); fR(g, 0, 34, 96, 3, "#4aa83a"); fR(g, 0, 37, 96, 23, "#7a4a24"); v9Dots(g, 48, 49, 48, 11, 90, ["#5a3414", "#9a6434"], 3);
+    v9Person(g, 18, 38, V9_GARD, t, true); fR(g, 8, 8, 20, 2, "#d8a850"); fR(g, 13, 4, 10, 4, "#e8bc60");
+    if (k == "soil") { var d = Math.floor(t * 2) % 2; fLine(g, 34, 20 + d * 5, 56, 38 + d * 2, "#8a5a32"); v9Tri(g, 52, 36, 64, 36, 58, 46, "#8a8e98"); v9Dots(g, 60, 34 - d * 4, 9, 5, 14, ["#5a3414", "#9a6434"], Math.floor(t * 4), 2); }
+    else if (k == "seed") { fEl(g, 58, 40, 8, 4, "#3a2008"); var dy = (t * 16) % 20; fEl(g, 58, 20 + dy, 2, 3, "#d8b870"); fLine(g, 30, 30, 52, 20, V9_GARD.skin); }
+    else if (k == "water") { fR(g, 44, 16, 14, 10, "#4a90c8"); fR(g, 58, 18, 10, 2, "#4a90c8"); fR(g, 66, 17, 3, 5, "#3a78a8"); fR(g, 46, 12, 8, 2, "#3a78a8"); for (i = 0; i < 12; i++) { var p = (t * 2 + i * 0.29) % 1; fR(g, 68 + i % 4 * 2 + p * 4, 22 + p * 20, 1, 3, "#6ac0f8"); } fR(g, 70, 36, 2, 6, "#3a8a2a"); v9Leaf(g, 68, 36); v9Leaf(g, 74, 35); }
+    else if (k == "sprout") { [46, 62, 78].forEach(function (x, j) { var h = 4 + Math.min(6, lt * 2) + (j % 2); fR(g, x, 38 - h, 1, h, "#3a9a2a"); v9Leaf(g, x - 3, 38 - h); v9Leaf(g, x + 3, 38 - h); }); }
+    else if (k == "grow" || k == "bugs" || k == "harvest") {
+      var hh = k == "grow" ? 8 + Math.min(14, lt * 4) : 22;
+      [52, 74].forEach(function (x) { fR(g, x, 38 - hh, 2, hh, "#3a7a22"); for (i = 4; i < hh; i += 6) { fEl(g, x - 5, 38 - i, 5, 2.5, "#3aa83a"); fEl(g, x + 6, 38 - i - 3, 5, 2.5, "#48b848"); } fEl(g, x + 1, 38 - hh, 5, 4, "#48b848"); if (k != "grow" || lt > 2) [[-6, 8], [7, 14], [-3, 18]].forEach(function (p) { if (p[1] < hh) fEl(g, x + p[0], 38 - p[1], 3, 3, k == "harvest" ? "#e03420" : (k == "grow" ? "#f8d830" : "#8ac838")); }); });
+      if (k == "bugs") { for (i = 0; i < 8; i++) fR(g, 46 + (i * 7) % 16, 22 + (i * 5) % 12, 2, 2, "#1c2a10"); fR(g, 30, 24, 6, 10, "#e8ecf4"); fR(g, 36, 26, 4, 2, "#c83a3a"); for (i = 0; i < 9; i++) { var q = (t * 2 + i * 0.13) % 1; fR(g, 40 + q * 14, 24 + (i - 4) * q * 2, 1, 1, "#d8f0fc"); } }
+      if (k == "harvest") { fR(g, 30, 30, 16, 9, "#b8864a"); fR(g, 30, 30, 16, 2, "#d8a868"); [[34, 29], [39, 28], [43, 29]].forEach(function (p) { fEl(g, p[0], p[1], 3, 3, "#e03420"); }); }
+    } else { fR(g, 42, 24, 3, 14, "#8a5a32"); v9Tri(g, 39, 36, 48, 36, 43, 46, "#8a8e98"); fR(g, 56, 22, 3, 14, "#8a5a32"); [53, 57, 61].forEach(function (x) { fR(g, x, 36, 2, 9, "#8a8e98"); }); fR(g, 53, 35, 10, 2, "#8a8e98"); fR(g, 68, 30, 14, 12, "#4a90c8"); fR(g, 82, 32, 8, 2, "#4a90c8"); fEl(g, 90, 46, 4, 5, "#e8a030"); fEl(g, 82, 47, 4, 5, "#e8a030"); }
+  };
+}
+// ---- كرة القدم ----
+function v9PitchScene(sa, sb, goal) {
+  return function (g, lt, t) {
+    var x, i; for (x = 0; x < 96; x += 12) fR(g, x, 0, 12, 60, (x / 12) % 2 ? "#2f8a34" : "#379a3c");
+    fR(g, 2, 10, 92, 1, "#ffffff"); fR(g, 2, 56, 92, 1, "#ffffff"); fR(g, 2, 10, 1, 47, "#ffffff"); fR(g, 93, 10, 1, 47, "#ffffff"); fR(g, 48, 10, 1, 47, "#ffffff");
+    for (i = 0; i < 40; i++) { var a = i * 0.157; fR(g, 48 + Math.cos(a) * 9, 33 + Math.sin(a) * 9, 1, 1, "#ffffff"); }
+    [3, 84].forEach(function (gx) { fR(g, gx, 23, 9, 1, "#ffffff"); fR(g, gx, 43, 9, 1, "#ffffff"); fR(g, gx == 3 ? 11 : 84, 23, 1, 21, "#ffffff"); });
+    fR(g, 0, 27, 3, 13, "#d8dce4"); fR(g, 93, 27, 3, 13, "#d8dce4");
+    var bx = 48 + Math.sin(t * 1.3) * 34 + Math.sin(t * 0.7) * 8, by = 33 + Math.sin(t * 2.1) * 15;
+    if (goal && lt < 2.2) { var gx = goal == 1 ? 92 : 3; bx = lt < 1 ? 48 + (gx - 48) * lt : gx; by = 33; }
+    var H = [[20, 20], [20, 46], [36, 33], [46, 22]], A = [[76, 20], [76, 46], [60, 33], [52, 44]];
+    [[H, "#e8c020", "#1c1a10"], [A, "#2a68d8", "#ffffff"]].forEach(function (T, k) { T[0].forEach(function (p, j) { var px = p[0] + (bx - p[0]) * 0.28 + Math.sin(t * 2 + j + k * 2) * 3, py = p[1] + (by - p[1]) * 0.22 + Math.cos(t * 1.6 + j) * 2, st = Math.floor(t * 8 + j) % 2; fEl(g, px, py + 4, 3, 1, "rgba(0,0,0,0.3)"); fR(g, px - 2, py - 3, 4, 5, T[1]); fR(g, px - 1, py - 6, 3, 3, "#d8a078"); fR(g, px - 2, py + 2, 1, 2 + st, T[2]); fR(g, px + 1, py + 2, 1, 3 - st, T[2]); }); });
+    fEl(g, bx, by, 2, 2, "#ffffff"); fR(g, bx, by, 1, 1, "#1c1c20");
+    if (goal && lt > 1 && lt < 3.4) for (i = 0; i < 40; i++) fR(g, (i * 29 + t * 20) % 96, (i * 17 + t * 34) % 56, 2, 2, ["#f8d830", "#e84a5a", "#ffffff", "#4ac8f0"][i % 4]);
+    fR(g, 30, 1, 36, 8, "rgba(0,0,0,0.65)"); fR(g, 32, 3, 5, 4, "#e8c020"); pxNum(g, 40, 2, sa, "#ffffff"); fR(g, 47, 4, 3, 1, "#ffffff"); pxNum(g, 52, 2, sb, "#ffffff"); fR(g, 59, 3, 5, 4, "#2a68d8");
+  };
+}
+// ---- الرسم ----
+var V9_PNT = { skin: "#e0ac84", hair: "#c8843a", style: "curly", top: "#3a8a98" };
+function v9Art(g, k, p) {
+  var S = [];
+  function r(x, y, w, h, c) { S.push([x, y, w, h, c]); }
+  var i, j;
+  if (k == "sunset") { ["#3a2a6a", "#6a3a7a", "#b04a6a", "#e86a4a", "#f89a48", "#fbc860"].forEach(function (c, n) { r(0, n * 4, 48, 4, c); }); for (j = 0; j < 7; j++) { var w = Math.round(Math.sqrt(49 - j * j) * 2); r(24 - w / 2, 23 - j, w, 1, "#fbec90"); } r(0, 24, 48, 12, "#1e4a7a"); for (i = 0; i < 6; i++) r(20 - i * 2, 25 + i * 2, 8 + i * 4, 1, "#f8c060"); r(6, 28, 8, 1, "#6aa8d8"); r(34, 32, 9, 1, "#6aa8d8"); }
+  else if (k == "house") { r(0, 0, 48, 22, "#8ac8f4"); r(0, 22, 48, 14, "#4a9a3a"); r(12, 14, 22, 16, "#d86a48"); for (j = 0; j < 9; j++) r(23 - j * 1.7, 6 + j, Math.max(1, j * 3.4), 1, "#7a2e20"); r(20, 21, 7, 9, "#4a2a18"); r(14, 17, 4, 4, "#fbe070"); r(29, 17, 4, 4, "#fbe070"); r(37, 12, 3, 14, "#6a441c"); r(33, 6, 11, 8, "#2a7a2a"); for (i = 0; i < 14; i++) r((i * 7) % 46, 31 + (i * 3) % 4, 1, 2, "#8ad060"); r(5, 3, 9, 3, "#ffffff"); }
+  else if (k == "flowers") { r(0, 0, 48, 36, "#f4ead0"); r(0, 29, 48, 7, "#8a5a32"); r(18, 20, 12, 11, "#3a68b0"); r(16, 18, 16, 3, "#5a88d0"); [[14, 8], [22, 5], [31, 9], [19, 13], [28, 14], [36, 6]].forEach(function (q, n) { r(q[0] + 1, q[1] + 2, 1, 18 - q[1], "#3a7a2a"); r(q[0] - 2, q[1] - 2, 6, 5, ["#e8405a", "#f8a020", "#a84ac8", "#fbd830", "#f878a8", "#e8405a"][n]); r(q[0], q[1], 2, 1, "#fbf0c0"); }); }
+  else { r(0, 0, 48, 20, "#b8bcc8"); [[30, 6, 12], [36, 3, 15], [42, 8, 10]].forEach(function (q) { r(q[0], q[1], 5, q[2], "#8ab0c8"); }); r(0, 22, 48, 14, "#8a6a44"); for (i = 0; i < 6; i++) r((i * 11) % 40, 25 + i * 2, 8, 1, "#a8855a"); r(0, 18, 48, 3, "#4a3a32"); [6, 24, 42].forEach(function (x) { r(x - 1, 20, 3, 12, "#3a2e28"); }); for (i = 0; i <= 18; i++) { var a = i / 18 * 3.14; r(6 + i, 18 - Math.sin(a) * 9, 2, 2, "#3a2e28"); r(24 + i, 18 - Math.sin(a) * 9, 2, 2, "#3a2e28"); } }
+  var n = Math.floor(S.length * v9C01(p)); for (i = 0; i < n; i++) fR(g, S[i][0], S[i][1], S[i][2], S[i][3], S[i][4]);
+  return n < S.length ? S[n] : null;
+}
+var V9_ARTC = null;
+function v9PaintScene(idx, from, to) {
+  return function (g, lt, t) {
+    var k = V9PAINT[idx][1], p = from + (to - from) * v9C01(lt / 3.2);
+    fR(g, 0, 0, 96, 60, "#d8c4a4"); fR(g, 0, 50, 96, 10, "#8a6a48");
+    fLine(g, 50, 6, 40, 58, "#6a441c"); fLine(g, 84, 6, 94, 58, "#6a441c"); fR(g, 66, 40, 2, 18, "#6a441c"); fR(g, 42, 42, 52, 3, "#8a5a2c");
+    if (!V9_ARTC) V9_ARTC = v9Cv(48, 36); var a = V9_ARTC.getContext("2d"); a.fillStyle = "#fbfaf4"; a.fillRect(0, 0, 48, 36); var nxt = v9Art(a, k, p);
+    fR(g, 43, 4, 52, 40, "#c8a060"); g.drawImage(V9_ARTC, 45, 6);
+    v9Person(g, 18, 52, V9_PNT, t, true);
+    var bx = nxt ? 45 + Math.min(47, nxt[0] + (Math.floor(t * 8) % 3) * nxt[2] / 3) : 60, by = nxt ? 6 + nxt[1] : 40;
+    fLine(g, 28, 38, bx - 6, by + 5, V9_PNT.skin); fLine(g, bx - 6, by + 5, bx, by, "#a8743c"); fR(g, bx, by - 1, 3, 2, nxt ? nxt[4] : "#3a2a18");
+    fEl(g, 30, 46, 7, 4, "#c89a60"); ["#e03030", "#f8d030", "#3868d8", "#40a840"].forEach(function (c, i) { fR(g, 25 + i * 3, 45 + (i % 2), 2, 2, c); });
+  };
+}
+// ---- السينما القديمة ----
+function v9CineScene(k) {
+  return function (g, lt, t) {
+    var i, x;
+    fR(g, 0, 0, 96, 60, "#8a8a84"); fR(g, 0, 0, 96, 22, "#6a6a66");
+    if (k == "moon") { fR(g, 0, 0, 96, 60, "#2a2a28"); fEl(g, 68, 16, 11, 11, "#e4e4da"); fEl(g, 64, 13, 2, 2, "#c4c4bc"); }
+    for (x = 0; x < 96; x += 22) { var h = 20 + (x * 7) % 14; fR(g, x, 40 - h, 18, h, "#4a4a46"); for (i = 0; i < 2; i++) fR(g, x + 3 + i * 8, 46 - h, 4, 5, (k == "rain" && x == 66 && i == 0) || (k == "door" && x == 66) ? "#e8e8d8" : "#2e2e2c"); }
+    fR(g, 0, 40, 96, 20, "#5a5a56"); fR(g, 0, 40, 96, 2, "#a8a8a0");
+    function man(mx, walk) { var s = walk ? Math.floor(t * 4) % 2 : 0; fR(g, mx - 2, 46, 2, 8 - s * 2, "#1c1c1a"); fR(g, mx + 2, 46, 2, 6 + s * 2, "#1c1c1a"); fR(g, mx - 4, 34, 10, 13, "#26262a"); fEl(g, mx + 1, 30, 3.5, 4, "#c8c8be"); fR(g, mx - 5, 26, 12, 2, "#141412"); fEl(g, mx + 1, 24, 4, 3, "#141412"); fR(g, mx + 8, 42, 8, 7, "#3a3a34"); fR(g, mx + 10, 40, 4, 2, "#3a3a34"); }
+    if (k == "train") { var tx = Math.max(6, 96 - lt * 34); fR(g, tx, 24, 46, 18, "#22221f"); fR(g, tx + 30, 16, 16, 10, "#22221f"); fR(g, tx + 33, 19, 9, 6, "#d8d8cc"); fR(g, tx + 6, 14, 7, 11, "#22221f"); for (i = 0; i < 4; i++) fEl(g, tx + 7 + i * 11, 44, 5, 5, "#141412"); for (i = 0; i < 5; i++) fEl(g, tx + 9 + i * 5 + Math.sin(t * 2 + i) * 2, 12 - i * 2.4, 3 + i, 2 + i * 0.6, "#c8c8c0"); }
+    else if (k == "walk") man(10 + (lt * 9) % 76, true);
+    else if (k == "dog") { man(48 + (lt * 5) % 30, true); var dx = 14 + (lt * 9) % 34, s = Math.floor(t * 6) % 2; fEl(g, dx, 50, 8, 4, "#d8d8ce"); fEl(g, dx + 9, 46, 4, 3.5, "#d8d8ce"); fR(g, dx + 11, 46, 3, 2, "#2a2a28"); fR(g, dx + 8, 43, 2, 4, "#8a8a82"); fR(g, dx - 6, 53, 2, 4 - s, "#d8d8ce"); fR(g, dx + 4, 53, 2, 3 + s, "#d8d8ce"); fLine(g, dx - 8, 49, dx - 12, 44 + s * 2, "#d8d8ce"); }
+    else if (k == "rain") { man(30, false); for (i = 0; i < 46; i++) { var ry = (i * 19 + t * 55) % 62; fLine(g, (i * 23) % 98, ry, (i * 23) % 98 - 2, ry + 5, "#c8c8c2"); } }
+    else if (k == "door") { fR(g, 56, 14, 26, 36, "#33332f"); fR(g, 59, 17, 20, 33, "#6e6e66"); fEl(g, 62, 34, 1.5, 1.5, "#d8d8cc"); man(40, false); if (Math.floor(t * 3) % 2) { fR(g, 52, 30, 3, 1, "#ffffff"); fR(g, 53, 26, 2, 2, "#ffffff"); fR(g, 53, 34, 2, 2, "#ffffff"); } }
+    else { fR(g, 30, 16, 22, 34, "#e8e8d8"); man(38, false); fR(g, 52, 16, 6, 34, "#4a4a46"); }
+    var r = mul(Math.floor(t * 12) + 1);
+    for (i = 0; i < 70; i++) fR(g, r() * 96, r() * 60, 1, 1, r() < 0.5 ? "rgba(255,255,255,0.45)" : "rgba(0,0,0,0.45)");
+    if (r() < 0.7) fR(g, r() * 96, 0, 1, 60, "rgba(255,255,255,0.22)");
+    if (r() < 0.25) fR(g, 0, 0, 96, 60, "rgba(0,0,0,0.10)");
+    fR(g, 0, 0, 96, 4, "#0c0c0a"); fR(g, 0, 56, 96, 4, "#0c0c0a"); fR(g, 0, 0, 3, 60, "#0c0c0a"); fR(g, 93, 0, 3, 60, "#0c0c0a");
+  };
+}
+// ---- كرتون نادين: فستق القط وزقزوق العصفور ----
+function v9Cat(g, x, y, t, talk) {
+  var w = Math.floor(t * 5) % 2;
+  fLine(g, x - 9, y - 6, x - 15, y - 15 + w * 3, "#8ac850"); fLine(g, x - 9, y - 5, x - 15, y - 14 + w * 3, "#8ac850");
+  fEl(g, x, y - 7, 9, 8, "#9ad85c"); fEl(g, x, y - 5, 5, 5, "#e8f8cc"); fR(g, x - 6, y - 1, 4, 3, "#8ac850"); fR(g, x + 2, y - 1, 4, 3, "#8ac850");
+  fEl(g, x, y - 20, 10, 8, "#9ad85c"); v9Tri(g, x - 10, y - 22, x - 7, y - 32, x - 2, y - 26, "#9ad85c"); v9Tri(g, x + 10, y - 22, x + 7, y - 32, x + 2, y - 26, "#9ad85c"); v9Tri(g, x - 8, y - 24, x - 7, y - 29, x - 4, y - 26, "#f8a8b8"); v9Tri(g, x + 8, y - 24, x + 7, y - 29, x + 4, y - 26, "#f8a8b8");
+  fR(g, x - 3, y - 27, 1, 3, "#6aa838"); fR(g, x, y - 28, 1, 4, "#6aa838"); fR(g, x + 3, y - 27, 1, 3, "#6aa838");
+  var bl = (t % 2.8) < 0.14; [-4, 4].forEach(function (d) { fEl(g, x + d, y - 21, 2.6, 3, "#ffffff"); if (bl) fR(g, x + d - 2, y - 21, 5, 1, "#1a2a10"); else { fR(g, x + d - 1, y - 22, 3, 3, "#1a2a10"); fR(g, x + d - 1, y - 22, 1, 1, "#ffffff"); } });
+  fR(g, x - 1, y - 18, 3, 1, "#f06a88"); fR(g, x - 2, y - 16, 5, talk && Math.floor(t * 9) % 2 ? 3 : 1, "#7a2a3a");
+  fLine(g, x - 6, y - 17, x - 13, y - 19, "#ffffff"); fLine(g, x - 6, y - 16, x - 13, y - 15, "#ffffff"); fLine(g, x + 6, y - 17, x + 13, y - 19, "#ffffff"); fLine(g, x + 6, y - 16, x + 13, y - 15, "#ffffff");
+}
+function v9Bird(g, x, y, t, talk) {
+  var f = Math.floor(t * 8) % 2;
+  fEl(g, x, y, 7, 6, "#f89830"); fEl(g, x, y + 2, 5, 3, "#fbd880"); fEl(g, x + 4, y - 5, 5, 5, "#f89830"); fR(g, x + 6, y - 7, 2, 2, "#1a1208"); fR(g, x + 6, y - 7, 1, 1, "#ffffff");
+  v9Tri(g, x + 9, y - 6, x + 14, y - 4, x + 9, y - 3, "#e84a20"); if (talk && Math.floor(t * 9) % 2) v9Tri(g, x + 9, y - 3, x + 13, y - 1, x + 9, y - 1, "#c83a18");
+  fEl(g, x - 2, y + (f ? -4 : 2), 5, 3, "#e87a20"); v9Tri(g, x - 6, y, x - 13, y - 3, x - 12, y + 4, "#e87a20"); fR(g, x + 1, y - 11, 1, 3, "#e84a20"); fR(g, x + 3, y - 12, 1, 3, "#e84a20");
+}
+function v9ToonScene(k, who) {
+  return function (g, lt, t) {
+    var i, x, cat = who == 0, br = 62 + Math.round(Math.sin(t * 2) * 6);
+    if (k == "space") { fR(g, 0, 0, 96, 60, "#1a1450"); for (i = 0; i < 40; i++) fR(g, (i * 37) % 96, (i * 23 + t * 12) % 60, 1, 1, "#ffffff"); fEl(g, 82, 12, 9, 9, "#f4ecc0"); fEl(g, 79, 10, 2, 2, "#d8cc98"); var ry = 34 + Math.round(Math.sin(t * 3) * 2); fR(g, 22, ry - 22, 26, 32, "#d8a860"); v9Tri(g, 22, ry - 22, 48, ry - 22, 35, ry - 36, "#e85a48"); v9Tri(g, 22, ry + 2, 22, ry + 14, 14, ry + 14, "#e85a48"); v9Tri(g, 48, ry + 2, 48, ry + 14, 56, ry + 14, "#e85a48"); fEl(g, 35, ry - 8, 9, 9, "#8ac8f0"); v9Cat(g, 35, ry + 3, t, cat); fEl(g, 35, ry + 13 + (Math.floor(t * 12) % 2) * 2, 6, 5, "#f8a830"); v9Bird(g, br, 36, t, !cat); return; }
+    fR(g, 0, 0, 96, 40, k == "rain" ? "#7a8ab0" : "#8ad4fc"); fR(g, 0, 40, 96, 20, "#68c048"); v9Dots(g, 48, 50, 48, 9, 40, ["#88dc60", "#48a030"], 8);
+    if (k != "rain") { fEl(g, 14, 10, 7, 7, "#fbe040"); fEl(g, 60, 10, 9, 4, "#ffffff"); fEl(g, 68, 11, 7, 3, "#ffffff"); }
+    if (k == "balloon") { x = 66 + Math.round(Math.sin(t) * 5); var by = 22 - Math.round((lt * 3) % 12); fEl(g, x, by, 8, 10, "#e8385a"); fR(g, x - 4, by - 5, 2, 3, "#ff98a8"); fLine(g, x, by + 10, x - 4, by + 22, "#4a4a52"); v9Cat(g, 26 + Math.round(Math.sin(t * 3) * 3), 52 - (Math.floor(t * 3) % 2) * 3, t, cat); v9Bird(g, br - 16, 22, t, !cat); }
+    else if (k == "treasure") { fR(g, 74, 18, 5, 26, "#7a4a20"); fEl(g, 76, 16, 14, 11, "#38903a"); fR(g, 40, 34, 24, 16, "#f4e4b0"); fLine(g, 43, 46, 52, 39, "#c85028"); fLine(g, 52, 39, 58, 43, "#c85028"); fLine(g, 56, 45, 60, 49, "#d02020"); fLine(g, 60, 45, 56, 49, "#d02020"); if (lt > 1.5) { fR(g, 66, 44, 18, 12, "#e8a030"); fR(g, 66, 44, 18, 3, "#f8c050"); fEl(g, 75, 51, 3, 3, "#8a5418"); } v9Cat(g, 22, 52, t, cat); v9Bird(g, br, 26, t, !cat); }
+    else if (k == "rain") { for (i = 0; i < 40; i++) { var yy = (i * 17 + t * 46) % 60; fLine(g, (i * 29) % 96, yy, (i * 29) % 96 - 1, yy + 3, "#c8e4fc"); } v9Tri(g, 14, 26, 74, 26, 44, 8, "#f0c030"); fEl(g, 44, 26, 30, 4, "#f0c030"); fR(g, 43, 8, 2, 40, "#6a4a2a"); v9Cat(g, 28, 52, t, cat); v9Bird(g, 58, 42, t, !cat); }
+    else { for (x = 0; x < 8; x++) for (i = 0; i < 2; i++) fR(g, 18 + x * 8, 46 + i * 6, 8, 6, (x + i) % 2 ? "#e85050" : "#fbf4ec"); fEl(g, 46, 47, 6, 4, "#d89036"); fEl(g, 60, 49, 5, 4, "#e03420"); fEl(g, 70, 47, 4, 5, "#f8e070"); v9Cat(g, 26, 48, t, cat); v9Bird(g, 82, 36, t, !cat); }
+  };
+}
+function v9Static(g, t) {
+  var r = mul(Math.floor(t * 12) + 3), x, y;
+  for (y = 0; y < 60; y += 2) for (x = 0; x < 96; x += 2) { var v = 40 + Math.floor(r() * 190); fR(g, x, y, 2, 2, "rgb(" + v + "," + v + "," + v + ")"); }
+  var by = Math.floor((t * 24) % 70) - 8; fR(g, 0, by, 96, 8, "rgba(0,0,0,0.3)");
+  fR(g, 34, 18, 28, 24, "rgba(10,10,16,0.85)"); fEl(g, 47, 29, 8, 7, "#c8ccd4"); fEl(g, 45, 27, 6, 5, "#1a1a22"); fLine(g, 47, 29, 53, 23, "#e8ecf4"); fR(g, 46, 35, 3, 5, "#c8ccd4"); fLine(g, 54, 32, 60, 38, "#e83030"); fLine(g, 60, 32, 54, 38, "#e83030");
+}
+
+// ---------------- (8) القنوات واتجاه الصحن ----------------
+var V9_CHN = ["", "مطبخ مازن", "خيط وإبرة", "عالم البرية", "نشرة الطقس", "سباق كاليدور", "أخبار كاليدور", "التربة الطيبة", "الملعب", "ريشة وألوان", "سينما زمان", "مغامرات فستق"];
+var V9_DIRN = ["الشمال", "الشرق", "الجنوب", "الغرب"];
+// القنوات التي تصل من كل اتجاه (شمال، شرق، جنوب، غرب). قناة نادين (11) تصل من كل الاتجاهات
+var V9_DIRM = [[1, 4, 5, 7, 8, 9, 10], [1, 4, 5, 6, 8, 10], [1, 2, 3, 4, 6], [1, 2, 7, 8, 9]];
+function v9Dir(id) { var k = "dsh_" + id; if (FUS[k] == null) FUS[k] = id == "s4" ? 2 : hs(id) % 4; return FUS[k] % 4; }
+function v9Avail(ch, id) { return ch == 11 || V9_DIRM[v9Dir(id || "s4")].indexOf(ch) >= 0; }
+var V9_PRG = {}, V9_PRGN = 0;
+function v9Prog(ch) {
+  var key = ch + ":" + dayN + ":" + WKOFF; if (V9_PRG[key]) return V9_PRG[key];
+  if (++V9_PRGN > 24) { V9_PRG = {}; V9_PRGN = 0; }
+  var S = [], r = v9Rng(dayN, ch, 505 + WKOFF), i;
+  function add(line, draw, v, d) { S.push({ s: line, f: draw, v: v, d: d || Math.max(3.8, 1.5 + line.length * 0.075) }); }
+  if (ch == 1) {
+    var R = V9REC[(dayN + WKOFF) % V9REC.length], art = R[4], it = R[2].split("|"), st = R[3].split("|");
+    add("أهلًا بكم في مطبخ مازن! وصفة اليوم: " + R[0] + ".", v9CookIntro(art), 135);
+    add("جهّزوا معي المكونات، نبدأ واحدًا واحدًا.", v9CookIntro(art), 135);
+    var ings = it.map(function (q) { return q.split(":"); });
+    ings.forEach(function (q) { add("نحتاج " + q[1] + ".", v9CookItem(q[0]), 135, 3.4); });
+    add("والآن إلى طريقة التحضير.", v9CookStep("h", art), 135, 3.2);
+    st.forEach(function (q, n) { add(q.slice(2), v9CookStep(q.charAt(0), art, ings[Math.min(n, ings.length - 1)][0]), 135, Math.max(5.5, 2 + q.length * 0.08)); });
+    add("وهذه هي النتيجة: " + R[0] + "! صحتين وعافية.", v9CookEnd(art, R[1]), 135, 7);
+    add("نلقاكم غدًا بوصفة جديدة.", v9CookEnd(art, R[1]), 135, 3.6);
+  } else if (ch == 2) {
+    var COL = ["#d84a5a", "#3a7ac8", "#38a060", "#e8a030", "#8a4ab0", "#d86a9a", "#2aa0a8", "#a8603a"];
+    var fabs = v9Shuf(r, V9FAB), thrs = v9Shuf(r, V9THR);
+    for (i = 0; i < 6; i++) {
+      var who = Math.floor(r() * 3), bg = Math.floor(r() * 3), col = v9Pick(r, COL), P = V9SEWP[who], isF = r() < 0.55;
+      var item = isF ? { fab: fabs[i % fabs.length], col: col } : { thr: thrs[i % thrs.length], col: col };
+      var dr = v9SewScene(who, bg, item);
+      if (isF) { add("معكم " + P.n + "، وحديثنا الآن عن قماش " + item.fab[0] + ".", dr, P.v); add(item.fab[1], dr, P.v); add("أين تجدونه؟ " + item.fab[2], dr, P.v); }
+      else { add("معكم " + P.n + "، وهذه المرة مع " + item.thr[0] + ".", dr, P.v); add(item.thr[1], dr, P.v); add(item.thr[2], dr, P.v); }
+    }
+  } else if (ch == 3) {
+    var ord = v9Shuf(r, V9ANM.map(function (a, n) { return n; })).slice(0, 6);
+    ord.forEach(function (n) { var A = V9ANM[n], f = v9AnimalScene(n); add("في حلقة اليوم نزور " + A[0] + ".", f, 100); v9Shuf(r, A[3]).forEach(function (x) { add(x, f, 100); }); });
+  } else if (ch == 4) {
+    var f0 = v9Fc(0);
+    add("نشرة الأرصاد لمدينة ثورنفيلد، توقعاتنا دقيقة مئة بالمئة.", v9WeatherScene(0), 235);
+    add(v9FcTxt(f0, "طقس اليوم " + f0.name), v9WeatherScene(0), 235);
+    for (i = 1; i <= 5; i++) { var f = v9Fc(i); add(v9FcTxt(f, i == 1 ? "غدًا " + f.name : f.name), v9WeatherScene(i), 235); }
+    add("نتمنى لكم يومًا هانئًا، ونلقاكم في النشرة القادمة.", v9WeatherScene(0), 235);
+  } else if (ch == 5) {
+    var seed = r() * 6, laps = 1 + Math.floor(r() * 3);
+    var L = ["أهلًا بكم في سباق كاليدور الكبير! المحركات تزمجر.", "منافسة حامية على المنعطف الأول.", "السائقون الأربعة متقاربون، والفارق ثوانٍ قليلة.", "تجاوز جريء على الخط المستقيم!", "الجمهور يقف مشجعًا في المدرجات.", "توقف سريع في ورشة الإطارات ثم عودة إلى المضمار.", "اللفّة الأخيرة! من سيصل أولًا؟"];
+    L.forEach(function (x, n) { add(x, v9RaceScene(seed, laps + n + 1), 175); });
+    V9DRV.forEach(function (d, n) { if (n < 2) add("يتألق " + d[0] + " في هذا السباق بأداء لافت.", v9RaceScene(seed, 10 + n), 175); });
+    add("راية النهاية ترفرف! سباق لا يُنسى.", v9RaceScene(seed, 12), 185);
+  } else if (ch == 6) {
+    add("مساء الخير، هذه أهم الأخبار.", v9NewsScene("town"), 122);
+    v9News().forEach(function (n) { add(n.t + ": " + n.b, v9NewsScene(n.ic), 122); });
+    add("انتهت النشرة، دمتم سالمين.", v9NewsScene("town"), 122);
+  } else if (ch == 7) {
+    add("أهلًا بأصدقاء التربة الطيبة، اليوم من البذرة إلى الحصاد.", v9GardenScene("tools"), 150);
+    V9GAR.forEach(function (q) { add(q[0] + ": " + q[1], v9GardenScene(q[2]), 150); });
+  } else if (ch == 8) {
+    var a = 0, b = 0;
+    add("مباشرة من ملعب كاليدور: فهود كاليدور ضد صقور الميناء.", v9PitchScene(0, 0, 0), 190);
+    var talk = ["تمريرات قصيرة في وسط الملعب.", "هجمة سريعة على الجناح الأيمن!", "الحارس يتصدى لكرة قوية.", "ركلة ركنية، والمدافعون يتجمعون.", "الكرة ترتطم بالقائم!", "الجمهور يغني بحماس."];
+    for (i = 0; i < 12; i++) {
+      if (r() < 0.22) { var g1 = r() < 0.5 ? 1 : 2; if (g1 == 1) a++; else b++; add("هدف!!! " + (g1 == 1 ? "الفهود" : "الصقور") + " يهزّون الشباك! النتيجة " + a + " - " + b + ".", v9PitchScene(a, b, g1), 205, 5); }
+      else add(v9Pick(r, talk), v9PitchScene(a, b, 0), 190);
+    }
+    add("صافرة النهاية! النتيجة " + a + " مقابل " + b + ".", v9PitchScene(a, b, 0), 190);
+  } else if (ch == 9) {
+    var order = v9Shuf(r, [0, 1, 2, 3]).slice(0, 2);
+    order.forEach(function (n) {
+      var P0 = V9PAINT[n];
+      add("لوحة اليوم: " + P0[0] + ". جهّزوا الألوان والفرشاة.", v9PaintScene(n, 0, 0.08), 165);
+      P0[2].forEach(function (x, k) { add(x, v9PaintScene(n, 0.08 + k * 0.3, 0.38 + k * 0.3), 165, 5.5); });
+      add("وهكذا اكتملت لوحتنا. لا تخافوا من الخطأ، فالألوان تغفر.", v9PaintScene(n, 1, 1), 165);
+    });
+  } else if (ch == 10) {
+    add("فيلم الليلة من زمن الأبيض والأسود: «الطرقات الثلاث».", v9CineScene("moon"), 105);
+    V9CIN.forEach(function (q) { add(q[1], v9CineScene(q[0]), 105, 6); });
+    add("النهاية.", v9CineScene("moon"), 105, 4);
+  } else {
+    var pairs = []; for (i = 0; i + 1 < V9TOON.length; i += 2) pairs.push([V9TOON[i], V9TOON[i + 1]]);
+    add("مغامرات فستق وزقزوق! هيا نغني: فستق فستق، القط الأخضر!", v9ToonScene("picnic", 0), 380);
+    v9Shuf(r, pairs).forEach(function (p) { p.forEach(function (q) { var who = q[1].indexOf("فستق:") == 0 ? 0 : 1; add(q[1], v9ToonScene(q[0], who), who ? 460 : 340); }); });
+  }
+  var T = 0; S.forEach(function (q) { q.t0 = T; T += q.d; });
+  return (V9_PRG[key] = { S: S, T: T });
+}
+function v9Now(ch) {
+  var P = v9Prog(ch), t = (performance.now() / 1000 + ch * 37.3) % P.T, i = 0;
+  while (i < P.S.length - 1 && P.S[i + 1].t0 <= t) i++;
+  return { q: P.S[i], i: i, lt: t - P.S[i].t0, P: P };
+}
+var V9_FB = null, V9_FBK = "";
+function v9Frame(ch) {
+  var t = performance.now() / 1000, av = v9Avail(ch), key = ch + ":" + Math.floor(t * 10) + ":" + av + ":" + dayN;
+  if (!V9_FB) V9_FB = v9Cv(96, 60);
+  if (key == V9_FBK) return V9_FB;
+  V9_FBK = key; var g = V9_FB.getContext("2d"); g.clearRect(0, 0, 96, 60);
+  if (!av) v9Static(g, t); else { var N = v9Now(ch); N.q.f(g, N.lt, t); }
+  fR(g, 1, 1, ch >= 10 ? 11 : 7, 7, "rgba(0,0,0,0.55)"); pxNum(g, 2, 2, ch, "#ffffff");
+  return V9_FB;
+}
+// كل شاشات التلفاز القديمة تمر من هنا
+lvScreen = function (g, x, y, w, h, ch) {
+  var cv = v9Frame(ch); g.save(); g.imageSmoothingEnabled = false;
+  if (y < 0) { var vh = h + y, vw = Math.min(w, Math.round(vh * 1.6)); g.fillStyle = "#000000"; g.fillRect(x, 0, w, vh); g.drawImage(cv, x + Math.floor((w - vw) / 2), 0, vw, vh); }
+  else g.drawImage(cv, x, y, w, h);
+  g.restore();
+};
+var V9_NOSIG = "لا توجد إشارة لهذه القناة في هذا الاتجاه. غيّر اتجاه الصحن.";
+function v9Line(ch) { return v9Avail(ch) ? v9Now(ch).q.s : V9_NOSIG; }
+lvTvTxt = function () { return "القناة " + FUS.tvCh + ": " + (v9Avail(FUS.tvCh) ? V9_CHN[FUS.tvCh] + "." : "لا إشارة من هذا الاتجاه."); };
+function v9SetCh(c) { FUS.tvCh = ((c - 1 + 11) % 11) + 1; V9_FBK = ""; fuSnd("tv"); log("ستيفن غيّر القناة. " + lvTvTxt()); }
+function v9SetVol(v) { FUS.tvVol = Math.max(0, Math.min(10, v)); fuSnd("key"); log(FUS.tvVol ? "الصوت: " + FUS.tvVol : "كتم ستيفن صوت التلفاز."); }
+
+// ---------------- (9) صوت التلفاز: كلام غير مفهوم كراديو كريم ----------------
+var V9_AU = null, V9_SPK = "";
+function v9Hush() { if (!V9_AU) return; var A = V9_AU; V9_AU = null; try { var t = SND.ctx.currentTime; A.out.gain.setTargetAtTime(0, t, 0.02); A.osc.stop(t + 0.09); } catch (e) {} }
+function v9Speak(dur, f0, vol, muffle) {
+  var c = SND.ctx; v9Hush(); if (!c || !SND.on || vol <= 0) return;
+  try {
+    var out = c.createGain(); out.gain.value = vol; out.connect(SND.out);
+    var lp = c.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = muffle ? 1100 : 3000; lp.connect(out);
+    var osc = c.createOscillator(); osc.type = "sawtooth"; osc.frequency.value = f0;
+    var f1 = c.createBiquadFilter(); f1.type = "bandpass"; f1.Q.value = 5; var f2 = c.createBiquadFilter(); f2.type = "bandpass"; f2.Q.value = 7;
+    var vg = c.createGain(); vg.gain.value = 0; osc.connect(f1); osc.connect(f2); f1.connect(vg); f2.connect(vg); vg.connect(lp);
+    var t = c.currentTime + 0.05, end = t + dur, n = 0;
+    while (t < end - 0.12 && n++ < 80) {
+      var sd = 0.09 + Math.random() * 0.13, v = PR_VOW[Math.floor(Math.random() * 5)];
+      f1.frequency.setValueAtTime(v[0] * (f0 > 300 ? 1.25 : 1), t); f2.frequency.setValueAtTime(v[1] * (f0 > 300 ? 1.2 : 1), t);
+      osc.frequency.setValueAtTime(f0 * (0.86 + Math.random() * 0.34), t);
+      vg.gain.setValueAtTime(0.0001, t); vg.gain.linearRampToValueAtTime(0.85, t + 0.02); vg.gain.linearRampToValueAtTime(0.0001, t + sd - 0.012);
+      t += sd + (Math.random() < 0.16 ? 0.17 : 0.014);
+    }
+    osc.start(); osc.stop(end + 0.1);
+    V9_AU = { out: out, osc: osc };
+  } catch (e) { V9_AU = null; }
+}
+function v9Jingle(ch, vol) {
+  if (!SND.ctx || !SND.on || vol <= 0) return; var t = SND.ctx.currentTime + 0.02;
+  var N = [[], [523, 659, 784, 1047], [440, 554, 659], [196, 247, 294, 392], [587, 740, 880], [330, 330, 494, 659], [392, 392, 523], [349, 440, 523], [523, 523, 784], [659, 587, 494], [220, 262, 330], [784, 880, 988, 1319]][ch] || [];
+  try { N.forEach(function (f, i) { sTone(t + i * 0.13, 0.18, f, f, 0.05 * vol, "triangle", 0.01); }); } catch (e) {}
+}
+// ---------------- (10) مربع الكلام فوق التلفاز وحلقة التحديث ----------------
+var V9_SUB = null, V9_SUBT = "", V9_TVO = null, V9_WATCH = 0;
+function v9TvObj() {
+  if (V9_TVO && FUID[V9_TVO.id] === V9_TVO) return V9_TVO;
+  var k; V9_TVO = null; for (k in FUID) if (FUID[k].kind == "tv" && FUID[k].ct == "lvTV") { V9_TVO = FUID[k]; break; }
+  return V9_TVO;
+}
+function v9SubHide() { if (V9_SUB && V9_SUB.style.display != "none") V9_SUB.style.display = "none"; }
+function v9SubShow(txt, wx, wy, a) {
+  if (!V9_SUB) { V9_SUB = document.createElement("div"); V9_SUB.className = "nvb v9tvs"; document.body.appendChild(V9_SUB); V9_SUBT = ""; }
+  if (V9_SUBT != txt) { V9_SUBT = txt; V9_SUB.textContent = txt; }
+  var s = scale(), sx = VW / 2 + (wx - cam.x) * s, sy = VH / 2 + (wy - cam.y) * s;
+  if (sx < -40 || sx > VW + 40 || sy < -20 || sy > VH + 80) { v9SubHide(); return; }
+  V9_SUB.style.display = ""; V9_SUB.style.left = Math.round(Math.max(110, Math.min(VW - 110, sx))) + "px"; V9_SUB.style.top = Math.round(Math.max(120, sy)) + "px";
+  V9_SUB.style.opacity = a.toFixed(2);
+}
+function v9SubAlpha(v) { return v <= 0 ? 0 : 0.2 + 0.08 * Math.min(10, v); }
+function v9TvOn() { return !!(FUS.tv && lvTVLive() && hxOn("tv")); }
+function v9TvTick() {
+  var on = v9TvOn(), vol = on ? FUS.tvVol : 0, inS4 = bAt(player.x, player.y) === BID.s4, living = inS4 && player.floor == 0 && hmRoomK(player) == "living";
+  var place = V9_WATCH ? 1 : (!inS4 ? 0 : (player.floor != 0 ? 0.08 : (living ? 1 : 0.3)));
+  if (!on || !vol || !place || (frozen)) { if (V9_AU) v9Hush(); V9_SPK = ""; v9SubHide(); return; }
+  var ch = FUS.tvCh, av = v9Avail(ch), N = av ? v9Now(ch) : null, key = ch + ":" + (N ? N.i + ":" + dayN : "x");
+  if (key != V9_SPK) {
+    V9_SPK = key; var v = vol / 10 * place * 0.3;
+    if (N) { if (N.i == 0) v9Jingle(ch, vol / 10 * place); v9Speak(Math.max(1.2, N.q.d - 0.9), N.q.v, v, ch == 10); }
+    else if (SND.ctx && SND.on) { v9Hush(); try { sNoise(SND.ctx.currentTime + 0.02, 2.5, "bandpass", 3000, 0.4, 0.08 * vol / 10 * place, 0.05); } catch (e) {} setTimeout(function () { if (V9_SPK == key) V9_SPK = ""; }, 2400); }
+  }
+  var o = living && !V9_WATCH && ov.className != "show" ? v9TvObj() : null;
+  if (!o) { v9SubHide(); return; }
+  var b = BID[o.b], wx = fuBX(o) + o.x + o.w / 2, wy = fuBY(o) + o.y - o.H - o.pad[2] + lvTVY(o) / FR - 1;
+  v9SubShow(N ? N.q.s : V9_NOSIG, wx, wy, v9SubAlpha(vol));
+}
+var V9_TVT = 0;
+var _drawV9 = draw;
+draw = function () { _drawV9.apply(this, arguments); var now = performance.now(); if (now - V9_TVT > 80) { V9_TVT = now; try { v9TvTick(); } catch (e) {} } else if (V9_SUB && V9_SUB.style.display != "none") { try { v9TvTick(); } catch (e2) {} } };
+LV_SNDT = 1e12; // أصوات التلفاز القديمة البسيطة استُبدلت
+
+// ---------------- (11) نافذة المشاهدة، دليل القنوات، وأزرار الريموت ----------------
+function v9HasRemote() { return !!ktHand(function (id) { return id.indexOf("lv_remote") == 0; }); }
+PR_LIVE.v9tv = 1; PR_LIVE.v9guide = 1;
+function v9Open(page) { paused = false; buildMenu(page); ov.className = "show"; }
+var _bmV9 = buildMenu;
+buildMenu = function (page) {
+  if (page == "v9tv") { V9_WATCH = 1; v9TvUI(); paused = false; return; }
+  if (page == "v9guide") { V9_WATCH = 0; v9GuideUI(); paused = false; return; }
+  V9_WATCH = 0; return _bmV9.apply(this, arguments);
+};
+var _closeMenuV9 = closeMenu;
+closeMenu = function () { V9_WATCH = 0; return _closeMenuV9.apply(this, arguments); };
+function v9TvUI() {
+  fuWideCard(true); items.innerHTML = ""; setTitle(v9TvOn() ? "القناة " + FUS.tvCh + " · " + (v9Avail(FUS.tvCh) ? V9_CHN[FUS.tvCh] : "لا إشارة") : "التلفاز مطفأ");
+  var frame = document.createElement("div"); frame.className = "v9frame"; items.appendChild(frame);
+  var cv = document.createElement("canvas"); cv.width = 576; cv.height = 360; cv.className = "v9scr"; frame.appendChild(cv);
+  var sub = document.createElement("div"); sub.className = "v9sub"; items.appendChild(sub);
+  var g = cv.getContext("2d"); g.imageSmoothingEnabled = false;
+  var rem = v9HasRemote(), bar = document.createElement("div"); bar.className = "v9bar"; items.appendChild(bar);
+  if (rem) {
+    fuMkBtn(bar, "القناة السابقة", function () { v9SetCh(FUS.tvCh - 1); v9TvUI(); });
+    fuMkBtn(bar, "القناة التالية", function () { v9SetCh(FUS.tvCh + 1); v9TvUI(); });
+    fuMkBtn(bar, "صوت −", function () { v9SetVol(FUS.tvVol - 1); v9TvUI(); });
+    fuMkBtn(bar, "صوت +", function () { v9SetVol(FUS.tvVol + 1); v9TvUI(); });
+    fuMkBtn(bar, "دليل القنوات", function () { v9Open("v9guide"); });
+    fuMkBtn(bar, FUS.tv ? "أطفئ التلفاز" : "شغّل التلفاز", function () { lvTvPower(true); v9TvUI(); });
+  } else {
+    var n = document.createElement("div"); n.className = "v9note"; n.textContent = "أمسك الريموت لتغيير القناة أو الصوت من مكانك."; items.appendChild(n);
+  }
+  var sig = document.createElement("div"); sig.className = "v9note"; sig.textContent = "صحن الدش موجّه إلى " + V9_DIRN[v9Dir("s4")] + " · الصوت " + FUS.tvVol + " من 10"; items.appendChild(sig);
+  fuMkBtn(items, "رجوع", function () { closeMenu(); }, "cancel");
+  var last = "";
+  function loop() {
+    if (!document.body.contains(cv) || !V9_WATCH) return;
+    g.fillStyle = "#06080c"; g.fillRect(0, 0, cv.width, cv.height);
+    if (v9TvOn()) {
+      g.drawImage(v9Frame(FUS.tvCh), 0, 0, cv.width, cv.height);
+      var s = FUS.tvVol ? v9Line(FUS.tvCh) : "";
+      if (s != last) { last = s; sub.textContent = s; }
+      sub.style.opacity = v9SubAlpha(FUS.tvVol).toFixed(2); sub.style.visibility = s ? "" : "hidden";
+    } else { sub.style.visibility = "hidden"; fLine(g, 40, 300, 180, 20, "rgba(255,255,255,0.08)"); }
+    setTimeout(loop, 100);
+  }
+  loop();
+}
+function v9GuideUI() {
+  fuWideCard(true); items.innerHTML = ""; setTitle("دليل القنوات · الصحن نحو " + V9_DIRN[v9Dir("s4")]);
+  var box = document.createElement("div"); box.className = "v9grid"; items.appendChild(box);
+  V9_CHN.forEach(function (n, c) {
+    if (!c) return; var av = v9Avail(c), b = document.createElement("button"); b.className = "v9ch" + (av ? "" : " off") + (FUS.tvCh == c ? " on" : "");
+    var cv = v9Cv(96, 60), g = cv.getContext("2d");
+    if (av) { var P = v9Prog(c); P.S[Math.min(1, P.S.length - 1)].f(g, 2.5, 2.5); } else v9Static(g, c * 0.37);
+    cv.className = "v9th"; b.appendChild(cv); var lb = document.createElement("span"); lb.textContent = c + " · " + n + (av ? "" : " (لا إشارة)"); b.appendChild(lb);
+    b.onclick = function () { v9SetCh(c); v9Open("v9tv"); };
+    box.appendChild(b);
+  });
+  fuMkBtn(items, "رجوع", function () { v9Open("v9tv"); }, "cancel");
+}
+lvTvPower = function (remote) {
+  if (!hxOn("tv")) { log("التلفاز لا يعمل: " + hxWhy("tv") + "."); return; }
+  FUS.tv = 1 - FUS.tv; fuSnd("tv"); fuClearCache("lvTV"); V9_FBK = "";
+  log(FUS.tv ? "شغّل ستيفن التلفاز" + (remote ? " بالريموت" : " من الزر الذي عليه") + ". " + lvTvTxt() : "أطفأ ستيفن التلفاز.");
+};
+var _plActionsV9 = plActions;
+plActions = function () {
+  var a = _plActionsV9().filter(function (x) { return !(String(x[0]).indexOf("(بالريموت)") > 0); });
+  a.forEach(function (x) { if (x[0] == "طفّ التلفاز (ريموت)") x[0] = "أطفئ التلفاز (ريموت)"; });
+  var inLv = player.floor == 0 && bAt(player.x, player.y) === BID.s4 && hmRoomK(player) == "living";
+  if (inLv && v9TvOn()) {
+    if (v9HasRemote()) {
+      a.unshift(["القناة السابقة (ريموت)", function () { v9SetCh(FUS.tvCh - 1); }, false, "tv"]);
+      a.unshift(["القناة التالية (ريموت)", function () { v9SetCh(FUS.tvCh + 1); }, false, "tv"]);
+      a.unshift(["دليل القنوات (ريموت)", function () { v9Open("v9guide"); }, false, "tv"]);
+    }
+    a.unshift(["شاهد التلفاز", function () { v9Open("v9tv"); }, false, "tv"]);
+  }
+  return a;
+};
+var v9css = document.createElement("style");
+v9css.textContent = ".v9tvs{position:fixed;z-index:9;transform:translate(-50%,-100%);pointer-events:none;background:#eef0e4}" +
+  ".v9frame{background:#14141a;border:6px solid #1e1e26;border-radius:8px;margin:2px 0}canvas.v9scr{position:static;top:auto;left:auto;touch-action:auto;display:block;width:100%;height:auto;image-rendering:pixelated}" +
+  ".v9sub{margin:8px auto 4px;padding:7px 12px;background:#f4ecd0;color:#1c1a22;border:2px solid #1c1a22;border-radius:4px;font-size:14px;line-height:1.5;text-align:right;direction:rtl;min-height:22px;max-width:94%}" +
+  ".v9bar{display:flex;flex-wrap:wrap;gap:6px}.v9bar .it{flex:1 1 30%;width:auto;margin-top:6px;padding:10px 4px;font-size:13px}" +
+  ".v9note{color:#aab4c8;font-size:12px;text-align:center;margin-top:8px}" +
+  ".v9grid{display:flex;flex-wrap:wrap;gap:6px;direction:rtl}.v9ch{flex:1 1 30%;min-width:0;border:2px solid #3a425a;border-radius:8px;background:#22263a;color:#fff;padding:4px;font-size:12px}.v9ch.on{border-color:#f0c850}.v9ch.off{opacity:.55}canvas.v9th{position:static;top:auto;left:auto;touch-action:auto;display:block;width:100%;height:auto;image-rendering:pixelated}.v9ch span{display:block;margin-top:3px}";
+document.head.appendChild(v9css);
+
+// ---------------- (12) صحون الدش (بدقة الواجهات: 2 بكسل لكل وحدة) ----------------
+var V9_DSHC = {}, V9_DISHES = [], V9_DSHB = {};
+function v9Flat(b) { var E = EXST[b.id] || {}; return b.rt == "f" || b.rt == "t" || E.rt == "f" || E.rt == "t" || E.rs == "fl"; }
+function v9DishImg(dir, snow) {
+  var k = dir + "|" + (snow ? 1 : 0); if (V9_DSHC[k]) return V9_DSHC[k];
+  var c = v9Cv(24, 28), g = c.getContext("2d"), y;
+  fEl(g, 12, 26, 9, 2, "rgba(0,0,0,0.28)");
+  fR(g, 8, 23, 9, 4, "#8a8a84"); fR(g, 8, 23, 9, 1, "#b8b8b0"); fR(g, 8, 26, 9, 1, "#5c5c58");
+  fR(g, 11, 14, 3, 10, "#3e424c"); fR(g, 11, 14, 1, 10, "#70757f");
+  fLine(g, 13, 19, 19, 27, "#141418"); fR(g, 19, 26, 4, 1, "#141418");
+  if (dir == 2) { fEl(g, 12, 9, 10, 9, "#5a6070"); fEl(g, 12, 9, 9, 8, "#e6eaf0"); fEl(g, 13, 10, 7, 6, "#c6ccd6"); fEl(g, 14, 11, 4, 3, "#b4bcc8"); fEl(g, 9, 6, 3, 2, "#ffffff"); fLine(g, 12, 17, 12, 11, "#2a2e36"); fR(g, 10, 9, 5, 4, "#2a2e36"); fR(g, 11, 10, 2, 1, "#6ac0ff"); }
+  else if (dir == 0) { fEl(g, 12, 9, 10, 9, "#3e444e"); fEl(g, 12, 9, 9, 8, "#9aa2b0"); fEl(g, 12, 10, 6, 5, "#848c9a"); fR(g, 8, 8, 9, 2, "#3a3e46"); fR(g, 8, 12, 9, 2, "#3a3e46"); fR(g, 11, 6, 3, 10, "#3a3e46"); fR(g, 9, 4, 5, 1, "#c8cdd6"); }
+  else {
+    var m = dir == 1 ? 1 : -1, cx = 12 - 3 * m;
+    for (y = -9; y <= 9; y++) { var bend = Math.round((y * y) / 14); var x0 = cx + m * bend; fR(g, m > 0 ? x0 - 1 : x0 - 2, 9 + y, 4, 1, "#5a6070"); fR(g, m > 0 ? x0 : x0 - 1, 9 + y, 2, 1, "#e6eaf0"); fR(g, m > 0 ? x0 + 2 : x0 - 2, 9 + y, 1, 1, "#c6ccd6"); }
+    fLine(g, cx + m * 4, 17, cx + m * 11, 10, "#2a2e36"); fLine(g, cx + m * 4, 1, cx + m * 11, 9, "#7a808c"); fR(g, cx + m * 11 - 2, 8, 4, 4, "#2a2e36"); fR(g, cx + m * 11 - 1, 9, 2, 1, "#6ac0ff");
+  }
+  if (snow) { if (dir == 0 || dir == 2) { fR(g, 8, 0, 9, 2, "#ffffff"); fR(g, 6, 1, 3, 2, "#eef4fa"); fR(g, 16, 1, 3, 2, "#eef4fa"); } else { fR(g, 10 - (dir == 3 ? 0 : 2), 0, 7, 2, "#ffffff"); } fR(g, 8, 22, 9, 2, "#f4f8fc"); }
+  c._gx = 12; c._gy = 26; c._s = 2;
+  return (V9_DSHC[k] = c);
+}
+function v9Snowy() { return season == 3 && WX.ev == null ? 1 : (wxIs("snow") > 0.3 || wxIs("blizzard") > 0.3 ? 1 : 0); }
+var _gpxImgV9 = gpxImg;
+gpxImg = function (o) { return o.v9dish ? v9DishImg(v9Dir(o.v9dish), v9Snowy()) : _gpxImgV9(o); };
+// ---- أين يقف الصحن ----
+function v9Clear(x, y, soft) {
+  var c = Math.floor(x / CS), r = Math.floor((y - 1) / CS); if (!inB(c, r)) return false;
+  var i = ix(c, r); if (pathG[i] || blockG[i] || roadId[i] || (!soft && bgrid[i])) return false;
+  if (PROPS.some(function (p) { return x + 5 > p.x && x - 5 < p.x + p.w && y + 1 > p.y && y - 12 < p.y + p.h; })) return false;
+  return !OBJS.some(function (o) { return o.it && !o.it.item && Math.abs(o.x - x) < 8 && Math.abs(o.y - y) < 8; });
+}
+function v9Spot(b) {
+  var k, L = [];
+  if (b.id == "s4") { L.push([b.x + 15, b.y + 68, 1], [b.x + 15, b.y + 82, 1], [b.x + 54, b.y + 56, 1]); }   // ساحة الركن، بعيدًا عن سخان الماء
+  for (k = 0; k < 10; k++) { L.push([b.x + b.pw + 7, b.y + b.ph - 8 - k * 12]); L.push([b.x - 7, b.y + b.ph - 8 - k * 12]); }
+  for (k = 0; k < 8; k++) { L.push([b.x + b.pw + 8 + k * 6, b.y + b.ph + 8]); L.push([b.x - 8 - k * 6, b.y + b.ph + 8]); }
+  for (k = 0; k < 8; k++) { L.push([b.x + 12 + k * 12, b.y - 6]); }
+  for (k = 0; k < L.length; k++) if (v9Clear(L[k][0], L[k][1], L[k][2])) return { x: L[k][0], y: L[k][1] };
+  return { x: b.x + b.pw + 7, y: b.y + b.ph };
+}
+// ارتفاع أعلى الواجهة (خط السطح) بإحداثيات العالم
+function v9RoofLine(b) { var L = exLayout(b), sg = L.segs.slice().sort(function (a, z) { return (z.c1 - z.c0) - (a.c1 - a.c0); })[0]; return { y: b.y + ((sg.bot + 1) * EP - sg.wh) * EXK, x0: b.x + sg.c0 * CS, x1: b.x + (sg.c1 + 1) * CS, base: b.y + (sg.bot + 1) * CS }; }
+BD.forEach(function (b) {
+  if (b.k != "house" || !BID[b.id]) return;
+  var D = { bid: b.id, b: BID[b.id], n: b.n };
+  if (v9Flat(b)) {
+    var R = v9RoofLine(BID[b.id]); D.roof = 1; D.x = R.x0 + (R.x1 - R.x0) * 0.3; D.y = R.y - 3; D.lx = R.x1 - 9; D.ly = R.base; D.lt = R.y - 4;
+  } else {
+    var p = v9Spot(BID[b.id]); D.x = p.x; D.y = p.y;
+    OBJS.push({ it: { id: "v9dish_" + b.id, px: "v9dish", size: 12, name: "صحن الدش", info: ["صحن استقبال قنوات " + b.n + ".", "اقترب منه لتغيّر اتجاهه."] }, x: p.x, y: p.y, v9dish: b.id });
+    var ci = ix(Math.floor(p.x / CS), Math.floor((p.y - 1) / CS)); if (!pathG[ci] && !roadId[ci]) PBLK[ci] = 1;
+  }
+  V9_DISHES.push(D); V9_DSHB[b.id] = D;
+});
+var _propBlockV9 = propBlock;
+propBlock = function (x, y) {
+  for (var i = 0; i < V9_DISHES.length; i++) { var D = V9_DISHES[i]; if (!D.roof && Math.abs(x - D.x) < 3.5 && y > D.y - 2.5 && y < D.y + 0.8) return D; }
+  return _propBlockV9(x, y);
+};
+// ---------------- (13) برج الإنترنت الصغير فوق المستشفى (يخدم 52 شخصًا) ----------------
+var V9_TWC = {};
+function v9TowerImg(blink) {
+  var k = blink ? 1 : 0; if (V9_TWC[k]) return V9_TWC[k];
+  var c = v9Cv(34, 76), g = c.getContext("2d"), y;
+  fEl(g, 17, 72, 16, 3, "rgba(0,0,0,0.3)");
+  // قاعدة وكابينة الأجهزة
+  fR(g, 3, 68, 28, 4, "#6a6a66"); fR(g, 3, 68, 28, 1, "#9a9a94");
+  fR(g, 1, 56, 11, 13, "#1c1e24"); fR(g, 1, 56, 11, 1, "#4a4e58"); fR(g, 3, 59, 7, 1, "#3a3e48"); fR(g, 3, 62, 7, 1, "#3a3e48"); fR(g, 3, 65, 2, 1, "#40e060"); fR(g, 6, 65, 2, 1, blink ? "#40e060" : "#186030");
+  // العمود: ساقان تضيقان للأعلى، مخطّطتان أسود وأبيض
+  for (y = 68; y > 14; y--) {
+    var t = (68 - y) / 54, lx = Math.round(12 + t * 4), rx = Math.round(23 - t * 4), st = Math.floor(y / 7) % 2 ? "#14151a" : "#d8dce4";
+    fR(g, lx, y, 2, 1, st); fR(g, rx, y, 2, 1, st);
+    if (y % 8 == 0) { fR(g, lx, y, rx - lx + 2, 1, "#22242c"); }
+  }
+  for (y = 66; y > 20; y -= 8) { var t2 = (68 - y) / 54, a = Math.round(13 + t2 * 4), b = Math.round(22 - t2 * 4), t3 = (76 - y) / 54, a2 = Math.round(13 + t3 * 4), b2 = Math.round(22 - t3 * 4); fLine(g, a, y, b2, y - 8, "#2c2e38"); fLine(g, b, y, a2, y - 8, "#2c2e38"); }
+  // ثلاثة هوائيات بث قصيرة موجّهة نحو بيوت المدينة
+  fR(g, 6, 16, 12, 1, "#3a3e48"); fR(g, 17, 18, 12, 1, "#3a3e48");
+  fR(g, 3, 10, 4, 13, "#101116"); fR(g, 3, 10, 1, 13, "#5a5e6a"); fR(g, 2, 12, 1, 9, "#2a2c34");
+  fR(g, 28, 12, 4, 13, "#101116"); fR(g, 31, 12, 1, 13, "#5a5e6a"); fR(g, 32, 14, 1, 9, "#2a2c34");
+  fR(g, 15, 18, 5, 11, "#14151a"); fR(g, 15, 18, 5, 1, "#5a5e6a"); fR(g, 16, 21, 3, 1, "#d8dce4"); fR(g, 16, 25, 3, 1, "#d8dce4");
+  // ساري العلوي ولمبة التنبيه
+  fR(g, 17, 4, 1, 12, "#2a2c34"); fR(g, 16, 2, 3, 3, blink ? "#ff3a30" : "#6a1a16"); if (blink) { fR(g, 15, 3, 1, 1, "rgba(255,80,60,0.6)"); fR(g, 19, 3, 1, 1, "rgba(255,80,60,0.6)"); }
+  return (V9_TWC[k] = c);
+}
+var V9_TOWER = null;
+if (BID.s1) { var R1 = v9RoofLine(BID.s1); V9_TOWER = { x: BID.s1.x + BID.s1.pw * 0.22, y: Math.min(R1.y - 30, BID.s1.y + 96), b: BID.s1 }; }
+var V9_LAD = null;
+function v9LadderImg(h) {
+  var c = v9Cv(12, Math.max(10, Math.round(h * 2))), g = c.getContext("2d"), y;
+  fR(g, 1, 0, 2, c.height, "#2e3038"); fR(g, 9, 0, 2, c.height, "#2e3038"); fR(g, 1, 0, 1, c.height, "#6a6e7a"); fR(g, 9, 0, 1, c.height, "#6a6e7a");
+  for (y = 3; y < c.height - 2; y += 5) { fR(g, 3, y, 6, 2, "#8a909c"); fR(g, 3, y + 1, 6, 1, "#4a4e58"); }
+  return c;
+}
+var _FU_DLV9 = FU_DL;
+FU_DL = function (dl) {
+  if (_FU_DLV9) _FU_DLV9(dl);
+  V9_DISHES.forEach(function (D) {
+    if (!D.roof || inView(D.b)) return;
+    dl.push({ y: D.b.y + D.b.ph + 0.2, u: { v9d: D, k: "dish" } });
+    dl.push({ y: D.ly + 0.1, u: { v9d: D, k: "ladder" } });
+  });
+  if (V9_TOWER && !inView(V9_TOWER.b)) dl.push({ y: V9_TOWER.b.y + V9_TOWER.b.ph + 0.3, u: { v9d: V9_TOWER, k: "tower" } });
+};
+function v9DrawAt(im, x, y, gx, gy) { ctx.drawImage(im, x - gx / 2, y - gy / 2, im.width / 2, im.height / 2); }
+var _FU_DRAWV9 = FU_DRAW;
+FU_DRAW = function (o) {
+  if (!o.v9d) return _FU_DRAWV9.apply(this, arguments);
+  var D = o.v9d;
+  if (o.k == "tower") v9DrawAt(v9TowerImg(Math.floor(performance.now() / 700) % 2), D.x, D.y, 17, 72);
+  else if (o.k == "dish") v9DrawAt(v9DishImg(v9Dir(D.bid), v9Snowy()), D.x, D.y, 12, 26);
+  else { if (!D.lim) D.lim = v9LadderImg(D.ly - D.lt); v9DrawAt(D.lim, D.lx, D.ly, 6, D.lim.height); }
+};
+// ---- اللمس والأزرار ----
+function v9NearDish() {
+  if (!player || player.asleep || bAt(player.x, player.y)) return null;
+  var best = null, bd = 1e9;
+  V9_DISHES.forEach(function (D) { var x = D.roof ? D.lx : D.x, y = D.roof ? D.ly + 4 : D.y, d = Math.hypot(player.x - x, player.y - y); if (d < (D.roof ? 14 : 16) && d < bd) { bd = d; best = D; } });
+  return best;
+}
+function v9DishChList(dir) { return V9_DIRM[dir].join("، ") + "، وقناة فستق"; }
+function v9Rotate(D) {
+  var k = "dsh_" + D.bid, nd = (v9Dir(D.bid) + 1) % 4; FUS[k] = nd; V9_FBK = ""; V9_SPK = ""; fuSnd("click"); plAdvance(D.roof ? 4 : 1);
+  log((D.roof ? "صعد ستيفن السلم إلى السطح وأدار الصحن نحو " : "أدار ستيفن الصحن نحو ") + V9_DIRN[nd] + ". القنوات التي تصل الآن: " + v9DishChList(nd) + "." + (D.bid != "s4" ? " (هذا صحن " + D.n + ".)" : ""));
+}
+var _plActionsDSH = plActions;
+plActions = function () {
+  var a = _plActionsDSH.apply(this, arguments), D = v9NearDish();
+  if (D) a.unshift([(D.roof ? "اصعد السلم وغيّر اتجاه الصحن" : "غيّر اتجاه الصحن") + " (الآن: " + V9_DIRN[v9Dir(D.bid)] + ")", function () { v9Rotate(D); }, false, "posters"]);
+  return a;
+};
+var _hitTestV9 = hitTest;
+hitTest = function (x, y) {
+  if (V9_TOWER && !inView(V9_TOWER.b) && Math.abs(x - V9_TOWER.x) < 8 && y > V9_TOWER.y - 36 && y < V9_TOWER.y + 2) return { t: "برج الإنترنت", l: ["برج صغير أسود ومخطط فوق المستشفى، يكفي لخدمة 52 شخصًا فقط.", "هوائياته القصيرة موجّهة نحو بيوت المدينة."], x: V9_TOWER.x, y: V9_TOWER.y - 20, r: 9 };
+  for (var i = 0; i < V9_DISHES.length; i++) { var D = V9_DISHES[i]; if (D.roof && !inView(D.b) && Math.abs(x - D.x) < 6 && y > D.y - 13 && y < D.y + 1) return { t: "صحن الدش", l: ["صحن على سطح " + D.n + " موجّه نحو " + V9_DIRN[v9Dir(D.bid)] + ".", "يُدار من أعلى السلم الحديدي."], x: D.x, y: D.y - 6, r: 7 }; }
+  return _hitTestV9(x, y);
+};
+
+// ---------------- (14) الشواحن والأسلاك: جدول المدينة المعتمد (واط ساعة لكل 5 ثوانٍ واقعية = دقيقة لعبة) ----------------
+//   السحب يحصل فقط والمقبس/المشترك مشغّل والشاحن أو السلك مشبوك فيه (ولو كان الجهاز نفسه مطفأ).
+var V9_W5 = { phone: 0.16, lap: 0.35, tv: 0.75, pc: 1.20 };
+if (HX.dev.tv) HX.dev.tv.w = function () { return V9_W5.tv * 60; };
+if (HX.dev.pc) HX.dev.pc.w = function () { return V9_W5.pc * 60; };
+if (HX.dev.lapChg) HX.dev.lapChg.w = function () { return V9_W5.lap * 60; };
+function v9ChgIn(sock) { var C = FUC[sock]; return !!(C && C.s[0].slots.some(function (z) { return z; })); }
+hxChgDev("lvSock", function () { return !FUS.tvPlug && v9ChgIn("lvSock") ? ["lvSock", 0] : null; });
+var V9_CHGS = ["prSock", "stSock", "ktSk1", "ktSk2", "dkSock", "lvSock"];
+V9_CHGS.forEach(function (s) { var D = HX.dev["chg_" + s]; if (D) D.w = function () { return v9ChgIn(s) ? V9_W5.phone * 60 : 0; }; });
+HX.dirty = 1;
+function v9ChargerText() {
+  hxEnsure(); var out = [], L = [["tv", "سلك التلفاز"], ["pc", "سلك حاسوب ستيفن"], ["lapChg", "شاحن حاسوب أمير"]].concat(V9_CHGS.map(function (s) { return ["chg_" + s, "شاحن هاتف"]; }));
+  L.forEach(function (q) { var D = HX.dev[q[0]]; if (D && D.P > 0.5) out.push(q[1] + " " + (D.P / 60).toFixed(2)); });
+  return out.length ? "المشبوك الآن (واط كل خمس ثوانٍ): " + out.join("، ") + "." : "لا يوجد شاحن أو سلك مشبوك بمقبس شغّال.";
+}
+var _elMeterTextV9 = elMeterText;
+elMeterText = function () { return _elMeterTextV9.apply(this, arguments) + " " + v9ChargerText(); };
+var _elMeterPaintV9 = elMeterPaint;
+elMeterPaint = function (g) { var r = _elMeterPaintV9.apply(this, arguments); pxNum(g, 56, 21, String(Math.floor((FUS.elKwh || 0) * 10) % 10), "#ffffff"); return r; };
+
+// ---------------- (15) خلفيات WallPs: خمس وتسعون خلفية بكسلية مع كلمات مفتاحية ----------------
+var V9_PAL = [
+  ["#f8b8d0", "#fde0ea", "#c87890", "#e84a7a", "#ffffff", "وردي|زهري|ناعم|لطيف"],
+  ["#2a5aa8", "#9ad4f4", "#1a3a6a", "#f8e070", "#ffffff", "ازرق|هادئ|منعش"],
+  ["#4a9a6a", "#d0f4c4", "#2a6a3a", "#f0b040", "#ffffff", "اخضر|طبيعي|مريح"],
+  ["#3a2a6a", "#b48ae0", "#241a44", "#f8c8f0", "#ffe8a0", "بنفسجي|موف|حالم"],
+  ["#e86830", "#fbc878", "#8a3a1a", "#fff0c0", "#3a2a44", "برتقالي|دافئ|مبهج"],
+  ["#0e1020", "#2a3252", "#080a14", "#5ac8e0", "#e8e8f8", "داكن|اسود|غامض|ليلي"],
+  ["#cfe8f8", "#fbe8c8", "#b8d8b0", "#f4a8b8", "#9a7ac8", "باستيل|فاتح|رقيق"],
+  ["#7a5212", "#e8bc48", "#3a2a08", "#fff4c0", "#c8443a", "ذهبي|اصفر|فخم"],
+  ["#8a1a24", "#e86a5a", "#4a0a12", "#ffd8a0", "#ffffff", "احمر|حيوي|قوي"],
+  ["#3a3e46", "#c4c8d0", "#1e2026", "#ffffff", "#7a808a", "رمادي|ابيض|بسيط|انيق"]
+];
+function v9Hex(c) { return [parseInt(c.substr(1, 2), 16), parseInt(c.substr(3, 2), 16), parseInt(c.substr(5, 2), 16)]; }
+function v9Mix(a, b, t) { var x = v9Hex(a), y = v9Hex(b); return "rgb(" + Math.round(x[0] + (y[0] - x[0]) * t) + "," + Math.round(x[1] + (y[1] - x[1]) * t) + "," + Math.round(x[2] + (y[2] - x[2]) * t) + ")"; }
+function v9Sky(g, a, b, h) { h = h || 96; for (var y = 0; y < h; y += 2) fR(g, 0, y, 48, 2, v9Mix(a, b, y / h)); }
+function v9Stars(g, r, n, h, c) { for (var i = 0; i < n; i++) { var x = Math.floor(r() * 48), y = Math.floor(r() * h); fR(g, x, y, 1, 1, c); if (r() < 0.12) { fR(g, x - 1, y, 3, 1, c); fR(g, x, y - 1, 1, 3, c); } } }
+function v9Heart(g, x, y, s, c) { fEl(g, x - s / 2, y, s / 2 + 0.6, s / 2 + 0.4, c); fEl(g, x + s / 2, y, s / 2 + 0.6, s / 2 + 0.4, c); v9Tri(g, x - s - 0.5, y + s * 0.15, x + s + 0.5, y + s * 0.15, x, y + s * 1.4, c); }
+function v9Pet(g, x, y, dog, coat, eye) {
+  var d = shade(coat, -0.35);
+  fEl(g, x, y, 9, 11, coat); fEl(g, x, y + 5, 5, 6, shade(coat, 0.25));
+  if (!dog) { fLine(g, x + 8, y + 6, x + 14, y - 2, coat); fLine(g, x + 8, y + 7, x + 15, y - 1, coat); }
+  else { fLine(g, x + 8, y + 5, x + 13, y - 1, d); }
+  fEl(g, x, y - 14, 8, 7, coat);
+  if (dog) { fEl(g, x - 8, y - 12, 3, 6, d); fEl(g, x + 8, y - 12, 3, 6, d); fEl(g, x, y - 11, 4, 3, shade(coat, 0.3)); }
+  else { v9Tri(g, x - 8, y - 16, x - 6, y - 25, x - 1, y - 20, coat); v9Tri(g, x + 8, y - 16, x + 6, y - 25, x + 1, y - 20, coat); v9Tri(g, x - 6, y - 18, x - 5, y - 22, x - 3, y - 20, "#f4a8b0"); v9Tri(g, x + 6, y - 18, x + 5, y - 22, x + 3, y - 20, "#f4a8b0"); }
+  fR(g, x - 4, y - 16, 2, 2, eye); fR(g, x + 2, y - 16, 2, 2, eye); fR(g, x - 1, y - 12, 2, 1, "#3a1a1a"); fR(g, x, y - 11, 1, 2, "#3a1a1a");
+  if (!dog) { fR(g, x - 9, y - 12, 4, 1, d); fR(g, x + 5, y - 12, 4, 1, d); }
+  fR(g, x - 6, y + 9, 4, 2, shade(coat, 0.2)); fR(g, x + 2, y + 9, 4, 2, shade(coat, 0.2));
+}
+var V9_COATS = ["#e89a3a", "#2a2a30", "#f0ece4", "#8a8e98", "#8a5a32", "#d8b888"];
+var V9_WPCAT = {
+  cat: ["قطط|قط|قطة|قطه|قطوسه|قطوسة|بزونه|بزون|بزونة|عتوي|بسة|بس|هر|هرة|حيوانات", "قطط", function (g, P, r, v) {
+    v9Sky(g, P[0], P[1]); fR(g, 0, 74, 48, 22, P[2]);
+    if (v % 3 == 0) { fR(g, 8, 8, 32, 30, shade(P[2], 0.2)); fR(g, 10, 10, 28, 26, v9Mix(P[0], "#ffffff", 0.5)); fR(g, 23, 10, 2, 26, shade(P[2], 0.2)); }
+    if (v % 3 == 1) { fEl(g, 36, 16, 7, 7, P[3]); v9Stars(g, r, 26, 50, P[4]); }
+    if (v % 3 == 2) for (var i = 0; i < 9; i++) v9Heart(g, 6 + r() * 36, 6 + r() * 34, 2, P[3]);
+    v9Pet(g, v % 2 ? 18 : 26, 68, 0, V9_COATS[(v * 2 + 1) % 6], "#2a6a2a"); if (v > 2) v9Pet(g, v % 2 ? 36 : 10, 78, 0, V9_COATS[(v + 3) % 6], "#1a4a7a");
+    fEl(g, v % 2 ? 8 : 40, 86, 4, 4, P[3]); fLine(g, v % 2 ? 8 : 40, 86, 24, 92, P[3]);
+  }],
+  dog: ["كلاب|كلب|كلبه|جرو|جراء|حيوانات", "كلاب", function (g, P, r, v) {
+    v9Sky(g, P[0], P[1]); fR(g, 0, 70, 48, 26, "#5aa83a"); v9Dots(g, 24, 82, 24, 11, 40, ["#78c850", "#3a8a28"], v + 3);
+    if (v % 2) { fR(g, 26, 40, 20, 24, "#c8603a"); v9Tri(g, 24, 40, 48, 40, 36, 28, "#8a3a20"); fR(g, 32, 50, 9, 14, "#2a1a10"); }
+    else { fEl(g, 10, 14, 7, 7, "#fbe070"); }
+    v9Pet(g, 16 + v * 2, 70, 1, V9_COATS[(v + 4) % 6], "#1a1410"); fEl(g, 38, 84, 4, 4, P[3]);
+  }],
+  flw: ["ورد|وردة|ورود|زهور|زهره|زهرة|ازهار|نباتات|ربيع", "زهور", function (g, P, r, v) {
+    v9Sky(g, P[1], P[0]); var cols = [["#e84a6a", "#f8e060"], ["#ffffff", "#f8c030"], ["#f8c030", "#5a3414"], ["#f4a8c8", "#e8708a"], ["#8a6ad8", "#f8e8a0"]][v % 5];
+    for (var i = 0; i < 9; i++) {
+      var x = 5 + (i % 3) * 17 + r() * 8, y = 22 + Math.floor(i / 3) * 22 + r() * 8, k;
+      fLine(g, x, y, x - 2 + r() * 4, 96, "#2a7a3a"); fEl(g, x + 3, y + 14, 3, 1.5, "#3a9a4a");
+      if (v % 5 == 1 || v % 5 == 2) { for (k = 0; k < 10; k++) fEl(g, x + Math.cos(k * 0.628) * 5, y + Math.sin(k * 0.628) * 5, 2, 2, cols[0]); fEl(g, x, y, 3, 3, cols[1]); }
+      else if (v % 5 == 0) { fEl(g, x, y, 5, 5, cols[0]); fEl(g, x, y, 3, 3, shade(cols[0], -0.25)); fEl(g, x, y, 1.5, 1.5, cols[1]); }
+      else if (v % 5 == 3) { for (k = 0; k < 5; k++) fEl(g, x + Math.cos(k * 1.256) * 4, y + Math.sin(k * 1.256) * 4, 3, 3, cols[0]); fEl(g, x, y, 1.5, 1.5, cols[1]); }
+      else { fEl(g, x, y + 1, 4, 4, cols[0]); v9Tri(g, x - 4, y, x - 2, y - 6, x, y, cols[0]); v9Tri(g, x, y, x + 2, y - 6, x + 4, y, cols[0]); }
+    }
+  }],
+  sea: ["بحر|امواج|موج|شاطئ|محيط|صيف|قارب", "البحر", function (g, P, r, v) {
+    v9Sky(g, P[0], P[1], 46); fR(g, 0, 46, 48, 50, "#1a6a9a"); for (var y = 50; y < 96; y += 6) for (var x = -(y % 12); x < 48; x += 12) { fR(g, x, y, 6, 1, "#7ac8e8"); fR(g, x + 2, y - 1, 2, 1, "#c8f0f8"); }
+    fEl(g, v % 2 ? 36 : 12, 20 + v * 3, 7, 7, P[3]);
+    if (v % 3 == 0) { v9Tri(g, 24, 30, 24, 56, 38, 56, "#ffffff"); v9Tri(g, 22, 36, 22, 56, 12, 56, P[3]); fR(g, 10, 58, 30, 4, "#8a3a20"); fR(g, 14, 62, 22, 2, "#5a2a14"); }
+    else if (v % 3 == 1) { fR(g, 34, 26, 8, 30, "#f4f4ec"); fR(g, 34, 34, 8, 5, "#d8383a"); fR(g, 34, 46, 8, 5, "#d8383a"); fR(g, 33, 22, 10, 4, "#2a2a30"); fR(g, 36, 23, 4, 2, "#f8e060"); fEl(g, 38, 60, 14, 6, "#5a5248"); }
+    else { fR(g, 0, 76, 48, 20, "#e8cc90"); fLine(g, 12, 58, 12, 86, "#6a4a2a"); for (var k = 0; k < 8; k++) v9Tri(g, 0 + k * 3, 58, 6 + k * 3, 58, 12, 48 + (k % 3), ["#e8483a", "#ffffff"][k % 2]); }
+  }],
+  mtn: ["جبال|جبل|طبيعه|طبيعة|قمة|قمه", "الجبال", function (g, P, r, v) {
+    v9Sky(g, P[0], P[1]); fEl(g, 8 + v * 7, 18, 6, 6, P[3]); if (v % 2) v9Stars(g, r, 20, 30, P[4]);
+    var L = [[-6, 30, 26, 0.3], [14, 36, 60, 0.15], [-10, 50, 40, -0.05], [20, 58, 58, -0.2]];
+    for (var i = 0; i < 4; i++) { var x = L[i][0] + ((v * 7 + i * 5) % 11) - 5, top = L[i][1] + (v % 3) * 3, w = L[i][2] - L[i][0], c = shade(P[2], L[i][3] + 0.1 * (3 - i)); var mx = x + w / 2; v9Tri(g, x - 6, 96, x + w + 6, 96, mx, top, c); if (i < 3) v9Tri(g, mx - 5, top + 9, mx + 5, top + 9, mx, top, "#f4f8fc"); }
+    for (i = 0; i < 12; i++) { var px = i * 4 + r() * 3, py = 84 + r() * 8; v9Tri(g, px - 3, py + 4, px + 3, py + 4, px, py - 6, "#143a22"); }
+  }],
+  sun: ["غروب|الغروب|شروق|شمس|مغيب|اصيل", "الغروب", function (g, P, r, v) {
+    var a = [["#3a1a4a", "#f8803a"], ["#1a2a5a", "#f8b060"], ["#6a1a4a", "#fbd070"], ["#2a1a3a", "#e8506a"], ["#4a3a7a", "#ff9a7a"]][v % 5];
+    v9Sky(g, a[0], a[1], 66); fEl(g, 24, 56, 13 + v, 13 + v, "#ffd860"); for (var y = 46; y < 66; y += 4) fR(g, 0, y, 48, 1, v9Mix(a[0], a[1], y / 66));
+    fR(g, 0, 66, 48, 30, shade(a[0], -0.3)); for (var i = 0; i < 16; i++) fR(g, 14 + r() * 20, 68 + i * 1.7, 4 + r() * 8, 1, "#f8a850");
+    if (v % 2) { fLine(g, 40, 96, 36, 46, "#140a14"); fLine(g, 41, 96, 37, 46, "#140a14"); for (var k = 0; k < 6; k++) fLine(g, 36, 46, 26 + k * 5, 40 + Math.abs(k - 2.5) * 3, "#140a14"); }
+    for (i = 0; i < 3; i++) { var bx = 6 + r() * 30, by = 14 + r() * 22; fLine(g, bx, by, bx + 2, by + 2, "#1a1018"); fLine(g, bx + 2, by + 2, bx + 4, by, "#1a1018"); }
+  }],
+  nit: ["ليل|نجوم|نجمه|نجمة|سماء|هدوء|سهر", "سماء الليل", function (g, P, r, v) {
+    v9Sky(g, "#060818", [P[0], "#1a3a6a", "#3a2a6a", "#14485a", "#3a1a4a"][v % 5]); v9Stars(g, r, 80, 80, "#ffffff"); v9Stars(g, r, 20, 80, P[3]);
+    if (v % 2 == 0) { fLine(g, 8, 14, 24, 24, "#ffffff"); fR(g, 23, 23, 3, 3, "#f8f0c0"); }
+    if (v % 5 == 1) for (var i = 0; i < 60; i++) fR(g, i * 0.8 + r() * 6, 60 - i * 0.7 + r() * 10, 1, 1, "#c8b8f8");
+    fEl(g, 10, 104, 26, 20, "#04060c"); fEl(g, 40, 106, 24, 18, "#080a12"); fR(g, 28, 80, 9, 8, "#04060c"); v9Tri(g, 27, 80, 38, 80, 32, 74, "#04060c"); fR(g, 31, 82, 2, 2, "#f8d060");
+  }],
+  moon: ["قمر|القمر|هلال|بدر|ليل", "القمر", function (g, P, r, v) {
+    v9Sky(g, P[2], shade(P[0], -0.2)); v9Stars(g, r, 36, 90, P[4]);
+    var mx = [30, 18, 24, 32][v], my = [30, 40, 34, 24][v], rr = [14, 17, 12, 11][v];
+    fEl(g, mx, my, rr + 2, rr + 2, "rgba(255,240,190,0.18)"); fEl(g, mx, my, rr, rr, "#f4ecc0");
+    if (v == 2) fEl(g, mx + 6, my - 3, rr - 1, rr - 1, shade(P[0], -0.25)); else { fEl(g, mx - 4, my - 3, 3, 3, "#d8cc98"); fEl(g, mx + 5, my + 4, 2, 2, "#d8cc98"); fEl(g, mx - 1, my + 7, 2, 1.5, "#d8cc98"); }
+    fR(g, 0, 78, 48, 18, "#0a0c14"); if (v == 1) { fLine(g, 0, 70, 40, 62, "#0a0c14"); fEl(g, 26, 58, 5, 6, "#14141c"); fR(g, 24, 55, 2, 2, "#f8d060"); fR(g, 28, 55, 2, 2, "#f8d060"); v9Tri(g, 21, 54, 24, 50, 25, 54, "#14141c"); v9Tri(g, 27, 54, 28, 50, 31, 54, "#14141c"); }
+    if (v == 3 || v == 0) for (var i = 0; i < 4; i++) fEl(g, i * 16 + r() * 6, 62 + i % 2 * 5, 10, 3, "rgba(180,190,220,0.35)");
+  }],
+  for: ["غابة|غابه|غابات|اشجار|شجر|شجرة|شجره|طبيعه|طبيعة|صفصاف", "الغابة", function (g, P, r, v) {
+    v9Sky(g, P[1], P[0]); if (v % 2) fEl(g, 36, 14, 6, 6, P[3]);
+    for (var k = 0; k < 4; k++) {
+      var base = 46 + k * 16, c = v9Mix(P[0], "#08200e", 0.25 + k * 0.22);
+      for (var i = 0; i < 8; i++) { var x = i * 7 - 2 + r() * 4, y = base + r() * 6; if (v == 4) { fEl(g, x, y - 9, 6, 7, c); for (var s = -5; s <= 5; s += 2) fR(g, x + s, y - 6, 1, 8 + r() * 5, c); } else if (v % 2) { fEl(g, x, y - 9, 5, 7, c); fR(g, x, y - 4, 1, 8, c); } else { v9Tri(g, x - 6, y, x + 6, y, x, y - 18, c); v9Tri(g, x - 5, y - 7, x + 5, y - 7, x, y - 22, c); } }
+      fR(g, 0, base, 48, 96 - base, c);
+    }
+    if (v == 2) for (var f = 0; f < 18; f++) fR(g, r() * 48, 50 + r() * 44, 1, 1, "#f8f080");
+  }],
+  city: ["مدينة|مدينه|كاليدور|مباني|ابراج|اضواء|عمران", "المدينة", function (g, P, r, v) {
+    v9Sky(g, v % 2 ? "#0a0c20" : P[0], v % 2 ? "#3a2a5a" : P[1]); if (v % 2) v9Stars(g, r, 26, 36, "#ffffff"); fEl(g, 8 + v * 8, 14, 5, 5, P[3]);
+    for (var k = 0; k < 2; k++) for (var x = -3; x < 48;) { var w = 6 + Math.floor(r() * 6), h = 24 + Math.floor(r() * 36) + k * -8, top = 96 - h - (k ? 0 : 10); var c = k ? "#12121c" : "#2e2e48"; fR(g, x, top, w, 96 - top, c); if (r() < 0.3) fR(g, x + w / 2, top - 6, 1, 6, c); for (var yy = top + 2; yy < 92; yy += 4) for (var xx = x + 1; xx < x + w - 1; xx += 3) if (r() < (v % 2 ? 0.45 : 0.18)) fR(g, xx, yy, 1, 2, "#f8d870"); x += w + 1; }
+    if (v == 4) { fR(g, 0, 90, 48, 6, "#1a3a5a"); for (var i = 0; i < 14; i++) fR(g, r() * 46, 91 + r() * 4, 3, 1, "#f8d870"); }
+  }],
+  spc: ["فضاء|كوكب|كواكب|صاروخ|رائد|مجرة|مجره", "الفضاء", function (g, P, r, v) {
+    v9Sky(g, "#05061a", shade(P[0], -0.45)); v9Stars(g, r, 70, 96, "#ffffff");
+    var pc = [P[3], "#e8784a", "#5ac8a0", "#a878e8", "#e8c870"][v];
+    fEl(g, 26 - v * 3, 34 + v * 9, 11 + v % 2 * 3, 11 + v % 2 * 3, shade(pc, -0.25)); fEl(g, 24 - v * 3, 32 + v * 9, 8 + v % 2 * 2, 8 + v % 2 * 2, pc);
+    if (v % 2 == 0) fLine(g, 6 - v * 3, 42 + v * 9, 46 - v * 3, 26 + v * 9, "#f4e0b0");
+    fEl(g, 40, 76, 5, 5, "#c8ccd8"); fR(g, 38, 75, 2, 1, "#8a8e9a");
+    if (v == 1 || v == 3) { fR(g, 9, 68, 7, 16, "#e8ecf4"); v9Tri(g, 9, 68, 16, 68, 12.5, 58, "#d8383a"); fR(g, 11, 72, 3, 3, "#5ac8e0"); v9Tri(g, 5, 86, 9, 74, 9, 86, "#d8383a"); v9Tri(g, 16, 74, 20, 86, 16, 86, "#d8383a"); v9Tri(g, 9, 85, 16, 85, 12.5, 95, "#f8a030"); }
+    if (v == 4) { fEl(g, 14, 30, 6, 6, "#e8ecf4"); fEl(g, 14, 30, 4, 3, "#3a5a8a"); fR(g, 9, 36, 11, 12, "#e8ecf4"); fR(g, 6, 38, 3, 8, "#c8ccd8"); fR(g, 20, 38, 3, 8, "#c8ccd8"); fR(g, 10, 48, 3, 7, "#c8ccd8"); fR(g, 16, 48, 3, 7, "#c8ccd8"); }
+  }],
+  hrt: ["قلوب|قلب|حب", "القلوب", function (g, P, r, v) {
+    v9Sky(g, P[1], P[0]);
+    if (v == 0) for (var y = 6; y < 96; y += 14) for (var x = 6 + (y % 28 ? 7 : 0); x < 48; x += 14) v9Heart(g, x, y, 3, P[3]);
+    else if (v == 1) { v9Heart(g, 24, 36, 13, P[3]); v9Heart(g, 24, 39, 8, shade(P[3], 0.2)); for (var i = 0; i < 10; i++) v9Heart(g, r() * 48, 66 + r() * 26, 2, P[4]); }
+    else if (v == 2) for (i = 0; i < 26; i++) v9Heart(g, r() * 48, r() * 92, 1 + r() * 4, [P[3], P[4], P[2]][i % 3]);
+    else { for (i = 0; i < 5; i++) { var hx = 8 + r() * 32, hy = 12 + i * 15; fLine(g, hx, hy + 5, 24, 96, "#8a8a90"); v9Heart(g, hx, hy, 5, [P[3], P[4], "#e8404a"][i % 3]); } }
+  }],
+  geo: ["هندسي|اشكال|مربعات|مثلثات|انماط|نقوش", "أشكال هندسية", function (g, P, r, v) {
+    var C = [P[0], P[1], P[3], P[2], P[4]], x, y; fR(g, 0, 0, 48, 96, P[1]);
+    if (v == 0) for (y = 0; y < 96; y += 8) for (x = 0; x < 48; x += 8) { var a = C[Math.floor(r() * 4)], b = C[Math.floor(r() * 4)]; fR(g, x, y, 8, 8, a); v9Tri(g, x, y, x + 8, y, x, y + 8, b); }
+    else if (v == 1) for (y = -6; y < 102; y += 12) for (x = -6 + (Math.floor(y / 12) % 2 ? 6 : 0); x < 54; x += 12) { var c = C[Math.floor(r() * 5)]; v9Tri(g, x - 6, y, x + 6, y, x, y - 7, c); v9Tri(g, x - 6, y, x + 6, y, x, y + 7, shade(c, -0.2)); }
+    else if (v == 2) for (var i = 0; i < 12; i++) { var s = 26 - i * 2; fR(g, 24 - s, 48 - s * 2, s * 2, s * 4, C[i % 4]); }
+    else if (v == 3) for (y = 0; y < 96; y += 12) for (x = 0; x < 48; x += 12) { fEl(g, x + 6, y + 6, 6, 6, C[(x / 12 + y / 12) % 4]); fEl(g, x + 6, y + 6, 3, 3, C[(x / 12 + y / 12 + 2) % 4]); }
+    else for (i = -96; i < 96; i += 7) fLine(g, i, 0, i + 96, 96, C[((i + 98) / 7) % 4 | 0]);
+  }],
+  grd: ["الوان|تدرج|بسيط|ساده|سادة", "تدرج ألوان", function (g, P, r, v) {
+    var a = [[P[0], P[3]], [P[2], P[1]], [P[3], P[0]], [P[1], P[2]]][v], x, y;
+    for (y = 0; y < 96; y += 2) for (x = 0; x < 48; x += 2) fR(g, x, y, 2, 2, v9Mix(a[0], a[1], v % 2 ? (x + y) / 142 : y / 95));
+    for (var i = 0; i < 3; i++) fEl(g, r() * 48, 20 + r() * 60, 6 + r() * 9, 6 + r() * 9, "rgba(255,255,255,0.14)");
+  }],
+  rain: ["مطر|امطار|غيوم|شتاء|مظله|مظلة|غيم", "المطر", function (g, P, r, v) {
+    v9Sky(g, "#2a3448", [P[0], "#6a7a9a", "#44607a", "#5a4a6a"][v]); var i;
+    for (i = 0; i < 6; i++) fEl(g, i * 10 + r() * 6, 10 + r() * 8, 11, 6, v % 2 ? "#4a5268" : "#8a93a8");
+    for (i = 0; i < 90; i++) { var x = r() * 52, y = 18 + r() * 76; fLine(g, x, y, x - 2, y + 4, "#a8d0f0"); }
+    if (v < 2) { fEl(g, 24, 58, 15, 9, P[3]); fR(g, 9, 58, 30, 1, shade(P[3], -0.3)); fR(g, 24, 58, 1, 22, "#2a2a30"); fR(g, 21, 80, 4, 1, "#2a2a30"); fR(g, 18, 68, 6, 14, "#f8d040"); fEl(g, 20, 65, 3, 3, "#e0a878"); }
+    else { fR(g, 0, 84, 48, 12, "#1a2030"); for (i = 0; i < 8; i++) fEl(g, r() * 48, 86 + r() * 8, 4, 1, "#8ab0d8"); }
+  }],
+  snow: ["ثلج|ثلوج|شتاء|برد|كريسماس", "الثلج", function (g, P, r, v) {
+    v9Sky(g, v % 2 ? "#14204a" : P[0], "#c8dcf0"); var i;
+    fEl(g, 8, 88, 26, 14, "#f4f8fc"); fEl(g, 42, 90, 24, 16, "#e4eef8");
+    if (v == 0 || v == 3) { fEl(g, 26, 70, 9, 9, "#ffffff"); fEl(g, 26, 56, 6, 6, "#ffffff"); fR(g, 23, 54, 2, 2, "#1a1a20"); fR(g, 28, 54, 2, 2, "#1a1a20"); fR(g, 26, 57, 5, 1, "#f08030"); fR(g, 20, 61, 12, 3, P[3]); fR(g, 22, 46, 9, 5, "#2a2a30"); fLine(g, 17, 68, 8, 60, "#6a4a2a"); fLine(g, 35, 68, 44, 60, "#6a4a2a"); }
+    else for (i = 0; i < 6; i++) { var x = 4 + i * 8 + r() * 3, y = 76 + (i % 3) * 5; v9Tri(g, x - 6, y, x + 6, y, x, y - 20, "#1a5a3a"); v9Tri(g, x - 3, y - 12, x + 3, y - 12, x, y - 20, "#f4f8fc"); }
+    for (i = 0; i < 70; i++) { var sx = r() * 48, sy = r() * 80; fR(g, sx, sy, 1, 1, "#ffffff"); if (i % 9 == 0) { fR(g, sx - 1, sy, 3, 1, "#ffffff"); fR(g, sx, sy - 1, 1, 3, "#ffffff"); } }
+  }],
+  des: ["صحراء|رمال|كثبان|جمل|صبار", "الصحراء", function (g, P, r, v) {
+    v9Sky(g, v == 2 ? "#141a3a" : P[0], v == 2 ? "#5a4a6a" : P[1], 60); if (v == 2) v9Stars(g, r, 30, 40, "#ffffff"); fEl(g, 36 - v * 6, 22, 8, 8, "#fff0b0");
+    fEl(g, 8, 74, 36, 20, "#d89a50"); fEl(g, 44, 84, 34, 24, "#c88840"); fEl(g, 14, 98, 40, 22, "#b07030");
+    if (v % 2) { fR(g, 10, 52, 4, 22, "#2a7a3a"); fR(g, 5, 58, 5, 3, "#2a7a3a"); fR(g, 5, 52, 3, 8, "#2a7a3a"); fR(g, 14, 62, 6, 3, "#2a7a3a"); fR(g, 17, 55, 3, 9, "#2a7a3a"); }
+    else { var cx = 26; fEl(g, cx, 66, 8, 4, "#5a3414"); fEl(g, cx - 2, 61, 3, 3, "#5a3414"); fLine(g, cx + 7, 65, cx + 11, 58, "#5a3414"); fR(g, cx + 10, 55, 5, 3, "#5a3414"); [-6, -3, 3, 6].forEach(function (d) { fR(g, cx + d, 68, 1, 9, "#5a3414"); }); }
+  }],
+  fsh: ["سمك|اسماك|سمكة|سمكه|حوض|بحر", "الأسماك", function (g, P, r, v) {
+    v9Sky(g, "#2a8ac0", "#0a2a4a"); var i;
+    for (i = 0; i < 7; i++) { var x = 6 + r() * 36, y = 8 + i * 11, c = [P[3], "#f8883a", "#f8d040", "#e85a8a"][(i + v) % 4], d = (i + v) % 2 ? 1 : -1; fEl(g, x, y, 5 + v, 3 + v % 2, c); v9Tri(g, x - d * (4 + v), y, x - d * (9 + v), y - 4, x - d * (9 + v), y + 4, c); fR(g, x + d * (2 + v), y - 1, 1, 1, "#10101a"); }
+    for (i = 0; i < 26; i++) fEl(g, r() * 48, r() * 96, 1, 1, "rgba(220,240,255,0.6)");
+    for (i = 0; i < 9; i++) fLine(g, i * 6, 96, i * 6 + 3, 76 + r() * 10, "#2a9a5a");
+  }],
+  btf: ["فراشات|فراشه|فراشة|ربيع", "الفراشات", function (g, P, r, v) {
+    v9Sky(g, P[1], P[0]); var i;
+    for (i = 0; i < 6 + v * 2; i++) { var x = 6 + r() * 36, y = 8 + r() * 76, s = 3 + r() * (v == 0 ? 5 : 3), c = [P[3], P[4], "#f8b030", "#5a8ae8"][(i + v) % 4]; fEl(g, x - s, y - s / 2, s, s * 0.8, c); fEl(g, x + s, y - s / 2, s, s * 0.8, c); fEl(g, x - s * 0.7, y + s * 0.6, s * 0.7, s * 0.6, shade(c, -0.2)); fEl(g, x + s * 0.7, y + s * 0.6, s * 0.7, s * 0.6, shade(c, -0.2)); fR(g, x, y - s, 1, s * 2.2, "#1a1420"); fR(g, x - s, y - s / 2, 1, 1, "#ffffff"); fR(g, x + s, y - s / 2, 1, 1, "#ffffff"); }
+    for (i = 0; i < 24; i++) fR(g, i * 2, 88 + r() * 6, 1, 8, "#3a8a3a");
+  }],
+  cof: ["قهوه|قهوة|كوب|مقهى|صباح|شاي", "القهوة", function (g, P, r, v) {
+    v9Sky(g, P[1], P[0]); fR(g, 0, 66, 48, 30, "#8a5a32"); for (var y = 70; y < 96; y += 6) fR(g, 0, y, 48, 1, "#6a421c");
+    var c = v ? P[3] : "#f8f4ec"; fEl(g, 23, 72, 17, 5, "#e8e4dc"); fR(g, 12, 44, 23, 24, c); fEl(g, 23.5, 68, 11.5, 3, c); fEl(g, 23.5, 44, 11.5, 3.5, shade(c, -0.15)); fEl(g, 23.5, 44, 9.5, 2.5, "#4a2a14"); fR(g, 35, 49, 6, 3, c); fR(g, 39, 49, 3, 13, c); fR(g, 35, 60, 6, 3, c);
+    for (var i = 0; i < 3; i++) for (var k = 0; k < 9; k++) fR(g, 17 + i * 6 + (k % 4 < 2 ? 1 : -1), 38 - k * 3, 1, 2, "rgba(255,255,255,0.75)");
+    if (v) v9Heart(g, 23, 54, 4, "#ffffff"); for (i = 0; i < 5; i++) { fEl(g, 4 + r() * 40, 80 + r() * 12, 2, 1.5, "#3a1a0a"); }
+  }],
+  fbl: ["كرة|كره|كرة القدم|رياضة|رياضه|ملعب", "كرة القدم", function (g, P, r, v) {
+    var y; for (y = 0; y < 96; y += 10) fR(g, 0, y, 48, 10, (y / 10) % 2 ? "#2f8a34" : "#3a9c40"); fR(g, 0, 48, 48, 1, "#ffffff"); for (var i = 0; i < 40; i++) fR(g, 24 + Math.cos(i * 0.157) * 14, 48 + Math.sin(i * 0.157) * 14, 1, 1, "#ffffff");
+    if (v) { fR(g, 8, 4, 32, 14, "#ffffff"); fR(g, 10, 6, 28, 12, "#2f8a34"); for (i = 12; i < 38; i += 4) fR(g, i, 6, 1, 12, "#c8e0c8"); }
+    var by = v ? 26 : 48; fEl(g, 24, by + 12, 10, 3, "rgba(0,0,0,0.3)"); fEl(g, 24, by, 10, 10, "#ffffff"); fEl(g, 24, by, 3.5, 3.5, "#1a1a20"); [[-8, -2], [8, -2], [-4, 8], [5, 8], [0, -9]].forEach(function (d) { fEl(g, 24 + d[0], by + d[1], 2, 2, "#1a1a20"); });
+  }],
+  car: ["سيارات|سيارة|سياره|سباق|طريق", "السيارات", function (g, P, r, v) {
+    v9Sky(g, P[0], P[1], 56); fR(g, 0, 56, 48, 40, "#4a4e58"); for (var x = 2; x < 48; x += 12) fR(g, x, 76, 7, 2, "#f8e060"); fEl(g, 34, 20, 8, 8, P[3]);
+    for (var i = 0; i < 5; i++) { var h = 8 + r() * 16; fR(g, i * 10, 56 - h, 8, h, shade(P[2], -0.1)); }
+    v9Car(g, v ? 8 : 18, 62, v ? 2 : 1, v ? "#2a6ad8" : "#d83028"); if (v) v9Car(g, 22, 84, 1, "#e8c020");
+  }],
+  isl: ["اسلامي|هلال|رمضان|فانوس|مسجد|عيد", "هلال وفانوس", function (g, P, r, v) {
+    v9Sky(g, ["#0e1a44", "#1a0e3a", "#063a3a"][v], ["#2a4a8a", "#5a3a7a", "#147a6a"][v]); v9Stars(g, r, 40, 70, "#ffe8a0");
+    fEl(g, 30, 22, 11, 11, "#f4d870"); fEl(g, 35, 19, 10, 10, v9Mix(["#0e1a44", "#1a0e3a", "#063a3a"][v], ["#2a4a8a", "#5a3a7a", "#147a6a"][v], 0.2));
+    var n = v == 0 ? 3 : (v == 1 ? 2 : 1);
+    for (var i = 0; i < n; i++) { var x = n == 1 ? 14 : 8 + i * 16, y = 34 + i % 2 * 9; fR(g, x, 0, 1, y, "#c8a050"); fR(g, x - 3, y, 7, 3, "#c8a050"); fR(g, x - 4, y + 3, 9, 13, "#8a5a1a"); fR(g, x - 2, y + 5, 5, 9, "#ffd860"); fR(g, x, y + 5, 1, 9, "#8a5a1a"); fR(g, x - 3, y + 16, 7, 3, "#c8a050"); }
+    fR(g, 0, 82, 48, 14, "#0a0e1c"); fEl(g, 24, 82, 10, 9, "#0a0e1c"); fR(g, 23, 70, 2, 5, "#0a0e1c"); [6, 41].forEach(function (mx) { fR(g, mx, 62, 4, 22, "#0a0e1c"); fEl(g, mx + 2, 62, 3, 4, "#0a0e1c"); });
+    [[21, 86], [26, 86], [7, 68], [42, 68]].forEach(function (p) { fR(g, p[0], p[1], 2, 3, "#ffd860"); });
+  }]
+};
+var V9_WPN = [["cat", 6], ["dog", 4], ["flw", 5], ["sea", 5], ["mtn", 6], ["sun", 5], ["nit", 5], ["moon", 4], ["for", 5], ["city", 5], ["spc", 5], ["hrt", 4], ["geo", 5], ["grd", 4], ["rain", 4], ["snow", 4], ["des", 4], ["fsh", 3], ["btf", 3], ["cof", 2], ["fbl", 2], ["car", 2], ["isl", 3]];
+var V9_WPS = [];
+V9_WPN.forEach(function (q, ci) {
+  for (var v = 0; v < q[1]; v++) {
+    var pal = q[0] == "flw" ? [8, 0, 3, 6, 7][v] : (ci * 3 + v * 7 + (ci > 9 ? 1 : 0)) % 10, C = V9_WPCAT[q[0]];
+    V9_WPS.push({ i: V9_WPS.length, cat: q[0], v: v, pal: pal, name: C[1] + " " + (v + 1), kw: C[0] + "|" + V9_PAL[pal][5] });
+  }
+});
+var V9_WPC = {};
+function v9Wall(i) {
+  var W = V9_WPS[i]; if (!W) return null; if (V9_WPC[i]) return V9_WPC[i];
+  var c = v9Cv(48, 96), g = c.getContext("2d"); V9_WPCAT[W.cat][2](g, V9_PAL[W.pal], mul(1009 + i * 131), W.v);
+  var k, n = 0; for (k in V9_WPC) n++; if (n > 110) V9_WPC = {};
+  return (V9_WPC[i] = c);
+}
+// توحيد الكتابة العربية للبحث: بلا تشكيل، والهمزات والتاء المربوطة والألف المقصورة موحّدة
+function v9Norm(s) {
+  s = String(s || "").toLowerCase(); var i;
+  for (i = 0x064B; i <= 0x0652; i++) s = s.split(String.fromCharCode(i)).join("");
+  s = s.split("ـ").join("").split("أ").join("ا").split("إ").join("ا").split("آ").join("ا").split("ى").join("ي").split("ة").join("ه").split("ؤ").join("و").split("ئ").join("ي");
+  return s.trim();
+}
+function v9Words(s) { return v9Norm(s).split(" ").filter(function (w) { return w.length; }).map(function (w) { return w.length > 3 && w.indexOf("ال") == 0 ? w.slice(2) : w; }); }
+function v9KwHit(kws, w) { return kws.some(function (k) { return k == w || (w.length >= 3 && k.indexOf(w) == 0) || (k.length >= 3 && w.indexOf(k) == 0); }); }
+function v9WpSearch(q) {
+  var ws = v9Words(q); if (!ws.length) return V9_WPS.map(function (x) { return x.i; });
+  return V9_WPS.filter(function (x) { var kws = []; x.kw.split("|").forEach(function (k) { v9Words(k).forEach(function (y) { kws.push(y); }); }); return ws.every(function (w) { return v9KwHit(kws, w); }); }).map(function (x) { return x.i; });
+}
+
+// ---------------- (16) مقاطع الفيديو البكسلية: TubeTube (96×60) وTickTop (72×96) ----------------
+var V9_P1 = { skin: "#e0a878", hair: "#2a1a10", style: "short", top: "#2a7ad8" }, V9_P2 = { skin: "#c8905a", hair: "#4a2a14", style: "curly", top: "#e86a30" }, V9_P3 = { skin: "#f0c4a0", hair: "#c8943a", style: "long", top: "#8a5ac8" };
+function v9Room(g, wall, floor, W, H) { fR(g, 0, 0, W, H, wall); fR(g, 0, H - 14, W, 14, floor); fR(g, 0, H - 14, W, 1, shade(floor, -0.3)); }
+// تحدي برج الأكواب: يرتفع ثم ينهار
+function v9VidCups(g, lt, t) {
+  var p = t % 8, i, n = 0; v9Room(g, "#f4d8a8", "#8a5a32", 96, 60);
+  v9Person(g, 16, 56, V9_P1, t, p < 6); v9Person(g, 82, 56, V9_P2, t, p > 6);
+  for (var row = 0; row < 5; row++) for (i = 0; i < 5 - row; i++) {
+    if (n++ >= Math.floor(p * 2.6)) break; var x = 48 - (5 - row) * 4 + i * 8, y = 46 - row * 8;
+    if (p > 6) { x += (i - 2) * (p - 6) * 14 + Math.sin(n) * 6; y = Math.min(52, y + (p - 6) * (p - 6) * 40); }
+    fR(g, x + 1, y, 5, 7, "#e8404a"); fR(g, x, y, 7, 1, "#ffffff"); fR(g, x + 2, y + 2, 1, 4, "#f8a0a8");
+  }
+  pxNum(g, 4, 4, Math.min(15, Math.floor(p * 2.6)), "#3a2a18");
+}
+// تحدي الفلفل الحار
+function v9VidChili(g, lt, t) {
+  var p = t % 9, hot = v9C01((p - 3) / 3); v9Room(g, "#3a2a44", "#6a4a2a", 96, 60);
+  var P = { skin: v9Mix("#e0a878", "#e8403a", hot), hair: "#2a1a10", style: "short", top: "#2a9a6a" };
+  v9Person(g, 48, 52, P, t, p > 3 && p < 8);
+  fR(g, 12, 46, 72, 3, "#c8945a"); fR(g, 66, 42, 18, 4, "#e8e8ec");
+  for (var i = 0; i < 4; i++) if (i >= Math.floor(p / 2.4)) { fLine(g, 68 + i * 4, 43, 71 + i * 4, 40, "#d8281a"); fR(g, 71 + i * 4, 39, 1, 1, "#2a8a2a"); }
+  if (p > 3.5) for (i = 0; i < 6; i++) { var k = (t * 14 + i * 5) % 18; fEl(g, 36 + i * 5, 22 - k, 1 + k / 8, 1 + k / 8, "rgba(255,255,255,0.6)"); }
+  if (p > 5) { v9Box(g, 24, 36, 7, 10, "#f4f8fc"); fR(g, 25, 38 + Math.min(6, (p - 5) * 3), 5, 7 - Math.min(6, (p - 5) * 3), "#ffffff"); }
+}
+// قفز الحبل
+function v9VidRope(g, lt, t) {
+  var a = t * 7, j = Math.max(0, Math.sin(a)) * 9; v9Room(g, "#a8d8f8", "#c87a4a", 96, 60); fEl(g, 80, 10, 6, 6, "#fbe070");
+  fEl(g, 48, 55, 16, 3, "rgba(0,0,0,0.25)"); v9Person(g, 48, 52 - j, V9_P3, t, false);
+  var cy = 30 - j - Math.cos(a) * 30; for (var i = 0; i <= 24; i++) { var u = i / 24, x = 28 + u * 40, y = (38 - j) + (cy - 38 + j) * Math.sin(u * 3.14159); fR(g, x, y, 1, 2, "#d8383a"); }
+  pxNum(g, 4, 4, Math.floor(t * 7 / 6.283) % 101, "#1a2a44");
+}
+// سلسلة الدومينو
+function v9VidDomino(g, lt, t) {
+  var p = (t * 9) % 34, i; v9Room(g, "#d8e8d0", "#6a8a5a", 96, 60); fR(g, 0, 46, 96, 14, "#8a5a32");
+  for (i = 0; i < 22; i++) {
+    var x = 4 + i * 4, fall = v9C01(p - i), a = fall * 1.25, h = 14, c = i % 2 ? "#f4f4ec" : "#2a2a30";
+    if (a < 0.05) { fR(g, x, 46 - h, 2, h, c); fR(g, x, 46 - h + 4, 2, 1, "#e84a3a"); }
+    else { fLine(g, x, 45, x + Math.sin(a) * h, 45 - Math.cos(a) * h, c); fLine(g, x + 1, 45, x + 1 + Math.sin(a) * h, 45 - Math.cos(a) * h, c); }
+  }
+  v9Person(g, 12, 60 - 18, V9_P2, t, p > 24);
+}
+// لوح التزلج
+function v9VidSkate(g, lt, t) {
+  var p = (t * 0.7) % 3, x = -10 + p * 40, j = p > 1 && p < 2 ? Math.sin((p - 1) * 3.14159) * 18 : 0; v9Room(g, "#c8d8f0", "#8a8e98", 96, 60);
+  for (var i = 0; i < 6; i++) fR(g, i * 18 - (t * 4) % 18, 10, 10, 30, "#a8b8d8"); fR(g, 44, 42, 12, 4, "#d8484a"); fR(g, 46, 40, 8, 2, "#f86a5a");
+  v9Person(g, x, 48 - j, V9_P1, t, j > 0); fR(g, x - 11, 49 - j, 22, 2, "#e8b040"); fEl(g, x - 7, 53 - j, 2, 2, "#1a1a20"); fEl(g, x + 7, 53 - j, 2, 2, "#1a1a20");
+}
+function v9VidPlane(g, lt, t) {
+  var p = t % 6, x = 22 + p * 16, y = 26 + Math.sin(p * 1.9) * 7 + p * 3; v9Room(g, "#8ad4fc", "#5aa83a", 96, 60);
+  for (var i = 0; i < 5; i++) fEl(g, (i * 29 - t * 6 % 29) + 10, 8 + (i % 2) * 8, 7, 3, "#ffffff");
+  v9Person(g, 14, 52, V9_P2, t, p < 1); if (p > 0.4 && x < 96) { v9Tri(g, x, y, x - 11, y - 3, x - 9, y + 2, "#ffffff"); v9Tri(g, x, y, x - 9, y + 2, x - 11, y + 4, "#c8d0e0"); }
+  for (i = 0; i < 6; i++) fR(g, 26 + i * 12, 49, 1, 4, "#ffffff");
+}
+// ---- TickTop: مقاطع طولية 72×96 ----
+function v9SVbg(g, a, b) { for (var y = 0; y < 96; y += 2) fR(g, 0, y, 72, 2, v9Mix(a, b, y / 96)); }
+var V9_SHORTS = [
+  { a: "@ريو_ياماموتو", c: "قطّي يصرّ على أنه يتّسع في أي صندوق", like: 41, f: function (g, t) {
+    var p = t % 4, x = p < 1.6 ? 12 + p * 20 : 44, y = p < 1.6 ? 66 - Math.sin(p / 1.6 * 3.14159) * 34 : 72 + Math.min(8, (p - 1.6) * 20);
+    v9SVbg(g, "#f4d8c0", "#e8b890"); fR(g, 0, 84, 72, 12, "#8a5a32"); v9Pet(g, x, y - 8, 0, "#e89a3a", "#2a6a2a");
+    fR(g, 30, 70, 30, 18, "#c8945a"); fR(g, 30, 70, 30, 2, "#e8b878"); fR(g, 44, 70, 2, 18, "#a8743a"); v9Tri(g, 30, 70, 22, 66, 30, 74, "#d8a46a"); v9Tri(g, 60, 70, 68, 66, 60, 74, "#d8a46a");
+  } },
+  { a: "@مطبخ_فيديليا", c: "تقليبة الفطيرة من أول محاولة!", like: 87, f: function (g, t) {
+    var p = t % 2.4, h = p < 1.2 ? Math.sin(p / 1.2 * 3.14159) * 40 : 0; v9SVbg(g, "#fbe8c0", "#f4c890"); fR(g, 0, 82, 72, 14, "#8a8e98");
+    v9Person(g, 20, 84, { skin: "#f0c4a0", hair: "#8a4a2a", style: "long", top: "#d8486a" }, t, p > 1.2);
+    fEl(g, 46, 66, 16, 4, "#2a2a30"); fR(g, 28, 65, 6, 2, "#5a3a20"); var rot = Math.abs(Math.cos(p * 7));
+    fEl(g, 46, 62 - h, 11, Math.max(1, 4 * (h > 0 ? rot : 1)), "#d89a48"); fEl(g, 46, 61 - h, 9, Math.max(0.6, 3 * (h > 0 ? rot : 1)), "#f0bc68");
+  } },
+  { a: "@لوكا_ك", c: "رقصة ما بعد آخر امتحان", like: 63, f: function (g, t) {
+    var s = Math.sin(t * 6), j = Math.abs(Math.sin(t * 6)) * 6; v9SVbg(g, "#241a44", "#6a3a8a");
+    for (var i = 0; i < 14; i++) fR(g, (i * 23 + Math.floor(t * 3) * 7) % 72, (i * 17) % 50, 2, 2, ["#f8d030", "#5ac8e0", "#f46a9a"][(i + Math.floor(t * 4)) % 3]);
+    fR(g, 0, 78, 72, 18, "#3a2a5a"); for (i = 0; i < 6; i++) fR(g, i * 12, 78, 11, 3, (i + Math.floor(t * 4)) % 2 ? "#f46a9a" : "#5ac8e0");
+    v9Person(g, 36 + s * 12, 82 - j, { skin: "#d8a070", hair: "#141016", style: "short", top: "#f8d030" }, t, true); fLine(g, 26 + s * 12, 70 - j, 18 + s * 12, 58 + s * 8 - j, "#d8a070"); fLine(g, 46 + s * 12, 70 - j, 54 + s * 12, 58 - s * 8 - j, "#d8a070");
+  } },
+  { a: "@كيمي_أ", c: "صوت المطر والشاي… لا أحتاج أكثر", like: 120, f: function (g, t) {
+    var i; v9SVbg(g, "#2a3452", "#4a5a7a"); fR(g, 6, 8, 60, 56, "#5a4632"); fR(g, 9, 11, 54, 50, "#1a2440"); fR(g, 35, 11, 2, 50, "#5a4632");
+    for (i = 0; i < 40; i++) { var x = 10 + (i * 13) % 50, y = 12 + (i * 29 + t * 60) % 46; fR(g, x, y, 1, 3, "#a8d0f0"); }
+    fR(g, 0, 72, 72, 24, "#8a5a32"); fR(g, 26, 62, 18, 16, "#e8e4dc"); fEl(g, 35, 62, 9, 2.5, "#7a3a14"); fR(g, 44, 66, 5, 2, "#e8e4dc"); fR(g, 48, 66, 2, 8, "#e8e4dc"); fR(g, 44, 72, 5, 2, "#e8e4dc");
+    for (i = 0; i < 2; i++) for (var k = 0; k < 10; k++) fR(g, 31 + i * 8 + Math.sin(t * 2 + k * 0.7 + i) * 2, 58 - k * 3, 1, 2, "rgba(255,255,255,0.6)");
+  } },
+  { a: "@بيلي_هورتون", c: "مئة لمسة بلا سقوط… تقريبًا", like: 35, f: function (g, t) {
+    var p = t * 4, h = Math.abs(Math.sin(p)) * 34; v9SVbg(g, "#9ad4f4", "#d8f0fc"); fR(g, 0, 70, 72, 26, "#4aa83a");
+    v9Person(g, 30, 82, V9_P2, t, false); fEl(g, 48, 84, 6, 2, "rgba(0,0,0,0.25)"); var by = 78 - h; fEl(g, 48, by, 6, 6, "#ffffff"); fEl(g, 48 + Math.sin(p * 2) * 2, by, 2, 2, "#1a1a20");
+    fR(g, 4, 6, 20, 9, "rgba(0,0,0,0.5)"); pxNum(g, 7, 8, Math.floor(p / 3.14159) % 101, "#ffffff");
+  } },
+  { a: "@نادين_ن", c: "فقاعات!! شاهدوا الكبيرة", like: 52, f: function (g, t) {
+    var i; v9SVbg(g, "#c8ecfc", "#fbe0f0"); fR(g, 0, 80, 72, 16, "#8ac86a"); v9Person(g, 16, 86, { skin: "#e8b488", hair: "#3a1a0a", style: "long", top: "#f46a9a" }, t, true);
+    for (i = 0; i < 9; i++) { var k = (t * 0.35 + i * 0.13) % 1, x = 26 + k * 40 + Math.sin(t + i) * 4, y = 66 - k * 56 - (i % 3) * 4, r = 2 + (i % 4) + k * 3; fEl(g, x, y, r, r, "rgba(120,190,240,0.55)"); fEl(g, x, y, r - 1, r - 1, "rgba(255,255,255,0.5)"); fR(g, x - r / 2, y - r / 2, 1, 1, "#ffffff"); }
+  } },
+  { a: "@ورد_الرصيف", c: "أسبوع كامل من عمر البرعم في عشر ثوانٍ", like: 74, f: function (g, t) {
+    var p = v9C01((t % 7) / 5), h = 8 + p * 40; v9SVbg(g, "#fbe8c8", "#c8e8c0"); fR(g, 22, 76, 28, 18, "#c8603a"); fR(g, 20, 74, 32, 4, "#e8804a"); fR(g, 24, 76, 24, 3, "#5a3414");
+    fR(g, 35, 76 - h, 2, h, "#2a8a3a"); if (p > 0.25) { fEl(g, 30, 66, 5, 2, "#3a9a4a"); fEl(g, 42, 62, 5, 2, "#3a9a4a"); }
+    if (p > 0.7) { var o = (p - 0.7) / 0.3 * 8; for (var i = 0; i < 6; i++) fEl(g, 36 + Math.cos(i * 1.047) * o, 76 - h + Math.sin(i * 1.047) * o, 2 + o * 0.4, 2 + o * 0.4, "#e84a7a"); fEl(g, 36, 76 - h, 3, 3, "#f8d030"); } else fEl(g, 36, 76 - h, 3, 4, "#5aaa4a");
+  } },
+  { a: "@أوليفر_هيل", c: "أحاول ركوب العجلة بلا يدين", like: 29, f: function (g, t) {
+    var x = -20 + (t * 22) % 112, i, a = t * 8; v9SVbg(g, "#f8c890", "#fbe8c0"); fR(g, 0, 74, 72, 22, "#6a6e78"); for (i = 0; i < 5; i++) fR(g, i * 20 - (t * 10) % 20, 85, 8, 2, "#f4e070");
+    [-10, 10].forEach(function (d) { for (var k = 0; k < 20; k++) fR(g, x + d + Math.cos(k * 0.314) * 7, 72 + Math.sin(k * 0.314) * 7, 1, 1, "#1a1a20"); fLine(g, x + d, 72, x + d + Math.cos(a) * 6, 72 + Math.sin(a) * 6, "#8a8e98"); });
+    fLine(g, x - 10, 72, x, 62, "#d8383a"); fLine(g, x, 62, x + 10, 72, "#d8383a"); fLine(g, x - 10, 72, x + 4, 72, "#d8383a");
+    v9Person(g, x, 62, V9_P1, t, true); fLine(g, x - 10, 50, x - 18, 42 + Math.sin(t * 9) * 3, "#e0a878"); fLine(g, x + 10, 50, x + 18, 42 - Math.sin(t * 9) * 3, "#e0a878");
+  } }
+];
+// ---- TubeTube ----
+function v9Vids() {
+  if (v9Vids.L) return v9Vids.L;
+  return (v9Vids.L = [
+    { id: "cups", t: "تحدي برج الأكواب: خمسة طوابق", ch: "تحديات الحي", v: 1840, d: 8, f: v9VidCups },
+    { id: "chili", t: "أكلنا أحرّ فلفل في السوق!", ch: "تحديات الحي", v: 3920, d: 9, f: v9VidChili },
+    { id: "rope", t: "مئة قفزة بالحبل دون توقف", ch: "رياضة الصباح", v: 640, d: 14, f: v9VidRope },
+    { id: "domino", t: "أطول سلسلة دومينو في ثورنفيلد", ch: "معمل ورين", v: 2210, d: 6, f: v9VidDomino },
+    { id: "skate", t: "أول قفزة ناجحة بلوح التزلج", ch: "عجلات", v: 980, d: 8, f: v9VidSkate },
+    { id: "plane", t: "طائرة ورقية تقطع الملعب كله", ch: "معمل ورين", v: 1310, d: 6, f: v9VidPlane },
+    { id: "toon", t: "فستق وزقزوق: رحلة إلى الفضاء", ch: "رسوم فستق", v: 8600, d: 12, f: v9ToonScene("space", 0) },
+    { id: "race", t: "أقوى تجاوزات سباق كاليدور", ch: "سباق كاليدور", v: 5200, d: 20, f: v9RaceScene(4, 9) },
+    { id: "goal", t: "هدف من منتصف الملعب", ch: "ملعب الحي", v: 2750, d: 10, f: v9PitchScene(1, 0, 1) },
+    { id: "fox", t: "ثعلب الثلج: كيف يقاوم البرد", ch: "عالم البرية", v: 4100, d: 12, f: v9AnimalScene(8) },
+    { id: "paint", t: "ارسم الغروب في ثلاث خطوات", ch: "ريشة وألوان", v: 1500, d: 8, f: v9PaintScene(0, 0, 1) },
+    { id: "sew", t: "عقدة تثبّت خيطك في دقيقة", ch: "خيط وإبرة", v: 720, d: 10, f: v9SewScene(0, 0, { thr: V9THR[0], col: "#d8383a" }) },
+    { id: "cine", t: "فيلم صامت: تحت ضوء القمر", ch: "سينما زمان", v: 980, d: 10, f: v9CineScene("moon") },
+    { id: "gard", t: "كيف تجهّز تربة حديقتك", ch: "التربة الطيبة", v: 1120, d: 12, f: v9GardenScene("soil") }
+  ]);
+}
+
+// ---------------- (17) أدوات الواجهة المشتركة ومتصفح CalidSearch ومواقعه ----------------
+function v9El(tag, cls, text, par) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; if (par) par.appendChild(e); return e; }
+function v9Btn(par, label, fn, cls) { var b = v9El("button", "v9b" + (cls ? " " + cls : ""), label, par); b.onclick = function (ev) { ev.stopPropagation(); fn(); }; return b; }
+// نسخة عرض من رسم بكسلي (تُكبَّر بلا تنعيم)
+function v9Px(src, w, par, cls) { var c = document.createElement("canvas"); c.width = src.width; c.height = src.height; c.getContext("2d").drawImage(src, 0, 0); c.className = "v9px" + (cls ? " " + cls : ""); if (w) c.style.width = w + "px"; if (par) par.appendChild(c); return c; }
+function v9Art2(w, h, paint, dw, par, cls) { var c = v9Cv(w, h); paint(c.getContext("2d")); c.className = "v9px" + (cls ? " " + cls : ""); if (dw) c.style.width = dw + "px"; if (par) par.appendChild(c); return c; }
+// رسم متحرك يتوقف وحده حين يختفي العنصر أو تُغلق النافذة
+function v9Anim(c, fn, fps) {
+  var g = c.getContext("2d"), t0 = performance.now(), ctl = { paused: false, t: 0 }, last = t0;
+  function draw() { g.clearRect(0, 0, c.width, c.height); fn(g, ctl.t, ctl.t); }
+  draw();
+  var iv = setInterval(function () { var n = performance.now(); if (!c.isConnected || ov.className != "show") { if (n - t0 > 400) clearInterval(iv); return; } if (!ctl.paused) ctl.t += (n - last) / 1000; last = n; draw(); }, 1000 / (fps || 10));
+  return ctl;
+}
+function v9Heart16(on) {
+  var c = v9Cv(11, 10), g = c.getContext("2d"), col = on ? "#f4486a" : "#c8ccd8";
+  ["..##...##..", ".####.####.", "###########", "###########", "###########", ".#########.", "..#######..", "...#####...", "....###....", ".....#....."].forEach(function (row, y) { for (var x = 0; x < 11; x++) if (row.charAt(x) == "#") fR(g, x, y, 1, 1, col); });
+  if (on) fR(g, 2, 2, 2, 1, "#ffc8d4"); return c;
+}
+function v9Dollars(c) { return (c / 100).toFixed(2) + " دولار"; }
+var V9_SITES = [
+  { u: "news", n: "New-s · أخبار", d: "الأسعار المتوقعة وأخبار ثورنفيلد وكاليدور", k: "اخبار news كهرباء ماء اسعار طقس كاليدور ديميتري" },
+  { u: "simmerwiki", n: "SimmerWiki · الطبخ", d: "مقالات ووصفات وتعليقات القراء", k: "طبخ وصفة وصفات اكل مطبخ حلويات simmerwiki" },
+  { u: "cratelist", n: "CrateList · بيع وشراء", d: "أغراض مستعملة من أصحابها", k: "بيع شراء اغراض مستعمل سوق cratelist" },
+  { u: "botaniguide", n: "BotaniGuide · الزراعة", d: "الأدوات وتهيئة التربة والعناية", k: "زراعة نبات تربة بذور ري حديقة botaniguide" },
+  { u: "farmstall", n: "بسطة المزارع", d: "محاصيل أهل البلدة", k: "محاصيل خضار مزرعة farmstall", empty: "لا منتجات بعد. ننتظر أول موسم زراعة في ثورنفيلد." },
+  { u: "artcorner", n: "ركن الفن", d: "لوحات للبيع", k: "رسم لوحات فن artcorner", empty: "لم تُعرض أي لوحة بعد. سيُفتح البيع حين تُرسم أول لوحة." },
+  { u: "kalidorbus", n: "حافلات كاليدور", d: "مواعيد الحافلة", k: "حافلة باص مواعيد كاليدور bus", page: "bus" }
+];
+function v9Url(u, sub) { return "https://www." + u + ".com" + (sub ? "/" + sub : ""); }
+// يرجّع {u, sub} من نص العنوان، أو null لو كان بحثًا
+function v9Parse(s) {
+  var x = String(s || "").trim().toLowerCase(); if (!x) return { u: "", sub: "" };
+  if (x.indexOf("https://") == 0) x = x.slice(8); else if (x.indexOf("http://") == 0) x = x.slice(7); else if (x.indexOf(".com") < 0) return null;
+  if (x.indexOf("www.") == 0) x = x.slice(4);
+  var i = x.indexOf("/"), host = i < 0 ? x : x.slice(0, i), sub = i < 0 ? "" : x.slice(i + 1);
+  if (host.length > 4 && host.slice(-4) == ".com") return { u: host.slice(0, -4), sub: sub };
+  return { u: "?" + host, sub: "" };
+}
+// ---- محتوى المواقع ----
+var V9_READERS = [["لمى الأحمد", "كاليدور"], ["Sander", "أمستردام"], ["رغد", "ميناء العقيق"], ["Mina K.", "كاليدور"], ["أبو سيف", "وادي النخيل"], ["Julia", "روتردام"], ["هيا الدوسري", "كاليدور"], ["Tomás", "لشبونة"], ["الشيف رامز", "كاليدور"], ["Yuki", "أوساكا"]];
+var V9_CMT = ["جربتها أمس ونجحت من أول مرة.", "قلّلت السكر قليلًا فصارت أطيب.", "أضفت رشة ملح في النهاية، جرّبوها.", "أطفالي طلبوا الإعادة!", "الوقت في الخطوة الثانية يحتاج دقيقتين زيادة عندي.", "استبدلت الزبدة بزيت الزيتون ولم ألاحظ فرقًا.", "صورة الطبق تفتح الشهية.", "وصفة اقتصادية ومناسبة لآخر الشهر.", "هل يمكن تجميدها؟", "نعم، تبقى أسبوعين في الفريزر."];
+function v9RecParts(i) {
+  var R = V9REC[i];
+  function parts(s) { return s.split("|").map(function (q) { return q.slice(q.indexOf(":") + 1); }); }
+  return { name: R[0], bg: R[1], ing: parts(R[2]), steps: parts(R[3]), art: R[4] };
+}
+function v9DishCv(art, bg) { return v9Art2(96, 60, function (g) { v9DishBg(g, bg); if (V9DISH[art]) V9DISH[art](g, 1); }); }
+var V9_CRATE = [
+  ["دراجة قديمة تحتاج سلسلة", 2500, "bike"], ["كرسي هزاز خشبي", 1800, "chair"], ["مصباح زيتي نحاسي", 900, "lamp"], ["صندوق أسطوانات قديمة", 1400, "disc"], ["كاميرا فيلم تعمل", 3200, "cam"],
+  ["رقعة شطرنج بقطعها كاملة", 700, "chess"], ["مذياع خشبي للزينة", 1600, "radio"], ["ساعة جدارية ببندول", 2100, "clock"], ["مرآة بإطار مزخرف", 1100, "mirror"], ["دمية قماشية محشوة", 350, "doll"],
+  ["آلة كاتبة ينقصها حرفان", 2800, "type"], ["مزهرية زرقاء", 600, "vase"], ["حقيبة سفر جلدية", 1900, "case"], ["أصيص فخار كبير", 450, "pot"], ["مجموعة طوابع", 800, "stamp"]
+];
+var V9_SELLERS = ["أم ربيع", "العم ناصر", "Femke", "سلوى", "Marco", "أبو طلال", "Ruby", "دانيال"];
+function v9CrateIco(k) {
+  return v9Art2(24, 24, function (g) {
+    var i; fR(g, 0, 0, 24, 24, "#eee6d6");
+    if (k == "bike") { [6, 18].forEach(function (x) { for (i = 0; i < 20; i++) fR(g, x + Math.cos(i * 0.314) * 5, 16 + Math.sin(i * 0.314) * 5, 1, 1, "#1a1a20"); }); fLine(g, 6, 16, 11, 9, "#c8383a"); fLine(g, 11, 9, 18, 16, "#c8383a"); fLine(g, 6, 16, 14, 16, "#c8383a"); fLine(g, 11, 9, 14, 16, "#c8383a"); fR(g, 9, 7, 5, 2, "#3a2a1a"); }
+    else if (k == "chair") { fR(g, 7, 4, 2, 14, "#8a5a32"); fR(g, 7, 6, 9, 2, "#a8743a"); fR(g, 7, 11, 11, 3, "#a8743a"); fR(g, 16, 14, 2, 5, "#8a5a32"); fLine(g, 3, 18, 12, 21, "#5a3a20"); fLine(g, 12, 21, 21, 18, "#5a3a20"); }
+    else if (k == "lamp") { fR(g, 8, 19, 9, 2, "#a87820"); fEl(g, 12, 15, 5, 4, "#d8a840"); fR(g, 10, 6, 5, 7, "#c8e8f4"); fR(g, 12, 8, 2, 4, "#f8a030"); fR(g, 9, 5, 7, 2, "#a87820"); }
+    else if (k == "disc") { fR(g, 4, 10, 16, 11, "#8a5a32"); for (i = 0; i < 4; i++) { fEl(g, 7 + i * 3, 9, 4, 6, "#14141a"); fR(g, 6 + i * 3, 8, 2, 2, "#e8404a"); } fR(g, 4, 14, 16, 7, "#a8743a"); }
+    else if (k == "cam") { fR(g, 4, 8, 16, 11, "#2a2a30"); fR(g, 6, 6, 5, 2, "#4a4a52"); fEl(g, 12, 13, 4, 4, "#8a8e98"); fEl(g, 12, 13, 2.5, 2.5, "#1a2a4a"); fR(g, 17, 10, 2, 2, "#e8e8ec"); }
+    else if (k == "chess") { for (i = 0; i < 16; i++) fR(g, 4 + (i % 4) * 4, 4 + Math.floor(i / 4) * 4, 4, 4, (i + Math.floor(i / 4)) % 2 ? "#5a3a20" : "#e8d4a8"); fR(g, 9, 7, 2, 5, "#14141a"); fR(g, 14, 12, 2, 5, "#ffffff"); }
+    else if (k == "radio") { fR(g, 3, 8, 18, 12, "#8a5a32"); fR(g, 5, 10, 8, 8, "#c8a878"); for (i = 0; i < 4; i++) fR(g, 5, 11 + i * 2, 8, 1, "#6a421c"); fEl(g, 17, 13, 2, 2, "#e8d8a0"); fEl(g, 17, 17, 1.5, 1.5, "#2a1a10"); fLine(g, 6, 8, 14, 2, "#8a8e98"); }
+    else if (k == "clock") { fR(g, 7, 3, 10, 18, "#6a421c"); fEl(g, 12, 8, 4, 4, "#f4ecd8"); fR(g, 12, 6, 1, 3, "#14141a"); fR(g, 12, 8, 3, 1, "#14141a"); fR(g, 9, 13, 6, 7, "#c8e0e8"); fR(g, 12, 13, 1, 4, "#a87820"); fEl(g, 12, 18, 2, 2, "#d8a840"); }
+    else if (k == "mirror") { fEl(g, 12, 12, 9, 11, "#c89030"); fEl(g, 12, 12, 7, 9, "#c8e4f4"); fLine(g, 8, 10, 12, 5, "#ffffff"); fLine(g, 9, 14, 15, 7, "#ffffff"); }
+    else if (k == "doll") { fEl(g, 12, 7, 5, 5, "#f0c4a0"); fR(g, 8, 2, 8, 3, "#8a4a2a"); fR(g, 10, 6, 1, 1, "#14141a"); fR(g, 13, 6, 1, 1, "#14141a"); v9Tri(g, 5, 21, 19, 21, 12, 10, "#e8708a"); fR(g, 8, 20, 3, 3, "#f0c4a0"); fR(g, 13, 20, 3, 3, "#f0c4a0"); }
+    else if (k == "type") { fR(g, 4, 11, 16, 10, "#2a5a4a"); fR(g, 7, 4, 10, 7, "#f4f4ec"); fR(g, 8, 6, 8, 1, "#8a8e98"); fR(g, 8, 8, 6, 1, "#8a8e98"); for (i = 0; i < 12; i++) fR(g, 6 + (i % 6) * 2, 15 + Math.floor(i / 6) * 3, 1, 2, "#e8e8ec"); }
+    else if (k == "vase") { fEl(g, 12, 15, 6, 6, "#2a6ad8"); fR(g, 10, 4, 4, 7, "#2a6ad8"); fR(g, 9, 3, 6, 2, "#5a9ae8"); fR(g, 9, 13, 2, 4, "#9ac8f8"); }
+    else if (k == "case") { fR(g, 3, 8, 18, 13, "#8a4a22"); fR(g, 9, 4, 6, 4, "#5a2a10"); fR(g, 10, 5, 4, 3, "#eee6d6"); fR(g, 6, 8, 2, 13, "#c89050"); fR(g, 16, 8, 2, 13, "#c89050"); }
+    else if (k == "pot") { v9Tri(g, 5, 8, 19, 8, 12, 28, "#c8603a"); fR(g, 7, 16, 10, 5, "#c8603a"); fR(g, 4, 6, 16, 3, "#e8804a"); }
+    else { fR(g, 4, 5, 16, 14, "#f4f4ec"); for (i = 0; i < 6; i++) { fR(g, 6 + (i % 3) * 5, 7 + Math.floor(i / 3) * 6, 4, 4, ["#e84a3a", "#2a6ad8", "#3a9a4a", "#f8c030", "#8a5ac8", "#e86a30"][i]); } }
+  });
+}
+function v9CrateList() { var r = v9Rng(v9Week(), 515, 9); return v9Shuf(r, V9_CRATE.map(function (q, i) { return i; })).slice(0, 8).map(function (i, k) { var q = V9_CRATE[i]; return { id: "c" + i, t: q[0], p: q[1], ico: q[2], by: V9_SELLERS[(i + k) % V9_SELLERS.length] }; }); }
+// ---- المتصفح ----
+//   st: {url, hist:[], asks:{}, likes:{}}  ·  box: الحاوية  ·  online: دالة الاتصال
+function v9Browser(box, st, online) {
+  if (!st.hist) st.hist = []; if (!st.asks) st.asks = {}; if (st.url == null) st.url = "";
+  box.innerHTML = "";
+  var wrap = v9El("div", "v9br", null, box), bar = v9El("div", "v9url", null, wrap), pg = v9El("div", "v9page", null, wrap);
+  var back = v9Btn(bar, "‹", function () { if (st.hist.length) { st.url = st.hist.pop(); inp.value = st.url; render(); } }, "sm");
+  var inp = v9El("input", "v9inp", null, bar); inp.type = "text"; inp.placeholder = "ابحث أو اكتب عنوانًا"; inp.value = st.url; inp.dir = "auto";
+  inp.onkeydown = function (ev) { ev.stopPropagation(); if (ev.key == "Enter") go(inp.value); };
+  v9Btn(bar, "اذهب", function () { go(inp.value); }, "sm");
+  function go(u) { if (u != st.url) { st.hist.push(st.url); if (st.hist.length > 20) st.hist.shift(); } st.url = u; inp.value = u; fuSnd("click"); render(); }
+  function head(title, col, parent) { var h = v9El("div", "v9hdr", title, parent || pg); h.style.background = col; return h; }
+  function card() { return v9El("div", "v9card", null, pg); }
+  function link(par, label, u) { var a = v9El("div", "v9link", label, par); a.onclick = function (ev) { ev.stopPropagation(); go(u); }; return a; }
+  function render() {
+    pg.innerHTML = ""; pg.scrollTop = 0;
+    var P = v9Parse(st.url);
+    if (!online()) { head("لا يوجد اتصال بالإنترنت", "#5a5e6a"); v9El("div", "v9note2", "شغّل الاتصال من الإعدادات ثم أعد المحاولة.", pg); return; }
+    if (P === null) return search(st.url);
+    if (!P.u) return home();
+    var S = V9_SITES.filter(function (s) { return s.u == P.u; })[0];
+    if (!S) { head("تعذّر العثور على الخادم", "#5a5e6a"); v9El("div", "v9note2", "لا يوجد موقع على العنوان " + st.url, pg); return; }
+    if (S.empty) { head(S.n, "#6a6e80"); v9El("div", "v9note2", S.empty, pg); return; }
+    if (S.page == "bus") { head(S.n, "#3a6a8a"); var c = card(); ["05:45 — من ثورنفيلد إلى كاليدور", "12:30 — من ثورنفيلد إلى كاليدور", "18:30 — من كاليدور إلى ثورنفيلد", "23:00 — آخر حافلة إلى ثورنفيلد"].forEach(function (t) { v9El("div", "v9line", t, c); }); return; }
+    if (S.u == "news") return news();
+    if (S.u == "simmerwiki") return wiki(P.sub);
+    if (S.u == "cratelist") return crate();
+    if (S.u == "botaniguide") return botany(P.sub);
+  }
+  function home() {
+    head("CalidSearch", "#2a6ad8"); v9El("div", "v9note2", "محرك بحث كاليدور", pg);
+    V9_SITES.forEach(function (s) { var c = card(); link(c, s.n, v9Url(s.u)); v9El("div", "v9sm", s.d, c); v9El("div", "v9addr", v9Url(s.u), c); });
+  }
+  function search(q) {
+    var ws = v9Words(q), hit = function (text) { var k = v9Words(text); return ws.every(function (w) { return v9KwHit(k, w); }); }, n = 0;
+    head("نتائج البحث", "#2a6ad8");
+    V9_SITES.forEach(function (s) { if (hit(s.n + " " + s.d + " " + s.k)) { var c = card(); link(c, s.n, v9Url(s.u)); v9El("div", "v9sm", s.d, c); n++; } });
+    V9REC.forEach(function (R, i) { if (hit(R[0])) { var c = card(); link(c, "وصفة " + R[0], v9Url("simmerwiki", "r" + i)); v9El("div", "v9sm", "SimmerWiki", c); n++; } });
+    V9GAR.forEach(function (G, i) { if (hit(G[0] + " " + G[1])) { var c = card(); link(c, G[0], v9Url("botaniguide", "g" + i)); v9El("div", "v9sm", "BotaniGuide", c); n++; } });
+    if (!n) v9El("div", "v9note2", "لا نتائج لـ «" + q + "».", pg);
+  }
+  function news() {
+    head("New-s", "#b8383a"); v9El("div", "v9note2", v9DayName(v9Day(0)) + " · أخبار كاليدور وثورنفيلد", pg);
+    var L = v9News(), R = v9Rumor(); L.splice(3 + (dayN % 3), 0, R);
+    L.forEach(function (q) {
+      var c = card(), r = v9El("div", "v9row", null, c); v9Art2(16, 16, function (g) { v9NewsIco(g, q.ic, 0, 0); }, 32, r);
+      var b = v9El("div", "v9col", null, r); v9El("div", "v9ttl", q.t, b); v9El("div", "v9body", q.b, b); v9El("div", "v9sm", q.by, b);
+    });
+  }
+  function wiki(sub) {
+    head("SimmerWiki", "#c8682a");
+    if (sub && sub.charAt(0) == "r" && V9REC[+sub.slice(1)]) {
+      var i = +sub.slice(1), R = v9RecParts(i), c = card(); v9El("div", "v9ttl", R.name, c); v9Px(v9DishCv(R.art, R.bg), 260, c);
+      v9El("div", "v9sub2", "المكونات", c); R.ing.forEach(function (t) { v9El("div", "v9line", "• " + t, c); });
+      v9El("div", "v9sub2", "الطريقة", c); R.steps.forEach(function (t, k) { v9El("div", "v9line", (k + 1) + ". " + t, c); });
+      var m = card(); v9El("div", "v9sub2", "تعليقات القراء", m);
+      var r = v9Rng(i, 33, 8), n = 3 + Math.floor(r() * 3), who = v9Shuf(r, V9_READERS), txt = v9Shuf(r, V9_CMT);
+      for (var k = 0; k < n; k++) { v9El("div", "v9sm", who[k][0] + " — " + who[k][1], m); v9El("div", "v9line", txt[k], m); }
+      link(card(), "كل الوصفات", v9Url("simmerwiki")); return;
+    }
+    V9REC.forEach(function (R, i) { var c = card(), r = v9El("div", "v9row", null, c); v9Px(v9DishCv(R[4], R[1]), 80, r); link(r, R[0], v9Url("simmerwiki", "r" + i)); });
+  }
+  function crate() {
+    head("CrateList", "#3a8a5a");
+    var b = v9El("div", "v9banner", null, pg); b.innerHTML = "أنت تتسوق بصفتك من مدينة <u>ثورنفيلد</u>";
+    v9CrateList().forEach(function (q) {
+      var c = card(), r = v9El("div", "v9row", null, c); v9Px(v9CrateIco(q.ico), 56, r);
+      var col = v9El("div", "v9col", null, r); v9El("div", "v9ttl", q.t, col); v9El("div", "v9body", v9Dollars(q.p), col); v9El("div", "v9sm", "البائع: " + q.by, col);
+      if (st.asks[q.id]) v9El("div", "v9reply", q.by + ": «ما زال متاحًا. تعال لتراه في السوق يوم الجمعة.»", col);
+      else v9Btn(col, "اسأل البائع", function () { st.asks[q.id] = 1; fuSnd("click"); render(); }, "sm");
+    });
+    v9El("div", "v9note2", "عرض رسوماتك ومزروعاتك للبيع سيُتاح لاحقًا.", pg);
+  }
+  function botany(sub) {
+    head("BotaniGuide", "#2a7a4a");
+    var one = sub && sub.charAt(0) == "g" && V9GAR[+sub.slice(1)] ? +sub.slice(1) : -1;
+    if (one < 0) { var t = card(); v9El("div", "v9sub2", "الأدوات الأساسية", t); ["مجرفة صغيرة وشوكة يدوية", "إبريق ري برأس مثقّب", "قفازات ومقص تقليم", "أصص بفتحة تصريف وسماد بلدي"].forEach(function (x) { v9El("div", "v9line", "• " + x, t); }); }
+    V9GAR.forEach(function (G, i) {
+      if (one >= 0 && i != one) return; var c = card(); v9El("div", "v9ttl", G[0], c);
+      if (one >= 0) { var cv = v9Art2(96, 60, function () {}, 260, c); v9Anim(cv, v9GardenScene(G[2])); }
+      v9El("div", "v9body", G[1], c); if (one < 0) link(c, "عرض بالصورة", v9Url("botaniguide", "g" + i));
+    });
+    if (one >= 0) link(card(), "كل الأدلة", v9Url("botaniguide"));
+  }
+  render();
+}
+
+// ---------------- (18) الهواتف: رمزان للقفل وتطبيقات كاملة ----------------
+//   الرمز الأول لا يعرفه إلا صاحب الهاتف، والثاني رمز المطوّرين (لا يظهر في أي واجهة داخل اللعبة).
+var V9_DEVC = String(1000 + 999);
+var V9P = {}, V9_UI = { app: null, sub: null, i: 0, tab: 0 }, V9_PHBOX = null, V9_RING = null, V9_ALM = null;
+FUS.phCS = 1000 + Math.floor(Math.random() * 9000); FUS.v90 = 1;
+var V9_PHN = { K: { n: "هاتف أبي", who: "كريم", model: "صقر 5 (مستعمل)" }, L: { n: "هاتف أمي", who: "ليلى", model: "آيفون 8 وردي" }, S: { n: "هاتفي", who: "ستيفن", model: "نجم S2" } };
+var V9_APPN = { clock: "Clock-It", search: "CalidSearch", settings: "الإعدادات", downloader: "Downloader", ticktop: "TickTop", tubetube: "TubeTube", wallps: "WallPs", weather: "الطقس" };
+var V9_SYS = ["clock", "search", "settings", "downloader"], V9_OPT = ["ticktop", "tubetube", "wallps", "weather"];
+var V9_TONES = ["عصافير الصباح", "الجرس النحاسي", "نبض رقمي"];
+function v9ChatDef(w) {
+  var d = w == "S" ? [["أمي", "لا تنسَ الفطور قبل المدرسة."], ["أمير", "أين وضعت شاحن حاسوبي؟"], ["جوليان", "مشروعنا يوم الخميس، لا تتأخر."], ["لوكا", "هل أنهيت مسألة الرياضيات الثالثة؟"]]
+    : (w == "K" ? [["ليلى", "اشترِ خبزًا وأنت عائد."], ["أوليفر", "بكرة السوق بدري؟"], ["ديميتري", "وصلت بضاعة جديدة، مُرّ عليّ."]]
+      : [["كريم", "سأتأخر ساعة اليوم."], ["إيلينا", "البقلاوة جاهزة؟"], ["روزاليند", "وصلتني شتلات ريحان، أتريدين؟"]]);
+  var o = {}; d.forEach(function (q) { o[q[0]] = { msgs: [{ me: 0, t: q[1] }], due: [] }; }); return o;
+}
+var V9_REPLY = ["حسنًا، اتفقنا.", "تمام، شكرًا لك.", "لحظة وأرد عليك.", "فكرة جيدة!", "لا بأس، أراك لاحقًا.", "ههه، صحيح.", "سأتأكد وأخبرك.", "إن شاء الله."];
+var V9_QUICK = ["حسنًا", "أنا في الطريق", "نتحدث لاحقًا"];
+var V9_TCMT = ["هذا أجمل ما رأيت اليوم!", "أعدت المشاهدة ثلاث مرات.", "كيف صوّرت هذا؟", "ههههه ممتاز", "ننتظر الجزء الثاني."];
+function v9PhDef(w) {
+  return { apps: { ticktop: w == "K" ? 0 : (w == "L" ? 1 : 0), tubetube: 1, wallps: 0, weather: 0 }, wifi: 1, pass: null, noPass: 0, lock: null, home: null,
+    likes: {}, cmts: {}, chats: v9ChatDef(w), br: { url: "", hist: [], asks: {} }, alarms: w == "S" ? [{ h: 6, m: 30, tone: 0, on: 1 }] : [] };
+}
+function v9Ph(w) { return V9P[w] || (V9P[w] = v9PhDef(w)); }
+function v9DefWp(w, lock) { var cat = w == "K" ? (lock ? "city" : "sea") : (w == "L" ? (lock ? "flw" : "isl") : (lock ? "nit" : "spc")); for (var i = 0; i < V9_WPS.length; i++) if (V9_WPS[i].cat == cat) return i; return 0; }
+function v9WpIdx(w, lock) { var v = v9Ph(w)[lock ? "lock" : "home"]; return v == null || !V9_WPS[v] ? v9DefWp(w, lock) : v; }
+// ---- الهاتف كغرض: هاتف ستيفن وشاحنه على مكتبه ----
+var V9_PHS = fuIt("pr_phoneS", "phone", "هاتف ستيفن", "#2a2e3a", 1, { c2: "#4a6a9a", info: "هاتف «نجم S2» بكفر أزرق داكن. رمزه لا يعرفه إلا ستيفن." });
+var V9_CHS = fuIt("pr_chargerS", "cable", "شاحن ستيفن", "#3a3e48", 1, { c2: "#2a2e36", info: "شاحن أسود بوصلة USB-C يخص ستيفن." });
+PR_PORT.pr_phoneS = "usbc"; PR_PORT.pr_chargerS = "usbc";
+FUC.dkSock.s[0].slots = [V9_CHS[0]]; FUC.dkSock.s[1].slots = [V9_PHS[0]];
+FUDEFLOC[V9_CHS[0]] = ["dkSock", 0]; FUDEFLOC[V9_PHS[0]] = ["dkSock", 1];
+FUS.alarmS = 0; // صار منبه ستيفن داخل تطبيق Clock-It في هاتفه
+prPhWho = function (id) { return id && id.indexOf("pr_phoneK") == 0 ? "K" : (id && id.indexOf("pr_phoneS") == 0 ? "S" : "L"); };
+// ---- الحفظ ----
+var _fuSaveV9 = fuSave;
+fuSave = function () { var s = _fuSaveV9(); s.v9p = V9P; return s; };
+var _fuLoadV9 = fuLoad;
+fuLoad = function (d) {
+  _fuLoadV9(d); if (!d) return;
+  V9P = {};
+  if (d.v9p) ["K", "L", "S", "PC", "LAP"].forEach(function (w) { if (d.v9p[w] && typeof d.v9p[w] == "object") V9P[w] = d.v9p[w]; });
+  if (!(d.s && d.s.v90)) {
+    fuReconcile();
+    // لو كان مكتب ستيفن مشغولًا بشاحن وهاتف آخرين، يذهب هاتفه وشاحنه إلى المكتب نفسه
+    [[0, V9_CHS[0]], [1, V9_PHS[0]]].forEach(function (q) { var s = FUC.dkSock.s[q[0]]; if (s.slots.filter(function (z) { return z; }).length > 1 && s.slots.indexOf(q[1]) >= 0) { s.slots.splice(s.slots.indexOf(q[1]), 1); FUC.desk.s[0].slots.push(q[1]); } });
+    if (FUS.phCS == null) FUS.phCS = 1000 + Math.floor(Math.random() * 9000);
+  }
+  FUS.v90 = 1; FUS.alarmS = 0; V9_RING = null; V9_ALM = null; FSPR = {}; FUICO2 = {};
+};
+// ---- المنبهات ----
+function v9PhPlace(w) {
+  var id = "pr_phone" + w + "#1", k = hmWhere(id);
+  if (k == "hand" || k == "worn") return { hand: 1 };
+  if (k == "ground") { var o = OBJS.filter(function (q) { return q.it && q.it.id == id; })[0]; return { b: o && o.b ? o.b.id : null, f: o ? o.f || 0 : 0, o: o }; }
+  if (!k) return null;
+  for (var q in FUID) if (FUID[q] && FUID[q].ct == k) return { b: "s4", f: FUID[q].f || 0 };
+  return { b: "s4", f: k == "dkSock" || k == "desk" ? 1 : 0 };
+}
+function v9Hears(w) { var P = v9PhPlace(w); if (!P) return false; if (P.hand) return true; var b = bAt(player.x, player.y); if (!P.b) return !b && P.o && Math.hypot(player.x - P.o.x, player.y - P.o.y) < 60; return !!b && b.id == P.b && player.floor == P.f; }
+function v9Tone(k) {
+  if (!SND.ctx || !SND.on) return; var t = SND.ctx.currentTime + 0.02, i;
+  try {
+    if (k == 0) for (i = 0; i < 6; i++) { sTone(t + i * 0.17 + (i > 2 ? 0.25 : 0), 0.11, 2000 + (i % 3) * 380, 3200 + (i % 2) * 300, 0.07, "sine", 0.008); }
+    else if (k == 1) [0, 0.55, 1.1].forEach(function (d) { sTone(t + d, 0.9, 660, 652, 0.1, "sine", 0.004); sTone(t + d, 0.6, 1656, 1640, 0.035, "sine", 0.004); sTone(t + d, 0.9, 331, 329, 0.06, "triangle", 0.004); });
+    else for (i = 0; i < 8; i++) sTone(t + i * 0.11 + (i >= 4 ? 0.2 : 0), 0.07, i % 2 ? 1320 : 990, i % 2 ? 1320 : 990, 0.05, "square", 0.002);
+  } catch (e) {}
+}
+function v9AlarmAbs(a, from) { var base = Math.floor(from / 1440) * 1440 + a.h * 60 + a.m; return base > from ? base : base + 1440; }
+function v9RingStop(snooze) {
+  if (!V9_RING) return; var w = V9_RING.w;
+  if (snooze) { V9_RING.again = absMin() + 10; V9_RING.until = 0; log("ضغط ستيفن «غفوة»: يعاود المنبّه بعد عشر دقائق."); }
+  else { V9_RING = null; log("أوقف ستيفن منبّه " + (w == "S" ? "هاتفه." : (w == "K" ? "هاتف أبيه." : "هاتف أمه."))); }
+}
+function v9AlarmTick() {
+  var now = absMin();
+  if (V9_ALM == null || now < V9_ALM || now - V9_ALM > 1440) { V9_ALM = now; return; }
+  if (now > V9_ALM) {
+    ["K", "L", "S"].forEach(function (w) {
+      var P = v9Ph(w); P.alarms.forEach(function (a) {
+        if (!a.on || v9AlarmAbs(a, V9_ALM) > now) return;
+        if (prBat(w) <= 0 || !v9PhPlace(w)) return;
+        V9_RING = { w: w, tone: a.tone, until: v9AlarmAbs(a, V9_ALM) + 12, next: 0, a: a };
+        if (now <= V9_RING.until && v9Hears(w)) log((w == "S" ? "هاتف ستيفن" : (w == "K" ? "هاتف أبيه" : "هاتف أمه")) + " يرنّ: " + v9Clock(a.h * 60 + a.m) + " — " + V9_TONES[a.tone] + ".");
+      });
+      v9ChatDue(w);
+    });
+    V9_ALM = now;
+  }
+  if (!V9_RING) return;
+  if (V9_RING.again && now >= V9_RING.again) { V9_RING.again = 0; V9_RING.until = now + 12; }
+  if (now > V9_RING.until) { if (!V9_RING.again) V9_RING = null; return; }
+  var ms = performance.now();
+  if (ms >= V9_RING.next) { V9_RING.next = ms + 2600; if (v9Hears(V9_RING.w)) v9Tone(V9_RING.tone); }
+}
+var _updV9 = update;
+update = function (dt) { _updV9(dt); v9AlarmTick(); };
+PL_WAKERS.push(function (s, dur) {
+  var best = null, now = absMin();
+  ["S", "K", "L"].forEach(function (w) {
+    if (!V9P[w] && w != "S") return;
+    v9Ph(w).alarms.forEach(function (a) { if (!a.on || !v9Hears(w) || prBat(w) <= 0) return; var m = v9AlarmAbs(a, now) - now; if (m > 5 && m < dur && (!best || m < best.at)) best = { at: m, why: w == "S" ? "رنّ منبّه هاتفه" : (w == "K" ? "رنّ منبّه هاتف أبيه" : "رنّ منبّه هاتف أمه") }; });
+  });
+  return best;
+});
+var _plActionsV9P = plActions;
+plActions = function () {
+  var a = _plActionsV9P.apply(this, arguments);
+  if (V9_RING && !V9_RING.again && absMin() <= V9_RING.until && v9Hears(V9_RING.w)) a.unshift(["أوقف منبّه الهاتف", function () { v9RingStop(0); }, false, "sleep"], ["غفوة عشر دقائق", function () { v9RingStop(1); }, false, "sleep"]);
+  return a;
+};
+// ---- المحادثات ----
+function v9ChatDue(w) {
+  var P = V9P[w]; if (!P) return; var now = absMin();
+  Object.keys(P.chats).forEach(function (n) {
+    var C = P.chats[n]; if (!C.due.length) return;
+    var keep = [];
+    C.due.forEach(function (d) { if (d.at > now && d.at - now < 600) { keep.push(d); return; } C.msgs.push({ me: 0, t: d.t }); if (C.msgs.length > 30) C.msgs.shift(); if (v9Hears(w) && P.wifi) { log("رسالة جديدة من " + n + "."); if (SND.ctx && SND.on) sTone(SND.ctx.currentTime + 0.02, 0.18, 880, 1320, 0.05, "sine", 0.005); } if (V9_UI.app == "ticktop" && V9_UI.chat == n && V9_PHBOX && V9_PHBOX.isConnected) v9PhRender(); });
+    C.due = keep;
+  });
+}
+function v9ChatSend(w, n, text) {
+  var C = v9Ph(w).chats[n]; if (!C || !text) return; C.msgs.push({ me: 1, t: text }); if (C.msgs.length > 30) C.msgs.shift();
+  C.due.push({ at: Math.floor(absMin()) + 2 + Math.floor(Math.random() * 5), t: V9_REPLY[Math.floor(Math.random() * V9_REPLY.length)] });
+}
+// ---- أيقونات التطبيقات (16×16) ----
+function v9AppIco(k, dw, par) {
+  return v9Art2(16, 16, function (g) {
+    var i; function bg(c) { fR(g, 1, 0, 14, 16, c); fR(g, 0, 1, 16, 14, c); fR(g, 2, 1, 12, 1, "rgba(255,255,255,0.25)"); }
+    if (k == "clock") { bg("#2a2e3a"); fEl(g, 8, 8, 6, 6, "#f4f4ec"); fR(g, 8, 4, 1, 5, "#1a1a20"); fR(g, 8, 8, 4, 1, "#e8383a"); }
+    else if (k == "search") { bg("#2a6ad8"); fEl(g, 7, 7, 5, 5, "#ffffff"); fEl(g, 7, 7, 3, 3, "#8ac8f8"); fLine(g, 10, 10, 13, 13, "#ffffff"); fLine(g, 11, 10, 13, 12, "#ffffff"); }
+    else if (k == "settings") { bg("#6a707c"); for (i = 0; i < 8; i++) fR(g, 7 + Math.round(Math.cos(i * 0.785) * 5), 7 + Math.round(Math.sin(i * 0.785) * 5), 2, 2, "#e8ecf4"); fEl(g, 8, 8, 4, 4, "#e8ecf4"); fEl(g, 8, 8, 1.8, 1.8, "#6a707c"); }
+    else if (k == "downloader") { bg("#2a9a5a"); fR(g, 7, 2, 2, 7, "#ffffff"); v9Tri(g, 4, 7, 12, 7, 8, 11, "#ffffff"); fR(g, 3, 12, 10, 2, "#ffffff"); }
+    else if (k == "ticktop") { bg("#101016"); fR(g, 8, 3, 2, 8, "#ffffff"); fEl(g, 7, 11, 2.5, 2.2, "#ffffff"); fR(g, 10, 4, 3, 2, "#ffffff"); fR(g, 7, 3, 1, 8, "#40e0e0"); fR(g, 10, 6, 3, 1, "#f4486a"); }
+    else if (k == "tubetube") { bg("#f4f4f4"); fR(g, 2, 4, 12, 9, "#e8282a"); v9Tri(g, 6, 6, 6, 11, 11, 8.5, "#ffffff"); }
+    else if (k == "wallps") { bg("#7a4ac8"); fR(g, 3, 3, 10, 10, "#9ad4f4"); fEl(g, 10, 6, 1.5, 1.5, "#f8e060"); v9Tri(g, 3, 13, 11, 13, 6, 7, "#3a9a4a"); v9Tri(g, 7, 13, 13, 13, 10, 9, "#2a7a3a"); }
+    else { bg("#3a8ad8"); v9WxIco(g, "cloud", 1, 1); }
+  }, dw, par);
+}
+function v9Batt(pct, chg) { var c = v9Cv(14, 8), g = c.getContext("2d"); fR(g, 0, 0, 12, 8, "#ffffff"); fR(g, 1, 1, 10, 6, "#14141a"); fR(g, 12, 2, 2, 4, "#ffffff"); fR(g, 2, 2, Math.max(1, Math.round(8 * pct / 100)), 4, pct < 20 ? "#f4484a" : (chg ? "#5ae07a" : "#ffffff")); if (chg) { fR(g, 6, 1, 1, 3, "#f8d030"); fR(g, 5, 3, 3, 1, "#f8d030"); fR(g, 5, 4, 1, 3, "#f8d030"); } return c; }
+function v9Bars(on) { var c = v9Cv(11, 8), g = c.getContext("2d"), i; for (i = 0; i < 4; i++) fR(g, i * 3, 6 - i * 2, 2, 2 + i * 2, on ? "#ffffff" : "#5a5e6a"); return c; }
+// ---- الإطار العام ----
+function v9PhW() { return prPhWho(FU_PH.id); }
+function v9PhStatus() {
+  var el = V9_PHBOX && V9_PHBOX.querySelector(".v9st"); if (!el) return; var w = v9PhW(), P = v9Ph(w), b = Math.round(prBat(w)), t = Math.floor(clockMin) % 1440;
+  el.innerHTML = ""; v9El("span", null, v9Clock(t), el);
+  var m = v9El("span", "v9stm", null, el); v9Px(v9Bars(P.wifi), 16, m); v9El("span", null, P.wifi ? "برج المستشفى" : "بلا إنترنت", m);
+  var r = v9El("span", "v9stm", null, el); v9El("span", null, b + "%", r); v9Px(v9Batt(b, prChgOn(FU_PH.id)), 24, r);
+}
+function v9PhWallEl(scr, lock) { var c = v9Px(v9Wall(v9WpIdx(v9PhW(), lock)), null, scr, "v9wall"); c.style.width = "100%"; return c; }
+function v9PhUI() {
+  fuWideCard(false); items.innerHTML = ""; setTitle("هاتف " + V9_PHN[prPhWho(FU_PH.id)].who);
+  var w = v9PhW(); V9_PHBOX = v9El("div", "v9ph v9ph" + w, null, items);
+  v9El("div", "v9st", null, V9_PHBOX); v9El("div", "v9scr2", null, V9_PHBOX); v9El("div", "v9nav", null, V9_PHBOX);
+  v9PhRender();
+  fuMkBtn(items, "أغلق الهاتف", function () { closeMenu(); }, "cancel");
+  var box = V9_PHBOX, dead = prBat(w) <= 0, iv = setInterval(function () {
+    if (ov.className != "show" || !box.isConnected) { clearInterval(iv); return; }
+    v9PhStatus(); var d = prBat(w) <= 0; if (d != dead) { dead = d; v9PhRender(); }
+    v9ChatDue(w);
+  }, 1000);
+}
+prPhoneUI = v9PhUI;
+prOpenPhone = function (id) {
+  FU_PH.id = id; FU_PH.code = ""; FU_PH.msg = ""; var P = v9Ph(prPhWho(id)); FU_PH.open = P.noPass ? 1 : 0;
+  V9_UI = { app: null, sub: null, i: 0, tab: 0 }; paused = true; buildMenu("phone"); ov.className = "show"; fuSnd("click");
+};
+function v9PhRender() {
+  if (!V9_PHBOX) return;
+  var w = v9PhW(), P = v9Ph(w), scr = V9_PHBOX.querySelector(".v9scr2"), nav = V9_PHBOX.querySelector(".v9nav");
+  scr.innerHTML = ""; nav.innerHTML = ""; v9PhStatus();
+  if (prBat(w) <= 0) { var off = v9El("div", "v9off", null, scr); v9Px(v9Batt(2, prChgOn(FU_PH.id)), 70, off); v9El("div", null, prChgOn(FU_PH.id) ? "يشحن… انتظر قليلًا" : "البطارية فارغة. يحتاج إلى الشاحن.", off); return; }
+  if (!FU_PH.open) return v9LockScreen(scr, w, P);
+  if (!V9_UI.app) v9HomeScreen(scr, w, P);
+  else {
+    var cont = v9El("div", "v9cont v9app", null, scr), hd = v9El("div", "v9ahd", null, cont);
+    v9AppIco(V9_UI.app, 24, hd); v9El("span", null, V9_APPN[V9_UI.app], hd);
+    if (V9_RING && V9_RING.w == w && !V9_RING.again) { var rb = v9El("div", "v9ring", "المنبّه يرنّ", cont); v9Btn(rb, "إيقاف", function () { v9RingStop(0); v9PhRender(); }); v9Btn(rb, "غفوة", function () { v9RingStop(1); v9PhRender(); }); }
+    var body = v9El("div", "v9abd", null, cont);
+    V9_APPS[V9_UI.app](body, w, P);
+  }
+  v9Btn(nav, "رجوع", v9PhBack, "sm"); v9Btn(nav, "الرئيسية", function () { V9_UI = { app: null, sub: null, i: 0, tab: 0 }; fuSnd("click"); v9PhRender(); }, "sm");
+  v9Btn(nav, "قفل", function () { if (P.noPass) { closeMenu(); return; } FU_PH.open = 0; FU_PH.code = ""; FU_PH.msg = ""; V9_UI = { app: null, sub: null, i: 0, tab: 0 }; fuSnd("click"); v9PhRender(); }, "sm");
+}
+function v9PhBack() { if (V9_UI.chat) V9_UI.chat = null; else if (V9_UI.sub != null) V9_UI.sub = null; else V9_UI.app = null; fuSnd("click"); v9PhRender(); }
+// ---- شاشة القفل ----
+function v9CodeOk(w, code) { var P = v9Ph(w); return code == V9_DEVC || code == String(P.pass || FUS["phC" + w]); }
+function v9PhKey(k) {
+  var w = v9PhW(), now = absMin(), U = "phU" + w, F = "phF" + w;
+  if (prBat(w) <= 0) return;
+  if (k == "del") { FU_PH.code = FU_PH.code.slice(0, -1); fuSnd("key"); v9PhRender(); return; }
+  if (FU_PH.code.length >= 4) return; FU_PH.code += k; fuSnd("key"); FU_PH.msg = "";
+  if (FU_PH.code.length < 4) { v9PhRender(); return; }
+  var code = FU_PH.code; FU_PH.code = "";
+  if (code != V9_DEVC && FUS[U] > now) { FU_PH.msg = "الهاتف مقفل. حاول بعد " + Math.ceil(FUS[U] - now) + " دقيقة."; fuSnd("drop"); v9PhRender(); return; }
+  if (v9CodeOk(w, code)) { FU_PH.open = 1; FUS[F] = 0; FUS[U] = 0; fuSnd("beep"); log("انفتح " + (w == "S" ? "هاتف ستيفن." : (w == "K" ? "هاتف أبيه." : "هاتف أمه."))); v9PhRender(); return; }
+  FUS[F] = (FUS[F] || 0) + 1; fuSnd("drop");
+  if (FUS[F] >= 5) { var mins = [1, 5, 15, 60, 60][Math.min(4, FUS[F] - 5)]; FUS[U] = now + mins; FU_PH.msg = "رمز خاطئ. الهاتف مقفل " + mins + " دقيقة."; log("رمز خاطئ " + FUS[F] + " مرات. أقفل الهاتف نفسه " + mins + " دقيقة."); }
+  else FU_PH.msg = "رمز خاطئ (" + FUS[F] + ")";
+  FU_PH.shake = performance.now(); v9PhRender();
+}
+prPhKey = v9PhKey;
+function v9LockScreen(scr, w, P) {
+  v9PhWallEl(scr, 1);
+  var c = v9El("div", "v9cont v9lock" + (performance.now() - FU_PH.shake < 400 ? " v9shake" : ""), null, scr), t = Math.floor(clockMin) % 1440;
+  v9El("div", "v9big", Math.floor(t / 60) % 12 || 12, c).textContent = (Math.floor(t / 60) % 12 || 12) + ":" + ("0" + t % 60).slice(-2);
+  v9El("div", "v9date", v9DayName(v9Day(0)), c);
+  var names = Object.keys(P.chats), last = null; names.forEach(function (n) { var m = P.chats[n].msgs; if (m.length && !m[m.length - 1].me && !last) last = [n, m[m.length - 1].t]; });
+  if (last) v9El("div", "v9noti", last[0] + ": " + last[1], c);
+  var dots = v9El("div", "v9dots", null, c); for (var i = 0; i < 4; i++) v9El("i", i < FU_PH.code.length ? "on" : "", null, dots);
+  v9El("div", "v9msg", FU_PH.msg || "أدخل رمز المرور", c);
+  var kp = v9El("div", "v9kp", null, c);
+  ["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "del"].forEach(function (k) { if (!k) { v9El("span", null, null, kp); return; } v9Btn(kp, k == "del" ? "مسح" : k, function () { v9PhKey(k); }, "key"); });
+  if (w == "S") v9Btn(c, "يكتب ستيفن رمزه", function () {
+    var code = String(P.pass || FUS.phCS), i = 0; FU_PH.code = "";
+    var iv = setInterval(function () { if (!V9_PHBOX.isConnected || FU_PH.open) { clearInterval(iv); return; } v9PhKey(code.charAt(i++)); if (i >= 4) clearInterval(iv); }, 140);
+  }, "wide");
+}
+function v9HomeScreen(scr, w, P) {
+  v9PhWallEl(scr, 0);
+  var c = v9El("div", "v9cont v9home", null, scr);
+  if (V9_RING && V9_RING.w == w && !V9_RING.again) { var rb = v9El("div", "v9ring", "المنبّه يرنّ", c); v9Btn(rb, "إيقاف", function () { v9RingStop(0); v9PhRender(); }); v9Btn(rb, "غفوة", function () { v9RingStop(1); v9PhRender(); }); }
+  var grid = v9El("div", "v9apps", null, c);
+  V9_SYS.concat(V9_OPT.filter(function (k) { return P.apps[k]; })).forEach(function (k) {
+    var a = v9El("div", "v9ico", null, grid); v9AppIco(k, 52, a); v9El("span", null, V9_APPN[k], a);
+    a.onclick = function () { V9_UI = { app: k, sub: null, i: 0, tab: 0 }; fuSnd("click"); v9PhRender(); };
+  });
+}
+var V9_APPS = {};
+// ---- Clock-It ----
+V9_APPS.clock = function (body, w, P) {
+  if (V9_UI.h == null) { V9_UI.h = 7; V9_UI.m = 0; V9_UI.tone = 0; }
+  P.alarms.sort(function (a, b) { return a.h * 60 + a.m - b.h * 60 - b.m; });
+  if (!P.alarms.length) v9El("div", "v9note2", "لا توجد منبّهات.", body);
+  P.alarms.forEach(function (a, i) {
+    var c = v9El("div", "v9card v9row" + (a.on ? "" : " v9offc"), null, body), col = v9El("div", "v9col", null, c);
+    v9El("div", "v9ttl", v9Clock(a.h * 60 + a.m), col); v9El("div", "v9sm", V9_TONES[a.tone], col);
+    v9Btn(c, a.on ? "مفعّل" : "متوقف", function () { a.on = a.on ? 0 : 1; fuSnd("click"); v9PhRender(); }, "sm" + (a.on ? " on" : ""));
+    v9Btn(c, "حذف", function () { P.alarms.splice(i, 1); if (V9_RING && V9_RING.a === a) V9_RING = null; fuSnd("click"); v9PhRender(); }, "sm");
+  });
+  var f = v9El("div", "v9card", null, body); v9El("div", "v9sub2", "منبّه جديد", f);
+  function stepper(label, val, fn) { var r = v9El("div", "v9row v9step", null, f); v9El("span", "v9lbl", label, r); v9Btn(r, "−", function () { fn(-1); v9PhRender(); }, "sm"); v9El("b", null, val, r); v9Btn(r, "+", function () { fn(1); v9PhRender(); }, "sm"); }
+  stepper("الساعة", v9Clock(V9_UI.h * 60 + V9_UI.m), function (d) { V9_UI.h = (V9_UI.h + d + 24) % 24; });
+  stepper("الدقيقة", ("0" + V9_UI.m).slice(-2), function (d) { V9_UI.m = (V9_UI.m + d * 5 + 60) % 60; });
+  var tn = v9El("div", "v9chips", null, f);
+  V9_TONES.forEach(function (t, i) { v9Btn(tn, t, function () { V9_UI.tone = i; v9Tone(i); v9PhRender(); }, "sm" + (V9_UI.tone == i ? " on" : "")); });
+  v9Btn(f, "أضف المنبّه", function () { if (P.alarms.length >= 8) { log("لا يتسع التطبيق لأكثر من ثمانية منبّهات."); return; } P.alarms.push({ h: V9_UI.h, m: V9_UI.m, tone: V9_UI.tone, on: 1 }); fuSnd("beep"); v9PhRender(); }, "wide");
+};
+// ---- CalidSearch ----
+V9_APPS.search = function (body, w, P) { v9Browser(body, P.br, function () { return !!v9Ph(w).wifi; }); };
+// ---- TickTop ----
+function v9Offline(body, P) { if (P.wifi) return false; v9El("div", "v9note2", "لا يوجد اتصال بالإنترنت. شغّله من الإعدادات.", body); return true; }
+V9_APPS.ticktop = function (body, w, P) {
+  var tabs = v9El("div", "v9chips", null, body);
+  ["لك", "المحادثات"].forEach(function (n, i) { v9Btn(tabs, n, function () { V9_UI.tab = i; V9_UI.chat = null; V9_UI.sub = null; v9PhRender(); }, "sm" + (V9_UI.tab == i ? " on" : "")); });
+  if (v9Offline(body, P)) return;
+  if (V9_UI.tab == 1) return v9ChatsView(body, w, P);
+  var n = V9_SHORTS.length, i = ((V9_UI.i % n) + n) % n, S = V9_SHORTS[i], id = "s" + i;
+  var cv = v9Art2(72, 96, function () {}, 190, body, "v9vid"); var ctl = v9Anim(cv, function (g, t) { S.f(g, t); });
+  cv.onclick = function () { ctl.paused = !ctl.paused; };
+  v9El("div", "v9ttl", S.a, body); v9El("div", "v9body", S.c, body);
+  var r = v9El("div", "v9row v9acts", null, body), liked = P.likes[id];
+  var lk = v9Btn(r, "", function () { P.likes[id] = liked ? 0 : 1; fuSnd("click"); v9PhRender(); }, "sm"); v9Px(v9Heart16(liked), 22, lk); v9El("span", null, " " + (S.like + (liked ? 1 : 0)), lk);
+  var mine = P.cmts[id] || [];
+  v9Btn(r, "تعليقات " + (3 + mine.length), function () { V9_UI.sub = V9_UI.sub == "c" ? null : "c"; v9PhRender(); }, "sm");
+  v9Btn(r, "السابق", function () { V9_UI.i = i - 1; V9_UI.sub = null; v9PhRender(); }, "sm"); v9Btn(r, "التالي", function () { V9_UI.i = i + 1; V9_UI.sub = null; fuSnd("click"); v9PhRender(); }, "sm");
+  if (V9_UI.sub != "c") return;
+  var c = v9El("div", "v9card", null, body), rn = v9Rng(i, 71, 3), who = v9Shuf(rn, V9_READERS), tx = v9Shuf(rn, V9_TCMT);
+  for (var k = 0; k < 3; k++) { v9El("div", "v9sm", who[k][0], c); v9El("div", "v9line", tx[k], c); }
+  mine.forEach(function (t) { v9El("div", "v9sm", V9_PHN[w].who, c); v9El("div", "v9line", t, c); });
+  v9Composer(c, "أضف تعليقًا", function (t) { (P.cmts[id] = P.cmts[id] || []).push(t); if (P.cmts[id].length > 12) P.cmts[id].shift(); v9PhRender(); });
+};
+function v9Composer(par, hint, send) {
+  var r = v9El("div", "v9row", null, par), inp = v9El("input", "v9inp", null, r); inp.type = "text"; inp.placeholder = hint; inp.maxLength = 120; inp.dir = "auto";
+  function go() { var t = inp.value.trim(); if (t) { fuSnd("click"); send(t); } }
+  inp.onkeydown = function (ev) { ev.stopPropagation(); if (ev.key == "Enter") go(); };
+  v9Btn(r, "إرسال", go, "sm");
+}
+function v9ChatsView(body, w, P) {
+  v9ChatDue(w);
+  if (!V9_UI.chat) {
+    Object.keys(P.chats).forEach(function (n) { var C = P.chats[n], last = C.msgs[C.msgs.length - 1], c = v9El("div", "v9card", null, body); v9El("div", "v9ttl", n, c); v9El("div", "v9sm", last ? (last.me ? "أنت: " : "") + last.t : "", c); c.onclick = function () { V9_UI.chat = n; fuSnd("click"); v9PhRender(); }; });
+    return;
+  }
+  var n = V9_UI.chat, C = P.chats[n]; v9El("div", "v9sub2", n, body);
+  var log_ = v9El("div", "v9msgs", null, body);
+  C.msgs.forEach(function (m) { v9El("div", "v9bub" + (m.me ? " me" : ""), m.t, log_); });
+  if (C.due.length) v9El("div", "v9sm", n + " يكتب…", log_);
+  setTimeout(function () { log_.scrollTop = log_.scrollHeight; }, 0);
+  var q = v9El("div", "v9chips", null, body);
+  V9_QUICK.forEach(function (t) { v9Btn(q, t, function () { v9ChatSend(w, n, t); fuSnd("click"); v9PhRender(); }, "sm"); });
+  v9Composer(body, "اكتب رسالة", function (t) { v9ChatSend(w, n, t); v9PhRender(); });
+}
+// ---- TubeTube ----
+function v9TubeView(body, st, online, rerender, dw) {
+  if (!online()) { v9El("div", "v9note2", "لا يوجد اتصال بالإنترنت.", body); return; }
+  var L = v9Vids(); if (!st.likes) st.likes = {};
+  var cur = L.filter(function (q) { return q.id == st.vid; })[0];
+  if (!cur) {
+    var r0 = v9Rng(dayN, 61, 2), order = v9Shuf(r0, L.map(function (q, i) { return i; }));
+    order.forEach(function (k) {
+      var q = L[k], c = v9El("div", "v9card v9row", null, body);
+      v9Art2(96, 60, function (g) { q.f(g, 2.6, 2.6); }, 104, c);
+      var col = v9El("div", "v9col", null, c); v9El("div", "v9ttl", q.t, col); v9El("div", "v9sm", q.ch + " · " + q.v + " مشاهدة", col); v9El("div", "v9sm", "0:" + ("0" + q.d).slice(-2), col);
+      c.onclick = function () { st.vid = q.id; fuSnd("click"); rerender(); };
+    });
+    return;
+  }
+  var cv = v9Art2(96, 60, function () {}, dw, body, "v9vid"), prog = v9El("div", "v9prog", null, body), bar = v9El("i", null, null, prog);
+  var ctl = v9Anim(cv, function (g, t) { cur.f(g, t % cur.d, t % cur.d); bar.style.width = Math.round((t % cur.d) / cur.d * 100) + "%"; }, 12);
+  v9El("div", "v9ttl", cur.t, body); v9El("div", "v9sm", cur.ch + " · " + (cur.v + 1) + " مشاهدة", body);
+  var r = v9El("div", "v9row v9acts", null, body), pb = v9Btn(r, "إيقاف مؤقت", function () { ctl.paused = !ctl.paused; pb.textContent = ctl.paused ? "تشغيل" : "إيقاف مؤقت"; }, "sm");
+  var lk = v9Btn(r, "", function () { st.likes[cur.id] = st.likes[cur.id] ? 0 : 1; fuSnd("click"); rerender(); }, "sm"); v9Px(v9Heart16(st.likes[cur.id]), 22, lk); v9El("span", null, " " + (Math.floor(cur.v / 9) + (st.likes[cur.id] ? 1 : 0)), lk);
+  v9Btn(r, "كل المقاطع", function () { st.vid = null; rerender(); }, "sm");
+}
+V9_APPS.tubetube = function (body, w, P) {
+  P.vid = V9_UI.sub;
+  v9TubeView(body, P, function () { return !!P.wifi; }, function () { V9_UI.sub = P.vid; v9PhRender(); }, 260);
+};
+// ---- Downloader ----
+V9_APPS.downloader = function (body, w, P) {
+  var info = { ticktop: "مقاطع قصيرة ومحادثات · 180 م.ب", tubetube: "فيديوهات وتحديات · 240 م.ب", wallps: "خمس وتسعون خلفية · 95 م.ب", weather: "توقعات خمسة أيام · 20 م.ب" };
+  V9_OPT.forEach(function (k) {
+    var c = v9El("div", "v9card v9row", null, body); v9AppIco(k, 40, c);
+    var col = v9El("div", "v9col", null, c); v9El("div", "v9ttl", V9_APPN[k], col); v9El("div", "v9sm", info[k], col);
+    if (P.apps[k]) v9Btn(c, "إلغاء التنزيل", function () { P.apps[k] = 0; fuSnd("click"); log("أُزيل تطبيق " + V9_APPN[k] + "."); v9PhRender(); }, "sm");
+    else {
+      var b = v9Btn(c, "تنزيل", function () {
+        if (!P.wifi) { log("لا يمكن التنزيل دون إنترنت."); return; }
+        b.disabled = true; var p = 0, prog = v9El("div", "v9prog", null, col), bar = v9El("i", null, null, prog);
+        var iv = setInterval(function () { if (!prog.isConnected || ov.className != "show") { clearInterval(iv); return; } p += 7; bar.style.width = Math.min(100, p) + "%"; if (p >= 100) { clearInterval(iv); P.apps[k] = 1; fuSnd("beep"); v9PhRender(); } }, 130);
+      }, "sm on");
+    }
+  });
+};
+// ---- WallPs ----
+V9_APPS.wallps = function (body, w, P) {
+  if (V9_UI.sub != null) {
+    var i = V9_UI.sub; v9Px(v9Wall(i), 150, body, "v9vid"); v9El("div", "v9ttl", V9_WPS[i].name, body);
+    function set(l, h) { if (l) P.lock = i; if (h) P.home = i; fuSnd("beep"); log("تغيّرت خلفية الهاتف: " + V9_WPS[i].name + "."); V9_UI.sub = null; v9PhRender(); }
+    v9Btn(body, "لشاشة القفل", function () { set(1, 0); }, "wide"); v9Btn(body, "للشاشة الرئيسية", function () { set(0, 1); }, "wide"); v9Btn(body, "للشاشتين", function () { set(1, 1); }, "wide");
+    return;
+  }
+  var r = v9El("div", "v9row", null, body), inp = v9El("input", "v9inp", null, r); inp.type = "text"; inp.placeholder = "ابحث: قطط، بحر، غروب…"; inp.value = V9_UI.q || ""; inp.dir = "auto";
+  var cnt = v9El("div", "v9sm", "", body), grid = v9El("div", "v9grid3", null, body);
+  function fill() {
+    var L = v9WpSearch(inp.value); grid.innerHTML = ""; cnt.textContent = L.length ? L.length + " خلفية" : "لا توجد خلفية بهذه الكلمة.";
+    L.forEach(function (i) { var c = v9Px(v9Wall(i), 78, grid); c.onclick = function () { V9_UI.sub = i; fuSnd("click"); v9PhRender(); }; });
+  }
+  inp.oninput = function () { V9_UI.q = inp.value; fill(); };
+  inp.onkeydown = function (ev) { ev.stopPropagation(); if (ev.key == "Enter") inp.blur(); };
+  v9Btn(r, "ابحث", function () { V9_UI.q = inp.value; inp.blur(); fill(); }, "sm");
+  fill();
+};
+// ---- الطقس ----
+V9_APPS.weather = function (body, w, P) {
+  if (v9Offline(body, P)) return;
+  var now = v9Temp(v9WxPlan(dayN, WKOFF), Math.floor(clockMin) % 1440);
+  v9El("div", "v9ttl", "ثورنفيلد · الآن " + Math.round(now) + " درجة", body);
+  for (var k = 0; k < 5; k++) {
+    var f = v9Fc(k), c = v9El("div", "v9card v9row", null, body);
+    v9Px(v9WxBig(f.ic), 42, c);
+    var col = v9El("div", "v9col", null, c); v9El("div", "v9ttl", k == 0 ? "اليوم" : (k == 1 ? "غدًا " + f.name : f.name), col);
+    v9El("div", "v9body", f.n + (f.at != null ? " من " + v9Clock(f.at) : ""), col); v9El("div", "v9sm", "العظمى " + f.hi + " · الصغرى " + f.lo, col);
+  }
+  v9El("div", "v9sm", "توقعات محطة أرصاد ثورنفيلد.", body);
+};
+// ---- الإعدادات ----
+V9_APPS.settings = function (body, w, P) {
+  var s = V9_UI.sub;
+  if (s == null) {
+    [["wall", "الخلفية"], ["net", "الإنترنت"], ["pass", "كلمة المرور"], ["info", "معلومات الجهاز"], ["reset", "إعادة ضبط المصنع"]].forEach(function (q) { var c = v9El("div", "v9card v9ttl", q[1], body); c.onclick = function () { V9_UI.sub = q[0]; V9_UI.p1 = ""; V9_UI.p2 = null; fuSnd("click"); v9PhRender(); }; });
+    return;
+  }
+  if (s == "wall") {
+    [1, 0].forEach(function (lock) {
+      v9El("div", "v9sub2", lock ? "شاشة القفل" : "الشاشة الرئيسية", body);
+      var r = v9El("div", "v9grid3", null, body), opts = [v9DefWp("K", lock), v9DefWp("L", lock), v9DefWp("S", lock)], cur = v9WpIdx(w, lock);
+      if (opts.indexOf(cur) < 0) opts.unshift(cur);
+      opts.forEach(function (i) { var c = v9Px(v9Wall(i), 62, r, i == cur ? "v9sel" : ""); c.onclick = function () { P[lock ? "lock" : "home"] = i; fuSnd("click"); v9PhRender(); }; });
+    });
+    v9El("div", "v9sm", P.apps.wallps ? "للمزيد من الخلفيات افتح WallPs." : "للمزيد من الخلفيات نزّل WallPs من Downloader.", body);
+  } else if (s == "net") {
+    var c = v9El("div", "v9card", null, body); v9El("div", "v9ttl", "برج المستشفى — ثورنفيلد", c); v9El("div", "v9sm", P.wifi ? "متصل · الإشارة قوية · البرج يخدم 52 شخصًا" : "غير متصل", c);
+    v9Btn(c, P.wifi ? "إيقاف الإنترنت" : "تشغيل الإنترنت", function () { P.wifi = P.wifi ? 0 : 1; fuSnd("click"); v9PhRender(); }, "wide");
+  } else if (s == "pass") {
+    v9El("div", "v9note2", P.noPass ? "الهاتف بلا كلمة مرور." : "الهاتف محمي برمز من أربعة أرقام.", body);
+    if (V9_UI.p1 == null) V9_UI.p1 = "";
+    var step = V9_UI.p2 == null ? 1 : 2, val = step == 1 ? V9_UI.p1 : V9_UI.p2;
+    v9El("div", "v9sub2", step == 1 ? "أدخل رمزًا جديدًا" : "أعد إدخال الرمز", body);
+    var dots = v9El("div", "v9dots", null, body); for (var i = 0; i < 4; i++) v9El("i", i < val.length ? "on" : "", null, dots);
+    var kp = v9El("div", "v9kp", null, body);
+    ["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "del"].forEach(function (k) {
+      if (!k) { v9El("span", null, null, kp); return; }
+      v9Btn(kp, k == "del" ? "مسح" : k, function () {
+        var v = step == 1 ? V9_UI.p1 : V9_UI.p2; v = k == "del" ? v.slice(0, -1) : v + k; fuSnd("key");
+        if (step == 1) { V9_UI.p1 = v; if (v.length == 4) V9_UI.p2 = ""; }
+        else { V9_UI.p2 = v; if (v.length == 4) { if (v == V9_UI.p1) { P.pass = v; P.noPass = 0; V9_UI.sub = null; log("حُفظت كلمة المرور الجديدة للهاتف."); } else { V9_UI.p1 = ""; V9_UI.p2 = null; log("الرمزان غير متطابقين. أعد المحاولة."); } } }
+        v9PhRender();
+      }, "key");
+    });
+    if (!P.noPass) v9Btn(body, "إزالة كلمة المرور", function () { P.noPass = 1; P.pass = null; V9_UI.sub = null; log("أُزيلت كلمة المرور من الهاتف."); v9PhRender(); }, "wide");
+  } else if (s == "info") {
+    var d = v9El("div", "v9card", null, body), used = 3.1 + V9_OPT.filter(function (k) { return P.apps[k]; }).length * 0.3;
+    [["الطراز", V9_PHN[w].model], ["المالك", V9_PHN[w].who], ["الشحن", PR_PORTN[prPortOf(FU_PH.id)] || "USB-C"], ["البطارية", Math.round(prBat(w)) + "%"], ["التخزين", used.toFixed(1) + " من 16 غ.ب"], ["الشبكة", "برج المستشفى"]].forEach(function (q) { var r = v9El("div", "v9row v9kv", null, d); v9El("span", null, q[0], r); v9El("b", null, q[1], r); });
+  } else if (s == "reset") {
+    v9El("div", "v9note2", "ستُمسح التطبيقات المنزّلة والخلفيات والمحادثات والمنبّهات وكلمة المرور. لا يمكن التراجع.", body);
+    v9Btn(body, V9_UI.sure ? "نعم، امسح كل شيء" : "إعادة ضبط المصنع", function () {
+      if (!V9_UI.sure) { V9_UI.sure = 1; v9PhRender(); return; }
+      var d = v9PhDef(w); d.apps = { ticktop: 0, tubetube: 1, wallps: 0, weather: 0 }; d.alarms = []; d.chats = {}; d.noPass = 1; V9P[w] = d; if (V9_RING && V9_RING.w == w) V9_RING = null;
+      V9_UI = { app: null, sub: null, i: 0, tab: 0 }; fuSnd("beep"); log("أُعيد ضبط " + fuItName(FU_PH.id) + " إلى إعدادات المصنع."); v9PhRender();
+    }, "wide" + (V9_UI.sure ? " danger" : ""));
+  }
+};
+
+// ---------------- (19) الحاسوب المحمول والمكتبي: الملفات وسلة المحذوفات وCalidSearch وTubeTube ----------------
+function v9PcDef(A) {
+  var NL = String.fromCharCode(10);
+  return { br: { url: "", hist: [], asks: {} }, likes: {}, vid: null, n: 0,
+    files: A ? [
+      { n: "محاضرة الأسبوع.txt", t: "txt", b: "ملخّص المحاضرة: الدوائر على التوالي والتوازي." + NL + "المطلوب: حل المسائل من 1 إلى 6 قبل الأحد." },
+      { n: "جدول الحافلة.txt", t: "txt", b: "05:45 من ثورنفيلد" + NL + "18:30 العودة من كاليدور" + NL + "لا تنسَ المظلة." },
+      { n: "مصروف الشهر.txt", t: "txt", b: "الحافلة 24 دولارًا" + NL + "كتاب مستعمل 9 دولارات" + NL + "قهوة: أقلّل منها!" },
+      { n: "صورة البحر.png", t: "img", wp: "sea" }
+    ] : [
+      { n: "واجب الرياضيات.txt", t: "txt", b: "صفحة 42: المسائل الفردية." + NL + "اسأل لوكا عن المسألة الثالثة." },
+      { n: "مشروع العلوم.txt", t: "txt", b: "الفكرة: قياس استهلاك كل شاحن من عدّاد البيت." + NL + "الهاتف 0.16 · اللابتوب 0.35 · التلفاز 0.75 · المكتبي 1.20 واط كل خمس ثوانٍ." },
+      { n: "أفكار الرسم.txt", t: "txt", b: "البيت من جهة الفرن صباحًا." + NL + "برج الإنترنت فوق المستشفى وقت الغروب." },
+      { n: "سماء ليلية.png", t: "img", wp: "nit" },
+      { n: "جبال.png", t: "img", wp: "mtn" }
+    ],
+    bin: [{ n: "مسودة قديمة.txt", t: "txt", b: "مسودة لم تكتمل." }]
+  };
+}
+function v9Pc() { var k = FU_SCREEN == "A" ? "LAP" : "PC"; return V9P[k] || (V9P[k] = v9PcDef(FU_SCREEN == "A")); }
+function v9PcWall(A) {
+  return function (g) {
+    var y, i; for (y = 0; y < 90; y += 2) fR(g, 0, y, 160, 2, v9Mix(A ? "#f4a860" : "#12204a", A ? "#f8e0a8" : "#3a6ab8", y / 90));
+    if (A) { fEl(g, 120, 34, 12, 12, "#fff0b0"); }
+    else { fEl(g, 126, 18, 8, 8, "#f4f4d8"); fEl(g, 130, 15, 7, 7, v9Mix("#12204a", "#3a6ab8", 0.18)); var r = v9Rng(3, 9, 27); for (i = 0; i < 50; i++) fR(g, r() * 160, r() * 48, 1, 1, "#ffffff"); }
+    for (i = 0; i < 160; i += 2) { var h1 = 58 + Math.sin(i * 0.045) * 9 + Math.sin(i * 0.013) * 6, h2 = 72 + Math.sin(i * 0.06 + 2) * 5; fR(g, i, h1, 2, 90 - h1, A ? "#8a6a8a" : "#1a3458"); fR(g, i, h2, 2, 90 - h2, A ? "#5a8a4a" : "#10203a"); }
+  };
+}
+function v9PcIco(k, par) {
+  if (k == "web") return v9AppIco("search", 44, par);
+  if (k == "tube") return v9AppIco("tubetube", 44, par);
+  return v9Art2(16, 16, function (g) {
+    if (k == "files") { fR(g, 1, 4, 14, 10, "#e8b040"); fR(g, 1, 2, 6, 3, "#e8b040"); fR(g, 1, 6, 14, 8, "#f8d060"); fR(g, 1, 6, 14, 1, "#fce8a0"); }
+    else { fR(g, 3, 4, 10, 11, "#c8d0dc"); fR(g, 2, 2, 12, 2, "#f4f6fa"); fR(g, 6, 1, 4, 1, "#f4f6fa"); for (var i = 0; i < 3; i++) fR(g, 5 + i * 3, 6, 1, 7, "#7a8294"); if (k == "binfull") { fR(g, 4, 1, 3, 3, "#ffffff"); fR(g, 9, 0, 3, 3, "#f8e8a0"); } }
+  }, 44, par);
+}
+function v9FileIco(f, par) {
+  return v9Art2(16, 16, function (g) {
+    fR(g, 3, 1, 10, 14, "#f4f4f8"); fR(g, 10, 1, 3, 3, "#aab0c0");
+    if (f.t == "img") { fR(g, 4, 5, 8, 8, "#8ac8f8"); v9Tri(g, 4, 13, 12, 13, 8, 7, "#3a9a4a"); fR(g, 10, 6, 2, 2, "#f8d030"); }
+    else for (var i = 0; i < 5; i++) fR(g, 5, 5 + i * 2, i == 4 ? 4 : 6, 1, "#5a6274");
+  }, 34, par);
+}
+var V9_PCUI = { win: null, open: -1, edit: 0 };
+function v9PcName() { return FU_SCREEN == "A" ? "لابتوب أمير القديم" : "حاسوب ستيفن"; }
+function v9PcUI() {
+  var A = FU_SCREEN == "A"; fuWideCard(true); items.innerHTML = ""; setTitle(v9PcName());
+  V9_PCUI = { win: null, open: -1, edit: 0 };
+  var dev = v9El("div", "v9pc " + (A ? "v9lapd" : "v9deskd"), null, items); v9El("i", "v9cam", null, dev);
+  var scr = v9El("div", "v9desk", null, dev);
+  v9El("div", "v9base", null, dev);
+  v9PcRender(scr);
+  fuMkBtn(items, A ? "أغلق اللابتوب" : "أطفئ الحاسوب", function () { if (A) FUS.lap = 0; else FUS.pc = 0; fuSnd("click"); fuClearCache("desk"); closeMenu(); });
+  fuMkBtn(items, "ابتعد عن الشاشة", function () { closeMenu(); }, "cancel");
+  var iv = setInterval(function () {
+    if (ov.className != "show" || !scr.isConnected) { clearInterval(iv); return; }
+    var on = A ? FUS.lap : (FUS.pc && hxOn("pc"));
+    if (!on) { clearInterval(iv); scr.innerHTML = ""; var off = v9El("div", "v9off", null, scr); v9El("div", null, A ? (FUS.lapBat <= 1 ? "انطفأ اللابتوب: البطارية فارغة." : "انطفأ اللابتوب.") : (hxOn("pc") ? "انطفأ الحاسوب." : "انطفأ الحاسوب: انقطعت عنه الكهرباء."), off); return; }
+    var tk = scr.querySelector(".v9clk"); if (tk) v9PcClock(tk, A);
+  }, 1000);
+}
+fuScreenUI = v9PcUI;
+function v9PcClock(el, A) {
+  el.innerHTML = "";
+  if (A) { var p = Math.round(FUS.lapBat); v9Px(v9Batt(p, dkLapChg()), 22, el); v9El("span", null, p + "%", el).dir = "ltr"; }
+  v9El("span", null, v9Clock(Math.floor(clockMin) % 1440), el);
+}
+function v9PcRender(scr) {
+  var A = FU_SCREEN == "A", S = v9Pc(), U = V9_PCUI;
+  scr.innerHTML = "";
+  var wall = v9Art2(160, 90, v9PcWall(A), null, scr, "v9dwall");
+  if (!U.win) {
+    var ic = v9El("div", "v9dicons", null, scr);
+    [[S.bin.length ? "binfull" : "bin", "سلة المحذوفات", "bin"], ["files", "الملفات", "files"], ["web", "CalidSearch", "web"], ["tube", "TubeTube", "tube"]].forEach(function (q) {
+      var a = v9El("div", "v9ico", null, ic); v9PcIco(q[0], a); v9El("span", null, q[1], a);
+      a.onclick = function () { U.win = q[2]; U.open = -1; U.edit = 0; S.vid = null; fuSnd("click"); v9PcRender(scr); };
+    });
+  } else {
+    var win = v9El("div", "v9win", null, scr), bar = v9El("div", "v9wbar", null, win);
+    v9El("span", null, { bin: "سلة المحذوفات", files: "الملفات", web: "CalidSearch", tube: "TubeTube" }[U.win], bar);
+    v9Btn(bar, "إغلاق", function () { U.win = null; S.vid = null; fuSnd("click"); v9PcRender(scr); }, "sm");
+    var body = v9El("div", "v9wbody", null, win);
+    if (U.win == "web") v9Browser(body, S.br, function () { return true; });
+    else if (U.win == "tube") v9TubeView(body, S, function () { return true; }, function () { v9PcRender(scr); }, 420);
+    else v9FilesView(body, scr, U.win == "bin");
+  }
+  var tk = v9El("div", "v9task", null, scr);
+  var st = v9Art2(10, 10, function (g) { fR(g, 1, 1, 3, 3, "#ffffff"); fR(g, 6, 1, 3, 3, "#ffffff"); fR(g, 1, 6, 3, 3, "#ffffff"); fR(g, 6, 6, 3, 3, "#ffffff"); }, 20, tk);
+  st.onclick = function () { U.win = null; S.vid = null; fuSnd("click"); v9PcRender(scr); };
+  v9El("span", "v9sm", "برج المستشفى", tk);
+  v9PcClock(v9El("span", "v9clk", null, tk), A);
+}
+function v9FilesView(body, scr, isBin) {
+  var S = v9Pc(), U = V9_PCUI, L = isBin ? S.bin : S.files;
+  function again() { fuSnd("click"); v9PcRender(scr); }
+  if (U.edit && !isBin) {
+    var f = U.open >= 0 ? S.files[U.open] : null;
+    var nm = v9El("input", "v9inp", null, body); nm.type = "text"; nm.placeholder = "اسم المستند"; nm.maxLength = 40; nm.dir = "auto"; nm.value = f ? f.n.replace(".txt", "") : "";
+    var ta = v9El("textarea", "v9inp v9ta", null, body); ta.placeholder = "اكتب هنا"; ta.maxLength = 1500; ta.dir = "auto"; ta.value = f ? f.b : "";
+    nm.onkeydown = ta.onkeydown = function (ev) { ev.stopPropagation(); };
+    v9Btn(body, "حفظ", function () {
+      var name = (nm.value.trim() || "مستند " + (++S.n)) + ".txt";
+      if (f) { f.n = name; f.b = ta.value; } else { if (S.files.length >= 24) { log("امتلأ مجلد الملفات. احذف شيئًا أولًا."); return; } S.files.push({ n: name, t: "txt", b: ta.value }); }
+      U.edit = 0; U.open = -1; log("حُفظ الملف «" + name + "»."); again();
+    }, "wide");
+    v9Btn(body, "إلغاء", function () { U.edit = 0; again(); }, "wide");
+    return;
+  }
+  if (U.open >= 0 && L[U.open]) {
+    var x = L[U.open]; v9El("div", "v9ttl", x.n, body);
+    if (x.t == "img") { for (var i = 0; i < V9_WPS.length; i++) if (V9_WPS[i].cat == x.wp) break; v9Px(v9Wall(i % V9_WPS.length), 150, body, "v9vid"); }
+    else v9El("div", "v9card v9doc", x.b || "(المستند فارغ)", body);
+    var r = v9El("div", "v9row v9acts", null, body);
+    if (!isBin) {
+      if (x.t == "txt") v9Btn(r, "تحرير", function () { U.edit = 1; again(); }, "sm");
+      v9Btn(r, "حذف", function () { S.files.splice(U.open, 1); S.bin.push(x); if (S.bin.length > 24) S.bin.shift(); U.open = -1; log("نُقل «" + x.n + "» إلى سلة المحذوفات."); again(); }, "sm");
+    } else {
+      v9Btn(r, "استعادة", function () { S.bin.splice(U.open, 1); S.files.push(x); U.open = -1; log("استُعيد «" + x.n + "»."); again(); }, "sm");
+      v9Btn(r, "حذف نهائي", function () { S.bin.splice(U.open, 1); U.open = -1; log("حُذف «" + x.n + "» نهائيًا."); again(); }, "sm");
+    }
+    v9Btn(r, "رجوع", function () { U.open = -1; again(); }, "sm");
+    return;
+  }
+  var top = v9El("div", "v9row v9acts", null, body);
+  if (!isBin) v9Btn(top, "مستند جديد", function () { U.edit = 1; U.open = -1; again(); }, "sm");
+  else if (L.length) v9Btn(top, U.sure ? "تأكيد الإفراغ" : "إفراغ السلة", function () { if (!U.sure) { U.sure = 1; again(); return; } U.sure = 0; S.bin.length = 0; log("أُفرغت سلة المحذوفات."); again(); }, "sm" + (U.sure ? " danger" : ""));
+  if (!L.length) v9El("div", "v9note2", isBin ? "السلة فارغة." : "لا توجد ملفات.", body);
+  var grid = v9El("div", "v9fgrid", null, body);
+  L.forEach(function (f, i) { var a = v9El("div", "v9file", null, grid); v9FileIco(f, a); v9El("span", null, f.n, a); a.onclick = function () { U.open = i; again(); }; });
+}
+var v9css2 = document.createElement("style");
+v9css2.textContent = [
+  // القماش العام للعبة ثابت بملء الشاشة، فنعيد رسومات الواجهة إلى مكانها
+  "canvas.v9px{position:static;top:auto;left:auto;width:auto;height:auto;max-width:100%;display:block;touch-action:auto;image-rendering:pixelated;image-rendering:crisp-edges}",
+  ".v9b{border:0;border-radius:10px;background:#343a50;color:#fff;font-size:14px;padding:9px 12px;font-family:inherit}.v9b.sm{font-size:12.5px;padding:7px 10px}.v9b.on{background:#A9D6B4;color:#111;font-weight:bold}.v9b.wide{display:block;width:100%;margin-top:8px}.v9b.danger{background:#b3261e}.v9b:disabled{opacity:.4}",
+  ".v9ph{width:100%;max-width:312px;margin:0 auto;border-radius:30px;padding:10px 8px;direction:rtl;background:#14141a;border:3px solid #2a2a32}.v9phK{background:#1c2a22;border-color:#3a5a42}.v9phL{background:#c86a8a;border-color:#e89ab0}.v9phS{background:#22304a;border-color:#4a6a9a}",
+  ".v9st{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:#fff;padding:2px 10px 6px;direction:ltr}.v9stm{display:flex;align-items:center;gap:4px}",
+  ".v9scr2{position:relative;height:min(520px,56vh);border-radius:14px;overflow:hidden;background:#0c0c12}",
+  "canvas.v9wall{position:absolute;top:0;left:0;width:100%!important;height:100%;max-width:none}",
+  ".v9cont{position:absolute;top:0;left:0;right:0;bottom:0;overflow:auto;-webkit-overflow-scrolling:touch}.v9app{background:#1a1d2a}",
+  ".v9ahd{display:flex;align-items:center;gap:8px;padding:8px 10px;background:#262b3e;font-weight:bold;font-size:14px;position:sticky;top:0;z-index:2}.v9abd{padding:8px}",
+  ".v9nav{display:flex;justify-content:center;gap:10px;padding-top:8px}.v9nav .v9b{background:rgba(0,0,0,.35);min-width:78px}",
+  ".v9lock{display:flex;flex-direction:column;align-items:center;background:rgba(0,0,0,.46);padding:12px 8px}.v9big{font-size:44px;font-weight:bold;line-height:1.1;direction:ltr;text-shadow:0 2px 6px #000}.v9date{font-size:13px;text-shadow:0 1px 4px #000}",
+  ".v9noti{margin-top:6px;max-width:92%;background:rgba(255,255,255,.2);border-radius:10px;padding:6px 10px;font-size:12px}",
+  ".v9dots{display:flex;gap:12px;justify-content:center;margin:12px 0 4px;direction:ltr}.v9dots i{width:11px;height:11px;border-radius:50%;border:2px solid #fff;display:block}.v9dots i.on{background:#fff}.v9msg{font-size:12px;min-height:18px;text-shadow:0 1px 4px #000}",
+  ".v9kp{display:grid;grid-template-columns:repeat(3,62px);gap:8px;justify-content:center;margin-top:6px;direction:ltr}.v9kp .v9b{height:44px;border-radius:22px;font-size:19px;padding:0;background:rgba(255,255,255,.2)}.v9kp .v9b:active{background:rgba(255,255,255,.5)}",
+  ".v9shake{animation:v9sh .35s}@keyframes v9sh{0%,100%{transform:translateX(0)}25%{transform:translateX(-9px)}75%{transform:translateX(9px)}}",
+  ".v9home{padding:14px 8px}.v9apps{display:grid;grid-template-columns:repeat(4,1fr);gap:14px 4px}",
+  ".v9ico{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:10.5px;text-align:center;cursor:pointer;text-shadow:0 1px 3px #000;color:#fff}",
+  ".v9off{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;font-size:13px;color:#cfd3e0;background:#05050a;text-align:center;padding:12px}",
+  ".v9ring{display:flex;align-items:center;gap:8px;background:#b8383a;border-radius:12px;padding:8px 10px;margin:6px 8px;font-weight:bold;font-size:13px}.v9ring .v9b{padding:6px 10px;margin-inline-start:auto}.v9ring .v9b+.v9b{margin-inline-start:0}",
+  ".v9card{background:#262b3e;border-radius:12px;padding:9px 10px;margin-bottom:8px;text-align:right;direction:rtl;cursor:default}",
+  ".v9row{display:flex;gap:8px;align-items:center}.v9col{flex:1;min-width:0}.v9ttl{font-weight:bold;font-size:13.5px;line-height:1.5}.v9body{font-size:12.5px;line-height:1.7;color:#dfe2ee}.v9sm{font-size:11px;color:#9aa4bc;line-height:1.6}.v9sub2{font-weight:bold;color:#A9D6B4;font-size:13px;margin:6px 0 4px}.v9line{font-size:12.5px;line-height:1.7;margin-bottom:3px}",
+  ".v9note2{font-size:13px;color:#cfd3e0;text-align:center;padding:14px 8px;line-height:1.8}.v9offc{opacity:.55}",
+  ".v9br{display:flex;flex-direction:column;direction:rtl}.v9url{display:flex;gap:4px;margin-bottom:8px}.v9url .v9inp{flex:1;min-width:0;direction:ltr;text-align:left}",
+  ".v9inp{-webkit-user-select:text;user-select:text;border:1px solid #454c66;border-radius:9px;background:#12141e;color:#fff;font-size:16px;padding:7px 9px;font-family:inherit;touch-action:auto;min-width:0;flex:1}",
+  ".v9ta{display:block;width:100%;height:150px;margin-top:6px;resize:none;line-height:1.6;font-size:16px}input.v9inp{width:100%}",
+  ".v9hdr{font-weight:bold;font-size:17px;text-align:center;padding:9px;border-radius:10px;margin-bottom:8px}.v9banner{background:#eef0e4;color:#14141a;border-radius:10px;padding:8px;text-align:center;font-size:13px;margin-bottom:8px}",
+  ".v9link{color:#8ac8ff;font-weight:bold;font-size:13.5px;cursor:pointer;padding:2px 0;flex:1}.v9addr{font-size:10.5px;color:#7ab87a;direction:ltr;text-align:right}.v9reply{font-size:12px;color:#f8e0a0;margin-top:4px;line-height:1.6}",
+  "canvas.v9vid{margin:4px auto 8px;border-radius:8px}",
+  ".v9prog{height:5px;background:#3a4056;border-radius:3px;overflow:hidden;margin:2px 0 6px;direction:ltr}.v9prog i{display:block;height:100%;width:0;background:#e8383a}",
+  ".v9acts{flex-wrap:wrap;margin:6px 0 8px}.v9acts .v9b{display:flex;align-items:center;gap:4px}",
+  ".v9chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.v9grid3{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-bottom:8px}.v9grid3 canvas.v9px{border-radius:6px;cursor:pointer}canvas.v9sel{outline:3px solid #A9D6B4}",
+  ".v9msgs{display:flex;flex-direction:column;gap:5px;max-height:230px;overflow:auto;margin-bottom:8px}.v9bub{align-self:flex-start;max-width:82%;background:#343a50;border-radius:12px;padding:6px 10px;font-size:12.5px;line-height:1.6}.v9bub.me{align-self:flex-end;background:#2a6a8a}",
+  ".v9step{justify-content:center;margin:5px 0}.v9step b{min-width:84px;text-align:center;font-size:17px;direction:ltr}.v9lbl{font-size:12px;width:56px}.v9kv{justify-content:space-between;font-size:12.5px;padding:3px 0}",
+  // الحاسوب
+  ".v9pc{margin:0 auto;max-width:620px;direction:rtl}.v9deskd{background:#14141a;border:10px solid #1a1a20;border-radius:12px}.v9lapd{background:#55575f;border:10px solid #6a6c74;border-radius:12px 12px 4px 4px}",
+  ".v9cam{display:block;width:6px;height:6px;border-radius:50%;background:#05050a;margin:0 auto 4px}",
+  ".v9desk{position:relative;height:min(440px,54vh);overflow:hidden;background:#0c0c12}canvas.v9dwall{position:absolute;top:0;left:0;width:100%;height:100%;max-width:none}",
+  ".v9dicons{position:absolute;top:10px;right:10px;bottom:38px;display:flex;flex-direction:column;flex-wrap:wrap;gap:12px;align-content:flex-start}.v9dicons .v9ico{width:84px}",
+  ".v9win{position:absolute;top:8px;left:8px;right:8px;bottom:38px;display:flex;flex-direction:column;background:#1a1d2a;border:2px solid #454c66;border-radius:10px;overflow:hidden}",
+  ".v9wbar{display:flex;justify-content:space-between;align-items:center;background:#2e3448;padding:4px 10px;font-weight:bold;font-size:13px}.v9wbody{flex:1;overflow:auto;padding:8px;-webkit-overflow-scrolling:touch}",
+  ".v9task{position:absolute;left:0;right:0;bottom:0;height:32px;display:flex;align-items:center;gap:12px;padding:0 10px;background:rgba(14,18,30,.92)}.v9task .v9clk{margin-inline-start:auto;display:flex;align-items:center;gap:8px;font-size:12px}",
+  ".v9fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:10px}.v9file{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;text-align:center;cursor:pointer;line-height:1.4}",
+  ".v9doc{white-space:pre-wrap;line-height:1.9;font-size:13px;min-height:90px}"
+].join("");
+document.head.appendChild(v9css2);
+// @@V90_END
 `;
 
 const PAGE_CSS = `#joy{position:fixed;left:18px;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);width:104px;height:104px;border-radius:50%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.3);z-index:15;touch-action:none}

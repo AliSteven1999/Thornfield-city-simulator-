@@ -40279,6 +40279,79 @@ sjTapAt = function (u, v) { // س، ص من ركن السطح العلوي، ك�
   else if (held.length) sjTblPlace(held[0].id, u, v); // اليمنى أولًا
   sjRefresh(1);
 };
+
+// ---- مفاتيح النور: اللوحة نفسها التي في بيت عائلة نجيم (HDP.switch بدقة 8 بكسل لكل وحدة) ----
+function sjSwHD(g, o) {
+  var c = mk(20, 24), h = c.getContext("2d"), post = []; h.imageSmoothingEnabled = false; h.translate(2, 2); h._post = post;
+  HDP.switch(o, h); h.setTransform(1, 0, 0, 1, 0, 0); fuOutline(c);
+  var u = c.getContext("2d"); u.save(); u.translate(2, 2); u.globalCompositeOperation = "destination-over"; post.forEach(function (f) { f(u); }); u.restore();
+  g.imageSmoothingEnabled = false; g.drawImage(c, 0, 0, Math.round(20 * SJ_K / 8), Math.round(24 * SJ_K / 8)); // الحجم نفسه في العالم
+}
+SJ_PB.swi = function () {};
+["sj_sw1", "sj_sw2", "sj_swb", "sj_sws"].forEach(function (id) { var o = FUID[id]; if (o) o.top = sjSwHD; });
+
+// ---- نافذة المحل خلف الصندوق: إطار خشب وزجاج يُري السماء، وستارة تُفتح وتُغلق باللمس ----
+function sjSky() { var n = nightAmt(), w = wxOC() || wxIs("thunder") > 0 ? 1 : 0; return [Math.round(n * 4), w]; }
+function sjWinPaint(g, o) {
+  var W = 400, H = 128, s = sjSky(), n = s[0] / 4, ov = s[1], cl = !!FUS.sjCur, i, x, y, rng = mul(5151);
+  var top = igMix(ov ? "#9aa6b2" : "#6fb2e6", "#0e1430", n), low = igMix(ov ? "#c4cbd2" : "#d6eefa", "#2a3460", n);
+  function wood(x, y, w, h) { fR(g, x, y, w, h, "#8a5c34"); fR(g, x, y, w, 2, "#b8844e"); fR(g, x, y + h - 2, w, 2, "#5a3a20"); for (var k = 0; k < w * h / 30; k++) fR(g, x + rng() * Math.max(1, w - 5), y + 2 + rng() * Math.max(1, h - 4), 2 + rng() * 5, 1, rng() < 0.5 ? "#7a4e2c" : "#9c6c40"); }
+  fR(g, 0, 6, W, H - 6, "#3a2616"); wood(2, 8, W - 4, H - 10);
+  var x0 = 10, y0 = 16, gw = W - 20, gh = H - 38;
+  fR(g, x0 - 2, y0 - 2, gw + 4, gh + 4, "#3a2616");
+  for (y = 0; y < gh; y += 2) fR(g, x0, y0 + y, gw, 2, igMix(top, low, y / gh));
+  if (n > 0.6 && !ov) { for (i = 0; i < 70; i++) fP(g, x0 + rng() * gw, y0 + rng() * gh * 0.5, i % 9 ? "#d8d8e8" : "#ffffff"); pxDisc(g, x0 + 318, y0 + 15, 8, "#f4f0d0", "#d8d4b0"); fP(g, x0 + 315, y0 + 12, "#c8c4a0"); fR(g, x0 + 320, y0 + 17, 3, 2, "#c8c4a0"); }
+  else if (!ov) [[62, 20], [198, 28], [316, 16]].forEach(function (c) { var cx = c[0], cy = y0 + c[1] - 8; fR(g, cx, cy, 40, 6, "#f0f6fc"); fR(g, cx + 8, cy - 4, 20, 5, "#ffffff"); fR(g, cx + 16, cy - 7, 10, 4, "#ffffff"); fR(g, cx + 3, cy + 6, 32, 2, "#d4e4f4"); });
+  // الشارع خلف المحل: بيوت بأسطح ونوافذ، وشجرة، وعمود نور
+  for (x = x0, i = 0; x < x0 + gw; i++) {
+    var bw = 34 + Math.floor(rng() * 30), bh = 24 + Math.floor(rng() * 30), ww = Math.min(bw, x0 + gw - x), bc = igMix(["#a86454", "#86725e", "#978668", "#766074"][i % 4], "#141828", n * 0.72), by = y0 + gh - bh;
+    fR(g, x, by, ww, bh, bc); for (y = by + 8; y < y0 + gh; y += 4) fR(g, x, y, ww, 1, igMix(bc, "#000000", 0.1));
+    fR(g, x - 1 < x0 ? x0 : x - 1, by - 3, ww, 5, igMix(bc, "#000000", 0.4)); fR(g, x, by - 3, ww, 1, igMix(bc, "#ffffff", 0.25));
+    if (i % 3 == 1 && ww > 20) { fR(g, x + 8, by - 11, 6, 8, igMix("#6a4a40", "#10121c", n * 0.7)); fR(g, x + 7, by - 13, 8, 2, igMix("#4a342c", "#10121c", n * 0.7)); }
+    for (var wx = x + 6; wx < x + ww - 9; wx += 14) for (var wy = by + 8; wy < y0 + gh - 8; wy += 15) { var lit = n > 0.6 && rng() < 0.45; fR(g, wx - 1, wy - 1, 9, 11, igMix(bc, "#000000", 0.35)); fR(g, wx, wy, 7, 9, n > 0.6 ? (lit ? "#f4d478" : "#242c46") : "#cfe0ea"); fR(g, wx + 3, wy, 1, 9, igMix(bc, "#000000", 0.35)); fR(g, wx - 1, wy + 10, 9, 1, "#e8dcc0"); }
+    x += bw;
+  }
+  fR(g, x0 + 120, y0 + gh - 24, 5, 24, igMix("#6a4a2c", "#0a1018", n * 0.8));
+  [[106, -30, 13], [126, -38, 15], [142, -27, 12], [118, -22, 12]].forEach(function (c) { pxDisc(g, x0 + c[0], y0 + gh + c[1], c[2], igMix("#4a8a44", "#101a24", n * 0.8), igMix("#356a34", "#0a1018", n * 0.8)); });
+  for (i = 0; i < 90; i++) fR(g, x0 + 98 + rng() * 52, y0 + gh - 50 + rng() * 34, 2, 2, igMix("#66a858", "#16222e", n * 0.8));
+  fR(g, x0 + 262, y0 + gh - 44, 3, 44, "#2a2c34"); fR(g, x0 + 257, y0 + gh - 52, 13, 9, "#2a2c34"); fR(g, x0 + 260, y0 + gh - 50, 7, 5, n > 0.6 ? "#ffe8a0" : "#dce8f0");
+  if (wxIs("drizzle") > 0 || wxIs("thunder") > 0) for (i = 0; i < 160; i++) { x = x0 + rng() * (gw - 3); y = y0 + rng() * (gh - 10); fR(g, x, y, 1, 7, "rgba(220,236,250,0.6)"); fP(g, x + 1, y + 8, "rgba(220,236,250,0.45)"); }
+  // ثلاث ضلف وعارضة ومقابض نحاس ولمعة
+  var ty = y0 + Math.round(gh * 0.34); wood(x0, ty, gw, 5);
+  [x0 + Math.round(gw / 3), x0 + Math.round(gw * 2 / 3)].forEach(function (mx) { fR(g, mx - 6, y0, 12, gh, "#3a2616"); fR(g, mx - 5, y0, 10, gh, "#8a5c34"); fR(g, mx - 5, y0, 2, gh, "#b8844e"); fR(g, mx + 3, y0, 2, gh, "#5a3a20"); fR(g, mx, y0, 1, gh, "#3a2616");
+    [-12, 8].forEach(function (dx) { fR(g, mx + dx, y0 + Math.round(gh * 0.6), 4, 10, "#c8a050"); fR(g, mx + dx, y0 + Math.round(gh * 0.6), 2, 10, "#f0d080"); }); });
+  [24, 156, 286].forEach(function (lx) { for (i = 0; i < 34; i++) { fR(g, lx + i, y0 + 40 - i, 2, 1, "rgba(255,255,255,0.4)"); fR(g, lx + i + 10, y0 + 44 - i, 1, 1, "rgba(255,255,255,0.28)"); } });
+  // العتبة وعليها أصيص ريحان
+  fR(g, 0, H - 22, W, 8, "#e8dcc0"); fR(g, 0, H - 22, W, 2, "#fff8e4"); fR(g, 0, H - 14, W, 4, "#a89878"); fR(g, 0, H - 10, W, 1, "#6a5a40");
+  fR(g, 236, H - 34, 16, 12, "#b0603c"); fR(g, 234, H - 37, 20, 4, "#c87850"); fR(g, 236, H - 34, 3, 12, "#c87850");
+  for (i = 0; i < 46; i++) { x = 232 + rng() * 22; y = H - 50 + rng() * 13; fR(g, x, y, 3, 2, ["#3a7a3a", "#58a04c", "#74bc5e"][i % 3]); }
+  // الستارة: كتان أخضر زيتي بطيّات، على عمود نحاس بحلقات
+  var COL = ["#44592f", "#50703f", "#5c7c48", "#6a8a54", "#7a9c62", "#8cac70", "#96b67a", "#8cac70", "#7a9c62", "#6a8a54", "#5c7c48", "#50703f", "#44592f", "#394c28", "#32421f", "#394c28"];
+  function cloth(a, b, tie) {
+    var left = a < W / 2, wide = b - a, t = 74;
+    for (var cx = a; cx < b; cx++) {
+      var p = (cx - a) % 16, hem = H - 12 + (p > 3 && p < 10 ? 3 : (p > 12 ? -2 : 0));
+      for (y = 10; y < hem; y++) {
+        var side = left ? cx - a : b - 1 - cx, lim = !tie ? wide : (y < t ? wide - Math.round((wide - 26) * Math.pow((y - 10) / (t - 10), 2)) : 26 + Math.round((y - t) * 0.7));
+        if (side >= lim) continue;
+        var q = tie ? Math.floor(side * wide / Math.max(1, lim)) % 16 : p; // الطيّات تتجمع عند الرباط
+        fP(g, cx, y, side >= lim - 1 || y >= hem - 2 ? "#2c3a1c" : ((y % 3 == 0 && q % 3 == 0) ? igMix(COL[q], "#ffffff", 0.1) : COL[q]));
+      }
+    }
+    if (tie) { var tx = left ? a : b - 28; fR(g, tx, t - 4, 28, 8, "#c8a050"); fR(g, tx, t - 4, 28, 2, "#f0d080"); fR(g, tx, t + 3, 28, 1, "#8a6a2a"); var kx = left ? tx + 20 : tx + 4; fR(g, kx, t + 4, 4, 14, "#c8a050"); fR(g, kx - 1, t + 16, 6, 5, "#e0b860"); }
+    else { fR(g, a, H - 24, wide, 4, "#c8a050"); fR(g, a, H - 24, wide, 1, "#f0d080"); }
+  }
+  if (cl) { cloth(4, W / 2 + 1, 0); cloth(W / 2 - 1, W - 4, 0); fR(g, W / 2 - 1, 10, 2, H - 22, "#1e2a12"); }
+  else { cloth(4, 68, 1); cloth(W - 68, W - 4, 1); }
+  fR(g, 0, 4, W, 6, "#8a6a2a"); fR(g, 0, 4, W, 2, "#f0d080"); fR(g, 0, 8, W, 1, "#c8a050");
+  [0, W - 6].forEach(function (ex) { fR(g, ex, 0, 6, 13, "#c8a050"); fR(g, ex, 0, 2, 13, "#f0d080"); fR(g, ex + 4, 2, 2, 11, "#8a6a2a"); });
+  for (x = 10; x < W - 12; x += 16) if (cl || x < 66 || x > W - 72) { fR(g, x, 1, 5, 10, "#c8a050"); fR(g, x + 1, 2, 3, 7, "#44592f"); fR(g, x, 1, 5, 1, "#f8e0a0"); }
+}
+sjW("sj_win", "نافذة المحل", "win", 120, 10, 30, 3.4, 9.6, [114, 10, 42, 26]);
+SJ_PB.win = function () {};
+FUID.sj_win.top = sjWinPaint;
+FUID.sj_win.sig = function () { return (FUS.sjCur ? 1 : 0) + ":" + sjSky().join("") + ":" + (wxIs("drizzle") > 0 ? 1 : 0); };
+SJ_TC.win = function (o) { FUS.sjCur = FUS.sjCur ? 0 : 1; sjBump(o.id); fuSnd("cloth"); wtSay(FUS.sjCur ? "أغلق ستيفن ستارة النافذة." : "فتح ستيفن ستارة النافذة."); };
 var _updSJ0 = update; update = function (dt) { _updSJ0(dt); if (!SJ_READY) { sjPrep(6); if (SJ_READY) sjFrgSeed(); return; } sjWraps(); if (frozen) return; sjExit(); SJ_DT -= dt; if (SJ_DT > 0) return; SJ_DT = 0.4; sjTick(); };
 // @@V93_END
 `;

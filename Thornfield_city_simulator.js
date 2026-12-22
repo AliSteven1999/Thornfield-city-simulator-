@@ -1337,6 +1337,7 @@ function doorStyle(d) {
   if (k == "school") s = "school";
   else if (k == "hospital") s = "hosp";
   else if (has("storage") || k == "hut") s = "antique";
+  else if (has("bath")) s = "bath"; // حمام داخل محل: باب حمام معتم لا باب زجاج المحل
   else if (shopK) s = "glass";
   else if (d.main) s = "main";
   else if (has("bath")) s = "bath";

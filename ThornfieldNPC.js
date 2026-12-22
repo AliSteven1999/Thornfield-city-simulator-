@@ -12759,6 +12759,8 @@ nvTalkMain = function () {
   items.insertBefore(box, items.firstChild);
 };
 // @@WATERNPC_END
+// v96: أغلفة سياق الحمام العام، ويجب أن تبقى آخر سطر
+if (typeof kbHook == "function") kbHook();
 `;
 
 function patch(html) {

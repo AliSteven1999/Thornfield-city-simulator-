@@ -7218,7 +7218,7 @@ hmIco = function (g, k, c, c2, rng, st, key) {
     case "coin": var r = key == "c25" ? 8 : (key == "c5" ? 7 : (key == "c10" ? 6 : 6.4)); E(16, 17, r, r, d); E(16, 16, r, r, c); E(15, 15, r - 2, r - 2, l); E(16, 16, r - 3, r - 3, c); P(14, 14, ll); P(18, 18, d); return true;
     case "wallet": R(5, 9, 22, 16, c); R(5, 9, 22, 2, l); R(5, 23, 22, 2, d); L(16, 9, 16, 25, dd); for (var x = 7; x < 26; x += 2) { P(x, 10, c2); P(x, 24, c2); } R(18, 7, 8, 3, "#7a9a6a"); return true;
     case "envel": R(4, 9, 24, 16, c); L(4, 9, 16, 18, shade(c, -0.25)); L(28, 9, 16, 18, shade(c, -0.25)); R(4, 24, 24, 1, d); E(16, 18, 2, 2, c2); R(9, 6, 14, 4, "#7a9a6a"); return true;
-    case "phone": R(10, 4, 13, 25, "#1e1e22"); R(11, 6, 11, 20, c2); R(11, 6, 11, 2, shade(c2, 0.3)); E(16.5, 27.5, 1.2, 1.2, "#5a5a60"); R(9, 4, 15, 25, "rgba(0,0,0,0)"); if (key == "pr_phoneL") { R(9, 3, 1, 27, c); R(23, 3, 1, 27, c); R(9, 3, 15, 1, c); R(9, 29, 15, 1, c); } return true;
+    case "phone": R(7, 6, 19, 24, "#1e1e22"); R(8, 7, 17, 22, c); R(9, 10, 15, 16, c2); R(9, 10, 15, 3, shade(c2, 0.3)); R(14, 8, 5, 1, "#0c0c10"); E(20.5, 8.5, 0.8, 0.8, "#5ac8e0"); R(14, 27, 5, 1, shade(c, 0.45)); R(26, 11, 1, 5, "#3a3a44"); return true;
     case "aclock": E(16, 18, 10, 10, c); E(16, 18, 8, 8, c2); E(9, 8, 4, 3, "#c8a050"); E(23, 8, 4, 3, "#c8a050"); R(15, 5, 2, 3, "#8a8a90"); L(9, 27, 7, 30, "#2a2a30"); L(23, 27, 25, 30, "#2a2a30");
       var tm = (Math.floor(clockMin) % 720) / 720, mm = (Math.floor(clockMin) % 60) / 60; L(16, 18, 16 + Math.sin(tm * 6.283) * 4, 18 - Math.cos(tm * 6.283) * 4, "#1e1e22"); L(16, 18, 16 + Math.sin(mm * 6.283) * 6, 18 - Math.cos(mm * 6.283) * 6, "#3a3a40"); for (var a = 0; a < 12; a++) P(16 + Math.sin(a * 0.5236) * 7, 18 - Math.cos(a * 0.5236) * 7, "#5a5a60"); return true;
     case "rkey": E(9, 16, 5, 5, c); E(9, 16, 2, 2, "rgba(0,0,0,0)"); g.clearRect(8, 15, 2, 2); R(13, 15, 15, 3, c); R(22, 18, 2, 4, c); R(26, 18, 2, 3, c); R(13, 15, 15, 1, l); if (key == "pr_cartkey") { E(9, 25, 3, 5, c2); R(8, 19, 2, 2, "#3a6a3a"); } return true;
@@ -9069,7 +9069,7 @@ function prSockTick() {
     if (k !== PR_SK[sid]) { PR_SK[sid] = k; fuClearCache(sid); }
   });
   PR_SID = old; prSockTick.k = PR_SK.prSock;
-  if (!prSockTick.n || performance.now() - prSockTick.n > 1000) { prSockTick.n = performance.now(); prBat("K"); prBat("L"); }
+  if (!prSockTick.n || performance.now() - prSockTick.n > 1000) { prSockTick.n = performance.now(); ["K", "L", "S", "N"].forEach(prBat); }
   var sh = document.getElementById("prSheet"), so = sh && sh._sock && FU.filter(function (o) { return o.id == sh._sock; })[0];
   if (so && Math.hypot(player.x - (fuBX(so) + so.x + 2), player.y - (fuBY(so) + so.y + 7.8)) > 12) prSheetClose();
 }
@@ -9087,9 +9087,9 @@ function prPaintSocket(o, g) {
   fR(g, 5, 21, 3, 1, "#c8c6c0"); // مخرج الواير من تحت (الواير نفسه ينرسم برا السبرايت بدون حدود)
   if (!p) return;
   // الجوال: عرضي متسند على الجدار فوق الشاحن، ومدخله يمين
-  var K = prPhWho(p) == "K", body = K ? "#1e1e22" : "#d890a8", edge = K ? "#3a3a40" : "#f0b8c8";
-  fR(g, 0, 7, 16, 8, body); fR(g, 0, 7, 16, 1, edge); fR(g, 0, 14, 16, 1, shade(body, -0.25));
-  fR(g, 1, 8, 13, 6, glow ? "#b8e0ff" : "#121216");
+  var PC = { K: ["#1e1e22", "#3a3a40"], L: ["#d890a8", "#f0b8c8"], S: ["#3a5a92", "#6a8ac8"], N: ["#e85a9a", "#f8c0d8"] }[prPhWho(p)], body = PC[0], edge = PC[1], K = prPhWho(p);
+  fR(g, 0, 6, 16, 9, body); fR(g, 0, 6, 16, 1, edge); fR(g, 0, 14, 16, 1, shade(body, -0.25));
+  fR(g, 1, 7, 13, 7, glow ? "#b8e0ff" : "#121216");
   if (glow) { fR(g, 2, 9, 11, 4, "#9ad0f8"); var bb = prBat(K ? "K" : "L"); fR(g, 5, 10, 4, 2, "#ffffff"); fR(g, 9, 10, 1, 2, "#ffffff"); fR(g, 5, 10, Math.max(1, Math.round(bb / 25)), 2, "#5ac86a"); }
   else { fP(g, 2, 9, "rgba(255,255,255,0.18)"); fP(g, 3, 9, "rgba(255,255,255,0.1)"); }
   if (live && !glow) fP(g, 13, 8, "#ffb040"); // لمبة شحن صغيرة
@@ -20763,14 +20763,17 @@ function dkStripPaint(q, line) { // q(u0, v0, u1, v1, col): مربع على ال
   var C = FUC.dkSock, ch = C && C.s[0].slots.filter(function (z) { return z; })[0], ph = C && C.s[1].slots.filter(function (z) { return z; })[0], o3 = dkOutY(FUS.dkO.ph);
   if (ch) {
     var cab = prPortOf(ch) == "light" ? "#f0f0ee" : "#e4e2dc";
-    if (ph) line([[4.5, o3], [7, o3 + 0.5], [8.6, 71.5], [9.6, 72.6]], cab); else line([[4.5, o3], [7.5, o3 + 2], [9, 77]], cab);
+    if (ph) line([[4.5, o3], [7, o3 + 0.5], [9.5, 72.5], [13, 72.4]], cab); else line([[4.5, o3], [7.5, o3 + 2], [9, 77]], cab);
     q(2.2, o3 - 2.4, 7.6, o3 + 2.4, "rgba(0,0,0,0.3)"); q(1.7, o3 - 2.5, 7.1, o3 + 2.2, "#4e4c47"); q(2, o3 - 2.2, 6.8, o3 + 1.9, "#d2d0c9"); q(2, o3 - 2.2, 6.3, o3 + 1.3, "#f6f5f1"); q(2, o3 - 2.2, 2.5, o3 + 1.9, "#ffffff"); // الشاحن بالمكبس
     if (!ph) q(8.6, 76.6, 9.6, 77.6, "#a8a69e"); // طرف الواير طايح
   }
   if (ph) {
     var pc2 = fuCol(ph), live = dkSockLiveQ(), glow = PR_SGLOW > performance.now() && PR_SGLOWP == ph;
-    q(8.3, 66.4, 11.3, 73, "rgba(0,0,0,0.25)"); q(8, 66, 11, 72.6, hdS(pc2, -0.25)); q(8.2, 66.2, 10.8, 72.4, pc2); // الجوال منسدح
-    q(8.5, 66.6, 10.5, 71.9, glow ? "#e8f4ff" : "#1a1c22"); if (glow) q(9.1, 68.4, 9.9, 69.8, "#5ad85a"); else if (live) q(9.3, 67, 9.7, 67.4, "#5ad85a");
+    // هاتف منسدح: عريض وقصير، بإطار فاتح وشاشة بخلفية ظاهرة، أبعد عن حافة الجدار ليُرى كله
+    var ph0 = function (u0, v0, u1, v1, c) { q(10 + (u0 - 7.5) * 1.35, v0, 10 + (u1 - 7.5) * 1.35, v1, c); };
+    ph0(7.9, 66.8, 12.7, 73, "rgba(0,0,0,0.28)"); ph0(7.5, 66.2, 12.3, 72.4, hdS(pc2, -0.35)); ph0(7.8, 66.5, 12, 72.1, hdS(pc2, 0.45));
+    ph0(8.3, 67.3, 11.5, 71.3, glow ? "#e8f4ff" : "#2a5aa8"); ph0(9.4, 66.7, 10.4, 67, "#14141a");
+    if (glow) ph0(9.4, 68.6, 10.4, 70, "#5ad85a"); else { ph0(8.3, 69.8, 11.5, 71.3, "#1a3a6a"); ph0(10.4, 68, 11, 68.6, "#f8e070"); ph0(8.8, 68.4, 9.2, 68.8, "#ffffff"); if (live) ph0(11.6, 66.7, 11.9, 67, "#5ad85a"); }
   }
   CB.forEach(function (c) { if (c[2]) line(c[0], c[1]); }); // سلك اللابتوب دايمًا فوق السيّار وفوق اللي عليه
   plug(["lap", "#f4f4f0", "#b8b8b4"]);
@@ -29279,11 +29282,11 @@ kh("specs", [5.6, 2.2, 2.8], [5.0, 1.6], function (p, id) {
   p.Q([[-0.3, y - 0.3], [0, y - 0.48], [0.3, y - 0.3]], c, 0.22);
 }, { diag: 1 });
 // الهاتف: شاشة سودا بلمعة، إطار ملوّن (جراب)، كاميرا وسماعة
-kh("phone", [6.8, 2.2, 3.4], [6.2, 1.8], function (p, id) {
-  var c = fuCol(id), h = fuCol2(id), f = p.f, x = -3.0, y = -1.95, w = 6.0, H = 1.55;
-  p.R(x, y + H, w, 0.3, khS(h, -0.35)); khRR(p, x - f, y - f, w + f * 2, H + f * 2, 0.35, khS(h, -0.5)); khRR(p, x, y, w, H, 0.3, h); khRR(p, x + 0.18, y + 0.15, w - 0.36, H - 0.3, 0.2, "#0e0e12");
-  p.R(x + 0.5, y + 0.25, w - 1.0, H - 0.5, c); p.L(x + 0.9, y + H - 0.35, x + 1.9, y + 0.35, "rgba(255,255,255,0.35)", 0.22); p.L(x + 1.8, y + H - 0.35, x + 3.2, y + 0.35, "rgba(255,255,255,0.16)", 0.35);
-  p.R(x + 0.25, y + 0.55, f, 0.45, "#3a3a44"); p.E(x + 0.3, y + 0.32, f, f, "#2a3a5a"); p.R(x + w - 0.3, y + 0.6, f, 0.35, "#5a5a64");
+kh("phone", [5.0, 3.2, 3.4], [4.6, 2.8], function (p, id) {
+  var c = fuCol(id), h = fuCol2(id), f = p.f, x = -2.0, y = -2.9, w = 4.0, H = 2.5;
+  p.R(x, y + H, w, 0.3, khS(h, -0.35)); khRR(p, x - f, y - f, w + f * 2, H + f * 2, 0.55, khS(h, -0.5)); khRR(p, x, y, w, H, 0.5, h); khRR(p, x + 0.2, y + 0.18, w - 0.4, H - 0.36, 0.3, "#0e0e12");
+  p.R(x + 0.6, y + 0.32, w - 1.1, H - 0.64, c); p.L(x + 0.9, y + H - 0.45, x + 1.9, y + 0.42, "rgba(255,255,255,0.35)", 0.25); p.L(x + 1.7, y + H - 0.45, x + 2.7, y + 0.42, "rgba(255,255,255,0.16)", 0.4);
+  p.R(x + 0.28, y + 0.95, f, 0.6, "#3a3a44"); p.E(x + 0.38, y + 0.6, f, f, "#3a6a9a"); p.R(x + w - 0.36, y + 0.95, f, 0.6, "#5a5a64");
 }, { diag: 1 });
 // الريموت: أسود طويل، زر تشغيل أحمر، أزرار أرقام وأسهم
 kh("remote", [7.2, 1.8, 3.6], [6.8, 1.4], function (p, id) {
@@ -37264,9 +37267,12 @@ V9_WPN.forEach(function (q, ci) {
   }
 });
 var V9_WPC = {};
+// الرسمة 48×96 وتُعرض منها نافذة 48×64 تناسب شاشة الهاتف، يبدأ صفّها الأول بحسب موضع الرسم في كل فئة
+var V9_WPTOP = { cat: 28, dog: 28, flw: 12, sea: 10, mtn: 18, sun: 18, nit: 30, moon: 8, for: 30, city: 30, spc: 14, hrt: 8, geo: 16, grd: 16, rain: 30, snow: 30, des: 14, fsh: 8, btf: 12, cof: 30, fbl: 2, car: 30, isl: 24 };
 function v9Wall(i) {
   var W = V9_WPS[i]; if (!W) return null; if (V9_WPC[i]) return V9_WPC[i];
   var c = v9Cv(48, 96), g = c.getContext("2d"); V9_WPCAT[W.cat][2](g, V9_PAL[W.pal], mul(1009 + i * 131), W.v);
+  var cut = v9Cv(48, 64); cut.getContext("2d").drawImage(c, 0, -V9_WPTOP[W.cat]); c = cut;
   var k, n = 0; for (k in V9_WPC) n++; if (n > 110) V9_WPC = {};
   return (V9_WPC[i] = c);
 }
@@ -37572,13 +37578,16 @@ function v9Browser(box, st, online) {
 var V9_DEVC = String(1000 + 999);
 var V9P = {}, V9_UI = { app: null, sub: null, i: 0, tab: 0 }, V9_PHBOX = null, V9_RING = null, V9_ALM = null;
 FUS.phCS = 1000 + Math.floor(Math.random() * 9000); FUS.v90 = 1;
-var V9_PHN = { K: { n: "هاتف أبي", who: "كريم", model: "صقر 5 (مستعمل)" }, L: { n: "هاتف أمي", who: "ليلى", model: "آيفون 8 وردي" }, S: { n: "هاتفي", who: "ستيفن", model: "نجم S2" } };
+var V9_PHN = { K: { n: "هاتف أبي", who: "كريم", model: "صقر 5 (مستعمل)" }, L: { n: "هاتف أمي", who: "ليلى", model: "آيفون 8 وردي" }, S: { n: "هاتفي", who: "ستيفن", model: "نجم S2" }, N: { n: "هاتف أختي", who: "نادين", model: "وردة ميني" } };
+var V9_PHW = ["K", "L", "S", "N"];
+function v9PhNm(w) { return w == "S" ? "هاتف ستيفن" : (w == "K" ? "هاتف أبيه" : (w == "N" ? "هاتف أخته نادين" : "هاتف أمه")); }
 var V9_APPN = { clock: "Clock-It", search: "CalidSearch", settings: "الإعدادات", downloader: "Downloader", ticktop: "TickTop", tubetube: "TubeTube", wallps: "WallPs", weather: "الطقس" };
 var V9_SYS = ["clock", "search", "settings", "downloader"], V9_OPT = ["ticktop", "tubetube", "wallps", "weather"];
 var V9_TONES = ["عصافير الصباح", "الجرس النحاسي", "نبض رقمي"];
 function v9ChatDef(w) {
-  var d = w == "S" ? [["أمي", "لا تنسَ الفطور قبل المدرسة."], ["أمير", "أين وضعت شاحن حاسوبي؟"], ["جوليان", "مشروعنا يوم الخميس، لا تتأخر."], ["لوكا", "هل أنهيت مسألة الرياضيات الثالثة؟"]]
+  var d = w == "S" ? [["أمي", "لا تنسَ الفطور قبل المدرسة."], ["نادين", "هل رأيت دميتي يا ستيفن؟"], ["جوليان", "مشروعنا يوم الخميس، لا تتأخر."], ["لوكا", "هل أنهيت مسألة الرياضيات الثالثة؟"]]
     : (w == "K" ? [["ليلى", "اشترِ خبزًا وأنت عائد."], ["أوليفر", "بكرة السوق بدري؟"], ["ديميتري", "وصلت بضاعة جديدة، مُرّ عليّ."]]
+      : w == "N" ? [["أمي", "حان وقت الغداء يا نادين."], ["أبي", "أحضرت لك قصة جديدة الليلة."], ["ستيفن", "أعيدي إليّ قلمي الأزرق."]]
       : [["كريم", "سأتأخر ساعة اليوم."], ["إيلينا", "البقلاوة جاهزة؟"], ["روزاليند", "وصلتني شتلات ريحان، أتريدين؟"]]);
   var o = {}; d.forEach(function (q) { o[q[0]] = { msgs: [{ me: 0, t: q[1] }], due: [] }; }); return o;
 }
@@ -37590,7 +37599,7 @@ function v9PhDef(w) {
     likes: {}, cmts: {}, chats: v9ChatDef(w), br: { url: "", hist: [], asks: {} }, alarms: w == "S" ? [{ h: 6, m: 30, tone: 0, on: 1 }] : [] };
 }
 function v9Ph(w) { return V9P[w] || (V9P[w] = v9PhDef(w)); }
-function v9DefWp(w, lock) { var cat = w == "K" ? (lock ? "city" : "sea") : (w == "L" ? (lock ? "flw" : "isl") : (lock ? "nit" : "spc")); for (var i = 0; i < V9_WPS.length; i++) if (V9_WPS[i].cat == cat) return i; return 0; }
+function v9DefWp(w, lock) { var cat = w == "N" ? (lock ? "cat" : "flw") : w == "K" ? (lock ? "city" : "sea") : (w == "L" ? (lock ? "flw" : "isl") : (lock ? "nit" : "spc")); for (var i = 0; i < V9_WPS.length; i++) if (V9_WPS[i].cat == cat) return i; return 0; }
 function v9WpIdx(w, lock) { var v = v9Ph(w)[lock ? "lock" : "home"]; return v == null || !V9_WPS[v] ? v9DefWp(w, lock) : v; }
 // ---- الهاتف كغرض: هاتف ستيفن وشاحنه على مكتبه ----
 var V9_PHS = fuIt("pr_phoneS", "phone", "هاتف ستيفن", "#2a2e3a", 1, { c2: "#4a6a9a", info: "هاتف «نجم S2» بكفر أزرق داكن. رمزه لا يعرفه إلا ستيفن." });
@@ -37599,7 +37608,22 @@ PR_PORT.pr_phoneS = "usbc"; PR_PORT.pr_chargerS = "usbc";
 FUC.dkSock.s[0].slots = [V9_CHS[0]]; FUC.dkSock.s[1].slots = [V9_PHS[0]];
 FUDEFLOC[V9_CHS[0]] = ["dkSock", 0]; FUDEFLOC[V9_PHS[0]] = ["dkSock", 1];
 FUS.alarmS = 0; // صار منبه ستيفن داخل تطبيق Clock-It في هاتفه
-prPhWho = function (id) { return id && id.indexOf("pr_phoneK") == 0 ? "K" : (id && id.indexOf("pr_phoneS") == 0 ? "S" : "L"); };
+// ---- هاتف نادين وشاحنه ومقبسهما على الجدار الشمالي من غرفتها (بين الخزانة والمكتب) ----
+var V9_PHNA = fuIt("pr_phoneN", "phone", "هاتف نادين", "#e85a9a", 1, { c2: "#f8c0d8", info: "هاتف «وردة ميني» وردي صغير. رمزه لا تعرفه إلا نادين." });
+var V9_CHNA = fuIt("pr_chargerN", "cable", "شاحن نادين", "#f8f8f6", 1, { c2: "#f4b0c8", info: "شاحن أبيض بوصلة USB-C، لفّت نادين عليه شريطًا ورديًا." });
+PR_PORT.pr_phoneN = "usbc"; PR_PORT.pr_chargerN = "usbc";
+fuCt("ndSock", "مقبس نادين", [["الشاحن", "cable", [], 1], ["الجوال", "phone", [], 1]]);
+fuAdd({ id: "ndSock", kind: "socket", n: "مقبس كهرباء (غرفة نادين)", f: 1, x: 46.5, y: 93.2, w: 4, d: 7.4, H: 0, wall: "N", sy: 100.12, near: [40, 100, 16, 10] });
+FUC.ndSock.s[0].slots = [V9_CHNA[0]]; FUC.ndSock.s[1].slots = [V9_PHNA[0]];
+FUDEFLOC[V9_CHNA[0]] = ["ndSock", 0]; FUDEFLOC[V9_PHNA[0]] = ["ndSock", 1];
+PR_SOCKS.push("ndSock"); FUS.sockOn_ndSock = 1; FUS.phCN = 1000 + Math.floor(Math.random() * 9000);
+hxNode("n_ndSock", "c_s1", "n_ndN", 1, 48.5, 100, 2.5);
+hxOut("ndSock", "n_ndSock", { slots: 1, n: "مقبس شاحن نادين", swGet: function () { return FUS.sockOn_ndSock; }, legacy: 1 });
+hxChgDev("ndSock", function () { var C = FUC.ndSock; return C && C.s[0].slots.some(function (z) { return z; }) ? ["ndSock", 0] : null; });
+HX.dev.chg_ndSock.f = 1; V9_CHGS.push("ndSock");
+HX.dev.chg_ndSock.w = function () { return v9ChgIn("ndSock") ? V9_W5.phone * 60 : 0; };
+HX.dirty = 1;
+prPhWho = function (id) { return id && id.indexOf("pr_phoneK") == 0 ? "K" : (id && id.indexOf("pr_phoneS") == 0 ? "S" : (id && id.indexOf("pr_phoneN") == 0 ? "N" : "L")); };
 // ---- الحفظ ----
 var _fuSaveV9 = fuSave;
 fuSave = function () { var s = _fuSaveV9(); s.v9p = V9P; return s; };
@@ -37607,13 +37631,14 @@ var _fuLoadV9 = fuLoad;
 fuLoad = function (d) {
   _fuLoadV9(d); if (!d) return;
   V9P = {};
-  if (d.v9p) ["K", "L", "S", "PC", "LAP"].forEach(function (w) { if (d.v9p[w] && typeof d.v9p[w] == "object") V9P[w] = d.v9p[w]; });
+  if (d.v9p) ["K", "L", "S", "N", "PC", "LAP"].forEach(function (w) { if (d.v9p[w] && typeof d.v9p[w] == "object") V9P[w] = d.v9p[w]; });
   if (!(d.s && d.s.v90)) {
     fuReconcile();
     // لو كان مكتب ستيفن مشغولًا بشاحن وهاتف آخرين، يذهب هاتفه وشاحنه إلى المكتب نفسه
     [[0, V9_CHS[0]], [1, V9_PHS[0]]].forEach(function (q) { var s = FUC.dkSock.s[q[0]]; if (s.slots.filter(function (z) { return z; }).length > 1 && s.slots.indexOf(q[1]) >= 0) { s.slots.splice(s.slots.indexOf(q[1]), 1); FUC.desk.s[0].slots.push(q[1]); } });
     if (FUS.phCS == null) FUS.phCS = 1000 + Math.floor(Math.random() * 9000);
   }
+  if (V9P.S && V9P.S.chats && V9P.S.chats["أمير"]) { delete V9P.S.chats["أمير"]; if (!V9P.S.chats["نادين"]) V9P.S.chats["نادين"] = v9ChatDef("S")["نادين"]; }
   FUS.v90 = 1; FUS.alarmS = 0; V9_RING = null; V9_ALM = null; FSPR = {}; FUICO2 = {};
 };
 // ---- المنبهات ----
@@ -37622,6 +37647,7 @@ function v9PhPlace(w) {
   if (k == "hand" || k == "worn") return { hand: 1 };
   if (k == "ground") { var o = OBJS.filter(function (q) { return q.it && q.it.id == id; })[0]; return { b: o && o.b ? o.b.id : null, f: o ? o.f || 0 : 0, o: o }; }
   if (!k) return null;
+  if (FUID[k] && FUID[k].kind == "socket") return { b: "s4", f: FUID[k].f || 0 };
   for (var q in FUID) if (FUID[q] && FUID[q].ct == k) return { b: "s4", f: FUID[q].f || 0 };
   return { b: "s4", f: k == "dkSock" || k == "desk" ? 1 : 0 };
 }
@@ -37638,18 +37664,18 @@ function v9AlarmAbs(a, from) { var base = Math.floor(from / 1440) * 1440 + a.h *
 function v9RingStop(snooze) {
   if (!V9_RING) return; var w = V9_RING.w;
   if (snooze) { V9_RING.again = absMin() + 10; V9_RING.until = 0; log("ضغط ستيفن «غفوة»: يعاود المنبّه بعد عشر دقائق."); }
-  else { V9_RING = null; log("أوقف ستيفن منبّه " + (w == "S" ? "هاتفه." : (w == "K" ? "هاتف أبيه." : "هاتف أمه."))); }
+  else { V9_RING = null; log("أوقف ستيفن منبّه " + (w == "S" ? "هاتفه." : v9PhNm(w) + ".")); }
 }
 function v9AlarmTick() {
   var now = absMin();
   if (V9_ALM == null || now < V9_ALM || now - V9_ALM > 1440) { V9_ALM = now; return; }
   if (now > V9_ALM) {
-    ["K", "L", "S"].forEach(function (w) {
+    V9_PHW.forEach(function (w) {
       var P = v9Ph(w); P.alarms.forEach(function (a) {
         if (!a.on || v9AlarmAbs(a, V9_ALM) > now) return;
         if (prBat(w) <= 0 || !v9PhPlace(w)) return;
         V9_RING = { w: w, tone: a.tone, until: v9AlarmAbs(a, V9_ALM) + 12, next: 0, a: a };
-        if (now <= V9_RING.until && v9Hears(w)) log((w == "S" ? "هاتف ستيفن" : (w == "K" ? "هاتف أبيه" : "هاتف أمه")) + " يرنّ: " + v9Clock(a.h * 60 + a.m) + " — " + V9_TONES[a.tone] + ".");
+        if (now <= V9_RING.until && v9Hears(w)) log(v9PhNm(w) + " يرنّ: " + v9Clock(a.h * 60 + a.m) + " — " + V9_TONES[a.tone] + ".");
       });
       v9ChatDue(w);
     });
@@ -37665,9 +37691,9 @@ var _updV9 = update;
 update = function (dt) { _updV9(dt); v9AlarmTick(); };
 PL_WAKERS.push(function (s, dur) {
   var best = null, now = absMin();
-  ["S", "K", "L"].forEach(function (w) {
+  V9_PHW.forEach(function (w) {
     if (!V9P[w] && w != "S") return;
-    v9Ph(w).alarms.forEach(function (a) { if (!a.on || !v9Hears(w) || prBat(w) <= 0) return; var m = v9AlarmAbs(a, now) - now; if (m > 5 && m < dur && (!best || m < best.at)) best = { at: m, why: w == "S" ? "رنّ منبّه هاتفه" : (w == "K" ? "رنّ منبّه هاتف أبيه" : "رنّ منبّه هاتف أمه") }; });
+    v9Ph(w).alarms.forEach(function (a) { if (!a.on || !v9Hears(w) || prBat(w) <= 0) return; var m = v9AlarmAbs(a, now) - now; if (m > 5 && m < dur && (!best || m < best.at)) best = { at: m, why: w == "S" ? "رنّ منبّه هاتفه" : "رنّ منبّه " + v9PhNm(w) }; });
   });
   return best;
 });
@@ -37675,6 +37701,20 @@ var _plActionsV9P = plActions;
 plActions = function () {
   var a = _plActionsV9P.apply(this, arguments);
   if (V9_RING && !V9_RING.again && absMin() <= V9_RING.until && v9Hears(V9_RING.w)) a.unshift(["أوقف منبّه الهاتف", function () { v9RingStop(0); }, false, "sleep"], ["غفوة عشر دقائق", function () { v9RingStop(1); }, false, "sleep"]);
+  return a;
+};
+// زر «افتح هاتفك» حين يقف ستيفن قرب مكتبه والهاتف عليه
+function v9NearPhoneS() {
+  var k = hmWhere("pr_phoneS#1"); if (k != "dkSock" && k != "desk") return false;
+  var d = null, q; for (q in FUID) if (FUID[q] && FUID[q].ct == "desk") d = FUID[q];
+  if (!d || player.floor != (d.f || 0)) return false;
+  var x = fuBX(d) + d.x, y = fuBY(d) + d.y, dx = Math.max(x - player.x, 0, player.x - x - d.w), dy = Math.max(y - player.y, 0, player.y - y - d.d);
+  return Math.hypot(dx, dy) < 9;
+}
+var _plActionsV9S = plActions;
+plActions = function () {
+  var a = _plActionsV9S.apply(this, arguments);
+  if (!player.fuBed && v9NearPhoneS()) a.unshift(["افتح هاتفك", function () { prOpenPhone("pr_phoneS#1"); }, false, "tv"]);
   return a;
 };
 // ---- المحادثات ----
@@ -37719,6 +37759,7 @@ function v9PhWallEl(scr, lock) { var c = v9Px(v9Wall(v9WpIdx(v9PhW(), lock)), nu
 function v9PhUI() {
   fuWideCard(false); items.innerHTML = ""; setTitle("هاتف " + V9_PHN[prPhWho(FU_PH.id)].who);
   var w = v9PhW(); V9_PHBOX = v9El("div", "v9ph v9ph" + w, null, items);
+  var ear = v9El("div", "v9ear", null, V9_PHBOX); v9El("i", null, null, ear); v9El("b", null, null, ear);
   v9El("div", "v9st", null, V9_PHBOX); v9El("div", "v9scr2", null, V9_PHBOX); v9El("div", "v9nav", null, V9_PHBOX);
   v9PhRender();
   fuMkBtn(items, "أغلق الهاتف", function () { closeMenu(); }, "cancel");
@@ -37761,7 +37802,7 @@ function v9PhKey(k) {
   if (FU_PH.code.length < 4) { v9PhRender(); return; }
   var code = FU_PH.code; FU_PH.code = "";
   if (code != V9_DEVC && FUS[U] > now) { FU_PH.msg = "الهاتف مقفل. حاول بعد " + Math.ceil(FUS[U] - now) + " دقيقة."; fuSnd("drop"); v9PhRender(); return; }
-  if (v9CodeOk(w, code)) { FU_PH.open = 1; FUS[F] = 0; FUS[U] = 0; fuSnd("beep"); log("انفتح " + (w == "S" ? "هاتف ستيفن." : (w == "K" ? "هاتف أبيه." : "هاتف أمه."))); v9PhRender(); return; }
+  if (v9CodeOk(w, code)) { FU_PH.open = 1; FUS[F] = 0; FUS[U] = 0; fuSnd("beep"); log("انفتح " + v9PhNm(w) + "."); v9PhRender(); return; }
   FUS[F] = (FUS[F] || 0) + 1; fuSnd("drop");
   if (FUS[F] >= 5) { var mins = [1, 5, 15, 60, 60][Math.min(4, FUS[F] - 5)]; FUS[U] = now + mins; FU_PH.msg = "رمز خاطئ. الهاتف مقفل " + mins + " دقيقة."; log("رمز خاطئ " + FUS[F] + " مرات. أقفل الهاتف نفسه " + mins + " دقيقة."); }
   else FU_PH.msg = "رمز خاطئ (" + FUS[F] + ")";
@@ -38116,17 +38157,17 @@ v9css2.textContent = [
   // القماش العام للعبة ثابت بملء الشاشة، فنعيد رسومات الواجهة إلى مكانها
   "canvas.v9px{position:static;top:auto;left:auto;width:auto;height:auto;max-width:100%;display:block;touch-action:auto;image-rendering:pixelated;image-rendering:crisp-edges}",
   ".v9b{border:0;border-radius:10px;background:#343a50;color:#fff;font-size:14px;padding:9px 12px;font-family:inherit}.v9b.sm{font-size:12.5px;padding:7px 10px}.v9b.on{background:#A9D6B4;color:#111;font-weight:bold}.v9b.wide{display:block;width:100%;margin-top:8px}.v9b.danger{background:#b3261e}.v9b:disabled{opacity:.4}",
-  ".v9ph{width:100%;max-width:312px;margin:0 auto;border-radius:30px;padding:10px 8px;direction:rtl;background:#14141a;border:3px solid #2a2a32}.v9phK{background:#1c2a22;border-color:#3a5a42}.v9phL{background:#c86a8a;border-color:#e89ab0}.v9phS{background:#22304a;border-color:#4a6a9a}",
+  ".v9ph{position:relative;width:100%;max-width:336px;margin:0 auto;border-radius:26px;padding:8px 9px 10px;direction:rtl;background:#14141a;border:4px solid #2a2a32;box-shadow:inset 0 0 0 2px rgba(255,255,255,.12),0 6px 0 rgba(0,0,0,.35)}.v9ph:before,.v9ph:after{content:'';position:absolute;width:5px;background:#3a3a44;top:70px}.v9ph:before{left:-9px;height:64px}.v9ph:after{right:-9px;height:38px}.v9ear{display:flex;justify-content:center;align-items:center;gap:8px;padding:0 0 6px;direction:ltr}.v9ear i{width:54px;height:6px;background:#07070a;border-bottom:1px solid rgba(255,255,255,.25)}.v9ear b{width:8px;height:8px;background:#07070a;box-shadow:inset 3px 3px 0 #3a6a9a}.v9phK{background:#1c2a22;border-color:#3a5a42}.v9phL{background:#c86a8a;border-color:#e89ab0}.v9phS{background:#22304a;border-color:#4a6a9a}.v9phN{background:#e85a9a;border-color:#f8c0d8}",
   ".v9st{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:#fff;padding:2px 10px 6px;direction:ltr}.v9stm{display:flex;align-items:center;gap:4px}",
-  ".v9scr2{position:relative;height:min(520px,56vh);border-radius:14px;overflow:hidden;background:#0c0c12}",
-  "canvas.v9wall{position:absolute;top:0;left:0;width:100%!important;height:100%;max-width:none}",
+  ".v9scr2{position:relative;height:min(418px,48vh);border-radius:14px;overflow:hidden;background:#0c0c12}",
+  "canvas.v9wall{position:absolute;top:0;left:0;width:100%!important;height:100%;max-width:none;object-fit:cover}",
   ".v9cont{position:absolute;top:0;left:0;right:0;bottom:0;overflow:auto;-webkit-overflow-scrolling:touch}.v9app{background:#1a1d2a}",
   ".v9ahd{display:flex;align-items:center;gap:8px;padding:8px 10px;background:#262b3e;font-weight:bold;font-size:14px;position:sticky;top:0;z-index:2}.v9abd{padding:8px}",
   ".v9nav{display:flex;justify-content:center;gap:10px;padding-top:8px}.v9nav .v9b{background:rgba(0,0,0,.35);min-width:78px}",
-  ".v9lock{display:flex;flex-direction:column;align-items:center;background:rgba(0,0,0,.46);padding:12px 8px}.v9big{font-size:44px;font-weight:bold;line-height:1.1;direction:ltr;text-shadow:0 2px 6px #000}.v9date{font-size:13px;text-shadow:0 1px 4px #000}",
+  ".v9lock{display:flex;flex-direction:column;align-items:center;background:rgba(0,0,0,.46);padding:12px 8px}.v9big{font-size:34px;font-weight:bold;line-height:1.1;direction:ltr;text-shadow:0 2px 6px #000}.v9date{font-size:13px;text-shadow:0 1px 4px #000}",
   ".v9noti{margin-top:6px;max-width:92%;background:rgba(255,255,255,.2);border-radius:10px;padding:6px 10px;font-size:12px}",
-  ".v9dots{display:flex;gap:12px;justify-content:center;margin:12px 0 4px;direction:ltr}.v9dots i{width:11px;height:11px;border-radius:50%;border:2px solid #fff;display:block}.v9dots i.on{background:#fff}.v9msg{font-size:12px;min-height:18px;text-shadow:0 1px 4px #000}",
-  ".v9kp{display:grid;grid-template-columns:repeat(3,62px);gap:8px;justify-content:center;margin-top:6px;direction:ltr}.v9kp .v9b{height:44px;border-radius:22px;font-size:19px;padding:0;background:rgba(255,255,255,.2)}.v9kp .v9b:active{background:rgba(255,255,255,.5)}",
+  ".v9dots{display:flex;gap:12px;justify-content:center;margin:8px 0 3px;direction:ltr}.v9dots i{width:11px;height:11px;border-radius:50%;border:2px solid #fff;display:block}.v9dots i.on{background:#fff}.v9msg{font-size:12px;min-height:18px;text-shadow:0 1px 4px #000}",
+  ".v9kp{display:grid;grid-template-columns:repeat(3,62px);gap:6px;justify-content:center;margin-top:6px;direction:ltr}.v9kp .v9b{height:36px;border-radius:18px;font-size:19px;padding:0;background:rgba(255,255,255,.2)}.v9kp .v9b:active{background:rgba(255,255,255,.5)}",
   ".v9shake{animation:v9sh .35s}@keyframes v9sh{0%,100%{transform:translateX(0)}25%{transform:translateX(-9px)}75%{transform:translateX(9px)}}",
   ".v9home{padding:14px 8px}.v9apps{display:grid;grid-template-columns:repeat(4,1fr);gap:14px 4px}",
   ".v9ico{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:10.5px;text-align:center;cursor:pointer;text-shadow:0 1px 3px #000;color:#fff}",

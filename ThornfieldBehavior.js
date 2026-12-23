@@ -41628,9 +41628,9 @@ fuAccept = (function (prev) { return function (sec, id) { if (sec && sec === FUC
 [["ktCeil", 40, 36], ["lvChand", 119, 32], ["hlCeil", 87.5, 102], ["prCeil", 37.5, 101], ["ndCeil", 137.5, 101], ["gbCeil", 37.5, 150]].forEach(function (q) { koTw(q[0], q[1], q[2]); });
 koAdd({ id: "kf_hlCeil2", kind: "ceil", n: "لمبة رأس الدرج", x: 88, y: 152, w: 5, d: 5, H: 0, wall: "C", lk: "hlL" });
 FUID.kf_lvChand.n = "ثريا الصالة"; FUID.kf_ndCeil.n = "لمبة غرفة لوكا"; FUID.kf_prCeil.n = "لمبة غرفة ديميتري وإيلينا"; FUID.kf_hlCeil.n = "لمبة الممر";
-function koSwi(id, x, wl, face, rn, near) { koTw(id, x, wl == "S" ? face + 3.5 : face - 8, { wall: wl, sy: wl == "S" ? face + 10 : face + 0.1, rn: rn, near: near }); } // جدار الشقة صف واحد: الجنوبي يُرسم فوق مفتاحه
-koSwi("ktSwitch", 75, "S", 70, "المطبخ", [68, 54, 14, 16]); koSwi("lvSwitch", 103, "S", 70, "الصالة", [98, 54, 14, 16]); koSwi("hlSwitch", 108.6, "N", 140, "الممر ورأس الدرج", [98, 140, 14, 14]);
-koSwi("prSwitch", 66.6, "N", 80, "غرفة ديميتري وإيلينا", [58, 80, 12, 12]); koSwi("ndSwitch", 113, "S", 130, "غرفة لوكا", [110, 114, 12, 16]); koSwi("gbSwitch", 67.4, "N", 140, "الحمام", [58, 140, 12, 16]);
+function koSwi(id, x, face, rn, near, dy) { koTw(id, x, face - 8 + (dy || 0), { wall: "N", sy: face + 0.1, rn: rn, near: near }); } // كلها على جدران ظاهرة الوجه
+koSwi("ktSwitch", 75.2, 10, "المطبخ", [66, 10, 14, 16], -3); koSwi("lvSwitch", 82, 10, "الصالة", [80, 10, 10, 14], -1); koSwi("hlSwitch", 108.6, 140, "الممر ورأس الدرج", [98, 140, 14, 14]);
+koSwi("prSwitch", 66.6, 80, "غرفة ديميتري وإيلينا", [58, 80, 12, 12]); koSwi("ndSwitch", 143.8, 80, "غرفة لوكا", [137, 80, 15, 12], -1.4); koSwi("gbSwitch", 67.4, 140, "الحمام", [58, 140, 12, 16]);
 FUID.kf_ktSwitch.n = "مفتاح نور المطبخ"; FUID.kf_lvSwitch.n = "مفتاح نور الصالة"; FUID.kf_hlSwitch.n = "مفتاح نور الممر"; FUID.kf_prSwitch.n = "مفتاح نور الغرفة"; FUID.kf_ndSwitch.n = "مفتاح نور غرفة لوكا";
 koTw("hxPanel", 101.4, 126, { n: "لوحة قواطع الشقة", near: [97, 140, 14, 10] });
 // ---- الضوء: مصباح كل غرفة، والمطبخ والصالة مفتوحان فيصل ضوء كل منهما إلى الآخر ----
@@ -42495,7 +42495,7 @@ koPhP = (function (prev) { return function (g, W, H, art) {
   else { fEl(g, W * 0.55, H * 0.36, 5, 5, "#f0e8c0"); fEl(g, W * 0.55 + 3, H * 0.36 - 1, 4.4, 4.4, "#1e2a4e"); [[3, 4], [15, 3], [5, 12], [17, 13]].forEach(function (q) { R(q[0], q[1], 1, 1, "#f4f0d8"); }); for (i = 0; i < 3; i++) for (j = 0; j < W; j++) fP(g, j, H * 0.62 + i * 2 + Math.sin(j / W * 3.14) * 2, "#0e1428"); R(W - 5, H * 0.5, 1, H * 0.5, "#0e1428"); for (i = 3; i < W - 6; i += 3) R(i, H - 4, 2, 2, "#c8d0e8"); }
   R(0, 0, W, 1, hdS(bg, 0.25)); R(W - 1, 0, 1, H, hdS(bg, -0.3)); [[-1, -1], [W - 4, -1], [-1, H - 2], [W - 4, H - 2]].forEach(function (q) { R(q[0], q[1], 5, 3, "rgba(236,226,186,0.85)"); R(q[0], q[1], 5, 1, "rgba(255,252,232,0.9)"); }); R(W - 3, H - 3, 3, 3, hdS(bg, 0.45)); R(W * 0.5, 2, 1, H - 4, "rgba(255,255,255,0.12)"); // شريط لاصق وزاوية ملتفة وأثر طيّة
 }; })(koPhP);
-[["koPo1", "gear", 144.4, 66.4, 6.6, 9.2], ["koPo2", "stn", 151.6, 66.9, 6.6, 9.2], ["koPo3", "tin", 159.2, 66.2, 8.4, 10.8], ["koPo4", "moon", 117.5, 66.6, 5.4, 6.4]].forEach(function (q) { koPh(q[0], q[1], q[2], q[3], q[4], q[5], "N", 80.1, [q[2] - 6, 80, q[4] + 12, 14]); FUID[q[0]].n = KO_PH[q[1]][0]; });
+[["koPo1", "gear", 146.2, 66.4, 6.6, 9.2], ["koPo2", "stn", 153.2, 66.9, 6.6, 9.2], ["koPo3", "tin", 160.2, 66.2, 8.4, 10.8], ["koPo4", "moon", 117.5, 66.6, 5.4, 6.4]].forEach(function (q) { koPh(q[0], q[1], q[2], q[3], q[4], q[5], "N", 80.1, [q[2] - 6, 80, q[4] + 12, 14]); FUID[q[0]].n = KO_PH[q[1]][0]; });
 function koBedUn(g, L, hb, fy) { L.forEach(function (id) { if (!id) return; var c = fuCol(id), k = fuIK(id); if (k == "ko_gtr") { fR(g, hb + 14, fy + 19, 34, 3, "#3a2216"); fR(g, hb + 14, fy + 19, 34, 1, "#8a6242"); fR(g, hb + 8, fy + 18, 7, 4, "#d8a860"); fR(g, hb + 46, fy + 17, 20, 7, c); fR(g, hb + 46, fy + 17, 20, 1, hdS(c, 0.4)); fR(g, hb + 52, fy + 19, 9, 3, "#efe6d0"); } else if (k == "shoebox") { fR(g, hb + 74, fy + 16, 18, 8, c); fR(g, hb + 74, fy + 16, 18, 2, hdS(c, 0.25)); fR(g, hb + 74, fy + 18, 18, 1, hdS(c, -0.3)); } else { fR(g, hb + 96, fy + 18, 8, 6, c); fR(g, hb + 96, fy + 18, 8, 1, hdS(c, 0.3)); } }); } // ما يظهر من تحت السرير هو ما فيه فعلًا
 // ------------------------- 4) أغراض لوكا -------------------------
 fuIt("ko_l_pil", "pillow", "وسادة لوكا", "#e6e4de", 1, {}); fuIt("ko_l_duv", "duvet", "لحاف لوكا الرمادي", "#7c8088", 1, { c2: "#5c6068", info: "لحاف سميك، وطرفه محكوك حيث يسند ذراعه وهو يعزف." });
@@ -44339,7 +44339,20 @@ KV_SUG.push(function (K, add) {
   var w = KW(); K.forEach(function (k) { var id = "pr_phone" + KPH_W[k] + "#1"; if (koHandK(function (z) { return z == id; })) add("phBack", k); else if (hmWhere(id) == "koPk" + KPH_W[k] && !/^bed|stove|wash|pmp|dsh/.test(kvJob(k))) add("phShow", k); });
   if (koIn() && !koDo(1, wtCold)) add("waterQ", K[0]); if (kwRun()) add("pumpQ", K[0]); if (koIn() && koRoom() == "living" && kvTv() && kdQ() < 30 | koIn() && koRoom() == "living" && !kdPow()) add("satQ", K[0]);
 });
-// @@V111_END`;
+// @@V111_END
+// @@V113_BEGIN
+// ---------- المعلَّق على وجه الجدار يشفّ مع جداره حين يكون ستيفن خلفه، ولا يُلمس من خلفه ----------
+var WL_TAP = 0;
+function wlA(o) {
+  if (!o || o.wall != "N" || !o.b) return 1; var b = BID[o.b]; if (!b || !b.maps[o.f || 0]) return 1;
+  var f = o.f || 0, r = Math.floor((o.sy || 10) / CS) - 1, c = Math.floor((o.x + o.w / 2) / CS), P = wallPieces(b, f), i, a;
+  for (i = 0; i < P.length; i++) if (P[i].r == r && c >= P[i].c0 && c <= P[i].c1) { a = SEE_F["w" + b.id + ":" + f + ":" + P[i].g]; return a == null ? 1 : a; }
+  return 1;
+}
+FU_DRAW = (function (prev) { return function (o) { var a = wlA(o); if (a >= 1) return prev.apply(this, arguments); var g = ctx.globalAlpha; ctx.globalAlpha = g * a; try { return prev.apply(this, arguments); } finally { ctx.globalAlpha = g; } }; })(FU_DRAW);
+fuShown = (function (prev) { return function (o) { return WL_TAP && wlA(o) < 0.4 ? false : prev.apply(this, arguments); }; })(fuShown);
+fuTapAt = (function (prev) { return function () { WL_TAP = 1; try { return prev.apply(this, arguments); } finally { WL_TAP = 0; } }; })(fuTapAt);
+// @@V113_END`;
 
 const PAGE_CSS = `#joy{position:fixed;left:18px;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);width:104px;height:104px;border-radius:50%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.3);z-index:15;touch-action:none}
 #knob{position:absolute;left:32px;top:32px;width:40px;height:40px;border-radius:50%;background:rgba(169,214,180,.85);pointer-events:none}

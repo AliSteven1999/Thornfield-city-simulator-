@@ -2969,6 +2969,38 @@ var WALLH = INTR.wallH || 7;
 function iOK(fn) { return !!(fn && imgOK(IIMG[fn])); }
 function mkPat(g, fn) { return iOK(fn) ? g.createPattern(IIMG[fn], "repeat") : null; }
 // 2.5D: الجدار كتلة لها وجه أمامي + سطح علوي. الوجه الخارجي بلون المنزل والداخلي بلون الداخل، والسطح العلوي منقسم لقسمين متصلين.
+// جهة الشارع من خانة باب خارجي: الجهة التي أمامها أرض مفتوحة وخلفها غرفة
+function sillDir(b, f, c, r) {
+  var M = b.maps[f], D = [[0, 1], [0, -1], [1, 0], [-1, 0]], best = null;
+  function k(x, y) { if (x < 0 || y < 0 || x >= b.w || y >= b.h) return 0; var q = M[y].charAt(x), l = b.ri[f][y * b.w + x], gd = l >= 0 && b.lv[f][l].t == "garden"; return q == "." || q == "S" || q == "d" ? (gd ? 0 : 1) : q == " " || q == "f" ? 0 : 2; }
+  D.forEach(function (d) { if (!best && k(c + d[0], r + d[1]) == 0 && k(c - d[0], r - d[1]) == 1) best = d; });
+  if (!best) D.forEach(function (d) { if (!best && k(c - d[0], r - d[1]) == 1 && k(c + d[0], r + d[1]) != 1) best = d; });
+  return best;
+}
+// عتبة الباب الرئيسي فوق أرضية الغرفة الممتدة إلى الباب: أثر أقدام في الوسط، وسكة ألمنيوم تحت الضلفة، وحافة حجر عند الشارع.
+//   u على طول الجدار و v من الداخل إلى الشارع. Q بكسلات الخانة: 80 في البيوت المفصّلة و10 في غيرها.
+function doorSill(g, IR, X, Y, Q, d, r, sd) {
+  var K = Q / 80, k, a, tr = Math.max(1, Math.round(12 * K)), lp = Math.max(1, Math.round(9 * K)), gp = Math.round(9 * K), ey = Q - lp, sy = ey - gp - tr;
+  function R(u, v, w, h, col) { // مستطيل بالإحداثيات المحلية، بكسلات كاملة
+    u = Math.round(u); v = Math.round(v); w = Math.min(Q - u, Math.max(1, Math.round(w))); h = Math.min(Q - v, Math.max(1, Math.round(h))); if (w <= 0 || h <= 0 || u < 0 || v < 0) return; g.fillStyle = col;
+    if (d[1]) g.fillRect(X + u, d[1] > 0 ? Y + v : Y + Q - v - h, w, h); else g.fillRect(d[0] > 0 ? X + v : X + Q - v - h, Y + u, h, w);
+  }
+  g.save(); g.setTransform(1, 0, 0, 1, 0, 0);
+  if (Q < 30) { // دقة البيوت العادية: خط السكة وخط الحجر، وظل كتف الجدار
+    R(0, 0, Q, 1, "rgba(30,18,8,0.14)"); R(0, sy - 1, Q, 1, "rgba(40,34,26,0.25)"); R(0, sy, Q, tr, "#aeb4b8"); R(0, ey, Q, lp, "#a9a091");
+    if (r() < 0.7) R(r() * Q, sy, 2, 1, "#d6dbde"); R(r() * Q, ey, 1, 1, "#7a7266"); g.restore(); return;
+  }
+  for (k = 0; k < 160; k++) { a = (r() + r() + r()) / 3; R(a * Q, r() * sy, 2 + r() * 4, 1, "rgba(255,250,232,0.13)"); }  // أثر الأقدام
+  for (k = 0; k < 80; k++) { a = r() * r() * 22; R(r() * Q, sy - 2 - a, 1 + r() * 2, 1, "rgba(66,50,32,0.26)"); }           // تراب يتجمع عند السكة
+  R(0, sy - 1, Q, tr + 2, "rgba(40,34,26,0.4)"); R(0, sy, Q, tr, "#aeb4b8"); R(0, sy, Q, 1, "#e6eaec"); R(0, sy + tr - 1, Q, 1, "#747b80"); R(0, sy + 4, Q, 2, "#6c7378"); R(0, sy + 6, Q, 1, "#d6dbde");
+  for (k = 0; k < 30; k++) R(r() * Q, sy + 1 + r() * 9, 1 + r() * 4, 1, r() < 0.5 ? "rgba(255,255,255,0.35)" : "rgba(70,76,80,0.3)");
+  [14, 52].forEach(function (u) { u += sd % 2 ? 6 : 0; R(u, sy + 8, 2, 2, "#5a6064"); R(u, sy + 8, 1, 1, "#eef1f2"); });
+  R(0, sy + tr, Q, gp, "rgba(50,38,22,0.16)");
+  R(0, ey, Q, lp, "#a9a091"); R(0, ey, Q, 1, "#cfc7b8"); R(0, Q - 1, Q, 1, "#6e665a"); for (k = 0; k < 80; k++) R(r() * Q, ey + 1 + r() * (lp - 2), 1, 1, ["#8b8274", "#c6beae", "#958c7e", "#7a7266"][Math.floor(r() * 4)]);
+  if (sd % 2) R(0, ey, 1, lp, "#6e665a");
+  for (k = 0; k < 10; k++) R(0, k, Q, 1, "rgba(30,18,8," + (0.12 - k * 0.012).toFixed(3) + ")");
+  g.restore();
+}
 function bakeFloor(b, f) {
   var T = WALLH, W = b.w * AP, H = b.h * AP, rows = b.maps[f], st = b.st, r, c;
   // غرف مخصصة (أرضية + جدار بصور) في هذا الدور؟
@@ -3014,13 +3046,16 @@ function bakeFloor(b, f) {
   function out(c2, r2) { var x = ch(c2, r2); return x == " " || x == "f" || (isFl(x) && leafT(c2, r2) == "garden"); }
   function inn(c2, r2) { var x = ch(c2, r2); return isFl(x) && leafT(c2, r2) != "garden"; }
   // 1) الأرضيات
+  var sills = [];
   for (r = 0; r < b.h; r++) for (c = 0; c < b.w; c++) {
     var k = ch(c, r); if (!isFl(k) || leafT(c, r) == "garden") continue; // أرض الحديقة = أرض المدينة نفسها كما تُرى من برا
     var x = c * AP, y = T + r * AP, ty = leafT(c, r) || "room", pal = RM[ty] || RM.room;
     if (k == "S" && STAIR_OWN && STAIR_OWN(b)) continue; // درج مرسوم بالتفصيل (STAIR_PAINT)
     if (k == "S") { rr(g, x, y, AP, AP, "#b8925a"); for (var q = 0; q < AP; q++) rr(g, x, y + q, AP, 1, q % 2 ? "#8d6d3d" : "#c9a56a"); continue; }
-    if (k == "D") { rr(g, x, y, AP, AP, "#a8743c"); rr(g, x, y, AP, 1, "#7a4a22"); continue; }
     var fc = c, frw = r;
+    if (k == "D") { // عتبة الباب الرئيسي = أرضية الغرفة التي يفتح عليها، ثم السكة والحجر (doorSill)
+      var sd = sillDir(b, f, c, r); if (sd) { fc = c - sd[0]; frw = r - sd[1]; ty = leafT(fc, frw) || "room"; pal = RM[ty] || RM.room; sills.push([c, r, sd]); }
+    }
     if (k == "d") { // أرضية الباب = أرضية الغرفة اللي جنبه (مو مربعات الممر الافتراضية)
       var hz2 = isW(ch(c - 1, r)) || isW(ch(c + 1, r)), nn = hz2 ? [[0, 1], [0, -1]] : [[1, 0], [-1, 0]], pick = null;
       nn.forEach(function (q) { var c4 = c + q[0], r4 = r + q[1]; if (!inn(c4, r4) || ch(c4, r4) == "d") return; if (!pick || (RMC[leafK(c4, r4)] && !RMC[leafK(pick[0], pick[1])]) || (leafT(pick[0], pick[1]) == "corridor" && leafT(c4, r4) != "corridor" && !RMC[leafK(pick[0], pick[1])])) pick = [c4, r4]; });
@@ -3036,6 +3071,7 @@ function bakeFloor(b, f) {
       rr(g, x + ((r % 2) ? 1 : 3), y + 1, 1, 1, shade(pal[1], 0.12));
     }
   }
+  sills.forEach(function (q) { doorSill(g, IR, q[0] * AP * IR, (T + q[1] * AP) * IR, AP * IR, q[2], mul(hs("sill:" + b.id + ":" + q[0] + ":" + q[1])), q[0] + q[1]); });
   // 1ب) تحت الجدار: قاعدة الجدار بلون جدار كل غرفة (تبان لما يختفي الجدار، بدون فراغ)
   var capB = INTR.cap || shade(st.wc, 0.1);
   function baseQ(dx, dy) {

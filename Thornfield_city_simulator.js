@@ -523,7 +523,7 @@ var KL = {
   pip: "غرفة بيب", samira: "غرفة سميرة", yusuf: "غرفة يوسف", ingrid: "غرفة د. إنغريد", bao: "غرفة باو", anselm: "غرفة أنسلم",
   helga: "غرفة هيلغا", dez: "غرفة ديز", leia: "غرفة ليا", julian: "غرفة جوليان", hanna: "غرفة هانا", vic: "غرفة فيك",
   lola: "الغرفة الحمراء (لولا)", keeper: "غرفة المراقب", pearl: "غرفة بيرل", odette: "غرفة أوديت", kit: "كوخ كيت",
-  principal: "مكتب المدير", teachers: "غرفة المعلمين", dot: "غرفة دوت", sut: "غرفة برنارد", bed: "غرفة نوم", store: "المتجر", pubbath: "الحمام العام", fambath: "الحمام الخاص بالعائلة"
+  principal: "مكتب المدير", teachers: "غرفة المعلمين", dot: "غرفة دوت", sut: "غرفة برنارد", bed: "غرفة نوم", store: "المتجر", pubbath: "الحمام العام", fambath: "حمام العائلة"
 };
 
 // ---------- المباني (من اللوربوك) ----------
@@ -944,15 +944,16 @@ var CM = {
     main: [[13, 22], [14, 22]],
     sh: [[7, 0, 9, 9], [0, 9, 16, 14]], wing: { x: 7, w: 9, h: 9 }
   },
-// بيت عائلة ديميتري + السوبر ماركت (مخطط مرسوم يدويًا: أرضي + أول) ، الباب الرئيسي شرقًا
+// بيت عائلة ديميتري + السوبر ماركت (مخطط مرسوم يدويًا: أرضي + أول) ، الباب الرئيسي شرقًا.
+// الأول: مطبخ مفتوح على الصالة بعرض البيت، وممر ضيق جنوبه تفتح عليه الغرفتان والحمام، وبئر الدرج في صالة الدرج وحدها
   g1: {
     f: [
       ["###www######www###", "#................#", "#................#", "#................D", "#................D", "#................#", "#................w", "#................w", "#................w", "#................w", "######...........w", "w....d...........w", "w....#...........w", "#######d#######..#", "#.........#..SS..w", "#.........#......w", "#.........#......w", "###############DD#"],
-      ["##################", "#.....#..........w", "w.....d..........w", "w.....d..........w", "w.....#..........w", "#.....#..........w", "#######..........w", "#.....#..........w", "#.....#..........w", "w.....d..........w", "w.....d..........#", "w.....#..#######d#", "#.....#..#.......w", "#######..#.......w", "w.....#..#.SSSS..w", "#.....d..#.......w", "#.....d..d.......w", "##################"]
+      ["##################", "#................#", "#................w", "#................w", "w................w", "w................#", "#................#", "########..########", "#......#..#......#", "w......d..#......w", "w......#..#......w", "#......#..d......#", "#......#..#......#", "########..########", "#......#...SSSS..#", "#......d.........#", "#......#.........#", "##################"]
     ],
     leaves: [
       [{"x": 1, "y": 1, "w": 5, "h": 9, "t": "shop", "k": "store", "nl": 1}, {"x": 6, "y": 1, "w": 11, "h": 12, "t": "shop", "k": "store"}, {"x": 1, "y": 11, "w": 4, "h": 2, "t": "bath", "k": "pubbath"}, {"x": 1, "y": 14, "w": 9, "h": 3, "t": "storage", "k": ""}, {"x": 11, "y": 14, "w": 6, "h": 3, "t": "stairs", "k": ""}],
-      [{"x": 1, "y": 1, "w": 5, "h": 5, "t": "bed", "k": "luka"}, {"x": 1, "y": 7, "w": 5, "h": 6, "t": "bed", "k": "kparents"}, {"x": 1, "y": 14, "w": 5, "h": 3, "t": "bath", "k": "fambath"}, {"x": 7, "y": 1, "w": 10, "h": 10, "t": "living", "k": ""}, {"x": 7, "y": 11, "w": 2, "h": 6, "t": "corridor", "k": ""}, {"x": 10, "y": 12, "w": 7, "h": 5, "t": "kitchen", "k": ""}, {"x": 11, "y": 14, "w": 4, "h": 1, "t": "stairs", "k": ""}]
+      [{"x": 1, "y": 1, "w": 7, "h": 6, "t": "kitchen", "k": "kkit"}, {"x": 8, "y": 1, "w": 9, "h": 6, "t": "living", "k": "kliv"}, {"x": 8, "y": 7, "w": 2, "h": 7, "t": "corridor", "k": "kcorr"}, {"x": 8, "y": 14, "w": 9, "h": 3, "t": "corridor", "k": "kland"}, {"x": 1, "y": 8, "w": 6, "h": 5, "t": "bed", "k": "kparents"}, {"x": 11, "y": 8, "w": 6, "h": 5, "t": "bed", "k": "luka"}, {"x": 1, "y": 14, "w": 6, "h": 3, "t": "bath", "k": "fambath"}]
     ],
     main: [[17, 3], [17, 4]]
   },
@@ -1333,7 +1334,7 @@ function doorStyle(d) {
   if (d.sty) return d.sty;
   var b = d.b, k = b.k || "", A = d.o == "h" ? doorSide(b, d.f, d.c, d.r - 1) : doorSide(b, d.f, d.c - 1, d.r), B = d.o == "h" ? doorSide(b, d.f, d.c, d.r + 1) : doorSide(b, d.f, d.c + 1, d.r);
   function has(t) { return A == t || B == t; }
-  var shopK = k == "shop" || k == "cafe" || k == "bakery" || k == "tavern" || k == "station", s;
+  var shopK = !d.f && (k == "shop" || k == "cafe" || k == "bakery" || k == "tavern" || k == "station"), s; // ما فوق المحل بيت: أبوابه خشب
   if (k == "school") s = "school";
   else if (k == "hospital") s = "hosp";
   else if (has("storage") || k == "hut") s = "antique";
@@ -6387,13 +6388,15 @@ function placePeople(saved) {
     ents.push({ name: pp[0], home: b, x: p.x, y: p.y, floor: f });
   });
   if (saved && saved.v >= 3 && saved.p && saved.p.length == ents.length) {
+    var g1b = BID.g1; // حفظ قبل v104: مخطط بيت كوفاك تغيّر، فيعود أهله إلى غرفهم، ومن كان فيه غيرهم يقف في الممر
+    if (!(saved.mp >= 2)) saved.p.forEach(function (s, i) { if (s[0] == 1 && bAt(s[1], s[2]) === g1b) saved.p[i] = ents[i].home === g1b ? [ents[i].floor, ents[i].x, ents[i].y] : [1, g1b.x + 95, g1b.y + 155]; });
     saved.p.forEach(function (s, i) { if (spotOK({ x: s[1], y: s[2], floor: s[0] })) { ents[i].floor = s[0]; ents[i].x = s[1]; ents[i].y = s[2]; } });
   }
 }
 
 // ---------- الحفظ ----------
 function saveState() {
-  var st = { v: 4, t: clockMin, d: dayN, w: WKOFF, z: zoom, cx: cam.x, cy: cam.y, p: ents.map(function (e) { return [e.floor, Math.round(e.x * 10) / 10, Math.round(e.y * 10) / 10]; }) };
+  var st = { v: 4, mp: 2, t: clockMin, d: dayN, w: WKOFF, z: zoom, cx: cam.x, cy: cam.y, p: ents.map(function (e) { return [e.floor, Math.round(e.x * 10) / 10, Math.round(e.y * 10) / 10]; }) };
   var s = JSON.stringify(st);
   try { localStorage.setItem("thornfield_save", s); } catch (e) {}
   try { window.location.href = "thornsave://" + encodeURIComponent(s); } catch (e2) {}

@@ -41628,7 +41628,7 @@ fuAccept = (function (prev) { return function (sec, id) { if (sec && sec === FUC
 [["ktCeil", 40, 36], ["lvChand", 119, 32], ["hlCeil", 87.5, 102], ["prCeil", 37.5, 101], ["ndCeil", 137.5, 101], ["gbCeil", 37.5, 150]].forEach(function (q) { koTw(q[0], q[1], q[2]); });
 koAdd({ id: "kf_hlCeil2", kind: "ceil", n: "لمبة رأس الدرج", x: 88, y: 152, w: 5, d: 5, H: 0, wall: "C", lk: "hlL" });
 FUID.kf_lvChand.n = "ثريا الصالة"; FUID.kf_ndCeil.n = "لمبة غرفة لوكا"; FUID.kf_prCeil.n = "لمبة غرفة ديميتري وإيلينا"; FUID.kf_hlCeil.n = "لمبة الممر";
-function koSwi(id, x, wl, face, rn, near) { koTw(id, x, wl == "S" ? face - 0.5 : face - 8, { wall: wl, sy: wl == "S" ? face + 20.5 : face + 0.1, rn: rn, near: near }); }
+function koSwi(id, x, wl, face, rn, near) { koTw(id, x, wl == "S" ? face + 3.5 : face - 8, { wall: wl, sy: wl == "S" ? face + 10 : face + 0.1, rn: rn, near: near }); } // جدار الشقة صف واحد: الجنوبي يُرسم فوق مفتاحه
 koSwi("ktSwitch", 75, "S", 70, "المطبخ", [68, 54, 14, 16]); koSwi("lvSwitch", 103, "S", 70, "الصالة", [98, 54, 14, 16]); koSwi("hlSwitch", 108.6, "N", 140, "الممر ورأس الدرج", [98, 140, 14, 14]);
 koSwi("prSwitch", 66.6, "N", 80, "غرفة ديميتري وإيلينا", [58, 80, 12, 12]); koSwi("ndSwitch", 113, "S", 130, "غرفة لوكا", [110, 114, 12, 16]); koSwi("gbSwitch", 67.4, "N", 140, "الحمام", [58, 140, 12, 16]);
 FUID.kf_ktSwitch.n = "مفتاح نور المطبخ"; FUID.kf_lvSwitch.n = "مفتاح نور الصالة"; FUID.kf_hlSwitch.n = "مفتاح نور الممر"; FUID.kf_prSwitch.n = "مفتاح نور الغرفة"; FUID.kf_ndSwitch.n = "مفتاح نور غرفة لوكا";

@@ -9049,8 +9049,8 @@ function prBat(w) {
   if (!B) { var t = Math.floor(clockMin) % 1440, since = (t - 6 * 60 + 1440) % 1440; B = FUS.bat[w] = { b: Math.max(6, 100 - since / (w == "K" ? 11 : 15)), t: now }; }
   var dm = now - B.t; if (dm < 0) { B.t = now; return B.b; } if (dm == 0) return B.b; B.t = now; dm = Math.min(dm, 4320);
   var pid = "pr_phone" + w + "#1", chg = prChgOn(pid), scr = (ov.className == "show" && FU_PH.id == pid && FU_UI_PG == "phone");
-  var drain = (w == "K" ? 1 / 11 : 1 / 15) + (scr ? 0.35 : 0);
-  if (chg) { var rate = B.b < 80 ? (w == "K" ? 1.1 : 0.8) : (w == "K" ? 0.35 : 0.25); B.b = Math.min(100, B.b + dm * (rate - (scr ? 0.35 : 0))); }
+  var KB = typeof KPH_BT == "object" && KPH_BT[w] || null, drain = KB ? KB[0] + (scr ? KB[2] : 0) : (w == "K" ? 1 / 11 : 1 / 15) + (scr ? 0.35 : 0);
+  if (chg) { var rate = KB ? (B.b < 80 ? KB[1] : KB[1] * 0.35) : B.b < 80 ? (w == "K" ? 1.1 : 0.8) : (w == "K" ? 0.35 : 0.25); B.b = Math.min(100, B.b + dm * (rate - (scr ? 0.35 : 0))); }
   else B.b = Math.max(0, B.b - dm * drain);
   return B.b;
 }
@@ -9071,8 +9071,8 @@ function prSockTick() {
     if (k !== PR_SK[sid]) { PR_SK[sid] = k; fuClearCache(sid); }
   });
   PR_SID = old; prSockTick.k = PR_SK.prSock;
-  if (!prSockTick.n || performance.now() - prSockTick.n > 1000) { prSockTick.n = performance.now(); ["K", "L", "S", "N"].forEach(prBat); }
-  var sh = document.getElementById("prSheet"), so = sh && sh._sock && FU.filter(function (o) { return o.id == sh._sock; })[0];
+  if (!prSockTick.n || performance.now() - prSockTick.n > 1000) { prSockTick.n = performance.now(); V9_PHW.forEach(prBat); }
+  var sh = document.getElementById("prSheet"), so = sh && sh._sock && (typeof koIn == "function" && koIn() ? koDo(1, function () { return FUID[sh._sock]; }) : FU.filter(function (o) { return o.id == sh._sock; })[0]);
   if (so && Math.hypot(player.x - (fuBX(so) + so.x + 2), player.y - (fuBY(so) + so.y + 7.8)) > 12) prSheetClose();
 }
 // الرسم: بكسل بكسل. أصل السبرايت = (x 93.6، y 143.2) بالغرفة، 16×30 بكسل
@@ -9089,7 +9089,7 @@ function prPaintSocket(o, g) {
   fR(g, 5, 21, 3, 1, "#c8c6c0"); // مخرج الواير من تحت (الواير نفسه ينرسم برا السبرايت بدون حدود)
   if (!p) return;
   // الجوال: عرضي متسند على الجدار فوق الشاحن، ومدخله يمين
-  var PC = { K: ["#1e1e22", "#3a3a40"], L: ["#d890a8", "#f0b8c8"], S: ["#3a5a92", "#6a8ac8"], N: ["#e85a9a", "#f8c0d8"] }[prPhWho(p)], body = PC[0], edge = PC[1], K = prPhWho(p);
+  var PC = { K: ["#1e1e22", "#3a3a40"], L: ["#d890a8", "#f0b8c8"], S: ["#3a5a92", "#6a8ac8"], N: ["#e85a9a", "#f8c0d8"], D: ["#2458b8", "#6a9ae8"], E: ["#9a1c3c", "#e0708a"], U: ["#141418", "#d8322a"] }[prPhWho(p)], body = PC[0], edge = PC[1], K = prPhWho(p);
   fR(g, 0, 6, 16, 9, body); fR(g, 0, 6, 16, 1, edge); fR(g, 0, 14, 16, 1, shade(body, -0.25));
   fR(g, 1, 7, 13, 7, glow ? "#b8e0ff" : "#121216");
   if (glow) { fR(g, 2, 9, 11, 4, "#9ad0f8"); var bb = prBat(K ? "K" : "L"); fR(g, 5, 10, 4, 2, "#ffffff"); fR(g, 9, 10, 1, 2, "#ffffff"); fR(g, 5, 10, Math.max(1, Math.round(bb / 25)), 2, "#5ac86a"); }
@@ -9134,49 +9134,49 @@ function prSheet(title, opts, sock) {
 function prHandsOf(k) { return ["R", "L"].filter(function (h) { var it = PS.hands[h]; return it && fuIK(it.id) == k; }); }
 function prSockPut(si, h) { var id = PS.hands[h].id; PS.hands[h] = null; FUC[PR_SID].s[si].slots = [id]; fuClearCache(PR_SID); plHudT = 0; return id; }
 function prSockTake(si) { var id = FUC[PR_SID].s[si].slots.filter(function (z) { return z; })[0], h = plFreeHand(); if (!id || !h) return false; FUC[PR_SID].s[si].slots = []; PS.hands[h] = { key: PKDEF[id].item, id: id }; fuClearCache(PR_SID); plHudT = 0; return true; }
-function prPlugCharger(h) { var id = prSockPut(0, h); fuSnd("click"); plAdvance(0.2); log("ستيفن شبك " + fuItName(id) + " بالمقبس. الواير نازل لتحت."); }
+function prPlugCharger(h) { var id = prSockPut(0, h); fuSnd("click"); plAdvance(0.2); log("وصل ستيفن " + fuItName(id) + " بالمقبس، وتدلّى السلك إلى الأسفل."); }
 function prPlugPhone(h) {
   var c = prSockC(), pid = PS.hands[h].id;
-  if (prPortOf(c) != prPortOf(pid)) { fuSnd("drop"); log("الوصلة ما تدخل: الشاحن " + PR_PORTN[prPortOf(c)] + " والهاتف مدخله " + PR_PORTN[prPortOf(pid)] + "."); return; }
+  if (prPortOf(c) != prPortOf(pid)) { fuSnd("drop"); log("الوصلة لا تدخل: وصلة الشاحن " + PR_PORTN[prPortOf(c)] + " ومدخل الهاتف " + PR_PORTN[prPortOf(pid)] + "."); return; }
   prSockPut(1, h); fuSnd("click"); plAdvance(0.2);
-  if (prSockLive()) { prChgStart(pid); log("ستيفن شبك الهاتف وسنده على الجدار. الشاشة نورت… بدأ يشحن."); }
-  else log("ستيفن شبك الهاتف وسنده على الجدار فوق الشاحن." + (prSOn() ? " بس الكهرباء مقطوعة." : " المقبس مطفي."));
+  if (prSockLive()) { prChgStart(pid); log("وصل ستيفن الهاتف وأسنده إلى الجدار. أضاءت الشاشة وبدأ يشحن."); }
+  else log("وصل ستيفن الهاتف وأسنده إلى الجدار فوق الشاحن." + (prSOn() ? " لكن لا كهرباء تصله." : " المقبس مطفأ."));
 }
 function prSockToggle() {
   prSSet(1 - prSOn()); fuSnd("click"); fuClearCache(PR_SID);
-  if (prSOn() && !hxSockLive(PR_SID)) { log("ستيفن شغّل المقبس… بس ما فيه كهربا: " + hxWhyO(PR_SID) + "."); return; }
-  if (prSOn() && prSockLive()) { prChgStart(prSockP()); log("ستيفن شغّل المقبس. شاشة الهاتف نورت… بدأ يشحن."); return; }
-  log(prSOn() ? "ستيفن شغّل المقبس." : "ستيفن طفّى المقبس.");
+  if (prSOn() && !hxSockLive(PR_SID)) { log("شغّل ستيفن المقبس، ولا كهرباء فيه: " + hxWhyO(PR_SID) + "."); return; }
+  if (prSOn() && prSockLive()) { prChgStart(prSockP()); log("شغّل ستيفن المقبس. أضاءت شاشة الهاتف وبدأ يشحن."); return; }
+  log(prSOn() ? "شغّل ستيفن المقبس." : "أطفأ ستيفن المقبس.");
 }
 function prSockTouch() {
   var c = prSockC(), p = prSockP(), chs = prHandsOf("cable"), phs = prHandsOf("phone"), O = [];
-  var tog = [prSOn() ? "طفّ المقبس" : "شغّل المقبس", prSockToggle];
+  var tog = [prSOn() ? "أطفئ المقبس" : "شغّل المقبس", prSockToggle];
   if (!c) {
     if (chs.length == 1) { prPlugCharger(chs[0]); return; }
-    if (chs.length == 2) { prSheet("أي شاحن تشبك؟", chs.map(function (h) { return [(h == "R" ? "اليمنى: " : "اليسرى: ") + fuItName(PS.hands[h].id) + " " + PR_PORTN[prPortOf(PS.hands[h].id)], function () { prPlugCharger(h); }, PS.hands[h].id]; }), 1); return; }
-    if (phs.length) log("الهاتف ما يتشبك بالمقبس على طول. يحتاج شاحن.");
-    prSheet("مقبس كهرباء (" + (prSOn() ? "شغال" : "مطفي") + ")، ما عليه شي.", [tog], 1); return;
+    if (chs.length == 2) { prSheet("أي شاحن تصل؟", chs.map(function (h) { return [(h == "R" ? "اليمنى: " : "اليسرى: ") + fuItName(PS.hands[h].id) + " " + PR_PORTN[prPortOf(PS.hands[h].id)], function () { prPlugCharger(h); }, PS.hands[h].id]; }), 1); return; }
+    if (phs.length) log("الهاتف لا يوصل بالمقبس مباشرة. يحتاج إلى شاحن.");
+    prSheet("مقبس كهرباء (" + (prSOn() ? "يعمل" : "مطفأ") + ")، لا شيء موصول به.", [tog], 1); return;
   }
   if (!p) {
-    O.push(["خذ الشاحن", function () { if (!prSockTake(0)) { log("يدين ستيفن ممتلئة."); return; } fuSnd("click"); log("ستيفن فك الشاحن من المقبس."); }, c]);
+    O.push(["خذ الشاحن", function () { if (!prSockTake(0)) { log("يدا ستيفن ممتلئتان."); return; } fuSnd("click"); log("نزع ستيفن الشاحن من المقبس."); }, c]);
     O.push(tog);
-    if (phs.length == 1) O.push(["اشبك الهاتف بالشاحن", function () { prPlugPhone(phs[0]); }, PS.hands[phs[0]].id]);
-    else if (phs.length == 2) phs.forEach(function (h) { O.push(["اشبك " + (h == "R" ? "هاتف اليمنى" : "هاتف اليسرى"), function () { prPlugPhone(h); }, PS.hands[h].id]); });
-    prSheet(fuItName(c) + " مشبوك بالمقبس (" + (prSOn() ? "شغال" : "مطفي") + ").", O, 1); return;
+    if (phs.length == 1) O.push(["صِل الهاتف بالشاحن", function () { prPlugPhone(phs[0]); }, PS.hands[phs[0]].id]);
+    else if (phs.length == 2) phs.forEach(function (h) { O.push(["صِل " + (h == "R" ? "هاتف اليمنى" : "هاتف اليسرى"), function () { prPlugPhone(h); }, PS.hands[h].id]); });
+    prSheet(fuItName(c) + " موصول بالمقبس (" + (prSOn() ? "يعمل" : "مطفأ") + ").", O, 1); return;
   }
   O.push(["خذ الشاحن والهاتف", function () {
-    var fr = ["R", "L"].filter(function (h) { return !PS.hands[h]; }).length; if (fr < 2) { log("ستيفن يحتاج يدينه الثنتين فاضية عشان ياخذ الشاحن والهاتف."); return; }
-    prSockTake(1); prSockTake(0); fuSnd("click"); log("ستيفن فك الهاتف من الشاحن، وشال الشاحن من المقبس.");
+    var fr = ["R", "L"].filter(function (h) { return !PS.hands[h]; }).length; if (fr < 2) { log("يحتاج ستيفن إلى يدين فارغتين ليأخذ الشاحن والهاتف معًا."); return; }
+    prSockTake(1); prSockTake(0); fuSnd("click"); log("فصل ستيفن الهاتف عن الشاحن، ثم نزع الشاحن من المقبس.");
   }, p]);
-  O.push(["خذ الهاتف بس", function () { if (!prSockTake(1)) { log("يدين ستيفن ممتلئة."); return; } fuSnd("click"); log("ستيفن فك الهاتف من الشاحن (" + prPhBat(prPhWho(p)) + "%)."); }, p]);
+  O.push(["خذ الهاتف وحده", function () { if (!prSockTake(1)) { log("يدا ستيفن ممتلئتان."); return; } fuSnd("click"); log("فصل ستيفن الهاتف عن الشاحن (" + prPhBat(prPhWho(p)) + "%)."); }, p]);
   O.push(tog);
-  O.push(["استعمل الهاتف وهو بالشاحن", function () { prOpenPhone(p); }, p]);
-  prSheet(prSockLive() ? "الهاتف يشحن (" + prPhBat(prPhWho(p)) + "%)." : "الهاتف مشبوك بس ما يشحن" + (!prSOn() ? " (المقبس مطفي)." : !hxSockLive(PR_SID) ? " (" + hxWhyO(PR_SID) + ")." : "."), O, 1);
+  O.push(["استعمل الهاتف وهو على الشاحن", function () { prOpenPhone(p); }, p]);
+  prSheet(prSockLive() ? "الهاتف يشحن (" + prPhBat(prPhWho(p)) + "%)." : "الهاتف موصول لكنه لا يشحن" + (!prSOn() ? " (المقبس مطفأ)." : !hxSockLive(PR_SID) ? " (" + hxWhyO(PR_SID) + ")." : "."), O, 1);
 }
 var _fuTouchR5 = fuTouch;
 fuTouch = function (o) {
   if (o.kind == "socket") { PR_SID = o.id; prSockTouch(); return; }
-  if (o.kind == "wclock") { plAdvance(0.05); log("ستيفن طالع الساعة الجدارية: " + prClockSay(prClockT()) + "."); return; }
+  if (o.kind == "wclock") { plAdvance(0.05); log("نظر ستيفن إلى الساعة الجدارية: " + prClockSay(prClockT()) + "."); return; }
   _fuTouchR5(o);
 };
 // الجوال: البطارية بكسل (مو إيموجي)، وصاعقة لو يشحن، والهاتف الطافي شاشته سودا
@@ -36906,7 +36906,7 @@ function v9TvUI() {
   } else {
     var n = document.createElement("div"); n.className = "v9note"; n.textContent = "أمسك الريموت لتغيير القناة أو الصوت من مكانك."; items.appendChild(n);
   }
-  var sig = document.createElement("div"); sig.className = "v9note"; sig.textContent = (KO_ON ? "هوائي التلفاز موجّه إلى " : "صحن الدش موجّه إلى ") + V9_DIRN[v9Dir(v9Hm())] + " · الصوت " + FUS.tvVol + " من 10"; items.appendChild(sig);
+  var sig = document.createElement("div"); sig.className = "v9note"; sig.textContent = (KO_ON ? "هوائي التلفاز موجّه إلى " : "صحن الدش موجّه إلى ") + V9_DIRN[v9Dir(v9Hm())] + " · الصوت " + FUS.tvVol + " من 10" + (KO_ON ? " · " + kdTxt() : ""); items.appendChild(sig);
   fuMkBtn(items, "رجوع", function () { closeMenu(); }, "cancel");
   var last = "";
   function loop() {
@@ -36923,7 +36923,7 @@ function v9TvUI() {
   loop();
 }
 function v9GuideUI() {
-  fuWideCard(true); items.innerHTML = ""; setTitle("دليل القنوات · " + (KO_ON ? "الهوائي" : "الصحن") + " نحو " + V9_DIRN[v9Dir(v9Hm())]);
+  fuWideCard(true); items.innerHTML = ""; setTitle("دليل القنوات · " + (KO_ON ? "الهوائي" : "الصحن") + " نحو " + V9_DIRN[v9Dir(v9Hm())] + (KO_ON ? " · " + kdTxt() : ""));
   var box = document.createElement("div"); box.className = "v9grid"; items.appendChild(box);
   V9_CHN.forEach(function (n, c) {
     if (!c) return; var av = v9Avail(c), b = document.createElement("button"); b.className = "v9ch" + (av ? "" : " off") + (FUS.tvCh == c ? " on" : "");
@@ -37637,7 +37637,7 @@ var V9P = {}, V9_UI = { app: null, sub: null, i: 0, tab: 0 }, V9_PHBOX = null, V
 FUS.phCS = 1000 + Math.floor(Math.random() * 9000); FUS.v90 = 1;
 var V9_PHN = { K: { n: "هاتف أبي", who: "كريم", model: "صقر 5 (مستعمل)" }, L: { n: "هاتف أمي", who: "ليلى", model: "آيفون 8 وردي" }, S: { n: "هاتفي", who: "ستيفن", model: "نجم S2" }, N: { n: "هاتف أختي", who: "نادين", model: "وردة ميني" } };
 var V9_PHW = ["K", "L", "S", "N"];
-function v9PhNm(w) { return w == "S" ? "هاتف ستيفن" : (w == "K" ? "هاتف أبيه" : (w == "N" ? "هاتف أخته نادين" : "هاتف أمه")); }
+function v9PhNm(w) { return w == "S" ? "هاتف ستيفن" : (w == "K" ? "هاتف أبيه" : (w == "N" ? "هاتف أخته نادين" : w == "L" ? "هاتف أمه" : "هاتف " + V9_PHN[w].who)); }
 var V9_APPN = { clock: "Clock-It", search: "CalidSearch", settings: "الإعدادات", downloader: "Downloader", ticktop: "TickTop", tubetube: "TubeTube", wallps: "WallPs", weather: "الطقس" };
 var V9_SYS = ["clock", "search", "settings", "downloader"], V9_OPT = ["ticktop", "tubetube", "wallps", "weather"];
 var V9_TONES = ["عصافير الصباح", "الجرس النحاسي", "نبض رقمي"];
@@ -37688,7 +37688,7 @@ var _fuLoadV9 = fuLoad;
 fuLoad = function (d) {
   _fuLoadV9(d); if (!d) return;
   V9P = {};
-  if (d.v9p) ["K", "L", "S", "N", "PC", "LAP"].forEach(function (w) { if (d.v9p[w] && typeof d.v9p[w] == "object") V9P[w] = d.v9p[w]; });
+  if (d.v9p) ["K", "L", "S", "N", "D", "E", "U", "PC", "LAP"].forEach(function (w) { if (d.v9p[w] && typeof d.v9p[w] == "object") V9P[w] = d.v9p[w]; });
   if (!(d.s && d.s.v90)) {
     fuReconcile();
     // لو كان مكتب ستيفن مشغولًا بشاحن وهاتف آخرين، يذهب هاتفه وشاحنه إلى المكتب نفسه
@@ -37704,8 +37704,9 @@ function v9PhPlace(w) {
   if (k == "hand" || k == "worn") return { hand: 1 };
   if (k == "ground") { var o = OBJS.filter(function (q) { return q.it && q.it.id == id; })[0]; return { b: o && o.b ? o.b.id : null, f: o ? o.f || 0 : 0, o: o }; }
   if (!k) return null;
-  if (FUID[k] && FUID[k].kind == "socket") return { b: "s4", f: FUID[k].f || 0 };
-  for (var q in FUID) if (FUID[q] && FUID[q].ct == k) return { b: "s4", f: FUID[q].f || 0 };
+  if (/^koPk/.test(k)) { var pe = kvE({ koPkD: "D", koPkE: "E", koPkU: "L" }[k]); return pe ? { b: (bAt(pe.x, pe.y) || {}).id || null, f: pe.floor || 0, o: pe } : null; }
+  if (FUID[k] && FUID[k].kind == "socket") return { b: FUID[k].b || "s4", f: FUID[k].f || 0 };
+  for (var q in FUID) if (FUID[q] && FUID[q].ct == k) return { b: FUID[q].b || "s4", f: FUID[q].f || 0 };
   return { b: "s4", f: k == "dkSock" || k == "desk" ? 1 : 0 };
 }
 function v9Hears(w) { var P = v9PhPlace(w); if (!P) return false; if (P.hand) return true; var b = bAt(player.x, player.y); if (!P.b) return !b && P.o && Math.hypot(player.x - P.o.x, player.y - P.o.y) < 60; return !!b && b.id == P.b && player.floor == P.f; }
@@ -41666,7 +41667,7 @@ koFix("lvL", "fx_lvL", "kn_lvL", 200, "ثريا الصالة (5 مصابيح)");
 koNode("kn_ktFr", "kf_c_kt", null, 14.8, 10); koNode("kn_ktSk1", "kf_c_kt", "kn_ktFr", 64.9, 10); koNode("kn_ktSk2", "kf_c_kt", "kn_ktSk1", 68.6, 10);
 koOut("kf_o_ktFr", "kn_ktFr", { hid: 1, n: "مقبس خلف الثلاجة", slots: 1 }); KO_X.o_ktFr = "kf_o_ktFr";
 ["ktSk1", "ktSk2"].forEach(function (s, i) {
-  koOut("kf_" + s, "kn_" + s, { slots: 1, n: i ? "المقبس الأيمن (مطبخ كوفاك)" : "المقبس الأيسر (مطبخ كوفاك)", swGet: function () { return FUS["kf_sockOn_" + s]; }, legacy: 1 }); KO_X[s] = "kf_" + s;
+  koOut("kf_" + s, "kn_" + s, { slots: 1, n: i ? "المقبس الأيمن (مطبخ كوفاك)" : "المقبس الأيسر (مطبخ كوفاك)", swGet: function () { return koDo(0, function () { return FUS["kf_sockOn_" + s]; }); }, legacy: 1 }); KO_X[s] = "kf_" + s;
   koDev("chg_" + s, 0, { n: "شاحن هاتف", legacy: 1, cordLen: 1, at: function () { var O = HX.out["kf_" + s]; return [O.x, O.y]; },
     w: function () { var ph = FUC["kf_" + s].s[1].slots.filter(function (z) { return z; })[0]; if (!ph) return 0.3; var w = typeof prPhWho == "function" ? prPhWho(ph) : null; return w && FUS.bat && FUS.bat[w] && FUS.bat[w].b >= 99.5 ? 1 : 7; },
     bind: { get: function () { return FUC["kf_" + s].s[0].slots.some(function (z) { return z; }) && FUS.kf_ktPlgT != i + 1 && FUS.kf_ktPlgB != i + 1 ? ["kf_" + s, 0] : null; } } });
@@ -42129,7 +42130,7 @@ koStage("v106", function () {
 // ------------------------- 1) قوالب ألوان الصالة: تتبدل مع السياق -------------------------
 Object.assign(KO_ALT, { fab: "#4c7a4e", frw: "#5a3a20", gold: "#8fb27e", lsc: ["#5a8a58", "#50804f", "#1f3a22", "#477448", "#3c653e", "#416c43"], seat: 1, lwd: "#6e4526", vtbg: { k: "", cv: null }, kmtv: null });
 KO_ALT.kmtv = Object.assign({}, KM.lvTV, { secs: [{ si: 0, r: [2, 63, 84, 8], rows: [70], avoid: [[28, 60, 52, 12]] }].concat(KM.lvTV.secs.slice(1).map(function (q) { return Object.assign({}, q, { r: [q.r[0], q.r[1] + 12, q.r[2], q.r[3]], rows: [q.rows[0] + 12] }); })),
-  acts: [{ r: [30, 28, 38, 36], act: "lvTVp" }, { r: [68, 34, 9, 14], act: "koDial" }, { r: [36, 10, 36, 18], act: "koAnt" }].concat(KM.lvTV.acts.slice(1).map(function (q) { return Object.assign({}, q, { r: [q.r[0], q.r[1] + 12, q.r[2], q.r[3]], ro: [q.ro[0], q.ro[1] + 12, q.ro[2], q.ro[3]] }); })) });
+  acts: [{ r: [30, 28, 38, 36], act: "lvTVp" }, { r: [68, 34, 9, 14], act: "koDial" }, { r: [55, 10, 28, 18], act: "koAnt" }, { r: [31, 15, 23, 12], act: "kdRcv" }].concat(KM.lvTV.acts.slice(1).map(function (q) { return Object.assign({}, q, { r: [q.r[0], q.r[1] + 12, q.r[2], q.r[3]], ro: [q.ro[0], q.ro[1] + 12, q.ro[2], q.ro[3]] }); })) });
 koSw = (function (prev) { return function () {
   prev(); var A = KO_ALT, t; t = LV4_FAB; LV4_FAB = A.fab; A.fab = t; t = LV4_FR; LV4_FR = A.frw; A.frw = t; t = LV4_GOLD; LV4_GOLD = A.gold; A.gold = t; t = LV4_SC; LV4_SC = A.lsc; A.lsc = t; t = LV4_SEAT; LV4_SEAT = A.seat; A.seat = t; t = LV4_WD; LV4_WD = A.lwd; A.lwd = t; t = VT_BG; VT_BG = A.vtbg; A.vtbg = t; t = KM.lvTV; KM.lvTV = A.kmtv; A.kmtv = t;
 }; })(koSw);
@@ -42156,7 +42157,7 @@ function koVisOut(id, node, n, slots) { // مقبس ظاهر على الجدار
 }
 koVisOut("kf_o_lvN", "kn_lvN", "مقبس بجانب المدفأة"); koVisOut("kf_o_lvE", "kn_lvE", "مقبس تحت النافذة");
 function koSock(s, node, n) { // مقبس بمفتاح (نوع مقبس التلفاز): يقبل فيشة جهازه أو شاحن هاتف
-  koOut("kf_" + s, node, { slots: 1, n: n, swGet: function () { return FUS["kf_sockOn" + (s == "prSock" ? "" : "_" + s)]; }, legacy: 1 }); KO_X[s] = "kf_" + s;
+  koOut("kf_" + s, node, { slots: 1, n: n, swGet: function () { return koDo(0, function () { return FUS["kf_sockOn" + (s == "prSock" ? "" : "_" + s)]; }); }, legacy: 1 }); KO_X[s] = "kf_" + s;
   koDev("chg_" + s, 0, { n: "شاحن هاتف", legacy: 1, cordLen: 1, at: function () { var O = HX.out["kf_" + s]; return [O.x, O.y]; },
     w: function () { var ph = FUC["kf_" + s].s[1].slots.filter(function (z) { return z; })[0]; if (!ph) return 0.3; var w = typeof prPhWho == "function" ? prPhWho(ph) : null; return w && FUS.bat && FUS.bat[w] && FUS.bat[w].b >= 99.5 ? 1 : 7; },
     bind: { get: function () { return FUC["kf_" + s].s[0].slots.some(function (z) { return z; }) && !(s == "lvSock" && FUS.kf_tvPlug) ? ["kf_" + s, 0] : null; } } });
@@ -42177,8 +42178,8 @@ function koCrt(g, x, y, s) { // 48×38 وحدة رسم: مرسوم بقياس s 
   for (i = 0; i < 4; i++) R(39, 25 + i * 2, 6, 1, "#0e0a08"); R(39, 33, 2, 2, on ? "#ff5a3a" : "#5a2a22"); R(42, 33, 3, 2, "#a89878"); // السماعة والمصباح وزر التشغيل
   R(6, 38, 5, 1, "#1c120a"); R(37, 38, 5, 1, "#1c120a");
   R(3, 5, 42, 4, "#f2ecdc"); R(3, 5, 42, 1, "#ffffff"); for (i = 0; i < 14; i++) { R(3 + i * 3, 9, 2, 1 + (i % 2), "#f2ecdc"); R(4 + i * 3, 7, 1, 1, "#cfc4a8"); } // مفرش الدانتيل متدلٍّ على الحافة
-  var a = [[-9, -9, 9, -8], [-5, -11, 11, -4], [-10, -6, 10, -10], [-11, -4, 5, -11]][dr], c = "#b8bec4"; fEl(g, x + 24 * s, y + 4.5 * s, 4 * s, 2 * s, "#26262a"); fEl(g, x + 24 * s, y + 4 * s, 2.6 * s, 1.2 * s, "#4a4a50");
-  [[a[0], a[1]], [a[2], a[3]]].forEach(function (q) { for (var k = 0; k <= 22; k++) R(24 + q[0] * k / 22, 3.4 + q[1] * k / 22 * 0.7 + 0.2, 1, 1, k > 20 ? "#e8ecf0" : c); }); // الهوائي: ذراعاه بحسب اتجاهه
+  var a = [[-9, -9, 9, -8], [-5, -11, 11, -4], [-10, -6, 10, -10], [-11, -4, 5, -11]][dr], c = "#b8bec4"; fEl(g, x + 35 * s, y + 4.5 * s, 4 * s, 2 * s, "#26262a"); fEl(g, x + 35 * s, y + 4 * s, 2.6 * s, 1.2 * s, "#4a4a50"); kdRcv(R, on);
+  [[a[0], a[1]], [a[2], a[3]]].forEach(function (q) { for (var k = 0; k <= 22; k++) R(35 + q[0] * k / 22, 3.4 + q[1] * k / 22 * 0.7 + 0.2, 1, 1, k > 20 ? "#e8ecf0" : c); }); // الهوائي: ذراعاه بحسب اتجاهه
 }
 lvPaintTV4 = (function (prev) { return function (o, g, rng) {
   if (!KO_ON) return prev(o, g, rng); var W = o.w * FR, D = o.d * FR, HH = o.H * FR, ch = 30, cy = HH + D - ch, C = FUC.lvTV;
@@ -43857,7 +43858,488 @@ koHook = (function (prev) { return function () { prev.apply(this, arguments); nv
 // ---- الحفظ: الألفة، والمقاطع المتقنة، وما دار من كلام اليوم ----
 var KV_SV = ["koRl", "koTk", "koPh", "koGs", "koFg", "koTp", "koHw", "koHwQ", "koHq", "koDq", "koLy", "koRm", "koHeard", "koHn", "plPr", "brwT", "musN", "koSv", "koB", "koTv", "koCk"]; // الحفظ الأصلي يعيد الأرقام المعرّفة سلفًا فقط، وهذه كانت تضيع عند الفتح
 fuLoad = (function (prev) { return function (d) { KV_PR = null; var r = prev.apply(this, arguments), v = d && d.s || {}; if (d) { KV_SV.forEach(function (k) { if (v[k] != null) FUS[k] = JSON.parse(JSON.stringify(v[k])); else delete FUS[k]; }); FUS.mus = 0; } return r; }; })(fuLoad);
-// @@V110_END`;
+// @@V110_END
+// @@V111_BEGIN
+// ======================================================================
+// ---------- v111: ماء عائلة كوفاك من مصدره إلى حنفياتهم ----------
+//   خط المبنى (بعد محبس المخزن) ← صمام الشقة ← العدّاد الفرعي ← الماطور ذو السير ← أنبوب صاعد ← خزان فولاذي أزرق على برج حديد في الزقاق الجنوبي
+//   الخزان ← أنبوب نازل ← صمام البيت (أزرق) وصمام السخّان (برتقالي) ← الجدار ← حمّام الشقة ومطبخها. الخزان فوق مستوى الشقة، فالماء ينزل إليها بثقله وحده.
+// ======================================================================
+var KW_CAP = 500, KW_QP = 18, KW_TX = 22, KW_TY = 189, KW_PX = 50, KW_PY = 188.4, KW_MX = 60.5, KW_WY = 180.2, KW_DX = 113;
+var KW_FR = [0, 0.35, 0.7, 0.9, 1]; // ما يمرّ من صمام البوابة بعد كل لفّة
+var KW_VS = { vM: { n: "صمام الشقة الرئيسي", x: 68, h: 6, c: "#d8322a", w: "بين خط المبنى والعدّاد الفرعي" }, vO: { n: "صمام البيت", x: 14.5, h: 9.5, c: "#2f7ae0", w: "على الماء البارد النازل إلى الشقة" }, vH: { n: "صمام السخّان", x: 29.5, h: 9.5, c: "#f08a24", w: "على الماء الذاهب إلى سخّان الحمّام" } };
+function KW() { var w = KO_ON ? WT : KO_ALT.wt; if (w.sw == null) kwInit(w); return w; }
+function kwInit(w) { w.sw = 0; w.tank = Math.min(w.tank == null ? 410 : w.tank, 410); w.vM = 4; w.vO = w.vO === 0 ? 0 : 4; w.vH = w.vH === 0 ? 0 : 4; w.pB = 0; w.pH = 0; w.fam = 0; w.offAt = 0; w.wait = 0; w.job = null; w.repAt = 0; w.belt = 0.2; w.wet = 0; w.ov = 0; w.ice = 0; }
+function kwOut() { var b = BID.g1; return tempOut(b.x + 30, b.y + 195); }
+function kwFrz() { return KW().ice >= 1; }
+function kwDry() { var w = KW(); return kwFrz() ? "الماء متجمّد في أنابيب الزقاق" : !SJ.w.vM ? "المحبس الرئيسي للمبنى في المخزن مغلق" : !w.vM ? "صمام الشقة الرئيسي مغلق" : ""; }
+function kwPow() { return hxOn("kf_wpump"); }
+function kwRun() { var w = KW(); return !!w.sw && !w.pB && kwPow(); }
+function kwFlow() { var w = KW(); return kwRun() && !kwDry() ? KW_QP * KW_FR[w.vM] * (w.belt >= 1 ? 0.45 : 1) : 0; }
+
+// ------------------------- 1) الكهرباء: قاطع في لوحة الشقة ← ماسورة على الجدار ← صندوق الزرين ← الماطور -------------------------
+hxBrk("kf_c_pm", "g1f", "ماطور الماء", 10); koNode("kn_pm", "kf_c_pm", null, 57, 180, 2.5);
+hxDev("kf_wpump", { n: "ماطور الماء (كوفاك)", b: "g1", f: 0, hard: "kn_pm", w: function (V) { var w = KW(); return w.sw && !w.pB ? (kwDry() ? 460 : 370) * Math.pow(V / 230, 2) : 0; } });
+KO_X.wpump = "kf_wpump"; koHxDef(); HX_DEF.brk.kf_c_pm = [1, 0, 0, ""];
+
+// ------------------------- 2) الماء: لا مصدر للشقة إلا خزانها -------------------------
+koDry = function () { return ""; };
+koWtSync = function () { KO_WB = WT.tank; };
+wtFrozen = (function (prev) { return function () { return prev.apply(this, arguments); }; })(wtFrozen);
+wtTankGoal = (function (prev) { return function () { return KO_ON ? kwOut() * 0.9 + 1.4 + wtSun() * 0.8 : prev(); }; })(wtTankGoal);
+wtWhyNone = (function (prev) { return function () {
+  if (!KO_ON) return prev(); if (kwFrz()) return "أنابيب الزقاق متجمّدة"; if (WT.tank <= 0.2) return "الخزان الأزرق في الزقاق فارغ"; if (!WT.vO && !WT.vH) return "صمام البيت وصمام السخّان تحت الخزان مغلقان"; return !WT.vO ? "صمام البيت الأزرق تحت الخزان مغلق" : FUS.whVal ? "محبس السخّان في الحمّام مغلق" : "صمام السخّان البرتقالي تحت الخزان مغلق";
+}; })(wtWhyNone);
+wtShFlow = (function (prev) { return function () { var f = prev.apply(this, arguments); if (KO_ON) { f.c *= KW_FR[WT.vO] == null ? 1 : KW_FR[WT.vO]; f.h *= KW_FR[WT.vH] == null ? 1 : KW_FR[WT.vH]; } return f; }; })(wtShFlow);
+function kwSay(t) { var b = BID.g1; if (koIn() || !bAt(player.x, player.y) && Math.hypot(player.x - b.x - 40, player.y - b.y - 190) < 70) log(t); }
+function kwNearOut() { var b = BID.g1; return !bAt(player.x, player.y) && Math.hypot(player.x - b.x - 40, player.y - b.y - 190) < 70; }
+wtStep = (function (prev) { return function (dm) {
+  if (!KO_ON) return prev(dm); var w = KW(), i0 = w.ice, wet = w.wet, ov = w.ov, ph = w.pH; prev(dm); w.ice = i0; w.wet = wet; w.ov = ov; w.pH = ph; kwStep(w, dm);
+}; })(wtStep);
+function kwStep(w, dm) {
+  var T = kwOut(), n; if (T < -3) w.ice = Math.min(1.5, w.ice + (-3 - T) * dm / 2000); else if (T > -1) w.ice = Math.max(0, w.ice - (T + 2) * dm / 600); // أنابيب مكشوفة في زقاق ظليل: تتجمّد أسرع
+  if (i1(w, "icd", w.ice >= 1)) kwSay("تجمّد الماء في أنابيب الزقاق. لن ينزل إلى الشقة شيء حتى يدفأ الجو.");
+  n = ["L", "E", "D"].filter(function (k) { var e = typeof KV_P != "undefined" && koWho(KV_P[k].n); return e && koHome(e) && !e.asleep; }).length; if (n && wtCold()) wtDraw(n * 0.13 * dm, false); // أيدٍ وأكواب ومرحاض لا يفتحها ستيفن
+  if (kwRun()) {
+    var q = kwFlow() * dm; w.belt = Math.min(1.4, w.belt + dm / 9000); // السير يرتخي بعد نحو مئة وخمسين ساعة عمل
+    if (q > 0) { sjUse(q); KO_WM += q / 1000; w.tank += q; w.pH = Math.max(0, w.pH - dm / 10); if (w.tank > KW_CAP) { var o = w.tank - KW_CAP; w.tank = KW_CAP; if (!w.ov) kwSay("خرير في الزقاق: الماء يسيل من فائض الخزان الأزرق."); w.ov += o; w.wet = Math.min(1, w.wet + o / 130); } else w.ov = 0; }
+    else { var h0 = w.pH; w.pH = Math.min(1, w.pH + dm / 26); if (h0 < 0.4 && w.pH >= 0.4) kwSay("سير الماطور يزعق: يدور ولا ماء فيه."); if (h0 < 0.75 && w.pH >= 0.75) kwSay("رائحة مطاط محروق في الزقاق. أطفئ الماطور من الزر الأحمر."); if (w.pH >= 1) { w.pB = 1; w.sw = 0; w.fam = 0; HX.dirty = 1; fuSnd("spark"); kwSay("انقطع سير الماطور واحترقت جلدته، فسكت. يحتاج طقم إصلاح."); } }
+  } else { w.pH = Math.max(0, w.pH - dm / 30); w.ov = 0; }
+  if (!w.ov) w.wet = Math.max(0, w.wet - dm * (0.0022 + Math.max(0, T) * 0.0001));
+  kdStep(dm);
+  if (w.fam && w.sw && w.tank >= KW_CAP && !w.offAt) w.offAt = absMin() + (Math.abs(hs("of" + dayN)) % 4 == 0 ? 16 : 2); // أحيانًا ينشغلون حتى يفيض قليلًا
+}
+function i1(o, k, v) { var r = v && !o[k]; o[k] = v ? 1 : 0; return r; }
+// إن قُفز بالزمن ساعات: من شغّله من العائلة عاد وأطفأه في حينه
+koTick = (function (prev) { return function () { var a = FUS.koT, m = a < 0 ? 0 : absMin() - a, w = KW(); if (m > 25 && w.fam && w.sw && !kwDry()) { var need = Math.max(0, KW_CAP - w.tank) / Math.max(1, kwFlow()); if (m > need) { var q = KW_CAP - w.tank; w.sw = 0; w.fam = 0; w.offAt = 0; HX.dirty = 1; sjUse(q); KO_WM += q / 1000; w.tank = KW_CAP; } } prev(); }; })(koTick);
+
+// ------------------------- 3) الرسم: قلم بوحدات العالم، والمقياس يكبر في الصورة فتبقى القطعة هي نفسها -------------------------
+function kwPen(g, s, ox, oy) {
+  function R(x, y, w, h, c) { var a = Math.round(ox + x * s), b = Math.round(oy + y * s); fR(g, a, b, Math.max(1, Math.round(ox + (x + w) * s) - a), Math.max(1, Math.round(oy + (y + h) * s) - b), c); }
+  function L(x0, y0, x1, y1, w, c) { var n = Math.max(1, Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) * s)), z = Math.max(1, Math.round(w * s)); for (var i = 0; i <= n; i++) fR(g, Math.round(ox + (x0 + (x1 - x0) * i / n) * s - z / 2), Math.round(oy + (y0 + (y1 - y0) * i / n) * s - z / 2), z, z, c); }
+  return { g: g, s: s, f: 1 / s, R: R, L: L, E: function (x, y, a, b, c) { fEl(g, ox + x * s, oy + y * s, a * s, b * s, c); }, O: function (x, y, r, w, c, a0, a1) { a0 = a0 || 0; a1 = a1 == null ? 6.284 : a1; var n = Math.ceil(r * s * 7), z = Math.max(1, Math.round(w * s)); for (var i = 0; i <= n; i++) { var a = a0 + (a1 - a0) * i / n; fR(g, Math.round(ox + (x + Math.cos(a) * r) * s - z / 2), Math.round(oy + (y + Math.sin(a) * r) * s - z / 2), z, z, c); } } };
+}
+function kwPipeH(P, x0, x1, y, c) { P.R(x0, y - 0.55, x1 - x0, 1.1, hdS(c, -0.45)); P.R(x0, y - 0.5, x1 - x0, 0.9, c); P.R(x0, y - 0.35, x1 - x0, 0.25, hdS(c, 0.45)); }
+function kwPipeV(P, x, y0, y1, c) { P.R(x - 0.55, y0, 1.1, y1 - y0, hdS(c, -0.45)); P.R(x - 0.5, y0, 0.9, y1 - y0, c); P.R(x - 0.35, y0, 0.25, y1 - y0, hdS(c, 0.45)); }
+function kwNut(P, x, y, r) { P.R(x - r, y - r, r * 2, r * 2, "#5e3f16"); P.R(x - r + 0.12, y - r + 0.12, r * 2 - 0.24, r * 2 - 0.24, "#c8963c"); P.R(x - r + 0.12, y - r + 0.12, r * 2 - 0.24, 0.3, "#f0cc70"); P.R(x - 0.12, y - r + 0.12, 0.2, r * 2 - 0.24, "#a8782a"); }
+function kwClamp(P, x, y) { P.R(x - 0.9, y - 0.35, 1.8, 0.7, "#2c3036"); P.R(x - 0.9, y - 0.35, 1.8, 0.2, "#6a727c"); }
+// صمام بعجلة: كلما فُتح طلع ساقه من العنق، فتُعرف حاله بالنظر
+function kwValve(P, x, y, c, pos, ang) {
+  var u = 2.5 + pos * 0.42, i, a; kwNut(P, x - 1.5, y, 0.85); kwNut(P, x + 1.5, y, 0.85); P.R(x - 1.1, y - 1.05, 2.2, 2.1, "#5e3f16"); P.R(x - 0.95, y - 0.95, 1.9, 1.9, "#c8963c"); P.R(x - 0.95, y - 0.95, 0.4, 1.9, "#f0cc70"); P.R(x - 0.6, y - 1.9, 1.2, 1.1, "#8a5f22"); P.R(x - 0.6, y - 1.9, 0.3, 1.1, "#d8a84c");
+  P.R(x - 0.22, y - u, 0.44, u - 1.6, "#b8c0c8"); P.R(x - 0.22, y - u, 0.15, u - 1.6, "#f2f6fa"); // الساق
+  var cy = y - u - 0.4; P.O(x, cy + 0.12, 1.75, 0.62, hdS(c, -0.55)); P.O(x, cy, 1.75, 0.48, c); P.O(x, cy - 0.05, 1.82, 0.16, hdS(c, 0.5), 3.4, 5.9); for (i = 0; i < 3; i++) { a = ang + i * 2.094; P.L(x, cy, x + Math.cos(a) * 1.6, cy + Math.sin(a) * 1.6, 0.36, hdS(c, i ? -0.12 : 0.16)); } P.E(x, cy, 0.5, 0.5, "#3a3e44"); P.E(x - 0.05, cy - 0.08, 0.28, 0.28, "#c8ced4");
+}
+var KW_PC = "#8d98a4"; // أنابيب مجلفنة
+function kwAng(k) { return (KW()[k] || 0) * 1.35 + (KW_AN[k] || 0); }
+var KW_AN = {};
+// الأنابيب على الجدار: الأصل (0، 180) وارتفاع كل شيء بالسالب
+function kwPipesP(P) {
+  var w = KW(), i; P.E(73, -6, 1.9, 1.9, "#3a2a22"); P.E(73, -6, 1.5, 1.5, "#6a727c"); for (i = 0; i < 6; i++) P.E(73 + Math.cos(i * 1.047) * 1.05, -6 + Math.sin(i * 1.047) * 1.05, 0.2, 0.2, "#2c3036"); // شفة خروج الخط من المخزن
+  kwPipeH(P, 53, 73, -6, KW_PC); [54.6, 64.6, 71].forEach(function (x) { kwClamp(P, x, -6); }); kwPipeV(P, 53, -6.4, 0, KW_PC); kwNut(P, 53, -6, 0.95);
+  kwPipeV(P, 39.6, -47.4, 0, KW_PC); [-12, -28, -42].forEach(function (y) { kwClamp(P, 39.6, y); }); kwPipeH(P, 36, 40, -47, KW_PC); kwNut(P, 39.6, -47, 0.95); // الصاعد إلى فوّهة الخزان
+  kwPipeV(P, 22, -26, -10, KW_PC); kwPipeH(P, 11, 33, -9.5, KW_PC); kwNut(P, 22, -9.5, 1.1); kwPipeV(P, 11, -25, -9, "#4f7fc0"); kwPipeV(P, 33, -25, -9, "#c8803c"); kwNut(P, 11, -9.5, 0.95); kwNut(P, 33, -9.5, 0.95); [[11, -17], [33, -17]].forEach(function (q) { kwClamp(P, q[0], q[1]); });
+  [[11, "#2f7ae0"], [33, "#f08a24"]].forEach(function (q) { P.E(q[0], -25, 1.5, 1.5, "#3a2a22"); P.E(q[0], -25, 1.1, 1.1, q[1]); P.E(q[0] - 0.2, -25.3, 0.4, 0.4, hdS(q[1], 0.5)); }); // دخولهما الجدار إلى الشقة
+  P.R(56.7, -27, 0.7, 9.4, "#22262c"); P.R(56.7, -27, 0.2, 9.4, "#5a626c"); kwClamp(P, 57, -23); P.R(55.9, -28, 2.3, 1.4, "#3a4048"); P.R(55.9, -28, 2.3, 0.3, "#7a848e"); P.L(57, -11.2, 56, -8.4, 0.35, "#16181c"); P.L(56, -8.4, 48, -2, 0.35, "#16181c"); // ماسورة الكهرباء والسلك إلى الماطور
+  if (w.ice > 0.5) for (i = 0; i < 7; i++) P.R(12 + i * 3.1, -9, 0.35, 0.9 + (i % 3) * 0.6, "#dff2ff");
+  ["vM", "vO", "vH"].forEach(function (k) { var v = KW_VS[k]; kwValve(P, v.x, -v.h, v.c, w[k], kwAng(k)); });
+}
+function kwMeterP(P, x, y, big) { // عدّاد نحاسي بغطاء مفصلي مرفوع
+  var i, m = Math.floor(KO_WM * 1000) % 100000, run = kwFlow() > 0; kwNut(P, x - 2.4, y, 0.85); kwNut(P, x + 2.4, y, 0.85); P.E(x, y + 0.2, 2.35, 2.2, "#4a3010"); P.E(x, y, 2.2, 2.05, "#b8842e"); P.E(x - 0.3, y - 0.4, 1.5, 1.3, "#d8a84c"); P.E(x, y - 0.1, 1.65, 1.5, "#5a4a30"); P.E(x, y - 0.1, 1.5, 1.35, "#f6f2e4");
+  P.R(x - 1.05, y - 0.75, 2.1, 0.62, "#16181c"); if (!big) for (i = 0; i < 5; i++) P.R(x - 0.92 + i * 0.4, y - 0.62, 0.22, 0.36, i > 2 ? "#ff6a5a" : "#f4f4f0"); var a = run ? performance.now() / 160 : m * 0.63; P.L(x, y + 0.55, x + Math.sin(a) * 0.55, y + 0.55 - Math.cos(a) * 0.5, 0.16, "#d8322a"); P.E(x, y + 0.55, 0.14, 0.14, "#1a1a1a");
+  P.R(x - 1.7, y - 3.7, 3.4, 1.7, "#4a3010"); P.R(x - 1.55, y - 3.6, 3.1, 1.5, "#c8963c"); P.R(x - 1.55, y - 3.6, 3.1, 0.3, "#f0cc70"); P.R(x - 0.3, y - 2.2, 0.6, 0.4, "#5e3f16"); return m;
+}
+// الخزان: أسطوانة فولاذ زرقاء مضطجعة على برج من الزوايا. مؤشره عوّامة بحبل: ينزل السهم على اللوح كلما ارتفع الماء
+function kwTankP(P) {
+  var w = KW(), r = mul(77), b = "#2563b8", i, y, H = 16, y0 = -46.6, x0 = -14, W = 28, f = P.f; P.E(1, 0.4, 17, 2.2, "rgba(10,20,8,0.3)");
+  [[-12.4, -3.4], [12.4, -3.4]].forEach(function (q) { P.R(q[0] - 0.7, -30, 1.4, 27, "#20262c"); P.R(q[0] - 0.5, -30, 0.4, 27, "#4a545e"); }); // الساقان الخلفيتان
+  P.L(-12.4, -28, 12.4, -5, 0.5, "#262c34"); P.L(12.4, -28, -12.4, -5, 0.5, "#30383f"); P.R(-1, -17.3, 2, 1.8, "#4a545e"); P.R(-1, -17.3, 2, 0.4, "#8a949e");
+  for (y = 0; y < H; y += f) { var t = y / H, k = Math.abs(t - 0.5) * 2, ins = 2.6 * (1 - Math.sqrt(Math.max(0, 1 - k * k))), sh = t < 0.12 ? 0.16 : t < 0.26 ? 0.42 - Math.abs(t - 0.2) * 2 : t < 0.55 ? 0.1 - (t - 0.26) * 0.5 : -0.06 - (t - 0.55) * 1.05; P.R(x0 + ins - f, y0 + y, W - ins * 2 + f * 2, f, "#0e2340"); P.R(x0 + ins, y0 + y, W - ins * 2, f, hdS(b, sh)); P.R(x0 + ins, y0 + y, 0.5, f, hdS(b, sh + 0.22)); P.R(x0 + W - ins - 0.8, y0 + y, 0.8, f, hdS(b, sh - 0.25)); }
+  [-10.4, 0, 10.4].forEach(function (x) { for (y = 0; y < H; y += f) { var t = y / H; P.R(x - 0.6, y0 + y, 1.2, f, hdS(b, (t < 0.3 ? 0.3 : -0.12 - t * 0.35))); P.R(x + 0.6, y0 + y, f, f, "#12305c"); } for (i = 0; i < 8; i++) { P.E(x, y0 + 1.1 + i * 1.95, 0.27, 0.27, "#0e2340"); P.E(x - 0.05, y0 + 1.03 + i * 1.95, 0.18, 0.18, "#a8c8f0"); } }); // أطواق ومسامير برشام
+  for (i = 0; i < 16; i++) { var rx = [-10.4, 0, 10.4][i % 3] + (r() - 0.5) * 2.4, ry = y0 + 5 + r() * 7, l = 0.8 + r() * 3; P.R(rx, ry, 0.22, l, "rgba(190,92,36,0.75)"); P.R(rx, ry, 0.22, 0.4, "#d8742c"); } P.R(4.4, y0 + 8.4, 3.6, 2.6, "#1d529c"); P.R(4.4, y0 + 8.4, 3.6, 0.25, "#5a94e0"); [[4.8, 8.9], [7.4, 8.9], [4.8, 10.4], [7.4, 10.4]].forEach(function (q) { P.R(q[0], y0 + q[1], 0.3, 0.3, "#0e2340"); }); // صدأ ورقعة قديمة
+  P.R(-7.6, y0 - 1.5, 5.2, 1.8, "#12305c"); P.R(-7.4, y0 - 1.4, 4.8, 1.4, "#3a7ad0"); P.R(-7.4, y0 - 1.4, 4.8, 0.35, "#9cc4f4"); P.R(-5.6, y0 - 2.1, 1.2, 0.7, "#2c3036"); // غطاء التنظيف
+  P.R(-14.6, -31.6, 29.2, 1.9, "#20262c"); P.R(-14.6, -31.6, 29.2, 0.4, "#6a7680"); [-9, 0, 9].forEach(function (x) { P.R(x - 1.6, -32.6, 3.2, 1.2, "#5a3a20"); P.R(x - 1.6, -32.6, 3.2, 0.3, "#a87444"); }); // عارضة وأخشاب إسناد
+  [-14, 14].forEach(function (x) { P.R(x - 0.9, -30, 1.8, 30, "#1a1f25"); P.R(x - 0.7, -30, 1.4, 30, "#46525e"); P.R(x - 0.7, -30, 0.35, 30, "#8a98a6"); for (i = 0; i < 5; i++) P.R(x - 0.1, -27 + i * 6, 0.3, 0.3, "#1a1f25"); P.R(x - 1.9, -1, 3.8, 1.3, "#8a8c88"); P.R(x - 1.9, -1, 3.8, 0.3, "#c4c6c0"); }); P.L(-14, -4, -9, -9, 0.45, "#30383f"); P.L(14, -4, 9, -9, 0.45, "#30383f");
+  P.R(-17.4, -43.6, 3.6, 1, "#5a646e"); P.R(-17.4, -43.6, 3.6, 0.3, "#a8b4c0"); P.R(-17.5, -43.6, 1, 41, "#5a646e"); P.R(-17.4, -43.6, 0.25, 41, "#a8b4c0"); P.R(-18.6, -3.4, 2.1, 1, "#5a646e"); // أنبوب الفائض إلى الأرض
+  // لوح المؤشر على الساق اليمنى
+  var bx = 11.6, by = -28.6, bh = 20, py = by + 1 + (bh - 2.6) * Math.min(1, w.tank / KW_CAP); P.R(bx, by, 4.8, bh, "#3a2a1a"); P.R(bx + 0.25, by + 0.25, 4.3, bh - 0.5, "#f4efe0"); P.R(bx + 0.25, by + 0.25, 4.3, 2.2, "#f4b8a8"); P.R(bx + 0.25, by + bh - 2.4, 4.3, 2.2, "#a8d0f4"); for (i = 0; i <= 10; i++) P.R(bx + 0.4, by + 1.5 + i * 1.74, i % 5 ? 1 : 2, 0.2, "#2a2a2e");
+  P.L(bx + 3.4, y0 - 0.6, bx + 3.4, py, 0.16, "#e8dcc0"); P.R(bx + 2.6, y0 - 1.5, 1.7, 1.5, "#20262c"); P.E(bx + 3.4, y0 - 0.8, 0.6, 0.6, "#a8b4c0"); P.R(bx + 1.8, py - 0.1, 2.9, 0.9, "#7a1410"); P.R(bx + 1.9, py, 2.7, 0.6, "#e8362a"); P.R(bx + 1.2, py + 0.2, 0.8, 0.3, "#e8362a"); P.R(bx + 1.9, py, 2.7, 0.18, "#ff9a8a");
+  if (w.ice > 0.5) for (i = 0; i < 6; i++) P.R(-12 + i * 4.4, -29.7, 0.4, 1 + (i % 3) * 0.9, "#dff2ff");
+}
+// الماطور: محرّك أحمر يدير دولاب المضخة الأخضر بسير جلد
+function kwPumpP(P, ro) {
+  var w = KW(), i, a, c = w.pB ? "#5a3a34" : "#d8452a", gr = "#2f7a48"; P.E(0.4, 0.4, 8, 1.5, "rgba(10,20,8,0.3)"); P.R(-7.2, -1.4, 14.6, 1.7, "#75776f"); P.R(-7.2, -1.4, 14.6, 0.45, "#c0c2b8"); P.R(-6.6, -2, 13.2, 0.7, "#3a2a1a"); P.R(-6.6, -2, 13.2, 0.2, "#8a6038"); // قاعدة خرسانة وسكّة خشب
+  P.R(-6.6, -6.6, 5.6, 4.7, hdS(c, -0.6)); for (i = 0; i < 4.4; i += P.f) { var t = i / 4.4; P.R(-6.4, -6.5 + i, 5.2, P.f, hdS(c, t < 0.25 ? 0.32 : t < 0.55 ? 0.05 : -0.1 - (t - 0.55) * 0.8)); } for (i = 0; i < 6; i++) P.R(-6 + i * 0.75, -6.3, 0.22, 4, hdS(c, -0.4)); P.R(-7, -5.6, 0.6, 2.8, "#3a3e44"); P.R(-5, -7.5, 2.4, 1.1, "#3a3e44"); P.R(-5, -7.5, 2.4, 0.3, "#8a949e"); // المحرّك وعلبة توصيله
+  P.R(1, -8, 4.8, 6, hdS(gr, -0.6)); P.R(1.2, -7.8, 4.4, 5.6, gr); P.R(1.2, -7.8, 0.6, 5.6, hdS(gr, 0.4)); P.R(1.2, -7.8, 4.4, 0.5, hdS(gr, 0.5)); P.R(2.2, -9.4, 2.4, 1.6, "#5e3f16"); P.R(2.35, -9.3, 2.1, 1.3, "#c8963c"); P.R(5.4, -4.6, 1.8, 1.4, "#c8963c"); P.R(5.4, -4.6, 1.8, 0.3, "#f0cc70"); // جسم المضخة ورأسها النحاسي
+  var cx = 3.2, cy = -4.7, sl = w.belt >= 1 ? 0.7 : 0; P.O(cx, cy, 2.75, 0.75, "#12301c"); P.O(cx, cy, 2.7, 0.5, hdS(gr, 0.22)); P.O(cx, cy, 2.95, 0.15, hdS(gr, 0.7), 3.3, 5.6); for (i = 0; i < 5; i++) { a = ro + i * 1.2566; P.L(cx, cy, cx + Math.cos(a) * 2.5, cy + Math.sin(a) * 2.5, 0.42, hdS(gr, i ? 0.08 : 0.45)); } P.E(cx, cy, 0.75, 0.75, "#2c3036"); P.E(cx - 0.1, cy - 0.1, 0.4, 0.4, "#c8ced4"); // الدولاب
+  P.E(-1.2, -4.3, 1, 1, "#2c3036"); P.E(-1.25, -4.4, 0.65, 0.65, "#8a949e"); if (!w.pB) { P.L(-1.2, -5.3, cx - 0.2, cy - 3, 0.42, "#6a4020"); P.L(-1.2, -5.4, cx - 0.2, cy - 3.1, 0.14, "#c08a54"); P.L(-1.2, -3.3, cx - 1, -2.7 + sl, 0.42, "#4e2e16"); P.L(cx - 1, -2.7 + sl, cx, cy + 3, 0.42, "#4e2e16"); } else { P.L(-1, -2.2, 3.4, -1.7, 0.42, "#2a1a10"); P.L(3.4, -1.7, 4.6, -2.4, 0.42, "#2a1a10"); } // السير، أو بقاياه
+  kwPipeH(P, -10.4, -6, -1.2, KW_PC); if (w.pH > 0.3 && !w.pB) P.R(-6.4, -6.5, 5.2, 4.4, "rgba(255,190,60," + ((w.pH - 0.25) * 0.5).toFixed(2) + ")");
+}
+function kwBoxP(P, x, y) { // صندوق الزرين: أخضر يشغّل وأحمر يوقف، وفوقهما مصباح
+  var w = KW(), on = kwPow(), run = kwRun(); P.R(x - 2.3, y - 6.4, 4.6, 6.6, "#1c2026"); P.R(x - 2.1, y - 6.2, 4.2, 6.2, "#d8c890"); P.R(x - 2.1, y - 6.2, 4.2, 0.35, "#fbf2cc"); P.R(x + 1.8, y - 6.2, 0.3, 6.2, "#a08c50"); P.E(x, y - 5.3, 0.45, 0.45, "#2a2a2e"); P.E(x, y - 5.3, 0.32, 0.32, !on ? "#4a3a34" : run ? "#6aff8a" : "#ffb03a");
+  P.E(x, y - 3.5, 1.15, 1.15, "#1c2026"); P.E(x, y - 3.5 + (w.sw ? 0.1 : 0), 0.95, 0.95, w.sw ? "#1f7a3c" : "#2fb85a"); P.E(x - 0.2, y - 3.8, 0.35, 0.3, "#b8f4c8"); P.E(x, y - 1.3, 1.15, 1.15, "#1c2026"); P.E(x, y - 1.3 + (w.sw ? 0 : 0.1), 0.95, 0.95, w.sw ? "#f03a2e" : "#a8241c"); P.E(x - 0.2, y - 1.6, 0.35, 0.3, "#ffc0b4");
+}
+
+// ------------------------- 4) القطع في العالم -------------------------
+var KW_SP = {}, KW_S = 8;
+function kwSpr(id, key, w, h, ox, oy, paint) { var q = KW_SP[id] || (KW_SP[id] = {}); if (q[key]) return q[key]; if (Object.keys(q).length > 9) q = KW_SP[id] = {}; var c = mk(w * KW_S, h * KW_S), g = c.getContext("2d"); paint(kwPen(g, KW_S, ox * KW_S, oy * KW_S)); c._o = [ox, oy, w, h]; return (q[key] = c); }
+function kwPut(c, x, y) { var o = c._o, sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false; ctx.drawImage(c, x - o[0], y - o[1], o[2], o[3]); ctx.imageSmoothingEnabled = sm; }
+function kwHide() { var b = BID.g1; return !b || inView(b); } // من الداخل تُرفع الواجهة، فلا يُرسم ما عُلّق عليها
+FU_DL = (function (prev) { return function (dl) {
+  if (prev) prev(dl); if (!KO_READY || kwHide()) return; var b = BID.g1, s = scale(); if (Math.abs(b.x + 60 - cam.x) > VW / 2 / s + 80 || Math.abs(b.y + 165 - cam.y) > VH / 2 / s + 60) return;
+  dl.push({ y: b.y + 180.4, u: { kw: "wall" } }, { y: b.y + KW_TY, u: { kw: "tank" } }, { y: b.y + KW_PY, u: { kw: "pump" } }, { y: b.y + 183, u: { kw: "dish" } });
+}; })(FU_DL);
+FU_DRAW = (function (prev) { return function (o) {
+  if (!o || !o.kw) return prev.apply(this, arguments); var b = BID.g1, w = KW(), ga = ctx.globalAlpha, al = SEE_F["xbg1"] == null ? 1 : SEE_F["xbg1"], X = b.x, Y = b.y, i, t; ctx.globalAlpha = ga * al;
+  if (o.kw == "wall") {
+    kwPut(kwSpr("wall", [w.vM, w.vO, w.vH, w.ice > 0.5 ? 1 : 0].join() + JSON.stringify(KW_AN), 78, 52, 2, 50, kwPipesP), X, Y + 180); kwPut(kwSpr("met", kwFlow() > 0 ? "r" + Math.floor(performance.now() / 130) % 8 : Math.floor(KO_WM * 1000), 8, 9, 4, 6, function (P) { kwMeterP(P, 0, 0); }), X + KW_MX, Y + 174);
+    kwPut(kwSpr("box", [w.sw, kwPow() ? 1 : 0, w.pB].join(), 6, 8, 3, 7, function (P) { kwBoxP(P, 0, 0); }), X + 57, Y + 169);
+  } else if (o.kw == "tank") {
+    if (w.wet > 0.03) { fEl(ctx, X + 6, Y + 192, 3 + 10 * w.wet, 1.4 + 3.6 * w.wet, "rgba(60,84,96," + (0.5 * w.wet) + ")"); fEl(ctx, X + 5, Y + 191.6, 2 + 7 * w.wet, 0.9 + 2.4 * w.wet, "rgba(130,182,216," + Math.min(0.75, w.wet + 0.15) + ")"); }
+    kwPut(kwSpr("tank", Math.round(w.tank / KW_CAP * 140) + (w.ice > 0.5 ? "i" : ""), 40, 54, 20, 50, kwTankP), X + KW_TX, Y + KW_TY);
+    if (w.ov > 0) { t = performance.now() / 70; for (i = 0; i < 6; i++) wtR(X + 4 + (i % 2) * 0.5, Y + KW_TY - 2.6 + ((t + i * 0.7) % 4), 0.5, 1, i % 3 ? "#a8d8f8" : "#e4f6ff"); }
+  } else if (o.kw == "pump") {
+    var run = kwRun(), dry = !!kwDry(), j = run ? Math.sin(performance.now() / (dry ? 20 : 38)) * (dry ? 0.28 : 0.09) : 0, fr = run ? Math.floor(performance.now() / (dry ? 26 : 45)) % 8 : 0;
+    kwPut(kwSpr("pump", [fr, w.pB, Math.round(w.pH * 6), w.belt >= 1 ? 1 : 0].join(), 20, 13, 11, 11, function (P) { kwPumpP(P, fr * 0.157); }), X + KW_PX + j, Y + KW_PY);
+    if (w.pH > 0.7) { t = performance.now() / 260; for (i = 0; i < 3; i++) { var h = (t + i * 1.7) % 6; wtR(X + KW_PX - 3 + i * 1.6 + Math.sin(h * 2) * 0.5, Y + KW_PY - 8 - h, 0.7, 0.7, "rgba(90,84,80," + (0.65 - h * 0.1).toFixed(2) + ")"); } }
+  } else kdDraw(o, X, Y);
+  ctx.globalAlpha = ga;
+}; })(FU_DRAW);
+propBlock = (function (prev) { return function (x, y) { var r = prev(x, y), b = BID.g1, lx, ly; if (r || !b) return r; lx = x - b.x; ly = y - b.y; return ly > 180 && (ly < 189.4 && (lx > 5 && lx < 38 || lx > 42 && lx < 58) || ly < 184 && lx > KW_DX - 2 && lx < KW_DX + 2) ? { kw: 1 } : null; }; })(propBlock);
+(function () { var b = BID.g1, c = Math.floor(b.x / CS), r = Math.floor((b.y + 185) / CS); [0, 1, 2, 3, 4, 5, 11].forEach(function (i) { PBLK[ix(c + i, r)] = 1; }); OBJS.forEach(function (o) { if (!o.it || o.b || o.x < b.x - 2 || o.x > b.x + 62 || o.y < b.y + 180 || o.y > b.y + 197) return; if (/^flw/.test(o.it.id)) o.y = b.y + 206; }); })();
+// صوت الماطور في الزقاق، ويُسمع خافتًا من الشقة
+var KW_SND = 0;
+update = (function (prev) { return function (dt) { prev(dt); if (frozen || !KO_READY) return; KW_SND -= dt; if (KW_SND > 0) return; KW_SND = 1.5; if (!SND.ctx || !SND.on || !kwRun()) return; var b = BID.g1, d = Math.hypot(player.x - b.x - 50, player.y - b.y - 188), dr = !!kwDry(), v = Math.max(0, 1 - d / 95) * (bAt(player.x, player.y) ? 0.3 : 1); if (v < 0.03) return; try { var t = SND.ctx.currentTime + 0.01; sTone(t, 0.75, dr ? 240 : 74, dr ? 268 : 78, 0.05 * v, "sawtooth", 0.05); for (var i = 0; i < 6; i++) sNoise(t + i * 0.24, 0.07, "lowpass", dr ? 1400 : 420, 0.8, 0.07 * v, 0.004); } catch (e) {} }; })(update);
+
+// ------------------------- 5) الصور: القطعة نفسها مكبّرة على جدار الطوب -------------------------
+function kwAt(x, d) { var b = BID.g1; return !!b && !bAt(player.x, player.y) && Math.hypot((player.x - b.x - x) * 0.9, player.y - b.y - 191) < (d || 15); }
+function kwBg(g, W, H, gd) { fR(g, 0, 0, W, H, "#a2482f"); var r = mul(5), y, x; for (y = 0; y < H; y += 9) { fR(g, 0, y, W, 2, "#c8b09a"); for (x = (y / 9 % 2 ? 0 : 11); x < W; x += 22) { fR(g, x, y, 2, 9, "#c8b09a"); fR(g, x + 2, y + 2, 20, 7, hdS("#a2482f", (r() - 0.5) * 0.26)); fR(g, x + 2, y + 2, 20, 1, "rgba(255,190,150,0.25)"); } } if (gd) { fR(g, 0, H - gd, W, gd, "#4f8a35"); for (x = 0; x < W; x += 3) fR(g, x, H - gd - (r() * 4 | 0), 2, 5, r() < 0.5 ? "#6aa848" : "#3f7429"); } }
+function kwPop(o) { wtPop(o); var d = document.getElementById("hxPic"); if (d) d.classList.remove("wtbot"); }
+function kwTankPic() {
+  kwPop({ W: 240, H: 324, near: function () { return kwAt(KW_TX, 26); }, paint: function (g) { kwBg(g, 240, 324, 22); var w = KW(), P = kwPen(g, 6, 126, 306); kwTankP(P); if (w.ov > 0) for (var i = 0; i < 12; i++) fR(g, 18 + (i % 2) * 3, 284 + ((performance.now() / 16 + i * 9) % 30), 2, 5, "#a8d8f8"); return []; },
+    text: function () { var w = KW(), L = Math.round(w.tank), T = Math.round(w.tT); return "خزان عائلة كوفاك: " + L + " لترًا من " + KW_CAP + "، وحرارة الماء " + T + "°. السهم الأحمر معلّق بعوّامة في الداخل: ينزل حين يمتلئ الخزان ويصعد حين يفرغ." + (w.ov > 0 ? " الفائض يسيل على الأرض والماطور ما زال يضخ!" : "") + (w.ice >= 1 ? " الأنابيب تحته متجمّدة." : ""); } });
+}
+function kwMeterPic() {
+  kwPop({ W: 200, H: 170, near: function () { return kwAt(KW_MX, 17); }, paint: function (g) { kwBg(g, 200, 170); var P = kwPen(g, 26, 100, 98), m; kwPipeH(P, -4, 4, 0, KW_PC); m = kwMeterP(P, 0, 0, 1); var s = ("00000" + m).slice(-5); for (var i = 0; i < 5; i++) { fR(g, 75 + i * 10, 80, 9, 13, i > 1 ? "#8a1c14" : "#26282c"); var D = PX_DIG[+s.charAt(i)]; for (var k = 0; k < 15; k++) if (D.charAt(k) == "1") fR(g, 77 + i * 10 + (k % 3) * 2, 82 + Math.floor(k / 3) * 2, 2, 2, "#ffffff"); } return []; },
+    text: function () { var q = kwFlow(); return "العدّاد الفرعي للشقة: " + KO_WM.toFixed(3) + " م³. الأرقام الحمراء لترات. " + (q > 0 ? "العقرب يدور: يمرّ الآن " + q.toFixed(1) + " لترًا في الدقيقة إلى الخزان." : "العقرب ساكن."); } });
+}
+function kwValTurn(k, d) {
+  var w = KW(), v = KW_VS[k], a = w[k], b = Math.max(0, Math.min(4, a + d)); if (a == b) { fuSnd("click"); log(b ? "بلغت العجلة آخرها: الصمام مفتوح كله." : "العجلة لا تدور أكثر: الصمام مغلق بإحكام."); return; }
+  w[k] = b; plAdvance(0.05); fuSnd("click"); HX.dirty = 1; var n = 0, iv = setInterval(function () { KW_AN[k] = -d * 1.35 * (1 - ++n / 7); if (n >= 7) { clearInterval(iv); KW_AN = {}; } if (HXP) hxPicDraw(); }, 35); koDo(1, wtNoWaterFx);
+  if (!b) log("أغلق ستيفن " + v.n + " حتى آخره."); else if (!a) log("لفّ ستيفن عجلة " + v.n + " لفّة، فبدأ الماء يمرّ."); else if (b == 4) log("فتح ستيفن " + v.n + " كله.");
+}
+function kwValPic(k) {
+  var v = KW_VS[k]; kwPop({ W: 220, H: 190, near: function () { return kwAt(v.x, 16); }, paint: function (g) { kwBg(g, 220, 190); var P = kwPen(g, 20, 110, 150); kwPipeH(P, -6, 6, 0, KW_PC); kwValve(P, 0, 0, v.c, KW()[k], kwAng(k)); var i, x; for (i = 0; i < 4; i++) fR(g, 88 + i * 12, 178, 9, 6, i < KW()[k] ? v.c : "#5a2a1c"); [[32, -1], [188, 1]].forEach(function (q) { var c = q[1] > 0 ? "#2f8a48" : "#c8322a", z = q[1], r = 11, e; x = q[0]; fEl(g, x, 57, 21, 21, "#2c1a12"); fEl(g, x, 56, 19, 19, "#f4e8cc"); for (e = 0; e < 70; e++) { var t = -2.9 + e / 70 * 3.7; fR(g, x + Math.cos(t) * r * z - 1, 56 + Math.sin(t) * r - 1, 3, 3, c); } for (e = 0; e < 7; e++) fR(g, x + r * z - 6 + e, 63 + e, 13 - e * 2, 1, c); }); return [[110, 0, 110, 190, "o"], [0, 0, 110, 190, "c"]]; },
+    tap: function (a) { kwValTurn(k, a == "o" ? 1 : -1); }, text: function () { var p = KW()[k]; return v.n + ": " + ["مغلق، والساق غاطسة في العنق", "مفتوح لفّة واحدة، والماء يمرّ خيطًا", "مفتوح لفّتين", "مفتوح ثلاث لفّات", "مفتوح كله، والساق طالعة"][p] + ". " + v.w + ". المس يمين العجلة لتفتح لفّة، ويسارها لتغلق لفّة."; } });
+}
+function kwSwitch(on) {
+  var w = KW(); if (!!w.sw == !!on) { fuSnd("click"); return; } w.sw = on ? 1 : 0; w.fam = 0; w.offAt = 0; w.job = null; HX.dirty = 1; koDo(0, function () { hxSolve(0); }); fuSnd("thunk"); plAdvance(0.05);
+  if (!on) { log("ضغط ستيفن الزر الأحمر، فتباطأ الدولاب حتى وقف."); return; } log(w.pB ? "ضغط ستيفن الزر الأخضر. طنّ المحرّك ولم يتحرك الدولاب: السير مقطوع." : !kwPow() ? "ضغط ستيفن الزر الأخضر ولم يحدث شيء: " + koDo(1, hxWhy, null, ["wpump"]) + "." : kwDry() ? "دار الماطور بزعيق حادّ: لا ماء يصله. " + kwDry() + "." : "دار الدولاب الأخضر وبدأ الماء يصعد إلى الخزان."); if (w.pB) w.sw = 0;
+}
+function kwPumpPic() {
+  kwPop({ W: 260, H: 190, near: function () { return kwAt(54, 17); }, paint: function (g) { kwBg(g, 260, 190, 26); var P = kwPen(g, 13, 98, 174), Q = kwPen(g, 16, 222, 116); P.L(9.5, -7, 6.5, -1.4, 0.35, "#16181c"); P.L(6.5, -1.4, -5, -1, 0.35, "#16181c"); Q.R(-0.35, -9, 0.7, 3, "#22262c"); kwPumpP(P, kwRun() ? performance.now() / 90 : 0.3); kwBoxP(Q, 0, 0); return [[198, 42, 48, 38, "on"], [198, 80, 48, 38, "off"]]; },
+    tap: function (a) { kwSwitch(a == "on"); }, btns: function () { return KW().pB || KW().belt >= 1 ? [[KW().pB ? "أصلح الماطور" : "بدّل السير المرتخي", kwRepair]] : []; },
+    text: function () { var w = KW(); return "ماطور بسير جلد (370 واطًا): " + (w.pB ? "معطوب. السير مقطوع والجلدة محترقة." : kwRun() ? (kwDry() ? "يدور بلا ماء وجسمه يسخن! " + kwDry() + "." : "يضخ " + kwFlow().toFixed(1) + " لترًا في الدقيقة.") + (w.belt >= 1 ? " السير مرتخٍ وينزلق على الدولاب." : "") : w.sw ? "الزر مضغوط ولا كهرباء تصله: " + koDo(1, hxWhy, null, ["wpump"]) + "." : "متوقف.") + " المس الزر الأخضر ليدور، والأحمر ليقف."; } });
+  if (HXP) { clearInterval(HXP.t); HXP.t = setInterval(function () { if (!HXP || !document.getElementById("hxPic") || !HXP.o.near()) { hxPicClose(); return; } hxPicDraw(); }, 60); }
+}
+function kwRepair() {
+  var w = KW(); if (w.sw) { log("أوقف الماطور من الزر الأحمر أولًا. لا تقترب من سير قد يدور."); return; } var h = wtKitHand(); if (!h) { log("يحتاج طقم إصلاح الماطور في يدك (جلدة وسير وكباس). يبيعه ديميتري في «سلة الجيران»."); return; }
+  var id = PS.hands[h].id; PS.hands[h] = null; if (FUDYN[id]) fuDynKill(id); else FUGONE[id] = 1; plAdvance(25); w.pB = 0; w.pH = 0; w.belt = 0; w.repAt = 0; plHudT = 0; fuSnd("click"); log("بدّل ستيفن الجلدة ومدّ سيرًا جديدًا حول الدولاب، ثم أداره بيده دورة كاملة: يدور بخفّة."); if (typeof kvRel == "function") { kvRel("D", 4); }
+}
+
+// ------------------------- 6) اللمس والأزرار -------------------------
+var KW_SPOTS = [["vO", 14.5, 3, 7, 17, function () { kwValPic("vO"); }, "صمام البيت الأزرق"], ["vH", 29.5, 3, 7, 17, function () { kwValPic("vH"); }, "صمام السخّان البرتقالي"], ["met", KW_MX, 3.2, 3, 11, kwMeterPic, "اقرأ عدّاد الشقة"], ["vM", 68, 3, 3, 14, function () { kwValPic("vM"); }, "صمام الشقة الرئيسي"], ["pump", 51, 9, -9, 21, kwPumpPic, "الماطور وزرّاه"], ["tank", KW_TX, 17, -9, 50, kwTankPic, "الخزان الأزرق"], ["dish", KW_DX, 5, -4, 66, function () { kdPic(); }, "سارية الصحن وذراعها"]]; // [معرّف، x، نصف العرض، أسفل، أعلى (ارتفاع عن الجدار)]
+hitTest = (function (prev) { return function (x, y) {
+  var b = BID.g1; if (b && KO_READY && !bAt(player.x, player.y) && !kwHide()) for (var i = 0; i < KW_SPOTS.length; i++) { var s = KW_SPOTS[i], lx = x - b.x - s[1], h = b.y + 180 - y; if (lx > -s[2] && lx < s[2] && h > s[3] && h < s[4]) { if (!kwAt(s[1], s[0] == "tank" ? 24 : 16)) return { t: s[6], l: ["بعيد. اقترب منه بستيفن."], x: b.x + s[1], y: b.y + 180 - s[4] + 2, r: 4 }; s[5](); return null; } }
+  return prev(x, y);
+}; })(hitTest);
+plActions = (function (prev) { return function () { var a = prev.apply(this, arguments); if (!KO_READY || bAt(player.x, player.y)) return a; KW_SPOTS.forEach(function (s) { if (kwAt(s[1], s[0] == "tank" ? 17 : 8)) a.push([s[6], s[5], false, "light"]); }); return a; }; })(plActions);
+
+// ------------------------- 7) العائلة: من يلاحظ، ومن ينزل إلى الزقاق -------------------------
+//   حين يهبط الماء ينزل لوكا أو أمه، فيفتح ما وجده مغلقًا ويضغط الزر الأخضر، ثم يعود ليطفئه. وديميتري يصلح ما احترق.
+KO_JP.pmp = { out: [57, 195], dir: "N", on: kwFamDo }; KO_JP.dsh = { out: [113, 195], dir: "N", on: kwFamDo };
+function kwWay(e, q) { // مسار من أي مكان إلى نقطة في الزقاق
+  var pts = [], cb = bAt(e.x, e.y), cx = e.x, cy = e.y, gc = Math.floor(q.x / CS), gr = Math.floor(q.y / CS); if (cb) { if (e.floor >= cb.fl) e.floor = 0; var lc = bhLoc(cb, e), m = bhDoorFrom(cb, gc, gr), fv = FV[cb.face]; if (!bhWalkIn(cb, e.floor, lc.x, lc.y, 0, m.x, m.y, pts)) return null; cx = bhWx(cb, m.x + fv[0]); cy = bhWy(cb, m.y + fv[1]); pts.push({ x: cx, y: cy, f: 0 }); }
+  if (!bhOutLeg(cx, cy, gc, gr, pts)) return null; pts.push({ x: q.x, y: q.y, f: 0 }); return pts;
+}
+koAct = (function (prev) { return function (e, k, skip) {
+  var P = KO_JP[k]; if (!P.out) return prev(e, k, skip); if (e.koJ != k) { koEnd(e); e.koJ = k; } var b = BID.g1, q = { x: b.x + P.out[0], y: b.y + P.out[1], f: 0 }; if (e.koAt) return;
+  if (skip) wtPlace(e, q); else if (!wtAt(e, q)) { if (e.path && e.wtGo == k) return; var pts = kwWay(e, q); e.wtGo = k; if (pts) { e.path = pts; return; } wtPlace(e, q); } e.path = null; e.dir = P.dir; e.lx = e.x; e.ly = e.y; e.koAt = 1; P.on(e, skip);
+}; })(koAct);
+function kwFamDo(e) {
+  var w = KW(), J = w.job, k = e.name == KO_L ? "L" : "E", c = [], now = absMin(); if (!J) return; J.done = now + 2;
+  if (J.k == "dish") { kdFix(k); return; }
+  if (J.k == "off") { w.sw = 0; w.fam = 0; w.offAt = 0; HX.dirty = 1; fuSnd("thunk"); kvSay(k, w.ov > 20 ? "فاض الخزان! نسيتُه. ها قد سكت." : "امتلأ. السهم في أسفل اللوح."); return; }
+  if (kwFrz()) { w.wait = now + 180; kvSay(k, "الأنابيب صلبة كالحجر. ننتظر الشمس."); return; }
+  if (!SJ.w.vM) { SJ.w.vM = 1; c.push("محبس المخزن"); } ["vM", "vO", "vH"].forEach(function (v) { if (w[v] < 2) { w[v] = 4; c.push(KW_VS[v].n); } });
+  if (w.tank > KW_CAP * 0.6) { w.wait = now + 60; kvSay(k, c.length ? "من أغلق " + c.join(" و") + "؟ فتحتُه." : "كل شيء مفتوح هنا، والخزان فيه ماء."); return; }
+  if (w.pB) { w.wait = now + 300; w.repAt = now + 240; kvSay(k, "انقطع سير الماطور. " + (k == "L" ? "أبي وحده يعرف كيف يصلحه." : "سأخبر ديميتري.")); return; }
+  var B = HX.brk.kf_c_pm; if (!B.on || B.tripped) { B.on = 1; B.tripped = 0; c.push("قاطع الماطور"); } w.sw = 1; HX.dirty = 1; koDo(0, function () { hxSolve(0); }); if (!kwPow()) { w.sw = 0; w.wait = now + 60; kvSay(k, "ضغطتُ الزر ولا كهرباء. ننتظر."); return; }
+  w.fam = 1; w.offAt = 0; fuSnd("thunk"); kvSay(k, (c.length ? "وجدتُ " + c.join(" و") + " مغلقًا، ففتحتُه. " : "") + (k == "L" ? "دار. نصف ساعة ويمتلئ." : "ها هو يدور. نصف ساعة ويعود الماء كاملًا."));
+}
+function kwFam(skip) {
+  var w = KW(), now = absMin(), t = koT(), J = w.job, dry = koDo(1, function () { return !wtCold(); }); if (J) { if (J.done && now >= J.done || now - J.t > 150 || now < J.t) w.job = null; return; }
+  if (w.pB && !w.repAt) w.repAt = now + 300; if (w.pB && w.repAt && now >= w.repAt && t > 480 && t < 1260 && !WT.route) { w.pB = 0; w.pH = 0; w.belt = 0; w.repAt = 0; w.wait = 0; if (kwNearOut() || koIn()) log("نزل ديميتري إلى الزقاق بعلبة أدواته، فمدّ سيرًا جديدًا وبدّل الجلدة."); }
+  var k = w.sw && w.fam ? (w.offAt && now >= w.offAt ? "off" : "") : !w.sw && !w.pB && now >= (w.wait || 0) && (w.tank < 110 || dry && t > 380) ? "on" : kdNeed(t) ? "dish" : ""; if (!k) return; if (t < 385 || t > 1335) { if (k == "off") { w.sw = 0; w.fam = 0; w.offAt = 0; HX.dirty = 1; } return; }
+  var who = ["L", "E"].filter(function (z) { var e = koWho(KV_P[z].n); return e && !e.away && !e.asleep && !e.chatting && e !== player && !(e.koFree && e.koFree > now) && !(z == "L" && (KV_BUSY || KV_PF)) && bAt(e.x, e.y) === BID.g1; })[0]; if (!who) return;
+  w.job = { who: who, k: k, t: now }; if (dry && kvHear().indexOf(who) >= 0) kvSay(who, who == "L" ? "لا ماء في الحنفية. سأنزل إلى الزقاق." : "شهقت الحنفية ولا ماء! أنزل لأرى الخزان.");
+}
+koElena = (function (prev) { return function (skip) { if (BID.g1 && typeof KV_P != "undefined") koDo(0, kwFam, null, [skip]); return prev.apply(this, arguments); }; })(koElena);
+koPlanL = (function (prev) { return function (t, sc) { var J = KW().job; return J && J.who == "L" ? (J.k == "dish" ? "dsh" : "pmp") : prev(t, sc); }; })(koPlanL);
+koPlanE = (function (prev) { return function (t) { var J = KW().job; return J && J.who == "E" ? (J.k == "dish" ? "dsh" : "pmp") : prev(t); }; })(koPlanE);
+// الحفظ القديم: كان ماء الشقة بلا خزان، فيبدأ خزانها شبه ممتلئ
+fuLoad = (function (prev) { return function (d) { var r = prev.apply(this, arguments); KW_SP = {}; if (d) { var w = KO_ALT.wt; if (w.sw == null || !(d.s && d.s.v111)) { w.sw = null; KW(); } w.job = null; HX.dirty = 1; } return r; }; })(fuLoad);
+// ======================================================================
+// ---------- v111: صحن عائلة كوفاك الفضائي ----------
+//   صحن شبكيّ برتقاليّ على سارية طويلة أمام جدار الزقاق ← سلك محوريّ يصعد إلى السقيفة ← المستقبِل فوق التلفاز ← التلفاز. وله مقبسه وزرّه ووصلته.
+//   الهوائي القديم يلتقط المحطات القريبة وحده، والصحن يضيف قنوات جهته. الثلج يعميه، والعاصفة تزيحه، والذراع عند اليد تديره.
+// ======================================================================
+FUS.kd_az = 3; FUS.kd_sn = 0; FUS.kd_sl = 0; FUS.kd_pr = 3; FUS.kf_rcv = 0; FUS.kf_cx = 1;
+var KD_AZN = ["الشمال", "الشمال الشرقي", "الشرق", "الجنوب الشرقي", "الجنوب", "الجنوب الغربي", "الغرب", "الشمال الغربي"];
+koOut("kf_o_lvR", "kn_lvSk", { n: "المقبس الصغير خلف التلفاز", slots: 1, hid: 1 });
+koDev("rcv", 0, { n: "مستقبِل الصحن (كوفاك)", at: function () { return [120, 10.6]; }, hAt: 1, cordLen: 2.6, home: ["kf_o_lvR", 0], w: function () { return FUS.kf_rcv ? 16 : 1.5; } }); koHxDef();
+function kdPow() { return hxOn("kf_rcv") && !!FUS.kf_rcv; }
+function kdQ() { var q = 96 - FUS.kd_sn * 120 - (wxIs("thunder") * 55 + wxIs("blizzard") * 70 + wxIs("hail") * 35 + wxIs("gale") * 12 + wxIs("drizzle") * 8 + wxIs("snow") * 22) - (FUS.kd_az % 2 ? 14 : 0) - (Math.abs(KD_TA) > 0.1 ? 60 : 0); return Math.max(0, Math.min(100, Math.round(q))); }
+function kdList() { var a = FUS.kd_az, A = V9_DIRM[Math.floor(a / 2)], B = V9_DIRM[Math.floor(((a + 1) % 8) / 2)]; return (a % 2 ? A.filter(function (c) { return B.indexOf(c) >= 0; }) : A).concat([11]); } // بين جهتين لا يصله إلا ما يشتركان فيه
+function kdSat(ch) { return kdPow() && !!FUS.kf_cx && kdQ() >= 30 && kdList().indexOf(ch) >= 0; }
+function kdTxt() { return !hxOn("kf_rcv") ? "المستقبِل بلا كهرباء" : !FUS.kf_rcv ? "المستقبِل مطفأ" : !FUS.kf_cx ? "سلك الصحن مفصول" : kdQ() < 30 ? "الصحن بلا إشارة" : "الصحن نحو " + KD_AZN[FUS.kd_az] + " " + kdQ() + "%"; }
+v9Avail = (function (prev) { return function (ch, id) { return KO_ON || id == "g1" ? V9_DIRM[v9Dir("g1")].indexOf(ch) >= 0 || kdSat(ch) : prev(ch, id); }; })(v9Avail);
+function kdFx() { V9_FBK = ""; V9_SPK = ""; koDo(1, function () { fuClearCache("lvTV"); }); }
+function kdStep(dm) {
+  var T = kwOut(), s = wxIs("snow") + wxIs("blizzard") * 1.8, q0 = kdQ() < 30; if (s > 0.2 && T < 3) FUS.kd_sn = Math.min(1, FUS.kd_sn + s * dm / 260); else if (T > -1) FUS.kd_sn = Math.max(0, FUS.kd_sn - (T + 1) * dm / 1500);
+  var w = Math.max(wxIs("gale"), wxIs("blizzard"), wxIs("thunder") * 0.7); if (w > 0.5 && !FUS.kd_sl && Math.random() < dm / 900) { FUS.kd_pr = FUS.kd_az; FUS.kd_sl = 1; FUS.kd_az = (FUS.kd_az + (Math.random() < 0.5 ? 1 : 7)) % 8; kdFx(); kwSay("صرّت سارية الصحن في الريح، ودار الصحن عن موضعه."); fuSnd("thunk"); }
+  if (q0 != kdQ() < 30) kdFx();
+}
+function kdNeed(t) { return t > 540 && t < 1140 && (FUS.kd_sl || FUS.kd_sn > 0.6) && !(wxIs("gale") > 0.3 || wxIs("blizzard") > 0.2 || wxIs("thunder") > 0.2 || wxIs("snow") > 0.4); }
+function kdFix(k) { var s = FUS.kd_sn > 0.3; if (FUS.kd_sl) { FUS.kd_az = FUS.kd_pr; FUS.kd_sl = 0; } if (s) FUS.kd_sn = 0.05; kdFx(); fuSnd("click"); kvSay(k, s ? "هززتُ السارية فسقط الثلج عن الصحن." : k == "L" ? "الريح أدارته. أعدتُه إلى مكانه، وعلّمتُ الذراع بطباشير." : "أعدتُ الصحن كما كان. كل عاصفة وله رأي."); }
+
+// ------------------------- الرسم: صحن شبكيّ يُحسب من جهته، فيُرى وجهه وظهره وجانبه -------------------------
+function kdDishP(P, cx, cy, R, az, sn) {
+  var A = az * Math.PI / 4, dx = Math.sin(A), dz = -Math.cos(A), up = 0.5, nl = Math.sqrt(1 + up * up), N = [dx / nl, up / nl, dz / nl], U = [dz, 0, -dx], V = [N[1] * U[2] - N[2] * U[1], N[2] * U[0] - N[0] * U[2], N[0] * U[1] - N[1] * U[0]], fr = N[2] > 0.05, L = [], st = 1 / (R * P.s) * 0.8, a, b, px = P.f;
+  if (V[1] < 0) V = V.map(function (q) { return -q; });
+  function at(u, v, d) { return [cx + R * (u * U[0] + v * V[0] + d * N[0]), cy - R * (u * U[1] + v * V[1] + d * N[1]), u * U[2] + v * V[2] + d * N[2]]; }
+  function bar(p, q, w, c) { P.L(p[0], p[1], q[0], q[1], w, c); }
+  var F = at(0, 0, 0.82), rim = [0, 1, 2].map(function (i) { var t = -1.57 + i * 2.094; return at(Math.cos(t) * 0.97, Math.sin(t) * 0.97, 0); });
+  function feed() { rim.forEach(function (q) { bar(q, F, 0.42, "#2c241e"); bar([q[0], q[1] - px], [F[0], F[1] - px], 0.16, "#9a8a7a"); }); P.E(F[0], F[1], 1.25, 1.1, "#5a4a30"); P.E(F[0], F[1], 1, 0.9, "#f2e2b0"); P.E(F[0] - 0.25, F[1] - 0.25, 0.4, 0.35, "#ffffff"); P.R(F[0] - 0.3, F[1] + 0.8, 0.6, 0.8, "#2a2a2e"); }
+  if (!fr) feed();
+  for (a = -1; a <= 1; a += st) for (b = -1; b <= 1; b += st) { var ro = Math.sqrt(a * a + b * b); if (ro > 1) continue; var q = at(a, b, (ro * ro - 1) * 0.3), th = Math.atan2(b, a), k = Math.abs(((th / 0.5236 + 60.5) % 1) - 0.5) * 0.5236 * ro, li = 0.1 + (fr ? -b * 0.12 + a * dx * 0.2 : -0.3 + b * 0.12), c = "#e07a34", m;
+    if (ro > 0.92) c = hdS("#ffb468", b > 0.1 ? 0.35 : -0.5); else if (k < 0.026 || Math.abs(ro - 0.36) < 0.026 || Math.abs(ro - 0.67) < 0.026) c = hdS("#8a3a14", li); else if (ro < 0.13) c = hdS("#5a3a2a", li); else { m = (a * 8 + 40) % 1 < 0.36 || (b * 8 + 40) % 1 < 0.36; c = m ? hdS("#f6a050", li + 0.06 - ro * 0.1) : hdS("#a8480e", li - 0.12); }
+    if (sn > 0.05 && fr && b < -0.85 + sn * 1.5 + Math.sin(a * 9) * 0.07 && ro < 0.95) c = hdS("#eef6ff", -0.12 + (a + 1) * 0.08); L.push([q[2], q[0], q[1], c]); }
+  L.sort(function (p, q) { return p[0] - q[0]; }); L.forEach(function (q) { P.R(q[1], q[2], px, px, q[3]); });
+  if (fr) feed(); else { P.R(cx - 1.4, cy - 1.8, 2.8, 3.8, "#2c3036"); P.R(cx - 1.4, cy - 1.8, 0.5, 3.8, "#7a848e"); P.R(cx - 0.4, cy - 0.6, 0.8, 0.8, "#c8ced4"); } if (sn > 0.25) { var tp = at(0, 1, 0); P.R(tp[0] - R * 0.5 * Math.abs(U[0]) - 0.5, tp[1] - 0.5, R * Math.abs(U[0]) + 1, 0.8, "#ffffff"); }
+}
+var KD_IV = 0, KD_TA = 0; // باقي الدورة أثناء تدوير الذراع
+function kdMastP(P, az, sn, cr) { // السارية من الأرض إلى فوق حافة السطح: مشبكان إلى الجدار، وصندوق تروس بذراع
+  var i; P.E(0, 0.2, 3.4, 1, "rgba(10,20,8,0.35)"); P.R(-2.4, -1.4, 4.8, 1.8, "#75776f"); P.R(-2.4, -1.4, 4.8, 0.4, "#c0c2b8"); P.R(-0.8, -50, 1.6, 49, "#3a4048"); P.R(-0.6, -50, 1.1, 49, "#7c8894"); P.R(-0.6, -50, 0.35, 49, "#c4d0dc"); for (i = 0; i < 5; i++) P.R(0.1, -8 - i * 9.4, 0.4, 2.2, "rgba(180,86,34,0.7)");
+  [-16, -34].forEach(function (y) { P.R(-2.6, y, 5.2, 1.5, "#22262c"); P.R(-2.6, y, 5.2, 0.4, "#7a848e"); [-2.1, 1.7].forEach(function (x) { P.R(x, y + 0.6, 0.45, 0.45, "#d8dee4"); }); });
+  P.L(1.4, -49, 1.4, -39, 0.4, "#16181c"); P.L(1.4, -39, 5.4, -37, 0.4, "#16181c"); P.E(5.4, -37, 0.8, 0.8, "#16181c"); // السلك المحوريّ يدخل الجدار
+  P.R(-1.9, -12.6, 3.8, 4.4, "#16361f"); P.R(-1.7, -12.4, 3.4, 4, "#2f7a48"); P.R(-1.7, -12.4, 3.4, 0.5, "#7ac890"); P.R(-1.7, -12.4, 0.5, 4, "#5aa874"); var a = az * 0.785 * 1.5 + cr; P.E(0, -10.4, 1, 1, "#1c2026"); var hx = Math.cos(a) * 3.2, hy = -10.4 + Math.sin(a) * 2.6; P.L(0, -10.4, hx, hy, 0.75, "#1c2026"); P.L(0, -10.5, hx, hy - 0.1, 0.4, "#aab4be"); P.E(hx, hy, 0.95, 0.95, "#7a1410"); P.E(hx - 0.1, hy - 0.15, 0.65, 0.65, "#e8362a"); P.E(hx - 0.25, hy - 0.35, 0.25, 0.25, "#ffb0a4");
+  kdDishP(P, 0, -55, 9, az + cr * 0.8, sn);
+}
+function kdDraw(o, X, Y) { var sn = Math.round(FUS.kd_sn * 6) / 6; kwPut(kwSpr("dish", FUS.kd_az + "|" + sn + "|" + Math.round(KD_TA * 6), 28, 72, 14, 68, function (P) { kdMastP(P, FUS.kd_az, sn, KD_TA); }), X + KW_DX, Y + 183); }
+function kdTurn(d) {
+  if (KD_TA) { KD_TA = 0; clearInterval(KD_IV); } FUS.kd_az = (FUS.kd_az + d + 8) % 8; FUS.kd_sl = 0; plAdvance(0.4); fuSnd("click"); var fell = FUS.kd_sn > 0.12; if (fell) { FUS.kd_sn = Math.max(0, FUS.kd_sn - 0.4); fuSnd("drop"); }
+  KD_TA = -d; var n = 0; KD_IV = setInterval(function () { KD_TA = -d * (1 - ++n / 8); if (n >= 8) { clearInterval(KD_IV); KD_TA = 0; kdFx(); } if (HXP) hxPicDraw(); }, 45); log((fell ? "اهتزّت السارية فسقطت كتلة ثلج عن الصحن. " : "") + "أدار ستيفن الذراع، فاتجه الصحن نحو " + KD_AZN[FUS.kd_az] + ".");
+}
+function kdPic() {
+  kwPop({ W: 230, H: 330, near: function () { return kwAt(KW_DX, 17); }, paint: function (g) {
+    kwBg(g, 230, 330, 20); var y, x; fR(g, 0, 0, 230, 96, "#7ec4f0"); fR(g, 0, 60, 230, 36, "#a4d8f6"); for (y = 0; y < 3; y++) { fR(g, 0, 84 + y * 6, 230, 6, ["#7a4a30", "#5e3824", "#efe4cc"][y]); if (y < 2) for (x = y * 7; x < 230; x += 15) fR(g, x, 84 + y * 6, 1, 6, "#3a2014"); } var P = kwPen(g, 4.6, 108, 318); kdMastP(P, FUS.kd_az, FUS.kd_sn, KD_TA);
+    var cx = 196, cy = 40; fEl(g, cx, cy, 25, 25, "#2c1a12"); fEl(g, cx, cy, 23, 23, "#f4e8cc"); for (x = 0; x < 8; x++) { var a = x * 0.7854; fR(g, cx + Math.sin(a) * 18 - 1, cy - Math.cos(a) * 18 - 1, 3, 3, x % 2 ? "#8a7a60" : "#2c1a12"); } var z = (FUS.kd_az + KD_TA) * 0.7854; fLine(g, cx, cy, cx + Math.sin(z) * 15, cy - Math.cos(z) * 15, "#c8322a"); fLine(g, cx + 1, cy, cx + 1 + Math.sin(z) * 15, cy - Math.cos(z) * 15, "#c8322a"); fEl(g, cx + Math.sin(z) * 15, cy - Math.cos(z) * 15, 3, 3, "#e8362a"); fEl(g, cx, cy, 3, 3, "#2c1a12"); fR(g, cx - 4, cy - 32, 8, 5, "#c8322a");
+    return [[0, 90, 104, 240, "l"], [104, 90, 126, 240, "r"]]; },
+    tap: function (a) { kdTurn(a == "r" ? 1 : -1); }, text: function () { return "صحن شبكيّ على سارية، موجّه نحو " + KD_AZN[FUS.kd_az] + ". قوة الإشارة " + kdQ() + "%." + (FUS.kd_sn > 0.3 ? " الثلج يغطي وجهه، وكل دورة تهزّ السارية فيسقط بعضه." : "") + (FUS.kd_sl ? " الريح أزاحته عن موضعه." : "") + (FUS.kd_az % 2 ? " هو بين جهتين، فلا يصله إلا القنوات المشتركة." : "") + " المس يمين الذراع أو يسارها لتديره."; } });
+}
+
+// ------------------------- المستقبِل: صندوق فضيّ على مفرش التلفاز، بجانب الهوائي -------------------------
+function kdRcv(R, on) { // بوحدات التلفاز (48 عرضًا)
+  var p = kdPow(), q = kdQ(), i; if (FUS.kf_cx) { R(6, -13, 1, 12, "#1a1a1e"); R(5, -14, 3, 2, "#e8e0cc"); } else { R(6, -13, 1, 6, "#1a1a1e"); R(6, -7, 1, 1, "#d8a84c"); R(5, -14, 3, 2, "#e8e0cc"); }
+  R(2, -1, 19, 7, "#16181c"); R(3, 0, 17, 5, "#a9b4c2"); R(3, 0, 17, 1, "#eef4fa"); R(3, 4, 17, 1, "#6a7684"); R(4, 1, 7, 3, "#0c1210"); if (p) { R(5, 2, 1, 1, "#4aff8a"); R(7, 2, 1, 1, "#4aff8a"); R(9, 2, 1, 1, "#4aff8a"); } for (i = 0; i < 4; i++) R(12 + i, 2, 1, 1, p && FUS.kf_cx && q > 15 + i * 22 ? "#ffb02a" : "#5a6470"); R(17, 1, 2, 2, p ? "#ff5a3a" : "#8a2a1c"); R(4, 6, 2, 1, "#16181c"); R(17, 6, 2, 1, "#16181c");
+}
+function kdNear() { return koDo(1, function () { return koRoom() == "living" && fuDist(FUID.lvTV, player.x, player.y) < 11; }); }
+function kdRcvTog() { koDo(0, function () { if (!hxOn("kf_rcv")) { fuSnd("click"); log("ضغط ستيفن زر المستقبِل فلم يضئ: " + koDo(1, hxWhy, null, ["rcv"]) + "."); return; } FUS.kf_rcv = FUS.kf_rcv ? 0 : 1; HX.dirty = 1; fuSnd("click"); plAdvance(0.05); log(FUS.kf_rcv ? "أضاءت أرقام المستقبِل الخضراء. " + (FUS.kf_cx ? kdQ() < 30 ? "ولا إشارة من الصحن." : "الإشارة " + kdQ() + "%." : "والسلك مفصول عنه.") : "انطفأ المستقبِل، وبقي الهوائي وحده."); }); kdFx(); }
+function kdCoax() { FUS.kf_cx = FUS.kf_cx ? 0 : 1; fuSnd("click"); plAdvance(0.2); kdFx(); log(FUS.kf_cx ? "أدخل ستيفن السلك في وصلته ولفّ الصامولة حتى ثبتت." : "فكّ ستيفن صامولة سلك الصحن وسحبه من المستقبِل."); }
+function kdRcvPic() {
+  kwPop({ W: 260, H: 170, near: kdNear, paint: function (g) {
+    koDo(1, function () { koBg(g, "kliv", 260, 170, 200, 8, 0, 0); }); fR(g, 0, 118, 260, 52, "#6a4a30"); fR(g, 0, 118, 260, 2, "#94704e"); fR(g, 10, 108, 240, 14, "#f2ecdc"); for (var i = 0; i < 20; i++) { fEl(g, 16 + i * 12, 122, 6, 6, "#f2ecdc"); fEl(g, 16 + i * 12, 122, 2, 2, "#b8a888"); }
+    var p = kdPow(), q = kdQ(), n = ("00" + FUS.tvCh).slice(-2), cx = 226; fR(g, 28, 60, 180, 50, "#16181c"); fR(g, 30, 62, 176, 46, "#a9b4c2"); fR(g, 30, 62, 176, 4, "#eef4fa"); fR(g, 30, 102, 176, 6, "#6a7684"); for (i = 0; i < 12; i++) fR(g, 60 + i * 10, 66, 6, 1, "#5a6470"); fR(g, 40, 72, 58, 26, "#050a08"); for (i = 0; i < 2; i++) for (var k = 0; k < 15; k++) if (PX_DIG[+n.charAt(i)].charAt(k) == "1") fR(g, 54 + i * 18 + (k % 3) * 4, 75 + Math.floor(k / 3) * 4, 4, 4, p ? "#4aff8a" : "#12241a");
+    for (i = 0; i < 5; i++) { fR(g, 108 + i * 10, 90 - i * 4, 7, 6 + i * 4, "#16181c"); fR(g, 109 + i * 10, 91 - i * 4, 5, 4 + i * 4, p && FUS.kf_cx && q > 10 + i * 18 ? "#ffb02a" : "#3a4048"); } fEl(g, 182, 86, 13, 13, "#16181c"); fEl(g, 182, 86, 11, 11, p ? "#ff5a3a" : "#8a2a1c"); fEl(g, 179, 82, 4, 3, p ? "#ffd0c0" : "#c85a4a"); fR(g, 38, 108, 14, 5, "#16181c"); fR(g, 184, 108, 14, 5, "#16181c");
+    fR(g, 208, 80, 10, 12, "#8a5f22"); fR(g, 208, 80, 10, 3, "#f0cc70"); if (FUS.kf_cx) { fR(g, 217, 78, 9, 16, "#5e3f16"); fR(g, 218, 79, 7, 14, "#c8963c"); fR(g, 218, 79, 7, 3, "#f0cc70"); fR(g, 226, 83, 8, 6, "#1a1a1e"); fR(g, 232, 0, 6, 88, "#1a1a1e"); fR(g, 233, 0, 2, 88, "#4a4a52"); } else { fR(g, 232, 0, 6, 34, "#1a1a1e"); fR(g, 230, 34, 10, 12, "#c8963c"); fR(g, 230, 34, 3, 12, "#f0cc70"); fR(g, 234, 46, 2, 6, "#e8b060"); }
+    return [[166, 68, 34, 36, "p"], [204, 0, 52, 110, "c"]]; },
+    tap: function (a) { if (a == "p") kdRcvTog(); else kdCoax(); }, text: function () { return "مستقبِل الصحن: " + kdTxt() + ". المس الزر الأحمر لتشغّله، والسلك النحاسي ليُفصل أو يُوصل. من غيره يبقى للتلفاز ما يلتقطه الهوائي وحده."; } });
+}
+fuSceneAct = (function (prev) { return function (C, a) { if (a == "kdRcv") { closeMenu(); kdRcvPic(); return; } return prev(C, a); }; })(fuSceneAct);
+plActions = (function (prev) { return function () { var a = prev.apply(this, arguments); if (KO_READY && !player.pose && koIn() && kdNear()) a.push(["مستقبِل الصحن", kdRcvPic, false, "tv"]); return a; }; })(plActions);
+// ======================================================================
+// ---------- v111: هواتف عائلة كوفاك ----------
+//   ديميتري: هاتف أزرار أزرق ضخم، شاشته خضراء وبطاريته أيام. إيلينا: هاتف خمري يُطوى بشاشة ملوّنة. لوكا: هاتف ذكي أسود مكسور الزجاج وبطاريته متعبة.
+//   كل هاتف غرض واحد في مكان واحد: في جيب صاحبه نهارًا، وعلى الشاحن أو المنضدة ليلًا. ولكل هاتف شاحنه ووصلته. من أخذ هاتفًا افتقده صاحبه.
+// ======================================================================
+var KPH_BT = { D: [1 / 72, 0.7, 0.03], E: [1 / 43, 0.8, 0.08], U: [1 / 8.2, 0.9, 0.5] }; // [يفقد في الدقيقة، يشحن في الدقيقة، زيادة الشاشة]
+var KPH_K = { D: "D", E: "E", U: "L" }, KPH_W = { D: "D", E: "E", L: "U" };
+fuIt("pr_phoneD", "phone", "هاتف ديميتري", "#a8c060", 1, { c2: "#2458b8", info: "هاتف أزرار أزرق ثقيل، حوافه مخدوشة من سقوطه خلف الصندوق. بطاريته تدوم أيامًا." });
+fuIt("pr_phoneE", "phone", "هاتف إيلينا", "#f0c8d0", 1, { c2: "#9a1c3c", info: "هاتف خمري يُطوى، وعلى غطائه زهرة ملصقة." });
+fuIt("pr_phoneU", "phone", "هاتف لوكا", "#1c2a3a", 1, { c2: "#141418", info: "هاتف ذكي أسود بزجاج متشقق وملصقات فرقته. رمزه لا يعرفه إلا لوكا." });
+fuIt("pr_chargerD", "cable", "شاحن ديميتري", "#3a3e48", 1, { c2: "#2458b8", info: "شاحن قديم ثقيل، رأسه إبرة مدوّرة." });
+fuIt("pr_chargerE", "cable", "شاحن إيلينا", "#6a3040", 1, { c2: "#9a1c3c", info: "شاحن بوصلة ميني، لُفّ عليه خيط خمري." });
+fuIt("pr_chargerU", "cable", "شاحن لوكا", "#e8e8e4", 1, { c2: "#d8322a", info: "شاحن بوصلة مايكرو، وسلكه مربوط بشريط كهرباء أسود عند العنق." });
+Object.assign(PR_PORT, { pr_phoneD: "pin", pr_chargerD: "pin", pr_phoneE: "mini", pr_chargerE: "mini", pr_phoneU: "micro", pr_chargerU: "micro" }); Object.assign(PR_PORTN, { pin: "إبرة مدوّرة", mini: "ميني USB", micro: "مايكرو USB" });
+Object.assign(V9_PHN, { D: { n: "هاتف ديميتري", who: "ديميتري", model: "صخرة 3" }, E: { n: "هاتف إيلينا", who: "إيلينا", model: "محارة" }, U: { n: "هاتف لوكا", who: "لوكا", model: "نجم S1 (مستعمل)" } }); V9_PHW.push("D", "E", "U"); FUS.phCU = 1000 + Math.floor(Math.random() * 9000);
+prPhWho = (function (prev) { return function (id) { var m = /^pr_phone([DEU])/.exec(id || ""); return m ? m[1] : prev(id); }; })(prPhWho);
+v9ChatDef = (function (prev) { return function (w) {
+  var d = { D: [["إيلينا", "الحساء جاهز. اصعد قبل أن يبرد."], ["كريم", "سأمرّ عليك لأجل الرقعة."], ["أوليفر", "عندك علف؟"], ["لوكا", "أبي، نفد المربى."]], E: [["ديميتري", "نصف ساعة."], ["ليلى", "الشتلة كبرت! تعالي وانظري."], ["روزاليند", "وصلتني بذور دلّ."], ["لوكا", "سأتأخر قليلًا."]], U: [["ستيفن", "هل أنهيت مسألة الرياضيات الثالثة؟"], ["إيلينا", "لا تنسَ المعطف."], ["ديميتري", "أين المفك؟"], ["جوليان", "البروفة متى؟"]] }[w];
+  if (!d) return prev(w); var o = {}; d.forEach(function (q) { o[q[0]] = { msgs: [{ me: w == "U" && q[0] == "ستيفن" ? 1 : 0, t: q[1] }], due: [] }; }); return o;
+}; })(v9ChatDef);
+v9PhDef = (function (prev) { return function (w) { var P = prev(w); if (w == "D") P.alarms = [{ h: 6, m: 30, tone: 1, on: 1 }]; if (w == "E") P.alarms = [{ h: 6, m: 5, tone: 0, on: 1 }]; if (w == "U") { P.apps.tubetube = 1; P.apps.ticktop = 1; P.alarms = [{ h: 6, m: 55, tone: 2, on: 1 }]; } return P; }; })(v9PhDef);
+v9DefWp = (function (prev) { return function (w, lock) { if (w != "U") return prev(w, lock); for (var i = 0; i < V9_WPS.length; i++) if (V9_WPS[i].cat == (lock ? "moon" : "city")) return i; return 0; }; })(v9DefWp);
+(function () { var c = document.createElement("style"); c.textContent = ".v9phU{background:#141418;border-color:#3a3a42}.v9phU .v9scr2:after{content:'';position:absolute;top:0;left:0;right:0;bottom:0;pointer-events:none;z-index:5;background:linear-gradient(63deg,transparent 31%,rgba(255,255,255,.5) 31.2%,transparent 31.7%),linear-gradient(112deg,transparent 74%,rgba(255,255,255,.42) 74.2%,transparent 74.6%),linear-gradient(24deg,transparent 86%,rgba(255,255,255,.45) 86.2%,transparent 86.6%),linear-gradient(150deg,transparent 88%,rgba(255,255,255,.35) 88.2%,transparent 88.6%)}#kph{width:min(300px,72vw);height:auto;margin:0 auto;display:block;position:static;touch-action:manipulation}"; document.head.appendChild(c); })();
+
+// ------------------------- 1) الجيوب والمقابس ومن أين يبدأ كل غرض -------------------------
+["D", "E", "U"].forEach(function (w) { fuCt("koPk" + w, "جيب " + V9_PHN[w].who, [["الجيب", "phone", [], 1]]); });
+koCt("ndSock"); koTw("ndSock", 151, 73.2, { n: "مقبس كهرباء (غرفة لوكا)" }); koNode("kn_lkSk", "kf_c_br", "kn_lkN", 153, 80); koSock("ndSock", "kn_lkSk", "مقبس شاحن لوكا"); koHxDef(); if (KO_KEYS.indexOf("sockOn_ndSock") < 0) KO_KEYS.push("sockOn_ndSock"); FUS.kf_sockOn_ndSock = 1;
+var KPH_CH = { D: ["prSock", "kf_prSock"], E: ["ktSk1", "kf_ktSk1"], U: ["ndSock", "kf_ndSock"] }, KPH_NS = { D: "prNsK", E: "prNsL", U: "ndDesk" };
+["D", "E", "U"].forEach(function (w) { FUDEFLOC["pr_phone" + w + "#1"] = ["koPk" + w, 0]; FUDEFLOC["pr_charger" + w + "#1"] = [KPH_CH[w][1], 0]; });
+FUS.kph = { ms: {}, lie: {}, fk: {}, ask: {}, hi: 0, tor: 0 }; KV_SV.push("kph"); function kphS() { return FUS.kph && FUS.kph.ms ? FUS.kph : (FUS.kph = { ms: {}, lie: {}, fk: {}, ask: {}, hi: 0, tor: 0 }); }
+koStage("v111", function () {
+  ["D", "E", "U"].forEach(function (w) { var a = "pr_phone" + w + "#1", b = "pr_charger" + w + "#1", C = FUC[KPH_CH[w][1]]; [a, b].forEach(function (id) { delete FUGONE[id]; Object.keys(FUC).forEach(function (c) { FUC[c].s.forEach(function (s) { var i = s.slots.indexOf(id); if (i >= 0) s.slots.splice(i, 1); }); }); }); FUC["koPk" + w].s[0].slots = [a]; if (!C.s[0].slots.filter(function (z) { return z; }).length) C.s[0].slots = [b]; else FUC["kf_" + KPH_NS[w]].s[1].slots.push(b); FUS.bat = FUS.bat || {}; FUS.bat[w] = { b: { D: 71, E: 58, U: 97 }[w], t: absMin() }; });
+  FUS.kf_sockOn = 1; FUS.kf_sockOn_ktSk1 = 1; FUS.kf_sockOn_ndSock = 1; FUS.kf_rcv = 1; FUS.kf_cx = 1; FUS.kd_az = 3; FUS.kd_pr = 3; FUS.kd_sn = 0; FUS.kd_sl = 0; FUS.kph = null; kphS(); KO_ALT.wt.sw = null; KW();
+});
+fuLoad = (function (prev) { return function (d) { var r = prev.apply(this, arguments); if (d && !(d.s && d.s.v111) && !FUS.phCU) FUS.phCU = 1000 + Math.floor(Math.random() * 9000); KPH = null; return r; }; })(fuLoad);
+// الشحن يُحسب في البيتين: لكل بيت مقابسه وكهرباؤه
+prChgOn = (function (prev) { return function (pid) { return koDo(0, prev, null, [pid]) || koDo(1, prev, null, [pid]); }; })(prChgOn);
+
+// ------------------------- 2) الشكل في اليد وعلى الأسطح -------------------------
+KA.phone.draw = (function (prev) { return function (p, id) {
+  var w = id && id.indexOf("pr_phone") == 0 ? prPhWho(id) : "", f = p.f, i, j; if (w != "D" && w != "E") { prev(p, id); if (w == "U") { p.L(-1.2, -2.7, 0.4, -0.7, "rgba(255,255,255,0.75)", f); p.L(0.1, -1.1, 1.4, -2.2, "rgba(255,255,255,0.6)", f); p.R(1.3, -0.9, 0.5, 0.4, "#d8322a"); } return; }
+  if (w == "D") { khRR(p, -2.4, -3.1, 4.8, 3, 0.6, "#0e2450"); khRR(p, -2.25, -3, 4.5, 2.7, 0.5, "#2f68d0"); p.R(-2, -2.9, 4, f, "#8ab4ff"); p.R(-3, -2.9, 0.8, 0.7, "#16181c"); p.R(-1.9, -2.6, 1.7, 1.8, "#16181c"); p.R(-1.75, -2.45, 1.4, 1.5, "#b8d468"); p.R(-1.5, -2.2, 0.9, f, "#3a4a18"); p.R(-1.5, -1.7, 0.6, f, "#3a4a18"); for (i = 0; i < 3; i++) for (j = 0; j < 3; j++) p.R(0.15 + i * 0.62, -2.6 + j * 0.65, 0.42, 0.4, "#e8eef8"); return; }
+  khRR(p, -2.1, -3, 4.2, 2.8, 0.7, "#4a0a1c"); khRR(p, -1.95, -2.9, 3.9, 2.5, 0.6, "#b8264c"); p.R(-1.5, -2.8, 3, f, "#f08aa4"); p.R(-1.95, -0.75, 3.9, f, "#5a0e22"); p.R(-1.5, -2.45, 1.5, 0.9, "#16181c"); p.R(-1.35, -2.3, 1.2, 0.6, "#9ad4f0"); [[1.05, -2.1], [0.65, -1.7], [1.45, -1.7], [0.8, -1.3], [1.3, -1.3]].forEach(function (q) { p.E(q[0], q[1], 0.32, 0.32, "#fff0f4"); }); p.E(1.05, -1.7, 0.28, 0.28, "#f0c040");
+}; })(KA.phone.draw);
+
+// ------------------------- 3) شاشة هاتفَي الأزرار -------------------------
+var KPH = null, KPH_FACE = { D: [36, 44, 108, 100], E: [32, 16, 116, 116] };
+var KPH_NK = { "ديميتري": "D", "إيلينا": "E", "لوكا": "U", "كريم": "K", "ليلى": "L", "ستيفن": "S", "نادين": "N" };
+function kphOwn(w) { return KPH_BY == w; } // صاحبه يمسكه ويُريه لستيفن
+var KPH_BY = "";
+prOpenPhone = (function (prev) { return function (id) { KPH = null; prev(id); if (KPH_BY && KPH_BY == prPhWho(id)) FU_PH.open = 1; }; })(prOpenPhone);
+prPhoneUI = (function (prev) { return function () { var w = prPhWho(FU_PH.id); if (w == "D" || w == "E") kphUI(w); else prev(); }; })(prPhoneUI);
+closeMenu = (function (prev) { return function () { KPH_BY = ""; KPH = null; return prev.apply(this, arguments); }; })(closeMenu);
+function kphUI(w) {
+  fuWideCard(false); items.innerHTML = ""; setTitle(V9_PHN[w].n + " · " + V9_PHN[w].model + (kphOwn(w) ? " (في يده" : "").replace("يده", w == "E" ? "يدها" : "يده") + (kphOwn(w) ? ")" : ""));
+  if (!KPH || KPH.w != w) KPH = { w: w, st: [], lk: w == "D" && !kphOwn(w) ? 1 : 0, open: w == "D" || kphOwn(w) ? 1 : 0, sn: null }; var cv = document.createElement("canvas"); cv.id = "kph"; cv.width = 360; cv.height = 680; items.appendChild(cv); KPH.cv = cv;
+  cv.onclick = function (ev) { var r = cv.getBoundingClientRect(), x = (ev.clientX - r.left) / r.width * 180, y = (ev.clientY - r.top) / r.height * 340; kphTap(x, y); };
+  fuMkBtn(items, kphOwn(w) ? "أعده إليه".replace("إليه", w == "E" ? "إليها" : "إليه") : "رجوع", function () { closeMenu(); }, "cancel"); kphDraw(); var iv = setInterval(function () { if (!KPH || KPH.cv !== cv || !cv.isConnected) { clearInterval(iv); return; } kphDraw(); }, 500);
+}
+function kphTop() { return KPH.st[KPH.st.length - 1]; }
+function kphGo(n, L, o) { KPH.st.push(Object.assign({ n: n, L: L, i: 0 }, o || {})); fuSnd("key"); }
+function kphBack() { if (KPH.sn) { KPH.sn = null; return; } KPH.st.pop(); }
+function kphKeys() { // [x, y, w, h, المفتاح]
+  var L = [], y0 = KPH.w == "D" ? 166 : 176, i, dy = KPH.w == "D" ? 29 : 27; L.push([30, y0, 34, 22, "menu"], [116, y0, 34, 22, "back"], [70, y0 - 4, 40, 15, "up"], [70, y0 + 13, 40, 15, "dn"]);
+  ["1", "2", "3", "4", "5", "6", "7", "8", "9", "*", "0", "#"].forEach(function (k, n) { L.push([32 + (n % 3) * 41, y0 + 36 + Math.floor(n / 3) * dy, 34, dy - 7, k]); }); return L;
+}
+function kphTap(x, y) {
+  var w = KPH.w, F = KPH_FACE[w], hit; if (!KPH.open) { KPH.open = 1; fuSnd("click"); kphDraw(); return; } hit = kphKeys().filter(function (k) { return x >= k[0] - 2 && x <= k[0] + k[2] + 2 && y >= k[1] - 2 && y <= k[1] + k[3] + 2; })[0];
+  if (prBat(w) <= 0) { if (hit) fuSnd("key"); return; } if (hit) { KPH.pk = [hit[4], performance.now()]; kphKey(hit[4]); } else if (!KPH.lk && kphTop() && x > F[0] && x < F[0] + F[2] && y > F[1] + 14 && y < F[1] + F[3] - 14) { var T = kphTop(), n = Math.floor((y - F[1] - 30) / 15) + (T.o || 0), L = T.L(); if (n >= 0 && L[n] && L[n][1]) { T.i = n; L[n][1](); fuSnd("key"); } } kphDraw();
+}
+function kphKey(k) {
+  var T = kphTop(), L; fuSnd("key"); if (KPH.sn) { kphSnKey(k); return; } if (KPH.lk) { if (k == "menu") KPH.lk = 2; else if (k == "*" && KPH.lk == 2) { KPH.lk = 0; fuSnd("beep"); } else KPH.lk = 1; return; }
+  if (!T) { if (k == "menu") kphMain(); else if (k == "back" && KPH.w == "E" && !kphOwn("E")) KPH.open = 0; else if (k == "*" && KPH.w == "D") KPH.lk = 1; return; }
+  L = T.L(); if (k == "up" || k == "2") T.i = Math.max(0, T.i - 1); else if (k == "dn" || k == "8") T.i = Math.min(L.length - 1, T.i + 1); else if (k == "back") kphBack(); else if ((k == "menu" || k == "5") && L[T.i] && L[T.i][1]) L[T.i][1]();
+}
+function kphMain() {
+  var w = KPH.w, P = v9Ph(w), S = kphS(), own = kphOwn(w), who = V9_PHN[w].who;
+  kphGo("القائمة", function () {
+    var L = [["الرسائل", function () { if (own) { kphNo(w); return; } kphMsgs(); }], ["الأسماء", function () { if (own) { kphNo(w); return; } kphNames(); }]]; if (w == "E") L.push(["الصور", kphPhotos], ["دفتر البيت", kphNotes]);
+    L.push(["المنبّه", kphAlarm]); if (w == "D") L.push(["المصباح: " + (S.tor ? "مضاء" : "مطفأ"), function () { S.tor = S.tor ? 0 : 1; fuSnd("click"); }], ["لعبة الثعبان", kphSnake]); L.push(["الرنّة: " + V9_TONES[(P.alarms[0] || {}).tone || 0], function () { var a = P.alarms[0]; if (!a) return; a.tone = (a.tone + 1) % 3; v9Tone(a.tone); }]); return L; });
+}
+function kphNo(w) { kphGo("لا", function () { return [[w == "E" ? "غطّت الشاشة بيدها:" : "غطّى الشاشة بإبهامه:"], [w == "E" ? "«هذه رسائل نساء.»" : "«هذه لا تخصك.»"]]; }); }
+function kphWrap(t, n) { var o = [], l = ""; t.split(" ").forEach(function (z) { if ((l + " " + z).length > n && l) { o.push(l); l = z; } else l = l ? l + " " + z : z; }); if (l) o.push(l); return o; }
+function kphMsgs() { var w = KPH.w, P = v9Ph(w); v9ChatDue(w); kphGo("الرسائل", function () { return Object.keys(P.chats).map(function (n) { var m = P.chats[n].msgs, z = m[m.length - 1]; return [(z && !z.me ? "• " : "") + n, function () { kphThread(n); }]; }); }); }
+function kphThread(n) {
+  var w = KPH.w, P = v9Ph(w); kphGo(n, function () { var L = []; P.chats[n].msgs.slice(-8).forEach(function (m) { kphWrap((m.me ? "› " : "") + m.t, 21).forEach(function (t) { L.push([t]); }); }); L.push(["ردّ برسالة", function () { kphGo("إلى " + n, function () { return ["حسنًا.", "أنا في الطريق.", "نتكلم لاحقًا.", "اتصل بي.", "أين أنت؟"].map(function (t) { return [t, function () { v9ChatSend(w, n, t); kphS().fk[w] = 1; fuSnd("beep"); KPH.st.pop(); var T = kphTop(); T.i = T.L().length - 1; }]; }); }); }]); return L; }); var T = kphTop(); T.i = T.L().length - 1;
+}
+function kphNames() { var w = KPH.w; kphGo("الأسماء", function () { return Object.keys(v9Ph(w).chats).map(function (n) { return [n, function () { kphCall(w, n); }]; }); }); }
+var KPH_AN = { D: { D: "", E: "ديميتري؟ لحظة… هذا صوت ستيفن! أين ديميتري؟", U: "نعم يا أبي… ستيفن؟ كيف وصلتَ إلى هاتفه؟", K: "أهلًا ديميتري. من؟ ستيفن! أعد للرجل هاتفه.", L: "ستيفن؟ ماذا تفعل بهاتف ديميتري؟" }, E: { D: "إيلينا، أنا عند الصندوق… من؟ ستيفن؟", E: "", U: "نعم يا أمي… لا، هذا أنت يا ستيفن!", K: "أهلًا يا خالة إيلينا… ستيفن؟", L: "أهلًا إيلينا! ستيفن؟ أعد إليها هاتفها حالًا." } };
+function kphCall(w, n) { // المكالمة ترنّ في الهاتف الآخر حيث هو
+  var z = KPH_NK[n], t = koT(), T0 = performance.now(), res = "", P, k, e; kphS().fk[w] = 1; plAdvance(0.5); P = z && v9PhPlace(z);
+  if (z && prBat(z) <= 0) res = "الهاتف المطلوب مغلق."; else if (!z) res = t > 420 && t < 1320 ? "«الخط سيئ… سأتصل بك لاحقًا.»" : "لا ردّ."; else { if (P && v9Hears(z)) { v9Tone(z == "D" ? 1 : z == "E" ? 0 : 2); log("يرنّ " + v9PhNm(z) + " قربك."); } k = KPH_K[z]; e = k && kvE(k); if (P && P.hand || t < 380 || t > 1350 || e && e.asleep || k && hmWhere("pr_phone" + z + "#1") != "koPk" + z || !(KPH_AN[w] || {})[z]) res = "رنّ طويلًا ولا ردّ."; else res = "«" + KPH_AN[w][z] + "»"; }
+  kphGo("اتصال: " + n, function () { return performance.now() - T0 < 1600 ? [["يرنّ" + "...".slice(0, 1 + Math.floor((performance.now() - T0) / 500))]] : kphWrap(res, 21).map(function (q) { return [q]; }).concat([["أغلق الخط", function () { kphBack(); }]]); });
+}
+function kphAlarm() { var P = v9Ph(KPH.w), a = P.alarms[0] || (P.alarms[0] = { h: 6, m: 30, tone: 1, on: 0 }); function mv(d) { var m = (a.h * 60 + a.m + d + 1440) % 1440; a.h = Math.floor(m / 60); a.m = m % 60; } kphGo("المنبّه", function () { return [[v9Clock(a.h * 60 + a.m)], [a.on ? "مفعّل: أوقفه" : "متوقف: فعّله", function () { a.on = a.on ? 0 : 1; }], ["خمس دقائق أبعد", function () { mv(5); }], ["خمس دقائق أقرب", function () { mv(-5); }], ["ساعة أبعد", function () { mv(60); }]]; }); }
+function kphNotes() { kphGo("دفتر البيت", function () { var L = KO_RS.filter(function (r) { return koFindK(r[0]).length < r[1]; }).map(function (r) { return ["− " + kvNm(Object.keys(PKDEF).filter(function (z) { return PKDEF[z].item == r[0]; })[0] || r[0])]; }); return L.length ? [["ينقص البيت:"]].concat(L) : [["لا ينقصنا شيء."]]; }); }
+function kphPhotos() { kphGo("الصور", function () { return [["", function () { var T = kphTop(); T.ph = (T.ph + 1) % 3; }]]; }, { ph: 0 }); }
+function kphPhoto(g, x, y, n) { // 100×72
+  fR(g, x, y, 100, 72, ["#a8d8f0", "#5a8a4a", "#8a4a30"][n]); var i; if (n == 0) { fR(g, x, y + 20, 100, 34, "#b0503a"); for (i = 0; i < 10; i++) fR(g, x + i * 10, y + 18, 5, 6, "#2f7a48"); fR(g, x, y + 54, 100, 18, "#8a8c88"); [["#2458b8", 34, 26, "#7a7a78"], ["#9a1c3c", 54, 30, "#6a3a20"], ["#2a2a30", 72, 32, "#1a1a1e"]].forEach(function (q) { fR(g, x + q[1], y + q[2] + 8, 12, 30, q[0]); fEl(g, x + q[1] + 6, y + q[2] + 4, 4.5, 5, "#e8b890"); fR(g, x + q[1] + 1, y + q[2] - 2, 10, 4, q[3]); }); }
+  else if (n == 1) { var r = mul(9); for (i = 0; i < 26; i++) { var a = x + 6 + r() * 88, b = y + 8 + r() * 58; fEl(g, a, b, 4, 4, ["#f04a6a", "#ffd040", "#f8f4f0", "#c87af0"][i % 4]); fEl(g, a, b, 1.5, 1.5, "#7a4a10"); } } else { fEl(g, x + 50, y + 42, 38, 22, "#f4f0e4"); fEl(g, x + 50, y + 40, 32, 18, "#c87a2a"); for (i = 0; i < 7; i++) fLine(g, x + 22 + i * 9, y + 30, x + 28 + i * 8, y + 50, "#f0b860"); fEl(g, x + 50, y + 40, 5, 4, "#a8283a"); }
+}
+// ---- الثعبان: خانات 13×9، والأرقام 2 و4 و6 و8 اتجاهاته ----
+function kphSnake() { KPH.sn = { b: [[4, 4], [3, 4], [2, 4]], d: [1, 0], nd: [1, 0], f: [9, 4], n: 0, over: 0 }; var me = KPH, S = KPH.sn; plAdvance(1); var iv = setInterval(function () { if (KPH !== me || KPH.sn !== S || !me.cv.isConnected) { clearInterval(iv); return; } if (!S.over) kphSnStep(S); kphDraw(); }, 260); }
+function kphSnStep(S) { S.d = S.nd; var h = [S.b[0][0] + S.d[0], S.b[0][1] + S.d[1]]; if (h[0] < 0 || h[1] < 0 || h[0] > 12 || h[1] > 8 || S.b.some(function (q) { return q[0] == h[0] && q[1] == h[1]; })) { S.over = 1; fuSnd("drop"); if (S.n > (kphS().hi || 0)) { kphS().hi = S.n; } return; } S.b.unshift(h); if (h[0] == S.f[0] && h[1] == S.f[1]) { S.n++; fuSnd("beep"); if (S.n % 5 == 0) plAdvance(1); do { S.f = [Math.floor(Math.random() * 13), Math.floor(Math.random() * 9)]; } while (S.b.some(function (q) { return q[0] == S.f[0] && q[1] == S.f[1]; })); } else S.b.pop(); }
+function kphSnKey(k) { var S = KPH.sn, D = { "2": [0, -1], up: [0, -1], "8": [0, 1], dn: [0, 1], "4": [-1, 0], "6": [1, 0] }[k]; if (k == "back") { KPH.sn = null; return; } if (S.over) { if (k == "menu" || k == "5") kphSnake(); return; } if (D && D[0] != -S.d[0] | D && D[1] != -S.d[1]) S.nd = D; }
+function kphBat4(g, x, y, b, c) { for (var i = 0; i < 4; i++) fR(g, x + i * 4, y + 6 - i * 2, 3, 2 + i * 2, b > i * 25 + 3 ? c : "rgba(0,0,0,0.18)"); }
+function kphDraw() {
+  if (!KPH) return; var K = KPH, w = K.w, g = K.cv.getContext("2d"), F = KPH_FACE[w], b = prBat(w), t = Math.floor(clockMin) % 1440, X = F[0], Y = F[1], W = F[2], H = F[3], ink = w == "D" ? "#1e2c0c" : "#3a0a1a", i, T = kphTop(), L, y, own = kphOwn(w); g.setTransform(2, 0, 0, 2, 0, 0); g.clearRect(0, 0, 180, 340); g.imageSmoothingEnabled = false;
+  function tx(s, x, yy, c, z, al) { g.fillStyle = c; g.font = "bold " + (z || 11) + "px -apple-system,Tahoma,sans-serif"; g.textAlign = al || "right"; g.direction = "rtl"; g.fillText(s, x, yy); } function rr(x, yy, ww, hh, q, c) { fR(g, x + q, yy, ww - q * 2, hh, c); fR(g, x, yy + q, ww, hh - q * 2, c); for (var a = 0; a < q; a++) { var m = q - Math.floor(Math.sqrt(q * q - (q - a) * (q - a))); fR(g, x + m, yy + a, ww - m * 2, 1, c); fR(g, x + m, yy + hh - 1 - a, ww - m * 2, 1, c); } }
+  if (w == "D") { rr(120, 0, 16, 34, 5, "#0c0e14"); rr(122, 2, 12, 32, 4, "#2a2e38"); fR(g, 124, 4, 2, 28, "#5a6070"); rr(16, 14, 148, 322, 22, "#0a1c42"); rr(19, 17, 142, 316, 20, "#2f68d0"); rr(19, 17, 142, 6, 3, "#8ab4ff"); fR(g, 22, 40, 3, 260, "#5a90ec"); fR(g, 156, 40, 3, 260, "#1a469c"); rr(X - 10, Y - 14, W + 20, H + 26, 10, "#0e1420"); for (i = 0; i < 5; i++) fR(g, 78 + i * 5, 26, 3, 2, "#0a1c42"); tx("صخرة", 90, 327, "#cfe0ff", 9, "center"); [[24, 300], [148, 180], [30, 120], [150, 322]].forEach(function (q) { fR(g, q[0], q[1], 5, 1, "#8ab4ff"); fR(g, q[0] + 2, q[1] + 2, 3, 1, "#1a469c"); }); }
+  else if (!K.open) { rr(18, 96, 144, 170, 26, "#3a0614"); rr(21, 99, 138, 164, 24, "#b8264c"); rr(28, 102, 124, 5, 2, "#f08aa4"); fR(g, 26, 130, 3, 100, "#d8506e"); rr(44, 118, 92, 50, 8, "#16080e"); rr(48, 122, 84, 42, 5, b > 0 ? "#9ad4f0" : "#26262c"); if (b > 0) { tx(v9Clock(t), 90, 146, "#123048", 14, "center"); kphBat4(g, 82, 152, b, "#123048"); } [[90, 200], [80, 210], [100, 210], [84, 222], [96, 222]].forEach(function (q) { fEl(g, q[0], q[1], 8, 8, "#fff0f4"); fEl(g, q[0], q[1], 5, 5, "#ffd8e2"); }); fEl(g, 90, 212, 6, 6, "#f0c040"); rr(18, 256, 144, 12, 5, "#5a0e22"); tx("المس الغطاء لتفتحه", 90, 290, "#cfd3e0", 10, "center"); return; }
+  else { rr(20, 2, 140, 146, 18, "#3a0614"); rr(23, 5, 134, 140, 16, "#b8264c"); rr(28, 8, 124, 3, 1, "#f08aa4"); rr(X - 4, Y - 4, W + 8, H + 8, 5, "#16080e"); rr(24, 146, 132, 14, 5, "#3a0614"); rr(26, 148, 128, 8, 4, "#8a1a38"); rr(20, 158, 140, 178, 20, "#3a0614"); rr(23, 161, 134, 172, 18, "#b8264c"); fR(g, 26, 180, 2, 130, "#d8506e"); }
+  if (b <= 0) { fR(g, X, Y, W, H, w == "D" ? "#5a6438" : "#0c0c10"); tx("البطارية فارغة", X + W / 2, Y + H / 2, w == "D" ? "#48522a" : "#6a6a72", 11, "center"); } else {
+    fR(g, X, Y, W, H, w == "D" ? "#b4d060" : "#fdeef2"); if (w == "D") for (i = 0; i < H; i += 2) fR(g, X, Y + i, W, 1, "rgba(60,90,10,0.07)"); else { fR(g, X, Y, W, 13, "#c83a60"); fR(g, X, Y + H - 13, W, 13, "#f4c8d4"); }
+    var hc = w == "D" ? ink : "#ffffff"; kphBat4(g, X + 3, Y + 3, b, hc); if (prChgOn("pr_phone" + w + "#1")) tx("يشحن", X + 46, Y + 10, hc, 8); tx(T ? T.n : v9Clock(t), X + W - 4, Y + 10, hc, 9.5);
+    if (K.sn) { var S = K.sn, c = 7.6, sx = X + (W - 13 * c) / 2, sy = Y + 16; fR(g, sx - 1, sy - 1, 13 * c + 2, 9 * c + 2, ink); fR(g, sx, sy, 13 * c, 9 * c, "#b4d060"); S.b.forEach(function (q, n) { fR(g, sx + q[0] * c + 0.5, sy + q[1] * c + 0.5, c - 1, c - 1, n ? "#3a4c14" : "#101804"); }); fEl(g, sx + (S.f[0] + 0.5) * c, sy + (S.f[1] + 0.5) * c, 2.8, 2.8, "#101804"); tx("النقاط " + S.n + " · الأعلى " + (kphS().hi || 0), X + W / 2, Y + H - 4, ink, 9, "center"); if (S.over) { fR(g, X + 14, Y + 36, W - 28, 28, ink); tx("انتهت", X + W / 2, Y + 47, "#d8f088", 11, "center"); tx("«قائمة» لتعيد", X + W / 2, Y + 60, "#d8f088", 9, "center"); } }
+    else if (!T) { if (w == "E") { fEl(g, X + W / 2, Y + 62, 22, 22, "#f8d0dc"); for (i = 0; i < 6; i++) fEl(g, X + W / 2 + Math.cos(i * 1.047) * 13, Y + 62 + Math.sin(i * 1.047) * 13, 9, 9, "#e8587c"); fEl(g, X + W / 2, Y + 62, 8, 8, "#f0c040"); } else tx((Math.floor(t / 60) % 12 || 12) + ":" + ("0" + t % 60).slice(-2), X + W / 2, Y + 50, ink, 26, "center"); var u = 0, P = v9Ph(w); Object.keys(P.chats).forEach(function (n) { var m = P.chats[n].msgs; if (m.length && !m[m.length - 1].me) u++; }); if (w == "D") tx(K.lk ? (K.lk == 2 ? "والآن اضغط *" : "«قائمة» ثم *") : u ? u + " رسائل لم يُجب عنها" : "", X + W / 2, Y + 70, ink, 9, "center"); tx(K.lk ? "مقفل" : "قائمة", X + W - 4, Y + H - 4, ink, 9); if (w == "E" && !own) tx("إغلاق", X + 4, Y + H - 4, ink, 9, "left"); }
+    else { L = T.L(); var vis = Math.floor((H - 34) / 15); T.i = Math.max(0, Math.min(L.length - 1, T.i)); T.o = Math.max(0, Math.min(T.i - vis + 1, L.length - vis)); if (T.i < (T.o || 0)) T.o = T.i;
+      if (T.ph != null) { kphPhoto(g, X + 8, Y + 20, T.ph); tx(["أول يوم للمحل", "شرفة ليلى", "فطيرة العيد"][T.ph], X + W / 2, Y + H - 16, ink, 9, "center"); } else for (i = 0; i < vis && i + T.o < L.length; i++) { var q = L[i + T.o], on = i + T.o == T.i && q[1]; y = Y + 17 + i * 15; if (on) fR(g, X + 2, y, W - 4, 14, w == "D" ? ink : "#c83a60"); tx(q[0], X + W - 6, y + 11, on ? (w == "D" ? "#d8f088" : "#ffffff") : ink, 10.5); if (q[1]) fR(g, X + 5, y + 6, 3, 2, on ? "#ffffff" : ink); }
+      tx(T.ph != null ? "التالية" : L[T.i] && L[T.i][1] ? "اختيار" : "", X + W - 4, Y + H - 4, ink, 9); tx("رجوع", X + 4, Y + H - 4, ink, 9, "left"); }
+  }
+  kphKeys().forEach(function (k) { var pr = K.pk && K.pk[0] == k[4] && performance.now() - K.pk[1] < 160 ? 1 : 0, q = w == "D" ? ["#0a1c42", "#eef2fa", "#a8b4cc", "#14244a"] : ["#3a0614", "#ffe4ea", "#e0a0b0", "#5a0e22"], sp = k[4].length > 1; if (sp && w == "D") q = ["#0a1c42", "#16264c", "#0a1428", "#cfe0ff"]; rr(k[0], k[1], k[2], k[3], 5, q[0]); rr(k[0] + 1, k[1] + 1 + pr, k[2] - 2, k[3] - 3 - pr, 4, q[2]); rr(k[0] + 1, k[1] + 1 + pr, k[2] - 2, k[3] - 5 - pr, 4, q[1]); var mx = k[0] + k[2] / 2, my = k[1] + k[3] / 2; if (k[4] == "up" || k[4] == "dn") for (i = 0; i < 4; i++) fR(g, mx - (k[4] == "up" ? i : 3 - i) - 0.5, my - 3 + i, (k[4] == "up" ? i : 3 - i) * 2 + 1, 1, q[3]); else tx({ menu: "قائمة", back: "رجوع" }[k[4]] || k[4], mx, my + (sp ? 2.5 : 4) + pr, q[3], sp ? 9 : 13, "center"); });
+  if (w == "D" && kphS().tor) { g.globalAlpha = 0.85; fEl(g, 60, 8, 14, 8, "#fff6c0"); g.globalAlpha = 1; fEl(g, 60, 16, 5, 3, "#ffffff"); }
+}
+// ضوء المصباح في الظلام: حيث يكون الهاتف، ولا يعبر جدار الغرفة
+function kphClip(x, y, f) { var b = bAt(x, y); if (!b || !b.ri[f]) return [x - 34, y - 40, 68, 68]; var R = b.ri[f], li = R[Math.floor((y - b.y) / CS) * b.w + Math.floor((x - b.x) / CS)], c0 = 99, c1 = -1, r0 = 99, r1 = -1; if (!(li >= 0)) return [x - 20, y - 20, 40, 40]; for (var i = 0; i < R.length; i++) if (R[i] == li) { var c = i % b.w, q = Math.floor(i / b.w); c0 = Math.min(c0, c); c1 = Math.max(c1, c); r0 = Math.min(r0, q); r1 = Math.max(r1, q); } return [b.x + c0 * CS, b.y + r0 * CS - 14, (c1 - c0 + 1) * CS, (r1 - r0 + 1) * CS + 14]; }
+INDOOR_LIGHTS = (function (prev) { return function () { var o = prev(), P, b, x, y; if (!KO_READY || !FUS.kph || !FUS.kph.tor || prBat("D") <= 0) return o; P = v9PhPlace("D"); if (!P || P.b && !P.hand && !inView(BID[P.b]) || !(P.hand || P.o) || P.hand && !["R", "L"].some(function (h) { var i = PS.hands[h]; return i && i.id == "pr_phoneD#1"; })) return o; x = P.hand ? player.x : P.o.x; y = P.hand ? player.y : P.o.y; o.push({ x: x, y: y - 6, r: 30, lv: 0.8, col: "255,246,214", clip: kphClip(x, y, P.hand ? player.floor : P.f || 0) }); return o; }; })(INDOOR_LIGHTS);
+prBat = (function (prev) { return function (w) { var b0 = FUS.bat && FUS.bat[w] ? FUS.bat[w].b : 0, b; if (w == "D" && FUS.kph && FUS.kph.tor && FUS.bat && FUS.bat.D) { var m = Math.max(0, Math.min(600, absMin() - FUS.bat.D.t)); FUS.bat.D.b = Math.max(0, FUS.bat.D.b - m * 0.12); if (FUS.bat.D.b <= 0) FUS.kph.tor = 0; } b = prev(w); if (w == "U" && b0 > 0 && b <= 0 && hmWhere("pr_phoneU#1") == "koPkU" && kvHear().indexOf("L") >= 0) kvSay("L", "مات هاتفي. كان عند ستين قبل ساعة!"); return b; }; })(prBat);
+
+// ------------------------- 4) الرسائل تصل إلى الهاتف الآخر فعلًا -------------------------
+function kphTwin(w, n) { var z = KPH_NK[n], me = V9_PHN[w] && V9_PHN[w].who; if (!z || !me || !/[DEU]/.test(w + z)) return null; var C = v9Ph(z).chats; if (!C[me]) C[me] = { msgs: [], due: [] }; return [C[me], z]; }
+v9ChatSend = (function (prev) { return function (w, n, t) { var r = prev(w, n, t), T = t && v9Ph(w).chats[n] && kphTwin(w, n), z; if (!T) return r; T[0].msgs.push({ me: 0, t: t }); if (T[0].msgs.length > 30) T[0].msgs.shift(); z = T[1]; if (v9Hears(z) && prBat(z) > 0) log("نغمة قصيرة: وصلت رسالة إلى " + v9PhNm(z) + "."); if (hmWhere("pr_phone" + z + "#1") != "koPk" + z && /[DEU]/.test(z) || prBat(z) <= 0) v9Ph(w).chats[n].due.pop(); return r; }; })(v9ChatSend); // من هاتفه ليس معه أو فارغ لا يردّ
+v9ChatDue = (function (prev) { return function (w) { var P = V9P[w], now = absMin(); if (P) Object.keys(P.chats).forEach(function (n) { P.chats[n].due.forEach(function (d) { if (d.at > now && d.at - now < 600) return; var T = kphTwin(w, n); if (T) { T[0].msgs.push({ me: 1, t: d.t }); if (T[0].msgs.length > 30) T[0].msgs.shift(); } }); }); return prev.apply(this, arguments); }; })(v9ChatDue);
+
+// ------------------------- 5) يوم الهاتف مع صاحبه -------------------------
+function kphMvTo(w, C, i) { var id = "pr_phone" + w + "#1", h = hmWhere(id), Q = FUC[h]; if (!Q || Q === C && i == null) return false; Q.s.forEach(function (s) { var j = s.slots.indexOf(id); if (j >= 0) s.slots.splice(j, 1); }); delete FUPOS[id]; C.s[i || 0].slots.push(id); FUICO2 = {}; FSPR = {}; HX.dirty = 1; return true; }
+function kphFull(C, i) { var s = C.s[i], cap = s.cap || C.cap || 6; return s.slots.filter(function (z) { return z; }).length >= cap; }
+function kphPark(w) { // قبل النوم: الشاحن لمن قلّت بطاريته، والمنضدة لغيره
+  var b = prBat(w), S = FUC[KPH_CH[w][1]], ch = S.s[0].slots.filter(function (z) { return z; })[0], ok = ch == "pr_charger" + w + "#1" && !S.s[1].slots.filter(function (z) { return z; }).length, N = FUC["kf_" + KPH_NS[w]]; if (ok && b < { D: 35, E: 45, U: 101 }[w]) { FUS["kf_sockOn" + (KPH_CH[w][0] == "prSock" ? "" : "_" + KPH_CH[w][0])] = 1; kphMvTo(w, S, 1); } else if (!kphFull(N, 0)) kphMvTo(w, N, 0);
+}
+function kphHomeCt(h) { return /^kf_|^koLk/.test(h || "") && !!FUC[h]; }
+function kphTick() {
+  var now = absMin(), t = koT(), S = kphS(); if (S.at === Math.floor(now)) return; S.at = Math.floor(now); ["D", "E", "U"].forEach(function (w) {
+    var k = KPH_K[w], e = kvE(k), id = "pr_phone" + w + "#1", h = hmWhere(id), z = e && !e.away && (e.asleep || k == "D" && WT.sleep), hi = "koPk" + w; if (!e || e === player) return; v9ChatDue(w);
+    if (h == hi) { delete S.ms[w]; if (z) kphPark(w); return; } if (z || t < 340 || t >= 1350) return; // الليل وقته على الشاحن
+    var on = ["kf_" + KPH_NS[w], KPH_CH[w][1], "kf_prNsK", "kf_prNsL", "kf_lvTable", "kf_ktTable", "kf_ktCounter", "kf_ndDesk"].indexOf(h) >= 0; if (on && koHome(e) || on && k == "D") { kphMvTo(w, FUC[hi]); S.lie[w] = 0; return; }
+    if (!S.ms[w]) S.ms[w] = now; var m = now - S.ms[w]; if (m > 240 && kphHomeCt(h) && koHome(e)) { kphMvTo(w, FUC[hi]); if (kvHear().indexOf(k) >= 0) kvSay(k, "ها هو هاتفي! من خبّأه هنا؟"); return; }
+    if (m > 30 && !(S.ask[w] && now - S.ask[w] < 300) && !KV_ASK && kvHear().indexOf(k) >= 0 && !e.path) { S.ask[w] = now; kvAsk(k, { D: "ستيفن، هل رأيت هاتفي؟ الأزرق.", E: "هل رأيت هاتفي يا بنيّ؟ كان معي قبل قليل.", L: "هل رأيت هاتفي؟ قلبتُ الغرفة." }[k], [["نعم، هو معي. تفضّل.", kv0(function () { kphBack2(k); })], ["لا، لم أره.", kv0(function () { if (hmWhere(id) == "hand") S.lie[w] = 1; kvSay(k, k == "D" ? "سيظهر. الأشياء لا تمشي وحدها." : "حسنًا. سأبحث مرة أخرى."); })]], 20); }
+  });
+}
+function kphBack2(k) {
+  var w = KPH_W[k], id = "pr_phone" + w + "#1", S = kphS(), q = koHandK(function (z) { return z == id; }), bad = S.lie[w], fk = S.fk[w]; if (!q) { kvSay(k, "أين هو إذًا؟ يداك فارغتان."); return; } ["R", "L"].forEach(function (h) { if (PS.hands[h] && PS.hands[h].id == id) PS.hands[h] = null; }); FUC["koPk" + w].s[0].slots = [id]; plHudT = 0; FUICO2 = {}; S.lie[w] = 0; S.fk[w] = 0; delete S.ms[w];
+  kvRel(k, bad ? -6 : fk ? -4 : 2); kvSay(k, bad ? "كان معك وأنا أسألك؟ لن أنسى هذا." : fk ? (k == "L" ? "من كتب هذه الرسائل؟ ستيفن!" : "ما هذه الاتصالات من هاتفي؟ لا تفعلها ثانية.") : { D: "ها هو. كنتُ سأتصل به لو كان عندي هاتف آخر.", E: "شكرًا يا بنيّ! فيه أرقام الجميع.", L: "شكرًا. كنتُ سأفتّش الثلاجة." }[k]);
+}
+koElena = (function (prev) { return function (skip) { if (BID.g1) koDo(0, kphTick); return prev.apply(this, arguments); }; })(koElena);
+
+// ------------------------- 6) الكلام: الهاتف، والماء، والقنوات -------------------------
+KV_OPT.phBack = { s: ["تفضّل، هذا هاتفك.", "تفضّلي، هذا هاتفكِ.", "تفضّلوا الهاتف."], a: function (k) { kphBack2(k); } };
+KV_OPT.phShow = { s: ["هل تريني هاتفك؟", "هل ترينني هاتفكِ؟", "هل ترونني الهاتف؟"], a: function (k) {
+  var w = KPH_W[k], r = kvRel(k), id = "pr_phone" + w + "#1", h = hmWhere(id); if (h == "hand") { kvSay(k, "هو في يدك أنت!"); return; } if (h != "koPk" + w) { kvSay(k, /Sock|ktSk/.test(h || "") ? "على الشاحن الآن." : k == "L" ? "لا أدري أين وضعتُه." : "ليس معي الآن."); return; } if (prBat(w) <= 0) { kvSay(k, "بطاريته فارغة. لن ترى إلا وجهك."); return; }
+  if (r < { L: 55, D: 48, E: 40 }[k]) { kvSay(k, { L: "لا. فيه أشياء لي.", D: "هاتف للاتصال، وليس للفرجة.", E: "بعد قليل يا بنيّ." }[k]); return; } if (kvRep("ph" + k, 60) > 1) { kvSay(k, "رأيتَه قبل قليل. لم يتغير."); return; }
+  kvSay(k, { L: "انظر، ولا تفتح المحادثات. الشقّ من سقوطه على الدرج.", D: "انظر. يسقط من الرف ولا يشتكي. وفيه لعبة واحدة تكفي.", E: "تعال، أريك صورة أول يوم للمحل." }[k]); setTimeout(function () { if (hmWhere(id) != "koPk" + w || ov.className == "show") return; KPH_BY = w; prOpenPhone(id); }, 2400); } };
+V9_APPS.ticktop = (function (prev) { return function (body, w, P) { if (KPH_BY == "U" && w == "U" && V9_UI.tab == 1) { V9_UI.tab = 0; log("سحب لوكا الهاتف قليلًا: «قلتُ: لا المحادثات.»"); } return prev(body, w, P); }; })(V9_APPS.ticktop);
+KV_OPT.waterQ = { s: "لماذا لا يوجد ماء؟", a: function (k) {
+  var w = KW(), J = w.job, d = kwDry(), b = HX.brk.kf_c_pm, t; if (J && J.k == "on") t = "سننزل حالًا ونرى الخزان."; else if (kwFrz()) t = "الأنابيب تجمّدت. أنابيب الزقاق لا تعرف إلا الشمس."; else if (w.tank > 5 && koDo(1, wtCold)) t = "الماء موجود. افتح الحنفية جيدًا."; else if (w.pB) t = k == "D" ? "انقطع سير الماطور. أصلحه حين أغلق الصندوق، أو أصلحه أنت: الطقم على الرف." : "الماطور احترق، وديميتري سيصلحه."; else if (w.sw && kwRun() && !d) t = "الماطور يدور الآن. دقائق ويصل الماء."; else if (w.tank > 5) t = "في الخزان ماء، فلا بد أن أحد الصمامين تحته مغلق. الأزرق للبيت والبرتقالي للسخّان."; else if (d) t = d + "، والخزان فرغ."; else if (!b.on || b.tripped) t = "الخزان فارغ وقاطع الماطور نازل في اللوحة."; else t = "الخزان فارغ. الماطور في الزقاق خلف الجدار: الزر الأخضر، نصف ساعة، ثم الأحمر."; kvSay(k, t); if (!J && w.wait > absMin()) w.wait = absMin(); } };
+KV_OPT.satQ = { s: "لماذا لا تعمل قنوات الصحن؟", a: function (k) { kvSay(k, !hxOn("kf_rcv") ? "المستقبِل بلا كهرباء. انظر خلف التلفاز." : !FUS.kf_rcv ? "الصندوق الفضي فوق التلفاز مطفأ. الزر الأحمر." : !FUS.kf_cx ? "السلك مفصول عن الصندوق. الصامولة النحاسية." : FUS.kd_sn > 0.4 ? "الثلج على الصحن. أدر الذراع في الزقاق فيسقط." : FUS.kd_sl ? "الريح أدارت الصحن. ذراعه في الزقاق عند صندوق العدّاد." : kdQ() < 30 ? "هذا الجو لا يمرّ منه شيء. ننتظر." : "تعمل. لكنها قنوات جهة واحدة: من أراد غيرها أدار الصحن."); } };
+KV_OPT.pumpQ = { s: "الماطور ما زال يدور في الزقاق.", a: function (k) { var w = KW(); if (!kwRun()) { kvSay(k, "لا أسمعه. لعله توقف."); return; } if (w.tank >= KW_CAP || kwDry()) { kvSay(k, "يا إلهي، نسيناه! أحدنا ينزل حالًا."); w.fam = 1; w.offAt = absMin(); } else kvSay(k, "دعه. الخزان لم يمتلئ بعد، ينقصه نحو " + Math.max(10, Math.round((KW_CAP - w.tank) / 10) * 10) + " لترًا."); } };
+KV_OPT.give.a = (function (prev) { return function (k, v) { var m = /^pr_phone([DEU])/.exec(v.id || ""); if (!m) return prev(k, v); if (KPH_K[m[1]] == k) { kphBack2(k); return; } kvSay(k, "هذا هاتف " + V9_PHN[m[1]].who + ". أعطه لصاحبه."); }; })(KV_OPT.give.a);
+KV_SUG.push(function (K, add) {
+  var w = KW(); K.forEach(function (k) { var id = "pr_phone" + KPH_W[k] + "#1"; if (koHandK(function (z) { return z == id; })) add("phBack", k); else if (hmWhere(id) == "koPk" + KPH_W[k] && !/^bed|stove|wash|pmp|dsh/.test(kvJob(k))) add("phShow", k); });
+  if (koIn() && !koDo(1, wtCold)) add("waterQ", K[0]); if (kwRun()) add("pumpQ", K[0]); if (koIn() && koRoom() == "living" && kvTv() && kdQ() < 30 | koIn() && koRoom() == "living" && !kdPow()) add("satQ", K[0]);
+});
+// @@V111_END`;
 
 const PAGE_CSS = `#joy{position:fixed;left:18px;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);width:104px;height:104px;border-radius:50%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.3);z-index:15;touch-action:none}
 #knob{position:absolute;left:32px;top:32px;width:40px;height:40px;border-radius:50%;background:rgba(169,214,180,.85);pointer-events:none}

@@ -44697,7 +44697,133 @@ sjSkip = (function (prev) { return function (d) { // نام ستيفن أو غا
 SJ_PB.bin = (function (prev) { return function (g, W, D, H, o) { prev(g, W, D, H, o); sjS("sjbinc").filter(function (z) { return z && PKDEF[z] && !SJ_HOME[sjKeyOf(z)]; }).slice(-5).forEach(function (z, i) { var im = sjItemIco(z); if (!im) return; var s = Math.min(0.55, 16 / im.width), w = Math.round(im.width * s), h = Math.round(im.height * s); g.drawImage(im, Math.round(W / 2 - w / 2 + [0, -9, 9, -4, 5][i]), Math.round(D / 2 + 6 - h + [2, 0, 1, 4, 5][i]), w, h); }); }; })(SJ_PB.bin);
 koHook = (function (prev) { return function () { prev.apply(this, arguments); nvIsTrash = (function (p) { return function (id) { return PKDEF[id] && PKDEF[id].item == "lv_candle" ? hmAmt(id) <= 0 : p(id); }; })(nvIsTrash); }; })(koHook); // شمعة أُشعلت مرة ليست قمامة
 fuLoad = (function (prev) { return function (d) { var r = prev.apply(this, arguments); if (d) SH_BT = -1; return r; }; })(fuLoad);
-// @@V115_END`;
+// @@V115_END
+// @@V116_BEGIN
+// ======================================================================
+// ---------- v116: ما في نفوس عائلة كوفاك ----------
+//   لكل من ديميتري وإيلينا ولوكا جسد يتعب ويجوع، ومزاج، وذاكرة، وعلاقة بستيفن من أربعة وجوه: القرب والثقة والاحترام والانزعاج.
+//   القرب محفوظ من قبل في FUS.koRl، والبقية في FUS.nb. لا يُرى شيء منها على الشاشة إلا في وضع المطوّر، لكنها تُسمع في كلامهم.
+// ======================================================================
+var NB_K = ["D", "E", "L"], NB_ME = "ستيفن نجيم";
+var NB_R0 = { L: { t: 52, r: 55, a: 6 }, D: { t: 42, r: 44, a: 12 }, E: { t: 60, r: 54, a: 4 } };
+var NB_B0 = { L: { mood: 56, stress: 46, social: 50, faith: 46 }, D: { mood: 54, stress: 48, social: 58, faith: 52 }, E: { mood: 68, stress: 34, social: 70, faith: 78 } };
+var NB_F0 = { L: { "إيلينا": [80, 62, 74, 8], "ديميتري": [48, 40, 66, 34], "جوليان": [84, 82, 80, 0], "أمير": [56, 58, 62, 2], "نادين": [44, 50, 48, 4] }, E: { "ديميتري": [82, 80, 78, 14], "لوكا": [94, 70, 66, 8], "ليلى": [90, 86, 82, 0], "سميرة": [84, 82, 78, 0], "كريم": [60, 62, 66, 2] }, D: { "إيلينا": [88, 92, 88, 6], "لوكا": [78, 46, 40, 30], "كريم": [62, 58, 62, 4], "برنارد": [52, 48, 54, 12], "ليلى": [54, 66, 70, 0] } };
+KV_SV.push("nb");
+function nbNew() {
+  var N = { v: 1, R: {}, B: {}, M: { L: [], D: [], E: [] }, F: JSON.parse(JSON.stringify(NB_F0)), t: -1, bag: { d: -1, n: 0 }, pr: {} };
+  NB_K.forEach(function (k) { N.R[k] = Object.assign({}, NB_R0[k]); N.B[k] = Object.assign({ energy: 84, hunger: 74, thirst: 78, sleep: 80, bladder: 84, hygiene: 82, blood: 100, bt: 36.8, pain: 0, puzzle: 0 }, NB_B0[k]); }); return N;
+}
+function nbS() { return FUS.nb && FUS.nb.R ? FUS.nb : (FUS.nb = nbNew()); }
+function nbC(v) { return v < 0 ? 0 : v > 100 ? 100 : v; }
+function nbR(k) { return nbS().R[k]; }
+function nbB(k) { return nbS().B[k]; }
+function nbA(k) { return nbR(k).a; }
+function nbMem(k, ty, x, s) { var M = nbS().M[k]; M.push({ t: Math.round(absMin()), k: ty, x: String(x).slice(0, 160), s: s == null ? 0.4 : s }); while (M.length > 46) { var j = 0; for (var i = 1; i < M.length - 16; i++) if (M[i].s < M[j].s) j = i; M.splice(j, 1); } }
+function nbRel(k, c, t, r, a, why, s) { // تغيّر العلاقة بوجوهها، والسبب يُكتب في الذاكرة
+  var R = nbR(k); if (c) kvRel(k, 0), FUS.koRl[k] = nbC(FUS.koRl[k] + c); R.t = nbC(R.t + (t || 0)); R.r = nbC(R.r + (r || 0)); R.a = nbC(R.a + (a || 0));
+  if (a) { var B = nbB(k); B.mood = nbC(B.mood - a * 0.6); B.stress = nbC(B.stress + a * 0.4); } if (why) nbMem(k, "rel", why, s == null ? 0.55 : s);
+}
+function nbAll(ks, c, t, r, a, why) { ks.forEach(function (k) { nbRel(k, c, t, r, a, why); }); }
+function nbMood(k, m, st) { var B = nbB(k); B.mood = nbC(B.mood + (m || 0)); B.stress = nbC(B.stress + (st || 0)); }
+function nbFam(a, w, c, x) { var F = nbS().F[a], q = F && F[w]; if (!q) return; q[0] = nbC(q[0] + (c || 0)); q[3] = nbC(q[3] + (x || 0)); }
+// كل تغيّر قديم في القرب يحرّك الثقة والاحترام والانزعاج معه
+kvRel = (function (prev) { return function (k, d) { if (d) { var R = nbR(k); if (d > 0) { R.t = nbC(R.t + d * 0.5); R.r = nbC(R.r + d * 0.35); R.a = nbC(R.a - d * 0.9); nbMood(k, d * 0.8, -d * 0.4); } else { R.t = nbC(R.t + d * 0.7); R.r = nbC(R.r + d * 0.5); R.a = nbC(R.a - d * 1.6); nbMood(k, d * 0.9, -d * 0.5); } } return prev(k, d); }; })(kvRel);
+
+// ------------------------- 1) الجسد والنفس في الزمن -------------------------
+var NB_AD = { L: 26, E: 24, D: 15 }; // كم يهدأ الانزعاج في اليوم
+function nbNeeds(m) {
+  var N = nbS(), t = koT(); NB_K.forEach(function (k) {
+    var e = kvE(k), B = N.B[k], z = !!e && (e.asleep || k == "D" && WT.sleep), R = N.R[k], b0 = NB_B0[k], q = Math.min(1, m / 240); if (!e) return;
+    B.energy = nbC(B.energy + m * (z ? 0.17 : -0.05)); B.sleep = nbC(B.sleep + m * (z ? 0.2 : -0.055)); B.hunger = nbC(B.hunger - m * (z ? 0.03 : 0.085)); B.thirst = nbC(B.thirst - m * (z ? 0.03 : 0.12)); B.bladder = nbC(B.bladder - m * (z ? 0.03 : 0.1)); B.hygiene = nbC(B.hygiene - m * 0.032);
+    if (!z) { if (B.thirst < 42) { B.thirst = nbC(B.thirst + 46); B.bladder = nbC(B.bladder - 8); } if (B.hunger < 16) B.hunger = nbC(B.hunger + 26); if (B.bladder < 6) B.bladder = 90; }
+    var low = (B.hunger < 25 ? 10 : 0) + (B.energy < 22 ? 10 : 0) + (R.a > 60 ? 8 : 0);
+    B.mood += (b0.mood - low - B.mood) * q * 0.5; B.stress += (b0.stress + low * 0.8 - B.stress) * q * 0.5; B.social = nbC(B.social - m * 0.02); B.puzzle = nbC(B.puzzle - m * 0.05); B.faith += (b0.faith - B.faith) * q * 0.1;
+    R.a = nbC(R.a - m * NB_AD[k] / 1440); if (R.t < NB_R0[k].t) R.t = nbC(R.t + m * 3 / 1440);
+  });
+  Object.keys(N.F).forEach(function (a) { Object.keys(N.F[a]).forEach(function (w) { var q = N.F[a][w], z = NB_F0[a] && NB_F0[a][w]; if (z) { q[3] += (z[3] - q[3]) * Math.min(1, m / 1440 * 0.5); q[0] += (z[0] - q[0]) * Math.min(1, m / 1440 * 0.1); } }); });
+}
+koMealDo = (function (prev) { return function (i) { prev(i); NB_K.forEach(function (k) { var e = kvE(k); if (e && (!e.away || i != 1)) { var B = nbB(k); B.hunger = nbC(B.hunger + [42, 38, 48][i]); B.thirst = nbC(B.thirst + 20); B.social = nbC(B.social + 6); } }); if (i == 0) NB_K.forEach(function (k) { nbB(k).hygiene = 92; nbB(k).bladder = 90; }); }; })(koMealDo);
+var NB_TK = [];                                   // كل ما يُحسب مرة كل نصف ثانية: دالة(الدقائق التي مرّت، قفز الزمن؟)
+update = (function (prev) { var T = 0; return function (dt) {
+  prev(dt); if (frozen || !KO_READY || !player || typeof NV == "undefined") return; T -= dt; if (T > 0) return; T = 0.5;
+  koDo(0, function () { var N = nbS(), now = absMin(), m = N.t < 0 || N.t > now ? 0 : now - N.t; N.t = now; if (m > 0) nbNeeds(Math.min(m, 2880)); NB_TK.forEach(function (f) { try { f(m, m > 20); } catch (er) { try { console.error(er); } catch (e2) {} } }); });
+}; })(update);
+
+// ------------------------- 2) الكلام يحمل ما في النفس -------------------------
+var NB_ANG = {
+  L: { cold: ["ماذا تريد؟", "أسمعك.", "قل ما عندك بسرعة.", "لستُ في مزاج للكلام الآن."], no: ["لا أريد أن أتكلم معك الآن.", "اتركني قليلًا يا ستيفن.", "تعبتُ من هذا الكلام.", "لاحقًا. أو لا."] },
+  D: { cold: ["قل ما عندك وامضِ.", "نعم؟", "الصبر عندي بالغرام، ونفد.", "تكلّم. الوقت بضاعة أيضًا."], no: ["لا كلام بيننا اليوم.", "أنا مشغول بمن يحترم المكان.", "حين تتعلّم أدب البيوت نتكلم.", "اخرج من ضوئي يا فتى."] },
+  E: { cold: ["نعم يا ستيفن.", "ماذا هناك؟", "أسمعك، لكنني متعبة من التصرفات.", "قل يا بنيّ. بهدوء."], no: ["لستُ راضية عنك اليوم. دعنا نتكلم غدًا.", "اسأل نفسك أولًا لماذا أنا ساكتة.", "أحبّك مثل ابني، لكنني غاضبة.", "ليس الآن يا ستيفن."] }
+};
+var NB_FREE = { sorry: 1, sorryD: 1, pay: 1, till: 1, due: 1, helpGive: 1, phBack: 1, give: 1, bye: 1, bagAsk: 1 }, NB_BUSYL = {};
+function nbTalkRate(k) { var L = (NB_BUSYL[k] || []).filter(function (t) { return absMin() - t < 14 && t <= absMin(); }); L.push(absMin()); NB_BUSYL[k] = L; return L.length; }
+kvSend0 = (function (prev) { return function (id, k, K, v) {
+  var o = KV_OPT[id], T = k ? [k] : o.all ? K.slice() : [K[0]], a = o.a, one = {};
+  if (!NB_FREE[id]) T.forEach(function (z) {
+    var A = nbA(z), n = nbTalkRate(z), no = A > 78 || A > 58 && Math.random() < (A - 52) / 50;
+    if (n > 7) { nbRel(z, n > 11 ? -1 : 0, 0, 0, z == "L" ? 4 : 3, n == 8 || n == 12 ? "لا يكفّ ستيفن عن الكلام فوق رأسي." : ""); if (n % 3 == 2) one[z] = { L: "ستيفن… رأسي. كلمة واحدة بعد، وسأضع السماعات.", D: "لسانك أسرع من آلتي الحاسبة. اسكت دقيقة.", E: "يا بنيّ، دعني ألتقط أنفاسي." }[z]; }
+    if (!one[z] && no) one[z] = kvPick(NB_ANG[z].no, "nbn" + id); else if (!one[z] && A > 40 && /^(hi|salam|gm|ge|how|doing)$/.test(id)) one[z] = kvPick(NB_ANG[z].cold, "nbc" + id);
+  });
+  if (Object.keys(one).length) { KV_OPT[id] = Object.assign({}, o, { a: function (z, w) { if (one[z]) { kvSay(z, one[z]); return; } a(z, w); } }); try { prev(id, k, K, v); } finally { var w = KV_OPT[id]; setTimeout(function () { if (KV_OPT[id] === w) KV_OPT[id] = o; }, 1200 + K.length * 900); } return; }
+  prev(id, k, K, v);
+}; })(kvSend0);
+// الاعتذار يُنقص الانزعاج، والمكرَّر منه لا يساوي شيئًا
+KV_OPT.sorry.a = (function (prev) { return function (k, v) {
+  var A = nbA(k), n = kvRep("nbsorry" + k, 240); if (A < 14 || n) { if (n && A >= 14) { kvSay(k, { L: "سمعتُ اعتذارك. أحتاج إلى وقت، لا إلى كلمة ثانية.", D: "الأسف مرة. بعدها يصير عادة.", E: "سمعتُك يا بنيّ. أرني بفعلك." }[k]); return; } prev(k, v); return; }
+  var g = Math.min(18, 6 + nbR(k).t * 0.14); nbRel(k, 1, 1, 1, -g, "اعتذر ستيفن."); kvSay(k, A > 60 ? { L: "… حسنًا. لم أنسَ، لكنني سمعتك.", D: "الكلمة الطيبة تُقبل. والدفتر يبقى مفتوحًا.", E: "لا أحب أن أغضب منك. لا تكررها يا ستيفن." }[k] : { L: "لا بأس. كنتُ متضايقًا فقط.", D: "حسنًا. أغلقنا الصفحة.", E: "سامحتُك يا بنيّ. تعال، اجلس." }[k]);
+}; })(KV_OPT.sorry.a);
+KV_OPT.how.a = (function (prev) { return function (k, v) {
+  var B = nbB(k), r = null; if (kvRep("nbhow" + k, 60) == 0) r = B.energy < 26 ? { L: "نعسان. جفناي يتآمران عليّ.", D: "متعب. الكرسي يناديني باسمي.", E: "متعبة يا بنيّ. رجلاي تعدّان الدرجات." }[k] : B.hunger < 26 ? { L: "جائع. حتى الأغنية التي في رأسي عن الخبز.", D: "جائع، والرجل الجائع لا يُسأل.", E: "نسيتُ أن آكل. أطعمتُ الجميع ونسيت." }[k] : B.stress > 72 ? { L: "لا أدري. كل شيء عالٍ اليوم.", D: "الأسعار، والفواتير، وولد يحلم. كيف تظنّني؟", E: "قلقة قليلًا. لا تشغل بالك." }[k] : B.mood > 80 ? { L: "جيد جدًا! وجدتُ القافية التي أضعتُها.", D: "بخير. لا تكتب هذا، سيطلبون خصمًا.", E: "قلبي خفيف اليوم، والحمد لله." }[k] : null;
+  if (r) kvSay(k, r); else prev(k, v); }; })(KV_OPT.how.a);
+
+// ------------------------- 3) «أعطني كيسًا ورقيًا»: من رزمته تحت الطاولة، مرتين في اليوم لا أكثر -------------------------
+KV_OPT.bagAsk = { s: "أعطني كيسًا ورقيًا.", a: function (k) {
+  var N = nbS(), b = N.bag, h; if (k != "D") { kvSay(k, k == "E" ? "الأكياس عند ديميتري يا بنيّ، ويعدّها كما يعدّ النقود." : "اسأل أبي. وحظًّا سعيدًا."); return; }
+  if (b.d != dayN) { b.d = dayN; b.n = 0; }
+  if (!(kvE("D").floor == 0 && bAt(kvE("D").x, kvE("D").y) === BID.g1)) { kvSay("D", "الأكياس تحت طاولة المحل، لا في جيبي."); return; }
+  if (b.n >= 2) { b.n++; nbRel("D", b.n > 4 ? -1 : 0, 0, -1, b.n > 3 ? 5 : 2, b.n == 3 ? "طلب ستيفن كيسًا ثالثًا في يوم واحد." : "ما زال يطلب أكياسًا."); kvSay("D", b.n == 3 ? "لا. أعطيتُك كيسين اليوم، والورق ليس شجرة في مخزني." : kvPick(["قلتُ لا. هل أنت تجمع الأكياس؟", "الكيس الثالث بثمنه، والرابع بصبري.", "لا، ولا تسأل مرة أخرى اليوم."], "bagno")); return; }
+  if (nbA("D") > 70) { nbRel("D", 0, 0, 0, 1); kvSay("D", "أكياسي لمن يحترم محلي."); return; }
+  if (!wtNearDim(38)) { kvSay("D", "اقترب. لن أرميه لك."); return; } h = plFreeHand(); if (!h) { kvSay("D", "أفرغ يدًا أولًا. أين أضعه، على رأسك؟"); return; }
+  b.n++; kvSay("D", b.n == 1 ? kvPick(["خذ. وأعده مطويًا إن بقي سليمًا.", "كيس واحد. هل تشتري به شيئًا، أم تحمل به الهواء؟", "تفضّل. وزّع الثقيل في قاعه."], "bag1") : kvPick(["كيس ثانٍ؟ هذا آخر واحد اليوم.", "خذه، ولا ثالث له. الورق بثمن."], "bag2"));
+  setTimeout(kv0(function () { var f = plFreeHand(); if (!f) return; var id = fuDynNew("ig_bag"), s = fuSt(id); s.open = 1; fuItemCt(id); if (SJ.rb && SJ.rb.length) s.wr = SJ.rb.shift(); PS.hands[f] = { key: "ig_bag", id: id }; FUICO2 = {}; plHudT = 0; plActT = 0; fuSnd("paper"); log("سحب ديميتري كيسًا ورقيًا من الرزمة، ونفضه حتى وقف، ووضعه في يد ستيفن."); }), 1500);
+} };
+KV_SUG.push(function (K, add) { if (K.indexOf("D") >= 0 && kvE("D").floor == 0 && sjIn()) add("bagAsk", "D"); });
+KV_SUG.unshift(KV_SUG.pop()); // في أول القائمة
+
+// ------------------------- 4) جدول الشخصية في وضع المطوّر -------------------------
+var NB_DEV = "";
+var NB_JN = { bedL: "نائم في سريره", bedE: "نائمة", stove: "عند الموقد", tE: "على الطاولة", tD: "على الطاولة", tL: "على الطاولة", shopE: "على الصندوق", wash: "تفرز الغسيل", sofaE: "على الأريكة", sofaD: "على الأريكة", desk: "على مكتبه", gtr: "يعزف الغيتار", cd: "يسمع الموسيقى", sch: "في الثانوية", sh1: "يرتّب الرفوف", sh2: "يرتّب الرفوف", sh3: "يرتّب الرفوف", pmp: "عند الماطور", dsh: "عند الهوائي" };
+var NB_ACT = null; // تصفه المهام الجارية: دالة(الشخصية) ← نص أو فارغ
+function nbDo(k) { var e = kvE(k), j; if (!e || e.away) return "خارج الحي"; j = NB_ACT && NB_ACT(k); if (j) return j; if (e.asleep || k == "D" && WT.sleep) return k == "E" ? "نائمة" : "نائم"; if (e.koAt && NB_JN[e.koJ]) return NB_JN[e.koJ]; if (k == "D") { if (WT.route) return "يوزّع الفواتير"; if (SJ.task) return "يرتّب المحل"; if (wtAtCounter()) return "خلف الصندوق"; } return e.path ? (k == "E" ? "تمشي" : "يمشي") : k == "E" ? "واقفة" : "واقف"; }
+function nbPlan(k) { var L = [], p = null, f = { L: function (t) { return koPlanL(t, koSchD()); }, E: koPlanE, D: function (t) { return koPlanD(t) || (t >= 480 && t < 1260 ? "shopD" : t < 390 || t >= 1350 ? "bedD" : "eve"); } }[k]; for (var t = 0; t < 1440; t += 5) { var j = f(t); if (j != p) { L.push([t, j]); p = j; } } return L; }
+function nbDevRender() {
+  var k = NB_DEV, el = document.getElementById("nvDev"); if (!k || !el || !SET.dev) { NB_DEV = ""; if (el) el.className = ""; return; }
+  koDo(0, function () {
+    var e = kvE(k), B = nbB(k), R = nbR(k), N = nbS(), P = KV_P[k], now = koT(), h = "<h4><span>" + nvEsc(P.n) + " · وضع المطوّر</span><button id='nvDevX'>إغلاق</button></h4>";
+    h += "<div class='t'>النشاط: " + nvEsc(nbDo(k)) + "</div><div class='t'>المكان: " + nvEsc(kvAt(k)) + (e && e.koFree && e.koFree > absMin() && e.koFree < 1e14 ? " · مع ستيفن" : "") + "</div>"; if (KV_ASK && KV_ASK.k == k && absMin() - KV_ASK.t <= KV_ASK.life) h += "<div class='t'>ينتظر جوابًا: " + nvEsc(KV_ASK.say) + "</div>";
+    NV_BARS.forEach(function (q) { if (q[0] == "g") { h += "<div class='g'>" + q[1] + "</div>"; return; } var v = B[q[0]]; h += q[0] == "bt" ? nvBarRow(q[2], q[1], (v - 34) / 6 * 100, false, v.toFixed(1) + "°") : nvBarRow(q[2], q[1], v, !!q[3]); });
+    h += "<div class='g'>مع ستيفن</div>" + nvBarRow("heart", "القرب", kvRel(k)) + nvBarRow("key", "الثقة", R.t) + nvBarRow("star", "الاحترام", R.r) + nvBarRow("annoy", "الانزعاج", R.a, true); NB_DVX.forEach(function (f) { h += f(k) || ""; });
+    h += "<div class='g'>العائلة والأصدقاء</div>"; Object.keys(N.F[k]).forEach(function (w) { var q = N.F[k][w]; h += "<div class='t'>" + w + ": قرب " + Math.round(q[0]) + " · ثقة " + Math.round(q[1]) + " · احترام " + Math.round(q[2]) + " · انزعاج " + Math.round(q[3]) + "</div>"; });
+    var see = e && !e.away && !e.asleep ? ents.filter(function (o) { return o !== e && !o.away && nvCanSee({ e: e }, o); }).map(function (o) { return o === player ? "ستيفن" : o.name.split(" ")[0]; }) : []; h += "<div class='g'>الإدراك</div><div class='t'>" + PXI("eye", 1.6) + " يرى: " + nvEsc(see.join("، ") || "لا أحد") + "</div>";
+    var pk = FUC["koPk" + KPH_W[k]], ca = (pk ? pk.s[0].slots : []).concat(k == "L" ? FUC.koLkH.s[0].slots : [], typeof nbHeld == "function" ? nbHeld(k) : []).filter(function (z) { return z && PKDEF[z]; }).map(function (z) { return fuItName(z).split(" · ")[0]; }); h += "<div class='g'>" + PXI("hand", 1.6) + " معه الآن</div><div class='t'>" + nvEsc(ca.join("، ") || "لا شيء") + "</div>";
+    h += "<div class='g'>جدول اليوم</div>"; var PL = nbPlan(k); PL.forEach(function (q, i) { var z = PL[i + 1] ? PL[i + 1][0] : 1440, cur = now >= q[0] && now < z; h += "<div class='t' style='" + (cur ? "color:#A9D6B4" : "") + "'>" + nvHM(q[0]) + "–" + nvHM(z % 1440) + " " + ({ shopD: "خلف الصندوق", bedD: "نائم", eve: "في الشقة" }[q[1]] || NB_JN[q[1]] || q[1]) + "</div>"; });
+    h += "<div class='g'>" + PXI("mem", 1.6) + " الذاكرة (" + N.M[k].length + ")</div>"; N.M[k].slice(-10).reverse().forEach(function (m) { h += "<div class='m'><b>" + nvHM(m.t) + "</b> " + nvEsc(m.x) + "</div>"; }); el.innerHTML = h;
+    var xb = document.getElementById("nvDevX"); if (xb) xb.onclick = function () { NB_DEV = ""; el.className = ""; };
+  });
+}
+var NB_DVX = [];
+koHook = (function (prev) { return function () { prev.apply(this, arguments);
+  doTap = (function (p) { return function (sx, sy) { if (SET.dev) { var w = toWorld(sx, sy), e = tapEntTight(w.x, w.y), k = e && NB_K.filter(function (z) { return KV_P[z].n == e.name; })[0]; if (k) { NV_DEV = null; NB_DEV = k; document.getElementById("nvDev").className = "on"; nbDevRender(); return; } } return p.apply(this, arguments); }; })(doTap);
+  nvTapNPC = (function (p) { return function () { NB_DEV = ""; return p.apply(this, arguments); }; })(nvTapNPC);
+}; })(koHook);
+NB_TK.push(function () { if (NB_DEV) nbDevRender(); });
+// ------------------------- 5) المشاكسة: كلام يُضحك القريب مرة، ويُزعج إن تكرر -------------------------
+var NB_TZ = { L: [["tzL1", "أغنيتك تشبه صوت الخلاط.", ["الخلاط على الأقل يعرف إيقاعه. حسنًا، ضحكتُ.", "هذا الكلام بقي في رأسي كل الليل. لا تقله ثانية."]], ["tzL2", "ستتأخر كعادتك، أليس كذلك؟", ["أنا لا أتأخر. الساعات تستعجل.", "كلما قلتَها تأخرتُ أكثر. كفى."]], ["tzL3", "والدك محقّ، الموسيقى مضيعة وقت.", ["هذه ليست مزحة يا ستيفن.", "أنت أيضًا؟ كنتُ أظنّك الوحيد الذي لا يقولها."]]],
+  D: [["tzD1", "أسعارك أغلى من كاليدور.", ["كاليدور لا تعطيك دفترًا أسود. اشترِ أو امسح الغبار عن الرف.", "كررها، وأرفع السعر خمسة سنتات باسمك."]], ["tzD2", "هل فأرك جيري يدفع الإيجار؟", ["السيد جيري أهدأ زبائني. تعلّم منه.", "انتهت النكتة. أخرج أنت وهو."]]],
+  E: [["tzE1", "حساؤك كان مالحًا قليلًا.", ["مالح؟ دمعتُ من البصل فوقه، هذا السبب.", "إذن كُل في بيتك يا ستيفن."]], ["tzE2", "تغنّين بصوت عالٍ.", ["وهل للصوت الجميل باب؟ اسكت واسمع.", "حسنًا. لن أغنّي وأنت هنا."]]] };
+Object.keys(NB_TZ).forEach(function (k) { NB_TZ[k].forEach(function (q) { KV_OPT[q[0]] = { s: q[1], a: function (z) { var n = kvRep("tz" + z, 1440), hard = q[0] == "tzL3", c = kvRel(z), bad = n > 0 || hard || c < 40 || nbA(z) > 35; nbRel(z, bad ? (hard ? -3 : -1) : 1, bad ? -1 : 0, bad ? -1 : 0, bad ? (hard ? 12 : 5 + n * 3) : 0, bad ? "شاكسني ستيفن: «" + q[1].replace(/[.؟]$/, "") + "»." : ""); kvSay(z, q[2][bad ? 1 : 0]); } }; }); });
+kvMain = (function (prev) { return function (K, H) { prev(K, H); var k = K.indexOf(KV_TO) >= 0 ? KV_TO : K.length == 1 ? K[0] : ""; if (!k) return; var last = items.lastChild; kvGroup("tease", "مشاكسة", function (box) { NB_TZ[k].forEach(function (q) { kvBtn(q[0], k, K, box, ""); }); }); if (last) items.appendChild(last); }; })(kvMain);
+// @@V116_END`;
 
 const PAGE_CSS = `#joy{position:fixed;left:18px;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);width:104px;height:104px;border-radius:50%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.3);z-index:15;touch-action:none}
 #knob{position:absolute;left:32px;top:32px;width:40px;height:40px;border-radius:50%;background:rgba(169,214,180,.85);pointer-events:none}

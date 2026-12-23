@@ -44942,7 +44942,7 @@ function nbArm(a, b) { // ذراع من كل واحد تلتقي في الوسط
 chDraw = (function (prev) { return function (e) { var r = prev.apply(this, arguments), Q = NB_ESC; if (!Q || !e || e !== player && e !== Q.e) return r; var o = e === player ? Q.e : player; if ((o.floor || 0) != (e.floor || 0) || Math.hypot(o.x - e.x, o.y - e.y) > 13) return r; if (o.y < e.y || o.y == e.y && e === player) try { nbArm(e.x < o.x ? e : o, e.x < o.x ? o : e); } catch (er) {} return r; }; })(chDraw);
 // ما في أيديهم يُرى: من حاوية اليدين، والمفتاح لحظة استعماله
 koHook = (function (prev) { return function () { prev.apply(this, arguments);
-  chDraw = (function (p) { return function (e) { var k = e && e !== player && nbKo(e), V, H; if (!k || e.fuBed || e.asleep || e.away) return p(e); H = nbHands(k); if (e.nbShow && e.nbShowT > performance.now()) H = H.concat([e.nbShow]); if (!H.length) return p(e); V = { R: H[0] || null, L: H[1] || null, pile: null, sh: null }; nvDrawHeld(e, V, false); p(e); nvDrawHeld(e, V, true); }; })(chDraw);
+  chDraw = (function (p) { return function (e) { var k = e && e !== player && nbKo(e), V, H; if (!k || e.fuBed || e.asleep || e.away) return p(e); H = nbHands(k); if (e.nbShow && e.nbShowT > performance.now()) H = H.concat([e.nbShow]); if (!H.length && !e.nbBag) return p(e); V = { R: H[0] || null, L: H[1] || null, pile: null, sh: e.nbBag || null }; if (V.sh && V.R && !V.L) { V.L = V.R; V.R = null; } nvDrawHeld(e, V, false); p(e); nvDrawHeld(e, V, true); }; })(chDraw);
   nvPath = (function (p) { return function (e, T) { return BID.g1 && (bAt(e.x, e.y) === BID.g1 || T.b === BID.g1) ? nbPath(e, T) : p(e, T); }; })(nvPath);
   Object.assign(NV_DOORN, NB_DN);
 }; })(koHook);
@@ -45968,7 +45968,696 @@ koHook = (function (prev) { return function () { prev.apply(this, arguments);
   nvLs("nbLuP", { layla: ["لوكا كان هنا. وجهه أطول من وجهك."], amir: ["لوكا يسلّم عليك. قال إنه ليس غاضبًا."], nadine: ["لوكا جلس على الأرض من أجلك! هذا مثل الأفلام."], karim: ["جاء لوكا. قال: «لستُ غاضبًا منه». هذا صديق، فلا تخسره."] }); nvLs("nbLuZ", { all: ["جاء لوكا وأنت نائم، فلم يوقظك."] });
 }; })(koHook);
 NB_DVX.push(function (k) { if (k != "L") return ""; var K = nbLk(), S = nbSl(), N = nbS(), h = "<div class='t'>بينهما: " + ({ "": K.fr ? "صديقان فقط" : "بخير", sulk: "مستاء · رصيد المصالحة " + Math.round(K.p) + "/20", brk: "منفصلان · رصيد المصالحة " + Math.round(K.p) + "/70" }[K.st]) + "</div>"; if (S) h += "<div class='t'>المبيت: " + ({ plan: "موعد " + nvHM(1395), "in": "ستيفن هنا سرًّا", morn: "وقت الخروج" }[S.st]) + "</div>"; if (N.exp) h += "<div class='t'>ينتظر ستيفن في غرفته</div>"; if (N.lvp) h += "<div class='t'>سيزور ستيفن عند " + nvHM(nvTm(N.lvp)) + "</div>"; return h; });
-// @@V119_END`;
+// @@V119_END
+// @@V120_BEGIN
+// ======================================================================
+// ---------- v120: حقيبة على الكتف، ونقود في اليد، وشاي يوم السبت ----------
+//   كل ما يحمله أحد يُرى في يده لأنه غرض حقيقي: السلة، والكيس، والمحفظة، والبطاقة، والمغرفة، وحقيبة الكتف.
+//   ليلى تتسوق ومعها نادين، وتدفع بما في محفظتها، أو ببطاقة كريم، أو على الحساب، بحسب حال البيت. وللعائلتين زيارات وكلام طويل.
+// ======================================================================
+// ------------------------- 1) حقائب الكتف وما فيها -------------------------
+fuIt("pl_bag", "sbag", "حقيبة كتف ليلى الخمرية", "#8a2440", 1, { c2: "#e0b44a", info: "جلد خمري خاطت ليلى على غطائه غصنًا بخيط ذهبي. مكانها داخل الخزانة، على الرف العلوي." });
+fuIt("nd_sbag", "sbag", "حقيبة كتف نادين البنفسجية", "#8a48d0", 1, { c2: "#f8c832", info: "مستديرة بسحاب أصفر ونجمة. تكفي لمحفظة صغيرة وحلوى واحدة. تقول نادين: اثنتين." });
+fuIt("ko_e_bag", "sbag", "حقيبة كتف إيلينا المنسوجة", "#2c5cae", 1, { c2: "#f4e6bc", info: "نسيج أزرق عريض من البلد القديم، وعلى طرفه أقحوانة بيضاء. تتسع لكل شيء، وفيها نصف كل شيء." });
+fuIt("pl_wal", "wallet", "محفظة ليلى المطرّزة", "#b8405a", 1, { c2: "#f0cf72", info: "تنقل إليها ليلى من ظرف المصروف ما تحتاجه للسوق، لا أكثر." });
+fuIt("ko_e_wal", "wallet", "محفظة إيلينا الخضراء", "#3f6e5a", 1, { c2: "#e8dcb4", info: "في جيبها الخلفي صورة صغيرة: لوكا في الخامسة، بلا سن أمامية." });
+fuIt("nd_wal", "cpurse", "محفظة نقود نادين الصغيرة", "#e8507e", 1, { c2: "#f8dc6a", info: "مصروف الأسبوع. ما بقي منه يصير حلوى." });
+fuIt("pl_mir", "pmir", "مرآة جيب ليلى", "#e0b44a", 1, { c2: "#8a2440" }); fuIt("ko_e_mir", "pmir", "مرآة جيب إيلينا", "#b8c0c8", 1, { c2: "#4f7a58" });
+fuIt("pl_lip", "lipstick", "أحمر شفاه وردي هادئ (ليلى)", "#c05a6a", 1, { c2: "#e0b44a", info: "لحقيبة الخروج. لونه أهدأ من الذي على التسريحة." }); fuIt("ko_e_lip", "lipstick", "أحمر شفاه كرزي (إيلينا)", "#c8202e", 1, { c2: "#c8c8d0", info: "تضعه إيلينا قبل فنجان الفجر، وقبل كل شاي عند ليلى." });
+fuIt("pl_khl", "kohl", "قلم كحل صغير (ليلى)", "#26262c", 1, { c2: "#8a2440" }); fuIt("nd_lbalm", "lipbalm", "مرطّب شفاه بالفراولة (نادين)", "#f8a0b8", 1, { c2: "#d83058" });
+fuIt("pl_tis", "ptis", "مناديل جيب (ليلى)", "#dff0ea", 1, { c2: "#3f8a80" }); fuIt("ko_e_tis", "ptis", "مناديل جيب (إيلينا)", "#eaf0f8", 1, { c2: "#4a74b0" });
+fuIt("nd_clip", "hpins", "دبابيس شعر بفراشات (نادين)", "#f8d0e0", 1, { c2: "#9a5ad8" }); fuIt("ko_e_comb", "comb", "مشط جيب (إيلينا)", "#7a4a2a", 1, { c2: "#5a341c" });
+HM_AMT.pl_lip = [100, 81, "%"]; HM_AMT.ko_e_lip = [100, 46, "%"]; HM_AMT.pl_khl = [100, 70, "%"]; HM_AMT.nd_lbalm = [100, 58, "%"]; HM_AMT.pl_tis = [10, 7, "منديل"]; HM_AMT.ko_e_tis = [10, 4, "منديل"];
+FUVOL.sbag = 3; FUVOL.pmir = 0.3; FUVOL.ptis = 0.4; ["sbag", "pmir", "ptis"].forEach(function (k) { KT_PENK[k] = 1; });
+FUICT.pl_bag = { scene: "sbag", cap: 8, def: ["pl_wal#1", "pl_mir#1", "pl_lip#1", "pl_khl#1", "pl_tis#1"] }; FUICT.nd_sbag = { scene: "sbag", cap: 4, def: ["nd_wal#1", "nd_lbalm#1", "nd_clip#1"] };
+FUICT.ko_e_bag = { scene: "sbag", cap: 11, def: [] }; FUICT.pl_wal = { scene: "wallet", cap: 1.2, def: [] }; FUICT.ko_e_wal = { scene: "wallet", cap: 1.2, def: [] }; FUICT.nd_wal = { scene: "purse", cap: 0.8, def: [] };
+var NB_BAGS = { layla: "pl_bag#1", nadine: "nd_sbag#1", E: "ko_e_bag#k1" }, NB_BGH = { layla: ["prWard", 3], nadine: ["ndWard", 4], E: ["kf_prWard", 3] };
+fuCt("koBgE", "على كتف إيلينا", [["على الكتف", null, [], 1]]);
+koFill("v107", "i:ko_e_bag#k1", ["ko_e_wal ko_e_mir ko_e_lip ko_e_comb ko_e_tis ig_hcandy"]); koFill("v107", "i:ko_e_wal#k1", ["usd10 usd5*2 usd1*4 c25*2"]);
+(function () { koMk("ko_e_bag"); fuItemCt("ko_e_bag#k1"); fuItemCt("ko_e_wal#k1"); KO_FILL.v107.forEach(function (q) { if (q[0] == "kf_prWard") { while (q[1].length < 4) q[1].push([]); q[1][3].push([["ko_e_bag#k1"], null]); } }); ["pl_bag#1", "nd_sbag#1", "pl_wal#1", "nd_wal#1"].forEach(fuItemCt); FUDEFLOC["pl_bag#1"] = NB_BGH.layla; FUDEFLOC["nd_sbag#1"] = NB_BGH.nadine; })();
+function nbToCt(id, ct, si) { var C = FUC[ct], s = C && C.s[si || 0]; if (!s) return false; delete FUGONE[id]; fuTakeOut(id); delete FUPOS[id]; s.slots = s.slots.filter(function (z) { return z; }); s.slots.push(id); FUICO2 = {}; return true; }
+koStage("v120", function () { // مرة واحدة: الحقائب إلى رفوفها وما فيها فيها
+  Object.keys(NB_BAGS).forEach(function (k) { nbToCt(NB_BAGS[k], NB_BGH[k][0], NB_BGH[k][1]); }); FUC.koBgE.s[0].slots = [];
+  [["i:pl_bag#1", FUICT.pl_bag.def], ["i:nd_sbag#1", FUICT.nd_sbag.def], ["i:ko_e_bag#k1", ["ko_e_wal#k1", "ko_e_mir#k1", "ko_e_lip#k1", "ko_e_comb#k1", "ko_e_tis#k1"]]].forEach(function (q) { if (!FUC[q[0]]) fuItemCt(q[0].slice(2)); q[1].forEach(function (z) { if (!PKDEF[z]) fuDynMake(z, z.split("#")[0]); nbToCt(z, q[0], 0); }); });
+  var pay = function (w, L) { var C = fuItemCt(w); C.s[0].slots = []; L.forEach(function (q) { for (var i = 0; i < q[1]; i++) C.s[0].slots.push(fuDynNew(q[0])); }); }; pay("pl_wal#1", [["usd1", 2], ["c25", 3]]); pay("nd_wal#1", [["usd1", 2], ["c25", 2], ["c10", 3]]); pay("ko_e_wal#k1", [["usd10", 1], ["usd5", 2], ["usd1", 4], ["c25", 2]]);
+});
+// ---- الرسم: كل حقيبة بشكلها هي ----
+kh("sbag", function (id) { var i = khIt(id); return i == "ko_e_bag" ? [13.6, 14, 6.8] : i == "nd_sbag" ? [9.4, 12.6, 4.7] : [11.8, 12.8, 5.9]; }, function (id) { var i = khIt(id); return i == "ko_e_bag" ? [11.6, 5] : i == "nd_sbag" ? [7.6, 3.4] : [10, 4]; }, function (p, id) {
+  var it = khIt(id), c = fuCol(id), h = khC2(id), f = p.f, i, H, T; khSh(p, it == "nd_sbag" ? 3.9 : 5.4, 0.7);
+  if (it == "ko_e_bag") { H = 7.8;
+    p.Q([[-4.6, -H + 0.6], [-3.9, -H - 3.6], [-1.6, -H - 5.6], [1.6, -H - 5.6], [3.9, -H - 3.6], [4.6, -H + 0.6]], khS(c, -0.5), 1.1); p.Q([[-4.6, -H + 0.6], [-3.9, -H - 3.6], [-1.6, -H - 5.6], [1.6, -H - 5.6], [3.9, -H - 3.6], [4.6, -H + 0.6]], khS(c, 0.05), 0.65); for (i = -3; i <= 3; i++) p.R(i * 0.8, -H - 5.75 + Math.abs(i) * 0.12, 0.35, f, h);
+    khPoly(p, [[-5.4, -H], [5.4, -H], [6.3, -3], [5.3, 0], [-5.3, 0], [-6.3, -3]], khS(c, -0.5)); khPoly(p, [[-5.1, -H + 0.25], [5.1, -H + 0.25], [6, -3], [5.1, -0.25], [-5.1, -0.25], [-6, -3]], c); khPoly(p, [[3.4, -H + 0.25], [5.1, -H + 0.25], [6, -3], [5.1, -0.25], [3.7, -0.25], [4.5, -3]], khS(c, -0.2));
+    p.E(0, -H + 0.35, 4.7, 0.55, khS(c, -0.6)); [-5.7, -4.6, -2.6].forEach(function (y, j) { for (var x = -5.2; x < 5; x += 1.05) { p.R(x + (j % 2) * 0.5, y, 0.6, 0.3, j == 1 ? "#d8624a" : h); p.R(x + 0.15 + (j % 2) * 0.5, y + 0.3, 0.3, f, khS(h, -0.25)); } });
+    for (i = -4.8; i < 4.9; i += 0.7) p.R(i, -0.55, 0.3, 0.75, h); p.R(-0.5, -H + 1, 1, 0.9, "#8a5a30"); p.R(-0.5, -H + 1, 1, f, "#c08a50");
+    [0, 1, 2, 3, 4, 5].forEach(function (k) { p.E(3.2 + Math.cos(k * 1.047) * 0.75, -3.9 + Math.sin(k * 1.047) * 0.7, 0.5, 0.45, "#fbfaf4"); }); p.E(3.2, -3.9, 0.42, 0.4, "#f0b428"); khGrain(p, -4.8, -H + 0.8, 9.6, H - 1.6, c, 46, 9, 0.09); return;
+  }
+  if (it == "nd_sbag") { H = 7.4;
+    p.Q([[-2.7, -H + 0.9], [-2.4, -H - 3.2], [-0.9, -H - 4.8], [0.9, -H - 4.8], [2.4, -H - 3.2], [2.7, -H + 0.9]], khS(h, -0.45), 0.62); p.Q([[-2.7, -H + 0.9], [-2.4, -H - 3.2], [-0.9, -H - 4.8], [0.9, -H - 4.8], [2.4, -H - 3.2], [2.7, -H + 0.9]], h, 0.34);
+    p.E(0, -H / 2, 4, H / 2 + 0.1, khS(c, -0.5)); p.E(0, -H / 2, 3.75, H / 2 - 0.15, c); p.E(0.5, -H / 2 + 0.4, 3.1, H / 2 - 0.8, khS(c, -0.1)); p.E(-0.2, -H / 2 - 0.1, 3, H / 2 - 0.9, khS(c, 0.12));
+    p.Q([[-3.1, -H * 0.62], [-1.8, -H * 0.86], [0, -H * 0.93], [1.8, -H * 0.86], [3.1, -H * 0.62]], h, 0.4); p.Q([[-3.1, -H * 0.62], [-1.8, -H * 0.86], [0, -H * 0.93], [1.8, -H * 0.86], [3.1, -H * 0.62]], "#fff0b0", f); p.R(2.7, -H * 0.66, 0.4, 0.9, "#c8ccd4");
+    khPoly(p, [[0, -4.9], [0.55, -3.7], [1.8, -3.6], [0.85, -2.8], [1.15, -1.6], [0, -2.3], [-1.15, -1.6], [-0.85, -2.8], [-1.8, -3.6], [-0.55, -3.7]], h); p.R(-0.4, -3.7, 0.5, f, "#fff6c8"); p.L(3, -H * 0.55, 3.5, -2.4, "#c8ccd4", f); p.E(3.5, -1.9, 0.7, 0.65, "#ffffff"); p.E(3.4, -2.05, 0.4, 0.3, "#ffe0ec"); return;
+  }
+  H = 7;
+  p.Q([[-4.2, -H + 0.8], [-3.7, -H - 3.2], [-1.5, -H - 5], [1.5, -H - 5], [3.7, -H - 3.2], [4.2, -H + 0.8]], khS(c, -0.5), 0.72); p.Q([[-4.2, -H + 0.8], [-3.7, -H - 3.2], [-1.5, -H - 5], [1.5, -H - 5], [3.7, -H - 3.2], [4.2, -H + 0.8]], khS(c, 0.12), 0.4); [-4.2, 4.2].forEach(function (x) { p.E(x, -H + 0.9, 0.45, 0.45, h); p.E(x, -H + 0.9, 0.2, 0.2, khS(c, -0.5)); });
+  khRR(p, -5 - f, -H - f, 10 + f * 2, H + f, 1, khS(c, -0.5)); khRR(p, -5, -H, 10, H - 0.1, 0.9, c); p.R(-5, -1, 10, 0.75, khS(c, -0.22)); p.R(4.2, -H + 1, 0.7, H - 2, khS(c, -0.2));
+  khPoly(p, [[-5, -H], [5, -H], [5, -3.8], [3.2, -2.5], [0, -2.05], [-3.2, -2.5], [-5, -3.8]], khS(c, -0.42)); khPoly(p, [[-4.85, -H + 0.1], [4.85, -H + 0.1], [4.85, -3.95], [3.1, -2.75], [0, -2.35], [-3.1, -2.75], [-4.85, -3.95]], khS(c, 0.14)); p.R(-4.6, -H + 0.3, 9.2, f, khS(c, 0.4));
+  p.Q([[-4.4, -4.3], [-2.9, -3.2], [0, -2.8], [2.9, -3.2], [4.4, -4.3]], h, f); p.Q([[-3.6, -5.6], [-1.8, -5], [0, -5.3], [1.8, -4.9], [3.5, -5.6]], h, 0.28); [-2.9, -1.4, 0.5, 2].forEach(function (x, j) { p.E(x, j % 2 ? -5.75 : -4.55, 0.42, 0.3, h); p.R(x, j % 2 ? -5.75 : -4.55, f, f, "#fff2c0"); }); p.E(3.3, -5.9, 0.4, 0.38, "#f08098");
+  p.E(0, -2.5, 0.85, 0.75, khS(h, -0.3)); p.E(0, -2.6, 0.65, 0.55, h); p.R(-0.3, -2.95, 0.45, f, "#fff6d0"); khGrain(p, -4.8, -H + 0.3, 9.6, H - 1.2, c, 40, 5, 0.07);
+});
+kh("pmir", [3.6, 4.4, 1.8], [3, 1.4], function (p, id) { var c = fuCol(id), h = khC2(id), f = p.f; p.E(0.2, -0.2, 1.6, 0.4, "rgba(20,16,12,0.3)"); p.E(0, -2.1, 1.75, 1.95, khS(c, -0.5)); p.E(0, -2.1, 1.55, 1.75, c); p.E(0, -2.1, 1.2, 1.4, "#a8d4e4"); p.E(0.2, -1.8, 0.95, 1.05, "#c8e8f2"); p.L(-0.7, -1.5, 0.2, -2.9, "#ffffff", 0.3); p.R(-0.5, -0.42, 1, 0.32, h); p.R(-0.5, -0.42, 1, f, khS(h, 0.4)); });
+kh("ptis", [4.4, 3.2, 2.2], [3.8, 1.6], function (p, id) { var c = fuCol(id), h = khC2(id), f = p.f; p.R(-1.8, -0.3, 4, 0.5, "rgba(20,16,12,0.3)"); khOR(p, -2, -2.6, 4, 2.4, c); p.R(-2, -2.6, 4, 0.7, h); p.R(-2, -2.6, 4, f, khS(h, 0.4)); p.R(-1.2, -1.5, 2.4, 0.5, khS(c, -0.35)); if ((hmAmt(id) || 0) >= 1) { khPoly(p, [[-0.9, -1.3], [-0.6, -2.3], [0, -1.9], [0.6, -2.4], [0.9, -1.3]], "#ffffff"); p.R(-0.2, -1.9, f, 0.5, "#d8e0e4"); } p.R(1.1, -0.8, 0.6, f, h); });
+// داخلها مفتوحة: بطانة وجيب
+function nbSbBg(g, S, C, rng) {
+  var it = PKDEF[C.item].item, c = fuCol(C.item), h = khC2(C.item), n = it == "nd_sbag", e = it == "ko_e_bag", W = S.W, i, li = n ? "#fff0c8" : e ? "#e8dcc0" : "#e8c0b0"; fWood(g, 0, 0, W, S.H, "#7a4e30", rng); fEl(g, W / 2, S.H - 14, 104, 14, "rgba(20,12,8,0.4)");
+  for (i = 0; i < 5; i++) { fLine(g, 34 + i, 44, 60 + i, 4, i % 4 ? c : shade(c, -0.4)); fLine(g, W - 34 - i, 44, W - 60 - i, 4, i % 4 ? c : shade(c, -0.4)); } fR(g, 62, 2, W - 124, 5, c); fR(g, 62, 2, W - 124, 1, shade(c, 0.3)); fR(g, 62, 6, W - 124, 1, shade(c, -0.4));
+  fEl(g, W / 2, 100, 108, 74, shade(c, -0.5)); fEl(g, W / 2, 99, 105, 71, c); fEl(g, W / 2, 86, 96, 55, shade(li, -0.45)); fEl(g, W / 2, 89, 93, 52, li); for (i = 0; i < 260; i++) { var a = rng() * 6.28, r = Math.sqrt(rng()); fP(g, W / 2 + Math.cos(a) * r * 88, 89 + Math.sin(a) * r * 48, shade(li, (rng() - 0.5) * 0.14)); }
+  if (n) for (i = 0; i < 9; i++) { fEl(g, 46 + i * 18, 58 + (i * 37) % 60, 2, 2, "#f8c0d4"); } if (e) for (i = 0; i < 12; i++) fR(g, 34 + i * 15, 52 + (i * 23) % 70, 3, 1, "#c87058"); if (!n && !e) for (i = 0; i < 10; i++) { fP(g, 42 + i * 17, 54 + (i * 29) % 66, "#c08a3a"); fP(g, 43 + i * 17, 55 + (i * 29) % 66, "#c08a3a"); }
+  fR(g, W / 2 - 40, 44, 80, 2, shade(li, -0.35)); for (i = 0; i < 40; i += 2) fP(g, W / 2 - 39 + i * 2, 43, h); for (i = 24; i < W - 24; i += 5) { var u = (i - W / 2) / 105, y = 99 + 71 * Math.sqrt(Math.max(0, 1 - u * u)); if (y > 104) fR(g, i, y - 7, 2, 1, h); }
+  if (e) { for (i = 0; i < 6; i++) fEl(g, W - 50 + Math.cos(i * 1.047) * 6, 148 + Math.sin(i * 1.047) * 6, 4, 4, "#fbfaf4"); fEl(g, W - 50, 148, 4, 4, "#f0b428"); } else if (n) { fEl(g, W / 2, 158, 7, 7, h); fEl(g, W / 2 - 2, 156, 2, 2, "#ffd0e0"); } else { fEl(g, W / 2, 160, 8, 6, shade(h, -0.3)); fEl(g, W / 2, 159, 6, 4, h); fR(g, W / 2 - 3, 157, 4, 1, "#fff6d0"); }
+}
+fuScene = (function (p) { return function (C) { return C && C.scene == "sbag" ? { W: 240, H: 182, bg: nbSbBg, secs: [{ r: [40, 52, 160, 78], lay: "free" }] } : p.apply(this, arguments); }; })(fuScene);
+fuBuildUI = (function (p) { return function () { p.apply(this, arguments); var o = FU_UI && FU_UI.o, C = o ? fuCtOf(o, FU_UI.sub) : null, w = C && C.item && PKDEF[C.item] && { pl_wal: "ليلى", ko_e_wal: "إيلينا", nd_wal: "نادين" }[PKDEF[C.item].item]; if (!w) return; var s = document.getElementById("fuside"); if (s) [].forEach.call(s.children, function (q) { if (/أبوه|أبيه|أمه|ليلى تحط|الفلوس|الفكة/.test(q.textContent) && !/المساحة|اليمنى|اليسرى|رجوع/.test(q.textContent)) q.textContent = "محفظة " + w + ". المس رزمة لتأخذ منها. وكل ما ينقص منها يُلاحظ."; }); }; })(fuBuildUI);
+
+// ------------------------- 2) الحقيبة على الكتف، وما في اليد يُرى -------------------------
+var NB_SBC = {}, NB_SBW = { pl_bag: [23, 17], nd_sbag: [17, 16], ko_e_bag: [27, 20] };
+function nbSbCv(id, H) { // لوحة صغيرة ببكسلات الشخصية نفسها: حزام من الكتف، ثم الحقيبة عند الورك
+  var it = PKDEF[id].item, k = it + "|" + H, D = NB_SBW[it] || [20, 16], w = D[0], h = D[1], W = w + 4, c = fuCol(id), l = khC2(id), dk = khS(c, -0.5), cv, g, R, i, j, x = 2, y = H; if (NB_SBC[k]) return NB_SBC[k];
+  cv = mk(W, H + h + 1); g = cv.getContext("2d"); R = function (a, b, u, v, q) { g.fillStyle = q; g.fillRect(Math.round(a), Math.round(b), u, v); }; var n = it == "nd_sbag", e = it == "ko_e_bag", sc = n ? l : c, m = W / 2, t;
+  for (i = 0; i <= H + 1; i++) { t = i / (H + 1); var a = m - 2 - t * (w / 2 - 4), b = m + 1 + t * (w / 2 - 5), z = e ? 4 : 3; R(b, i, z - 1, 1, khS(sc, -0.45)); R(a - 1, i, z + 1, 1, khS(sc, -0.5)); R(a, i, z - 1, 1, e && i % 4 == 2 ? l : khS(sc, 0.08)); }
+  if (n) { fEl(g, m, y + h / 2, w / 2, h / 2, dk); fEl(g, m, y + h / 2, w / 2 - 1, h / 2 - 1, c); fEl(g, m - 1, y + h / 2 - 1, w / 2 - 4, h / 2 - 4, khS(c, 0.14)); for (i = -6; i <= 6; i++) R(m + i, y + 3 + Math.abs(i) * 0.3, 1, 2, i % 2 ? l : khS(l, -0.3)); R(m, y + 7, 1, 1, l); R(m - 1, y + 8, 3, 1, l); R(m - 3, y + 9, 7, 1, l); R(m - 2, y + 10, 5, 1, l); R(m - 2, y + 11, 2, 1, l); R(m + 1, y + 11, 2, 1, l); R(m + 6, y + 6, 1, 4, "#d0d4dc"); R(m + 5, y + 10, 3, 3, "#fff0f6"); }
+  else if (e) { R(x + 2, y, w - 4, 1, dk); R(x + 1, y + 1, w - 2, 1, dk); R(x, y + 2, w, h - 5, dk); R(x + 1, y + h - 3, w - 2, 1, dk); R(x + 2, y + h - 2, w - 4, 1, dk); R(x + 2, y + 1, w - 4, h - 3, c); R(x + 1, y + 3, w - 2, h - 7, c); R(x + w - 5, y + 2, 3, h - 5, khS(c, -0.2)); R(x + 3, y + 1, w - 6, 2, "#8a5a30"); R(x + 3, y + 1, w - 6, 1, "#c08a50");
+    for (i = 0; i < w - 4; i += 3) { R(x + 2 + i, y + 5, 2, 1, l); R(x + 3 + i, y + 6, 1, 1, l); R(x + 2 + i, y + 8, 2, 1, "#e05a40"); R(x + 2 + i, y + h - 5, 2, 1, l); } for (i = 1; i < w - 1; i += 2) R(x + i, y + h - 2, 1, 2, l); for (i = 0; i < 6; i++) R(x + w - 9 + Math.cos(i * 1.047) * 2.6, y + 11 + Math.sin(i * 1.047) * 2.4, 2, 2, "#fdfcf6"); R(x + w - 9, y + 11, 2, 2, "#f0b428"); }
+  else { R(x + 1, y, w - 2, h, dk); R(x, y + 1, w, h - 2, dk); R(x + 1, y + 1, w - 2, h - 2, c); R(x + 1, y + h - 4, w - 2, 3, khS(c, -0.24)); for (j = 0; j < 9; j++) { t = j < 5 ? 0 : (j - 4) * 2; R(x + 1 + t, y + 1 + j, w - 2 - t * 2, 1, khS(c, 0.18)); if (j > 4) { R(x + t, y + 1 + j, 2, 1, l); R(x + w - 2 - t, y + 1 + j, 2, 1, l); } } R(x + 1, y + 1, w - 2, 1, khS(c, 0.5)); for (i = 0; i < w - 6; i++) R(x + 3 + i, y + 4 + Math.sin(i * 0.9) * 1.2, 1, 1, l); R(x + 6, y + 6, 2, 1, "#f08098"); R(x + w - 8, y + 6, 2, 1, "#f08098"); R(m - 2, y + 9, 4, 4, khS(l, -0.35)); R(m - 1, y + 9, 3, 3, l); R(m - 1, y + 9, 1, 1, "#fff6d0"); }
+  return (NB_SBC[k] = cv);
+}
+function nbDrawSB(e, id, front) {
+  var d = e.dir || "S", act = e.act == "sit" || e.act == "sitf" || e.pose == "sit" ? "sit" : "idle"; if (front == (d == "W")) return; var B = nvFrameBB(e.name, d, act == "sit" ? "sit" : "idle"), U = CHW * PPX * SB_HK / (B.W || 162), AX = (B.W || 162) / 2, AY = typeof SBW != "undefined" ? SBW.AY : 142, hg = B.y1 - B.y0;
+  var y0 = Math.round(B.y0 + 0.235 * hg), H = Math.max(6, Math.round((act == "sit" ? 0.2 : 0.25) * hg)), cv = nbSbCv(id, H), cx = d == "S" ? B.x0 + 5 : d == "N" ? B.x1 - 5 : (B.x0 + B.x1) / 2 + (d == "E" ? -2 : 3), bob = e.path && act == "idle" ? Math.floor(performance.now() / 170) % 2 : 0;
+  ctx.drawImage(cv, e.x + (Math.round(cx - cv.width / 2) - AX) * U, e.y + (y0 + bob - AY) * U, cv.width * U, cv.height * U);
+}
+// ما كان في الجيب يظهر في اليد لحظة استعماله: المحفظة، والمفتاح، والبطاقة، والهاتف
+function nbShowH(S, id, ms) { if (S && id && PKDEF[id]) S.shH = { id: id, t: performance.now() + (ms || 4000) }; }
+koHook = (function (prev) { return function () { prev.apply(this, arguments); // ما في ملف العائلة
+  nvDrawHeld = (function (p) { return function (e, V, front) { var s = V.sh; if (!s || fuIK(s) != "sbag") return p.apply(this, arguments); var sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false; try { nbDrawSB(e, s, front); } catch (er) {} ctx.imageSmoothingEnabled = sm; return p(e, { sh: null, R: V.R, L: V.L, pile: V.pile, n: V.n }, front); }; })(nvDrawHeld);
+  nvHandView = (function (p) { return function (S) { var V = p.apply(this, arguments), q = S.shH; if (V.sh && V.R && !V.L && !V.pile && fuIK(V.sh) == "sbag") { V.L = V.R; V.R = null; } // الحقيبة على اليمين، فالحمل في اليسار
+    if (q && q.t > performance.now() && PKDEF[q.id] && !FUGONE[q.id] && !V.pile && V.R != q.id && V.L != q.id) { V = { sh: V.sh, R: V.R, L: V.L, pile: null, n: V.n }; if (!V.R) V.R = q.id; else if (!V.L) V.L = q.id; } return V; }; })(nvHandView);
+  nvGrab = (function (p) { return function (S, id) { var had = id && nvHas(S, id), r = p.apply(this, arguments); if (r && !had && NV_POCKET.test(fuIK(id))) nbShowH(S, id, 4500); return r; }; })(nvGrab);
+  nvDrop = (function (p) { return function (S, id) { var k = id && fuIK(id), r; if (id && NV_POCKET.test(k) && nvHas(S, id)) nbShowH(S, id, 1600); r = p.apply(this, arguments); return r; }; })(nvDrop);
+  nvGiveKey = (function (p) { return function (a, b, id) { var r = p.apply(this, arguments); if (b && b.e && id && NV_POCKET.test(fuIK(id))) nbShowH(b, id, 4500); return r; }; })(nvGiveKey);
+}; })(koHook);
+// على الرف العلوي: حقيبة ليلى وحقيبة إيلينا خلف بابيهما (اليمين)، والباقي يصطف من اليسار كما كان
+wdShelfUnits = (function (p) { return function (q, L) { var B = q.r[2] > 200 ? L.filter(function (id) { return fuIK(id) == "sbag"; }) : [], U; if (!B.length) return p(q, L); U = p(Object.assign({}, q, { r: [q.r[0], q.r[1], q.r[2] - 34 * B.length, q.r[3]] }), L.filter(function (id) { return B.indexOf(id) < 0; })); B.forEach(function (id, i) { U.push({ ids: [id], w: 26, tx: 0, x: q.r[0] + q.r[2] - 34 * (i + 1) }); }); return U; }; })(wdShelfUnits);
+var NB_LZ = 0;
+NB_TK.push(function () { if (!NB_LZ && typeof NV_SHOULDER != "undefined" && NV_SHOULDER) { NB_LZ = 1; NV_SHOULDER = /^(backpack|bag|sbag)$/; } }); // يُعرَّف متأخرًا في ملف العائلة
+function nbBagE() { return FUC.koBgE.s[0].slots.filter(function (z) { return z && PKDEF[z]; })[0] || null; }
+function nbBagOn(on) { var id = NB_BAGS.E, e = kvE("E"); if (on) { if (nbBagE() === id) return true; var w = hmWhere(id); if (w != "kf_prWard") return false; fuTakeOut(id); FUC.koBgE.s[0].slots = [id]; } else if (nbBagE()) { FUC.koBgE.s[0].slots = []; nbToCt(id, "kf_prWard", 3); } if (e) e.nbBag = nbBagE(); FUICO2 = {}; koDo(1, function () { if (FUID.prWard) fuClearCache("prWard"); }); return true; }
+NB_TK.push(function () { var e = kvE("E"); if (e) e.nbBag = nbBagE(); });
+
+// ------------------------- 3) بيت كوفاك: الأداة في اليد ما دام العمل بها -------------------------
+//   المغرفة عند الموقد، والغسيل عند الفرز، وجهاز التحكم عند التلفاز، والقلم على المكتب، والملعقة على المائدة. كلها أغراض حقيقية تترك مكانها وتعود إليه.
+function nbFp(f) { var q = koAll(typeof f == "string" ? function (z) { return PKDEF[z].item == f; } : f); return q ? q[0] : null; }
+var NB_PRP = {
+  stove: function () { return FUS.koB ? nbFp("kt_ladle") : nbFp("kt_dtowel"); }, wash: function () { var L = [FUC.kf_hamper, FUC.kf_prHamp].reduce(function (a, C) { return a.concat(C ? C.s[0].slots.filter(function (z) { return z && PKDEF[z]; }) : []); }, []); return L[Math.floor(koT() / 14) % (L.length || 1)] || null; },
+  sofaD: function () { return FUS.tvPlug != null ? nbFp("lv_remote") : null; }, sofaE: function () { return nbFp("ko_guide"); }, desk: function () { return nbFp("kt_pencil"); }, tE: function () { return FUS.koSv ? nbFp("kt_spoon") : null; }, tD: function () { return FUS.koSv ? nbFp("kt_spoon") : nbFp("kt_mug"); }, tL: function () { return FUS.koSv ? nbFp("kt_spoon") : null; }
+};
+function nbPrpOff(k) { var e = kvE(k); if (!e || !e.nbPr) return; var id = e.nbPr.id; e.nbPr = null; if (FUC["koHn" + k].s[0].slots.indexOf(id) >= 0) { var s = koIn(); if (s) { var f0 = fuSnd; fuSnd = function () {}; try { nbPutBack(k, id); } finally { fuSnd = f0; } } else nbPutBack(k, id); } }
+NB_TK.push(function (m, skip) {
+  NB_K.forEach(function (k) { var e = kvE(k), P, j, id; if (!e) return; P = e.nbPr; j = e.koAt && !NB_J[k] && !e.asleep && !e.away && !e.fuBed ? e.koJ : "";
+    if (P && (P.j != j || FUC["koHn" + k].s[0].slots.indexOf(P.id) < 0 || absMin() - P.t > 26)) { nbPrpOff(k); P = null; }
+    if (!P && j && NB_PRP[j] && !skip && !nbHands(k).length && absMin() - (e.nbPrT || -9) > 0.6) { e.nbPrT = absMin(); id = NB_PRP[j](); if (id && nbHold(k, id)) e.nbPr = { id: id, j: j, t: absMin() }; }
+    if (!P && !e.nbPr && !NB_J[k] && nbHands(k).length && !(e.koGt) && absMin() - (e.nbPrT || -9) > 3) { nbHands(k).slice().forEach(function (z) { if (nbOwn(z)) nbPutBack(k, z); }); } });
+});
+nbJob = (function (p) { return function (k) { nbPrpOff(k); return p.apply(this, arguments); }; })(nbJob);
+// ------------------------- 4) ليلى في المحل، ونادين معها، والسلة تمتلئ أمامك -------------------------
+//   القائمة من الثلاجة، والحقيبة من الرف العلوي، والنقود من الظرف إلى المحفظة. ثم رفًّا بعد رفّ، وكل ما تأخذه ينقص من الرف فعلًا.
+//   وتدفع بحسب حال البيت: نقدًا، أو ببطاقة كريم، أو على حساب نجيم في دفتر ديميتري.
+function nbNj(v) { return NV[{ layla: "ليلى نجيم", nadine: "نادين نجيم", karim: "كريم نجيم", amir: "أمير نجيم" }[v]] || null; }
+function nbPr1(k) { return SJ_HOME[k] ? sjPrice(k) : (NV_BUY[k] || [0, 0, 100])[2]; }
+function nbSlots(ct) { return FUC[ct] ? FUC[ct].s[0].slots : []; }
+function nbMove(id, ct, si) { return nbToCt(id, ct, si || 0); }
+function nbSeller() { return ["D", "E"].filter(function (k) { var e = kvE(k); return e && !e.away && !e.asleep && !(k == "D" && WT.sleep) && e.floor == 0 && bAt(e.x, e.y) === BID.g1; }).sort(function (a, b) { var g = nbCellT([13, 1]), d = function (k) { var e = kvE(k); return Math.hypot(e.x - g.x, e.y - g.y) + (NB_J[k] ? 60 : 0); }; return d(a) - d(b); })[0] || null; }
+var NB_REG = [["kt_pita", 1, 3], ["kt_tom", 4, 4], ["ig_apple", 3, 3], ["kt_yog", 2, 2], ["ig_banana", 2, 2], ["kt_cuc", 3, 3], ["ig_parsley", 1, 1], ["ig_dates", 1, 1], ["ig_orange", 3, 2], ["ig_carrot", 3, 2], ["gb_roll", 2, 3], ["ig_chamo", 1, 1]]; // ما يُشترى دائمًا إن قلّ: المفتاح، كم، وتحت كم
+function nbShList(lid) {
+  var L = [], seen = {}; (lid ? nvListL(lid) : []).forEach(function (q) { var B = !q.done && NV_BUY[nvBuyKey(q.k)]; if (!B) return; if (seen[B[0]]) { q.done = 1; return; } seen[B[0]] = 1; L.push({ q: q, k: B[0], n: B[1], nm: q.n, ess: NV_ESS[q.k] ? 1 : 0, got: 0 }); });
+  L.sort(function (a, b) { return b.ess - a.ess; }); NB_REG.forEach(function (r) { if (L.length >= 5 || seen[r[0]] || !SJ_HOME[r[0]] || sjN(r[0]) - sjBadN(r[0]) < r[1] || nvItems(r[0]).length >= r[2]) return; seen[r[0]] = 1; L.push({ q: null, k: r[0], n: r[1], nm: sjName(r[0]), ess: 0, got: 0 }); }); return L;
+}
+function nbShSum(L) { return L.reduce(function (a, q) { return a + nbPr1(q.k) * q.n; }, 0); }
+function nbCardOk(T) { return PKDEF["wt_card#1"] && !FUGONE["wt_card#1"] && !nvHeldByPl("wt_card#1") && hmWhere("wt_card#1") == "i:pr_wallet#1" && !nvHeldByPl("pr_wallet#1") && WT.card - (wtDue() || 0) - 2500 >= T; }
+function nbPayWay(T, K) { // بماذا؟ ما في الظرف أولًا، فإن قلّ فالبطاقة، ثم محفظة كريم، ثم الدفتر
+  var env = nvShopSrc(), c = env ? nvCashOf(env) : 0, kOk = K && !K.away && !K.e.asleep; if (env && c >= T + 1200) return { w: "cash", env: env }; if (kOk && nbCardOk(T)) return { w: "card", env: env }; if (env && c >= T) return { w: "cash", env: env };
+  if (kOk && (nvHas(K, "pr_wallet#1") || nvAtHome("pr_wallet#1")) && nvCashOf("pr_wallet#1") >= T) return { w: "kwal", env: env }; if ((FUS.igTab || 0) + T <= IG_TABMAX) return { w: "tab", env: env }; return env && c >= 200 ? { w: "cash", env: env, few: 1 } : null;
+}
+function nbCount(S, env, T) { // تعدّ أوراقًا من الظرف إلى محفظتها، والباقي يبقى مكانه
+  var W = fuItemCt("pl_wal#1"), C = fuItemCt(env), L, s; if (!W || !C) return 0; L = C.s.reduce(function (a, x) { return a.concat(x.slots); }, []).filter(function (z) { return z && PKDEF[z] && PR_CENTS[PKDEF[z].item] != null; }).sort(function (a, b) { return PR_CENTS[PKDEF[b].item] - PR_CENTS[PKDEF[a].item]; }); s = nvCashOf("pl_wal#1");
+  L.filter(function (z) { return PR_CENTS[PKDEF[z].item] <= Math.max(500, T); }).concat(L.filter(function (z) { return PR_CENTS[PKDEF[z].item] > Math.max(500, T); }).reverse()).forEach(function (z) { if (s >= T) return; s += PR_CENTS[PKDEF[z].item]; nbMove(z, "i:pl_wal#1"); }); FUICO2 = {}; return s;
+}
+function nbShTake1(k) { // حبة واحدة من الرف، أو من المخزن إن طُلبت، بعمرها
+  var g = 0; if (SJ_HOME[k]) { if (sjN(k) > sjBadN(k)) g = sjPop(k); else if (SJ.bk[k] > 0) SJ.bk[k]--; else return null; } var id = SJ_HOME[k] ? sjMake(k, Math.max(0, g)) : nvMakeBuy(k); if (/^(kt_pita|kt_toastbag|kt_carton)$/.test(k) && !fuItemCt(id).s[0].slots.length) { nvEatUp(id); id = nvMakeBuy(k); } return id;
+}
+function nbShBack(ids) { ids.forEach(function (id) { var k = PKDEF[id] && PKDEF[id].item; if (!k) return; fuTakeOut(id); if (SJ_HOME[k] && !sjPut(k, 1, sjAgeOf(id))) SJ.bk[k] = (SJ.bk[k] || 0) + 1; if (FUDYN[id]) fuDynKill(id); else FUGONE[id] = 1; }); }
+// ---- ما يُقال ----
+var NB_SH1 = {
+  hiD: [[["S", "مساء الخير يا ديميتري."], ["D", "أهلًا يا ليلى. الطماطم اليوم أفضل من أمس."]], [["S", "السلام عليك يا جارنا."], ["D", "أهلًا. السلال عند الباب. الخبز وصل قبل ساعة."], ["S", "أنت تعرف ما أريده قبل أن أقوله."], ["D", "كل أسبوع القائمة نفسها. أحب القوائم."]], [["S", "كيف ظهرك يا ديميتري؟"], ["D", "ظهري يقول لا، والصناديق تقول نعم."]]],
+  hiE: [[["S", "إيلينا! وحدكِ خلف الصندوق؟"], ["E", "ليلى يا روحي! ديميتري في المخزن يعدّ الصابون. تعالي، قولي لي كل شيء."]], [["E", "انظروا من جاء! حقيبتك جميلة يا ليلى."], ["S", "طرّزتُها بنفسي. الخيط من عندكِ."], ["E", "إذن نصفها لي!"]], [["S", "صباح النور يا إيلينا، أو مساؤه. ضاع مني اليوم."], ["E", "ضاع منا جميعًا. خذي سلة، والتفاح على اليمين."]]],
+  hiN: [["N", "مرحبًا يا خالة إيلينا!"], ["E", "نادين! كبرتِ منذ الثلاثاء!"], ["N", "أنا أكبر كل يوم. أمي تقول هذا عن فساتيني أيضًا."]],
+  walk: [[["S", "أمسكي القائمة يا نادين. ماذا بعد؟"], ["N", "مكتوب: لا تنسي ما كتبتِ. هذا خطكِ يا أمي."]], [["S", "لا تأخذي من الأمام. القديم دائمًا في الأمام."], ["N", "عمو ديميتري يسمعكِ!"], ["S", "هو من علّمني."]], [["N", "أمي، لماذا نشتري البصل نفسه كل مرة؟"], ["S", "لأن البصل لا يخون."], ["N", "سأكتب هذا في دفتري."]], [["S", "شمّي الليمونة قبل أن تضعيها. إن لم تجبكِ فاتركيها."], ["N", "أجابتني. قالت: خذي الشوكولاتة أيضًا."]], [["N", "كم بقي معنا؟"], ["S", "ما يكفي إن لم تقتربي من الرف الأخير."], ["N", "أنا فقط أنظر. النظر مجاني."]], [["S", "أمير يأكل الخبز كأن له جيبًا سريًا في بطنه."], ["N", "عنده جيب. رأيته."]]],
+  solo: ["خبز… ثم طماطم… وماذا نسيت؟", "هذا أغلى من الأسبوع الماضي بقليل. لن أقول شيئًا.", "الحليب من الخلف، دائمًا من الخلف."],
+  snY: [[["N", "أمي… @x. واحدة فقط. أرجوكِ."], ["S", "واحدة. وتقتسمينها مع ستيفن."], ["N", "سأقتسمها مع نفسي أولًا."]], [["N", "انظري! @x! هذه آخر واحدة تقريبًا!"], ["S", "كل شيء عندك آخر واحدة. حسنًا، ضعيها في السلة."]], [["N", "أنا أدفع من مصروفي!"], ["S", "احتفظي بمصروفك يا روحي. هذه عليّ."]]],
+  snN: [[["N", "أمي، @x؟"], ["S", "ليس هذه المرة يا حبيبتي. نحسب كل قرش هذا الأسبوع."], ["N", "حسنًا. … سأنظر إليها قليلًا ثم أعيدها."]], [["N", "ولا واحدة صغيرة؟"], ["S", "نكتب على الدفتر اليوم. الحلوى لا تُكتب على الدفتر."]]],
+  snP: [[["N", "إذن أشتريها بمصروفي. معي محفظتي."], ["S", "هذا قرارك. عدّي الباقي جيدًا."]]],
+  none: ["انتهى @x؟ حسنًا، يبقى على القائمة إلى الغد.", "لا @x اليوم. سأسأل عنه غدًا."], call: ["هل من أحد هنا؟", "ديميتري؟ إيلينا؟"],
+  sum: { D: ["@x. عددتُها مرتين."], E: ["@x يا ليلى، ولا أحسب الابتسامة."] },
+  cash: { D: [[["S", "تفضّل. نقدًا."], ["D", "شكرًا. وهذا الباقي. عدّيه."], ["S", "لا أعدّ وراءك يا ديميتري."], ["D", "عدّيه. هكذا نبقى جيرانًا."]], [["S", "كان في الظرف ما يكفي هذا الأسبوع، الحمد لله."], ["D", "هذا أسبوع جيد إذن."]]], E: [[["S", "تفضلي يا إيلينا، نقدًا."], ["E", "وهذا الباقي، وهذه حلوى لنادين. لا تنظري إليّ هكذا، الجيب ثقيل."]], [["S", "خذي، ولا تنقصي منها شيئًا كعادتك."], ["E", "أنا؟ أنقصتُ شيئًا قط؟ … سنتين فقط."]]] },
+  card: { D: [[["S", "بطاقة كريم اليوم. نقود الظرف قليلة."], ["D", "لا بأس. الجهاز بطيء، والبطاقة صبورة."]], [["S", "أعطاني كريم بطاقته، ومعها خطبة عن الإسراف."], ["D", "أعرف الخطبة. أقولها هنا كل يوم."]]], E: [[["S", "بطاقة كريم. قال: لا تشتري إلا ما في القائمة."], ["E", "الرجال يظنون أن القوائم تطبخ وحدها."]]] },
+  kwal: { D: [[["S", "هذه محفظة كريم. لا تقل له كم بقي فيها."], ["D", "لا أقول شيئًا أبدًا. هذه مهنتي."]]], E: [[["S", "محفظة كريم كلها معي اليوم!"], ["E", "احذري، ففيها صور قديمة ومناديل أكثر من النقود."]]] },
+  tab: { D: [[["S", "ديميتري… هل تكتبها على الحساب؟ حتى آخر الأسبوع."], ["D", "كتبتُها. لا تقولي «حتى آخر الأسبوع». قولي «حين يتيسر»."], ["S", "حين يتيسر إذن. بارك الله فيك."]], [["S", "على حساب نجيم يا ديميتري، من فضلك."], ["D", "الدفتر مفتوح. وضعتُ لكم الخبز الطازج في الأعلى."]]], E: [[["S", "على الحساب يا إيلينا… أكره هذه الكلمة."], ["E", "وأنا أكره وجهك حين تقولينها. كتبتُها، وانتهى. اشربي ماءً."], ["S", "سأخيط لكِ شيئًا."], ["E", "خيطي لي شايًا يوم السبت."]]] },
+  few: { D: [["S", "لا يكفي ما معي. سأعيد هذه."], ["D", "اتركيها على الطاولة. أعيدها أنا."]], E: [["S", "لا يكفي ما معي، سأعيد هذه."], ["E", "هاتي، أعيدها أنا. ولا تحمرّي هكذا، كلنا نعيد أشياء."]] },
+  bye: { D: [[["D", "الكيس الثقيل أولًا. اتركي البيض فوق."], ["S", "سلّم على لوكا."]], [["D", "انتبهي للدرجة عند الباب."]]], E: [[["E", "سلّمي على كريم، وقولي له إن فلافله أحزنت معدتي. أكلتُ أربعًا."], ["S", "سأقول له خمسًا."]], [["E", "السبت يا ليلى! لا تنسي!"], ["S", "وهل نسيتُ مرة؟"]]] },
+  dn: [["S", "نادين! سأذهب إلى سلة الجيران. هل تأتين؟"], ["N", "نعم! لحظة، حقيبتي!"]], dn2: [["S", "نادين، البسي حذاءك. نذهب إلى المحل."], ["N", "هل نمرّ على رف الحلوى؟"], ["S", "سنمرّ عليه. مرورًا فقط."]],
+  card1: ["يا كريم، ما في الظرف قليل. أعطني البطاقة لأتسوق.", "أبا أمير، هل تعطيني بطاقتك؟ سأشتري ما في القائمة فقط."], card2: ["خذيها. وما ليس في القائمة ليس في السلة!", "تفضلي. الرصيد فيها يكفي، إن شاء الله، وإن لم تدخل نادين معك.", "خذي. واحتفظي بالإيصال، أرجوكِ."], card3: ["هذه بطاقتك يا كريم. اشتريتُ ما في القائمة، وشيئًا صغيرًا لنادين.", "خذ بطاقتك. لم أصرخ في وجه أحد اليوم."],
+  noBag: ["أين حقيبتي؟ كانت على الرف العلوي في الخزانة…", "حقيبتي ليست في مكانها! من أخذها؟"], noBagN: ["أمي! حقيبتي اختفت من خزانتي!"]
+};
+// لوكا يسأل عن ستيفن: حاله معه هي التي تختار الكلمات
+var NB_LQ = {
+  "": [["خالة ليلى! كيف ستيفن؟ لم أره اليوم.", "S"], ["مرحبًا يا خالة. هل نام ستيفن جيدًا؟ كان متعبًا آخر مرة.", "S"], ["خالة ليلى… هل ستيفن بخير؟ لا يرد حين أصفّر من النافذة.", "S"]], sulk: [["خالة ليلى. … هل يأكل ستيفن؟ لا تقولي له إنني سألت.", "S"], ["كيف ستيفن؟ أسأل فقط. لا أسأل كثيرًا.", "S"]], brk: [["مرحبًا يا خالة. … هل هو بخير؟", "S"], ["خالة ليلى. ستيفن… لا شيء. كيف أنتم جميعًا؟", "S"]]
+};
+var NB_LA = { here: ["ها هو أمامك يا حبيبي! اسأله أنت."], pun: ["معاقب يا لوكا. أبوه أقفل عليه الغرفة. يأكل ويسكت."], slp: ["نائم. لا أدري كيف ينام في هذه الساعة، لكنه نائم."], home: ["في غرفته. يقرأ، أو يحدّق في الصفحة. لا أعرف الفرق.", "بخير يا حبيبي. في البيت، وصحنه نصف ممتلئ كعادته."], out: ["خرج، ولم يقل إلى أين. إن رأيتَه فقل له إن أمه تطبخ.", "ليس في البيت. ظننتُه معك!"] };
+var NB_LR = { here: ["أوه. … مرحبًا يا ستيفن."], pun: ["يومًا كاملًا؟ … هل أرسل له شيئًا؟ كتابًا؟"], slp: ["دعيه ينام. لا تقولي له إنني سألت. أو قولي."], home: ["قولي له إنني سألت. مرة واحدة فقط.", "شكرًا يا خالة. … سأمرّ عليه ربما."], out: ["ليس معي. سأنظر عند الرصيف."], sulk: ["جيد. … لا، لا تقولي له شيئًا."], brk: ["جيد أنه بخير. هذا كل ما أردتُه."] };
+function nbStSt() { if (nbInShop()) return "here"; if (nbPun() && nbPun().st == "in") return "pun"; if (!nvHomeE(player)) return "out"; return player.asleep ? "slp" : "home"; }
+function nbLqAsk(S) { // ينزل أو يقترب، ويسأل
+  var N = nbS(), e = kvE("L"), f = nbLkSt(), st = nbStSt(), J; if (N.lqD === dayN || !e || !nbFreeK("L") || player.floor == 0 && nbInShop() && nbSees("L", player) && !f) return; if (e.floor != 0 && Math.random() < 0.45 || !(nbInB(e) || e.floor == 1)) { N.lqD = dayN; return; } N.lqD = dayN;
+  var q = kvPick(NB_LQ[f] || NB_LQ[""], "lq"), a = kvPick(NB_LA[st], "la"), r = kvPick(f && st != "here" ? NB_LR[f] : NB_LR[st], "lr");
+  J = nbJob("L", "askLy", [nbG(function () { return koDo(0, function () { return nvNearSpot({ e: e }, S.e); }) || nbTo(S.e)(); }, { near: 11, lim: 7 }), nbF(function (e2, J2) { if (S.away || bAt(S.e.x, S.e.y) !== BID.g1) return "end"; nbSeq([["L", q[0], S], [S, a, "L"], ["L", r, S]], function () { J2.dn = 1; }); J2.q = absMin(); return true; }), nbF(function (e2, J2) { return !!J2.dn || absMin() - J2.q > 4; })], { lab: "يسأل ليلى عن ستيفن", lk: 1 });
+  if (J) { N.lqM = { t: Math.round(absMin()), f: f, st: st }; nbMem("L", "act", "سألتُ خالتي ليلى عن ستيفن.", 0.5); nvMem(S, "event", f ? "سألني لوكا عن ستيفن بصوت منخفض. أظنهما متخاصمين." : "سألني لوكا عن ستيفن وأنا أتسوق.", { who: NV_ST, s: 0.55 }); }
+}
+NB_TK.push(function (m, skip) { // وليلى تنقل السؤال إليك
+  var N = nbS(), q = N.lqM, S = nbNj("layla"); if (!q || skip) return; if (absMin() - q.t > 2880 || q.st == "here") { N.lqM = null; return; } if (!S || S.away || S.e.asleep || player.asleep || nvInConv(S) || !nvSees(S, player) || nbAskOn() || absMin() - q.t < 6) return; N.lqM = null;
+  nvSay(S, q.f == "brk" ? "رأيتُ لوكا في المحل. سأل عنك، ثم نظر إلى الأرض. ماذا حدث بينكما؟" : q.f == "sulk" ? "سألني لوكا عنك، وطلب ألا أقول. لذلك أقول." : ["سألني لوكا عنك في المحل. هذا الولد يحفظ أخبارك أفضل مني.", "لوكا يسلّم عليك. سألني هل أكلتَ، كأنني لا أسأل السؤال نفسه كل ساعة."][Math.floor(Math.random() * 2)], 0);
+});
+// ---- الخطوات ----
+function nbSay2(J, L, x) { if (!L) return; var N = nbNj("nadine"), S = nbNj("layla"); nbSeq(L.map(function (q) { return [q[0] == "S" ? S : q[0] == "N" ? N : q[0], q[1].replace(/@x/g, x || ""), null]; }), function () { J.tk = 0; }); J.tk = absMin(); }
+function nbTkOn(J) { return J.tk && absMin() - J.tk < 5; }
+function nbBagUp(S, J) { // من الرف العلوي إلى الكتف
+  var id = NB_BAGS[S.P.voice], w = id && PKDEF[id] && !FUGONE[id] ? hmWhere(id) : null; if (nvHas(S, id)) return true; if (!w || nvHeldByPl(id) || w == "hand" || w == "worn" || !FUC[w] || !nvAtHome(id)) { if (J) J.noBag = 1; nvSay(S, kvPick(S.P.voice == "layla" ? NB_SH1.noBag : NB_SH1.noBagN, "nb"), 1); nvMem(S, "anom", "لم أجد حقيبتي على الرف العلوي في الخزانة.", { s: 0.6 }); S.b.puzzle = nvC(S.b.puzzle + 5); return false; }
+  nvGrab(S, id); return true;
+}
+function nbBagDn(S) { var id = NB_BAGS[S.P.voice], h = NB_BGH[S.P.voice]; if (id && nvHas(S, id)) { nvDrop(S, id, h[0], h[1]); fuClearCache(h[0]); } }
+function nbWithN(J) { var N = nbNj("nadine"); return !!(J.nad && N && !N.away && N.job && N.job.id == "shopw"); }
+function nbNadCall(S, J) { // تناديها، فتأتي في أغلب الأوقات
+  var N = nbNj("nadine"); if (!N || N.away || N.e.asleep || !nvHomeE(N.e) || nvPraying(N) || nvInRoom(N.e, "gbath") || N.job && (N.job.urgent || /^(meal|nb|pray|wudu|bath)/.test(N.job.id)) || Math.random() > 0.9 && !J.must) return true; J.nad = 1; nbSay2(J, Math.random() < 0.5 ? NB_SH1.dn : NB_SH1.dn2); var Q = nbNadJob(N); if (N.job) nvAbort(N); N.next = []; N.job = null; N.e.path = null; nvStand(N.e); nvDropAll(N); nvCarry(N).slice().forEach(function (z) { if (z) nbMove(z, "ndDesk", 0); }); N.job = Q; return true;
+}
+function nbNadJob(N) {
+  var M = nbNj("layla"), sh = function () { return M && M.job && M.job.id == "shop" ? M.job : null; };
+  return nvJob("shopw", "تذهب مع أمها إلى المحل", [nvG("fu:ndWard", "تأخذ حقيبتها"), nvD(function (S, J) { nbBagUp(S, J); return true; }, "تلبس حقيبتها")].concat(nvOutSteps(N), [
+    nvD(function (S, J) { var q = sh(); if (!q) return "end"; q.nr = 1; return !!q.gg || absMin() - J.t0 > 25; }, "تنتظر أمها عند الباب"), nvG("b:g1", "تمشي مع أمها إلى سلة الجيران"), nvD(function (S, J) { return nbNadShop(S, J, sh()); }, "تتجول بين الرفوف مع أمها"), nvG("door", "تعود مع أمها")], nvInSteps(N), [
+    nvD(function (S) { nbBagsIn(S); return true; }, "تضع الكيس في المطبخ"), nvG("fu:ndWard", "تعيد حقيبتها إلى الرف العلوي"), nvD(function (S, J) { J.eat = nbSlots("i:nd_sbag#1").filter(function (z) { return z && igRec(z) && PKDEF[z].item != "nd_lbalm"; })[0]; if (J.eat && nvHas(S, "nd_sbag#1")) { nbMove(J.eat, NV_CTK[S.P.voice].c, 0); } nbBagDn(S); return true; }, "تعيد حقيبتها إلى الرف العلوي"),
+    nvWhen(nvG("room", "تجلس لتأكل حلواها"), function (S, J) { return !!J.eat; }), nvWhen(nvW(4, "تأكل ما اشترته"), function (S, J) { return !!J.eat; }), nvD(function (S, J) { if (J.eat && nvHas(S, J.eat)) { var n = kvNm(J.eat); nvEatUp(J.eat); S.b.hunger = nvC(S.b.hunger + 12); S.b.mood = nvC((S.b.mood || 50) + 6); nvMem(S, "act", "أكلتُ " + n + " التي اشترتها لي أمي.", { s: 0.35 }); } return true; })
+  ]), { sticky: 1, out: 1, end: function (S, J, ab) { if (ab) { if (J.eat && nvHas(S, J.eat)) nvPut2(J.eat, "ktCounter"); nbBagsIn(S, 1); nbBagDn(S); } } });
+}
+function nvPut2(id, ct) { nbMove(id, ct, 0); }
+function nbFaceXY(f) { var c = sjStand(f), T = nbCellT(c); return { b: T.b, f: 0, x: T.x, y: T.y, face: f == "cnt" ? "N" : sjDirOf(f) }; }
+function nbNadShop(S, J, q) { // تتبع أمها، ثم تضيع عند رف الحلوى، ثم تعود بشيء
+  if (!q) return true; var M = nbNj("layla"), e = S.e, T; if (q.paid) return true; if (!q.inn) return false; if (q.fast) { nbNadPick(q, S); return true; }
+  if (!J.sn && q.wi > 1 && !nbTkOn(q)) { J.sn = 1; J.sf = Math.random() < 0.6 ? "snack" : "sweet"; J.st0 = absMin(); nvGoTo(e, nbFaceXY(J.sf)); return false; }
+  if (J.sn == 1) { if (e.path) return absMin() - J.st0 > 8 ? (J.sn = 3, false) : false; e.dir = "N"; if (absMin() - J.st0 < 1.2) return false; J.pk = nbNadPick(q, S, J.sf); J.sn = 2; return false; }
+  if (J.sn == 2) { if (!J.pk) { J.sn = 3; return false; } if (Math.hypot(e.x - M.e.x, e.y - M.e.y) > 15) { if (!e.path && absMin() - (J.ft || -9) > 0.3) { J.ft = absMin(); T = nvNearSpot(S, M.e); if (T) nvGoTo(e, T); } if (absMin() - J.st0 < 14) return false; } if (nbTkOn(q)) return false; nvFace(e, M.e); nbNadAsk(q, S, J.pk); J.sn = 3; return false; }
+  if (Math.hypot(e.x - M.e.x, e.y - M.e.y) > 22 && !e.path && absMin() - (J.ft || -9) > 0.4) { J.ft = absMin(); T = nvNearSpot(S, M.e); if (T) nvGoTo(e, T); } else if (!e.path && absMin() - (J.ft || 0) > 0.2) nvFace(e, M.e); return false;
+}
+function nbNadPick(q, S, f) { // حبة واحدة من الرف إلى يدها
+  var L = SJ_FC[f || "snack"].keys.filter(function (k) { return sjPrice(k) <= 260 && sjN(k) > sjBadN(k) && !/kt_|cocoa|vanilla|soda|gelatin|fries|fveg|instant|icecream|sugar/.test(k); }), k = L[Math.floor(Math.random() * L.length)], id = k && nbShTake1(k); if (!id) return null; nvPut(id, NV_CTK[S.P.voice].c, 0); if (q.fast) nbNadAsk(q, S, id); return id;
+}
+function nbNadAsk(q, S, id) { // توافق أمها حسب حال البيت، أو تدفع من مصروفها
+  var p = sjPrice(PKDEF[id].item), n = kvNm(id), ok = q.way != "tab" && !q.few && Math.random() < 0.8, C = "i:nd_wal#1"; if (!q.ct) return; if (ok) { nbMove(id, q.ct, 0); q.sum += p; q.nadI = id; if (!q.fast) nbSay2(q, kvPick(NB_SH1.snY, "sy"), n); return; }
+  if (nvCashOf("nd_wal#1") >= p && nvHas(S, "nd_sbag#1") && Math.random() < 0.6) { q.nadP = id; if (!q.fast) nbSay2(q, NB_SH1.snP[0], n); return; } nvTake(id); nbShBack([id]); if (!q.fast) nbSay2(q, kvPick(NB_SH1.snN, "sn"), n); S.b.mood = nvC((S.b.mood || 50) - 2);
+}
+function nbShLoop(S, J) { // ليلى رفًّا بعد رف
+  var e = S.e, q, T, now = absMin(), k; if (now - J.t0 > 5000) J.fast = 1; if (J.fast) { J.L.forEach(function (x) { nbShGet(S, J, x); }); return true; }
+  if (J.wi == null) { J.wi = 0; J.ws = 0; } if (J.ws == 0) { while ((q = J.L[J.wi]) && (q.got || q.no)) J.wi++; if (!q) { if (nbWithN(J)) { k = nbNj("nadine").job; if (k && (!k.sn || k.sn < 3) && now - J.t0 < 26) { if (!J.wn) J.wn = now; if (now - J.wn < 9) return false; } } return !nbTkOn(J) || now - J.t0 > 30; } T = SJ_HOME[q.k] ? nbFaceXY(SJ_HOME[q.k]) : nbFaceXY("oil"); J.wT = T; J.wt = now; J.ws = 1; nvGoTo(e, T); return false; }
+  q = J.L[J.wi]; if (J.ws == 1) { if (e.path && now - J.wt < 7) return false; e.path = null; e.dir = J.wT.face; J.ws = 2; J.wt = now; return false; }
+  if (J.ws == 2) { if (now - J.wt < 0.35) return false; nbShGet(S, J, q); if (q.no) { if (!nbTkOn(J)) nvSay(S, kvPick(NB_SH1.none, "no").replace("@x", q.nm), 0); } else if (!nbTkOn(J) && Math.random() < 0.5) { if (nbWithN(J) && Math.hypot(nbNj("nadine").e.x - e.x, nbNj("nadine").e.y - e.y) < 34) nbSay2(J, kvPick(NB_SH1.walk, "wk")); else if (!J.nad && Math.random() < 0.6) nvSay(S, kvPick(NB_SH1.solo, "so"), 0); } J.ws = 3; J.wt = now; return false; }
+  if (now - J.wt < 0.4) return false; J.wi++; J.ws = 0; if (J.wi == 2) nbLqAsk(S); return false;
+}
+function nbShGet(S, J, q) { // العدد كله من الرف إلى السلة
+  if (q.got || q.no) return; var i, id, C = FUC[J.ct], cap = J.ct == NV_BAG ? 60 : 28; for (i = 0; i < q.n; i++) { if (fuUsed(C) > cap) break; id = nbShTake1(q.k); if (!id) break; nbMove(id, J.ct, 0); q.got++; J.sum += nbPr1(q.k); } if (!q.got) { q.no = 1; return; } (q.ids = nbSlots(J.ct).slice(-q.got)); if (!J.fast) { nbShowH(S, id, 900); nvSnd("paper", S.e); }
+}
+function nbShPay(S, J) { // الثمن، ومن أين يخرج فعلًا
+  var T = J.sum, src = J.way == "kwal" ? "pr_wallet#1" : "pl_wal#1", bk = [], q; if (!T) return true;
+  if (J.way == "card") { if (hmWhere("wt_card#1") && wtCardPay(T)) return true; J.way = nvCashOf("pl_wal#1") >= T ? "cash" : "tab"; src = "pl_wal#1"; }
+  if (J.way == "tab" && (FUS.igTab || 0) + T <= IG_TABMAX) { FUS.igTab = (FUS.igTab || 0) + T; SJ.led = 1; SJ.ledT = absMin(); sjNote("مشتريات ليلى +" + prFmt(T)); return true; } if (J.way == "tab") { src = "pl_wal#1"; }
+  while (J.sum > nvCashOf(src)) { q = J.nadI ? { ids: [J.nadI], k: PKDEF[J.nadI] ? PKDEF[J.nadI].item : "" } : J.L.filter(function (x) { return x.got && !x.bk; }).pop(); if (!q) break; J.nadI = null; q.ids.forEach(function (id) { if (PKDEF[id]) J.sum -= nbPr1(PKDEF[id].item); }); bk = bk.concat(q.ids); q.bk = 1; q.got = 0; }
+  if (bk.length) { nbShBack(bk); J.back = bk.length; } if (J.sum <= 0) return false; return !!nvPay(src, J.sum);
+}
+function nbShPack(S, J) { // أكياس ورقية حقيقية: الثقيل تحت، وواحد لنادين
+  var ids = nbSlots(J.ct).filter(function (z) { return z && PKDEF[z]; }).sort(function (a, b) { return fuVol(b) - fuVol(a); }), B = [], N = nbWithN(J) ? nbNj("nadine") : null; if (J.fast || J.ct == NV_BAG) { ids.forEach(function (z) { if (J.ct != NV_BAG) nbMove(z, NV_BAG, 0); }); return; }
+  ids.forEach(function (id) { var b = B[B.length - 1]; if (!b || fuUsed(fuItemCt(b)) + fuVol(id) > IG_BAGMAX * (N && B.length == 1 ? 0.7 : 0.94)) { b = fuDynNew("ig_bag"); fuSt(b).open = 1; fuItemCt(b); B.push(b); } nbMove(id, "i:" + b, 0); });
+  B.forEach(function (b, i) { var who = N && i == 1 ? N : S; nvPut(b, NV_CTK[who.P.voice].c, 0); }); nvSnd("paper", S.e);
+}
+function nbBskOff(J, sel) { if (!J.bsk) return; fuTakeOut(J.bsk); delete FUC["i:" + J.bsk]; fuDynKill(J.bsk); J.bsk = null; if (sel == "D") SJ.bskC = (SJ.bskC || 0) + 1; else { SJ.bsk++; sjBump("sj_bsk"); } sjBump("sj_cnt"); FUICO2 = {}; }
+function nbBagsIn(S, q) { // من الكيس إلى الطاولة، ثم كل شيء إلى مكانه، والكيس يُطوى
+  nvCarry(S).slice().forEach(function (b) { if (!b || !PKDEF[b] || PKDEF[b].item != "ig_bag") return; nbSlots("i:" + b).slice().forEach(function (z) { if (z && PKDEF[z]) nbMove(z, NV_BAG, 0); }); nvTake(b); var f = nvItems("ig_bagf").length < 4 ? fuDynNew("ig_bagf") : null; fuDynKill(b); if (f && !nvPut(f, "ktCounter", 0)) fuDynKill(f); }); nvShopStore(S, true); fuClearCache("ktCounter"); FUICO2 = {};
+}
+function nbShDone(S, J) { // السطور تُشطب، والذاكرة تُكتب
+  var got = J.L.filter(function (q) { return q.got; }), miss = J.L.filter(function (q) { return !q.got; }), W = { cash: "نقدًا", card: "ببطاقة كريم", kwal: "من محفظة كريم", tab: "على الحساب" }[J.way], el = nvRel(S, "إيلينا كوفاك"); got.forEach(function (q) { if (q.q) q.q.done = 1; }); if (!got.length) return; var tx = got.map(function (q) { return q.nm; }).join("، ");
+  nvMem(S, "act", "اشتريتُ من سلة الجيران: " + tx + " بـ" + (J.sum / 100).toFixed(2) + " دولار " + W + ".", { s: 0.35 }); if (miss.length) nvMem(S, "obs", "لم أجد: " + miss.map(function (q) { return q.nm; }).join("، ") + ".", { s: 0.4 }); S.b.social = nvC(S.b.social + 10); el.c = nvC(el.c + 1); NV_SHOPLOG = { t: absMin(), got: tx, sum: J.sum, miss: miss.map(function (q) { return q.nm; }), way: J.way }; if (J.way == "tab") { var K = nbNj("karim"); S.b.stress = nvC(S.b.stress + 3); if (K) nvMem(K, "obs", "تسوّقت ليلى على الحساب عند ديميتري.", { s: 0.4 }); }
+}
+function nbCardIn(S) { if (nvHas(S, "wt_card#1") || /pl_bag|pl_wal/.test(hmWhere("wt_card#1") || "")) nbMove("wt_card#1", "i:pr_wallet#1", 0); }
+function nbShEnd(S, J) { // مهما حدث: لا شيء يضيع
+  if (J.cln) return; J.cln = 1; if (J.bsk && !J.paid) { nbShBack(nbSlots(J.ct).filter(function (z) { return z && PKDEF[z]; })); } if (J.bsk) { nbSlots(J.ct).slice().forEach(function (z) { if (z && PKDEF[z]) nbMove(z, NV_BAG, 0); }); nbBskOff(J, ""); } nbBagsIn(S, 1); nbCardIn(S); if (nvHas(S, "pr_wallet#1")) { var K = nbNj("karim"); if (K && !K.away) nvGiveKey(S, K, "pr_wallet#1"); else nvPutHome(S, "pr_wallet#1"); }
+  if (J.env && nvCashOf("pl_wal#1") > 400) { nbSlots("i:pl_wal#1").slice().forEach(function (z) { if (z && PKDEF[z] && PR_CENTS[PKDEF[z].item] >= 500) nbMove(z, "i:" + J.env, 0); }); } if (J.list) nbListBack(S, J); nbBagDn(S);
+}
+function nbListBack(S, J) { // القائمة: ما بقي منها يعود إلى الثلاجة، وإلا فإلى المهملات
+  var id = J.list, L = nvListL(id), left = L.filter(function (q) { return !q.done; }); J.list = null; if (!PKDEF[id] || nvHeldByPl(id)) return; fuTakeOut(id); if (left.length) { var st = fuSt(id), c = frClamp(1, 25, 64), tp = nvItem("kt_atape"); st.fN = [c[0], c[1], "t", ""]; if (tp) hmUse(tp, 0.05); FUC.frNote.s[1].slots.push(id); try { nvListPaint(id); } catch (er) {} } else { fuSt(id).cr = 1; nvPut(id, "ktTrash", 0); } FUICO2 = {}; fuClearCache("ktFridge");
+}
+koHook = (function (prev) { return function () { prev.apply(this, arguments);
+  nvJobShop = function (S) {
+    var near = function (o, d) { return Math.hypot(o.e.x - S.e.x, o.e.y - S.e.y) < (d || 30) && (o.e.floor || 0) == (S.e.floor || 0); }, askS = function (J) { return !!J.ak && !J.akd; }, ask = function (S2, J) { // البطاقة أو المحفظة من كريم، حيث هو
+      var K = nbNj("karim"), now = absMin(); if (!K || K.away) { J.akd = 1; J.way = "tab"; return true; } if (!near(K, 34)) { if (now - J.t0 < 2.5) return false; J.ak2 = (J.ak2 || 0) + 1; if (J.ak2 > 1 || !nvHomeE(S2.e)) { J.akd = 1; J.way = "tab"; } return true; }
+      if (J.way == "card") { if (!J.asked) { J.asked = now; nvSay(S2, kvPick(NB_SH1.card1, "c1"), 0); return false; } if (now - J.asked < 0.45) return false; J.akd = 1; if (!nbCardOk(J.est)) { nvSay(K, "البطاقة ليست معي الآن يا أم أمير. قولي لديميتري: على الحساب.", 0); J.way = "tab"; return true; } nvFace(K.e, S2.e); nvSay(K, kvPick(NB_SH1.card2, "c2"), 0); nbMove("wt_card#1", nvHas(S2, "pl_bag#1") ? "i:pl_wal#1" : NV_CTK.layla.c, 0); nbShowH(S2, "wt_card#1", 5000); nbShowH(K, "pr_wallet#1", 2500); nvMem(K, "act", "أعطيتُ ليلى بطاقتي لتتسوق.", { who: S2.name, s: 0.3 }); return true; }
+      J.askK = K.name; var r = nvShopAskK(S2, J); if (r === "end") { J.way = "tab"; J.akd = 1; S2.day.shop = 0; return true; } if (r === true) J.akd = 1; return r; };
+    return nvJob("shop", "تستعد للذهاب إلى السوق", nvLitIn(S, "kitchen").concat([
+      nvG("fridge", "تأخذ قائمة المشتريات"),
+      nvD(function (S2, J) { // تراجع القائمة أمام الثلاجة: ما في البيت منه ما يكفي يُشطب
+        var id = nvListId(), sk = [], P, d; if (id) { nvListL(id).forEach(function (q) { if (!q.done && NV_BUY[nvBuyKey(q.k)] && !nvStillNeed(q.k)) { q.done = 1; q.skip = 1; q.skipM = 1; sk.push(q.n); } }); if (sk.length) { nvMem(S2, "act", "شطبتُ من القائمة ما في البيت منه ما يكفي: " + sk.join("، ") + ".", { s: 0.2 }); try { nvListPaint(id); } catch (er) {} } }
+        J.L = nbShList(id); if (!J.L.length) { S2.day.shop = 1; if (sk.length) nvSay(S2, nvLine2(S2, "shopNoNeed"), 0); return "end"; } J.sum = 0; J.ct = NV_BAG; J.est = Math.round(nbShSum(J.L) * 1.08) + 200;
+        if (id) { J.list = id; P = frPos(id); d = FUC.frNote.s[0].slots.indexOf(id) >= 0 ? 0 : 1; FUC.frNote.s[d].slots = FUC.frNote.s[d].slots.filter(function (z) { return z != id; }); if (P) frLeft().push([P[0], P[1], P[2], P[3] || ""]); delete fuSt(id).fN; delete FR_DEF[id]; nvPut(id, NV_CTK[S2.P.voice].c, 0); FUICO2 = {}; fuClearCache("ktFridge"); }
+        return nbNadCall(S2, J); }, "تنزع القائمة عن باب الثلاجة"),
+      nvG(S.P.sp.ward ? "ward" : "fu:prWard", "تلبس عباءتها"), nvD(function (S2, J) { nvFitList(S2, "out").forEach(function (z) { nvWear(S2, z); }); nvLookSync(S2); nbBagUp(S2, J); return true; }, "تأخذ حقيبتها من الرف العلوي"), nvW(0.5, "تعدّل حقيبتها على كتفها"),
+      nvG(function () { var h = nvHome("pr_env#1"); return h ? "fu:" + nvCtFu(h[0]) : "ns"; }, "تذهب إلى ظرف المصروف"),
+      nvD(function (S2, J) { // تعدّ، وتقرر
+        if (!nvAtHome("pr_env#1") && !J.said) { J.said = 1; nvSay(S2, nvLine2(S2, "shopNoEnv"), 1); nvMem(S2, "anom", "لم أجد ظرف المصروف في الكمودينو حين أردتُ التسوق.", { s: 0.6 }); S2.b.puzzle = nvC(S2.b.puzzle + 5); } var W = nbPayWay(J.est, nbNj("karim")); if (!W) { nvSay(S2, nvLine2(S2, "shopNoMoney"), 0); S2.day.shop = 1; return "end"; }
+        J.way = W.w; J.few = W.few; J.env = W.env; if (W.w == "cash") { nbShowH(S2, W.env, 3500); nbCount(S2, W.env, W.few ? 1e6 : J.est + 300); } else if (W.w == "card" || W.w == "kwal") J.ak = 1; if (J.list && nvHas(S2, "pl_bag#1") && J.fast) return true; return true; }, "تعدّ ما في ظرف المصروف"), nvW(0.5, "تضع النقود في محفظتها"),
+      nvWhen(nvG(function () { return "e:كريم نجيم"; }, "تذهب إلى كريم"), function (S2, J) { var K = nbNj("karim"); return askS(J) && K && nvHomeE(K.e); }), nvWhen(nvD(ask, "تطلب من كريم"), function (S2, J) { var K = nbNj("karim"); return askS(J) && K && nvHomeE(K.e); })
+    ], nvOutSteps(S), [
+      nvD(function (S2, J) { if (nbWithN(J) && !J.nr && absMin() - J.t0 < 14) return false; J.gg = 1; return true; }, "تنتظر نادين عند الباب"),
+      nvWhen(nvG(function () { return "e:كريم نجيم"; }, "تمر بكريم عند العربة"), function (S2, J) { return askS(J); }), nvWhen(nvD(ask, "تطلب من كريم"), function (S2, J) { return askS(J); }),
+      nvG("b:g1", "تمشي إلى سلة الجيران"), nvD(function (S2, J) { nvSnd("door", S2.e); if (absMin() - J.t0 > 5000) J.fast = 1; return true; }),
+      nvWhen(nvG(function () { return nbFaceBsk(); }, "تأخذ سلة"), function (S2, J) { return !J.fast && SJ.bsk > 0; }),
+      nvD(function (S2, J) { // سلة من الكومة نفسها
+        J.inn = 1; if (!J.fast && SJ.bsk > 0) { var b = fuDynNew("sj_bskt"); fuSt(b).open = 1; fuItemCt(b); SJ.bsk--; sjBump("sj_bsk"); J.bsk = b; J.ct = "i:" + b; nvPut(b, NV_CTK[S2.P.voice].c, 0); nvSnd("click", S2.e); } var k = nbSeller(); if (!J.fast && k) { nbSay2(J, kvPick(NB_SH1["hi" + k], "hi")); if (k == "E" && nbWithN(J) && Math.random() < 0.5) nvLater(7000, function () { if (!nbTkOn(J)) nbSay2(J, NB_SH1.hiN); }); } return true; }, "تأخذ سلة من الكومة"),
+      nvD(nbShLoop, "تتسوق في سلة الجيران"),
+      nvWhen(nvG(function () { var T = nbCellT([13, 3]); return { b: T.b, f: 0, x: T.x, y: T.y, face: "N" }; }, "تذهب إلى الصندوق"), function (S2, J) { return !J.fast; }),
+      nvD(function (S2, J) { // عند الصندوق: ينتظر كلٌّ دوره
+        var k, now = absMin(); if (J.fast) return true; if (SJ.cs && now - J.t0 < 7) return false; k = nbSeller(); if (!k) { if (!J.cl || now - J.cl > 2.5) { J.cl = now; nvSay(S2, kvPick(NB_SH1.call, "ca"), 1); if (!J.cd) { J.cd = 1; ["D", "E"].some(function (z) { var e = kvE(z); if (!e || e.away || !nbFreeK(z) || !nbInB(e)) return false; nbJob(z, "till", [nbG(nbCellT([13, 1]), { near: 5, lim: 6 }), nbF(function (e2, Q) { return !!J.paid || absMin() - Q.t0 > 8; })], { lab: "عند الصندوق" }); return true; }); } } return now - J.t0 > 9; } J.sel = k;
+        var e = kvE(k), G = nbCellT([13, 1]); if (Math.hypot(e.x - G.x, e.y - G.y) > 9 && now - J.t0 < 5) { if (!J.cd && !NB_J[k]) { J.cd = 1; nbJob(k, "till", [nbG(G, { near: 5, lim: 5 }), nbF(function (e2, Q) { e2.dir = "S"; return !!J.paid || absMin() - Q.t0 > 8; }), nbWt(0.4)], { lab: "عند الصندوق" }); } return false; } return !nbTkOn(J); }, "عند الصندوق"),
+      nvW(function (S2, J) { return J.fast ? 0 : Math.min(2.2, 0.12 * nbSlots(J.ct).length + 0.3); }, "يحسب ديميتري ما في السلة"),
+      nvD(function (S2, J) { var k = J.sel, ok, N = nbNj("nadine"), p; if (!J.fast && k && !J.sd) { J.sd = 1; nbVoice(k, NB_SH1.sum[k][0].replace("@x", prFmt(J.sum)), S2); if (J.way == "cash" || J.way == "tab" && nvCashOf("pl_wal#1") > 0) nbShowH(S2, "pl_wal#1", 4200); if (J.way == "card") nbShowH(S2, "wt_card#1", 5200); if (J.way == "kwal") nbShowH(S2, "pr_wallet#1", 5200); J.pt = absMin(); return false; } if (!J.fast && k && absMin() - J.pt < 0.35) return false;
+        ok = nbShPay(S2, J); J.paid = 1; if (!ok) { nbShBack(nbSlots(J.ct).filter(function (z) { return z && PKDEF[z]; })); J.sum = 0; } if (J.nadP) { p = sjPrice(PKDEF[J.nadP].item); if (nvPay("nd_wal#1", p)) { if (N) nbShowH(N, "nd_wal#1", 3500); nbMove(J.nadP, "i:nd_sbag#1", 0); } else { nvTake(J.nadP); nbShBack([J.nadP]); } J.nadP = null; } else if (J.nadI && N && nvHas(N, "nd_sbag#1")) nbMove(J.nadI, "i:nd_sbag#1", 0);
+        if (!J.fast && k) { nbSay2(J, J.back ? NB_SH1.few[k] : kvPick(NB_SH1[J.way][k], "pw")); nbMem(k, "event", "اشترت ليلى " + (J.nad ? "ومعها نادين " : "") + "بـ" + prFmt(J.sum) + { cash: " نقدًا.", card: " ببطاقة كريم.", kwal: " من محفظة كريم.", tab: " على الحساب." }[J.way], 0.3); nbB(k).social = nbC(nbB(k).social + 5); } if (J.sum) nbShDone(S2, J); return true; }, "تدفع عند الصندوق"),
+      nvD(function (S2, J) { if (J.fast) { nbShPack(S2, J); nbBskOff(J, ""); return true; } if (nbTkOn(J)) return false; nbShPack(S2, J); nbBskOff(J, J.sel); if (J.sel && Math.random() < 0.8) nbSay2(J, kvPick(NB_SH1.bye[J.sel], "by")); return true; }, "تعبّئ الأكياس"),
+      nvD(function (S2, J) { return J.fast || !nbTkOn(J); }, "تودّع"),
+      nvWhen(nvG("e:كريم نجيم", "تعيد إلى كريم ما أخذته منه"), function (S2, J) { var K = nbNj("karim"); return (J.way == "card" || J.way == "kwal") && K && !K.away && !nvHomeE(K.e) && nvJobId(K) == "cart"; }), nvD(function (S2, J) { return nbKBack(S2, J, 0); }),
+      nvG("door", "تعود إلى البيت")
+    ], nvInSteps(S), [
+      nvG("fridge", "ترتب المشتريات"), nvD(function (S2, J) { J.nI = nvCarry(S2).filter(function (z) { return z && PKDEF[z] && PKDEF[z].item == "ig_bag"; }).length * 6 + nvAllIn(NV_BAG).length; nbBagsIn(S2); return true; }, "ترتب المشتريات في أماكنها"), nvW(function (S2, J) { return Math.max(1, J.nI * 0.22); }, "ترتب المشتريات في أماكنها"),
+      nvD(function (S2, J) { if (J.list) nbListBack(S2, J); return true; }, "تعيد القائمة إلى الثلاجة"),
+      nvWhen(nvG("e:كريم نجيم", "تعيد إلى كريم ما أخذته منه"), function (S2, J) { var K = nbNj("karim"); return (nvHas(S2, "pr_wallet#1") || J.way == "card" && !J.kb) && K && !K.away && nvHomeE(K.e) && !K.e.asleep; }), nvD(function (S2, J) { return nbKBack(S2, J, 1); }),
+      nvG(S.P.sp.ward ? "ward" : "fu:prWard", "تعيد حقيبتها إلى الرف العلوي"), nvD(function (S2, J) { S2.day.shop = 1; S2.lastShop = absMin(); nbShEnd(S2, J); return true; }, "تعيد حقيبتها إلى الرف العلوي")
+    ]), { sticky: 1, out: 1, end: function (S2, J, ab) { nbShEnd(S2, J); } });
+  };
+  nvSimShop = function (S) { // حين يقفز الوقت: الرحلة نفسها بلا مشهد، وبالمال نفسه
+    var lid = nvListId(), J = { L: nbShList(lid), sum: 0, ct: NV_BAG, fast: 1, list: null }, W; if (!J.L.length) { S.day.shop = 1; return; } J.est = Math.round(nbShSum(J.L) * 1.08) + 200; W = nbPayWay(J.est, nbNj("karim")); if (!W) { if (!S.day.noEnv) { S.day.noEnv = 1; nvMem(S, "anom", "لم أجد ظرف المصروف ولا نقودًا أتسوق بها اليوم.", { s: 0.6 }); S.b.puzzle = nvC(S.b.puzzle + 5); } S.day.shop = 1; return; }
+    J.way = W.w; J.env = W.env; if (W.w == "cash") nbCount(S, W.env, W.few ? 1e6 : J.est); J.L.forEach(function (q) { nbShGet(S, J, q); }); if (nbShPay(S, J)) { J.paid = 1; nbShDone(S, J); nvShopStore(S, true); } else { nbShBack(nvAllIn(NV_BAG)); } S.day.shop = 1; S.lastShop = absMin(); if (J.env && nvCashOf("pl_wal#1") > 400) nbSlots("i:pl_wal#1").slice().forEach(function (z) { if (z && PKDEF[z] && PR_CENTS[PKDEF[z].item] >= 500) nbMove(z, "i:" + J.env, 0); });
+    if (lid) { J.list = lid; [0, 1].forEach(function (d) { FUC.frNote.s[d].slots = FUC.frNote.s[d].slots.filter(function (z) { return z != lid; }); }); nbListBack(S, J); }
+  };
+  // متى: حين تكون نادين في البيت، وكل يومين على الأكثر
+  NV_PLANS.layla = (function (p) { return function (S, d0) {
+    var L = p.apply(this, arguments), sc = nvSchool(d0), a = d0 + (sc ? 900 : 560), dw = dowOf(Math.floor(d0 / 1440) % YEAR_DAYS); L.forEach(function (B) { if (B.k != "shop") return; var ok0 = B.ok; B.a = a; B.b = d0 + 1140; B.pri = 2; B.ok = function (S2) { if (S2.day.shop || nvWxCache().storm || nvTm(absMin()) > 1140) return false; if (dw == 6 && nvTm(absMin()) > 820) return false; var N = nbNj("nadine"); if (N && nvTm(absMin()) < 1040 && (N.away || N.e.asleep || nvPraying(N) || N.job && /^(meal|pray|wudu|bath|homework)/.test(N.job.id))) return false; if (absMin() - (S2.lastShop == null ? -9e9 : S2.lastShop) > 2600 && nbShList(nvListId()).length >= 2) return true; return !!(ok0 && ok0(S2)); }; }); return L; }; })(NV_PLANS.layla);
+}; })(koHook);
+function nbFaceBsk() { var T = nbCellT([15, 5]); return { b: T.b, f: 0, x: T.x, y: T.y, face: "E" }; }
+function nbKBack(S, J, last) { // البطاقة أو المحفظة إلى يد كريم
+  if (J.kb || J.way != "card" && !nvHas(S, "pr_wallet#1")) return true; var K = nbNj("karim"), nr = K && !K.away && !K.e.asleep && Math.hypot(K.e.x - S.e.x, K.e.y - S.e.y) < 34 && (K.e.floor || 0) == (S.e.floor || 0); if (!nr && !last) return true;
+  J.kb = 1; if (J.way == "card") { if (nr) { nbShowH(S, "wt_card#1", 1500); nvSay(S, kvPick(NB_SH1.card3, "c3"), 0); } nbCardIn(S); if (nr) nbShowH(K, "wt_card#1", 2500); } else if (nr) { nvGiveKey(S, K, "pr_wallet#1"); nvSay(S, nvLine2(S, "shopKBack", { o: K.name }), 0); } else nvPutHome(S, "pr_wallet#1"); return true;
+}
+// ------------------------- 5) شاي السبت، والخياطة، وشطرنج الأربعاء -------------------------
+//   كل سبت: من تسبق تزور الأخرى، أو تلتقيان في الطريق فتضحكان وتختاران بيتًا. الإبريق يغلي فعلًا، والكؤوس تُملأ وتنقص، والثوب ينتقل من خزانة إلى يد إلى سلة خياطة.
+//   وكريم يزور ديميتري: شطرنج كل أربعاء بنقلات حقيقية على رقعة حقيقية، ويسدّد من الحساب حين يتيسر. وديميتري يخرج إلى العربة حين تجلس إيلينا خلف الصندوق.
+fuIt("ko_chess", "schess", "رقعة شطرنج ديميتري", "#8a5a34", 1, { c2: "#e8d2a4", info: "رقعة خشب تُطوى على قطعها، من البلد القديم. الوزير الأسود ضاع، ومكانه غطاء زجاجة أحمر." });
+fuIt("kar_sand", "fsand", "شطيرة فلافل ساخنة", "#d8b070", 1, { c2: "#f4efe2", info: "من عربة كريم: ثلاث حبات فلافل وطحينة ومخلل في خبز ملفوف بالورق." });
+FUVOL.schess = 5; FUVOL.fsand = 1.6; KT_PENK.schess = 1; KT_PENK.fsand = 1; HM_AMT.kar_sand = [4, 4, "لقمة"];
+var NB_GM = [ // أدوار حقيقية معروفة: [من يفوز (w كريم، b ديميتري)، النقلات]
+  ["w", "e2e4 e7e5 g1f3 d7d6 d2d4 c8g4 d4e5 g4f3 d1f3 d6e5 f1c4 g8f6 f3b3 d8e7 b1c3 c7c6 c1g5 b7b5 c3b5 c6b5 c4b5 b8d7 e1c1 a8d8 d1d7 d8d7 h1d1 e7e6 b5d7 f6d7 b3b8 d7b8 d1d8"],
+  ["b", "d2d4 d7d5 g1f3 e7e6 e2e3 c7c5 c2c4 b8c6 b1c3 g8f6 d4c5 f8c5 a2a3 a7a6 b2b4 c5d6 c1b2 e8g8 d1d2 d8e7 f1d3 d5c4 d3c4 b7b5 c4d3 f8d8 d2e2 c8b7 e1g1 c6e5 f3e5 d6e5 f2f4 e5c7 e3e4 a8c8 e4e5 c7b6 g1h1 f6g4 d3e4 e7h4 g2g3 c8c3 g3h4 d8d2 e2d2 b7e4 d2g2 c3h3"],
+  ["b", "e2e4 e7e5 g1f3 b8c6 f1c4 c6d4 f3e5 d8g5 e5f7 g5g2 h1f1 g2e4 c4e2 d4f3"],
+  ["w", "e2e4 e7e5 f2f4 e5f4 f1c4 d8h4 e1f1 b7b5 c4b5 g8f6 g1f3 h4h6 d2d3 f6h5 f3h4 h6g5 h4f5 c7c6 g2g4 h5f6 h1g1 c6b5 h2h4 g5g6 h4h5 g6g5 d1f3 f6g8 c1f4 g5f6 b1c3 f8c5 c3d5 f6b2 f4d6 c5g1 e4e5 b2a1 f1e2 b8a6 f5g7 e8d8 f3f6 g8f6 d6e7"]
+];
+function nbChB(gm, n) { // حال الرقعة بعد n نقلة: 64 خانة من a8 إلى h1
+  var B = "rnbqkbnrpppppppp................................PPPPPPPPRNBQKBNR".split(""), M = NB_GM[gm][1].split(" "), sq = function (s) { return "abcdefgh".indexOf(s.charAt(0)) + 8 * (8 - +s.charAt(1)); }, i, a, b;
+  for (i = 0; i < Math.min(n, M.length); i++) { a = sq(M[i]); b = sq(M[i].slice(2)); if (/k/i.test(B[a]) && Math.abs(a - b) == 2) { var r = b > a ? b + 1 : b - 2, t = b > a ? b - 1 : b + 1; B[t] = B[r]; B[r] = "."; } B[b] = B[a]; B[a] = "."; } return B;
+}
+kh("schess", function (id) { return (FUST[id] || {}).op ? [13.2, 11.6, 6.6] : [12, 6.4, 6]; }, function (id) { return (FUST[id] || {}).op ? [12, 9] : [11, 4]; }, function (p, id) {
+  var s = FUST[id] || {}, c = fuCol(id), h = khC2(id), f = p.f, i, j, cw, ch, x0, y0, B, z, x, y, w;
+  if (!s.op) { khSh(p, 5.6, 0.6); khOR(p, -5.4, -4.6, 10.8, 4.6, c); p.R(-5.4, -4.6, 10.8, 1, khS(c, 0.22)); p.R(-5.4, -2.4, 10.8, f, khS(c, -0.5)); for (i = 0; i < 8; i++) for (j = 0; j < 2; j++) p.R(-4.8 + i * 1.2, -3.4 + j * 0.45, 1.2, 0.45, (i + j) % 2 ? "#5a3420" : h); p.R(-5.4, -1.9, 10.8, f, khS(c, -0.25)); p.R(-0.7, -2.7, 1.4, 0.9, "#c8a040"); p.R(-0.7, -2.7, 1.4, f, "#f0d888"); p.R(-0.2, -2.3, 0.4, 0.3, "#6a4a14"); [-5.4, 4.7].forEach(function (q) { p.R(q, -4.6, 0.7, 4.6, khS(c, -0.2)); }); return; }
+  cw = Math.max(f, Math.round(1.4 / f) * f); ch = Math.max(f, Math.round(1.02 / f) * f); x0 = -4 * cw; y0 = -8 * ch - 0.9; khSh(p, 6.4, 0.6); khOR(p, x0 - 0.6, y0 - 0.6, 8 * cw + 1.2, 8 * ch + 1.2, c); p.R(x0 - 0.6, y0 - 0.6, 8 * cw + 1.2, f, khS(c, 0.35)); p.R(x0 - 0.6, -0.55, 8 * cw + 1.2, 0.5, khS(c, -0.35));
+  for (i = 0; i < 64; i++) p.R(x0 + (i % 8) * cw, y0 + Math.floor(i / 8) * ch, cw, ch, (i % 8 + Math.floor(i / 8)) % 2 ? "#6a3f26" : "#e6cf9e");
+  B = nbChB(s.g || 0, s.n || 0); for (i = 0; i < 64; i++) { z = B[i]; if (z == ".") continue; w = z == z.toUpperCase(); x = x0 + (i % 8 + 0.5) * cw; y = y0 + (Math.floor(i / 8) + 0.86) * ch; var k = z.toLowerCase(), a = w ? "#fffaf0" : "#22201f", d = w ? "#a8926a" : "#5a5450", H = { p: 0.8, r: 1, n: 1.1, b: 1.25, q: 1.45, k: 1.6 }[k];
+    if (z == "q") { p.R(x - 0.42, y - 0.5, 0.84, 0.5, "#c8302a"); p.R(x - 0.42, y - 0.5, 0.84, f, "#f09080"); continue; } p.R(x - 0.38, y - f, 0.76, f, d); p.R(x - 0.2, y - H, 0.42, H, a); p.R(x + 0.2, y - H + f, f, H - f, d); if (k == "r") p.R(x - 0.36, y - H, 0.72, f, a); if (k == "n") p.R(x - 0.4, y - H + f, 0.3, f, a); if (k == "q" || k == "k") p.R(x - 0.36, y - H + f, 0.72, f, a); if (k == "k") p.R(x - f / 2, y - H - f, f, f, w ? "#c8a040" : "#8a7a60"); }
+});
+A_SIG.schess = function (id) { var s = FUST[id] || {}; return s.op ? "o" + (s.g || 0) + "." + (s.n || 0) : "c"; };
+kh("fsand", [6.4, 7.4, 3.2], [5, 2.4], function (p, id) {
+  var n = hmAmt(id) == null ? 4 : hmAmt(id), f = p.f, t = -6.6 + (4 - n) * 0.9, i; khSh(p, 2.6, 0.5); khPoly(p, [[-2.5, -4.4], [2.5, -4.4], [1.7, 0], [-1.7, 0]], "#8a8474"); khPoly(p, [[-2.3, -4.3], [2.3, -4.3], [1.5, -0.2], [-1.5, -0.2]], fuCol(id) == "#d8b070" ? "#f4efe2" : khC2(id));
+  p.E(0, t + 1.6, 2.5, 1.7, "#a8783c"); p.E(0, t + 1.6, 2.25, 1.45, "#e2bc7c"); p.R(-2.2, t + 1.6, 4.4, -4.3 - t - 1.6, "#e2bc7c"); [[-1.2, 0.2], [0.3, 0], [1.4, 0.4]].forEach(function (q, i) { p.E(q[0], t + 1.1 + q[1], 0.85, 0.75, "#5a3618"); p.E(q[0] - 0.1, t + 0.95 + q[1], 0.6, 0.5, "#8a5a28"); p.R(q[0] - 0.2, t + 0.9 + q[1], f, f, "#4a8a34"); });
+  p.R(-1.9, t + 1.9, 1.3, 0.35, "#4c9a3a"); p.R(0.6, t + 1.9, 1.2, 0.35, "#d8442e"); p.R(-0.5, t + 1.7, 0.9, 0.45, "#f4ead0"); for (i = 0; i < 4; i++) p.R(-1.6 + i * 0.95, -3.4 + (i % 2) * 1.3, 0.55, 0.3, "#c8583a"); khPoly(p, [[-2.5, -4.6], [2.5, -4.6], [2.3, -4], [-2.3, -4]], "#fffdf6"); p.R(-2.4, -4.1, 4.8, f, "#c8c0ac"); });
+A_SIG.fsand = function (id) { return "s" + Math.ceil(hmAmt(id) == null ? 4 : hmAmt(id)); };
+plActions = (function (prev) { return function () { // الشطيرة تؤكل باليد لقمة لقمة
+  var a = prev.apply(this, arguments), s = ktHand(function (id) { return PKDEF[id] && PKDEF[id].item == "kar_sand"; }); if (!s || player.pose == "toilet" || player.pose == "shower") return a;
+  a.unshift(["كل لقمة من الشطيرة", function () { if (!hmUse(s.id, 1)) return; PS.hunger = pClamp(PS.hunger + 7.5); PS.thirst = pClamp(PS.thirst - 1); fuSnd("plate"); plAdvance(1.2); FUICO2 = {}; if ((hmAmt(s.id) || 0) < 0.5) { ["R", "L"].forEach(function (h) { if (PS.hands[h] && PS.hands[h].id == s.id) PS.hands[h] = null; }); fuDynKill(s.id); log("أنهى ستيفن الشطيرة، وطوى الورقة في جيبه."); } else log("قرمشة، ثم طحينة. لقمة من شطيرة أبيك."); plHudT = 0; plActT = 0; }, false, "food"]); return a;
+}; })(plActions);
+var NB_CB = "ko_chess#k1", NB_CHB = [40, 34], NB_CHD = [204, 98];
+koMk("ko_chess");
+function nbChAt() { return sjS("sjbtop").indexOf(NB_CB) >= 0 ? "back" : sjOnDesk(NB_CB) ? "desk" : hmWhere(NB_CB) || ""; }
+function nbChHome() { var s = fuSt(NB_CB); s.op = 0; ["sjdesk", "sjbtop"].forEach(function (c) { var a = sjS(c), i = a.indexOf(NB_CB); if (i >= 0) a.splice(i, 1); }); sjPutDown(NB_CB, "sjbtop", NB_CHB[0], NB_CHB[1]); FUICO2 = {}; sjTblBump(); sjDirty(); }
+SJ_DSK[NB_CB] = NB_CHB.slice(); // من أغراض ديميتري: من أخذها يُسأل عنها، وتعود خلف الصندوق
+sjDeskHome = (function (p) { return function (id) { if (id == NB_CB) { sjUnhand(id); sjLeave(id); nbChHome(); return; } return p.apply(this, arguments); }; })(sjDeskHome);
+sjDeskTake = (function (p) { return function (id) { if (id == NB_CB && fuSt(id).op) { sjMsg(NB_CH ? "ديميتري: «اترك الرقعة يا ستيفن. الملك لا يُحمل في منتصف المعركة.»" : "الرقعة مفتوحة وعليها قطعها."); return; } return p.apply(this, arguments); }; })(sjDeskTake);
+
+// ---- أصوات المشهد: S ليلى، K كريم، N نادين، وD وE وL من عائلة كوفاك ----
+function nbTvSay(T, L, x) { if (!L) return; var W = { S: nbNj("layla"), K: nbNj("karim"), N: nbNj("nadine") }; T.tk = absMin(); nbSeq(L.map(function (q) { return [W[q[0]] || q[0], (typeof q[1] == "function" ? q[1]() : q[1]).replace(/@x/g, x || ""), null]; }), function () { T.tk = 0; }); }
+function nbTvBz(T) { return !!T.tk && absMin() - T.tk < 6; }
+function nbTvGo(T, k, to, near) { // يمشي k إلى to، ويعيد صحيحًا حين يصل
+  var S = NB_NJ[k] && nbNj(NB_NJ[k]), e = S ? S.e : kvE(k), now = absMin(), q; if (!to) return true; if (nbAtT(e, to, near || 3)) { e.path = null; if (T.go) T.go[k] = null; if (to.face) e.dir = to.face; return true; } T.go = T.go || {}; q = T.go[k];
+  if (!q || Math.hypot(q.x - to.x, q.y - to.y) > 6 || q.f != (to.f || 0)) q = T.go[k] = { x: to.x, y: to.y, f: to.f || 0, t0: now, t: -9 }; if (!e.path && now - q.t > 0.3) { q.t = now; if (S) nvGoTo(e, to); else { nvStand(e); e.path = nbPath(e, to); } }
+  if (now - q.t0 > 48) { if (nbUnseen(e, to)) { nvStand(e); wtPlace(e, { x: to.x, y: to.y, f: to.f || 0 }); return true; } if (now - q.t0 > 60) return true; } return false;
+}
+var NB_NJ = { S: "layla", K: "karim", N: "nadine" };
+
+// ---- الخياطة: ثوب حقيقي ممزّق، من خزانة إيلينا إلى سلة ليلى، ثم يعود مخيطًا ----
+var NB_SWL = [["ko_d_shirtw#k1", "قميص ديميتري الأبيض", "انفتق كمّه وهو يرفع صندوق البطاطا، ثم قال إن القميص هو المخطئ."], ["ko_e_dressb#k1", "فستاني الأزرق", "ضاق عند الخصر فانفتق. إما أنه انكمش، وإما أنني سعيدة."], ["ko_d_pants#k1", "بنطال ديميتري البني", "انحنى ليكلّم السيد جيري، فسمعنا كلنا الصوت."], ["ko_e_blouse#k1", "بلوزتي المطرّزة", "خيط الكمّ ينسلّ. طرّزتها أمي، ولا أسلّمها إلا ليدكِ."], ["ko_d_shirtg#k1", "قميص ديميتري الزيتي", "علق بمسمار الباب. قال: الباب بدأ أولًا."], ["ko_e_dressg#k1", "فستاني الأخضر", "رقصتُ به خلف الصندوق، فاعترض الدرج."]];
+function nbSwNm(q) { return (NB_SWL.filter(function (z) { return z[0] == q.id; })[0] || ["", "الثوب"])[1]; }
+function nbSwPick() { // قطعة من الخزانة لم تُرسل قريبًا
+  var N = nbS(), L; if (N.sew) return null; L = NB_SWL.filter(function (z) { return PKDEF[z[0]] && !FUGONE[z[0]] && hmWhere(z[0]) == "kf_prWard" && (N.sewL || []).indexOf(z[0]) < 0; }); if (!L.length) { N.sewL = []; return null; } return L[Math.floor(Math.random() * L.length)];
+}
+function nbSwGive(z, S) { // من يد إيلينا إلى يد ليلى
+  var N = nbS(); fuSt(z[0]).tear = 1; N.sew = { id: z[0], st: "at", t: Math.round(absMin()), w: 0 }; N.sewL = (N.sewL || []).concat([z[0]]).slice(-4); fuTakeOut(z[0]); nbLend(z[0], 1440 * 30); if (S) nvPut(z[0], NV_CTK.layla.c, 0); else nbToCt(z[0], "prSew", 0); FUICO2 = {}; FSPR = {};
+}
+function nbSwFix(q) { var s = fuSt(q.id); s.tear = 0; s.mend = 1; q.st = "done"; q.t = Math.round(absMin()); FUICO2 = {}; FSPR = {}; }
+function nbSwWork(S, m) { // بعد كل جلسة خياطة
+  var q = nbS().sew, w; if (!q || q.st != "at") return; w = hmWhere(q.id); if (w != "prSew") { if (!q.mis && w != NV_CTK.layla.c && w != "hand") { q.mis = 1; nvSay(S, "أين " + nbSwNm(q).replace("فستاني", "فستان إيلينا").replace("بلوزتي", "بلوزة إيلينا") + "؟ كان في سلة الخياطة. هذه أمانة!", 1); nvMem(S, "anom", "اختفى من سلة الخياطة ثوب أعطتني إياه إيلينا.", { s: 0.7 }); } return; }
+  q.w += m || 30; if (q.w < 45) { nvMem(S, "act", "بدأتُ أخيط ما أعطتني إياه إيلينا.", { s: 0.3 }); return; } nbSwFix(q); nvMem(S, "act", "أنهيتُ خياطة " + nbSwNm(q).replace("فستاني", "فستان إيلينا").replace("بلوزتي", "بلوزة إيلينا") + ". الغرزة لا تُرى.", { s: 0.5 }); if (nvNearP(S)) nvSay(S, kvPick(["انتهى. من يجد مكان الفتق له مني قطعة بقلاوة.", "هكذا. ستظن إيلينا أنه لم ينفتق أصلًا."], "sf"), 0);
+}
+var NB_SWG = [[["E", "@x… أخجل أن أريكِ إياه."], ["S", "هاتي. الخجل لا يخيط شيئًا."], ["E", "@y"], ["S", "غرزة مخفية من الداخل، ويعود كما كان."]], [["E", "معي مريض: @x."], ["S", "ماذا أصابه؟"], ["E", "@y"], ["S", "يبقى عندي تحت الملاحظة أسبوعًا."]], [["E", "إن لم أجدكِ لرميتُه: @x."], ["S", "ترمينه؟! أعطيني إياه قبل أن أغضب."], ["E", "@y"], ["S", "الثوب لا يُرمى. الثوب يُصلح، مثلنا."]]];
+var NB_SWB = [[["S", "هذه أمانتكِ. ابحثي عن الفتق."], ["E", "أين كان؟ … ليلى! لا أجده!"], ["S", "إذن أتقنتُ الكذب بالخيط."]], [["S", "عاد مريضكِ سليمًا."], ["E", "أحسن من الجديد. ديميتري سيقول «جيد»، وهذه عنده قصيدة."]], [["S", "قوّيتُ الأزرار أيضًا. كانت معلقة بالأمل."], ["E", "كلنا معلقون بالأمل، لكنكِ تعملين بخيط أمتن."]]];
+var NB_SWP = [[["E", "خذي هذه، ولا تجادلي."], ["S", "إيلينا!"], ["E", "الخيط بنقود، واليد بنقود، والصداقة وحدها مجانًا."]], [["E", "كم لكِ؟"], ["S", "كأس شاي."], ["E", "هذا بقشيش. وهذه الأجرة."]]];
+function nbSwBack(k, T, S) { // تعود القطعة، وتُدفع الأجرة ورقة حقيقية
+  var N = nbS(), q = N.sew, W = "ko_e_wal#k1"; if (!q) return; fuTakeOut(q.id); if (N.lend) delete N.lend[q.id]; if (!nbHold(k, q.id)) nbPutBack(k, q.id); N.sewP = [k, q.id]; N.sew = null; N.sewN = (N.sewN || 0) + 1; nvMem(S, "act", "أعدتُ إلى إيلينا ثوبها مخيطًا.", { who: "إيلينا كوفاك", s: 0.45 }); nbMem("E", "event", "أعادت ليلى " + nbSwNm(q) + " كأنه جديد.", 0.5); nbMood("E", 5, -3); S.b.mood = nvC((S.b.mood || 50) + 5);
+  if (k == "E" && nvCashOf(W) >= 500 && nvPay(W, 500)) { FUC["i:pl_wal#1"].s[0].slots.push(fuDynNew("usd5")); FUICO2 = {}; nbShowH(S, "pl_wal#1", 3500); return 1; } return 0;
+}
+NB_TK.push(function (m, skip) { // تعود القطعة من يد إيلينا إلى خزانتها، وإن طال الوقت خيطت ليلى ما عندها
+  var N = nbS(), q = N.sew, P = N.sewP, S = nbNj("layla"); if (q && q.st == "at" && absMin() - q.t > 1440 * 2 && hmWhere(q.id) == "prSew") nbSwFix(q); if (q && (!PKDEF[q.id] || FUGONE[q.id])) N.sew = null; if (q && S && hmWhere(q.id) == NV_CTK.layla.c && !NB_T && nvHomeE(S.e) && !(S.job && /^(shop|tea[VH])$/.test(S.job.id))) nbToCt(q.id, "prSew", 0);
+  if (P && !NB_T) { if (nbHands(P[0]).indexOf(P[1]) < 0) { N.sewP = null; return; } if (skip) { nbPutBack(P[0], P[1]); N.sewP = null; return; } if (nbFreeK(P[0]) && !(P[0] == "D" && !nbAt1("E", "shopE"))) nbJob(P[0], "sewp", nbPutSteps(P[0]), { lab: "يعيد الثوب إلى الخزانة" }); }
+});
+
+// ---- شاي السبت ----
+var NB_T = null;
+var NB_TP = { // k: فوق عند إيلينا، n: في غرفة معيشة نجيم
+  hiLE: [[["S", "السلام عليكم! وعدتُ بالسبت، وهذا هو السبت."], ["E", "ليلى! ديميتري، الصندوق لك نصف ساعة!"], ["D", "نصف ساعة إيلينا ساعة ونصف."], ["E", "سمعتُ!"]], [["E", "كنتُ سآتي إليكِ! حقيبتي في يدي!"], ["S", "سبقتُكِ بخمس دقائق."], ["E", "الأسبوع القادم أسبقكِ. سأنام عند بابك."]], [["S", "هل الإبريق جاهز؟"], ["E", "الإبريق ينتظرك منذ الثلاثاء. اصعدي!"]]],
+  wait: function (B) { return B.P.voice == "karim" ? [["E", "كريم! جئتُ أشرب الشاي مع ليلى."], [B, "أهلًا يا إيلينا! هي تصلي الآن. اجلسي، البيت بيتك."]] : B.P.voice == "nadine" ? [[B, "خالة إيلينا! أمي تصلي. تعالي، سأريك رسمتي!"], ["E", "أريني كل شيء يا روحي."]] : [["E", "أهلًا يا بنيّ. أين أمك؟"], [B, "تصلي يا خالة. تفضلي، ستنزل بعد قليل."]]; },
+  noE: [["S", "إيلينا؟ … ليست هنا. تقابلنا الأسبوع القادم إذن."]],
+  hiEL: [[["E", "أنا! ومعي أخبار تكفي إبريقين."], ["S", "ادخلي يا روحي، سأضع الماء على النار."]], [["E", "هذا السبت سبقتُكِ أنا!"], ["S", "رأيتُكِ من النافذة تجرين."], ["E", "لم أكن أجري. كنتُ أمشي بحماس."]], [["S", "أهلًا بكِ! اخلعي تعبك عند الباب."], ["E", "والحذاء أيضًا؟"], ["S", "الحذاء أولًا."]]],
+  st: [[["E", "ليلى؟!"], ["S", "إيلينا! كنتُ ذاهبة إليكِ!"], ["E", "وأنا إليكِ! ها ها ها!"], ["S", "لو لم نلتقِ لطرقت كل واحدة منا بابًا لا أحد خلفه!"]], [["S", "إلى أين بهذه السرعة؟"], ["E", "إلى شايك!"], ["S", "وأنا إلى شايكِ! من يغلي الماء إذن؟"], ["E", "كريم وديميتري؟ … ها ها ها! لا."]], [["E", "انظري إلينا! حقيبتان ونصف طريق!"], ["S", "ها ها! نتقابل في المنتصف كالعادة."]]],
+  stk: [[["E", "بيتي. الإبريق ما زال دافئًا."], ["S", "تقولين هذا كل مرة."], ["E", "لأنه لا يبرد أبدًا. هيا!"]], [["S", "من تختار؟"], ["E", "الريح. وهي تهبّ نحو المحل."], ["S", "الريح تأخذ منكِ عمولة."]]],
+  stn: [[["S", "بيتي. عندي بقلاوة."], ["E", "كلمة واحدة، وكسبتِ."]], [["S", "تعالي إليّ. نادين تعدّ الأيام منذ الأحد."], ["E", "وأنا أعدّها معها."]]],
+  ftc: [[["E", "لحظة! تذكرتُ شيئًا في الخزانة. لا تشربي كأسي."], ["S", "لا أعد بشيء."]], [["E", "انتظري. عندي لكِ مريض."], ["S", "أحضريه. العيادة مفتوحة."]]],
+  wn: [ // إيلينا تنتظر الماء في غرفة المعيشة
+    [["E", "رائحة النعناع وصلت قبل الشاي!"]], [["E", "هذه الوسادة جديدة؟ لا؟ إذن أنا التي لم أجلس هنا من قبل."]], [["E", "بيتكم فيه أصوات كثيرة. هذا جميل."]], [["E", "لا تتعبي نفسك يا ليلى! … حسنًا، تعبي قليلًا."]], [["E", "(تدندن أغنية قديمة، وتعدّل طرف السجادة بقدمها)"]]],
+  noK: [["E", "أين إبريق ديميتري؟! … سنشرب كلامًا فقط. لا تخبريه."], ["S", "الكلام لا يحتاج إلى سكر."]],
+  pourK: [[["E", "بالليمون، كما يحبه ديميتري. لا يعرف أنني أخذتُ إبريقه."], ["S", "سيعرف. هو يعدّ الأباريق أيضًا."]], [["E", "احذري، حار. مثل أخباري."], ["S", "أعطيني الأخبار أولًا، ثم الكأس."]]],
+  pourN: [[["S", "بالنعناع. من أصيص كريم، ولا تخبريه كم ورقة أخذتُ."], ["E", "أنا قبر. قبر يشرب الشاي."]], [["S", "تفضلي يا روحي. والسكر أمامك."], ["E", "أمامي وليس في كأسي؟ هذا تعذيب."]]],
+  byeK: [[["S", "الشمس سبقتنا. يجب أن أعود قبل أن يطبخ أمير شيئًا."], ["E", "اذهبي بسرعة! السبت القادم؟"], ["S", "السبت القادم. من تسبق."]], [["S", "شاي بلا نهاية ليس شايًا، بل إقامة."], ["E", "أقيمي! … حسنًا، سلّمي على الجميع، وعلى ستيفن مرتين."]]],
+  byeN: [[["E", "ديميتري سيغلق الصندوق ويفتح التحقيق. يجب أن أذهب."], ["S", "قولي له إنني أمسكتُكِ."], ["E", "أقول له هذا كل سبت."]], [["E", "شكرًا على الشاي، وعلى الضحك. الضحك كان بلا سكر."], ["S", "السبت القادم. من تسبق."]]]
+};
+function nbTD(id, L, o) { return Object.assign({ id: id, L: L }, o || {}); }
+var NB_TT = [ // أحاديث الشاي: كل واحد بحاله وشرطه وأثره
+  nbTD("sug", [["E", "قطعتان؟"], ["S", "ثلاث. لا تخبري كريم."], ["E", "وهو يقول لي: اثنتان، ولا تخبري ليلى."]]),
+  nbTD("lau", [["E", "لوكا يضحك وحده في غرفته هذه الأيام."], ["S", "وستيفن يضحك وهو يقرأ."], ["E", "هل يقرآن الكتاب نفسه؟"], ["S", "ربما. لكن أحدهما يقلب الصفحة قبل الآخر."]], { when: function () { return !nbLkSt(); }, eff: function () { nbMem("E", "obs", "ليلى تقول إن ستيفن يضحك وهو يقرأ. ولوكا يضحك وحده.", 0.4); } }),
+  nbTD("scar", [["S", "هذه الندبة إبرة، من سنة زواجي."], ["E", "وهذه سكين، من سنة زواجي."], ["S", "كنا مشغولتين تلك السنة."]]),
+  nbTD("word", [["E", "علّميني كلمة جديدة."], ["S", "«يا عيني»."], ["E", "وماذا تعني؟"], ["S", "كل شيء، بحسب الصوت."], ["E", "يا عيني!"], ["S", "ها أنتِ من حارتنا."]]),
+  nbTD("snor", [["E", "ديميتري يشخر كالجرار."], ["S", "وكريم يشخر، ثم يوقظني ليسألني: من يشخر؟"]]),
+  nbTD("nadi", [["S", "نادين تريد أن تكون رسامة، ومصممة أزياء، وبائعة حلوى."], ["E", "متى؟"], ["S", "قبل العشاء."]]),
+  nbTD("brea", [["S", "رمى أمير نصف رغيف أمس."], ["E", "لو رآه ديميتري لأقام له جنازة."], ["S", "أقمتُها أنا. في طبق الفتّة."]]),
+  nbTD("bakl", [["E", "ما سرّ هذه البقلاوة؟"], ["S", "الصبر والسمن."], ["E", "ديميتري عنده الأول، ويمنعني من الثاني."]], { h: "n", when: function (T) { return (hmAmt("lv_bakl#1") || 0) >= 2 && nvAtHome("lv_bakl#1"); }, eff: function (T) { hmUse("lv_bakl#1", 2); FUICO2 = {}; } }),
+  nbTD("snow", [["E", "أحيانًا أشمّ ثلج قريتي حين أفتح الثلاجة."], ["S", "وأنا أشمّ ياسمين جدتي في صابونكم."], ["E", "لهذا تشترين الصابون نفسه؟"], ["S", "ولهذا أشمّه قبل أن أدفع."]], { eff: function (T) { nbMood("E", 3, -5); T.S.b.stress = nvC(T.S.b.stress - 5); } }),
+  nbTD("want", [["E", "ديميتري يريد للوكا كلية التجارة."], ["S", "وكريم يريد لأمير الطب، ولنادين أن تنام مبكرًا."], ["E", "وستيفن؟"], ["S", "ستيفن يريد أن نتركه يقرأ."], ["E", "وماذا يريدون هم؟ لا أحد يسأل هذا على العشاء."]]),
+  nbTD("debt", [["S", "أخجل من الدفتر يا إيلينا."], ["E", "الدفتر ورق، وأنتِ من لحم ودم. اشربي."], ["S", "سنسدّد."], ["E", "أنا أعرف. وديميتري يعرف. الدفتر وحده لا يعرف."]], { when: function () { return (FUS.igTab || 0) > 400; }, eff: function (T) { T.S.b.stress = nvC(T.S.b.stress - 8); nvRelAdd(T.S, "إيلينا كوفاك", 2, 3, 2, 0, "لم تجعلني إيلينا أخجل من الدَّين."); } }),
+  nbTD("sami", [["E", "سميرة تقول إن الفنجان يقرأ المستقبل."], ["S", "وماذا قرأ فنجانك؟"], ["E", "أنني سأغسله."]]),
+  nbTD("hair", [["S", "شعرك جميل اليوم."], ["E", "غسلتُه بماء المطر."], ["S", "حقًا؟"], ["E", "لا. بصابون ديميتري. لكن المطر أجمل في القصة."]]),
+  nbTD("salt", [["E", "أتذكرين أول يوم دخلتِ فيه المحل؟"], ["S", "كنتُ أريد ملحًا ولا أعرف الكلمة، فمثّلتُ البحر."], ["E", "وأعطيتُكِ سمكة!"], ["S", "وكانت لذيذة. بلا ملح."]], { eff: function (T) { nbMood("E", 5, -4); T.S.b.mood = nvC(T.S.b.mood + 5); } }),
+  nbTD("feas", [["E", "في العيد سأرسل إليكم بيضًا ملونًا."], ["S", "وفي عيدنا أرسلتُ إليكم المعمول."], ["E", "أكله لوكا كله، وقال: السيد جيري فعلها."]]),
+  nbTD("nigh", [["S", "أسمع ستيفن يمشي في الليل أحيانًا."], ["E", "ولوكا يعزف في الليل، ويظن أن الوسادة تكتم الوتر."], ["S", "لا ننام لأنهم لا ينامون."], ["E", "هذه هي الأمومة. نوبة ليل بلا أجر."]]),
+  nbTD("angE", [["E", "لن أخفي عنكِ. أنا منزعجة قليلًا من ستيفن."], ["S", "ماذا فعل؟"], ["E", "أشياء صغيرة، لكنها تتراكم كالغبار."], ["S", "سأكلّمه. شكرًا لأنك قلتِها لي، لا عني."]], { w: 6, when: function () { return nbA("E") > 36; }, eff: function (T) { nvMem(T.S, "event", "قالت لي إيلينا إن ستيفن يزعجها هذه الأيام.", { who: NV_ST, s: 0.7 }); nvRelAdd(T.S, NV_ST, 0, -1, -1, 4); nbRel("E", 0, 0, 0, -6); nbS().tvM = { k: "ang", t: Math.round(absMin()) }; } }),
+  nbTD("thef", [["E", "الولد الذي يأخذ شيئًا ثم يعيده… ليس لصًّا يا ليلى."], ["S", "لم أنم تلك الليلة."], ["E", "ولا أنا. الطيبون يخطئون بصوت أعلى، هذا كل شيء."]], { w: 8, when: function () { return !!nbRowOf("theft", 4300); }, eff: function (T) { nbRel("E", 1, 2, 1, -8, "تكلمتُ مع ليلى عمّا فعله ستيفن، وارتحنا."); nvRelAdd(T.S, NV_ST, 1, 2, 1, -6); nbS().tvM = { k: "thf", t: Math.round(absMin()) }; } }),
+  nbTD("good", [["E", "أدب ستيفن أطول من قامته."], ["S", "هذا من أبيه."], ["E", "والعينان؟"], ["S", "هاتان مني."]], { w: 3, when: function () { return kvRel("E") > 58 && nbA("E") < 25; }, eff: function (T) { nvRelAdd(T.S, NV_ST, 1, 1, 1, -3, "مدحت إيلينا ستيفن أمامي."); nbS().tvM = { k: "good", t: Math.round(absMin()) }; } }),
+  nbTD("sulk", [["E", "لوكا لا يغني منذ أيام."], ["S", "وستيفن يقلّب الطعام في صحنه ولا يأكله."], ["E", "تشاجرا؟"], ["S", "لا يتشاجر إلا من يهتم."], ["E", "إذن هما يهتمان كثيرًا."]], { w: 8, when: function () { return !!nbLkSt(); }, eff: function () { nbMem("E", "obs", "أظن أن لوكا وستيفن تشاجرا. ليلى رأت ذلك أيضًا.", 0.6); nbS().tvM = { k: "slk", t: Math.round(absMin()) }; } }),
+  nbTD("shaw", [["E", "الشال الصناعي يلمع كأنه يكذب."], ["S", "أنا لا أخيط إلا ما يصدق."], ["E", "إذن خيطي لنا شمسًا."]]),
+  nbTD("gray", [["S", "وجدتُ شعرة بيضاء هذا الصباح."], ["E", "واحدة؟ مبروك. أنا وجدتُ آخر سوداء."]]),
+  nbTD("aiko", [["S", "أيكو زرعت حديقة كاملة في علبة سردين."], ["E", "وأنا لا أزرع إلا البصل، حين أنساه في السلة."]]),
+  nbTD("ches", [["E", "ديميتري وكريم صامتان ساعة كاملة أمام رقعة، ثم يقولان: تكلمنا كثيرًا."], ["S", "كريم يحرّك الحصان كما يمشي في البيت: خطوتان إلى الأمام، ثم إلى المطبخ."]]),
+  nbTD("thre", [["E", "الخيط غلا."], ["S", "كل شيء غلا إلا الكلام."], ["E", "لذلك نستهلك منه كل سبت."]]),
+  nbTD("sing", [["S", "غنّي لي شيئًا من عندكم."], ["E", "(تدندن) … هذه عن فتاة تنتظر قطارًا."], ["S", "وهل جاء؟"], ["E", "تأخر. كعادة لوكا."]]),
+  nbTD("ord", [["S", "عندي ثلاثة أثواب عرس هذا الشهر."], ["E", "وتخيطين وأنتِ تبكين؟"], ["S", "أبكي في الدانتيل فقط. لا يظهر عليه."]]),
+  nbTD("rest", [["E", "ماذا لو نمنا يومًا حتى الظهر؟"], ["S", "يجوع خمسة."], ["E", "ويفلس محل."], ["S", "حلمٌ جميل. صبّي لي نصف كأس."]]),
+  nbTD("askS", [["E", "نحن مختلفتان منذ عشر سنوات."]], { w: 4, pl: 1, ask: ["ستيفن! احكم بيننا: السكر قبل الشاي، أم بعده؟", [["قبله. يذوب أحسن.", 1, "أرأيتِ يا ليلى؟ الشاب درس العلوم!"], ["بعده. كما تفعل أمي.", 1, "أمك هنا، فلا تُحسب الشهادة!"], ["بلا سكر.", 0, "… ليلى، هذا الولد بحاجة إلى طبيب."]]] }),
+  nbTD("askF", [["S", "سأقولها أمامه، ولا أخاف."]], { w: 4, pl: 1, ask: ["ستيفن، قل بلا خوف: ملوخية أمك، أم حسائي الأحمر؟", [["ملوخية أمي.", 1, "وفيّ! حزينة، لكنه وفيّ."], ["حساؤك يا خالة إيلينا.", 2, "ها! ليلى، اكتبي هذا التاريخ!"], ["الاثنان، في صحنين.", 2, "هذا ليس جوابًا، هذا سلام دولي."]]] }),
+  nbTD("askL", [["E", "عندي سؤال، والشاهد حاضر."]], { w: 4, pl: 1, when: function () { return !nbLkSt(); }, ask: ["هل يأكل لوكا غداءه في المدرسة؟ الحقيقة يا ستيفن.", [["نعم، كله.", 0, "تكذب من أجله. هذا لطيف، ومقلق."], ["يعطي نصفه لقطة عند السور.", 2, "كنتُ أعرف! سأضع غداءين: واحدًا له، وواحدًا لها."], ["اسأليه هو يا خالة.", 1, "جواب صديق. لا أغضب منه."]]] })
+];
+function nbTPick(T) { // خمسة أحاديث لم تُقل قريبًا، وما يخص حال اليوم أولًا
+  var N = nbS(), old = N.tvU || [], L = NB_TT.filter(function (q) { return !(q.h && q.h != T.h) && old.indexOf(q.id) < 0 && !(q.when && !q.when(T)); }).map(function (q) { return [(q.w || 0) + Math.random() * 3.5, q]; }).sort(function (a, b) { return b[0] - a[0]; }).map(function (q) { return q[1]; }), a = L.filter(function (q) { return q.pl; }).slice(0, 1); return L.filter(function (q) { return !q.pl; }).slice(0, 5).concat(a);
+}
+function nbTPot() { return koAll(function (z) { return z == "ko_kettle#k1"; }); }
+function nbTGls(T) { // كأسان: من الصينية فوق، أو من طاولة المعيشة عند ليلى
+  if (T.h == "k") { var L = []; koAll(function (z) { if (/^ko_tg#k/.test(z) && !(FUST[z] || {}).dirty) L.push(z); return false; }); var C = FUC["i:ko_tray#k1"]; if (C) C.s[0].slots.forEach(function (z) { if (z && /^ko_tg#k/.test(z) && L.indexOf(z) < 0 && !(FUST[z] || {}).dirty) L.push(z); }); return L.slice(0, 2); }
+  return nvAllIn("lvTable", function (z) { return fuIK(z) == "tglass" && !(FUST[z] || {}).dirty; }).slice(0, 2);
+}
+function nbTSeat(T, k) { var S = k == "S" ? T.S.e : kvE("E"), c = T.h == "k" ? 1 : 0; if (S.seat || S.pose == "sit") return true; return koDo(c, function () { return nvSit(S, "lvSofaS") || (c ? false : nvSit(S, "lvSofaW")); }); }
+function nbTSpot(T, id) { return koDo(T.h == "k" ? 1 : 0, function () { return nvSpot("fu:" + id); }); }
+function nbTSip(T) { if (!T.gl) return; T.gl.forEach(function (z) { var s = FUST[z]; if (s && s.fill > 25) { s.fill = Math.max(12, s.fill - 26); s.dirty = 1; } }); FUICO2 = {}; }
+function nbTStart(m) { // من تسبق؟
+  var S = nbNj("layla"), N = nbS(), T; if (NB_T || !S) return null; T = NB_T = { m: m, S: S, t0: absMin(), ph: "walk", h: "", go: {} }; N.tvD = dayN;
+  if (m != "EL") nvQueue(S, nbTJob(S, T), true); if (m != "LE") nbTJobE(T); return T;
+}
+function nbTAnd(L, f) { return L.map(function (st) { var w = st.when; st.when = function (S, J) { return f(S, J) && (!w || w(S, J)); }; return st; }); }
+function nbTJob(S, T, host) { // مهمة ليلى: تخرج، أو تستقبل
+  var n = function () { return T.h == "n" && !T.fin; }, k = function () { return !host && T.h != "n"; }, sw = function (S2) { var q = nbS().sew; return !!q && nvHas(S2, q.id); }, dn = function () { var q = nbS().sew; return !!q && q.st == "done" && hmWhere(q.id) == "prSew"; };
+  var pre = host ? [nvG(function () { return nbDSpot(NB_HM, 0); }, "تذهب إلى الباب"), nvD(function (S2) { if (T.op) return true; if (NB_HM.locked) { if (!nvKeyFor(S2, NB_HM)) return "end"; NB_HM.locked = false; sndDoor("unlock", NB_HM); } doorSet(NB_HM, true, S2.e); NB_HM.npc = null; T.op = 1; return true; }, "تفتح الباب لإيلينا")].map(function (st) { st.when = function () { return !T.op; }; return st; })
+    : [nvWhen(nvG("sew", "تأخذ ما خاطته لإيلينا"), dn), nvWhen(nvD(function (S2) { nvGrab(S2, nbS().sew.id); return true; }), dn), nvG(S.P.sp.ward ? "ward" : "fu:prWard", "تلبس عباءتها"), nvD(function (S2, J) { nvFitList(S2, "out").forEach(function (z) { nvWear(S2, z); }); nvLookSync(S2); nbBagUp(S2, J); return true; }, "تأخذ حقيبتها من الرف العلوي")].concat(nvOutSteps(S), [nvD(function (S2) { T.out = 1; return true; })]);
+  var tea = nvJobTea(S).s, J = nvJob(host ? "teaH" : "teaV", host ? "تستقبل إيلينا" : "تذهب إلى إيلينا لشرب الشاي", pre.concat([
+    nvD(function () { return !!T.fin || T.h == "n" && !!T.inn; }, function () { return T.ph == "walk" ? "تمشي إلى بيت إيلينا" : T.ph == "talk" ? "تشرب الشاي مع إيلينا" : "مع إيلينا"; })], host ? [] : nbTAnd(nvInSteps(S), n), nbTAnd([nvWhen(nvG("sew", "تأخذ ما خاطته لإيلينا"), dn), nvWhen(nvD(function (S2) { nvGrab(S2, nbS().sew.id); return true; }), dn)], n), nbTAnd(tea, n), nbTAnd([
+    nvD(function () { T.brew = 1; return true; }, "تصبّ الشاي"), nvD(function () { return !!T.fin || !!T.bye; }, "تشرب الشاي مع إيلينا")], function () { return T.h == "n"; }), nbTAnd([
+    nvG(function () { return nbDSpot(NB_HM, 0); }, "تودّع إيلينا"), nvD(function (S2, Q) { if (!T.outE && !T.fin && absMin() - Q.t0 < 5) return false; if (!doorFree(NB_HM) && absMin() - Q.t0 < 7) return false; nbShutD(NB_HM); return true; }, "تودّع إيلينا"),
+    nvG("lvTea", "تجمع الكؤوس"), nvD(function (S2, Q) { Q.dg = nvAllIn("lvTable", function (z) { return fuIK(z) == "tglass" && (FUST[z] || {}).dirty; }); Q.dg.forEach(function (z) { nvGrab(S2, z); }); return true; }, "تجمع الكؤوس"), nvG("ksink", "تضع الكؤوس في الحوض"), nvD(function (S2, Q) { (Q.dg || []).forEach(function (z) { if (nvHas(S2, z)) { var s = fuSt(z); s.dirty = 1; s.fill = 0; nvDrop(S2, z, "ktSink", 1); } }); return true; }, "تضع الكؤوس في الحوض")], function () { return T.h == "n"; }), [
+    nvWhen(nvG("door", "تعود إلى البيت"), k)], host ? [] : nbTAnd(nvInSteps(S), k), [
+    nvWhen(nvG("sew", "تضع ثوب إيلينا في سلة الخياطة"), sw), nvWhen(nvD(function (S2) { nvDrop(S2, nbS().sew.id, "prSew", 0); fuClearCache("prSew"); return true; }, "تضع ثوب إيلينا في سلة الخياطة"), sw)], host ? [] : [
+    nvG(S.P.sp.ward ? "ward" : "fu:prWard", "تعيد حقيبتها إلى الرف العلوي"), nvD(function (S2) { nbBagDn(S2); return true; }, "تعيد حقيبتها إلى الرف العلوي")]),
+    { sticky: 1, out: host ? 0 : 1, tv: T, end: function (S2) { if (!T.fin) nbTFin(T); nbBagDn(S2); } }); return J;
+}
+function nbTJobE(T) { // مهمة إيلينا: حقيبتها، وثوب للخياطة إن وُجد، ثم الطريق
+  var wd = function () { return koDo(1, function () { return nvSpot("fu:prWard"); }); }; return nbJob("E", "tea", [nbG(wd, { near: 4, lim: 14 }), nbF(function (e, J) { nbBagOn(1); if (T.m != "LE" && !nbS().sew) { T.sg = nbSwPick(); if (T.sg) { nbHold("E", T.sg[0]); fuSt(T.sg[0]).tear = 1; } } T.outR = 1; return true; }), nbF(function () { return !!T.fin; }), nbG(wd, { near: 4, lim: 45 }), nbF(function () { nbBagOn(0); return true; })], { lab: "مع ليلى", end: function (e, J, sk) { if (!T.fin) nbTFin(T); nbBagOn(0); if (T.sg && !nbS().sew && nbHands("E").indexOf(T.sg[0]) >= 0) { fuSt(T.sg[0]).tear = 0; nbPutBack("E", T.sg[0]); } if (e) nvStand(e); } });
+}
+function nbTHost(T) { return nbJob("E", "tea", [nbF(function () { return !!T.fin; }), nbWt(0.2)], { lab: "مع ليلى", end: function (e) { if (!T.fin) nbTFin(T); if (e) nvStand(e); } }); }
+function nbTRun(T) { // المخرج
+  var S = T.S, e = S.e, E = kvE("E"), now = absMin(), id, q, C, i, to, D = kvE("D"), jS = [S.job].concat(S.next || []).filter(function (z) { return z && z.tv === T; })[0] || null, jE = NB_J.E && NB_J.E.id == "tea";
+  if (T.fin) return; if (now - T.t0 > 170 || S.away || !E || E.away || T.ph != "walk" && T.ph != "knock" && !jS || T.m != "LE" && !jE) { if (!(T.by && !jS && T.ph == "inN" && jE && now - T.t0 < 100)) { nbTFin(T); return; } }
+  if (T.m != "EL" && T.ph == "walk" && !jS) { nbTFin(T); return; } if (jS && jS !== S.job) { T.t0 += Math.min(5, Math.max(0, now - (T.lt || now))); T.lt = now; return; } T.lt = now;
+  if (T.ph == "walk") {
+    if (T.m != "LE" && !T.outR) return; if (T.m != "EL" && !T.out && T.m == "LE") return;
+    if (T.m == "ST" && !bAt(e.x, e.y) && !bAt(E.x, E.y) && Math.hypot(e.x - E.x, e.y - E.y) < 17) { e.path = null; E.path = null; nvFace(e, E); nvFace(E, e); T.ph = "meet"; T.w = 0; return; }
+    if (T.m == "LE" || T.m == "ST" && T.out) { if (nbTvGo(T, "S", nbCellT([15, 5]), 7)) { if (T.m == "ST") { T.m = "LE"; if (jE) { T.h = "k"; T.ph = "up"; return; } } T.ph = "hi"; T.pt = now; return; } }
+    if (T.m != "LE" && nbTvGo(T, "E", nbDSpot(NB_HM, 1), 4)) { if (T.m == "ST" && jS && nvHomeE(e)) { T.m = "EL"; T.ph = "inN"; T.op = 0; nvFace(E, doorCenter(NB_HM)); T.meetD = 1; return; } if (T.m == "ST" && jS) return; T.m = "EL"; T.ph = "knock"; T.n = 0; T.nx = 0; } return;
+  }
+  if (T.ph == "meet") { if (!T.w) { T.w = 1; nbTvSay(T, kvPick(NB_TP.st, "st")); nbMood("E", 6, -4); S.b.mood = nvC(S.b.mood + 6); return; } if (nbTvBz(T)) { nvFace(e, E); nvFace(E, e); return; } if (T.w == 1) { T.w = 2; T.h = Math.random() < (nbS().tvH == "k" ? 0.35 : 0.65) ? "k" : "n"; nbTvSay(T, kvPick(NB_TP["st" + T.h], "sd")); return; } T.met = 1; T.m = T.h == "k" ? "LE" : "EL"; T.ph = T.h == "k" ? "up" : "inN"; return; }
+  if (T.ph == "hi") { // في المحل: أين إيلينا؟
+    if (!jE) { if (nbFreeK("E") && nbInB(E)) { nbTHost(T); return; } if (now - T.pt > 6) { nbTvSay(T, NB_TP.noE); nvMem(S, "event", "ذهبتُ إلى إيلينا ولم أجدها.", { s: 0.4 }); nbTFin(T); } return; }
+    if (!T.w) { if (!nbTvGo(T, "E", koDo(0, function () { return nvNearSpot({ e: E }, e); }) || nbTo(e)(), 14)) return; T.w = 1; nvFace(E, e); nvFace(e, E); q = kvPick(NB_TP.hiLE, "hi"); if (!D || D.away || D.floor != 0 || WT.sleep) q = q.filter(function (z) { return z[0] != "D" && !/سمعتُ/.test(z[1]); }); nbTvSay(T, q); return; } if (nbTvBz(T)) return; T.h = "k"; T.ph = "up"; return;
+  }
+  if (T.ph == "knock") { // إيلينا على باب بيت نجيم
+    if (T.op) { if (!T.w) { T.w = 1; nbTvSay(T, T.by ? NB_TP.wait(T.by) : kvPick(NB_TP.hiEL, "he")); return; } if (nbTvBz(T)) return; T.h = "n"; T.ph = "inN"; return; }
+    if (now >= T.nx) { if (T.n >= 5) { nbMem("E", "event", "طرقتُ باب ليلى ولم يفتح أحد.", 0.4); nbTFin(T); return; } T.n++; T.nx = now + 2; nvFace(E, doorCenter(NB_HM)); doorKnock(NB_HM, E); if (nvHomeE(player) && !player.asleep) log("طرق سريع مرح على الباب. هذه إيلينا."); }
+    if (!T.as && nvHomeE(e) && !e.asleep && !nbTBusy(S)) { T.as = 1; nvPreempt(S, nbTJob(S, T, 1)); }
+    else if (!T.as && T.n > 1 && nbTBusy(S)) { q = nbOpener(S); if (q && !nbTBusy(q)) { T.as = 2; T.by = q; nvPreempt(q, nvJob("nbtea", "يفتح الباب لإيلينا", [nvG(function () { return nbDSpot(NB_HM, 0); }, "يذهب إلى الباب"), nvD(function (S2) { if (NB_HM.locked) { if (!nvKeyFor(S2, NB_HM)) return "end"; NB_HM.locked = false; sndDoor("unlock", NB_HM); } doorSet(NB_HM, true, S2.e); NB_HM.npc = null; T.op = 1; return true; }, "يفتح الباب"), nvD(function (S2, Q) { return !!T.eS || absMin() - Q.t0 > 4; }, "يرحّب بإيلينا")], { sticky: 1 })); } } return;
+  }
+  if (T.ph == "inN") { // إلى غرفة المعيشة عند ليلى
+    T.h = "n"; if (!T.op) { to = nbDSpot(NB_HM, 1); i = nbTvGo(T, "S", to, 7); nbTvGo(T, "E", { b: null, f: 0, x: to.x + 12, y: to.y + 6 }, 7); if (nvHomeE(e)) i = 1; if (!i) return; if (NB_HM.locked && nvKeyFor(S, NB_HM)) { NB_HM.locked = false; sndDoor("unlock", NB_HM); } doorSet(NB_HM, true, e); NB_HM.npc = null; T.op = 1; if (T.meetD) nbTvSay(T, kvPick(NB_TP.hiEL, "he")); return; }
+    if (T.by) { if (!T.hs && !nbTBusy(S)) { T.hs = 1; nvPreempt(S, nbTJob(S, T, 1)); } if (T.hs && jS === S.job) T.inn = 1; } else T.inn = 1; if (!T.eS) { if (nbTvGo(T, "E", nbTSpot(T, "lvSofaS"), 5)) { nbTSeat(T, "E"); T.eS = 1; if (T.sg) nvFace(E, e); nbShutD(NB_HM); T.nw = now + 3; T.wq = 0; } return; }
+    if (!T.brew && now > T.nw && !nbTvBz(T) && !nbAskOn()) { T.nw = now + 7 + Math.random() * 3; if (!T.wa && nbSees("E", player) && Math.hypot(player.x - E.x, player.y - E.y) < 60) { T.wa = 1; nvFace(E, player); nbTAsk(["تعال اجلس يا ستيفن. قل لي شيئًا واحدًا جميلًا حدث هذا الأسبوع.", [["قرأتُ كتابًا جيدًا.", 1, "عمّ يحكي؟ لا، لا تقل لي النهاية. سأسألك السبت القادم."], ["ضحكتُ مع لوكا.", 2, "هذا يكفي أسبوعًا كاملًا. وأكثر."], ["لا شيء.", 0, "إذن أنا الشيء الجميل: جئتُ إليكم. خذ حلوى."]]]); } else if (T.wq++ < 3) nbTvSay(T, kvPick(NB_TP.wn, "wn")); }
+    if (T.brew) { if (!nbTvGo(T, "S", nbTSpot(T, "lvSofaS"), 6)) return; nbTSeat(T, "S"); T.gl = nbTNo(S) ? [] : nbTGls(T); T.gl.forEach(function (z, i) { var tp = nvItem("lv_teapot"); if (tp && (hmAmt(tp) || 0) > 130) hmUse(tp, 130); fuSt(z).fill = 130; fuSt(z).tT = 78; fuSt(z).tM = now; if (i == 0) nvPut(z, NV_CTK.layla.c, 0); else { fuTakeOut(z); nbHold("E", z); } }); nvSnd("pour", e); nbTvSay(T, kvPick(NB_TP.pourN, "pn")); T.ph = "talk"; T.L = nbTPick(T); T.i = 0; T.nx = now + 1.4; T.tt = now; } return;
+  }
+  if (T.ph == "up") { // فوق المحل: ليلى إلى الأريكة، وإيلينا إلى الموقد
+    if (!T.sS && nbTvGo(T, "S", nbTSpot(T, "lvSofaS"), 5)) { nbTSeat(T, "S"); T.sS = 1; } to = wtSpotW(WT_SP.koStv);
+    if (!T.br) { if (!nbTvGo(T, "E", { b: BID.g1, f: 1, x: to.x, y: to.y, face: "N" }, 3)) return; q = nbTPot(); T.br = now; if (!q) { T.nk = 1; if (T.sS) nbTvSay(T, NB_TP.noK); return; } C = koC("ktStove"); i = [0, 1, 2, 3].filter(function (j) { return !C.s[j].slots.filter(function (z) { return z; }).length; })[0]; if (i == null) { T.nk = 1; return; } koMv(q, C, i); T.bi = i; koDo(1, function () { wtDraw(0.7, 0); FUS["b" + (i + 1)] = 3; HX.dirty = 1; fuClearCache("ktStove"); fuClearCache("ktCounter"); }); nvSnd("tap", E); nbTvSay(T, [["E", "دقائق، ويغلي. احكي لي وأنا أسمع من هنا!"], ["S", "سمعتِ عن أيكو؟ لا؟ إذن أنتظر حتى تجلسي."]]); return; }
+    if (!T.nk && now - T.br < 4.6) { E.dir = "N"; return; } if (T.nk && now - T.br < 0.8) return; if (!T.kt) { T.kt = 1; if (!T.nk) { koDo(1, function () { FUS["b" + (T.bi + 1)] = 0; HX.dirty = 1; fuClearCache("ktStove"); }); id = koFindK("kt_teabox")[0]; if (id) hmUse(id, 8); fuTakeOut("ko_kettle#k1"); nbHold("E", "ko_kettle#k1"); koDo(1, function () { fuClearCache("ktStove"); }); nvSnd("key", E); } }
+    if (!T.sS || !nbTvGo(T, "E", nbTSpot(T, "lvTable"), 5)) return; if (!T.nk) { T.gl = nbTGls(T); T.gl.forEach(function (z, i) { fuTakeOut(z); fuSt(z).fill = 180; fuSt(z).tT = 80; fuSt(z).tM = now; if (i == 0) nvPut(z, NV_CTK.layla.c, 0); }); nbUnhold("E", "ko_kettle#k1"); nbToCt("ko_kettle#k1", "kf_lvTable", 0); if (T.gl[1]) nbHold("E", T.gl[1]); koDo(1, function () { fuClearCache("lvTable"); }); FUICO2 = {}; nvSnd("pour", E); nbTvSay(T, kvPick(NB_TP.pourK, "pk")); } nbTSeat(T, "E"); T.ph = "talk"; T.L = nbTPick(T); T.i = 0; T.nx = now + 1.4; T.tt = now; return;
+  }
+  if (T.ph == "fetch") { // إيلينا تقوم إلى الخزانة وتعود بالثوب
+    if (!T.fx) { if (!nbTvGo(T, "E", koDo(1, function () { return nvSpot("fu:prWard"); }), 4)) return; T.fx = 1; if (hmWhere(T.sg[0]) == "kf_prWard") { fuTakeOut(T.sg[0]); fuSt(T.sg[0]).tear = 1; nbHold("E", T.sg[0]); koDo(1, function () { fuClearCache("prWard"); }); } return; }
+    if (!nbTvGo(T, "E", nbTSpot(T, "lvSofaS"), 6)) return; nbTSeat(T, "E"); T.ph = "talk"; nbTSew(T); return;
+  }
+  if (T.ph == "talk") { nbTSeat(T, "S"); nbTSeat(T, "E"); if (nbTvBz(T) || nbAskOn() || now < T.nx) return; if (T.gv) { T.gv(); T.gv = null; T.nx = now + 0.8; return; }
+    if (T.i >= 1 && !T.sb && nbS().sew && nbS().sew.st == "done" && nvHas(S, nbS().sew.id)) { T.sb = 1; nbTvSay(T, kvPick(NB_SWB, "sb")); T.gv = function () { if (nbSwBack("E", T, S)) nbTvSay(T, kvPick(NB_SWP, "sp")); }; return; }
+    if (T.i >= 2 && !T.sq && !nbS().sew) { T.sq = 1; if (T.sg && nbHands("E").indexOf(T.sg[0]) >= 0) { nbTSew(T); return; } if (T.h == "k") { T.sg = nbSwPick(); if (T.sg) { if (T.gl && T.gl[1] && nbHands("E").indexOf(T.gl[1]) >= 0) { nbUnhold("E", T.gl[1]); nbToCt(T.gl[1], "kf_lvTable", 0); } nbTvSay(T, kvPick(NB_TP.ftc, "fc")); nvStand(E); T.fx = 0; T.ph = "fetch"; return; } } }
+    q = T.L[T.i++]; if (!q || now - T.tt > 42) { T.ph = "bye"; T.w = 0; return; } if (q.pl && !(nbSees("E", player) && Math.hypot(player.x - E.x, player.y - E.y) < 60)) return; nbTSip(T); (nbS().tvU = (nbS().tvU || []).concat([q.id])).splice(0, Math.max(0, nbS().tvU.length - 14)); nbTvSay(T, q.L); T.nx = now + 2.2 + Math.random() * 1.6; if (q.eff) q.eff(T); if (q.ask) T.gv = function () { nbTAsk(q.ask); }; return;
+  }
+  if (T.ph == "bye") {
+    if (!T.w) { T.w = 1; nbTvSay(T, kvPick(NB_TP[T.h == "k" ? "byeK" : "byeN"], "by")); return; } if (nbTvBz(T)) return;
+    if (T.h == "k") { if (T.w == 1) { T.w = 2; nbTDone(T); nvStand(e); nvStand(E); if (T.gl && T.gl[0]) { fuTakeOut(T.gl[0]); if (!nbHold("E", T.gl[0])) nbToCt(T.gl[0], "kf_lvTable", 0); } T.sgo = 1; } to = wtSpotW(WT_SP.koStv); if (!T.w3) { if (T.gl && T.gl[1] && hmWhere(T.gl[1]) == "kf_lvTable") { fuTakeOut(T.gl[1]); nbHold("E", T.gl[1]); } T.w3 = 1; } nbTvGo(T, "S", nbCellT([15, 5]), 7); if (!nbTvGo(T, "E", { b: BID.g1, f: 1, x: to.x, y: to.y, face: "N" }, 3)) return; if (!T.ws) { T.ws = now; koDo(1, function () { wtDraw(1.2, 0); }); nvSnd("tap", E); } if (now - T.ws < 1.2) return; nbTFin(T); return; }
+    if (T.w == 1) { T.w = 2; nbTDone(T); nvStand(e); nvStand(E); nbTCup(T); T.bye = 1; } if (nbTvGo(T, "E", nbDSpot(NB_HM, 1, 0), 5)) { T.outE = 1; nbTFin(T); } return;
+  }
+}
+function nbTBusy(S) { return nvPraying(S) || nvInRoom(S.e, "gbath") || !!(S.job && /^(pray|wudu|jama|shower|bath)/.test(S.job.id)) || S.e.asleep; }
+function nbTNo(S) { return !!(S.job && S.job.none); }
+function nbTCup(T) { (T.gl || []).forEach(function (z) { fuTakeOut(z); fuSt(z).fill = 0; fuSt(z).dirty = 1; nvPut(z, "lvTable", 0); }); fuClearCache("lvTable"); FUICO2 = {}; }
+function nbTSew(T) { var z = T.sg, S = T.S; if (!z || nbHands("E").indexOf(z[0]) < 0) return; nbTvSay(T, kvPick(NB_SWG, "sg").map(function (q) { return [q[0], q[1].replace("@x", z[1]).replace("@y", z[2])]; })); T.gv = function () { nbUnhold("E", z[0]); nbSwGive(z, S); T.sg = null; nbMem("E", "act", "أعطيتُ ليلى " + z[1] + " لتخيطه.", 0.4); nvMem(S, "event", "أعطتني إيلينا " + z[1].replace("فستاني", "فستانها").replace("بلوزتي", "بلوزتها") + " لأخيطه.", { who: "إيلينا كوفاك", s: 0.5 }); }; }
+function nbTAsk(A) { kvAsk("E", A[0], A[1].map(function (q) { return [q[0], function () { nbRel("E", q[1], q[1] > 1 ? 1 : 0, 0, q[1] ? -2 : 1); kvSay("E", q[2]); }]; }), 4); }
+function nbTDone(T) { // ما يبقى في النفس بعد الزيارة
+  if (T.dn) return; T.dn = 1; var S = T.S, N = nbS(); N.tv = { d: dayN, h: T.h, t: Math.round(absMin()), met: T.met ? 1 : 0 }; N.tvH = T.h; S.b.social = nvC(S.b.social + 26); S.b.stress = nvC(S.b.stress - 14); S.b.thirst = nvC(S.b.thirst + 16); nvRelAdd(S, "إيلينا كوفاك", 3, 2, 1, -3, T.met ? "التقينا في منتصف الطريق وضحكنا، ثم شربنا الشاي." : "شربنا شاي السبت معًا."); nvMem(S, "event", T.h == "k" ? "شربتُ شاي السبت عند إيلينا." : "جاءت إيلينا وشربنا شاي السبت في بيتنا.", { who: "إيلينا كوفاك", s: 0.5 }); nbB("E").social = nbC(nbB("E").social + 26); nbMood("E", 8, -12); nbMem("E", "event", T.h == "k" ? "شربت ليلى الشاي عندي." : "شربتُ شاي السبت عند ليلى.", 0.5);
+}
+function nbTFin(T, sk) { // مهما حدث: كل كأس وإبريق إلى مكانه
+  if (T.fin) return; T.fin = 1; if (T.S.job && T.S.job.tv === T) T.S.job.a = "تعود إلى البيت"; if (sk || T.ph == "talk" || T.ph == "bye" || T.ph == "fetch") nbTDone(T); var S = T.S, E = kvE("E"), id = "ko_kettle#k1", w;
+  if (S.job && /^tea[VH]$/.test(S.job.id) || S.e.seat) nvStand(S.e); if (E) nvStand(E); if (T.bi != null && !T.kt) koDo(1, function () { FUS["b" + (T.bi + 1)] = 0; HX.dirty = 1; fuClearCache("ktStove"); });
+  if (T.h == "k") { w = hmWhere(id); if (w && w != "hand" && w != "worn" && w != "kf_ktCounter" && !(w == "kf_ktStove" && T.bi == null)) { fuTakeOut(id); nbToCt(id, "kf_ktCounter", 0); if (KO_POS[id]) FUPOS[id] = KO_POS[id].slice(); } (T.gl || []).forEach(function (z) { if (hmWhere(z) == "hand") return; fuTakeOut(z); fuSt(z).fill = 0; fuSt(z).dirty = 0; delete fuSt(z).mx; nbToCt(z, FUC["i:ko_tray#k1"] ? "i:ko_tray#k1" : "kf_lvTable", 0); }); koDo(1, function () { ["ktCounter", "lvTable", "ktStove"].forEach(function (c) { fuClearCache(c); }); }); }
+  else if (T.gl) (T.gl || []).forEach(function (z) { var h = hmWhere(z); if (h == NV_CTK.layla.c || h == "koHnE") { fuTakeOut(z); fuSt(z).fill = 0; fuSt(z).dirty = 1; nvPut(z, "lvTable", 0); } }); FUICO2 = {}; if (T.tk) T.tk = 0; NB_T = null; if (E) E.path = null;
+}
+function nbPast(m, dw, at) { var now = absMin(), d; for (d = Math.floor((now - at) / 1440); d * 1440 + at > now - m; d--) if (dowOf(d) == dw) return d; return null; } // هل مرّ هذا الموعد في الوقت الذي قُفز؟
+function nbTSim(d) { // قُفز الوقت فوق السبت: حدثت الزيارة وأنت غائب
+  var S = nbNj("layla"), N = nbS(), T, q = N.sew, z; if (!S || N.tvD === d) return; N.tvD = d; T = { S: S, h: N.tvH == "k" ? "n" : "k", met: Math.random() < 0.3 ? 1 : 0 }; nbTDone(T); T.dn = 1; var L = nbTPick(T).filter(function (x) { return !x.pl; }).slice(0, 3); L.forEach(function (x) { if (x.eff) x.eff(T); }); if (T.h == "k") { z = koFindK("kt_teabox")[0]; if (z) hmUse(z, 8); } else { z = nvItem("kt_teabox"); if (z) hmUse(z, 8); }
+  if (q && q.st == "at" && absMin() - q.t > 2000 && hmWhere(q.id) == "prSew") nbSwFix(q); if (q && q.st == "done" && hmWhere(q.id) == "prSew") { nbSwBack("E", T, S); if (N.sewP) { nbPutBack("E", N.sewP[1]); N.sewP = null; } } else if (!q) { z = nbSwPick(); if (z) nbSwGive(z, null); }
+}
+function nbSatOk() { return dowOf(dayN) == 6; }
+NB_TK.push(function (m, skip) {
+  var N = nbS(), t = koT(), S = nbNj("layla"), r; if (skip) { if (NB_T) nbTFin(NB_T, 1); r = nbPast(m, 6, 990); if (r != null && N.tvD !== r && !WT.back) nbTSim(r); return; } if (NB_T) { nbTRun(NB_T); return; }
+  if (!nbSatOk() || N.tvD === dayN || t < 884 || t > 1010 || !S || S.away || S.e.asleep || nvWxCache().storm || NB_ESC) return; if (N.tvR == null || N.tvR[0] !== dayN) N.tvR = [dayN, 886 + Math.random() * 40, Math.random()]; if (t < N.tvR[1]) return; if (!nvHomeE(S.e) || nbTBusy(S) || nvPrayDue(S) || nvInConv(S) || S.job && (S.job.sticky || S.job.urgent || /^(meal|cook)/.test(S.job.id)) || !nbFreeK("E") || !nbInB(kvE("E"))) return;
+  r = N.tvR[2]; nbTStart(r < 0.3 ? "ST" : (r < 0.65) == (N.tvH != "k") ? "LE" : "EL");
+});
+// وليلى أو إيلينا تنقل ما قيل على الشاي
+NB_TK.push(function (m, skip) {
+  var N = nbS(), q = N.tvM, S = nbNj("layla"); if (skip || !q || NB_T) return; if (absMin() - q.t > 2880) { N.tvM = null; return; } if (!S || S.away || S.e.asleep || player.asleep || nvInConv(S) || nbAskOn() || absMin() - q.t < 25 || !nvSees(S, player) || S.job && S.job.out) return; N.tvM = null;
+  nvSay(S, kvPick({ ang: ["إيلينا متضايقة منك قليلًا يا حبيبي. لن أسألك ماذا فعلت، لكن أصلح ما بينكما."], thf: ["تكلمتُ مع إيلينا عمّا حدث. هي لا تحمل في قلبها شيئًا. وأنت أيضًا، ضعه عن كتفيك."], good: ["إيلينا تقول إن أدبك أطول من قامتك. … نعم، افتخرتُ. لا تخبر أحدًا.", "مدحتك إيلينا اليوم حتى نسيت الشاي."], slk: ["إيلينا تقول إن لوكا لا يغني منذ أيام. وأنت لا تأكل. لا أسأل، أقول فقط."] }[q.k], "tm"), 0);
+});
+
+// ---- كريم عند ديميتري: الشطرنج كل أربعاء، والحساب، وكلام الرجلين القليل ----
+var NB_CH = null;
+var NB_KD = {
+  hiC: [[["K", "السلام عليكم يا ديميتري! جئتُ لأخسر بكرامة."], ["D", "الكرامة على الرف الثاني. نفدت."]], [["K", "الأربعاء! هل الرقعة جاهزة؟"], ["D", "الرقعة جاهزة منذ الأربعاء الماضي."]], [["D", "تأخرتَ أربع دقائق."], ["K", "كنتُ أتدرّب في الطريق."], ["D", "على الشطرنج؟"], ["K", "على الأعذار."]]],
+  hi: [[["K", "ديميتري! كيف البطاطا؟"], ["D", "صامتة. مثل الزبائن الجيدين."]], [["K", "مساء الخير يا صاحبي."], ["D", "مساء النور. قدماك متعبتان."], ["K", "كيف عرفت؟"], ["D", "دخلتا قبلك."]], [["K", "السلام على أهل البصل!"], ["D", "البصل يردّ السلام. وأنا أيضًا."]]],
+  hiE: [["K", "السلام عليكم يا إيلينا. أين صاحبي؟"], ["E", "ليس هنا الآن يا كريم. أقول له إنك سألت، وسيقول «همم»، ومعناها أنه فرح."], ["K", "إذن سلّمي على الـ«همم»."]],
+  pay: [[["K", "جئتُ أسدّد من الحساب: @x."], ["D", "لم أسألك."], ["K", "لهذا جئت."]], [["K", "خذ هذه من الحساب: @x."], ["D", "الشهر بطيء على الجميع. لا تستعجل."], ["K", "الدَّين يقلقني أكثر من المطر."]], [["K", "@x. عدّها."], ["D", "لا أعدّ وراءك."], ["K", "عدّها. هكذا نبقى جيرانًا. هذه جملتك."], ["D", "… عددتُها. صحيحة."]]],
+  set: [[["D", "أنت الأبيض. الأبيض يبدأ، ثم يندم."], ["K", "والأسود وزيره غطاء زجاجة!"], ["D", "وزير متقاعد. لا تستهن به."]], [["K", "أين الوزير الحقيقي؟"], ["D", "هرب سنة 1998. لا نتكلم عنه."]]],
+  noB: [["D", "الرقعة ليست في مكانها."], ["K", "الحمد لله! أقصد: يا للأسف."], ["D", "سأجدها. نتكلم اليوم فقط."], ["K", "هذا أصعب عليك من الشطرنج."]],
+  mid: [ // أثناء اللعب
+    [["D", "لمستَ الحصان."], ["K", "كنتُ أمسح عنه الغبار."], ["D", "من لمس لعب."]],
+    [["K", "في حارتنا كنا نلعب على صندوق برتقال."], ["D", "وفي قريتي على ركبة جدي."], ["K", "وهل كان يغش؟"], ["D", "كان يهز ركبته."]],
+    [["D", "تفكر كثيرًا."], ["K", "لا أفكر. أنتظر أن تنسى أنت."]],
+    [["K", "نكتة: لماذا عبر البيدق الرقعة؟"], ["D", "ليصير وزيرًا."], ["K", "أفسدتَها!"], ["D", "هذه قاعدة، وليست نكتة."]],
+    [["D", "كيف البيت؟"], ["K", "مليء. الحمد لله."], ["D", "المليء أحسن."]],
+    [["K", "ابني ستيفن يكتب في دفتر، ولا يقول ماذا."], ["D", "وابني يعزف، ولا يقول لمن."], ["K", "إذن هما يتفاهمان."], ["D", "أكثر منا."]],
+    [["K", "هل تقول للوكا إنك فخور به؟"], ["D", "قلتُ له: كُل."], ["K", "هي نفسها. عندنا أيضًا هي نفسها."]],
+    [["K", "أوليفر يقول إنك لا تبتسم."], ["D", "ابتسمتُ سنة 2009."], ["K", "كنتُ حاضرًا! ظننتُها عطسة."]],
+    [["D", "الفيل يمشي مائلًا."], ["K", "أعرف، أعرف! كان متعبًا."]]
+  ],
+  chat: [
+    [["D", "كاليدور رفعت سعر الزيت."], ["K", "وأنا أقلي به أحلامي!"], ["D", "اقلِ أقل."], ["K", "الحلم لا ينضج بنصف زيت."]],
+    [["K", "رائحة حسائكم تصل إلى عربتي."], ["D", "ورائحة قليك تصل إلى غسيلنا."], ["K", "إذن نحن متعادلان."]],
+    [["D", "ظهري."], ["K", "وركبتي."], ["D", "نصنع معًا رجلًا واحدًا سليمًا."]],
+    [["K", "هل تنام جيدًا؟"], ["D", "إيلينا تتكلم في نومها."], ["K", "وماذا تقول؟"], ["D", "الأسعار."]],
+    [["K", "أحتاج غدًا إلى حمص أكثر."], ["D", "عندي كيس في المخزن. لم يره السيد جيري بعد."], ["K", "أنت تاجر شريف."], ["D", "وهو فأر شريف. يأخذ حصته فقط."]],
+    [["K", "بنتي رسمتك أمس. أعطتك شاربًا."], ["D", "ليس عندي شارب."], ["K", "قالت إنك تستحق واحدًا."], ["D", "… أحضر الرسمة."]]
+  ],
+  good: [["D", "رأيتُ ستيفن يرتّب علبًا سقطت، ولم يطلب منه أحد."], ["K", "ابني؟!"], ["D", "ظنّ أنه لا يراه أحد."], ["K", "وأنت؟"], ["D", "أنا لا أُحسب."]],
+  bad: [["D", "ابنك ستيفن يختبر صبري هذه الأيام."], ["K", "وصبري أيضًا. ماذا فعل؟"], ["D", "أقول لك إن تكرر. الآن دورك."], ["K", "سأكلّمه. شكرًا لأنك قلتها لي، لا للشارع."]],
+  slk: [["K", "ولدي لا يذكر لوكا هذه الأيام."], ["D", "ولوكا لا يذكر أحدًا. يعزف نغمة واحدة، ثم يسكت."], ["K", "نتدخل؟"], ["D", "لا. أصلحنا نحن خصامًا بكيس بصل. سيجدان بصلهما."]],
+  winD: [[["D", "كش مات."], ["K", "أين؟ … آه. هناك."], ["D", "الأربعاء القادم."], ["K", "الأربعاء القادم أحضر حصاني معي."]], [["D", "انتهى."], ["K", "دعني أنظر… من أين جاء هذا الرخّ؟!"], ["D", "من البداية."]]],
+  winK: [[["K", "كش مات! … مات؟ مات!"], ["D", "أعد القطع. لا تصرخ، هنا زبائن."], ["K", "سأكتبها على العربة!"]], [["K", "أظن… أظن أن ملكك محاصر يا صاحبي."], ["D", "… همم. نعم."], ["K", "قل: أحسنت."], ["D", "قلتُ: نعم."]]],
+  bye: [[["K", "السلام عليكم. لا تقل لليلى إنني ضحكتُ أكثر مما لعبت."], ["D", "لم تضحك. رأيتُ كل شيء."]], [["D", "خذ الخبز. سيبيت."], ["K", "الخبز عندك لا يبيت، أنت تكذب."], ["D", "اذهب إلى بيتك يا كريم."]], [["K", "تصبح على خير يا ديميتري."], ["D", "وأنت. انتبه للدرجة."]]],
+  cart: [[["D", "واحدة. بلا مخلل."], ["K", "بلا مخلل؟! هذا حكم إعدام."], ["D", "إذن قليل منه."]], [["K", "ديميتري خرج من المحل! أين الكاميرا؟"], ["D", "إيلينا عند الصندوق. عندي ربع ساعة من الحرية."]], [["D", "رائحتها وصلت إلى الميزان. لم أستطع أن أزن شيئًا."], ["K", "إذن هي أثقل من البطاطا!"]]],
+  lem: [["D", "هذا ليمون للعربة."], ["K", "كم ثمنه؟"], ["D", "شطيرة."], ["K", "هكذا كانت التجارة قبل المحاسبين!"]],
+  eat: ["جيدة. الملح أقل بحبة.", "… همم. الثالثة هذا الشهر هي الأحسن.", "الطحينة اليوم غنّت."]
+};
+function nbChPl() { return nbSees("D", player) && player.floor == 0 && Math.hypot(player.x - kvE("D").x, player.y - kvE("D").y) < 60; }
+function nbChRun(S, J) { // المشهد كله في المحل، خطوة كل نبضة
+  var N = nbS(), D = kvE("D"), e = S.e, now = absMin(), C = nbCellT([13, 3]), s = fuSt(NB_CB), q, a, w = "pr_wallet#1"; if (now - J.t0 > 5000) { nbChFast(S, J); return true; } C.face = "N";
+  if (!J.ph) { if (!nbTvGo(J, "K", C, 3)) return false; J.ph = 1; J.pt = now; return false; } if (nbTvBz(J) || nbAskOn() && J.ph == 5) return false;
+  if (J.ph == 1) { if (!D || D.away || WT.sleep || now - J.pt > 6) { q = nbSeller(); if (q == "E") { nbTvSay(J, NB_KD.hiE); nbMem("D", "event", "جاء كريم يسأل عني ولم أكن في المحل.", 0.4); } J.ph = 8; return false; } if (!NB_J.D || NB_J.D.id != "kvis") { if (nbFreeK("D") && nbInB(D)) nbJob("D", "kvis", [nbG(Object.assign(nbCellT([13, 1]), { face: "S" }), { near: 4, lim: 14 }), nbF(function (e2) { if (!e2.path) e2.dir = "S"; return !!J.over; }), nbWt(0.2)], { lab: "مع كريم" }); return false; } if (!nbAtT(D, nbCellT([13, 1]), 5)) return false; J.pt = now; J.ph = 2; nbTvSay(J, kvPick(J.chs ? NB_KD.hiC : NB_KD.hi, "kh")); return false; }
+  if (J.ph > 1 && J.ph < 8 && (!NB_J.D || NB_J.D.id != "kvis")) { nbChOff(J); J.ph = 8; return false; } if (!e.path) e.dir = "N";
+  if (J.ph == 2) { J.ph = 3; a = nbKPay(S); if (a) { nbShowH(S, w, 4500); nbTvSay(J, kvPick(NB_KD.pay, "kp"), prFmt(a)); } return false; }
+  if (J.ph == 3) { if (!J.chs) { J.ph = 6; J.L = nbKdPick(2); return false; } if (nbChAt() != "back" && nbChAt() != "desk") { nbTvSay(J, NB_KD.noB); nbMem("D", "anom", "الرقعة ليست في مكانها. من أخذها؟", 0.5); J.chs = 0; J.ph = 6; J.L = nbKdPick(3); return false; }
+    ["sjdesk", "sjbtop"].forEach(function (c) { var A = sjS(c), i = A.indexOf(NB_CB); if (i >= 0) A.splice(i, 1); }); delete SJ.dsk[NB_CB]; nbHold("D", NB_CB); sjTblBump(); J.pt = now; J.ph = 4; return false; }
+  if (J.ph == 4) { if (now - J.pt < 0.5) return false; nbUnhold("D", NB_CB); s.g = nbChNext(); s.n = 0; s.op = 1; sjPutDown(NB_CB, "sjdesk", NB_CHD[0], NB_CHD[1]); sjTblBump(); sjDirty(); fuSnd2("drop", D); NB_CH = J; nbTvSay(J, kvPick(NB_KD.set, "ks")); J.ph = 5; J.nx = now + 1; J.q = nbKdPick(5, 1); J.k = 0; J.M = NB_GM[s.g][1].split(" ").length; J.sp = Math.max(0.55, Math.min(1.5, 44 / J.M)); return false; }
+  if (J.ph == 5) { if (s.n >= J.M) { a = NB_GM[s.g][0]; N.ch = N.ch || { k: 0, d: 0 }; N.ch[a == "w" ? "k" : "d"]++; N.ch.l = a == "w" ? "k" : "d"; N.ch.t = Math.round(now); N.chF = dayN; nbTvSay(J, kvPick(a == "w" ? NB_KD.winK : NB_KD.winD, "kw")); nbChMem(S, a); J.ph = 7; return false; } if (now < J.nx) return false; if (koT() > 1256) { J.ph = 7; return false; }
+    s.n++; FUICO2 = {}; sjTblBump(); sjDirty(); fuSnd2("click", D); J.nx = now + J.sp * (0.7 + Math.random() * 0.6); nbShowH(S, null, 1); if (s.n % Math.max(4, Math.round(J.M / 5)) == 0) { if (!J.as && s.n > J.M * 0.4 && nbChPl()) { J.as = 1; nbChAsk(J); } else if (J.q[J.k]) nbTvSay(J, J.q[J.k++]); } return false; }
+  if (J.ph == 6) { q = J.L.shift(); if (q) { if (now < (J.nx || 0)) { J.L.unshift(q); return false; } nbTvSay(J, q); J.nx = now + 1.6; return false; } nvRelAdd(S, "ديميتري كوفاك", 2, 1, 1, -2); nvMem(S, "event", "مررتُ على ديميتري وتكلمنا قليلًا.", { who: "ديميتري كوفاك", s: 0.35 }); nbMood("D", 4, -5); nbB("D").social = nbC(nbB("D").social + 14); J.ph = 7; return false; }
+  if (J.ph == 7) { J.ph = 8; nbTvSay(J, kvPick(NB_KD.bye, "kb")); return false; }
+  nbChOff(J); return true;
+}
+function fuSnd2(k, e) { if (player && !player.asleep && bAt(player.x, player.y) === bAt(e.x, e.y) && (player.floor || 0) == (e.floor || 0) && Math.hypot(player.x - e.x, player.y - e.y) < 60) fuSnd(k); }
+function nbChNext() { var N = nbS(); N.chg = N.chg == null ? Math.floor(Math.random() * NB_GM.length) : (N.chg + 1) % NB_GM.length; return N.chg; }
+function nbChMem(S, a) { var w = a == "w"; nvMem(S, "event", w ? "غلبتُ ديميتري في الشطرنج!" : "غلبني ديميتري في الشطرنج.", { who: "ديميتري كوفاك", s: 0.5 }); nvRelAdd(S, "ديميتري كوفاك", 2, 2, 2, -3); S.b.mood = nvC((S.b.mood || 50) + (w ? 10 : 4)); S.b.social = nvC(S.b.social + 18); S.b.stress = nvC(S.b.stress - 12); nbMem("D", "event", w ? "غلبني كريم في الشطرنج. صرخ." : "غلبتُ كريم في الشطرنج.", 0.5); nbMood("D", w ? 3 : 7, -9); nbB("D").social = nbC(nbB("D").social + 20); }
+function nbChOff(J) { J.over = 1; if (NB_CH === J) NB_CH = null; if (nbHands("D").indexOf(NB_CB) >= 0) { nbUnhold("D", NB_CB); nbChHome(); } else if (fuSt(NB_CB).op) nbChHome(); }
+function nbKPay(S) { // من محفظته، أوراقًا حقيقية، ويبقى له ما يعمل به غدًا
+  var b = FUS.igTab || 0, c = nvCashOf("pr_wallet#1"), a; if (b < 100 || !nvHas(S, "pr_wallet#1")) return 0; a = Math.floor(Math.min(b, c - 2500) / 100) * 100; if (b < 1500 && c - 1500 > b) a = b; if (a < 200 && a != b || !nvPay("pr_wallet#1", a)) return 0; FUS.igTab = b - a; SJ.ledT = absMin(); sjNote("سدّد كريم " + prFmt(a)); nvMem(S, "act", "سدّدتُ لديميتري " + prFmt(a) + " من الحساب" + (FUS.igTab ? "، وبقي " + prFmt(FUS.igTab) : "، ولم يبقَ شيء والحمد لله") + ".", { s: 0.5 }); S.b.stress = nvC(S.b.stress - 8); nbMem("D", "event", "سدّد كريم " + prFmt(a) + ".", 0.4); return a;
+}
+function nbKdPick(n, mid) { // ما يخص ستيفن أولًا إن كان له سبب
+  var N = nbS(), U = N.kdU || (N.kdU = []), P = mid ? NB_KD.mid : NB_KD.chat, L = P.map(function (q, i) { return [(mid ? "m" : "c") + i, q]; }).filter(function (q) { return U.indexOf(q[0]) < 0; }), R; if (L.length < n) { N.kdU = U = []; L = P.map(function (q, i) { return [(mid ? "m" : "c") + i, q]; }); } L.sort(function () { return Math.random() - 0.5; }); R = L.slice(0, n); R.forEach(function (q) { U.push(q[0]); }); R = R.map(function (q) { return q[1]; });
+  if (N.kdS !== dayN) { var K = nbNj("karim"); if (nbA("D") > 42) { R.splice(1, 0, NB_KD.bad); N.kdS = dayN; nbRel("D", 0, 0, 0, -5); if (K) { nvRelAdd(K, NV_ST, 0, -1, -1, 5); nvMem(K, "event", "قال لي ديميتري إن ستيفن يختبر صبره.", { who: NV_ST, s: 0.7 }); } } else if (nbLkSt()) { R.splice(1, 0, NB_KD.slk); N.kdS = dayN; } else if (kvRel("D") > 55 && nbA("D") < 20) { R.splice(1, 0, NB_KD.good); N.kdS = dayN; if (K) nvRelAdd(K, NV_ST, 1, 2, 2, -3, "مدح ديميتري ستيفن أمامي."); } } return R;
+}
+function nbChAsk(J) { var P = nbNj("karim"); nbTvSay(J, [["K", "ستيفن! تعال وأنقذ أباك."]]); nvLater(2600, function () { kvAsk("D", "أبوك يطلب نصيحة يا ستيفن. بماذا يلعب؟", [["الحصان يا أبي.", function () { nbRel("D", 1, 0, 2, -1); kvSay("D", "حصان. ليس سيئًا. الولد يرى أكثر من أبيه."); if (P) nvRelAdd(P, NV_ST, 1, 1, 1, -1); }], ["لا أفهم الشطرنج يا عم ديميتري.", function () { nbRel("D", 1, 1, 0, 0); kvSay("D", "صادق. أبوك لا يفهمه أيضًا، لكنه لا يعترف."); }], ["العم ديميتري سيفوز. استسلم يا أبي.", function () { nbRel("D", 2, 0, 1, -2); kvSay("D", "همم. هذا الولد يبقى."); if (P) { nvLater(2400, function () { nvSay(P, "خيانة! في بيت البصل!", 0); }); P.b.mood = nvC((P.b.mood || 50) + 2); } }], ["غطاء الزجاجة يستحق الفوز.", function () { nbRel("D", 2, 1, 1, -2); kvSay("D", "أخيرًا، من يحترم الوزير."); }]], 3); }); }
+function nbChFast(S, J) { // قُفز الوقت
+  nbKPay(S); var dd = J.d == null ? dayN : J.d; if (J.chs && (J.d != null || nbS().chF !== dd)) { var N = nbS(), bs = fuSt(NB_CB), a = NB_GM[bs.op && bs.g != null ? bs.g : nbChNext()][0]; N.ch = N.ch || { k: 0, d: 0 }; N.ch[a == "w" ? "k" : "d"]++; N.ch.l = a == "w" ? "k" : "d"; N.ch.t = Math.round(absMin()); nbChMem(S, a); } nbS().chD = dd; nbS().chF = dd; nbChOff(J);
+}
+function nbJobVisD(S, chs) {
+  nbS().chD = dayN; return nvJob("visd", chs ? "يذهب إلى ديميتري للشطرنج" : "يمرّ على ديميتري", [nvG("ns", "يأخذ محفظته"), nvD(function (S2) { if (nvFind("pr_wallet#1") && !nvHeldByPl("pr_wallet#1")) nvGrab(S2, "pr_wallet#1"); return true; }, "يأخذ محفظته")].concat(nvOutSteps(S), [
+    nvG("b:g1", "يمشي إلى سلة الجيران"), nvD(nbChRun, function () { return NB_CH ? "يلعب الشطرنج مع ديميتري" : "يتحدث مع ديميتري"; }), nvG("door", "يعود إلى البيت")], nvInSteps(S), [nvG("ns", "يعيد محفظته"), nvD(function (S2) { if (nvHas(S2, "pr_wallet#1")) nvPutHome(S2, "pr_wallet#1"); return true; }, "يعيد محفظته")]), { sticky: 1, out: 1, chs: chs ? 1 : 0, end: function (S2, J) { nbChOff(J); } });
+}
+// ديميتري عند العربة: كيس فيه ليمون، ويعود بشطيرة يأكلها خلف الصندوق
+function nbCartT() { var pr = null; PROPS.forEach(function (p) { if (p.name == "cart" && p.b && p.b.id == "s4") pr = p; }); return pr && pr.hit ? { b: null, f: 0, x: pr.hit[0] + pr.hit[2] + 4.5, y: pr.hit[1] + pr.hit[3] - 1, face: "W" } : null; }
+function nbCartGo() {
+  var N = nbS(), K = nbNj("karim"), T = nbCartT(); if (!K || !T) return; N.dcD = dayN; return nbJob("D", "cart", [
+    nbG(nbCellT(sjStand(SJ_HOME.kt_lemon || "fru")), { near: 5, lim: 10 }), nbF(function (e, J) { var b = fuDynNew("ig_bag"), n = 0, id; fuSt(b).open = 1; fuItemCt(b); while (n < 3 && (id = nbShTake1(SJ_HOME.kt_lemon ? "kt_lemon" : "ig_orange"))) { nbMove(id, "i:" + b, 0); n++; } if (!n) fuDynKill(b); else { J.bag = b; nbHold("D", b); } return true; }), nbWt(0.4),
+    nbG(T, { near: 3.5, lim: 50 }), nbF(function (e, J) { if (nvJobId(K) != "cart" || K.away || Math.hypot(K.e.x - e.x, K.e.y - e.y) > 40) return "end"; e.dir = "W"; if (!J.a) { J.a = 1; nbTvSay(J, kvPick(NB_KD.cart, "kc").concat(J.bag ? NB_KD.lem : [])); return false; } if (nbTvBz(J)) return false; var z = fuDynNew("kar_sand"); if (J.bag) { nbUnhold("D", J.bag); nvPut(J.bag, NV_CTK.karim.c, 0); J.bag = null; } nbHold("D", z); J.sd = z; nvSnd("paper", e); nvMem(K, "event", "جاء ديميتري إلى العربة وأخذ شطيرة.", { who: "ديميتري كوفاك", s: 0.4 }); nvRelAdd(K, "ديميتري كوفاك", 1, 1, 1, -1); K.b.mood = nvC((K.b.mood || 50) + 5); nbMem("D", "act", "أخذتُ شطيرة من عربة كريم.", 0.3); return true; }),
+    nbG(Object.assign(nbCellT([13, 1]), { face: "S" }), { near: 4, lim: 50 }), nbF(function (e, J) { var now = absMin(); if (!J.sd) return true; if (!J.et) { J.et = now; e.dir = "S"; return false; } if (now - J.et < 0.9) return false; J.et = now; if (!hmUse(J.sd, 1) || (hmAmt(J.sd) || 0) < 0.5) { nbUnhold("D", J.sd); fuDynKill(J.sd); J.sd = null; nbB("D").hunger = nbC((nbB("D").hunger || 50) + 30); nbMood("D", 6, -5); nbVoice("D", kvPick(NB_KD.eat, "ke")); return true; } FUICO2 = {}; return false; })
+  ], { lab: "عند عربة كريم", end: function (e, J) { [J.bag, J.sd].forEach(function (z) { if (z && PKDEF[z]) { nbUnhold("D", z); if (z == J.bag) nbSlots("i:" + z).slice().forEach(function (y) { if (y && PKDEF[y]) nbShBack([y]); }); delete FUC["i:" + z]; fuDynKill(z); } }); J.bag = J.sd = null; } });
+}
+NB_TK.push(function (m, skip) {
+  var N = nbS(), t = koT(), K = nbNj("karim"), r, dw = dowOf(dayN); if (!SJ.dsk) return; if (!N.chP) { N.chP = 1; if (!hmWhere(NB_CB) || nbChAt() == "desk") nbChHome(); } if (fuSt(NB_CB).op && !NB_CH && nbChAt() == "desk") nbChHome();
+  if (K && !K.away && nvHomeE(K.e) && nvJobId(K) != "cart" && nvCarry(K).some(function (z) { return z && PKDEF[z] && PKDEF[z].item == "ig_bag"; })) nbBagsIn(K, 1);
+  if (skip) { r = nbPast(m, 3, 1075); if (r != null && N.chD !== r && K && !WT.back) { nbChFast(K, { chs: 1, d: r }); } return; }
+  if (N.dcD === dayN || dw == 5 || t < 868 || t > 960 || !K || nvJobId(K) != "cart" || !NV_CART || !NV_CART.on || !nbFreeK("D") || !nbInB(kvE("D")) || kvE("D").floor != 0 || !nbAt1("E", "shopE") || NB_T || SJ.cs || nvWxCache().rain || nvWxCache().storm || NB_ESC) return;
+  r = N.dcR && N.dcR[0] === dayN ? N.dcR : (N.dcR = [dayN, Math.random(), 870 + Math.random() * 60]); if (r[1] < (dw == 6 ? 0 : 0.42) && t > r[2]) nbCartGo();
+});
+koHook = (function (prev) { return function () { prev.apply(this, arguments);
+  nvJobSew = (function (p) { return function (S, m) { var J = p.apply(this, arguments), e0 = J.end; J.end = function (S2, J2, ab) { if (e0) e0.apply(this, arguments); if (!ab) nbSwWork(S2, m || 30); }; return J; }; })(nvJobSew);
+  nvJobShop = (function (p) { return function (S) { // إن كان ثوب إيلينا جاهزًا أخذته معها إلى المحل
+    var J = p.apply(this, arguments), dn = function () { var q = nbS().sew; return !!q && q.st == "done" && hmWhere(q.id) == "prSew"; }, i = J.s.map(function (s) { return s.a; }).indexOf("تعدّل حقيبتها على كتفها"); if (i > 0) J.s.splice(i + 1, 0, nvWhen(nvG("sew", "تأخذ ما خاطته لإيلينا"), dn), nvWhen(nvD(function (S2) { nvGrab(S2, nbS().sew.id); return true; }, "تأخذ ما خاطته لإيلينا"), dn));
+    var j = J.s.map(function (s) { return s.a; }).indexOf("تتسوق في سلة الجيران"); if (j > 0) J.s.splice(j, 0, nvWhen(nvD(function (S2, J2) { var q = nbS().sew, k; if (!q || !nvHas(S2, q.id)) return true; if (nbTvBz(J2) || nbTkOn(J2)) return false; if (J2.swb) return true; k = nbSeller(); if (!k || J2.fast) return true; J2.swb = 1; if (!J2.fast) nbTvSay(J2, k == "E" ? kvPick(NB_SWB, "sb") : [["S", "هذه أمانة إيلينا. سلّمها إياها بيدك."], ["D", "… لا أرى الفتق."], ["S", "هذه هي الفكرة يا ديميتري."]]); nbSwBack(k, null, S2); return false; }, "تعيد ثوب إيلينا"), function (S2) { var q = nbS().sew; return !!q && nvHas(S2, q.id); })); return J; }; })(nvJobShop);
+  nvSandGive = (function (p) { return function (S) { // شطيرة حقيقية في يد ستيفن، يأكلها متى أراد
+    var h = player && !player.asleep && plFreeHand(); if (!h) return p.apply(this, arguments); var id = fuDynNew("kar_sand"); PS.hands[h] = { key: "kar_sand", id: id }; plHudT = 0; plActT = 0; FUICO2 = {}; fuSnd("paper"); try { log("لفّ كريم شطيرة فلافل ساخنة بالورق، ووضعها في يدك."); } catch (er) {} nvMem(S, "act", "أعطيتُ ستيفن شطيرة فلافل من العربة.", { who: NV_ST, s: 0.3 }); S.b.mood = nvC(S.b.mood + 4); var t = nvLine2(S, "q_sandGive"); nvSay(S, t, 0); S.lastSaid = t; }; })(nvSandGive);
+  NV_PLANS.karim = (function (p) { return function (S, d0) {
+    var L = p.apply(this, arguments), dw = nvDow(d0), ok = function (S2) { return !nvWxCache().storm && nbS().chD !== dayN && !WT.back && !WT.route && igShopOpen() && !NB_ESC && !(nbPun() && nbPun().go); };
+    if (dw == 3) { L.forEach(function (B) { if (B.k == "cart2") { B.b = d0 + 1010; B.live = function (S2) { return nvJobCart(S2, 1010); }; } }); L.push(nvBlk("visd", d0 + 1012, d0 + 1090, { pri: 2, once: 1, ok: ok, live: function (S2) { return nbJobVisD(S2, 1); } })); }
+    else if (dw != 5) L.push(nvBlk("visd", d0 + (dw == 6 ? 965 : 1083), d0 + (dw == 6 ? 1040 : 1118), { pri: 2, once: 1, ok: function (S2) { return ok(S2) && nvRoll("visd" + d0) < ((FUS.igTab || 0) > 600 ? 0.6 : 0.3); }, live: function (S2) { return nbJobVisD(S2, 0); } })); return L; }; })(NV_PLANS.karim);
+  // أسئلة ستيفن عن هذه الزيارات
+  NV_OPTI.teaL = { id: "teaL", s: "كيف كان الشاي مع خالتي إيلينا؟", pick: function (C) { return C.H.filter(function (S) { return S.P.voice == "layla"; }); } }; NV_OPTI.chsK = { id: "chsK", s: "من فاز في الشطرنج يا أبي؟", pick: function (C) { return C.H.filter(function (S) { return S.P.voice == "karim"; }); } }; // تظهر في المقترحات فقط، حين يكون لها معنى
+  NV_R.teaL = function (S) { nbS().op_teaL = Math.round(absMin()); var v = nbS().tv || {}; return nvLine2(S, S.P.voice != "layla" ? "nbTvX" : v.h == "k" ? "nbTvK" : "nbTvN"); }; NV_R.chsK = function (S) { nbS().op_chsK = Math.round(absMin()); var c = nbS().ch || {}; return nvLine2(S, S.P.voice != "karim" ? "nbChX" : c.l == "k" ? "nbChW" : "nbChL"); };
+  NV_SUGX.push(function (C, add) { var N = nbS(), H = C.one ? [C.one] : C.H, has = function (v) { return H.some(function (S) { return S.P.voice == v; }); }; if (N.tv && absMin() - N.tv.t < 2000 && !NB_T && has("layla") && nvRep0("teaL")) add("teaL"); if (N.ch && N.ch.t && absMin() - N.ch.t < 2000 && !NB_CH && has("karim") && nvRep0("chsK")) add("chsK"); });
+  nvLs("nbTvK", { layla: ["كان الشاي بالليمون، وكانت الأخبار بلا سكر. ضحكتُ حتى دمعت عيناي.", "صعدتُ لأشرب كأسًا، فشربتُ ثلاثًا وحكاية طويلة. إيلينا تسلّم عليك."] }); nvLs("nbTvN", { layla: ["جاءت إيلينا وملأت البيت صوتًا. حتى الجدران ضحكت.", "شربت كأسين وأكلت من البقلاوة، وقالت: الأسبوع القادم عندي."] }); nvLs("nbTvX", { all: ["اسأل أمي، هي التي شربته."], karim: ["اسأل أمك. أنا سمعتُ الضحك فقط."] });
+  nvLs("nbChW", { karim: ["أنا! أنا فزت! اكتب التاريخ في دفترك. الملك كان يرتجف.", "غلبتُه يا بني! قال «همم»، وهذه عنده هزيمة كاملة."] }); nvLs("nbChL", { karim: ["ديميتري. لكنني خسرتُ بأسلوب جميل جدًا.", "هو. لكن حصاني قاتل كالأسد، ثم أُكل كالحمص."] }); nvLs("nbChX", { all: ["اسأل أبي. وإن خسر فلا تسأله."], layla: ["اسأل أباك. إن رأيته يغني فقد فاز، وإن رأيته يفكر فقد خسر."] });
+}; })(koHook);
+function nvRep0(id) { var k = "op_" + id, N = nbS(); return !(N[k] && absMin() - N[k] < 600); }
+KV_OPT.teaE = { s: "كيف كان الشاي مع أمي؟", a: function () { nbS().op_teaE = Math.round(absMin()); var v = nbS().tv || {}; kvSay("E", kvPick(v.met ? ["التقينا في منتصف الطريق! ضحكنا حتى التفت إلينا الشارع كله."] : v.h == "k" ? ["أمك شربت كأسين، وأخذت معها نصف أخباري. السبت القادم أسترجعها.", "كان أجمل ساعة في الأسبوع. ديميتري عدّها ساعة ونصفًا."] : ["بيتكم يشمّ رائحة نعناع وخيط. كدتُ أبقى حتى العشاء.", "أمك تصنع الشاي كما تخيط: لا ترى فيه غرزة خطأ."], "te")); } };
+KV_OPT.chsD = { s: "من فاز في الشطرنج يا عم ديميتري؟", a: function () { nbS().op_chsD = Math.round(absMin()); var c = nbS().ch || {}; kvSay("D", kvPick(c.l == "d" ? ["أنا. لم يصرخ أحد، لذلك لم تعرف.", "أبوك لاعب ممتاز. في الكلام."] : ["أبوك. لا تسألني مرتين.", "هو. الحظ أحيانًا يرتدي مئزر فلافل."], "cd") + (c.k + c.d > 1 ? " المجموع: أنا " + c.d + "، وهو " + c.k + "." : "")); } };
+KV_OPT.seeCh = { s: "هل أستطيع أن أشاهد اللعب؟", a: function () { nbS().op_seeCh = Math.round(absMin()); nbRel("D", 1, 0, 1, -1); kvSay("D", "شاهد. العين مجانية، واليد ممنوعة."); } };
+KV_SUG.push(function (K, add) { var N = nbS(), on = function (k) { return K.indexOf(k) >= 0 && (!KV_TO || KV_TO == k); }; if (on("E") && N.tv && absMin() - N.tv.t < 2880 && !NB_T && nvRep0("teaE")) add("teaE", "E"); if (on("D") && N.ch && N.ch.t && absMin() - N.ch.t < 2880 && !NB_CH && nvRep0("chsD")) add("chsD", "D"); if (on("D") && NB_CH && nvRep0("seeCh")) add("seeCh", "D"); });
+// ---- حُفظت اللعبة في منتصف زيارة ثم فُتحت: كل غرض يعود إلى مكانه، ومن بقيت حقيبته على كتفه يعيدها ----
+var NB_RC = null;
+function nbTRecon(N) {
+  NB_T = null; NB_CH = null; if (nbBagE() && !NB_J.E) nbBagOn(0);
+  nbHands("D").forEach(function (z) { if (NB_J.D || !PKDEF[z] || !/^(kar_sand|ig_bag)$/.test(PKDEF[z].item)) return; nbUnhold("D", z); if (FUC["i:" + z]) { nbSlots("i:" + z).slice().forEach(function (y) { if (y && PKDEF[y]) nbShBack([y]); }); delete FUC["i:" + z]; } fuDynKill(z); });
+  if (!N.tvL) return; var S = nbNj("layla"), C = koC("ktStove"), bi = null, G = []; N.tvL = 0; if (!S) return;
+  C.s.forEach(function (s, i) { if (s.slots.indexOf("ko_kettle#k1") >= 0) bi = i; }); ["ko_tg#k1", "ko_tg#k2", "ko_tg#k3"].forEach(function (z) { var w = hmWhere(z); if (PKDEF[z] && w && w != "hand" && w != "i:ko_tray#k1") G.push(z); });
+  nbTFin({ S: S, h: "k", ph: "load", bi: bi, gl: G }); if (S.b) { nvCarry(S).slice().forEach(function (z) { if (z && PKDEF[z] && fuIK(z) == "tglass") { nvDrop(S, z, "lvTable", 0); fuSt(z).dirty = 1; } }); }
+}
+NB_TK.unshift(function (m, skip) {
+  var N = nbS(); if (NB_RC !== N) { NB_RC = N; nbTRecon(N); } N.tvL = NB_T && !NB_T.fin ? 1 : 0;
+  ["layla", "nadine"].forEach(function (v) { var S = nbNj(v), id = NB_BAGS[v], h = NB_BGH[v][0]; if (!S || S.away || S.e.asleep || !nvHas(S, id) || !nvHomeE(S.e) || S.job && (S.job.out || S.job.pray || S.job.urgent || /^(tea|shop|bagdn)/.test(S.job.id))) { if (S) S.bgT = 0; return; } if (skip) { nbBagDn(S); return; } S.bgT = S.bgT || absMin(); if (absMin() - S.bgT < 4) return; S.bgT = 0; nvPreempt(S, nvJob("bagdn", "تعيد حقيبتها إلى الرف العلوي", [nvG(S.P.sp.ward ? "ward" : "fu:" + h), nvD(function (S2) { nbBagDn(S2); return true; })])); });
+});
+// @@V120_END`;
 
 const PAGE_CSS = `#joy{position:fixed;left:18px;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);width:104px;height:104px;border-radius:50%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.3);z-index:15;touch-action:none}
 #knob{position:absolute;left:32px;top:32px;width:40px;height:40px;border-radius:50%;background:rgba(169,214,180,.85);pointer-events:none}

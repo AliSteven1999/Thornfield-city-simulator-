@@ -581,7 +581,7 @@ function nvHome(id) { return FUDEFLOC[id] || null; }
 function nvPutHome(S, id) { var h = nvHome(id); if (!h || !FUC[h[0]]) return false; return nvDrop(S, id, h[0], h[1]); }
 function nvHeldByPl(id) { return ["R", "L"].some(function (h) { var it = PS.hands[h]; return it && (it.id == id || fuStk(it.id).indexOf(id) >= 0); }); }
 var NV_SKIPCT = { ktSink: 1, ktTrash: 1, nvAmCarry: 1 };
-function nvSkipCt(k) { return NV_SKIPCT[k] || k.indexOf("nvC_") == 0 || k.indexOf("nvW_") == 0; }
+function nvSkipCt(k) { return NV_SKIPCT[k] || k.indexOf("nvC_") == 0 || k.indexOf("nvW_") == 0 || k.indexOf("kf_") == 0 || k.indexOf("koHn") == 0 || k.indexOf("sj") == 0 || k == "nvShop" || /#k[0-9]+$/.test(k); } // وما هو في بيت كوفاك ليس لنا
 function nvFindK(kind, test) { var r = null; Object.keys(FUC).some(function (k) { if (nvSkipCt(k)) return false; return FUC[k].s.some(function (s) { return s.slots.some(function (id) { if (id && !FUGONE[id] && fuIK(id) == kind && (!test || test(id))) { r = id; return true; } return false; }); }); }); return r; }
 // أول غرض داخل حاوية (أو قسم منها) يحقق الشرط
 function nvInCt(ct, test, si) { var C = FUC[ct], r = null; if (!C) return null; C.s.some(function (s, i) { if (si != null && i != si) return false; return s.slots.some(function (id) { if (id && !FUGONE[id] && (!test || test(id))) { r = id; return true; } return false; }); }); return r; }
@@ -1067,13 +1067,13 @@ function nvGlass(S) {
 function nvGlassUsed(id) { if (!id) return; nvTake(id); var s = fuSt(id); s.dirty = 1; s.fill = 0; nvPut(id, "ktSink", 1); }
 function nvDrink(S, parts, gl) {
   gl = gl || nvGlass(S); var w = nvInCt("fridge", function (z) { return fuIK(z) == "wbottle" && !nvFrozen(z) && (hmAmt(z) || 0) >= 100; }), B = S.b, v;
-  if (w) { v = Math.min(250, hmAmt(w)); hmUse(w, v); if (parts) parts.push("ماء بارد"); if ((hmAmt(w) || 0) < 100 && S.P.tr.tidy > 0.6) nvRefill(S, w); }
+  if (w) { v = Math.min(250, hmAmt(w)); hmUse(w, v); if (parts) parts.push("ماء بارد"); if ((hmAmt(w) || 0) < 100 && S.P.tr.tidy > 0.6) nvBotFill(S, w); }
   else { v = 250; if (parts) parts.push("ماء من الحنفية"); }
   B.thirst = nvC(B.thirst + v / 10); B.bladder = nvC(B.bladder - v / 80);
   if (gl) nvGlassUsed(gl);
 }
 // المرتب يعيد ملء قنينة الماء من الحنفية ويرجعها إلى الثلاجة
-function nvRefill(S, w) { var A = HM_AMT[nvKeyOf(w)]; if (A) { fuSt(w).amt = A[0]; FUICO2 = {}; nvMem(S, "act", "ملأتُ قنينة الماء من الحنفية وأرجعتها إلى الثلاجة.", { s: 0.1 }); } }
+function nvBotFill(S, w) { var A = HM_AMT[nvKeyOf(w)]; if (A) { fuSt(w).amt = A[0]; FUICO2 = {}; nvMem(S, "act", "ملأتُ قنينة الماء من الحنفية وأرجعتها إلى الثلاجة.", { s: 0.1 }); } }
 function nvJobDrink(S) {
   var hasB = function () { return !!nvInCt("fridge", function (z) { return fuIK(z) == "wbottle" && !nvFrozen(z) && (hmAmt(z) || 0) >= 100; }); };
   return nvJob("drink", "ذاهب ليشرب", nvLitIn(S, "kitchen").concat([
@@ -1398,7 +1398,7 @@ function nvJobTea(S) {
 }
 var NV_TEA = null;   // إبريق شاي جاهز في غرفة المعيشة
 // خزانة الاستكانات (حيث أكثرها نظيفًا)، لا المغسلة ولا طاولة القهوة ولا يد أحد
-function nvTGlassCt() { var best = null, bn = 0; Object.keys(FUC).forEach(function (k) { if (/^nv/.test(k) || k == "ktSink" || k == "lvTable") return; var n = nvAllIn(k, function (z) { return fuIK(z) == "tglass" && !(FUST[z] || {}).dirty; }).length; if (n > bn) { bn = n; best = k; } }); return best; }
+function nvTGlassCt() { var best = null, bn = 0; Object.keys(FUC).forEach(function (k) { if (/^nv/.test(k) || nvSkipCt(k) || k == "ktSink" || k == "lvTable") return; var n = nvAllIn(k, function (z) { return fuIK(z) == "tglass" && !(FUST[z] || {}).dirty; }).length; if (n > bn) { bn = n; best = k; } }); return best; }
 function nvTeaCup(S) {
   var tp = nvItem("lv_teapot"); if (!tp || !NV_TEA || absMin() - NV_TEA.t > 90) return false;
   var a = hmAmt(tp) || 0; if (a < 120) return false;
@@ -9031,7 +9031,7 @@ function nvLocOf(id) {
   var b = BID[F.b] || BID.s4; return { k: "ct", ct: w.k, si: w.s, fid: fid, x: b.x + F.x + F.w / 2, y: b.y + F.y + F.d / 2, b: b, f: F.f || 0 };
 }
 function nvPmLoc(id) { var now = Math.floor(absMin()); if (NV_PML.t != now) { NV_PML.t = now; NV_PML.m = {}; } if (!(id in NV_PML.m)) NV_PML.m[id] = nvLocOf(id); return NV_PML.m[id]; }
-function nvAtHome(id, L) { var h = nvHome(id); if (!h) return true; return !!(L && L.k == "ct" && L.ct == h[0]); }
+function nvAtHomeL(id, L) { var h = nvHome(id); if (!h) return true; return !!(L && L.k == "ct" && L.ct == h[0]); }
 // ما يُرى من الحاويات: الأسطح والرفوف المكشوفة، لا ما في الأدراج والخزائن
 function nvSecVis(ct, si) { var C = FUC[ct], s = C && C.s[si || 0]; if (!s) return false; var n = s.n || ""; return /فوق|سطح|^على|مكشوف/.test(n) && !/داخل|درج|ورا|خلف|تحت/.test(n); }
 function nvSeesLoc(S, L) {
@@ -9200,7 +9200,7 @@ function nvItemsLook(S) {
     var L2 = nvPmLoc(id2);
     if (!L2 || FUGONE[id2]) { delete NV_PM[id2]; continue; }
     if (L2.k != "ct") continue;
-    if (nvAtHome(id2, L2)) { delete NV_PM[id2]; if (O.miss) delete O.miss[id2]; continue; }
+    if (nvAtHomeL(id2, L2)) { delete NV_PM[id2]; if (O.miss) delete O.miss[id2]; continue; }
     var key2 = "c" + L2.ct; if (O.isn[id2] == key2 || !nvSecVis(L2.ct, L2.si) || !nvSeesLoc(S, L2)) continue;
     O.isn[id2] = key2;
     if (nvNoticeIt(S, id2, L2)) return;
@@ -9374,7 +9374,7 @@ function nvMissCheck(S) {
   var O = S.odd; O.miss = O.miss || {}; var now = absMin();
   for (var id in NV_PM) {
     if (O.miss[id] || now - NV_PM[id].t < 4 || !nvCares(S, id) || nvHomeRoom(id) != rk) continue;
-    var L = nvPmLoc(id); if (!L || L.k == "nv" || nvAtHome(id, L)) continue;
+    var L = nvPmLoc(id); if (!L || L.k == "nv" || nvAtHomeL(id, L)) continue;
     var h = nvHome(id), F = FUID[nvCtFu(h[0])]; if (!F) continue;
     var b = BID.s4, hl = { k: "ct", x: b.x + F.x + F.w / 2, y: b.y + F.y + F.d / 2, b: b, f: F.f || 0 };
     if (Math.hypot(hl.x - e.x, hl.y - e.y) > 34) continue;

@@ -39059,17 +39059,28 @@ function sjSill(g, X, Y, W, H, r) { // عتبة باب المحل: ثلاث بل
   fR(g, X, Y, 2, H, "#7d7466"); fR(g, X + 2, Y, 1, H, "#cbc3b3"); // ملتقى البلاط
   for (k = 0; k < 10; k++) fR(g, X, Y + k, W, 1, "rgba(30,22,12," + (0.3 - k * 0.03).toFixed(2) + ")"); // ظل كتف الجدار
 }
-function sjPlankSill(g, X, Y, W, H, r) { // عتبة مدخل البيت الجنوبي: ألواح خشب متراصة بعروقها ومساميرها
-  var n = 5, h = H / n, i, k; for (i = 0; i < n; i++) {
-    var y = Math.round(Y + i * h), hh = Math.round(Y + (i + 1) * h) - y, c = ["#9a6a38", "#a2713e", "#926333", "#a5743f", "#976836"][i], jx = X + Math.round(W * (0.25 + r() * 0.5)); fR(g, X, y, W, hh, c);
-    for (k = 0; k < 26; k++) fR(g, X + r() * (W - 26), y + 2 + r() * (hh - 4), 6 + r() * 20, 1, hdS(c, r() < 0.6 ? -0.14 : 0.1));
-    if (r() < 0.7) { var kx = X + 8 + r() * (W - 20), ky = y + hh / 2; fEl(g, kx, ky, 4, 2, hdS(c, -0.25)); fEl(g, kx, ky, 2, 1, hdS(c, -0.45)); }
-    fR(g, X, y, W, 1, hdS(c, 0.22)); fR(g, X, y + hh - 1, W, 1, hdS(c, -0.45)); fR(g, jx, y, 1, hh, hdS(c, -0.45)); fR(g, jx + 1, y, 1, hh, hdS(c, 0.15));
-    [jx - 4, jx + 4, X + 4, X + W - 6].forEach(function (q) { fR(g, q, y + Math.round(hh / 2), 2, 2, "#4a3420"); fP(g, q, y + Math.round(hh / 2), "#c9b08a"); });
-  }
-  for (k = 0; k < 120; k++) { var a = (r() + r() + r()) / 3; fR(g, X + a * W, Y + r() * H, 3 + r() * 6, 1, "rgba(255,232,190,0.12)"); }
-  for (k = 0; k < 10; k++) fR(g, X, Y + k, W, 1, "rgba(30,18,8," + (0.3 - k * 0.03).toFixed(2) + ")");
+function sjHallSill(g, X, Y, W, H, r) { // عتبة مدخل السكن: بلاط المدخل نفسه يمتد حتى الباب، وسكة ألمنيوم تحت الضلفتين، وحافة حجر عند الشارع
+  var k, sy = Y + H - 30, ey = Y + H - 9; g.fillStyle = g.createPattern(IIMG[SJ_FL.sjhall], "repeat"); g.fillRect(X, Y, W, H);
+  txCrackRect(g, X + 101, Y + 12, 19, 19, "#7d725d", "rgba(255,250,232,0.8)", r);
+  for (k = 0; k < 320; k++) { var a = (r() + r() + r()) / 3; fR(g, X + a * W, Y + r() * (H - 30), 2 + r() * 4, 1, "rgba(255,250,232,0.14)"); } // أثر الأقدام في الوسط
+  for (k = 0; k < 150; k++) { var e = r() * r() * 26; fR(g, r() < 0.5 ? X + e : X + W - 2 - e, Y + r() * H, 1 + r() * 2, 1, "rgba(66,50,32,0.26)"); } // تراب عند الجانبين
+  fR(g, X, sy - 1, W, 14, "rgba(40,34,26,0.4)"); fR(g, X, sy, W, 12, "#aeb4b8"); fR(g, X, sy, W, 1, "#e6eaec"); fR(g, X, sy + 11, W, 1, "#747b80"); fR(g, X, sy + 4, W, 2, "#6c7378"); fR(g, X, sy + 6, W, 1, "#d6dbde");
+  for (k = 0; k < 60; k++) fR(g, X + r() * W, sy + 1 + r() * 9, 1 + r() * 4, 1, r() < 0.5 ? "rgba(255,255,255,0.35)" : "rgba(70,76,80,0.3)");
+  for (k = 0; k < 5; k++) { var bx = X + 12 + k * Math.round((W - 26) / 4); fR(g, bx, sy + 8, 2, 2, "#5a6064"); fP(g, bx, sy + 8, "#eef1f2"); }
+  fR(g, X, ey, W, 9, "#a9a091"); fR(g, X, ey, W, 1, "#cfc7b8"); fR(g, X, ey + 8, W, 1, "#6e665a"); for (k = 0; k < 160; k++) fP(g, X + r() * W, ey + 1 + r() * 7, ["#8b8274", "#c6beae", "#958c7e", "#7a7266"][Math.floor(r() * 4)]); fR(g, X + (W >> 1), ey, 1, 9, "#6e665a");
+  for (k = 0; k < 10; k++) fR(g, X, Y + k, W, 1, "rgba(30,18,8," + (0.12 - k * 0.012).toFixed(3) + ")");
 }
+// ما يُرى من الشارع خلف باب السكن المفتوح: بلاط المدخل نفسه يبتعد في العتمة، بدل اللون المصمت
+var SJ_DIN = null;
+EXDOOR_IN = function (b, d, x, y, w, h) {
+  if (b.id != "g1" || !d || d.r != 17) return false; try { sjMats(); } catch (e) { return false; }
+  if (!SJ_DIN) {
+    var im = IIMG[SJ_FL.sjhall], j; if (!im) return false; SJ_DIN = mk(160, 48); var g = SJ_DIN.getContext("2d"); g.imageSmoothingEnabled = false;
+    for (j = 0; j < 48; j++) { var u = 48 - j, sr = Math.floor(320 - u * (1 + u * 0.018)) - 4, ww = 160 + u * 1.2; g.drawImage(im, 80 - (ww - 160) / 2, sr, ww, 1, 0, j, 160, 1); fR(g, 0, j, 160, 1, "rgba(24,16,8," + (0.22 + 0.6 * u / 48).toFixed(3) + ")"); }
+    fR(g, 0, 0, 160, 1, "#120c07");
+  }
+  ctx.drawImage(SJ_DIN, x, y + h * 0.6, w, h * 0.4); return true;
+};
 function sjOverlay(b) {
   var F = b.img[0], Wc = b.wimg && b.wimg[0]; if (!F || !Wc) return; var T = WALLH, I = Math.round(F.width / (b.w * AP)); if (I < TX_BIR) return;
   var gW = Wc.getContext("2d"), rows = b.maps[0], r, c, Q = AP * I;
@@ -39092,7 +39103,7 @@ function sjOverlay(b) {
     else if (kk == "pubbath") { txCrackRect(g, Math.floor((X - 8) / 12) * 12 + 9, Math.floor((Y - 8) / 12) * 12 + 9, 11, 11, "#3c4a46", "rgba(200,220,214,0.6)", rng); n++; }
   }
   kstFloor0(g, Q, T * I);
-  sjSill(g, 17 * Q, T * I + 3 * Q, Q, 2 * Q, mul(1717)); sjPlankSill(g, 15 * Q, T * I + 17 * Q, 2 * Q, Q, mul(1718));
+  sjSill(g, 17 * Q, T * I + 3 * Q, Q, 2 * Q, mul(1717)); sjHallSill(g, 15 * Q, T * I + 17 * Q, 2 * Q, Q, mul(1718));
   // مسار المشي من الباب إلى الصندوق: البلاط أفتح من كثرة الأقدام
   for (t = 0; t < 900; t++) { var a = rng(), px = (168 - a * 42 + (rng() - 0.5) * 12) * 8, py = T * I + (40 - a * 5 + (rng() - 0.5) * 12) * 8; fR(g, px, py, 1 + rng() * 3, 1, "rgba(255,250,232,0.10)"); }
   g.restore();

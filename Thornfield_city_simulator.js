@@ -1528,7 +1528,7 @@ function drawExtDoor(b, g) {
     if (g && (q[4] < g.c0 || q[4] > g.c1)) return;
     if (q.d === undefined) { q.d = null; for (var i = 0; i < DOORS.length; i++) { var d0 = DOORS[i]; if (d0.b === b && d0.f == 0 && d0.o == "h" && d0.r == q[5] && q[4] >= d0.c && q[4] < d0.c + d0.n) { q.d = d0; break; } } }
     var d = q.d, x = ox + q[0] * EXK, y = oy + q[1] * EXK, w = q[2] * EXK, h = q[3] * EXK, a = d ? d.a : 0, e = a * a * (3 - 2 * a);
-    if (e > 0.01) { ctx.fillStyle = "rgba(255,220,150,0.18)"; ctx.fillRect(x, y + h * 0.6, w, h * 0.4); } // ضوء البيت من جوا
+    if (e > 0.01 && !(EXDOOR_IN && EXDOOR_IN(b, d, x, y, w, h))) { ctx.fillStyle = "rgba(255,220,150,0.18)"; ctx.fillRect(x, y + h * 0.6, w, h * 0.4); } // ضوء البيت من جوا
     var sty = d ? doorStyle(d) : "main", n = d ? (d.n >= 2 ? 2 : 1) : (w >= 12 ? 2 : 1), L = (d ? d.n * CS : w) / n;
     var spr = doorSprite(sty, L, d && !d.main ? null : b.st.dc, d && d.locked), lw = w / n * Math.max(0.08, 1 - e);
     ctx.imageSmoothingEnabled = false;
@@ -3799,6 +3799,7 @@ function pxPath(x, y, wx, wy, gx, gy, cl, sea) {
 var NIGHT_LIGHTS = [];
 // أثاث الغرف (يعبّيها ThornfieldBehavior): رسم بقائمة العمق + أضواء داخلية (لمبة السقف/المكتب)
 var FU_DL = null, FU_DRAW = null, INDOOR_LIGHTS = null;
+var EXDOOR_IN = null; // ما يظهر خلف باب المبنى المفتوح من الشارع (يعبّيها ThornfieldBehavior)
 var STAIR_PAINT = null, STAIR_OWN = null; // رسم درج مفصّل لمبنى معيّن (يعبّيها ThornfieldBehavior)
 var WALL_SEE = 0.35, WALL_SEE_W = 0.05; // الجدار نفسه يختفي 95%؛ لو ستيفن ورا جدار/أثاث/بيت: يصير شفاف 65% (وإلا يغطي اللي وراه بالكامل)
 var SEE_F = {}, SEE_T = 0;
@@ -7294,8 +7295,8 @@ function fovDraw(s) {
   }
   ctx.restore();
 }
-// عناصر FU_DL التي مكانها خارج البيت (أعمدة وأسلاك، إنارة، سخان وخزان الفناء، صحون الأسطح، حبل الغسيل)
-function outItem(u) { return !!(u.out || u.elP || u.elS || u.elD || u.slamp || u.whT || u.wt || u.v9d || (u.wtBag && outIs(u.wtBag.x, u.wtBag.y))); }
+// عناصر FU_DL التي مكانها خارج البيت (أعمدة وأسلاك، إنارة، سخان وخزان الفناء، حاوية القمامة، صحون الأسطح، حبل الغسيل)
+function outItem(u) { return !!(u.out || u.elP || u.elS || u.elD || u.slamp || u.whT || u.wt || u.v9d || u.sjDmp || (u.wtBag && outIs(u.wtBag.x, u.wtBag.y)) || (u.sjCar && outIs(u.sjCar.x, u.sjCar.y))); }
 function draw() {
   var m = mode(), s = scale();
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -7366,7 +7367,7 @@ function draw() {
     if (d.t) x = d.t.x; else if (d.o) x = d.o.x; else if (d.p) x = (d.p.x0 + d.p.x1) / 2;
     else if (d.e) { if (!outIs(d.e.x, d.e.y)) return; x = d.e.x; }
     else if (d.b) { if (d.b !== OB) d.out = 1; else if (d.rest) d.out = 1; if (!d.out || d.rest == 2) return; x = d.b.x + d.b.pw / 2; }
-    else if (d.u) { if (!outItem(d.u)) return; if (d.u.out) x = BID[d.u.b].x + d.u.x + (d.u.w || 0) / 2; else { var uo = d.u.elP || d.u.slamp || d.u.wtBag; x = uo ? uo.x : null; } }
+    else if (d.u) { if (!outItem(d.u)) return; if (d.u.out) x = BID[d.u.b].x + d.u.x + (d.u.w || 0) / 2; else { var uo = d.u.elP || d.u.slamp || d.u.wtBag || d.u.sjDmp || d.u.sjCar; x = uo ? uo.x : null; } }
     else return;
     d.out = 1;
     var tp = -1; exLayout(OB).groups.forEach(function (g) { if (x == null || (x > OB.x + g.c0 * CS - 3 && x < OB.x + (g.c1 + 1) * CS + 3)) tp = Math.max(tp, OB.y + g.top * CS); });

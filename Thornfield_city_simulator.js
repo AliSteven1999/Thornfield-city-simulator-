@@ -1598,6 +1598,20 @@ function outCam(fn) { // ينفّذ رسمًا خارجيًا والكاميرا
   var d = OUTDN; cam.y -= d; worldT();
   try { return fn(); } finally { cam.y += d; worldT(); }
 }
+// رسم المعالج يقصّ بالمستطيل وحده؛ فالمطر والضباب يُرسمان شريطًا شريطًا حول البيت الذي نراه من الداخل، فلا تنزل قطرة في مطبخ
+function dryClip(vb, x0, y0, x1, y1, fn) {
+  var P = [[x0 - 2, y0 - 32, x1 + 2, y1 + 32]], n = 0;
+  vb.forEach(function (b) { if (!inView(b)) return; bldRects(b, EXUW + OUTDN).forEach(function (r) {
+    var a = r[0], c = r[1], d = r[0] + r[2], e = r[1] + r[3], Q = []; n++;
+    P.forEach(function (p) {
+      if (a >= p[2] || d <= p[0] || c >= p[3] || e <= p[1]) { Q.push(p); return; }
+      if (c > p[1]) Q.push([p[0], p[1], p[2], c]); if (e < p[3]) Q.push([p[0], e, p[2], p[3]]);
+      var t = Math.max(c, p[1]), u = Math.min(e, p[3]); if (a > p[0]) Q.push([p[0], t, a, u]); if (d < p[2]) Q.push([d, t, p[2], u]);
+    }); P = Q;
+  }); });
+  if (!n) { fn(); return; }
+  P.forEach(function (p) { if (p[2] - p[0] < 0.2 || p[3] - p[1] < 0.2) return; ctx.save(); ctx.beginPath(); ctx.rect(p[0], p[1], p[2] - p[0], p[3] - p[1]); ctx.clip(); try { fn(); } finally { ctx.restore(); } });
+}
 function worldT() { var s = scale(); ctx.setTransform(dpr * s, 0, 0, dpr * s, dpr * (VW / 2 - cam.x * s), dpr * (VH / 2 - cam.y * s)); }
 
 // ---------- ممرات الأبواب إلى الشوارع ----------
@@ -7403,7 +7417,7 @@ function draw() {
   });
   if (OD) dl.forEach(function (d) { // الخارجي ينزل، وما خلف البيت منه يُرسم قبل الدور
     var x = null;
-    if (d.t) x = d.t.x; else if (d.o) x = d.o.x; else if (d.p) x = (d.p.x0 + d.p.x1) / 2;
+    if (d.t) x = d.t.x; else if (d.o) { if (d.o.b === OB) return; x = d.o.x; } else if (d.p) x = (d.p.x0 + d.p.x1) / 2;
     else if (d.e) { if (!outIs(d.e.x, d.e.y)) return; x = d.e.x; }
     else if (d.b) { if (d.b !== OB) d.out = 1; else if (d.rest) d.out = 1; if (!d.out || d.rest == 2) return; x = d.b.x + d.b.pw / 2; }
     else if (d.u) { if (!outItem(d.u)) return; if (d.u.out) x = BID[d.u.b].x + d.u.x + (d.u.w || 0) / 2; else { var uo = d.u.elP || d.u.slamp || d.u.wtBag || d.u.sjDmp || d.u.sjCar; x = uo ? uo.x : null; } }
@@ -7460,13 +7474,13 @@ function draw() {
     }
   }
   drawPlaced(m);
-  outCam(function () { drawAtmos(s, vb, vx0, vy0, vx1, vy1); });
+  outCam(function () { dryClip(vb, vx0, vy0, vx1, vy1, function () { drawAtmos(s, vb, vx0, vy0, vx1, vy1); }); });
   if (zoom >= 7 && (typeof SET == "undefined" || SET.names !== false)) ve.forEach(function (e) {
     if (e.fuBed || (e !== player && !fovSee(e.x, e.y - 2, 1))) return; // اللي نايم بالسرير ما نغطيه باسمه، ولا اسم لمن لا يُرى
     var ty = e.y + outDY(e) - (e.act == "lie" || e.act == "bed" ? 6 : (e.act == "sitf" ? 9 : 12)) * (e.hk || 1);
     ctx.font = "5px -apple-system"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineWidth = 1.2; ctx.strokeStyle = "#000"; ctx.strokeText(e.name, e.x, ty); ctx.fillStyle = "#fff"; ctx.fillText(e.name, e.x, ty);
   });
-  outCam(function () { drawWeather(s, vb, vx0, vy0, vx1, vy1); });
+  outCam(function () { dryClip(vb, vx0, vy0, vx1, vy1, function () { drawWeather(s, vb, vx0, vy0, vx1, vy1); }); });
   outCam(function () { drawSky(s); });
   outCam(function () { drawNight(s); });
   outCam(function () { drawFlash(); });

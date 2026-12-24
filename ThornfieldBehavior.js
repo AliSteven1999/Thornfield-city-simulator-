@@ -47976,6 +47976,78 @@ fuSceneAct = (function (prev) { return function (C, a) {
 }; })(fuSceneAct);
 // رسمة القطعة المحفوظة من العالم لا تُستعمل داخل صورة المنظور (فيها ما يُرسم واقفًا وحده)
 fuSprite = (function (prev) { return function (o, key, paint, wU, hU) { return prev.call(this, o, KM_TEX ? key + ":tx" : key, paint, wU, hU); }; })(fuSprite);
+// ------------------------- 13) الأجهزة على أي سطح: بحجمها الحقيقي، وأعلاها يشغّلها حيث كانت -------------------------
+//   الأيقونة بمقياس صورة مكانها الأصلي (KM_F)، فتظهر بالحجم نفسه على كل سطح. واللابتوب بغطائه ولوحة مفاتيحه.
+UXAP.lampS.k = UXAP.lampA.k = 1.98; UXAP.pc.k = 2.33; UXAP.lap.k = 2.52; UXAP.night.k = 1.7; UXAP.sew.k = 1.7; UXAP.ndLamp.k = UXAP.kf_ndLamp.k = 2; UXAP.prLampK.k = UXAP.kf_prLampK.k = 2.2;
+UXAP.lampS.ic = function (on) { return kmDeskLamp(0, on); }; UXAP.lampA.ic = function (on) { return kmDeskLamp(1, on); };
+UXAP.night.ic = function (on) { return kmTLamp("dome", on); }; UXAP.prLampK.ic = function (on) { return kmTLamp("shade", on); };
+UXAP.ndLamp.ic = function (on) { return kmLampF(on); }; UXAP.kf_ndLamp.ic = function (on) { return koLampCv(on); };
+UXAP.kf_prLampK.ic = function (on) { var c = mk(36, 50); kaNsLamp(c.getContext("2d"), 18, 46, on); return c; };
+UXAP.pc.ic = function () { var s0 = FUS.pc; FUS.pc = 0; try { return kmDeskMon(); } finally { FUS.pc = s0; } };
+UXAP.lap.ic = function (on) { // الغطاء مفتوحًا، وتحته لوحة المفاتيح والمسند كما تُرى من الأمام
+  var s0 = FUS.lap; FUS.lap = on ? 1 : 0; var sc; try { sc = kmDeskLap(); } finally { FUS.lap = s0; }
+  var W = 62, D = 14, c = mk(W, sc.height + D), g = c.getContext("2d"), y0 = sc.height - 1, i;
+  for (i = 0; i < D; i++) { var ins = Math.round(2 * (D - 1 - i) / (D - 1)); fR(g, 1 + ins, y0 + i, W - 2 - ins * 2, 1, i == D - 1 ? "#3a3c44" : (i == D - 2 ? "#5c5e66" : "#74767e")); fP(g, 1 + ins, y0 + i, "#9a9ca4"); }
+  for (var r = 0; r < 3; r++) for (i = 0; i < 12; i++) fR(g, 7 + i * 4, y0 + 2 + r * 2, 3, 1, "#2c2e34");
+  fR(g, 13, y0 + 8, 36, 1, "#2c2e34"); fR(g, 24, y0 + 10, 14, 2, "#62646c"); fR(g, 24, y0 + 10, 14, 1, "#8a8c94");
+  g.drawImage(sc, Math.round((W - sc.width) / 2), 0); return c;
+};
+UXAP.lap.k = 2.52;
+function apLitAway(k) { var A = UXAP[k], o = FUS.apOn && FUS.apOn[k]; return !!(o && fuHas(o, A.id) && fuPower()); }
+fuIco = (function (prev) { return function (id) {
+  var d = PKDEF[id], A = d && UXAP_BY[d.item]; if (!A) return prev(id); var k = d.item.slice(3), on = apLitAway(k) ? 1 : 0, key = "cv" + on; if (A[key]) return A[key];
+  var s = A.ic(on), z = 1 / ((A.k || 2) * KM_F), w = Math.max(1, Math.round(s.width * z)), h = Math.max(1, Math.round(s.height * z)), S = Math.max(46, w + 2, h + 2), c = mk(S, S), g = c.getContext("2d");
+  g.imageSmoothingEnabled = false; g.drawImage(s, Math.round((S - w) / 2), S - 1 - h, w, h); return (A[key] = c);
+}; })(fuIco);
+fuAccept = (function (prev) { return function (sec, id) { return fuIK(id) == "apl" ? !sec.a : prev(sec, id); }; })(fuAccept);
+// مقبس يصله سلك الجهاز من حيث وُضع
+function apOutNear(k, ct) {
+  var A = UXAP[k], o = FU.filter(function (z) { return z.ct == ct; })[0] || FUID[ct]; if (!o || typeof HX == "undefined") return null; hxEnsure();
+  var D = A.dev && HX.dev[A.dev], L = (D && D.cordLen) || 1.8, cx = o.x + o.w / 2, cy = o.y + o.d / 2, best = null;
+  Object.keys(HX.out).forEach(function (id) { var O = HX.out[id]; if (O.legacy || O.b != o.b || (O.f || 0) != (o.f || 0)) return; var m = Math.max(0, Math.hypot(O.x - cx, O.y - cy) - Math.max(o.w, o.d) / 2) * HX_UM + 0.6; if (m <= L && (!best || m < best[1])) best = [id, m]; });
+  return best;
+}
+function apUse(k, ct) {
+  var A = UXAP[k]; if (!FUS.apOn) FUS.apOn = {};
+  if (k == "pc") { log("الشاشة وحدها لا تعمل: صندوق الحاسوب ولوحة المفاتيح بقيا على المكتب."); return; }
+  if (k == "lap") { if (FUS.apOn[k] == ct) { delete FUS.apOn[k]; log("أغلق ستيفن غطاء " + A.n + "."); } else { FUS.apOn[k] = ct; log("فتح ستيفن " + A.n + ". يعمل على بطاريته."); } fuClearCache(ct); return; }
+  var nO = apOutNear(k, ct);
+  if (!nO) { delete FUS.apOn[k]; log("لا يوجد مقبس قريب يصله سلك " + A.n + " من هنا."); fuClearCache(ct); return; }
+  if (!fuPower()) { log("شبك ستيفن " + A.n + " لكن لا كهرباء في البيت."); return; }
+  if (k == "sew") { apSew(); return; }
+  if (FUS.apOn[k] == ct) { delete FUS.apOn[k]; log("أطفأ ستيفن " + A.n + "."); } else { FUS.apOn[k] = ct; log("شبك ستيفن " + A.n + " في المقبس القريب وأضاءه."); }
+  fuClearCache(ct);
+}
+fuRenderScene = (function (prev) { return function (C) {
+  var cv = prev(C); if (!C || !FU_UI || !FU_UI.o) return cv;
+  for (var i = FU_HITS.length - 1; i >= 0; i--) { var h = FU_HITS[i], d = h.id && PKDEF[h.id], A = d && UXAP_BY[d.item]; if (!A || h.act) continue;
+    var cut = Math.round(h.h * 0.58), top = { act: "apUse:" + d.item.slice(3) + ":" + (h.ct || C.id), x: h.x, y: h.y, w: h.w, h: cut }, bot = Object.assign({}, h, { y: h.y + cut, h: h.h - cut });
+    FU_HITS.splice(i, 1, top, bot); }
+  return cv;
+}; })(fuRenderScene);
+fuSceneAct = (function (prev) { return function (C, a) {
+  var s = String(a); if (s.indexOf("apUse:") == 0) { var p = s.split(":"); apUse(p[1], p[2]); buildMenu("fu"); return; }
+  return prev(C, a);
+}; })(fuSceneAct);
+// المرآة في العالم: من فوق لا يُرى منها إلا خط إطارها وزجاجها
+KM.prVan.stand = (function (prev) { return function (o) { return prev(o).map(function (t, i) { if (i) return t; var c = mk(3, 25), g = c.getContext("2d"); fR(g, 0, 0, 3, 25, "#8a5a36"); fR(g, 1, 1, 1, 23, "#bcd8e8"); fP(g, 1, 0, "#e0b860"); fP(g, 1, 24, "#e0b860"); return { cv: c, cvUI: t.cv, k: t.k, u: t.u, v: t.v }; }); }; })(KM.prVan.stand);
+// القطعة خلف جدار: يُخفى ذلك الجدار وما عُلّق عليه، وكل ما سواه منسوخ كما هو
+function uxCover(o) {
+  if (o.wall) return null; var B = uxBake(o); if (!B) return null; var M = B.b.maps[o.f || 0], at = function (c, r) { return M[r] ? M[r].charAt(c) || " " : " "; }, W = /[#wd]/;
+  var r = Math.floor((o.y + o.d + 0.5) / 10), c = Math.floor((o.x + o.w / 2) / 10); if (!W.test(at(c, r)) || (r * 10 - o.y - o.d) > 1.5) return null;
+  var a = c, z = c; while (W.test(at(a - 1, r)) && !W.test(at(a - 1, r - 1))) a--; while (W.test(at(z + 1, r)) && !W.test(at(z + 1, r - 1))) z++;
+  return { y0: r * 10 - B.T, y1: r * 10 + 10, x0: a * 10, x1: (z + 1) * 10, wy: r * 10 };
+}
+var UX_CVW = {};
+uxWorld = (function (prev) { return function (g, o, x0, y0, w, h, k, skip, W, H) {
+  var V = uxCover(o); if (!V) return prev(g, o, x0, y0, w, h, k, skip, W, H);
+  var B = uxBake(o), f = o.f || 0, S = B.S, Q = UX_CVW[o.id];
+  if (S && (!Q || Q.src !== S)) { var c = mk(S.width, S.height), q = c.getContext("2d"); q.drawImage(S, 0, 0); q.clearRect(Math.floor(V.x0 * B.I), Math.floor((V.y0 + B.T) * B.I), Math.ceil((V.x1 - V.x0) * B.I), Math.ceil((V.y1 - V.y0) * B.I)); if (Q) Q.cv.width = 0; Q = UX_CVW[o.id] = { src: S, cv: c }; }
+  var sk = function (z) { return (skip && skip(z)) || !!(z.wall && z.wall != "C" && z.wall != "W" && z.wall != "E" && z.y + z.d > V.wy - 10 && z.y < V.y1 && z.x + z.w > V.x0 && z.x < V.x1); };
+  if (S) B.b.wimg[f] = Q.cv; try { return prev(g, o, x0, y0, w, h, k, sk, W, H); } finally { if (S) B.b.wimg[f] = S; }
+}; })(uxWorld);
+// عمق الجهاز على السطح بقدر قاعدته، فلا يُوضع فوق غرض آخر
+fsFD = (function (prev) { return function (id, S) { if (fuIK(id) != "apl") return prev(id, S); var k = PKDEF[id].item.slice(3), f = k == "lap" ? 0.62 : (k == "pc" ? 0.3 : 0.5); return Math.min(fsW(id) * f, (S.y1 - S.y0) * 0.95); }; })(fsFD);
 // @@V126_END`;
 
 const PAGE_CSS = `#joy{position:fixed;left:18px;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);width:104px;height:104px;border-radius:50%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.3);z-index:15;touch-action:none}

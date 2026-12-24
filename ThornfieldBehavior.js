@@ -9261,6 +9261,9 @@ reset = function () {
     PS.run = !!pl.run;
     if (typeof pl.bt == "number") PS.bt = pl.bt;
     PS.wear = pl.wear == "winter" ? "winter" : ""; plWearApply();
+    if (typeof pl.dr == "string" && (pl.dr.length == DOORS.length + 1 || pl.dr.length == DOORS.length + 3)) { // v127 حذف بابي مطبخ محل الزهور: يُنزع رمزه كي لا تنزاح الأبواب بعده
+      var kg = DOORS.filter(function (d) { return d.b === BID.g2 && d.f == 1 && d.r > 6; })[0].i + pl.dr.length - DOORS.length - 1; pl.dr = pl.dr.slice(0, kg) + pl.dr.slice(kg + 1);
+    }
     if (typeof pl.dr == "string" && pl.dr.length == DOORS.length + 2) { // حفظ أقدم من v104: كان في الطابق الأول من مبنى كوفاك خمسة أبواب بدل ثلاثة
       var kd = DOORS.filter(function (d) { return d.b === BID.g1 && d.f == 1; }), k0 = kd[0].i; pl.dr = pl.dr.slice(0, k0) + kd.map(function (d) { return d.open ? 1 : 0; }).join("") + pl.dr.slice(k0 + 5);
     }
@@ -48161,6 +48164,7 @@ function wrOverlay(b, f) {
     var A = wrKey(b, f, c, r), B = A, hz = false;
     if (k == "d") { hz = isW(ch(c - 1, r)) || isW(ch(c + 1, r)) || ch(c - 1, r) == "d" || ch(c + 1, r) == "d"; if (ch(c, r - 1) != "." && ch(c, r + 1) != ".") hz = false; A = hz ? wrKey(b, f, c, r - 1) : wrKey(b, f, c - 1, r); B = hz ? wrKey(b, f, c, r + 1) : wrKey(b, f, c + 1, r); }
     if (k == "D") { A = B = wrKey(b, f, c - 1, r); }
+    if (k == "." && !A) { k = "d"; hz = true; A = wrKey(b, f, c, r - 1); B = wrKey(b, f, c, r + 1); } // مدخل مفتوح بلا باب: تلتقي أرضيتا الغرفتين عند عتبة خشب
     var nW = isW(ch(c, r - 1)), sW = isW(ch(c, r + 1)), wW = isW(ch(c - 1, r)), eW = isW(ch(c + 1, r));
     for (y = 0; y < Q; y++) for (x = 0; x < Q; x++) {
       var X = c * Q + x, Y = r * Q + y, i = ((TH + Y) * F.width + X) * 4, key = A;
@@ -48317,17 +48321,32 @@ function wrAt(e) { var b = BID.g2; if (!b || !e || bAt(e.x, e.y) !== b) return n
 function wrOk(f, t) { return f == 0 ? (t <= 185 || t >= 315) : t >= 145; } // الأرضي: النصف الأسفل، والأول: النصف الأعلى، وكلاهما مدخله الجنوبي
 var WR_LOG = 0;
 function wrNo(msg) { var now = performance.now(); if (now - WR_LOG > 2500) { WR_LOG = now; log(msg); } return -1; }
+// حدود المشي حول اللفة (مع عرض الجسم): لا يلامس ستيفن درابزينًا، ولا ممر خلف الدرج في الأرضي لأن الدرابزين المرتفع يقطعه
+var WR_GAP = 3;
+function wrBar(f, p, lx, ly) { // سبب المنع، أو "" إن كان الموضع صالحًا للوقوف
+  var deg = 180 / Math.PI, entry = p.t >= 315;
+  if (p.r <= WR.ro) {
+    if (p.r < 4.5) return "عمود الدرج.";
+    if (!entry) {
+      if (!wrOk(f, p.t)) return f == 1 ? "الدرج هنا نازل تحت الأرضية، والحاجز يمنعك." : "لا يتسع ما تحت الدرج لرأسك.";
+      return p.r > WR.ro - WR_GAP ? "الدرابزين يمنعك." : "";
+    }
+    if (f == 0 && p.t < 326) return "لا يتسع ما تحت الدرج لرأسك.";
+    if (f == 1 && (360 - p.t) / deg * p.r < 2) return "الحاجز يمنعك.";
+  }
+  if (entry) return p.r > WR.ro - WR_GAP && p.r < WR.ro + WR_GAP && (p.t < 324 || p.t > 351) ? "عمود الدرابزين يمنعك. ادخل من وسط المدخل." : "";
+  if (p.r <= WR.ro) return "";
+  if (p.r < WR.ro + WR_GAP) return "الدرابزين يمنعك. المدخل من جهة أول الدرج الجنوبية.";
+  return f == 0 && ly < WR.cy && lx < WR.cx + WR.ro + WR_GAP ? "لا ممرّ خلف الدرج." : "";
+}
 bhStepTo = (function (prev) { return function (e, x, y) {
   var b = BID.g2;
   if (e === player && b && bAt(x, y) === b && bAt(e.x, e.y) === b && (e.floor || 0) < 2) {
-    var f = e.floor || 0, n = wrPol(x - b.x, y - b.y), o = wrPol(e.x - b.x, e.y - b.y), oin = o.r <= WR.ro, nin = n.r <= WR.ro, stuck = oin && !wrOk(f, o.t);
-    if (!stuck) {
-      if (!nin) { if (oin && o.t < 315) return wrNo("الدرابزين يمنعك. الخروج من جهة أول الدرج الجنوبية."); }
-      else {
-        if (n.r < 4 && (!oin || n.r < o.r)) return -1; // عمود الدرج
-        if (!oin && n.t < 315) return wrNo(f == 1 ? "حاجز الفتحة هنا. النزول من طرفها الجنوبي." : "لا يتسع ما تحت الدرج لرأسك. الصعود من طرفه الجنوبي.");
-        if (!wrOk(f, n.t)) return wrNo(f == 1 ? "الدرج هنا نازل تحت الأرضية، والحاجز يمنعك." : "لا يتسع ما تحت الدرج لرأسك.");
-      }
+    var f = e.floor || 0, n = wrPol(x - b.x, y - b.y), o = wrPol(e.x - b.x, e.y - b.y), oin = o.r <= WR.ro, nin = n.r <= WR.ro;
+    if (!wrBar(f, o, e.x - b.x, e.y - b.y)) { // من علِق في موضع ممنوع (حفظ قديم) يخرج منه حرًّا
+      var why = wrBar(f, n, x - b.x, y - b.y);
+      if (!why && oin != nin && (oin ? o.t : n.t) < 315) why = "الدرابزين يمنعك.";
+      if (why) return wrNo(why);
     }
   }
   return prev(e, x, y);
@@ -48389,7 +48408,7 @@ reset = (function (prev) { return function () {
   var b = BID.g2; if (!old || !b) return;
   WR_DOORS.forEach(function (q) { q.d.open = q.open; q.d.locked = q.locked; q.d.a = q.open ? 1 : 0; q.d.npc = null; });
   var md = WR_DOORS.filter(function (q) { return q.d.main; })[0];
-  if (md && typeof dr0 == "string" && WR_DOORS.length) { var v = +dr0.charAt(WR_DOORS[0].d.i + dr0.length - DOORS.length); md.d.open = !!(v & 1); md.d.locked = !!(v & 2); md.d.a = md.d.open ? 1 : 0; } // الباب الرئيسي كان أول أبواب المحل
+  if (md && typeof dr0 == "string") { var v = +dr0.charAt(WR_DOORS[0].d.i + (dr0.length == DOORS.length + 3 ? 2 : 0)); md.d.open = !!(v & 1); md.d.locked = !!(v & 2); md.d.a = md.d.open ? 1 : 0; } // الرئيسي كان أول أبواب المحل، و+2 لأبواب كوفاك القديمة قبله
   OBJS.forEach(function (o) { if (!o.drop || bAt(o.x, o.y) !== b) return; var f = o.f || 0, ch = b.maps[f] && b.maps[f][Math.floor((o.y - b.y) / CS)].charAt(Math.floor((o.x - b.x) / CS)); if (ch != ".") { o.x = b.x + 125; o.y = b.y + 95; o.f = 0; o.b = b; } });
 }; })(reset);
 (function () { var b = BID.g2; if (b) { b.img = []; b.wimg = {}; b.wpc = null; } })();

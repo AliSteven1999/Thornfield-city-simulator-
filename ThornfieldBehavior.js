@@ -42687,7 +42687,7 @@ koElena = function (skip) {
   var t = koT(), D = koWho(WT_DN), E = koWho(KO_E), L = koWho(KO_L), now = absMin(), F = [D, E, L]; if (!BID.g1) return; if (FUS.koMd == null) FUS.koMd = dayN * 10 + KO_ML.filter(function (q) { return t >= q[1]; }).length;
   var md = dayN * 10 + KO_ML.filter(function (q) { return t >= q[1]; }).length, g = 0; if (FUS.koMd > md) FUS.koMd = md; while (FUS.koMd < md && g++ < 9) { var i = FUS.koMd % 10; if (i < 3) { koMealDo(i); FUS.koMd++; } else { if (Math.floor(FUS.koMd / 10) + 1 < dayN - 2) FUS.koMd = (dayN - 2) * 10; else FUS.koMd = (Math.floor(FUS.koMd / 10) + 1) * 10; koStockUp(); } }
   [[E, koPlanE(t)], [L, koPlanL(t, koSchD())]].forEach(function (q) { var e = q[0], k = q[1]; if (!e || e.away || e === player || e.chatting || e === L && KV_BUSY) return; if (e.koFree && e.koFree > now && !skip) return; e.koFree = 0; if (KO_JP[k].chk && !KO_JP[k].chk()) k = k == "gtr" && koLsOk() ? "cd" : "desk"; koAct(e, k, skip); });
-  if (L && !(L.koJ == "gtr" && L.koAt) && FUC.koLkH.s[0].slots.some(function (z) { return z && fuIK(z) == "ko_gtr"; })) koGtOff(L, 1); if (L && !(L.koJ == "cd" && L.koAt) && FUC.koLkH.s[0].slots.indexOf("ko_cdp#k1") >= 0) koLsOff(L); // بعد تحميل حفظ
+  if (L && !(L.koJ == "gtr" && L.koAt) && FUC.koLkH.s[0].slots.some(function (z) { return z && fuIK(z) == "ko_gtr"; })) koGtOff(L, 1); if (L && !(L.koJ == "cd" && L.koAt) && !NB_EAR && FUC.koLkH.s[0].slots.indexOf("ko_cdp#k1") >= 0) koLsOff(L); // بعد تحميل حفظ
   if (E && !E.koAt && FUS.koB && !(koPlanE(t) == "stove")) koCookOff(E); if (E && FUS.koSv && koPlanE(t) != "tE") koClear(); if (FUS.koTv && koPlanD(t) != "sofaD") koTvOff();
   if (L && L.koGt && koHome(L) && koIn() && !L.chatting && !KV_BUSY) { var ds = Math.hypot(L.x - player.x, L.y - player.y), G = koGS(L.koGt), pt = [1, 3, 4, 3, 2, 4, 5, 3], s = pt[L.koGN++ % 8]; if (ds < 90 && !G.br[s]) koPluck(koGFreq(G, s, [0, 0, 1, 0, 2, 1, 0, 0][L.koGN % 8]), Math.max(0.12, 1 - ds / 90) * 0.8, 1); koGWear(L.koGt, s, 0.0004); }
   if (D && koHome(D) && !D.asleep) { var o = koAll(function (z) { return fuIK(z) == "ko_gtr"; }); if (o && !(o[1] === koC("bedS") && o[2] == 3) && FUS.koGtD != dayN) { FUS.koGtD = dayN; if (koIn()) log("وقف ديميتري عند الغيتار المكشوف: «ما زلت تحتفظ بهذه؟» ثم مضى قبل أن يسمع جوابًا."); if (koHome(L) && !L.asleep) koMv(o, koC("bedS"), 3); } }
@@ -45754,7 +45754,7 @@ KV_OPT.give.a = (function (prev) { return function (k, v) {
   L.slice().reverse().forEach(function (z, i) { sjUnhand(z); fuTakeOut(z); C = fl ? koC("ndDesk") : FUC.koPkU; if (C && (fl ? n - i <= 2 : C.s[0].slots.filter(function (q) { return q; }).length < 7)) C.s[0].slots.push(z); else FUGONE[z] = 1; }); FUICO2 = {}; plHudT = 0; plActT = 0; fuSnd("cloth"); koDo(1, function () { fuClearCache("ndDesk"); });
   log("أعطى ستيفن لوكا " + nm + (n > 1 ? " (" + n + ")" : "") + "." + (fl && n > 2 ? " وضع اثنتين على مكتبه، ودسّ الباقي بين صفحات دفاتره لتجفّ." : "")); nbMem("L", "event", "أعطاني ستيفن " + nm + (n > 1 ? " (" + n + ")" : "") + ".", 0.75); nbMood("L", Math.min(14, s * 0.5), -Math.min(12, s * 0.4));
   if (!nbAlone() && fl) { nbSay("L", "gfP"); nbS().flE = Math.round(absMin()); }
-  if (!K.st) { nbRel("L", Math.min(6, 1 + s / 7), 2, 1, -Math.min(10, s / 2)); if (nbAlone() || !fl) nbSay("L", fl ? "gfL" : it == "ig_mint" ? "gfM" : "gfC"); return; }
+  if (!K.st) { nbRel("L", Math.min(6, 1 + s / 7), 2, 1, -Math.min(10, s / 2)); if (nbAlone() || !fl) { var gt = nbSay("L", fl ? "gfL" : it == "ig_mint" ? "gfM" : "gfC"); if (/نصفها لك/.test(gt || "")) nbHalf(it); } return; }
   K.p += s; if (K.st == "sulk") { if (K.p >= 20) { nbLkSet(""); nbR("L").a = Math.min(nbA("L"), 12); nbRel("L", 4, 6, 3, 0, "صالحني ستيفن.", 0.8); nbSay("L", "recS"); } else { nbRel("L", 0, 0, 0, -s * 0.4); nbSay("L", "gfS"); } return; }
   if (K.p >= 70 && nbAlone()) nbMakeUp(); else { nbRel("L", 0, 1, 0, -s * 0.3); nbSay("L", "gfB"); }
 }; })(KV_OPT.give.a);
@@ -45840,7 +45840,7 @@ var NB_VT = [
 ];
 function nbDoorTalk(J) { // من وراء باب مقفل
   var P = nbPun(); if (player.asleep) { nbSeq([["L", "ستيفن؟ … نائم. حسنًا. تصبح على خير من وراء الخشب."], function () { J.dn = 1; }]); return; }
-  nbSeq([["L", "ستيفن؟ أنا لوكا. لا أستطيع أن أدخل، لكنني أستطيع أن أجلس على الأرض هنا."], function () { kvAsk("L", "هل أنت بخير هناك؟", [["نعم. شكرًا لأنك جئت.", function () { nbRel("L", 3, 4, 1, -4, "كلّمتُ ستيفن من وراء بابه."); kvSay("L", "الباب بيننا أرقّ من كثير من الكلام."); }], ["آسف على ما أخذتُه من بيتكم.", function () { nbRel("L", 2, 5, 4, -8, "اعتذر ستيفن من وراء الباب."); kvSay("L", "أعرف. قلها لأمي حين تخرج. هي حزينة أكثر مما هي غاضبة."); }], ["اذهب. لا أريد أن يراني أحد هكذا.", function () { nbRel("L", -1, 0, 0, 2); kvSay("L", "أنا لا أراك. هذه فائدة الباب. … حسنًا، سأذهب."); }]], 4); var A = KV_ASK; nvLater(17000, function () { if (KV_ASK === A) KV_ASK = null; nbSeq([["L", "سأغنّي لك سطرًا، ثم أذهب. «كل باب مقفل يسمع»."], ["L", "أراك حين يُفتح."], function () { J.dn = 1; }]); }); return true; }]);
+  nbSeq([["L", "ستيفن؟ أنا لوكا. لا أستطيع أن أدخل، لكنني أستطيع أن أجلس على الأرض هنا."], function () { kvAsk("L", "هل أنت بخير هناك؟", [["نعم. شكرًا لأنك جئت.", function () { nbRel("L", 3, 4, 1, -4, "كلّمتُ ستيفن من وراء بابه."); kvSay("L", "الباب بيننا أرقّ من كثير من الكلام."); }], ["آسف على ما أخذتُه من بيتكم.", function () { nbRel("L", 2, 5, 4, -8, "اعتذر ستيفن من وراء الباب."); kvSay("L", "أعرف. قلها لأمي حين تخرج. هي حزينة أكثر مما هي غاضبة."); }], ["اذهب. لا أريد أن يراني أحد هكذا.", function () { nbRel("L", -1, 0, 0, 2); kvSay("L", "أنا لا أراك. هذه فائدة الباب. … حسنًا، سأذهب."); }]], 4); var A = KV_ASK; nvLater(17000, function () { if (KV_ASK === A) KV_ASK = null; nvLater(1500, function () { nbHum("L"); }); nbSeq([["L", "سأغنّي لك سطرًا، ثم أذهب. «كل باب مقفل يسمع»."], ["L", "أراك حين يُفتح."], function () { J.dn = 1; }]); }); return true; }]);
 }
 KV_OPT.lvBye = { s: "عد إلى بيتك قبل أن يقلقوا عليك.", a: function () { if (NB_J.L && NB_J.L.id == "visit") { NB_J.L.bye = 1; nbSay("L", "viGo"); } } };
 KV_SUG.push(function (K, add) { if (K.indexOf("L") >= 0 && NB_J.L && NB_J.L.id == "visit" && NB_J.L.v0) add("lvBye", "L"); });
@@ -45914,7 +45914,7 @@ function wtSpT(k) { var W = wtSpotW(WT_SP[k]); return { b: BID.g1, f: 1, x: W.x,
 function nbSlIn(S) { S.st = "in"; S.t = absMin(); S.nx = absMin() + 3; S.ck = absMin() + 18 + Math.random() * 26; S.nz = 0; koDo(1, function () { fuClearCache("koMatF"); }); nbMem("L", "event", "ستيفن هنا. البيت كله نائم.", 0.9); nbS().vi = { t: absMin(), ok: 1, kn: 1, s: { L: 1, D: 1, E: 1 } }; if (koRmL(player) == "ndCeil") nbSay("L", "slB", "", 700); else S.sb = 1; }
 function nbSlNight(S, now, inR) {
   if (S.sb && inR) { S.sb = 0; nbSay("L", "slB", "", 300); } if (player.asleep || NB_J.L) return; if (PS.run && (player.path || joyV.x || joyV.y)) { S.nz += 0.2; if (S.nz > 0.5 && !S.rn) { S.rn = 1; nbSay("L", "slR"); } } else S.nz = Math.max(0, S.nz - 0.01);
-  if (!S.ckd && inR && !nbAskOn() && (now > S.ck && !S.z || S.nz > 1.2) && !NB_J.D && !kvE("D").away) { S.ckd = 1; nbCheck(S); return; } if (S.z || NB_J.D || nbAskOn() || NB_SP || !inR || now < S.nx) return; var Q = NB_SLN[S.i++]; if (!Q) { S.nx = now + 600; return; } S.nx = now + 4.5 + Math.random() * 3; if (Q.L) kvAsk("L", Q.t, Q.L(), 5); else nbVoice("L", Q.t, "P");
+  if (!S.ckd && inR && !nbAskOn() && (now > S.ck && !S.z || S.nz > 1.2) && !NB_J.D && !kvE("D").away) { S.ckd = 1; nbCheck(S); return; } if (S.z || NB_J.D || nbAskOn() || NB_SP || !inR || now < S.nx) return; var Q = NB_SLN[S.i++]; if (!Q) { S.nx = now + 600; return; } if (Q.when && !Q.when()) { S.nx = now + 0.4; return; } S.nx = now + 4.5 + Math.random() * 3; if (Q.go) Q.go(); if (Q.L) kvAsk("L", Q.t, Q.L(), 5); else nbVoice("L", Q.t, "P");
 }
 function nbCheck(S) { // خطوات في الممر
   nbSay("L", "slC", "", 0); log("لوح في الممر يصرّ. أحدهم قادم إلى الباب."); NB_HDT = { t: absMin() }; plActT = 0;
@@ -46781,7 +46781,214 @@ NB_TK.push(function (m, skip) {
   Object.keys(NB_GR).forEach(function (id) { if (!seen[id]) delete NB_GR[id]; });
 });
 function nbBdSay(k, id) { return !(k == "L" && nbLkSt() == "brk" && nbInB(player)); }
-// @@V121_END`;
+// @@V121_END
+// @@V122_BEGIN
+// ======================================================================
+// ---------- v122: رقعة لوكا — شطرنج يُلعب لا يُحكى ----------
+//   رقعة سفر حقيقية فوق خزانة لوكا: يقوم إليها، ويفتحها على أرض غرفته، ويجلس كل واحد من جهته، وتُلمس القطع وتُنقل بقواعدها كاملة.
+//   من قام قبل النهاية كُتب الوضع في كراسة لوكا، وبعد الدور تُطوى الرقعة وتعود فوق الخزانة.
+// ======================================================================
+// ------------------------- 1) القواعد -------------------------
+//   P = { b: 64 حرفًا من a8 إلى h1 (الكبير أبيض)، t: "w"|"b"، c: حقوق التبييت "KQkq"، e: خانة الأخذ بالمرور أو -1، h: نصف نقلات بلا أخذ ولا جندي }
+var CH_N = [[-2, -1], [-2, 1], [-1, -2], [-1, 2], [1, -2], [1, 2], [2, -1], [2, 1]], CH_D = [[-1, -1], [-1, 1], [1, -1], [1, 1]], CH_S = [[-1, 0], [1, 0], [0, -1], [0, 1]], CH_K = CH_D.concat(CH_S);
+function chNew() { return { b: "rnbqkbnrpppppppp................................PPPPPPPPRNBQKBNR".split(""), t: "w", c: "KQkq", e: -1, h: 0 }; }
+function chW(p) { return p != "." && p == p.toUpperCase(); }
+function chAtt(b, s, byW) { // هل الخانة s مهدَّدة من لون معيّن؟
+  var r = s >> 3, f = s & 7, i, d, y, x, p, k; for (i = 0; i < 8; i++) { y = r + CH_N[i][0]; x = f + CH_N[i][1]; if (y >= 0 && y < 8 && x >= 0 && x < 8 && b[y * 8 + x] == (byW ? "N" : "n")) return true; y = r + CH_K[i][0]; x = f + CH_K[i][1]; if (y >= 0 && y < 8 && x >= 0 && x < 8 && b[y * 8 + x] == (byW ? "K" : "k")) return true; }
+  y = byW ? r + 1 : r - 1; if (y >= 0 && y < 8) for (d = -1; d < 2; d += 2) { x = f + d; if (x >= 0 && x < 8 && b[y * 8 + x] == (byW ? "P" : "p")) return true; }
+  for (i = 0; i < 8; i++) { d = CH_K[i]; y = r + d[0]; x = f + d[1]; while (y >= 0 && y < 8 && x >= 0 && x < 8) { p = b[y * 8 + x]; if (p != ".") { if (chW(p) == byW) { k = p.toLowerCase(); if (k == "q" || k == (i < 4 ? "b" : "r")) return true; } break; } y += d[0]; x += d[1]; } } return false;
+}
+function chKs(b, w) { return b.indexOf(w ? "K" : "k"); }
+function chChk(P, w) { return chAtt(P.b, chKs(P.b, w), !w); }
+function chMv(P, m) { // m = [من، إلى، ترقية]
+  var b = P.b.slice(), p = b[m[0]], k = p.toLowerCase(), cap = b[m[1]] != ".", c = P.c, e = -1; b[m[1]] = m[2] ? (P.t == "w" ? m[2].toUpperCase() : m[2]) : p; b[m[0]] = ".";
+  if (k == "p") { if (m[1] == P.e) { b[m[1] + (P.t == "w" ? 8 : -8)] = "."; cap = true; } if (Math.abs(m[1] - m[0]) == 16) e = (m[0] + m[1]) / 2; } if (k == "k" && Math.abs(m[1] - m[0]) == 2) { var q = m[1] > m[0]; b[q ? m[1] - 1 : m[1] + 1] = b[q ? m[1] + 1 : m[1] - 2]; b[q ? m[1] + 1 : m[1] - 2] = "."; }
+  [[60, "KQ"], [63, "K"], [56, "Q"], [4, "kq"], [7, "k"], [0, "q"]].forEach(function (z) { if (m[0] == z[0] || m[1] == z[0]) z[1].split("").forEach(function (l) { c = c.replace(l, ""); }); }); return { b: b, t: P.t == "w" ? "b" : "w", c: c, e: e, h: cap || k == "p" ? 0 : P.h + 1 };
+}
+function chPs(P, caps) { // نقلات بلا فحص الكش
+  var L = [], b = P.b, w = P.t == "w", s, p, k, r, f, i, y, x, q, t, add = function (a, z) { var rk = z >> 3; if (b[a].toLowerCase() == "p" && (rk == 0 || rk == 7)) (caps ? ["q"] : ["q", "r", "b", "n"]).forEach(function (u) { L.push([a, z, u]); }); else L.push([a, z]); };
+  for (s = 0; s < 64; s++) { p = b[s]; if (p == "." || chW(p) != w) continue; k = p.toLowerCase(); r = s >> 3; f = s & 7;
+    if (k == "p") { y = w ? -8 : 8; t = s + y; if (!caps && b[t] == ".") { add(s, t); if (r == (w ? 6 : 1) && b[t + y] == ".") add(s, t + y); } for (i = -1; i < 2; i += 2) { x = f + i; if (x < 0 || x > 7) continue; t = s + y + i; if (b[t] != "." && chW(b[t]) != w || t == P.e) add(s, t); } continue; }
+    if (k == "n" || k == "k") { (k == "n" ? CH_N : CH_K).forEach(function (d) { y = r + d[0]; x = f + d[1]; if (y < 0 || y > 7 || x < 0 || x > 7) return; q = b[y * 8 + x]; if (q == "." ? !caps : chW(q) != w) add(s, y * 8 + x); });
+      if (k == "k" && !caps && !chAtt(b, s, !w)) { q = w ? 56 : 0; if (P.c.indexOf(w ? "K" : "k") >= 0 && b[q + 5] == "." && b[q + 6] == "." && !chAtt(b, q + 5, !w)) L.push([s, q + 6]); if (P.c.indexOf(w ? "Q" : "q") >= 0 && b[q + 1] == "." && b[q + 2] == "." && b[q + 3] == "." && !chAtt(b, q + 3, !w)) L.push([s, q + 2]); } continue; }
+    (k == "b" ? CH_D : k == "r" ? CH_S : CH_K).forEach(function (d) { y = r + d[0]; x = f + d[1]; while (y >= 0 && y < 8 && x >= 0 && x < 8) { q = b[y * 8 + x]; if (q == ".") { if (!caps) L.push([s, y * 8 + x]); } else { if (chW(q) != w) L.push([s, y * 8 + x]); break; } y += d[0]; x += d[1]; } }); }
+  return L;
+}
+function chLg(P) { var w = P.t == "w"; return chPs(P).filter(function (m) { return !chChk(chMv(P, m), w); }); }
+function chThin(b) { var L = b.filter(function (p) { return p != "." && !/k/i.test(p); }); return !L.length || L.length == 1 && /[bn]/i.test(L[0]); } // لا يكفي ما بقي لإماتة ملك
+function chEnd(P, H) { if (!chLg(P).length) return chChk(P, P.t == "w") ? "mate" : "stale"; if (chThin(P.b)) return "thin"; if (P.h >= 100) return "fifty"; var k = chKey(P); return H && H.filter(function (z) { return z == k; }).length >= 3 ? "rep" : ""; }
+function chKey(P) { return P.b.join("") + P.t + P.c + P.e; }
+var CH_V = { p: 100, n: 310, b: 325, r: 500, q: 930, k: 0 };
+function chEv(P) { // من جهة من عليه الدور
+  var s = 0, i, p, k, w, r, f, v, n = 0; for (i = 0; i < 64; i++) if (/[qrbn]/i.test(P.b[i])) n++; for (i = 0; i < 64; i++) { p = P.b[i]; if (p == ".") continue; w = chW(p); k = p.toLowerCase(); r = w ? 7 - (i >> 3) : i >> 3; f = i & 7; v = CH_V[k]; var ct = 3.5 - Math.max(Math.abs(f - 3.5), Math.abs(r - 3.5));
+    if (k == "p") v += r * r * (n < 6 ? 3 : 1.2) + (f > 1 && f < 6 ? r * 4 : 0); else if (k == "n") v += ct * 14 - (r == 0 ? 14 : 0); else if (k == "b") v += ct * 7 - (r == 0 ? 12 : 0); else if (k == "r") v += r == 6 ? 18 : 0; else if (k == "q") v += ct * 3; else v += n < 6 ? ct * 14 : (r == 0 && (f > 5 || f < 3) ? 32 : -r * 16); s += w ? v : -v; } return P.t == "w" ? s : -s;
+}
+function chOrd(P, L) { return L.sort(function (a, b) { var x = P.b[a[1]], y = P.b[b[1]]; return (y == "." ? 0 : 10 * CH_V[y.toLowerCase()] - CH_V[P.b[b[0]].toLowerCase()]) - (x == "." ? 0 : 10 * CH_V[x.toLowerCase()] - CH_V[P.b[a[0]].toLowerCase()]); }); }
+function chSr(P, d, a, z, C) {
+  var L, i, v, w = P.t == "w", n = 0, Q; C.n++; if (d <= 0) { v = chEv(P); if (v >= z || d < -5) return v; if (v > a) a = v; L = chOrd(P, chPs(P, true)); for (i = 0; i < L.length; i++) { Q = chMv(P, L[i]); if (chChk(Q, w)) continue; v = -chSr(Q, d - 1, -z, -a, C); if (v >= z) return v; if (v > a) a = v; } return a; }
+  L = chOrd(P, chPs(P)); for (i = 0; i < L.length; i++) { Q = chMv(P, L[i]); if (chChk(Q, w)) continue; n++; v = -chSr(Q, d - 1, -z, -a, C); if (v >= z) return v; if (v > a) a = v; } return n ? a : chChk(P, w) ? -90000 - d : 0;
+}
+function chBest(P, lv, H) { // lv: 0 شارد، 1 عادي، 2 منتبه. لوكا يرى نقلتين، ويسرح أحيانًا
+  var L = chOrd(P, chLg(P)), C = { n: 0 }, R = L.map(function (m) { var Q = chMv(P, m), v = -chSr(Q, 1, -1e6, 1e6, C); if (H && H.indexOf(chKey(Q)) >= 0) v -= 40; return [v + (Math.random() - 0.5) * [150, 70, 26][lv], m]; }).sort(function (a, b) { return b[0] - a[0]; });
+  if (R.length > 2 && R[0][0] < 80000 && Math.random() < [0.24, 0.1, 0.03][lv]) return R[1 + Math.floor(Math.random() * Math.min(3, R.length - 1))]; return R[0] || null;
+}
+function chNm(i) { return "abcdefgh".charAt(i & 7) + (8 - (i >> 3)); }
+
+// ------------------------- 2) الرقعة نفسها -------------------------
+//   رقعة سفر كحلية تُطوى على قطعها، غير رقعة أبيه الخشبية: قطع عاجية وحمراء، وحصان أبيض ضاع فقام مكانه زرّ معطف من ليلى.
+var NB_LB = "ko_lchs#k1", NB_LBC = ["#f3ead2", "#c8b487", "#8c7a52", "#c23b3f", "#8a2230", "#54121e"];
+fuIt("ko_lchs", "lchess", "رقعة سفر (لوكا)", "#24407a", 1, { c2: "#dfe6f0", info: "رقعة كحلية صغيرة تُطوى على قطعها. ضاع حصانها الأبيض، ومكانه زرّ معطف أعطته إياه ليلى." });
+FUVOL.lchess = 3.4; KT_PENK.lchess = 1;
+var CH_PX = { // كل قطعة 12×14: o إطار، a فاتح، b وسط، c ظل
+  p: ["............", "............", "............", ".....oo.....", "....oabo....", "....obco....", ".....oo.....", "....oaco....", "....oabo....", "...oabbco...", "...oabbco...", "..oabbbcco..", "..oooooooo..", "............"],
+  r: ["............", "..oo.oo.oo..", "..oaoaocoo..", "..oabbbcco..", "...oabcco...", "...oabbco...", "...oabbco...", "...oabbco...", "...oabbco...", "...oabbco...", "..oabbbcco..", ".oabbbbbcco.", ".oooooooooo.", "............"],
+  n: [".....oo.....", "....oaoo....", "...oabbco...", "..oabobbco..", ".oabbbbbco..", ".oabbobbcco.", "..oo.oabbco.", "....oabbcco.", "...oabbbco..", "...oabbcco..", "..oabbbbco..", ".oabbbbbcco.", ".oooooooooo.", "............"],
+  b: [".....oo.....", "....oaco....", ".....oo.....", "....oaco....", "...oabooo...", "...oaobco...", "...oabbco...", "....oaco....", "....oabo....", "....oabo....", "...oabbco...", "..oabbbcco..", "..oooooooo..", "............"],
+  q: [".y...y...y..", ".oy..oo..yo.", ".oay.oao.ao.", ".oaaoabooco.", ".oabaabbbco.", "..oabbbbco..", "...obbbco...", "....oaco....", "...oabbco...", "...oabbco...", "..oabbbcco..", ".oabbbbbcco.", ".oooooooooo.", "............"],
+  k: [".....yy.....", "....yyyy....", ".....yy.....", "..ooooyooo..", ".oaaboobbco.", ".oabbbbbbco.", ".oabbbbbcco.", "..oabbbcco..", "...oabbco...", "...oabbco...", "..oabbbcco..", ".oabbbbbcco.", ".oooooooooo.", "............"]
+};
+CH_PX.B = ["............", "............", "............", "............", "............", "...oooooo...", "..oaabbbco..", ".oabobbobco.", ".oabbbbbcco.", ".oabobbobco.", "..obbbbcco..", "...oooooo...", "............", "............"]; // زرّ المعطف
+function chPc(g, p, x, y, u, sh) { // قطعة على خانة: p حرفها
+  var w = chW(p) || p == "B0", k = p == "B0" ? "B" : p.toLowerCase(), M = CH_PX[k], C = p == "B0" ? { o: "#2a1a10", a: "#d8a860", b: "#a8743a", c: "#6e4620" } : w ? { y: "#e0a828", o: "#4a3a22", a: "#fffaf0", b: "#f0e4c6", c: "#c0ab7c" } : { y: "#f0c850", o: "#2c0a12", a: "#e8686a", b: "#c23b3f", c: "#86202e" }, i, j; if (sh !== 0) { fEl(g, x + 6 * u, y + 12.6 * u, 5.4 * u, 1.6 * u, "rgba(8,10,24,0.35)"); }
+  for (j = 0; j < 14; j++) for (i = 0; i < 12; i++) { var q = M[j].charAt(i); if (C[q]) fR(g, x + i * u, y + j * u, u, u, C[q]); }
+}
+function chLs(id) { return (FUST[id] || {}).lb || "rnbqkbnrpppppppp................................PPPPPPPPRNBQKB0R"; } // 0 = الزر مكان الحصان
+kh("lchess", function (id) { return (FUST[id] || {}).op ? [13.6, 12.4, 6.8] : [8.6, 6.2, 4.3]; }, function (id) { return (FUST[id] || {}).op ? [12.4, 9.6] : [7.4, 4]; }, function (p, id) {
+  var s = FUST[id] || {}, c = fuCol(id), h = khC2(id), f = p.f, i, j, z, x, y, cw, ch, x0, y0, B, w;
+  if (!s.op) { khSh(p, 4, 0.5); khOR(p, -3.8, -4.6, 7.6, 4.6, c); p.R(-3.8, -4.6, 7.6, 0.9, khS(c, 0.3)); p.R(-3.8, -2.3, 7.6, f, khS(c, -0.55)); for (i = 0; i < 6; i++) for (j = 0; j < 2; j++) p.R(-2.4 + i * 0.8, -3.7 + j * 0.5, 0.8, 0.5, (i + j) % 2 ? khS(c, -0.3) : h); p.R(-0.6, -2.6, 1.2, 0.7, "#c8ccd4"); p.R(-0.6, -2.6, 1.2, f, "#ffffff"); p.R(2.2, -1.6, 1, 0.8, "#e0b030"); p.R(-3.8, -0.5, 7.6, 0.5, khS(c, -0.35)); return; }
+  cw = Math.max(f, Math.round(1.46 / f) * f); ch = Math.max(f, Math.round(1.1 / f) * f); x0 = -4 * cw; y0 = -8 * ch - 0.8; khSh(p, 6.4, 0.6); khOR(p, x0 - 0.5, y0 - 0.5, 8 * cw + 1, 8 * ch + 1, c); p.R(x0 - 0.5, y0 - 0.5, 8 * cw + 1, f, khS(c, 0.4)); p.R(x0 - 0.5, -0.6, 8 * cw + 1, 0.4, khS(c, -0.35)); for (i = 0; i < 64; i++) p.R(x0 + (i % 8) * cw, y0 + (i >> 3) * ch, cw, ch, (i % 8 + (i >> 3)) % 2 ? "#3f62a6" : "#e8edf4"); p.R(x0, y0 + 4 * ch - f / 2, 8 * cw, f / 2, khS(c, -0.3));
+  B = chLs(id); for (i = 0; i < 64; i++) { z = B.charAt(s.fl ? 63 - i : i); if (z == ".") continue; w = z == "0" || chW(z); x = x0 + (i % 8 + 0.5) * cw; y = y0 + ((i >> 3) + 0.88) * ch; if (z == "0") { p.R(x - 0.4, y - 0.5, 0.8, 0.5, "#a8743a"); p.R(x - 0.4, y - 0.5, 0.8, f, "#d8a860"); continue; } var k = z.toLowerCase(), a = w ? "#fffaf0" : "#d04448", d = w ? "#a8926a" : "#6e1826", H = { p: 0.85, r: 1.05, n: 1.15, b: 1.3, q: 1.5, k: 1.65 }[k];
+    p.R(x - 0.42, y - f, 0.84, f, d); p.R(x - 0.22, y - H, 0.44, H, a); p.R(x + 0.2, y - H + f, f, H - f, d); if (k == "r") p.R(x - 0.4, y - H, 0.8, f, a); if (k == "n") p.R(x - 0.44, y - H + f, 0.34, f, a); if (k == "q") p.R(x - 0.4, y - H + f, 0.8, f, a); if (k == "k") { p.R(x - 0.36, y - H + f, 0.72, f, a); p.R(x - f / 2, y - H - f, f, f, "#e8c050"); } }
+});
+A_SIG.lchess = function (id) { var s = FUST[id] || {}; return s.op ? "o" + (s.fl ? 1 : 0) + chLs(id) : "c"; };
+koFill("v122", "kf_ndWard", ["", "", "", "", "ko_lchs"]);
+function koAddIn(stage) { KO_FILL[stage].forEach(function (q) { var C = FUC[q[0]]; if (!C) return; q[1].forEach(function (S, i) { S.forEach(function (t) { t[0].forEach(function (id) { if (PKDEF[id] && C.s[i] && !hmWhere(id)) { delete FUGONE[id]; C.s[i].slots.push(id); } }); }); }); }); FUICO2 = {}; } // يضيف إلى ما في الخزانة ولا يمسح ما وضعه اللاعب
+koStage("v122", function () { koAddIn("v122"); koDo(1, function () { fuClearCache("ndWard"); }); });
+// ------------------------- 3) الدور: يقوم إليها، ويفتحها، ويجلسان -------------------------
+//   FUS.nb.lch = { w, l, d: نتائج ستيفن، sv: دور لم ينتهِ {P, sd, bt, lm, H, n}، t, n } والجلسة الحية NB_LC هي مهمة لوكا نفسها، فإن انقطعت المهمة طُويت الرقعة.
+var NB_LC = null, CH_AN = null, NB_LCP = { b: [150.4, 112.2], L: [157.2, 112.4], P: [143.4, 112.4] }; // على أرض غرفته، بعيدًا من الفراش والكرسي
+function nbLcS() { var N = nbS(); return N.lch || (N.lch = { w: 0, l: 0, d: 0, n: 0, t: 0, sv: null }); }
+function nbLcW(k) { var q = NB_LCP[k], b = BID.g1; return { b: b, f: 1, x: b.x + q[0], y: b.y + q[1] }; }
+function nbLcSat() { var T = nbLcW("P"); return !!player && koIn() && player.pose == "sitf" && Math.hypot(player.x - T.x, player.y - T.y) < 4; }
+function nbLcOn() { return !!(NB_LC && NB_LC.g && !NB_LC.g.end); }
+function nbLcShow(g) { // ما على الأرض هو ما في الدور
+  var s = fuSt(NB_LB), b; s.op = 1; b = g.P.b.slice(); if (g.bt >= 0) b[g.bt] = "0"; s.lb = b.join(""); s.fl = g.sd == "b" ? 1 : 0; FUICO2 = {}; plActT = 0;
+}
+function nbLcHome() { // مطوية فوق الخزانة
+  var s = fuSt(NB_LB), i; s.op = 0; delete s.lb; for (i = OBJS.length - 1; i >= 0; i--) if (OBJS[i].it && OBJS[i].it.id == NB_LB) OBJS.splice(i, 1); nbHands("L").indexOf(NB_LB) >= 0 && nbUnhold("L", NB_LB); sjUnhand(NB_LB); nbToCt(NB_LB, "kf_ndWard", 4); FUICO2 = {}; koDo(1, function () { fuClearCache("ndWard"); }); plActT = 0;
+}
+function nbLcKeep(g) { return { P: g.P, sd: g.sd, bt: g.bt, lm: g.lm, H: g.H.slice(-40), n: g.n, cp: g.cp }; }
+function nbLcNew(sd) { var P = chNew(); return { P: P, sd: sd, bt: 62, lm: null, H: [chKey(P)], n: 0, cp: { w: [], b: [] }, t: absMin(), end: "" }; }
+Object.assign(NB_L, {
+  lcGo: { L: ["انتظر، هي فوق الخزانة. لا تنظر إلى ما حولها.", "رقعتي! لحظة، أنزلها."] }, lcOff: { L: ["ليست فوق الخزانة… من أخذ رقعتي؟"] }, lcSit: { L: ["اجلس أمامي. الأرض أحسن من أي طاولة.", "تعال، من هذه الجهة. انتبه لركبتك، القطع خفيفة."] }, lcWt: { L: ["الجيش كله ينتظرك يا ستيفن.", "هل تجلس؟ أم ألعب عن الاثنين؟"] },
+  lcW: { L: ["أنت الأبيض. ابدأ. حصانك زرّ معطف، أمك أعطتني إياه، فعامله باحترام."] }, lcB: { L: ["أنا الأبيض إذن. ومعي الزر المقاتل.", "حسنًا. سأبدأ قبل أن أغيّر رأيي."] }, lcRe: { L: ["من حيث توقفنا. كل قطعة كما كتبتُها في الكراسة."] },
+  lcCapS: { L: ["آه! كنتُ أحب هذه القطعة.", "خذها. كانت حزينة هناك.", "لم أرَ ذلك. كنتُ أنظر إلى يدك وهي تفكر."] }, lcCapL: { L: ["آسف. لا، لستُ آسفًا.", "هذه لي. سأسمّيها باسمك.", "تركتَها وحدها. أنا لا أترك أحدًا وحده."] }, lcBt: { L: ["الزر! … ليلى لن تسامحك.", "سقط الزر الشجاع. دقيقة صمت."] },
+  lcCkL: { L: ["كش. بأدب.", "كش! أسمعتَ كيف قلتُها؟ مثل أبي."] }, lcCkS: { L: ["كش؟ عليّ أنا؟ في بيتي؟", "أوه. ملكي يحتاج إلى باب."] }, lcTh: { L: ["خذ وقتك. تفكيرك له صوت، وأنا أسمعه.", "هل نمتَ وعيناك مفتوحتان؟", "أستطيع أن أؤلف أغنية قبل أن تنقل."] },
+  lcQ: { L: ["وزيري! … هكذا يشعر أبي حين يعدّ العلب."] }, lcPr: { L: ["جنديك وصل إلى آخر الطريق. هذه أغنية كاملة."] }, lcCs: { L: ["خبّأتَ الملك خلف القلعة. أنا أيضًا أختبئ هكذا."] }, lcLv: { L: ["إلى أين؟ … حسنًا. سأكتب الوضع في الكراسة."] },
+  lcWS: { L: ["كش مات؟ … كش مات. أنت لا تتكلم، ثم تفعل هذا.", "غلبتني. وأنا سعيد. لا تخبر أحدًا أن هذا ممكن."] }, lcWL: { L: ["كش مات! انتظر، هل هذا صحيح؟ … صحيح! أنا؟!", "مات الملك. عاش الزر."] }, lcDr: { L: ["تعادل. لا أحد يموت. هذه نهايتي المفضلة."] }, lcSt: { L: ["ملك لا يستطيع أن يتحرك ولا أحد يهدده… هذا أنا يوم الاثنين. تعادل."] },
+  lcRs: { L: ["تستسلم؟ كنتُ خائفًا منك حتى الآن.", "حسنًا. لكن ملكك كان يستطيع أن يهرب. انظر."] }, lcDy: { L: ["تعادل. مدّ يدك. … هكذا يفعل الكبار."] }, lcDn: { L: ["تعادل الآن؟ وأنا أربح؟ لا."] }, lcUn: { L: ["أعِدها. لكن مرة واحدة، وأنا لم أرَ شيئًا."] }, lcUx: { L: ["أعدتَ واحدة قبل قليل. الشجاع يعيش مع خطئه."] },
+  lcNt: { L: ["الوقت تأخر. سأكتب الوضع في الكراسة، ونكمل غدًا."] }, lcPk: { L: ["ساعدني بعينيك، أنا أجمع القطع. … أين الزر؟ ها هو."] }, lcNo: { L: ["ليس الآن. رأسي فيه كلام كثير، ولا مكان لجيشين."] }
+});
+var NB_LCD = { D: ["لوكا، من علّمك أن تُخرج الوزير مبكرًا؟ ليس أنا.", "العب القلعة. … لم أقل شيئًا.", "هذه ليست رقعتي. رقعتي لا تطوي نفسها على كذبة."], E: ["ما أهدأ هذا البيت حين تفكران.", "لوكا، ظهرك! وأنت أيضًا يا ستيفن."] };
+function nbLcSay(k, gap, d) { var J = NB_LC; if (!J) return; if (gap && absMin() - (J.sy || -99) < gap) return; J.sy = absMin(); nbSay("L", k, "", d == null ? 500 : d); }
+function nbLcCan() { var e = kvE("L"), h = hmWhere(NB_LB); return !!e && koIn() && koRmL(player) == "ndCeil" && koRmL(e) == "ndCeil" && !e.asleep && !NB_LC && (nbFreeK("L") || nbSlp() && !NB_J.L) && (h == "kf_ndWard" || h == "hand"); }
+function nbLcGo(sd, sv) { // المهمة كلها
+  var s0 = nbLcS(), g = sv ? Object.assign({ t: absMin(), end: "" }, JSON.parse(JSON.stringify(sv))) : nbLcNew(sd), J; if (sv) s0.sv = null;
+  J = nbJob("L", "lchs", [
+    nbF(function (e, J) { if (hmWhere(NB_LB) == "hand") { nbTakeP("L", NB_LB); J.has = 1; } else nbSay("L", "lcGo", "", 0); return true; }), Object.assign(nbG(function () { return koDo(1, function () { return nvSpot("fu:ndWard"); }); }, { near: 6 }), { when: function (e, J) { return !J.has; } }),
+    nbF(function (e, J) { if (J.has) return true; e.dir = "N"; if (hmWhere(NB_LB) != "kf_ndWard") { nbSay("L", "lcOff"); return "end"; } nbHold("L", NB_LB); koDo(1, function () { fuClearCache("ndWard"); }); fuSnd("drop"); return true; }), nbWt(0.15), nbG(function () { return nbLcW("L"); }, { near: 4 }),
+    nbF(function (e, J) { var T = nbLcW("b"); nbUnhold("L", NB_LB); nbLcShow(J.g); OBJS.push({ it: PKDROP[NB_LB], x: T.x, y: T.y, b: BID.g1, f: 1, drop: 1, lc: 1 }); fuSnd("click"); J.pd = 1; return true; }), nbF(function (e) { var T = nbLcW("L"); e.x = T.x; e.y = T.y; e.path = null; e.pose = "sitf"; e.ft = 0; e.dir = "W"; return true; }),
+    nbF(function (e, J) { if (nbLcSat()) return true; J.w0 = J.w0 || absMin(); if (absMin() - J.w0 > 0.3 && !J.w1) { J.w1 = 1; nbSay("L", "lcSit", "", 0); } if (absMin() - J.w0 > 9 && !J.w2) { J.w2 = 1; nbSay("L", "lcWt", "", 0); } if (absMin() - J.w0 > 20 || koRmL(player) != "ndCeil" && absMin() - J.w0 > 4) { J.i = J.st.length - 6; J.t0 = null; return false; } return false; }),
+    nbF(function (e, J) { J.on = 1; nbLcSay(J.sv ? "lcRe" : J.g.sd == "w" ? "lcW" : "lcB", 0, 300); J.nx = 0; nbLcOpen(); return true; }), nbF(function (e, J) { return nbLcRun(e, J); }),
+    nbF(function (e, J) { e.pose = null; e.act = "idle"; if (HXP && HXP.o.lc) hxPicClose(); if (nbHears(["L"])) nbSay("L", "lcPk", "", 0); return true; }), nbWt(0.5), nbF(function (e, J) { var o = nbGrO(NB_LB); if (o) { fuSt(NB_LB).op = 0; delete fuSt(NB_LB).lb; nbGrLift("L", o); } else return "end"; return true; }), nbG(function () { return koDo(1, function () { return nvSpot("fu:ndWard"); }); }, { near: 6 }), nbF(function () { nbLcHome(); fuSnd("drop"); return true; }), nbWt(0.1)
+  ], { lab: "يلعب الشطرنج مع ستيفن", sv: sv ? 1 : 0, g: g, end: function (e, J, skip) { NB_LC = null; if (e && e.pose == "sitf" && !nbSlp()) { e.pose = null; e.act = "idle"; } if (HXP && HXP.o.lc) hxPicClose(); if (J.on && !J.g.end && J.g.n > 1) nbLcS().sv = nbLcKeep(J.g); if (hmWhere(NB_LB) != "hand") nbLcHome(); plActT = 0; } });
+  NB_LC = J; plActT = 0; return J;
+}
+function nbLcLv() { var B = nbB("L"), t = koT(); return t > 1330 || t < 330 ? 0 : B.stress > 60 || B.mood < 35 ? 0 : B.mood > 72 && B.stress < 32 ? 2 : 1; } // متعبًا أو مهمومًا يسرح، وصافي البال ينتبه
+function nbLcPlay(m, me) { // نقلة على الرقعة، من أي يد كانت
+  var J = NB_LC, g = J.g, P = g.P, p = P.b[m[0]], cap = P.b[m[1]], ep = p.toLowerCase() == "p" && m[1] == P.e, cs = p.toLowerCase() == "k" && Math.abs(m[1] - m[0]) == 2, btc = g.bt == m[1] && cap != ".", w, big; if (ep) cap = P.t == "w" ? "p" : "P"; g.un = me ? nbLcKeep(g) : g.un; if (g.bt == m[1]) g.bt = -1; if (g.bt == m[0]) g.bt = m[1];
+  CH_AN = { m: m, p: p, cap: P.b[m[1]], t: performance.now(), bt: g.bt == m[1] }; w = P.t; g.P = chMv(P, m); g.lm = [m[0], m[1]]; g.n++; g.H.push(chKey(g.P)); if (g.H.length > 90) g.H.shift(); if (cap != ".") g.cp[w].push(btc ? "0" : cap); g.sel = -1; g.pr = null; J.nx = 0; J.mt = absMin(); nbLcShow(g);
+  if (SND.ctx && SND.on) try { sTone(SND.ctx.currentTime + 0.01, 0.05, cap != "." ? 320 : 520, 260, 0.05, "triangle", 0.002); } catch (e) {} nbLcAnim(); g.end = chEnd(g.P, g.H); nbLcS().sv = g.end ? null : nbLcKeep(g); if (g.end) return; big = /[qrbn]/i.test(cap); var ck = chChk(g.P, g.P.t == "w");
+  if (btc) nbLcSay("lcBt", 0, 700); else if (/q/i.test(cap) && me) nbLcSay("lcQ", 0, 700); else if (ck) nbLcSay(me ? "lcCkS" : "lcCkL", me ? 1.5 : 0.4); else if (m[2] && me) nbLcSay("lcPr", 0); else if (cs && me) nbLcSay("lcCs", 2); else if (big) nbLcSay(me ? "lcCapS" : "lcCapL", 1.6);
+}
+function nbLcRun(e, J) {
+  var g = J.g, now = absMin(), S = nbLcS(), t = koT(), k; e.pose = "sitf"; e.dir = "W"; if (koRmL(player) != "ndCeil" || !koIn() || !nbLcSat()) { J.aw = J.aw || now; if (koRmL(player) != "ndCeil" && now - J.aw > 0.6 || now - J.aw > 12) { if (nbHears(["L"])) nbSay("L", "lcLv", "", 0); return true; } return false; } J.aw = 0; if (J.rt && !ov.className) { J.rt = 0; nbLcOpen(); }
+  if (!g.end && nbLkSt()) return true; if (g.end) { if (!J.dn) { J.dn = now; nbLcOver(J); } if (J.ag) { var sd = g.sd == "w" ? "b" : "w"; J.g = nbLcNew(sd); J.dn = J.ag = 0; J.nx = 0; J.mt = now; nbLcShow(J.g); nbLcSay(sd == "w" ? "lcW" : "lcB", 0, 200); nbLcOpen(); return false; } return !!J.no || now - J.dn > 7; }
+  if (!nbSlp() && (t > 1368 || t < 330) && g.n % 2 == 0) { nbLcSay("lcNt", 0, 0); return true; } ["D", "E"].forEach(function (q) { if (!J["o" + q] && g.n > 5 && nbSees(q, player) && nbFreeK(q)) { J["o" + q] = 1; kvSay(q, kvPick(NB_LCD[q], "lcd"), 500); } });
+  if (g.P.t == g.sd) { J.mt = J.mt || now; if (now - J.mt > 11) { J.mt = now; nbLcSay("lcTh", 9, 0); } return false; }
+  if (!J.nx) { k = chBest(g.P, nbLcLv(), g.H); J.mv = k && k[1]; J.nx = now + (g.n < 6 ? 0.22 : 0.3 + Math.random() * 0.55); J.vl = k ? k[0] : 0; return false; } if (now < J.nx || !J.mv) return false; k = J.mv; J.mv = null; g.vl = J.vl; nbLcPlay(k, 0); return false;
+}
+function nbLcOver(J) { // النهاية وما تتركه
+  var g = J.g, S = nbLcS(), win; S.sv = null; win = g.end == "mate" ? (g.P.t == g.sd ? "L" : "S") : g.end == "res" ? "L" : "", key = win == "S" ? "lcWS" : g.end == "res" ? "lcRs" : win == "L" ? "lcWL" : g.end == "stale" ? "lcSt" : g.end == "agr" ? "lcDy" : "lcDr"; S.n++; S.t = Math.round(absMin()); S[win == "S" ? "w" : win == "L" ? "l" : "d"]++; S.last = win || "=";
+  nbLcSay(key, 0, 700); nbRel("L", 3, 3, 2, -5, win == "S" ? "غلبني ستيفن في الشطرنج على أرض غرفتي." : win == "L" ? "غلبتُ ستيفن في الشطرنج! أنا!" : "تعادلنا أنا وستيفن في الشطرنج.", 0.7); nbMood("L", 7, -9); log(win == "S" ? "كش مات. فاز ستيفن بعد " + Math.ceil(g.n / 2) + " نقلة." : win == "L" ? (g.end == "res" ? "أمال ستيفن ملكه على جنبه." : "كش مات. فاز لوكا بعد " + Math.ceil(g.n / 2) + " نقلة.") : "انتهى الدور بالتعادل.");
+  nvLater(4600, function () { if (NB_LC !== J || !J.dn) return; kvAsk("L", "مرة أخرى؟ نبدّل الألوان.", [["نعم. رتّب القطع.", function () { J.ag = 1; }], ["يكفي لليوم.", function () { J.no = 1; kvSay("L", "حسنًا. الزر يحتاج إلى راحة."); }]], 6); });
+}
+// ------------------------- 4) الرقعة من فوق: لمسة على القطعة، ثم على الخانة -------------------------
+function nbLcAnim() { var n = 0, h; if (!HXP || !HXP.o.lc) return; h = setInterval(function () { if (!HXP || !HXP.o.lc || n++ > 13) { clearInterval(h); CH_AN = null; if (HXP && HXP.o.lc) hxPicDraw(); return; } hxPicDraw(); }, 28); }
+function nbLcXY(i, sd) { var r = i >> 3, f = i & 7; if (sd == "b") { r = 7 - r; f = 7 - f; } return [24 + f * 32, 54 + r * 32]; }
+function nbLcOpen() {
+  var W = 304, H = 370; if (!nbLcOn() || !nbLcSat()) return; if (FU_UI) closeMenu();
+  hxPicOpen({ W: W, H: H, lc: 1, near: function () { return !!NB_LC && NB_LC.on && nbLcSat(); },
+    paint: function (g) {
+      var J = NB_LC, G = J && J.g, i, x, y, q, p, Z = [], c, an = CH_AN, k, me, L = [], hd; fWood(g, 0, 0, W, H, "#5b4a3d", mul(31)); if (!G) return []; me = G.P.t == G.sd && !G.end; fR(g, 14, 48, 276, 276, "rgba(10,8,6,0.45)"); fR(g, 12, 42, 280, 280, "#12203e"); fR(g, 13, 43, 278, 278, "#24407a"); fR(g, 13, 43, 278, 2, "#4a6cae"); fR(g, 13, 319, 278, 2, "#172a52"); fR(g, 22, 52, 260, 260, "#12203e"); [[16, 180], [288, 180]].forEach(function (z) { fR(g, z[0] - 2, z[1] - 7, 4, 14, "#c8ccd4"); fR(g, z[0] - 2, z[1] - 7, 4, 2, "#ffffff"); });
+      if (G.sel >= 0) L = chLg(G.P).filter(function (m) { return m[0] == G.sel; }); var ck = chChk(G.P, G.P.t == "w") ? chKs(G.P.b, G.P.t == "w") : -1;
+      for (i = 0; i < 64; i++) { q = nbLcXY(i, G.sd); x = q[0]; y = q[1]; k = (i % 8 + (i >> 3)) % 2; fR(g, x, y, 32, 32, k ? "#3f62a6" : "#e8edf4"); fR(g, x, y, 32, 1, k ? "#5478ba" : "#fbfdff"); fR(g, x, y + 31, 32, 1, k ? "#31508c" : "#cdd6e2"); if (G.lm && (G.lm[0] == i || G.lm[1] == i)) fR(g, x, y, 32, 32, "rgba(240,190,60,0.32)"); if (i == ck) fR(g, x, y, 32, 32, "rgba(220,40,40,0.45)"); if (i == G.sel) { fR(g, x, y, 32, 3, "#f0c040"); fR(g, x, y + 29, 32, 3, "#f0c040"); fR(g, x, y, 3, 32, "#f0c040"); fR(g, x + 29, y, 3, 32, "#f0c040"); } Z.push([x, y, 32, 32, "s" + i]); }
+      fR(g, 24, 181, 256, 1, "#12203e"); L.forEach(function (m) { q = nbLcXY(m[1], G.sd); if (G.P.b[m[1]] == "." && m[1] != G.P.e) { fEl(g, q[0] + 16, q[1] + 16, 5, 5, "rgba(20,40,20,0.35)"); fEl(g, q[0] + 16, q[1] + 15, 5, 5, "#58b868"); } else [[0, 0], [24, 0], [0, 24], [24, 24]].forEach(function (z) { fR(g, q[0] + z[0], q[1] + z[1], 8, 8, "rgba(88,184,104,0.85)"); }); });
+      var ord = []; for (i = 0; i < 64; i++) ord.push(i); if (G.sd == "b") ord.reverse(); ord.forEach(function (i) { p = G.P.b[i]; if (p == ".") return; if (an && an.m[1] == i) return; q = nbLcXY(i, G.sd); chPc(g, i == G.bt ? "B0" : p, q[0] + 4, q[1] + 1 - (i == G.sel ? 3 : 0), 2); });
+      if (an) { var A = nbLcXY(an.m[0], G.sd), B = nbLcXY(an.m[1], G.sd), t = Math.min(1, (performance.now() - an.t) / 330); t = t * t * (3 - 2 * t); if (an.cap != "." && t < 0.8) chPc(g, an.cap, B[0] + 4, B[1] + 1, 2); chPc(g, an.bt ? "B0" : G.P.b[an.m[1]], Math.round(A[0] + (B[0] - A[0]) * t) + 4, Math.round(A[1] + (B[1] - A[1]) * t - Math.sin(t * 3.14) * 7) + 1, 2); }
+      [["L", 8], ["S", 334]].forEach(function (z) { var w = (z[0] == "S") == (G.sd == "w") ? "w" : "b", C = G.cp[w].slice().sort(function (a, b) { return (CH_V[(b == "0" ? "n" : b).toLowerCase()] || 0) - (CH_V[(a == "0" ? "n" : a).toLowerCase()] || 0); }), st = Math.min(17, 250 / Math.max(1, C.length)); C.forEach(function (p, i) { chPc(g, p == "0" ? "B0" : p, 24 + Math.round(i * st), z[1], 2); }); }); // ما أُخذ يصطف على اللوح بجانب آخذه
+      if (G.pr) { fR(g, 60, 148, 184, 66, "#12203e"); fR(g, 62, 150, 180, 62, "#d8b070"); fR(g, 62, 150, 180, 2, "#f4d89c"); ["q", "r", "b", "n"].forEach(function (u, i) { fR(g, 70 + i * 43, 158, 36, 44, "#8a6236"); fR(g, 70 + i * 43, 158, 36, 2, "#6a4824"); chPc(g, G.sd == "w" ? u.toUpperCase() : u, 76 + i * 43, 164, 2); Z.unshift([68 + i * 43, 154, 42, 54, "P" + u]); }); } return Z;
+    },
+    text: function () { var J = NB_LC, G = J && J.g; if (!G) return ""; if (G.end) return { mate: "كش مات.", stale: "لا نقلة لأحد: تعادل.", rep: "تكرر الوضع ثلاث مرات: تعادل.", fifty: "خمسون نقلة بلا أخذ: تعادل.", thin: "لا تكفي القطع للإماتة: تعادل.", agr: "تعادل بالاتفاق.", res: "الملك مائل على جنبه." }[G.end]; if (G.pr) return "وصل الجندي إلى آخر الرقعة. المس القطعة التي تأخذ مكانه."; if (G.P.t != G.sd) return "لوكا ينظر إلى الرقعة، وأصابعه تعزف على ركبته."; if (chChk(G.P, G.P.t == "w")) return "ملكك مهدد. لا نقلة إلا التي تنقذه."; return G.sel >= 0 ? "المس خانة خضراء لتضع القطعة فيها." : "دورك. المس قطعة من قطعك."; },
+    tap: function (h) { nbLcTap(h); } });
+}
+function nbLcTap(h) {
+  var J = NB_LC, G = J && J.g, i, L, M; if (!G || G.end || G.P.t != G.sd || CH_AN) return; if (h.charAt(0) == "P") { if (!G.pr) return; koDo(0, function () { nbLcPlay([G.pr[0], G.pr[1], h.charAt(1)], 1); }); return; } if (G.pr) { G.pr = null; G.sel = -1; return; } i = +h.slice(1); L = chLg(G.P);
+  if (G.sel >= 0) { M = L.filter(function (m) { return m[0] == G.sel && m[1] == i; }); if (M.length) { if (M.length > 1) { G.pr = [G.sel, i]; return; } koDo(0, function () { nbLcPlay(M[0], 1); }); return; } }
+  if (G.P.b[i] != "." && chW(G.P.b[i]) == (G.sd == "w")) { if (!L.some(function (m) { return m[0] == i; })) { log("هذه القطعة لا تستطيع أن تتحرك الآن."); G.sel = -1; return; } G.sel = G.sel == i ? -1 : i; J.mt = absMin(); fuSnd("click"); } else G.sel = -1;
+}
+nvTalkOpen = (function (p) { return function () { if (HXP && HXP.o.lc) { hxPicClose(); if (NB_LC) NB_LC.rt = 1; } return p.apply(this, arguments); }; })(nvTalkOpen); // الكلام فوق الرقعة، ثم تعود العين إليها
+function nbLcSitP() { var T = nbLcW("P"); plStandQuiet(); player.path = null; player.x = T.x; player.y = T.y; player.floor = 1; player.pose = "sitf"; player.ft = 0; player.dir = "E"; plActT = 0; plHudT = 0; fuSnd("cloth"); }
+plActions = (function (prev) { return function () {
+  var a = prev.apply(this, arguments), o; if (!NB_LC || !NB_LC.pd || !koIn()) return a; o = nbLcW("b"); if (Math.hypot(player.x - o.x, player.y - o.y) > 16) return a;
+  if (!nbLcSat()) a.unshift(["اجلس أمام الرقعة", nbLcSitP, false, null]); else { if (NB_LC.on && !(HXP && HXP.o.lc)) a.unshift(["انحنِ فوق الرقعة", function () { nbLcOpen(); }, false, null]); a.push(["قم عن الأرض", function () { plStandQuiet(); plActT = 0; plHudT = 0; }, false, null]); } return a;
+}; })(plActions);
+plPick = (function (prev) { return function (o) { if (o && o.it && o.it.id == NB_LB && NB_LC) { if (nbLcSat()) nbLcOpen(); else if (Math.hypot(player.x - o.x, player.y - o.y) < 16) nbLcSitP(); else log("الرقعة مفتوحة على الأرض. اقترب واجلس أمامها."); return; } return prev.apply(this, arguments); }; })(plPick);
+nbOwn = (function (p) { return function (id) { return id == NB_LB && NB_LC ? "" : p.apply(this, arguments); }; })(nbOwn); // الرقعة المفتوحة ليست غرضًا ضائعًا
+nbSay = (function (p) { return function (k, key) { if (key == "ck2" && k == "L" && NB_LC) { var t = "ألعب ضد نفسي يا أبي. وأنا أخسر."; kvSay("L", t, 300); return t; } return p.apply(this, arguments); }; })(nbSay);
+NB_TK.push(function () { // بعد فتح لعبة محفوظة: لا دور حيّ، فالرقعة تُطوى وتعود
+  var s = FUST[NB_LB]; if (NB_LC && NB_J.L !== NB_LC) { NB_LC = null; } if (!NB_LC && s && s.op) { if (hmWhere(NB_LB) == "hand") { s.op = 0; delete s.lb; FUICO2 = {}; } else nbLcHome(); }
+});
+
+// ------------------------- 5) كل كلام عنها في Talk -------------------------
+function nbLcAsk() { // يسأل عن اللون، أو يكمل الدور المكتوب
+  var S = nbLcS(), L = []; if (nbLkSt() || nbA("L") > 48) { nbSay("L", "lcNo"); return; } if (S.sv) { L.push(["نكمل الدور الذي توقفنا عنده.", function () { nbLcGo(S.sv.sd, S.sv); }]); }
+  L.push(["أنا الأبيض.", function () { S.sv = null; nbLcGo("w"); }], ["أنت الأبيض.", function () { S.sv = null; nbLcGo("b"); }]); kvAsk("L", S.sv ? "عندي دورنا الأخير مكتوبًا في الكراسة. نكمله، أم نبدأ من جديد؟" : S.n ? "بيننا " + S.w + " لك، و" + S.l + " لي" + (S.d ? "، و" + S.d + " بلا قتيل" : "") + ". أي لون تريد؟" : "تعرف كيف تنقل الزر؟ أي لون تريد؟", L, 5);
+}
+KV_OPT.chL = { s: "هل نلعب الشطرنج؟", a: function () { nbLcAsk(); } };
+KV_OPT.chRes = { s: "أستسلم. أحسنت.", a: function () { if (nbLcOn()) { NB_LC.g.end = "res"; } } };
+KV_OPT.chDraw = { s: "هل نتعادل؟", a: function () { var J = NB_LC, v; if (!nbLcOn()) return; v = chEv(J.g.P) * (J.g.P.t == J.g.sd ? -1 : 1); if (J.g.n > 16 && v < 140) J.g.end = "agr"; else nbLcSay("lcDn", 0, 300); } };
+KV_OPT.chUn = { s: "هل تسمح لي أن أعيد نقلتي؟", a: function () { var J = NB_LC, u = nbLcOn() && J.g.un; if (!u) return; if (J.ux && absMin() - J.ux < 40) { nbLcSay("lcUx", 0, 300); return; } J.ux = absMin(); Object.assign(J.g, JSON.parse(JSON.stringify(u)), { sel: -1, pr: null, un: null, end: "" }); J.nx = 0; J.mv = null; nbLcShow(J.g); nbLcSay("lcUn", 0, 300); if (HXP && HXP.o.lc) hxPicDraw(); } };
+KV_OPT.chTip = { s: "بماذا تنصحني؟", a: function () { var J = NB_LC, m, n; if (!nbLcOn() || J.g.P.t != J.g.sd) return; m = chBest(J.g.P, 2, J.g.H); n = { p: "الجندي", n: "الحصان", b: "الفيل", r: "القلعة", q: "الوزير", k: "الملك" }[J.g.P.b[m[1][0]].toLowerCase()]; nbRel("L", 1, 1, 0, -1); kvSay("L", "تطلب النصيحة من خصمك؟ … " + n + ". ولن أقول إلى أين. لستُ قديسًا.", 400); } };
+KV_OPT.chLat = { s: "هل نكمل الدور في وقت آخر؟", a: function () { var J = NB_LC; if (!nbLcOn()) return; kvSay("L", J.g.n > 1 ? "حسنًا. سأكتب الوضع في الكراسة، حتى لا يغيّره الليل." : "حسنًا. الجيشان يستريحان.", 300); J.i = J.st.length - 6; J.t0 = null; } };
+KV_SUG.unshift(function (K, add) { if (K.indexOf("L") < 0 || KV_TO && KV_TO != "L") return; if (nbLcOn() && NB_LC.on) { if (NB_LC.g.P.t == NB_LC.g.sd) add("chTip", "L"); if (NB_LC.g.un) add("chUn", "L"); add("chDraw", "L"); add("chRes", "L"); add("chLat", "L"); return; } if (nbLcCan() && !nbLkSt()) add("chL", "L"); });
+NB_SLN.forEach(function (q, i) { if (/شطرنج/.test(q.t)) NB_SLN[i] = { t: "عندي رقعة سفر فوق الخزانة. ضاع حصانها، ومكانه زرّ معطف. هل نلعب؟", when: nbLcCan, L: function () { return [["نعم. أنا الأبيض.", function () { nbLcGo("w"); }], ["نعم. أنت الأبيض.", function () { nbLcGo("b"); }], ["أفضّل أن نتكلم.", function () { nbRel("L", 2, 3, 0, -2); kvSay("L", "وأنا. الشطرنج عذر فقط."); }]]; } }; });
+NB_TK.push(function (m, skip) { // يعرضها من نفسه حين يكون ستيفن في غرفته
+  var S, now = absMin(), t = koT(); if (skip || nbAskOn() || NB_SP || NB_ESC || nbLkSt() || nbSlp() || player.asleep || t > 1290 || t < 560 || !nbLcCan()) return; S = nbLcS(); if (now - (S.as || -9999) < 1100 || now - S.t < 900 || kvRel("L") < 48 || nbA("L") > 30) return; if (!nbSees("L", player)) { return; } S.rm = S.rm || now; if (now - S.rm < 9) return; if (now - S.rm > 60) { S.rm = 0; return; } S.as = Math.round(now); S.rm = 0;
+  kvAsk("L", S.sv ? "دورنا لم ينتهِ. جيشك ينتظر في كراستي. هل نكمله؟" : "فوق الخزانة رقعة شطرنج، وأنا لم أغلب أحدًا منذ شهر. هل نلعب؟", [["نعم، أحضرها.", function () { nbLcAsk(); }], ["ليس الآن.", function () { kvSay("L", "حسنًا. الزر صبور."); }]], 8);
+});
+// ------------------------- 6) ما كان يُقال ولا يُفعل -------------------------
+var NB_HUM = [[0, 2], [2, 1], [3, 1], [7, 2], [5, 1], [3, 1], [2, 2], [-2, 1], [0, 3]], NB_EAR = 0, NB_EART = 0;
+function nbHum(who, base) { // دندنة مسموعة: صوت فتى خافت يرتعش آخره، وتخفت بالبعد والجدار
+  if (!SND.ctx || !SND.on || !kvE(who)) return; var c = nvClarity(player, kvE(who), 0), t = SND.ctx.currentTime + 0.25; if (c < 0.05) return; NB_HUM.forEach(function (n) { var f = (base || 196) * Math.pow(2, n[0] / 12), d = n[1] * 0.34; try { sTone(t, d * 0.96, f * 0.985, f, 0.05 * c, "triangle", 0.06); sTone(t, d * 0.9, f * 2, f * 2.01, 0.012 * c, "sine", 0.08); } catch (e) {} t += d; });
+}
+function nbEarOn() { var e = kvE("L"); koLsOn(e); NB_EAR = absMin() + 6; NB_EART = 0; kvRel("L", 1); log("أدار لوكا إحدى السماعتين نحو ستيفن. الصوت خافت حتى لا يخرج من تحت الغطاء."); }
+function nbEarOff(t) { if (!NB_EAR) return; NB_EAR = 0; koLsOff(kvE("L")); if (t) log(t); }
+update = (function (prev) { return function (dt) { prev(dt); if (!NB_EAR || frozen || paused || !KO_READY || !player) return; koDo(0, function () {
+  var e = kvE("L"), near = koRmL(player) == "ndCeil" && Math.hypot(player.x - e.x, player.y - e.y) < 34; if (!nbSlp() || e.asleep || player.asleep || !koCdS().play || absMin() > NB_EAR) { nbEarOff(near ? "انتهى المقطع. لفّ لوكا السلك حول إصبعه وأعاد المشغّل إلى رفّه." : ""); return; } if (!near) { nbEarOff("ابتعد ستيفن فانسلّت السماعة وسكت اللحن في أذنه."); return; } NB_EART -= dt; if (NB_EART <= 0) { NB_EART = 0.25; koCdBeat(); } }); }; })(update);
+NB_SLN.forEach(function (q, i) { if (/السماعة إلى نصفين/.test(q.t)) NB_SLN[i] = { t: "اقترب، سلك السماعات قصير. المقطع الثالث. اسمع كيف يدخل الكمان متأخرًا، مثلي.", when: koLsOk, go: nbEarOn }; });
+function nbHalf(it) { PS.hunger = pClamp(PS.hunger + (/choc|cake/.test(it) ? 3 : 1.2)); fuSnd("paper"); FUICO2 = {}; plHudT = 0; log(it == "ig_hcandy" ? "كسر لوكا الحلوى بأسنانه نصفين، وأعطى ستيفن النصف الأكبر. ليمون، ثم سكّر." : "قسمها لوكا نصفين، وأعطى ستيفن النصف الأكبر، فأكله ستيفن."); }
+// @@V122_END`;
 
 const PAGE_CSS = `#joy{position:fixed;left:18px;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);width:104px;height:104px;border-radius:50%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.3);z-index:15;touch-action:none}
 #knob{position:absolute;left:32px;top:32px;width:40px;height:40px;border-radius:50%;background:rgba(169,214,180,.85);pointer-events:none}

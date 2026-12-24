@@ -49039,7 +49039,7 @@ function rzSlotDraw(g, o, i, X, Y) { // X وY: منتصف قاعدة الخان�
     if (am) { rzPut(g, i, rzAmber(), X - 19, Y - 47); sjTag(g, X, Y - 13, rzPrice("b", s.k)); return; } rzPut(g, i, rzBucket(), X - 25, Y - 37); rzChalk(g, X, Y - 27, rzPrice("b", s.k), s.k + s.v); return;
   }
   if (s.t == "q") { fEl(g, X, Y - 26, 18, 4, "#14161a"); if (n) { im = rzBqIm(RZ_BQS[s.k].f, f); rzPut(g, i, im, X - 32, Y - 8 - im.height); } if (!RZ_IC.bk2) { RZ_IC.bk2 = mk(40, 30); RZ_IC.bk2.getContext("2d").drawImage(rzBucket(), 0, 0, 50, 38, 0, 0, 40, 30); } rzPut(g, i, RZ_IC.bk2, X - 20, Y - 29); sjTag(g, X, Y - 18, rzPrice("q", s.k)); return; }
-  if (s.t == "t" && s.k != "soil" && s.k != "acid" && s.k != "fert" && /^(trow|fork|prun|glov)$/.test(s.k)) for (j = 0; j < s.n; j++) if (s.k != "glov" || !j) rzHook(g, X + (j - (s.n - 1) / 2) * s.dx, Y - (s.k == "glov" ? 30 : 37));
+  if (s.t == "t" && !s.nh && /^(trow|fork|prun|glov)$/.test(s.k)) for (j = 0; j < s.n; j++) if (s.k != "glov" || !j) rzHook(g, X + (j - (s.n - 1) / 2) * s.dx, Y - (s.k == "glov" ? 30 : 37));
   if (!n) return;
   if (s.t == "h") { im = rzBunch(s.k, 0); rzPut(g, i, im, X - 29, Y); return; }
   if (s.t == "d") { im = rzBunch(s.k, 1); rzPut(g, i, im, X - 29, Y - 9 - im.height); return; }
@@ -49621,7 +49621,7 @@ RZ_BRD.art = function (g, K, T) {
 RZ_BRD.tap = function () { var k = rzDeal(); return "عرض اليوم: " + RZ_SP[k].c[0].p + " بـ" + prFmt(rzPrice("b", k)) + " للساق بدل " + prFmt(RZ_SP[k].price) + ". وزهور " + RZ_SEA[season] + ": " + RZ_SSN[season].map(function (z) { return RZ_SP[z].c[0].p.split(" ")[0]; }).join(" و") + "."; };
 // ------------------------- 25) صناديق متراصة في الركن: أصص احتياطية تُباع -------------------------
 var RZ_CRS = rzAdd("rz_cr", "cr", "صناديق الأصص الاحتياطية", 160.4, 27.6, 9.2, 8.6, 4.2, 9);
-[["potl", 3, 2.35, 0.2, -3], ["potm", 4, 6.85, 0.2, -4], ["pots", 6, 2.35, 8, -4], ["trow", 3, 6.85, 8, 0]].forEach(function (q) { RZ_CRS.sl.push({ t: "t", k: q[0], v: 0, x: q[2], sy: q[3], n: q[1], dx: q[0] == "trow" ? 8 : 0, dy: q[4] }); });
+[["potl", 3, 2.35, 0.2, -3], ["potm", 4, 6.85, 0.2, -4], ["pots", 6, 2.35, 8, -4], ["trow", 3, 6.85, 8, 0]].forEach(function (q) { RZ_CRS.sl.push({ t: "t", k: q[0], v: 0, x: q[2], sy: q[3], n: q[1], dx: q[0] == "trow" ? 8 : 0, dy: q[4], nh: 1 }); });
 RZ_CRS.base = function (R, wood, w, d, H) { wood(0.1, -H, w - 0.2, 4.4, "#54361c"); R(0.1, -H, w - 0.2, 0.3, "#c89458"); wood(0.1, 0.2, w - 0.2, 4.2, "#7a5028"); wood(0.1, 4.2, w - 0.2, 4.4, "#54361c"); R(w / 2 - 0.15, -H, 0.3, d + H, "#3a220f"); };
 RZ_CRS.art = function (g, K, T) { RZ_CRS.sl.forEach(function (s, i) { var x = Math.round((s.x - 2.2 + RZ_PX) * K), y = Math.round((s.sy + 0.6 + T) * K) - 25; rzPut(g, i, rzCrateF(39, i), x, y); if (i < 2) fR(g, x, y + 25, 39, 8, "rgba(20,10,4,0.45)"); sjTag(g, x + 19, y + 15, rzPrice("t", s.k)); }); };
 // ------------------------- 26) المدخل: سجادة تمسح النعل، وممر إلى طاولة الحساب، وآثار الطين والمطر -------------------------

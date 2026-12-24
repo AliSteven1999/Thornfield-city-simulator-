@@ -48529,7 +48529,12 @@ function wrStep(dm) {
   var heating = live && wrHeat(); if (heating !== !!w.on) { w.on = heating ? 1 : 0; HX.dirty = 1; }
   if (heating) w.T = Math.min(w.tset, w.T + dm * 2000 * 60 / (80 * 4186)); else w.T -= (w.T - 18) * Math.min(1, dm / 2400);
 }
-elTankTick = (function (prev) { return function (dm) { prev(dm); if (dm > 0) wrStep(Math.min(dm, 720)); }; })(elTankTick);
+// ساعة هذا البيت مستقلة: تمضي مع ساعة العالم مرة واحدة، أينما كان ستيفن
+var WR_T = -1;
+hxTick = (function (prev) { return function () {
+  var now = absMin(), dm = WR_T < 0 || now < WR_T ? 0 : Math.min(1440, now - WR_T); WR_T = now; prev.apply(this, arguments);
+  for (var d = dm; d > 0; d -= 2) { wrStep(Math.min(2, d)); wrSnow(Math.min(2, d)); }
+}; })(hxTick);
 function wrShare(f) { // يرسم ويقرأ بأدوات خزان كوفاك نفسها على حالة هذا البيت
   return koDo(0, function () { var a = KO_ALT.wt, m = KO_WM, fl = kwFlow, pw = kwPow, rn = kwRun; KO_ALT.wt = WRW; KO_WM = WRW.m3; kwFlow = wrFlow; kwPow = wrPow; kwRun = wrRun; try { return f(); } finally { KO_ALT.wt = a; KO_WM = m; kwFlow = fl; kwPow = pw; kwRun = rn; } });
 }
@@ -48577,7 +48582,7 @@ propBlock = (function (prev) { return function (x, y) { var r = prev(x, y), b = 
 // ------------------------- 3) الصحن -------------------------
 FUS.wr_daz = 3; FUS.wr_dsn = 0;
 function wrSig() { var a = FUS.wr_daz; return Math.max(0, Math.min(100, Math.round(96 - FUS.wr_dsn * 120 - wxIs("thunder") * 55 - wxIs("blizzard") * 70 - wxIs("hail") * 35 - wxIs("gale") * 12 - wxIs("drizzle") * 8 - wxIs("snow") * 22 - (a % 2 ? 14 : 0)))); }
-elTankTick = (function (prev) { return function (dm) { prev(dm); var s = wxIs("snow") + wxIs("blizzard") * 1.8, T = wrOut(); if (s > 0.2 && T < 3) FUS.wr_dsn = Math.min(1, FUS.wr_dsn + s * dm / 260); else if (T > -1) FUS.wr_dsn = Math.max(0, FUS.wr_dsn - dm / 300); }; })(elTankTick);
+function wrSnow(dm) { var s = wxIs("snow") + wxIs("blizzard") * 1.8, T = wrOut(); if (s > 0.2 && T < 3) FUS.wr_dsn = Math.min(1, FUS.wr_dsn + s * dm / 260); else if (T > -1) FUS.wr_dsn = Math.max(0, FUS.wr_dsn - dm / 300); }
 function wrDishTurn(d) { FUS.wr_daz = (FUS.wr_daz + d + 8) % 8; plAdvance(0.4); fuSnd("click"); var fell = FUS.wr_dsn > 0.12; if (fell) FUS.wr_dsn = Math.max(0, FUS.wr_dsn - 0.4); log((fell ? "اهتزّت السارية فسقط الثلج عن الصحن. " : "") + "أدار ستيفن ذراع السارية، فصار الصحن نحو " + KD_AZN[FUS.wr_daz] + "."); }
 var WR_COAX = fuAdd({ id: "wr_coax", kind: "wrcoax", n: "وصلة سلك الصحن", b: "g2", f: 1, x: 156, y: 62, w: 4, d: 4, H: 0, wall: "N", sy: 70.1, wr: 1, near: [150, 70, 16, 10] });
 var WR_TAPO = fuAdd({ id: "wr_tap", kind: "wrtap", n: "حنفية المحل (بارد وحار)", b: "g2", f: 0, x: 160.5, y: 1, w: 9, d: 9, H: 0, wall: "N", sy: 10.1, wr: 1, near: [155, 10, 16, 12] });
@@ -48647,7 +48652,7 @@ plActions = (function (prev) { return function () {
 // ------------------------- 5) الحفظ -------------------------
 var WRW0 = JSON.stringify(WRW);
 fuSave = (function (prev) { return function () { var s = prev.apply(this, arguments); s.g2 = { w: WRW, kwh: HX.svc.g2.kWh, az: FUS.wr_daz, sn: FUS.wr_dsn, lt: WR_RM.map(function (q) { return FUS[q[0]] ? 1 : 0; }).join("") }; return s; }; })(fuSave);
-fuLoad = (function (prev) { return function (d) { prev.apply(this, arguments); if (!d) return; var z = d.g2 || {}; WRW = Object.assign(JSON.parse(WRW0), z.w || {}); HX.svc.g2.kWh = z.kwh || 0; FUS.wr_daz = z.az == null ? 3 : z.az; FUS.wr_dsn = z.sn || 0; WR_RM.forEach(function (q, i) { FUS[q[0]] = z.lt && z.lt.charAt(i) == "1" ? 1 : 0; }); HX.dirty = 1; }; })(fuLoad);
+fuLoad = (function (prev) { return function (d) { prev.apply(this, arguments); if (!d) return; var z = d.g2 || {}; WRW = Object.assign(JSON.parse(WRW0), z.w || {}); HX.svc.g2.kWh = z.kwh || 0; FUS.wr_daz = z.az == null ? 3 : z.az; FUS.wr_dsn = z.sn || 0; WR_T = -1; WR_RM.forEach(function (q, i) { FUS[q[0]] = z.lt && z.lt.charAt(i) == "1" ? 1 : 0; }); HX.dirty = 1; }; })(fuLoad);
 hxSolve(0);
 // @@V128_END`;
 

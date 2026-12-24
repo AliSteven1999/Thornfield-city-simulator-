@@ -520,7 +520,7 @@ var KL = {
   bro: "غرفة ستيفن وأمير", parents: "غرفة الوالدين", nadine: "غرفة نادين", kparents: "غرفة ديميتري وإيلينا", luka: "غرفة لوكا",
   kj: "غرفة كيفن وجون", ruth: "غرفة روث", elias: "غرفة إلياس", wren: "غرفة ورين", kemi: "غرفة كيمي", maeve: "غرفة ميف",
   ray: "غرفة راي", billie: "غرفة بيلي", gabe: "غرفة غابي", ryo: "غرفة ريو", aiko: "غرفة أيكو", rosalind: "غرفة روزاليند",
-  pip: "غرفة بيب", samira: "غرفة سميرة", yusuf: "غرفة يوسف", ingrid: "غرفة د. إنغريد", bao: "غرفة باو", anselm: "غرفة أنسلم",
+  pip: "غرفة بيب", wr_shop: "محل ورد الرصيف", wr_work: "غرفة التنسيق", wr_hall: "مدخل البيت", wr_seed: "مخزن البذور", wr_kit: "المطبخ", wr_dry: "غرفة تجفيف الأزهار", wr_liv: "غرفة المعيشة", wr_bath: "الحمام", samira: "غرفة سميرة", yusuf: "غرفة يوسف", ingrid: "غرفة د. إنغريد", bao: "غرفة باو", anselm: "غرفة أنسلم",
   helga: "غرفة هيلغا", dez: "غرفة ديز", leia: "غرفة ليا", julian: "غرفة جوليان", hanna: "غرفة هانا", vic: "غرفة فيك",
   lola: "الغرفة الحمراء (لولا)", keeper: "غرفة المراقب", pearl: "غرفة بيرل", odette: "غرفة أوديت", kit: "كوخ كيت",
   principal: "مكتب المدير", teachers: "غرفة المعلمين", dot: "غرفة دوت", sut: "غرفة برنارد", bed: "غرفة نوم", store: "المتجر", pubbath: "الحمام العام", fambath: "حمام العائلة"
@@ -532,7 +532,7 @@ var BD = [
     st: { wc: "#a8503a", wp: "b", rc: "#6e4b3a", tc: "#efe6d2", dc: "#2f6b45", aw: ["#3d8a55", "#efe6d2"], sg: ["سلة الجيران", "#2f7d4a", "#f4f1e8"], ch: 1, shop: 1 },
     yd: [["crates", 4, 1], ["crates", 7, 1], ["bench", -4, 1]],
     inf: ["متجر بقالة من طابقين [غ1]", "مفتوح 08:00 – 21:00 يوميًا", "شارع الخبز — الجانب الغربي، أول مبنى من الشمال", "نافذة زجاجية بملصقات عروض، لافتة خضراء حرف السين فيها مكسور، صناديق خضار أمام الباب."] },
-  { id: "g2", n: "محل الزهور «ورد الرصيف»", k: "shop", c: 64, r: 27, w: 14, h: 10, fl: 2, tp: "shop2", dr: 0.3, dw: 2,
+  { id: "g2", n: "محل الزهور «ورد الرصيف»", k: "shop", c: 64, r: 27, w: 14, h: 10, fl: 2, tp: null, cm: "g2", dr: 0.3, dw: 2,
     st: { wc: "#7fb8d8", wp: "s", rc: "#8a6a52", tc: "#f4f0e6", dc: "#4f8aa0", sg: ["ورد الرصيف", "#f4f0e6", "#3d7a58"], fl: 1, shop: 1 },
     yd: [["flowers", 4, 1], ["flowers", 7, 1], ["flowers", -4, 1]],
     inf: ["محل زهور [غ2]", "يفتح للزبائن 09:00 ويغلق 18:00", "شارع الخبز — الجانب الغربي", "خشب أزرق سماوي متقشر وسلال زهور معلقة، لافتة «لأن الورد حق للجميع»."] },
@@ -663,9 +663,6 @@ var TP = {
   g1: { W: 22, H: 20, dx: 13, dw: 2, ext: [[0, 16]], f: [
     VV(6, HH(12, "storage", "stairs"), "shop"),
     VV(6, HH(8, "kitchen", HH(3, "bath", "stairs")), HH(9, VV(6, "bed:kparents", "bed:luka"), HH(2, "corridor", "living"))) ] },
-  g2: { W: 20, H: 18, dx: 9, dw: 2, f: [
-    VV(5, HH(10, "storage", "stairs"), "shop"),
-    VV(5, HH(10, HH(3, "bath", "corridor"), "stairs"), HH(7, VV(6, "bed:rosalind", "bed:pip"), "corridor")) ] },
   g4: { W: 22, H: 20, dx: 12, dw: 2, f: [
     VV(6, HH(12, "kitchen", "stairs"), HH(4, "storage", "cafe")),
     VV(6, HH(12, "bath", "stairs"), HH(9, VV(6, "bed:samira", "bed:yusuf"), "living")) ] },
@@ -928,6 +925,18 @@ function shapeRects(rows) {
 }
 // بيت نجيم: مخطط مرسوم يدويًا (من رسم ستيفن). w = نافذة، S = درج، D = الباب الرئيسي
 var CM = {
+  // محل الزهور «ورد الرصيف» (مخطط مرسوم يدويًا): أرضي: المحل وغرفة التنسيق ومدخل البيت بدرجه اللولبي ومخزن البذور. الأول: المطبخ وغرفة التجفيف والمعيشة وغرفتا بيب وروزاليند والحمام. الباب الرئيسي شرقًا كما كان.
+  g2: {
+    f: [
+      ["#wwwww##www##www##", "#.....#..........#", "#.....#..........#", "#.....d..........w", "#.....#..........w", "#.....#..........w", "#######..........w", "#.SS..#..........#", "#SSSS.#..........#", "#SSSS.d..........D", "w.SS..d..........D", "w.....#..........#", "#.....#..........#", "########.........w", "#......#.........w", "w......#.........w", "w......d.........w", "#......#.........#", "#......#.........#", "#####ww#######ww##"],
+      ["##www###www##www##", "#.....#..........#", "w.....#..........w", "w.....d..........w", "#.....#..........#", "#.....#..........#", "########dd########", "#.SS.............#", "#SSSS............#", "wSSSS............w", "w.SS.............w", "#................w", "#................#", "###d####d####d####", "#.....#....#.....#", "w.....#....#.....w", "w.....#....#.....w", "#.....#....#.....#", "#.....#....#.....#", "##ww##########ww##"]
+    ],
+    leaves: [
+      [{ x: 7, y: 1, w: 10, h: 12, t: "shop", k: "wr_shop" }, { x: 8, y: 13, w: 9, h: 6, t: "shop", k: "wr_shop", nl: 1 }, { x: 1, y: 1, w: 5, h: 5, t: "storage", k: "wr_work" }, { x: 1, y: 7, w: 5, h: 6, t: "corridor", k: "wr_hall" }, { x: 1, y: 14, w: 6, h: 5, t: "storage", k: "wr_seed" }],
+      [{ x: 7, y: 1, w: 10, h: 5, t: "kitchen", k: "wr_kit" }, { x: 1, y: 1, w: 5, h: 5, t: "storage", k: "wr_dry" }, { x: 1, y: 7, w: 16, h: 6, t: "living", k: "wr_liv" }, { x: 1, y: 14, w: 5, h: 5, t: "bed", k: "pip" }, { x: 7, y: 14, w: 4, h: 5, t: "bath", k: "wr_bath" }, { x: 12, y: 14, w: 5, h: 5, t: "bed", k: "rosalind" }]
+    ],
+    main: [[17, 9], [17, 10]]
+  },
   s4: {
     f: [
       ["       #########", "       #.......#", "       #.......#", "       #.......#", "       w.......#", "       w.......#", "       w.......#", "       #.......#", "       #.......#",
@@ -6404,13 +6413,15 @@ function placePeople(saved) {
   if (saved && saved.v >= 3 && saved.p && saved.p.length == ents.length) {
     var g1b = BID.g1; // حفظ قبل v104: مخطط بيت كوفاك تغيّر، فيعود أهله إلى غرفهم، ومن كان فيه غيرهم يقف في الممر
     if (!(saved.mp >= 2)) saved.p.forEach(function (s, i) { if (s[0] == 1 && bAt(s[1], s[2]) === g1b) saved.p[i] = ents[i].home === g1b ? [ents[i].floor, ents[i].x, ents[i].y] : [1, g1b.x + 95, g1b.y + 155]; });
+    var g2b = BID.g2; // حفظ قبل v127: مخطط محل الزهور تغيّر، فيعود أهله إلى غرفهم، ومن كان فيه غيرهم يقف في المحل
+    if (!(saved.mp >= 3)) saved.p.forEach(function (s, i) { if (bAt(s[1], s[2]) === g2b) saved.p[i] = ents[i].home === g2b ? [ents[i].floor, ents[i].x, ents[i].y] : [0, g2b.x + 125, g2b.y + 95]; });
     saved.p.forEach(function (s, i) { if (spotOK({ x: s[1], y: s[2], floor: s[0] })) { ents[i].floor = s[0]; ents[i].x = s[1]; ents[i].y = s[2]; } });
   }
 }
 
 // ---------- الحفظ ----------
 function saveState() {
-  var st = { v: 4, mp: 2, t: clockMin, d: dayN, w: WKOFF, z: zoom, cx: cam.x, cy: cam.y, p: ents.map(function (e) { return [e.floor, Math.round(e.x * 10) / 10, Math.round(e.y * 10) / 10]; }) };
+  var st = { v: 4, mp: 3, t: clockMin, d: dayN, w: WKOFF, z: zoom, cx: cam.x, cy: cam.y, p: ents.map(function (e) { return [e.floor, Math.round(e.x * 10) / 10, Math.round(e.y * 10) / 10]; }) };
   var s = JSON.stringify(st);
   try { localStorage.setItem("thornfield_save", s); } catch (e) {}
   try { window.location.href = "thornsave://" + encodeURIComponent(s); } catch (e2) {}

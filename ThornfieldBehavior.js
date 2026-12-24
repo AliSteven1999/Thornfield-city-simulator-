@@ -5957,7 +5957,7 @@ function hmLineHang(slot) {
   if (!hs2.length) { log("بيد ستيفن لازم قطعة ملابس أو منشفة عشان يعلقها."); return; }
   var hh = hs2[0], id = PS.hands[hh].id, s = fuSt(id), need = fuIK(id) == "socks" ? 1 : 2;
   if ((s.dirt || 0) > 0.45) { log(fuItName(id) + " وسخ. اغسله بالغسالة أول، الحبل للنشر بعد الغسيل."); return; }
-  var src = hmPegSources(); if (src.length < need) { log("يحتاج " + (need == 1 ? "مشبك" : "مشبكين") + " عشان يثبت القطعة. خذ كيس المشابك من فوق الغسالة."); return; }
+  var src = hmPegSources(); if (src.length < need) { log("يحتاج ستيفن إلى " + (need == 1 ? "مشبك" : "مشبكين") + " ليثبّت القطعة. خذ كيس المشابك من فوق الغسالة."); return; }
   var pegs = [];
   src.slice(0, need).forEach(function (q) {
     if (q[0] == "line") { var L = FUC.line.s[1].slots, i = L.indexOf(q[1]); if (i >= 0) L.splice(i, 1); }
@@ -47590,7 +47590,7 @@ function uxFrame(page) {
   bs.forEach(function (b) { if (b.className.indexOf("cancel") >= 0 || /^(رجوع|إغلاق)$/.test(b.textContent.trim())) { b.remove(); return; } if (!b.querySelector("img,canvas")) b.textContent = uxTx(b.textContent); side.appendChild(b); });
   var rest = [].slice.call(items.childNodes).filter(function (n) { return n.nodeType == 1 && !n.contains(st) && n !== side && n.children.length; });
   items.innerHTML = ""; [st, inf, bar, side].concat(rest).forEach(function (e) { items.appendChild(e); });
-  inf.textContent = UX_MSG || note; uxSlots(bar); if (!side.children.length) side.style.display = "none";
+  inf.textContent = UX_MSG || note || uxNote(o); uxSlots(bar); if (!side.children.length) side.style.display = "none";
   var C = fuCtOf(o, FU_UI.sub); el.onclick = function (ev) { var r = el.getBoundingClientRect(); fuSceneTap(C, (ev.clientX - r.left) / r.width * el.width - UX_OFF[0], (ev.clientY - r.top) / r.height * el.height - UX_OFF[1]); };
   uxFit(el);
 }
@@ -47610,7 +47610,7 @@ function uxWorld(g, o, x0, y0, w, h, k, skip, W, H) {
   var B = uxBake(o); if (!B) return; g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false; W = W || Math.round(w * k); H = H || Math.round(h * k);
   [B.F, B.S].forEach(function (im) { if (im) g.drawImage(im, x0 * B.I, (y0 + B.T) * B.I, w * B.I, h * B.I, 0, 0, W, H); });
   var L = FU.filter(function (z) {
-    if (!z || z === o || z.b != o.b || (z.f || 0) != (o.f || 0) || !z.ko != !o.ko || !z.kb != !o.kb || z.stEdge || GW_OBJK[z.kind] || skip && skip(z)) return false;
+    if (!z || z === o || z.b != o.b || (z.f || 0) != (o.f || 0) || !z.ko != !o.ko || !z.kb != !o.kb || z.stEdge || z.kind == "ceil" || z.wall == "C" || GW_OBJK[z.kind] || skip && skip(z)) return false;
     if (uxFlat(z) && !z.wall && z.y + z.d > o.y + o.d + 0.3 && z.x < o.x + o.w && z.x + z.w > o.x) return false; // ما أمامها ويغطيها لا يُرسم
     var p = z.pad || [0, 0, 0]; return z.x + z.w + p[1] > x0 && z.x - p[0] < x0 + w && z.y + z.d + 1 > y0 && z.y - (z.H || 0) - p[2] < y0 + h;
   });
@@ -47624,9 +47624,10 @@ function uxFace(o) {
   var B = uxBake(o); if (!B || !B.S) return null; var M = B.b.maps[o.f || 0], at = function (c, r) { return M[r] ? M[r].charAt(c) || " " : " "; }, c = Math.floor((o.x + o.w / 2) / 10), r = Math.floor((o.y + o.d / 2) / 10), wall = /[#wd ]/;
   if (wall.test(at(c, r))) r = Math.floor((o.y + o.d) / 10) - 1; while (r > 0 && !wall.test(at(c, r - 1))) r--; r--; var best = null, a = c, z = c;
   while (!wall.test(at(a - 1, r + 1))) a--; while (!wall.test(at(z + 1, r + 1))) z++;
-  for (var i = a, s = -1; i <= z + 1; i++) { if (i <= z && at(i, r) == "#") { if (s < 0) s = i; } else { if (s >= 0 && (!best || i - s > best[1] - best[0])) best = [s, i]; s = -1; } }
-  if (!best) return null; var key = o.b + (o.f || 0) + ":" + r + ":" + best[0], X = UX_FC[key]; if (X && X.src === B.S) return X;
-  var x0 = best[0] * 10 + 1, w = (best[1] - best[0]) * 10 - 2, y0 = r * 10 - 1.6, h = 10, cv = mk(Math.round(w * B.I), Math.round(h * B.I)), g = cv.getContext("2d"); g.imageSmoothingEnabled = false;
+  var ox = (o.x + o.w / 2) / 10, dq = function (q) { return Math.max(0, q[0] - ox, ox - q[1]) - Math.min(3, q[1] - q[0]) * 0.7; }; // أقرب مقطع مصمت إلى القطعة نفسها، فلا يؤخذ جدار ركن آخر من الصالة المفتوحة
+  for (var i = a, s = -1; i <= z + 1; i++) { if (i <= z && at(i, r) == "#") { if (s < 0) s = i; } else { if (s >= 0) { var q = [s, i]; if (i - s > 5) { q[0] = Math.max(s, Math.min(i - 4, Math.round(ox - 2))); q[1] = q[0] + 4; } if (!best || dq(q) < dq(best)) best = q; } s = -1; } }
+  if (!best) return null; var key = o.b + (o.f || 0) + ":" + r + ":" + best.join(), X = UX_FC[key]; if (X && X.src === B.S) return X;
+  var wd = (best[1] - best[0]) * 10, mr = wd >= 20 ? 3 : 1, x0 = best[0] * 10 + mr, w = wd - mr * 2, y0 = r * 10 - 1.6, h = 10, cv = mk(Math.round(w * B.I), Math.round(h * B.I)), g = cv.getContext("2d"); g.imageSmoothingEnabled = false;
   [B.F, B.S].forEach(function (im) { if (im) g.drawImage(im, x0 * B.I, (y0 + B.T) * B.I, w * B.I, h * B.I, 0, 0, cv.width, cv.height); });
   return (UX_FC[key] = { cv: cv, I: B.I, src: B.S });
 }
@@ -47635,7 +47636,7 @@ function uxTint(cv, col) { var c = mk(cv.width, cv.height), g = c.getContext("2d
 // القطعة الطولية: جدار الغرفة وراءها، والجدار المجاور على جهته الصحيحة، والرجلان تنقطعان عند أسفل الصورة
 //   T = { cor: "L" أو "R" أو ""، cut: كم يبقى من ارتفاع الصورة الأصلية، top: ما فوقها، k: بكسل لكل وحدة، sd: عرض الجدار المجاور، x0, x1: حدّا القطعة }
 function uxBack(o, el, T) {
-  var X = uxFace(o), k = T.k, sd = T.sd || Math.round(k * 2), mg = T.mg == null ? Math.round(k * 2.4) : T.mg, top = T.top == null ? Math.round(k * 1.5) : T.top, x0 = T.x0 || 0, x1 = T.x1 || el.width, cut = Math.min(el.height, T.cut || el.height);
+  var X = T.plain ? uxPlain(uxFace(o)) : uxFace(o), k = T.k, sd = T.sd || Math.round(k * 2), mg = T.mg == null ? Math.round(k * 2.4) : T.mg, top = T.top == null ? Math.round(k * 1.5) : T.top, x0 = T.x0 || 0, x1 = T.x1 || el.width, cut = Math.min(el.height, T.cut || el.height);
   var L = T.cor == "L" ? sd : mg, R = T.cor == "R" ? sd : mg, W = L + (x1 - x0) + R, H = top + cut, cv = mk(W, H), g = cv.getContext("2d"), dx = L - x0; g.imageSmoothingEnabled = false;
   if (X) uxFill(g, X, k, 0, 0, W, H); else { g.fillStyle = kmEnvCol(o); g.fillRect(0, 0, W, H); }
   if (T.back) T.back(g, { L: L, W: W, H: H, top: top, dx: dx, k: k });
@@ -47708,6 +47709,7 @@ UXC.ndDesk = function (C, o, el) { var G = KM.ndDesk.geo(o); return uxBack(o, el
 // ------------------------- 5) مشهد حرفي: القطعة نفسها مرسومة بالعالم، ولمس أجزائها -------------------------
 //   UXL[الحاوية] = function (C, S, o) ترجع { x0, y0, w, h, k, secs, acts, draw }. المستطيلات بوحدات المبنى
 var UXL = {};
+function uxUnleg(u, x, y) { var a = u.leg.from, b = uxR(u.B, u.leg.to), r = u.q0.r; return [Math.max(r[0] + 2, Math.min(r[0] + r[2] - 2, a[0] + (x - b[0]) / b[2] * a[2])), Math.max(r[1] + 2, Math.min(r[1] + r[3] - 2, a[1] + (y - b[1]) / b[3] * a[3]))]; }
 function uxR(B, r) { return [Math.round((r[0] - B.x0) * B.k), Math.round((r[1] - B.y0) * B.k), Math.round(r[2] * B.k), Math.round(r[3] * B.k)]; }
 function uxSelf(g, o, B, alpha, a2) { // القطعة وحدها
   var t = g, old = ctx, sa = seeA, bx = fuBX(o), by = fuBY(o), c = null; if (alpha < 1) { c = mk(g.canvas.width, g.canvas.height); t = c.getContext("2d"); }
@@ -47720,19 +47722,19 @@ function uxIcons(g, C, si, R, k, up) { // أغراض قسم على أرض أو �
   uxPlace(L, R, []).forEach(function (q) { fR(g, q.x + 3, q.y + q.h - 4, q.w - 4, 6, "rgba(0,0,0,0.26)"); g.drawImage(q.ic, q.x, q.y, q.w, q.h); fuHit(q.x - 3, q.y - 3, q.w + 6, q.h + 6, { id: q.id, ids: [q.id], ct: C.id, si: si }); });
 }
 fuScene = (function (prev) { return function (C) {
-  var S = prev(C), f = C && UXL[C.id], o = f && uxObj(C); if (!f || !o) return S; var B = f(C, S, o); if (!B) return S;
-  return { W: Math.round(B.w * B.k), H: Math.round(B.h * B.k), ux: B, secs: C.s.map(function (s, si) { var q = B.secs[si], q0 = S.secs[si] || {}; return q ? { r: uxR(B, q.r), lay: q.lay || q0.lay || "free", ux: q, base: q0.base, cz: q0.cz, n: q0.n, feet: q0.feet, door: q.door } : { r: [-999, -999, 0, 0], lay: q0.lay || "free", ux: { none: 1 } }; }),
-    bg: function (g) { uxWorld(g, o, B.x0, B.y0, B.w, B.h, B.k, B.skip); if (B.draw) B.draw(g, B); else uxSelf(g, o, B, 1); (B.acts || []).forEach(function (a) { var r = uxR(B, a.r); fuHit(r[0], r[1], r[2], r[3], { act: a.act }); }); } };
+  var S = prev(C), f = C && !UX_RAW && UXL[C.id], o = f && uxObj(C); if (!f || !o) return S; var B = f(C, S, o); if (!B) return S;
+  return { W: Math.round(B.w * B.k), H: Math.round(B.h * B.k), ux: B, secs: C.s.map(function (s, si) { var q = B.secs[si], q0 = S.secs[si] || {}; if (q) { q.q0 = q0; q.B = B; } return q ? { r: uxR(B, q.r), lay: q.lay || q0.lay || "free", ux: q, base: q0.base, cz: q0.cz, n: q0.n, feet: q0.feet, door: q.door } : { r: [-999, -999, 0, 0], lay: q0.lay || "free", ux: { none: 1 } }; }),
+    bg: function (g) { uxWorld(g, B.wo || o, B.x0, B.y0, B.w, B.h, B.k, B.skip); if (B.draw) B.draw(g, B); else uxSelf(g, o, B, 1); (B.acts || []).forEach(function (a) { var r = uxR(B, a.r); fuHit(r[0], r[1], r[2], r[3], { act: a.act }); }); } };
 }; })(fuScene);
 function uxObj(C) { var o = FU_UI && FU_UI.o; if (o && o.ct == C.id) return o; return FU.filter(function (z) { return z.ct == C.id && !z.ko == !KO_ON; })[0] || null; }
 fuDrawSec = (function (prev) { return function (g, C, sec, si, q) {
-  if (!q || !q.ux) return prev(g, C, sec, si, q); var u = q.ux; if (u.none) return; if (u.icons) { uxIcons(g, C, si, q.r, C._uxk || 16); return; }
+  if (!q || !q.ux) return prev(g, C, sec, si, q); var u = q.ux; if (u.none) return; if (u.icons) { uxIcons(g, C, si, q.r, C._uxk || 16); return; } if (u.leg) { uxLeg(g, C, sec, si, u, prev); return; } if (u.hits) { u.hits(g, C, si); return; }
   var L = sec.slots.filter(function (z) { return z; }); if (!L.length) return; var r = q.r;
-  if (u.split && L.length == 1) r = u.split == "y" ? [r[0], r[1] + r[3] * 0.25, r[2], r[3] * 0.5] : [r[0] + r[2] * 0.25, r[1], r[2] * 0.5, r[3]]; // حول الواحد مكان للثاني
+  if (u.split && L.length == 1) r = u.split == "y" ? [r[0], r[1] + r[3] * 0.3, r[2], r[3] * 0.4] : [r[0] + r[2] * 0.3, r[1], r[2] * 0.4, r[3]]; // حول الواحد مكان للثاني
   L.forEach(function (id, i) { var n = L.length, w = u.split == "x" ? r[2] / n : r[2], h = u.split == "y" ? r[3] / n : r[3]; fuHit(Math.round(r[0] + (u.split == "x" ? i * w : 0)), Math.round(r[1] + (u.split == "y" ? i * h : 0)), Math.round(w), Math.round(h), { id: id, ids: [id], ct: C.id, si: si }); });
 }; })(fuDrawSec);
 fuPutAt = (function (prev) { return function (ct, si, hh, x, y) { // مكان الغرض نسبةً إلى مستطيل قسمه، فيبقى مكانه مهما كان حجم الصورة
-  var it = PS.hands[hh], id = it && it.id, S = UXL[ct] && fuScene(FUC[ct]), q = S && S.ux && S.secs[si], r = prev(ct, si, hh, x, y); if (r && q && id) { if (q.ux.icons) FUPOS[id] = [Math.round((x - q.r[0]) / q.r[2] * 1000) / 1000, Math.round((y - q.r[1]) / q.r[3] * 1000) / 1000, "ux"]; else delete FUPOS[id]; } return r;
+  var it = PS.hands[hh], id = it && it.id, S = UXL[ct] && fuScene(FUC[ct]), q = S && S.ux && S.secs[si], z = q && (q.ux.conv ? q.ux.conv(x, y) : q.ux.leg ? uxUnleg(q.ux, x, y) : null), r; if (z) { UX_RAW = 1; try { return prev(ct, si, hh, z[0], z[1]); } finally { UX_RAW = 0; } } r = prev(ct, si, hh, x, y); if (r && q && id) { if (q.ux.icons) FUPOS[id] = [Math.round((x - q.r[0]) / q.r[2] * 1000) / 1000, Math.round((y - q.r[1]) / q.r[3] * 1000) / 1000, "ux"]; else delete FUPOS[id]; } return r;
 }; })(fuPutAt);
 fuSceneAct = (function (prev) { return function (C, a) { if (a == "uxUnd") { FU_UI.und = FU_UI.und ? 0 : 1; fuSnd("cloth"); UX_MSG = ""; buildMenu("fu"); return; } return prev(C, a); }; })(fuSceneAct);
 
@@ -47753,8 +47755,139 @@ function uxBed(C, S, o) {
 }
 ["bedS", "bedA", "ndBed", "prBed"].forEach(function (k) { UXL[k] = uxBed; });
 fuRenderScene = (function (prev) { return function (C) { // السرير شفافًا فوق ما تحته
-  var cv = prev(C), f = UXL[C.id]; if (f && f == uxBed && FU_UI && FU_UI.und) { var o = uxObj(C), S = fuScene(C); if (o && S.ux) { var g = cv.getContext("2d"), H = FU_HITS; uxSelf(g, o, S.ux, 0.22); FU_HITS = []; g.save(); g.globalAlpha = 0.72; uxIcons(g, C, 3, S.secs[3].r, S.ux.k); g.restore(); FU_HITS = H; } } return cv;
+  var cv = prev(C), f = UXL[C.id]; if (f && f == uxSofa && !UX_RAW) FU_HITS.sort(function (a, b) { return (b.si || 0) - (a.si || 0); }); if (f && f == uxBed && FU_UI && FU_UI.und) { var o = uxObj(C), S = fuScene(C); if (o && S.ux) { var g = cv.getContext("2d"), H = FU_HITS; uxSelf(g, o, S.ux, 0.22); FU_HITS = []; g.save(); g.globalAlpha = 0.72; uxIcons(g, C, 3, S.secs[3].r, S.ux.k); g.restore(); FU_HITS = H; } } return cv;
 }; })(fuRenderScene);
+
+// ------------------------- 7) الطاولات والرفوف: سطحها من رسمة العالم نفسها، بلا ميل -------------------------
+//   الناظر S: كما في العالم تمامًا. وما على جدار غربي أو شرقي أو جنوبي يُدار سطحه، ووجهه الأمامي أسفله.
+function uxTG(o) { var T = KM[o.id].tp, vw = T.view, sd = vw == "W" || vw == "E", lat = (sd ? o.d : o.w) * FR, dep = (sd ? o.w : o.d) * FR; T.sF = 0.9998; T.smax = T.k; T.ysp = dep * Math.min(408 / lat, T.k); var G = kmGeoT(o); G.map.ux = 1; G.k = G.S0 * FR; return G; }
+function uxTU(o, g, G) {
+  var T = KM[o.id].tp, q = T.q || 2, tex = kmTexCap(o, q), w = G.Wf * q, d = G.Df * q, x = Math.round(G.L), y = Math.round(G.yF), W = Math.round(G.NW), D = Math.round(G.yN - G.yF), fh = Math.min(tex.height - (G.P + G.Df) * q, G.fhS * q); if (!tex) return; g.imageSmoothingEnabled = false;
+  if (T.front) { g.save(); g.translate(G.L, G.yN - 1); g.scale(G.S0, G.S0); T.front(o, g, G); g.restore(); } else if (G.vw == "S" || G.vw == "N") g.drawImage(tex, G.P0 * q, (G.P + G.Df) * q, w, fh, x, y + D, W, Math.round(fh / q * G.S0));
+  g.save(); g.translate(x + W / 2, y + D / 2); var a = { S: 0, N: Math.PI, W: -Math.PI / 2, E: Math.PI / 2 }[G.vw]; g.rotate(a); var sw = a == 0 || a == Math.PI ? W : D, sh = sw == W && D != W || a == 0 || a == Math.PI ? D : W; g.drawImage(tex, G.P0 * q, G.P * q, w, d, -sw / 2, -sh / 2, sw, sh); g.restore();
+  if (T.lip !== 0 && G.vw != "S") { fR(g, x, y + D - 1, W, 1, "rgba(30,14,4,0.45)"); fR(g, x, y, W, 1, "rgba(30,14,4,0.45)"); } tex.width = 0; if (T.post) T.post(o, g, G);
+}
+function uxTP(id, tp) { var K = KM[id]; if (!K) return; K.tp = Object.assign({}, K.tp || {}, tp); K.persp = 1; K.rot = ""; K.geo = uxTG; K.ui = uxTU; }
+// النافذة التي فوق القطعة: أسفلها وعتبتها وستارتها، بحالتها الآن
+function uxRun(o, side) { return gwRuns().filter(function (R) { if (R.f != (o.f || 0)) return false; if (side == "S") return !R.v && R.dy < 0 && Math.abs(R.r0 * 10 - o.y - o.d) < 4 && (R.c1 + 1) * 10 > o.x - 3 && R.c0 * 10 < o.x + o.w + 3; var e = side == "W" ? (R.c0 + 1) * 10 - o.x : R.c0 * 10 - o.x - o.w; return R.v && (side == "W" ? R.dx > 0 : R.dx < 0) && Math.abs(e) < 4 && (R.r1 + 1) * 10 > o.y - 3 && R.r0 * 10 < o.y + o.d + 3; })[0] || null; }
+function uxWinB(g, R, a, b, ys, k) { // من a إلى b بالبكسل، و ys أعلى العتبة
+  var x0 = Math.round(Math.min(a, b)), W = Math.round(Math.abs(b - a)), u = Math.max(1, Math.round(k / 4)), n = Math.max(0, Math.min(1, nightAmt())), cells = Math.max(1, Math.round(W / k / 10)), i, sp = gwSpec(R), L = sp.L;
+  var sky = lvRGB("#bfe0f2").map(function (c, j) { return Math.round(c * (1 - n) + [20, 28, 58][j] * n); }), s = "rgb(" + sky.join(",") + ")", y1 = ys; fR(g, x0, 0, W, y1, "#f4f2ec");
+  for (i = 0; i < cells; i++) { var cx = x0 + Math.round(i * W / cells) + u * 2, cw = Math.round(W / cells) - u * 3; fR(g, cx, 0, cw, y1 - u * 2, s); fR(g, cx, 0, u, y1 - u * 2, "rgba(60,80,110,0.25)"); if (n < 0.5) for (var j = 0; j < 5; j++) fR(g, cx + u * (3 + j), y1 - u * (4 + j * 2), u, u * 2, "rgba(255,255,255,0.55)"); }
+  fR(g, x0 - u * 2, y1, W + u * 4, u * 3, "#f2eee4"); fR(g, x0 - u * 2, y1, W + u * 4, u, "#ffffff"); fR(g, x0 - u * 2, y1 + u * 3 - 1, W + u * 4, 1, "#b8b0a0"); fR(g, x0 - u, y1 + u * 3, W + u * 2, u, "rgba(60,24,20,0.16)");
+  L.forEach(function (l, li) { var bot = y1 + u * 5, bw = l.cl ? W : Math.round(Math.min(W * 0.16, 6 * k)), P = l.cl ? [[x0, W]] : [[x0, bw], [x0 + W - bw, bw]]; g.save(); g.globalAlpha = l.sh ? 0.78 : 1;
+    P.forEach(function (p) { for (var x = 0; x < p[1]; x += u) { var z = Math.floor((x / u + li) / 3) % 2, h = bot + (z ? u : 0); fR(g, p[0] + x, 0, Math.min(u, p[1] - x), h, z ? l.c1 : hdS(l.c1, -0.12)); if (l.chk) { if (x / u % 3 == 1) fR(g, p[0] + x, 0, u, h, "rgba(196,36,44,0.35)"); } fR(g, p[0] + x, h - 1, u, 1, hdS(l.c1, -0.3)); } if (l.chk) for (var y = 0; y < bot; y += u * 8) fR(g, p[0], y, p[1], u * 4, "rgba(196,36,44,0.28)"); }); g.restore(); });
+}
+// side: الجدار الذي تقف عليه القطعة، cor: جهة الجدار المجاور إن لاصقته، sill: ارتفاع العتبة عن حافتها البعيدة بالوحدات
+function uxWallT(side, cor, sill, cut, mg) {
+  return function (C, o, el) { var G = kmGeo(o), k = G.k || (G.R - G.L) / o.d, R = uxRun(o, side), leg = el.height - G.yN;
+    return uxBack(o, el, { plain: o.id == "koPick", cor: cor, k: k, x0: G.L, x1: G.R == null ? el.width : G.R, mg: Math.round(k * (mg == null ? 2 : mg)), cut: Math.round(G.yN + leg * (cut || 0.62)), top: Math.max(0, Math.round(k * (sill + 2.6) - G.yF)), back: function (g, q) {
+      if (!R) return; var X = side == "S" ? function (z) { return q.dx + G.L + (o.x + o.w - z) * k; } : side == "W" ? function (z) { return q.dx + G.L + (o.y + o.d - z) * k; } : function (z) { return q.dx + G.L + (z - o.y) * k; };
+      uxWinB(g, R, X((R.v ? R.r0 : R.c0) * 10), X((R.v ? R.r1 + 1 : R.c1 + 1) * 10), Math.max(4, q.top + G.yF - Math.round(k * sill)), k); } }); };
+}
+// في وسط الغرفة: ما حولها كما هو في العالم
+function uxRoomT(m) { return function (C, o, el) { var G = kmGeo(o), k = G.S0 * FR, x0 = o.x - m[0], y0 = o.y - o.H - m[1], W = Math.round((o.w + m[0] + m[2]) * k), H = Math.round((o.H + o.d + m[1] + m[3]) * k), cv = mk(W, H), g = cv.getContext("2d"), x = Math.round(m[0] * k - G.L), y = Math.round((m[1] + (o.H ? 0 : 0)) * k - G.yF);
+  H = Math.round((o.d + o.H + m[1] + m[3]) * k); y0 = o.y - o.H - m[1]; g.imageSmoothingEnabled = false; uxWorld(g, o, x0, y0, o.w + m[0] + m[2], o.H + o.d + m[1] + m[3], k, null, W, H);
+  fR(g, x + G.L + k * 0.4, y + G.yN + G.fH - k * 0.8, G.NW, k * 1.1, "rgba(20,8,2,0.2)"); g.drawImage(el, x, y); return { cv: cv, x: x, y: y }; }; }
+
+uxTP("ktTable", { view: "S", k: 6 }); uxTP("lvTable", { view: "S", k: 5 }); UXC.ktTable = uxRoomT([4, 4, 4, 3]); UXC.lvTable = uxRoomT([3, 4, 3, 3]);
+uxTP("prSide", { view: "N", k: 12, lip: 0 }); uxTP("prSew", { view: "N", k: 7 }); uxTP("prVan", { view: "E", k: 7 }); uxTP("dresser", { view: "W", k: 8 });
+UXC.prSide = uxWallT("S", "", 1, 0.8); UXC.prSew = uxWallT("S", "", 0.4, 0.7); UXC.prVan = uxWallT("W", "", 1, 0.8); UXC.dresser = uxWallT("E", "L", 1, 0.86, 2.4);
+KD.sF = 0.9998; KD.yF = KD.yN - 32 * 408 / 140; UXC.desk = uxWallT("W", "", 1, 0.6, 1);
+// رفوف الجدار الغربي: لوحها كما في العالم، والكابولان أسفله
+var UX_KS = ["#4a7d5a", "#1f3a28", "#4e3626", "#1c110a"];
+function uxQ(g, x, y, w, h, c) { var t = g.getTransform(), a = Math.round(t.a * x + t.e), b = Math.round(t.d * y + t.f); g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = c; g.fillRect(a, b, Math.max(1, Math.round(t.a * (x + w) + t.e) - a), Math.max(1, Math.round(t.d * (y + h) + t.f) - b)); g.restore(); } // حوافّ على البكسل مهما كان التكبير
+function uxBrk(wd, ol, nail, lace) { return function (o, g, G) {
+  var W = G.lat, z = 0.25, i, b; [W * 0.13, W * 0.87].forEach(function (bx) { for (var y = 0; y < 15; y += z) { var t = y / 15, hw = 2.2 - 1.1 * t + (y > 12 ? Math.sin((y - 12) / 3 * Math.PI) * 0.8 : 0); uxQ(g, bx - hw - z, 2.5 + y, hw * 2 + z * 2, z + 0.02, ol); uxQ(g, bx - hw, 2.5 + y, hw * 2, z + 0.02, hdS(wd, -0.1)); uxQ(g, bx - hw, 2.5 + y, 0.5, z + 0.02, hdS(wd, 0.2)); uxQ(g, bx + hw - 0.5, 2.5 + y, 0.5, z + 0.02, hdS(wd, -0.28)); } uxQ(g, bx - 0.75, 14, 1.5, 1.5, ol); uxQ(g, bx - 0.5, 14.25, 1, 1, nail); });
+  uxQ(g, -z, 0, W + z * 2, 3.25, ol); uxQ(g, 0, 0, W, 3, hdS(wd, -0.06)); uxQ(g, 0, 0, W, 0.5, hdS(wd, 0.34)); uxQ(g, 0, 2.5, W, 0.5, hdS(wd, -0.35)); for (i = 0; i < W - 5; i += 5.5) uxQ(g, i + 1 + (i % 2), 1.5, 2.5, z, hdS(wd, -0.22));
+  if (lace) { uxQ(g, 0.5, 0.5, W - 1, 0.75, "#f8f4ee"); for (b = 1.5; b < W - 1; b += 2) { uxQ(g, b - 0.75, 1.25, 1.5, 0.75, "#f8f4ee"); uxQ(g, b - 0.25, 1.25, 0.5, 0.5, "#d9a0b0"); } }
+}; }
+["ndShelf", "koPick", "koLkSh"].forEach(function (id) { uxTP(id, { view: "E", k: 8, q: 4, fh: 18, front: null }); UXC[id] = uxWallT("W", "", id == "ndShelf" ? 1.9 : 1, 1, 2.2); });
+KM.ndShelf.tp.front = uxBrk(NDS_WD, NDS_OL, "#e0bc68", 1); KM.koPick.tp.front = uxBrk(UX_KS[0], UX_KS[1], "#c4cace"); KM.koLkSh.tp.front = uxBrk(UX_KS[2], UX_KS[3], "#c4cace");
+
+// ------------------------- 8) جدار الصور الأمامية وأرضيتها: منسوخان من الغرفة -------------------------
+var UX_O = null, UX_BC = "", UX_FL = {}, UX_WK = { lvShoes: [0, 1], ward: [0, 1], ndWard: [0, 0], prWard: [0, 2], books: [16, 0], prBook: [16, 0], shelfA: [8, 2] };
+function uxFlo(o) { // بلاطة أرض من الغرفة نفسها، بلا جدار ولا ظل حافته
+  var B = uxBake(o); if (!B) return null; var M = B.b.maps[o.f || 0], at = function (c, r) { return M[r] ? M[r].charAt(c) || " " : " "; }, c = Math.floor((o.x + o.w / 2) / 10), r = Math.floor((o.y + Math.max(0.5, o.d / 2)) / 10), i, j, t = [[0, 0], [-1, 0], [1, 0], [0, 1], [0, -1]].filter(function (d) { return at(c + d[0], r + d[1]) == "."; })[0]; if (!t) return null; c += t[0]; r += t[1];
+  var a = c, z = c, u = r, d = r; while (at(a - 1, r) == ".") a--; while (at(z + 1, r) == ".") z++; var row = function (q) { for (i = a; i <= z; i++) if (at(i, q) != ".") return false; return true; }; while (row(u - 1)) u--; while (row(d + 1)) d++;
+  var key = o.b + (o.f || 0) + ":" + a + ":" + u + ":" + Math.round(o.x / 10) + ":" + Math.round(o.y / 10), X = UX_FL[key]; if (X && X.src === B.F) return X; var W = (z - a + 1) * 10 - 4, H = (d - u + 1) * 10 - 4, w = Math.min(40, W), h = Math.min(30, H), x0 = Math.max(a * 10 + 2, Math.min(a * 10 + 2 + W - w, Math.round((o.x + o.w / 2 - w / 2) / 10) * 10)), y0 = Math.max(u * 10 + 2, Math.min(u * 10 + 2 + H - h, Math.round((o.y + o.d / 2 - h / 2) / 10) * 10));
+  var cv = mk(Math.round(w * B.I), Math.round(h * B.I)), g = cv.getContext("2d"); g.imageSmoothingEnabled = false; g.drawImage(B.F, x0 * B.I, (y0 + B.T) * B.I, w * B.I, h * B.I, 0, 0, cv.width, cv.height); return (UX_FL[key] = { cv: cv, I: B.I, src: B.F });
+}
+function uxK0(id) { var T = WD_TOP[id], o = UX_O; if (id == "lvShoes") return SHR.R; return T ? (T.x1 - T.x0) / (id == "ward" ? o.d : o.w) : 16; }
+wdWall = (function (prev) { return function (g, x, y, w, h, c, rng) {
+  var K = UX_O && UX_WK[UX_O.ct], X = K && uxFace(UX_O); if (!X) return prev.apply(this, arguments); var k = K[0] || uxK0(UX_O.ct); if (!UX_BC) UX_BC = c; uxFill(g, X, k, x, y, w, h); if (c != UX_BC) fR(g, x, y, w, h, "rgba(60,24,36,0.12)");
+}; })(wdWall);
+wdFloor = (function (prev) { return function (g, y, W, H, c, rng) {
+  var K = UX_O && UX_WK[UX_O.ct], X = K && uxFlo(UX_O); if (!X) return prev.apply(this, arguments); var k = K[0] || uxK0(UX_O.ct);
+  g.save(); g.beginPath(); g.rect(0, y, W, H - y); g.clip(); if (K[1] == 1) { g.translate(0, H); g.rotate(-Math.PI / 2); uxFill(g, X, k, 0, 0, H - y, W); } else uxFill(g, X, k, 0, y, W, H - y); g.restore(); fR(g, 0, y, W, 2, "rgba(20,8,2,0.22)");
+}; })(wdFloor);
+fuRenderScene = (function (prev) { return function (C) { var o0 = UX_O; UX_O = C && UX_WK[C.id] ? uxObj(C) : null; UX_BC = ""; try { return prev(C); } finally { UX_O = o0; } }; })(fuRenderScene);
+
+// ------------------------- 9) المطبخ: القطعة برسّام العالم نفسه، وما حولها منسوخ -------------------------
+ktUIBg = function (g, S, C, rng) { var G = S.kt; KTUI.hits = []; KTUI.G = G; KTUI.ct = C.id; FU_HITS = []; var p = ktPen(g, G.k, G.ox, G.oy, rng); p.ui = true; p.is = 46; G.paint(p); };
+ktGeo = (function (prev) { return function (ct) { var G = prev(ct); if (G && ct == "ktStove") G.paint = ktStoveP; return G; }; })(ktGeo); // جاراه منسوخان من العالم
+function uxPlain(X) { if (!X) return null; if (X.plain) return X.plain; var c = mk(X.cv.width, Math.max(1, Math.round(X.cv.height * 0.3))); c.getContext("2d").drawImage(X.cv, 0, 0); return (X.plain = { cv: c, I: X.I, src: X.src }); } // ما فوق البلاط من الجدار
+function uxKt(m) { return function (C, o, el) { var G = KTUI.G, k = G.k * FR, pd = o.pad || [0, 0, 0], ex = o.x - pd[0] - G.ox / k, ey = o.y - o.H - pd[2] - G.oy / k, x0 = o.x - m[0], y0 = o.y - o.H - pd[2] - m[1], w = o.w + m[0] + m[2], h = o.H + pd[2] + o.d + m[1] + m[3], W = Math.round(w * k), H = Math.round(h * k), cv = mk(W, H), g = cv.getContext("2d"); g.imageSmoothingEnabled = false;
+  uxWorld(g, o, x0, y0, w, h, k, null, W, H); var x = Math.round((ex - x0) * k), y = Math.round((ey - y0) * k); g.drawImage(el, x, y); return { cv: cv, x: x, y: y }; }; }
+function uxKtW(top, bot, side) { return function (C, o, el) { // على الجدار الشرقي: من أمامها، وأسفلها أرضية المطبخ مُدارة
+  var G = KTUI.G, k = G.k * FR, X = uxPlain(uxFace(o)), F = uxFlo(o), mg = Math.round(k * (side || 0)), T = Math.round(k * top), B = Math.round(k * bot), W = el.width + mg * 2, H = T + el.height + B, cv = mk(W, H), g = cv.getContext("2d"), fy = T + Math.round(G.oy + G.fl * G.k); g.imageSmoothingEnabled = false; if (kmWallAt(o, o.x + o.w + 1, o.y + o.d / 2) && X) uxFill(g, X, k, 0, 0, W, fy); else fy = 0;
+  if (F) { g.save(); g.beginPath(); g.rect(0, fy, W, H - fy); g.clip(); g.translate(0, H); g.rotate(-Math.PI / 2); uxFill(g, F, k, 0, 0, H - fy, W); g.restore(); if (fy) fR(g, 0, fy, W, 4, "rgba(0,0,0,0.25)"); } g.drawImage(el, mg, T); return { cv: cv, x: mg, y: T }; }; }
+UXC.ktSinkC = UXC.ktCounterB = UXC.ktCnr = uxKt([3, 1.2, 3, 2.5]); UXC.ktStove = uxKt([4, 1.2, 4, 2.5]); UXC.ktFridge = uxKt([1.5, 1.5, 4, 2.5]); UXC.ktTrashO = uxKt([5, 5, 5, 4]); UXC.ktEast = uxKtW(1, 1.6); UXC.ktPantry = uxKtW(1.4, 1.6, 1.6);
+
+// ------------------------- 10) لا كتابة داخل الصور: ما ينفع منها يظهر تحتها -------------------------
+var UX_IN = 0, UX_LB = [];
+fuLabel = (function (prev) { return function (g, t) {
+  if (!UX_IN || /مخبز|شارع/.test(t)) return prev.apply(this, arguments); t = String(t);
+  if (/المجموع|ورق:|فرغت|بخار|مليان|[0-9]+ *غ/.test(t)) { t = t.replace("مليان!", "ممتلئ").replace("فلتر الوبر", "مرشّح الوبر").replace(/المرآة عليها بخار.*|^عليها بخار.*/, "على المرآة بخار: المسها لتمسحه."); if (UX_LB.indexOf(t) < 0) UX_LB.push(t); }
+}; })(fuLabel);
+fuRenderScene = (function (prev) { return function (C) { var on = FU_UI && uxObj2(C); if (on) { UX_IN++; UX_LB = []; } try { return prev(C); } finally { if (on) UX_IN--; } }; })(fuRenderScene);
+function uxObj2(C) { return C && FU_UI.o; }
+function uxNote(o) { if (/^(shower|shcur|shfix)$/.test(o.kind)) return "الماء " + (FUS.shw ? "مفتوح" : "مغلق") + "، وحرارته " + ["باردة", "دافئة", "حارّة"][FUS.shT] + "."; return UX_LB.join(" · "); }
+
+// ------------------------- 11) الأريكتان والدش وحبل الغسيل: نسخ من العالم -------------------------
+var UX_RAW = 0;
+// مناطق لمس مشهد قديم تُنقل إلى مكانها في العالم. leg: { from: [س، ص، عرض، ارتفاع] بالصورة القديمة، to: المستطيل نفسه بوحدات المبنى }
+function uxLeg(g, C, sec, si, u, prev) {
+  var H = FU_HITS, c = mk(4, 4), L; FU_HITS = []; try { prev(c.getContext("2d"), C, sec, si, u.q0); } finally { L = FU_HITS; FU_HITS = H; } var a = u.leg.from, b = uxR(u.B, u.leg.to), fx = b[2] / a[2], fy = b[3] / a[3], mn = (u.min || 1.3) * u.B.k;
+  L.forEach(function (h) { var w = Math.max(mn, h.w * fx), t = Math.max(mn, h.h * fy), x = b[0] + (h.x + h.w / 2 - a[0]) * fx, y = b[1] + (h.y + h.h / 2 - a[1]) * fy, z = {}; for (var k in h) if (!/^[xywh]$/.test(k)) z[k] = h[k]; fuHit(Math.round(x - w / 2), Math.round(y - t / 2), Math.round(w), Math.round(t), z); });
+}
+function uxGhost(o) { return Object.create(o); }        // قطعة لا يستثنيها uxWorld: تُرسم في مكانها من الترتيب
+function uxSofa(C, S, o) {
+  var E = o.face == "E", t0 = o.y - o.H, m = E ? [1.4, 2, 9, 2] : [3, 3, 3, 2.4], B = { k: E ? 15 : 17, x0: o.x - m[0], y0: t0 - m[1], w: o.w + m[0] + m[2], h: o.H + o.d + m[1] + m[3], wo: uxGhost(o), draw: function () {} };
+  var A = E ? [5.4, 25.3] : [5.15, 30.2], ax = E ? "y" : "x", cv = function (x, y) { var u = E ? y / B.k + B.y0 - t0 : x / B.k + B.x0 - o.x; return [44 + 192 * Math.max(0, Math.min(1, (u - A[0]) / A[1])), 84]; };
+  var at = function (r) { return [o.x + r[0], t0 + r[1], r[2], r[3]]; }, used = fuOcc(o).some(function (q) { return q.cov; });
+  B.secs = [{ r: at(E ? [1, 3, 9, 30] : [3, 0.4, 34, 8]), conv: cv, hits: function (g, C2, si) { lvCushLay(C2.s[0], [44, 40, 192, 84], 40).forEach(function (p) { var c = A[0] + A[1] * p.t, r = uxR(B, at(E ? [2.2, c - 2.6, 4.8, 5.2] : [c - 2.4, 1.8, 4.8, 5.4])); fuHit(r[0], r[1], r[2], r[3], { id: p.id, ids: [p.id], ct: C2.id, si: 0 }); }); } },
+    { r: at(E ? [5, 26, 5, 6.6] : [36.6, 1, 4, 8]), none: used ? 1 : 0, one: 1 }, { r: at(E ? [0.6, 4, 1.8, 28] : [6, 6.6, 28, 10.6]), one: 1 }]; B.ord = [2, 1, 0]; return B;
+}
+UXL.lvSofaW = UXL.lvSofaS = uxSofa;
+UXL.gbCaddy = function (C, S, o0) {
+  var o = FUID.gbShower, t = o.y - o.H, B = { k: 32, x0: o.x - 1, y0: t - 1.4, w: o.w + 2.6, h: 1.4 + o.H + 6, wo: uxGhost(o) }, a = GB_CADDY.at, to = [o.x + a[0] / 8, t + a[1] / 8, a[2] / 8, a[3] / 8], X = function (u) { return o.x + u * GBW.kx / 8; }, my = t + 125 * GBW.ky / 8, cl = FUS.shCur;
+  B.secs = [{ r: [to[0] - 0.3, to[1] - 0.6, to[2] + 0.6, to[3] + 0.8], leg: { from: GB_CADDY.ui, to: to } }];
+  B.acts = [{ r: cl ? [o.x, o.y + 0.2, o.w, 6] : [o.x + 7.6, o.y - 0.2, 4.4, 6.4], act: "shCur" }, { r: [X(130) - 1.1, my - 1.3, 2.2, 2.6], act: "shT" }, { r: [X(184) - 1.1, my - 1.3, 2.2, 2.6], act: "shw" }];
+  B.draw = function (g) { if (FUS.shw) uxSelf(g, o, B, 1, function () { hmShowerWater(o, fuBX(o), fuBY(o)); }); }; return B;
+};
+UXL.line = function (C, S, o) {
+  var t = o.y - o.H, B = { k: 14, x0: o.x - 2, y0: t - 2, w: o.w + 4, h: o.H + o.d + 5, wo: uxGhost(o), out: 1, draw: function () {} }, st = 25 / 4;
+  B.secs = [{ r: [o.x + 2, t + 1, 50, 9], hits: function (g, C2) { [0, 1, 2, 3, 4, 5, 6, 7].forEach(function (i) { var id = C2.s[0].slots[i], r = uxR(B, [o.x + 2 + i * st, t + 1.4, st, 9]); fuHit(r[0], r[1], r[2], r[3], id ? { id: id, ct: C2.id, si: 0, lineSlot: i } : { lineSlot: i, ct: C2.id, si: 0, empty: 1 }); }); } },
+    { r: [o.x + 38, t - 1.6, 15, 3], hits: function (g, C2) { C2.s[1].slots.filter(function (z) { return z; }).slice(0, 14).forEach(function (id, p) { var r = uxR(B, [o.x + 51.5 - p * 0.75 - 0.75, t - 1.4, 1.5, 2.7]); fuHit(r[0], r[1], r[2], r[3], { id: id, ids: [id], ct: C2.id, si: 1 }); }); } }]; return B;
+};
+uxWorld = (function (prev) { return function (g, o, x0, y0, w, h, k) { // خارج البيت: الأرض نفسها تحت القطعة
+  if (o.out) { var old = ctx, bx = fuBX(o), by = fuBY(o), a = bx + x0, b = by + y0; g.save(); g.setTransform(k, 0, 0, k, -a * k, -b * k); g.imageSmoothingEnabled = false; ctx = g; try { drawGrass(a, b, a + w, b + h, k); [[getBack(), -MX, -MYT], [OVER, 0, 0]].forEach(function (q) { g.drawImage(q[0], q[1], q[2], q[0].width * AR, q[0].height * AR); }); } finally { ctx = old; g.restore(); } }
+  return prev.apply(this, arguments);
+}; })(uxWorld);
+UX_WK.lvVit = [0, 1]; uxK0 = (function (prev) { return function (id) { return id == "lvVit" ? (VT.X1 - VT.X0) / 12 : prev(id); }; })(uxK0);
+UXC.gbRail = UXC.kbRail = function (C, o, el) { return kmWallAt(o, o.x + o.w / 2, o.y - 1.5) ? uxBack(o, el, { cor: "L", k: 22, mg: 0, top: 0, sd: 34 }) : null; };
+// رسم العالم نفسه يبقى على مشاهده الأصلية (منها ما ينقل صورة الرف كما هي)
+FU_DRAW = (function (prev) { return function () { var r = UX_RAW, n = UX_IN, q = UX_O; UX_RAW = 1; UX_IN = 0; UX_O = null; try { return prev.apply(this, arguments); } finally { UX_RAW = r; UX_IN = n; UX_O = q; } }; })(FU_DRAW);
+gbTex = (function (prev) { return function (g, fn, x, y, w, h, s) { // الحمام العام: بلاطه نفسه
+  var o = KB_ON && UX_IN && FU_UI && FU_UI.o, X = o && (fn === GB_FL ? uxFlo(o) : uxFace(o)); if (!X) return prev.apply(this, arguments); uxFill(g, X, s, x, y, w, h);
+}; })(gbTex);
+// مرآة ليلى: تحتها صورة التسريحة نفسها، بأغراضها في أماكنها، ولمسها يطابق رسمها
+sbVanPaint = function (cv) {
+  KM_NOST = 1; var pic; UX_IN++; try { pic = fuRenderScene(FUC.prVan); } finally { KM_NOST = 0; UX_IN--; } SBV_HITS = FU_HITS.slice(); FU_HITS = []; cv.style.setProperty("background", "transparent", "important");
+  SBV_W = pic.width; SBV_H = pic.height; if (cv.width != SBV_W) cv.width = SBV_W; if (cv.height != SBV_H) cv.height = SBV_H; var g = cv.getContext("2d"); g.clearRect(0, 0, SBV_W, SBV_H); g.imageSmoothingEnabled = false; g.drawImage(pic, 0, 0); pic.width = 0;
+};
+if (KM.ndHook) { KM.ndHook.M = 9; KM.ndHook.mt = 9; }
 // @@V126_END`;
 
 const PAGE_CSS = `#joy{position:fixed;left:18px;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);width:104px;height:104px;border-radius:50%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.3);z-index:15;touch-action:none}

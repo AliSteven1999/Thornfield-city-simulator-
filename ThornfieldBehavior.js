@@ -48199,15 +48199,28 @@ function wrOverlay(b, f) {
   wrStairFloor(b, f, g, I);
   g.restore(); gW.restore();
 }
-// نافذة غرفة التنسيق: من السقف إلى الأرض بأعمدة حديد بيضاء تثبّت ألواح الزجاج
+// نافذة غرفة التنسيق على جهتيها (الشمال والغرب): وجهها من أرض الجدار إلى سقفه لا يتجاوزه، ومن الأعلى يظهر زجاجها طبقتين داخل سماكة الجدار
 function wrBigWin(g, Q, TH) {
-  var X = Q, W = 5 * Q, y0 = 4, y1 = Q + TH, i, x, k;
+  var X = Q, W = 5 * Q, y0 = Q, y1 = Q + TH, END = 6 * Q, i, x, y, k;
   function bar(x2, y2, w, h) { fR(g, x2 - 1, y2 - 1, w + 2, h + 2, "#5d7480"); fR(g, x2, y2, w, h, "#f5f7f7"); if (h > w) fR(g, x2 + w - 2, y2, 2, h, "#c3ccd1"); else fR(g, x2, y2 + h - 2, w, 2, "#c3ccd1"); }
-  fR(g, X, y0, W, y1 - y0, "#8cc4e4"); fR(g, X, y0, W, 40, "#b6def2");
+  // الوجه: أعمدة حديد بيضاء بين أعلى الجدار وأرضه
+  fR(g, X, y0, W, y1 - y0, "#8cc4e4"); fR(g, X, y0, W, 24, "#b6def2");
   g.save(); g.beginPath(); g.rect(X, y0, W, y1 - y0); g.clip(); for (i = 0; i < 4; i++) for (k = y0; k < y1; k++) { x = X + i * W / 4 + 14 + Math.floor((y1 - k) * 0.28); fR(g, x, k, 6, 1, "rgba(255,255,255,0.38)"); if (i % 2) fR(g, x + 9, k, 2, 1, "rgba(255,255,255,0.3)"); } g.restore();
-  bar(X + 1, y0 + 1, W - 2, 5); bar(X + 1, 32, W - 2, 3); bar(X + 1, 64, W - 2, 3); bar(X + 1, y1 - 8, W - 2, 6);
-  for (i = 0; i <= 4; i++) { x = X + 1 + Math.round(i * (W - 9) / 4); bar(x, y0 + 1, 7, y1 - y0 - 3); [y0 + 4, 33, 65, y1 - 5].forEach(function (yy) { fR(g, x + 2, yy - 1, 3, 3, "#7f8f98"); fR(g, x + 2, yy - 1, 1, 1, "#ffffff"); }); }
+  bar(X + 1, y0 + 1, W - 2, 4); bar(X + 1, y0 + 26, W - 2, 3); bar(X + 1, y1 - 7, W - 2, 5);
+  for (i = 0; i <= 4; i++) { x = X + 1 + Math.round(i * (W - 9) / 4); bar(x, y0 + 1, 7, TH - 3); [y0 + 3, y0 + 27, y1 - 4].forEach(function (yy) { fR(g, x + 2, yy - 1, 3, 3, "#7f8f98"); fR(g, x + 2, yy - 1, 1, 1, "#ffffff"); }); }
   fR(g, X, y1 - 2, W, 2, "#b9b0a0");
+  // من الأعلى: إطار أبيض على شكل زاوية، وفيه لوحا زجاج متوازيان
+  fR(g, 8, 8, END - 8, 24, "#5d7480"); fR(g, 8, 8, 24, END - 8, "#5d7480");
+  fR(g, 9, 9, END - 10, 22, "#f5f7f7"); fR(g, 9, 9, 22, END - 10, "#f5f7f7");
+  [12, 23].forEach(function (o) {
+    fR(g, o - 1, o - 1, END - o - 1, 7, "#6b8794"); fR(g, o - 1, o - 1, 7, END - o - 1, "#6b8794");
+    fR(g, o, o, END - o - 3, 5, "#8fc9ea"); fR(g, o, o, 5, END - o - 3, "#8fc9ea");
+    fR(g, o, o, END - o - 3, 2, "#cfeefb"); fR(g, o, o, 2, END - o - 3, "#cfeefb");
+  });
+  for (i = 0; i <= 4; i++) { // رؤوس الأعمدة من الأعلى على الجهتين
+    x = X + 1 + Math.round(i * (W - 9) / 4); bar(x, 10, 7, 20); fR(g, x + 2, 18, 3, 3, "#7f8f98"); fR(g, x + 2, 18, 1, 1, "#ffffff");
+    y = x; bar(10, y, 20, 7); fR(g, 18, y + 2, 3, 3, "#7f8f98"); fR(g, 18, y + 2, 1, 1, "#ffffff");
+  }
 }
 var WR = { IR: 8, K: 4, cx: 30, cy: 90, ro: 18.5, ri: 2, sq: 0.86, n: 15, a0: 100, da: 21, hm: 15, x0: 8, y0: 44, w: 44, h: 66, art: null };
 bakeFloor = (function (prev) { return function (b, f) {
@@ -48241,7 +48254,7 @@ function wrLine(S, ax, ay, bx, by, rad, col, edge) { // خط بكسلي سميك
 function wrPost(S, bx, by, top) { wrLine(S, bx, by, bx, top, 0.55, "#f1f4f5", "#6a7a83"); wrLine(S, bx, top - 0.2, bx, top - 0.4, 0.95, "#ffffff", "#6a7a83"); }
 function wrArt() {
   if (WR.art) return WR.art;
-  var K = WR.K, A = { steps: [], posts: [], up: [] }, i, x, y, k;
+  var K = WR.K, A = { steps: [], posts: [], up: [], upStair: [] }, i, x, y, k;
   for (i = 0; i < WR.n; i++) { // درجات الأرضي: كل درجة مرفوعة بقدر رقمها، ولها وجه سميك تحتها
     var S = wrCv(), D = S.im.data, h = (i + 1) * WR.hm / WR.n, t0 = i * WR.da, t1 = t0 + WR.da;
     var bx0 = 1e9, bx1 = -1e9, by0 = 1e9, by1 = -1e9; // مستطيل الدرجة وحدها، ليبقى الرسم الأول سريعًا على الآيباد
@@ -48262,6 +48275,19 @@ function wrArt() {
   function upPost(a, b) { var S4 = wrCv(); wrPost(S4, a[0], a[1], a[1] - 8); if (b) wrLine(S4, a[0], a[1] - 8, b[0], b[1] - 8, 0.62, "#f6f8f8", "#6a7a83"); A.up.push({ c: wrDone(S4), y: b ? Math.max(a[1], (a[1] + b[1]) / 2) : a[1] }); }
   for (i = 0; i <= 12; i++) upPost(wrXY(i * 26.25, WR.ro + 0.7), i < 12 ? wrXY((i + 1) * 26.25, WR.ro + 0.7) : null);
   upPost(wrXY(0, 6.5), wrXY(0, 12.8)); upPost(wrXY(0, 12.8), wrXY(0, WR.ro + 0.7));
+  // درابزين الدرج نفسه في الطابق الأول: ينزل مع الدرجات داخل الفتحة، وما صار منه تحت الأرضية لا يُرى إلا من الفتحة
+  var U = [];
+  for (i = 0; i < WR.n; i++) { var um = wrXY(i * WR.da + WR.da / 2, WR.ro - 0.9), ud = (WR.n - 1 - i) * 0.73; U.push({ x: um[0], y: um[1], b: um[1] + ud, t: um[1] + ud - 8 }); }
+  for (i = 0; i < WR.n; i++) {
+    var S6 = wrCv(), D6, gmin = i < WR.n - 1 ? Math.min(U[i].y, U[i + 1].y) : U[i].y, dk = 1 - (WR.n - 1 - i) * 0.022; D6 = S6.im.data;
+    wrPost(S6, U[i].x, U[i].b, U[i].t); if (i < WR.n - 1) wrLine(S6, U[i].x, U[i].t, U[i + 1].x, U[i + 1].t, 0.62, "#f6f8f8", "#6a7a83");
+    for (y = 0; y < S6.c.height; y++) for (x = 0; x < S6.c.width; x++) {
+      var at6 = (y * S6.c.width + x) * 4; if (!D6[at6 + 3]) continue;
+      var ux = WR.x0 + (x + 0.5) / K, uy = WR.y0 + (y + 0.5) / K, up = wrPol(ux, uy);
+      if (uy > gmin && (up.r > WR.ro || up.t >= 315)) D6[at6 + 3] = 0; else { D6[at6] *= dk; D6[at6 + 1] *= dk; D6[at6 + 2] *= dk; }
+    }
+    A.upStair.push({ c: wrDone(S6), y: U[i].y });
+  }
   var S5 = wrCv(); wrLine(S5, WR.cx, WR.cy + 1, WR.cx, WR.cy - 10, 1.25, "#e6eaec", "#5f7079"); wrLine(S5, WR.cx, WR.cy - 11, WR.cx, WR.cy - 11.2, 1.8, "#ffffff", "#5f7079"); A.upPole = wrDone(S5);
   WR.art = A; return A;
 }
@@ -48272,6 +48298,10 @@ function wrStairFloor(b, f, g, I) { // ظل الدرج في الأرضي، وف�
     var wx = WR.x0 + (x + 0.5) / K, wy = WR.y0 + (y + 0.5) / K, at = (y * W + x) * 4, p = wrPol(wx, wy);
     if (f == 0) { var s = wrPol(wx - 1.6, wy - 1.6); if (s.r < WR.ro + 1) { var a = s.r < WR.ro - 2 ? 0.24 : 0.12; D[at] *= 1 - a; D[at + 1] *= 1 - a; D[at + 2] *= 1 - a; } continue; }
     if (p.r > WR.ro + 1.5) continue;
+    if (p.t >= 315) { // مدخل الدرج من الأعلى: خشب الأرضية متصل حتى حافة أعلى درجة، وعلى حافته المطلّة على الأسفل عتبة
+      if (p.r <= WR.ro && (360 - p.t) * p.r * Math.PI / 180 < 1.1) wrPut(D, at, WR_C["#8a6440"], (360 - p.t) * p.r * Math.PI / 180 < 0.35 ? -0.3 : 0.12);
+      continue;
+    }
     if (p.r > WR.ro) { wrPut(D, at, WR_C["#8a6440"], (p.r < WR.ro + 0.35 ? -0.35 : (p.r > WR.ro + 1.1 ? 0.2 : (wrN(p.t * 0.3, p.r * 3, 2, 405) - 0.5) * 0.2))); continue; }
     wrPut(D, at, wrC("#2c1e14"), (wrH(x, y, 406) - 0.5) * 0.08 + (wy - WR.cy) * 0.004);
     for (i = 0; i < WR.n; i++) { // الأعلى يغطي الأدنى
@@ -48343,7 +48373,7 @@ FU_DL = (function (prev) { return function (dl) {
     for (i = 0; i < WR.n; i++) { var P = A.posts[i], sd = wrDepth(i); push(A.steps[i], sd, a); push(P.c, P.y < WR.cy ? sd + 0.01 : P.y, a); }
     push(A.pole, WR.cy, a);
     dl.forEach(function (d) { if (!d.e || (d.e.floor || 0) != 0) return; var q = wrAt(d.e); if (q && q.t < 315) d.y = Math.max(d.y, b.y + wrDepth(Math.floor(q.t / WR.da)) + 0.05); });
-  } else { A.up.forEach(function (u) { push(u.c, u.y, 1); }); push(A.upPole, WR.cy + 0.5, 1); }
+  } else { A.up.forEach(function (u) { push(u.c, u.y, 1); }); A.upStair.forEach(function (u) { push(u.c, u.y, 1); }); push(A.upPole, WR.cy + 0.5, 1); }
 }; })(FU_DL);
 FU_DRAW = (function (prev) { return function (o) {
   if (!o || !o.wrs) return prev(o); var b = BID.g2, sm = ctx.imageSmoothingEnabled, ga = ctx.globalAlpha; ctx.imageSmoothingEnabled = false; ctx.globalAlpha = ga * o.a;

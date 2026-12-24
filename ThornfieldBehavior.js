@@ -47539,7 +47539,223 @@ NB_TK.push(function (m, skip) {
   if (Math.hypot(e.x - player.x, e.y - player.y) > 70 || !nbSees("E", player) || kvHear().indexOf("E") < 0) return; C = N.crD = N.crD && N.crD.d === dayN ? N.crD : { d: dayN };
   for (i = 0; i < NB_CARE.length; i++) { q = NB_CARE[i]; if (C[q[0]] && !(q[0] == "hung" && now - (N.fdT == null ? -999 : N.fdT) > 300) || q[1] && !q[1]()) continue; C[q[0]] = 1; N.crT = Math.round(now); q[2](); return; }
 });
-// @@V125_END`;
+// @@V125_END
+// @@V126_BEGIN
+// ======================================================================
+// ---------- v126: صور الأثاث نسخة من العالم، في إطار واحد ----------
+// ======================================================================
+//   القواعد في ROOM_GUIDE.md (1ب): الصورة نسخة من العالم، بلا شريط مساحة ولا زر إغلاق، واليدان تحتها، والإغلاق بلمس ما حولها.
+//   uxFrame  يرتّب الصفحة التي بناها fuBuildUI دون أن يغيّر أزرارها.
+//   UXC[id]  يضيف ما حول القطعة: function (C, o, el) ترجع { cv, x, y }، و x, y مكان الصورة الأصلية داخلها، فيبقى اللمس كما هو.
+
+// ------------------------- 1) الإطار -------------------------
+var UX_HAND = null, UX_PEND = null, UX_MSG = "", UX_T0 = 0, UX_K = "", UX_OFF = [0, 0];
+var UX_TX = { "نام على ظهره": "نم على ظهرك", "نام على جنبه الأيمن": "نم على جنبك الأيمن", "نام على جنبه الأيسر": "نم على جنبك الأيسر", "نام على بطنه": "نم على بطنك", "تمدد على ظهره": "تمدّد على ظهرك", "تمدد على جنبه الأيمن": "تمدّد على جنبك الأيمن",
+  "تمدد على جنبه الأيسر": "تمدّد على جنبك الأيسر", "تمدد على بطنه": "تمدّد على بطنك", "شوف نفسك بالمراية": "انظر إلى المرآة", "ملابس ستيفن (اللي لابسه)": "ما يلبسه ستيفن", "البس بالنقر": "اللمس يُلبِس", "خذ بيدك": "اللمس يأخذ باليد", "فوق الجرار": "السطح", "شيل السلة بيدك": "احمل السلة" };
+function uxTx(t) { t = String(t).replace(/^[^0-9A-Za-z؀-ۿ]+/, "").trim(); return UX_TX[t] || t; }
+function uxOn() { var c = document.getElementById("card"); return !!(c && c.classList.contains("ux")); }
+function uxSay(t) { UX_MSG = String(t || ""); var e = document.getElementById("uxinf"); if (e) e.textContent = UX_MSG; }
+log = (function (prev) { return function (m) { if (uxOn()) uxSay(m); else UX_MSG = String(m || ""); return prev.apply(this, arguments); }; })(log);
+function uxHandCv(id) { var im = fuIco(id) || plItemImg(id), c = typeof sjCrop == "function" && im && im.getContext ? sjCrop(im) : im; if (!c) return null; var o = mk(c.width, c.height), g = o.getContext("2d"); g.imageSmoothingEnabled = false; g.drawImage(c, 0, 0); var q = Math.min(1.2, 48 / o.height, 64 / o.width); o.style.width = Math.round(o.width * q) + "px"; o.style.height = Math.round(o.height * q) + "px"; return o; }
+function uxSlots(bar) {
+  bar.innerHTML = ""; ["R", "L"].forEach(function (h) {
+    var it = PS.hands[h], on = UX_PEND ? UX_PEND.hands.indexOf(h) >= 0 : (it && UX_HAND == h), e = document.createElement("div"); e.className = "sl" + (on ? " on" : ""); e.setAttribute("data-h", h);
+    var c = document.createElement("div"); c.className = "c"; if (it) { var ids = [it.id].concat(typeof fuStk == "function" ? fuStk(it.id) : []).slice(0, 4); ids.forEach(function (z) { var k = uxHandCv(z); if (k) c.appendChild(k); }); }
+    var n = document.createElement("div"); n.textContent = h == "R" ? "اليد اليمنى" : "اليد اليسرى"; e.appendChild(c); e.appendChild(n);
+    e.onclick = function () {
+      if (UX_PEND) { var P = UX_PEND; if (P.hands.indexOf(h) < 0) return; UX_PEND = null; P.cb(h); return; }
+      if (!PS.hands[h]) { uxSay("يده " + (h == "R" ? "اليمنى" : "اليسرى") + " فارغة."); return; }
+      UX_HAND = UX_HAND == h ? null : h; uxSlots(bar); uxSay(UX_HAND ? plItemName(PS.hands[h]) + ": المس المكان الذي تضعه فيه." : "");
+    }; bar.appendChild(e);
+  });
+}
+// سؤال «أي يد؟»: من خانتي اليدين نفسيهما
+fuChoose = (function (prev) { return function (hands, cb, title) {
+  if (!uxOn()) return prev.apply(this, arguments); if (UX_HAND && hands.indexOf(UX_HAND) >= 0) { var h = UX_HAND; UX_HAND = null; cb(h); return; }
+  UX_PEND = { hands: hands, cb: cb }; var b = document.getElementById("uxbar"); if (b) uxSlots(b); uxSay("في يديك غرضان: المس اليد التي تضع منها.");
+}; })(fuChoose);
+var UX_ST = { washer: 1, dryer: 1 };                     // ملاحظاتها حالة تتغيّر، لا شرح
+function uxFrame(page) {
+  var cd = document.getElementById("card"), side = document.getElementById("fuside"), el = document.getElementById("fucv"); if (!cd) return;
+  var on = page == "fu" && FU_UI && FU_UI.o && side && el; cd.classList.toggle("ux", !!on); document.body.classList.toggle("uxb", !!on); UX_PEND = null; if (!on) { UX_HAND = null; UX_K = ""; return; }
+  var o = FU_UI.o, key = (o.id || o.item || "") + ""; if (UX_K != key) { UX_K = key; UX_HAND = null; UX_T0 = performance.now(); if (!UX_KEEPMSG) UX_MSG = ""; } UX_KEEPMSG = 0;
+  if (UX_HAND && !PS.hands[UX_HAND]) UX_HAND = null;
+  var st = el.parentNode; st.classList.add("uxst"); items.innerHTML === "" || 0;
+  var inf = document.createElement("div"); inf.id = "uxinf"; inf.className = "inf"; var bar = document.createElement("div"); bar.id = "uxbar"; bar.className = "bar";
+  var note = ""; side.querySelectorAll(".funote").forEach(function (e) { if (UX_ST[o.kind] && !note && /باقي|خلص/.test(e.textContent)) note = e.textContent; e.remove(); });
+  side.querySelectorAll(".fucap,.fuhands,.cancel").forEach(function (e) { e.remove(); });
+  var tabs = [].slice.call(items.querySelectorAll(".futabs")), bs = [].slice.call(items.querySelectorAll("button")).filter(function (b) { return !b.closest(".futabs") && !b.closest(".uxst"); });
+  var keep = [].slice.call(side.children).filter(function (e) { return !e.matches("button,.cg,.futabs"); });
+  side.innerHTML = ""; side.className = "btns"; tabs.forEach(function (t) { t.querySelectorAll("button").forEach(function (b) { b.textContent = uxTx(b.textContent); }); side.appendChild(t); }); keep.forEach(function (e) { side.appendChild(e); });
+  bs.forEach(function (b) { if (b.className.indexOf("cancel") >= 0 || /^(رجوع|إغلاق)$/.test(b.textContent.trim())) { b.remove(); return; } if (!b.querySelector("img,canvas")) b.textContent = uxTx(b.textContent); side.appendChild(b); });
+  var rest = [].slice.call(items.childNodes).filter(function (n) { return n.nodeType == 1 && !n.contains(st) && n !== side && n.children.length; });
+  items.innerHTML = ""; [st, inf, bar, side].concat(rest).forEach(function (e) { items.appendChild(e); });
+  inf.textContent = UX_MSG || note; uxSlots(bar); if (!side.children.length) side.style.display = "none";
+  var C = fuCtOf(o, FU_UI.sub); el.onclick = function (ev) { var r = el.getBoundingClientRect(); fuSceneTap(C, (ev.clientX - r.left) / r.width * el.width - UX_OFF[0], (ev.clientY - r.top) / r.height * el.height - UX_OFF[1]); };
+  uxFit(el);
+}
+var UX_KEEPMSG = 0;
+function uxFit(el) { if (!el || !el.width) return; var s = Math.min((window.innerWidth * 0.95 - 6) / el.width, (window.innerHeight * 0.62) / el.height); el.style.setProperty("width", Math.round(el.width * s) + "px", "important"); el.style.setProperty("height", Math.round(el.height * s) + "px", "important"); }
+buildMenu = (function (prev) { return function (page) { var r = prev.apply(this, arguments); try { uxFrame(page); } catch (e) { console.log("ux " + e.message); } return r; }; })(buildMenu);
+closeMenu = (function (prev) { return function () { var c = document.getElementById("card"); if (c) c.classList.remove("ux"); document.body.classList.remove("uxb"); UX_K = ""; UX_HAND = null; UX_PEND = null; UX_MSG = ""; return prev.apply(this, arguments); }; })(closeMenu);
+// الإغلاق بلمس أي مكان حول الصورة. أول ثلث ثانية لا يُحسب: لمسة الفتح نفسها تصل متأخرة على الآيباد
+ov.addEventListener("click", function (ev) { if (uxOn() && performance.now() - UX_T0 < 350) { ev.stopImmediatePropagation(); ev.preventDefault(); } }, true);
+document.getElementById("card").addEventListener("click", function (ev) { var t = ev.target; if (!uxOn()) return; if (t.id == "card" || t.id == "items" || t.id == "uxbar" || t.id == "uxinf" || t.id == "fuside") closeMenu(); });
+
+// ------------------------- 2) نسخة العالم -------------------------
+function uxFlat(z) { return z.flat || z.kind == "mat" || z.kind == "rug" || z.kind == "lrug" ? 0 : 1; }
+function uxBake(o) { var b = BID[o.b], f = o.f || 0; if (!b) return null; if (!b.img[f]) bakeFloor(b, f); return { b: b, F: b.img[f], S: b.wimg && b.wimg[f], I: b.img[f].width / (b.w * CS), T: WALLH * AR }; }
+// يرسم ما حول القطعة كما هو: الأرضية والجدار المخبوزان، ثم القطع بترتيب العالم. (x0, y0) بوحدات المبنى، و k بكسل لكل وحدة
+function uxWorld(g, o, x0, y0, w, h, k, skip, W, H) {
+  var B = uxBake(o); if (!B) return; g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false; W = W || Math.round(w * k); H = H || Math.round(h * k);
+  [B.F, B.S].forEach(function (im) { if (im) g.drawImage(im, x0 * B.I, (y0 + B.T) * B.I, w * B.I, h * B.I, 0, 0, W, H); });
+  var L = FU.filter(function (z) {
+    if (!z || z === o || z.b != o.b || (z.f || 0) != (o.f || 0) || !z.ko != !o.ko || !z.kb != !o.kb || z.stEdge || GW_OBJK[z.kind] || skip && skip(z)) return false;
+    if (uxFlat(z) && !z.wall && z.y + z.d > o.y + o.d + 0.3 && z.x < o.x + o.w && z.x + z.w > o.x) return false; // ما أمامها ويغطيها لا يُرسم
+    var p = z.pad || [0, 0, 0]; return z.x + z.w + p[1] > x0 && z.x - p[0] < x0 + w && z.y + z.d + 1 > y0 && z.y - (z.H || 0) - p[2] < y0 + h;
+  });
+  L.sort(function (a, b) { return (a.wall ? -1 : uxFlat(a)) - (b.wall ? -1 : uxFlat(b)) || (a.y + a.d) - (b.y + b.d); });
+  var old = ctx, sa = seeA, bx = fuBX(o), by = fuBY(o); g.setTransform(k, 0, 0, k, -(bx + x0) * k, -(by + y0) * k); ctx = g; seeA = function () { return 1; };
+  try { L.forEach(function (z) { try { FU_DRAW(z); } catch (e) {} }); } finally { ctx = old; seeA = sa; g.restore(); }
+}
+// وجه جدار الغرفة: مقطع من الجدار الشمالي المخبوز، بلا نافذة ولا باب
+var UX_FC = {};
+function uxFace(o) {
+  var B = uxBake(o); if (!B || !B.S) return null; var M = B.b.maps[o.f || 0], at = function (c, r) { return M[r] ? M[r].charAt(c) || " " : " "; }, c = Math.floor((o.x + o.w / 2) / 10), r = Math.floor((o.y + o.d / 2) / 10), wall = /[#wd ]/;
+  if (wall.test(at(c, r))) r = Math.floor((o.y + o.d) / 10) - 1; while (r > 0 && !wall.test(at(c, r - 1))) r--; r--; var best = null, a = c, z = c;
+  while (!wall.test(at(a - 1, r + 1))) a--; while (!wall.test(at(z + 1, r + 1))) z++;
+  for (var i = a, s = -1; i <= z + 1; i++) { if (i <= z && at(i, r) == "#") { if (s < 0) s = i; } else { if (s >= 0 && (!best || i - s > best[1] - best[0])) best = [s, i]; s = -1; } }
+  if (!best) return null; var key = o.b + (o.f || 0) + ":" + r + ":" + best[0], X = UX_FC[key]; if (X && X.src === B.S) return X;
+  var x0 = best[0] * 10 + 1, w = (best[1] - best[0]) * 10 - 2, y0 = r * 10 - 1.6, h = 10, cv = mk(Math.round(w * B.I), Math.round(h * B.I)), g = cv.getContext("2d"); g.imageSmoothingEnabled = false;
+  [B.F, B.S].forEach(function (im) { if (im) g.drawImage(im, x0 * B.I, (y0 + B.T) * B.I, w * B.I, h * B.I, 0, 0, cv.width, cv.height); });
+  return (UX_FC[key] = { cv: cv, I: B.I, src: B.S });
+}
+function uxFill(g, X, k, x, y, w, h) { var z = k / X.I, tw = Math.round(X.cv.width * z), th = Math.round(X.cv.height * z), j = 0; g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); for (var yy = y; yy < y + h; yy += th, j++) for (var xx = x - (j % 2) * Math.round(tw / 3); xx < x + w; xx += tw) g.drawImage(X.cv, xx, yy, tw, th); g.restore(); }
+function uxTint(cv, col) { var c = mk(cv.width, cv.height), g = c.getContext("2d"); g.drawImage(cv, 0, 0); g.globalCompositeOperation = "source-in"; g.fillStyle = col; g.fillRect(0, 0, c.width, c.height); return c; }
+// القطعة الطولية: جدار الغرفة وراءها، والجدار المجاور على جهته الصحيحة، والرجلان تنقطعان عند أسفل الصورة
+//   T = { cor: "L" أو "R" أو ""، cut: كم يبقى من ارتفاع الصورة الأصلية، top: ما فوقها، k: بكسل لكل وحدة، sd: عرض الجدار المجاور، x0, x1: حدّا القطعة }
+function uxBack(o, el, T) {
+  var X = uxFace(o), k = T.k, sd = T.sd || Math.round(k * 2), mg = T.mg == null ? Math.round(k * 2.4) : T.mg, top = T.top == null ? Math.round(k * 1.5) : T.top, x0 = T.x0 || 0, x1 = T.x1 || el.width, cut = Math.min(el.height, T.cut || el.height);
+  var L = T.cor == "L" ? sd : mg, R = T.cor == "R" ? sd : mg, W = L + (x1 - x0) + R, H = top + cut, cv = mk(W, H), g = cv.getContext("2d"), dx = L - x0; g.imageSmoothingEnabled = false;
+  if (X) uxFill(g, X, k, 0, 0, W, H); else { g.fillStyle = kmEnvCol(o); g.fillRect(0, 0, W, H); }
+  if (T.back) T.back(g, { L: L, W: W, H: H, top: top, dx: dx, k: k });
+  var sh = uxTint(el, "rgba(50,24,20,0.17)"), so = Math.round(k * 0.55); g.drawImage(sh, 0, 0, sh.width, cut, dx + so, top + so, sh.width, cut); sh.width = 0;
+  if (T.cor) { var cx = T.cor == "L" ? 0 : W - sd, cap = Math.round(k * 0.3); // الجدار المجاور: الوجه نفسه مُدارًا، أغمق قليلًا، وحافته العليا
+    if (X) { g.save(); g.beginPath(); g.rect(cx, 0, sd, H); g.clip(); g.translate(cx, H); g.rotate(-Math.PI / 2); uxFill(g, X, k, 0, 0, H, sd); g.restore(); }
+    fR(g, cx, 0, sd, H, "rgba(60,24,36,0.13)"); var ex = T.cor == "L" ? sd - 2 : W - sd; fR(g, ex, 0, 2, H, "rgba(60,24,36,0.34)");
+    var cc = T.cor == "L" ? 0 : W - cap; fR(g, cc, 0, cap, H, "#8a684a"); fR(g, T.cor == "L" ? 0 : W - Math.round(cap / 3), 0, Math.round(cap / 3), H, "#5e4636"); }
+  g.drawImage(el, 0, 0, el.width, cut, dx, top, el.width, cut); return { cv: cv, x: dx, y: top };
+}
+var UXC = {}, UXF = function (o, C) { return o && UXC[o.id] || C && UXC[C.id]; };
+fuRedrawScene = (function (prev) { return function (C) {
+  prev(C); var el = document.getElementById("fucv"); if (!el) return; UX_OFF = [0, 0]; var o = FU_UI && FU_UI.o, f = UXF(o, C);
+  if (f) { var r = null; try { r = f(C, o, el); } catch (e) { console.log("uxc " + o.id + " " + e.message); } if (r) { el.width = r.cv.width; el.height = r.cv.height; var g = el.getContext("2d"); g.imageSmoothingEnabled = false; g.drawImage(r.cv, 0, 0); r.cv.width = 0; UX_OFF = [r.x, r.y]; } }
+  uxFit(el);
+}; })(fuRedrawScene);
+// ما حول قطع العالم المكبّرة: منسوخ لا مرسوم من جديد
+kmEnv = function (o, g, G, q) { var p = kmXY(o), sc = FR * q, x0 = p[0] - fuBX(o) - G.M / FR, y0 = p[1] - fuBY(o) - G.mt / FR, W = g.canvas.width, H = g.canvas.height; uxWorld(g, o, x0, y0, W / sc, H / sc, sc, null, W, H); };
+
+// ------------------------- 3) الأغراض على السطح المُدار: لا يركب غرض على غرض ولا يخرج عن الحافة -------------------------
+function uxOver(a, b) { var w = Math.min(a[0] + a[2], b[0] + b[2]) - Math.max(a[0], b[0]), h = Math.min(a[1] + a[3], b[1] + b[3]) - Math.max(a[1], b[1]); return w > 0 && h > 0 ? w * h : 0; }
+function uxPlace(L, R, obs) { // L: {x, y, w, h} بالصورة (الزاوية العليا اليسرى)، R: السطح، obs: ما هو واقف أصلًا
+  var P = obs.slice(); L.forEach(function (it) {
+    var X0 = R[0], X1 = Math.max(X0, R[0] + R[2] - it.w), Y0 = R[1] - it.h * (it.up ? 0.6 : 0.1), Y1 = Math.max(Y0, R[1] + R[3] - it.h), best = null, bc = 1e18, st = 4, bx = Math.max(X0, Math.min(X1, it.x)), by = Math.max(Y0, Math.min(Y1, it.y));
+    var cost = function (x, y) { var r = [x + 1, y + 1, it.w - 2, it.h - 2], c = 0; P.forEach(function (p) { c += uxOver(r, p); }); return c * 400 + (x - bx) * (x - bx) + (y - by) * (y - by) * 1.5; };
+    var tryAt = function (x, y) { var c = cost(x, y); if (c < bc) { bc = c; best = [x, y]; } };
+    tryAt(bx, by); if (bc > 0) { for (var y = Y0; y <= Y1 + 0.1; y += st) for (var x = X0; x <= X1 + 0.1; x += st) tryAt(x, y); }
+    it.x = Math.round(best[0]); it.y = Math.round(best[1]); P.push([it.x + 1, it.y + 1, it.w - 2, it.h - 2]);
+  }); return L.sort(function (a, b) { return a.y + a.h - b.y - b.h; });
+}
+kmItems = (function (prev) { return function (o, g, s, map, hit) {
+  if (!map.ux) return prev(o, g, s, map, hit); var K = KM[o.id], sm = g.imageSmoothingEnabled; g.imageSmoothingEnabled = false;
+  var obs = kmStands(o).map(function (t) { var cv = t.cvUI || t.cv, c = map(t.u, t.v), kk = (c[2] || s) / (t.k || 1), w = cv.width * kk, h = cv.height * kk; return [c[0] - w / 2, c[1] - h, w, h]; });
+  K.secs.forEach(function (q) {
+    if (!kmShown(q)) return; var R = kmMapR(map, kmV(o, q.r));
+    if (q.keep || kmV(o, q.r)[1] >= 9000) { var one = K.secs; K.secs = [q]; map.ux = 0; try { prev(o, g, s, map, hit); } finally { K.secs = one; map.ux = 1; } return; }
+    var L = kmPos(o, q).map(function (it) { var c = map(it.u, it.v), k = c[2] || s, w = it.w * k, h = it.h * k; return { it: it, x: c[0] - w / 2, y: c[1] - h * 0.8, w: Math.round(w), h: Math.round(h) }; });
+    L.sort(function (a, b) { return b.w * b.h - a.w * a.h; }); uxPlace(L, R, obs).forEach(function (z) {
+      g.drawImage(z.it.ic, z.x, z.y, z.w, z.h); obs.push([z.x + 1, z.y + 1, z.w - 2, z.h - 2]);
+      if (hit) fuHit(z.x - 2, z.y - 2, z.w + 4, z.h + 4, { id: z.it.id, ids: [z.it.id], ct: o.ct, si: q.si });
+    });
+  }); g.imageSmoothingEnabled = sm;
+}; })(kmItems);
+
+Object.keys(KM).forEach(function (k) { var K = KM[k]; if (K.persp || K.rot) return; K.M = Math.max(K.M || 0, 20); K.mt = Math.max(K.mt || 0, 20); });
+
+// ------------------------- 4) مكتب نادين -------------------------
+//   الناظر غرب المكتب: الشمال يساره، فالجدار الشمالي على اليسار، والجدار الشرقي وراء المكتب
+var UX_NS = 8;
+function uxNdGeo(o) {
+  var Wf = o.w * FR, P = o.pad[2] * FR, Df = o.d * FR, HH = o.H * FR, S = UX_NS, x0 = 2, yF = 0, map = function (u, v) { return [x0 + (v - P) * S, yF + (Wf - u) * S, S * 0.95, 1]; }, top = 0;
+  kmStands(o).forEach(function (t) { var cv = t.cvUI || t.cv, c = map(t.u, t.v); top = Math.min(top, c[1] - cv.height * c[2] / (t.k || 1) - 4); }); yF = Math.ceil(-top) + 4; map.persp = 1; map.ux = 1;
+  return { persp: 1, S: S * 0.95, map: map, inv: function (X, Y) { return [Wf - (Y - yF) / S, P + (X - x0) / S]; }, W: Df * S + 6, H: Math.ceil(yF + Wf * S + HH * S + 8), x0: x0, yF: yF, k: S, q: 2, dx: 0, dy: 0 };
+}
+function uxNdUI(o, g, G) {
+  var W = o.w * FR * 2, P = o.pad[2] * FR * 2, D = o.d * FR * 2, HH = o.H * FR * 2, z = G.k / 2, ol = "#5a3a1e", src = mk(W, P + D + HH), yb = G.yF + W * z; KM.ndDesk.hd(o, src.getContext("2d")); g.imageSmoothingEnabled = false;
+  fR(g, G.x0 - 2, G.yF - 2, D * z + 4, W * z + 4, ol); g.save(); g.translate(G.x0, yb); g.rotate(-Math.PI / 2); g.drawImage(src, 0, P, W, D, 0, 0, W * z, D * z); g.restore(); src.width = 0;
+  var f = mk(D + 2, HH + 2), h = f.getContext("2d"); h.translate(1, 0); if (KO_ON) { uxNdFK(h, D, HH); g.drawImage(f, G.x0 - z, yb, (D + 2) * z, (HH + 2) * z); f.width = 0; return; }
+  [1, D - 8].forEach(function (lx) { fR(h, lx - 1, 6, 8, HH - 5, ol); });
+  fR(h, -1, 0, D + 2, 7, ol); fR(h, 0, 0, D, 6, "#c99860"); fR(h, 0, 0, D, 1, "#eed09e"); fR(h, 0, 5, D, 1, "#946a3e"); fR(h, 7, 6, D - 14, 8, "#b4844f"); fR(h, 7, 6, D - 14, 1, "#7a5230"); fR(h, 7, 13, D - 14, 1, "#9a6c3e"); fR(h, 7, 14, D - 14, 3, "rgba(40,20,10,0.22)");
+  [1, D - 8].forEach(function (lx) { fR(h, lx, 6, 6, HH - 7, "#c99a64"); fR(h, lx, 6, 1, HH - 7, "#e4bc88"); fR(h, lx + 5, 6, 1, HH - 7, "#a47646"); fR(h, lx, HH - 3, 6, 2, "#8a5e36"); }); g.drawImage(f, G.x0 - z, yb, (D + 2) * z, (HH + 2) * z); f.width = 0;
+}
+function uxNdFK(h, D, HH) { // مكتب لوكا: حافة خشب ومسامير وأنابيب حديد، بألوان رسمته بالعالم
+  var wd = KE_LW, i; [2, D - 9].forEach(function (x) { fR(h, x - 1, 6, 9, HH - 5, "#101216"); fR(h, x, 6, 7, HH - 7, "#3a4048"); fR(h, x + 1, 6, 2, HH - 7, "#8a929c"); fR(h, x + 5, 6, 2, HH - 7, "#22262c"); });
+  fR(h, -1, 0, D + 2, 7, "#1c0e06"); fR(h, 0, 0, D, 6, wd); fR(h, 0, 0, D, 1, hdS(wd, 0.4)); fR(h, 0, 5, D, 1, hdS(wd, -0.4)); fR(h, 9, 6, D - 18, 10, "#8a6a44"); fR(h, 9, 6, D - 18, 2, "#3a2a18"); for (i = 0; i < D - 24; i += 7) fR(h, 11 + i, 9 + i % 3, 4, 1, "#7a5a38"); fR(h, 9, 15, D - 18, 1, "#5a4228"); [15, D - 16].forEach(function (x) { fEl(h, x, 11, 1.4, 1.4, "#c0c6cc"); }); fR(h, 9, 16, D - 18, 3, "rgba(20,10,8,0.22)");
+}
+KM.ndDesk.geo = uxNdGeo; KM.ndDesk.ui = uxNdUI; KO_ALT.kmdesk.geo = uxNdGeo; KO_ALT.kmdesk.ui = uxNdUI;
+UXC.ndDesk = function (C, o, el) { var G = KM.ndDesk.geo(o); return uxBack(o, el, { cor: "L", k: G.k * FR, x0: 0, x1: el.width, cut: Math.round(G.yF + o.w * FR * G.k + o.H * FR * G.k * 0.62) }); };
+
+// ------------------------- 5) مشهد حرفي: القطعة نفسها مرسومة بالعالم، ولمس أجزائها -------------------------
+//   UXL[الحاوية] = function (C, S, o) ترجع { x0, y0, w, h, k, secs, acts, draw }. المستطيلات بوحدات المبنى
+var UXL = {};
+function uxR(B, r) { return [Math.round((r[0] - B.x0) * B.k), Math.round((r[1] - B.y0) * B.k), Math.round(r[2] * B.k), Math.round(r[3] * B.k)]; }
+function uxSelf(g, o, B, alpha, a2) { // القطعة وحدها
+  var t = g, old = ctx, sa = seeA, bx = fuBX(o), by = fuBY(o), c = null; if (alpha < 1) { c = mk(g.canvas.width, g.canvas.height); t = c.getContext("2d"); }
+  t.save(); t.imageSmoothingEnabled = false; t.setTransform(B.k, 0, 0, B.k, -(bx + B.x0) * B.k, -(by + B.y0) * B.k); ctx = t; seeA = function () { return 1; }; try { (a2 || FU_DRAW)(o); } finally { ctx = old; seeA = sa; t.restore(); }
+  if (c) { g.save(); g.globalAlpha = alpha; g.drawImage(c, 0, 0); g.restore(); c.width = 0; }
+}
+function uxIcons(g, C, si, R, k, up) { // أغراض قسم على أرض أو سطح، بحجمها نفسه في كل صورة
+  var z = KM_F / FR * k, L = C.s[si].slots.filter(function (i) { return i; }).map(function (id, n) { var ic = kmIco(id); if (!ic) return null; var w = Math.round(ic.width * z), h = Math.round(ic.height * z), p = FUPOS[id], c = Math.max(1, Math.floor(R[2] / (w + 6))); 
+    var at = p && p[2] == "ux" ? [R[0] + p[0] * R[2], R[1] + p[1] * R[3]] : [R[0] + (n % c + 0.5) * R[2] / c, R[1] + (Math.floor(n / c) + 1) * h]; return { id: id, ic: ic, x: at[0] - w / 2, y: at[1] - h, w: w, h: h, up: up }; }).filter(function (q) { return q; });
+  uxPlace(L, R, []).forEach(function (q) { fR(g, q.x + 3, q.y + q.h - 4, q.w - 4, 6, "rgba(0,0,0,0.26)"); g.drawImage(q.ic, q.x, q.y, q.w, q.h); fuHit(q.x - 3, q.y - 3, q.w + 6, q.h + 6, { id: q.id, ids: [q.id], ct: C.id, si: si }); });
+}
+fuScene = (function (prev) { return function (C) {
+  var S = prev(C), f = C && UXL[C.id], o = f && uxObj(C); if (!f || !o) return S; var B = f(C, S, o); if (!B) return S;
+  return { W: Math.round(B.w * B.k), H: Math.round(B.h * B.k), ux: B, secs: C.s.map(function (s, si) { var q = B.secs[si], q0 = S.secs[si] || {}; return q ? { r: uxR(B, q.r), lay: q.lay || q0.lay || "free", ux: q, base: q0.base, cz: q0.cz, n: q0.n, feet: q0.feet, door: q.door } : { r: [-999, -999, 0, 0], lay: q0.lay || "free", ux: { none: 1 } }; }),
+    bg: function (g) { uxWorld(g, o, B.x0, B.y0, B.w, B.h, B.k, B.skip); if (B.draw) B.draw(g, B); else uxSelf(g, o, B, 1); (B.acts || []).forEach(function (a) { var r = uxR(B, a.r); fuHit(r[0], r[1], r[2], r[3], { act: a.act }); }); } };
+}; })(fuScene);
+function uxObj(C) { var o = FU_UI && FU_UI.o; if (o && o.ct == C.id) return o; return FU.filter(function (z) { return z.ct == C.id && !z.ko == !KO_ON; })[0] || null; }
+fuDrawSec = (function (prev) { return function (g, C, sec, si, q) {
+  if (!q || !q.ux) return prev(g, C, sec, si, q); var u = q.ux; if (u.none) return; if (u.icons) { uxIcons(g, C, si, q.r, C._uxk || 16); return; }
+  var L = sec.slots.filter(function (z) { return z; }); if (!L.length) return; var r = q.r;
+  if (u.split && L.length == 1) r = u.split == "y" ? [r[0], r[1] + r[3] * 0.25, r[2], r[3] * 0.5] : [r[0] + r[2] * 0.25, r[1], r[2] * 0.5, r[3]]; // حول الواحد مكان للثاني
+  L.forEach(function (id, i) { var n = L.length, w = u.split == "x" ? r[2] / n : r[2], h = u.split == "y" ? r[3] / n : r[3]; fuHit(Math.round(r[0] + (u.split == "x" ? i * w : 0)), Math.round(r[1] + (u.split == "y" ? i * h : 0)), Math.round(w), Math.round(h), { id: id, ids: [id], ct: C.id, si: si }); });
+}; })(fuDrawSec);
+fuPutAt = (function (prev) { return function (ct, si, hh, x, y) { // مكان الغرض نسبةً إلى مستطيل قسمه، فيبقى مكانه مهما كان حجم الصورة
+  var it = PS.hands[hh], id = it && it.id, S = UXL[ct] && fuScene(FUC[ct]), q = S && S.ux && S.secs[si], r = prev(ct, si, hh, x, y); if (r && q && id) { if (q.ux.icons) FUPOS[id] = [Math.round((x - q.r[0]) / q.r[2] * 1000) / 1000, Math.round((y - q.r[1]) / q.r[3] * 1000) / 1000, "ux"]; else delete FUPOS[id]; } return r;
+}; })(fuPutAt);
+fuSceneAct = (function (prev) { return function (C, a) { if (a == "uxUnd") { FU_UI.und = FU_UI.und ? 0 : 1; fuSnd("cloth"); UX_MSG = ""; buildMenu("fu"); return; } return prev(C, a); }; })(fuSceneAct);
+
+// ------------------------- 6) الأسرّة: من ينام فيها ظاهر، ولمس لوح القدمين يكشف ما تحتها -------------------------
+var UX_BED = { bedS: [3, 3, 6, 4], bedA: [6, 3, 3, 4], ndBed: [3, 3, 6, 4], prBed: [8.5, 1.5, 8.5, 4] };
+function uxBed(C, S, o) {
+  var m = UX_BED[C.id] || [4, 3, 4, 4], N = o.head == "N", E = o.head == "E", und = FU_UI && FU_UI.und, k = N ? 16 : 20, y = o.y - (N ? o.H : o.mh), B = { k: k, x0: o.x - m[0], y0: o.y - o.H - (o.pad ? o.pad[2] : 0) - m[1] };
+  B.w = m[0] + o.w + m[2]; B.h = o.y + o.d + m[3] - B.y0; C._uxk = k;
+  var X = function (a, w) { return E ? o.x + o.w - a - w : o.x + a; }, pil, cov, ft, fb;
+  if (N) { pil = { r: [o.x + 1, y + 0.6, o.w - 2, 3.8], split: "x" }; cov = { r: [o.x, y + 6.3, o.w, o.d - 10.5] }; ft = { r: [o.x, y + o.d - 4.2, o.w, 4] }; fb = [o.x, y + o.d - 0.2, o.w, o.H + 0.6]; }
+  else { pil = { r: [X(1.5, 4.8), y, 4.8, o.d], split: "y" }; cov = { r: [X(6.4, o.w - 11.8), y, o.w - 11.8, o.d] }; ft = { r: [X(o.w - 5.4, 3.9), y, 3.9, o.d] }; fb = [X(o.w - 1.5, 1.5), o.y - (o.wood ? 4.5 : 4), 1.5, o.d + (o.wood ? 4.5 : 4)]; }
+  if (cov && C.s[1].slots[0] && !C.s[2].slots[0]) cov.r = N ? [cov.r[0], cov.r[1], cov.r[2], o.d - 6.3] : [X(6.4, o.w - 7.9), y, o.w - 7.9, o.d];
+  if (!und) { B.secs = [pil, cov, ft, null]; B.acts = [{ r: fb, act: "uxUnd" }]; if (!N) B.acts.push({ r: [o.x, y + o.d, o.w, o.mh], act: "uxUnd" }); return B; }
+  B.secs = [null, null, null, { r: [o.x + 0.8, o.y + 0.5, o.w - 1.6, o.d - 0.6], icons: 1 }]; B.acts = [{ r: fb, act: "uxUnd" }]; if (!N) B.acts.push({ r: [o.x, o.y + o.d - 0.1, o.w, 1.6], act: "uxUnd" });
+  B.draw = function (g) { var r = uxR(B, [o.x, o.y, o.w, o.d]); fR(g, r[0], r[1], r[2], r[3], "rgba(20,8,2,0.38)");
+    if (C.id == "bedS" && !KO_ON) { var q = uxR(B, [o.x + 0.8, o.y + 0.4, o.w - 1.6, o.d - 0.8]); fR(g, q[0], q[1], q[2], q[3], "rgba(210,232,244,0.2)"); fR(g, q[0], q[1], q[2], 2, "rgba(255,255,255,0.6)"); fR(g, q[0], q[1], 2, q[3], "rgba(255,255,255,0.45)"); fR(g, q[0], q[1] + q[3] - 3, q[2], 3, "rgba(150,176,190,0.7)"); fR(g, q[0] + q[2] - 2, q[1], 2, q[3], "rgba(150,176,190,0.6)"); } };
+  return B;
+}
+["bedS", "bedA", "ndBed", "prBed"].forEach(function (k) { UXL[k] = uxBed; });
+fuRenderScene = (function (prev) { return function (C) { // السرير شفافًا فوق ما تحته
+  var cv = prev(C), f = UXL[C.id]; if (f && f == uxBed && FU_UI && FU_UI.und) { var o = uxObj(C), S = fuScene(C); if (o && S.ux) { var g = cv.getContext("2d"), H = FU_HITS; uxSelf(g, o, S.ux, 0.22); FU_HITS = []; g.save(); g.globalAlpha = 0.72; uxIcons(g, C, 3, S.secs[3].r, S.ux.k); g.restore(); FU_HITS = H; } } return cv;
+}; })(fuRenderScene);
+// @@V126_END`;
 
 const PAGE_CSS = `#joy{position:fixed;left:18px;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);width:104px;height:104px;border-radius:50%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.3);z-index:15;touch-action:none}
 #knob{position:absolute;left:32px;top:32px;width:40px;height:40px;border-radius:50%;background:rgba(169,214,180,.85);pointer-events:none}
@@ -47632,7 +47848,26 @@ const PAGE_CSS = `#joy{position:fixed;left:18px;bottom:calc(env(safe-area-inset-
 .slot .sd{font-size:11px;color:#bbb;margin-top:4px;line-height:1.5}
 .slot .it{padding:9px;font-size:14px}
 .body{font-size:14px;line-height:1.9;padding:4px 2px}
-.body b{color:#A9D6B4}`;
+.body b{color:#A9D6B4}
+/*v126*/#card.ux{background:none!important;box-shadow:none!important;border:0!important;padding:0!important;max-width:100vw!important;width:100vw;max-height:100%!important;overflow-y:auto}
+#card.ux #ctitle{display:none}
+#ov.show{cursor:pointer}
+body.uxb #ov{background:rgba(8,10,16,.72)}
+body.uxb #acts,body.uxb #joy,body.uxb #runbtn{visibility:hidden}
+#card.ux #items{display:flex;flex-direction:column;align-items:center;gap:8px;color:#fff;font-size:13px;direction:rtl}
+#card.ux .uxst{flex:none;min-width:0;border:3px solid #3a3022;border-radius:10px;background:#1c2030;overflow:hidden;line-height:0;cursor:default}
+#card.ux .fucv{max-width:none!important;max-height:none!important;border-radius:0!important;margin:0}
+#card.ux .inf{min-height:20px;line-height:20px;text-align:center;padding:0 12px;text-shadow:0 1px 2px #000}
+#card.ux .bar{display:flex;gap:8px;justify-content:center}
+#card.ux .sl{background:#262b3e;border:2px solid #444c66;border-radius:10px;padding:4px 6px;text-align:center;font-size:11px;min-width:56px;cursor:pointer}
+#card.ux .sl.on{border-color:#A9D6B4;background:#2c3a3a}
+#card.ux .sl .c{height:52px;min-width:52px;display:flex;gap:3px;align-items:flex-end;justify-content:center}
+#card.ux .sl canvas{image-rendering:pixelated;position:static;flex:none}
+#card.ux .btns{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:96vw;margin:0;padding:0;background:none}
+#card.ux .btns>button,#card.ux .btns .cg button{width:auto;margin:0;border:0;border-radius:10px;background:#A9D6B4;color:#111;font-weight:bold;font-size:13px;padding:9px 13px;text-align:center}
+#card.ux .btns .futabs{margin:0;display:flex;gap:6px;flex-basis:100%;justify-content:center}
+#card.ux .btns .futabs button{flex:none;padding:9px 13px;font-size:13px;border-radius:10px;background:#444a60;font-weight:bold}
+#card.ux .btns .futabs button.on{background:#f0d080}/*v126e*/`;
 
 const PAGE_HTML = `<div id="joy"><div id="knob"></div></div><button id="stbtn"></button><button id="runbtn">Run</button>
 <div id="pst"></div><div id="acts"></div>`;

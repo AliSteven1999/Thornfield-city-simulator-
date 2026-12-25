@@ -1,5 +1,5 @@
 // معاينة الطماطم: node tools/preview_tomato.js ، واللوحات في pixel_previews/tomato .
-// الرسّام CRP من اللعبة، ورسم الطماطم من tomato_art.js حتى يُعتمد.
+// الرسّام CRP من ThornfieldBehavior.js، فلا تختلف المعاينة عن اللعبة.
 const fs = require("fs"), path = require("path"), { chromium } = require("playwright"), { PAGE, data } = require("./preview_soil.js"), ROOT = path.join(__dirname, "..");
 const SRC = fs.readFileSync(path.join(ROOT, "ThornfieldBehavior.js"), "utf8"), BLK = SRC.slice(SRC.indexOf("// @@V145_BEGIN"), SRC.indexOf("// @@V145_END"));
 
@@ -29,6 +29,6 @@ async function sheet(pg, file, title, rows) {
 
 (async () => {
   const b = await chromium.launch(), pg = await b.newPage(); pg.on("pageerror", e => console.log("خطأ", e.message)); await pg.setContent("<body></body>"); await pg.evaluate(PAGE);
-  await pg.evaluate(require("./tomato_art.js").inject(BLK.slice(BLK.indexOf("var CRP = "), BLK.indexOf("(function () {\n  var g = function (X, Y)"))) + ";window.CRP = CRP;0"); for (const [n, f] of [["spring", "grass_spring"], ["winter", "grass_winter"], ["snow", "snow"]]) await pg.evaluate(([n, u]) => window.SOIL.load(n, u), [n, data(f + ".png")]);
+  await pg.evaluate(BLK.slice(BLK.indexOf("var CRP = "), BLK.indexOf("(function () {\n  var g = function (X, Y)")) + ";window.CRP = CRP;0"); for (const [n, f] of [["spring", "grass_spring"], ["winter", "grass_winter"], ["snow", "snow"]]) await pg.evaluate(([n, u]) => window.SOIL.load(n, u), [n, data(f + ".png")]);
   for (const [f, title, rows] of ROWS) await sheet(pg, path.join(ROOT, "pixel_previews", "tomato", f + ".png"), title, rows.map((cells, i) => ({ k: KX.k, name: f == "4_flower_count" ? ["عناية ضعيفة", "عناية متوسطة", "عناية ممتازة"][i] : f == "3_states" ? ["على الدعامة", "بلا دعامة"][i] : f == "1_with_stake" && i == 1 ? "حزمة دعامات" : KX.name, xy: KX.xy, icon: "data:image/png;base64," + fs.readFileSync(path.join(__dirname, "ref", "crops", (f == "1_with_stake" && i == 1 ? "rz_t_stak" : KX.icon) + ".png")).toString("base64"), cells }))); await b.close();
 })();

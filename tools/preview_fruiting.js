@@ -4,11 +4,16 @@ const fs = require("fs"), path = require("path"), { chromium } = require("playwr
 const SRC = fs.readFileSync(path.join(ROOT, "ThornfieldBehavior.js"), "utf8"), BLK = SRC.slice(SRC.indexOf("// @@V145_BEGIN"), SRC.indexOf("// @@V145_END"));
 
 const SO = { wilt: "dry", dead: "crust", rot: "flood", frost: "frozen", snow: "frozen" }, COLD = /frost|snow/, TWO = [[5, 13], [15, 16]], FOUR = [[5, 7], [15, 7], [5, 16.5], [15, 16.5]];
-const KS = { cucu: ["الخيار", "kt_cuc", TWO], zucc: ["الكوسا", "ig_zucch", [[10, 13]]], pepp: ["الفلفل", "ig_bellp", FOUR], eggp: ["الباذنجان", "ig_egg_pl", TWO], bean: ["الفاصولياء", "ig_gbeans", FOUR] };
+const KS = { cucu: ["الخيار", "kt_cuc", TWO], zucc: ["الكوسا", "ig_zucch", [[10, 13]]], pepp: ["الفلفل", "ig_bellp", FOUR], eggp: ["الباذنجان", "ig_egg_pl", TWO], bean: ["الفاصولياء", "ig_gbeans", FOUR], peas: ["البازلاء", "ig_peas", TWO] };
 const G = [["seed", "بذرة"], ["sprout", "بادرة"], ["young", "نبتة"], ["blos", "مزهرة"], ["forming", "ثمر صغير"], ["ready", "ناضجة"], ["over", "فات قطافها"]], S = [["wilt", "ذابلة"], ["saved", "أُنقذت"], ["dead", "ميتة"], ["rot", "متعفنة"], ["yell", "صفرة الخريف"], ["frost", "قتلها الصقيع"], ["snow", "تحت الثلج"]];
 const pre = (p, L) => L.map(q => [/^(seed|sprout)$/.test(q[0]) ? q[0] : p + q[0], q[1]]);
 const SHEETS = [["1_stages", "مراحل النمو", [["cucu", pre("S:", G), "خيار مدعوم"], ["cucu", pre("N:", G), "خيار زاحف"], ["zucc", G], ["pepp", G], ["eggp", G], ["bean", G]]], ["2_states", "الحالات", [["cucu", pre("S:", S)], ["zucc", S], ["pepp", S], ["eggp", S], ["bean", S]]],
   ["3_stakes_and_fruit", "الدعامة والقطف", [["cucu", [["S:pick", "قُطف بعضه"], ["N:pick", "زاحف قُطف بعضه"], ["S:young", "رُبط صغيرًا"], ["pole", "بقيت الدعامة"], ["stump", "بعد القطع"]]], ["eggp", [["N:ready", "مال من ثقل ثمره"], ["S:ready", "على الدعامة"], ["S:over", "فات قطافه"], ["pick", "قُطف بعضه"], ["stump", "بعد القطع"]]], ["pepp", [["blos", "مزهر"], ["turn", "أخضر مكتمل"], ["ready", "يتلوّن"], ["pick", "قُطف بعضه"], ["stump", "بعد القطع"]]], ["zucc", [["turn", "تكبر"], ["ready", "أوان القطف"], ["over", "كبرت وقسَت"], ["pick", "قُطف بعضها"], ["stump", "بعد القطع"]]], ["bean", [["blos", "مزهرة"], ["ready", "قرون طرية"], ["pick", "قُطف بعضها"], ["over", "يبست القرون"], ["stump", "بعد القطع"]]]]]];
+// البازلاء في لوحاتها: node tools/preview_fruiting.js peas
+const PS = S.map(q => q[0] == "yell" ? ["yell", "صفرة الحر"] : q);
+SHEETS.push(["../peas/1_stages", "مراحل البازلاء", [["peas", pre("S:", G), "على دعامة"], ["peas", pre("N:", G), "بلا دعامة"]]], ["../peas/2_states", "حالات البازلاء", [["peas", pre("S:", PS), "على دعامة"], ["peas", pre("N:", PS), "بلا دعامة"]]],
+  ["../peas/3_stakes_and_pick", "الدعامة والقطف", [["peas", [["young", "قبل الربط"], ["S:young", "رُبطت"], ["S:turn", "قرون تمتلئ"], ["S:pick", "قُطف بعضها"], ["pole", "بقيت الدعامة"], ["stump", "بعد القطع"]]]]]);
+
 async function sheet(pg, file, title, rows) {
   const url = await pg.evaluate(async ([title, rows, COLD, SO]) => {
     const { scene, P } = window.SOIL, z = 2, m = 12, w = P + 2 * m, W = w * 2 * z, n = Math.max(...rows.map(r => r.cells.length)), RH = W + 34, c = document.createElement("canvas"); c.width = (W + 8) * n + 190; c.height = 74 + rows.length * (RH + 8);
@@ -29,5 +34,5 @@ async function sheet(pg, file, title, rows) {
 (async () => {
   const b = await chromium.launch(), pg = await b.newPage(); pg.on("pageerror", e => console.log("خطأ", e.message)); await pg.setContent("<body></body>"); await pg.evaluate(PAGE);
   await pg.evaluate(BLK.slice(BLK.indexOf("var CRP = "), BLK.indexOf("(function () {\n  var g = function (X, Y)")) + ";window.CRP = CRP;0"); for (const [n, f] of [["spring", "grass_spring"], ["winter", "grass_winter"], ["snow", "snow"]]) await pg.evaluate(([n, u]) => window.SOIL.load(n, u), [n, data(f + ".png")]);
-  for (const [f, title, rows] of SHEETS) await sheet(pg, path.join(ROOT, "pixel_previews", "fruiting", f + ".png"), title, rows.map(([k, cells, nm]) => ({ k, name: nm || KS[k][0], xy: KS[k][2], icon: "data:image/png;base64," + fs.readFileSync(path.join(__dirname, "ref", "crops", KS[k][1] + ".png")).toString("base64"), cells }))); await b.close();
+  for (const [f, title, rows] of SHEETS.filter(q => !process.argv[2] || q[0].includes(process.argv[2]))) await sheet(pg, path.join(ROOT, "pixel_previews", "fruiting", f + ".png"), title, rows.map(([k, cells, nm]) => ({ k, name: nm || KS[k][0], xy: KS[k][2], icon: "data:image/png;base64," + fs.readFileSync(path.join(__dirname, "ref", "crops", KS[k][1] + ".png")).toString("base64"), cells }))); await b.close();
 })();

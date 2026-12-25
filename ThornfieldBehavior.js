@@ -52340,7 +52340,7 @@ var VG_RATE = 0.6, VG_DAY = 10, VG_IT = {}; Object.keys(LT_K).forEach(function (
 function vgIs(id) { return !!(PKDEF[id] && VG_IT[PKDEF[id].item]) && RZ.np[id] == null && RZ.own[id] == null; }
 function vgHeld() { var L = []; ["R", "L"].forEach(function (h) { if (PS.hands[h]) sjIdsIn(PS.hands[h].id).forEach(function (z) { if (vgIs(z) && L.indexOf(z) < 0) L.push(z); }); }); return L; } // ما في اليدين وما في السلة
 function vgGr(id) { // 0 طازج · 1 ناضج · 2 ذابل · 3 مرفوض
-  var s = FUST[id] || {}, t = s.lf ? (s.age || 0) / s.lf : 0, w = s.wd ? 2 : 0; return s.nb || s.rt || s.cut || s.mush || s.frz > 0.5 || s.g != null && !LT_K[VG_IT[PKDEF[id].item]].pz && s.g < IG[PKDEF[id].item].w * (s.sm ? 0.33 : 0.95) || t > 1.25 ? 3 : t >= 1 || w ? 2 : t >= 2 / 3 || s.sp ? 1 : 0;
+  var s = FUST[id] || {}, t = s.lf ? (s.age || 0) / s.lf : 0, w = s.wd ? 2 : 0; return s.nb || s.rt || s.cut || s.mush || s.frz > 0.5 || s.g != null && !LT_K[VG_IT[PKDEF[id].item]].pz && s.g < IG[PKDEF[id].item].w * (s.sm ? 0.33 : s.se ? 0.66 : 0.95) || t > 1.25 ? 3 : t >= 1 || w ? 2 : t >= 2 / 3 || s.sp ? 1 : 0;
 }
 function vgToday(k) { return RZ.vd && RZ.vd[0] === dayN && RZ.vd[1][k] || 0; }
 function vgQuote() { // الأطزج أولًا، بقدر ما يسعه الصندوق ومال المحل
@@ -52911,7 +52911,7 @@ var CRP = (function () { // المعتمد في pixel_previews/roots وpixel_pre
     [1, 0, 3, 2].forEach(one); K.go(); [5, 4].forEach(one); if (z != null) { const e = K.at[h]; TASSEL(t, e[0], e[1], e[2], z); }
     if (S) [[22, 1], [15, -1]].forEach((q, i) => { const p = K.at[q[0]]; EAR(t, p[0], p[1], q[1] * m, S[i]); }); t.rim(0, 4, 1);
   }
-  { const PSC = { blos: ["f-", "fb"], green: ["g-", "gf"], turn: ["t-", "tg"], ready: ["r-", "rr"], pick: ["--", "-r"], over: ["o-", "oo"] }, go = st => t => { const d = PSC[st], S = (t.slots || d[t.sd % 2]).padEnd(2, "-").split(""); CORN(t, S, /[tro]/.test(S.join("")) || st == "pick" || st == "over" ? 1 : 0); };
+  { const PSC = { blos: ["f-", "fb"], green: ["g-", "gf"], turn: ["t-", "tg"], ready: ["r-", "rr"], pick: ["--", "-r"], over: ["o-", "oo"] }, go = st => t => { const d = PSC[st], S = (t.slots || d[t.sd % 2]).padEnd(2, "-").split(""); CORN(t, S, /[tro]/.test(S.join("")) || st == "pick" || st == "over" || st == "ready" && !/[bfg]/.test(S.join("")) ? 1 : 0); };
     const D = DEF.corn = { sd: ["#a8741c #e4b83c #f8e08c", [[0, 0, 1], [1, 0, 2], [0, 1, 0], [1, 1, 1]]],
       sprout(t) { t.shade(4, 2, 1); const P = L.corn; for (let y = -1; y < 9; y++) { t.put(BX, BY - y, y > 7 ? P[3] : P[5]); if (y < 7) t.put(BX + 1, BY - y, P[1]); if (y < 2) t.put(BX - 1, BY - y, P[6]); } t.leaf({ x: 1, y: BY - 6, a: -1.05, S: 0, N: 8, w: 1.5, b: 0.9, p: P, sh: "blade", rf: 0, nv: 1, i: 1 }); t.rim(0, 2, 1); },
       young(t) { const P = L.corn, m = t.sd & 1 ? -1 : 1, K = STALK(t, 15, 0, 2); t.shade(8, 3, 1); [[4, 15, 2, 0.75], [7, 18, 2.4, 0.65], [10, 18, 2.4, 0.5], [13, 15, 2.1, 0.32], [15, 12, 1.7, 0.1]].forEach((q, i) => { const s = (i % 2 ? 1 : -1) * m, p = K.at[q[0]]; t.leaf({ x: p[0] - BX, y: p[1], a: -PI / 2 + s * q[3], S: 0, N: q[1], w: q[2], b: 1.5, p: P, sh: "blade", rf: 0.05, nv: 1, i: i, fl: BY + 2 }); }); K.go(); t.rim(0, 3, 1); },
@@ -52990,10 +52990,10 @@ function frFree(q) { if (q.sk) q.sk.forEach(function (k, i) { if (k && k[1] && !
 function frCare(q, p) { var w = q.w, a = 0; p.n.forEach(function (v, i) { if (frTied(q, i)) a++; }); return (w > 1.05 ? 0.3 : w > 0.35 ? 1 : w > 0.1 ? 0.5 : 0) * 0.45 + ltFe(q) / 2 * 0.25 + (ltShade(q) > (LT_K[p.k].sun ? 0.45 : 0.8) ? 0 : 1) * 0.2 + (LT_K[p.k].sup ? a / p.n.length : 1) * 0.1; }
 function frBlo(K) { return K.fs ? K.fs.indexOf(season) >= 0 : season < 2; } // فصل زهره
 function frRoll(p, i) { // أزهار الدفعة: عشوائية بين حدّين من العناية، وتقل في أول العمر وآخره
-  var K = LT_K[p.k], c = p.cr, a = p.a, R = c < 0.5 ? [1, 3] : c < 0.78 ? [3, 6] : [6, 9], n = R[0] + Math.floor(Math.random() * (R[1] - R[0] + 1)); a /= K.end; return Math.max(1, Math.round(n * K.nf / 9 * (p.lo && p.lo[i] && K.lf || 1) * (K.per ? !p.yr ? 0.7 : p.pr ? 1 : 0.6 : a < 0.22 ? 0.7 : a < 0.55 ? 1 : a < 0.77 ? 0.6 : 0.3)));
+  var K = LT_K[p.k], c = p.cr, a = p.a, R = c < 0.5 ? [1, 3] : c < 0.78 ? [3, 6] : [6, 9], n = R[0] + Math.floor(Math.random() * (R[1] - R[0] + 1)); if (K.ear) return c >= 0.78 && Math.random() < 0.4 ? 2 : 1; a /= K.end; return Math.max(1, Math.round(n * K.nf / 9 * (p.lo && p.lo[i] && K.lf || 1) * (K.per ? !p.yr ? 0.7 : p.pr ? 1 : 0.6 : a < 0.22 ? 0.7 : a < 0.55 ? 1 : a < 0.77 ? 0.6 : 0.3)));
 }
 function frStep(q, p, K, dm, r, T, near) {
-  var D = TL_DAY, d = dm / D, s0 = ltStg(p), wind = Math.max(wxIs("gale"), wxIs("thunder") * 0.5), wl = ltWilt(p), E = K.ft, U = K.sup, soak = q.w > 1.05; frInit0(p); p.cr += (frCare(q, p) - p.cr) * Math.min(1, d / 5); if (season == 2) r *= K.per ? 0.75 : 0.5; p.a += d * r;
+  var D = TL_DAY, d = dm / D, s0 = ltStg(p), wind = Math.max(wxIs("gale"), wxIs("thunder") * 0.5), wl = ltWilt(p), E = K.ft, U = K.sup, soak = q.w > 1.05; frInit0(p); p.cr += (frCare(q, p) - p.cr) * Math.min(1, d / 5); if (season == 2) r *= K.ear ? 0 : K.per ? 0.75 : 0.5; p.a += d * r;
   if (s0 < 3 && ltStg(p) > 2) near("طلعت براعم الزهر على " + K.s + "."); if (K.hl && season == 1) { p.sm = (p.sm || 0) + d; if (p.sm == d) near("دخل الصيف، وبدأ " + K.s + " يصفرّ من الحر. لن يزهر بعد الآن."); } if (p.a > K.end || K.hl && p.sm > K.hl) { p.n = p.n.map(function (z) { return z == 1 ? 3 : z; }); if (K.fix && p.a > K.st[2]) q.fe = Math.min(2, ltFe(q) + 1); near("انتهى عمر " + K.s + " ويبس" + (p.sm > K.hl ? " من حر الصيف." : " بعد أن أعطى ثمره.") + (K.fix && p.a > K.st[2] ? " تركت جذوره التربة أقوى مما كانت." : "")); return; }
   p.n.forEach(function (v, i) {
     if (v != 1) return; var F = p.fr[i], up = frTied(q, i), k, j, bad = 0, dr = 0, g, old = K.tough && frCt(p, i, /o/); if (p.br[i]) { p.br[i] += d; if (p.br[i] > 3) { p.n[i] = 3; near("يبست النبتة المكسورة."); } return; }
@@ -53003,13 +53003,14 @@ function frStep(q, p, K, dm, r, T, near) {
       if (p.a > 12 && wind > 0.3 && Math.random() < d * wind * (p.lo[i] ? 0.5 : 1.2)) { // يبقى عليها أنضج ثلاث حبات
         p.br[i] = 0.01; p.tg[i] = 0; g = F.filter(function (z) { return z >= E[1]; }).sort(function (a, b) { return b - a; }).slice(0, 3); p.fr[i] = F.map(function (z, n) { return g[n] || 0; }); near("كسرت الريح ساق نبتة " + K.n.slice(2) + " بلا دعامة. لن تلتئم."); return; }
     } else if (U && !up && !p.lo[i] && (U == "vine" ? p.a > K.st[1] + 2 : frCt(p, i, /[tro]/) > 1)) { p.lo[i] = 1; if (!p.wn) { p.wn = 1; near(K.lw); } }
-    if (p.a < K.st[2]) return;
+    if (K.ear && cnStep(q, p, K, i, d, wind, near)) return; if (p.a < K.st[2]) return;
     p.tw[i] -= d * r * (old ? 0.4 : 1); if (p.tw[i] <= 0 && frBlo(K) && r > 0.2) { p.tg[i] = frRoll(p, i); p.tw[i] = K.wv; } if (old && !p.ol) { p.ol = 1; near(K.tough); }
-    if (p.tg[i] > 0 && !wl && Math.random() < d * r * 1.8) { k = F.map(function (z, n) { return z ? -1 : n; }).filter(function (n) { return n >= 0; }); if (k.length) { F[k[Math.floor(Math.random() * Math.min(3, k.length))]] = 0.01; p.tg[i]--; } }
+    if (p.tg[i] > 0 && !wl && Math.random() < d * r * 1.8) { k = F.map(function (z, n) { return z ? -1 : n; }).filter(function (n) { return n >= 0; }); if (k.length) { F[k[Math.floor(Math.random() * (K.ear ? 1 : Math.min(3, k.length)))]] = 0.01; p.tg[i]--; } }
     for (j = 0; j < F.length; j++) {
       if (!F[j]) continue; if (F[j] < 0) { F[j] -= d; if (F[j] < -5) F[j] = 0; continue; } g = F[j]; F[j] += d * (g < E[3] ? r : Math.max(0.3, Math.min(1, T / 18)));
-      if (g < E[1] && (wl || T > K.hx || wind > 0.3) && Math.random() < d * (wind > 0.3 ? 1.2 : 0.7)) { F[j] = 0; dr++; continue; }
-      if (g < E[2] && F[j] >= E[2] && (U ? !up && p.lo[i] && frGnd(K, j) : soak) && Math.random() < (soak ? 0.7 : q.w > 0.85 ? 0.45 : 0.33) * (U == "fall" ? 1 : 0.5)) { F[j] = -0.01; bad++; } // يلامس التراب
+      if (g < E[1] && (wl || T > K.hx || wind > 0.3 && !K.ear) && Math.random() < d * (wind > 0.3 ? 1.2 : 0.7)) { F[j] = 0; dr++; continue; }
+      if (K.ear && g < E[1] && F[j] >= E[1] && !cnMate(q, i)) { p.po[i][j] = 1; if (!p.pw) { p.pw = 1; near("لم تجد ساق الذرة جارة مزهرة تلقّحها. سيخرج عرنوسها ناقص الحب."); } }
+      if (g < E[2] && F[j] >= E[2] && (K.ear ? p.lo[i] && frGnd(K, j) : U ? !up && p.lo[i] && frGnd(K, j) : soak) && Math.random() < (soak ? 0.7 : q.w > 0.85 ? 0.45 : 0.33) * (U == "fall" || K.ear ? 1 : 0.5)) { F[j] = -0.01; bad++; } // يلامس التراب
       if (F[j] >= E[5]) { F[j] = -0.01; bad++; }
       if (g < E[3] && F[j] >= E[3] && !p.rd) { p.rd = 1; near(K.rd); }
     }
@@ -53017,7 +53018,7 @@ function frStep(q, p, K, dm, r, T, near) {
     if (bad && !p.bd) { p.bd = 1; near(up || !U || !p.lo[i] ? soak && !U ? K.bd : K.fl : K.bd); }
   });
 }
-function frGnd(K, j) { return K.sup != "heavy" || j < 2; } // ما يبلغ التراب من ثمر النبتة المائلة
+function frGnd(K, j) { return K.ear ? Math.random() < 0.5 : K.sup != "heavy" || j < 2; } // ما يبلغ التراب من ثمر النبتة المائلة
 // ---- بلى الدعامة: يسودّ أسفلها في التربة الرطبة، وتنكسر بعد نحو سنة. وما فيه دعامة لا يبتلعه العشب ----
 tlStep = (function (prev) { return function (dm) { var k, q; for (k in TL.c) { q = TL.c[k]; if (q.sk) q.g = Math.min(q.g, TL_LIFE * TL_DAY - dm - 1); } prev(dm); for (k in TL.c) { q = TL.c[k]; if (!q.sk) continue; frFree(q); q.sk.forEach(function (z, i) { if (!z) return; z[0] += dm / TL_DAY / 100 * (q.w > 0.35 ? 1 : 0.5); if (z[0] >= 1) { q.sk[i] = null; if (Math.hypot(q.i * TL_U + 10 - player.x, q.j * TL_U + 10 - player.y) < 200) log("اهترأ أسفل دعامة قديمة وانكسرت."); } }); if (!q.sk.some(Boolean)) delete q.sk; } }; })(tlStep);
 function frPol(z, i) { return z && z[2] ? [10, 13] : LT_K.toma.xy[i] || LT_K.toma.xy[0]; }
@@ -53039,8 +53040,8 @@ ltHarv = (function (prev) { return function (q) {
   K = LT_K[p.k]; F = p.fr[i]; br = p.br[i]; lo = p.lo[i] && !frTied(q, i) || br; bad = !br && !FR_GR && !frCt(p, i, /[ro]/); if (K.pz && !bad) { frPods(q); return; } L = F.map(function (v, j) { return j; }).filter(function (j) { return (bad ? /x/ : FR_GR ? /t/ : br ? /[tro]/ : /[ro]/).test(frCh(F[j], p.k)); });
   if (br && !L.length) { p.n[i] = 0; p.fr[i] = F.map(function () { return 0; }); rzDirtHands(0.1); fuSnd("cloth"); log("نزع ستيفن النبتة المكسورة بجذرها."); }
   else {
-    L.sort(function (a, c) { return F[c] - F[a]; }).some(function (j) { var v = F[j]; R = ltGive(K.it, bad ? 2.5 : 0, function (z) { if (bad) return; z.md = lo && (br || frGnd(K, j)) ? 1 : 0; if (FR_GR) z.gr = 1; if (v >= K.ft[4]) { if (K.tough) z.wd = 1; else z.age = z.lf * 0.72; } }, n); if (!R) return true; F[j] = 0; n++; if (fuSt(R.id).md) mu = 1; b = b || R.bask; return false; }); if (!n) return;
-    rzDirtHands(lo || bad ? 0.08 : 0.01); fuSnd("cloth"); log(bad ? "جمع ستيفن الثمر الفاسد من التراب: " + vgCn(n, p.k) + ". مكانه برميل السماد." : (br ? "أنقذ ستيفن " : "قطف ستيفن ") + vgCnA(n, p.k) + (/حب|عنق/.test(K.u[0]) ? " من " + K.n : "") + (FR_GR ? " قبل أن يتلوّن" : "") + (mu ? K.per && n == 1 ? "، وعليه تراب." : "، وعليها تراب." : ".") + (n < L.length ? " ولم يسع حمله الباقي." : "")); if (b) log("وضع ما جمعه في سلة الحصاد.");
+    L.sort(function (a, c) { return F[c] - F[a]; }).some(function (j) { var v = F[j]; R = ltGive(K.it, bad ? 2.5 : 0, function (z) { if (bad) return; z.md = lo && (br || frGnd(K, j)) ? 1 : 0; if (FR_GR) z.gr = 1; if (v >= K.ft[4]) { if (K.tough) z.wd = 1; else z.age = z.lf * 0.72; } if (K.ear) cnGive(z, p, i, j); }, n); if (!R) return true; F[j] = 0; n++; if (fuSt(R.id).md) mu = 1; b = b || R.bask; return false; }); if (!n) return;
+    rzDirtHands(lo || bad ? 0.08 : 0.01); fuSnd("cloth"); log(bad ? "جمع ستيفن الثمر الفاسد من التراب: " + vgCn(n, p.k) + ". مكانه برميل السماد." : (br ? "أنقذ ستيفن " : "قطف ستيفن ") + vgCnA(n, p.k) + (/حب|عنق|عرن/.test(K.u[0]) ? " من " + K.n : "") + (FR_GR ? " قبل أن يتلوّن" : "") + (mu ? (K.per || K.ear) && n == 1 ? "، وعليه تراب." : "، وعليها تراب." : ".") + (n < L.length ? " ولم يسع حمله الباقي." : "")); if (b) log("وضع ما جمعه في سلة الحصاد.");
     if (!bad && !K.fix) { p.hc = (p.hc || 0) + n * (K.hw || 1); if (p.hc >= 14) { p.hc = 0; q.fe = Math.max(0, ltFe(q) - 1); log("أخذ الثمر من قوة التربة. يردها السماد."); } q.lc = p.k; }
   }
   tlFace(q.i * TL_U + K.xy[i][0], q.j * TL_U + K.xy[i][1]); PS.energy = pClamp(PS.energy - 0.6); if (!ltOn(q)) { q.g = 0; if (!p.n.some(Boolean)) q.p = null; } frFree(q); plAdvance(1); sjDirty(); plHudT = 0; plActT = 0; ltBars(1);
@@ -53082,8 +53083,8 @@ ltCropT = (function (prev) { return function (q, i) {
 }; })(ltCropT);
 // ---- البذور من الثمر: كل حبة تُؤكل تعطي بذورها بنسبة 30٪. تُغسل من لبها، ثم تجف، ثم تُزرع ----
 //   s.sg: 0 عليها لب · 1 مغسولة تجف. s.t0 وقت بدء الحال. اللب يتعفن بعد يومين
-var SD_K = { tom: ["طماطم", "toma", 1, "#d85a3a"], cuc: ["خيار", "cucu", 1, "#a8cc80"], zuc: ["كوسا", "zucc", 1, "#e0d090"], pep: ["فلفل", "pepp"], egg: ["باذنجان", "eggp", 1, "#c8b488"], bean: ["فاصولياء", "bean"], peas: ["بازلاء", "peas"] }; // الاسم، الصنف، لها لب؟، لونه
-Object.keys(SD_K).forEach(function (k) { var q = SD_K[k]; rzItem("sdfr_" + k, "sdfr", "بذور " + q[0], "#e0c088", 0, (/^(bean|peas)$/.test(k) ? "بذور من قرون أكلها ستيفن أو فصصها يابسة. " : "بذور من ثمرة أكلها ستيفن. ") + (q[2] ? "تُغسل من لبها، ثم تجف أيامًا، ثم تُزرع." : "لا لب عليها، فتجف أيامًا ثم تُزرع.")); HM_AMT["sdfr_" + k] = [12, 12, "بذرة"]; });
+var SD_K = { tom: ["طماطم", "toma", 1, "#d85a3a"], cuc: ["خيار", "cucu", 1, "#a8cc80"], zuc: ["كوسا", "zucc", 1, "#e0d090"], pep: ["فلفل", "pepp"], egg: ["باذنجان", "eggp", 1, "#c8b488"], bean: ["فاصولياء", "bean"], peas: ["بازلاء", "peas"], corn: ["ذرة", "corn"] }; // الاسم، الصنف، لها لب؟، لونه
+Object.keys(SD_K).forEach(function (k) { var q = SD_K[k]; rzItem("sdfr_" + k, "sdfr", "بذور " + q[0], "#e0c088", 0, (k == "corn" ? "حبوب من عرانيس أكلها ستيفن أو فرطها يابسة. " : /^(bean|peas)$/.test(k) ? "بذور من قرون أكلها ستيفن أو فصصها يابسة. " : "بذور من ثمرة أكلها ستيفن. ") + (q[2] ? "تُغسل من لبها، ثم تجف أيامًا، ثم تُزرع." : "لا لب عليها، فتجف أيامًا ثم تُزرع.")); HM_AMT["sdfr_" + k] = [12, 12, "بذرة"]; });
 var SD_DRY = [3, 2, 3, 4];
 function sdIs(id) { return !!PKDEF[id] && /^sdfr_/.test(PKDEF[id].item); }
 function sdAge(id) { var s = fuSt(id), a = absMin(); if (s.t0 == null) s.t0 = a; a -= s.t0; return (a < 0 ? a + YEAR_DAYS * 1440 : a) / 1440; }
@@ -53141,7 +53142,7 @@ fuLoad = (function (prev) { return function (d) { var r = prev.apply(this, argum
     sx: ["بذور في شقوق ضحلة", "بادرة ترفع فلقتيها", "شجيرة بأوراق ثلاثية", "تزهر وتعقد قرونها", "تثمر"], ok: "تنكسر بصوت واضح. هكذا تكون الفاصولياء.", et: "سلقت روزاليند حزمة فاصولياء لعشائها.", rd: "امتلأت أول قرون الفاصولياء وصارت تُقطف.", fl: "تعفنت قرون يابسة تُركت على نبتتها.", bd: "تعفنت قرون فاصولياء في التربة الغارقة.",
     tough: "يبست قرون لم تُقطف وقست خيوطها. ما بقيت على النبتة قلّ زهرها.", wt: "يمتلئ", wg: "صغير", wr: "طري", wo: "يبس", wn: " · يابسة ليفية", ew: "خيوطها كالقش. لا تُمضغ.", nb: "تقوم بلا دعامة. كل موضع عنقود من أربعة قرون، وتُقطف البقعة كلها معًا." });
 })();
-function frPx(id) { var s = FUST[id] || {}, K = LT_K[VG_IT[PKDEF[id].item]]; return (s.gr ? 0.6 : 1) * (K.pz && s.g != null ? s.g / IG[K.it].w : 1); } // الأخضر أرخص، والحزمة الناقصة بوزنها
+function frPx(id) { var s = FUST[id] || {}, K = LT_K[VG_IT[PKDEF[id].item]]; return (s.gr ? 0.6 : 1) * (s.pf ? 0.5 : 1) * ((K.pz || s.se) && s.g != null ? s.g / IG[K.it].w : 1); } // الأخضر أرخص، والحزمة الناقصة بوزنها
 fuItName = (function (prev) { return function (id) { var s = FUST[id], n = prev(id), K = s && PKDEF[id] && LT_K[VG_IT[PKDEF[id].item]]; return n + (K && s.gr ? " · أخضر" : "") + (K && K.pz && s.g != null && s.g < IG[K.it].w ? " · " + Math.round(s.g) + " غ" : ""); }; })(fuItName);
 fuSig = (function (prev) { return function (id) { return prev(id) + ((FUST[id] || {}).gr ? "gr" : ""); }; })(fuSig);
 fuIco = (function (prev) { return function (id) { // الفلفل المقطوف أخضر، وما فات أوانه يصفرّ
@@ -53163,13 +53164,13 @@ fuIco = (function (prev) { return function (id) { // الفلفل المقطوف
 // ---- القرون اليابسة تُفصص بذورًا جافة: أربع حبات من كل قرن ----
 ["peas", "bean"].forEach(function (k) { HM_AMT["sdfr_" + k] = [32, 32, "بذرة"]; });
 function sdPod() { // الحزمة اليابسة في اليد. ومن الكومة تؤخذ آخر حزمها
-  var r = null; ["R", "L"].forEach(function (h) { var it = PS.hands[h], s, z, k; if (r || !it || !PKDEF[it.id]) return; s = fuSt(it.id); z = s.stk && s.stk.length ? s.stk[s.stk.length - 1] : it.id; k = VG_IT[(PKDEF[z] || {}).item]; if (!k || !LT_K[k].pz || !fuSt(z).wd || fuSt(z).rt || fuSt(z).frz > 0.5 || RZ.np[z] != null || sjNp(z)) return; r = { h: h, id: z, top: it.id, k: k }; }); return r;
+  var r = null; ["R", "L"].forEach(function (h) { var it = PS.hands[h], s, z, k; if (r || !it || !PKDEF[it.id]) return; s = fuSt(it.id); z = s.stk && s.stk.length ? s.stk[s.stk.length - 1] : it.id; k = VG_IT[(PKDEF[z] || {}).item]; if (!k || !(LT_K[k].pz || LT_K[k].shl) || !fuSt(z).wd || fuSt(z).rt || fuSt(z).frz > 0.5 || RZ.np[z] != null || sjNp(z)) return; r = { h: h, id: z, top: it.id, k: k }; }); return r;
 }
 function sdShell() {
-  var q = sdPod(), K, s, n, k, id, z; if (!q || !tlFree()) return; K = LT_K[q.k]; k = sdOf(K.it); s = fuSt(q.id); n = Math.max(1, Math.round((s.g == null ? IG[K.it].w : s.g) / K.pz)) * 4; if (q.id != q.top) { z = plFreeHand(); if (!z) { log("يحتاج ستيفن إلى يد فارغة للبذور."); return; } fuSt(q.top).stk.pop(); if (!fuSt(q.top).stk.length) delete fuSt(q.top).stk; } else { z = q.h; sjUnhand(q.id); } fuDynKill(q.id);
-  id = fuDynNew("sdfr_" + k); s = fuSt(id); s.sg = 1; s.t0 = absMin() - 5 * 1440; s.dn = season; s.amt = Math.min(32, n); PS.hands[z] = { key: "sdfr_" + k, id: id }; FUICO2 = {}; fuSnd("cloth"); plAdvance(3); plHudT = 0; plActT = 0; sjDirty(); log("فتح ستيفن القرون اليابسة وجمع حبها في كفه: " + s.amt + " بذرة جافة تصلح للزرع.");
+  var q = sdPod(), K, s, n, k, id, z; if (!q || !tlFree()) return; K = LT_K[q.k]; k = sdOf(K.it); s = fuSt(q.id); n = K.shl ? Math.round(K.shl * frPx(q.id)) : Math.max(1, Math.round((s.g == null ? IG[K.it].w : s.g) / K.pz)) * 4; if (q.id != q.top) { z = plFreeHand(); if (!z) { log("يحتاج ستيفن إلى يد فارغة للبذور."); return; } fuSt(q.top).stk.pop(); if (!fuSt(q.top).stk.length) delete fuSt(q.top).stk; } else { z = q.h; sjUnhand(q.id); } fuDynKill(q.id);
+  id = fuDynNew("sdfr_" + k); s = fuSt(id); s.sg = 1; s.t0 = absMin() - 5 * 1440; s.dn = season; s.amt = Math.min(K.shl || 32, n); PS.hands[z] = { key: "sdfr_" + k, id: id }; FUICO2 = {}; fuSnd("cloth"); plAdvance(3); plHudT = 0; plActT = 0; sjDirty(); log((K.shl ? "فرط ستيفن العرنوس اليابس بإبهامه وجمع حبه في كفه: " : "فتح ستيفن القرون اليابسة وجمع حبها في كفه: ") + s.amt + " بذرة جافة تصلح للزرع.");
 }
-plActions = (function (prev) { return function () { var a = prev.apply(this, arguments); if (player && !player.pose && !player.seat && sdPod()) a.unshift(["فصص القرون اليابسة للبذور", sdShell, false, null]); return a; }; })(plActions);
+plActions = (function (prev) { return function () { var a = prev.apply(this, arguments); if (player && !player.pose && !player.seat && sdPod()) a.unshift([LT_K[sdPod().k].shl ? "افرط العرنوس اليابس للبذور" : "فصص القرون اليابسة للبذور", sdShell, false, null]); return a; }; })(plActions);
 // @@V148_END
 // @@V149_BEGIN
 // ======================================================================
@@ -53219,7 +53220,50 @@ ltCropT = (function (prev) { return function (q, i) {
   if ((gpOld(p) || p.pr === 0) && ltStg(p) < 2) return { t: "كرمة العنب", l: ["تتفتح براعمها المكسوة بالزغب. تزهر بعد نحو " + ltDays(K.st[2] - p.a) + ".", up + (p.pr ? " قُلّمت في الشتاء." : p.yr ? " لم تُقلَّم في الشتاء، فعناقيدها هذه السنة أقل." : ""), yr + "."] };
   r = prev(q, i); l = r.l; if (ltStg(p) > 1) { r.t = "كرمة العنب"; if (ltStg(p) == 2 && gpOld(p)) l[0] = "أورقت، وتمد عيدانًا جديدة. تزهر بعد نحو " + ltDays(K.st[2] - p.a) + "."; if (ltStg(p) > 2 && !frCt(p, 0, /[bfgtrox]/) && !(p.tg && p.tg[0] > 0) && (p.tw && p.tw[0] > 0 || !frBlo(K))) l[0] = "أعطت ما عندها هذه السنة. تزهر من جديد في الربيع القادم."; } l[l.length - 1] = yr + " · " + (p.yr && !p.pr ? "لم تُقلَّم في الشتاء، فقلّت عناقيدها." : p.pr ? "قُلّمت في الشتاء." : "تثمر مرة في السنة، وتسكن في الشتاء."); return r;
 }; })(ltCropT);
-// @@V149_END`;
+// @@V149_END
+// @@V150_BEGIN
+// ======================================================================
+// ---------- v150: الذرة ----------
+//   K.ear عرنوس على الساق: كل حرير عرنوس واحد، ولا دفعة ثانية · K.shl حب العرنوس اليابس
+//   p.po[i][j] حريره لم يلتقط لقاحًا، فحبه ناقص · p.dn[i] أيام مرت على ساق أعطت ما عندها · p.lo[i] أمالتها الريح
+//   عيوب القطعة: pf ناقص الحب (نصف الثمن) · se العرنوس الثاني الأصغر (بوزنه)
+// ======================================================================
+(function () {
+  var q = RZ_SD.corn; ltReg("corn", { fr: 1, ear: 1, shl: 40, hw: 3.5, nf: 2, xy: [[5, 7], [15, 7], [5, 16.5], [15, 16.5]], seed: "(rz_s|sdfr)_corn", it: "ig_corn", d: q[4], sea: q[3], fs: [1], sun: 1, st: [3, 7, 16, 30], ft: [1, 3.5, 7, 11, 16, 34], wv: 999, end: 1e9, hx: 38, dy: 1, heat: "stay", over: "none", cd: 0.6, tb: 7, tw: 12, ov: 99, yl: 1, art: function () { return CRP.corn; },
+    n: "الذرة", s: "نبات الذرة", hv: "الذرة", u: ["عرنوس واحد", "عرنوسان", "عرانيس", "عرنوسًا", "عرنوسين", "عرنوسًا واحدًا"], af: "قُطعت.", fz: "ابيضّ ورقها وارتخى.", sx: ["حبوب في شقوق ضحلة", "نصل ملفوف", "ساق تطول", "شرابة وحرير", "تثمر"], gm: "نصل أخضر ملفوف في كل موضع.", ok: "غلافه أخضر وحريره بني، وحبه يندّ حليبًا. هكذا تكون الذرة.", et: "سلقت روزاليند عرنوس ذرة لعشائها.",
+    rd: "اسمرّ حرير الذرة وامتلأ أول عرنوس. يبقى طريًا نحو خمسة أيام.", fl: "تعفن عرنوس ذرة على ساقه.", bd: "تعفن عرنوس ذرة من كثرة البلل.", tough: "يبس عرنوس على ساقه وقسا حبه. يصلح للزرع لا للأكل.", wt: "يمتلئ", wg: "صغير", wo: "يبس", wn: " · يابس", ew: "حبه قاسٍ كالحصى. يُفرط للزرع ولا يُؤكل." }); VG_IT.ig_corn = "corn"; HM_AMT.sdfr_corn = [40, 40, "بذرة"];
+})();
+// ---- اللقاح من ساق مزهرة أخرى: في البقعة نفسها، أو في بقعة لا تبعد أكثر من بقعتين ----
+function cnMate(q, i) { var k, c, p; for (k in TL.c) { c = TL.c[k]; p = c.p; if (!p || p.k != "corn" || p.a < LT_K.corn.st[2] || Math.abs(c.i - q.i) > 2 || Math.abs(c.j - q.j) > 2) continue; if (p.n.some(function (v, z) { return v == 1 && (c !== q || z != i); })) return true; } return false; }
+function cnStep(q, p, K, i, d, wind, near) { // يعيد 1 إن يبست الساق
+  var F = p.fr[i]; p.po = p.po || p.n.map(function () { return [0, 0]; }); p.dn = p.dn || p.n.map(function () { return 0; });
+  if (!p.lo[i] && p.a > 13 && wind > 0.3 && Math.random() < d * wind * 0.8) { p.lo[i] = 1; if (!p.wn) { p.wn = 1; near("أمالت الريح سيقان الذرة. تكمل نضجها، لكن ما يلامس التراب من عرانيسها قد يتعفن."); } }
+  if (p.tw[i] > 0 && !(p.tg[i] > 0) && !F.some(Boolean)) { p.dn[i] += d; if (p.dn[i] > 4) { p.n[i] = 3; if (!p.dd) { p.dd = 1; near("يبست سيقان الذرة بعد أن أعطت ما عندها. تبقى قائمة حتى تُقلع."); } return 1; } } return 0;
+}
+function cnGive(z, p, i, j) { p.gv = p.gv || p.n.map(function () { return 0; }); p.gv[i] = 1; if (p.po && p.po[i] && p.po[i][j]) z.pf = 1; if (j) { z.se = 1; z.g = Math.round(IG.ig_corn.w * 0.7); } }
+ltKind = (function (prev) { return function (q, v, i) { var p = q.p, k = prev(q, v, i); if (p.k != "corn" || i == null || v == 2) return k; if (k == "young" && p.a > 12) k = "grown"; if (v == 1 && p.fr && /^ready/.test(k) && frCt(p, i, /o/) && !frCt(p, i, /[bfgtr]/)) k = k.replace("ready", "yell"); return p.lo && p.lo[i] && ltStg(p) > 1 && k.indexOf(":") < 0 ? "L:" + k : k; }; })(ltKind);
+ltLate = (function (prev) { return function (K) { return !K.ear ? prev(K) : dayN % (YEAR_DAYS / 4) > 2 ? " بُذرت متأخرة. ما لم يمتلئ من عرانيسها قبل الخريف لا ينضج." : ""; }; })(ltLate);
+ltSame = (function (prev) { return function (a, b) { var A = FUST[a] || {}, B = FUST[b] || {}; return prev(a, b) && !A.pf == !B.pf && !A.se == !B.se; }; })(ltSame);
+fuItName = (function (prev) { return function (id) { var s = FUST[id] || {}; return prev(id) + (s.pf ? " · ناقص الحب" : "") + (s.se ? " · صغير" : ""); }; })(fuItName);
+fuSig = (function (prev) { return function (id) { var s = FUST[id] || {}; return prev(id) + (s.pf ? "pf" : "") + (s.se ? "se" : ""); }; })(fuSig);
+fuIco = (function (prev) { return function (id) { // فجوات بين الحب، والثاني أصغر
+  var b = prev.apply(this, arguments), s = FUST[id], K, c, g, D, d, i, x, y, r, u; if (!b || !s || !s.pf && !s.se) return b; K = "cn" + fuSig(id) + (PKDEF[id] || {}).item; if (FUICO2[K]) return FUICO2[K]; c = mk(b.width, b.height); g = c.getContext("2d"); r = s.se ? 0.78 : 1; g.imageSmoothingEnabled = false; g.drawImage(b, Math.round(b.width * (1 - r) / 2), Math.round(b.height * (1 - r) / 2), Math.round(b.width * r), Math.round(b.height * r));
+  if (s.pf) { D = g.getImageData(0, 0, c.width, c.height); d = D.data; u = Math.max(1, Math.round(c.width / 22)); for (i = 0; i < d.length; i += 4) { x = Math.floor(i / 4 % c.width / u); y = Math.floor(i / 4 / c.width / u); if (d[i + 3] > 128 && d[i] > 190 && d[i + 2] < 130 && h2(x, y, 77) < 0.42) { d[i] = 206; d[i + 1] = 196; d[i + 2] = 150; } } g.putImageData(D, 0, 0); } return (FUICO2[K] = c);
+}; })(fuIco);
+vgSay = (function (prev) { return function (q) { return prev(q) + (q.ok.some(function (z) { return (FUST[z[0]] || {}).pf; }) ? " وناقص الحب بنصف ثمنه." : ""); }; })(vgSay);
+// ---- السيقان اليابسة: اليد تقلعها واحدة واحدة بجهد، والفأس الزراعية تخلع كل ما مات في البقعة ----
+function cnAxe(q) {
+  var id = ltHand(/^rz_t_axe$/), p = q && q.p, L, s; if (!id || !p || p.k != "corn" || !tlFree() || !rzPaid(id)) return; L = p.n.map(function (v, i) { return v > 2 ? i : -1; }).filter(function (i) { return i >= 0; }); if (!L.length) return; if (tlDist(q.i, q.j) > 14) { log("النبتة بعيدة. اقترب منها بستيفن."); return; } if (tlFrz()) { log("الأرض متجمدة حول الجذور."); return; } if (PS.energy < 4) { log("ستيفن متعب، ولا يقوى على رفع الفأس."); return; }
+  L.forEach(function (i) { p.n[i] = 0; }); s = fuSt(id); s.di = Math.min(1, (s.di || 0) + 0.05 * L.length); if (q.w > 0.35) s.wet = Math.min(1, (s.wet || 0) + 0.05); PS.energy = pClamp(PS.energy - 1 - 0.7 * L.length); if (!ltOn(q)) { q.g = 0; q.lc = p.k; if (!p.n.some(Boolean)) q.p = null; } if (LT_SEL) LT_SEL.s = -1; tlFace(q.i * TL_U + 10, q.j * TL_U + 13); fuSnd("cloth"); plAdvance(1 + L.length); sjDirty(); plHudT = 0; plActT = 0; log("ضرب ستيفن الجذور بالفأس وخلع " + (L.length == 1 ? "الساق اليابسة" : L.length == 2 ? "الساقين اليابستين" : "السيقان اليابسة") + ".");
+}
+ltHarv = (function (prev) { return function (q) { var p = q && q.p, a; if (!p || p.k != "corn") return prev(q); a = p.n.filter(function (v) { return v > 2; }).length; prev(q); if (p.n.filter(function (v) { return v > 2; }).length < a) { PS.energy = pClamp(PS.energy - 2.4); plAdvance(2); } }; })(ltHarv);
+plActions = (function (prev) { return function () { var a = prev.apply(this, arguments), c, q; if (!tlFree() || !ltHand(/^rz_t_axe$/)) return a; c = tlFront(); q = TL.c[c[0] + "," + c[1]]; if (q && q.p && q.p.k == "corn" && q.p.n.some(function (v) { return v > 2; })) a.unshift(["اخلع السيقان بالفأس", function () { var z = tlFront(); cnAxe(TL.c[z[0] + "," + z[1]]); ltBars(1); }, false, null]); return a; }; })(plActions);
+ltCropT = (function (prev) { return function (q, i) {
+  var p = q.p, r = prev(q, i), l, s, D; if (!p || p.k != "corn" || !r) return r; if (i == null || i < 0 || !p.n[i]) { i = p.n.some(function (v) { return v > 2; }) || ltStg(p) < 2 ? ltPickI(q) : frPick(q); if (i < 0) i = p.n.indexOf(1); } l = r.l; s = ltStg(p); if (i < 0) return r; if (p.n[i] == 3 && p.dn && p.dn[i] > 4) { l[0] = (p.gv && p.gv[i] ? "يبست بعد أن أعطت عرانيسها" : "يبست ولم تعطِ شيئًا") + ". تُقلع باليد، والفأس الزراعية أهون."; return r; } if (p.n[i] != 1 || s < 2) return r;
+  D = p.po && p.po[i] && p.po[i].some(function (v, j) { return v && p.fr[i][j] > 0; }); l[0] = l[0].replace("على هذه النبتة: زهر", "على هذه الساق: حرير").replace("على هذه النبتة", "على هذه الساق"); if (s > 2 && !p.fr[i].some(Boolean) && !(p.tg[i] > 0) && p.tw[i] > 0) l[0] = (p.gv && p.gv[i] ? "أعطت ما عندها" : "ذهب حريرها قبل أن يعقد") + "، وتيبس ساقها بعد " + ltDays(4 - (p.dn ? p.dn[i] : 0)) + ".";
+  if (s > 2 && !(p.tw[i] > 0 && !(p.tg[i] > 0)) && !p.fr[i].some(Boolean) && season == 1) l[0] = "طلعت شرابتها في القمة، ويلحقها الحرير على الجانب بعد قليل."; l[1] = (p.lo[i] ? "أمالتها الريح، وقد يتّسخ عرنوسها ويتعفن. " : "") + (D ? "لم يصل حريرها لقاح كافٍ، فعرنوسها ناقص الحب." : p.fr[i].some(function (v) { return v > 0 && v < LT_K.corn.ft[1]; }) || s < 3 ? cnMate(q, i) || s < 3 && ltLive(q) > 1 ? "الريح تحمل إليها لقاح جاراتها." : "وحيدة بلا جارة مزهرة، فلا يصل لقاح يملأ عرنوسها." : p.lo[i] ? "" : "ساقها قائمة وعرانيسها بعيدة عن التراب."); l[1] = l[1].trim(); l[2] = l[2].replace("لا تزهر في الخريف، ويكبر ما بقي عليها ببطء", "برد الخريف يوقف امتلاء عرانيسها"); return r;
+}; })(ltCropT);
+// @@V150_END`;
 
 const PAGE_CSS = `#joy{position:fixed;left:18px;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);width:104px;height:104px;border-radius:50%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.3);z-index:15;touch-action:none}
 #knob{position:absolute;left:32px;top:32px;width:40px;height:40px;border-radius:50%;background:rgba(169,214,180,.85);pointer-events:none}

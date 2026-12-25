@@ -4,7 +4,7 @@ const fs = require("fs"), path = require("path"), { chromium } = require("playwr
 const SRC = fs.readFileSync(path.join(ROOT, "ThornfieldBehavior.js"), "utf8"), BLK = SRC.slice(SRC.indexOf("// @@V145_BEGIN"), SRC.indexOf("// @@V145_END"));
 
 const SO = { wilt: "dry", dead: "crust", rot: "flood", frost: "frozen", snow: "frozen" }, COLD = /frost|snow|bare/, TWO = [[5, 13], [15, 16]], FOUR = [[5, 7], [15, 7], [5, 16.5], [15, 16.5]];
-const KS = { cucu: ["الخيار", "kt_cuc", TWO], zucc: ["الكوسا", "ig_zucch", [[10, 13]]], pepp: ["الفلفل", "ig_bellp", FOUR], eggp: ["الباذنجان", "ig_egg_pl", TWO], bean: ["الفاصولياء", "ig_gbeans", FOUR], peas: ["البازلاء", "ig_peas", TWO], grap: ["العنب", "ig_grapes", [[10, 13]]], corn: ["الذرة", "ig_corn", FOUR] };
+const KS = { cucu: ["الخيار", "kt_cuc", TWO], zucc: ["الكوسا", "ig_zucch", [[10, 13]]], pepp: ["الفلفل", "ig_bellp", FOUR], eggp: ["الباذنجان", "ig_egg_pl", TWO], bean: ["الفاصولياء", "ig_gbeans", FOUR], peas: ["البازلاء", "ig_peas", TWO], grap: ["العنب", "ig_grapes", [[10, 13]]], corn: ["الذرة", "ig_corn", FOUR], wmel: ["البطيخ", "ig_wmelon", [[10, 13]]], melo: ["الشمام", "ig_melon", [[10, 13]]], pump: ["القرع", "ig_pumpkin", [[10, 13]]] };
 const G = [["seed", "بذرة"], ["sprout", "بادرة"], ["young", "نبتة"], ["blos", "مزهرة"], ["forming", "ثمر صغير"], ["ready", "ناضجة"], ["over", "فات قطافها"]], S = [["wilt", "ذابلة"], ["saved", "أُنقذت"], ["dead", "ميتة"], ["rot", "متعفنة"], ["yell", "صفرة الخريف"], ["frost", "قتلها الصقيع"], ["snow", "تحت الثلج"]];
 const pre = (p, L) => L.map(q => [/^(seed|sprout)$/.test(q[0]) ? q[0] : p + q[0], q[1]]);
 const SHEETS = [["1_stages", "مراحل النمو", [["cucu", pre("S:", G), "خيار مدعوم"], ["cucu", pre("N:", G), "خيار زاحف"], ["zucc", G], ["pepp", G], ["eggp", G], ["bean", G]]], ["2_states", "الحالات", [["cucu", pre("S:", S)], ["zucc", S], ["pepp", S], ["eggp", S], ["bean", S]]],
@@ -21,6 +21,9 @@ SHEETS.push(["../grape/1_stages", "العنب: السنة الأولى", [["grap
 // الذرة: node tools/preview_fruiting.js corn
 SHEETS.push(["../corn/1_stages", "مراحل الذرة", [["corn", [["seed", "حبة"], ["sprout", "نصل ملفوف"], ["young", "نبتة"], ["grown", "ساق طويلة"], ["blos", "شرابة وحرير"]]], ["corn", [["forming", "عرنوس صغير"], ["turn", "يمتلئ"], ["ready", "ناضجة"], ["pick", "قُطف بعضها"], ["over", "يبست على سيقانها"]]]]],
   ["../corn/2_states", "حالات الذرة", [["corn", [["wilt", "ذابلة"], ["saved", "أُنقذت"], ["dead", "ميتة"], ["rot", "متعفنة"], ["frost", "قتلها الصقيع"]]], ["corn", [["yell", "صفرة الخريف"], ["snow", "تحت الثلج"], ["L:ready", "أمالتها الريح"], ["ready/xx,rx", "عرانيس تعفنت"], ["stump", "بعد القطع"]]]]]);
+// البطيخ والشمام والقرع: node tools/preview_fruiting.js melons
+const M1 = [["seed", "بذرة"], ["sprout", "بادرة"], ["young", "نبتة"], ["grown", "تمد عروشها"], ["blos", "مزهرة"], ["forming", "ثمر صغير"], ["turn", "يكبر"], ["ready", "ناضج"]], M2 = [["over", "تخطّى نضجه"], ["pick", "قُطف بعضه"], ["wilt", "ذابلة"], ["dead", "ميتة"], ["rot", "متعفنة"], ["yell", "صفرة آخر العمر"], ["frost", "قتلها الصقيع"], ["snow", "تحت الثلج"]];
+SHEETS.push(["../melons/1_stages", "مراحل البطيخ والشمام والقرع", ["wmel", "melo", "pump"].map(k => [k, M1])], ["../melons/2_states", "حالات البطيخ والشمام والقرع", ["wmel", "melo", "pump"].map(k => [k, M2])]);
 
 async function sheet(pg, file, title, rows) {
   const url = await pg.evaluate(async ([title, rows, COLD, SO]) => {

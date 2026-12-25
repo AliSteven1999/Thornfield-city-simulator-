@@ -8,6 +8,9 @@
 const fs = require("fs"), path = require("path"), { chromium } = require("playwright");
 const { PAGE, data, ROOT } = require("./preview_soil.js"), OUT = path.join(ROOT, "pixel_previews", "lettuce");
 
+// منذ v143 يُؤخذ شكل النبتة من اللعبة نفسها (VG_PAL وVG_ST في ThornfieldBehavior.js)، وهو شكل خس سلة الجيران.
+const SRC = fs.readFileSync(path.join(ROOT, "ThornfieldBehavior.js"), "utf8"), ITEM = "var mul = function (a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };" + SRC.slice(SRC.indexOf("var VG_PAL"), SRC.indexOf("// @@V143_END"));
+
 function LETTUCE() {
   const W = 52, H = 64, BX = 26, BY = 48;
   const hx = s => s.split(" ").map(c => [1, 3, 5].map(i => parseInt(c.substr(i, 2), 16)));
@@ -111,7 +114,7 @@ const SHEETS = [
 if (require.main === module) (async () => {
   fs.mkdirSync(OUT, { recursive: true }); const br = await chromium.launch(), pg = await br.newPage({ viewport: { width: 900, height: 900 }, deviceScaleFactor: 2 }); pg.on("pageerror", e => console.log("ERR", e.message));
   await pg.setContent(`<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><style>body{margin:0;background:#1d231b;color:#f2ead8;font-family:"DejaVu Sans",sans-serif;width:880px}#sheet{padding:18px 20px 22px;width:840px}h1{font-size:30px;margin:0 0 4px}.sub{margin:0 0 14px;font-size:18px;color:#c9c0a8;min-height:8px}.grid{display:flex;flex-wrap:wrap;gap:20px}figure{margin:0;width:410px;display:flex;flex-direction:column;align-items:center}figure.wide{width:840px}canvas{image-rendering:pixelated;border-radius:6px}figcaption{text-align:center;padding-top:7px}figcaption b{display:block;font-size:21px}figcaption span{display:block;font-size:16px;color:#c9c0a8}</style></head><body></body></html>`);
-  await pg.evaluate(PAGE); await pg.evaluate(LETTUCE); for (const [n, f] of [["spring", "grass_spring"], ["winter", "grass_winter"], ["snow", "snow"]]) await pg.evaluate(([n, u]) => window.SOIL.load(n, u), [n, data(f + ".png")]);
+  await pg.evaluate(PAGE); await pg.evaluate(LETTUCE); await pg.evaluate(ITEM); for (const [n, f] of [["spring", "grass_spring"], ["winter", "grass_winter"], ["snow", "snow"]]) await pg.evaluate(([n, u]) => window.SOIL.load(n, u), [n, data(f + ".png")]);
   for (const s of SHEETS) { await pg.evaluate(SHEET, s); await pg.locator("#sheet").screenshot({ path: path.join(OUT, s.file + ".png") }); console.log(s.file); }
   await br.close();
 })();

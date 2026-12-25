@@ -123,6 +123,7 @@ const OUTDOOR = {
   // تُولَّد مرة بـ tools/gen_ground_tiles.js وتُستورد مع بقية الصور عند التشغيل، فلا يُرسم العشب داخل اللعبة.
   ground: { files: {
     snow: "ground/snow.png",
+    soil_dry: "ground/soil_dry.png", soil_wet: "ground/soil_wet.png", soil_flood: "ground/soil_flood.png", soil_frozen: "ground/soil_frozen.png", soil_crust: "ground/soil_crust.png", // التربة المحروثة (tools/preview_soil.js)
     grass_spring: "ground/grass_spring.png", cut_spring: "ground/grass_cut_spring.png",
     grass_summer: "ground/grass_summer.png", cut_summer: "ground/grass_cut_summer.png",
     grass_autumn: "ground/grass_autumn.png", cut_autumn: "ground/grass_cut_autumn.png",
@@ -5091,7 +5092,9 @@ function drawGrass(x0, y0, x1, y1, s) {
       var p = grass && ctx.createPattern(grass, "repeat");
       if (p) { p.setTransform(new DOMMatrix(GM_PM)); ctx.fillStyle = p; } else ctx.fillStyle = "rgb(" + GM_FB.grass + ")";
       ctx.fillRect(x0, y0, w, h);
+      if (typeof tlDraw == "function") tlDraw(x0, y0, x1, y1);
       if (GL.snow > 0.001) { ctx.imageSmoothingEnabled = true; ctx.drawImage(gmOverlay(), M.x0, M.y0, M.W * GM_U, M.H * GM_U); }
+      if (typeof tlOver == "function") tlOver(x0, y0, x1, y1);
       ctx.imageSmoothingEnabled = sm; return;
     }
     function lay(im, mask, ch, mm, mw, a, b, c, d) { if (im) ctx.fillMaskedPattern(im, GM_PM, mask, a ? [a, b, c, d] : mr, a ? a : x0, a ? b : y0, a ? c : w, a ? d : h, { ch: ch, mm: mm, mw: mw, mip: true }); }
@@ -5101,7 +5104,9 @@ function drawGrass(x0, y0, x1, y1, s) {
       if (bx > x1 || by > y1 || bx + 32 < x0 || by + 32 < y0) continue;
       var cm = gmCut(B); if (B.any) lay(cut, cm, [1, 0, 0, 0], 1, [0.2, 0.25, 0], bx, by, 32, 32);
     }
+    if (typeof tlDraw == "function") { ctx.imageSmoothingEnabled = s * dpr < 2; tlDraw(x0, y0, x1, y1); ctx.imageSmoothingEnabled = false; }   // التربة المحروثة: فوق العشب وتحت الثلج
     if (GL.snow > 0.001 && snow) lay(snow, M.b, [1, 0, 0, 0], 0, null);
+    if (typeof tlOver == "function") tlOver(x0, y0, x1, y1);
   } catch (e) {}
   ctx.imageSmoothingEnabled = sm;
 }

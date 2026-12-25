@@ -51890,7 +51890,171 @@ koHook = (function (prev) { return function () { prev.apply(this, arguments); //
 // ------------------------- الختام: يعمل السياق، ويُملأ البيت، وتُحسب الكهرباء -------------------------
 RK_READY = 1; rkSeed(null); rkDo(1, function () { gwRuns(); }); rkHxDef(); hxSolve(0);
 // @@V133_END
-// @@V129_END`;
+// @@V129_END
+// @@V140_BEGIN
+// ======================================================================
+// ---------- v140: التربة المحروثة والمحراث ----------
+//   البقعة 20×20 وحدة (خانتا مشي في خانتين) على شبكة ثابتة. TL.c: لكل بقعة رطوبتها w وعمرها g (بالدقائق منذ الحرث)،
+//   ودقائق جفافها في الصيف d، وقشرتها k. الشكل يُحسب من الحال: جافة، مرشوشة، رطبة، غارقة، متجمدة، متشققة.
+//   الرسم: بلاطات soil_*.png المتصلة الحواف، يقصّها قناع البقع بأطراف متعرجة، وفوقها شفرات من عشب الفصل.
+//   يُرسم كل ذلك فوق العشب وتحت الثلج، في لوحات من 4×4 بقع لا تُعاد إلا حين يتغير شكل بقعة فيها.
+// ======================================================================
+var TL = { c: {}, s: [], last: -1 }, TL_U = 20, TL_P = 40, TL_N = 4, TL_M = 16, TL_CH = {}, TL_LK = {}, TL_PX = {}, TL_FX = null, TL_T = 0;
+var TL_DAY = 1440, TL_LIFE = 10, TL_DRY = [0.15, 0.225, 0.13, 0.08]; // ما يجف في اليوم: سقية تكفي 3 أيام ربيعًا، ويومين صيفًا، و3 إلى 4 خريفًا
+var TL_COST = 8, TL_MIN = 12;
+var TL_FR = { dry: [[108, 76, 50], [160, 120, 82], [182, 142, 100]], wet: [[42, 26, 18], [78, 52, 35], [98, 68, 46]], frozen: [[78, 68, 66], [118, 106, 100], [138, 128, 122]] };
+var TL_GR = [{ d: [38, 66, 28], m: [92, 142, 56], t: [146, 190, 84], a: [184, 210, 110] }, { d: [30, 56, 24], m: [76, 122, 46], t: [118, 160, 66], a: [176, 168, 92] }, { d: [66, 60, 32], m: [132, 126, 62], t: [184, 166, 92], a: [128, 136, 66] }, { d: [62, 66, 48], m: [108, 114, 78], t: [150, 148, 106], a: [172, 162, 116] }];
+function tlK(x, y) { return Math.floor(x / TL_U) + "," + Math.floor(y / TL_U); }
+function tlAt(x, y) { return TL.c[tlK(x, y)] || null; }
+function tlFrz(x, y) { return tempOut(x, y) < 0; }
+function tlKind(q) { return tlFrz() ? "frozen" : q.w > 1.05 ? "flood" : q.w > 0.35 ? "wet" : q.k ? "crust" : q.w > 0.1 ? "damp" : "dry"; }
+function tlDays(q) { return Math.floor(q.g / TL_DAY); }
+function tlThr(q) { var d = tlDays(q); return d < 7 ? 0.5 : d == 7 ? 0.68 : d == 8 ? 0.84 : 0.97; }
+// ---- أين يُحرث: عشب مكشوف وحده. يعيد سبب المنع، أو نصًا فارغًا ----
+var TL_BK = null;
+function tlRoad(i, j) { // هل رُسم رصيف أو ممر أو ساحة فوق العشب هنا؟ (طبقة الأرض شفافة حيث العشب)
+  var b = getBack(), k, d, n = 0, z, w = TL_U / AR; if (!TL_BK || TL_BK.b !== b) TL_BK = { b: b, m: {} }; k = i + "," + j; if (TL_BK.m[k] != null) return TL_BK.m[k];
+  d = b.getContext("2d").getImageData(Math.round((i * TL_U + MX) / AR), Math.round((j * TL_U + MYT) / AR), w, w).data; for (z = 3; z < d.length; z += 4) if (d[z] > 60) n++; return (TL_BK.m[k] = n > w * w * 0.08);
+}
+function tlWhy(i, j) {
+  var x0 = i * TL_U, y0 = j * TL_U, a, b, c, r, q, z, B = BID.g2, bad = "";
+  if (x0 + TL_U > FIELD.x - 4 && x0 < FIELD.x + FIELD.w + 4 && y0 + TL_U > FIELD.y - 4 && y0 < FIELD.y + FIELD.h + 4) return "هذه أرض ملعب الحصى، ولا عشب فيها يُحرث.";
+  if (B && x0 + TL_U > B.x + RG_X0 - 8 && x0 < B.x && y0 + TL_U > B.y + RG_Y0 - 14 && y0 < B.y + RG_Y0 + 112) return "هذا مشتل روزاليند، ولا يحرثه ستيفن.";
+  for (a = 0; a < 2; a++) for (b = 0; b < 2; b++) {
+    c = i * 2 + a; r = j * 2 + b; if (!baseWalk(c, r)) return "لا يُحرث هنا."; q = ix(c, r);
+    if (bgrid[q]) return "لا يُحرث داخل البيوت ولا في جدرانها."; if (roadId[q] || pathG[q]) return "هذا طريق، والمحراث للعشب وحده.";
+    if (treeG[q]) bad = bad || "جذور الشجرة تملأ الأرض هنا."; else if (blockG[q] || PBLK[q]) bad = bad || "في المكان شيء يمنع الحرث.";
+  }
+  if (bad) return bad; if (tlRoad(i, j)) return "الأرض هنا مرصوفة، والمحراث للعشب وحده.";
+  function hit(x, y, m) { return x > x0 - m && x < x0 + TL_U + m && y > y0 - m && y < y0 + TL_U + m; }
+  for (z = 0; z < GPM.length; z++) if (hit(GPM[z].x, GPM[z].y, GPM[z].ry)) return "هذه بقعة وحل، وليست عشبًا.";
+  for (z = 0; z < GPD.length; z++) if (GPD[z].on && hit(GPD[z].x, GPD[z].y, GPD[z].ry)) return "هذه بقعة جافة بلا عشب.";
+  for (z = 0; z < OBJS.length; z++) { q = OBJS[z]; if (q.b || !q.it) continue; if (/^(boulder|rock|puddle)$/.test(q.it.px || "") && hit(q.x, q.y - 2, q.it.px == "boulder" ? 8 : 3)) return q.it.px == "puddle" ? "هنا حفرة ماء." : "تحت النصل صخرة لا تتحرك."; if (q.F && q.F.sp == "rose" && hit(q.x, q.y, 0)) return "هنا شجيرة ورد بري، وجذورها عنيدة."; }
+  return "";
+}
+// ---- البلاطات: تُقرأ بكسلاتها مرة واحدة ----
+function tlTile(k) { if (k == "damp") k = "dry"; if (TL_PX[k]) return TL_PX[k]; var im = gmImg("soil_" + k), c, g; if (!im) return null; c = mk(256, 256); g = c.getContext("2d"); g.drawImage(im, 0, 0); return (TL_PX[k] = g.getImageData(0, 0, 256, 256).data); }
+function tlV(x, y, cell, s) { // ضجيج يلتف كل 256 بكسل
+  var n = 256 / cell, u = x / cell, v = y / cell, xi = Math.floor(u), yi = Math.floor(v), fx = u - xi, fy = v - yi, x0 = md(xi, n), x1 = md(xi + 1, n), y0 = md(yi, n), y1 = md(yi + 1, n); fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
+  var a = h2(x0, y0, s), b = h2(x1, y0, s), c = h2(x0, y1, s), d = h2(x1, y1, s); return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy;
+}
+function tlPaint(C) { // لوحة 4×4 بقع. تُحسب بإحداثيات العالم وبهامش حولها، فلا يظهر خط بين لوحتين
+  var S = TL_N * TL_P, W = S + 2 * TL_M, N = W * W, ox = C.i * S - TL_M, oy = C.j * S - TL_M, M = new Float32Array(N), R, soil = new Uint8Array(N), kd = new Array(N), L = [], out = new Uint8ClampedArray(N * 4), G = TL_GR[season], x, y, i, j, k, q, d, s, p, z;
+  for (j = -1; j <= TL_N; j++) for (i = -1; i <= TL_N; i++) { q = TL_LK[(C.i * TL_N + i) + "," + (C.j * TL_N + j)]; if (q) L.push({ x: i * TL_P + TL_M, y: j * TL_P + TL_M, k: q.k, t: q.t }); }
+  L.forEach(function (c) { for (var y = Math.max(0, c.y); y < Math.min(W, c.y + TL_P); y++) for (var x = Math.max(0, c.x); x < Math.min(W, c.x + TL_P); x++) M[y * W + x] = 1; });
+  function mv(x, y) { return M[Math.max(0, Math.min(W - 1, y)) * W + Math.max(0, Math.min(W - 1, x))]; }
+  for (p = 0; p < 3; p++) for (z = 0; z < 2; z++) { R = new Float32Array(N); for (y = 0; y < W; y++) for (x = 0; x < W; x++) { s = 0; for (d = -3; d <= 3; d++) s += z ? mv(x, y + d) : mv(x + d, y); R[y * W + x] = s / 7; } M = R; }
+  function near(x, y) { var b = null, bd = 1e9; for (var n = 0; n < L.length; n++) { var c = L[n], dx = Math.max(c.x - x, 0, x - c.x - TL_P + 1), dy = Math.max(c.y - y, 0, y - c.y - TL_P + 1), e = dx * dx + dy * dy; if (e < bd) { bd = e; b = c; } } return b; }
+  function put(x, y, c, a) { if (x < 0 || y < 0 || x >= W || y >= W) return; var k = (y * W + x) * 4; if (a != null && out[k + 3]) { out[k] += (c[0] - out[k]) * a; out[k + 1] += (c[1] - out[k + 1]) * a; out[k + 2] += (c[2] - out[k + 2]) * a; return; } out[k] = c[0]; out[k + 1] = c[1]; out[k + 2] = c[2]; out[k + 3] = a == null ? 255 : a * 255; }
+  for (y = 0; y < W; y++) for (x = 0; x < W; x++) {
+    k = y * W + x; if (M[k] < 0.05) continue; var X = x + ox, Y = y + oy;
+    q = near(x + Math.round((tlV(X, Y, 8, 61) - 0.5) * 12 + (h2(X, Y, 62) - 0.5) * 3), y + Math.round((tlV(X, Y, 8, 63) - 0.5) * 12 + (h2(X, Y, 64) - 0.5) * 3)); if (!q) continue;
+    d = M[k] + (tlV(X, Y, 4, 65) - 0.5) * 0.42 + (tlV(X, Y, 8, 67) - 0.5) * 0.3 + (h2(X, Y, 66) - 0.5) * 0.14; kd[k] = q.k;
+    if (d > q.t || d > q.t - 0.14 && h2(X, Y, 68) < (d - q.t + 0.14) * 4) soil[k] = 1;
+  }
+  function I(x, y) { return x >= 0 && y >= 0 && x < W && y < W && soil[y * W + x]; }
+  for (y = 0; y < W; y++) for (x = 0; x < W; x++) {
+    k = y * W + x; if (!soil[k]) continue; var D = tlTile(kd[k]); if (!D) continue; X = x + ox; Y = y + oy; z = (md(Y, 256) * 256 + md(X, 256)) * 4; var f = 1, r = D[z], g = D[z + 1], b = D[z + 2];
+    if (kd[k] == "damp") { s = tlV(X, Y, 4, 69) * 0.6 + h2(X, Y, 70) * 0.4; if (s > 0.55) { r = r * 0.35 + 52; g = g * 0.3 + 37; b = b * 0.3 + 24; } } // السطح وحده مبلول، أو بقايا رطوبة
+    if (!I(x, y - 1)) f = 0.52; else if (!I(x, y - 2)) f = 0.7; else if (!I(x, y - 3)) f = 0.86; if (!I(x - 1, y)) f *= 0.7; else if (!I(x - 2, y)) f *= 0.86; if (!I(x, y + 1) && I(x, y - 3)) f *= 1.14; // منخفضة عن العشب قليلًا
+    put(x, y, [r * f, g * f, b * f]);
+  }
+  function by(x, y, r) { for (var d = 1; d <= r; d++) if (I(x + d, y) || I(x - d, y) || I(x, y + d) || I(x, y - d)) return d; return 0; }
+  for (y = 0; y < W; y++) for (x = 0; x < W; x++) { if (soil[y * W + x] || M[y * W + x] <= 0) continue; X = x + ox; Y = y + oy; if (h2(X, Y, 71) > 0.052) continue; d = by(x, y, 5); if (!d || h2(X, Y, 71) >= 0.06 - d * 0.009) continue; q = near(x, y).k; q = TL_FR[q == "flood" ? "wet" : q] || TL_FR.dry; put(x, y, q[2]); if (h2(X, Y, 72) < 0.5) put(x + 1, y, q[1]); put(x, y + 1, q[0]); } // فتات على العشب
+  function blade(x, y, n, lean, tip) { for (var h = 0; h < n; h++) { var t = n == 1 ? 1 : h / (n - 1); put(x + Math.round(lean * t * t * n * 0.5), y - h, t < 0.5 ? icMix(G.d, G.m, t * 2) : icMix(G.m, tip, (t - 0.5) * 2)); } }
+  for (y = 0; y < W; y++) for (x = 0; x < W; x++) {
+    if (M[y * W + x] <= 0) continue; X = x + ox; Y = y + oy; s = I(x, y); r = h2(X, Y, 81);
+    if (r < (s ? 0.1 : 0.3) && (s ? !I(x, y + 1) || !I(x, y - 1) || !I(x - 1, y) || !I(x + 1, y) : by(x, y, 2))) blade(x, y, 2 + Math.floor(h2(X, Y, 82) * (I(x, y - 3) ? 4 : 2.6)), (h2(X, Y, 83) - 0.5) * 2.2, h2(X, Y, 84) < 0.12 ? G.a : G.t);
+    if (s && (q = near(x, y)).t > 0.6) { d = 1 - Math.min(1, Math.max(0, (M[y * W + x] - 0.5) * 2)); if (h2(X, Y, 91) < (q.t < 0.7 ? 0.004 : q.t < 0.9 ? 0.011 : 0.03) * (0.25 + d * d * 1.6)) for (i = -1; i < 2; i++) blade(x + i, y, 2 + Math.floor(h2(X, Y, 92) * 3) - (i ? 1 : 0), i * 1.3, G.t); } // خصل تعود
+  }
+  if (!C.cv) C.cv = mk(S, S); var id = new ImageData(out, W, W); C.cv.getContext("2d").clearRect(0, 0, S, S); C.cv.getContext("2d").putImageData(id, -TL_M, -TL_M); C.dirty = 0;
+}
+// ---- متى يُعاد الرسم: يُقارن شكل كل بقعة بما رُسم ----
+function tlSync() {
+  var N = {}, k, q, z, ch = {}; for (k in TL.c) { q = TL.c[k]; N[k] = { k: tlKind(q), t: tlThr(q), i: q.i, j: q.j, s: season }; }
+  function mark(o) { for (var a = -1; a < 2; a++) for (var b = -1; b < 2; b++) ch[Math.floor((o.i + a) / TL_N) + "," + Math.floor((o.j + b) / TL_N)] = 1; }
+  for (k in N) { z = TL_LK[k]; if (!z || z.k != N[k].k || z.t != N[k].t || z.s != season) mark(N[k]); } for (k in TL_LK) if (!N[k]) mark(TL_LK[k]); TL_LK = N;
+  for (k in ch) { z = k.split(","); if (!TL_CH[k]) TL_CH[k] = { i: +z[0], j: +z[1], cv: null }; TL_CH[k].dirty = 1; }
+  for (k in TL_CH) { z = TL_CH[k]; q = false; for (var a = -1; a <= TL_N && !q; a++) for (var b = -1; b <= TL_N && !q; b++) if (N[(z.i * TL_N + a) + "," + (z.j * TL_N + b)]) q = true; if (!q) delete TL_CH[k]; }
+}
+function tlDraw(x0, y0, x1, y1) { // تستدعيها drawGrass بعد العشب وقبل الثلج
+  var k, C, U = TL_U * TL_N, n = 0; for (k in TL_CH) { C = TL_CH[k]; if (C.i * U > x1 || C.j * U > y1 || C.i * U + U < x0 || C.j * U + U < y0) continue; if (C.dirty && (!C.cv || n < 1)) { tlPaint(C); n++; } ctx.drawImage(C.cv, C.i * U, C.j * U, U, U); }
+}
+function tlOver(x0, y0, x1, y1) { // خدوش النصل على الثلج: فوق الثلج
+  TL.s.forEach(function (q) { var x = q[0], y = q[1], i; if (x < x0 - 12 || x > x1 + 12 || y < y0 - 8 || y > y1 + 8) return; for (i = 0; i < 22; i++) { var X = x - 5.5 + i / 2, Y = y + (i >> 2) / 2; wtR(X, Y - 0.5, 0.5, 0.5, "#ffffff"); wtR(X, Y, 0.5, 0.5, i % 6 == 2 ? "#5c8246" : "#96aac4"); if (i > 3 && i < 18) wtR(X, Y + 0.5, 0.5, 0.5, "#becee2"); } });
+}
+// ---- الزمن والطقس ----
+function tlStep(dm) {
+  var T = tempOut(), fz = T < 0, rain = Math.min(1, wxIs("drizzle") * 0.5 + wxIs("thunder") * 1.2 + wxIs("hail") * 0.4), k, q, sn;
+  for (k in TL.c) {
+    q = TL.c[k]; q.g += dm; if (q.g >= TL_LIFE * TL_DAY) { delete TL.c[k]; continue; } if (fz) continue; sn = groundSnowAt(q.i * TL_U + 10, q.j * TL_U + 10);
+    if (rain > 0) q.w = Math.min(1.6, q.w + rain * dm / 250); else if (sn > 0.1) q.w = Math.max(q.w, Math.min(0.9, q.w + dm / 600)); else q.w = Math.max(0, q.w - dm / TL_DAY * (TL_DRY[season] + (q.w > 1.05 ? season == 1 ? 0.35 : 0.15 : 0)) * (wxIs("gale") > 0.3 ? 1.5 : 1));
+    if (q.w > 1.05) q.f = 1; if (q.w > 0.35) { q.d = 0; q.k = 0; } else { q.d += dm; if (q.f && q.w < 0.3 || season == 1 && q.d > 2 * TL_DAY) { q.k = 1; q.f = 0; } } // قشرة: بعد غرق، أو يومين من حر الصيف
+  }
+  if (TL.s.length && (wxIs("snow") + wxIs("blizzard") > 0.1)) TL.s = [];
+}
+function tlTick() { var now = absMin(), dm, s; if (TL.last < 0) { TL.last = now; tlSync(); return; } dm = now - TL.last; if (dm < 0) dm += YEAR_DAYS * 1440; TL.last = now; if (dm > 4320) dm = 0; while (dm > 0) { s = Math.min(30, dm); tlStep(s); dm -= s; } TL.s = TL.s.filter(function (q) { return groundSnowAt(q[0], q[1]) > 0.4; }); tlSync(); }
+update = (function (prev) { return function (dt) { prev(dt); TL_T -= dt; if (TL_T > 0 || !player) return; TL_T = 0.5; tlTick(); }; })(update);
+// ---- الضربة ----
+function tlHoe() { var r = null; ["R", "L"].forEach(function (h) { var it = PS.hands[h]; if (!r && it && PKDEF[it.id] && PKDEF[it.id].item == "rz_t_hoe") r = it.id; }); return r; }
+function tlFree() { return player && !player.pose && !player.seat && !player.asleep && !bAt(player.x, player.y); }
+function tlDist(i, j) { var dx = Math.max(i * TL_U - player.x, 0, player.x - (i + 1) * TL_U), dy = Math.max(j * TL_U - player.y, 0, player.y - (j + 1) * TL_U); return Math.hypot(dx, dy); }
+function tlSnd(k) { if (!SND.ctx || !SND.on) return; try { var t = SND.ctx.currentTime + 0.18; if (k == "ice") { sTone(t, 0.3, 2300, 1500, 0.12, "triangle", 0.001); sNoise(t, 0.05, "highpass", 3000, 1, 0.2, 0.001); } else { sNoise(t, 0.09, "lowpass", 320, 1, 0.5, 0.002); sNoise(t + 0.07, 0.22, "bandpass", 900, 0.8, 0.16, 0.02); } } catch (e) {} }
+function tlFace(x, y) { var dx = x - player.x, dy = y - player.y; player.dir = Math.abs(dx) > Math.abs(dy) ? dx < 0 ? "W" : "E" : dy < 0 ? "N" : "S"; }
+function tlStrike(i, j) {
+  var id = tlHoe(), k = i + "," + j, q = TL.c[k], x = i * TL_U + 10, y = j * TL_U + 10, s, sn, fz, cost, why, was; if (!id || !tlFree()) return; if (TL_FX && performance.now() - TL_FX.t < 450) return; if (!rzPaid(id)) return;
+  why = q ? "" : tlWhy(i, j); if (why) { log(why); return; } if (tlDist(i, j) > 14) { log("البقعة بعيدة. اقترب منها بستيفن."); return; }
+  s = fuSt(id); sn = groundSnowAt(x, y) >= 0.5; fz = tlFrz(x, y); was = q && tlKind(q); if (q && !sn && !fz && was != "crust" && tlDays(q) < 1) { log("هذه البقعة محروثة حديثًا."); return; }
+  if (q && !sn && was == "flood") { log("التربة غارقة، والنصل يعجنها طينًا. تُترك حتى يجف ماؤها."); return; }
+  cost = TL_COST * (fz && !sn ? 2 : 1) * (q && !sn ? 0.5 : 1) * ((s.ru || 0) > 0.6 ? 1.25 : 1); if (PS.energy < Math.max(TL_MIN, cost)) { log("ستيفن متعب، ولا يقوى على رفع المحراث."); return; }
+  PS.energy = pClamp(PS.energy - cost); tlFace(x, y); TL_FX = { t: performance.now(), x: x, y: y, sn: sn || fz ? 1 : 0, w: was == "wet" ? 1 : 0 }; plHudT = 0; plActT = 0;
+  if (sn) { s.wet = Math.min(1, (s.wet || 0) + 0.2); TL.s.push([x, y]); if (TL.s.length > 30) TL.s.shift(); tlSnd("ice"); sjDirty(); log("الثلج جامد على العشب. رنّ النصل وارتدّ في يديه، ولم ينقلب شيء."); return; }
+  if (!q) q = TL.c[k] = { i: i, j: j, w: fz ? 0 : Math.max(shRain() > 0 ? 0.4 : 0, WX.wet > 0.4 ? 0.45 : 0), g: 0, d: 0, k: 0, f: 0 }; else { q.g = 0; q.d = 0; q.k = 0; q.f = 0; }
+  if (q.w > 0.35 && !fz) { s.di = Math.min(1, (s.di || 0) + 0.12); s.wet = Math.min(1, (s.wet || 0) + 0.12); } else s.di = Math.min(1, (s.di || 0) + 0.02);
+  tlSnd(fz ? "ice" : "dig"); tlSync(); sjDirty(); log(was ? "قلب ستيفن التراب من جديد، وتراجع العشب عنه." : fz ? "الأرض متجمدة وترنّ تحت المحراث. انقلبت بعد جهد مضاعف." : q.w > 0.35 ? "انقلب العشب ترابًا رطبًا داكنًا، وعلق الطين بالنصل." : "انقلب العشب ترابًا جافًا. يحتاج ماءً قبل الزراعة.");
+}
+// ---- السقي ----
+function tlWater(i, j) {
+  var q = TL.c[i + "," + j], ws = pl5Water(), sp = !ws && prSprayHand(), v, w0; if (!q || !tlFree() || !ws && !sp) return; if (tlDist(i, j) > 14) { log("البقعة بعيدة. اقترب منها بستيفن."); return; } if (groundSnowAt(i * TL_U + 10, j * TL_U + 10) >= 0.5) { log("البقعة تحت الثلج."); return; } if (tlFrz()) { log("التربة متجمدة، وما يُصبّ عليها يصير جليدًا."); return; } if (q.w > 1.05) { log("شربت التربة كفايتها، والماء واقف فوقها."); return; }
+  w0 = q.w; tlFace(i * TL_U + 10, j * TL_U + 10);
+  if (sp) { if (hmAmt(sp.id) < 10) { fuSnd("spray"); log("الرشاش فارغ، ولا يخرج منه إلا الهواء."); return; } hmUse(sp.id, 15); if (q.w < 0.3) q.w = Math.min(0.3, q.w + 0.05); fuSnd("spray"); }
+  else { v = Math.min(ws.ml, 1000); if (v < 10) { log("لا يكفي ما بقي من الماء."); return; } ws.use(v); q.w = Math.min(1.6, q.w + v / 1000 * 0.8); fuSnd("pour"); }
+  plAdvance(0.5); tlSync(); sjDirty(); log(sp ? "ابتلّ وجه التراب وحده. الرشاش صغير على بقعة بهذا الحجم." : "صبّ ستيفن " + Math.round(v) + " مل. " + (q.w > 1.05 ? "زاد الماء ووقف في الأخاديد." : q.w > 0.35 ? w0 > 0.35 ? "ازداد التراب رطوبة." : "شرب التراب الماء وصار داكنًا صالحًا للبذر." : "ابتلّ بعض التراب، ويحتاج المزيد."));
+}
+function tlTxt(q) { // سطران: حال التراب، وما بقي قبل عودة العشب
+  var k = tlKind(q), n = TL_LIFE - tlDays(q); return [{ dry: "تراب مقلوب فاتح جاف، ينتظر الماء.", damp: "وجه التراب فيه رطوبة قليلة لا تكفي للبذر.", wet: "تراب داكن رطب يمسك شكله في اليد. صالح للبذر.", flood: "ماء واقف فوق التراب. زيادته تعفّن الجذور.", frozen: "تراب صلب عليه بلورات بيضاء. لا يشرب الماء حتى يلين.", crust: "تشققت قشرة التراب. يليّنها الماء أو المحراث." }[k], (tlDays(q) >= 7 ? "العشب يدخل من الأطراف. " : "") + "يعود العشب إليها بعد " + (n <= 1 ? "أقل من يوم" : n == 2 ? "يومين" : n < 11 ? n + " أيام" : n + " يومًا") + " إن لم تُزرع."];
+}
+function tlTall(x, y) { for (var r = 0, c = Math.floor(x / CS), k; r < 5; r++) { k = ix(c, Math.floor(y / CS) + r); if (bgrid[k] || (blockG[k] || PBLK[k]) && !treeG[k]) return true; } return false; } // رسم جهاز أو جدار يعلو هذه الأرض: اللمسة له، والحرث من الزر
+function tlTap(x, y) { // يعيد true إن كانت اللمسة للأرض
+  var i, j, q, id = tlHoe(), w; if (!tlFree() || bAt(x, y) || !id && !pl5Water() && !prSprayHand()) return false; if (Math.abs(x - player.x) < 5 && y < player.y + 1 && y > player.y - 18) return false; // لمس ستيفن نفسه
+  if (ents.some(function (e) { return e !== player && !e.away && Math.abs(e.x - x) < 6 && y < e.y + 2 && y > e.y - 18; })) return false; i = Math.floor(x / TL_U); j = Math.floor(y / TL_U); if (tlDist(i, j) > 14) return false; q = TL.c[i + "," + j]; w = pl5Water() || prSprayHand();
+  if (q && w && (!id || tlDays(q) < 1 && !q.k)) { tlWater(i, j); return true; } if (!id) return false; if (!q && (objHit(x, y) || tlTall(x, y) || tlWhy(i, j))) return false; tlStrike(i, j); return true;
+}
+hitTest = (function (prev) { return function (x, y) {
+  if (tlTap(x, y)) return null; var r = prev(x, y), q; if (r || !player || bAt(player.x, player.y) || bAt(x, y)) return r; q = tlAt(x, y);
+  if (q && groundSnowAt(x, y) < 0.5) return { t: "تربة محروثة", l: tlTxt(q), x: q.i * TL_U + 10, y: q.j * TL_U + 10, r: 10 }; if (tlHoe() && tlFree() && !tlTall(x, y)) { var i = Math.floor(x / TL_U), j = Math.floor(y / TL_U), w = tlWhy(i, j); if (tlDist(i, j) > 14) { if (!w) log("الأرض بعيدة عن المحراث. اقترب منها بستيفن."); } else if (/^هذ[اه] (طريق|أرض)|مرصوفة|جذور/.test(w)) log(w); } return r;
+}; })(hitTest);
+function tlFront() { var d = { N: [0, -12], S: [0, 12], E: [12, 0], W: [-12, 0] }[player.dir] || [0, 12]; return [Math.floor((player.x + d[0]) / TL_U), Math.floor((player.y + d[1]) / TL_U)]; }
+plActions = (function (prev) { return function () {
+  var a = prev.apply(this, arguments), c, q; if (!tlFree()) return a; c = tlFront(); q = TL.c[c[0] + "," + c[1]];
+  if (q && (pl5Water() || prSprayHand()) && q.w <= 1.05) a.unshift([pl5Water() ? "اسقِ التربة المحروثة" : "رشّ التربة المحروثة", function () { var z = tlFront(); tlWater(z[0], z[1]); }, false, "drop"]);
+  if (tlHoe() && (q ? tlDays(q) >= 1 || q.k : !tlWhy(c[0], c[1]))) a.unshift([q ? "اقلب التربة من جديد" : "احرث الأرض", function () { var z = tlFront(); tlStrike(z[0], z[1]); }, false, null]); return a;
+}; })(plActions);
+// ---- حركة الضربة: العصا تهوي والتراب يتطاير ----
+FU_DL = (function (prev) { return function (dl) { if (prev) prev(dl); if (TL_FX && performance.now() - TL_FX.t < 620) dl.push({ y: Math.max(player.y, TL_FX.y) + 0.5, u: { tlFx: TL_FX } }); }; })(FU_DL);
+FU_DRAW = (function (prev) { return function (o) {
+  if (!o || !o.tlFx) return prev.apply(this, arguments); var F = o.tlFx, t = (performance.now() - F.t) / 1000, u = Math.min(1, t / 0.2), sx = F.x >= player.x ? 1 : -1, hx = player.x + sx * 2, hy = player.y - 7, ex = F.x, ey = F.y, d, i, x, y, L = 15, a0 = -1.9, a1, a, c;
+  a1 = Math.atan2(ey - hy, (ex - hx) * sx); a = a0 + (a1 - a0) * u * u; d = Math.min(L, Math.max(9, Math.hypot(ex - hx, ey - hy)));
+  if (t < 0.45) { for (i = 0; i < d * 2; i++) { x = hx + Math.cos(a) * sx * i / 2; y = hy + Math.sin(a) * i / 2; wtR(Math.round(x * 2) / 2, Math.round(y * 2) / 2, 1, 0.5, i % 5 ? "#b08a58" : "#8a6638"); } for (i = 0; i < 7; i++) wtR(Math.round((x - Math.sin(a) * sx * (i / 2 - 1)) * 2) / 2, Math.round((y + Math.cos(a) * (i / 2 - 1)) * 2) / 2, 1, 1, i < 2 ? "#c2ccd4" : "#87939c"); }
+  if (t > 0.18) for (i = 0; i < 12; i++) { u = t - 0.18; c = F.sn ? ["#f4f9ff", "#c4d6ea"] : F.w ? ["#4e3423", "#2a1a12"] : ["#a07852", "#6c4c32"]; x = ex + (h2(i, 1, 140) - 0.5) * 34 * u + (h2(i, 3, 140) - 0.5) * 5; y = ey - (8 + h2(i, 2, 140) * 14) * u + 44 * u * u; if (y > ey + 3) continue; wtR(Math.round(x * 2) / 2, Math.round(y * 2) / 2, i % 3 ? 0.5 : 1, i % 3 ? 0.5 : 1, c[i % 2]); }
+}; })(FU_DRAW);
+// ---- ما ينبت بريًا لا يظهر في المحروث، ويعود مع العشب ----
+flStage = (function (prev) { return function (p, D) { return p && tlAt(p.x, p.y) ? Object.assign({}, prev(p, D), { st: 0 }) : prev(p, D); }; })(flStage);
+msStage = (function (prev) { return function (p) { return p && p.sp != "oyster" && tlAt(p.x, p.y) ? 0 : prev(p); }; })(msStage);
+// ---- الحفظ ----
+fuSave = (function (prev) { return function () { var s = prev.apply(this, arguments), r = function (v) { return Math.round(v * 100) / 100; }; s.tl = { c: Object.keys(TL.c).map(function (k) { var q = TL.c[k]; return [q.i, q.j, r(q.w), Math.round(q.g), Math.round(q.d), q.k ? 1 : 0, q.f ? 1 : 0]; }), s: TL.s }; return s; }; })(fuSave);
+fuLoad = (function (prev) { return function (d) { var r = prev.apply(this, arguments), t = d && d.tl; TL = { c: {}, s: t && t.s || [], last: -1 }; TL_FX = null; (t && t.c || []).forEach(function (q) { TL.c[q[0] + "," + q[1]] = { i: q[0], j: q[1], w: +q[2] || 0, g: +q[3] || 0, d: +q[4] || 0, k: q[5] ? 1 : 0, f: q[6] ? 1 : 0 }; }); tlSync(); return r; }; })(fuLoad);
+// @@V140_END`;
 
 const PAGE_CSS = `#joy{position:fixed;left:18px;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);width:104px;height:104px;border-radius:50%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.3);z-index:15;touch-action:none}
 #knob{position:absolute;left:32px;top:32px;width:40px;height:40px;border-radius:50%;background:rgba(169,214,180,.85);pointer-events:none}

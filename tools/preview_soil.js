@@ -2,7 +2,7 @@
 // معاينة التربة المحروثة (تُشغَّل على الحاسوب، لا داخل اللعبة):
 //   node tools/preview_soil.js
 // ترسم حالات البقعة المحروثة فوق صور عشب اللعبة نفسها (Thornfield/ground)،
-// وتكتب لوحات المعاينة في pixel_previews/soil/ .
+// وتكتب لوحات المعاينة في pixel_previews/soil/ ، وبلاطات اللعبة soil_*.png في Thornfield/ground/ .
 // الدقة دقة العشب: بكسلان لكل وحدة عالم. البقعة الواحدة 20×20 وحدة = 40×40 بكسل (خانتا مشي × خانتان).
 // التركيب مثل طبقات الأرض في اللعبة: بلاطة تربة متصلة الحواف لكل حالة، وقناع يحدد المحروث، ثم حافة عشب فوقها.
 // ======================================================
@@ -234,7 +234,10 @@ function PAGE() {
     sprayed: (x0, y0) => A => { for (let n = 0; n < 150; n++) { const x = x0 + 5 + Math.floor((h2(n, 1, 151) + h2(n, 3, 151)) * 15), y = y0 + 5 + Math.floor((h2(n, 2, 151) + h2(n, 4, 151)) * 15); if (!A.S(x, y)) continue; A.put(x, y, [86, 58, 38], 0.85); A.put(x + 1, y, [96, 66, 44], 0.7); if (n % 9 == 0) A.put(x, y, [214, 230, 240]); } },
     scratch: (x0, y0) => A => { for (let i = 0; i < 22; i++) { const x = x0 + 9 + i, y = y0 + 16 + (i >> 2); A.put(x, y - 1, [255, 255, 255]); A.put(x, y, [150, 170, 196]); if (i > 3 && i < 18) A.put(x, y + 1, [190, 206, 226]); if (i % 6 == 2) A.put(x, y, [92, 130, 70]); } [[33, 19], [31, 24], [7, 13], [35, 23]].forEach(p => { A.put(x0 + p[0], y0 + p[1], [255, 255, 255]); A.put(x0 + p[0], y0 + p[1] + 1, [170, 188, 212]); }); }
   };
-  window.SOIL = { load, scene, MARKS, P };
+  window.SOIL = { load, scene, MARKS, P, png(kind) { // بلاطة اللعبة
+    const D = tile(kind), c = document.createElement("canvas"); c.width = c.height = T; const g = c.getContext("2d"), id = g.createImageData(T, T);
+    for (let i = 0; i < T * T; i++) { for (let j = 0; j < 3; j++) id.data[i * 4 + j] = D[i * 3 + j]; id.data[i * 4 + 3] = 255; }
+    g.putImageData(id, 0, 0); return c.toDataURL("image/png").split(",")[1]; } };
 }
 
 // ------------------------------ اللوحات ------------------------------
@@ -327,6 +330,8 @@ const SHEETS = [
   await pg.evaluate(PAGE);
   for (const [n, f] of [["spring", "grass_spring"], ["summer", "grass_summer"], ["autumn", "grass_autumn"], ["winter", "grass_winter"], ["snow", "snow"]])
     await pg.evaluate(([n, u]) => window.SOIL.load(n, u), [n, data(f + ".png")]);
+  for (const k of ["dry", "wet", "flood", "frozen", "crust"])
+    fs.writeFileSync(path.join(ROOT, "Thornfield", "ground", "soil_" + k + ".png"), Buffer.from(await pg.evaluate(k => window.SOIL.png(k), k), "base64"));
   for (const s of SHEETS) {
     await pg.evaluate(SHEET, s);
     await pg.locator("#sheet").screenshot({ path: path.join(OUT, s.file + ".png") });

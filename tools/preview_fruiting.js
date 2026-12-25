@@ -3,8 +3,8 @@
 const fs = require("fs"), path = require("path"), { chromium } = require("playwright"), { PAGE, data } = require("./preview_soil.js"), ROOT = path.join(__dirname, "..");
 const SRC = fs.readFileSync(path.join(ROOT, "ThornfieldBehavior.js"), "utf8"), BLK = SRC.slice(SRC.indexOf("// @@V145_BEGIN"), SRC.indexOf("// @@V145_END"));
 
-const SO = { wilt: "dry", dead: "crust", rot: "flood", frost: "frozen", snow: "frozen" }, COLD = /frost|snow/, TWO = [[5, 13], [15, 16]], FOUR = [[5, 7], [15, 7], [5, 16.5], [15, 16.5]];
-const KS = { cucu: ["الخيار", "kt_cuc", TWO], zucc: ["الكوسا", "ig_zucch", [[10, 13]]], pepp: ["الفلفل", "ig_bellp", FOUR], eggp: ["الباذنجان", "ig_egg_pl", TWO], bean: ["الفاصولياء", "ig_gbeans", FOUR], peas: ["البازلاء", "ig_peas", TWO] };
+const SO = { wilt: "dry", dead: "crust", rot: "flood", frost: "frozen", snow: "frozen" }, COLD = /frost|snow|bare/, TWO = [[5, 13], [15, 16]], FOUR = [[5, 7], [15, 7], [5, 16.5], [15, 16.5]];
+const KS = { cucu: ["الخيار", "kt_cuc", TWO], zucc: ["الكوسا", "ig_zucch", [[10, 13]]], pepp: ["الفلفل", "ig_bellp", FOUR], eggp: ["الباذنجان", "ig_egg_pl", TWO], bean: ["الفاصولياء", "ig_gbeans", FOUR], peas: ["البازلاء", "ig_peas", TWO], grap: ["العنب", "ig_grapes", [[10, 13]]] };
 const G = [["seed", "بذرة"], ["sprout", "بادرة"], ["young", "نبتة"], ["blos", "مزهرة"], ["forming", "ثمر صغير"], ["ready", "ناضجة"], ["over", "فات قطافها"]], S = [["wilt", "ذابلة"], ["saved", "أُنقذت"], ["dead", "ميتة"], ["rot", "متعفنة"], ["yell", "صفرة الخريف"], ["frost", "قتلها الصقيع"], ["snow", "تحت الثلج"]];
 const pre = (p, L) => L.map(q => [/^(seed|sprout)$/.test(q[0]) ? q[0] : p + q[0], q[1]]);
 const SHEETS = [["1_stages", "مراحل النمو", [["cucu", pre("S:", G), "خيار مدعوم"], ["cucu", pre("N:", G), "خيار زاحف"], ["zucc", G], ["pepp", G], ["eggp", G], ["bean", G]]], ["2_states", "الحالات", [["cucu", pre("S:", S)], ["zucc", S], ["pepp", S], ["eggp", S], ["bean", S]]],
@@ -13,6 +13,11 @@ const SHEETS = [["1_stages", "مراحل النمو", [["cucu", pre("S:", G), "�
 const PS = S.map(q => q[0] == "yell" ? ["yell", "صفرة الحر"] : q);
 SHEETS.push(["../peas/1_stages", "مراحل البازلاء", [["peas", pre("S:", G), "على دعامة"], ["peas", pre("N:", G), "بلا دعامة"]]], ["../peas/2_states", "حالات البازلاء", [["peas", pre("S:", PS), "على دعامة"], ["peas", pre("N:", PS), "بلا دعامة"]]],
   ["../peas/3_stakes_and_pick", "الدعامة والقطف", [["peas", [["young", "قبل الربط"], ["S:young", "رُبطت"], ["S:turn", "قرون تمتلئ"], ["S:pick", "قُطف بعضها"], ["pole", "بقيت الدعامة"], ["stump", "بعد القطع"]]]]]);
+// العنب: node tools/preview_fruiting.js grape
+const V = p => [[p + "blos", "مزهرة"], [p + "forming", "حصرم"], [p + "turn", "يتلوّن"], [p + "ready", "ناضجة"], [p + "over", "ذبل كالزبيب"]], O = "/rrrrrr+";
+SHEETS.push(["../grape/1_stages", "العنب: السنة الأولى", [["grap", [["seed", "شتلة"], ["sprout", "تتفتح براعمها"], ["S:young", "كرمة صغيرة"], ...V("S:")], "على دعامة"], ["grap", [["seed", "شتلة"], ["sprout", "تتفتح براعمها"], ["N:young", "كرمة صغيرة"], ...V("N:")], "بلا دعامة"]]],
+  ["../grape/2_years", "دورة السنة بعدها", [["grap", [["S:bare", "شتاء، لم تُقلَّم"], ["S:barep", "شتاء، مقلَّمة"], ["S:barepw", "تحت الثلج"], ["S:budp", "أول الربيع"], ["S:ready/------+", "أورقت"], ["S:blos/ffbfff+", "مزهرة"], ["S:ready" + O, "ناضجة"], ["S:yell/------+", "صفرة الخريف"]], "على دعامة"], ["grap", [["N:bare", "شتاء، لم تُقلَّم"], ["N:barep", "شتاء، مقلَّمة"], ["N:barew", "تحت الثلج"], ["N:bud", "أول الربيع"], ["N:ready/------+", "أورقت"], ["N:blos/ffbfff+", "مزهرة"], ["N:ready" + O, "ناضجة"], ["N:yell/------+", "صفرة الخريف"]], "بلا دعامة"]]],
+  ["../grape/3_states", "حالات العنب", [["grap", [["S:wilt/ttt-t-", "ذابلة"], ["S:saved/ttt-t-", "أُنقذت"], ["S:dead/------", "ميتة"], ["S:rot/xx--x-", "متعفنة"], ["S:snow/------+", "ثلج مبكر"], ["S:pick", "قُطف بعضها"], ["pole", "بقيت الدعامة"]], "على دعامة"], ["grap", [["N:wilt/ttt-t-", "ذابلة"], ["N:saved/ttt-t-", "أُنقذت"], ["N:dead/------", "ميتة"], ["N:rot/xx--x-", "متعفنة"], ["N:snow/------+", "ثلج مبكر"], ["N:pick", "قُطف بعضها"], ["N:ready/rxr-xr", "عناقيد تعفنت"]], "بلا دعامة"]]]);
 
 async function sheet(pg, file, title, rows) {
   const url = await pg.evaluate(async ([title, rows, COLD, SO]) => {
@@ -21,7 +26,7 @@ async function sheet(pg, file, title, rows) {
     for (let r = 0; r < rows.length; r++) {
       const q = rows[r], A = window.CRP[q.k], y0 = 74 + r * (RH + 8), im = new Image(); await new Promise(f => { im.onload = f; im.src = q.icon; }); const s = Math.min(150 / im.width, 130 / im.height), x = c.width - 95; G.drawImage(im, x - im.width * s / 2, y0 + W / 2 - 6 - im.height * s / 2, im.width * s, im.height * s); G.fillStyle = "#f0ead8"; G.font = "bold 24px sans-serif"; G.fillText(/stak/.test(q.name) ? "" : q.name, x, y0 + W + 22);
       q.cells.forEach(([k, label], i) => { // من اليمين إلى اليسار
-        const win = new RegExp(COLD).test(k), c0 = scene({ w, h: w, ox: 17, oy: 23, season: win ? "winter" : undefined, snow: /snow/.test(k) ? 0.42 : undefined, cells: [[m, m, SO[k.replace(/^.:/, "")] || "wet", 0.5]] }), t = document.createElement("canvas"), g = (t.width = t.height = w * 2, t.getContext("2d", { willReadFrequently: true })); g.imageSmoothingEnabled = false; g.drawImage(c0, 0, 0, t.width, t.height);
+        const win = new RegExp(COLD).test(k), c0 = scene({ w, h: w, ox: 17, oy: 23, season: win ? "winter" : undefined, snow: /snow|bare.*w/.test(k) ? 0.42 : undefined, cells: [[m, m, SO[k.replace(/^.:/, "").split("/")[0]] || "wet", 0.5]] }), t = document.createElement("canvas"), g = (t.width = t.height = w * 2, t.getContext("2d", { willReadFrequently: true })); g.imageSmoothingEnabled = false; g.drawImage(c0, 0, 0, t.width, t.height);
         q.xy.map((p, j) => [p, j]).sort((a, b) => a[0][1] - b[0][1]).forEach(([p, j]) => { const px = A.plant(k, j), X = m * 2 + p[0] * 4 - A.BX, Y = m * 2 + p[1] * 4 - A.BY, I = g.getImageData(X, Y, A.W, A.H), d = I.data; for (let u = 0; u < px.length; u += 4) if (px[u + 3]) { for (let v = 0; v < 3; v++) d[u + v] += (px[u + v] - d[u + v]) * px[u + 3]; d[u + 3] = 255; } g.putImageData(I, X, Y); });
         const x0 = c.width - 190 - (i + 1) * (W + 8); G.drawImage(t, x0, y0, W, W); G.fillStyle = "#c9d8b4"; G.font = "21px sans-serif"; G.fillText(label, x0 + W / 2, y0 + W + 24);
       });

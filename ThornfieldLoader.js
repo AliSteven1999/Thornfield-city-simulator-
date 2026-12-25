@@ -54,7 +54,7 @@ async function sync(man) {
       lfm.write(dest, data);
       fresh[b.path] = b.sha; changed++;
     } catch (e) {
-      failed.push(b.path);
+      failed.push(b.path + " ← " + String(e && e.message || e));  // اسم الملف وسبب فشله
       if (man.files[b.path] && lfm.fileExists(dest)) fresh[b.path] = man.files[b.path];  // أبقِ القديم
     }
   }));
@@ -63,7 +63,7 @@ async function sync(man) {
   man.files = fresh;
   if (!failed.length) man.commit = c.sha;   // لو فشل شيء، يعيد المحاولة في التشغيل التالي
   lfm.writeString(MAN_PATH, JSON.stringify(man));
-  if (failed.length) console.log("تعذر تنزيل: " + failed.join(", "));
+  if (failed.length) console.log("تعذر تنزيل:\n" + failed.join("\n"));
   return changed;
 }
 

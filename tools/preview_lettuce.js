@@ -86,14 +86,14 @@ function LETTUCE() {
 }
 
 function SHEET(spec) {
-  const { scene, P } = window.SOIL, L = window.LETT, SPOTS = [[9, 11], [20, 11], [31, 11], [9, 28], [20, 28], [31, 28]];
+  const { scene, P } = window.SOIL, L = window.LETT, SPOTS = spec.spots || [[9, 11], [20, 11], [31, 11], [9, 28], [20, 28], [31, 28]];
   const blit = (g, kind, X, Y, sd) => { const px = L.plant(kind, sd), im = g.getImageData(X - L.BX, Y - L.BY, L.W, L.H), d = im.data; for (let i = 0; i < px.length; i += 4) { const a = px[i + 3]; if (!a) continue; for (let j = 0; j < 3; j++) d[i + j] += (px[i + j] - d[i + j]) * a; d[i + 3] = 255; } g.putImageData(im, X - L.BX, Y - L.BY); };
   const big = (o) => { const c0 = scene(o), c = document.createElement("canvas"); c.width = c0.width * 2; c.height = c0.height * 2; const g = c.getContext("2d", { willReadFrequently: true }); g.imageSmoothingEnabled = false; g.drawImage(c0, 0, 0, c.width, c.height); return [c, g]; };
   document.body.innerHTML = ""; const box = document.createElement("div"); box.id = "sheet"; document.body.appendChild(box);
   const h = document.createElement("h1"); h.textContent = spec.title; box.appendChild(h); const sub = document.createElement("p"); sub.className = "sub"; sub.textContent = spec.sub || ""; box.appendChild(sub); const grid = document.createElement("div"); grid.className = "grid"; box.appendChild(grid);
   spec.items.forEach((it, n) => {
     const fig = document.createElement("figure"); let c, g, z;
-    if (it.field) { [c, g] = big({ w: it.w, h: it.h, season: it.season, cells: it.field.map(f => [f[0], f[1], f[2], 0.5]), ox: 5, oy: 9, seed: 3 }); const all = []; it.field.forEach((f, q) => f[3] && SPOTS.forEach((s, i) => all.push([f[3], (f[0] + s[0]) * 2, (f[1] + s[1]) * 2 + 2, q * 6 + i]))); all.sort((a, b) => a[2] - b[2]).forEach(a => blit(g, ...a)); z = it.zoom; fig.className = "wide"; }
+    if (it.field) { [c, g] = big({ w: it.w, h: it.h, season: it.season, cells: it.field.map(f => [f[0], f[1], f[2], 0.5]), ox: 5, oy: 9, seed: 3 }); const all = []; it.field.forEach((f, q) => f[3] && SPOTS.forEach((s, i) => all.push([f[3], (f[0] + s[0]) * 2, (f[1] + s[1]) * 2 + 2, q * SPOTS.length + i]))); all.sort((a, b) => a[2] - b[2]).forEach(a => blit(g, ...a)); z = it.zoom; fig.className = "wide"; }
     else { const m = 14, w = P + 2 * m; [c, g] = big({ w, h: w, ox: 17, oy: 23, season: it.season, snow: it.snow, cells: [[m, m, it.soil || "wet", 0.5]] }); z = 3;
       if (it.close) { const s = document.createElement("canvas"); s.width = 58; s.height = 58; const e = s.getContext("2d", { willReadFrequently: true }); blit(g, it.k, 68, 80, 1); e.drawImage(c, 39, 36, 58, 58, 0, 0, 58, 58); c = s; z = 7; }
       else SPOTS.forEach((s, i) => blit(g, it.k, (m + s[0]) * 2, (m + s[1]) * 2 + 2, i)); }
@@ -111,10 +111,12 @@ const SHEETS = [
   { file: "4_states_patch", title: "حالات الخس في البقعة", items: BAD.map(s => ({ k: s[0], name: s[1], soil: s[3], season: s[4], snow: s[5] })) },
   { file: "5_field", title: "حقل خس", items: [{ name: "كل المراحل متجاورة", note: "ثم ذابلة وميتة ومزهرة ومتعفنة في الصف الأخير", w: 200, h: 124, zoom: 2.1, field: [[20, 20, "wet", "sprout"], [60, 20, "wet", "young"], [100, 20, "wet", "forming"], [140, 20, "wet", "ready"], [20, 66, "dry", "wilt"], [60, 66, "crust", "dead"], [100, 66, "dry", "flower"], [140, 66, "flood", "rot"]] }] }];
 
-if (require.main === module) (async () => {
+async function run(OUT, ART, SHEETS) { // تُستعمل لكل محصول: ART تضع الرسّام في window.LETT
   fs.mkdirSync(OUT, { recursive: true }); const br = await chromium.launch(), pg = await br.newPage({ viewport: { width: 900, height: 900 }, deviceScaleFactor: 2 }); pg.on("pageerror", e => console.log("ERR", e.message));
   await pg.setContent(`<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><style>body{margin:0;background:#1d231b;color:#f2ead8;font-family:"DejaVu Sans",sans-serif;width:880px}#sheet{padding:18px 20px 22px;width:840px}h1{font-size:30px;margin:0 0 4px}.sub{margin:0 0 14px;font-size:18px;color:#c9c0a8;min-height:8px}.grid{display:flex;flex-wrap:wrap;gap:20px}figure{margin:0;width:410px;display:flex;flex-direction:column;align-items:center}figure.wide{width:840px}canvas{image-rendering:pixelated;border-radius:6px}figcaption{text-align:center;padding-top:7px}figcaption b{display:block;font-size:21px}figcaption span{display:block;font-size:16px;color:#c9c0a8}</style></head><body></body></html>`);
-  await pg.evaluate(PAGE); await pg.evaluate(LETTUCE); await pg.evaluate(ITEM); for (const [n, f] of [["spring", "grass_spring"], ["winter", "grass_winter"], ["snow", "snow"]]) await pg.evaluate(([n, u]) => window.SOIL.load(n, u), [n, data(f + ".png")]);
+  await pg.evaluate(PAGE); for (const a of ART) await pg.evaluate(a); for (const [n, f] of [["spring", "grass_spring"], ["winter", "grass_winter"], ["snow", "snow"]]) await pg.evaluate(([n, u]) => window.SOIL.load(n, u), [n, data(f + ".png")]);
   for (const s of SHEETS) { await pg.evaluate(SHEET, s); await pg.locator("#sheet").screenshot({ path: path.join(OUT, s.file + ".png") }); console.log(s.file); }
   await br.close();
-})();
+}
+module.exports = { run, ROOT };
+if (require.main === module) run(OUT, [LETTUCE, ITEM], SHEETS);

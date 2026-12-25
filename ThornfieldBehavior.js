@@ -52392,7 +52392,10 @@ LETT.plant = (function (prev) { return function (kind, sd) {
   if (kind == "snow" || kind == "frost") for (i in on) { var a = i.split(","), X1 = +a[0], Y1 = +a[1], u = on[X1 + "," + (Y1 - 1)]; if (!u) { if (kind == "snow") { put(X1, Y1, [246, 250, 255], 0.95); if (r() < 0.75) put(X1, Y1 + 1, [206, 220, 238], 0.9); } else if (r() < 0.55) put(X1, Y1, [226, 238, 248], 0.92); } else if (kind == "snow" && Y1 < BY - 5 && r() < 0.05) { put(X1, Y1, [240, 246, 253], 0.95); put(X1 + 1, Y1, [240, 246, 253], 0.95); put(X1, Y1 + 1, [206, 220, 238], 0.9); } }
   return px;
 }; })(LETT.plant);
-// @@V143_END`;
+// @@V143_END
+// ---- v144: الشمندر يدوم في البرد شهرين، وعلى الرف نحو أسبوعين. كان البرد يفسده أسرع من الغرفة ----
+FR_LIFE.ig_beet = [60, 1, 4, 0.05];
+// @@V144_END`;
 
 const PAGE_CSS = `#joy{position:fixed;left:18px;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);width:104px;height:104px;border-radius:50%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.3);z-index:15;touch-action:none}
 #knob{position:absolute;left:32px;top:32px;width:40px;height:40px;border-radius:50%;background:rgba(169,214,180,.85);pointer-events:none}

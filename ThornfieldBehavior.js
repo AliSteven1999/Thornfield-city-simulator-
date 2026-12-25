@@ -18525,6 +18525,7 @@ plHud = function () {
     else if (j.stom) L.push("ألم في المعدة");
     else if (j.tooth) L.push("ألم أسنان من البرد");
     else if (j.bfz) L.push("صداع تجمّد");
+    else if (j.thorn) L.push("خدوش شوك في اليد");
     else other++;
   });
   if (L.length) px.innerHTML = PXI("injury") + " " + L.join(" · ") + " " + Math.round(plPain()) + "%" + (other ? " · " + other + " جروح" : "");
@@ -33609,6 +33610,10 @@ function igPunnet(p, id, s, w, h, bit) {
   if (!igIsOpen(s)) { var top = -h * 1.55 - 0.45; p.Q([[x + 0.1, -h - 0.5], [x + 0.6, top], [x + w - 0.6, top], [x + w - 0.1, -h - 0.5]], "rgba(235,248,255,0.95)", f); p.Q([[x + 0.1, -h - 0.5], [x, ft]], "rgba(235,248,255,0.9)", f); p.Q([[x + w - 0.1, -h - 0.5], [x + w, ft]], "rgba(235,248,255,0.9)", f); p.L(x + 0.9, top + 0.3, x + 1.5, top + 0.3, "#ffffff", f); }
   else khPoly(p, [[x + 0.1, -h - 0.55], [x - 0.5, -h - 1.8], [x + 1.6, -h - 2.0], [x + 1.9, -h - 0.55]], "rgba(226,242,250,0.3)");
 }
+function brHeap(p, id, bit) { // حفنة توت مقطوفة، كومة بلا علبة
+  var r = igH(id, 4), n = Math.max(3, Math.round(16 * igFill(id))), R = [[-0.5, 6], [-1.15, 5], [-1.8, 3], [-2.4, 2]], k = 0; p.E(0.2, -0.2, Math.min(2.6, 0.9 + n * 0.12), 0.5, "rgba(0,0,0,0.22)");
+  if (n < 7) R = [[-0.5, Math.ceil(n * 0.7)], [-1.1, n]]; R.forEach(function (q, i) { for (var c = Math.min(q[1], n - k), j = 0; j < c; j++, k++) bit(p, (j - (c - 1) / 2) * 0.88 + (r() - 0.5) * 0.18, q[0] + (r() - 0.5) * 0.14, r, i * 8 + j); });
+}
 var IG_BERRY = {
   ig_strawb: function (p, x, y, r) { khPoly(p, [[x - 0.45, y - 0.4], [x, y - 0.5], [x + 0.45, y - 0.4], [x + 0.3, y + 0.15], [x, y + 0.45], [x - 0.3, y + 0.15]], "#8a0c14"); khPoly(p, [[x - 0.36, y - 0.36], [x + 0.36, y - 0.36], [x + 0.2, y + 0.12], [x, y + 0.34], [x - 0.2, y + 0.12]], "#d8202a"); p.R(x - 0.2, y - 0.2, p.f, p.f, "#f8d860"); p.R(x + 0.1, y, p.f, p.f, "#f8d860"); p.R(x - 0.05, y - 0.02, p.f, p.f, "#f8d860"); p.R(x - 0.26, y - 0.55, 0.52, p.f * 2, "#3a8a24"); p.R(x - f2(p), y - 0.66, p.f * 2, p.f * 2, "#3a8a24"); },
   ig_blueb: function (p, x, y) { p.E(x, y, 0.36, 0.36, "#1c2450"); p.E(x, y, 0.3, 0.3, "#3a4a8a"); p.E(x - 0.08, y - 0.1, 0.14, 0.12, "#8a9ac8"); p.R(x + 0.02, y - 0.02, p.f, p.f, "#141a3a"); },
@@ -33619,7 +33624,7 @@ var IG_BERRY = {
 function f2(p) { return p.f; }
 ["ig_strawb", "ig_blueb", "ig_blackb", "ig_raspb", "ig_cherry"].forEach(function (k) {
   var F = { ig_strawb: { skin: "#c8141e", flesh: "#f4606a", hr: 0.8, sr: 0.66, sn: 5, in: "straw" }, ig_cherry: { skin: "#7a0816", flesh: "#d83040", hr: 0.6, sr: 0.5, sn: 6, in: "stone" } }[k];
-  var draw = function (p, id, s) { igPunnet(p, id, s, 5, 2.2, IG_BERRY[k]); };
+  var draw = function (p, id, s) { if (s && s.hom) brHeap(p, id, IG_BERRY[k]); else igPunnet(p, id, s, 5, 2.2, IG_BERRY[k]); };
   if (F) igProd(k, [5.8, 4.4, 2.9], [5, 2.8], draw, F, { rot: igRotFruit }); else igK(k, [5.8, 4.4, 2.9], [5, 2.8], draw, { rot: igRotFruit });
 });
 function igStoneFruit(p, c, rx, ry, o) { var cy = igBall(p, rx, ry, c, o); p.Q([[0.05, cy - ry + 0.1], [-rx * 0.22, cy - ry * 0.3], [-rx * 0.18, cy + ry * 0.35]], khS(c, -0.28), p.f); p.L(0, cy - ry, 0.15, cy - ry - 0.55, "#5a3a16", p.f * 1.5); return cy; }
@@ -48810,7 +48815,7 @@ var RZ_BL = {
 };
 function rzSeas(a) { return a.map(function (s) { return RZ_SEA[s]; }).join(" و"); }
 Object.keys(RZ_SD).forEach(function (k) { var q = RZ_SD[k]; rzItem("rz_s_" + k, "rzseed", "كيس بذور " + q[0], "#e8d8b0", q[2], "كيس ورقي فيه " + q[1] + " بذرة. تُزرع في " + rzSeas(q[3]) + "، وتنضج في نحو " + q[4] + " يومًا، ومكانها " + RZ_PLC[q[5]] + ". يحفظ البذور ما دام جافًا مغلقًا."); HM_AMT["rz_s_" + k] = [q[1], q[1], "بذرة"]; });
-Object.keys(RZ_BL).forEach(function (k) { var q = RZ_BL[k]; rzItem("rz_b_" + k, "rzbulb", q[0], "#a87c48", q[2], (k == "garl" || k == "pota" || k == "spot" ? "في كيس شبكيّ مربوط. " : "جذورها عارية ملفوفة بخيش رطب، فلا تُترك لتجفّ. ") + "تُزرع في " + rzSeas(q[3]) + "، ومكانها " + RZ_PLC[q[5]] + "." + (k == "grap" ? " تحتاج إلى دعامة تتسلّقها." : k == "blub" ? " لا تعيش إلا في تربة حمضية." : "")); HM_AMT["rz_b_" + k] = [q[1], q[1], q[7]]; });
+Object.keys(RZ_BL).forEach(function (k) { var q = RZ_BL[k]; rzItem("rz_b_" + k, "rzbulb", q[0], "#a87c48", q[2], (k == "garl" || k == "pota" || k == "spot" ? "في كيس شبكيّ مربوط. " : "جذورها عارية ملفوفة بخيش رطب، فلا تُترك لتجفّ. ") + "تُزرع في " + rzSeas(q[3]) + "، ومكانها " + RZ_PLC[q[5]] + "." + (k == "grap" ? " تحتاج إلى دعامة تتسلّقها." : k == "blkb" ? " وتحتمل الظل الخفيف. شوكها حادّ، فتُلبس لها قفازات البستنة." : k == "blub" ? " لا تعيش إلا في تربة حمضية." : "")); HM_AMT["rz_b_" + k] = [q[1], q[1], q[7]]; });
 //   RZ_TL: [الاسم، السعر، الوصف، الحجم، معدن؟، الوزن بالغرام]
 var RZ_TL = {
   hoe: ["محراث يدوي", 2400, "نصل فولاذ على عصا دردار طويلة. يقلب العشب ترابًا، ويتعب صاحبه.", 9, 1, 1600], rake: ["مشط تربة", 2200, "أربع عشرة سنًّا من الفولاذ. يسوّي التربة ويجمع منها الحصى والجذور.", 9, 1, 1400], axe: ["فأس زراعية", 3200, "رأس ثقيل: جهة لقطع الجذور وجهة لنبش التربة الصلبة.", 9, 1, 2300], stak: ["حزمة دعامات", 600, "ست عصيّ خيزران وخيط قنّب، للطماطم والبازلاء والعنب.", 6, 0, 500],
@@ -52184,7 +52189,7 @@ function ltStep(q, dm, T) {
   s = ltStg(p); if (p.n.indexOf(6) >= 0) { p.ex = (p.ex || 0) + dm; if (p.ex > 3 * D) { p.ex = 0; p.q = null; p.n = p.n.map(function (z) { return z == 6 ? 2 : z; }); near("بقيت الدرنات مكشوفة للشمس ثلاثة أيام، ففسدت في حفرتها."); } }
   // العدوى: نبتة متعفنة باقية في تربة رطبة تعدي جارتها كل يومين، والتربة الغارقة يومين تبدأ التعفن. وما يجف قبل قلعه يتعفن إن طال بلله بعد نضجه
   if (w > 1.05) p.fl += dm; else p.fl = Math.max(0, p.fl - dm); if (p.n.indexOf(4) >= 0 && w > 0.35) p.ct += dm * (w > 1.05 ? 4 : 1); else if (p.fl > 2 * D) p.ct += dm * 4; else if (K.cure && s > 3 && w > 0.35 && !p.dm) p.ct += dm * 0.35;
-  if (p.ct >= 2 * D) { p.ct = 0; i = ltNext(p); if (i >= 0) { p.n[i] = s < 1 ? 0 : 4; if (p.n[i]) near("تعفنت نبتة من " + K.n + " من كثرة الماء. إن بقيت أعدت جاراتها."); } }
+  if (p.ct >= 2 * D) { p.ct = 0; i = ltNext(p); if (i >= 0) { p.n[i] = s < 1 ? 0 : 4; if (p.n[i]) near("تعفنت نبتة من " + K.n + " من كثرة الماء." + (K.xy.length > 1 ? " إن بقيت أعدت جاراتها." : "")); } }
   if (!ltLive(q)) return; if (K.chill && s && T < 5) p.ch = Math.min(99, (p.ch || 0) + dm / D); if (K.cure && s > 3) p.dy = w > 0.35 ? 0 : Math.min(9 * D, (p.dy || 0) + dm);
   function grow(d) { p.a += d; if (K.chill && (p.ch || 0) < K.chill) p.a = Math.min(p.a, K.st[2] - 0.01); }
   if (K.cold == "dorm") { // لا يقتله الصقيع: يسكن بعد يوم ونصف، ويعود بعد ثلاثة أيام دافئة
@@ -52418,7 +52423,7 @@ function vgStk() { // كل ما عندها، والأقدم أولًا
   var L = []; VG_SH.forEach(function (q) { L = L.concat(rzDkS(q[0])); }); rkC("fridge").s.forEach(function (s) { L = L.concat(s.slots); }); return L.filter(function (z) { return z && PKDEF[z] && VG_IT[PKDEF[z].item] && RZ.own[z] != null; }).sort(function (a, b) { return vgT(b) - vgT(a); });
 }
 function vgT(id) { var s = FUST[id] || {}; return (s.age || 0) / (s.lf || 8640); }
-function vgW(id) { var s = FUST[id] || {}, w = IG[PKDEF[id].item].w; return (s.g != null ? Math.min(s.g, w) : w) / 1000; } // وزن القطعة نفسها بالكيلوغرام، والحزمة الناقصة بما فيها
+function vgW(id) { var s = FUST[id] || {}, w = IG[PKDEF[id].item].w; return (LT_K[VG_IT[PKDEF[id].item]].bw ? hmAmt(id) : s.g != null ? Math.min(s.g, w) : w) / 1000; } // وزن القطعة نفسها بالكيلوغرام، والحزمة الناقصة بما فيها
 // ما خرج من ثلاجاتها: [الصنف، العمر، مدة الحفظ، قاسٍ، فرع صغير، نصيبه من الثمن (الأخضر والحزمة الناقصة)، وزنه بالغرام]
 function vgOut(id) { var s = FUST[id] || {}, r = [VG_IT[PKDEF[id].item], Math.round(s.age || 0), s.lf || 8640, s.wd ? 1 : 0, s.sm ? 1 : 0, frPx(id), Math.round(vgW(id) * 1000)]; sjLeave(id); delete RZ.dk[id]; delete RZ.own[id]; delete RZ.tk[id]; frKill(id); rzBump("rz_cl"); rzBump("rz_fr"); rkDirt(rkC("fridge")); return r; }
 function vgLog(t, n, c, w, k) { RZ.vl = (RZ.vl || []).concat([[dayN, t, n, c || 0, w || "", k || ""]]).slice(-6); }
@@ -52951,6 +52956,46 @@ var CRP = (function () { // المعتمد في pixel_previews/roots وpixel_pre
   }
   { const CN = { wmel: 2, melo: 3, pump: 2 }, CDS = { blos: "ffb", green: "gfb", turn: "ttg", ready: "rrt", pick: "-r-", over: "oor" }; ["wmel", "melo", "pump"].forEach(ck => { const go = st => t => GVINE(t, ck, 1, (t.slots || CDS[st]).padEnd(3, "-").slice(0, CN[ck]).split(""));
     const D = DEF[ck] = { sd: { wmel: ["#1c1410 #3c2c20 #7a6450", [[0, 0, 1], [1, 0, 2], [0, 1, 0], [1, 1, 1]]], melo: ["#b89c68 #dcc890 #f4e8c0", [[0, 0, 1], [1, 0, 2], [2, 0, 1]]], pump: ["#c4b490 #ece0c0 #fffaea", [[0, 0, 1], [1, 0, 2], [2, 0, 1], [0, 1, 0], [1, 1, 1]]] }[ck], sprout(t) { cot(t, L[ck], 4, "oval", null, { N: ck == "pump" ? 8 : 6, w: ck == "pump" ? 2.9 : 2.2 }); if (ck == "pump") return; PAD(t, ck, BX, BY - 7, 3, -PI / 2, 1); }, young: t => GVINE(t, ck, 0.5, null), grown: t => GVINE(t, ck, 0.8, null), forming: go("green"), stump: t => { t.shade(6, 2, 1); [[-4, 0], [-3, -1], [-2, -1], [-1, -2], [0, -2], [1, -2], [2, -1], [3, 0]].forEach(q => { t.put(BX + q[0], BY + q[1], L[ck][5]); t.put(BX + q[0], BY + q[1] + 1, L[ck][6]); }); [[-5, 0], [4, 0]].forEach(q => t.raw(BX + q[0], BY + q[1], [226, 234, 190])); } }; ["blos", "turn", "ready", "pick", "over"].forEach(st => D[st] = go(st)); }); }
+  // ---------- v152: الفراولة وتوت العليق والتوت الأسود ----------
+  //   الفراولة أربع في البقعة، ورقها ثلاثي مسنن قريب من التراب. توت العليق قصب قائم، والأسود قصب شائك مقوّس. ألوان الثمر من أغراض سلة الجيران
+  //   بعد المواضع علامة + للنبتة القديمة. بلا ورق: bare ساكنة، barep مقلّمة، bud وbudp تتفتح براعمها، وما آخره w عليه ثلج
+  Object.assign(L, { straw: hx("#1c5220 #2c6e2a #429036 #72b850 #a4d484 #7ea04c #5a7c38"), rasp: hx("#2a5a24 #3e7a30 #589a40 #88be60 #b4d890 #8cae58 #647e3c"), blkb: hx("#1c4a20 #306a2c #468c3a #72b058 #a4d08c #7c6a4c #58403a") });
+  const BRY = { straw: { g: hx("#6a8a34 #a4bc5c #d0dc94 #ecf0c8"), t: hx("#b46a54 #e0a080 #f4d4b4 #fcf0dc"), r: hx("#7a0a14 #b41420 #dc2830 #f47468"), o: hx("#44080e #6c1018 #8c2028 #b04a48"), x: hx("#3c2a20 #5e4634 #7e6850 #c8ccbc") }, rasp: { g: hx("#54742c #84a44c #b0c878 #dce8b4"), t: hx("#a85a4c #d88874 #f0b49c #fcdcc8"), r: hx("#74102e #ac1c48 #d43c68 #f890a8"), o: hx("#3c0c1e #5e142e #7c2844 #a05068"), x: hx("#3c2a24 #5c443a #7e6658 #ccccc0") }, blkb: { g: hx("#3e641e #6a9034 #9cbc5c #d0e09c"), t: hx("#6a101c #a42030 #cc4448 #f08c80"), r: hx("#120a1c #34204c #5c3c80 #c8a8e4"), o: hx("#1a1014 #34222a #4e3840 #74606a"), x: hx("#2c2420 #4a3e36 #6a5e52 #c8ccc0") } };
+  const CNW = { rasp: hx("#5c3c20 #8a6034 #b48a54 #d4b47c"), blkb: hx("#401820 #6a2c34 #8c4a48 #b47c6c") };
+  function BLO5(t, x, y, c, pink) { // زهرة بخمس بتلات، وقبلها برعم
+    x = Math.round(x); y = Math.round(y); if (c == "b") { t.put(x, y, [160, 190, 100]); t.put(x + 1, y, [96, 130, 60]); t.put(x, y - 1, pink ? [236, 190, 206] : [246, 246, 234]); return; }
+    const W1 = pink ? [250, 226, 234] : [255, 255, 250], W2 = pink ? [224, 168, 190] : [218, 220, 206]; [[0, -2, 0], [-1, -2, 0], [1, -2, 0], [-2, -1, 0], [-2, 0, 0], [2, -1, 1], [2, 0, 1], [-1, 2, 1], [0, 2, 1], [1, 2, 1], [-1, -1, 0], [1, -1, 0], [-1, 1, 0], [1, 1, 1], [0, -1, 0], [-2, 1, 1], [2, 1, 1]].forEach(q => t.put(x + q[0], y + q[1], q[2] ? W2 : W1)); t.put(x, y, YL[1]); t.put(x - 1, y, YL[1]); t.put(x, y + 1, YL[0]); t.put(x + 1, y, YL[2]);
+  }
+  function BERRY(t, ck, x, y, c) { // حبة تتدلى من عنقها عند (x, y)
+    if (c == "-" || !c) return; if (/[bf]/.test(c)) { BLO5(t, x, y, c, ck == "blkb"); return; } x = Math.round(x); y = Math.round(y); const C = BRY[ck][c], P = L[ck], s = ck == "straw", R = c == "g" ? (s ? [1, 1, 0] : [1, 1, 0]) : c == "t" ? (s ? [2, 2, 2, 1, 0] : [1, 2, 2, 1]) : s ? [2, 3, 3, 2, 2, 1] : [1, 2, 2, 2, 1];
+    t.put(x, y - 2, P[5]); t.put(x, y - 1, P[1]); R.forEach((w, j) => { for (let u = -w; u <= w; u++) { const e = Math.abs(u) == w; let i = e ? (u < 0 && j < 2 ? 1 : 0) : u < 0 && j < R.length / 2 ? 2 : 1; if (!s && c != "g") { i = (u + j + 20) % 2 ? (e ? 0 : 1) : e && u > 0 ? 1 : 2; if (u == -1 && j == 1) i = 3; } else if (s && !e && /[ro]/.test(c)) { i = u < 0 ? 2 : 1; if ((u * 2 + j * 3 + 30) % 5 == 0) { t.put(x + u, y + j, [246, 206, 110]); continue; } } t.put(x + u, y + j, C[i]); } });
+    if (s && c != "g") t.put(x - 1, y + 1, C[3]); [-2, -1, 1, 2].slice(s && c != "g" ? 0 : 1, s && c != "g" ? 4 : 3).forEach(u => t.put(x + u, y - (Math.abs(u) == 2 ? 0 : 1), P[2])); if (c == "x") { t.raw(x, y + 1, [220, 222, 212]); t.raw(x + 1, y + 2, [180, 188, 176]); }
+  }
+  const SBP = [[-12, -3], [11, -2], [-5, 1], [6, 2], [0, -4]];
+  function SBER(t, k, S) { // k: 0 صغيرة، 1 تامة
+    const P = L.straw, z = k ? 1 : 0.72, f = o => t.stem({ x: o.x, y: o.y, a: o.a, S: o.S, b: o.b, i: o.i, p: o.p, l: 7.2 * z, w: 3.1 * z, two: 0, sh: "round", tj: 0.26, fat: 0 }); t.shade(k ? 15 : 9, 5, 1); t.fan(k ? 4 : 2, k ? 8 : 5, 0, 3, BY - 2, P, { sp: 0.62, r: 2, k: 30, b: 0.2, fn: f }); t.fan(k ? 6 : 4, k ? 8 : 6, 0, 3, BY - 2, P, { sp: 1.38, r: 3, b: 0.35, fn: f }); if (!t.g.few) t.fan(k ? 3 : 2, 2, 0, 3, BY - 1, P, { sp: 0.85, r: 3, k: 60, b: 0.2, fn: o => { const l = z; t.stem({ x: o.x, y: o.y, a: o.a, S: o.S, b: o.b, i: o.i, p: o.p, l: 5.6 * l, w: 2.6 * l, two: 0, sh: 'round', tj: 0.26, fat: 0 }); } });
+    if (S) S.forEach((c, i) => { if (c == "-") return; const m = t.sd & 1 ? -1 : 1, X = BX + m * SBP[i][0], u = /[bf]/.test(c), Y = BY + SBP[i][1] - (u ? 9 + i % 3 * 2 : 2); t.line(BX + m * SBP[i][0] * 0.3, BY - 8, X, Y - 2, P[5]); BERRY(t, "straw", X, Y, c); }); t.rim(0, 3, 1);
+  }
+  // قصبة: مسارها من القاعدة إلى الطرف. توت العليق قائم وطرفه مائل، والأسود يتقوّس حتى يقارب التراب
+  function CANE(t, ck, x0, dx, h, cut) { const Q = [], n = 30, C = CNW[ck], m = cut || 1; for (let i = 0; i <= n * m; i++) { const u = i / n, x = BX + x0 + dx * (ck == "rasp" ? Math.pow(u, 1.7) : u), y = BY - (ck == "rasp" ? h * (u - 0.1 * Math.pow(u, 4)) : h * Math.sin(u * 2.35) / 1); Q.push([x, y]); if (i) { t.line(Q[i - 1][0] + 1, Q[i - 1][1], x + 1, y, C[0]); t.line(Q[i - 1][0], Q[i - 1][1], x, y, u > 0.72 && !t.dry ? L[ck][5] : C[2]); } if (ck == "blkb" && i % 4 == 2) t.put(x + (i % 8 == 2 ? -1 : 2), y - 1, C[3]); } if (cut) { const e = Q[Q.length - 1]; t.raw(e[0], e[1] - 1, [232, 214, 168]); t.raw(e[0] + 1, e[1] - 1, [200, 176, 124]); } return Q; }
+  const CNS = { rasp: [[-5, -17, 41], [5, 18, 42], [-2, -6, 49], [3, 8, 47], [0, 1, 45], [-7, -22, 32], [7, 23, 33]], blkb: [[-3, -30, 37], [3, 30, 39], [-1, -18, 46], [2, 19, 45], [-4, -31, 21], [4, 31, 23], [0, 9, 34]] };
+  // مواضع الثمر: القصبة، موضعها على طولها، إزاحة، تدلٍّ
+  const CNF = { rasp: [[0, 0.98, -3, 3], [1, 0.98, 3, 3], [2, 0.97, -3, 4], [3, 0.97, 4, 4], [0, 0.66, -6, 3], [1, 0.64, 6, 3], [4, 0.78, -2, 3], [2, 0.6, -5, 5], [3, 0.52, 5, 5], [4, 0.44, 1, 4]], blkb: [[0, 0.78, -1, 3], [1, 0.78, 1, 3], [2, 0.76, -2, 4], [3, 0.76, 2, 4], [0, 0.5, -2, 5], [1, 0.5, 2, 5], [0, 0.98, 2, 0], [1, 0.98, -2, 0], [2, 0.44, 1, 6], [3, 0.42, 0, 8]] };
+  function BRAM(t, ck, k, S) { // k: طول القصب
+    const g = t.g, old = t.old, P = L[ck], ra = ck == "rasp", N = old ? 7 : 5, PL = P.map((c, i) => i > 4 ? c : mix(c, [206, 220, 196], 0.36)), at = [], LV = []; t.shade(Math.round((ra ? 15 : 22) * k), 5, 1); CNS[ck].slice(0, k < 0.7 ? 3 : N).forEach((q, i) => at.push(CANE(t, ck, q[0] * k, q[1] * k * (g.wl ? 1.08 : 1), q[2] * k * (g.wl ? 0.92 : 1))));
+    at.forEach((Q, i) => { const n = Q.length - 1, m = k < 0.7 ? [0.42, 0.72, 1] : ra ? [0.3, 0.46, 0.62, 0.8, 1] : [0.26, 0.42, 0.58, 0.76, 1]; m.forEach((u, j) => { if (g.few && t.rn(i * 9 + j + 200) > g.few) return; const q = Q[Math.round(n * u)], s = (i + j) % 2 ? 1 : -1; LV.push([q[0], q[1], u > 0.95 ? (ra ? -PI / 2 + s * 0.5 : q[0] < BX ? PI - 0.5 : 0.5) : s > 0 ? -0.25 + t.rn(i * 5 + j) * 0.5 : PI + 0.25 - t.rn(i * 5 + j) * 0.5, i * 7 + j, u]); }); });
+    if (!ra && k > 0.7) [[-9, 17], [8, 18], [0, 24], [-3, 36], [5, 33], [0, 14]].forEach((q, i) => { if (!g.few || t.rn(i + 260) < g.few) LV.push([BX + q[0], BY - q[1], i % 2 ? -0.6 : PI + 0.6, 80 + i * 7, 0.5]); }); LV.sort((a, b) => a[1] - b[1]).forEach(q => { const z = (k < 0.7 ? 0.76 : 1) * (q[4] > 0.95 ? 0.8 : 1), s = Math.cos(q[2]), x = q[0] + s * 3, y = q[1] + Math.sin(q[2]) * 3; t.line(q[0], q[1], x, y, P[5]); t.tuft(x, y, q[2], (ra ? 8.4 : 8) * z, (ra ? 3 : 3.3) * z, ra && t.rn(q[3] + 90) < 0.24 ? PL : P, q[3], 3, "oval", 0.2); });
+    if (S) S.forEach((c, i) => { if (c == "-") return; const v = CNF[ck][i], Q = at[v[0]], q = Q[Math.round((Q.length - 1) * v[1])], x = q[0] + v[2], y = Math.min(BY - 5, q[1] + v[3]); t.line(q[0], q[1], x, y - 2, P[5]); BERRY(t, ck, x, y, c); }); t.rim(0, 4, 1);
+  }
+  function BRBARE(t, ck, pr, bud, sn) { // الشتاء: قصب بلا ورق. والتقليم يترك أربع قصبات مقصوصة الرؤوس
+    t.dry = 1; t.shade(12, 4, 1); const at = CNS[ck].slice(0, pr ? 4 : 7).map(q => CANE(t, ck, q[0], q[1] * (pr ? 0.8 : 1), q[2], pr ? 0.6 : 0)), P = L[ck]; if (bud) at.forEach((Q, i) => [0.3, 0.5, 0.7, 0.95].forEach((u, j) => { const q = Q[Math.round((Q.length - 1) * u)], s = (i + j) % 2 ? 1 : -1; [[0, 0, 2], [1, -1, 3], [2, -2, 3], [2, -1, 2], [3, -2, 1], [1, 0, 1]].forEach(z => t.put(q[0] + s * z[0] + (s > 0 ? 1 : 0), q[1] + z[1], P[z[2]])); })); t.rim(0, 5, 1); if (sn) t.top((x, y) => t.h2(x >> 1, y >> 1, t.sd) < 0.9, [246, 250, 255]);
+  }
+  { const PD = { blos: "ffbf-fb-f-", green: "ggfg-gg-gf", turn: "ttgt-tg-tg", ready: "rrtr-rr-rt", pick: "-r-t--r--t", over: "oxro-or-ox" }, AU = { straw: c => tint(c, [206, 96, 58], 0.4), rasp: TN.yell, blkb: c => mix(tint(c, [176, 62, 58], 0.66), [132, 52, 48], 0.3) }; ["straw", "rasp", "blkb"].forEach(ck => {
+    const st = ck == "straw", go = s => t => { const n = st ? 5 : 10, S = (t.slots || PD[s].slice(0, n)).padEnd(n, "-").split(""), k = t.g.tn; t.old = t.slots && t.slots[n] == "+"; if (k === TN.yell) t.g.tn = AU[ck]; st ? SBER(t, 1, S.slice(0, n)) : BRAM(t, ck, 1, S.slice(0, n)); t.g.tn = k; };
+    const plug = t => { t.shade(6, 2, 1); if (st) { t.fan(3, 3, 5, 1.6, BY - 2, L.straw, { sp: 0.8, r: 1, all: { sh: "round", tj: 0.2, tn: 3 } }); for (let u = -1; u < 2; u++) t.raw(BX + u, BY - 1, [128, 84, 50]); } else CANE(t, ck, 0, 2, 13, 0.6); t.rim(0, 4, 1); [[-3, 1], [4, 2], [-4, 2]].forEach(q => { t.raw(BX + q[0], BY + q[1], [178, 132, 82]); t.raw(BX + q[0] + 1, BY + q[1], [140, 98, 60]); }); };
+    const D = DEF[ck] = { plug, sprout(t) { if (st) { t.shade(6, 2, 1); t.fan(3, 4, 0, 3, BY - 1, L.straw, { sp: 0.9, r: 1, fn: o => t.stem({ x: o.x, y: o.y, a: o.a, S: o.S, b: o.b, i: o.i, p: o.p, l: 4, w: 1.9, two: 0, sh: "round", tj: 0.2 }) }); return; } CANE(t, ck, 0, 2, 13, 0.7); [[-1, 4, PI + 0.5], [1, 7, -0.5], [0, 11, -PI / 2]].forEach((q, i) => t.tuft(BX + q[0], BY - q[1], q[2], 5, 2, L[ck], i * 3, 3, "oval", 0.2)); t.rim(0, 3, 1); }, young: t => st ? SBER(t, 0, null) : BRAM(t, ck, 0.55, null), grown: t => st ? SBER(t, 1, null) : BRAM(t, ck, 0.8, null), forming: go("green"), stump(t) { t.shade(5, 2, 1); [[-3, 3], [0, 4], [3, 2]].forEach(q => { for (let y = 0; y < q[1]; y++) { t.put(BX + q[0], BY - y, L[ck][5]); t.put(BX + q[0] + 1, BY - y, L[ck][6]); } t.raw(BX + q[0], BY - q[1], [226, 226, 184]); }); } };
+    ["blos", "turn", "ready", "pick", "over"].forEach(s => D[s] = go(s)); const sb = (t, sn) => { t.g.tn = c => tint(c, [150, 64, 58], 0.62); t.g.dr = 0.75; t.g.few = 0.62; SBER(t, 0.0, null); if (sn) t.top((x, y) => t.h2(x >> 1, y >> 1, t.sd) < 0.9, [246, 250, 255], [206, 220, 238]); };
+    D.bare = t => st ? sb(t) : BRBARE(t, ck); D.barew = t => st ? sb(t, 1) : BRBARE(t, ck, 0, 0, 1); D.barep = t => st ? sb(t) : BRBARE(t, ck, 1); D.barepw = t => st ? sb(t, 1) : BRBARE(t, ck, 1, 0, 1); D.bud = t => st ? SBER(t, 0, null) : BRBARE(t, ck, 0, 1); D.budp = t => st ? SBER(t, 0, null) : BRBARE(t, ck, 1, 1); }); }
   const R = {}; Object.keys(DEF).forEach(k => { R[k] = { W: W, H: H, BX: BX, BY: BY, plant: (kind, sd) => plant(k, kind, sd) }; }); return R;
 })();
 (function () {
@@ -53025,7 +53070,7 @@ function frFree(q) { if (q.sk) q.sk.forEach(function (k, i) { if (k && k[1] && !
 function frCare(q, p) { var w = q.w, a = 0; p.n.forEach(function (v, i) { if (frTied(q, i)) a++; }); return (w > 1.05 ? 0.3 : w > 0.35 ? 1 : w > 0.1 ? 0.5 : 0) * 0.45 + ltFe(q) / 2 * 0.25 + (ltShade(q) > (LT_K[p.k].sun ? 0.45 : 0.8) ? 0 : 1) * 0.2 + (LT_K[p.k].sup ? a / p.n.length : 1) * 0.1; }
 function frBlo(K) { return K.fs ? K.fs.indexOf(season) >= 0 : season < 2; } // فصل زهره
 function frRoll(p, i) { // أزهار الدفعة: عشوائية بين حدّين من العناية، وتقل في أول العمر وآخره
-  var K = LT_K[p.k], c = p.cr, a = p.a, R = c < 0.5 ? [1, 3] : c < 0.78 ? [3, 6] : [6, 9], n = R[0] + Math.floor(Math.random() * (R[1] - R[0] + 1)); if (K.gou) return goRoll(p); if (K.ear) return c >= 0.78 && Math.random() < 0.4 ? 2 : 1; a /= K.end; return Math.max(1, Math.round(n * K.nf / 9 * (p.lo && p.lo[i] && K.lf || 1) * (K.per ? !p.yr ? 0.7 : p.pr ? 1 : 0.6 : a < 0.22 ? 0.7 : a < 0.55 ? 1 : a < 0.77 ? 0.6 : 0.3)));
+  var K = LT_K[p.k], c = p.cr, a = p.a, R = c < 0.5 ? [1, 3] : c < 0.78 ? [3, 6] : [6, 9], n = R[0] + Math.floor(Math.random() * (R[1] - R[0] + 1)); if (K.gou) return goRoll(p); if (K.mw) return brRoll(p, i, K); if (K.ear) return c >= 0.78 && Math.random() < 0.4 ? 2 : 1; a /= K.end; return Math.max(1, Math.round(n * K.nf / 9 * (p.lo && p.lo[i] && K.lf || 1) * (K.per ? !p.yr ? 0.7 : p.pr ? 1 : 0.6 : a < 0.22 ? 0.7 : a < 0.55 ? 1 : a < 0.77 ? 0.6 : 0.3)));
 }
 function frStep(q, p, K, dm, r, T, near) {
   var D = TL_DAY, d = dm / D, s0 = ltStg(p), wind = Math.max(wxIs("gale"), wxIs("thunder") * 0.5), wl = ltWilt(p), E = K.ft, U = K.sup, soak = q.w > 1.05; frInit0(p); p.cr += (frCare(q, p) - p.cr) * Math.min(1, d / 5); if (season == 2) r *= K.gou ? K.fal ? 0.9 : 0.5 : K.ear ? 0 : K.per ? 0.75 : 0.5; p.a += d * r;
@@ -53062,7 +53107,7 @@ function frPol(z, i) { return z && z[2] ? [10, 13] : LT_K.toma.xy[i] || LT_K.tom
 ltRdy = (function (prev) { return function (p, i) { return LT_K[p.k].fr ? p.n[i] == 1 && (frCt(p, i, /[ro]/) > 0 || !!(p.br && p.br[i])) : prev(p, i); }; })(ltRdy);
 ltKind = (function (prev) { return function (q, v, i) {
   var p = q.p, K = LT_K[p.k], s = ltStg(p), m, b, k; if (!K.fr || s < 2 || i == null || v == 2) return prev(q, v, i); k = prev(q, v); m = p.br && p.br[i] ? "B" : frTied(q, i) ? p.lt && p.lt[i] ? "L" : "S" : !K.sup ? "" : K.sup == "fall" ? p.a > 12 ? "N" : "" : p.lo && p.lo[i] ? "N" : ""; m = m ? m + ":" : "";
-  if (s == 2 && v == 1) return m == "B:" ? "B:ready/---------" : m + (m ? "young" : k); b = v > 2 || /wilt|snow/.test(k) ? k : (K.fs ? !frBlo(K) : season == 2) ? "yell" : p.bn ? "saved" : p.a < K.st[2] + 4 ? "blos" : p.a < K.st[2] + 9 ? "green" : "ready"; if (b == "green" && p.k != "toma") b = "ready"; return (m || (K.sup == "fall" ? "N:" : "")) + b + "/" + (p.fr ? frStr(p, i) : "---------");
+  if (s == 2 && v == 1) return m == "B:" ? "B:ready/---------" : m + (m ? "young" : k); b = v > 2 || /wilt|snow/.test(k) ? k : (K.per ? season > 1 : K.fs ? !frBlo(K) : season == 2) ? "yell" : p.bn ? "saved" : p.a < K.st[2] + 4 ? "blos" : p.a < K.st[2] + 9 ? "green" : "ready"; if (b == "green" && p.k != "toma") b = "ready"; return (m || (K.sup == "fall" ? "N:" : "")) + b + "/" + (p.fr ? frStr(p, i) : "---------");
 }; })(ltKind);
 FU_DL = (function (prev) { return function (dl) { if (prev) prev(dl); var s = scale(), hw = VW / 2 / s + 24, hh = VH / 2 / s + 30, k, q; for (k in TL.c) { q = TL.c[k]; if (!q.sk || Math.abs(q.i * TL_U + 10 - cam.x) > hw || Math.abs(q.j * TL_U + 10 - cam.y) > hh) continue; q.sk.forEach(function (z, i) { if (z && !z[1]) dl.push({ y: q.j * TL_U + frPol(z, i)[1] - 0.1, u: { frp: q, i: i } }); }); } }; })(FU_DL);
 FU_DRAW = (function (prev) { return function (o) { if (!o || !o.frp) return prev.apply(this, arguments); var q = o.frp, A = CRP.toma, xy = frPol(q.sk && q.sk[o.i], o.i), c = ltSpr("toma", "pole", 0), sm = ctx.imageSmoothingEnabled; if (!c) return; ctx.imageSmoothingEnabled = scale() * dpr < 4; ctx.drawImage(c, q.i * TL_U + xy[0] - A.BX / 4, q.j * TL_U + xy[1] - A.BY / 4, A.W / 4, A.H / 4); ctx.imageSmoothingEnabled = sm; }; })(FU_DRAW);
@@ -53178,7 +53223,7 @@ fuLoad = (function (prev) { return function (d) { var r = prev.apply(this, argum
     sx: ["بذور في شقوق ضحلة", "بادرة ترفع فلقتيها", "شجيرة بأوراق ثلاثية", "تزهر وتعقد قرونها", "تثمر"], ok: "تنكسر بصوت واضح. هكذا تكون الفاصولياء.", et: "سلقت روزاليند حزمة فاصولياء لعشائها.", rd: "امتلأت أول قرون الفاصولياء وصارت تُقطف.", fl: "تعفنت قرون يابسة تُركت على نبتتها.", bd: "تعفنت قرون فاصولياء في التربة الغارقة.",
     tough: "يبست قرون لم تُقطف وقست خيوطها. ما بقيت على النبتة قلّ زهرها.", wt: "يمتلئ", wg: "صغير", wr: "طري", wo: "يبس", wn: " · يابسة ليفية", ew: "خيوطها كالقش. لا تُمضغ.", nb: "تقوم بلا دعامة. كل موضع عنقود من أربعة قرون، وتُقطف البقعة كلها معًا." });
 })();
-function frPx(id) { var s = FUST[id] || {}, K = LT_K[VG_IT[PKDEF[id].item]]; return (s.gr ? 0.6 : 1) * (s.pf ? 0.5 : 1) * (s.bl ? 0.7 : 1) * ((K.pz || s.se) && s.g != null ? s.g / IG[K.it].w : 1); } // الأخضر أرخص، والحزمة الناقصة بوزنها
+function frPx(id) { var s = FUST[id] || {}, K = LT_K[VG_IT[PKDEF[id].item]]; return (s.gr ? 0.6 : 1) * (s.pf ? 0.5 : 1) * (s.bl ? 0.7 : 1) * (K.bw ? hmAmt(id) / IG[K.it].w : (K.pz || s.se) && s.g != null ? s.g / IG[K.it].w : 1); } // الأخضر أرخص، والحزمة الناقصة بوزنها
 fuItName = (function (prev) { return function (id) { var s = FUST[id], n = prev(id), K = s && PKDEF[id] && LT_K[VG_IT[PKDEF[id].item]]; return n + (K && s.gr ? " · أخضر" : "") + (K && K.pz && s.g != null && s.g < IG[K.it].w ? " · " + Math.round(s.g) + " غ" : ""); }; })(fuItName);
 fuSig = (function (prev) { return function (id) { return prev(id) + ((FUST[id] || {}).gr ? "gr" : ""); }; })(fuSig);
 fuIco = (function (prev) { return function (id) { // الفلفل المقطوف أخضر، وما فات أوانه يصفرّ
@@ -53225,33 +53270,33 @@ plActions = (function (prev) { return function () { var a = prev.apply(this, arg
 ltStep = (function (prev) { return function (q, dm, T) {
   var p = q.p, K = p && LT_K[p.k], D = TL_DAY, d0, a, n = 0, fl; if (!K || !K.per) return prev(q, dm, T); d0 = p.dm; fl = p.fl; if (!d0 && !ltLive(q)) return prev(q, dm, T);
   if (ltStg(p) && (season == 3 || d0 && p.sl && season == 2)) p.co = 1.5 * D + dm; if (d0) { p.fl = 0; p.ct = 0; } prev(q, dm, T); if (q.p !== p || !ltLive(q)) return; if (p.fl > fl) p.fl -= (p.fl - fl) / 2; // جذرها العميق يصبر على الغرق ضعف غيره
-  if (!d0 && p.dm) { if (season > 1) { p.sl = 1; p.pr = 0; } if (p.fr) { n = frCt(p, 0, /[gtro]/); p.fr = p.fr.map(function (F) { return F.map(function () { return 0; }); }); p.tg = p.tg.map(function () { return 0; }); } if (n && Math.hypot(q.i * TL_U + 10 - player.x, q.j * TL_U + 10 - player.y) < 200) log("أفسد البرد ما بقي على الكرمة: " + vgCn(n, p.k) + "."); }
-  else if (d0 && !p.dm) { a = p.a; p.a = Math.min(a, K.st[0]); if (p.sl && a >= K.st[2]) p.yr = (p.yr || 0) + 1; p.sl = 0; if (p.tw) p.tw = p.tw.map(function () { return 0; }); p.rd = p.bd = p.dp = p.wn = 0; }
+  if (!d0 && p.dm) { if (season > 1) { p.sl = 1; p.pr = 0; } if (p.fr) { n = p.n.reduce(function (z, v, y) { return z + (v == 1 ? frCt(p, y, /[gtro]/) : 0); }, 0); p.fr = p.fr.map(function (F) { return F.map(function () { return 0; }); }); p.tg = p.tg.map(function () { return 0; }); } if (n && Math.hypot(q.i * TL_U + 10 - player.x, q.j * TL_U + 10 - player.y) < 200) log(K.bw ? "أفسد البرد ما بقي من ثمر " + K.n + "." : "أفسد البرد ما بقي على الكرمة: " + vgCn(n, p.k) + "."); }
+  else if (d0 && !p.dm) { a = p.a; p.a = Math.min(a, p.sl && a >= K.st[2] && K.ra || K.st[0]); if (p.wc) p.wc = null; if (p.sl && a >= K.st[2]) p.yr = (p.yr || 0) + 1; p.sl = 0; if (p.tw) p.tw = p.tw.map(function () { return 0; }); p.rd = p.bd = p.dp = p.wn = 0; }
 }; })(ltStep);
 function gpOld(p) { return p.yr > 0; }
 ltKind = (function (prev) { return function (q, v, i) {
   var p = q.p, k, m; if (!LT_K[p.k].per || i == null || v == 2) return prev(q, v, i); m = frTied(q, i) ? "S:" : p.lo && p.lo[i] ? "N:" : "";
-  if (v == 1 && p.dm) return p.a < LT_K[p.k].st[2] && !gpOld(p) && !m ? "sprout" : m + "bare" + (p.pr ? "p" : "") + (groundSnowAt(q.i * TL_U + 10, q.j * TL_U + 10) > 0.3 ? "w" : ""); if (v == 1 && (gpOld(p) || m) && ltStg(p) == 1) return m + "bud" + (p.pr ? "p" : ""); if (v == 1 && gpOld(p) && ltStg(p) == 2) return m + (ltWilt(p) ? "wilt" : "ready") + "/------+"; k = prev(q, v, i); return k.indexOf("/") > 0 && gpOld(p) ? k + "+" : k;
+  if (v == 1 && p.dm) return p.a < LT_K[p.k].st[2] && !gpOld(p) && !m ? "sprout" : m + "bare" + (p.pr ? "p" : "") + (groundSnowAt(q.i * TL_U + 10, q.j * TL_U + 10) > 0.3 ? "w" : ""); if (v == 1 && (gpOld(p) || m) && ltStg(p) == 1) return m + "bud" + (p.pr ? "p" : ""); if (v == 1 && gpOld(p) && ltStg(p) == 2) return m + (ltWilt(p) ? "wilt" : "ready") + "/" + "------------".slice(0, LT_K[p.k].nf) + "+"; k = prev(q, v, i); return k.indexOf("/") > 0 && gpOld(p) ? k + "+" : k;
 }; })(ltKind);
-ltLate = (function (prev) { return function (K) { return !K.per ? prev(K) : dayN % (YEAR_DAYS / 4) > 17 ? " غُرس متأخرًا، فقد لا ينضج عنبه قبل برد هذه السنة. ما لم ينضج يعوضه في السنة التالية." : ""; }; })(ltLate);
+ltLate = (function (prev) { return function (K) { return !K.per ? prev(K) : K.bw ? dayN % (YEAR_DAYS / 4) > K.ld ? " غُرس متأخرًا، فقد لا يثمر قبل السنة القادمة." : "" : dayN % (YEAR_DAYS / 4) > 17 ? " غُرس متأخرًا، فقد لا ينضج عنبه قبل برد هذه السنة. ما لم ينضج يعوضه في السنة التالية." : ""; }; })(ltLate);
 // ---- التقليم في الشتاء، وقلع الكرمة ----
 function gpVine(q) { return q && q.p && LT_K[q.p.k].per && ltLive(q) ? q.p : null; }
-function gpCanPr(q) { var p = gpVine(q); return !!(p && p.dm && p.sl && !p.pr && p.a >= LT_K[p.k].st[2]); }
+function gpCanPr(q) { var p = gpVine(q); return !!(p && !LT_K[p.k].npr && p.dm && p.sl && !p.pr && p.a >= LT_K[p.k].st[2]); }
 function gpPrune(q) {
-  var id = ltHand(/^rz_t_prun$/), s, d; if (!gpCanPr(q) || !id || !tlFree() || !rzPaid(id)) return; if (tlDist(q.i, q.j) > 14) { log("الكرمة بعيدة. اقترب منها بستيفن."); return; } if (groundSnowAt(q.i * TL_U + 10, q.j * TL_U + 10) > 0.7) { log("الكرمة مدفونة تحت الثلج."); return; } if (PS.energy < 5) { log("ستيفن متعب، ولا يقوى على قص الخشب الآن."); return; }
-  s = fuSt(id); d = s.bl > 0.7; q.p.pr = 1; s.bl = Math.min(1, (s.bl || 0) + 0.05); PS.energy = pClamp(PS.energy - (d ? 5 : 3)); tlFace(q.i * TL_U + 10, q.j * TL_U + 13); fuSnd("click"); plAdvance(d ? 14 : 8); sjDirty(); plHudT = 0; plActT = 0; log("قص ستيفن العيدان القديمة فوق ثاني برعم من كل عود، وترك الجذع وأذرعه." + (d ? " المقص الكليل أتعب يده." : "") + " ستعطي الكرمة عناقيد أكثر.");
+  var id = ltHand(/^rz_t_prun$/), s, d; if (!gpCanPr(q) || !id || !tlFree() || !rzPaid(id)) return; if (tlDist(q.i, q.j) > 14) { log(gpT(q)[0] + " بعيدة. اقترب منها بستيفن."); return; } if (groundSnowAt(q.i * TL_U + 10, q.j * TL_U + 10) > 0.7) { log(gpT(q)[0] + " مدفونة تحت الثلج."); return; } if (PS.energy < 5) { log("ستيفن متعب، ولا يقوى على قص الخشب الآن."); return; }
+  s = fuSt(id); d = s.bl > 0.7; q.p.pr = 1; s.bl = Math.min(1, (s.bl || 0) + 0.05); PS.energy = pClamp(PS.energy - (d ? 5 : 3)); tlFace(q.i * TL_U + 10, q.j * TL_U + 13); fuSnd("click"); plAdvance(d ? 14 : 8); sjDirty(); plHudT = 0; plActT = 0; log(gpT(q)[1] + (d ? " المقص الكليل أتعب يده." : "") + gpT(q)[2]); brThorn(q, 0.7);
 }
 var GP_AX = null; // أول ضغطة تنبيه، والثانية تقلع
 function gpAxe(q) {
-  var id = ltHand(/^rz_t_fork$/), k = q && q.i + "," + q.j, s; if (!gpVine(q) || !id || !tlFree() || !rzPaid(id)) return; if (tlDist(q.i, q.j) > 14) { log("الكرمة بعيدة. اقترب منها بستيفن."); return; } if (tlFrz()) { log("الأرض متجمدة حول الجذر."); return; } if (PS.energy < 12) { log("ستيفن متعب، وجذر الكرمة عميق."); return; } if (!GP_AX || GP_AX[0] != k || absMin() - GP_AX[1] > 10 || absMin() < GP_AX[1]) { GP_AX = [k, absMin()]; log("الكرمة حية وتثمر كل سنة. من يقلعها لا يعيدها. يُضغط الزر مرة أخرى لقلعها."); return; }
-  GP_AX = null; q.p = null; q.g = 0; q.lc = "grap"; frFree(q); s = fuSt(id); s.di = Math.min(1, (s.di || 0) + 0.2); PS.energy = pClamp(PS.energy - 9); rzDirtHands(0.1); fuSnd("cloth"); plAdvance(15); sjDirty(); plHudT = 0; plActT = 0; log("حفر ستيفن حول الجذع بالشوكة حتى انقلعت الكرمة بجذرها.");
+  var id = ltHand(/^rz_t_fork$/), k = q && q.i + "," + q.j, s; if (!gpVine(q) || !id || !tlFree() || !rzPaid(id)) return; if (tlDist(q.i, q.j) > 14) { log(gpT(q)[0] + " بعيدة. اقترب منها بستيفن."); return; } if (tlFrz()) { log("الأرض متجمدة حول الجذر."); return; } if (PS.energy < 12) { log("ستيفن متعب، وجذر " + gpT(q)[0] + " عميق."); return; } if (!GP_AX || GP_AX[0] != k || absMin() - GP_AX[1] > 10 || absMin() < GP_AX[1]) { GP_AX = [k, absMin()]; log(gpT(q)[0] + " حية وتثمر كل سنة. من يقلعها لا يعيدها. يُضغط الزر مرة أخرى لقلعها."); return; }
+  GP_AX = null; brThorn(q, 0.7); var T = gpT(q)[3]; q.lc = q.p.k; q.p = null; q.g = 0; frFree(q); s = fuSt(id); s.di = Math.min(1, (s.di || 0) + 0.2); PS.energy = pClamp(PS.energy - 9); rzDirtHands(0.1); fuSnd("cloth"); plAdvance(15); sjDirty(); plHudT = 0; plActT = 0; log(T);
 }
 plActions = (function (prev) { return function () {
   var a = prev.apply(this, arguments), c, q; if (!tlFree()) return a; c = tlFront(); q = TL.c[c[0] + "," + c[1]]; if (!gpVine(q)) return a; function cur() { var z = tlFront(); return TL.c[z[0] + "," + z[1]]; }
-  if (ltHand(/^rz_t_fork$/)) a.push(["اقلع الكرمة من جذرها", function () { gpAxe(cur()); ltBars(1); }, false, null]); if (gpCanPr(q) && ltHand(/^rz_t_prun$/)) a.unshift(["قلّم الكرمة", function () { gpPrune(cur()); ltBars(1); }, false, null]); return a;
+  if (ltHand(/^rz_t_fork$/)) a.push(["اقلع " + gpT(q)[0] + " من جذرها", function () { gpAxe(cur()); ltBars(1); }, false, null]); if (gpCanPr(q) && ltHand(/^rz_t_prun$/)) a.unshift(["قلّم " + gpT(q)[0], function () { gpPrune(cur()); ltBars(1); }, false, null]); return a;
 }; })(plActions);
 ltCropT = (function (prev) { return function (q, i) {
-  var p = q.p, K, r, l, yr, up; if (!p || !LT_K[p.k].per || !ltLive(q) || !ltStg(p)) return prev(q, i); K = LT_K[p.k]; i = 0; yr = "السنة " + (["الأولى", "الثانية", "الثالثة", "الرابعة", "الخامسة", "السادسة", "السابعة", "الثامنة", "التاسعة", "العاشرة"][p.yr || 0] || "رقم " + (p.yr + 1)) + " من عمرها"; up = frTied(q, 0) ? "مربوطة بدعامتها." : gpOld(p) || p.lo && p.lo[0] ? "بلا دعامة، وعيدانها على التراب." : "بلا دعامة.";
+  var p = q.p, K, r, l, yr, up; if (!p || !LT_K[p.k].per || LT_K[p.k].bw || !ltLive(q) || !ltStg(p)) return prev(q, i); K = LT_K[p.k]; i = 0; yr = "السنة " + (["الأولى", "الثانية", "الثالثة", "الرابعة", "الخامسة", "السادسة", "السابعة", "الثامنة", "التاسعة", "العاشرة"][p.yr || 0] || "رقم " + (p.yr + 1)) + " من عمرها"; up = frTied(q, 0) ? "مربوطة بدعامتها." : gpOld(p) || p.lo && p.lo[0] ? "بلا دعامة، وعيدانها على التراب." : "بلا دعامة.";
   if (p.dm) return { t: "كرمة العنب", l: [p.sl ? "ساكنة بلا ورق، وعيدانها حية. لا تحتاج إلى سقي، وتورق مع دفء الربيع." : "أسقط الصقيع المتأخر ورقها. تُخرج براعم جديدة مع الدفء.", !p.sl ? up : p.pr ? up + " مقلَّمة، وستعطي عناقيد أكثر." : p.a < K.st[2] ? up + " صغيرة، ولا تُقلَّم هذا الشتاء." : up + " لم تُقلَّم. تُقلَّم قبل الربيع بمقص التقليم، وإلا قلّت عناقيدها.", yr + "."] };
   if ((gpOld(p) || p.pr === 0) && ltStg(p) < 2) return { t: "كرمة العنب", l: ["تتفتح براعمها المكسوة بالزغب. تزهر بعد نحو " + ltDays(K.st[2] - p.a) + ".", up + (p.pr ? " قُلّمت في الشتاء." : p.yr ? " لم تُقلَّم في الشتاء، فعناقيدها هذه السنة أقل." : ""), yr + "."] };
   r = prev(q, i); l = r.l; if (ltStg(p) > 1) { r.t = "كرمة العنب"; if (ltStg(p) == 2 && gpOld(p)) l[0] = "أورقت، وتمد عيدانًا جديدة. تزهر بعد نحو " + ltDays(K.st[2] - p.a) + "."; if (ltStg(p) > 2 && !frCt(p, 0, /[bfgtrox]/) && !(p.tg && p.tg[0] > 0) && (p.tw && p.tw[0] > 0 || !frBlo(K))) l[0] = "أعطت ما عندها هذه السنة. تزهر من جديد في الربيع القادم."; } l[l.length - 1] = yr + " · " + (p.yr && !p.pr ? "لم تُقلَّم في الشتاء، فقلّت عناقيدها." : p.pr ? "قُلّمت في الشتاء." : "تثمر مرة في السنة، وتسكن في الشتاء."); return r;
@@ -53347,7 +53392,76 @@ ltCropT = (function (prev) { return function (q, i) {
   if (frCt(p, 0, /r/)) l[1] = K.rs; else if (frCt(p, 0, /o/)) l[1] = "تخطّى ثمرها نضجه. يُقطف الآن أو يتعفن."; else if (frCt(p, 0, /t/) && K.swt) l[1] = p.ws && p.ws[0].some(function (v) { return v > 0; }) ? "ماؤها كثير وثمرها يكبر، فيقل حلوه. تُسقى مرة كل ثلاثة أيام." : "يقل سقيها الآن ليحلو ثمرها.";
   l[2] = l[2].replace("لا تزهر في الخريف، ويكبر ما بقي عليها ببطء. يقتلها أول صقيع.", K.fal && F.some(function (v) { return v > 0; }) ? "ثمرها يكمل نضجه في الخريف. يقتلها أول صقيع." : !F.some(function (v) { return v > 0; }) ? "اصفرّت من برد الخريف، ويقتلها أول صقيع." : F.some(function (v) { return v >= K.ft[2]; }) ? "برد الخريف يبطئ ما كبر من ثمرها. يقتلها أول صقيع." : "برد الخريف أوقف ثمرها الصغير، فلن ينضج. يقتلها أول صقيع."); return r;
 }; })(ltCropT);
-// @@V151_END`;
+// @@V151_END
+// @@V152_BEGIN
+// ======================================================================
+// ---------- v152: الفراولة وتوت العليق والتوت الأسود ----------
+//   معمّرة على نظام العنب (v149). K.bw وزن ما يخرج من كل موضع بالغرام · K.mw دفعات الزهر في السنة · K.ra عمرها حين تفيق من شتائها
+//   K.th حدة الشوك · K.npr لا تُقلَّم · K.ld آخر يوم من الفصل يُغرس فيه وتثمر سنته · K.gs ثمرها فوق التراب
+//   p.wc[i] دفعات أخرجتها هذه السنة · p.ru أيام المدادات · s.hom حفنة مقطوفة بلا علبة، وزنها s.amt
+// ======================================================================
+(function () {
+  function add(k, it, o) { var q = RZ_BL[k]; ltReg(k, Object.assign({ fr: 1, per: 1, seed: "rz_b_" + k, bulb: "شتلة", so: "الشتلة بجذورها", it: it, d: q[4], sea: q[3], end: 1e9, heat: "stay", cold: "dorm", over: "none", tb: 2, tw: 9, ov: 99, yl: 1, dz: 1, hw: 0.5, oa: 0.6, af: "قُطعت.", u: ["حفنة واحدة", "حفنتان", "حفنات", "حفنة", "حفنتين", "حفنة واحدة"], wt: "يتلوّن", wg: "أخضر", wr: "ناضج", wo: "طري فات أوانه", art: function () { return CRP[k]; } }, o)); VG_IT[it] = k; }
+  add("straw", "ig_strawb", { n: "الفراولة", s: "نبات الفراولة", hv: "الفراولة", bulb: "شتلات", pt: "نبتة الفراولة", pa: "الفراولة", nf: 5, xy: [[5, 7], [15, 7], [5, 16.5], [15, 16.5]], fs: [0], sun: 1, st: [3, 11, 15, 30], ft: [1.5, 4, 8, 12, 15, 19], wv: 5, mw: 3, ra: 10, bw: 18, ld: 9, npr: 1, gs: 1, hx: 28, dy: 1, sx: ["شتلات بجذورها في حفرها", "تتفتح أول أوراقها", "نبتة تفرش أوراقها الثلاثية", "تزهر وتعقد ثمرها", "تثمر"], gm: "وريقات مطوية في كل موضع.", ok: "حمراء حتى كتفيها ورائحتها تسبقها. هكذا تكون الفراولة.", et: "أكلت روزاليند حفنة فراولة وهي واقفة.", dt: "احمرّ ورقه وانخفض على التراب، وقلبه حي ينتظر الربيع.", rd: "احمرّت أول حبة فراولة.", fl: "تعفنت حبات فراولة تأخر قطافها.", bd: "تعفنت حبات فراولة على التراب الغارق.", nb: "ثمرها قريب من التراب، فيتّسخ إن قُطف والتربة مشبعة بالماء." });
+  add("rasp", "ig_raspb", { n: "توت العليق", s: "نبات توت العليق", hv: "توت العليق", pt: "شجيرة توت العليق", pa: "الشجيرة", nf: 10, xy: [[10, 13]], fs: [0, 1], sun: 1, st: [4, 12, 26, 45], ft: [2, 6, 12, 19, 22, 26], wv: 5, mw: 4, ra: 8, bw: 24, ld: 17, th: 0.12, hx: 35, dy: 1, sx: ["عود بجذوره في حفرته", "تتفتح براعمه", "قصب أخضر يطول", "تزهر وتعقد ثمرها", "تثمر"], gm: "براعم خضراء على العود.", ok: "طري كالمخمل. هكذا يكون توت العليق.", et: "وضعت روزاليند حفنة من توت العليق على كعكتها.", dt: "سقط ورقه، وقصبه حي ينتظر الربيع.", rd: "احمرّت أول حبات توت العليق.", fl: "ذابت حبات توت عليق تأخر قطافها وعلاها العفن.", bd: "تعفن بعض توت العليق من كثرة الماء.", nb: "يقوم قصبها بلا دعامة، وشوكها دقيق لين. كل زهرة هنا عنقود من خمس حبات." });
+  add("blkb", "ig_blackb", { n: "التوت الأسود", s: "نبات التوت الأسود", hv: "التوت الأسود", pt: "شجيرة التوت الأسود", pa: "الشجيرة", nf: 10, xy: [[10, 13]], fs: [0, 1], st: [4, 12, 26, 45], ft: [2, 6, 12, 19, 23, 28], wv: 5, mw: 4, ra: 8, bw: 32, ld: 17, th: 0.4, hx: 35, dy: 1.5, sx: ["عود بجذوره في حفرته", "تتفتح براعمه", "قصب شائك يطول", "تزهر وتعقد ثمرها", "تثمر"], gm: "براعم خضراء على العود.", ok: "أسود لامع ينفصل من لمسة. هكذا يكون التوت الأسود.", et: "صنعت روزاليند فطيرة صغيرة من التوت الأسود.", dt: "سقط ورقه، وقصبه حي ينتظر الربيع.", rd: "اسودّت أول حبات التوت.", fl: "تعفنت حبات توت أسود تأخر قطافها.", bd: "تعفن بعض التوت الأسود من كثرة الماء.", wt: "أحمر حامض", wr: "أسود ناضج", nb: "يتقوس قصبها بلا دعامة، وتحتمل الظل الخفيف. شوكها حادّ. كل زهرة هنا عنقود من أربع حبات." });
+})();
+function gpT(q) { // [الاسم، ما قُصّ، أثره، القلع]
+  var K = LT_K[q.p.k]; return !K.bw ? ["الكرمة", "قص ستيفن العيدان القديمة فوق ثاني برعم من كل عود، وترك الجذع وأذرعه.", " ستعطي الكرمة عناقيد أكثر.", "حفر ستيفن حول الجذع بالشوكة حتى انقلعت الكرمة بجذرها."] : [K.pa, "قص ستيفن القصب الذي أثمر من أسفله، وقصّر أطراف القصب الجديد.", " ستعطي الشجيرة ثمرًا أكثر.", K.npr ? "رفع ستيفن نبتات الفراولة بجذورها بالشوكة." : "حفر ستيفن حول القصب بالشوكة حتى انقلعت الشجيرة بجذرها."];
+}
+// ---- دفعات الزهر: نصيب كل دفعة من مواضع النبتة، بقدر العناية والتقليم والعمر ----
+function brRoll(p, i, K) {
+  var n; p.wc = p.wc || p.n.map(function () { return 0; }); if (p.wc[i] >= K.mw) return 0; p.wc[i]++; n = K.nf / K.mw * (K.npr ? 1.5 : 1) * (p.cr < 0.5 ? 0.45 : p.cr < 0.78 ? 0.8 : 1.15) * (!p.yr ? 0.75 : K.npr || p.pr ? 1 : 0.6); return Math.floor(n) + (Math.random() < n % 1 ? 1 : 0);
+}
+// ---- الشوك: القفاز السليم يمنعه ويبلى به ----
+function brThorn(q, c) {
+  var K = q && q.p && LT_K[q.p.k], g = rzGlv(), s, j; if (!K || !K.th) return; if (g && !(fuSt(g).tr >= 0.95)) { s = fuSt(g); j = s.tr || 0; s.tr = Math.min(1, j + 0.02 * K.th / 0.4); if (s.tr >= 0.95) log("مزّق الشوك راحة القفاز، ولم يعد يحمي اليد."); return; }
+  if (Math.random() >= Math.min(1, c * K.th / 0.4)) return; j = PS.injuries.filter(function (z) { return z.thorn; })[0]; if (j) j.sev = Math.min(16, j.sev + 3); else PS.injuries.push({ part: "اليد اليمنى", type: "خدوش شوك", sev: K.th > 0.2 ? 6 : 3, bleed: 0, thorn: 1 }); plHudT = 0; log((g ? "نفذ الشوك من القفاز الممزق وخدش يد ستيفن." : "خدش الشوك يد ستيفن.") + " قفازات البستنة السليمة تحميها.");
+}
+tlStep = (function (prev) { return function (dm) { prev(dm); var L = PS.injuries, n = L.length; if (!L.some(function (j) { return j.thorn; })) return; L.forEach(function (j) { if (!j.thorn) return; j.he = (j.he || 0) + dm / 1440 * 6; while (j.he >= 1) { j.he--; j.sev--; } }); PS.injuries = L.filter(function (j) { return !j.thorn || j.sev > 0.5; }); if (PS.injuries.length != n) { plHudT = 0; log("التأمت خدوش الشوك."); } }; })(tlStep);
+// ---- القطف: البقعة كلها معًا، حفنات بالغرام. تُضاف إلى حفنة طازجة مثلها في السلة أو اليد ----
+function brHome(it, md, g) { // حفنة سابقة تسع المقطوف
+  var L = [], b; ["R", "L"].forEach(function (h) { var z = PS.hands[h]; if (!z || !PKDEF[z.id]) return; if (PKDEF[z.id].item == "rz_t_bask") { b = FUC["i:" + z.id]; if (b) b.s.forEach(function (c) { L = L.concat(c.slots); }); } else L.push(z.id); });
+  return L.filter(function (id) { var s = id && PKDEF[id] && PKDEF[id].item == it && FUST[id]; return s && s.hom && !s.rt && !s.cut && !(s.frz > 0.1) && !s.mush && RZ.np[id] == null && (s.md > 0.05) == !!md && s.age < s.lf * 0.4 && hmAmt(id) < IG[it].w - 0.5; })[0] || null;
+}
+function brPick(q) {
+  var p = q.p, K = LT_K[p.k], W = IG[K.it].w, md = K.gs && q.w > 0.85 ? 1 : 0, L = [], w = 0, n = 0, bask = 0, full = 0, old = 0, id, s, g, a, R;
+  ["r", "o"].forEach(function (c) { p.n.forEach(function (v, i) { if (v == 1) p.fr[i].forEach(function (z, j) { if (frCh(z, p.k) == c) L.push([i, j, c == "o" ? 1 : 0]); }); }); }); n = L.length; if (!n) return;
+  while (L.length) {
+    id = L[0][2] ? null : brHome(K.it, md); if (id) { s = fuSt(id); g = Math.min(K.bw, W - hmAmt(id)); a = hmAmt(id); s.age = s.age * a / (a + g); s.amt = Math.round((a + g) * 10) / 10; }
+    else { g = K.bw; R = ltGive(K.it, 0, function (z) { z.hom = 1; z.open = 1; z.amt = g; z.md = md; if (L[0][2]) { z.age = z.lf * K.oa; } }, w ? 1 : 0); if (!R) { full = 1; break; } bask = bask || R.bask; if (L[0][2]) { for (old = 1; L[old] && hmAmt(R.id) + K.bw <= W; old++) { fuSt(R.id).amt += K.bw; w += K.bw; p.fr[L[old][0]][L[old][1]] = 0; } L.splice(1, old - 1); } }
+    w += g; p.fr[L[0][0]][L[0][1]] = 0; L.shift(); FUICO2 = {};
+  }
+  if (!w) return; n -= L.length; w = Math.round(w); rzDirtHands(md ? 0.08 : 0.01); fuSnd("cloth"); log("قطف ستيفن " + w + (w % 100 > 10 ? " غرامًا" : w % 100 > 2 ? " غرامات" : " غرام") + " من " + K.n + (md ? "، وعليها تراب مبلول." : ".") + (full ? " ولم يسع حمله الباقي." : "")); if (bask) log("وضع ما جمعه في سلة الحصاد."); brThorn(q, 0.4);
+  p.hc = (p.hc || 0) + n * K.hw; if (p.hc >= 14) { p.hc = 0; q.fe = Math.max(0, ltFe(q) - 1); log("أخذ الثمر من قوة التربة. يردها السماد."); } q.lc = p.k;
+  tlFace(q.i * TL_U + 10, q.j * TL_U + 10); PS.energy = pClamp(PS.energy - 0.8); plAdvance(4); sjDirty(); plHudT = 0; plActT = 0; ltBars(1);
+}
+ltHarv = (function (prev) { return function (q) {
+  var p = q && q.p, i; if (!p || !LT_K[p.k].bw) return prev(q); if (!tlFree()) return; i = frPick(q); if (i < 0) return; if (p.n[i] > 2 || !p.n.some(function (v, z) { return v == 1 && frCt(p, z, /[ro]/); })) { brSpoil(q, i, prev); return; }
+  if (tlDist(q.i, q.j) > 14) { log("النبتة بعيدة. اقترب منها بستيفن."); return; } if (groundSnowAt(q.i * TL_U + 10, q.j * TL_U + 10) > 0.7) { log("النبتة مدفونة تحت الثلج."); return; } brPick(q);
+}; })(ltHarv);
+function brSpoil(q, i, prev) { // الميتة تُنزع كغيرها. والتوت الفاسد فتات يُطمر في مكانه
+  var p = q.p, n = 0; if (p.n[i] > 2) { brThorn(q, 0.4); prev(q); return; } if (tlDist(q.i, q.j) > 14) { log("النبتة بعيدة. اقترب منها بستيفن."); return; } p.fr.forEach(function (F, z) { if (p.n[z] == 1) F.forEach(function (v, j) { if (frCh(v, p.k) == "x") { F[j] = 0; n++; } }); }); if (!n) return; rzDirtHands(0.08); fuSnd("cloth"); log("جمع ستيفن الثمر الفاسد عن " + LT_K[p.k].n + " وطمره في التراب."); PS.energy = pClamp(PS.energy - 0.6); plAdvance(2); sjDirty(); plHudT = 0; plActT = 0; ltBars(1);
+}
+// ---- المدادات: في الصيف تمد الفراولة سوقًا زاحفة تملأ المواضع الخالية ----
+ltStep = (function (prev) { return function (q, dm, T) {
+  prev(q, dm, T); var p = q.p, i; if (!p || p.k != "straw" || !p.fr || p.dm || season != 1 || ltStg(p) < 3 || q.w <= 0.35 || !ltLive(q)) return; i = p.n.indexOf(0); if (i < 0) { p.ru = 0; return; } p.ru = (p.ru || 0) + dm / TL_DAY; if (p.ru < 12) return;
+  p.ru = 0; p.n[i] = 1; p.fr[i] = p.fr[i].map(function () { return 0; }); p.tg[i] = 0; p.tw[i] = 99; if (p.wc) p.wc[i] = LT_K.straw.mw; if (Math.hypot(q.i * TL_U + 10 - player.x, q.j * TL_U + 10 - player.y) < 200) log("مدّت الفراولة ساقًا زاحفة، فتجذرت نبتة جديدة في موضع خالٍ.");
+}; })(ltStep);
+// ---- شريط المحصول ----
+ltCropT = (function (prev) { return function (q, i) {
+  var r = prev(q, i), p = q.p, K = p && LT_K[p.k], l, yr, pr, old; if (!K || !K.bw || !ltLive(q) || !ltStg(p)) return r; if (i == null || i < 0 || p.n[i] != 1) i = p.n.indexOf(1); if (p.n[i] != 1) return r; old = gpOld(p);
+  yr = "السنة " + (["الأولى", "الثانية", "الثالثة", "الرابعة", "الخامسة", "السادسة", "السابعة", "الثامنة", "التاسعة", "العاشرة"][p.yr || 0] || "رقم " + (p.yr + 1)) + " من عمرها"; pr = K.npr ? "" : p.pr ? "قُلّمت في الشتاء." : p.yr ? "لم تُقلَّم في الشتاء، فقلّ ثمرها." : "";
+  if (p.dm) return { t: K.pt, l: [!p.sl ? "أسقط الصقيع المتأخر ورقها. تُخرج براعم جديدة مع الدفء." : K.npr ? "ساكنة، ورقها أحمر ذابل وقلبها حي. لا تحتاج إلى سقي، وتعود مع دفء الربيع." : "ساكنة بلا ورق، وقصبها حي. لا تحتاج إلى سقي، وتورق مع دفء الربيع.", K.npr ? "لا تحتاج إلى تقليم." : !p.sl ? K.nb : p.pr ? "مقلَّمة، وستعطي ثمرًا أكثر." : p.a < K.st[2] ? "صغيرة، ولا تُقلَّم هذا الشتاء." : "لم تُقلَّم. تُقلَّم قبل الربيع بمقص التقليم، وإلا قلّ ثمرها.", yr + "."] };
+  if (ltStg(p) < 2 && !old) { r.t = K.pt; return r; } if (ltStg(p) < 2) return { t: K.pt, l: ["تتفتح براعمها. تزهر بعد نحو " + ltDays(K.st[2] - p.a) + ".", pr || K.nb, yr + "."] };
+  l = r.l; r.t = K.pt; if (ltStg(p) == 2 && old) l[0] = "أورقت من جديد. تزهر بعد نحو " + ltDays(K.st[2] - p.a) + "."; if (ltStg(p) > 2 && !frCt(p, i, /[bfgtrox]/) && !(p.tg && p.tg[i] > 0) && (p.wc && p.wc[i] >= K.mw || !frBlo(K))) l[0] = season == 2 || K.fs.length < 2 || p.wc && p.wc[i] ? "أعطت ما عندها هذه السنة. تزهر من جديد في الربيع القادم." : l[0];
+  l[l.length - 1] = yr + (K.npr ? " · الحي في البقعة: " + ltLive(q) + " من " + K.xy.length + "." : pr ? " · " + pr : " · تثمر كل صيف، وتسكن في الشتاء."); return r;
+}; })(ltCropT);
+// ---- الحفنة: اسمها ووزنها وشكلها ----
+function brIs(id) { return !!(FUST[id] && FUST[id].hom && PKDEF[id]); }
+fuItName = (function (prev) { return function (id) { var n = prev(id); if (!brIs(id)) return n; n = n.split(" · ").filter(function (z) { return !/^مفتوح/.test(z); }).map(function (z) { return / غ من /.test(z) ? Math.round(hmAmt(id)) + " غ" : z; }); n[0] = "حفنة " + n[0]; return n.join(" · "); }; })(fuItName);
+fuSig = (function (prev) { return function (id) { return prev(id) + (brIs(id) ? "hm" + Math.round(16 * igFill(id)) : ""); }; })(fuSig);
+// @@V152_END`;
 
 const PAGE_CSS = `#joy{position:fixed;left:18px;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);width:104px;height:104px;border-radius:50%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.3);z-index:15;touch-action:none}
 #knob{position:absolute;left:32px;top:32px;width:40px;height:40px;border-radius:50%;background:rgba(169,214,180,.85);pointer-events:none}

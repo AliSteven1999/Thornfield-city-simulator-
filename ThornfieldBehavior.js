@@ -43969,7 +43969,7 @@ function kwPut(c, x, y) { var o = c._o, sm = ctx.imageSmoothingEnabled; ctx.imag
 function kwHide() { var b = BID.g1; return !b || inView(b); } // من الداخل تُرفع الواجهة، فلا يُرسم ما عُلّق عليها
 FU_DL = (function (prev) { return function (dl) {
   if (prev) prev(dl); if (!KO_READY || kwHide()) return; var b = BID.g1, s = scale(); if (Math.abs(b.x + 60 - cam.x) > VW / 2 / s + 80 || Math.abs(b.y + 165 - cam.y) > VH / 2 / s + 60) return;
-  dl.push({ y: b.y + 180.4, u: { kw: "wall" } }, { y: b.y + KW_TY, u: { kw: "tank" } }, { y: b.y + KW_PY, u: { kw: "pump" } }, { y: b.y + 183, u: { kw: "dish" } });
+  dl.push({ y: b.y + 180.4, u: { kw: "wall", out: 1, b: b.id, x: 60 } }, { y: b.y + KW_TY, u: { kw: "tank", out: 1, b: b.id, x: KW_TX } }, { y: b.y + KW_PY, u: { kw: "pump", out: 1, b: b.id, x: KW_PX } }, { y: b.y + 183, u: { kw: "dish", out: 1, b: b.id, x: KW_DX } });
 }; })(FU_DL);
 FU_DRAW = (function (prev) { return function (o) {
   if (!o || !o.kw) return prev.apply(this, arguments); var b = BID.g1, w = KW(), ga = ctx.globalAlpha, al = SEE_F["xbg1"] == null ? 1 : SEE_F["xbg1"], X = b.x, Y = b.y, i, t; ctx.globalAlpha = ga * al;
@@ -48543,7 +48543,7 @@ function wrShare(f) { // يرسم ويقرأ بأدوات خزان كوفاك ن
   return koDo(0, function () { var a = KO_ALT.wt, m = KO_WM, fl = kwFlow, pw = kwPow, rn = kwRun; KO_ALT.wt = WRW; KO_WM = WRW.m3; kwFlow = wrFlow; kwPow = wrPow; kwRun = wrRun; try { return f(); } finally { KO_ALT.wt = a; KO_WM = m; kwFlow = fl; kwPow = pw; kwRun = rn; } });
 }
 // مواضع الفناء الغربي (إحداثيات محلية، وx سالبة = غرب المبنى)
-var WR_Y = { vM: [-76, 184], met: [-66, 184], pump: [-52, 184], box: [-40, 184], tank: [-30, 156], vH: [-24, 180], vW: [-17, 191], wh: [-6, 187], yard: [-64, 160], dish: [-72, 108], emet: [-8, 116] };
+var WR_Y = { vM: [-76, 184], met: [-66, 184], pump: [-52, 184], box: [-40, 184], tank: [-30, 156], vH: [-24, 180], vW: [-17, 191], wh: [-6, 187], yard: [-64, 160], dish: [-72, 142], emet: [-8, 116] };
 var WR_VN = { vM: ["محبس خط المدينة", "#d8322a", "قبل العدّاد والماطور"], vH: ["محبس البيت", "#2f7ae0", "بين الخزان والبيت"], vW: ["محبس السخّان", "#f08a24", "ماء بارد يدخل السخان"] };
 function wrPipesP(P) { // مسار الأنابيب على الأرض، والأصل (-80، 190)
   function h(x0, x1, y, c) { kwPipeH(P, x0 + 80, x1 + 80, y - 190, c || KW_PC); }
@@ -48562,7 +48562,7 @@ function wrEMeterP(x, y) { // صندوق عدّاد الكهرباء على قا
 function wrHidden() { var b = BID.g2; return !b || !inView(b); }
 FU_DL = (function (prev) { return function (dl) {
   prev(dl); var b = BID.g2; if (!b || !KO_READY) return; var s = scale(); if (Math.abs(b.x - 30 - cam.x) > VW / 2 / s + 90 || Math.abs(b.y + 140 - cam.y) > VH / 2 / s + 90) return;
-  dl.push({ y: b.y + 146, u: { wry: "pipes" } }); Object.keys(WR_Y).forEach(function (k) { dl.push({ y: b.y + WR_Y[k][1] + 0.2, u: { wry: k } }); });
+  dl.push({ y: b.y + 146, u: { wry: "pipes", out: 1, b: "g2", x: -40 } }); Object.keys(WR_Y).forEach(function (k) { dl.push({ y: b.y + WR_Y[k][1] + 0.2, u: { wry: k, out: 1, b: "g2", x: WR_Y[k][0] } }); });
 }; })(FU_DL);
 FU_DRAW = (function (prev) { return function (o) {
   if (!o || !o.wry) return prev.apply(this, arguments); var b = BID.g2, k = o.wry, q = WR_Y[k], X = q && b.x + q[0], Y = q && b.y + q[1], w = WRW, t, i, sm = ctx.imageSmoothingEnabled;
@@ -51308,7 +51308,7 @@ rzBack = (function (prev) { return function (o, i, id) {
 function rgBookL() { var T = RZ.tr, L, h; if (T && T.d == dayN && T.st > 1) { L = T.L; h = "اشترت اليوم:"; } else { L = rgList(Math.max(0, rgCash() - 2800)); h = L.length ? "بما في الصندوق اليوم:" : L.mis ? "لا يكفي المال للسفر." : "لا ينقص شيء."; } return [h].concat(L.slice(0, 7).map(function (q) { return "• " + q[3] + " × " + q[1]; }), L.length > 7 ? ["و" + (L.length - 7) + " غيرها"] : []); }
 function rgBookM() { var W = RZ.wk || { i: {}, o: {} }, P = RZ.wl, a = ["حساب هذا الأسبوع", ""]; function sm(o) { return Object.keys(o).reduce(function (s, k) { return s + o[k]; }, 0); } Object.keys(W.i).forEach(function (k) { a.push("+ " + RG_KN[k] + ": " + prFmt(W.i[k])); }); Object.keys(W.o).forEach(function (k) { a.push("− " + RG_KN[k] + ": " + prFmt(W.o[k])); }); if (a.length == 2) a.push("لا شيء بعد."); a.push("", "في الصندوق: " + prFmt(RZ.till), "في المصرف: " + prFmt(RZ.bank || 0)); if (RZ.due > 0) a.push("فاتورة لم تُدفع: " + prFmt(RZ.due)); if (P) a.push("الأسبوع الماضي: " + (sm(P.i) >= sm(P.o) ? "ربح " : "خسارة ") + prFmt(Math.abs(sm(P.i) - sm(P.o)))); return a; }
 // ------------------------- 18ي) المشتل في العالم: ستة عشر حوضًا خشبيًا، وكل ساق مرسومة هي ساق معدودة -------------------------
-var RG_X0 = -240, RG_Y0 = 0, RG_W = 30, RG_DP = 15, RG_S = 4, RG_UP = 16, RG_CV = {}, RG_FX = null, RG_PT = null;
+var RG_X0 = -160, RG_Y0 = -40, RG_W = 30, RG_DP = 15, RG_S = 4, RG_UP = 16, RG_CV = {}, RG_FX = null, RG_PT = null;
 function rgXY(i) { return [RG_X0 + (i % 4) * 40, RG_Y0 + Math.floor(i / 4) * 30]; }
 function rgInB(x, y) { var b = BID.g2; if (!b) return -1; for (var i = 0; i < 16; i++) { var q = rgXY(i); if (x >= b.x + q[0] && x < b.x + q[0] + RG_W && y >= b.y + q[1] && y < b.y + q[1] + RG_DP) return i; } return -1; }
 function rgStg(b) { var t, m = b.fl > 0; if (b.st != "g") return b.st; t = b.p / rgNeed(b); return t > 0.75 ? "4" : t > 0.45 || m && t > 0.12 ? "3" : t > 0.18 || m ? "2" : b.p > 0.6 ? "1" : "0"; }
@@ -51347,18 +51347,21 @@ function rgBedCv(i) {
 function rgPathCv() { if (RG_PT) return RG_PT; var W = 338, H = 254; return (RG_PT = gpxCv(W, H, function (P) { for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) { var e = Math.min(x, W - x, y, H - y) / 16 + (vn(x / 9, y / 9, 458) - 0.5) * 1.1, r = wrH(x, y, 459); if (e < 0.35 || e < 0.9 && r > e) continue; var n = vn(x / 14, y / 14, 460); P(x, y, icMix([126, 98, 66], n > 0.5 ? [152, 124, 88] : [98, 74, 48], Math.abs(n - 0.5) * 1.2 + (r > 0.93 ? 0.3 : 0))); } })); }
 function rgNote() { return !!RZ.on && !!RZ.ec && (RZ.bust || rgAway(dayN, wtTm())); }
 FU_DL = (function (prev) { return function (dl) {
-  if (prev) prev(dl); var b = BID.g2, s = scale(), i, q; if (!RZ.ec || !RZ.bed || !b || inView(b)) return; if (rgNote() && Math.abs(b.x + 188 - cam.x) < VW / 2 / s + 20 && Math.abs(b.y + 112 - cam.y) < VH / 2 / s + 30) dl.push({ y: b.y + 110, u: { rg: "note" } });
-  if (Math.abs(b.x - 160 - cam.x) > VW / 2 / s + 100 || Math.abs(b.y + 55 - cam.y) > VH / 2 / s + 90) return; dl.push({ y: b.y - 13, u: { rg: "path" } }); for (i = 0; i < 16; i++) { q = rgXY(i); dl.push({ y: b.y + q[1] + RG_DP - 0.5, u: { rg: i } }); }
+  if (prev) prev(dl); var b = BID.g2, s = scale(), i, q; if (!RZ.ec || !RZ.bed || !b) return; if (rgNote() && Math.abs(b.x + 188 - cam.x) < VW / 2 / s + 20 && Math.abs(b.y + 112 - cam.y) < VH / 2 / s + 30) dl.push({ y: b.y + 110, u: { rg: "note", out: 1, b: "g2", x: 188 } });
+  if (Math.abs(b.x + RG_X0 + 80 - cam.x) > VW / 2 / s + 100 || Math.abs(b.y + RG_Y0 + 55 - cam.y) > VH / 2 / s + 100) return; dl.push({ y: b.y + RG_Y0 - 13, u: { rg: "path", out: 1, b: "g2", x: RG_X0 + 75 } }); for (i = 0; i < 16; i++) { q = rgXY(i); dl.push({ y: b.y + q[1] + RG_DP - 0.5, u: { rg: i, out: 1, b: "g2", x: q[0] } }); }
 }; })(FU_DL);
 FU_DRAW = (function (prev) { return function (o) {
   if (!o || o.rg == null) return prev.apply(this, arguments); var b = BID.g2, sm = ctx.imageSmoothingEnabled, ga = ctx.globalAlpha, q, c, t, k; ctx.imageSmoothingEnabled = false;
-  if (o.rg == "path") { ctx.globalAlpha = ga * Math.max(0, 1 - groundSnowAt(b.x - 165, b.y + 22) * 1.05); if (ctx.globalAlpha > 0.02) ctx.drawImage(rgPathCv(), b.x + RG_X0 - 9, b.y - 12, 169, 127); }
+  if (o.rg == "path") { ctx.globalAlpha = ga * Math.max(0, 1 - groundSnowAt(b.x + RG_X0 + 75, b.y + RG_Y0 + 22) * 1.05); if (ctx.globalAlpha > 0.02) ctx.drawImage(rgPathCv(), b.x + RG_X0 - 9, b.y + RG_Y0 - 12, 169, 127); }
   else if (o.rg == "note") { var X = b.x + 188, Y = b.y + 110; fEl(ctx, X, Y, 3, 1, "rgba(20,30,12,0.35)"); wtR(X - 0.5, Y - 12, 1, 12, "#7a5230"); wtR(X - 0.5, Y - 12, 0.3, 12, "#a87848"); wtR(X - 5, Y - 17, 10, 7.5, "#8a6038"); wtR(X - 4.5, Y - 16.5, 9, 6.5, "#f4ecd8"); for (k = 0; k < 4; k++) wtR(X - 3.6 + (k % 2) * 0.6, Y - 15.4 + k * 1.3, 7 - k * 0.9, 0.4, "#4a4038"); wtR(X - 0.4, Y - 16.9, 0.8, 0.8, "#c23a2a"); }
   else { q = rgXY(o.rg); c = rgBedCv(o.rg); ctx.drawImage(c, b.x + q[0] - 1, b.y + q[1] - RG_UP, c.width / RG_S, c.height / RG_S); if (RG_FX && RG_FX.i === o.rg) { t = (performance.now() - RG_FX.t) / 1000; if (t > 2.2) RG_FX = null; else if (RG_FX.w) for (k = 0; k < 22; k++) { var u = (t * 1.6 + k * 0.137) % 1; wtR(b.x + q[0] + 3 + (k * 7.3) % 24, b.y + q[1] - 8 + u * 16 + (k % 3) * 2, 0.35, 1.1, k % 3 ? "rgba(168,216,248,0.85)" : "rgba(236,250,255,0.95)"); } } }
   ctx.globalAlpha = ga; ctx.imageSmoothingEnabled = sm;
 }; })(FU_DRAW);
 propBlock = (function (prev) { return function (x, y) { return prev(x, y) || (rgInB(x, y) >= 0 ? { rg: 1 } : null); }; })(propBlock);
-function rgClear() { var b = BID.g2; OBJS.forEach(function (o, i) { if (!o.it || o.b || o.drop || o.x < b.x + RG_X0 - 8 || o.x > b.x - 80 || o.y < b.y - 14 || o.y > b.y + 118) return; o.y = b.y + 124 + (i % 4) * 5; if (o.F) o.F.y = o.y; }); }
+function rgClear() { // لا شجر ولا بري في المشتل ومرافق المحل خلفه
+  var b = BID.g2, x0 = b.x + RG_X0 - 55, x1 = b.x + 4; OBJS.forEach(function (o, i) { if (!o.it || o.b || o.drop || o.x < b.x + RG_X0 - 8 || o.x > b.x - 4 || o.y < b.y + RG_Y0 - 14 || o.y > b.y + 200) return; o.y = b.y + 206 + (i % 4) * 5; if (o.F) o.F.y = o.y; });
+  for (var k = TREEL.length - 1; k >= 0; k--) { var T = TREEL[k]; if (T.ex || T.x < x0 || T.x > x1 || T.y < b.y + RG_Y0 - 30 || T.y > b.y + 280) continue; blockG[ix(T.c, T.r)] = 0; treeG[ix(T.c, T.r)] = 0; TREEL.splice(k, 1); }
+}
 (function () { var b = BID.g2, i, x, y, q; for (i = 0; i < 16; i++) { q = rgXY(i); for (x = 0; x < 3; x++) for (y = 0; y < 2; y++) PBLK[ix(Math.floor((b.x + q[0]) / CS) + x, Math.floor((b.y + q[1]) / CS) + y)] = 1; } rgClear(); })(); // ما كان ينبت هنا من بري صار جنوب المشتل
 // ------------------------- 18ك) اللمس: الحوض عن قرب هو نفسه، والساق التي تلمسها هي التي تُقص -------------------------
 function rgNear(i, d) { var b = BID.g2, q = rgXY(i), x = Math.max(b.x + q[0], Math.min(b.x + q[0] + RG_W, player.x)), y = Math.max(b.y + q[1], Math.min(b.y + q[1] + RG_DP, player.y)); return !bAt(player.x, player.y) && Math.hypot(player.x - x, player.y - y) < (d || 18); }
@@ -51381,11 +51384,11 @@ function rgNoteT() { return RZ.bust ? "ورقة بخط روزاليند: «مغ�
 hitTest = (function (prev) { return function (x, y) {
   var b = BID.g2, i, q, k; if (b && RZ.ec && !bAt(player.x, player.y) && !bAt(x, y)) {
     if (rgNote() && Math.abs(x - b.x - 188) < 6 && y > b.y + 91 && y < b.y + 112) return { t: "ورقة عند الباب", l: [rgNoteT()], x: x, y: y - 3, r: 4 };
-    if (x > b.x + RG_X0 - 2 && x < b.x - 88 && y > b.y - 14 && y < b.y + 108 && !ents.some(function (e) { return !e.away && e !== player && Math.abs(e.x - x) < 5 && y < e.y + 2 && y > e.y - 18; })) { i = rgInB(x, y); if (i < 0) for (k = 0; k < 16; k++) { q = rgXY(k); if (x >= b.x + q[0] && x < b.x + q[0] + RG_W && y >= b.y + q[1] - (RZ.bed[k].st == "b" ? 6 : 3) && y < b.y + q[1] + RG_DP) i = k; } if (i >= 0) { if (!rgNear(i)) return { t: "حوض " + rgNm(RZ.bed[i].k), l: ["بعيد. اقترب منه بستيفن."], x: x, y: y - 3, r: 4 }; rgOpen2(i); return null; } }
+    if (x > b.x + RG_X0 - 2 && x < b.x - 8 && y > b.y + RG_Y0 - 14 && y < b.y + RG_Y0 + 108 && !ents.some(function (e) { return !e.away && e !== player && Math.abs(e.x - x) < 5 && y < e.y + 2 && y > e.y - 18; })) { i = rgInB(x, y); if (i < 0) for (k = 0; k < 16; k++) { q = rgXY(k); if (x >= b.x + q[0] && x < b.x + q[0] + RG_W && y >= b.y + q[1] - (RZ.bed[k].st == "b" ? 6 : 3) && y < b.y + q[1] + RG_DP) i = k; } if (i >= 0) { if (!rgNear(i)) return { t: "حوض " + rgNm(RZ.bed[i].k), l: ["بعيد. اقترب منه بستيفن."], x: x, y: y - 3, r: 4 }; rgOpen2(i); return null; } }
   } return prev(x, y);
 }; })(hitTest);
 plActions = (function (prev) { return function () {
-  var a = prev.apply(this, arguments), b = BID.g2, k = -1, bd = 14, i, q, d; if (!b || !RZ.ec || bAt(player.x, player.y)) return a; if (player.x > b.x + RG_X0 - 20 && player.x < b.x - 70 && player.y > b.y - 20 && player.y < b.y + 130) { for (i = 0; i < 16; i++) { q = rgXY(i); d = Math.hypot(player.x - b.x - q[0] - RG_W / 2, (player.y - b.y - q[1] - RG_DP / 2) * 1.5) + (player.y < b.y + q[1] ? 9 : 0); if (rgNear(i, 12) && d < bd + 16) { bd = d - 16; k = i; } } if (k >= 0) { a.push(["حوض " + rgNm(RZ.bed[k].k), function () { rgOpen2(k); }, false, null]); if (pl5Water() && RZ.bed[k].w < 0.9) a.push(["اسقِ حوض " + rgNm(RZ.bed[k].k), function () { rgPour(k); }, false, null]); } }
+  var a = prev.apply(this, arguments), b = BID.g2, k = -1, bd = 14, i, q, d; if (!b || !RZ.ec || bAt(player.x, player.y)) return a; if (player.x > b.x + RG_X0 - 20 && player.x < b.x + 2 && player.y > b.y + RG_Y0 - 20 && player.y < b.y + RG_Y0 + 130) { for (i = 0; i < 16; i++) { q = rgXY(i); d = Math.hypot(player.x - b.x - q[0] - RG_W / 2, (player.y - b.y - q[1] - RG_DP / 2) * 1.5) + (player.y < b.y + q[1] ? 9 : 0); if (rgNear(i, 12) && d < bd + 16) { bd = d - 16; k = i; } } if (k >= 0) { a.push(["حوض " + rgNm(RZ.bed[k].k), function () { rgOpen2(k); }, false, null]); if (pl5Water() && RZ.bed[k].w < 0.9) a.push(["اسقِ حوض " + rgNm(RZ.bed[k].k), function () { rgPour(k); }, false, null]); } }
   if (rgNote() && Math.hypot(player.x - b.x - 188, player.y - b.y - 110) < 16) a.push(["اقرأ الورقة عند الباب", function () { log(rgNoteT()); }, false, null]); return a;
 }; })(plActions);
 // ------------------------- 18ل) روزاليند خارج المحل: عند الأحواض صباحًا، وإلى الحافلة ظهر الجمعة -------------------------

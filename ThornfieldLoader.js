@@ -32,6 +32,22 @@ async function api(path) {
   return j;
 }
 
+// ينزّل ملفًا واحدًا. إن رفض رابط raw (مثل 429: كثرة الطلبات) جرّب واجهة GitHub، فحدّها منفصل (60 طلبًا في الساعة).
+async function download(url, headers) {
+  const r = new Request(url);
+  r.headers = headers || {};
+  const data = await r.load();
+  if (!r.response || r.response.statusCode >= 400) throw new Error("HTTP " + (r.response && r.response.statusCode));
+  return data;
+}
+async function fetchFile(commit, b) {
+  try { return await download(`https://raw.githubusercontent.com/${OWNER}/${REPO}/${commit}/${enc(b.path)}`); }
+  catch (first) {
+    try { return await download(`https://api.github.com/repos/${OWNER}/${REPO}/git/blobs/${b.sha}`, { "Accept": "application/vnd.github.raw+json", "User-Agent": "Scriptable-Thornfield" }); }
+    catch (second) { throw new Error(first.message + " ثم من الواجهة: " + second.message); }
+  }
+}
+
 // يحدّث النسخة المحلية لتطابق آخر commit في الفرع. يرجع عدد الملفات المحدّثة.
 async function sync(man) {
   const c = await api("commits/" + enc(BRANCH));
@@ -46,9 +62,7 @@ async function sync(man) {
     const dest = local(b.path);
     if (man.files[b.path] === b.sha && lfm.fileExists(dest)) { fresh[b.path] = b.sha; return; }
     try {
-      const r = new Request(`https://raw.githubusercontent.com/${OWNER}/${REPO}/${c.sha}/${enc(b.path)}`);
-      const data = await r.load();
-      if (!r.response || r.response.statusCode >= 400) throw new Error("HTTP " + (r.response && r.response.statusCode));
+      const data = await fetchFile(c.sha, b);
       const dir = dest.substring(0, dest.lastIndexOf("/"));
       if (!lfm.fileExists(dir)) lfm.createDirectory(dir, true);
       lfm.write(dest, data);
@@ -64,7 +78,7 @@ async function sync(man) {
   if (!failed.length) man.commit = c.sha;   // لو فشل شيء، يعيد المحاولة في التشغيل التالي
   lfm.writeString(MAN_PATH, JSON.stringify(man));
   if (failed.length) console.log("تعذر تنزيل:\n" + failed.join("\n"));
-  return changed;
+  return failed.length && !changed ? -1 : changed;  // -1: فشل كل ما تغيّر
 }
 
 async function main() {
@@ -73,7 +87,7 @@ async function main() {
   try { if (lfm.fileExists(MAN_PATH)) man = JSON.parse(lfm.readString(MAN_PATH)); } catch (e) {}
   if (!man.files) man.files = {};
 
-  try { const n = await sync(man); console.log(n ? "حُدّث " + n + " ملف من GitHub" : "النسخة محدّثة"); }
+  try { const n = await sync(man); if (n >= 0) console.log(n ? "حُدّث " + n + " ملف من GitHub" : "النسخة محدّثة"); }
   catch (e) {
     console.log("بدون اتصال بـ GitHub، أستخدم النسخة المحفوظة: " + e.message);
     if (!man.files[MAIN_FILE]) throw new Error("لا توجد نسخة محفوظة بعد، وتعذر الاتصال بـ GitHub:\n" + e.message);

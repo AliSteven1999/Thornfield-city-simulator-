@@ -313,7 +313,8 @@ const SHEETS = [
     { name: "بقعتان متلاقيتان بالزاوية وبقعة منفردة", field: { w: 196, h: 130, cells: [C(22, 20), C(62, 60), C(138, 40, "wet")] } }] }
 ];
 
-(async () => {
+module.exports = { PAGE, data, ROOT };
+if (require.main === module) (async () => {
   fs.mkdirSync(OUT, { recursive: true });
   const br = await chromium.launch();
   const pg = await br.newPage({ viewport: { width: 900, height: 900 }, deviceScaleFactor: 2 });

@@ -48588,14 +48588,14 @@ FUS.wr_daz = 3; FUS.wr_dsn = 0;
 function wrSig() { var a = FUS.wr_daz; return Math.max(0, Math.min(100, Math.round(96 - FUS.wr_dsn * 120 - wxIs("thunder") * 55 - wxIs("blizzard") * 70 - wxIs("hail") * 35 - wxIs("gale") * 12 - wxIs("drizzle") * 8 - wxIs("snow") * 22 - (a % 2 ? 14 : 0)))); }
 function wrSnow(dm) { var s = wxIs("snow") + wxIs("blizzard") * 1.8, T = wrOut(); if (s > 0.2 && T < 3) FUS.wr_dsn = Math.min(1, FUS.wr_dsn + s * dm / 260); else if (T > -1) FUS.wr_dsn = Math.max(0, FUS.wr_dsn - dm / 300); }
 function wrDishTurn(d) { FUS.wr_daz = (FUS.wr_daz + d + 8) % 8; plAdvance(0.4); fuSnd("click"); var fell = FUS.wr_dsn > 0.12; if (fell) FUS.wr_dsn = Math.max(0, FUS.wr_dsn - 0.4); log((fell ? "اهتزّت السارية فسقط الثلج عن الصحن. " : "") + "أدار ستيفن ذراع السارية، فصار الصحن نحو " + KD_AZN[FUS.wr_daz] + "."); }
-var WR_COAX = fuAdd({ id: "wr_coax", kind: "wrcoax", n: "وصلة سلك الصحن", b: "g2", f: 1, x: 156, y: 62, w: 4, d: 4, H: 0, wall: "N", sy: 70.1, wr: 1, near: [150, 70, 16, 10] });
+var WR_COAX = fuAdd({ id: "wr_coax", kind: "wrcoax", n: "وصلة سلك الصحن", b: "g2", f: 1, x: 163.2, y: 63.4, w: 2.2, d: 2.4, H: 0, wall: "N", sy: 70.1, wr: 1, near: [150, 70, 16, 10] });
 var WR_TAPO = fuAdd({ id: "wr_tap", kind: "wrtap", n: "حنفية المحل (بارد وحار)", b: "g2", f: 0, x: 160.5, y: 1, w: 9, d: 9, H: 0, wall: "N", sy: 10.1, wr: 1, near: [155, 10, 16, 12] });
 
 // ------------------------- 4) رسم ما على الجدران، ولمسه -------------------------
 fuDrawRaw0 = (function (prev) { return function (o) {
   if (!o || !o.wr) return prev.apply(this, arguments); var b = BID.g2, x = b.x + o.x, y = b.y + o.y, w = WRW, i;
   if (o.kind == "wrpanel") return wrHx(function () { fuBlit(fuSprite(o, "p" + hxSig() + (HX.panelOpen ? 1 : 0), function (g) { hxPaintPanel(g); }, o.w, o.d), x, y); });
-  if (o.kind == "wrcoax") { fR2(x, y, 4, 4, "#d8d4c8"); fR2(x, y, 4, 0.5, "#ffffff"); fR2(x + 1.2, y + 1.2, 1.6, 1.6, "#8a8e94"); fR2(x + 1.7, y + 1.7, 0.6, 0.6, "#c8963c"); return; }
+  if (o.kind == "wrcoax") { fR2(x, y, 2.2, 2.4, "#8a867c"); fR2(x + 0.25, y + 0.25, 1.7, 1.9, "#e8e4d8"); fR2(x + 0.7, y + 0.8, 0.8, 0.8, "#6a6e74"); fR2(x + 0.95, y + 1.05, 0.3, 0.3, "#d8a848"); fR2(x + 0.9, y + 2.4, 0.4, 1.4, "#26262c"); return; }
   if (o.kind == "wrtap") { // لوح معدني، ومحبسان، وفم واحد، ومصرف في الأرض
     fR2(x + 0.5, y + 1, 8, 5, "#b9c4cc"); fR2(x + 0.5, y + 1, 8, 0.5, "#eef4fa"); fR2(x + 1.5, y + 2, 1.8, 1.8, "#2f7ae0"); fR2(x + 5.7, y + 2, 1.8, 1.8, "#d8322a"); fR2(x + 3.9, y + 3, 1.2, 2.6, "#e8eef2"); fR2(x + 3.9, y + 5, 1.2, 1.6, "#8a949e");
     fR2(x + 2, y + 9.8, 5, 2.4, "#4a5258"); for (i = 0; i < 4; i++) fR2(x + 2.5 + i * 1.2, y + 10.2, 0.5, 1.6, "#1c2024");
@@ -51357,7 +51357,7 @@ FU_DRAW = (function (prev) { return function (o) {
   else { q = rgXY(o.rg); c = rgBedCv(o.rg); ctx.drawImage(c, b.x + q[0] - 1, b.y + q[1] - RG_UP, c.width / RG_S, c.height / RG_S); if (RG_FX && RG_FX.i === o.rg) { t = (performance.now() - RG_FX.t) / 1000; if (t > 2.2) RG_FX = null; else if (RG_FX.w) for (k = 0; k < 22; k++) { var u = (t * 1.6 + k * 0.137) % 1; wtR(b.x + q[0] + 3 + (k * 7.3) % 24, b.y + q[1] - 8 + u * 16 + (k % 3) * 2, 0.35, 1.1, k % 3 ? "rgba(168,216,248,0.85)" : "rgba(236,250,255,0.95)"); } } }
   ctx.globalAlpha = ga; ctx.imageSmoothingEnabled = sm;
 }; })(FU_DRAW);
-propBlock = (function (prev) { return function (x, y) { return prev(x, y) || (rgInB(x, y) >= 0 ? { rg: 1 } : null); }; })(propBlock);
+propBlock = (function (prev) { return function (x, y) { return prev(x, y) || (rgInB(x - 3.5, y) >= 0 || rgInB(x + 3.5, y) >= 0 ? { rg: 1 } : null); /* نصف عرض الجسم: لا يدخل كتفه في الخشب */ }; })(propBlock);
 function rgClear() { // لا شجر ولا بري في المشتل ومرافق المحل خلفه
   var b = BID.g2, x0 = b.x + RG_X0 - 55, x1 = b.x + 4; OBJS.forEach(function (o, i) { if (!o.it || o.b || o.drop || o.x < b.x + RG_X0 - 8 || o.x > b.x - 4 || o.y < b.y + RG_Y0 - 14 || o.y > b.y + 200) return; o.y = b.y + 206 + (i % 4) * 5; if (o.F) o.F.y = o.y; });
   for (var k = TREEL.length - 1; k >= 0; k--) { var T = TREEL[k]; if (T.ex || T.x < x0 || T.x > x1 || T.y < b.y + RG_Y0 - 30 || T.y > b.y + 280) continue; blockG[ix(T.c, T.r)] = 0; treeG[ix(T.c, T.r)] = 0; TREEL.splice(k, 1); }

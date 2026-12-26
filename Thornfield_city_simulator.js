@@ -4349,9 +4349,9 @@ function propSprite(name, sea, L) {
 //   بكسل العنصر = نصف وحدة عالم (نفس كثافة بكسلات الشارع)، فالحجم بالعالم = YS بالوحدات (الوحدة = 20 سم).
 //   لكل عنصر: hitbox (ما ينمشى فيه ولا فوقه) + أماكن جلوس (seats) لو فيه كراسي.
 var PPX = 0.5; // وحدة عالم لكل بكسل عنصر
-var PNAME = { crates: "صناديق خشب", flowers: "حوض زهور", bench: "مقعد خشبي", chairs: "كرسيين بلاستيك", mint: "نعناع بأصيص", laundry: "حبل غسيل",
-  table: "طاولة وكرسيين", birdcage: "قفص عصافير", roses: "شجيرة ورد", gravel: "حصى", cart: "عربة خضار", posters: "لوحة إعلانات", hoop: "سلة كرة",
-  swing: "أرجوحة", barrels: "براميل", basil: "ريحان بأصص", bike: "دراجة قديمة", coal: "أكياس فحم", lamp: "مصباح الساحة", fence: "سياج أبيض" };
+var PNAME = { crates: "صناديق خشب", flowers: "حوض زهور", bench: "مقعد خشبي", chairs: "كرسيان من البلاستيك", mint: "نعناع في أصيص", laundry: "حبل غسيل",
+  table: "طاولة وكرسيان", birdcage: "قفص عصافير", roses: "شجيرة ورد", gravel: "حصى", cart: "عربة خضار", posters: "لوحة إعلانات", hoop: "سلة كرة",
+  swing: "أرجوحة", barrels: "براميل", basil: "ريحان في أصص", bike: "دراجة قديمة", coal: "أكياس فحم", lamp: "مصباح الساحة", fence: "سياج أبيض" };
 // عمق القاعدة (hitbox) بالبكسل من أسفل الصورة، 0 = يمشى فوقه (مسطح)
 var PFOOT = { crates: 8, flowers: 6, bench: 7, chairs: 8, mint: 5, laundry: 3, table: 12, birdcage: 4, roses: 9, gravel: 0, cart: 10, posters: 4, hoop: 4,
   swing: 8, barrels: 10, basil: 5, bike: 6, coal: 8, lamp: 4, fence: 3 };
@@ -5355,7 +5355,7 @@ function wxSet(v) {
   if (WX.ev) wxEnd(true, 1);
   if (v == "clear") {
     if (WX.oc) WX.oc.t1 = Math.min(WX.oc.t1 == null ? now : WX.oc.t1, now - 50);
-    WX.next = now + 120 + Math.random() * 300; log("الطقس: صافي."); return;
+    WX.next = now + 120 + Math.random() * 300; log("الطقس: صافٍ."); return;
   }
   if (v == "overcast") { WX.oc = { t0: now - 40, t1: now + 1440 }; log("الطقس: غائم."); return; }
   var D = WXDEF[v]; if (!D) return;
@@ -5852,12 +5852,22 @@ function wxRainbow(I, s) {
   ctx.restore();
 }
 // التموّج الحراري: شرائح أفقية من الشاشة تتزحزح يمين ويسار (أقوى تحت)
+var HZC = null;
 function wxHaze(I) {
   var W = cv.width, H = cv.height, st = Math.max(2, Math.round(3 * dpr)), y0 = Math.floor(H * 0.15), t = performance.now() / 1000;
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false;
+  var L = []; // [الصف، الإزاحة]
   for (var y = y0; y < H; y += st) {
     var yy = y / dpr, dx = Math.round(Math.sin(yy * 0.09 + t * 7) * (0.6 + 0.4 * Math.sin(yy * 0.013 - t * 1.3)) * 1.6 * dpr * I * (0.3 + 0.7 * (y - y0) / (H - y0)));
-    if (dx) ctx.drawImage(cv, 0, y, W, st, dx, y, W, st);
+    if (dx) L.push(y, dx);
+  }
+  // نسخة واحدة من الإطار تُؤخذ منها كل الشرائح: رسم الشاشة على نفسها لكل شريحة ينسخها كلها كل مرة
+  if (ctx.selfRows) ctx.selfRows(L, st);
+  else if (L.length) {
+    if (!HZC) HZC = document.createElement("canvas");
+    if (HZC.width !== W || HZC.height !== H) { HZC.width = W; HZC.height = H; }
+    HZC.getContext("2d").drawImage(cv, 0, 0);
+    for (var i = 0; i < L.length; i += 2) { var sh = Math.min(st, H - L[i]); ctx.drawImage(HZC, 0, L[i], W, sh, L[i + 1], L[i], W, sh); }
   }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = "rgba(255,206,140," + (0.07 * I).toFixed(3) + ")"; ctx.fillRect(0, 0, VW, VH);
   ctx.restore();
@@ -6192,6 +6202,18 @@ function GL2D(canvas) {
     if (FBM[S.op]) { prep(tk, S.sm); } else prep(tk, S.sm);
     rectQ(dx, dy, dw, dh, sx / iw, sy / ih, (sx + sw) / iw, (sy + sh) / ih, a, a, a, a);
   };
+  // شرائح من الشاشة نفسها، كل واحدة مزاحة أفقيًا: L = [صف، إزاحة، ...]
+  C.selfRows = function (L, st) {
+    if (!L.length) return;
+    frameStart(); flush();
+    var w = canvas.width, h = canvas.height;
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, BACK);
+    if (BW !== w || BH !== h) { var bf = gl.getContextAttributes().alpha ? gl.RGBA : gl.RGB; gl.texImage2D(gl.TEXTURE_2D, 0, bf, w, h, 0, bf, gl.UNSIGNED_BYTE, null); BW = w; BH = h; }
+    gl.copyTexSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 0, 0, w, h); gl.activeTexture(gl.TEXTURE0);
+    var bt = { t: BACK, e: null }, a = S.a;
+    for (var i = 0; i < L.length; i += 2) { var sh = Math.min(st, h - L[i]); prep(bt, false); rectQ(L[i + 1], L[i], w, sh, 0, 1 - L[i] / h, 1, 1 - (L[i] + sh) / h, a, a, a, a); }
+    flush(); bTex = null;
+  };
   // ---- المسارات ----
   function tp(x, y) { var m = S.m; return [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]]; }
   C.beginPath = function () { path = []; cur = null; };
@@ -6493,14 +6515,14 @@ function buildTime() {
   addItem("رجوع", function () { buildMenu(); }, false, "cancel");
 }
 // تغيير الطقس: قائمة اختيار (نفس عجلة الآيفون مثل ضبط الوقت)
-function wxCurName() { return WX.ev ? WXDEF[WX.ev.id].n : (wxOC() > 0.3 ? "غائم" : "صافي"); }
+function wxCurName() { return WX.ev ? WXDEF[WX.ev.id].n : (wxOC() > 0.3 ? "غائم" : "صافٍ"); }
 function buildWeather() {
   items.innerHTML = ""; setTitle("تغيير الطقس");
   var row = document.createElement("div");
   row.style.cssText = "display:flex;gap:8px;margin-top:6px";
   var sel = document.createElement("select"); sel.className = "tsel";
   function opt(par, v, t) { var o = document.createElement("option"); o.value = v; o.textContent = t; par.appendChild(o); }
-  opt(sel, "clear", "صافي"); opt(sel, "overcast", "غائم");
+  opt(sel, "clear", "صافٍ"); opt(sel, "overcast", "غائم");
   var g1 = document.createElement("optgroup"), g2 = document.createElement("optgroup");
   g1.label = "طقس " + SEASONS[season]; g2.label = "طقس الفصول الثانية";
   Object.keys(WXDEF).forEach(function (k) {
@@ -6696,7 +6718,7 @@ function bHit(b, m, wx, wy) {
   if (ch == "w") return { t: "نافذة", l: [b.n + " — " + fn], x: cx, y: cy, r: 7 };
   if (ch == "S") return { t: "درج", l: ["يربط بين طوابق " + b.n + ".", fn], x: cx, y: cy, r: 8 };
   if (ch == "D" || ch == "d") {
-    var dd = doorAt(b, f, c, r), ds = !dd ? "" : (dd.locked ? "مقفول" : (dd.open ? "مفتوح" : "مسكّر"));
+    var dd = doorAt(b, f, c, r), ds = !dd ? "" : (dd.locked ? "مقفل" : (dd.open ? "مفتوح" : "مغلق"));
     return ch == "D" ? { t: "الباب الخارجي", l: [b.n, ds], x: cx, y: cy, r: 8 } : { t: "باب داخلي", l: [b.n + " — " + fn, ds], x: cx, y: cy, r: 7 };
   }
   return { t: rn || b.n, l: ["" + b.n, fn], x: cx, y: cy, r: 9 };

@@ -11360,7 +11360,7 @@ var NV_OPTS = [
   { g: "out", n: "مواعيد وخروج", L: [
     { id: "go", sl: ["pl", "tm"], t: ["أتريد أن نذهب إلى… عند الساعة…؟", "أتريدين أن نذهب إلى… عند الساعة…؟", "أتريدان أن نذهب إلى… عند الساعة…؟", "أتريدون أن نذهب إلى… عند الساعة…؟", "أتردن أن نذهب إلى… عند الساعة…؟"], s: function (C, v) { return nvForm(["أتريد أن نذهب إلى ", "أتريدين أن نذهب إلى ", "أتريدان أن نذهب إلى ", "أتريدون أن نذهب إلى ", "أتردن أن نذهب إلى "], C.g) + v.pl.n + " عند الساعة " + (v.tm.say || v.tm.lbl) + "؟"; } },
     { id: "going", sl: ["pl"], t: "أنا ذاهب إلى…", s: function (C, v) { return "أنا ذاهب إلى " + v.pl.n + "."; } },
-    { id: "invite", sl: ["tmToday"], t: ["أنت معزوم في منزلي اليوم عند الساعة…", "أنتِ معزومة في منزلي اليوم عند الساعة…", "أنتما معزومان في منزلي اليوم عند الساعة…", "أنتم معزومون في منزلي اليوم عند الساعة…", "أنتن معزومات في منزلي اليوم عند الساعة…"], s: function (C, v) { return nvForm(["أنت معزوم في منزلي اليوم عند الساعة ", "أنتِ معزومة في منزلي اليوم عند الساعة ", "أنتما معزومان في منزلي اليوم عند الساعة ", "أنتم معزومون في منزلي اليوم عند الساعة ", "أنتن معزومات في منزلي اليوم عند الساعة "], C.g) + v.tm.lbl + "."; }, dis: function () { return nvTimes(1).length ? "" : "لم يبقَ وقت اليوم"; } },
+    { id: "invite", sl: ["tmToday"], t: ["أنت مدعوّ إلى منزلي اليوم عند الساعة…", "أنتِ مدعوّة إلى منزلي اليوم عند الساعة…", "أنتما مدعوّان إلى منزلي اليوم عند الساعة…", "أنتم مدعوّون إلى منزلي اليوم عند الساعة…", "أنتن مدعوّات إلى منزلي اليوم عند الساعة…"], s: function (C, v) { return nvForm(["أنت مدعوّ إلى منزلي اليوم عند الساعة ", "أنتِ مدعوّة إلى منزلي اليوم عند الساعة ", "أنتما مدعوّان إلى منزلي اليوم عند الساعة ", "أنتم مدعوّون إلى منزلي اليوم عند الساعة ", "أنتن مدعوّات إلى منزلي اليوم عند الساعة "], C.g) + v.tm.lbl + "."; }, dis: function () { return nvTimes(1).length ? "" : "لم يبقَ وقت اليوم"; } },
     { id: "friday", s: ["هل ستأتي يوم الجمعة إلى عشاء الجيران؟", "هل ستأتين يوم الجمعة إلى عشاء الجيران؟", "هل ستأتيان يوم الجمعة إلى عشاء الجيران؟", "هل ستأتون يوم الجمعة إلى عشاء الجيران؟", "هل ستأتين يوم الجمعة إلى عشاء الجيران؟"] },
     { id: "match", s: ["هل ستأتي إلى مباراة في ملعب الحصى في الصيف؟", "هل ستأتين إلى مباراة في ملعب الحصى في الصيف؟", "هل ستأتيان إلى مباراة في ملعب الحصى في الصيف؟", "هل ستأتون إلى مباراة في ملعب الحصى في الصيف؟", "هل ستأتين إلى مباراة في ملعب الحصى في الصيف؟"] }
   ] },
@@ -12662,16 +12662,16 @@ function wtStartFix(S, why) {
     nvG(wtNvSpot(37, 73), "يتفقد الخزان"), nvW(1, "ينظر في الخزان"),
     nvD(function (S2, J) {
       if (WT.tank > 80) { if (!J.closed) nvSay(S2, "المحابس مفتوحة وفي الخزان ماء… عاد الأمر طبيعيًا.", 0); return "end"; }
-      nvSay(S2, WT.cut ? "الخزان فارغ… وكاليدور أغلقت محبس الشارع! إنها الفاتورة." : "الخزان فارغ! سأشغّل الماطور من تحت الدرج.", 1);
+      nvSay(S2, WT.cut ? "الخزان فارغ… وكاليدور أغلقت محبس الشارع! إنها الفاتورة." : "الخزان فارغ! سأشغّل المضخة من تحت الدرج.", 1);
       if (WT.cut) { NV_WT.knows = 1; NV_WT.billDay = -1; return "end"; }
       return true;
     }),
     nvG("fu:hxPanel", "يتجه إلى لوحة القواطع"),
     nvD(function (S2) {
       wtPumpSet(1); NV_WT.byFam = 1; NV_WT.offAt = 0; fuSnd("thunk");
-      if (WT.pB) { NV_WT.repAt = absMin() + 240; nvSay(S2, "رفعتُ القاطع والماطور لا يدور… يبدو أنه احترق.", 1); wtPumpSet(0); NV_WT.byFam = 0; }
-      else if (!hxOn("wpump")) nvSay(S2, "رفعتُ قاطع الماطور ولا كهرباء تصل إليه.", 1);
-      else nvSay(S2, "شغّلتُ الماطور. انتظروا قليلًا حتى يمتلئ الخزان.", 0);
+      if (WT.pB) { NV_WT.repAt = absMin() + 240; nvSay(S2, "رفعتُ القاطع والمضخة لا تدور… يبدو أنها احترقت.", 1); wtPumpSet(0); NV_WT.byFam = 0; }
+      else if (!hxOn("wpump")) nvSay(S2, "رفعتُ قاطع المضخة ولا كهرباء تصل إليها.", 1);
+      else nvSay(S2, "شغّلتُ المضخة. انتظروا قليلًا حتى يمتلئ الخزان.", 0);
       return true;
     })
   ]);
@@ -12728,15 +12728,15 @@ function wtNvPumpWatch() {
   if (!NV_WT.offAt) NV_WT.offAt = now + (Math.random() < 0.25 ? 35 : 2); // أحيانًا ينسونه حتى يفيض
   if (now < NV_WT.offAt || wtNvBusy("wtoff")) return;
   var F = wtNvAdult(); if (!F) return;
-  nvQueue(F, nvJob("wtoff", "يطفئ الماطور", [nvG("fu:hxPanel", "يتجه إلى لوحة القواطع"), nvD(function (S2) { wtPumpSet(0); NV_WT.byFam = 0; NV_WT.offAt = 0; fuSnd("thunk"); nvSay(S2, WT.ov > 0 ? "نسينا الماطور والخزان يفيض! أطفأتُه." : "امتلأ الخزان، أطفأتُ الماطور.", 1); return true; })]), 1);
+  nvQueue(F, nvJob("wtoff", "يطفئ المضخة", [nvG("fu:hxPanel", "يتجه إلى لوحة القواطع"), nvD(function (S2) { wtPumpSet(0); NV_WT.byFam = 0; NV_WT.offAt = 0; fuSnd("thunk"); nvSay(S2, WT.ov > 0 ? "نسينا المضخة والخزان يفيض! أطفأتُها." : "امتلأ الخزان، أطفأتُ المضخة.", 1); return true; })]), 1);
 }
 function wtNvKarim(S) {
   var now = absMin(), tm = wtTm();
   if (WT.pB && NV_WT.repAt && now >= NV_WT.repAt && wtNvAvail(S) && !wtNvBusy("wtrep")) {
     NV_WT.repAt = 0;
-    nvQueue(S, nvJob("wtrep", "يصلح الماطور", [nvG("fu:hxPanel", "يطفئ قاطع الماطور"), nvD(function () { wtPumpSet(0); return true; }), nvG(wtNvSpot(54, 74), "يتجه إلى الماطور"), nvW(20, "يبدّل جلدة الماطور"),
-      nvD(function (S2) { if (!nvPay("pr_wallet#1", 650)) { nvSay(S2, "الماطور يحتاج طقمًا بستة دولارات ونصف، وليس معي.", 1); NV_WT.repAt = absMin() + 720; return "end"; } WT.pB = 0; WT.pH = 0; nvSay(S2, "الحمد لله، عاد الماطور. كلّفنا طقم إصلاح من عند ديميتري.", 1); return true; }),
-      nvG("fu:hxPanel", "يشغّل الماطور"), nvD(function () { wtPumpSet(1); NV_WT.byFam = 1; return true; })]), 0);
+    nvQueue(S, nvJob("wtrep", "يصلح المضخة", [nvG("fu:hxPanel", "يطفئ قاطع المضخة"), nvD(function () { wtPumpSet(0); return true; }), nvG(wtNvSpot(54, 74), "يتجه إلى المضخة"), nvW(20, "يبدّل جلدة المضخة"),
+      nvD(function (S2) { if (!nvPay("pr_wallet#1", 650)) { nvSay(S2, "المضخة تحتاج إلى طقم بستة دولارات ونصف، وليس معي.", 1); NV_WT.repAt = absMin() + 720; return "end"; } WT.pB = 0; WT.pH = 0; nvSay(S2, "الحمد لله، عادت المضخة تعمل. كلّفتنا طقم إصلاح من عند ديميتري.", 1); return true; }),
+      nvG("fu:hxPanel", "يشغّل المضخة"), nvD(function () { wtPumpSet(1); NV_WT.byFam = 1; return true; })]), 0);
     return;
   }
   var due = wtDue(); if (!due) { NV_WT.knows = 0; return; }

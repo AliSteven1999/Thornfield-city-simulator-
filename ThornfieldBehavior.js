@@ -55101,6 +55101,322 @@ fuDrawRaw0 = (function (prev) { return function (o) {
   if (k) { var b = BID[o.b], y0 = b.y + Math.floor(o.sy) - WALLH * AR, x = b.x + o.x + k[2], h = b.y + o.y - y0; if (h > 0) { ctx.fillStyle = k[0]; ctx.fillRect(x, y0, k[3], h + 0.1); ctx.fillStyle = k[1]; ctx.fillRect(x, y0, 0.25, h + 0.1); } }
   return prev.apply(this, arguments);
 }; })(fuDrawRaw0);
+// @@HSUT_BEGIN
+// ======================================================================
+// ---------- v169: كهرباء ثانوية الصفصاف وماؤها ----------
+//   الكهرباء: عمود الشارع ← عدّاد الواجهة ← لوحة القواطع (تحت الدرج) ← 8 دوائر ← أسلاك ← مفاتيح وأنابيب نيون ومقابس وسخان ومضخة.
+//   الماء: خط كاليدور ← الصمام الرئيسي ← المضخة ← العدّاد (الجانب الشرقي) ← أنبوب صاعد ← خزان السطح ← صمام المدرسة وصمام السخان ← الحنفيات.
+//   عوّامة في الخزان تصل بسلك إلى صندوق المضخة: على «آلي» تملؤه حين ينقص وتقف حين يمتلئ.
+// ======================================================================
+var HSU_HX = 0;
+gwHB = (function (prev) { return function () { return HSU_HX ? BID.hs : prev(); }; })(gwHB);
+hxFeedOut = (function (prev) { return function () { return HSU_HX ? elBOn("hs") <= 0.1 : prev(); }; })(hxFeedOut);
+hxOutWhy = (function (prev) { return function () { return HSU_HX ? "الكهرباء مقطوعة عن المدرسة كلها" : prev(); }; })(hxOutWhy);
+function hsuHx(f, self, args) { var h = HX_HS, c = HSU_HX; HX_HS = "hs"; HSU_HX = 1; try { return f.apply(self, args || []); } finally { HX_HS = h; HSU_HX = c; } }
+function hsuIn() { return !!BID.hs && bAt(player.x, player.y) === BID.hs; }
+function hsuNearB() { var b = BID.hs; return !!b && player.x > b.x - 30 && player.x < b.x + b.pw + 60 && player.y > b.y - 30 && player.y < b.y + b.ph + 40; }
+hxSay = (function (prev) { return function (t, b) { if (b == "hs") { HX.log.unshift([Math.floor(clockMin) % 1440, t]); if (HX.log.length > 30) HX.log.pop(); if (hsuIn()) log(t); return; } return prev(t, b); }; })(hxSay);
+// ------------------------- 1) الكهرباء -------------------------
+hxSvcNew("hs", { fuseA: 80, panel: { x: 36, y: 131, f: 0 }, meter: { x: 3, y: 240, f: 0 }, dropCond: 1, vf: function (v) { var k = elBOn("hs"); return k > 0.1 ? (v > 0 ? v : 229) * Math.min(1, k) : 0; } });
+hxBrk("hs_main", "hs", "القاطع الرئيسي", 50, { main: 1 });
+[["hsu_c_l0", "إنارة الطابق الأرضي", 10], ["hsu_c_l1", "إنارة الطابق الأول والسطح", 10], ["hsu_c_o0", "مقابس الطابق الأرضي", 16], ["hsu_c_o1", "مقابس الطابق الأول", 16], ["hsu_c_kt", "مقابس الكافتيريا", 20], ["hsu_c_lb", "مقابس المختبر", 16], ["hsu_c_wh", "سخان الماء", 16], ["hsu_c_pm", "مضخة الماء", 10]].forEach(function (q) { hxBrk(q[0], "hs", q[1], q[2]); });
+var HSU_LAST = {};
+function hsuNode(id, brk, f, x, y, mm) { hxNode(id, brk, HSU_LAST[brk] || null, f, x, y, mm || 2.5); HSU_LAST[brk] = id; return id; }
+// [المفتاح، الدور، الغرفة، مفاتيح الجدار [[x، خط وجهه]…]، أنابيب النيون [[x, y]…]، حدود الضوء [x, y, w, h]]. الغرف التي بابها جنوبي مفتاحها في الممر بجانب الباب
+var HSU_RM = [
+  ["hsu_pool", 0, "المسبح", [[114, 10]], [[38, 50], [92, 50], [38, 92], [92, 92]], [10, -19, 110, 119]],
+  ["hsu_chg", 0, "غرفة تبديل الملابس", [[163, 110]], [[155, 50], [155, 92]], [130, -19, 50, 119]],
+  ["hsu_lib", 0, "المكتبة", [[223, 110]], [[220, 50], [220, 92]], [190, -19, 60, 119]],
+  ["hsu_caf", 0, "الكافتيريا", [[257, 110]], [[295, 50], [295, 92]], [260, -19, 70, 119]],
+  ["hsu_hal", 0, "الممر الأرضي", [[72, 110], [136, 110]], [[28, 152], [88, 152], [148, 152], [204, 152], [252, 152], [150, 212, [130, 141, 40, 89]]], [10, 81, 260, 79]],
+  ["hsu_nur", 0, "غرفة الممرضة", [[284, 110]], [[305, 152]], [280, 81, 50, 79]],
+  ["hsu_boy", 0, "دورة مياه الأولاد", [[46, 170]], [[35, 212]], [10, 141, 50, 89]],
+  ["hsu_gir", 0, "دورة مياه البنات", [[116, 170]], [[95, 212]], [70, 141, 50, 89]],
+  ["hsu_sec", 0, "السكرتارية", [[184, 170]], [[210, 212]], [180, 141, 60, 89]],
+  ["hsu_prn", 0, "مكتب المدير", [[274, 170]], [[290, 212]], [250, 141, 80, 89]],
+  ["hsu_g11", 1, "الصف الحادي عشر", [[83, 110]], [[45, 50], [45, 92]], [10, -19, 70, 119]],
+  ["hsu_g8", 1, "الصف الثامن", [[133, 110]], [[125, 50], [125, 92]], [90, -19, 70, 119]],
+  ["hsu_g12", 1, "الصف الثاني عشر", [[213, 110]], [[205, 50], [205, 92]], [170, -19, 70, 119]],
+  ["hsu_g10", 1, "الصف العاشر", [[247, 110]], [[290, 50], [290, 92]], [250, -19, 80, 119]],
+  ["hsu_hl1", 1, "ممر الطابق الأول", [[67, 110], [226, 110]], [[28, 152], [88, 152], [146, 152], [200, 152], [246, 152]], [10, 81, 250, 79]],
+  ["hsu_lab", 1, "المختبر", [[46, 170]], [[35, 212]], [10, 141, 50, 89]],
+  ["hsu_art", 1, "غرفة الفنون", [[104, 170]], [[95, 212]], [70, 141, 50, 89]],
+  ["hsu_g7", 1, "الصف السابع", [[164, 170]], [[160, 212]], [130, 141, 60, 89]],
+  ["hsu_g9", 1, "الصف التاسع", [[234, 170]], [[230, 212]], [200, 141, 60, 89]],
+  ["hsu_gym", 1, "الصالة الرياضية", [[274, 110]], [[300, 152], [300, 184], [300, 216]], [270, 81, 60, 149]],
+  ["hsu_rf", 2, "غرفة الدرج", [[74, 110]], [[58, 152]], [10, 81, 70, 79]]
+];
+HSU_RM.forEach(function (q) {
+  var k = q[0], brk = q[1] ? "hsu_c_l1" : "hsu_c_l0"; FUS[k] = 0;
+  hsuNode("hsu_n_" + k + "_s", brk, q[1], q[3][0][0], q[3][0][1], 1.5);
+  var nl = hsuNode("hsu_n_" + k + "_l", brk, q[1], q[4][0][0], q[4][0][1], 1.5);
+  hxFix("fx_" + k, k, nl, 72 * q[4].length, "نيون " + q[2]); HX_KEYFIX[k] = "fx_" + k;
+  q[3].forEach(function (s, i) { fuAdd({ id: k + "_sw" + i, kind: "switch", n: "مفتاح نور " + q[2], b: "hs", f: q[1], x: s[0] - 0.8, y: s[1] - 8, w: 1.6, d: 0, H: 0, wall: "N", sy: s[1] + 0.1, lk: k, rn: q[2], hsu: 1, near: [s[0] - 5, s[1], 10, 10] }); });
+});
+[["hsu_o_lib", "hsu_c_o0", 0, 214, 10, "مقبس المكتبة"], ["hsu_o_hal", "hsu_c_o0", 0, 100, 110, "مقبس الممر الأرضي"], ["hsu_o_nur", "hsu_c_o0", 0, 300, 110, "مقبس غرفة الممرضة"], ["hsu_o_sec", "hsu_c_o0", 0, 226, 170, "مقبس السكرتارية"], ["hsu_o_prn", "hsu_c_o0", 0, 316, 170, "مقبس مكتب المدير"],
+  ["hsu_o_ca1", "hsu_c_kt", 0, 284, 10, "مقبس الكافتيريا الأول"], ["hsu_o_ca2", "hsu_c_kt", 0, 325, 10, "مقبس الكافتيريا الثاني"],
+  ["hsu_o_g11", "hsu_c_o1", 1, 30, 10, "مقبس الصف الحادي عشر"], ["hsu_o_g8", "hsu_c_o1", 1, 100, 10, "مقبس الصف الثامن"], ["hsu_o_g12", "hsu_c_o1", 1, 190, 10, "مقبس الصف الثاني عشر"], ["hsu_o_g10", "hsu_c_o1", 1, 270, 10, "مقبس الصف العاشر"],
+  ["hsu_o_hl1", "hsu_c_o1", 1, 150, 110, "مقبس ممر الطابق الأول"], ["hsu_o_art", "hsu_c_o1", 1, 114, 170, "مقبس غرفة الفنون"], ["hsu_o_g7", "hsu_c_o1", 1, 180, 170, "مقبس الصف السابع"], ["hsu_o_g9", "hsu_c_o1", 1, 250, 170, "مقبس الصف التاسع"], ["hsu_o_gym", "hsu_c_o1", 1, 310, 110, "مقبس الصالة الرياضية"],
+  ["hsu_o_lab", "hsu_c_lb", 1, 34, 170, "مقبس المختبر"]
+].forEach(function (q) {
+  var n = hsuNode("hsu_n_" + q[0], q[1], q[2], q[3], q[4]), O = hxOut(q[0], n, { b: "hs", wall: "N", n: q[5] }); O.ry = 2; O.hm = 0.5;
+  fuAdd({ id: q[0], kind: "hxout", n: q[5], b: "hs", f: q[2], x: q[3] - 3, y: q[4] - 6.4, w: 6, d: 4.4, H: 0, wall: "N", sy: q[4] + 0.1, hsu: 1, near: [q[3] - 6, q[4], 12, 9] });
+});
+fuAdd({ id: "hsu_panel", kind: "hsupanel", n: "لوحة قواطع المدرسة", b: "hs", f: 0, x: 33, y: 117, w: 6, d: 14, H: 0, wall: "N", sy: 132.1, hsu: 1, near: [28, 133, 16, 9] });
+hsuNode("hsu_n_wh", "hsu_c_wh", 2, 276, 149, 4); hsuNode("hsu_n_pm", "hsu_c_pm", 0, 347, 205);
+hxDev("hsu_wheater", { n: "سخان الماء (80 لترًا)", b: "hs", f: 2, hard: "hsu_n_wh", w: function (V) { return hsuHeat() ? 2000 * Math.pow(V / 230, 2) : 0; } });
+hxDev("hsu_wpump", { n: "مضخة الماء (550 واط)", b: "hs", f: 0, hard: "hsu_n_pm", w: function (V) { return hsuWant() && !HSUW.pB ? (hsuDry() ? 640 : 550) * Math.pow(V / 230, 2) : 0; } });
+hxTrip = (function (prev) { return function (B, why) {
+  if (B.b != "hs") return prev(B, why); if (B.tripped) return; B.tripped = 1; B.why = why; B.heat = Math.min(1, B.heat); HX.dirty = 1; hxPost();
+  if (hsuIn()) { hxSnd("thunk"); log("فصل " + (B.main ? "القاطع الرئيسي" : "قاطع «" + B.n + "»") + " في لوحة المدرسة (" + why + ")."); }
+}; })(hxTrip);
+(function () { var n = JSON.parse(JSON.stringify(hxSave())); ["brk", "out", "dev"].forEach(function (k) { Object.keys(n[k]).forEach(function (id) { if (/^hsu_|^hs_main$/.test(id) && !HX_DEF[k][id]) HX_DEF[k][id] = n[k][id]; }); }); })();
+function hsuKwh() { return 21846.3 + HX.svc.hs.kWh; }
+function hsuPanelDraw() {
+  var d = document.getElementById("hxPan"); if (!d) return; hxEnsure();
+  var g = d._cv.getContext("2d"); g.clearRect(0, 0, HX_PW, HX_PH); d._cv._hits = hsuHx(hxPanelPaint, null, [g]);
+  var S = HX.svc.hs; d._h.innerHTML = "لوحة المدرسة · الحمل الآن <b>" + Math.round(S.wNow) + "</b> واط (" + S.aNow.toFixed(1) + " أمبير) على <b>" + Math.round(S.vIn) + "</b> فولت";
+  var R = d._rows; R.innerHTML = "";
+  ["hs_main"].concat(S.brks).forEach(function (k) {
+    var B = HX.brk[k], row = document.createElement("div"); row.className = "row";
+    var t = document.createElement("b"); t.textContent = B.n + " · " + B.In + "A · " + (B.tripped ? "مفصول: " + B.why : B.on ? "مرفوع" : "منزّل") + " · " + B.I.toFixed(1) + "A"; row.appendChild(t);
+    var bt = document.createElement("button"); bt.textContent = B.tripped || !B.on ? "ارفعه" : "أنزله"; if (B.tripped) bt.className = "off";
+    hxPicOn(bt, function () { hsuHx(hxBrkToggle, null, [k]); hsuPanelDraw(); }); row.appendChild(bt); R.appendChild(row);
+  });
+}
+function hsuPanelOpen() {
+  hxPanelClose(); prSheetClose(); HX.panelOpen = 1; fuClearCache("hsu_panel"); fuSnd("ward"); plAdvance(0.1);
+  var d = document.createElement("div"); d.id = "hxPan"; document.body.appendChild(d);
+  var c = document.createElement("canvas"); c.width = HX_PW; c.height = HX_PH; d.appendChild(c);
+  var h = document.createElement("div"); h.className = "h"; d.appendChild(h); var rows = document.createElement("div"); d.appendChild(rows);
+  function shut() { hxPanelClose(); fuClearCache("hsu_panel"); }
+  var x = document.createElement("button"); x.className = "x"; x.textContent = "أغلق اللوحة"; d.appendChild(x); hxPicOn(x, shut);
+  hxPicOn(c, function (ev) { var r = c.getBoundingClientRect(), t = ev.touches ? ev.touches[0] : ev, px = (t.clientX - r.left) / r.width * HX_PW, py = (t.clientY - r.top) / r.height * HX_PH; var q = (c._hits || []).filter(function (z) { return px >= z[0] && px <= z[0] + z[2] && py >= z[1] && py <= z[1] + z[3]; })[0]; if (q) { hsuHx(hxBrkToggle, null, [q[4]]); hsuPanelDraw(); } });
+  d._rows = rows; d._h = h; d._cv = c; hsuPanelDraw();
+  HX.panT = setInterval(function () { var b = BID.hs; if (!document.getElementById("hxPan")) { clearInterval(HX.panT); return; } if (player.floor != 0 || Math.hypot(player.x - b.x - 36, player.y - b.y - 134) > 18) { clearInterval(HX.panT); shut(); return; } hsuPanelDraw(); }, 700);
+  var a = document.getElementById("acts"); if (a) a.style.visibility = "hidden";
+}
+function hsuFl() { var b = BID.hs; return !b ? -1 : inRoofHut(b) ? 2 : inView(b) ? shownFloor(b, mode()) : -1; } // الدور المكشوف الآن، أو -1 إن كان المبنى مسقوفًا
+fuShown = (function (prev) { return function (o) { return o && o.hsu && o.f == 2 ? hsuFl() == 2 : prev.apply(this, arguments); }; })(fuShown);
+INDOOR_LIGHTS = (function (prev) { return function () {
+  var o = prev(), b = BID.hs, fl = hsuFl(); if (fl < 0) return o; var k = Math.min(1, elBOn("hs")) * elDip(), s = scale(), w = VW / 2 / s + 60, h = VH / 2 / s + 60;
+  HSU_RM.forEach(function (q) { if (q[1] != fl || !fuLit(q[0])) return; q[4].forEach(function (p) { var x = b.x + p[0], y = b.y + p[1]; if (Math.abs(x - cam.x) > w || Math.abs(y - cam.y) > h) return; var c = p[2] || q[5], px = player.x - b.x, py = player.y - b.y, inn = px > c[0] && px < c[0] + c[2] && py > c[1] + 29 && py < c[1] + c[3] + 2; o.push({ x: x, y: y - 20, r: 58, ry: 56, lv: 0.95 * k, col: "236,244,255", clip: [b.x + c[0], b.y + c[1], c[2], c[3] - (inn || c[1] + c[3] > 200 ? 0 : 19)] }); /* جدار الغرفة التالية يغطي آخر 19 وحدة، إلا إن كان ستيفن هنا فشفّ الجدار */ }); });
+  return o;
+}; })(INDOOR_LIGHTS);
+// ------------------------- 2) الماء -------------------------
+var HSU_CAP = 3000, HSU_QP = 25, HSU_TAPQ = 9, HSU_MEN = 24;
+var HSUW = { vM: 1, vO: 1, vH: 1, kn: 2, fill: 0, tank: 2310, tT: 15, pB: 0, pD: 0, pH: 0, lk: 0, ov: 0, wet: 0, ice: 0, m3: 1846.2, T: 58, tset: 60, iso: 0, on: 0, ck: -1, of: -1, tp: {} }, HSUW0 = JSON.stringify(HSUW);
+function hsuOut() { var b = BID.hs; return tempOut(b.x + 360, b.y + 206); }
+function hsuDry() { return HSUW.ice >= 1 ? "الماء متجمّد في الأنابيب الخارجية" : !HSUW.vM ? "الصمام الرئيسي مغلق" : ""; }
+function hsuWant() { var w = HSUW; return w.kn == 1 || w.kn == 2 && !!w.fill && w.lk <= 0; } // هل يطلب المفتاح تشغيل المضخة؟
+function hsuPow() { return hxOn("hsu_wpump"); }
+function hsuRun() { return hsuWant() && !HSUW.pB && hsuPow(); }
+function hsuFlow() { return hsuRun() && !hsuDry() ? HSU_QP : 0; }
+function hsuCold() { return HSUW.vO && HSUW.ice < 1 && HSUW.tank > 0.2; }
+function hsuHot() { return HSUW.vH && HSUW.ice < 1 && HSUW.tank > 0.2; }
+function hsuNone(hot) { var w = HSUW; return w.ice >= 1 ? "أنابيب السطح متجمّدة" : w.tank <= 0.2 ? "خزان السطح فارغ" : hot ? "صمام السخان على السطح مغلق" : "صمام المدرسة على السطح مغلق"; }
+function hsuHeat() { var w = HSUW; return !w.iso && w.T < w.tset - (w.on ? 0 : 5); }
+function hsuDraw(L, hot) { var w = HSUW, q = Math.max(0, Math.min(L, w.tank)); w.tank -= q; if (hot && q > 0) w.T = w.T - (w.T - w.tT) * Math.min(1, q / 80); return q; }
+function hsuSayP(t) { var b = BID.hs; if (!bAt(player.x, player.y) && Math.hypot(player.x - b.x - 360, player.y - b.y - 206) < 70) log(t); }
+function hsuStep(dm, now) {
+  var w = HSUW, T = hsuOut(), i0 = w.ice, d0 = w.fill, t = ((now % 1440) + 1440) % 1440, k, q;
+  if (T < -4) w.ice = Math.min(1.5, w.ice + (-4 - T) * dm / 2400); else if (T > -1) w.ice = Math.max(0, w.ice - (T + 2) * dm / 600);
+  if (i0 < 1 && w.ice >= 1 && onOpenRoof(BID.hs)) log("طقطقة خافتة في أنابيب الخزان: تجمّد الماء فيها.");
+  w.tT += (T * 0.85 + 2.1 + (t > 600 && t < 1020 && nightAmt() < 0.4 && !wxOC() ? (season == 1 ? 9 : season == 3 ? 4 : 7) : 0) - w.tT) * Math.min(1, dm / (180 + w.tank * 0.36));
+  w.fill = w.tank < HSU_CAP * 0.7 ? 1 : w.tank >= HSU_CAP * 0.97 ? 0 : w.fill; if (w.fill != d0) HX.dirty = 1;
+  if (w.lk > 0) { w.lk = Math.max(0, w.lk - dm); if (!w.lk) HX.dirty = 1; }
+  if (hsuRun()) {
+    q = hsuFlow() * dm;
+    if (q > 0) { w.m3 += q / 1000; w.tank += q; w.pH = Math.max(0, w.pH - dm / 10); if (w.tank > HSU_CAP) { q = w.tank - HSU_CAP; w.tank = HSU_CAP; if (!w.ov && onOpenRoof(BID.hs)) log("الماء يفيض من فم الخزان ويسيل على البلاط."); w.ov = 1; w.wet = Math.min(1, w.wet + q / 260); } else w.ov = 0; }
+    else {
+      k = w.pH; w.pH = Math.min(1, w.pH + dm / 30); if (k < 0.3 && w.pH >= 0.3) hsuSayP("صوت مضخة المدرسة صار حادًّا: تدور بلا ماء.");
+      if (w.kn == 2 && w.pH >= 0.35) { w.lk = 60; HX.dirty = 1; hsuSayP("طقّ الصندوق وأوقف المضخة من نفسه، واحمرّ مصباحه."); }
+      else if (w.pH >= 1) { w.pB = 1; w.pD = Math.floor(now / 1440); HX.dirty = 1; hsuSayP("احترقت جلدة المضخة من الدوران بلا ماء، فسكتت."); }
+    }
+  } else { w.pH = Math.max(0, w.pH - dm / 30); w.ov = 0; }
+  if (!w.ov) w.wet = Math.max(0, w.wet - dm * (0.003 + Math.max(0, T) * 0.0001));
+  if (t >= 480 && t < 645 && nvSchool(now) && hsuCold()) { q = HSU_MEN * 15 / 165 * dm; hsuDraw(q * 0.8, 0); if (hsuHot()) hsuDraw(q * 0.2, 1); } // 24 شخصًا، 15 لترًا للواحد
+  for (k in w.tp) { q = w.tp[k]; if (q & 1 && hsuCold()) hsuDraw(HSU_TAPQ * dm, 0); if (q & 2 && hsuHot()) hsuDraw(HSU_TAPQ * dm, 1); }
+  k = hxOn("hsu_wheater") && hsuHeat() ? 1 : 0; if (k != w.on) { w.on = k; HX.dirty = 1; }
+  if (k) w.T = Math.min(w.tset, w.T + dm * 2000 * 60 / (80 * 4186)); else w.T -= (w.T - T) * Math.min(1, dm / 1800);
+  if (nvSchool(now) && !hsuNearB()) { // جولتا الحارس: قبل الدوام يعيد ما وجده معطلًا، وبعده يطفئ ما نُسي. لا يحدث شيء منها أمام ستيفن
+    var D = Math.floor(now / 1440);
+    if (t >= 450 && t < 600 && w.ck != D) { w.ck = D; w.vM = w.vO = w.vH = 1; w.kn = 2; w.iso = 0; w.tp = {}; w.lk = 0; if (w.pB && D - w.pD >= 2) { w.pB = 0; w.pH = 0; } ["hs_main"].concat(HX.svc.hs.brks).forEach(function (z) { HX.brk[z].on = 1; HX.brk[z].tripped = 0; }); HX.dirty = 1; }
+    if (t >= 660 && w.of != D) { w.of = D; w.tp = {}; HSU_RM.forEach(function (z) { FUS[z[0]] = 0; }); HX.dirty = 1; }
+  }
+}
+var HSU_T = -1, HSU_ST = 0, HSU_K = 0;
+hxTick = (function (prev) { return function () {
+  var now = absMin(), dm = HSU_T < 0 || now < HSU_T ? 0 : Math.min(2880, now - HSU_T), t = now - dm; HSU_T = now; prev.apply(this, arguments);
+  if (dm > 0) { var V = HX.svc.hs, e = V.kWh - V.wNow * (dm > 0 ? dm : 0) / 60000, s; // العدّاد يحسب خطوة خطوة، لأن المضخة والسخان يعملان ويقفان أثناء القفز بالزمن
+    while (dm > 0) { s = Math.min(dm, 3); t += s; hsuStep(s, t); dm -= s; if (HX.dirty) hxSolve(0); e += V.wNow * s / 60000; } V.kWh = Math.max(HSU_K, e); }
+  HSU_K = HX.svc.hs.kWh;
+  if (performance.now() > HSU_ST && hsuRun() && SND.ctx && SND.on && !(player.floor > 0)) { var b = BID.hs, d = Math.hypot(player.x - b.x - 364, player.y - b.y - 206), v = Math.max(0.1, 1 - d / 90), f = hsuDry() ? 210 : 96; HSU_ST = performance.now() + 1000; if (d < 90) try { sTone(SND.ctx.currentTime + 0.01, 1, f, f + 6, 0.05 * v, "sawtooth", 0.05); sNoise(SND.ctx.currentTime + 0.01, 1, "lowpass", 320, 0.7, 0.08 * v, 0.05); } catch (e) {} }
+}; })(hxTick);
+// ------------------------- 3) الرسم: قلم واحد للعالم وللصورة المكبّرة -------------------------
+//   g: على الأرض شرق المبنى · r: على السطح
+var HSU_P = { vM: ["g", 374, 206], pump: ["g", 364, 206], met: ["g", 354, 206], box: ["g", 346.5, 204], tank: ["r", 312, 148], vO: ["r", 296, 153], vH: ["r", 287, 147.4], wh: ["r", 276, 149] };
+var HSU_VN = { vM: ["الصمام الرئيسي", "#c8302a", "بين خط كاليدور والمضخة"], vO: ["صمام المدرسة", "#2a62c8", "على الماء البارد النازل إلى الحنفيات"], vH: ["صمام السخان", "#e07820", "بين الخزان والسخان"] };
+function hsuTankP(P) { // خزان بيت نجيم نفسه بمقاس أكبر، وعلى جنبه أنبوب زجاجي يُرى فيه الماء
+  var w = HSUW, i, x, f = P.f, y0 = -19, H = 16.4; P.E(-0.8, 0.5, 9, 2.2, "rgba(0,0,0,0.22)");
+  P.R(-7.6, -2.6, 15.2, 2.8, "#8a8c90"); P.R(-7.6, -2.6, 15.2, 0.5, "#b4b6ba"); P.R(-7.6, -0.2, 15.2, 0.4, "#6a6c70");
+  function col(x, c) { return hdS(c, x < -5.9 ? -0.08 : x < -3.6 ? 0.1 : x < 1.6 ? 0 : x < 4.4 ? -0.1 : x < 5.9 ? -0.18 : -0.28); }
+  for (x = -6.6; x < 6.6; x += f) { var e = Math.sqrt(Math.max(0, 1 - x * x / 43.56)) * 0.9; P.R(x, y0, f, H - 0.9 + e, col(x, "#eceae2")); for (i = 0; i < 6; i++) { P.R(x, y0 + 1.6 + i * 2.5 + e, f, 0.55, col(x, "#b8b6ae")); P.R(x, y0 + 1.25 + i * 2.5 + e, f, 0.35, col(x, "#fdfcf8")); } }
+  P.E(0, y0, 6.6, 2.1, "#c9c7bf"); P.E(0, y0 - 0.2, 6.4, 1.95, "#f6f4ee"); P.E(0, y0 - 0.6, 3.1, 1.1, "#b8b6ae"); P.E(0, y0 - 1.1, 3, 1.05, "#e2e0d8"); P.R(-0.9, y0 - 1.9, 1.8, 0.7, "#8a9096"); P.R(-0.9, y0 - 1.9, 1.8, 0.2, "#c0c6cc");
+  P.R(1.4, y0 - 2.4, 1, 1.9, "#4a5058"); P.R(1.4, y0 - 2.4, 1, 0.3, "#8a949e"); // فم سلك العوّامة
+  P.R(3, -15.6, 1.6, 0.7, "#8a6a28"); P.R(3, -4.7, 1.6, 0.7, "#8a6a28"); P.R(3.25, -15, 1.1, 10.4, "#4a5058"); P.R(3.45, -14.8, 0.7, 10, "#e6eef2"); var h = 10 * Math.min(1, w.tank / HSU_CAP); if (h > 0.05) { P.R(3.45, -4.8 - h, 0.7, h, "#3a8ad8"); P.R(3.45, -4.8 - h, 0.7, 0.2, "#a8d4f8"); } P.R(3.5, -14.8, 0.15, 10, "rgba(255,255,255,0.55)");
+  for (i = 0; i < 5; i++) P.R(4.5, -14.6 + i * 2.4, i % 2 ? 0.4 : 0.7, 0.15, "#3a3e44");
+  P.R(-3.4, -12.4, 4.4, 2.6, "#2a62a8"); P.R(-3.4, -12.4, 4.4, 0.3, "#5a92d8"); [0, 1, 2].forEach(function (i) { P.R(-2.8 + i * 1.2, -11.6, 0.7, 1.1, "#f4f2ea"); P.R(-2.6 + i * 1.2, -11.35, 0.3, 0.6, "#2a62a8"); }); // ملصق المصنع
+  P.R(-7.5, -4.4, 1.3, 1, "#8a96a2"); P.R(6.2, -18, 1.4, 1, "#8a96a2");
+  if (w.ice > 0.5) for (i = 0; i < 7; i++) P.R(-5.8 + i * 1.8, -2.6, 0.45, 0.9 + (i % 3) * 0.6, "#dff2ff");
+}
+function hsuValveP(P, c, op, vert) { // محبس بمقبض ربع لفّة: مع الأنبوب مفتوح، وعكسه مغلق
+  P.R(-1.3, -1.3, 2.6, 2.6, "#7a5a1c"); P.R(-1.15, -1.15, 2.3, 2.3, "#c8a040"); P.R(-1.15, -1.15, 2.3, 0.5, "#e8c860"); if (vert) { P.R(-1, -2, 2, 0.7, "#a8842c"); P.R(-1, 1.3, 2, 0.7, "#a8842c"); } else { P.R(-2, -1, 0.7, 2, "#a8842c"); P.R(1.3, -1, 0.7, 2, "#a8842c"); }
+  var up = vert ? op : !op; if (up) { P.R(-0.5, -4.9, 1, 4.4, hdS(c, -0.4)); P.R(-0.38, -4.8, 0.75, 4.2, c); P.R(-0.38, -4.8, 0.25, 4.2, hdS(c, 0.4)); } else { P.R(-0.4, -1.6, 4.5, 1, hdS(c, -0.4)); P.R(-0.3, -1.5, 4.3, 0.75, c); P.R(-0.3, -1.5, 4.3, 0.25, hdS(c, 0.4)); }
+  P.E(0, -1, 0.65, 0.65, "#3a3e44"); P.E(-0.1, -1.1, 0.3, 0.3, "#9aa0a6");
+}
+function hsuPumpP(P, run) {
+  var w = HSUW, i, c = w.pB ? "#3a3a40" : "#2a6a5a", y; P.E(0, 0.5, 5.4, 1.2, "rgba(0,0,0,0.22)"); P.R(-4.4, -1.3, 8.8, 1.6, "#8a8c90"); P.R(-4.4, -1.3, 8.8, 0.4, "#b4b6ba");
+  P.R(-3.7, -6.3, 5, 5, hdS(c, -0.45)); for (y = 0; y < 4.7; y += P.f) P.R(-3.55, -6.15 + y, 4.7, P.f, hdS(c, y < 0.5 ? 0.35 : y < 1.6 ? 0.18 : y < 3 ? 0 : -0.18)); for (i = 0; i < 5; i++) P.R(-3 + i * 0.85, -5.5, 0.3, 3.7, hdS(c, -0.35)); P.R(-4.1, -5.2, 0.6, 2.8, "#3a3e44");
+  P.R(1.2, -5.7, 2.7, 4.2, "#8a8882"); P.R(1.35, -5.55, 2.4, 3.9, "#c8c6c0"); P.R(1.35, -5.55, 2.4, 0.6, "#eceae2"); P.E(2.55, -3.4, 0.9, 0.9, "#8a8882"); P.E(2.55, -3.4, 0.6, 0.6, "#5a5e64"); P.R(2, -6.7, 1.2, 1.1, "#c8a040"); P.R(3.8, -3, 1, 1.3, "#c8a040"); P.R(3.8, -3, 1, 0.35, "#e8c860");
+  P.R(-2.2, -7.4, 2, 1.2, "#3a3e44"); P.R(-2.2, -7.4, 2, 0.3, "#7a848e"); P.E(-1.2, -6.8, 0.35, 0.35, run ? "#40e070" : "#5a2a26");
+  if (w.pH > 0.3 && !w.pB) P.R(-3.6, -6.2, 7.4, 4.7, "rgba(230,70,30," + ((w.pH - 0.25) * 0.5).toFixed(2) + ")");
+}
+function hsuMetP(P, an) { P.R(-0.45, -3.2, 0.9, 3.2, "#5a646e"); P.R(-0.45, -3.2, 0.3, 3.2, "#8a96a2"); P.E(0, -4.6, 2.7, 2.7, "#173a6a"); P.E(0, -4.6, 2.5, 2.5, "#2a5aa0"); P.E(0, -4.6, 1.95, 1.95, "#f4f2ea"); P.R(-1.35, -5.6, 2.7, 0.9, "#1a1a1a"); for (var i = 0; i < 5; i++) P.R(-1.2 + i * 0.5, -5.4, 0.3, 0.5, i > 3 ? "#ff6a5a" : "#f4f4f0"); P.L(0, -3.7, Math.sin(an) * 0.8, -3.7 - Math.cos(an) * 0.8, 0.2, "#c02020"); P.E(0, -3.7, 0.2, 0.2, "#1a1a1a"); }
+function hsuBoxP(P) { // صندوق المضخة على قائم: مفتاح دوّار (يدوي يسارًا، إيقاف وسطًا، آلي يمينًا) ومصباحان
+  var w = HSUW, a = [0, -0.85, 0.85][w.kn], on = hsuPow() || hsuHx(function () { var D = HX.brk.hsu_c_pm; return D.on && !D.tripped && HX.svc.hs.vH > 150; });
+  P.R(-0.5, -8, 1, 8, "#4a545e"); P.R(-0.5, -8, 0.3, 8, "#8a949e"); P.R(-2.9, -14.4, 5.8, 7, "#22262c"); P.R(-2.7, -14.2, 5.4, 6.6, "#aab0b6"); P.R(-2.7, -14.2, 5.4, 0.4, "#dfe4e8"); P.R(2.3, -14.2, 0.4, 6.6, "#80868c");
+  P.E(-1.2, -12.8, 0.55, 0.55, "#22262c"); P.E(-1.2, -12.8, 0.4, 0.4, hsuRun() ? "#4aff7a" : "#1f4a2c"); P.E(1.2, -12.8, 0.55, 0.55, "#22262c"); P.E(1.2, -12.8, 0.4, 0.4, on && (w.lk > 0 || w.pB) ? "#ff4a36" : "#5a1f1a");
+  P.E(0, -10, 1.75, 1.75, "#5a6068"); P.E(0, -10, 1.55, 1.55, "#f0eee6"); P.R(-1.75, -11.9, 0.7, 0.35, "#e0a020"); P.R(-0.2, -12.1, 0.4, 0.4, "#c8302a"); P.R(1.05, -11.9, 0.7, 0.35, "#2a9a4a"); P.E(0, -10, 1.05, 1.05, "#26282c"); P.L(0, -10, Math.sin(a) * 1.35, -10 - Math.cos(a) * 1.35, 0.5, "#e8362a");
+}
+function hsuTapP(P, k, T) { // لوح معدني بمقبضين وفم واحد، ومصرف في الأرض. الأصل: خط أسفل الجدار
+  var s = HSUW.tp[k] || 0, i; P.R(-4.1, -8.1, 8.2, 5.4, "#7a848c"); P.R(-4, -8, 8, 5.2, "#b9c4cc"); P.R(-4, -8, 8, 0.5, "#eef4fa"); P.R(-4, -3.2, 8, 0.4, "#94a0a8"); [[-3.7, -7.6], [3.3, -7.6], [-3.7, -3.7], [3.3, -3.7]].forEach(function (q) { P.R(q[0], q[1], 0.4, 0.4, "#6a747c"); });
+  [[-2.4, "#2f7ae0", s & 1], [2.4, "#d8322a", s & 2]].forEach(function (q) { P.E(q[0], -5.7, 1.35, 1.35, "#4a545c"); P.E(q[0], -5.7, 1.15, 1.15, q[1]); P.E(q[0] - 0.3, -6.1, 0.4, 0.3, hdS(q[1], 0.5)); if (q[2]) P.R(q[0] - 0.2, -6.7, 0.4, 2, "#ffffff"); else P.R(q[0] - 1, -5.9, 2, 0.4, "#ffffff"); });
+  P.R(-0.65, -6.3, 1.3, 2.8, "#8a949e"); P.R(-0.5, -6.2, 1, 2.6, "#e8eef2"); P.R(-0.65, -3.6, 1.3, 1.2, "#8a949e"); P.R(-0.5, -3.6, 0.3, 1.1, "#dfe6ea");
+  P.R(-2.7, 1, 5.4, 2.2, "#3a4248"); P.R(-2.5, 1.2, 5, 1.8, "#5a646a"); for (i = 0; i < 5; i++) P.R(-2.2 + i, 1.4, 0.5, 1.4, "#1c2024");
+}
+function hsuTapRun(k) { var s = HSUW.tp[k] || 0; return !!(s & 1 && hsuCold() || s & 2 && hsuHot()); }
+function hsuGroundP(P) { // أنابيب الأرض: من فوهة خط كاليدور إلى أسفل الجدار. الأصل (338, 206)
+  P.R(38.6, -2.4, 3.6, 2.8, "#3a4046"); P.R(39, -2, 2.8, 2, "#6a747e"); P.R(39, -2, 2.8, 0.4, "#9aa4ae"); kwPipeH(P, 4, 39.4, -1, KW_PC); [11, 22, 31.5].forEach(function (x) { kwClamp(P, x, -1); });
+}
+function hsuRiserP(P) { // الصاعد على حافة الجدار الشرقي، ومعه سلك العوّامة
+  kwPipeV(P, 3, -58, -0.6, KW_PC); P.R(3.9, -58, 0.3, 52, "#22262c"); P.L(4, -6, 7.6, -5, 0.3, "#22262c"); [-8, -22, -36, -50].forEach(function (y) { kwClamp(P, 3, y); }); kwNut(P, 3, -1, 0.9);
+}
+function hsuRoofP(P) { // أنابيب السطح. الأصل (268, 162)
+  var c = KW_PC, i; [54, 62, 70].forEach(function (x) { P.R(x - 0.9, -14.4, 1.8, 1.1, "#5a3a20"); P.R(x - 0.9, -14.4, 1.8, 0.3, "#a87444"); });
+  P.R(52.6, -13.9, 21, 0.3, "#22262c"); kwPipeH(P, 52.6, 73, -15, c); kwNut(P, 73, -15, 0.9); kwPipeV(P, 53, -31.8, -14.6, c); kwNut(P, 53, -15, 0.9); kwPipeH(P, 51, 53.4, -31.4, c); P.R(53.9, -34, 0.3, 20.3, "#22262c"); P.L(54, -34, 45.9, -34.6, 0.3, "#22262c");
+  kwPipeH(P, 10, 37, -15, c); kwNut(P, 28, -15, 1); kwPipeV(P, 28, -15, -1, "#4f7fc0"); P.E(28, -1, 2, 1.1, "#3a3e44"); P.E(28, -1.2, 1.6, 0.8, "#7a848e"); P.E(28, -1.3, 0.8, 0.4, "#22262c");
+  kwPipeV(P, 10.4, -14, -1, "#c8803c"); P.E(10.4, -1, 2, 1.1, "#3a3e44"); P.E(10.4, -1.2, 1.6, 0.8, "#7a848e"); P.E(10.4, -1.3, 0.8, 0.4, "#22262c");
+  if (HSUW.ice > 0.5) for (i = 0; i < 6; i++) P.R(12 + i * 4, -14.5, 0.35, 0.8 + (i % 3) * 0.6, "#dff2ff");
+}
+fuAdd({ id: "hsu_bk0", kind: "hsubk", n: "", b: "hs", f: 2, x: 305, y: 144, w: 14, d: 4, H: 0, deco: 1, hit: true, hsu: 1 });
+fuAdd({ id: "hsu_bk1", kind: "hsubk", n: "", b: "hs", f: 2, x: 273, y: 147, w: 6.4, d: 2, H: 0, deco: 1, hit: true, hsu: 1 });
+propBlock = (function (prev) { return function (x, y) { var r = prev(x, y), b = BID.hs; if (r || !b) return r; var lx = x - b.x, ly = y - b.y; if (lx < 340 || lx > 381 || ly < 202.6 || ly > 206.8) return null; return lx < 343 || Math.abs(lx - 346.5) < 2 || Math.abs(lx - 354) < 2.4 || Math.abs(lx - 364) < 5.2 || Math.abs(lx - 374) < 2.2 || lx > 376 ? { hsu: 1 } : null; }; })(propBlock);
+// الحنفيات: [المعرّف، الدور، منتصفها، خط الجدار، المكان]
+[["hsu_t_boy", 0, 24, 170, "دورة مياه الأولاد"], ["hsu_t_gir", 0, 80, 170, "دورة مياه البنات"], ["hsu_t_chg", 0, 142, 10, "غرفة تبديل الملابس"], ["hsu_t_caf", 0, 268, 10, "الكافتيريا"], ["hsu_t_nur", 0, 320, 110, "غرفة الممرضة"], ["hsu_t_lab", 1, 18, 170, "المختبر"], ["hsu_t_art", 1, 80, 170, "غرفة الفنون"]].forEach(function (q) {
+  fuAdd({ id: q[0], kind: "hsutap", n: "حنفية " + q[4], b: "hs", f: q[1], x: q[2] - 4.2, y: q[3] - 9, w: 8.4, d: 9, H: 0, wall: "N", sy: q[3] + 0.1, hsu: 1, near: [q[2] - 7, q[3], 14, 11] });
+});
+function hsuWet(x, y, h) { var t = performance.now(), i; fR2(x - 0.4, y, 0.8, h, "#8cc8f0"); for (i = 0; i < 5; i++) fR2(x - 0.35 + (i % 3) * 0.25, y + ((t / 55 + i * 1.3) % h), 0.25, 0.8, i % 2 ? "#e8f6ff" : "#c0e0f8"); }
+fuDrawRaw0 = (function (prev) { return function (o) {
+  if (!o || !o.hsu || o.kind == "hsubk") { if (o && o.hsu) return; return prev.apply(this, arguments); } var x = fuBX(o) + o.x, y = fuBY(o) + o.y, self = this, a = arguments, ga = ctx.globalAlpha;
+  if (o.kind == "hsupanel") { ctx.globalAlpha = ga * (SEE_F.hssB == null ? 1 : SEE_F.hssB); hsuHx(function () { fuBlit(fuSprite(o, "p" + hxSig() + (HX.panelOpen ? 1 : 0), function (g) { hxPaintPanel(g); }, o.w, o.d), x, y); }); ctx.globalAlpha = ga; return; }
+  if (o.kind == "hsutap") { kwPut(kwSpr("hsutap", o.id + (HSUW.tp[o.id] || 0), 9, 13, 4.5, 9, function (P) { hsuTapP(P, o.id); }), x + 4.2, y + 9); if (hsuTapRun(o.id)) hsuWet(x + 4.2, y + 6.6, 4.2); return; }
+  return hsuHx(function () { return prev.apply(self, a); });
+}; })(fuDrawRaw0);
+FU_DL = (function (prev) { return function (dl) {
+  var b = BID.hs, n0 = dl.length, i, u; prev(dl); if (!b) return; for (i = n0; i < dl.length; i++) { u = dl[i].u; if (u && u.hsu && u.f == 2) dl[i].y = roofY(b, dl[i].y); }
+  var s = scale(), w = VW / 2 / s + 60, h = VH / 2 / s + 70, fl = hsuFl(); if (fl >= 0) dl.push({ y: 1e9, u: { hsuD: "tube" } });
+  if (Math.abs(b.x + 325 - cam.x) > w || Math.abs(b.y + 175 - cam.y) > h) return;
+  dl.push({ y: b.y + 202, u: { hsuD: "gp" } }, { y: b.y + b.ph + 0.01, u: { hsuD: "riser" } }); if (fl < 0) dl.push({ y: roofY(b, b.y + 120), u: { hsuD: "rp" } });
+  Object.keys(HSU_P).forEach(function (k) { var q = HSU_P[k]; if (q[0] == "g") dl.push({ y: b.y + q[2] + 0.1, u: { hsuD: k } }); else if (fl < 0) dl.push({ y: roofY(b, b.y + q[2] + 0.1), u: { hsuD: k } }); });
+}; })(FU_DL);
+function hsuPaint(k) { // [قلم القطعة، مفتاح حالتها]
+  var w = HSUW, run = hsuRun(), q;
+  if (k == "tank") return [hsuTankP, Math.round(w.tank / HSU_CAP * 80) + (w.ice > 0.5 ? "i" : "")]; if (k == "pump") return [function (P) { hsuPumpP(P, run); }, [run, w.pB, Math.round(w.pH * 6)].join()];
+  if (k == "met") { q = hsuFlow() > 0 ? Math.floor(performance.now() / 110) % 8 : Math.floor(w.m3 * 1000) % 8; return [function (P) { hsuMetP(P, q * 0.785); }, "m" + q]; } if (k == "box") return [hsuBoxP, [w.kn, run, w.lk > 0, w.pB, HX.brk.hsu_c_pm.on, HX.brk.hsu_c_pm.tripped, HX.svc.hs.vH > 150].join()];
+  return [function (P) { hsuValveP(P, HSU_VN[k][1], w[k], k == "vO"); }, "v" + w[k]];
+}
+FU_DRAW = (function (prev) { return function (o) {
+  if (!o || !o.hsuD) return prev.apply(this, arguments); var b = BID.hs, k = o.hsuD, w = HSUW, q = HSU_P[k], X = q && b.x + q[1], Y = q && b.y + q[2], ga = ctx.globalAlpha, i, xb = SEE_F.xbhs == null ? 1 : SEE_F.xbhs, S = { tank: [18, 26, 9, 23], pump: [14, 10, 7, 8.5], met: [7, 9, 3.5, 8], box: [8, 16, 4, 15] };
+  if (k == "tube") { // أنابيب النيون نفسها التي في متجر سلة الجيران
+    var fl = hsuFl(); HSU_RM.forEach(function (z) { if (z[1] != fl) return; var on = fuLit(z[0]) && elBOn("hs") > 0.1; z[4].forEach(function (p) { var x = b.x + p[0] - 7, y = b.y + p[1] - 20; ctx.globalAlpha = ga * 0.85; wtR(x + 2, y - 1.4, 0.3, 1.6, "#8a8e90"); wtR(x + 11.7, y - 1.4, 0.3, 1.6, "#8a8e90"); wtR(x, y, 14, 1.5, "#d8dcda"); wtR(x, y, 14, 0.3, "#f4f6f4"); wtR(x + 0.6, y + 0.6, 12.8, 0.75, on ? "#ffffff" : "#9aa2a4"); if (on) wtR(x + 0.6, y + 1.35, 12.8, 0.3, "rgba(230,244,255,0.6)"); }); }); ctx.globalAlpha = ga; return;
+  }
+  if (k == "gp") { kwPut(kwSpr("hsugp", "1", 45, 5, 0, 4, hsuGroundP), b.x + 338, b.y + 206); return; }
+  if (k == "riser") { ctx.globalAlpha = ga * xb; if (hsuFl() >= 0) { ctx.save(); ctx.beginPath(); ctx.rect(b.x + 338, b.y + 177, 10, 40); ctx.clip(); } kwPut(kwSpr("hsuri", "1", 10, 60, 0, 59, hsuRiserP), b.x + 338, b.y + 206); if (hsuFl() >= 0) ctx.restore(); ctx.globalAlpha = ga; return; }
+  if (!q || q[0] == "r") ctx.globalAlpha = ga * xb;
+  if (k == "rp") {
+    if (w.wet > 0.03) { fEl(ctx, b.x + 314, b.y + 150, 4 + 14 * w.wet, 1.6 + 5 * w.wet, "rgba(60,84,96," + 0.4 * w.wet + ")"); fEl(ctx, b.x + 312, b.y + 150.5, 2 + 9 * w.wet, 1 + 3 * w.wet, "rgba(130,182,216," + 0.6 * w.wet + ")"); }
+    kwPut(kwSpr("hsurp", w.ice > 0.5 ? "i" : "1", 76, 38, 0, 36, hsuRoofP), b.x + 268, b.y + 162);
+  } else if (k == "wh") whDraw({ x: X, y: Y, T: w.T, heat: !!w.on && hxOn("hsu_wheater"), iso: w.iso, tset: w.tset, key: "hsu_wh" });
+  else {
+    var A = hsuPaint(k), z = S[k] || [10, 9, 4, 6], a = k == "tank" && onOpenRoof(b) ? seeA("hsu_tk", seeBehind(X - 7, Y - 21, 14, 21, Y), 0.35) : 1; ctx.globalAlpha *= a;
+    kwPut(kwSpr("hsu" + k, String(A[1]), z[0], z[1], z[2], z[3], A[0]), X + (k == "pump" && hsuRun() ? Math.sin(performance.now() / (hsuDry() ? 22 : 40)) * (hsuDry() ? 0.3 : 0.1) : 0), Y);
+    if (k == "tank" && w.ov) { for (i = 0; i < 7; i++) fR2(X - 6.9 + (i % 2) * 0.6, Y - 18.6 + ((performance.now() / 45 + i * 2.7) % 17.5), 0.5, 1.4, i % 2 ? "#a8d8f8" : "#d8f0ff"); }
+    if (k == "pump" && (w.pH > 0.6 || w.pB && w.pH > 0.2)) for (i = 0; i < 3; i++) { var hh = (performance.now() / 260 + i * 1.7) % 5; fR2(X - 1.6 + i * 1.3, Y - 8 - hh, 0.7, 0.7, "rgba(190,190,190," + (0.6 - hh * 0.1) + ")"); }
+  }
+  ctx.globalAlpha = ga;
+}; })(FU_DRAW);
+// ------------------------- 4) اللمس والصور -------------------------
+function hsuNear(k, d) { var b = BID.hs, q = HSU_P[k], r = q[0] == "r"; if (r ? !onOpenRoof(b) || inRoofHut(b) : bAt(player.x, player.y)) return false; return Math.hypot(player.x - b.x - q[1], player.y - b.y - q[2] - 4) < d; }
+function hsuBg(g, W, H, rf) { var x, y; if (!rf) { kwBg(g, W, H, 26); return; } fR(g, 0, 0, W, H, "#8fbfe2"); fR(g, 0, H - 58, W, 58, "#b3ac9b"); for (y = H - 58; y < H; y += 13) fR(g, 0, y, W, 1, "#8f8878"); for (x = 5; x < W; x += 16) fR(g, x, H - 58, 1, 58, "#8f8878"); fR(g, 0, H - 78, W, 20, "#8a3a30"); for (y = H - 78; y < H - 58; y += 5) { fR(g, 0, y, W, 1, "#b88a78"); for (x = ((y - H + 78) / 5 & 1) * 7; x < W; x += 14) fR(g, x, y, 1, 5, "#b88a78"); } fR(g, 0, H - 82, W, 5, "#d0ccc0"); fR(g, 0, H - 82, W, 1, "#f0eee6"); }
+function hsuTurn(k, v) { var w = HSUW, N = HSU_VN[k][0]; if (!!w[k] == !!v) { log(N + (v ? " مفتوح أصلًا." : " مغلق أصلًا.")); return; } w[k] = v ? 1 : 0; HX.dirty = 1; fuSnd("click"); plAdvance(0.1); log("أدار ستيفن مقبض " + N + " ربع دورة، فصار " + (v ? "مع الأنبوب: مفتوح." : "عكس الأنبوب: مغلق.")); }
+function hsuKnob(n) { var w = HSUW; if (w.kn == n) return; w.kn = n; if (n != 2) w.lk = 0; HX.dirty = 1; hxSolve(0); fuSnd("click"); plAdvance(0.05); log(!n ? "أدار ستيفن المفتاح إلى «إيقاف»." : hsuRun() ? "أدار ستيفن المفتاح إلى «" + (n == 1 ? "يدوي" : "آلي") + "»، فدارت المضخة" + (hsuDry() ? " بصوت حادّ." : ".") : n == 1 ? "أدار ستيفن المفتاح إلى «يدوي»، ولم تدُر المضخة: " + (w.pB ? "محرّكها معطوب." : hsuHx(hxWhy, null, ["hsu_wpump"]) + ".") : "أدار ستيفن المفتاح إلى «آلي». المضخة ساكنة."); }
+function hsuFix() {
+  var h = wtKitHand(), B = HX.brk.hsu_c_pm, id; if (HSUW.kn && B.on && !B.tripped && HX.svc.hs.vH > 150) { log("أدر مفتاح الصندوق إلى «إيقاف» أولًا، ولا تعبث بمحرّك موصول."); return; }
+  if (!h) { log("يلزم طقم إصلاح المضخة (جلدة وكباس). يبيعه ديميتري في «سلة الجيران»."); return; }
+  id = PS.hands[h].id; PS.hands[h] = null; if (FUDYN[id]) fuDynKill(id); else FUGONE[id] = 1; plAdvance(25); HSUW.pB = 0; HSUW.pH = 0; plHudT = 0; fuSnd("click"); log("فكّ ستيفن غطاء المضخة وبدّل الجلدة والكباس، فصار محورها يدور بسلاسة.");
+}
+function hsuLive(o) { kwPop(o); if (HXP) { clearInterval(HXP.t); HXP.t = setInterval(function () { if (!HXP || !document.getElementById("hxPic") || !HXP.o.near()) { hxPicClose(); return; } hxPicDraw(); }, 90); } }
+function hsuPic(k) {
+  var w = HSUW, rf = HSU_P[k] && HSU_P[k][0] == "r", near = function () { return hsuNear(k, 20); }, o = { near: near, W: 200, H: 180, text: null };
+  function sc(s, x, y) { return function (g) { hsuBg(g, o.W, o.H, rf); var P = kwPen(g, s, x, y); if (HSU_VN[k]) { if (k == "vO") kwPipeV(P, 0, -9, 9, "#4f7fc0"); else kwPipeH(P, -9, 9, 0, KW_PC); } hsuPaint(k)[0](P); return o.hit || []; }; }
+  if (HSU_VN[k]) { o.paint = sc(16, 100, 110); o.hit = [[0, 0, 200, 180, "t"]]; o.tap = function () { hsuTurn(k, !w[k]); }; o.btns = function () { return [["افتحه", function () { hsuTurn(k, 1); }, !!w[k]], ["أغلقه", function () { hsuTurn(k, 0); }, !w[k]]]; }; o.text = function () { return HSU_VN[k][0] + " (" + HSU_VN[k][2] + "): " + (w[k] ? "مفتوح، ومقبضه مع اتجاه الأنبوب." : "مغلق، ومقبضه متعامد على الأنبوب."); }; }
+  else if (k == "tank") { o.W = 220; o.H = 260; o.paint = function (g) { sc(10, 110, 240)(g); if (w.ov) for (var i = 0; i < 16; i++) fR(g, 40 + (i % 3) * 3, 50 + ((performance.now() / 9 + i * 23) % 180), 3, 9, i % 2 ? "#a8d8f8" : "#d8f0ff"); return []; }; o.text = function () { return "خزان مياه المدرسة، يسع " + HSU_CAP + " لتر. الماء في الأنبوب الزجاجي عند نحو " + Math.round(w.tank / 50) * 50 + " لتر، وحرارته نحو " + Math.round(w.tT) + "°." + (w.ov ? " يفيض من فمه!" : "") + (w.ice >= 1 ? " أنابيبه متجمّدة." : ""); }; }
+  else if (k == "pump") { o.W = 230; o.paint = sc(17, 112, 158); o.btns = function () { return w.pB ? [["أصلح المضخة", hsuFix]] : []; }; o.text = function () { return "مضخة الماء (550 واط): " + (w.pB ? "معطوبة، ورائحة جلد محترق تفوح منها." : hsuRun() ? (hsuDry() ? "تدور بلا ماء وجسمها يسخن!" : "تدور وتدفع الماء إلى السطح.") : "ساكنة.") + " يشغّلها الصندوق المجاور."; }; }
+  else if (k == "met") { o.paint = function (g) { sc(26, 100, 206)(g); var s = ("00000" + Math.floor(w.m3)).slice(-5); fR(g, 65, 60, 70, 24, "#1a1a1a"); for (var i = 0; i < 5; i++) { var D = PX_DIG[+s.charAt(i)]; for (var z = 0; z < 15; z++) if (D.charAt(z) == "1") fR(g, 69 + i * 13 + (z % 3) * 3, 64 + Math.floor(z / 3) * 3, 3, 3, "#ffffff"); } return []; }; o.text = function () { return "عدّاد مياه المدرسة: " + w.m3.toFixed(2) + " م³" + (hsuFlow() > 0 ? "، والعقرب يدور." : "، والعقرب ساكن."); }; }
+  else if (k == "box") { o.H = 200; o.paint = sc(20, 100, 312); o.hit = [[30, 80, 48, 60, "1"], [78, 60, 44, 90, "0"], [122, 80, 48, 60, "2"]]; o.tap = function (a) { hsuKnob(+a); }; o.btns = function () { return [["يدوي", function () { hsuKnob(1); }, w.kn == 1], ["إيقاف", function () { hsuKnob(0); }, !w.kn], ["آلي", function () { hsuKnob(2); }, w.kn == 2]]; }; o.text = function () { return "صندوق المضخة. يدوي: تدور حتى توقفها. آلي: تدور حين ينقص ماء خزان السطح وتقف حين يمتلئ." + (w.lk > 0 && w.kn == 2 ? " المصباح الأحمر مضاء: أوقفها الصندوق لأنها دارت بلا ماء، وسيجرّب ثانية بعد قليل." : ""); }; }
+  else if (k == "wh") { o = { near: near, W: 128, H: 96, paint: function (g) { return whPaint(g, { T: w.T, tset: w.tset, heat: !!w.on && hxOn("hsu_wheater"), iso: w.iso }); }, tap: function (h) { var L = [40, 50, 60, 70]; if (h == "knob") { w.tset = L[(L.indexOf(w.tset) + 1) % 4]; fuSnd("click"); log("أدار ستيفن منظّم السخان إلى " + w.tset + " درجة."); } if (h == "iso") { w.iso = w.iso ? 0 : 1; fuSnd("click"); log(w.iso ? "أوقف ستيفن مفتاح عزل السخان." : "أعاد ستيفن مفتاح عزل السخان."); } HX.dirty = 1; }, text: function () { return "سخان ماء المدرسة (80 لترًا): الحرارة نحو " + Math.round(w.T) + "°، والمنظّم على " + w.tset + "°." + (w.iso ? " مفتاح العزل مطفأ." : w.on && hxOn("hsu_wheater") ? " يسخّن الآن." : !hxOn("hsu_wheater") ? " لا كهرباء فيه." : ""); } }; }
+  hsuLive(o);
+}
+function hsuMetPic() {
+  hsuLive({ W: 220, H: 190, near: function () { var m = EL.B.hs; return !!m && !bAt(player.x, player.y) && Math.hypot(player.x - m.ax, player.y - m.ay) < 20; }, paint: function (g) { kwBg(g, 220, 190); fR(g, 50, 30, 120, 130, "#3a4048"); fR(g, 54, 34, 112, 122, "#c4c8cc"); fR(g, 54, 34, 112, 4, "#eef0f2"); fR(g, 66, 58, 88, 30, "#16181c"); var s = ("000000" + Math.floor(hsuKwh() * 10)).slice(-6); fR(g, 138, 60, 14, 26, "#7a1410"); pxNum(g, 98, 70, s.slice(0, 5), "#f4f4f0"); pxNum(g, 143, 70, s.slice(5), "#ffffff"); fEl(g, 110, 125, 10, 10, "#2c3036"); fEl(g, 110, 125, 7, 7, HX.svc.hs.wNow > 5 && Math.floor(performance.now() / 300) % 2 ? "#ff4030" : "#5a2a26"); return []; }, text: function () { return "عدّاد كهرباء المدرسة: " + hsuKwh().toFixed(1) + " كيلوواط ساعة، والحمل الآن " + Math.round(HX.svc.hs.wNow) + " واط."; } });
+}
+function hsuTapSet(id, m) { var s = HSUW.tp[id] || 0, on; s ^= m; HSUW.tp[id] = s; on = s & m; fuSnd("click"); plAdvance(0.05); var ok = m == 1 ? hsuCold() : hsuHot(); if (on && ok) fuSnd("pour"); log(!on ? "أغلق ستيفن المقبض." : !ok ? "أدار ستيفن المقبض، فخرجت شهقة هواء ولم ينزل ماء." : m == 1 ? "انساب الماء البارد." : "انساب ماء السخان، وحرارته نحو " + Math.round(HSUW.T) + " درجة."); }
+function hsuTapPic(o) {
+  hsuLive({ W: 200, H: 190, near: function () { return fuHere(o) && fuDist(o, player.x, player.y) < 8; }, paint: function (g) { var c = { hsu_t_nur: "#e6efe9", hsu_t_lab: "#dfe6e2" }[o.id] || "#dfe8ea", x, y; fR(g, 0, 0, 200, 190, c); for (y = 0; y < 150; y += 16) fR(g, 0, y, 200, 1, hdS(c, -0.14)); for (x = 4; x < 200; x += 16) fR(g, x, 0, 1, 150, hdS(c, -0.14)); fR(g, 0, 148, 200, 42, "#a8a294"); fR(g, 0, 148, 200, 2, "#6a665c"); hsuTapP(kwPen(g, 17, 100, 146), o.id); if (hsuTapRun(o.id)) for (var i = 0; i < 26; i++) fR(g, 94 + (i % 4) * 3, 106 + ((performance.now() / 7 + i * 19) % 66), 3, 9, i % 2 ? "#a8d8f8" : "#e4f6ff"); return [[30, 8, 60, 92, "1"], [110, 8, 60, 92, "2"]]; },
+    tap: function (a) { hsuTapSet(o.id, +a); }, btns: function () { var s = HSUW.tp[o.id] || 0; return [[s & 1 ? "أغلق البارد" : "افتح البارد", function () { hsuTapSet(o.id, 1); }, !!(s & 1)], [s & 2 ? "أغلق الحار" : "افتح الحار", function () { hsuTapSet(o.id, 2); }, !!(s & 2)]]; }, text: function () { return o.n + ": المقبض الأزرق للبارد والأحمر للحار." + (hsuTapRun(o.id) ? " الماء ينزل في المصرف." : ""); } });
+}
+fuTouch = (function (prev) { return function (o) {
+  if (!o || !o.hsu) return prev.apply(this, arguments); if (o.kind == "hsupanel") { hsuPanelOpen(); return; } if (o.kind == "hsutap") { hsuTapPic(o); return; }
+  var self = this, a = arguments; return hsuHx(function () { return prev.apply(self, a); });
+}; })(fuTouch);
+var HSU_SP = [["vM", 2.8, 6, "الصمام الرئيسي"], ["pump", 5, 8, "مضخة المدرسة"], ["met", 3, 8, "عدّاد المياه"], ["box", 3, 15, "صندوق المضخة"], ["vO", 2.8, 6, "صمام المدرسة"], ["vH", 2.8, 6, "صمام السخان"], ["wh", 4, 17, "سخان الماء"], ["tank", 7, 21, "خزان مياه المدرسة"]];
+hitTest = (function (prev) { return function (x, y) {
+  var b = BID.hs, i, s, q, h, m, rf = b && onOpenRoof(b) && !inRoofHut(b), gr = !bAt(player.x, player.y); if (b && (rf || gr)) {
+    for (i = 0; i < HSU_SP.length; i++) { s = HSU_SP[i]; q = HSU_P[s[0]]; if (q[0] == "g" ? !gr : !rf && s[0] != "tank") continue; h = b.y + q[2] - y; if (Math.abs(x - b.x - q[1]) < s[1] && h > -2 && h < s[2]) { if (!hsuNear(s[0], 17)) return { t: s[3], l: [q[0] == "r" && gr ? "على سطح المدرسة. يُصعد إليه من الدرج." : "بعيد. اقترب منه بستيفن."], x: x, y: y - 3, r: 4 }; hsuPic(s[0]); return null; } }
+    m = EL.B.hs; if (gr && m && Math.abs(x - m.ax) < 3 && y < m.ay && y > m.ay - 13) { if (Math.hypot(player.x - m.ax, player.y - m.ay) > 20) return { t: "عدّاد كهرباء المدرسة", l: ["بعيد. اقترب منه بستيفن."], x: x, y: y - 3, r: 3 }; hsuMetPic(); return null; }
+  } return prev(x, y);
+}; })(hitTest);
+plActions = (function (prev) { return function () {
+  var a = prev.apply(this, arguments), b = BID.hs, m, best = null, bd = 11, o; if (!b) return a;
+  if (hsuIn()) {
+    a = a.filter(function (x) { return x[0] != "اشرب ماء"; }); if (onOpenRoof(b)) HSU_SP.forEach(near); // لا شرب في المدرسة إلا من حنفية حقيقية
+    o = FU.filter(function (z) { return z.kind == "hsutap" && fuHere(z) && fuDist(z, player.x, player.y) < 7; })[0];
+    if (o) {
+      var none = function (L) { if (HSUW.tank >= L && hsuCold()) { hsuDraw(L, 0); return false; } fuSnd("click"); log("أدار ستيفن المقبض، فلم ينزل ماء."); return true; };
+      if (FUS.hDirty) a.push(["اغسل يديك بالماء", function () { if (none(2)) return; FUS.hDirty = Math.min(FUS.hDirty, 0.5); plAdvance(1); fuSnd("pour"); log("غسل ستيفن يديه بالماء وحده. لا تنظفان تمامًا بلا صابون."); }, false, "wash"]);
+      a.push(["اشرب من الحنفية", function () { if (none(0.2)) return; PS.thirst = pClamp(PS.thirst + 10); PS.bladder = pClamp(PS.bladder - 1.25); plAdvance(0.5); fuSnd("pour"); log("شرب ستيفن بكفّه من الحنفية" + (HSUW.tT < 6 ? "، والماء قارس." : HSUW.tT > 32 ? "، والماء فاتر من شمس السطح." : ".")); }, PS.thirst > 95, "thirst"]);
+      wlHands().forEach(function (C) { if (C.cap - C.cur < 5 || C.k == "rose") return; a.push(["املأ " + C.lb + " من الحنفية", function () { var why = wlBlock(C); if (why) { log(why); return; } if (none((C.cap - C.cur) / 1000)) return; wlAdd(C); plAdvance(0.3); fuSnd("pour"); log("ملأ ستيفن " + C.lb + " (" + wlVol(C.cap) + ")."); }, false, null]); });
+    }
+  } else if (!bAt(player.x, player.y)) { HSU_SP.forEach(near); m = EL.B.hs; if (m && Math.hypot(player.x - m.ax, player.y - m.ay) < 14) a.push(["اقرأ عدّاد الكهرباء", hsuMetPic, false, "light"]); }
+  function near(s) { var q = HSU_P[s[0]], d = Math.hypot(player.x - b.x - q[1], player.y - b.y - q[2] - 4); if (hsuNear(s[0], bd)) { bd = d; best = s; } }
+  if (best) a.push([best[3], function () { hsuPic(best[0]); }, false, "light"]); return a;
+}; })(plActions);
+// ------------------------- 5) الحفظ -------------------------
+fuSave = (function (prev) { return function () { var s = prev.apply(this, arguments); s.hsu = { w: HSUW, kwh: HX.svc.hs.kWh, lt: HSU_RM.map(function (q) { return FUS[q[0]] ? 1 : 0; }).join("") }; return s; }; })(fuSave);
+fuLoad = (function (prev) { return function (d) { prev.apply(this, arguments); if (!d) return; var z = d.hsu || {}; HSUW = Object.assign(JSON.parse(HSUW0), JSON.parse(JSON.stringify(z.w || {}))); HX.svc.hs.kWh = z.kwh || 0; HSU_T = -1; HSU_K = HX.svc.hs.kWh; HSU_RM.forEach(function (q, i) { FUS[q[0]] = z.lt && z.lt.charAt(i) == "1" ? 1 : 0; }); HX.dirty = 1; }; })(fuLoad);
+hxSolve(0);
+// @@HSUT_END
 // @@WL29_END`;
 
 const PAGE_CSS = `#joy{position:fixed;left:18px;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);width:104px;height:104px;border-radius:50%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.3);z-index:15;touch-action:none}

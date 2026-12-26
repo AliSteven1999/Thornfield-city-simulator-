@@ -2591,10 +2591,9 @@ function exRoofHosp(B, E, X, Y, w, h) {
   B.r(bx + 2, by + 2, 14, 1, [196, 198, 200]); B.r(bx + 7, by + 6, 4, 2, [80, 82, 84]);
   for (i = 0; i < 3; i++) exVent(B, E, X + Math.round(w * (0.2 + i * 0.27)), Y + Math.round(h * (0.88 - i * 0.04)));
 }
-// سطح الثانوية المبلّط: دروة طوب، غرفة الدرج (على مكان الدرج بالمخطط)، خزانات ماء
+// سطح الثانوية المبلّط: دروة طوب، غرفة الدرج (على مكان الدرج بالمخطط). خزان الماء حقيقي في @@HSUT
 function exRoofTerrace(B, E, b, X, Y, w, h) {
-  var q = exRoofFlat(B, E, X, Y, w, h, 1), i, HR = roofHut(b);
-  if (HR) for (i = 0; i < 2; i++) exTank(B, E, (HR[0] + HR[2]) * EP + 16 + i * 22, HR[1] * EP + 8 + i * 4, 9, 13);
+  var q = exRoofFlat(B, E, X, Y, w, h, 1), i;
   exVent(B, E, X + Math.round(w * 0.32), Y + Math.round(h * 0.7)); exVent(B, E, X + Math.round(w * 0.86), Y + Math.round(h * 0.45));
   // مقاعد خشبية قديمة عند الدروة الشمالية (الطلاب يجلسون هنا ليلًا يطالعون أضواء كاليدور) وصناديق بلاستيك
   var y0b = Y + q.P + q.FH + 4;

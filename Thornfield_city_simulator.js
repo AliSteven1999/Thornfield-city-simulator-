@@ -679,7 +679,7 @@ var TP = {
     VV(6, HH(9, "bath", "stairs"), HH(8, VV(6, "bed:dez", "bed:leia"), VV(6, "kitchen", "living"))) ] },
   // ثانوية الصفصاف حسب رسمة ستيفن: العرض 12|5|7|8، والعمق 10|ممر 5|7، والمدخل من تحت
   hs: { W: 34, H: 24, dx: 14, dw: 2, roofAccess: 1, hut: [1, 11, 4, 5, 5, 13], roofRows: 18,
-    open: [[4, 11, 1, 5], [13, 16, 4, 1]], shut: [[1, 10, 11, 1], [12, 1, 1, 9], [19, 10, 6, 1], [26, 10, 7, 1], [25, 16, 8, 1], [18, 16, 6, 1]], doors: [[[12, 2], [21, 10], [26, 10], [26, 16]], [[5, 10], [12, 10], [20, 10], [25, 10], [5, 16], [9, 16], [15, 16], [22, 16], [26, 13]]], f: [
+    open: [[4, 11, 1, 5], [13, 16, 4, 1]], shut: [[1, 10, 11, 1], [12, 1, 1, 9], [19, 10, 6, 1], [26, 10, 7, 1], [25, 16, 8, 1], [18, 16, 6, 1]], moved: [[12, 19]], doors: [[[12, 2], [21, 10], [26, 10], [26, 16], [12, 17]], [[5, 10], [12, 10], [20, 10], [25, 10], [5, 16], [9, 16], [15, 16], [22, 16], [26, 13]]], f: [
 HH(9, VV(11, "pool", VV(5, "changing", VV(6, "library", "hall:cafeteria"))), HH(5, VV(3, "stairs", VV(22, "corridor", "clinic:nurse")), VV(5, "bath:boys", VV(5, "bath:girls", VV(4, "corridor", VV(6, "reception:secretary", "office:principal")))))),
     HH(9, VV(7, "class:g11", VV(7, "class:g8", VV(7, "class:g12", "class:g10"))), VV(25, HH(5, VV(3, "stairs", "corridor"), VV(5, "lab", VV(5, "class:art", VV(6, "class:g7", "class:g9")))), "hall:gym")) ] },
   nei: { W: 22, H: 14, dx: 14, dw: 2, f: [HH(4, VV(8, "bed:pearl", VV(5, "bath", "storage")), VV(6, "kitchen", "hall"))] },
@@ -1232,6 +1232,7 @@ function genBuilding(b) {
     if (tp.shut && f == 0) tp.shut.forEach(function (z) { for (var y = z[1]; y < z[1] + z[3]; y++) for (var x = z[0]; x < z[0] + z[2]; x++) F.m[y][x] = "#"; });
     // الطابق الأول: الأبواب كلها محددة باليد حسب رسمة ستيفن
     if (tp.doors && f == 1) for (var yy = 1; yy < Hh - 1; yy++) for (var xx = 1; xx < W - 1; xx++) if (F.m[yy][xx] == "d") F.m[yy][xx] = "#";
+    if (tp.moved && f == 0) tp.moved.forEach(function (d) { F.m[d[1]][d[0]] = "#"; }); // باب نقله ستيفن من مكانه التلقائي
     if (tp.doors) tp.doors[f].forEach(function (d) { F.m[d[1]][d[0]] = "d"; });
     (tp.open ? (f ? [tp.open[0]] : tp.open) : []).forEach(function (z) {
       var cr = -1; F.leaves.forEach(function (q, li) { if (q.t == "corridor" && cr < 0) cr = li; });

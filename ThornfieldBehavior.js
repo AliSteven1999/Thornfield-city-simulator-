@@ -48533,12 +48533,12 @@ bhWalkIn = (function (prev) { return function (b, f0, x0, y0, f1, x1, y1, pts) {
 }; })(bhWalkIn);
 // ======================================================================
 // ---------- v161: درج الثانوية: قلبتان متعاكستان حول جدار أوسط (@@HSST) ----------
-//   كل طابق يُرى فيه: قلبة شمالية صاعدة، وقلبة جنوبية نازلة، وبسطة غربية تصل بينهما.
+//   كل طابق يُرى فيه: قلبة شمالية صاعدة (كتلة مرتفعة)، وقلبة جنوبية نازلة (حفرة)، ولكلٍّ بسطتها غربًا.
 //   ستيفن يمشي عليه بنفسه: يصعد القلبة الشمالية غربًا، يستدير على البسطة جنوبًا فينتقل إلى الطابق الأعلى،
 //   ثم يكمل صعوده شرقًا على قلبته الجنوبية. والنزول بالعكس. لا زر ولا مشي تلقائي.
 //   الإحداثيات بوحدات العالم داخل المبنى: البسطة x من 10 إلى 20، والدرجات من 20 إلى 44.
 // ======================================================================
-var HSS = { x0: 10, xa: 20, xb: 44, n0: 110, n1: 127, s0: 135, s1: 160, mid: 131, up: 132.5, dn: 129.5, rise: 7, par: 9, K: 8, ox: 10, oy: 88, w: 40, h: 76 }, HSS_ART = {};
+var HSS = { x0: 10, xa: 20, xb: 44, n0: 110, n1: 127, s0: 135, s1: 160, mid: 131, up: 132.5, dn: 129.5, rise: 9, par: 9, K: 8, ox: 10, oy: 88, w: 40, h: 76 }, HSS_ART = {};
 (function () { // لا خانات S قديمة: الدرج الجديد يرسم نفسه، وزر الصعود لا يظهر
   var b = BID.hs; if (!b) return;
   b.maps = b.maps.map(function (m) { return m.map(function (row) { return row.replace(/S/g, "."); }); });
@@ -48550,109 +48550,91 @@ function hssOff(e) { if (!hssOn(e)) return 0; var b = BID.hs, lx = e.x - b.x, z 
 // ---------- الرسم ----------
 function hssArt(f, part) {
   var key = f + part; if (HSS_ART[key]) return HSS_ART[key];
-  var K = HSS.K, c = mk(HSS.w * K, HSS.h * K), g = c.getContext("2d"), r = mul(1610 + f * 7 + (part == "wall" ? 1 : 0));
+  var K = HSS.K, c = mk(HSS.w * K, HSS.h * K), g = c.getContext("2d"), r = mul(1610 + f * 7 + (part == "front" ? 1 : 0));
   function X(x) { return Math.round((x - HSS.ox) * K); }
   function Y(y) { return Math.round((y - HSS.oy) * K); }
   function R(x, y, w, h, col) { fR(g, X(x), Y(y), Math.max(1, Math.round(w * K)), Math.max(1, Math.round(h * K)), col); }
-  function poly(p, col) { // مضلع مملوء سطرًا سطرًا (حواف بكسلية)
-    var q = p.map(function (v) { return [X(v[0]), Y(v[1])]; }), lo = 1e9, hi = -1e9, yy, i;
-    q.forEach(function (v) { lo = Math.min(lo, v[1]); hi = Math.max(hi, v[1]); });
-    for (yy = lo; yy < hi; yy++) {
-      var xs2 = [];
-      for (i = 0; i < q.length; i++) { var a = q[i], b2 = q[(i + 1) % q.length]; if ((a[1] <= yy + 0.5) != (b2[1] <= yy + 0.5)) xs2.push(a[0] + (yy + 0.5 - a[1]) / (b2[1] - a[1]) * (b2[0] - a[0])); }
-      xs2.sort(function (m, n) { return m - n; });
-      for (i = 0; i + 1 < xs2.length; i += 2) fR(g, xs2[i], yy, xs2[i + 1] - xs2[i], 1, col);
-    }
-  }
   function terrazzo(x, y, w, h, base) { // حبيبات الموزاييك داخل المستطيل
     R(x, y, w, h, base);
-    for (var i = 0; i < w * h * 9; i++) { var px = X(x) + (r() * w * K | 0), py = Y(y) + (r() * h * K | 0), q = r(); fR(g, px, py, q > 0.9 ? 2 : 1, 1, q < 0.4 ? hdS(base, -0.28) : q < 0.75 ? hdS(base, 0.2) : q < 0.9 ? "#7a5f50" : "#d6d2c6"); }
+    for (var i = 0; i < w * h * 8; i++) { var px = X(x) + (r() * (w * K - 1) | 0), py = Y(y) + (r() * (h * K - 1) | 0), q = r(); fR(g, px, py, q > 0.9 ? 2 : 1, 1, q < 0.4 ? hdS(base, -0.25) : q < 0.75 ? hdS(base, 0.18) : q < 0.9 ? hdS("#8a6a58", 0) : hdS(base, 0.45)); }
   }
-  function stucco(x0, y0, w, h) { // لياسة بيضاء منقوشة كالتي في الصورة: لطخات متعرجة فاتحة وظلالها
-    var n = w * h * 1.1;
-    for (var i = 0; i < n; i++) { var px = x0 + r() * w, py = y0 + r() * h, len = 3 + (r() * 8 | 0), dx = r() < 0.5 ? -1 : 1, q = r() < 0.6 ? "rgba(255,255,252,0.55)" : "rgba(120,124,118,0.16)"; for (var t = 0; t < len; t++) { fR(g, px, py, 2, 1, q); px += dx; if (r() < 0.45) py += r() < 0.5 ? -1 : 1; if (r() < 0.2) dx = -dx; } }
+  function stucco(x, y, w, h, base) { // لياسة منقوشة على الوجه الرأسي
+    R(x, y, w, h, base);
+    for (var i = 0; i < w * h * 1.6; i++) { var px = X(x) + (r() * (w * K - 4) | 0), py = Y(y) + (r() * (h * K - 2) | 0); fR(g, px, py, 2 + (r() * 3 | 0), 1, r() < 0.55 ? hdS(base, 0.3) : hdS(base, -0.13)); }
   }
-  var WC = "#dcdcd4", CAP = "#6d737a", RAIL = "#8a9097", SK = "#1f2026", ST = "#8f8d87", i, x, z, x1;
-  var up = f < 2, down = f > 0;
+  function rail(x0, y0, x1, y1, post) { // درابزين: قوائم رفيعة ويد رمادية فوقها (y = موضع القدم)
+    var n = Math.max(2, Math.round(Math.abs(x1 - x0) / 3.4)), i, k, m = Math.round(Math.abs(x1 - x0) * K);
+    for (i = 0; i <= n; i++) { var px = x0 + (x1 - x0) * i / n, py = y0 + (y1 - y0) * i / n; R(px - 0.25, py - post, 0.5, post, "#4a4f55"); R(px - 0.25, py - post, 0.15, post, "#9aa1a8"); }
+    for (k = 0; k <= m; k += 2) { var qx = x0 + (x1 - x0) * k / m, qy = y0 + (y1 - y0) * k / m - post; fR(g, X(qx) - 1, Y(qy) - 4, 3, 3, "#c9cfd5"); fR(g, X(qx) - 1, Y(qy) - 1, 3, 4, "#7d848c"); fR(g, X(qx) - 1, Y(qy) + 3, 3, 2, "#3b3f45"); }
+  }
+  function newel(x, y, h) { R(x - 0.7, y - h, 1.4, h, "#5d636a"); R(x - 0.7, y - h, 0.45, h, "#a9b0b7"); R(x - 0.9, y - h - 0.7, 1.8, 0.8, "#c9cfd5"); R(x - 1, y - 0.4, 2, 0.7, "#2b2d32"); }
+  var PL = "#4d7d63", SK = "#1c1d23", ST = "#96938b", i, x, z, a, H = HSS.rise, E = "#e6e2d4";
+  var up = f < 2, down = f > 0, n0 = HSS.n0, n1 = HSS.n1, s0 = HSS.s0, s1 = HSS.s1, xa = HSS.xa, xb = HSS.xb, x0 = HSS.x0;
+  function tiles(x, y, w, h, base) { // بلاط البسطة المربع
+    terrazzo(x, y, w, h, base);
+    for (var p = x + 5; p < x + w - 0.5; p += 5) R(p, y, 0.2, h, hdS(base, -0.42));
+    for (var q = y + 5; q < y + h - 0.5; q += 5) R(x, q, w, 0.2, hdS(base, -0.42));
+  }
   if (part == "base") {
-    // ---- البسطة: نصفها الشمالي عند رأس القلبة الصاعدة، والجنوبي عند أسفل النازلة ----
-    function landing(y, h) {
-      terrazzo(HSS.x0, y, HSS.xa - HSS.x0, h, "#9a978f");
-      for (var a = HSS.x0; a < HSS.xa; a += 5) R(a, y, 0.15, h, "#5f5c56");
-      for (var b2 = y; b2 < y + h; b2 += 5) R(HSS.x0, b2, HSS.xa - HSS.x0, 0.15, "#5f5c56");
-    }
-    landing(HSS.n0 - HSS.rise, HSS.s1 - HSS.n0 + HSS.rise); // سطح واحد متصل بين القلبتين
     if (up) {
-      for (i = 0; i < 8; i++) { // من أسفل الدرج (شرقًا) إلى أعلاه (غربًا)
-        x = HSS.xb - (i + 1) * 3; z = (i + 1) * HSS.rise / 8;
-        R(x, HSS.n1 - z, 3, z + 1, hdS(ST, -0.45)); // جنب الدرجة
-        terrazzo(x, HSS.n0 - z, 3, HSS.n1 - HSS.n0, hdS(ST, -0.1 + i * 0.025));
-        R(x + 2.35, HSS.n0 - z, 0.5, HSS.n1 - HSS.n0, SK); // شريط الحافة الأسود
-        R(x + 2.85, HSS.n0 - z, 0.15, HSS.n1 - HSS.n0, "#c9c6bd");
-        R(x, HSS.n0 - z - 1.1, 3, 1.1, SK); R(x + 2.4, HSS.n0 - z - 1.1, 0.6, 1.8, SK); // الوزرة السوداء المسننة على الجدار
+      // ---- القلبة الصاعدة (الشمالية): كتلة مرتفعة، جنبها المتدرج ظاهر، وتفتح ألوانها كلما ارتفعت ----
+      R(x0, n1 - 1, xb - x0 + 1.5, 3, "rgba(15,15,20,0.3)"); // ظل الكتلة على الأرض
+      for (i = 0; i < 8; i++) {
+        x = xb - (i + 1) * 3; z = (i + 1) * H / 8;
+        var col = hdS(ST, -0.2 + i * 0.065);
+        terrazzo(x, n0 - z, 3, n1 - n0, col);
+        R(x + 2.3, n0 - z, 0.45, n1 - n0, hdS(col, 0.55)); R(x + 2.75, n0 - z, 0.25, n1 - n0, SK); // حافة الدرجة
+        R(x, n0 - z, 0.7, n1 - n0, "rgba(0,0,0,0.28)"); // ظل الدرجة الأعلى منها
+        stucco(x, n1 - z, 3, z, hdS(PL, -0.2 + i * 0.015)); // الجنب
+        R(x, n1 - z, 3, 0.55, SK); R(x + 2.55, n1 - z, 0.45, H / 8 + 0.55, SK); // الخط الأسود المسنن
+        R(x, n0 - z - 1.3, 3, 1.3, SK); // الوزرة على الجدار
       }
-      R(HSS.x0, HSS.n0 - HSS.rise - 1.1, HSS.xa - HSS.x0, 1.1, SK);
-      // درابزين الجدار الشمالي المائل وحوامله
-      var hy = function (a) { return HSS.n0 - hssZ(a) - 6.4; };
-      poly([[HSS.xa - 2, HSS.n0 - HSS.rise - 6.6], [HSS.xb, HSS.n0 - 6.6], [HSS.xb, HSS.n0 - 5.5], [HSS.xa - 2, HSS.n0 - HSS.rise - 5.5]], RAIL);
-      poly([[HSS.xa - 2, HSS.n0 - HSS.rise - 6.6], [HSS.xb, HSS.n0 - 6.6], [HSS.xb, HSS.n0 - 6.3], [HSS.xa - 2, HSS.n0 - HSS.rise - 6.3]], "#c6ccd2");
-      for (x1 = 22; x1 < 44; x1 += 9) { var by = HSS.n0 - (HSS.xb - x1) * HSS.rise / 24 - 5.5; R(x1, by, 0.6, 1.6, "#565b61"); R(x1 - 0.3, by + 1.4, 1.2, 0.4, "#565b61"); }
-      // مصباح جداري فوق البسطة
-      R(12.5, HSS.n0 - HSS.rise - 7.5, 5, 3, "#aeb6b4"); R(13, HSS.n0 - HSS.rise - 7.1, 4, 2.2, "#eef8f2"); R(13, HSS.n0 - HSS.rise - 7.1, 4, 0.4, "#ffffff"); R(12, HSS.n0 - HSS.rise - 8.3, 6, 7, "rgba(230,255,240,0.14)");
+      R(xb - 0.1, n0, 0.6, n1 - n0, E);
+      // البسطة العليا: منصة مرتفعة بوجه ظاهر
+      var ly1 = s0;
+      tiles(x0, n0 - H, xa - x0, ly1 - n0, "#aeaa9f");
+      stucco(x0, ly1 - H, xa - x0, H, hdS(PL, -0.14)); R(x0, ly1 - H, xa - x0, 0.6, E); R(x0, ly1 - H + 0.6, xa - x0, 0.5, "rgba(0,0,0,0.3)"); R(x0, ly1 - 1, xa - x0, 1, SK);
+      R(x0, n0 - H - 1.3, xa - x0, 1.3, SK);
+      rail(xa - 1, n0 - H + 0.2, xb, n0 + 0.2, 6.2); // درابزين الجدار
+      R(12.5, n0 - H - 8.5, 5, 3, "#9fa7a6"); R(13, n0 - H - 8.1, 4, 2.2, "#f2fbf4"); R(11.5, n0 - H - 9.5, 7, 7, "rgba(230,255,240,0.13)"); // المصباح
+    } else {
+      // ---- آخر طابق: مكان القلبة الصاعدة بئر مفتوح ----
+      R(x0, n0 - 1, xb - x0, n1 - n0 + 1, "#1b1c21");
+      for (i = 0; i < 8; i++) { x = xb - (i + 1) * 3; R(x, n0 + 4, 3, n1 - n0 - 4, hdS(ST, -0.5 - i * 0.055)); R(x + 2.6, n0 + 4, 0.4, n1 - n0 - 4, "#0e0e12"); }
+      R(x0, n0 - 1, xb - x0, 0.8, "#6d6a62"); R(xb, n0 - 1, 0.7, n1 - n0 + 1.8, E); R(x0, n1, xb - x0 + 0.7, 0.8, E);
     }
     if (down) {
-      // ---- القلبة الجنوبية نازلة تحت مستوى الأرض: كل درجة أوطى من التي شرقها، وفوقها جدار البئر ----
-      R(HSS.xa, HSS.s0, HSS.xb - HSS.xa, HSS.s1 - HSS.s0, "#2a2b2e");
+      // ---- القلبة النازلة (الجنوبية): حفرة في الأرض، جدارها الشمالي ظاهر، وتغمق كلما نزلت ----
+      R(x0, s0, xb - x0, s1 - s0, "#101115");
       for (i = 0; i < 8; i++) {
-        x = HSS.xb - (i + 1) * 3; z = (i + 1) * HSS.rise / 8;
-        terrazzo(x, HSS.s0 + z, 3, HSS.s1 - HSS.s0 - z, hdS(ST, -0.06 - i * 0.035));
-        R(x + 2.35, HSS.s0 + z, 0.5, HSS.s1 - HSS.s0 - z, SK); R(x + 2.85, HSS.s0 + z, 0.15, HSS.s1 - HSS.s0 - z, "#b9b6ad");
-        R(x + 2.6, HSS.s0 + z, 0.4, HSS.s1 - HSS.s0 - z, "rgba(0,0,0,0.25)"); // ظل قائم الدرجة العليا
+        x = xb - (i + 1) * 3; z = (i + 1) * H / 8;
+        var cd = hdS(ST, -0.08 - i * 0.075);
+        terrazzo(x, s0 + z, 3, s1 - s0 - z, cd);
+        R(x, s0 + z, 0.25, s1 - s0 - z, SK); R(x + 0.25, s0 + z, 0.45, s1 - s0 - z, hdS(cd, 0.6));
+        R(x + 2.1, s0 + z, 0.9, s1 - s0 - z, "rgba(0,0,0,0.4)");
+        stucco(x, s0, 3, z, hdS(PL, -0.3 - i * 0.05)); // جدار البئر
+        R(x, s0 + z - 0.55, 3, 0.55, SK); R(x, s0 + z - H / 8 - 0.55, 0.45, H / 8 + 0.55, SK);
       }
+      // البسطة السفلى
+      tiles(x0, s0 + H, xa - x0, s1 - s0 - H, hdS("#aeaa9f", -0.42));
+      stucco(x0, s0, xa - x0, H, hdS(PL, -0.6)); R(x0, s0 + H - 0.7, xa - x0, 0.7, SK);
+      // ظلال جوانب الحفرة وحافتها الحجرية على أرض الممر
+      R(x0, s0 + H, 1.6, s1 - s0 - H, "rgba(0,0,0,0.4)"); R(x0, s1 - 2.2, xb - x0, 2.2, "rgba(0,0,0,0.35)");
+      R(xa, s0 - 0.8, xb - xa + 0.8, 1, E); R(xb - 0.2, s0 - 0.8, 1, s1 - s0 + 0.8, E); R(xb - 0.5, s0, 0.3, s1 - s0, SK); R(x0, s1 - 0.6, xb - x0 + 0.8, 0.8, E);
+      // درابزين على جدار البئر يهبط مع الدرج
+      var m0 = s0 - 0.5, m1 = s0 + H - 0.5;
+      for (i = 0; i <= 3; i++) { a = i / 3; R(xb - 2 - a * (xb - 2 - xa), m0 + a * H + 0.4, 0.6, 1.2, "#4a4f55"); }
+      for (i = 0; i <= (xb - xa - 2) * 2; i++) { a = i / ((xb - xa - 2) * 2); var qx = xb - 2 - i / 2, qy = m0 + (m1 - m0) * a; R(qx, qy - 0.2, 0.5, 0.45, "#c9cfd5"); R(qx, qy + 0.25, 0.5, 0.5, "#5d636a"); }
     } else {
-      // الأرضي: تحت القلبة العائدة فراغ مغلق بدرابزين، وظل القلبة على الأرض
-      for (i = 0; i < 10; i++) R(HSS.xa + i * 2.4, HSS.s0, 2.4, HSS.s1 - HSS.s0, "rgba(20,20,26," + (0.5 - i * 0.042).toFixed(3) + ")");
-      R(HSS.xa, HSS.s0, 0.4, HSS.s1 - HSS.s0, "rgba(20,20,26,0.35)");
-      for (var py = HSS.s0 + 1; py < HSS.s1; py += 3.4) { R(HSS.xb - 0.7, py - 5, 0.5, 5, "#565b61"); R(HSS.xb - 0.7, py - 5, 0.15, 5, "#aab0b6"); }
-      R(HSS.xb - 1, HSS.s0 - 5.6, 1.1, HSS.s1 - HSS.s0, RAIL); R(HSS.xb - 1, HSS.s0 - 5.6, 0.3, HSS.s1 - HSS.s0, "#c6ccd2");
-    }
-    if (!up) { // آخر طابق: لا قلبة صاعدة، مكانها بئر مفتوح على القلبة التي تحت، يحيط به درابزين
-      R(HSS.xa, HSS.n0, HSS.xb - HSS.xa, HSS.n1 - HSS.n0, "#222327");
-      for (i = 0; i < 8; i++) { x = HSS.xb - (i + 1) * 3; R(x, HSS.n0 + 3 + i * 0.5, 3, HSS.n1 - HSS.n0 - 3 - i * 0.5, hdS(ST, -0.68 + i * 0.03)); R(x + 2.4, HSS.n0 + 3 + i * 0.5, 0.5, HSS.n1 - HSS.n0 - 3 - i * 0.5, "#141418"); }
-      R(HSS.xa - 0.6, HSS.n0 - 5, 0.9, HSS.n1 - HSS.n0, RAIL); for (var p1 = HSS.n0; p1 <= HSS.n1; p1 += 4) R(HSS.xa - 0.4, p1 - 5, 0.5, 5, "#565b61");
-      for (x1 = HSS.xa + 1; x1 <= HSS.xb; x1 += 3.3) { R(x1, HSS.n1 - 6, 0.5, 6, "#565b61"); R(x1, HSS.n1 - 6, 0.15, 6, "#aab0b6"); }
-      R(HSS.xa, HSS.n1 - 6.6, HSS.xb - HSS.xa + 0.6, 1.1, RAIL); R(HSS.xa, HSS.n1 - 6.6, HSS.xb - HSS.xa + 0.6, 0.3, "#c6ccd2");
+      // الأرضي: ما تحت الدرج مظلل ومغلق بحاجز
+      for (i = 0; i < 12; i++) R(x0 + i * 2.8, s0, 2.8, s1 - s0, "rgba(15,15,20," + (0.42 - i * 0.03).toFixed(3) + ")");
     }
   } else {
-    // ---- الجدار الأوسط: قمته تميل مع القلبة الصاعدة، ووجهه ينزل مع القلبة النازلة (وزرة مسننة) ----
-    var zt = function (a) { return up ? Math.max(0, Math.min(1, (HSS.xb - a) / 24)) * HSS.rise : 0; };
-    var top = [], face = [], edge = [];
-    var A = HSS.xa - 1, B = HSS.xb + 0.6, H = HSS.par;
-    var bk = [[A, HSS.n1 - zt(A) - H], [B, HSS.n1 - zt(B) - H]], fr = [[A, HSS.s0 - zt(A) - H], [B, HSS.s0 - zt(B) - H]];
-    // الوجه الجنوبي
-    face = [fr[0], fr[1], [B, HSS.s0]];
-    if (down) { for (i = 0; i < 8; i++) { x = HSS.xb - (i + 1) * 3; z = (i + 1) * HSS.rise / 8; face.push([x + 3, HSS.s0 + z], [x, HSS.s0 + z]); } face.push([A, HSS.s0 + HSS.rise]); }
-    else face.push([A, HSS.s0]);
-    poly(face, WC);
-    g.save(); g.globalCompositeOperation = "source-atop"; stucco(X(A), Y(HSS.s0 - HSS.rise - H), (B - A) * K, (2 * HSS.rise + H) * K);
-    var gr = g.createLinearGradient(X(A), 0, X(B), 0); gr.addColorStop(0, "rgba(30,34,40,0.22)"); gr.addColorStop(1, "rgba(30,34,40,0)"); g.fillStyle = gr; g.fillRect(0, 0, c.width, c.height);
-    g.restore();
-    if (down) for (i = 0; i < 8; i++) { x = HSS.xb - (i + 1) * 3; z = (i + 1) * HSS.rise / 8; R(x, HSS.s0 + z - 1.1, 3, 1.1, SK); R(x + 2.4, HSS.s0 + z - 1.7, 0.6, 1.7, SK); }
-    else R(A, HSS.s0 - 1.1, B - A, 1.1, SK);
-    // القمة: غطاء رمادي مائل بعرض الجدار، وطرفه المصمت
-    poly([bk[0], bk[1], fr[1], fr[0]], CAP);
-    var line = function (p, d, h, col) { poly([[p[0][0], p[0][1] + d], [p[1][0], p[1][1] + d], [p[1][0], p[1][1] + d + h], [p[0][0], p[0][1] + d + h]], col); };
-    if (up) { // الغطاء يستوي فوق البسطة ثم يميل: نرسمه على قطعتين
-      line(bk, 0, 0.45, "#9aa1a8"); line(fr, -0.45, 0.45, "#b3bac1"); line(fr, 0, 1.3, "#54595f"); line(fr, 1.3, 0.35, "rgba(30,30,34,0.35)");
-    } else { line(bk, 0, 0.45, "#9aa1a8"); line(fr, -0.45, 0.45, "#b3bac1"); line(fr, 0, 1.3, "#54595f"); }
-    R(B - 1.6, HSS.n1 - H - 0.4, 1.8, HSS.s0 - HSS.n1 + 0.4, CAP); R(B - 1.6, HSS.s0 - H, 1.8, H, "#5d636a"); R(B - 1.6, HSS.s0 - H, 0.4, H, "#8d949b"); R(B - 0.2, HSS.s0 - H, 0.4, H, "#3d4146"); R(B - 1.6, HSS.n1 - H - 0.4, 1.8, 0.4, "#b3bac1");
-    if (down) { // درابزين مثبت على وجه الجدار يتبع القلبة النازلة
-      var rl = function (a) { return HSS.s0 - 4.6 + Math.max(0, Math.min(1, (HSS.xb - a) / 24)) * HSS.rise; };
-      var pts = [[HSS.xb - 1, rl(HSS.xb - 1)], [HSS.xa, rl(HSS.xa)]];
-      for (x1 = 24; x1 < 42; x1 += 8) { R(x1, rl(x1) + 0.9, 0.6, 1.4, "#565b61"); R(x1 - 0.2, rl(x1) + 2.1, 1.4, 0.45, "#565b61"); }
-      poly([pts[1], pts[0], [pts[0][0], pts[0][1] + 1.1], [pts[1][0], pts[1][1] + 1.1]], RAIL);
-      poly([pts[1], pts[0], [pts[0][0], pts[0][1] + 0.3], [pts[1][0], pts[1][1] + 0.3]], "#c6ccd2");
-      R(HSS.xb - 1, rl(HSS.xb - 1) - 0.2, 1.4, 1.5, "#565b61");
+    if (up) { rail(xb - 0.6, n1 - 0.3, xa, n1 - H - 0.3, 5.6); newel(xb - 0.4, n1, 7); } // درابزين القلبة الصاعدة
+    else { rail(xb, n1 + 0.6, xa, n1 + 0.6, 5.6); newel(xb, n1 + 0.6, 6.4); }
+    if (down) { rail(xb, s0, xa, s0, 5.6); newel(xb, s0, 6.6); newel(xa, s0, 6.6); } // حاجز حافة الحفرة
+    else {
+      for (z = s0 + 3; z < s1 - 1; z += 4) { R(xb - 0.3, z - 6, 0.6, 6, "#4a4f55"); R(xb - 0.3, z - 6, 0.2, 6, "#9aa1a8"); } R(xb - 0.4, s0 - 3, 0.8, s1 - s0 - 4, "#c9cfd5"); R(xb + 0.4, s0 - 3, 0.3, s1 - s0 - 4, "#5d636a"); newel(xb, s1 - 1, 7);
     }
   }
   return (HSS_ART[key] = c);
@@ -48663,21 +48645,19 @@ FU_DL = (function (prev) {
     var b = BID.hs; if (!b) return; var rf = inRoofHut(b); if (!rf && !inView(b)) return;
     var f = rf ? 2 : shownFloor(b, mode()), Yw = function (y) { return rf ? roofY(b, b.y + y) : b.y + y; };
     dl.push({ y: Yw(HSS.n0 + 0.2), u: { hsSt: 1, f: f, p: "base" } });
-    dl.push({ y: Yw(HSS.mid), u: { hsSt: 1, f: f, p: "wall" } });
+    dl.push({ y: Yw(HSS.n1 + 0.1), u: { hsSt: 1, f: f, p: "front" } });
   };
 })(FU_DL);
 FU_DRAW = (function (prev) { return function (o) {
   if (!o || !o.hsSt) return prev(o);
   var b = BID.hs, sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false;
-  var al = ctx.globalAlpha;
-  if (o.p == "wall") { var lx = player.x - b.x, ly = player.y - b.y; ctx.globalAlpha = al * seeA("hssw", player.floor == o.f && lx > HSS.xa - 3 && lx < HSS.xb + 2 && ly >= HSS.n0 - 2 && ly < HSS.mid, 0.45); }
-  ctx.drawImage(hssArt(o.f, o.p), b.x + HSS.ox, b.y + HSS.oy, HSS.w, HSS.h); ctx.globalAlpha = al; ctx.imageSmoothingEnabled = sm;
+  ctx.drawImage(hssArt(o.f, o.p), b.x + HSS.ox, b.y + HSS.oy, HSS.w, HSS.h); ctx.imageSmoothingEnabled = sm;
 }; })(FU_DRAW);
 // ---------- المشي ----------
 function hssSolid(f, lx, ly) { // ما لا تطأه القدم داخل بئر الدرج
   if (lx < HSS.x0 || lx >= HSS.xb + 1) return false;
   if (ly < HSS.n0 + 2) return ly >= HSS.n0 - 4;
-  if (ly >= HSS.s1 - 2) return ly < HSS.s1 + 4;
+  if (ly >= HSS.s1 - (f > 0 ? HSS.rise + 1 : 2)) return ly < HSS.s1 + 4; // داخل الحفرة لا تخرج القدم من حافتها
   if (lx >= HSS.xa - 1 && ly >= HSS.n1 - 1 && ly < HSS.s0 + 2) return true; // الجدار الأوسط
   if (lx >= HSS.xa - 1 && f == 0 && ly >= HSS.s0) return true;           // تحت القلبة العائدة
   if (lx >= HSS.xa - 1 && f == 2 && ly < HSS.n1) return true;            // فوق البئر في السطح

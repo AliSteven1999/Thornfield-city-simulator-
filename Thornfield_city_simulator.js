@@ -505,7 +505,7 @@ function disc(g, cx, cy, r, col) {
 var WTINT = { living: "#efdcb8", kitchen: "#e3ebe6", bed: "#ecd6c4", bath: "#d9e9f0", study: "#e2dac2", dining: "#f0dfb8", stairs: "#e0d3b6",
   shop: "#ece2cc", storage: "#cfc5ae", cafe: "#ead0a6", ward: "#eaf3ee", clinic: "#e4f0f3", reception: "#efe9d6", pharmacy: "#e6f0df",
   class: "#ece0bd", office: "#e0d8c4", hall: "#e8d9b8", bar: "#a8876a", lab: "#dce8ea", library: "#d9c9a4", stationhall: "#ddd0b0",
-  room: "#efdcb8", corridor: "#e5d8bc", emergency: "#e4f0f2" };
+  room: "#efdcb8", pool: "#dcecee", changing: "#d5e0d8", corridor: "#e5d8bc", emergency: "#e4f0f2" };
 var RM = {
   living: ["غرفة المعيشة", "#e0c9a0", "#d8c096"], kitchen: ["المطبخ", "#dfe6e6", "#d3dcdc"], bed: ["غرفة نوم", "#d9bd98", "#cfb38e"],
   bath: ["حمام", "#cfe2ea", "#c2d8e2"], study: ["غرفة عمل", "#d6ccb4", "#cbc0a6"], dining: ["غرفة الطعام", "#e2d3ae", "#d8c9a4"],
@@ -515,6 +515,7 @@ var RM = {
   office: ["مكتب", "#d5ceba", "#cac3af"], hall: ["القاعة", "#d9caa8", "#cfc09e"], bar: ["البار", "#6e5a46", "#645140"],
   lab: ["المختبر", "#d2dee0", "#c6d4d6"], library: ["المكتبة", "#cfc0a0", "#c5b696"], stationhall: ["قاعة المحطة", "#cabb9a", "#c0b190"],
   room: ["غرفة", "#d9caa8", "#cfc09e"], corridor: ["الممر", "#cfc1a0", "#c5b796"], terrace: ["السطح الصغير", "#a8a8a0", "#9c9c94"],
+  pool: ["المسبح", "#d9d4c4", "#cfc9b8"], changing: ["غرفة تبديل الملابس", "#c9d3c8", "#bfcabe"],
   roof: ["سطح المبنى", "#9a9ea6", "#8e929a"], emergency: ["الطوارئ", "#e2ecee", "#d6e2e4"], garden: ["حديقة الورد", "#86ad62", "#7ea65b"]
 };
 var KL = {
@@ -524,7 +525,9 @@ var KL = {
   pip: "غرفة بيب", wr_shop: "محل ورد الرصيف", wr_work: "غرفة التنسيق", wr_hall: "مدخل البيت", wr_seed: "مخزن البذور", wr_kit: "المطبخ", wr_dry: "غرفة تجفيف الأزهار", wr_liv: "غرفة المعيشة", wr_bath: "الحمام", samira: "غرفة سميرة", yusuf: "غرفة يوسف", ingrid: "غرفة د. إنغريد", bao: "غرفة باو", anselm: "غرفة أنسلم",
   helga: "غرفة هيلغا", dez: "غرفة ديز", leia: "غرفة ليا", julian: "غرفة جوليان", hanna: "غرفة هانا", vic: "غرفة فيك",
   lola: "الغرفة الحمراء (لولا)", keeper: "غرفة المراقب", pearl: "غرفة بيرل", odette: "غرفة أوديت", kit: "كوخ كيت",
-  principal: "مكتب المدير", teachers: "غرفة المعلمين", dot: "غرفة دوت", sut: "غرفة برنارد", bed: "غرفة نوم", store: "المتجر", pubbath: "الحمام العام", fambath: "حمام العائلة"
+  principal: "مكتب المدير", nurse: "غرفة الممرضة", gym: "صالة الرياضة", cafeteria: "الكافتيريا", teachers: "غرفة المعلمين",
+  g7: "الصف السابع (مغلق)", g8: "الصف الثامن", g9: "الصف التاسع (مغلق)", g10: "الصف العاشر", g11: "الصف الحادي عشر", g12: "الصف الثاني عشر", art: "غرفة الفنون والموسيقى",
+  secretary: "السكرتارية", boys: "دورة مياه الأولاد", girls: "دورة مياه البنات", roofstairs: "غرفة درج السطح", dot: "غرفة دوت", sut: "غرفة برنارد", bed: "غرفة نوم", store: "المتجر", pubbath: "الحمام العام", fambath: "حمام العائلة"
 };
 
 // ---------- المباني (من اللوربوك) ----------
@@ -674,9 +677,11 @@ var TP = {
   s5: { W: 22, H: 18, dx: 12, dw: 2, f: [
     VV(6, HH(9, "storage", "stairs"), "shop"),
     VV(6, HH(9, "bath", "stairs"), HH(8, VV(6, "bed:dez", "bed:leia"), VV(6, "kitchen", "living"))) ] },
-  hs: { W: 34, H: 24, dx: 21, dw: 2, roofAccess: 1, f: [
-    HH(9, VV(10, "class", VV(10, "class", "lab")), HH(2, "corridor", VV(8, "office:principal", VV(7, "stairs", VV(9, "hall", "library"))))),
-    HH(9, VV(10, "class", VV(10, "class", "office:teachers")), HH(2, "corridor", VV(8, "storage", VV(7, "stairs", VV(9, "hall", "bath"))))) ] },
+  // ثانوية الصفصاف حسب رسمة ستيفن: العرض 12|5|7|8، والعمق 10|ممر 5|7، والمدخل من تحت
+  hs: { W: 34, H: 24, dx: 14, dw: 2, roofAccess: 1, hut: [1, 11, 4, 5, 5, 13],
+    open: [[4, 11, 1, 5], [13, 16, 4, 1]], shut: [[1, 10, 11, 1], [12, 1, 1, 9], [19, 10, 6, 1], [26, 10, 7, 1], [25, 16, 8, 1], [18, 16, 6, 1]], doors: [[[12, 2], [21, 10], [26, 10], [26, 16]], [[5, 10], [12, 10], [20, 10], [25, 10], [5, 16], [9, 16], [15, 16], [22, 16], [26, 13]]], f: [
+HH(9, VV(11, "pool", VV(5, "changing", VV(6, "library", "hall:cafeteria"))), HH(5, VV(3, "stairs", VV(22, "corridor", "clinic:nurse")), VV(5, "bath:boys", VV(5, "bath:girls", VV(4, "corridor", VV(6, "reception:secretary", "office:principal")))))),
+    HH(9, VV(7, "class:g11", VV(7, "class:g8", VV(7, "class:g12", "class:g10"))), VV(25, HH(5, VV(3, "stairs", "corridor"), VV(5, "lab", VV(5, "class:art", VV(6, "class:g7", "class:g9")))), "hall:gym")) ] },
   nei: { W: 22, H: 14, dx: 14, dw: 2, f: [HH(4, VV(8, "bed:pearl", VV(5, "bath", "storage")), VV(6, "kitchen", "hall"))] },
   ele: { W: 24, H: 16, dx: 11, dw: 2, f: [HH(6, VV(4, "bath", VV(6, "bed:odette", VV(5, "office", "storage"))), VV(8, "class", VV(5, "hall", "class")))] },
   tav: { W: 24, H: 18, dx: 11, dw: 2, f: [
@@ -1223,6 +1228,15 @@ function genBuilding(b) {
   for (f = 0; f < tp.f.length; f++) {
     var F = carve(tp.f[f], W, Hh);
     if (F.leaves.length > 1) addDoors(F, W, Hh);
+    // فتحات بلا جدار بين أجزاء الممر، وأبواب محددة باليد (المسبح يندخل من غرفة التبديل فقط)
+    if (tp.shut && f == 0) tp.shut.forEach(function (z) { for (var y = z[1]; y < z[1] + z[3]; y++) for (var x = z[0]; x < z[0] + z[2]; x++) F.m[y][x] = "#"; });
+    // الطابق الأول: الأبواب كلها محددة باليد حسب رسمة ستيفن
+    if (tp.doors && f == 1) for (var yy = 1; yy < Hh - 1; yy++) for (var xx = 1; xx < W - 1; xx++) if (F.m[yy][xx] == "d") F.m[yy][xx] = "#";
+    if (tp.doors) tp.doors[f].forEach(function (d) { F.m[d[1]][d[0]] = "d"; });
+    (tp.open ? (f ? [tp.open[0]] : tp.open) : []).forEach(function (z) {
+      var cr = -1; F.leaves.forEach(function (q, li) { if (q.t == "corridor" && cr < 0) cr = li; });
+      for (var y = z[1]; y < z[1] + z[3]; y++) for (var x = z[0]; x < z[0] + z[2]; x++) { F.m[y][x] = "."; F.ri[y * W + x] = cr; }
+    });
     if (f == 0) {
       for (var i = 0; i < tp.dw; i++) F.m[Hh - 1][tp.dx + i] = "D";
       (tp.ext || []).forEach(function (p) { F.m[p[1]][p[0]] = "D"; });
@@ -1237,6 +1251,16 @@ function genBuilding(b) {
     var m = [], ri = new Int16Array(W * Hh).fill(-1), r, c;
     for (r = 0; r < Hh; r++) { m.push([]); for (c = 0; c < W; c++) { var edge = r == 0 || c == 0 || r == Hh - 1 || c == W - 1; m[r].push(edge ? "#" : "."); if (!edge) ri[r * W + c] = 0; } }
     var RF = { m: m, ri: ri, leaves: [{ x: 1, y: 1, w: W - 2, h: Hh - 2, t: "roof", k: "" }] };
+    // غرفة الدرج على السطح: غرفة حقيقية بجدران وباب فوق الدرج نفسه (tp.hut = [x, y, عرض, عمق, باب x, باب y])
+    if (tp.hut) {
+      var T = tp.hut;
+      for (r = T[1] - 1; r <= T[1] + T[3]; r++) for (c = T[0] - 1; c <= T[0] + T[2]; c++) {
+        var inside = r >= T[1] && r < T[1] + T[3] && c >= T[0] && c < T[0] + T[2];
+        m[r][c] = inside ? "." : "#"; ri[r * W + c] = inside ? 1 : -1;
+      }
+      m[T[5]][T[4]] = "d";
+      RF.leaves.push({ x: T[0], y: T[1], w: T[2], h: T[3], t: "stairs", k: "roofstairs" });
+    }
     if (stairsLeaf) markStairs({ m: m, leaves: [stairsLeaf] });
     floors.push(RF); b.roofAccess = 1;
   }
@@ -2552,6 +2576,7 @@ function exRoofHosp(B, E, X, Y, w, h) {
 function exRoofTerrace(B, E, b, X, Y, w, h) {
   var q = exRoofFlat(B, E, X, Y, w, h, 1), m = b.maps[b.fl - 1], x0 = 1e9, x1 = -1, y0 = 1e9, y1 = -1, r, c, k = h / (b.h * EP);
   for (r = 0; r < b.h; r++) for (c = 0; c < b.w; c++) if (m[r].charAt(c) == "S") { x0 = Math.min(x0, c); x1 = Math.max(x1, c); y0 = Math.min(y0, r); y1 = Math.max(y1, r); }
+  (b.lv[b.fl - 1] || []).forEach(function (l) { if (l.k == "roofstairs") { x0 = l.x; x1 = l.x + l.w - 1; y0 = l.y; y1 = l.y + l.h - 1; } }); // المبنى الخارجي للدرج بقدر غرفته
   if (x1 < 0) { x0 = Math.floor(b.w / 2) - 1; x1 = x0 + 1; y0 = Math.floor(b.h / 2) - 2; y1 = y0 + 3; }
   var bx = x0 * EP - 6, bw = (x1 - x0 + 1) * EP + 12, by = Math.round(y0 * EP * k) - 6, bd = Math.round((y1 - y0 + 1) * EP * k) - 14, bh = 26;
   // غرفة الدرج: جدران طوب (مسودة مثل المبنى) وسقف خرساني وباب حديد يطل على السطح
@@ -3089,7 +3114,14 @@ function bakeFloor(b, f) {
     var fn = (INTR.floor && INTR.floor[ty]) || null, fp = roomPat(leafK(fc, frw), "floor");
     if (!fp && fn) { if (!(ty in floorP)) floorP[ty] = mkPat(g, fn); fp = floorP[ty]; }
     fp = fp || defP;
-    if (fp && ty != "garden") { g.fillStyle = fp; g.fillRect(x, y, AP, AP); }
+    // المسبح: ماء أزرق بحارات سباحة، وحوله رصيف عرضه خانة
+    var wet = ty == "pool" && [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]].every(function (q) { return inn(c + q[0], r + q[1]) && ch(c + q[0], r + q[1]) == "." && leafT(c + q[0], r + q[1]) == "pool"; });
+    if (wet) {
+      rr(g, x, y, AP, AP, (c + r) % 2 ? "#3fa9d6" : "#45b1de");
+      rr(g, x, y + 1, AP, 1, "#7fd0ee");
+      if (r % 2 == 0) rr(g, x, y + AP - 2, AP, 1, c % 2 ? "#e84a4a" : "#f4f1e8");
+    }
+    else if (fp && ty != "garden" && ty != "pool") { g.fillStyle = fp; g.fillRect(x, y, AP, AP); }
     else {
       rr(g, x, y, AP, AP, (c + r) % 2 ? pal[1] : pal[2]);
       rr(g, x, y + AP - 1, AP, 1, shade(pal[1], -0.1));

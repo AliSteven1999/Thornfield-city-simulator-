@@ -1528,6 +1528,15 @@ function drawDoor1(d) {
     else doorLeaf(P0, P1, U1, th, sty, col, TH, d);
   }
 }
+var DOOR_EDGE = { room: "#5a3418", bath: "#c8c4ba", kitchen: "#8a5a30", antique: "#3a2414", glass: "#8a949e", hosp: "#c8ccc8", school: "#2a5a66" };
+// سطح الجدار فوق باب عمودي: قطعة الجدار نفسها، وعليها خط بلون الباب يدل على مكانه (يختفي حين ينفتح، فالضلفة نفسها تظهر بجانبه)
+function doorCapV(b, wim, k, q) {
+  var x = b.x + q.c0 * CS, y0 = b.y + q.r * CS - WALLH * AR, n = q.r1 - q.r + 1, i, d = q.d, sty = doorStyle(d), S = AP * k;
+  for (i = 0; i < n; i++) ctx.drawImage(wim, q.c0 * S, q.src * S, S, S, x, y0 + i * CS, CS, CS);
+  if (q.end) { ctx.fillStyle = shade(INTR.cap || shade(b.st.wc, 0.1), -0.2); ctx.fillRect(x, y0 + n * CS, CS, (WALLH - DOORH) * AR); }
+  ctx.fillStyle = "rgba(40,24,12,0.35)"; ctx.fillRect(x, y0, CS, 0.5); ctx.fillRect(x, y0 + n * CS - 0.5, CS, 0.5);
+  if (d.a < 0.98) { var ga = ctx.globalAlpha, c = sty == "main" ? shade(b.st.dc || "#2f7a45", -0.1) : DOOR_EDGE[sty] || "#5a3418"; ctx.globalAlpha = ga * (1 - d.a); ctx.fillStyle = "rgba(30,18,8,0.55)"; ctx.fillRect(x + 3.25, y0 + 0.5, 3.5, n * CS - 1); ctx.fillStyle = shade(c, 0.18); ctx.fillRect(x + 3.75, y0 + 1, 2.5, n * CS - 2); ctx.fillStyle = shade(c, 0.4); ctx.fillRect(x + 3.75, y0 + 1, 0.5, n * CS - 2); ctx.globalAlpha = ga; }
+}
 function doorLeaf(H, F, U1, th, sty, col, TH, d, flip) {
   var L = Math.hypot(F[0] - H[0], F[1] - H[1]), u0 = [(F[0] - H[0]) / L, (F[1] - H[1]) / L];
   var u = [u0[0] * Math.cos(th) + U1[0] * Math.sin(th), u0[1] * Math.cos(th) + U1[1] * Math.sin(th)];
@@ -3108,11 +3117,11 @@ function bakeFloor(b, f) {
     return shade(base, (((li * 37) % 5) - 2) * 0.035);
   }
   function quadC(dx, dy) { // لون ربع الجدار الفاصل حسب الغرفة اللي جهته
-    if (inn(c + dx, r + dy)) return innerAt(c + dx, r + dy);
-    if (dx && inn(c + dx, r)) return innerAt(c + dx, r);
-    if (dy && inn(c, r + dy)) return innerAt(c, r + dy);
-    if (inn(c - dx, r + dy) && dy) return innerAt(c - dx, r + dy);
-    if (inn(c + dx, r - dy) && dx) return innerAt(c + dx, r - dy);
+    if (inC(c + dx, r + dy)) return innerAt(c + dx, r + dy);
+    if (dx && inC(c + dx, r)) return innerAt(c + dx, r);
+    if (dy && inC(c, r + dy)) return innerAt(c, r + dy);
+    if (inC(c - dx, r + dy) && dy) return innerAt(c - dx, r + dy);
+    if (inC(c + dx, r - dy) && dx) return innerAt(c + dx, r - dy);
     return innerC;
   }
   var innerC = INTR.inner || "#efdcb8", wood = "#7a4a22", rngW = mul(hs(b.id) + 11);
@@ -3124,6 +3133,7 @@ function bakeFloor(b, f) {
   function isFl(x) { return x == "." || x == "d" || x == "D" || x == "S"; }
   function out(c2, r2) { var x = ch(c2, r2); return x == " " || x == "f" || (isFl(x) && leafT(c2, r2) == "garden"); }
   function inn(c2, r2) { var x = ch(c2, r2); return isFl(x) && leafT(c2, r2) != "garden"; }
+  function inC(c2, r2) { var x = ch(c2, r2); return x != "d" && x != "D" && inn(c2, r2); } // غرفة تعطي سطح الجدار لونها (خانة الباب ليست غرفة: الجدار يكمل فوقها)
   // 1) الأرضيات
   var sills = [];
   for (r = 0; r < b.h; r++) for (c = 0; c < b.w; c++) {
@@ -3207,7 +3217,8 @@ function bakeFloor(b, f) {
         else {
           var rwP = inn(c, r + 1) ? roomPat(leafK(c, r + 1), "wall") : null;
           var fcC = innerAt(c, r + 1);
-          if (rwP || wiP) { g.fillStyle = rwP || wiP; g.fillRect(x2, fy, AP, T); } else { rr(g, x2, fy, AP, T, fcC); rr(g, x2, fy, AP, 1, shade(typeof fcC == "string" ? fcC : innerC, 0.08)); }
+          if (!rwP && !wiP && /[dD]/.test(sS)) { rr(g, x2, fy, AP / 2, T, quadC(-1, 1)); rr(g, x2 + AP / 2, fy, AP / 2, T, quadC(1, 1)); } // قائم باب عمودي: كل نصف بلون غرفته
+          else if (rwP || wiP) { g.fillStyle = rwP || wiP; g.fillRect(x2, fy, AP, T); } else { rr(g, x2, fy, AP, T, fcC); rr(g, x2, fy, AP, 1, shade(typeof fcC == "string" ? fcC : innerC, 0.08)); }
           var rcf = inn(c, r + 1) ? RMC[leafK(c, r + 1)] : null; // غرفة لها لون وزرة خاص (الحمام: سيراميك رمادي فاتح بدل البيج)
           rr(g, x2, fy + T - 1, AP, 1, rcf && rcf.skirt ? rcf.skirt : shade(typeof fcC == "string" ? fcC : innerC, -0.2));
         }
@@ -3223,10 +3234,10 @@ function bakeFloor(b, f) {
         if (out(c, r + 1) && !wBelow) rr(g, x2, cy0 + AP - 1, AP, 1, shade(outerC, -0.3));
         if (out(c - 1, r)) rr(g, x2, cy0, 1, AP, shade(outerC, -0.3));
         if (out(c + 1, r)) rr(g, x2 + AP - 1, cy0, 1, AP, shade(outerC, -0.3));
-        if (inn(c, r - 1)) rr(g, x2, cy0, AP, IL, innerAt(c, r - 1));
-        if (inn(c, r + 1)) rr(g, x2, cy0 + AP - IL, AP, IL, innerAt(c, r + 1));
-        if (inn(c - 1, r)) rr(g, x2, cy0, IL, AP, innerAt(c - 1, r));
-        if (inn(c + 1, r)) rr(g, x2 + AP - IL, cy0, IL, AP, innerAt(c + 1, r));
+        if (inC(c, r - 1)) rr(g, x2, cy0, AP, IL, innerAt(c, r - 1));
+        if (inC(c, r + 1)) rr(g, x2, cy0 + AP - IL, AP, IL, innerAt(c, r + 1));
+        if (inC(c - 1, r)) rr(g, x2, cy0, IL, AP, innerAt(c - 1, r));
+        if (inC(c + 1, r)) rr(g, x2 + AP - IL, cy0, IL, AP, innerAt(c + 1, r));
       } else {
         // جدار بين غرفتين = جدارين ملتصقين، كل نص بلون غرفته (بدون خط فاصل)
         var hA = AP / 2;
@@ -3246,9 +3257,22 @@ function bakeFloor(b, f) {
       }
     }
   }
-  b.img[f] = cvs; if (!b.wimg) b.wimg = {}; b.wimg[f] = wcv;
+  b.img[f] = cvs; if (!b.wimg) b.wimg = {}; b.wimg[f] = wcv; (b.capOK || (b.capOK = {}))[f] = 0;
+  // سطح الجدار جنوب باب عمودي: نحفظه، لأن وجه الجدار شمال الباب يُعاد رسمه فوقه في الطبقات المفصلة
+  var CP = []; for (r = 1; r < b.h; r++) for (c = 0; c < b.w; c++) {
+    if (!/[dD]/.test(ch(c, r)) || !isW(ch(c, r - 1))) continue;
+    for (var r5 = r + 1; r5 < b.h && r5 <= r + Math.ceil(T / AP) && isW(ch(c, r5)); r5++) { var cc5 = mk(AP * IR, AP * IR); cc5.getContext("2d").drawImage(wcv, c * AP * IR, r5 * AP * IR, AP * IR, AP * IR, 0, 0, AP * IR, AP * IR); CP.push([c, r5, cc5]); }
+  }
+  (b.capSv || (b.capSv = {}))[f] = CP;
 }
-function getWalls(b, f) { if (!b.img[f]) bakeFloor(b, f); return b.wimg[f]; }
+function getWalls(b, f) {
+  if (!b.img[f]) bakeFloor(b, f);
+  if (b.capSv && b.capSv[f] && !b.capOK[f]) { // بعد اكتمال كل الطبقات
+    b.capOK[f] = 1; var w = b.wimg[f], g = w.getContext("2d"), S = w.width / b.w; g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false;
+    b.capSv[f].forEach(function (q) { g.drawImage(q[2], q[0] * S, q[1] * S, S, S); }); g.restore(); b.capSv[f] = null;
+  }
+  return b.wimg[f];
+}
 // قطع الجدران: كل جدار لحاله (الأفقي قطعة، والعمودي عمود كامل) عشان يختفي الجدار المعيّن بس
 function wallPieces(b, f) {
   if (!b.wpc) b.wpc = {}; if (b.wpc[f]) return b.wpc[f];
@@ -3270,13 +3294,38 @@ function wallPieces(b, f) {
   if (DOORH < WALLH) {
     var gAt = {}; P.forEach(function (q) { for (var c5 = q.c0; c5 <= q.c1; c5++) gAt[c5 + ":" + q.r] = q.g; });
     DOORS.forEach(function (d) {
-      if (d.b !== b || d.f != f || d.o != "h" || (d.main && exFront(b, d.c, d.r))) return;
+      if (d.b !== b || d.f != f || (d.o == "h" && d.main && exFront(b, d.c, d.r))) return;
+      if (d.o == "v") { // باب في جدار عمودي: الجدار يكمل فوقه أيضًا، فلا يُرى من فوق إلا سطحه
+        var sV = capSrcV(b, f, d); if (sV < 0) return;
+        P.push({ r: d.r, r1: d.r + d.n - 1, c0: d.c, c1: d.c, g: gid++, D: 1, L: 1, V: 1, d: d, src: sV, end: !isW2(d.r + d.n, d.c), nb: [gAt[d.c + ":" + (d.r - 1)], gAt[d.c + ":" + (d.r + d.n)]] });
+        return;
+      }
       var sL = lintSrc(b, f, d);
       if (sL < 0) return;
       P.push({ r: d.r, c0: d.c, c1: d.c + d.n - 1, g: gid++, D: 1, L: 1, src: sL, nb: [gAt[(d.c - 1) + ":" + d.r], gAt[(d.c + d.n) + ":" + d.r]] });
     });
   }
   P.ng = gid; b.wpc[f] = P; return P;
+}
+// ستيفن داخل فتحة باب عمودي (تحت الجدار الذي فوقها)؟
+function capUnder(b, q) { return !!player && Math.abs(player.x - b.x - (q.c0 + 0.5) * CS) < CS / 2 + 2 && player.y > b.y + q.r * CS - 1 && player.y < b.y + (q.r1 + 1) * CS + 1; }
+// صف الجدار الذي يُنسخ منه السطح فوق باب عمودي: الأقرب في العمود نفسه بلا جدار على جانبيه، والأفضل ما جانباه غرفتا الباب
+function capSrcV(b, f, d) {
+  var rows = b.maps[f], k, r, i, alt = -1, any = -1;
+  function w(c, r2) { var x = r2 < 0 || r2 >= b.h || c < 0 || c >= b.w ? " " : rows[r2].charAt(c); return x == "#" || x == "w"; }
+  function rm(c, r2) { return c < 0 || c >= b.w ? -1 : b.ri[f][r2 * b.w + c]; }
+  for (k = 1; k < b.h; k++) for (i = 0; i < 2; i++) {
+    r = i ? d.r + d.n - 1 + k : d.r - k; if (!w(d.c, r)) continue; if (any < 0) any = r;
+    if (w(d.c - 1, r) || w(d.c + 1, r)) continue; if (alt < 0) alt = r;
+    if (rm(d.c - 1, r) == rm(d.c - 1, d.r) && rm(d.c + 1, r) == rm(d.c + 1, d.r)) return r;
+  }
+  return alt >= 0 ? alt : any;
+}
+// العمود الذي يُنسخ منه سطح الجدار الجنوبي فوق الباب الرئيسي
+function capSrcH(b, f, c, r) {
+  var row = b.maps[f][r], k, i, x;
+  for (k = 0; k < b.w; k++) for (i = 0; i < 2; i++) { x = i ? c + k : c - k; if (x >= 0 && x < b.w && (row.charAt(x) == "#" || row.charAt(x) == "w") && exFront(b, x, r) && (r < 1 || !/[#w]/.test(b.maps[f][r - 1].charAt(x)))) return x; }
+  return c;
 }
 // خانة الجدار التي تُنسخ منها عتبة الباب: أقرب خانة في الصف نفسه يظهر وجهها (لا نافذة، ولا جدار تحتها)
 function lintSrc(b, f, d) {
@@ -7548,12 +7597,12 @@ function draw() {
     var f = shownFloor(b, m), P = wallPieces(b, f), beh = [], i, pyF = player ? (player.seat ? player.seat.pr.by : player.y) : 0;
     for (i = 0; i < P.length; i++) {
       var q = P[i], wx0 = b.x + q.c0 * CS, wy0 = b.y + q.r * CS - WALLH * AR, dy = b.y + (q.r + 1) * CS - 0.05;
-      if (pyF < b.y + (q.D ? q.r + 1 : q.r) * CS + 0.5 && seeBehind(wx0 + 1, wy0, (q.c1 - q.c0 + 1) * CS - 2, (AP + WALLH) * AR, dy)) beh[q.g] = 1; // بس لو رجوله ورا الجدار فعلًا
+      if (!q.V && pyF < b.y + (q.D ? q.r + 1 : q.r) * CS + 0.5 && seeBehind(wx0 + 1, wy0, (q.c1 - q.c0 + 1) * CS - 2, (AP + WALLH) * AR, dy)) beh[q.g] = 1; // بس لو رجوله ورا الجدار فعلًا
     }
-    P.forEach(function (q) { if (q.L && q.nb.some(function (g9) { return g9 != null && beh[g9]; })) beh[q.g] = 1; }); // العتبة تختفي مع جدارها
+    P.forEach(function (q) { if (q.V && capUnder(b, q) || q.L && q.nb.some(function (g9) { return g9 != null && beh[g9]; })) beh[q.g] = 1; }); // العتبة تختفي مع جدارها
     var al = [];
     for (i = 0; i < P.ng; i++) al[i] = seeA("w" + b.id + ":" + f + ":" + i, !!beh[i], WALL_SEE_W);
-    for (i = 0; i < P.length; i++) { var q2 = P[i]; dl.push({ y: b.y + (q2.r + 1) * CS - (q2.D ? 0.03 : 0.05), wr: [b, f, q2.r, q2.c0, q2.c1, al[q2.g], q2.D && !q2.L ? 1 : 0, q2.L ? q2 : null] }); }
+    for (i = 0; i < P.length; i++) { var q2 = P[i]; dl.push({ y: b.y + ((q2.r1 || q2.r) + 1) * CS - (q2.D ? 0.03 : 0.05), wr: [b, f, q2.r, q2.c0, q2.c1, al[q2.g], q2.D && !q2.L ? 1 : 0, q2.L ? q2 : null] }); }
    doorsDL(b, f, dl);
   });
   // السطح: باب غرفة الدرج يُرسم حيًا فوق المبنى، وإذا كان ستيفن داخلها تنفتح الغرفة وحدها
@@ -7570,12 +7619,13 @@ function draw() {
     roofDoors(b).forEach(function (d) { dl.push({ y: roofY(b, b.y + (d.r + d.n) * CS - 0.04), dr: d }); });
     var P = wallPieces(b, f).filter(function (q) { return q.r >= H[1] && q.r < H[1] + H[3] && q.c0 < H[0] + H[2]; }), beh = {};
     P.forEach(function (q) { // الجدار ظاهر دائمًا، ويختفي فقط لو ستيفن خلفه فعلًا (قاعدة باقي الغرف نفسها)
-      if (player.y < b.y + q.r * CS + 0.5 && seeBehind(b.x + q.c0 * CS + 1, b.y + q.r * CS - WALLH * AR, (q.c1 - q.c0 + 1) * CS - 2, (AP + WALLH) * AR, b.y + (q.r + 1) * CS - 0.05)) beh[q.g] = 1;
+      if (!q.V && player.y < b.y + q.r * CS + 0.5 && seeBehind(b.x + q.c0 * CS + 1, b.y + q.r * CS - WALLH * AR, (q.c1 - q.c0 + 1) * CS - 2, (AP + WALLH) * AR, b.y + (q.r + 1) * CS - 0.05)) beh[q.g] = 1;
     });
+    P.forEach(function (q) { if (q.V && capUnder(b, q) || q.L && q.nb.some(function (g9) { return g9 != null && beh[g9]; })) beh[q.g] = 1; });
     var al = {};
     P.forEach(function (q) {
       if (al[q.g] == null) al[q.g] = seeA("hut" + b.id + ":" + q.g, !!beh[q.g], WALL_SEE_W);
-      dl.push({ y: roofY(b, b.y + (q.r + 1) * CS - 0.05), wr: [b, f, q.r, q.c0, q.c1, al[q.g]], hutS: q.r == H[1] + H[3] - 1 });
+      dl.push({ y: roofY(b, b.y + ((q.r1 || q.r) + 1) * CS - (q.L ? 0.03 : 0.05)), wr: [b, f, q.r, q.c0, q.c1, al[q.g], 0, q.L ? q : null], hutS: q.r == H[1] + H[3] - 1 });
     });
   });
   if (OD) dl.forEach(function (d) { // الخارجي ينزل، وما خلف البيت منه يُرسم قبل الدور
@@ -7597,6 +7647,7 @@ function draw() {
       var q = d.wr, wb = q[0], wim = getWalls(wb, q[1]), IRr = wim.width / (wb.w * AP), nC = q[4] - q[3] + 1;
       if (q[5] < 0.005) return;
       ctx.globalAlpha = q[5];
+      if (q[7] && q[7].V) { doorCapV(wb, wim, IRr, q[7]); ctx.globalAlpha = 1; return; }
       if (q[7]) { // عتبة الباب
         var ql = q[7], lh = (AP + WALLH - DOORH) * IRr, lc;
         for (lc = ql.c0; lc <= ql.c1; lc++) ctx.drawImage(wim, ql.src * AP * IRr, ql.r * AP * IRr, AP * IRr, lh, wb.x + lc * CS, wb.y + ql.r * CS - WALLH * AR, CS, (AP + WALLH - DOORH) * AR);
@@ -7608,7 +7659,13 @@ function draw() {
       while (c <= q[4]) {
         var c9 = c, fc = fr && exFront(wb, c, q[2]);
         while (c < q[4] && (fr && exFront(wb, c + 1, q[2])) == fc) c++;
-        if (fc) exStorey(wb, q[2], c9, c, q[1], yb);
+        if (fc) {
+          exStorey(wb, q[2], c9, c, q[1], yb);
+          for (var c8 = c9; c8 <= c; c8++) { // سطح الجدار الجنوبي فوق الواجهة: السماكة نفسها التي لبقية الجدران
+            var c7 = /[#w]/.test(wb.maps[q[1]][q[2]].charAt(c8)) ? c8 : capSrcH(wb, q[1], c8, q[2]);
+            ctx.drawImage(wim, c7 * AP * IRr, q[2] * AP * IRr, AP * IRr, AP * IRr, wb.x + c8 * CS, wb.y + q[2] * CS - WALLH * AR, CS, CS);
+          }
+        }
         else ctx.drawImage(wim, c9 * AP * IRr, q[2] * AP * IRr, (c - c9 + 1) * AP * IRr, (AP + WALLH) * IRr, wb.x + c9 * CS, wb.y + q[2] * CS - WALLH * AR, (c - c9 + 1) * CS, (AP + WALLH) * AR);
         c++;
       }

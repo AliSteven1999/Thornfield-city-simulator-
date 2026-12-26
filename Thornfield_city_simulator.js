@@ -679,8 +679,8 @@ var TP = {
     VV(6, HH(9, "storage", "stairs"), "shop"),
     VV(6, HH(9, "bath", "stairs"), HH(8, VV(6, "bed:dez", "bed:leia"), VV(6, "kitchen", "living"))) ] },
   // ثانوية الصفصاف حسب رسمة ستيفن: العرض 12|5|7|8، والعمق 10|ممر 5|7، والمدخل من تحت
-  hs: { W: 34, H: 24, dx: 14, dw: 2, roofAccess: 1, hut: [1, 11, 4, 5, 5, 13], roofRows: 18,
-    open: [[4, 11, 1, 5], [13, 16, 4, 1]], shut: [[1, 10, 11, 1], [12, 1, 1, 9], [19, 10, 6, 1], [26, 10, 7, 1], [25, 16, 8, 1], [18, 16, 6, 1]], moved: [[12, 19]], doors: [[[12, 2], [21, 10], [26, 10], [26, 16], [12, 17]], [[5, 10], [12, 10], [20, 10], [25, 10], [5, 16], [9, 16], [15, 16], [22, 16], [26, 13]]], f: [
+  hs: { W: 34, H: 24, dx: 14, dw: 2, roofAccess: 1, hut: [1, 11, 7, 5, 8, 13], roofRows: 18,
+    open: [[4, 11, 1, 5], [13, 16, 4, 1]], shut: [[1, 10, 11, 1], [12, 1, 1, 9], [19, 10, 6, 1], [26, 10, 7, 1], [25, 16, 8, 1], [18, 16, 6, 1]], moved: [[12, 19]], doors: [[[12, 2], [21, 10], [26, 10], [26, 16], [12, 17]], [[7, 10], [12, 10], [20, 10], [25, 10], [5, 16], [9, 16], [15, 16], [22, 16], [26, 13]]], f: [
 HH(9, VV(11, "pool", VV(5, "changing", VV(6, "library", "hall:cafeteria"))), HH(5, VV(3, "stairs", VV(22, "corridor", "clinic:nurse")), VV(5, "bath:boys", VV(5, "bath:girls", VV(4, "corridor", VV(6, "reception:secretary", "office:principal")))))),
     HH(9, VV(7, "class:g11", VV(7, "class:g8", VV(7, "class:g12", "class:g10"))), VV(25, HH(5, VV(3, "stairs", "corridor"), VV(5, "lab", VV(5, "class:art", VV(6, "class:g7", "class:g9")))), "hall:gym")) ] },
   nei: { W: 22, H: 14, dx: 14, dw: 2, f: [HH(4, VV(8, "bed:pearl", VV(5, "bath", "storage")), VV(6, "kitchen", "hall"))] },
@@ -3990,6 +3990,7 @@ var NIGHT_LIGHTS = [];
 // أثاث الغرف (يعبّيها ThornfieldBehavior): رسم بقائمة العمق + أضواء داخلية (لمبة السقف/المكتب)
 var FU_DL = null, FU_DRAW = null, INDOOR_LIGHTS = null;
 var EXDOOR_IN = null; // ما يظهر خلف باب المبنى المفتوح من الشارع (يعبّيها ThornfieldBehavior)
+var NAME_DY = null; // كم يرتفع الاسم مع صاحبه على درج مرسوم (يعبّيها ThornfieldBehavior)
 var STAIR_PAINT = null, STAIR_OWN = null; // رسم درج مفصّل لمبنى معيّن (يعبّيها ThornfieldBehavior)
 var WALL_SEE = 0.35, WALL_SEE_W = 0.05; // الجدار نفسه يختفي 95%؛ لو ستيفن ورا جدار/أثاث/بيت: يصير شفاف 65% (وإلا يغطي اللي وراه بالكامل)
 var SEE_F = {}, SEE_T = 0;
@@ -7713,7 +7714,7 @@ function draw() {
   outCam(function () { dryClip(vb, vx0, vy0, vx1, vy1, function () { drawAtmos(s, vb, vx0, vy0, vx1, vy1); }); });
   if (zoom >= 7 && (typeof SET == "undefined" || SET.names !== false)) ve.forEach(function (e) {
     if (e.fuBed || (e !== player && !fovSee(e.x, e.y - 2, 1))) return; // اللي نايم بالسرير ما نغطيه باسمه، ولا اسم لمن لا يُرى
-    var ty = e.y + outDY(e) - (e.act == "lie" || e.act == "bed" ? 6 : (e.act == "sitf" ? 9 : 12)) * (e.hk || 1);
+    var ty = e.y + outDY(e) + (NAME_DY ? NAME_DY(e) : 0) - (e.act == "lie" || e.act == "bed" ? 6 : (e.act == "sitf" ? 9 : 12)) * (e.hk || 1);
     ctx.font = "5px -apple-system"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineWidth = 1.2; ctx.strokeStyle = "#000"; ctx.strokeText(e.name, e.x, ty); ctx.fillStyle = "#fff"; ctx.fillText(e.name, e.x, ty);
   });
   outCam(function () { dryClip(vb, vx0, vy0, vx1, vy1, function () { drawWeather(s, vb, vx0, vy0, vx1, vy1); }); });

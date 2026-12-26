@@ -12591,7 +12591,7 @@ function stHeadMin(lx) {
 }
 chDraw = (function (prev) {
   return function (e) {
-    var off = e === player || bAt(e.x, e.y) !== BID.g2 && !hssOn(e) ? stOff(e) : 0; if (!off) return prev(e); // ولبيت روزاليند (wrOff) ودرج الثانوية (hssOff) غلافاهما
+    var off = e === player || bAt(e.x, e.y) !== BID.g2 && !(hssAt(e) != "F") ? stOff(e) : 0; if (!off) return prev(e); // ولبيت روزاليند (wrOff) ودرج الثانوية (hssOff) غلافاهما
     ctx.save(); ctx.translate(0, off); prev(e); ctx.restore();
   };
 })(chDraw);
@@ -48539,163 +48539,192 @@ bhWalkIn = (function (prev) { return function (b, f0, x0, y0, f1, x1, y1, pts) {
   return bhInLeg(b, f1, WR_FOOT.x, WR_FOOT.y, x1, y1, pts);
 }; })(bhWalkIn);
 // ======================================================================
-// ---------- v163: درج الثانوية: قلبتان متوازيتان تصعدان نحو الشمال (@@HSST) ----------
-//   القلبة الغربية صاعدة (يظهر قائم كل درجة)، والشرقية نازلة داخل حفرة تغمق بالعمق، والبسطة شمالًا.
-//   بلاط الدرج هو بلاط الممرات نفسه بالمقياس والمحاذاة.
-//   ستيفن يمشي بنفسه: يصعد الغربية، ويعبر البسطة شرقًا فينتقل طابقًا أعلى، ثم يخرج من الشرقية. والنزول بالعكس.
-//   الإحداثيات بوحدات العالم داخل المبنى: البسطة y من 110 إلى 122، والقلبتان من 122 إلى 150.
+// ---------- v166: درج الثانوية: قلبتان ممتدتان شرقًا وغربًا (@@HSST) ----------
+//   القلبة الخلفية (A) تبدأ شرقًا وتصعد غربًا إلى البسطة، والأمامية (B) تكمل من البسطة شرقًا إلى الطابق الأعلى، فوق الرأس.
+//   ومن الطابق الأعلى تُرى B نفسها حفرة تنزل غربًا وتظلم بالعمق. الصعود يفتح لونًا، والنزول يغمق.
+//   لا تتجاوز القلبتان y = 131: ما بعده يغطيه الجدار الجنوبي.
+//   ستيفن يمشي بنفسه، ويتبدل الطابق في منتصف B (x = sw). ومن يمر تحت B تشف له (HSS_UND).
 // ======================================================================
-var HSS = { x0: 10, x1: 43, n0: 110, n1: 122, s0: 150, mid: 26, rise: WALLH * AR / 2, K: 8, ox: 10, oy: 80, w: 40, h: 80 }, HSS_ART = {}, HSS_LAST = null;
+var HSS = { x0: 10, xl: 22, x1: 62, sw: 42, a0: 110, a1: 119.5, b0: 121.5, b1: 131, n: 10, st: 4, rise: WALLH * AR / 2, K: 8, ox: 8, oy: 68, w: 74, h: 94 }, HSS_ART = {}, HSS_F = null;
 (function () { // لا خانات S قديمة: الدرج يرسم نفسه، وزر الصعود لا يظهر
   var b = BID.hs; if (!b) return;
   b.maps = b.maps.map(function (m) { return m.map(function (row) { return row.replace(/S/g, "."); }); });
   b.img = []; b.wimg = {};
 })();
-function hssZ(y) { if (y < HSS.n1) return HSS.rise; return Math.max(0, Math.min(8, Math.ceil((HSS.s0 - y) / 3.5))) * HSS.rise / 8; }
-function hssOn(e) { var b = BID.hs; if (!b || bAt(e.x, e.y) !== b) return false; var lx = e.x - b.x, ly = e.y - b.y; return lx >= HSS.x0 && lx < HSS.x1 && ly >= HSS.n0 && ly < HSS.s0; }
+function hssK(v) { return Math.max(0, Math.min(HSS.n, v)); }
+function hssZA(x) { return hssK(Math.ceil((HSS.x1 - x) / HSS.st)) * HSS.rise / HSS.n; }                 // ارتفاع A عند x
+function hssZB(x) { return HSS.rise + hssK(Math.floor((x - HSS.xl) / HSS.st) + 1) * HSS.rise / HSS.n; } // ارتفاع B عند x
+// أين تقع النقطة؟ A وB القلبتان، L البسطة، H القلبة النازلة كما تُرى من فوق، X ممنوع، F أرض عادية
+function hssZone(f, x, y) {
+  if (x < HSS.x0 || x >= HSS.x1 || y < HSS.a0 - 2 || y >= 133) return "F";
+  if (f == 0 && x >= 43.5 && y >= 122) return "F"; // تحت B: مفتوح حيث يتسع للرأس
+  if (x < 13 || y < 112.5 || y > 129) return "X";
+  var back = y < 118, front = y >= 123.5;
+  if (x < HSS.xl) return f == 2 ? "X" : "L";
+  if (back) return f == 2 ? "X" : "A";
+  if (front) return x < HSS.sw ? (f == 2 ? "X" : "B") : f > 0 ? "H" : "X";
+  return "X";
+}
+function hssAt(e) { var b = BID.hs; return b && bAt(e.x, e.y) === b ? hssZone(e.floor || 0, e.x - b.x, e.y - b.y) : "F"; }
 function hssOff(e) {
-  if (!hssOn(e)) return 0;
-  var b = BID.hs, lx = e.x - b.x, ly = e.y - b.y, z = hssZ(ly), west = lx < HSS.mid;
-  if (e === player && HSS_LAST && ly < HSS.n1) west = HSS_LAST < 0;
-  return west ? -z : ((e.floor || 0) > 0 ? z : 0);
+  var z = hssAt(e), lx = z != "F" && e.x - BID.hs.x;
+  return z == "A" ? -hssZA(lx) : z == "L" ? -HSS.rise : z == "B" ? -hssZB(lx) : z == "H" ? 2 * HSS.rise - hssZB(lx) : 0;
+}
+function hssUnder() { // ستيفن تحت القلبة المعلّقة أو خلفها؟
+  var b = BID.hs, p = player; if (!b || !p || bAt(p.x, p.y) !== b) return false;
+  var x = p.x - b.x, y = p.y - b.y, z = hssZone(p.floor || 0, x, y);
+  return z == "A" || z == "H" || (z == "F" && x > HSS.xl && x < HSS.x1 + 5 && y < HSS.b1 && y >= HSS.a0);
 }
 // ---------- الرسم ----------
 function hssArt(f, part) {
   var key = f + part; if (HSS_ART[key]) return HSS_ART[key];
   hsMats();
-  var K = HSS.K, c = mk(HSS.w * K, HSS.h * K), g = c.getContext("2d"), i, z, y, p;
-  function X(x) { return Math.round((x - HSS.ox) * K); }
+  var K = HSS.K, c = mk(HSS.w * K, HSS.h * K), g = c.getContext("2d"), i, x, z, d, S = HSS.st, H = HSS.rise, u = H / HSS.n, xl = HSS.xl, x1 = HSS.x1, a0 = HSS.a0, a1 = HSS.a1, b0 = HSS.b0, b1 = HSS.b1, LD = a1 - a0;
+  function X(v) { return Math.round((v - HSS.ox) * K); }
   function Y(v) { return Math.round((v - HSS.oy) * K); }
-  function R(x, v, w, h, col) { fR(g, X(x), Y(v), Math.max(1, Math.round(w * K)), Math.max(1, Math.round(h * K)), col); }
+  function R(x2, y2, w, h, col) { if (h <= 0 || w <= 0) return; var p = X(x2), q = Y(y2); fR(g, p, q, Math.max(1, X(x2 + w) - p), Math.max(1, Y(y2 + h) - q), col); }
   // بلاط الممر نفسه: نفس الصورة ونفس موضع فواصلها على لوحة الأرضية
   var pat = g.createPattern(TX_MAT[INTR.rooms["hs/corridor"].floor], "repeat");
   try { pat.setTransform(new DOMMatrix([1, 0, 0, 1, -HSS.ox * K, -(HSS.oy * K + WALLH * 16)])); } catch (e) {}
-  function floor(x, v, w, h) { g.fillStyle = pat; g.fillRect(X(x), Y(v), Math.round(w * K), Math.round(h * K)); }
-  function wall(x, v, w, h, dark) { // طلاء المدرسة الزيتي
-    R(x, v, w, h, hdS("#3f6a52", -dark));
-    for (var a = x; a < x + w; a += 0.5) R(a, v, 0.15, h, txH(a * 8 | 0, v * 8 | 0, 77) < 0.3 ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.04)");
-    R(x, v, w, 0.5, hdS("#96683f", -dark)); R(x, v + h - 0.8, w, 0.8, "#1c1d22");
+  function floor(x2, y2, w, h) { var p = X(x2), q = Y(y2); g.fillStyle = pat; g.fillRect(p, q, X(x2 + w) - p, Y(y2 + h) - q); }
+  function oil(x2, y2, h, dark) { // عمود طلاء زيتي بعرض 0.25
+    var t = txH(x2 * 8 | 0, 5, 77); R(x2, y2, 0.25, h, hdS("#3f6a52", (t - 0.5) * 0.07 - dark));
   }
-  function railNS(x, ya, yb, za, zb) { // درابزين يمتد من الأمام إلى الخلف (za, zb = ارتفاع الأرض عند طرفيه)
-    var n = 6, k, H = 6.5;
-    for (k = 0; k <= n; k++) { var t = k / n, fy = ya + (yb - ya) * t - (za + (zb - za) * t); R(x - 0.3, fy - H, 0.6, H, "#454a50"); R(x - 0.3, fy - H, 0.2, H, "#9aa1a8"); R(x - 0.6, fy - 0.4, 1.2, 0.6, "#2b2d32"); }
-    var y0 = ya - za - H, y1 = yb - zb - H, lo = Math.min(y0, y1), len = Math.abs(y1 - y0);
-    R(x - 0.7, lo - 0.3, 1.4, len + 0.6, "#8d949b"); R(x - 0.7, lo - 0.3, 0.45, len + 0.6, "#d5dade"); R(x + 0.3, lo - 0.3, 0.4, len + 0.6, "#53585e");
-    R(x - 0.9, Math.max(y0, y1) - 0.3, 1.8, 1.4, "#c9cfd5");
+  // درجة: نائمة مستوية بلون واحد، وقائم الدرجة الأعلى شريط داكن عند طرفها العالي، وحافة مضيئة عند طرفها النازل. hi = -1 تصعد غربًا، 1 شرقًا
+  function tread(x2, y2, h, hi, tone) {
+    floor(x2, y2, S, h); R(x2, y2, S, h, tone >= 0 ? "rgba(255,250,232," + tone.toFixed(3) + ")" : "rgba(10,10,18," + (-tone).toFixed(3) + ")");
+    var k = tone < 0 ? Math.max(0, 1 + tone) : 1;
+    R(hi < 0 ? x2 : x2 + S - 1, y2, 1, h, hdS("#57524a", -(1 - k) * 0.85)); // قائم الدرجة التالية
+    R(hi < 0 ? x2 + 1 : x2 + S - 1.5, y2, 0.5, h, "rgba(12,12,20,0.2)");
+    R(hi < 0 ? x2 + S - 0.5 : x2, y2, 0.5, h, hdS("#fbf7ea", -(1 - k) * 0.85));
+    R(x2, y2 + h - 0.25, S, 0.25, "rgba(0,0,0,0.18)");
   }
-  var up = f < 2, down = f > 0, s0 = HSS.s0, n0 = HSS.n0, n1 = HSS.n1, H = HSS.rise;
+  function pipe(x2, y2, h, w) { R(x2 - w / 2, y2, w, h, "#7e868e"); R(x2 - w / 2, y2, w / 3, h, "#d3d9de"); R(x2 + w / 2 - 0.125, y2, 0.125, h, "#474c52"); }
+  // درابزين على طول x: (xa, ya) إلى (xb, yb) = موضع القدم على الشاشة عند الطرفين
+  function rail(xa, ya, xb, yb, gap) { // gap: المسافة بين القضبان (0 بلا قضبان)
+    var RH = 7, L = xb - xa, q, yy; function at(v) { return ya + (yb - ya) * (v - xa) / L; }
+    for (q = xa + 1; gap !== 0 && q < xb - 0.3; q += gap || 1.5) { yy = at(q); R(q - 0.125, yy - RH + 0.6, 0.25, RH - 1.4, "#878f97"); R(q, yy - RH + 0.6, 0.125, RH - 1.4, "#4c5157"); }
+    for (q = xa; q <= xb + 0.01; q += L / Math.max(1, Math.round(L / 10))) pipe(q, at(q) - RH, RH, 0.75);
+    for (q = xa; q < xb; q += 0.125) { yy = at(q); R(q, yy - 1.1, 0.125, 0.5, "#6d747b"); R(q, yy - 1.1, 0.125, 0.125, "#b9c0c6"); R(q, yy - RH - 0.6, 0.125, 1.125, "#8b939a"); R(q, yy - RH - 0.6, 0.125, 0.375, "#e6eaed"); R(q, yy - RH + 0.4, 0.125, 0.125, "#43484e"); }
+  }
+  function turn(x2, ya, yb) { // لفّة الدرابزين من جهة إلى جهة (تمتد إلى الأمام)
+    pipe(x2, yb - 7, 7, 0.875); R(x2 - 0.625, ya - 7.6, 1.25, yb - ya + 1.125, "#8b939a"); R(x2 - 0.625, ya - 7.6, 0.375, yb - ya + 1.125, "#e6eaed"); R(x2 + 0.5, ya - 7.6, 0.125, yb - ya + 1.125, "#43484e");
+    for (var q = ya + 1.5; q < yb - 0.5; q += 1.5) R(x2 - 0.125, q - 6.4, 0.25, 6, "#6d747b");
+  }
+  function hole(yt, yb, xa, xb) { // جدار البئر البعيد: يظلم كلما نزل
+    for (var v = yt; v < yb; v += 0.5) R(xa, v, xb - xa, 0.5, hdS("#3f6a52", -Math.min(0.9, 0.2 + (v - yt) * 0.055)));
+  }
   if (part == "base") {
-    floor(HSS.x0, n0, f == 2 ? 40 : 34, f == 2 ? 50 : 50);
-    if (up) {
-      // ---- القلبة الصاعدة: نائمة فاتحة ثم قائم داكن، درجةً فوق درجة ----
-      for (i = 7; i >= 0; i--) {
-        z = (i + 1) * H / 8; var y0 = s0 - (i + 1) * 3.5, y1 = s0 - i * 3.5;
-        floor(11, y0 - z, 14, 3.5); R(11, y0 - z, 14, 3.5, "rgba(255,250,235," + (0.05 + i * 0.035).toFixed(3) + ")");
-        floor(11, y1 - z, 14, H / 8); R(11, y1 - z, 14, H / 8, "rgba(22,20,24,0.58)");
-        R(11, y1 - z - 0.75, 14, 0.6, "#1b1c21"); R(11, y1 - z - 0.15, 14, 0.3, "#f1ede0"); // شريط مانع الانزلاق وحافة الدرجة
-        R(11, y1 - z + H / 8 - 0.2, 14, 0.25, "rgba(0,0,0,0.5)");
+    floor(HSS.x0, a0, f == 2 ? 70 : 40, 50);
+    if (f == 0) { // ظل ما تحت القلبة المعلّقة
+      for (x = 40; x < x1; x += 0.5) R(x, a1, 0.5, b1 - a1 + 1, "rgba(12,12,20," + (0.42 - (x - 40) / 22 * 0.26).toFixed(3) + ")");
+    } else {
+      hole(a0, b1, HSS.x0, x1);
+      g.save(); g.beginPath(); g.rect(X(HSS.x0), Y(a0), X(x1) - X(HSS.x0), Y(b1) - Y(a0)); g.clip();
+      for (i = 0; i < 10; i++) { // من الأعمق غربًا إلى حافة الأرضية شرقًا
+        d = (9 - i) * u; x = xl + i * S;
+        for (z = 0; z < d; z += 0.5) R(x, b0 + z, S, 0.5, hdS("#3f6a52", -Math.min(0.9, 0.2 + (b0 - a0 + z) * 0.055)));
+        tread(x, b0 + d, LD, 1, -Math.min(0.9, 0.05 + (9 - i) * 0.11));
       }
-      R(HSS.x0, s0 - 40, 1.2, 40, "#1c1d22"); R(25, s0 - 40, 1.1, 40, "#1c1d22"); // الوزرتان الجانبيتان
-      // البسطة المرتفعة
-      var lw = f == 0 ? 33 : 17;
-      floor(HSS.x0, n0 - H, lw, n1 - n0); R(HSS.x0, n0 - H, lw, n1 - n0, "rgba(255,250,235,0.3)");
-      R(HSS.x0, n0 - H - 1, lw, 1, "#1c1d22"); R(HSS.x0 + lw - 0.6, n0 - H, 0.6, n1 - n0, "#e6e2d4");
-      if (f == 0) { // تحت البسطة: جدار مغلق بباب مخزن صغير
-        wall(26.1, n1 - H, 16.9, H, 0);
-        R(31, n1 - 10, 8, 10, "#6a4426"); R(31.6, n1 - 9.4, 6.8, 9.4, "#8a5a30"); R(32.6, n1 - 8.4, 4.8, 3.4, "#7a4c28"); R(32.6, n1 - 4, 4.8, 3, "#7a4c28"); R(37, n1 - 5, 0.8, 1.2, "#d8c27a");
-        R(26, n1, 17, 2.5, "rgba(15,15,20,0.3)");
-      }
+      R(HSS.x0, b0, xl - HSS.x0, b1 - b0, "#07080c");
+      rail(xl + 6, b0 + 2 * H - hssZB(xl + 6) + 0.7, x1, b0, 0); // درابزينها ينزل معها
+      for (i = 0; i < 9; i++) R(xl + i * S, b0, S, 18, "rgba(8,8,14," + ((9 - i) * 0.055).toFixed(3) + ")");
+      for (x = 0; x < 4; x++) R(HSS.x0, b1 - 2 + x * 0.5, x1 - HSS.x0, 0.5, "rgba(0,0,0," + (0.08 * x).toFixed(2) + ")");
+      g.restore();
+      R(HSS.x0, b1 - 0.25, x1 - HSS.x0, 1, "#e6e2d4"); R(HSS.x0, b1 - 0.25, x1 - HSS.x0, 0.25, "#8f8a7c");
+      R(x1 - 0.25, b0, 1, LD, "#d9a92e"); R(x1 - 0.25, b0, 0.25, LD, "#7a5c12"); // شريط أصفر عند أول النزول
+      if (f == 2) { R(x1 - 0.25, a0, 1, b0 - a0, "#e6e2d4"); }
     }
-    if (down) {
-      // ---- الحفرة: جدارها البعيد، ثم البسطة السفلى، ثم الدرجات تقترب وتفتح ----
-      var pw = function (x, w, dim) {
-        g.save(); g.beginPath(); g.rect(X(x), Y(n0), Math.round(w * K), Y(s0) - Y(n0)); g.clip();
-        wall(x, n0, w, H, 0.3 + dim);
-        floor(x, n1, w, H); R(x, n1, w, H, "rgba(10,10,18," + (0.62 + dim).toFixed(2) + ")");
-        for (i = 7; i >= 0; i--) {
-          z = (i + 1) * H / 8; var t = s0 - (i + 1) * 3.5 + z, a = Math.min(0.9, i * 0.095 + dim);
-          floor(x, t, w, 3.5); R(x, t, w, 3.5, "rgba(10,10,18," + a.toFixed(2) + ")");
-          R(x, t - 0.6, w, 0.6, "#0b0b10"); R(x, t, w, 0.5, hdS("#f1ede0", -a * 0.7));
-        }
-        R(x, n0, 1.6, s0 - n0, "rgba(0,0,0,0.38)"); R(x + 1.6, n0, 1.2, s0 - n0, "rgba(0,0,0,0.18)");
-        g.restore();
-      };
-      pw(29, 14, 0);
-      R(28, n0 - 0.6, 1.2, s0 - n0 + 0.6, "#e6e2d4"); R(29.2, n0, 0.3, s0 - n0, "#0b0b10"); R(43, n0 - 0.6, 1.2, s0 - n0 + 0.6, "#e6e2d4"); R(42.7, n0, 0.3, s0 - n0, "#0b0b10"); R(28, n0 - 0.8, 16.2, 0.9, "#e6e2d4");
-      R(29, s0 - 0.35, 14, 0.35, "#f6f3e8");
-      if (!up) { pw(11, 15, 0.2); R(10, n0 - 0.8, 17, 0.9, "#e6e2d4"); R(26, n0, 1.2, s0 - n0, "#e6e2d4"); R(10, s0 - 0.3, 17.2, 0.9, "#e6e2d4"); }
+    R(x1 + 0.75, a0, 1.5, f == 2 ? 0 : LD, "rgba(0,0,0,0.12)");
+  } else if (part == "A") {
+    for (x = xl; x < x1; x += 0.25) { z = hssZA(x + 0.1); oil(x, a1 - z, z, 0.12); } // وجه القلبة الجنوبي مغلق إلى الأرض
+    for (x = xl; x < x1; x += 0.25) { z = hssZA(x + 0.1); var sl = (x1 - x) / S * u; R(x, a1 - z, 0.25, Math.min(z, z - sl + 2.2), "#bdb6a2"); R(x, a1 - z, 0.25, 0.25, "#f1ede0"); if (sl > 2.2) R(x, a1 - sl + 2.2, 0.25, 0.375, "#6b4a2c"); }
+    R(xl, a1 - 0.9, x1 - xl, 0.9, "#1c1d22");
+    for (i = 0; i < 10; i++) { z = (i + 1) * u; tread(x1 - (i + 1) * S, a0 - z, LD, -1, i * 0.045 - 0.1); }
+    R(x1 - 0.375, a0 - u, 0.375, LD + u, "#d9a92e"); // شريط أصفر عند أول الصعود
+    floor(HSS.x0, a0 - H, xl - HSS.x0, b1 - a0); R(HSS.x0, a0 - H, xl - HSS.x0, b1 - a0, "rgba(255,250,232,0.34)");
+    R(HSS.x0, a0 - H - 1, xl - HSS.x0, 1, "#1c1d22"); for (x = 0; x < 4; x++) R(HSS.x0 + x * 0.5, a0 - H, 0.5, b1 - a0, "rgba(0,0,0," + (0.16 - x * 0.04).toFixed(2) + ")");
+    R(HSS.x0, b1 - H, xl - HSS.x0, 2.6, "#bdb6a2"); R(HSS.x0, b1 - H, xl - HSS.x0, 0.3, "#f1ede0"); R(HSS.x0, b1 - H + 2.3, xl - HSS.x0, 0.375, "#6b665a");
+    rail(xl, a1 - H, x1, a1);
+  } else if (part == "B") {
+    turn(xl, a1 - H, b0 - H);
+    rail(xl, b0 - H, x1, b0 - 2 * H);
+    for (i = 0; i < 10; i++) { z = H + (i + 1) * u; tread(xl + i * S, b0 - z, LD, 1, 0.16 + i * 0.045); }
+    for (x = xl; x < x1; x += 0.25) { // الجانب: قطع مسنّن بمقاس الدرجات، وأسفله مائل
+      z = hssZB(x + 0.1); var bt = b1 - H - (x - xl) / S * u + 2.6; R(x, b1 - z, 0.25, bt - b1 + z, "#cfc8b4"); R(x, b1 - z, 0.25, 0.3, "#fbf8ec"); R(x, bt - 0.9, 0.25, 0.9, "#9a937f"); R(x, bt - 0.25, 0.25, 0.25, "#4c483e");
+      if ((x - xl) % S < 0.2) R(x, b1 - z, 0.125, u, "#8a8370");
     }
-    R(11, s0, 14, 1.8, "rgba(0,0,0,0.12)");
-  } else {
-    if (up) railNS(26, s0, n1 - 1, 0, H);
-    else railNS(27, s0, n0 + 7, 0, 0);
-    if (down) { railNS(43.6, s0, n0 + 7, 0, 0); }
-    if (!up) { for (p = 11; p <= 26; p += 3.75) { R(p - 0.3, s0 - 6.5, 0.6, 6.5, "#454a50"); R(p - 0.3, s0 - 6.5, 0.2, 6.5, "#9aa1a8"); } R(10.5, s0 - 7.2, 17, 1.2, "#8d949b"); R(10.5, s0 - 7.2, 17, 0.4, "#d5dade"); }
-  }
+    R(x1, b0 - 2 * H, 1.5, LD, "#e6e2d4"); R(x1, b1 - 2 * H, 1.5, 2.6, "#9a937f"); // حافة أرضية الطابق الأعلى
+    if (f == 0) { // تحت أولها مغلق بجدار (لا يتسع للرأس)
+      for (x = HSS.x0; x < HSS.sw; x += 0.25) { z = b1 - H + 2.6 - Math.max(0, x - xl) / S * u; oil(x, z, b1 - z, 0.02); R(x, z, 0.25, 0.6, "rgba(0,0,0,0.35)"); }
+      R(HSS.x0, b1 - 1, HSS.sw - HSS.x0, 1, "#1c1d22"); R(HSS.sw - 0.5, b1 - H - 4.6, 0.5, H + 4.6, "#24382d");
+    }
+  } else if (part == "Bf") {
+    rail(HSS.x0 + 0.5, b1 - H, xl, b1 - H); rail(xl, b1 - H, x1, b1 - 2 * H);
+  } else if (part == "G") { // حاجز حافة البئر
+    rail(HSS.x0 + 0.5, b1, x1, b1, 0); R(HSS.x0 + 0.5, b1 - 4.4, x1 - HSS.x0 - 0.5, 0.5, "#9aa1a8"); R(HSS.x0 + 0.5, b1 - 4, x1 - HSS.x0 - 0.5, 0.125, "#474c52");
+    pipe(x1, b1 - 7.6, 7.6, 1.125);
+  } else if (part == "E") turn(x1, a0 + 1, b0);
   return (HSS_ART[key] = c);
 }
 FU_DL = (function (prev) {
   return function (dl) {
     prev(dl);
     var b = BID.hs; if (!b) return; var rf = inRoofHut(b); if (!rf && !inView(b)) return;
-    var f = rf ? 2 : shownFloor(b, mode()), Yw = function (y) { return rf ? roofY(b, b.y + y) : b.y + y; };
-    dl.push({ y: Yw(HSS.n0 + 0.2), u: { hsSt: 1, f: f, p: "base" } }); // بعد الجدار الشمالي حتى تظهر البسطة فوقه
-    dl.push({ y: Yw(HSS.s0 + 0.1), u: { hsSt: 1, f: f, p: "front" } });
+    var f = rf ? 2 : Math.min(2, shownFloor(b, mode())), Yw = function (y) { return rf ? roofY(b, b.y + y) : b.y + y; };
+    function P(y, p, a) { dl.push({ y: Yw(y), u: { hsSt: 1, f: f, p: p, a: a } }); }
+    if (f == 2 && !rf) return;
+    dl.forEach(function (d) { if (!d.e) return; var z = hssAt(d.e); if (z == "B" || z == "L") d.y = Yw(HSS.b1 + 0.05); }); // من على B أو البسطة فوق كل ما تحته
+    P(HSS.a0 + 0.2, "base", 1);
+    if (f > 0) P(HSS.b1 + 0.3, "G", 1);
+    if (f == 2) { P(HSS.b0 - 0.5, "E", 1); return; }
+    var a = seeA("hssB", hssUnder());
+    P(HSS.a0 + 0.3, "A", 1); P(HSS.b1, "B", a); P(HSS.b1 + 0.1, "Bf", a);
   };
 })(FU_DL);
 FU_DRAW = (function (prev) { return function (o) {
   if (!o || !o.hsSt) return prev(o);
-  var b = BID.hs, sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(hssArt(o.f, o.p), b.x + HSS.ox, b.y + HSS.oy, HSS.w, HSS.h); ctx.imageSmoothingEnabled = sm;
+  var b = BID.hs, sm = ctx.imageSmoothingEnabled, ga = ctx.globalAlpha; ctx.imageSmoothingEnabled = false; ctx.globalAlpha = ga * o.a;
+  ctx.drawImage(hssArt(o.f, o.p), b.x + HSS.ox, b.y + HSS.oy, HSS.w, HSS.h); ctx.imageSmoothingEnabled = sm; ctx.globalAlpha = ga;
 }; })(FU_DRAW);
 // ---------- المشي ----------
-function hssSolid(f, lx, ly) { // ما لا تطأه القدم داخل بئر الدرج
-  if (lx < HSS.x0 || lx >= 45 || ly >= HSS.s0 || ly < HSS.n0 - 4) return false;
-  if (ly < HSS.n0 + 2) return true;
-  if (lx >= 42) return ly < HSS.n1 || f > 0;                 // حافة البئر الشرقية
-  if (ly < HSS.n1) return false;                              // البسطة
-  if (lx >= 24 && lx < 29) return true;                       // الدرابزين بين القلبتين
-  if (lx < 24 && f == 2) return true;                         // بئر السطح المفتوح
-  return false;
-}
+var HSS_OK = { FA: 1, AF: 1, AL: 1, LA: 1, LB: 1, BL: 1, FH: 1, HF: 1 };
 bhStepTo = (function (prev) { return function (e, x, y) {
   var b = BID.hs;
-  if (b && bAt(x, y) === b && bAt(e.x, e.y) === b) {
-    var f = e.floor || 0, lx = x - b.x, ly = y - b.y, ey = e.y - b.y;
-    if (hssSolid(f, lx, ly) && !hssSolid(f, e.x - b.x, ey)) return -1;
-    if (f == 0 && lx >= 24 && lx < 42 && (ly < HSS.n1) != (ey < HSS.n1)) return -1; // الأرضي: جدار المخزن تحت البسطة
-  }
-  return prev(e, x, y);
+  if (!b || bAt(x, y) !== b || bAt(e.x, e.y) !== b) return prev(e, x, y);
+  var f = e.floor || 0, z0 = hssZone(f, e.x - b.x, e.y - b.y), lx = x - b.x, ly = y - b.y, z1 = hssZone(f, lx, ly), nf = f, r;
+  if (z0 == "X") return prev(e, x, y); // حفظ قديم وقف هنا: يخرج بلا مانع
+  if (z0 == "B" && lx >= HSS.sw && ly >= 123.5 && ly <= 129) nf = f + 1; // منتصف القلبة: هنا يتبدل الطابق
+  else if (z0 == "H" && z1 == "X" || z0 == "H" && z1 == "B") { if (lx >= HSS.sw || ly < 123.5 || ly > 129) return -1; nf = f - 1; }
+  else if (z0 != z1 && !HSS_OK[z0 + z1]) return -1;
+  r = prev(e, x, y); return r < 0 ? r : nf;
 }; })(bhStepTo);
-// على البسطة: العبور شرقًا يصعد طابقًا، والعبور غربًا ينزل طابقًا
 stCheck = (function (prev) { return function () {
-  prev(); var b = BID.hs, p = player; if (!b || p.seat || p.pose || bAt(p.x, p.y) !== b) { HSS_LAST = null; return; }
-  var lx = p.x - b.x, ly = p.y - b.y;
-  if (!(lx >= HSS.x0 && lx < HSS.x1 && ly >= HSS.n0 && ly < HSS.s0)) { HSS_LAST = null; return; }
-  var side = lx < 24 ? -1 : lx >= 29 ? 1 : 0;
-  if (ly >= HSS.n1) { HSS_LAST = side || HSS_LAST; return; }
-  if (!side) return;
-  if (HSS_LAST && side != HSS_LAST) { var f = p.floor || 0, nf = Math.max(0, Math.min(2, f + side)); if (nf != f) { stSnap(); p.floor = nf; } }
-  HSS_LAST = side;
+  prev(); var b = BID.hs, p = player; if (!b || bAt(p.x, p.y) !== b) { HSS_F = null; return; }
+  var f = p.floor || 0, lx = p.x - b.x, ly = p.y - b.y;
+  if (HSS_F != null && HSS_F != f && hssAt(p) != "F") stSnap();
+  HSS_F = f;
+  if (f == 2 && lx >= 80 && lx < 90 && ly >= 100 && ly < 170 && b.maps[2][Math.floor(ly / CS)].charAt(8) == "#") p.x = b.x + 95; // غرفة السطح اتسعت: من كان واقفًا مكان جدارها يُزاح
 }; })(stCheck);
-stOff = (function (prev) { return function (e) { return hssOn(e) ? hssOff(e) : prev(e); }; })(stOff);
-chDraw = (function (prev) { return function (e) { if (e === player || !hssOn(e)) return prev(e); ctx.save(); ctx.translate(0, hssOff(e)); prev(e); ctx.restore(); }; })(chDraw);
+stOff = (function (prev) { return function (e) { return hssAt(e) != "F" ? hssOff(e) : prev(e); }; })(stOff);
+chDraw = (function (prev) { return function (e) { if (e === player || hssAt(e) == "F") return prev(e); ctx.save(); ctx.translate(0, hssOff(e)); prev(e); ctx.restore(); }; })(chDraw);
+NAME_DY = function (e) { return hssOff(e); };
 bhStairBtn = (function (prev) { return function () { prev(); if (bAt(player.x, player.y) === BID.hs) stb.style.display = "none"; }; })(bhStairBtn);
-// ---------- السكان: يصعدون وينزلون من البسطة نفسها ----------
+// ---------- السكان: يصعدون وينزلون على القلبتين نفسيهما ----------
 bhInLeg = (function (prev) { return function (b, f, x0, y0, x1, y1, pts) {
   if (!b || b.id != "hs") return prev(b, f, x0, y0, x1, y1, pts);
-  var M = b.maps[f], ok; b.maps[f] = M.map(function (q, i) { return i >= 11 && i <= 14 ? q.slice(0, 1) + "###" + q.slice(4) : q; });
+  var M = b.maps[f], ok; b.maps[f] = M.map(function (q, i) { return i >= 11 && i <= 13 ? q.slice(0, 1) + "#####" + (q.charAt(6) == "." ? "#" : q.charAt(6)) + q.slice(7) : q; });
   try { ok = prev(b, f, x0, y0, x1, y1, pts); } finally { b.maps[f] = M; } return ok;
 }; })(bhInLeg);
 bhWalkIn = (function (prev) { return function (b, f0, x0, y0, f1, x1, y1, pts) {
   if (!b || b.id != "hs" || f0 === f1) return prev(b, f0, x0, y0, f1, x1, y1, pts);
-  var up = f1 > f0, f = f0, n0 = pts.length, cx = x0, cy = y0;
+  var up = f1 > f0, f = f0, n0 = pts.length, cx = x0, cy = y0, ya = 115.5, yb = 126.5;
   function P(lx, ly, fl) { pts.push({ x: b.x + lx, y: b.y + ly, f: fl }); }
   while (f != f1) {
-    if (!bhInLeg(b, f, cx, cy, 4, 15, pts)) { pts.length = n0; return false; }
-    var a = up ? 17 : 36, z = up ? 36 : 17;
-    P(a, 155, f); P(a, 116, f); f += up ? 1 : -1; P(z, 116, f); P(z, 155, f);
-    cx = 4; cy = 15;
+    if (!bhInLeg(b, f, cx, cy, 7, 12, pts)) { pts.length = n0; return false; }
+    if (up) { P(65, ya, f); P(17, ya, f); P(17, yb, f); P(41.95, yb, f); f++; P(42.05, yb, f); P(66, yb, f); }
+    else { P(65, yb, f); P(42.05, yb, f); f--; P(41.95, yb, f); P(17, yb, f); P(17, ya, f); P(66, ya, f); }
+    cx = 7; cy = 12;
   }
   if (!bhInLeg(b, f, cx, cy, x1, y1, pts)) { pts.length = n0; return false; }
   return true;

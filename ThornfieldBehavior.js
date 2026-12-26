@@ -48601,9 +48601,9 @@ function hssArt(f, part) {
   }
   function pipe(x2, y2, h, w) { R(x2 - w / 2, y2, w, h, "#7e868e"); R(x2 - w / 2, y2, w / 3, h, "#d3d9de"); R(x2 + w / 2 - 0.125, y2, 0.125, h, "#474c52"); }
   // درابزين على طول x: (xa, ya) إلى (xb, yb) = موضع القدم على الشاشة عند الطرفين
-  function rail(xa, ya, xb, yb, gap) { // gap: المسافة بين القضبان (0 بلا قضبان)
+  function rail(xa, ya, xb, yb) {
     var RH = 7, L = xb - xa, q, yy; function at(v) { return ya + (yb - ya) * (v - xa) / L; }
-    for (q = xa + 1; gap !== 0 && q < xb - 0.3; q += gap || 1.5) { yy = at(q); R(q - 0.125, yy - RH + 0.6, 0.25, RH - 1.4, "#878f97"); R(q, yy - RH + 0.6, 0.125, RH - 1.4, "#4c5157"); }
+    for (q = xa + 1; q < xb - 0.3; q += 1.5) { yy = at(q); R(q - 0.125, yy - RH + 0.6, 0.25, RH - 1.4, "#878f97"); R(q, yy - RH + 0.6, 0.125, RH - 1.4, "#4c5157"); }
     for (q = xa; q <= xb + 0.01; q += L / Math.max(1, Math.round(L / 10))) pipe(q, at(q) - RH, RH, 0.75);
     for (q = xa; q < xb; q += 0.125) { yy = at(q); R(q, yy - 1.1, 0.125, 0.5, "#6d747b"); R(q, yy - 1.1, 0.125, 0.125, "#b9c0c6"); R(q, yy - RH - 0.6, 0.125, 1.125, "#8b939a"); R(q, yy - RH - 0.6, 0.125, 0.375, "#e6eaed"); R(q, yy - RH + 0.4, 0.125, 0.125, "#43484e"); }
   }
@@ -48626,8 +48626,7 @@ function hssArt(f, part) {
         for (z = 0; z < d; z += 0.5) R(x, b0 + z, S, 0.5, hdS("#3f6a52", -Math.min(0.9, 0.2 + (b0 - a0 + z) * 0.055)));
         tread(x, b0 + d, LD, 1, -Math.min(0.9, 0.05 + (9 - i) * 0.11));
       }
-      R(HSS.x0, b0, xl - HSS.x0, b1 - b0, "#07080c");
-      rail(xl + 6, b0 + 2 * H - hssZB(xl + 6) + 0.7, x1, b0, 0); // درابزينها ينزل معها
+      rail(xl, b0 + H, x1, b0); // درابزينها ينزل معها
       for (i = 0; i < 9; i++) R(xl + i * S, b0, S, 18, "rgba(8,8,14," + ((9 - i) * 0.055).toFixed(3) + ")");
       for (x = 0; x < 4; x++) R(HSS.x0, b1 - 2 + x * 0.5, x1 - HSS.x0, 0.5, "rgba(0,0,0," + (0.08 * x).toFixed(2) + ")");
       g.restore();
@@ -48635,16 +48634,16 @@ function hssArt(f, part) {
       R(x1 - 0.25, b0, 1, LD, "#d9a92e"); R(x1 - 0.25, b0, 0.25, LD, "#7a5c12"); // شريط أصفر عند أول النزول
       if (f == 2) { R(x1 - 0.25, a0, 1, b0 - a0, "#e6e2d4"); }
     }
-    R(x1 + 0.75, a0, 1.5, f == 2 ? 0 : LD, "rgba(0,0,0,0.12)");
   } else if (part == "A") {
     for (x = xl; x < x1; x += 0.25) { z = hssZA(x + 0.1); oil(x, a1 - z, z, 0.12); } // وجه القلبة الجنوبي مغلق إلى الأرض
-    for (x = xl; x < x1; x += 0.25) { z = hssZA(x + 0.1); var sl = (x1 - x) / S * u; R(x, a1 - z, 0.25, Math.min(z, z - sl + 2.2), "#bdb6a2"); R(x, a1 - z, 0.25, 0.25, "#f1ede0"); if (sl > 2.2) R(x, a1 - sl + 2.2, 0.25, 0.375, "#6b4a2c"); }
-    R(xl, a1 - 0.9, x1 - xl, 0.9, "#1c1d22");
+    for (x = xl; x < x1; x += 0.25) { z = hssZA(x + 0.1); var sl = (x1 - x) / S * u; R(x, a1 - z, 0.25, Math.min(z, z - sl + 2.2), "#bdb6a2"); R(x, a1 - z, 0.25, 0.25, "#f1ede0"); if (sl > 3.2) R(x, a1 - sl + 2.2, 0.25, 0.25, "#2c4a3a"); }
+    R(xl, a1 - 0.75, x1 - xl, 0.75, "#2c4a3a");
     for (i = 0; i < 10; i++) { z = (i + 1) * u; tread(x1 - (i + 1) * S, a0 - z, LD, -1, i * 0.045 - 0.1); }
     R(x1 - 0.375, a0 - u, 0.375, LD + u, "#d9a92e"); // شريط أصفر عند أول الصعود
     floor(HSS.x0, a0 - H, xl - HSS.x0, b1 - a0); R(HSS.x0, a0 - H, xl - HSS.x0, b1 - a0, "rgba(255,250,232,0.34)");
-    R(HSS.x0, a0 - H - 1, xl - HSS.x0, 1, "#1c1d22"); for (x = 0; x < 4; x++) R(HSS.x0 + x * 0.5, a0 - H, 0.5, b1 - a0, "rgba(0,0,0," + (0.16 - x * 0.04).toFixed(2) + ")");
+    R(HSS.x0, a0 - H - 0.25, xl - HSS.x0, 0.25, "#b3a688"); for (x = 0; x < 4; x++) R(HSS.x0 + x * 0.5, a0 - H, 0.5, b1 - a0, "rgba(0,0,0," + (0.16 - x * 0.04).toFixed(2) + ")");
     R(HSS.x0, b1 - H, xl - HSS.x0, 2.6, "#bdb6a2"); R(HSS.x0, b1 - H, xl - HSS.x0, 0.3, "#f1ede0"); R(HSS.x0, b1 - H + 2.3, xl - HSS.x0, 0.375, "#6b665a");
+  } else if (part == "Af") { // أمام من يصعد A
     rail(xl, a1 - H, x1, a1);
   } else if (part == "B") {
     turn(xl, a1 - H, b0 - H);
@@ -48657,12 +48656,12 @@ function hssArt(f, part) {
     R(x1, b0 - 2 * H, 1.5, LD, "#e6e2d4"); R(x1, b1 - 2 * H, 1.5, 2.6, "#9a937f"); // حافة أرضية الطابق الأعلى
     if (f == 0) { // تحت أولها مغلق بجدار (لا يتسع للرأس)
       for (x = HSS.x0; x < HSS.sw; x += 0.25) { z = b1 - H + 2.6 - Math.max(0, x - xl) / S * u; oil(x, z, b1 - z, 0.02); R(x, z, 0.25, 0.6, "rgba(0,0,0,0.35)"); }
-      R(HSS.x0, b1 - 1, HSS.sw - HSS.x0, 1, "#1c1d22"); R(HSS.sw - 0.5, b1 - H - 4.6, 0.5, H + 4.6, "#24382d");
+      R(HSS.x0, b1 - 0.75, HSS.sw - HSS.x0, 0.75, "#2c4a3a"); R(HSS.sw - 0.5, b1 - H - 4.6, 0.5, H + 4.6, "#24382d");
     }
   } else if (part == "Bf") {
     rail(HSS.x0 + 0.5, b1 - H, xl, b1 - H); rail(xl, b1 - H, x1, b1 - 2 * H);
   } else if (part == "G") { // حاجز حافة البئر
-    rail(HSS.x0 + 0.5, b1, x1, b1, 0); R(HSS.x0 + 0.5, b1 - 4.4, x1 - HSS.x0 - 0.5, 0.5, "#9aa1a8"); R(HSS.x0 + 0.5, b1 - 4, x1 - HSS.x0 - 0.5, 0.125, "#474c52");
+    rail(HSS.x0 + 0.5, b1, x1, b1);
     pipe(x1, b1 - 7.6, 7.6, 1.125);
   } else if (part == "E") turn(x1, a0 + 1, b0);
   return (HSS_ART[key] = c);
@@ -48674,12 +48673,12 @@ FU_DL = (function (prev) {
     var f = rf ? 2 : Math.min(2, shownFloor(b, mode())), Yw = function (y) { return rf ? roofY(b, b.y + y) : b.y + y; };
     function P(y, p, a) { dl.push({ y: Yw(y), u: { hsSt: 1, f: f, p: p, a: a } }); }
     if (f == 2 && !rf) return;
-    dl.forEach(function (d) { if (!d.e) return; var z = hssAt(d.e); if (z == "B" || z == "L") d.y = Yw(HSS.b1 + 0.05); }); // من على B أو البسطة فوق كل ما تحته
+    dl.forEach(function (d) { if (!d.e) return; var z = hssAt(d.e); if (z == "B" || z == "L" && d.e.y - b.y >= HSS.a1) d.y = Yw(HSS.b1 + 0.05); }); // من على B أو البسطة فوق كل ما تحته
     P(HSS.a0 + 0.2, "base", 1);
     if (f > 0) P(HSS.b1 + 0.3, "G", 1);
     if (f == 2) { P(HSS.b0 - 0.5, "E", 1); return; }
     var a = seeA("hssB", hssUnder());
-    P(HSS.a0 + 0.3, "A", 1); P(HSS.b1, "B", a); P(HSS.b1 + 0.1, "Bf", a);
+    P(HSS.a0 + 0.3, "A", 1); P(HSS.a1 + 0.5, "Af", 1); P(HSS.b1, "B", a); P(HSS.b1 + 0.1, "Bf", a);
   };
 })(FU_DL);
 FU_DRAW = (function (prev) { return function (o) {

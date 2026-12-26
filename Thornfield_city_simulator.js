@@ -80,7 +80,8 @@ const PLACED = [
 //   wallOuter   : نسيج الوجه الخارجي (لو ما في صورة يُرسم بلون وشكل واجهة المنزل نفسه)
 //   windowLight : ضوء النافذة على الأرضية (يُرسم بحجمه الأصلي مركزه قدام كل نافذة)
 const INTERIOR = {
-  wallH: 7,
+  wallH: 14.5, // 29 وحدة عالم (نحو 2.85 م): أعلى من الشخصية (18 وحدة) بفارق واضح
+  doorH: 11,   // 22 وحدة (نحو 2.15 م): الباب أقصر من الجدار وفوقه عتبة
   inner: "#efdcb8",
   floor: { "default": "floor_wood.png" },
   wallInner: "wall_inner.png",
@@ -412,7 +413,7 @@ function treeDepth(t) { return t.ex == "بيت شجرة" ? t.y + 6 : t.y + TBY -
 
 // ---------- إعدادات ----------
 var CS = 10, AR = 2, AP = CS / AR, GW = 204, GH = 244, WW = GW * CS, WH = GH * CS, N = GW * GH;
-var Z_MIN = 1, Z_MAX = 24, FHP = 12;
+var Z_MIN = 1, Z_MAX = 24, FHP = 14.5;
 var ZT = [3.6, 5.2, 7.4];
 var OL = "#2a1c18";
 
@@ -1492,7 +1493,7 @@ function doorPaint(sty, W, H, col, lk) {
   return cv;
 }
 function doorSprite(sty, L, col, lk) {
-  var W = Math.max(16, Math.round(L * DOOR_SPX)), H = Math.round(WALLH * AR * DOOR_SPX), key = sty + ":" + W + ":" + (col || "") + ":" + (sty == "bath" ? (lk ? 1 : 0) : "");
+  var W = Math.max(16, Math.round(L * DOOR_SPX)), H = Math.round(DOORH * AR * DOOR_SPX), key = sty + ":" + W + ":" + (col || "") + ":" + (sty == "bath" ? (lk ? 1 : 0) : "");
   return DOOR_SPR[key] || (DOOR_SPR[key] = doorPaint(sty, W, H, col, lk));
 }
 function doorEase(d) { // فتح بتأرجح بسيط وسكّة بارتداد
@@ -1512,7 +1513,7 @@ function drawDoors(b, f) {
   for (var k in m) { var d = m[k]; if (seen[d.i]) continue; seen[d.i] = 1; drawDoor1(d); }
 }
 function drawDoor1(d) {
-  var b = d.b, TH = WALLH * AR, now = performance.now();
+  var b = d.b, TH = DOORH * AR, now = performance.now();
   {
     var sty = doorStyle(d), col = d.main ? b.st.dc : null, P0, P1, U1;
     if (d.o == "h") { var yy = b.y + (d.r + 1) * CS - TH - 2.4, x0 = b.x + d.c * CS, x1 = b.x + (d.c + d.n) * CS; P0 = [x0, yy]; P1 = [x1, yy]; U1 = [0, -d.sw]; }
@@ -1939,9 +1940,9 @@ function treeCrown(t) {
 // اللوحة فيها هامش حول المبنى (للمظلات واللافتات البارزة والدرجات). كل بكسل يُحسب بيدنا ثم يُوضع مرة وحدة (putImageData).
 // المرجع: وصف كل مبنى باللوربوك (لون الطوب أو الخشب، القرميد، النوافذ، الأبواب، اللافتات).
 var EXR = 4, EP = AP * EXR, EFH = FHP * EXR, EXK = CS / EP, EXPX = 24, EXPB = 10;
-// EXU: السقف مرفوع على الشاشة بارتفاع جدار الطابق (14 وحدة)، فحافته الخلفية = أعلى الجدار الشمالي من الداخل،
+// EXU: السقف مرفوع على الشاشة بارتفاع جدار الطابق (29 وحدة)، فحافته الخلفية = أعلى الجدار الشمالي من الداخل،
 //      ومن يقف خلف البيت يختفي وراءه. EXFL: ارتفاع الدور الواحد على الواجهة بوحدات العالم
-var EXU = (INTR.wallH || 7) * EXR, EXPT = 16 + EXU, EXUW = EXU * EXK, EXFL = EFH * EXK;
+var EXU = (INTR.wallH || 7) * EXR, EXDH = (INTR.doorH || 11) * EXR, EXPT = 16 + EXU, EXUW = EXU * EXK, EXFL = EFH * EXK;
 // تفاصيل كل مبنى. rm مادة السقف: rt قرميد مقوّس، tl قرميد مسطح، sl أردواز، sg شنكل، wd ألواح خشب، mt صفيح مموّج
 //   rt: "f" سطح مستوٍ بحصى ومعدات (المستشفى)، "t" سطح مبلّط يُطلع له (الثانوية). age: القِدم (طحالب، وسخ، تسويد)
 //   rs شكل السقف: h هرمي (الافتراضي)، gx جملوني قمته شرق-غرب، gy جملوني قمته شمال-جنوب (مثلث الجدار من قدام)، fl مسطح.
@@ -2594,7 +2595,7 @@ function exRoofTerrace(B, E, b, X, Y, w, h) {
   for (i = 0; i < 2; i++) { var ppx = X + w - q.P - 16, ppy = Y + Math.round(h * (0.3 + i * 0.22)); exBox3(B, E, ppx, ppy, 10, 6, 6, [150, 96, 64], [124, 74, 50]); for (var t = 0; t < 14; t++) B.p(ppx + 1 + Math.floor(h2(t, i, E.sd + 117) * 8), ppy - 3 + Math.floor(h2(t, i, E.sd + 118) * 6), t % 3 ? [70, 130, 62] : [96, 156, 80]); }
 }
 // غرفة الدرج: جدار طوب بارتفاع جدران الغرف نفسه (HUTH) وسقف خرساني، وبابها الجانبي لا يبان من برّا إلا مظلته الصغيرة كأبواب البيوت الجانبية
-var HUTH = 28;
+var HUTH = EXU;
 function exRoofHut(B, E, b) {
   var HR = roofHut(b), bx = HR[0] * EP, bw = HR[2] * EP, by = HR[1] * EP - HUTH, bd = HR[3] * EP, bh = HUTH, i, j, d = roofDoors(b)[0];
   exWallTex(B, bx, by + bd, bw, bh, E.wc, E.wp, E.sd + 111, E);
@@ -2733,8 +2734,8 @@ function exSideDoors(B, b, E) {
   if (b.face == "E" || b.face == "W") {
     var e = b.face == "E", wx = e ? (m0.x + 1) * EP : m0.x * EP, x0 = e ? wx - 2 : wx - D, x1 = e ? wx + D : wx + 2, y0 = a0 - 3, y1 = a1 + 3, L = x1 - x0;
     for (y = y0 + 3; y < y1 + 4; y++) for (x = x0 - 4; x < x1 - 3; x++) if (!B.on(x, y)) B.p(x, y, [0, 0, 0], 0.22); // ظل على الأرض
-    y0 -= EXU; y1 -= EXU; // المظلة نفسها فوق الباب: مرفوعة مع السقف
-    b.extCan = [e ? wx : wx - EXPX, y0 - 26, EXPX, y1 - y0 + 30 + EXU];
+    y0 -= EXDH + 3; y1 -= EXDH + 3; // المظلة نفسها فوق الباب
+    b.extCan = [e ? wx : wx - EXPX, y0 - 26, EXPX, y1 - y0 + 30 + EXDH + 3];
     for (y = y0; y < y1; y++) for (x = x0; x < x1; x++) { var d = e ? (x - x0) / L : (x1 - 1 - x) / L; B.p(x, y, px(x, y, d, y - y0, Math.round((1 - d) * L), 4, e ? 0.08 : -0.12)); }
     var ex = e ? x1 - 1 : x0, eo = e ? 1 : -1;
     for (y = y0; y < y1; y++) {
@@ -2785,8 +2786,8 @@ function exFacade(B, E, X, Y, W, WH, nf, wins, doors, top) {
       spans.push([k, x0 - 10, x0 + ww + 10]);
     });
   }
-  doors.forEach(function (rn) { // ارتفاع الباب = ارتفاع الضلفة من الداخل (WALLH)
-    var x0 = rn[0] * EP + 2, ww = (rn[1] - rn[0] + 1) * EP - 4, dh = Math.round(WALLH * AR / EXK);
+  doors.forEach(function (rn) { // ارتفاع الباب = ارتفاع الضلفة من الداخل (DOORH)
+    var x0 = rn[0] * EP + 2, ww = (rn[1] - rn[0] + 1) * EP - 4, dh = EXDH;
     E.dr.push(exDoorFrame(B, E, x0, Y + WH - 3 - dh, ww, dh, rn[0])); spans.push([0, x0 - 8, x0 + ww + 12]);
   });
   if (top == "flat") for (var x2 = X; x2 < X + W; x2++) { B.k(x2, Y, -0.25); B.k(x2, Y + 1, -0.12); }
@@ -3022,7 +3023,7 @@ function exFaceStrip(b, f, r, fo) {
     if (sg) exRunsAt(b, f, r, sg.c0, sg.c1 + 1, null).forEach(function (q, i) { if (q[0] == a) j = i; });
     var x0 = a * EP + 3, ww = (c - a + 1) * EP - 6;
     if (E.narrow) { var cm = x0 + ww / 2; ww = Math.max(8, Math.round(ww * 0.55)); x0 = Math.round(cm - ww / 2); }
-    if (f == 0 && E.disp) exShopWin(B, E, x0, 4, ww, SH - 10, j); else { E.wRun = [f, r, a, c]; exWin(B, E, x0, 6, ww, SH - 13, f, j); E.wRun = null; }
+    if (f == 0 && E.disp) exShopWin(B, E, x0, 18, ww, SH - 29, j); else { E.wRun = [f, r, a, c]; exWin(B, E, x0, Math.round(SH * 0.25), ww, Math.round(SH * 0.5), f, j); E.wRun = null; }
   }
   return B.out();
 }
@@ -3040,6 +3041,10 @@ function bakeExtShape(b) { exBake(b); }
 
 // ---- أرضيات الطوابق (مخططات) ----
 var WALLH = INTR.wallH || 7;
+// ارتفاع ضلفة الباب بوحدات المخطط (كل وحدة = AR). وارتفاع عتبة النافذة وحافتها العليا وعمود الستارة بوحدات العالم فوق الأرض
+var DOORH = INTR.doorH || WALLH, WSILL = 8, WTOP = 23, WROD = 25;
+// شريطا الجدار فوق إطار النافذة وتحته ببكسلات وجوه الجدران (16 لكل وحدة مخطط)
+var WFT = (WALLH * AR - WTOP - AR) * 16 / AR, WFB = (WSILL - AR) * 16 / AR;
 function iOK(fn) { return !!(fn && imgOK(IIMG[fn])); }
 function mkPat(g, fn) { return iOK(fn) ? g.createPattern(IIMG[fn], "repeat") : null; }
 // 2.5D: الجدار كتلة لها وجه أمامي + سطح علوي. الوجه الخارجي بلون المنزل والداخلي بلون الداخل، والسطح العلوي منقسم لقسمين متصلين.
@@ -3231,10 +3236,12 @@ function bakeFloor(b, f) {
       // النافذة داخل سماكة الجدار وفوقها جدار: من فوق ما نشوف إلا سطح الجدار (ولا خط زجاج)
       if (k2 == "w" && !faceOuter) { // نافذة يبان وجهها من داخل الغرفة: نافذة عادية (جدار فوقها وتحتها)، مو من السقف للأرض
         if (isW(ch(c - 1, r)) || isW(ch(c + 1, r))) {
-          rr(g, x2, fy + 2, AP, T - 5, "#8fc9ea"); rr(g, x2, fy + 2, AP, 1, "#cfeefb");
-          rr(g, x2, fy + 1, AP, 1, st.tc); rr(g, x2, fy + T - 3, AP, 1, "#f2eee4");
-          if (ch(c - 1, r) != "w") rr(g, x2, fy + 1, 1, T - 3, st.tc);
-          if (ch(c + 1, r) != "w") rr(g, x2 + AP - 1, fy + 1, 1, T - 3, st.tc);
+          var wy0 = fy + T - WTOP / AR, wh9 = (WTOP - WSILL) / AR; // الزجاج بين الحافة العليا والعتبة
+          rr(g, x2, wy0, AP, wh9, "#8fc9ea"); rr(g, x2, wy0, AP, 1, "#cfeefb");
+          rr(g, x2, wy0 + wh9 / 2 - 0.25, AP, 0.5, st.tc);
+          rr(g, x2, wy0 - 1, AP, 1, st.tc); rr(g, x2, wy0 + wh9, AP, 1, "#f2eee4");
+          if (ch(c - 1, r) != "w") rr(g, x2, wy0 - 1, 1, wh9 + 2, st.tc);
+          if (ch(c + 1, r) != "w") rr(g, x2 + AP - 1, wy0 - 1, 1, wh9 + 2, st.tc);
         }
       }
     }
@@ -3259,7 +3266,24 @@ function wallPieces(b, f) {
     var d0 = c; while (c + 1 < b.w && rows[r].charAt(c + 1) == "D" && exFront(b, c + 1, r)) c++;
     P.push({ r: r, c0: d0, c1: c, g: gid++, D: 1 });
   }
+  // عتبة فوق كل باب داخلي بجدار أفقي (الباب أقصر من الجدار): سطح الجدار وشريط وجهه فوق الضلفة، بشكل الخانة المجاورة
+  if (DOORH < WALLH) {
+    var gAt = {}; P.forEach(function (q) { for (var c5 = q.c0; c5 <= q.c1; c5++) gAt[c5 + ":" + q.r] = q.g; });
+    DOORS.forEach(function (d) {
+      if (d.b !== b || d.f != f || d.o != "h" || (d.main && exFront(b, d.c, d.r))) return;
+      var sL = lintSrc(b, f, d);
+      if (sL < 0) return;
+      P.push({ r: d.r, c0: d.c, c1: d.c + d.n - 1, g: gid++, D: 1, L: 1, src: sL, nb: [gAt[(d.c - 1) + ":" + d.r], gAt[(d.c + d.n) + ":" + d.r]] });
+    });
+  }
   P.ng = gid; b.wpc[f] = P; return P;
+}
+// خانة الجدار التي تُنسخ منها عتبة الباب: أقرب خانة في الصف نفسه يظهر وجهها (لا نافذة، ولا جدار تحتها)
+function lintSrc(b, f, d) {
+  var rows = b.maps[f], k, c, best = -1;
+  function ok(c2) { if (c2 < 0 || c2 >= b.w || rows[d.r].charAt(c2) != "#") return false; var u = d.r + 1 < b.h ? rows[d.r + 1].charAt(c2) : " "; return u != "#" && u != "w" && b.ri[f][(d.r + 1) * b.w + c2] == b.ri[f][(d.r + 1) * b.w + d.c]; }
+  for (k = 1; k < b.w; k++) { c = d.c - k; if (ok(c)) return c; c = d.c + d.n - 1 + k; if (ok(c)) return c; }
+  return best;
 }
 function getExt(b) { if (!b.ext || b.exSea !== season) bakeExt(b); return b.ext; }
 // نخبز واجهة وحدة بكل فريم لين يخلصون (عشان ما يتأخر الرسم أول ما يبان مبنى أو يتغير الفصل)
@@ -7526,9 +7550,10 @@ function draw() {
       var q = P[i], wx0 = b.x + q.c0 * CS, wy0 = b.y + q.r * CS - WALLH * AR, dy = b.y + (q.r + 1) * CS - 0.05;
       if (pyF < b.y + (q.D ? q.r + 1 : q.r) * CS + 0.5 && seeBehind(wx0 + 1, wy0, (q.c1 - q.c0 + 1) * CS - 2, (AP + WALLH) * AR, dy)) beh[q.g] = 1; // بس لو رجوله ورا الجدار فعلًا
     }
+    P.forEach(function (q) { if (q.L && q.nb.some(function (g9) { return g9 != null && beh[g9]; })) beh[q.g] = 1; }); // العتبة تختفي مع جدارها
     var al = [];
     for (i = 0; i < P.ng; i++) al[i] = seeA("w" + b.id + ":" + f + ":" + i, !!beh[i], WALL_SEE_W);
-    for (i = 0; i < P.length; i++) { var q2 = P[i]; dl.push({ y: b.y + (q2.r + 1) * CS - (q2.D ? 0.03 : 0.05), wr: [b, f, q2.r, q2.c0, q2.c1, al[q2.g], q2.D] }); }
+    for (i = 0; i < P.length; i++) { var q2 = P[i]; dl.push({ y: b.y + (q2.r + 1) * CS - (q2.D ? 0.03 : 0.05), wr: [b, f, q2.r, q2.c0, q2.c1, al[q2.g], q2.D && !q2.L ? 1 : 0, q2.L ? q2 : null] }); }
    doorsDL(b, f, dl);
   });
   // السطح: باب غرفة الدرج يُرسم حيًا فوق المبنى، وإذا كان ستيفن داخلها تنفتح الغرفة وحدها
@@ -7572,6 +7597,12 @@ function draw() {
       var q = d.wr, wb = q[0], wim = getWalls(wb, q[1]), IRr = wim.width / (wb.w * AP), nC = q[4] - q[3] + 1;
       if (q[5] < 0.005) return;
       ctx.globalAlpha = q[5];
+      if (q[7]) { // عتبة الباب
+        var ql = q[7], lh = (AP + WALLH - DOORH) * IRr, lc;
+        for (lc = ql.c0; lc <= ql.c1; lc++) ctx.drawImage(wim, ql.src * AP * IRr, ql.r * AP * IRr, AP * IRr, lh, wb.x + lc * CS, wb.y + ql.r * CS - WALLH * AR, CS, (AP + WALLH - DOORH) * AR);
+        ctx.fillStyle = "rgba(30,18,8,0.4)"; ctx.fillRect(wb.x + ql.c0 * CS, wb.y + (ql.r + 1) * CS - DOORH * AR - 0.5, (ql.c1 - ql.c0 + 1) * CS, 0.5);
+        ctx.globalAlpha = 1; return;
+      }
       // الواجهة من الداخل = شريحة هذا الدور من لوح البيت الخارجي نفسه (نوافذ، ستائر، لافتات، مزاريب... كما هي من برا)
       var fr = q[1] < wb.nf, c = q[3], yb = wb.y + (q[2] + 1) * CS;
       while (c <= q[4]) {

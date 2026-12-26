@@ -8827,7 +8827,7 @@ function nvHomeRoom(id) { var h = nvHome(id); return h ? nvFuRoom(nvCtFu(h[0])) 
 // ---------------------------------------------------------------------
 // الرسم: الغرض في اليد بحجمه الحقيقي (مقياس أسطح الأثاث نفسه: 0.05 وحدة لكل بكسل أيقونة)
 // ---------------------------------------------------------------------
-var NV_IPX = 0.05, NV_BB = {};
+var NV_BB = {};
 function nvFrameBB(name, dir, act) {
   var key = name + "|" + dir + "|" + act; if (NV_BB[key]) return NV_BB[key];
   var c = null; try { c = npWorldFrame(name, dir, act, 0); } catch (er) { c = null; }
@@ -8841,43 +8841,8 @@ function nvFrameBB(name, dir, act) {
   }
   return (NV_BB[key] = r);
 }
-function nvIcoOf(id) { try { var c = fuIco(id); return c && c.width ? c : null; } catch (er) { return null; } }
-function nvDrawIco(id, cx, topY, flip) {
-  var c = nvIcoOf(id); if (!c) return;
-  var w = c.width * NV_IPX, h = c.height * NV_IPX;
-  ctx.save(); ctx.translate(cx, topY); if (flip) ctx.scale(-1, 1); ctx.drawImage(c, -w / 2, 0, w, h); ctx.restore();
-}
-// نقطة اليد بإحداثيات العالم
-function nvHandPts(e) {
-  var act = e.act == "sit" || e.act == "sitf" ? e.act : "idle", d = e.dir || "S", B = nvFrameBB(e.name, d, act);
-  var U = CHW * PPX * SB_HK / (B.W || 162), AX = (B.W || 162) / 2, AY = typeof SBW != "undefined" ? SBW.AY : 142;
-  var hgt = B.y1 - B.y0, hy = act == "idle" ? B.y1 - 0.43 * hgt : B.y1 - 0.5 * hgt, sy = B.y0 + 0.2 * hgt;
-  var X = function (px) { return e.x + (px - AX) * U; }, Y = function (py) { return e.y + (py - AY) * U; };
-  var mid = (B.x0 + B.x1) / 2, P = { y: Y(hy), sh: Y(sy), mid: X(mid) };
-  if (act != "idle") { P.R = X(mid - 3); P.L = X(mid + 3); P.front = { R: 1, L: 1 }; }
-  else if (d == "S") { P.R = X(B.x0 + 2); P.L = X(B.x1 - 2); P.front = { R: 1, L: 1 }; }
-  else if (d == "N") { P.R = X(B.x1 - 2); P.L = X(B.x0 + 2); P.front = { R: 0, L: 0 }; }
-  else if (d == "E") { P.R = X(mid + 1); P.L = X(mid - 2); P.front = { R: 1, L: 0 }; }
-  else { P.R = X(mid - 1); P.L = X(mid + 2); P.front = { R: 0, L: 1 }; }
-  return P;
-}
-function nvDrawHeld(e, V, front) {
-  var P = nvHandPts(e), sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false;
-  try {
-    var flip = e.dir == "W";
-    if (V.sh && ((e.dir || "S") == "N") == front) {   // الحقيبة على الكتف الأيمن: تُرى على الظهر حين يمشي شمالًا
-      var c = nvIcoOf(V.sh); if (c) nvDrawIco(V.sh, e.dir == "N" ? P.mid : (V.R && !V.L ? P.L : P.R), P.sh, flip);
-    }
-    if (V.pile) {
-      if (front == ((e.dir || "S") != "N")) V.pile.slice(0, 3).forEach(function (id, i) { nvDrawIco(id, P.mid + (i - 1) * 0.25, P.y - 0.9 - i * 0.35, flip); });
-    } else ["R", "L"].forEach(function (h) {
-      var id = V[h]; if (!id || !!P.front[h] != front) return;
-      var c = nvIcoOf(id); if (!c) return;
-      nvDrawIco(id, P[h], P.y - c.height * NV_IPX * 0.3, flip);
-    });
-  } catch (er) {}
-  ctx.imageSmoothingEnabled = sm;
-}
+// موضع الكف من هيكل الجسم، والغرض بمقاسه ومقبضه: hdNpc في v160، وهي نفسها ليدي ستيفن وكل من في المدينة
+function nvDrawHeld(e, V, front) { hdNpc(e, V, front); }
 var _chDrawNVH = chDraw;
 chDraw = function (e) {
   var S = e && e.name && typeof NV != "undefined" ? NV[e.name] : null;

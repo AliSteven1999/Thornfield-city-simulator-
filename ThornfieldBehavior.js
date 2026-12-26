@@ -859,17 +859,6 @@ function plOverlay() {
   var px = VW / 2 + (p.x - cam.x) * s, py = VH / 2 + (p.y - cam.y) * s;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   if (visible(p, m)) {
-    var lyg = p.act == "lie" || p.act == "bed";
-    // الأغراض باليدين
-    ["L", "R"].forEach(function (h) {
-      var it = PS.hands[h]; if (!it) return;
-      var big = it.key == "sj_bskt" || it.key == "rz_bskt" || it.key == "ig_bag", im = big ? sjItemIco(it.id) : plItemImg(it.id); if (!im) return;
-      if (lyg) return;
-      var hp = plHandPos(h), q = big ? { x: 0, y: 0, w: im.width, h: im.height } : plCrop(im), w = 3.5 * s, hh = w * q.h / q.w;
-      if (hh > 4 * s) { w *= 4 * s / hh; hh = 4 * s; }
-      if (big) { w = q.w * FU_WPX * s; hh = q.h * FU_WPX * s; } else if (ptSiz(it.id)) { w = q.w * PT_WK * s; hh = q.h * PT_WK * s; }
-      ctx.drawImage(im, q.x, q.y, q.w, q.h, VW / 2 + (hp.x - cam.x) * s - w / 2, VH / 2 + (hp.y - cam.y) * s - (big ? 0.6 * s : hh / 2), w, hh);
-    });
     // أنفاس اللهاث (وبخار النفس في البرد): جزيئات هواء أبيض شفاف بكسلية
     var na = 1 - nightAmt() * 0.75;
     BREATH.forEach(function (q) {
@@ -939,23 +928,7 @@ draw = function () {
   } else if (plFlOn) { plFlOn = false; lastZs = ""; }
 };
 
-// مكان اليد (يمنى/يسرى) حسب الاتجاه والوضعية
-function plHandPos(h) {
-  var p = player, d = p.dir || "S", act = p.act || "idle", dy = act == "sitf" ? 2.5 : (act == "sit" ? -3 : -4.5);
-  var side = (d == "S") ? (h == "R" ? -1 : 1) : (d == "N" ? (h == "R" ? 1 : -1) : 0);
-  if (d == "E" || d == "W") return { x: p.x + (d == "E" ? 1.5 : -1.5) + (h == "R" ? 0.5 : -0.5), y: p.y + dy };
-  return { x: p.x + side * 3.5, y: p.y + dy };
-}
-// مكان الفم (للنَّفَس)
-function plMouth() {
-  var p = player, d = p.dir || "S", act = p.act || "idle";
-  var y = p.y - (act == "sitf" ? 4.5 : (act == "sit" ? 6.5 : (act == "lie" || act == "bed" ? 2.5 : 8.5)));
-  if (act == "lie" || act == "bed") return { x: p.x + (d == "E" ? 3 : -3), y: y, vx: 0, vy: -1 };
-  if (d == "E") return { x: p.x + 2.8, y: y, vx: 1, vy: 0 };
-  if (d == "W") return { x: p.x - 2.8, y: y, vx: -1, vy: 0 };
-  if (d == "S") return { x: p.x, y: y + 1, vx: 0, vy: 0.5 };
-  return { x: p.x, y: y - 1, vx: 0, vy: -0.6 };
-}
+// مكان اليد والفم: plHandPos وplMouth في v160، من هيكل الجسم نفسه
 // ---------- النَّفَس: مع كل زفرة تطلع نفخة هواء أبيض (كثيرة مع اللهاث، وخفيفة في البرد) ----------
 var BREATH = [], brPh = 0;
 function plBreath(dt) {
@@ -1263,7 +1236,7 @@ var _htP = hitTest;
 // نقرة على جسم شخصية بالضبط (مو دايرة كبيرة حولها) — ستيفن نفسه ما ياخذ النقرة من الأثاث
 function tapEntTight(x, y) {
   var m = mode(), best = null, bd = 99;
-  ents.forEach(function (e) { if (e === player || !visible(e, m)) return; var dx = Math.abs(e.x - x), top = e.y - 14; if (dx < 4.5 && y > top - 1 && y < e.y + 2.5 && dx < bd) { bd = dx; best = e; } });
+  ents.forEach(function (e) { if (e === player || !visible(e, m)) return; var dx = Math.abs(e.x - x), o = hdOff(e); if (dx < 4.5 && y > e.y + o - hdTapH(e) && y < e.y + o + 2.5 && dx < bd) { bd = dx; best = e; } });
   return best;
 }
 hitTest = function (x, y) {
@@ -5262,18 +5235,18 @@ chDraw = function (e) {
   else if (e === player && player.pose == "shower") { var a1 = e.act; e.act = "idle"; e.dir = "S"; _chDrawHM(e); e.act = a1; }
   else _chDrawHM(e);
   if (e !== player || e.fuBed) return;
-  var t = performance.now() / 1000, x = e.x, y = e.y, r = mul(7);
+  var t = performance.now() / 1000, x = e.x, y = e.y, r = mul(7), B = hdBox(), T = B[1];
   var wet = Math.max(FUS.bWet, fuEqAll().reduce(function (m, id) { var s = FUST[id]; return Math.max(m, s ? s.wet || 0 : 0); }, 0));
   if (wet > 0.25 && player.pose != "shower") { // قطرات تنزل
-    for (var i = 0; i < 3; i++) { var ph = (t * 1.3 + i * 0.37) % 1; if (ph > wet) continue; ctx.fillStyle = "rgba(140,200,240,0.85)"; ctx.fillRect(x - 2.2 + i * 2.1, y - 6 + ph * 6, 0.35, 0.7); }
+    for (var i = 0; i < 3; i++) { var ph = (t * 1.3 + i * 0.37) % 1; if (ph > wet) continue; ctx.fillStyle = "rgba(140,200,240,0.85)"; ctx.fillRect(x + (i - 1) * B[0] * 0.95, y - T * 0.6 * (1 - ph), 0.35, 0.7); }
   }
   var dust = Math.max(FUS.bDust, fuEqAll().reduce(function (m, id) { var s = FUST[id]; return Math.max(m, s ? s.dust || 0 : 0); }, 0));
-  if (dust > 0.2) { ctx.fillStyle = "rgba(170,132,84,0.8)"; for (var j = 0; j < 12 * dust; j++) ctx.fillRect(x - 3 + r() * 6, y - 10 + r() * 9.5, 0.4, 0.4); }
+  if (dust > 0.2) { ctx.fillStyle = "rgba(170,132,84,0.8)"; for (var j = 0; j < 18 * dust; j++) ctx.fillRect(x - B[0] + r() * B[0] * 2, y - T * 0.95 + r() * T * 0.92, 0.4, 0.4); }
   var sm = hmSmell();
   if (sm > 0.6) { // ريحة: خيوط خضرا تطلع وتتموج
     ctx.strokeStyle = "rgba(130,180,70," + (0.25 + (sm - 0.6) * 0.9).toFixed(2) + ")"; ctx.lineWidth = 0.35;
     for (var k = 0; k < (sm > 0.85 ? 3 : 2); k++) {
-      var ph2 = (t * 0.45 + k * 0.33) % 1, bx = x - 2 + k * 2.2, by = y - 9 - ph2 * 7;
+      var ph2 = (t * 0.45 + k * 0.33) % 1, bx = x + (k == 2 ? 0 : (k ? 1 : -1) * (B[0] + 0.5)), by = y - (k == 2 ? T + 3.4 : T * 0.8) - ph2 * 6;
       ctx.globalAlpha = 1 - ph2; ctx.beginPath(); ctx.moveTo(bx, by + 3); ctx.quadraticCurveTo(bx - 1.2, by + 1.5, bx, by); ctx.quadraticCurveTo(bx + 1.2, by - 1.5, bx, by - 3); ctx.stroke(); ctx.globalAlpha = 1;
     }
   }
@@ -12618,7 +12591,7 @@ function stHeadMin(lx) {
 }
 chDraw = (function (prev) {
   return function (e) {
-    var off = e === player || bAt(e.x, e.y) === BID.g1 ? stOff(e) : 0; if (!off) return prev(e);
+    var off = e === player || bAt(e.x, e.y) !== BID.g2 ? stOff(e) : 0; if (!off) return prev(e); // وبيت روزاليند له غلافه (wrOff)
     ctx.save(); ctx.translate(0, off); prev(e); ctx.restore();
   };
 })(chDraw);
@@ -12961,6 +12934,7 @@ INDOOR_LIGHTS = function () {
   lvLitCandles().forEach(function (id) {
     var p = prItemPos(id); if (!p) return; var pb = bAt(p.x, p.y); if (pb && (!inView(pb) || shownFloor(pb, mode()) != p.f)) return;
     var fl = 0.92 + Math.sin(performance.now() / 90 + id.length) * 0.05 + Math.random() * 0.03;
+    ["R", "L"].forEach(function (h) { var z = PS.hands[h]; if (z && z.id == id) { var q = plHandTop(h); p.x = q.x; p.y = q.y + 2; } });
     out.push({ x: p.x, y: p.y - 2, r: 20, lv: 0.75 * fl, col: "255,190,110", fire: 1, clip: pb ? [pb.x, pb.y - 14, pb.w * CS, pb.h * CS + 14] : [p.x - 30, p.y - 30, 60, 60] });
   });
   return out;
@@ -15329,9 +15303,9 @@ fuDrawRaw0 = (function (prev) { return function (o) {
 // رغوة على شعر ستيفن وجسمه
 chDraw = (function (prev) { return function (e) {
   prev(e); if (e !== player || e.fuBed) return;
-  var x = e.x, y = e.y + (typeof stOff == "function" ? stOff(e) : 0), r = mul(Math.floor(performance.now() / 400));
-  if (FUS.hFoam > 0.05 || FUS.hShmp > 0.05) { ctx.fillStyle = "rgba(255,255,255," + (0.6 + 0.35 * Math.max(FUS.hFoam, FUS.hShmp * 0.5)).toFixed(2) + ")"; var n = 6 + Math.round(FUS.hFoam * 10); for (var i = 0; i < n; i++) ctx.fillRect(x - 1.6 + r() * 3.2, y - 10.6 + r() * 1.8, 0.5, 0.4); }
-  if (FUS.bFoam > 0.05) { ctx.fillStyle = "rgba(255,255,255,0.8)"; for (var j = 0; j < 14 * FUS.bFoam; j++) ctx.fillRect(x - 1.8 + r() * 3.6, y - 8 + r() * 7, 0.4, 0.4); }
+  var x = e.x, y = e.y + (typeof stOff == "function" ? stOff(e) : 0), r = mul(Math.floor(performance.now() / 400)), B = hdBox(), T = B[1];
+  if (FUS.hFoam > 0.05 || FUS.hShmp > 0.05) { ctx.fillStyle = "rgba(255,255,255," + (0.6 + 0.35 * Math.max(FUS.hFoam, FUS.hShmp * 0.5)).toFixed(2) + ")"; var n = 6 + Math.round(FUS.hFoam * 10); for (var i = 0; i < n; i++) ctx.fillRect(x - 1.1 + r() * 1.9, y - T + r() * 1.3, 0.5, 0.4); }
+  if (FUS.bFoam > 0.05) { ctx.fillStyle = "rgba(255,255,255,0.8)"; for (var j = 0; j < 14 * FUS.bFoam; j++) ctx.fillRect(x - B[0] + r() * (B[0] * 2 - 0.4), y - T * 0.82 + r() * T * 0.78, 0.4, 0.4); }
 }; })(chDraw);
 
 // ---------- 12) صورة الدش (UI) بتفاصيل أكثر ----------
@@ -18466,8 +18440,8 @@ function kkDrops(dt) {
     var k = (FUS.swt - 0.2) * 5 * dt; KK_PUSH += k;
     while (KK_PUSH >= 1) {
       KK_PUSH -= 1; var lie = player.act == "lie" || player.act == "bed", face = Math.random() < 0.45;
-      var x = player.x + (face ? (Math.random() - 0.5) * 2.2 : (Math.random() < 0.5 ? -1 : 1) * (1.6 + Math.random() * 1.2)), y = player.y - (lie ? 2.5 : (face ? 7.6 + Math.random() * 0.8 : 3.5 + Math.random() * 2.5));
-      KK_DROPS.push({ x: x, y: y, vy: 0.6 + Math.random() * 0.8, gy: lie ? y + 1.2 : player.y + 0.4, t: 0, land: 0 });
+      var B = hdBox(), T = B[1], y0 = player.y + hdOff(player), x = player.x + (lie ? (Math.random() * 2 - 1) * B[0] : face ? (Math.random() - 0.5) * 1.7 : (Math.random() < 0.5 ? -1 : 1) * B[0] * (0.7 + Math.random() * 0.35)), y = y0 - (lie ? 2.5 : face ? T - 1.2 - Math.random() * 0.7 : T * (0.35 + Math.random() * 0.35));
+      KK_DROPS.push({ x: x, y: y, vy: 0.6 + Math.random() * 0.8, gy: lie ? y + 1.2 : y0 + 0.4, t: 0, land: 0 });
     }
   }
   KK_DROPS.forEach(function (q) { q.t += dt; if (!q.land) { q.vy += 14 * dt * (q.t > 0.35 ? 1 : 0.15); q.y += q.vy * dt; if (q.y >= q.gy) { q.y = q.gy; q.land = q.t; } } });
@@ -18648,8 +18622,8 @@ plOverlay = function () {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   if (visible(p, mode())) {
     // بخار فوق الصحن أو المقلاة اللي باليد
-    ["L", "R"].forEach(function (h) { var it = PS.hands[h]; if (!it || !KK_HOT[it.id] || kkHotState(it.id) != 2 || p.act == "lie" || p.act == "bed") return; var hp = plHandPos(h);
-      ctx.save(); ctx.translate(VW / 2 - cam.x * s, VH / 2 - cam.y * s); ctx.scale(s, s); kkSteamPuffs(hp.x, hp.y - 1.5, t, h == "R" ? 1 : 2, 0.75); ctx.restore(); });
+    ["L", "R"].forEach(function (h) { var it = PS.hands[h]; if (!it || !KK_HOT[it.id] || kkHotState(it.id) != 2 || p.act == "lie" || p.act == "bed") return; var hp = plHandTop(h);
+      ctx.save(); ctx.translate(VW / 2 - cam.x * s, VH / 2 - cam.y * s); ctx.scale(s, s); kkSteamPuffs(hp.x, hp.y - 0.3, t, h == "R" ? 1 : 2, 0.75); ctx.restore(); });
     // قطرات العرق
     var u = Math.max(1, Math.round(s * 0.45));
     KK_DROPS.forEach(function (q) {
@@ -32806,7 +32780,7 @@ function flSneeze() {
   var tis = null; ["R", "L"].forEach(function (h) { var it = PS.hands[h]; if (!tis && it && fuIK(it.id) == "tissuef" && !(FUST[it.id] || {}).used && !fuStk(it.id).length) tis = it.id; });
   setTimeout(function () {
     PS.blinkA = 1; FL_SNZ = 0.45;
-    for (var i = 0; i < 16 && !tis; i++) FL_DROPS.push({ x: player.x, y: player.y - 15, vx: (Math.random() - 0.5) * 9 + (player.dir == "E" ? 6 : (player.dir == "W" ? -6 : 0)), vy: (player.dir == "N" ? -5 : 1) + Math.random() * 4 - 2, t: 0 });
+    for (var i = 0, M = plMouth(); i < 16 && !tis; i++) FL_DROPS.push({ x: M.x, y: M.y, vx: (Math.random() - 0.5) * 9 + (player.dir == "E" ? 6 : (player.dir == "W" ? -6 : 0)), vy: (player.dir == "N" ? -5 : 1) + Math.random() * 4 - 2, t: 0 });
     if (tis) { fuSt(tis).used = 1; FUS.flMuc = 0.1; FUICO2 = {}; log("عطس ستيفن في المنديل فصار منديلًا مستعملًا."); }
     else { FUS.flMuc = Math.min(1, FUS.flMuc + 0.22); FUS.hDirty = 1; log("عطس ستيفن في كفّيه… يداه تحتاجان إلى غسل."); }
     PS.energy = Math.max(0, PS.energy - 0.4); flBless(); plHudT = 0; plActT = 0;
@@ -38908,9 +38882,7 @@ function wtCarrying() { return !!WT.route || !!WT.back; }
 FU_DL = (function (prev) { return function (dl) { prev(dl); var e = wtDim(); if (!e || e.away || !wtCarrying() || !visible(e, mode())) return; dl.push({ y: e.y + 0.1, u: { wtBag: e } }); }; })(FU_DL);
 FU_DRAW = (function (prev) { return function (o) {
   if (!o || !o.wtBag) { prev(o); return; }
-  var e = o.wtBag, x = e.x, y = e.y;
-  pxLine(ctx, x - 1.8, y - 9, x + 2.6, y - 4.4, "#5a3a20");
-  wtR(x + 1.4, y - 5.2, 3.2, 3.0, "#8a5a30"); wtR(x + 1.4, y - 5.2, 3.2, 1.2, "#a8764a"); wtR(x + 2.6, y - 4.3, 0.8, 0.6, "#d8b860"); wtR(x + 2.0, y - 5.9, 1.6, 0.8, "#f4f2ea");
+  hdSat(o.wtBag);
 }; })(FU_DRAW);
 // المحل لا يبيع بلا بائع أثناء رحلته
 var _igShopOpenWT = igShopOpen;
@@ -40084,11 +40056,7 @@ function wtTalkNow() { return !!document.getElementById("prSheet"); }
 function sjDimCar() { var T = SJ.task; if (SJ.trip == 1 && WT.back > 0) return "cart"; if (T && T.k == "bsk" && T.i == 1) return "bsk"; return T ? T.car : null; }
 FU_DL = (function (prev) { return function (dl) { prev(dl); var e = wtDim(); if (!e || e.away) return; var c = sjDimCar(); if (!c || !visible(e, mode())) return; dl.push({ y: e.y + (e.dir == "N" ? -0.1 : 0.12), u: { sjCar: e, c: c } }); }; })(FU_DL);
 FU_DRAW = (function (prev) { return function (o) {
-  if (!o || !o.sjCar) { prev(o); return; } var e = o.sjCar, x = e.x, y = e.y, c = o.c, R = wtR, d = e.dir == "W" ? -1.6 : e.dir == "E" ? 1.6 : 0;
-  if (c == "cart") { var s = e.dir == "W" ? -1 : 1, X = x + s * 6; R(X - 4, y - 1.4, 8, 0.8, "#4a5058"); R(X - s * 4, y - 9, 0.7, 8, "#8a929a"); R(X - 3.2, y - 0.8, 1.4, 1.4, "#1c1c20"); R(X + 1.8, y - 0.8, 1.4, 1.4, "#1c1c20"); [[-3.4, -5.4, 3.4, 4, "#c08a52"], [0.2, -5, 3.2, 3.6, "#b07a44"], [-2.4, -8.8, 4.4, 3.4, "#cc9a62"]].forEach(function (q) { R(X + q[0], y + q[1], q[2], q[3], q[4]); R(X + q[0], y + q[1], q[2], 0.3, "#e4b880"); R(X + q[0] + q[2] * 0.42, y + q[1], 0.5, q[3], "#e8dcb0"); }); return; }
-  if (c == "box") { R(x - 2.8 + d, y - 8, 5.6, 4, "#b8864e"); R(x - 2.8 + d, y - 8, 5.6, 0.5, "#dcae74"); R(x - 0.3 + d, y - 8, 0.6, 4, "#e8dcb0"); R(x - 2.8 + d, y - 4.4, 5.6, 0.4, "#7a5430"); return; }
-  if (c == "trash") { R(x + 1.6, y - 5.4, 3.6, 4.8, "#26282c"); R(x + 2, y - 6.2, 1.8, 1, "#3a3e44"); R(x + 2.1, y - 4.6, 0.4, 3, "#4a4e56"); return; }
-  var im = c == "bsk" ? sjIc("sj_bskt").a : PKDEF[c] ? sjItemIco(c) : null; if (im) { var sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false; var w = im.width / SJ_K, h = im.height / SJ_K; ctx.drawImage(im, x - w / 2 + 2.4 + d, y - 4 - h, w, h); ctx.imageSmoothingEnabled = sm; }
+  if (!o || !o.sjCar) { prev(o); return; } hdCar(o.sjCar, o.c);
 }; })(FU_DRAW);
 
 // ------------------------- 11) الوقت: العمر، البيع للناس، القفزات -------------------------
@@ -41456,7 +41424,7 @@ function mzWipe(q) { // مسح أو كنس، بحسب ما في اليد وما 
 }
 var MZ_SW = null; // حركة المسح على الأرض
 FU_DL = (function (prev) { return function (dl) { prev(dl); if (MZ_SW && performance.now() - MZ_SW.t < 600 && BID.g1) dl.push({ y: BID.g1.y + MZ_SW.y + 1, u: { mzSw: MZ_SW } }); }; })(FU_DL);
-FU_DRAW = (function (prev) { return function (o) { if (!o || !o.mzSw) { prev(o); return; } var S = o.mzSw, p = (performance.now() - S.t) / 600, b = BID.g1, x = b.x + S.x + Math.sin(p * 18) * 2.2, y = b.y + S.y, c = S.k == "brm" ? "#e0c070" : "#d8d2bc", i; for (i = 0; i < 14; i++) wtR(x + (player.x - x) * i / 26 - 0.14, y - 1 - i * 0.55, 0.3, 0.62, "#d8a868"); wtR(x - 1.2, y - 1.2, 2.4, 0.4, S.k == "brm" ? "#8a4a24" : "#8a929a"); for (i = 0; i < 6; i++) wtR(x - 1.3 + i * 0.44, y - 0.8, 0.36, 1 + i % 2 * 0.2, i % 2 ? c : hdS(c, -0.2)); }; })(FU_DRAW);
+FU_DRAW = (function (prev) { return function (o) { if (!o || !o.mzSw) { prev(o); return; } var S = o.mzSw, b = BID.g1, sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false; hdSweep(S, b.x + S.x + Math.sin((performance.now() - S.t) / 600 * 18) * 2.2, b.y + S.y + 0.4); ctx.imageSmoothingEnabled = sm; }; })(FU_DRAW);
 function mzFloor(k) { // «امسح الأرض» و«اكنس الأرض»: أقرب بقعة، أو الجهة التي فيها بقعة
   var q = mzSpotAt(k, null, null, 13), b = BID.g1, n; if (q) { mzWipe(q); return; } n = mzSpotAt(k, null, null, 999); if (!n) { log(k == "brm" ? "لا غبار على الأرض." : "لا بقع مبلولة على الأرض."); return; } var dx = n[0] + b.x - player.x, dy = n[1] + b.y - player.y; log("الأرض هنا نظيفة. هناك " + (k == "brm" ? "غبار" : "بقعة") + " إلى " + (Math.abs(dx) > Math.abs(dy) ? dx > 0 ? "الشرق" : "الغرب" : dy > 0 ? "الجنوب" : "الشمال") + ".");
 }
@@ -44943,7 +44911,7 @@ bhJoyMove = (function (prev) { return function (dt) { if (NB_ESC) { var t = perf
 plActions = (function (prev) { return function () { return NB_ESC ? [] : prev.apply(this, arguments); }; })(plActions);
 // ما في أيديهم يُرى: من حاوية اليدين، والمفتاح لحظة استعماله
 koHook = (function (prev) { return function () { prev.apply(this, arguments);
-  chDraw = (function (p) { return function (e) { var k = e && e !== player && nbKo(e), V, H; if (!k || e.fuBed || e.asleep || e.away) return p(e); H = nbHands(k); if (e.nbShow && e.nbShowT > performance.now()) H = H.concat([e.nbShow]); if (!H.length && !e.nbBag) return p(e); V = { R: H[0] || null, L: H[1] || null, pile: null, sh: e.nbBag || null }; if (V.sh && V.R && !V.L) { V.L = V.R; V.R = null; } nvDrawHeld(e, V, false); p(e); nvDrawHeld(e, V, true); }; })(chDraw);
+  chDraw = (function (p) { return function (e) { var k = e && e !== player && nbKo(e), V, H; if (!k || e.fuBed || e.asleep || e.away) return p(e); H = hdAdd(nbHands(k), k); if (e.nbShow && e.nbShowT > performance.now()) H = H.concat([e.nbShow]); if (!H.length && !e.nbBag && !hdSh(k)) return p(e); V = { R: H[0] || null, L: H[1] || null, pile: null, sh: e.nbBag || hdSh(k) }; if (V.sh && V.R && !V.L) { V.L = V.R; V.R = null; } nvDrawHeld(e, V, false); p(e); nvDrawHeld(e, V, true); }; })(chDraw);
   nvPath = (function (p) { return function (e, T) { return BID.g1 && (bAt(e.x, e.y) === BID.g1 || T.b === BID.g1) ? nbPath(e, T) : p(e, T); }; })(nvPath);
   Object.assign(NV_DOORN, NB_DN);
 }; })(koHook);
@@ -46056,7 +46024,8 @@ function nbSbCv(id, H) { // لوحة صغيرة ببكسلات الشخصية ن
 }
 function nbDrawSB(e, id, front) {
   var d = e.dir || "S", act = e.act == "sit" || e.act == "sitf" || e.pose == "sit" ? "sit" : "idle"; if (front == (d == "W")) return; var B = nvFrameBB(e.name, d, act == "sit" ? "sit" : "idle"), U = CHW * PPX * SB_HK / (B.W || 162), AX = (B.W || 162) / 2, AY = typeof SBW != "undefined" ? SBW.AY : 142, hg = B.y1 - B.y0;
-  var y0 = Math.round(B.y0 + 0.235 * hg), H = Math.max(6, Math.round((act == "sit" ? 0.2 : 0.25) * hg)), cv = nbSbCv(id, H), cx = d == "S" ? B.x0 + 5 : d == "N" ? B.x1 - 5 : (B.x0 + B.x1) / 2 + (d == "E" ? -2 : 3), bob = e.path && act == "idle" ? Math.floor(performance.now() / 170) % 2 : 0;
+  var y0 = Math.round(B.y0 + 0.235 * hg), H = Math.max(6, Math.round((act == "sit" ? 0.2 : 0.25) * hg)), cv = nbSbCv(id, H), cx = d == "S" ? B.x0 + 5 : d == "N" ? B.x1 - 5 : AX + (d == "E" ? -2 : 3), bob = e.path && act == "idle" ? Math.floor(performance.now() / 170) % 2 : 0;
+  if (e.act == "sitf") y0 = Math.round(AY + (hdPts(e).sh - e.y) / U);
   ctx.drawImage(cv, e.x + (Math.round(cx - cv.width / 2) - AX) * U, e.y + (y0 + bob - AY) * U, cv.width * U, cv.height * U);
 }
 // ما كان في الجيب يظهر في اليد لحظة استعماله: المحفظة، والمفتاح، والبطاقة، والهاتف
@@ -52023,11 +51992,9 @@ plActions = (function (prev) { return function () {
   if (tlHoe() && (q ? tlDays(q) >= 1 || q.k : !tlWhy(c[0], c[1]))) a.unshift([q ? "اقلب التربة من جديد" : "احرث الأرض", function () { var z = tlFront(); tlStrike(z[0], z[1]); }, false, null]); return a;
 }; })(plActions);
 // ---- حركة الضربة: العصا تهوي والتراب يتطاير ----
-FU_DL = (function (prev) { return function (dl) { if (prev) prev(dl); if (TL_FX && performance.now() - TL_FX.t < 620) dl.push({ y: Math.max(player.y, TL_FX.y) + 0.5, u: { tlFx: TL_FX } }); }; })(FU_DL);
+FU_DL = (function (prev) { return function (dl) { if (prev) prev(dl); if (TL_FX && performance.now() - TL_FX.t < 620) dl.push({ y: player.dir == "N" ? player.y - 0.3 : Math.max(player.y, TL_FX.y) + 0.5, u: { tlFx: TL_FX } }); }; })(FU_DL);
 FU_DRAW = (function (prev) { return function (o) {
-  if (!o || !o.tlFx) return prev.apply(this, arguments); var F = o.tlFx, t = (performance.now() - F.t) / 1000, u = Math.min(1, t / 0.2), sx = F.x >= player.x ? 1 : -1, hx = player.x + sx * 2, hy = player.y - 7, ex = F.x, ey = F.y, d, i, x, y, L = 15, a0 = -1.9, a1, a, c;
-  a1 = Math.atan2(ey - hy, (ex - hx) * sx); a = a0 + (a1 - a0) * u * u; d = Math.min(L, Math.max(9, Math.hypot(ex - hx, ey - hy)));
-  if (t < 0.45) { for (i = 0; i < d * 2; i++) { x = hx + Math.cos(a) * sx * i / 2; y = hy + Math.sin(a) * i / 2; wtR(Math.round(x * 2) / 2, Math.round(y * 2) / 2, 1, 0.5, i % 5 ? "#b08a58" : "#8a6638"); } for (i = 0; i < 7; i++) wtR(Math.round((x - Math.sin(a) * sx * (i / 2 - 1)) * 2) / 2, Math.round((y + Math.cos(a) * (i / 2 - 1)) * 2) / 2, 1, 1, i < 2 ? "#c2ccd4" : "#87939c"); }
+  if (!o || !o.tlFx) return prev.apply(this, arguments); var F = o.tlFx, t = (performance.now() - F.t) / 1000, ex = F.x, ey = F.y, u, i, x, y, c, sm = ctx.imageSmoothingEnabled; if (t < 0.45) { ctx.imageSmoothingEnabled = false; hdStrike(F, t); ctx.imageSmoothingEnabled = sm; }
   if (t > 0.18) for (i = 0; i < 12; i++) { u = t - 0.18; c = F.sn ? ["#f4f9ff", "#c4d6ea"] : F.w ? ["#4e3423", "#2a1a12"] : ["#a07852", "#6c4c32"]; x = ex + (h2(i, 1, 140) - 0.5) * 34 * u + (h2(i, 3, 140) - 0.5) * 5; y = ey - (8 + h2(i, 2, 140) * 14) * u + 44 * u * u; if (y > ey + 3) continue; wtR(Math.round(x * 2) / 2, Math.round(y * 2) / 2, i % 3 ? 0.5 : 1, i % 3 ? 0.5 : 1, c[i % 2]); }
 }; })(FU_DRAW);
 // ---- ما ينبت بريًا لا يظهر في المحروث، ويعود مع العشب ----
@@ -54514,7 +54481,7 @@ function drOk(x, y, b, f) {
   return [-1.2, 0, 1.2].every(function (d) { return bAt(x + d, y) === b && nvCellCh(b, f, x + d, y) == "."; }) && !fuBlockAt(x, y, f);
 }
 function drFree(o, x, y) { // لا يغطي غرضًا ساقطًا قبله
-  var im = plObjImg(o), z, r; if (!im) return true; z = { it: o.it, x: x, y: y }; r = plObjRect(z, im);
+  var im = plObjImg(o), z, r; if (!im) return true; z = { it: o.it, x: x, y: y, b: o.b, f: o.f }; r = plObjRect(z, im);
   return !OBJS.some(function (q) { var i, k; if (q === o || !q.drop || !q.it || !q.it.item || (q.b || null) !== (o.b || null) || q.b && q.f != o.f || Math.abs(q.x - x) > 14 || Math.abs(q.y - y) > 14 || !(i = plObjImg(q))) return false; k = plObjRect(q, i); return r.x < k.x + k.w - 0.3 && k.x < r.x + r.w - 0.3 && r.y < k.y + k.h - 0.3 && k.y < r.y + r.h - 0.3; });
 }
 function drSet(o, x0, y0, px, py) { // أقرب موضع سليم إلى حيث كان سيقع، وفي متناول اليد
@@ -54555,7 +54522,171 @@ fuItName = (function (prev) { return function (id) {
   if (w.some(function (z) { return /^طري/.test(z); })) w = w.filter(function (z) { return !/^مفروم/.test(z); }); // ما لان من التجميد لم يُفرم
   return w.join(" · ");
 }; })(fuItName);
-// @@V154_END`;
+// @@V154_END
+// @@V160_BEGIN
+// ======================================================================
+// ---------- v160: ما في اليد عند الكف وبمقاسه، والأدوات الطويلة بطولها ----------
+//   كان ما يحمله ستيفن يُرسم عند ركبته مكبّرًا وفوق كل شيء، والمحراث بطول 36 سم، وما تأخذه روزاليند وبيب إلى العمل لا يُرى.
+//     - الكف من هيكل الجسم نفسه في كل وضعية وخطوة وعلى كل درجة سلّم. وما في اليد البعيدة خلف الجسد.
+//     - الغرض بمقاسه على الطاولة (0.05 وحدة للبكسل، والأصيص PT_WK)، ويُمسك من مقبضه إن كان له مقبض.
+//     - المحراث والمشط والفأس والدعامات والممسحة والمكنسة بطولها الحقيقي، في اليد وعلى الأرض.
+//     - النفَس والرغوة والغبار والعرق على ارتفاع الجسد الحقيقي (كانت على نصفه).
+// ======================================================================
+var HD_K = CHW * PPX * SB_HK / SBW.W * SBW.S, HD_GEO = {}; // وحدة عالم لكل سنتيمتر من الجسد
+function hdGeo(n) { if (HD_GEO[n] === undefined) { try { HD_GEO[n] = NPC_LOOK[n] ? npGeo(NPC_LOOK[n]) : null; } catch (er) { HD_GEO[n] = null; } } return HD_GEO[n]; }
+function hdOff(e) { return stOff(e) || 0; } // نزول القدمين أو ارتفاعهما على الدرج
+function hdPose(e) { // الوضعية والجهة كما تُرسمان فعلًا
+  var p = e === player ? player.pose : "", a = e.act || "idle", d = e.dir || "S"; if (p == "toilet") return ["sit", "S"]; if (p == "shower") return ["idle", "S"]; if (a == "yoga") return ["sitf", "S"]; if (a == "dance") return ["idle", "S"]; return [/^(sit|sitf|walk|run|lie|bed)$/.test(a) ? a : "idle", d];
+}
+function hdPts(e) { // الكفّان R وL في العالم، وأيّهما أمام الجسد، وارتفاع الكتف، ومنتصف الجسد
+  var Q = hdPose(e), a = Q[0], d = Q[1], G = e === player ? null : hdGeo(e.name), H = G ? G.h : 177, s = H / 177, K = HD_K, mv = a == "walk" || a == "run", P = { a: a, d: d, f: 0, mid: e.x, front: {}, h: H * K }, n, f, A, x, y, up, sn, k;
+  n = mv ? Math.floor((e.dist || 0) / (a == "run" ? 1.6 : 1.1)) % 8 : 0;
+  if (d == "E" || d == "W") { // من الجنب: القريبة من الناظر أمام الجسد، والبعيدة خلفه
+    f = P.f = d == "E" ? 1 : -1; A = sbSidePose(a, n / 8); k = A.arms.map(function (z) { return { x: e.x + f * (z.wx + Math.sin(z.ang) * 5.5) * s * K, y: e.y - (z.wy - Math.cos(z.ang) * 5.5) * s * K }; });
+    P.R = k[f > 0 ? 1 : 0]; P.L = k[f > 0 ? 0 : 1]; P.front.R = f > 0 ? 1 : 0; P.front.L = f > 0 ? 0 : 1; P.sh = e.y - A.sh * s * K; return P;
+  }
+  x = G ? G.wrCX + 0.25 : 22; y = a == "sit" ? (G ? G.yKnee + 3 : 50) : a == "sitf" ? 12.5 * s : G ? G.yWr - 0.045 * H : 74; f = d == "N" ? 1 : -1; // اليمنى على يسار الشاشة حين يواجه الناظر
+  P.R = { x: e.x + f * x * K, y: e.y - y * K }; P.L = { x: e.x - f * x * K, y: e.y - y * K }; P.front.R = P.front.L = d == "N" ? 0 : 1; P.sh = e.y - (G ? G.ySh : 144) * (a == "sit" ? 0.76 : a == "sitf" ? 0.49 : 1) * K;
+  if (mv) { sn = Math.sin(Math.PI * n / 4); up = Math.round((a == "run" ? 6 : 3) * Math.abs(sn)) / 1.35 * K; k = (sn > 0) != (d == "N") ? 1 : -1; P[k == f ? "R" : "L"].y -= up; } // الذراع ترتفع مع خطوة الساق المقابلة
+  return P;
+}
+// ---- موضع الإمساك من صورة الغرض [أفقيًا، رأسيًا]: ما له مقبض يُحمل منه، والزهرة من ساقها، والملعقة من ذيلها ----
+var HD_G = { backpack: [0.5, 0.03], bag: [0.5, 0.03], sbag: [0.5, 0.02], igbag: [0.5, 0.04], pegbag: [0.5, 0.06], tbag: [0.5, 0.14], suitcase: [0.5, 0.01], sjbskt: [0.5, 0.07], rztbask: [0.5, 0.05], sjbkt: [0.5, 0.04], lbasket: [0.5, 0.1], igbagf: [0.5, 0.45],
+  sjketl: [0.92, 0.38], rztjug: [0.9, 0.42], teapot: [0.92, 0.4], pan: [0.93, 0.47], colander: [0.96, 0.25], tupper: [0.5, 0.5], book: [0.5, 0.5], notebook: [0.5, 0.5], magz: [0.5, 0.5], newsp: [0.5, 0.5], quran: [0.5, 0.5],
+  ladle: [0.26, 0.74], spatula: [0.26, 0.74], whisk: [0.2, 0.8], bknife: [0.2, 0.8], knife: [0.25, 0.75], fork: [0.25, 0.75], spoon: [0.25, 0.75], tspoon: [0.3, 0.7], peeler: [0.25, 0.75], tbrush: [0.3, 0.3], scissors: [0.2, 0.2], pen: [0.5, 0.5], pencil: [0.5, 0.5], rzttrow: [0.5, 0.2], rztfork: [0.5, 0.2], rztprun: [0.5, 0.75], needle: [0.5, 0.5],
+  flower: [0.5, 0.8], rzbq: [0.5, 0.76], rzdry: [0.5, 0.84], rkcrown: [0.5, 0.15], tasbih: [0.5, 0.15], sjmop: [0.5, 0.3], sjbrm: [0.5, 0.3], rzpot: [0.5, 0.74], ko_daisy: [0.5, 0.72], doll: [0.5, 0.45], teddy: [0.5, 0.45], candle: [0.5, 0.7], sjlamp: [0.5, 0.6], apl: [0.5, 0.6] };
+var HD_WIDE = /^(sjbskt|rztbask|lbasket|igbag|bag|backpack|suitcase|pan)$/; // يتدلى من مقبضه، فلا يُضم إلى الجسد
+// ---- الأدوات الطويلة. s: وحدة للبكسل · L: الطول بالوحدة (150 سم = 14.2) · b: صفوف نظيفة من العصا تتكرر، فلا يتكرر الرأس ولا لاصق السعر · x: عمود العصا · h: صفوف الرأس (سالب: الرأس في الأسفل) · e: جهة النصل ----
+var HD_L = { rzthoe: { s: 0.09, L: 14.2, b: [48, 66], x: 18, h: 15, e: -1 }, rztrake: { s: 0.09, L: 14.2, b: [49, 67], x: 16.5, h: 12, e: 0, t: 0.33 }, rztaxe: { s: 0.075, L: 8.8, b: [48, 66], x: 16, h: 16, e: -1 }, rztstak: { s: 0.055, L: 11.9, b: [24, 42], x: 13.5, h: 2, e: 0 },
+  sjmop: { s: 0.11, L: 12.4, mk: hdMop, x: 9, h: -14, e: 0 }, sjbrm: { s: 0.11, L: 11.8, mk: hdBroom, x: 8, h: -39, e: 0 } };
+function hdCv(w, h) { var c = mk(w, h), g = c.getContext("2d"); g.imageSmoothingEnabled = false; return [c, g]; }
+function hdMop(c, D) { // عصا مستقيمة بغطائها الأزرق، والرأس بخيوطه كما في أيقونته: جافًا كان أو مبلولًا
+  var W = c.width, H = Math.round(D.L / D.s), q = hdCv(W, H), g = q[1], y = Math.max(0, c.height - 13); fR(g, 8, 2, 2, H - 13, "#d8a868"); fR(g, 10, 2, 1, H - 13, "#8a6432"); g.drawImage(c, Math.max(0, W - 5), 0, 5, 4, 7, 0, 5, 4); g.drawImage(c, 0, y, W, 13, 0, H - 13, W, 13); return q[0];
+}
+function hdBroom(c, D) { // المكنسة، والمجرفة مشبوكة بعصاها فوق الرأس
+  var W = c.width, H = Math.round(D.L / D.s), q = hdCv(17, H), g = q[1], y = Math.max(0, c.height - 15), px = Math.max(0, W - 12), py = Math.max(0, c.height - 23); fR(g, 7, 2, 2, H - 15, "#d8a868"); fR(g, 9, 2, 1, H - 15, "#8a6432"); g.drawImage(c, 14, 0, 6, 4, 5, 0, 6, 4); g.drawImage(c, 0, y, 15, 15, 0, H - 15, 15, 15); g.drawImage(c, px, py, 12, 23, 2, H - 39, 12, 23); return q[0];
+}
+function hdLong(c, D) { // الأداة بطولها، واقفة
+  if (c._hdl) return c._hdl; var W = c.width, n, q, g, m, k, z; if (D.mk) return (c._hdl = D.mk(c, D)); n = Math.max(0, Math.round(D.L / D.s) - c.height); q = hdCv(W, c.height + n); g = q[1]; m = D.b[1] - D.b[0];
+  g.drawImage(c, 0, 0, W, D.b[1], 0, 0, W, D.b[1]); for (k = 0; k < n; k += m) { z = Math.min(m, n - k); g.drawImage(c, 0, D.b[0], W, z, 0, D.b[1] + k, W, z); } g.drawImage(c, 0, D.b[1], W, c.height - D.b[1], 0, D.b[1] + n, W, c.height - D.b[1]); return (c._hdl = q[0]);
+}
+function hdFlip(c) { if (c._hdf) return c._hdf; var q = hdCv(c.width, c.height); q[1].translate(c.width, 0); q[1].scale(-1, 1); q[1].drawImage(c, 0, 0); return (c._hdf = q[0]); }
+var HD_T = 0.27; // ميل العصا حين يُرى حاملها من الجنب: أعلاها أمام وجهه، وطرفها خلف قدمه
+function hdSk(y, H, D) { var a = D.h > 0 ? Math.max(D.h, y) : D.h < 0 ? Math.min(H + D.h, y) : y; return Math.round((H - a) * (D.t || HD_T)); }
+function hdTilt(T, D) { // درجات بكسلية، والرأس مستقيم كما هو
+  if (T._hdk) return T._hdk; var B = D.e < 0 ? hdFlip(T) : T, H = T.height, m = hdSk(0, H, D), q = hdCv(T.width + m, H), y; for (y = 0; y < H; y++) q[1].drawImage(B, 0, y, T.width, 1, hdSk(y, H, D), y, T.width, 1); return (T._hdk = q[0]);
+}
+function hdLie(T, v) { // على الأرض: أفقية ورأسها إلى اليسار، أو من الشمال إلى الجنوب، وظلّها تحتها
+  var k = v ? "_hdv" : "_hdh"; if (T[k]) return T[k]; var W = T.width, H = T.height, a = v ? [W, H] : [H, W], q = hdCv(a[0], a[1]), s = hdCv(a[0], a[1]), o = hdCv(a[0] + 1, a[1] + 1); if (!v) q[1].setTransform(0, -1, 1, 0, 0, W); q[1].drawImage(T, 0, 0);
+  s[1].drawImage(q[0], 0, 0); s[1].globalCompositeOperation = "source-in"; s[1].fillStyle = "#000"; s[1].fillRect(0, 0, a[0], a[1]); o[1].globalAlpha = 0.28; o[1].drawImage(s[0], 1, 1); o[1].globalAlpha = 1; o[1].drawImage(q[0], 0, 0); return (T[k] = o[0]);
+}
+function hdUp(c, r) { // ما أيقونته نائمة يُحمل واقفًا: الغيتار من عنقه، والشوبك والخبز الفرنسي من طرفه
+  if (c._hdu) return c._hdu; var q = hdCv(c.height, c.width); if (r > 0) q[1].setTransform(0, 1, -1, 0, c.height, 0); else q[1].setTransform(0, -1, 1, 0, 0, c.width); q[1].drawImage(c, 0, 0); return (c._hdu = q[0]);
+}
+function hdPic(id) { // صورة الغرض بحالته، ومقياسها، وموضع الإمساك
+  var d = PKDEF[id], c, q, k, s, g, P, im, w, n; if (!d) return null;
+  if (!d.fu) { im = plItemImg(id); if (!im) return null; if (im._hdp) return im._hdp; q = plCrop(im); c = hdCv(q.w, q.h); c[1].drawImage(im, q.x, q.y, q.w, q.h, 0, 0, q.w, q.h); w = Math.min(3.2, d.size || 2); return (im._hdp = { c: c[0], s: w / Math.max(q.w, q.h), g: [0.5, 0.35], e: 0 }); }
+  c = sjItemIco(id); if (!c || !c.width) return null; if (c._hdp) return c._hdp; k = fuIK(id); P = { c: c, k: k, e: 0 };
+  if (HD_L[k]) { P.D = HD_L[k]; P.T = hdLong(c, P.D); return (c._hdp = P); }
+  s = ptSiz(id) ? PT_WK : FU_WPX; g = HD_G[k] || [0.5, 0.3]; if (k == "ko_gtr") { P.c = hdUp(c, 1); g = [0.5, 0.26]; } else if (k == "rollpin" || k == "ig_bagu") { P.c = hdUp(c, -1); g = [0.5, 0.76]; }
+  if (ptSiz(id)) { n = [26, 39, 58][PT_SZ[ptKey(id)] || 0]; g = [0.5, Math.max(0.3, 1 - n * 0.72 / c.height)]; } // الأصيص من حافته، ونبتته فوق اليد
+  w = Math.max(P.c.width, P.c.height) * s; if (w < 1) s *= 1 / w; P.s = s; P.g = g; P.e = g[0] > 0.6 ? -1 : g[0] < 0.4 ? 1 : 0; return (c._hdp = P);
+}
+function hdBlit(c, x, y, w, h, fl) { if (!fl) { ctx.drawImage(c, x, y, w, h); return; } ctx.save(); ctx.translate(x + w, y); ctx.scale(-1, 1); ctx.drawImage(c, 0, 0, w, h); ctx.restore(); }
+function hdOne(e, id, P, h) { // غرض واحد في كفّ واحدة
+  var q = typeof id == "string" ? hdPic(id) : id, p = P[h], x, y, gy = e.y + 0.15, dir, w, t, D, T, H, r, fl, gx; if (!q || !p) return; x = p.x; y = p.y; dir = P.f || (x < e.x ? -1 : 1);
+  if ((D = q.D)) {
+    T = q.T; H = T.height * D.s; if (P.a == "sitf") { t = hdLie(T, 0); hdBlit(t, e.x + P.f * 2 - t.width * D.s / 2, y - t.height * D.s / 2, t.width * D.s, t.height * D.s, dir > 0); return; } // جالس على الأرض: الأداة نائمة في حجره
+    r = Math.max((D.h > 0 ? D.h * D.s : 0) + 0.4, H - (gy - y)); if (!P.f) { fl = D.e && D.e != dir; hdBlit(T, x - (fl ? T.width - D.x : D.x) * D.s, y - r, T.width * D.s, H, fl); return; }
+    t = hdTilt(T, D); gx = (hdSk(Math.round(r / D.s), T.height, D) + (D.e < 0 ? T.width - D.x : D.x)) * D.s; hdBlit(t, P.f > 0 ? x - gx : x + gx - t.width * D.s, y - r, t.width * D.s, H, P.f < 0); return;
+  }
+  w = q.c.width * q.s; H = q.c.height * q.s; fl = q.e && q.e != dir; gx = fl ? 1 - q.g[0] : q.g[0]; if (!P.f && !q.e && w > 3.6 && !HD_WIDE.test(q.k)) x = e.x + (x - e.x) * 0.5; // العريض يُضم إلى الجسد
+  hdBlit(q.c, x - gx * w, Math.min(y - q.g[1] * H, gy - H), w, H, fl);
+}
+function hdBoth(e, V, front, P) { ["R", "L"].forEach(function (h) { if (V[h] && !!P.front[h] == !!front) hdOne(e, V[h], P, h); }); }
+function hdNpc(e, V, front) { // ما مع أحد السكان: على الكتف، ثم الكومة بين الذراعين أو ما في كل يد
+  var sm = ctx.imageSmoothingEnabled, P, q, w, x, y; ctx.imageSmoothingEnabled = false;
+  try {
+    P = hdPts(e);
+    if (V.sh && (P.d == "N") == !!front && (q = hdPic(V.sh)) && !q.D) { w = q.c.width * q.s; x = q.k == "backpack" ? e.x - P.f * (w * 0.3 + 0.5) : P.d == "N" ? e.x : (V.R && !V.L ? P.L : P.R).x; ctx.drawImage(q.c, x - w / 2, P.sh, w, q.c.height * q.s); }
+    if (V.pile) { if (!!front == (P.d != "N")) { y = P.a == "sit" || P.a == "sitf" ? P.R.y - 0.7 : e.y - P.h * 0.54; V.pile.slice(0, 3).forEach(function (id, i) { var z = hdPic(id), zw, zh; if (!z || z.D) return; zw = z.c.width * z.s; zh = z.c.height * z.s; ctx.drawImage(z.c, e.x + P.f * 1.5 + (i - 1) * 0.25 - zw / 2, y - i * 0.45 - zh / 2, zw, zh); }); } }
+    else hdBoth(e, V, front, P);
+  } catch (er) {} ctx.imageSmoothingEnabled = sm;
+}
+// ---- الأداة وهي تعمل: تمر من الكف، ورأسها حيث تضرب. الصورة نفسها تُدار على شبكة بكسلاتها، فلا تتبدل بعصا أخرى ----
+var HD_SW = null;
+function hdAim(T, D, fl, hx, hy, vx, vy, d) { // المتجه من الكف إلى الرأس كما يُرى، وd طوله الحقيقي (تقصر الأداة أو تطول بالمنظور)
+  var B = fl ? hdFlip(T) : T, xs = fl ? T.width - D.x : D.x, W = T.width, H = T.height, up = D.h >= 0, g = up ? d / D.s : H - d / D.s, k = Math.hypot(vx, vy) / d, a = up ? Math.atan2(vx, -vy) : Math.atan2(-vx, vy), c = Math.cos(a), s = Math.sin(a), X = [], Y = [], x0, y0, w, h, q;
+  [[0, 0], [W, 0], [0, H], [W, H]].forEach(function (z) { var m = z[0] - xs, n = (z[1] - g) * k; X.push(c * m - s * n); Y.push(s * m + c * n); }); x0 = Math.floor(Math.min.apply(0, X)) - 1; y0 = Math.floor(Math.min.apply(0, Y)) - 1; w = Math.ceil(Math.max.apply(0, X)) - x0 + 1; h = Math.ceil(Math.max.apply(0, Y)) - y0 + 1;
+  if (!HD_SW || HD_SW.width < w || HD_SW.height < h) HD_SW = mk(Math.max(256, w), Math.max(256, h)); q = HD_SW.getContext("2d"); q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, HD_SW.width, HD_SW.height); q.imageSmoothingEnabled = false; q.setTransform(c, s, -s * k, c * k, -c * xs + s * k * g - x0, -s * xs - c * k * g - y0); q.drawImage(B, 0, 0); HD_SW.__glv = (HD_SW.__glv | 0) + 1;
+  ctx.drawImage(HD_SW, 0, 0, w, h, hx + x0 * D.s, hy + y0 * D.s, w * D.s, h * D.s);
+}
+function hdTool(k) { var h = ["R", "L"].filter(function (q) { var z = PS.hands[q]; return z && fuIK(z.id) == k; })[0], q = h && hdPic(PS.hands[h].id), P, p, o; if (!q || !q.D) return null; P = hdPts(player); p = P[h]; o = hdOff(player); return { T: q.T, D: q.D, x: p.x, y: p.y + o, z: player.y - p.y }; } // الأداة في أي يد، ومكان تلك اليد وارتفاعها
+function hdBusy(id) { var t = performance.now(), k = fuIK(id); return !!TL_FX && t - TL_FX.t < 450 && k == "rzthoe" || !!MZ_SW && t - MZ_SW.t < 600 && k == (MZ_SW.k == "brm" ? "sjbrm" : "sjmop"); }
+function hdStrike(F, t) { // المحراث: يرتفع فوق الرأس، ويهوي في مستوى الهدف حتى ينغرز، ثم يُرفع
+  var A = hdTool("rzthoe"), dx, dy, r, d, a0, a1, a, cx, cy, vx, vy, w; if (!A) return; dx = F.x - A.x; dy = F.y - player.y; r = Math.hypot(dx, dy) || 1; cx = dx / r; cy = dy / r; d = Math.min(A.D.L - 0.8, Math.max(7, Math.hypot(r, A.z - 1))); a0 = Math.abs(cx) > 0.6 ? 1.95 : 1.62; a1 = -Math.asin(Math.min(0.9, (A.z - 1) / d));
+  if (t < 0.2) a = a0 + (a1 - a0) * t * t * 25; else if (t < 0.3) a = a1; else { w = (t - 0.3) / 0.15; a = a1 + (1.4 - a1) * w * (2 - w); }
+  vx = d * Math.cos(a) * cx; vy = d * (Math.cos(a) * cy - Math.sin(a)); hdAim(A.T, A.D, Math.abs(cx) > 0.6 ? cx > 0 : A.x > player.x != vy > 0, A.x, A.y, vx, vy, d);
+}
+function hdSweep(S, x, y) { // المكنسة والممسحة: الرأس على البلاط يمسح يمينًا ويسارًا، والعصا في الكف
+  var A = hdTool(S.k == "brm" ? "sjbrm" : "sjmop"), vx, vy; if (!A) return; vx = x - A.x; vy = y - A.y; hdAim(A.T, A.D, 0, A.x, A.y, vx, vy, Math.min(A.D.L - 0.5, Math.hypot(vx, y - player.y, A.z)));
+}
+// ---- ما يحمله ديميتري في عمله: العربة، والصندوق بين يديه، وكيس القمامة والسلة من كفّه، وحقيبة الحساب من كتفه إلى خاصرته ----
+function hdCar(e, c) {
+  var P = hdPts(e), p = e.dir == "E" ? P.R : P.L, x = e.x, y = e.y, R = wtR, s = e.dir == "W" ? -1 : 1, X, q, sm = ctx.imageSmoothingEnabled, o = hdOff(e); ctx.save(); if (o) ctx.translate(0, o);
+  if (c == "cart") { X = x + s * 6; R(X - 4, y - 1.4, 8, 0.8, "#4a5058"); R(X - s * 4, y - 9, 0.7, 8, "#8a929a"); R(X - 3.2, y - 0.8, 1.4, 1.4, "#1c1c20"); R(X + 1.8, y - 0.8, 1.4, 1.4, "#1c1c20"); [[-3.4, -5.4, 3.4, 4, "#c08a52"], [0.2, -5, 3.2, 3.6, "#b07a44"], [-2.4, -8.8, 4.4, 3.4, "#cc9a62"]].forEach(function (q) { R(X + q[0], y + q[1], q[2], q[3], q[4]); R(X + q[0], y + q[1], q[2], 0.3, "#e4b880"); R(X + q[0] + q[2] * 0.42, y + q[1], 0.5, q[3], "#e8dcb0"); }); }
+  else if (c == "box") { X = x - 2.8 + P.f * 2; q = Math.min(P.R.y, P.L.y) - 3.6; R(X, q, 5.6, 4, "#b8864e"); R(X, q, 5.6, 0.5, "#dcae74"); R(X + 2.5, q, 0.6, 4, "#e8dcb0"); R(X, q + 3.6, 5.6, 0.4, "#7a5430"); }
+  else if (c == "trash") { R(p.x - 1.8, p.y + 0.6, 3.6, 4.8, "#26282c"); R(p.x - 0.9, p.y - 0.2, 1.8, 1, "#3a3e44"); R(p.x - 1.3, p.y + 1.4, 0.4, 3, "#4a4e56"); }
+  else { q = c == "bsk" ? { c: sjIc("sj_bskt").a, k: "sjbskt", s: FU_WPX, g: HD_G.sjbskt, e: 0 } : PKDEF[c] ? c : null; ctx.imageSmoothingEnabled = false; if (q) hdOne(e, q, P, e.dir == "E" ? "R" : "L"); ctx.imageSmoothingEnabled = sm; }
+  ctx.restore();
+}
+function hdSat(e) {
+  var P = hdPts(e), x = e.x, y = e.y + hdOff(e), t = P.sh - e.y, h = t * 0.55, f = e.dir == "N" ? -1 : 1, X = P.f ? x - 1.6 : x + f * 2.6 - 1.6, i, n = 26, a = P.f ? x : x - f * 1.7, b = X + 1.6;
+  if (P.f > 0) { for (i = 0; i < 10; i++) wtR(x - 0.2 + i * 0.13, y + t + i * 0.28, 0.45, 0.4, "#5a3a20"); return; } // من يمينه: الحزام على كتفه، والحقيبة وراء جنبه الأيسر
+  for (i = 0; i <= n; i++) wtR(a + (b - a) * i / n - 0.22, y + t + (h - t) * i / n, 0.45, 0.4, "#5a3a20");
+  wtR(X, y + h, 3.2, 3, "#8a5a30"); wtR(X, y + h, 3.2, 1.2, "#a8764a"); wtR(X + 1.2, y + h + 0.9, 0.8, 0.6, "#d8b860"); wtR(X + 0.6, y + h - 0.7, 1.6, 0.8, "#f4f2ea");
+}
+// ---- يدا ستيفن: مع جسده نفسه، فيحجبهما ما يحجبه ----
+function hdMine(e) { // ما يُرسم الآن في يديه، أو لا شيء: وهو نائم أو مختبئ أو وراء ظهر أريكة
+  var P = hdPose(e), o = e.seat && e.seat.fu, V = { R: null, L: null }, H = PS.hands, g; if (!H.R && !H.L || e.fuBed || P[0] == "lie" || P[0] == "bed" || typeof NB_HID != "undefined" && NB_HID || o && o.kind == "sofa" && o.face == "N") return null;
+  g = e.pose == "sit" && typeof koGHand == "function" && koGHand(); ["R", "L"].forEach(function (h) { var z = H[h] && H[h].id; if (!z || g && fuIK(z) == "ko_gtr" || hdBusy(z)) return; V[h] = z; }); return V.R || V.L ? V : null; // الغيتار على فخذيه يُرسم وحده، والمحراث في ضربته كذلك
+}
+function plHandPos(h) { var P = hdPts(player), p = P[h]; return { x: p.x, y: p.y + hdOff(player) }; } // مكان الكف في العالم
+function plHandTop(h) { var p = plHandPos(h), z = PS.hands[h], q = z && hdPic(z.id); return { x: p.x, y: p.y - (q && !q.D ? q.g[1] * q.c.height * q.s : 0) }; } // أعلى ما فيها: منه يصعد البخار
+// ---- ارتفاع الجسد كما يُرى (177 سم): قمة الرأس فوق القدمين، والفم ----
+function hdBody() { var P = hdPose(player), a = P[0], sd = P[1] == "E" || P[1] == "W"; return a == "sit" ? sd ? [12.6, 10.8] : [13.6, 11.8] : a == "sitf" ? sd ? [9.3, 7.5] : [9.8, 8] : [16.8, 15]; }
+function hdBox() { var a = hdPose(player); return a[0] == "lie" || a[0] == "bed" ? [7.2, 3.6] : [a[1] == "E" || a[1] == "W" ? 1.1 : 2.1, hdBody()[0]]; } // نصف عرض الجسد، وقمته
+function plMouth() { // مكان الفم (للنفَس)
+  var P = hdPose(player), d = P[1], x = player.x, y = player.y + hdOff(player), m; if (P[0] == "lie" || P[0] == "bed") return { x: x + (d == "E" ? 6.8 : -6.8), y: y - 3.9, vx: 0, vy: -1 };
+  m = y - hdBody()[1]; return d == "E" ? { x: x + 1.25, y: m, vx: 1, vy: 0 } : d == "W" ? { x: x - 1.25, y: m, vx: -1, vy: 0 } : d == "S" ? { x: x, y: m + 0.2, vx: 0, vy: 0.5 } : { x: x, y: m - 1, vx: 0, vy: -0.6 };
+}
+// ---- على الأرض: الأداة الطويلة نائمة بطولها. وإن ضاق المكان بعرضه نامت من الشمال إلى الجنوب ----
+function hdClear(o, x, y) { var b = o.b || null; return b ? bAt(x, y) === b && nvCellCh(b, o.f || 0, x, y) == "." && !fuBlockAt(x, y, o.f || 0) : !bAt(x, y); }
+function hdLay(o) { // 0 بالعرض · 1 بالطول · 2 لا متسع لها
+  var D = HD_L[fuIK(o.it.id)], k = o.x + "|" + o.y + "|" + (o.b ? o.b.id : ""), t, a = 0, c = 0, l; if (o._hdy && o._hdy[0] == k) return o._hdy[1]; l = D.L / 2; for (t = -1; t <= 1; t += 0.25) { if (!hdClear(o, o.x + t * l, o.y - 0.4)) a++; if (!hdClear(o, o.x, o.y - 0.2 - (t + 1) * l)) c++; } o._hdy = [k, !a ? 0 : !c ? 1 : 2, c < a ? 1 : 0]; return o._hdy[1];
+}
+plObjImg = (function (prev) { return function (o) { var D = o.it.fu && HD_L[fuIK(o.it.id)], c, v, T; if (!D || !(c = sjItemIco(o.it.id))) return prev(o); T = hdLong(c, D); hdLay(o); v = o._hdy[1] == 2 ? o._hdy[2] : o._hdy[1]; o.dz = (v ? T.height : T.width) * D.s; return hdLie(T, v); }; })(plObjImg); // مسطّحة على الأرض، فمن يقف عليها يُرسم فوقها
+plObjRect = (function (prev) { return function (o, im) { var D = o.it.fu && HD_L[fuIK(o.it.id)], w, h; if (!D || !im) return prev(o, im); w = im.width * D.s; h = im.height * D.s; return { x: o.x - w / 2, y: o.y - h, w: w, h: h, q: { x: 0, y: 0, w: im.width, h: im.height } }; }; })(plObjRect);
+drFree = (function (prev) { return function (o, x, y) { return !(o.it && o.it.fu && HD_L[fuIK(o.it.id)] && hdLay({ it: o.it, x: x, y: y, b: o.b, f: o.f }) == 2) && prev(o, x, y); }; })(drFree);
+// ---- ما أخذه أهل البيتين إلى أعمالهم (clHn) يُرى في أيديهم وعلى أكتافهم: المرشّة، والمغرفة، والكتاب، والقلم، والجريدة، والحقيبة ----
+function hdAdd(H, k) { var C = FUC["clHn" + k]; return C ? H.concat(C.s[0].slots.filter(function (z) { return clOk(z) && H.indexOf(z) < 0; })) : H; }
+function hdSh(k) { var C = FUC["clHn" + k]; return C && C.s[1].slots.filter(clOk)[0] || null; }
+koHook = (function (prev) { return function () { prev.apply(this, arguments);
+  nvDrawHeld = (function (p) { return function (e, V, front) { var o = hdOff(e), s = e.seat && e.seat.fu; if (s && s.kind == "sofa" && s.face == "N") return; if (!o) return p(e, V, front); ctx.save(); ctx.translate(0, o); try { return p(e, V, front); } finally { ctx.restore(); } }; })(nvDrawHeld);
+  chDraw = (function (p) { return function (e) {
+    var V, r, o, sm, P, k, H; if (!e) return p.apply(this, arguments);
+    if (e === player) {
+      V = hdMine(e); if (!V) return p.apply(this, arguments); o = hdOff(e); P = hdPts(e);
+      [0, 1].forEach(function (f) { if (f) r = p.call(this, e); sm = ctx.imageSmoothingEnabled; ctx.save(); if (o) ctx.translate(0, o); ctx.imageSmoothingEnabled = false; try { hdBoth(e, V, f, P); } catch (er) {} ctx.restore(); ctx.imageSmoothingEnabled = sm; }, this); return r;
+    }
+    k = e.name == CL_NM.R ? "R" : e.name == CL_NM.P ? "P" : ""; if (!k || e.fuBed || e.asleep || e.away || e.act == "lie" || e.act == "bed") return p.apply(this, arguments);
+    H = hdAdd([], k); V = { R: H[0] || null, L: H[1] || null, pile: null, sh: hdSh(k) }; if (!V.R && !V.sh) return p.apply(this, arguments); if (V.sh && V.R && !V.L && fuIK(V.sh) == "sbag") { V.L = V.R; V.R = null; }
+    nvDrawHeld(e, V, false); r = p.apply(this, arguments); nvDrawHeld(e, V, true); return r;
+  }; })(chDraw);
+}; })(koHook);
+// ---- اللمس على الجسد كما يُرى: قمة رأس البالغ كانت لا تُلمس، والطفل والجالس يأخذان لمسة ما فوقهما ----
+function hdTapH(e) { var P = hdPose(e), G = hdGeo(e.name), h = (G ? G.h : 177) * HD_K, sd = P[1] == "E" || P[1] == "W"; return P[0] == "lie" || P[0] == "bed" || e.fuBed ? 15 : h * (P[0] == "sit" ? (sd ? 0.75 : 0.81) : P[0] == "sitf" ? 0.58 : 1) + 0.6; }
+// @@V160_END`;
 
 const PAGE_CSS = `#joy{position:fixed;left:18px;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);width:104px;height:104px;border-radius:50%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.3);z-index:15;touch-action:none}
 #knob{position:absolute;left:32px;top:32px;width:40px;height:40px;border-radius:50%;background:rgba(169,214,180,.85);pointer-events:none}

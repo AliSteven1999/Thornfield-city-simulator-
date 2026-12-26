@@ -2595,8 +2595,7 @@ function exRoofTerrace(B, E, b, X, Y, w, h) {
 // غرفة الدرج: جدار طوب بارتفاع جدران الغرف نفسه (HUTH) وسقف خرساني، وبابها الجانبي لا يبان من برّا إلا مظلته الصغيرة كأبواب البيوت الجانبية
 var HUTH = 28;
 function exRoofHut(B, E, b) {
-  var HR = roofHut(b), bx = HR[0] * EP + 6, bw = HR[2] * EP - 6, by = HR[1] * EP - HUTH, bd = HR[3] * EP, bh = HUTH, i, j, d = roofDoors(b)[0];
-  for (j = by + 2; j < by + bd + bh; j++) for (i = bx - 6; i < bx; i++) B.k(i, j, -0.28);
+  var HR = roofHut(b), bx = HR[0] * EP, bw = HR[2] * EP, by = HR[1] * EP - HUTH, bd = HR[3] * EP, bh = HUTH, i, j, d = roofDoors(b)[0];
   exWallTex(B, bx, by + bd, bw, bh, E.wc, E.wp, E.sd + 111, E);
   for (j = by + bd; j < by + bd + bh; j++) for (i = bx; i < bx + bw; i++) B.k(i, j, -Math.max(0, vn(i / 10, j / 8, E.sd + 112) - 0.4) * E.age * 0.5);
   for (i = bx; i < bx + bw; i++) { B.k(i, by + bd, -0.3); B.k(i, by + bd + bh, -0.3); B.k(i, by + bd + bh + 1, -0.15); }
@@ -2994,7 +2993,14 @@ function exBake(b) {
   var HR = roofHut(b);
   if (HR) { // غرفة الدرج تُرسم بعد حفظ السطح بدونها، ويُقص لوحها وحده
     exRoofHut(B, E, b); var hx = HR[0] * EP, hy = HR[1] * EP - HUTH, hw = HR[2] * EP + 14, hh = HR[3] * EP + HUTH + 3, hc = mk(hw, hh);
-    hc.getContext("2d").drawImage(B.out(), EXPX + hx, EXPT + hy, hw, hh, 0, 0, hw, hh); b.hutCv = { c: hc, x: hx, y: hy, w: hw, h: hh };
+    // يبقى من اللوح ما رسمته الغرفة فقط: بلاط السطح حولها شفاف، وإلا غطّى من يقف بجانبها
+    var hg = hc.getContext("2d"), px0 = b.ext.getContext("2d").getImageData(EXPX + hx, EXPT + hy, hw, hh).data, im, pd, pi;
+    hg.drawImage(B.out(), EXPX + hx, EXPT + hy, hw, hh, 0, 0, hw, hh); im = hg.getImageData(0, 0, hw, hh); pd = im.data;
+    for (pi = 0; pi < pd.length; pi += 4) {
+      var pX = (pi >> 2) % hw, pY = Math.floor((pi >> 2) / hw), body = pX < HR[2] * EP && pY < hh - 3;
+      if (!body && pd[pi] == px0[pi] && pd[pi + 1] == px0[pi + 1] && pd[pi + 2] == px0[pi + 2]) pd[pi + 3] = 0;
+    }
+    hg.putImageData(im, 0, 0); b.hutCv = { c: hc, x: hx, y: hy, w: hw, h: hh };
   }
   b.extDR = E.dr; b.exSea = season; b.exE = E;
   b.neon = E.neonPx.length && E.x.neonH ? exNeonCv(E.neonPx, E.x.neonH) : null;
@@ -7508,7 +7514,8 @@ function draw() {
     var H = roofHut(b), f = b.fl - 1; if (!H) return;
     if (!inRoofHut(b)) { // من برّا: الغرفة كتلة واحدة، وتشف بنسبة البيوت نفسها لو ستيفن خلفها
       var hx = b.x + H[0] * CS, hb = b.y + (H[1] + H[3]) * CS;
-      dl.push({ y: roofY(b, hb), hutX: b, a: seeA("hutx" + b.id, seeBehind(hx, b.y + H[1] * CS - WALLH * AR, H[2] * CS, H[3] * CS + WALLH * AR, hb)) });
+      dl.push({ y: roofY(b, hb), hutX: b, a: seeA("hutx" + b.id, seeBehind(hx, b.y + H[1] * CS - WALLH * AR, H[2] * CS, H[3] * CS + WALLH * AR, hb)
+        || roofDoors(b).some(function (d) { return seeBehind(hx + H[2] * CS, b.y + d.r * CS - HUTH * EXK, 5, d.n * CS, hb); })) }); // وتحت مظلة الباب أيضًا
       return;
     }
     dl.push({ y: roofY(b, 0), hut: b });
@@ -7552,7 +7559,7 @@ function draw() {
         c++;
       }
       if (d.hutS && getExt(wb) && wb.hutCv) { // وجه غرفة الدرج الجنوبي: طوبها نفسه كما هو من برّا
-        var hq = wb.hutCv, sx0 = Math.max(q[3] * EP, hq.x + 6), sx1 = (q[4] + 1) * EP;
+        var hq = wb.hutCv, sx0 = q[3] * EP, sx1 = (q[4] + 1) * EP;
         ctx.drawImage(hq.c, sx0 - hq.x, hq.h - 3 - HUTH, sx1 - sx0, HUTH, wb.x + sx0 * EXK, yb - HUTH * EXK, (sx1 - sx0) * EXK, HUTH * EXK);
       }
       if (q[6]) drawExtDoor(wb, { c0: q[3], c1: q[4] });

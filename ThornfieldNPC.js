@@ -215,7 +215,7 @@ function nvFem(S, name) { return !!((S && S.P.fem[name]) || (NV_DEFS[name] && NV
 function nvKin(S, name) { if (name === "player" || (typeof player != "undefined" && name === player) || name === "Player") name = "ستيفن نجيم"; else if (name && typeof name == "object") name = name.name; return (S && S.P.kin[name]) || (name == "ستيفن نجيم" ? "ستيفن" : String(name || "").split(" ")[0]); }
 function nvVoc(S, name) { if (name === "player" || (typeof player != "undefined" && name === player) || name === "Player") name = "ستيفن نجيم"; return (S && S.P.call && S.P.call[name]) || nvKin(S, name); }
 function nvPlaceOf(e) {
-  var b = bAt(e.x, e.y); if (!b) return "الشارع";
+  var b = bAt(e.x, e.y); if (!b) return typeof rgAt == "function" && rgAt(e) ? "المشتل" : "الشارع"; if (b.id == "g2" && (e.floor || 0) == 1) return "بيت روزاليند";
   if (b.id == "s4") { var k = hmRoomK(e); return NVD.room[k] || b.n; }
   return b.n;
 }
@@ -535,7 +535,7 @@ function nvSit(e, id) {
   var st = fuChairSeat(o); if (st.who && st.who !== e) return false; if (st.who === e && e.seat === st) return true; return fuSitOn(st, e);
 }
 function nvSeatFree(id, e) { var o = FUID[id]; if (!o) return false; if (o.kind == "sofa") return !nvSofaLying(o, e) && !!nvSofaSeat(o, e); var st = fuChairSeat(o); return !st.who || st.who === e; }
-function nvSitAt(e, x, y, dir, pose) { nvStand(e); e.preSit = { x: e.x, y: e.y }; e.x = x; e.y = y; e.dir = dir; e.pose = pose || "sit"; e.ft = 0; }
+function nvSitAt(e, x, y, dir, pose) { nvStand(e); e.preSit = { x: e.x, y: e.y }; e.x = x; e.y = y; e.dir = dir; e.pose = pose || "sit"; e.ft = 0; e.path = null; }
 function nvFace(e, o) { var dx = o.x - e.x, dy = o.y - e.y; if (Math.abs(dx) > Math.abs(dy) * 0.8) e.dir = dx > 0 ? "E" : "W"; else e.dir = dy > 0 ? "S" : "N"; }
 // السرير: كل شخصية بسريرها (السرير المزدوج للوالدين يتسع لاثنين)، والبطانية تُسحب من عند القدمين إن كانت مطوية
 function nvBedIn(S, awake) {
@@ -1152,8 +1152,12 @@ function nvPlate(S) { return nvInCt("ktSink", function (z) { return fuIK(z) == "
 function nvTGlass() { return nvInCt("ktSink", function (z) { return fuIK(z) == "tglass" && !(FUST[z] || {}).dirty; }, 5) || nvInCt("ktSink", function (z) { return fuIK(z) == "tglass" && !(FUST[z] || {}).dirty; }, 0); }
 // الحصص: الجبن واللبنة والزيتون تُقسم حصصًا حقيقية (حين تنتهي الحصص ينتهي الغرض)
 var NV_PORN = { cheese: 10, labneh: 8, olives: 9, butter: 12 };
-function nvPortion(id) { var s = fuSt(id), k = fuIK(id); if (s.nvP == null) s.nvP = NV_PORN[k] || 1; s.nvP--; FUICO2 = {}; if (s.nvP <= 0) { nvEatUp(id); return 0; } return s.nvP; }
-function nvFridgeK(k) { return nvInCt("fridge", function (z) { return fuIK(z) == k && !nvBad(z) && !nvFrozen(z); }) || nvInCt("ktTable", function (z) { return fuIK(z) == k && !nvBad(z); }, 0); }
+function nvJarL(id) { var C = fuIK(id) == "olives" && fuICt(id) ? fuItemCt(id) : null; return C ? C.s[0].slots.filter(function (z) { return z && !FUGONE[z]; }) : null; } // حبّات المرطبان
+function nvPortion(id) { var s = fuSt(id), k = fuIK(id), L = nvJarL(id), n; if (s.nvP == null) s.nvP = NV_PORN[k] || 1; s.nvP--; FUICO2 = {};
+  if (HM_AMT[PKDEF[id].item]) s.amt = Math.round(hmAmt(id) * Math.max(0, s.nvP) / (s.nvP + 1));
+  if (L) { n = Math.max(1, Math.round(L.length / (s.nvP + 1))); if (L.length <= n) s.nvP = 0; L.slice(0, s.nvP > 0 ? n : L.length).forEach(nvEatUp); }
+  if (s.nvP <= 0) { nvEatUp(id); return 0; } return s.nvP; }
+function nvFridgeK(k) { var out = function (z) { var L = nvJarL(z); return !!L && !L.length; }; return nvInCt("fridge", function (z) { return fuIK(z) == k && !nvBad(z) && !nvFrozen(z) && !out(z); }) || nvInCt("ktTable", function (z) { return fuIK(z) == k && !nvBad(z) && !out(z); }, 0); }
 // خبز حقيقي: أرغفة من الكيس، وإلا توست. المتعفن يُرمى
 function nvBread(S, n, out) {
   var got = 0, pts = 0, kinds = [["kt_pita", "pita", 9], ["kt_toastbag", "tslice", 5]];
@@ -1986,6 +1990,9 @@ function nvJobNote(S) {
 var NV_DEN = [[5000, "usd50"], [2000, "usd20"], [1000, "usd10"], [500, "usd5"], [100, "usd1"], [25, "c25"], [10, "c10"], [5, "c5"], [1, "c1"]];
 function nvCashOf(id) { var C = id && PKDEF[id] ? fuItemCt(id) : null; return C ? prMoney(C) : 0; }
 // يدفع من الحاوية أوراقًا حقيقية: أقل ما يغطي المبلغ، ثم يأخذ الباقي فكة جديدة
+function nvSwap1(cid) { // كل عشر أوراق دولار زائدة ورقةٌ بعشرة
+  var C = fuItemCt(cid), s = C && C.s[0].slots, L = s ? s.filter(function (z) { return z && PKDEF[z].item == "usd1"; }) : []; while (L.length >= 16) { L.splice(0, 10).forEach(function (z) { s.splice(s.indexOf(z), 1); if (FUDYN[z]) fuDynKill(z); else { FUGONE[z] = 1; delete FUST[z]; } }); s.push(fuDynNew("usd10")); }
+}
 function nvPay(cid, T) {
   var C = fuItemCt(cid); if (!C) return false;
   var have = []; C.s.forEach(function (s, si) { s.slots.forEach(function (z, i) { var d = z && PKDEF[z]; if (d && PR_CENTS[d.item] != null) have.push([z, PR_CENTS[d.item]]); }); });
@@ -2005,8 +2012,7 @@ function nvFresh(id) {
 }
 function nvMakeBuy(key) {
   var id = fuDynNew(key); nvFresh(id);
-  var inner = { kt_pita: ["kt_pitaP", 6], kt_toastbag: ["kt_tslice", 18], kt_carton: ["kt_egg", 12] }[key];
-  if (inner) { var C = fuItemCt(id); if (C) { C.s[0].slots = []; for (var i = 0; i < inner[1]; i++) { var z = fuDynNew(inner[0]); nvFresh(z); C.s[0].slots.push(z); } } }
+  var C = fuICt(id) ? fuItemCt(id) : null; if (C) C.s.forEach(function (s) { s.slots.forEach(function (z) { if (z) nvFresh(z); }); }); // الوعاء يأتي بقطعه هو
   return id;
 }
 function nvShopPlace(id) {   // مكان الغرض الجديد في البيت: مكان أول نسخة منه
@@ -2167,7 +2173,7 @@ function nvJobCart(S, until) {
       var hrs = Math.max(0.5, (absMin() - (NV_CART ? NV_CART.t : absMin())) / 60), w = "pr_wallet#1", earn = Math.round(hrs * (380 + nvRoll("earn" + S2.day.d) * 420) / 100) * 100;
       if (nvWxCache().rain || nvWxCache().snow) earn = Math.round(earn * 0.5 / 100) * 100;
       var C = PKDEF[w] && nvHas(S2, w) ? fuItemCt(w) : null;
-      if (C && earn > 0) { var ch = earn; NV_DEN.forEach(function (dn) { while (ch >= dn[0] && dn[0] >= 100) { ch -= dn[0]; C.s[0].slots.push(fuDynNew(dn[1])); } }); }
+      if (C && earn > 0) { var ch = earn; NV_DEN.forEach(function (dn) { while (ch >= dn[0] && dn[0] >= 100) { ch -= dn[0]; C.s[0].slots.push(fuDynNew(dn[1])); } }); nvSwap1(w); }
       S2.day.earn = (S2.day.earn || 0) + earn; NV_CART = null;
       S2.b.energy = nvC(S2.b.energy - hrs * 4); nvSoil(S2, hrs * 60, 3);
       nvMem(S2, "act", "عملتُ على العربة " + nvDur(hrs * 60) + " وربحتُ نحو " + (earn / 100).toFixed(0) + " دولارًا" + (nvWxCache().rain ? "؛ المطر أبعد الزبائن" : "") + ".", { s: 0.3 });
@@ -2986,7 +2992,7 @@ function nvSimCart(S, hrs) {
   var w = "pr_wallet#1", earn = Math.round(hrs * (380 + nvRoll("earn" + S.day.d + hrs) * 420) / 100) * 100, wx = nvWxCache();
   if (wx.rain || wx.snow) earn = Math.round(earn * 0.5 / 100) * 100;
   var C = PKDEF[w] && nvFind(w) ? fuItemCt(w) : null;
-  if (C && earn > 0) { var ch = earn; NV_DEN.forEach(function (dn) { while (ch >= dn[0] && dn[0] >= 100) { ch -= dn[0]; C.s[0].slots.push(fuDynNew(dn[1])); } }); }
+  if (C && earn > 0) { var ch = earn; NV_DEN.forEach(function (dn) { while (ch >= dn[0] && dn[0] >= 100) { ch -= dn[0]; C.s[0].slots.push(fuDynNew(dn[1])); } }); nvSwap1(w); }
   S.day.earn = (S.day.earn || 0) + earn; S.b.energy = nvC(S.b.energy - hrs * 4); nvSoil(S, hrs * 60, 3);
   nvMem(S, "act", "عملتُ على عربة الفلافل " + nvDur(hrs * 60) + " وربحتُ نحو " + (earn / 100).toFixed(0) + " دولارًا.", { s: 0.3 });
 }
@@ -3105,7 +3111,7 @@ function nvSimStep(L, t, st) {
   nvSimPray(L, t);
 }
 function nvSkip(t0, m) {
-  var end = absMin(); NV_SKIP_AT = end;
+  var end = absMin(); NV_SKIP_AT = end; if (t0 > end + 720) t0 -= YEAR_DAYS * 1440;
   var L = NV_ORDER.map(function (k) { return NV[k]; }).filter(function (S) { return !!S; });
   if (m < 20) { L.forEach(function (S) { nvNeeds(S, m, nvCtx(S)); S.t = end; }); return; }
   NV_SKIPPING = 1; NV_CONV = null; NV_Q = [];
@@ -3305,22 +3311,23 @@ function nvDef(n) {
   }).join(" و");
 }
 // اسم غرض معرّفًا: «سترة رسمية» ← «السترة الرسمية»، «علبة أقلام رصاص» ← «علبة أقلام الرصاص»، «مفرش دانتيل أبيض» ← «مفرش الدانتيل الأبيض»
-var NV_ADJ = /^(جاف|سائل|لاصق|شفاف|مستعمل|مستعملة|صغير|صغيرة|كبير|كبيرة|مجمدة|مجمّدة|مجفف|مجفّف|مكرمشة|مثلث|مثلثة|مكسور|مكسورة|منقوش|منقوشة|مطرز|مطرزة|مشجر|مشجرة|حاسبة|متقاطعة|غامق|فاتح|قديم|قديمة|جديد|جديدة|طويل|طويلة|قصير|قصيرة|سادة|واحد|بيضاء|سوداء|حمراء|خضراء|صفراء|زرقاء|أبيض|أسود|أحمر|أخضر|أصفر|أزرق)$/;
-var NV_NOTADJ = /^(شاي|جلي|كاري|حلي|قلي|أحذية|هوية|أغطية|أدوية|أوعية|أودية)$/;
+var NV_ADJ = /^(جاف|سائل|لاصق|شفاف|مستعمل|مستعملة|صغير|صغيرة|كبير|كبيرة|مجمدة|مجمّدة|مجفف|مجفّف|مكرمشة|مثلث|مثلثة|مكسور|مكسورة|متوسط|متوسطة|حلو|حلوة|حار|حارة|أسمر|سمراء|مفروم|كامل|كاملة|مكثف|رائب|معلب|معلبة|مركز|صلبة|فوار|مقدد|مغلّفة|متناثرة|مضغوطة|مجففة|شفافة|داكن|داكنة|باهت|واسع|مخططة|مورّد|محبوكة|مبلولة|فارغة|عضوي|منقوش|منقوشة|مطرز|مطرزة|مشجر|مشجرة|حاسبة|متقاطعة|غامق|فاتح|قديم|قديمة|جديد|جديدة|طويل|طويلة|قصير|قصيرة|سادة|واحد|بيضاء|سوداء|حمراء|خضراء|صفراء|زرقاء|أبيض|أسود|أحمر|أخضر|أصفر|أزرق)$/;
+var NV_NOTADJ = /^(بروكلي|شاي|جلي|كاري|حلي|قلي|أحذية|هوية|أغطية|أدوية|أوعية|أودية)$/;
 function nvIsAdj(w) { return NV_ADJ.test(w) || (/ي$|ية$/.test(w) && !NV_NOTADJ.test(w)); }
 // جنس اسم الغرض (للضمير والفعل): المؤنث بالتاء، وما يؤنث سماعًا، وجمع غير العاقل يعامل كالمؤنث
-var NV_FEMW = /^(سكين|قدر|كأس|شمس|أرض|نار|ريح|دار|عين|يد|رجل|ملابس|جوارب|أحذية|أوراق|مفاتيح|نقود|أقلام|كتب|ألعاب|أدوات|صحون|أكواب|ملاعق|مناديل|نظارات|أغراض|بطاريات|حلويات|مكسرات|بقلاوة|سجادات|وسائد|بيضات|حبات)$/;
+var NV_FEMW = /^(سكين|قدر|كأس|شمس|أرض|نار|ريح|دار|عين|يد|رجل|ملابس|جوارب|أحذية|أوراق|مفاتيح|نقود|أقلام|كتب|ألعاب|أدوات|صحون|أكواب|ملاعق|مناديل|نظارات|أغراض|بطاريات|حلويات|مكسرات|بقلاوة|سجادات|وسائد|بيضات|حبات|فأس|ساق|كوسا|كمثرى|حلوى|خزامى|بيغونيا|بيجاما|فانيلا|رواية:|سماعات|شقائق|نقانق|رسائل|أكياس|دبابيس|نباتات|حبوب|فصوص|درنات|عُقل|شتلات|قفازات|بذور|سيقان|شظايا|أزهار)$/;
 function nvItFem(n) { var w = String(n || "").replace(/\s*\(.*$/, "").trim().split(/\s+/)[0] || ""; w = w.replace(/^ال/, ""); return /ة$/.test(w) || NV_FEMW.test(w); }
 function nvDefIt(n) {
   n = String(n || "").replace(/\s*\(.*$/, "").trim(); if (!n) return "";
   var w = n.split(/\s+/);
-  if (/[0-9]|سنت|دولار/.test(n) || w.some(function (q, i) { return (i > 0 && /^ال/.test(q)) || /^(ليلى|أمير|نادين|ستيفن)$/.test(q); })) return n;
+  if (/[0-9]|سنت|دولار|[:«]/.test(n) || w.some(function (q, i) { return (i > 0 && /^ال/.test(q)) || /^(ليلى|أمير|نادين|ستيفن|كريم|روزاليند|بيب|ديميتري|إيلينا|لوكا)$/.test(q) && w[0] != "آيس"; })) return n;
   if (/^ال/.test(w[0])) return n;
-  if (n == "بيكنج باودر") return "البيكنج باودر";
-  var tail = []; for (var t = 1; t < w.length; t++) if (/^(بم|مع$|على$|في$)/.test(w[t])) { tail = w.slice(t); w = w.slice(0, t); break; }
+  if (n == "بيكنج باودر" || /^آيس كريم/.test(n)) return "ال" + n;
+  var tail = []; for (var t = 1; t < w.length; t++) if (/^(بم|بال(?!ون)|بأغصان$|بأكمام$|بشريط$|بلا$|لل|و(مجرفة|أبيض)$|مع$|على$|في$|من$|علي(ها|ه)$|في(ها|ه)$)/.test(w[t])) { tail = w.slice(t); w = w.slice(0, t); break; }
   var a = 1; while (a < w.length && !nvIsAdj(w[a])) a++;
   var head = w.slice(0, a), adj = w.slice(a);
   head[head.length - 1] = "ال" + head[head.length - 1];
+  if (/^و/.test(tail[0] || "")) tail[0] = "وال" + tail[0].slice(1);
   return head.concat(adj.map(function (q) { return "ال" + q; })).concat(tail).join(" ");
 }
 var NV_FILL = {
@@ -7267,10 +7274,14 @@ var NV_OBS = [
   [/^ستيفن طفي التلفاز/, function (S, n, now, see, same) { if (same && !S.e.asleep && (nvJobId(S) == "tv" || S.tvOn)) { nvRelAdd(S, NV_ST, 0, 0, 0, 4, "أطفأ ستيفن التلفاز وأنا أشاهد."); nvObsSay(S, "odd_tvOff", 0.95, 5); } }],
   [/^ستيفن غير القناه/, function (S, n, now, see, same) { if (same && !S.e.asleep && (nvJobId(S) == "tv" || S.tvOn)) { nvRelAdd(S, NV_ST, 0, 0, 0, 2, ""); nvObsSay(S, "odd_chanChange", 0.8, 5); } }],
   [/حضن دبدوب نادين/, function (S, n, now, see) { if (see) nvObsSay(S, "odd_teddy", S.P.voice == "nadine" ? 0.9 : 0.45, 60); }],
-  [/^ستيفن نام .*وصحي/, function (S, n, now, see, same) { var tm = nvTm(now); if ((see || same) && tm >= 600 && tm < 1140) nvObsSay(S, "odd_dayNap", 0.6, 360); }]
+  [/^ستيفن نام .*واستيقظ/, function (S, n, now, see, same) { var tm = nvTm(now); if ((see || same) && tm >= 600 && tm < 1140) nvObsSay(S, "odd_dayNap", 0.6, 360); }]
 ];
 var _logNV3 = log;
-log = function (t) { var r = _logNV3.apply(this, arguments); try { if (typeof t == "string" && t.indexOf("ستيفن") == 0 && !NV_SKIPPING) nvObserve(t); } catch (er) {} return r; };
+log = function (t) { var r = _logNV3.apply(this, arguments), q; try { if (typeof t == "string" && !NV_SKIPPING && (q = nvObsT(t))) nvObserve(q); } catch (er) {} return r; };
+var NV_OBV = { "اضاء": "شغل", "اطفا": "طفي" }; // أفعال الفصحى وما يقابلها في الأنماط
+function nvObsT(t) { // «أطفأ ستيفن النور» و«ستيفن طفّى النور» خبر واحد
+  if (t.indexOf("ستيفن") < 0) return ""; if (t.indexOf("ستيفن") == 0) return t; var m = /^([^ ]+) ستيفن (.*)$/.exec(nvNorm(t.replace(/<[^>]*>/g, ""))); return m ? "ستيفن " + (NV_OBV[m[1]] || m[1]) + " " + m[2] : "";
+}
 function nvObserve(t) {
   if (!player) return;
   var n = nvNorm(String(t).replace(/<[^>]*>/g, "")), now = absMin(), prk = nvHomeE(player) ? hmRoomK(player) : "";
@@ -8885,7 +8896,7 @@ function nvDirtyCl(id) { var s = FUST[id] || {}; return nvClothy(id) && ((s.dirt
 function nvJobPutAway(S, id, to) {
   var home = to || (nvHome(id) || [])[0], fid = nvCtFu(home);
   if (!home || !fid) return null;
-  var lbl = to == "hamper" ? "يضع الغسيل الوسخ في السلة" : to == "ktTrash" ? "يرمي القمامة" : "يعيد " + nvItNm(id) + " إلى مكانه";
+  var lbl = to == "hamper" ? "يضع الغسيل الوسخ في السلة" : to == "ktTrash" ? "يرمي القمامة" : "يعيد " + nvItNm(id) + " إلى " + itPl(nvItNm(id));
   return nvJob("putaway", lbl, [
     nvW(0.4, "يمسك " + nvItNm(id)),
     nvG("fu:" + fid, lbl),
@@ -9221,7 +9232,7 @@ function nvHoldCheck(S) {
 }
 function nvJobPutBack(S, id, to) {
   var d = nvDestOf(S, id, to), fid = d && nvCtFu(d[0]); if (!fid) return null;
-  var lbl = d[0] == "hamper" || d[0] == "prHamp" ? "يضع " + nvDefIt(nvItNm(id)) + " في سلة الغسيل" : d[0] == "ktTrash" ? "يرمي " + nvDefIt(nvItNm(id)) + " في المهملات" : "يعيد " + nvDefIt(nvItNm(id)) + " إلى مكانه";
+  var lbl = d[0] == "hamper" || d[0] == "prHamp" ? "يضع " + nvDefIt(nvItNm(id)) + " في سلة الغسيل" : d[0] == "ktTrash" ? "يرمي " + nvDefIt(nvItNm(id)) + " في المهملات" : "يعيد " + nvDefIt(nvItNm(id)) + " إلى " + itPl(nvItNm(id));
   return nvJob("putaway", lbl, [nvG("fu:" + fid, lbl), nvD(function (S2) { nvStow(S2, id, to); return true; }, lbl)]);
 }
 // يذهب إلى الغرض، يلتقطه بيده، ثم يعيده (إلى مكانه أو السلة أو المهملات)
@@ -9318,9 +9329,9 @@ function nvNoticeIt(S, id, L) {
   }
   // غرض عادي في غير مكانه
   var hk = nvHome(id) ? nvHomeRoom(id) : "";
-  if (v == "layla" && (L.k == "fl" || nvRnd(S, "lsf") < 0.5)) { say(missed ? "it_found" : "it_item"); nvFetchNow(S, nvJobFetch(S, id, null, "تعيد " + nvDefIt(nm) + " إلى مكانه")); if (stDid && L.k == "fl") nvMessAdd(S, id, 1); return true; }
-  if (v == "karim" && (missed || L.k == "fl") && nvRnd(S, "kfl") < 0.6) { say(missed ? "it_found" : "it_item"); nvFetchNow(S, nvJobFetch(S, id, null, "يعيد " + nvDefIt(nm) + " إلى مكانه")); return true; }
-  if (missed) { say("it_found"); nvFetchNow(S, nvJobFetch(S, id, null, "يعيد " + nvDefIt(nm) + " إلى مكانه")); return true; }
+  if (v == "layla" && (L.k == "fl" || nvRnd(S, "lsf") < 0.5)) { say(missed ? "it_found" : "it_item"); nvFetchNow(S, nvJobFetch(S, id, null, "تعيد " + nvDefIt(nm) + " إلى " + itPl(nm))); if (stDid && L.k == "fl") nvMessAdd(S, id, 1); return true; }
+  if (v == "karim" && (missed || L.k == "fl") && nvRnd(S, "kfl") < 0.6) { say(missed ? "it_found" : "it_item"); nvFetchNow(S, nvJobFetch(S, id, null, "يعيد " + nvDefIt(nm) + " إلى " + itPl(nm))); return true; }
+  if (missed) { say("it_found"); nvFetchNow(S, nvJobFetch(S, id, null, "يعيد " + nvDefIt(nm) + " إلى " + itPl(nm))); return true; }
   nvSawIt(S, id, L);
   if (L.k == "fl" && nvRnd(S, "ifl") < 0.45) { say("it_item"); return true; }
   return false;
@@ -9387,7 +9398,7 @@ function nvMissCheck(S) {
 }
 function nvMissed(S, id, L) {
   var nm = nvItNm(id), c = { it: nm }, wit = nvWit(S, id, 600);
-  nvMem(S, "obs", "لم أجد " + nvDefIt(nm) + " في مكانه.", { s: 0.5 });
+  nvMem(S, "obs", "لم أجد " + nvDefIt(nm) + " في " + itPl(nm) + ".", { s: 0.5 });
   // ستيفن يحمله أمامه
   if (L.k == "pl" && nvCanSee(S, player)) { nvSayAsk(S, "it_missAskSt", { it: nm, tg: "y_has" }, { k: "missQ", id: id }, 300); S.odd.mq = S.odd.mq || {}; S.odd.mq[id] = 1; return; }
   // رآه بنفسه يُرمى: يعرف أين
@@ -10425,7 +10436,7 @@ function nvReadGet() {
 // يعيده إلى مكانه بعد أن ينتهي
 function nvReadBack() {
   return [
-    nvWhen({ k: "go", to: function (S2, J) { var h = nvHome(J.rdH), f = h && nvCtFu(h[0]); return f ? "fu:" + f : null; }, a: function (S2) { var J = S2.job; return J && J.rdH ? "يعيد " + nvDefIt(nvItNm(J.rdH)) + " إلى مكانه" : "يعيده"; } }, function (S2, J) { return !!(J.rdH && nvHas(S2, J.rdH) && nvHome(J.rdH)); }),
+    nvWhen({ k: "go", to: function (S2, J) { var h = nvHome(J.rdH), f = h && nvCtFu(h[0]); return f ? "fu:" + f : null; }, a: function (S2) { var J = S2.job; return J && J.rdH ? "يعيد " + nvDefIt(nvItNm(J.rdH)) + " إلى " + itPl(nvItNm(J.rdH)) : "يعيده"; } }, function (S2, J) { return !!(J.rdH && nvHas(S2, J.rdH) && nvHome(J.rdH)); }),
     nvD(function (S2, J) { if (J.rdH && nvHas(S2, J.rdH)) nvStow(S2, J.rdH); J.rdH = null; return true; }, "يعيده إلى مكانه")
   ];
 }
@@ -11731,10 +11742,12 @@ function nvPosOf(S) {
   return p;
 }
 function nvNpcBare(S) { return !nvWornL(S).some(function (z) { var k = fuIK(z); return k && k != "under" && k != "socks" && k != "bra"; }); }
+// حفظ قديم كُتب وستيفن في بيت الجيران: أسماء القطع فيه مبدّلة بين البيتين
+function nvPosFu(id, b) { var o = FUID[id], z; if (!o || !b || o.b == b.id) return id; z = id.replace(/^(rk_|kf_)/, ""); return FUID[z] && FUID[z].b == b.id ? z : id; }
 function nvPosRestore(S, p) {
   var e = S.e; if (!p || S.away || typeof p.x != "number" || typeof p.y != "number") return false;
-  var f = p.f || 0, b = bAt(p.x, p.y);
-  if (b && (f >= b.fl || fuBlockAt(p.x, p.y, f)) && !p.seat && !p.bed) return false;
+  var f = p.f || 0, b = bAt(p.x, p.y); if (p.seat) p.seat = nvPosFu(p.seat, b); if (p.bed) p.bed = nvPosFu(p.bed, b);
+  if (b && (f >= b.fl || fuBlockAt(p.x, p.y, f)) && !p.seat && !p.bed) { if (f >= b.fl || !p.pre || bAt(p.pre.x, p.pre.y) !== b || fuBlockAt(p.pre.x, p.pre.y, f)) return false; p.x = p.pre.x; p.y = p.pre.y; p.pose = null; p.pre = null; }
   var job = S.job; nvStand(e); e.path = null; e.x = p.x; e.y = p.y; e.floor = f; e.lx = e.x; e.ly = e.y; e.dir = p.d || e.dir;
   if (p.bed && FUID[p.bed]) {
     if (p.bed == S.P.bed) { if (!nvBedIn(S, !p.sl)) nvTeleport(S, "bedSide"); }
@@ -11751,7 +11764,7 @@ function nvPosRestore(S, p) {
   return true;
 }
 function nvSave() {
-  var js = ""; try { js = JSON.stringify(nvSaveObj()); } catch (er) { try { console.error(er); } catch (e2) {} return; }
+  var js = ""; try { js = JSON.stringify(ctx0(nvSaveObj)); } catch (er) { try { console.error(er); } catch (e2) {} return; }
   try { localStorage.setItem("thornfield_npc", js); } catch (e) {}
   // صغير ← داخل الرابط مثل حفظ اللعبة، كبير ← Scriptable يسحبه من الصفحة
   var enc = encodeURIComponent(js); window.__NV_OUT = js;
@@ -11778,6 +11791,14 @@ function nvLoadInto(S, d) {
   if (!S.cd || typeof S.cd != "object") S.cd = {};
   if (!S.lit || typeof S.lit != "object") S.lit = {};
   S.away = S.away ? 1 : 0; S.plan = null; S.ask = null; S.job = null; S.next = null; S.susp = null;
+}
+// ما على الشخص وما في يده لحظة الحفظ: يُحفظ مكان كل غرض قبل أن يوضع في موضعه، ثم يعود إليه ما كان عليه
+function nvKit(S) { var o = {}; Object.keys(FUC).forEach(function (c) { FUC[c].s.forEach(function (s, i) { s.slots.forEach(function (z) { if (z) o[z] = [c, i, FUPOS[z]]; }); }); }); return { w: o, fit: S.fit }; }
+function nvKitBack(S, q) {
+  var K = NV_CTK[S.P.voice], L = {};
+  [K.w].concat(nvHomeE(S.e) ? [] : [K.c]).forEach(function (c) { FUC[c].s[0].slots.forEach(function (z) { if (z) L[z] = 1; }); Object.keys(q.w).forEach(function (z) { if (q.w[z][0] == c) L[z] = 1; }); });
+  Object.keys(L).forEach(function (z) { var h = q.w[z]; if (!h || !PKDEF[z] || FUGONE[z] || nvHeldByPl(z)) return; nvTake(z); nvPut(z, h[0], h[1]); if (h[2]) FUPOS[z] = h[2]; });
+  if (q.fit) S.fit = q.fit; nvLookSync(S);
 }
 function nvInit() {
   NV = {}; NV_OWNS = {}; NV_BUB.forEach(function (B) { B.el.remove(); }); NV_BUB = []; NV_Q = [];
@@ -11806,14 +11827,14 @@ function nvInit() {
   var gap = sv && typeof sv.t == "number" ? now - sv.t : 0;
   if (sv && gap >= 20 && gap < 4320) { L.forEach(function (S) { S.t = sv.t; }); nvSkip(sv.t, gap); }   // ملف الشخصيات أقدم من حفظ اللعبة: يُحاكى الفرق
   else if (!sv && nvTm(now) >= 200) { var g0 = Math.min(240, nvTm(now) - 180); L.forEach(function (S) { S.t = now - g0; }); nvSkip(now - g0, g0); } // لعبة جديدة: عاشت العائلة ليلتها وفجرها قبل أن يفتح ستيفن عينيه
-  else L.forEach(function (S) { S.t = now; nvPlaceNow(S); if (sv && sv.npc && sv.npc[S.name] && sv.npc[S.name].pos && gap < 20) try { nvPosRestore(S, sv.npc[S.name].pos); } catch (er) { try { console.error(er); } catch (e2) {} } });
+  else L.forEach(function (S) { S.t = now; var ps = sv && gap < 20 && sv.npc && sv.npc[S.name] && sv.npc[S.name].pos, aw = gap < 20 && S.away, kt = (ps || aw) && nvKit(S); nvPlaceNow(S); if (ps || aw) try { if (aw ? S.away : nvPosRestore(S, ps)) nvKitBack(S, kt); } catch (er) { try { console.error(er); } catch (e2) {} } });
   L.forEach(function (S) {
     nvLookSync(S);
     nvMem(S, "act", sv && sv.npc && sv.npc[S.name] ? "(تحميل الحفظ عند " + nvHM(now) + ")" : "بدأتُ يومي في بيت نجيم.", { s: sv ? 0 : 0.1 });
   });
 }
 var _resetNV = reset;
-reset = function () { var r = _resetNV.apply(this, arguments); try { nvInit(); } catch (er) { try { console.error(er); } catch (e2) {} } return r; };
+reset = function () { SV_RS = 1; try { var r = _resetNV.apply(this, arguments); try { nvInit(); svSeats(); } catch (er) { try { console.error(er); } catch (e2) {} } return r; } finally { SV_RS = 0; svCtx(); } }; // الفتح كله في بيت نجيم، ثم يُختار البيت الذي فيه ستيفن
 
 // ---------------------------------------------------------------------
 // 66) المطبخ العربي (v89): ليلى تعرف وصفات البيت (مكوّناتها وأدواتها وخطواتها) وتطبخها بأكل حقيقي في القدر،
@@ -12377,7 +12398,7 @@ function arFinishPending() {
     var S = NV["ليلى نجيم"]; if (!S) return;
     Object.keys(NV).forEach(function (n) { var O = NV[n]; [O.job, O.susp].forEach(function (J) { if (J && J.id == "cook" && J.rk && !J.done) { J.done = 1; var pot = J.pot && FUST[J.pot] ? J.pot : null; arMake(O, J.rk, J.parts || [], pot); } }); });
     arAllVes().forEach(function (z) { var s = FUST[z]; if (s && s.arRk) arMake(S, s.arRk, s.arParts || [], z); });
-    nvDropAll(S);
+    if (nvHomeE(S.e)) nvDropAll(S);
   } catch (er) { try { console.error(er); } catch (e2) {} }
 }
 var _nvSkipAR = nvSkip;

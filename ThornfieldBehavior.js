@@ -350,11 +350,11 @@ function plSpeed() {
 
 // ---------- رسائل الحالة (مرة وحدة عند عبور الحد) ----------
 var PWARN = [
-  ["hunger", 30, "ستيفن بدأ يجوع."], ["hunger", 10, "بطن ستيفن يقرقر... يحتاج ياكل ضروري."],
-  ["thirst", 30, "ستيفن عطشان."], ["thirst", 10, "حلق ستيفن ناشف، يحتاج يشرب الحين."],
-  ["sleep", 30, "ستيفن نعسان، عيونه ثقيلة."], ["sleep", 12, "ستيفن بالكاد يفتح عيونه..."],
-  ["bladder", 30, "ستيفن يحتاج الحمام."], ["bladder", 10, "ستيفن محتاج الحمام ضروري!"],
-  ["energy", 20, "ستيفن تعبان."]
+  ["hunger", 30, "ستيفن بدأ يجوع."], ["hunger", 10, "بطن ستيفن يقرقر. يحتاج إلى الأكل قريبًا."],
+  ["thirst", 30, "ستيفن عطشان."], ["thirst", 10, "جفّ حلق ستيفن. يحتاج إلى الماء الآن."],
+  ["sleep", 30, "ستيفن نعسان، وعيناه ثقيلتان."], ["sleep", 12, "لا يكاد ستيفن يفتح عينيه."],
+  ["bladder", 30, "يحتاج ستيفن إلى الحمام."], ["bladder", 10, "يحتاج ستيفن إلى الحمام حالًا."],
+  ["energy", 20, "ستيفن متعب."]
 ];
 var PWSEEN = {};
 function plWarn() {
@@ -417,7 +417,7 @@ function plTick(dt, moved) {
   var hlI = bIn ? 0 : wxIs("hail");
   if (hlI > 0.3 && !frozen) {
     PS.energy = Math.max(0, PS.energy - hlI * 0.25 * dt);
-    if (!PS.hailSaid) { PS.hailSaid = 1; log("حبات البرَد تضرب ستيفن! أحسن يدخل مكان مغطى."); }
+    if (!PS.hailSaid) { PS.hailSaid = 1; log("حبّات البرَد تضرب ستيفن! الأفضل أن يدخل مكانًا مسقوفًا."); }
   } else if (!wxIs("hail")) PS.hailSaid = 0;
   if (PS.cold > 0.5 && !PS.coldSaid) { PS.coldSaid = 1; log(warm ? "ستيفن يرتجف من البرد..." : "ستيفن يرتجف من البرد... يحتاج ملابس شتوية."); }
   if (PS.cold < 0.2) PS.coldSaid = 0;
@@ -501,13 +501,13 @@ function plFreeHand() { return !PS.hands.R ? "R" : (!PS.hands.L ? "L" : null); }
 function plPick(o) {
   var sh = typeof fuStackHand == "function" && o.it && o.it.id ? fuStackHand(o.it.id) : null;
   if (sh) { OBJS.splice(OBJS.indexOf(o), 1); fuStackAdd(sh, o.it.id); return; }
-  if (typeof fuHVol == "function" && o.it && o.it.id && fuHVol(o.it.id) > HANDMAX) { log("كبير مرة، ستيفن ما يقدر يشيله."); return; }
+  if (typeof fuHVol == "function" && o.it && o.it.id && fuHVol(o.it.id) > HANDMAX) { log("هذا أكبر من أن يحمله ستيفن."); return; }
   var h = plFreeHand();
-  if (!h) { log("يدين ستيفن ممتلئة. أسقط شيء من الانفنتوري أولًا."); return; }
+  if (!h) { log("يدا ستيفن ممتلئتان. أسقط شيئًا منهما أولًا."); return; }
   var i = OBJS.indexOf(o); if (i < 0) return;
   OBJS.splice(i, 1);
   PS.hands[h] = { key: o.it.item, id: o.it.id };
-  log("ستيفن التقط " + plItemName(PS.hands[h]) + " بيده " + (h == "R" ? "اليمنى" : "اليسرى") + ".");
+  log("التقط ستيفن " + plItemName(PS.hands[h]) + " بيده " + (h == "R" ? "اليمنى" : "اليسرى") + ".");
   plHudT = 0; plActT = 0;
 }
 function plDrop(h) {
@@ -515,7 +515,7 @@ function plDrop(h) {
   var b = bAt(player.x, player.y), d = PKDROP[it.id] || PKDROP[(PKBY[it.key] || [{}])[0].id];
   PS.hands[h] = null;
   if (d) { var dx = player.x + (h == "R" ? 3 : -3), dy = player.y + 5; OBJS.push({ it: d, x: dx, y: dy, b: b || null, f: b ? player.floor : 0, drop: 1, sn: b ? 0 : groundSnowAt(dx, dy) }); } // فوق الثلج الحالي، ويُدفن إن تساقط عليه ثلج جديد
-  log("ستيفن أسقط " + plItemName(it) + ".");
+  log("أسقط ستيفن " + plItemName(it) + ".");
   plHudT = 0; plActT = 0;
 }
 function plCount(key) { var n = 0; OBJS.forEach(function (o) { if (o.it.item == key && !o.drop) n++; }); return n; }
@@ -657,7 +657,7 @@ function plActions() {
   var dr = plNearDoor();
   if (dr) {
     var nm = "الباب";
-    if (dr.open) a.push(["سكّر " + nm, function () { var d2 = plNearDoor(); if (d2) doorUse(d2, "close"); }, !doorFree(dr), "door"]);
+    if (dr.open) a.push(["أغلق " + nm, function () { var d2 = plNearDoor(); if (d2) doorUse(d2, "close"); }, !doorFree(dr), "door"]);
     else {
       a.push(["افتح " + nm, function () { var d2 = plNearDoor(); if (d2) doorUse(d2, "open"); }, false, "door"]);
       a.push(["اطرق " + nm, function () { var d2 = plNearDoor(); if (d2) doorKnock(d2, player); }, false, "knock"]);
@@ -685,7 +685,7 @@ var PL_WINTER_PAL = { s: "#e0ac84", h: "#a83a34", t: "#6a4a32", p: "#2e3a5a", o:
 function plWearApply() { player.pal = PS.wear == "winter" ? PL_WINTER_PAL : chPal(player.name); }
 function plWearToggle() {
   PS.wear = PS.wear ? "" : "winter"; plWearApply(); plAdvance(3);
-  log(PS.wear ? "ستيفن لبس المعطف والطاقية." : "ستيفن خلع الملابس الشتوية.");
+  log(PS.wear ? "لبس ستيفن المعطف والقبعة الصوفية." : "خلع ستيفن الملابس الشتوية.");
 }
 // ---------- النوم: مدته تعتمد على حال ستيفن ----------
 // كل شيء ممتاز = نوم قصير وعشوائي، وبالليل يصحى الصباح غالبًا.
@@ -759,7 +759,7 @@ function plSetPose(k) {
   plActT = 0; plHudT = 0;
 }
 function plStand() {
-  if (player.fuBed) { fuLeave(player); plActT = 0; plHudT = 0; log("ستيفن قام من السرير."); return; }
+  if (player.fuBed) { fuLeave(player); plActT = 0; plHudT = 0; log("قام ستيفن عن السرير."); return; }
   if (!player.pose) return;
   var st = player.seat;
   if (st) { st.who = null; if (player.preSit) { player.x = player.preSit.x; player.y = player.preSit.y; } player.seat = null; player.preSit = null; }
@@ -789,7 +789,7 @@ function plSit(st) {
   if (player.pose) plStand();
   player.preSit = { x: player.x, y: player.y }; player.seat = st; st.who = player;
   player.x = st.x; player.y = st.y; player.dir = st.face; player.pose = "sit"; player.ft = 0;
-  log("ستيفن جلس على " + (st.pr.sitN || st.pr.n) + "."); plActT = 0;
+  log("جلس ستيفن على " + (st.pr.sitN || st.pr.n) + "."); plActT = 0;
 }
 // ---- حبل الغسيل: 6 أماكن تتعبى بأغراض ملابس (PK[key].cloth = { type: shirt/pants/towel/sock/dress, col }) ----
 function plNearProp(name, R0) {
@@ -810,7 +810,7 @@ var runBtn = document.getElementById("runbtn");
 function plRunBtn() { runBtn.className = PS.run ? "on" : ""; runBtn.textContent = "Run"; }
 function plRunToggle(ev) {
   if (ev) { ev.preventDefault(); ev.stopPropagation(); }
-  if (!PS.run && !plCanRun(true)) { log(PS.energy <= 12 ? "ستيفن تعبان مرة، ما يقدر يركض الحين." : "ستيفن ما يقدر يركض بهالحالة."); return; }
+  if (!PS.run && !plCanRun(true)) { log(PS.energy <= 12 ? "ستيفن متعب جدًا، ولا يستطيع الركض الآن." : "لا يستطيع ستيفن الركض وهو بهذه الحال."); return; }
   PS.run = !PS.run; plRunBtn();
 }
 runBtn.addEventListener("touchstart", plRunToggle, { passive: false });
@@ -1193,7 +1193,7 @@ function bellTick() {
   if (dm > 20) return; // قفزة وقت (نوم/تغيير الساعة): ما يدق
   var k = (BELL.at - last + 1440) % 1440;
   if (k > 0 && k <= dm) { // عبرنا الساعة 18:00
-    log("الجرس النحاسي دق " + BELL.n + " دقات: الساعة 6 المسا.");
+    log("دقّ الجرس النحاسي " + BELL.n + " دقات: إنها السادسة مساءً.");
     bellRing(BELL.n, BELL.gap);   // يشدّ الحبل ست مرات، وكل اصطدام للسان بالحافة يُصدر الصوت
   }
 }
@@ -1273,13 +1273,13 @@ hitTest = function (x, y) {
   var gb = plGroundAt(x, y);
   if (gb) { // لمس غرض على الأرض: لو قريب ياخذه، لو بعيد يقول اقترب
     if (plGroundNear(gb)) { plTapPick(gb); return null; }
-    var gk = PK[gb.it.item]; return { t: gk ? fuItName(gb.it.id) : "", l: ["بعيد. اقترب منه بستيفن والمسه عشان تاخذه."], x: gb.x, y: gb.y - 3, r: 5 };
+    var gk = PK[gb.it.item]; return { t: gk ? fuItName(gb.it.id) : "", l: ["بعيد. قرّب ستيفن منه ثم المسه لتأخذه."], x: gb.x, y: gb.y - 3, r: 5 };
   }
   // الأثاث: أي نقرة على رسمه (مع هامش)
   var fo0 = gb ? null : fuTapAt(x, y);
   if (fo0) {
     if (fuDist(fo0, player.x, player.y) < 9) { fuTouch(fo0); return null; }
-    return { t: fo0.n, l: ["بعيد. اقترب منه بستيفن والمسه."], x: player.x, y: player.y - 10, r: 4 };
+    return { t: fo0.n, l: ["بعيد. قرّب ستيفن منه ثم المسه."], x: player.x, y: player.y - 10, r: 4 };
   }
   var r = _htP(x, y);
   if (r && r.ent) return r;
@@ -1288,17 +1288,17 @@ hitTest = function (x, y) {
     if (!o.it.item || !plObjImg(o) || (o.b && !plObjShown(o))) return;
     var d = Math.hypot(o.x - x, o.y - 3 - y); if (d < bd) { bd = d; best = o; }
   });
-  if (best) { var pk = PK[best.it.item]; return { t: pk.name, l: [pk.info, "بعيد. اقترب منه بستيفن والمسه عشان تاخذه."], x: best.x, y: best.y - 3, r: 6 }; }
+  if (best) { var pk = PK[best.it.item]; return { t: pk.name, l: [pk.info, "بعيد. قرّب ستيفن منه ثم المسه لتأخذه."], x: best.x, y: best.y - 3, r: 6 }; }
   var fo = fuTapAt(x, y);
   if (fo) {
     if (fuDist(fo, player.x, player.y) < 8) { fuTouch(fo); return null; }
-    return { t: fo.n, l: ["بعيد. اقترب منه بستيفن والمسه."], x: player.x, y: player.y - 10, r: 4 };
+    return { t: fo.n, l: ["بعيد. قرّب ستيفن منه ثم المسه."], x: player.x, y: player.y - 10, r: 4 };
   }
   var pp = (!r || !r.ent) && !(bAt(x, y)) ? propAt(x, y) : null;
   if (pp) {
     if (pp.name == "laundry" && plNearProp("laundry") === pp) { plLaundryUI(pp); return null; }
     if (pp.info) return { t: pp.n, l: pp.info, x: pp.x + pp.w / 2, y: pp.y + pp.h / 2, r: pp.w / 2 };
-    var tips = pp.seats ? "اقترب منه وبيظهر لك زر الجلوس." : (pp.name == "laundry" ? "اقترب منه عشان تعلّق أو تنزّل ملابس." : "");
+    var tips = pp.seats ? "اقترب منه وبيظهر لك زر الجلوس." : (pp.name == "laundry" ? "اقترب منه لتعلّق الملابس أو تنزلها." : "");
     return { t: pp.n, l: [pp.b ? "قدام " + pp.b.n : "", tips], x: pp.x + pp.w / 2, y: pp.y + pp.h / 2, r: Math.max(pp.w, pp.h) / 2 };
   }
   return r;
@@ -1358,10 +1358,10 @@ buildMenu = function (page) {
       var iim = it ? plItemImg(it.id) : null;
       b.innerHTML = it ? (iim ? '<img src="' + plCrop(iim).url + '">' : (PK[it.key] ? PK[it.key].name : "?")) : "";
       b.onclick = function () {
-        if (it) { var h = plFreeHand(); if (!h) { log("يدين ستيفن ممتلئة."); return; } PS.hands[h] = it; pr.slots[i] = null; log("ستيفن نزّل " + plItemName(it) + " من الحبل."); }
+        if (it) { var h = plFreeHand(); if (!h) { log("يدا ستيفن ممتلئتان."); return; } PS.hands[h] = it; pr.slots[i] = null; log("ستيفن نزّل " + plItemName(it) + " من الحبل."); }
         else {
           var hh = PS.hands.R && PK[PS.hands.R.key] && PK[PS.hands.R.key].cloth ? "R" : (PS.hands.L && PK[PS.hands.L.key] && PK[PS.hands.L.key].cloth ? "L" : null);
-          if (!hh) { log("ما في ملابس بيد ستيفن يعلّقها."); return; }
+          if (!hh) { log("ليس في يد ستيفن ملابس يعلّقها."); return; }
           pr.slots[i] = PS.hands[hh]; PS.hands[hh] = null; log("ستيفن علّق " + plItemName(pr.slots[i]) + " على الحبل.");
         }
         plHudT = 0; buildMenu("laundry");
@@ -2281,7 +2281,7 @@ function fuMatSpread(h) {
   PS.hands[h] = null; fuClearCache("mat"); fuSnd("cloth"); log("ستيفن فرد سجادة اليوغا على الأرض."); plHudT = 0; plActT = 0;
 }
 function fuMatTake() {
-  var h = plFreeHand(); if (!h) { log("يدين ستيفن ممتلئة."); return; }
+  var h = plFreeHand(); if (!h) { log("يدا ستيفن ممتلئتان."); return; }
   if (player.pose == "yoga") plStand();
   PS.hands[h] = { key: "yoga_mat", id: YOGAMAT[0] }; FUS.mat = 2; fuMatHome(); fuSnd("cloth"); log("ستيفن لف سجادة اليوغا وشالها."); plHudT = 0; plActT = 0;
 }
@@ -2436,8 +2436,8 @@ function fuSitOn(st, e) {
   e = e || player;
   if (e === player) plStandQuiet(); else fuLeave(e);
   if (st.who && st.who !== e) { if (e === player) log(st.who.name + " جالس هنا."); return false; }
-  e.preSit = { x: e.x, y: e.y }; e.seat = st; st.who = e; e.x = st.x; e.y = st.y; e.dir = st.face; e.pose = "sit"; e.ft = 0;
-  if (e === player) { log("ستيفن جلس على " + (st.pr.sitN || st.pr.n) + "."); plActT = 0; }
+  e.preSit = { x: e.x, y: e.y }; e.seat = st; st.who = e; e.x = st.x; e.y = st.y; e.dir = st.face; e.pose = "sit"; e.ft = 0; if (e !== player) e.path = null;
+  if (e === player) { log("جلس ستيفن على " + (st.pr.sitN || st.pr.n) + "."); plActT = 0; }
   return true;
 }
 function fuBedEdge(o) {
@@ -2446,9 +2446,9 @@ function fuBedEdge(o) {
 }
 function fuLieMe(o, how) {
   var c = FUC[o.ct], cov = !!c.s[1].slots[0];
-  if (!fuBedLie(player, o, how || "back", cov)) { log("ما في مكان بـ" + o.n + "، فيه " + fuOcc(o).map(function (q) { return q.e.name; }).join(" و") + "."); return false; }
+  if (!fuBedLie(player, o, how || "back", cov)) { log(o.n + " مشغول الآن: عليه " + fuOcc(o).map(function (q) { return q.e.name.split(" ")[0]; }).join(" و") + "."); return false; }
   var others = fuOcc(o).filter(function (q) { return q.e !== player; });
-  log("ستيفن استلقى " + FU_HOWN[how || "back"] + " على " + o.n + (others.length ? " جنب " + others[0].e.name : "") + "."); plActT = 0; plHudT = 0;
+  log("ستيفن استلقى " + FU_HOWN[how || "back"] + " على " + o.n + (others.length ? " بجانب " + others[0].e.name.split(" ")[0] : "") + "."); plActT = 0; plHudT = 0;
   return true;
 }
 // يرجع جودة النوم حسب السرير: وسادة + غطاء = أحسن، والبرد بدون غطاء يخرب النوم
@@ -2478,14 +2478,14 @@ function fuActions(a) {
 }
 // لمس قطعة أثاث وستيفن قريب منها
 function fuTouch(o) {
-  if (player.fuBed && o !== player.fuBed.o) { log("ستيفن على السرير. قوم أول."); return; }
+  if (player.fuBed && o !== player.fuBed.o) { log("ستيفن على السرير. قم أولًا."); return; }
   switch (o.kind) {
     case "chair":
-      if (player.seat && player.seat.fu === o) { plStandQuiet(); log("ستيفن قام من " + o.n + "."); return; }
+      if (player.seat && player.seat.fu === o) { plStandQuiet(); log("قام ستيفن عن " + o.n + "."); return; }
       plSit(fuChairSeat(o)); return;
     case "switch":
       FUS.ceil = 1 - FUS.ceil; fuSnd("click"); fuClearCache("switch");
-      log(hxKeyOn("ceil") ? (FUS.ceil ? "ستيفن شغّل النور." : "ستيفن طفّى النور.") : "ستيفن ضغط المفتاح… بس " + hxWhy("fx_ceil") + "."); return;
+      log(hxKeyOn("ceil") ? (FUS.ceil ? "أضاء ستيفن النور." : "أطفأ ستيفن النور.") : "ضغط ستيفن المفتاح ولم يضئ المصباح: " + hxWhy("fx_ceil") + "."); return;
     case "mat": fuMatTake(); return;
     case "ceil": return;
     case "wardrobe": fuSnd("ward"); break;
@@ -2505,17 +2505,17 @@ function fuItemURL(id) {
 }
 function fuTake(ct, si, i) {
   var sec = FUC[ct].s[si], id = sec.slots[i]; if (!id) return;
-  var h = plFreeHand(); if (!h) { log("يدين ستيفن ممتلئة."); return; }
+  var h = plFreeHand(); if (!h) { log("يدا ستيفن ممتلئتان."); return; }
   PS.hands[h] = { key: PKDEF[id].item, id: id }; sec.slots[i] = null;
-  fuAfter(ct); log("ستيفن أخذ " + fuItName(id) + " بيده " + (h == "R" ? "اليمنى" : "اليسرى") + "."); fuSnd(FUWEAR[fuK(id)] ? "cloth" : "paper");
+  fuAfter(ct); log("أخذ ستيفن " + fuItName(id) + " بيده " + (h == "R" ? "اليمنى" : "اليسرى") + "."); fuSnd(FUWEAR[fuK(id)] ? "cloth" : "paper");
 }
 function fuPut(ct, si, hh, i) {
   var sec = FUC[ct].s[si], it = PS.hands[hh]; if (!it) return false;
-  if (!fuAccept(sec, it.id)) { log(plItemName(it) + " ما يناسب " + sec.n + "."); return false; }
-  if (fuUsed(FUC[ct]) + fuVol(it.id) > fuCap(FUC[ct]) + 0.001) { log(FUC[ct].n + " مليان."); return false; }
+  if (!fuAccept(sec, it.id)) { log(plItemName(it) + ": ليس هذا " + itPl(plItemName(it)) + " (" + sec.n + ")."); return false; }
+  if (fuUsed(FUC[ct]) + fuVol(it.id) > fuCap(FUC[ct]) + 0.001) { log("لا متسع في " + FUC[ct].n + "."); return false; }
   if (i == null) i = sec.slots.length;
   sec.slots.splice(i, 0, it.id); delete FUPOS[it.id]; PS.hands[hh] = null; fuAfter(ct);
-  log("ستيفن حط " + plItemName(it) + (ct == "trash" ? " بسلة المهملات." : " في " + FUC[ct].n + "."));
+  log("وضع ستيفن " + plItemName(it) + (ct == "trash" ? " في سلة المهملات." : " في " + FUC[ct].n + "."));
   fuSnd(ct == "trash" ? "paper" : (FUWEAR[fuK(it.id)] ? "cloth" : "paper")); plHudT = 0; plActT = 0;
   return true;
 }
@@ -2550,16 +2550,16 @@ function fuTick(dt) {
   if (fuLastMin >= 0 && fuLastMin != t && (t - fuLastMin + 1440) % 1440 < 20) {
     var crossed = function (m) { return (fuLastMin < m && t >= m) || (fuLastMin > t && (t >= m || fuLastMin < m)); };
     var here = fuInBro(player);
-    if (FUS.alarmS && crossed(390) && here) { fuSnd("phone"); log("جوال ستيفن يرن: 06:30."); }
-    if (FUS.alarmA && hxOn("alarmA") && crossed(405) && here) { fuSnd("alarm"); log("منبه أمير الرقمي يزعج الغرفة: 06:45!"); }
+    if (FUS.alarmS && crossed(390) && here) { fuSnd("phone"); log("هاتف ستيفن يرنّ: 06:30."); }
+    if (FUS.alarmA && hxOn("alarmA") && crossed(405) && here) { fuSnd("alarm"); log("منبه أمير الرقمي يملأ الغرفة صوتًا: 06:45!"); }
   }
   fuLastMin = t;
 }
 PL_WAKERS.push(function (s, dur) {
   if (!fuInBro(player)) return null;
   var t = Math.floor(clockMin) % 1440, best = null;
-  if (FUS.alarmS) { var m = (390 - t + 1440) % 1440; if (m > 5 && m < dur) best = { at: m, why: "رن منبه جوال ستيفن" }; }
-  if (FUS.alarmA && hxOn("alarmA")) { var m2 = (405 - t + 1440) % 1440; if (m2 > 5 && m2 < dur && (!best || m2 < best.at)) best = { at: m2, why: "منبه أمير الرقمي أزعجه" }; }
+  if (FUS.alarmS) { var m = (390 - t + 1440) % 1440; if (m > 5 && m < dur) best = { at: m, why: "رنّ منبه هاتف ستيفن" }; }
+  if (FUS.alarmA && hxOn("alarmA")) { var m2 = (405 - t + 1440) % 1440; if (m2 > 5 && m2 < dur && (!best || m2 < best.at)) best = { at: m2, why: "أيقظه منبه أمير الرقمي" }; }
   return best;
 });
 
@@ -2671,12 +2671,12 @@ function fuVol(id) { var v = FUVOL[fuIK(id)], d = PKDEF[id], f = d && PK[d.item]
 function fuSt(id) { return FUST[id] || (FUST[id] = {}); }
 
 // ---- أغراض جديدة: أوراق منفصلة، أقلام رصاص، مساحات، مبارٍ، ملابس الشتاء ----
-var YOGAMAT = fuIt("yoga_mat", "yogamat", "سجادة يوغا سماوية", "#7cc0e8", 1, { c2: "#3a6a98", info: "تنشال ملفوفة. وهي بيدك تقدر تفردها بأي غرفة، وتلمسها تلفها وترجع بيدك." });
+var YOGAMAT = fuIt("yoga_mat", "yogamat", "سجادة يوغا سماوية", "#7cc0e8", 1, { c2: "#3a6a98", info: "تُحمل ملفوفة وتُفرش في أي غرفة، ولمسها بعد ذلك يلفّها ويعيدها إلى اليد." });
 var SHEETS = fuIt("sheet", "sheet", "ورقة بيضاء A4", "#fbfaf4", 50, { info: "ورقة من رزمة الخمسين اللي بالدرج الثالث." });
 var PENCILS = fuIt("pencil", "pencil", "قلم رصاص", "#f0c83a", 23, { c2: "#f4a0a8", info: "قلم رصاص أصفر بممحاة وردية. كل ما بريته قصر، وكل ما كتبت فيه صار خطه أعرض." });
 var ERASERS = fuIt("eraser", "eraser", "مساحة", "#f6f2ea", 5, { c2: "#5ab0e0", info: "مساحة بيضاء بغلاف سماوي. المسح الكثير يمزّق الورق، خصوصًا المجعّد." });
-var SHARPS = fuIt("sharp", "sharpener", "مبراة (مقطاطة)", "#5aa8d8", 6, { info: "تبري قلم الرصاص: يرجع حاد بس يقصر." });
-var COAT = fuIt("st_coat", "coat", "معطف شتوي بني (ستيفن)", "#6a4a32", 1, { info: "معطف الشتاء الثقيل. دافي جدًا." });
+var SHARPS = fuIt("sharp", "sharpener", "مبراة (مقطاطة)", "#5aa8d8", 6, { info: "تبري قلم الرصاص، فيعود حادًا لكنه يقصر." });
+var COAT = fuIt("st_coat", "coat", "معطف شتوي بني (ستيفن)", "#6a4a32", 1, { info: "معطف الشتاء الثقيل. دافئ جدًا." });
 var HAT = fuIt("st_hat", "hat", "طاقية صوف حمراء (ستيفن)", "#a83a34", 1, { c2: "#f2e8e0" });
 var SCHOOL = [].concat(
   fuIt("sch_math", "book", "كتاب مدرسي: الرياضيات", "#d8643a", 1, { c2: "#f4ead0", kind: "book" }),
@@ -2716,8 +2716,12 @@ function fuICt(id) { var d = PKDEF[id]; return d && FUICT[d.item] ? FUICT[d.item
 function fuItemCt(id) {
   var k = "i:" + id; if (FUC[k]) return FUC[k];
   var D = fuICt(id); if (!D) return null;
-  var C = fuCt(k, fuItName(id), [[fuItName(id), null, D.def || [], 0]]); C.cap = D.cap; C.item = id; C.scene = D.scene;
+  var C = fuCt(k, fuItName(id), [[fuItName(id), null, fuOwnDef(id, D.def || []), 0]]); C.cap = D.cap; C.item = id; C.scene = D.scene; C.s[0].ci = id;
   return C;
+}
+function fuOwnDef(id, def) { return def.length && typeof FUDYN == "object" && FUDYN[id] ? def.map(function (z) { return fuDynNew(PKDEF[z].item); }) : def; } // الوعاء المولّد يأتي بقطعه هو لا بقطع النسخة الأولى
+function fuDynCts(d) { // قبل أن يُقرأ الحفظ: كل وعاء مولّد حُفظ ما فيه يُنشأ فارغًا ليستقبله
+  Object.keys(d.dyn || {}).forEach(function (id) { var k = "i:" + id, D = PKDEF[id] && fuICt(id), C; if (!D || FUC[k] || !d.c || !d.c[k]) return; C = fuCt(k, fuItName(id), [[fuItName(id), null, [], 0]]); C.cap = D.cap; C.item = id; C.scene = D.scene; C.s[0].ci = id; });
 }
 // ---- أماكن الأغراض الأصلية (لو حفظ قديم ضيّع غرض، يرجع لمكانه) ----
 var FUDEFLOC = {};
@@ -2755,7 +2759,7 @@ function fuWarmth() {
 //   الجوارب: جورب واحد ينلبس بس دفاه نص، ولو لابس جورب واحد ولبس جورب من نفس النوع يصيرون زوج.
 var FURANK = { under: 0, vest: 0, tee: 1, shirt: 2, pajama: 2, sweater: 3, hoodie: 3, blazer: 4, jacket: 4, coat: 5 };
 function fuWear(id) {
-  var k = fuIK(id), sl = fuSlotOfKind(k); if (!sl) return { ok: false, why: "هذا ما ينلبس." };
+  var k = fuIK(id), sl = fuSlotOfKind(k); if (!sl) return { ok: false, why: "هذا لا يُلبس." };
   var outs = [], E = PS.eq;
   function off(list, fn) { list.slice().forEach(function (q) { if (fn(q)) { outs.push(q); list.splice(list.indexOf(q), 1); } }); }
   if (sl == "top" || sl == "bot") {
@@ -2764,7 +2768,7 @@ function fuWear(id) {
     else if (k == "pants") { off(E.bot, function (q) { return fuIK(q) == "pants"; }); off(E.top, function (q) { return fuIK(q) == "pajama"; }); }
     else if (k == "under") off(E.bot, function (q) { return fuIK(q) == "under"; });
     else if (FURANK[k] == 2) off(E.top, function (q) { return fuIK(q) == "pajama"; }); // قميص بدل البيجاما (بس المعطف ينلبس فوقها عادي)
-    if (L.length >= FUEQMAX[sl]) { outs.forEach(function (q) { var s2 = fuSlotOfKind(fuIK(q)); E[s2].push(q); }); return { ok: false, why: "ستيفن لابس " + FUEQMAX[sl] + " طبقات. اخلع وحدة أول." }; }
+    if (L.length >= FUEQMAX[sl]) { outs.forEach(function (q) { var s2 = fuSlotOfKind(fuIK(q)); E[s2].push(q); }); return { ok: false, why: "يلبس ستيفن " + FUEQMAX[sl] + " طبقات. اخلع واحدة أولًا." }; }
     var rk = FURANK[k] != null ? FURANK[k] : (k == "pants" ? 1 : 0), i = 0;
     while (i < L.length && (FURANK[fuIK(L[i])] != null ? FURANK[fuIK(L[i])] : (fuIK(L[i]) == "pants" ? 1 : 0)) > rk) i++;
     L.splice(i, 0, id);
@@ -2841,7 +2845,7 @@ function fuStackHand(id) { // يد فيها نفس الغرض وفيها مكا�
   var sk = fuIK(id) == "socks"; // الجوارب: جورب + جورب = زوج (ما تتكوّم أكثر)
   var r = null; ["R", "L"].forEach(function (h) { var it = PS.hands[h]; if (!r && it && it.id != id && fuSameKind(it.id, id) && fuCanStack(it.id) && !(FUST[it.id] || {}).stp && (!sk || !fuStk(it.id).length) && fuHandLoad(h) + fuHVol(id) <= HANDCAP + 0.001) r = h; }); return r;
 }
-function fuStackAdd(h, id) { var t = fuSt(PS.hands[h].id); t.stk = t.stk || []; t.stk.push(id); fuSnd(fuIK(id) == "sheet" ? "paper" : "cloth"); log("ستيفن ضم " + fuItName(id) + " للي بيده (" + (t.stk.length + 1) + " · " + fuCalcFmt(fuHandLoad(h)) + "/" + HANDCAP + ")."); plHudT = 0; plActT = 0; }
+function fuStackAdd(h, id) { var t = fuSt(PS.hands[h].id); t.stk = t.stk || []; t.stk.push(id); fuSnd(fuIK(id) == "sheet" ? "paper" : "cloth"); log("ضمّ ستيفن " + fuItName(id) + " إلى ما في يده (" + (t.stk.length + 1) + " · " + fuCalcFmt(fuHandLoad(h)) + "/" + HANDCAP + ")."); plHudT = 0; plActT = 0; }
 // كم حبة من هذا الغرض تقدر اليدين تشيل الحين؟
 function fuHandRoom(id) {
   var v = fuHVol(id), n = 0;
@@ -3273,7 +3277,7 @@ function fuFgBag(g, S, C, rng) {
   var zx = Math.round(198 - 156 * op);
   fR(g, zx - 4, 70, 9, 8, "#d8d8d0"); fR(g, zx - 3, 77, 7, 14, "#b8bcc4"); fR(g, zx - 1, 80, 3, 8, "#5a5a62"); fR(g, zx - 4, 70, 9, 1, "#ffffff");
   fuHit(zx - 14, 62, 28, 34, { act: "zip" });
-  if (op < 0.05) fuLabel(g, "انقر السحاب عشان تفتح الشنطة", 120, 112, shade(c, 0.5));
+  if (op < 0.05) fuLabel(g, "المس السحّاب لفتح الحقيبة", 120, 112, shade(c, 0.5));
 }
 function fuBgBox(g, S, C, rng) {
   var id = C.item, c = fuCol(id), k = fuIK(id), wall = k == "organizer" ? "#a8784a" : (k == "shoebox" ? "#c89a5a" : c);
@@ -3290,24 +3294,24 @@ function fuTakeId(ct, si, id) {
   var C = FUC[ct], sec = C.s[si], i = sec.slots.indexOf(id); if (i < 0) return false;
   var sh = fuStackHand(id);
   if (sh) { sec.slots.splice(i, 1); delete FUPOS[id]; fuAfter(ct); fuStackAdd(sh, id); return true; }
-  if (fuHVol(id) > HANDMAX) { log(fuItName(id) + " كبير مرة، ستيفن ما يقدر يشيله."); return false; }
-  var h = plFreeHand(); if (!h) { log("يدين ستيفن ممتلئة."); return false; }
+  if (fuHVol(id) > HANDMAX) { log(fuItName(id) + ": حجم أكبر من أن يُحمل باليد."); return false; }
+  var h = plFreeHand(); if (!h) { log("يدا ستيفن ممتلئتان."); return false; }
   if (ct == "hang") sec.slots[i] = null; else sec.slots.splice(i, 1);
   delete FUPOS[id]; PS.hands[h] = { key: PKDEF[id].item, id: id };
-  fuAfter(ct); log("ستيفن أخذ " + fuItName(id) + " بيده " + (h == "R" ? "اليمنى" : "اليسرى") + "."); fuSnd(FUWEAR[fuK(id)] ? "cloth" : "paper");
+  fuAfter(ct); log("أخذ ستيفن " + fuItName(id) + " بيده " + (h == "R" ? "اليمنى" : "اليسرى") + "."); fuSnd(FUWEAR[fuK(id)] ? "cloth" : "paper");
   return true;
 }
 // يحط اللي باليد بمكان معيّن من الصورة
 function fuPutAt(ct, si, hh, x, y) {
   var C = FUC[ct], sec = C.s[si], it = PS.hands[hh], q = fuSecR(C, si); if (!it) return false;
-  if (C.item && (C.item == it.id)) { log("ما تقدر تحط الشنطة داخل نفسها!"); return false; }
-  if (!fuAccept(sec, it.id)) { log(plItemName(it) + " ما يناسب " + sec.n + "."); return false; }
-  if (fuUsed(C) + fuVol(it.id) > fuCap(C) + 0.001) { log("ما في مساحة: " + C.n + " (" + fuUsed(C) + "/" + fuCap(C) + ") و" + plItemName(it) + " ياخذ " + fuVol(it.id) + "."); return false; }
+  if (C.item && (C.item == it.id)) { log("لا توضع الحقيبة داخل نفسها."); return false; }
+  if (!fuAccept(sec, it.id)) { log(plItemName(it) + ": ليس هذا " + itPl(plItemName(it)) + " (" + sec.n + ")."); return false; }
+  if (fuUsed(C) + fuVol(it.id) > fuCap(C) + 0.001) { log("لا متسع في " + C.n + " (" + fuUsed(C) + " من " + fuCap(C) + ")، وحجم " + plItemName(it) + " " + fuVol(it.id) + "."); return false; }
   var id = it.id;
-  if (q.lay == "fill") { if (sec.slots.filter(function (z) { return z; }).length) { log(sec.n + " فيه شيء أصلًا."); return false; } sec.slots = [id]; }
+  if (q.lay == "fill") { if (sec.slots.filter(function (z) { return z; }).length) { log("في " + sec.n + " شيء من قبل."); return false; } sec.slots = [id]; }
   else if (q.lay == "hook") {
     var best = -1, bd = 1e9; for (var h = 0; h < q.n; h++) { if (sec.slots[h]) continue; var hx = q.r[0] + (h + 0.5) * q.r[2] / q.n; if (Math.abs(hx - x) < bd) { bd = Math.abs(hx - x); best = h; } }
-    if (best < 0) { log("العلّاقة مليانة."); return false; } while (sec.slots.length < q.n) sec.slots.push(null); sec.slots[best] = id;
+    if (best < 0) { log("العلّاقة ممتلئة."); return false; } while (sec.slots.length < q.n) sec.slots.push(null); sec.slots[best] = id;
   } else if (q.lay == "books" || q.lay == "hang" || q.lay == "row") {
     var L = sec.slots.filter(function (z) { return z; }), n = 0, cx = q.r[0];
     L.forEach(function (z) { var w = q.lay == "books" ? 8 : (q.lay == "hang" ? Math.min(15, (q.r[2] - 16) / Math.max(1, L.length + 1)) : 30); if (cx + w / 2 < x) n++; cx += w; });
@@ -3315,7 +3319,7 @@ function fuPutAt(ct, si, hh, x, y) {
   } else if (q.lay == "fold") sec.slots.push(id);
   else { sec.slots.push(id); FUPOS[id] = [Math.max(q.r[0] + 6, Math.min(q.r[0] + q.r[2] - 6, Math.round(x))), Math.max(q.r[1] + 6, Math.min(q.r[1] + q.r[3] - 4, Math.round(y)))]; }
   PS.hands[hh] = null; fuAfter(ct);
-  log("ستيفن حط " + fuItName(id) + (ct == "trash" ? " بسلة المهملات." : " في " + C.n + "."));
+  log("وضع ستيفن " + fuItName(id) + (ct == "trash" ? " في سلة المهملات." : " في " + C.n + "."));
   fuSnd(ct == "trash" ? "paper" : (FUWEAR[fuK(id)] ? "cloth" : "paper"));
   return true;
 }
@@ -3334,7 +3338,7 @@ fuPutAt = function (ct, si, hh, x, y) {
 function fuQty(h) {
   var old = document.getElementById("fuqty"); if (old) old.remove();
   var ids = h.ids.slice(), room = Math.min(ids.length, fuHandRoom(ids[0]));
-  if (room <= 0) { log(fuHVol(ids[0]) > HANDMAX ? "كبير مرة، ما ينشال." : "يدين ستيفن ما فيها مكان (كل يد " + HANDCAP + ")."); return; }
+  if (room <= 0) { log(fuHVol(ids[0]) > HANDMAX ? "أكبر من أن يُحمل باليد." : "لا متسع في يدي ستيفن (سعة كل يد " + HANDCAP + ")."); return; }
   var n = 1, box = document.createElement("div"); box.id = "fuqty"; box.className = "fuqty";
   var im = fuIco(ids[0]);
   box.innerHTML = (im ? '<img src="' + im.toDataURL() + '">' : "") + '<div class="fuqt"><b>' + fuItName(ids[0]) + '</b><span>كم تاخذ؟ (موجود ' + ids.length + ' · يدك تشيل ' + room + ')</span></div>' +
@@ -3357,7 +3361,7 @@ function fuQty(h) {
 function fuChoose(hands, cb, title) {
   var old = document.getElementById("fuch"); if (old) old.remove();
   var d = document.createElement("div"); d.id = "fuch"; d.className = "fuch";
-  d.innerHTML = '<div class="fuct">' + (title || "وش تحط هنا؟") + "</div>";
+  d.innerHTML = '<div class="fuct">' + (title || "ماذا تضع هنا؟") + "</div>";
   var row = document.createElement("div"); row.className = "fuchr";
   hands.forEach(function (h) {
     var it = PS.hands[h], im = fuIco(it.id), b = document.createElement("button");
@@ -3383,7 +3387,7 @@ function fuSceneTap(C, x, y) {
   var S = fuScene(C);
   for (var si = 0; si < S.secs.length; si++) {
     var r = S.secs[si].r; if (x < r[0] || y < r[1] || x > r[0] + r[2] || y > r[1] + r[3]) continue;
-    if (C.scene == "bag" && !fuSt(C.item).open) { log("السحاب مسكّر. افتحه أول."); return; }
+    if (C.scene == "bag" && !fuSt(C.item).open) { log("السحّاب مغلق. افتحه أولًا."); return; }
     var sec = C.s[si], hs2 = ["R", "L"].filter(function (hh) { return PS.hands[hh] && fuAccept(sec, PS.hands[hh].id) && PS.hands[hh].id != C.item; });
     if (!hs2.length) { log(PS.hands.R || PS.hands.L ? "ما في يد ستيفن لا يناسب " + sec.n + "." : "يدا ستيفن فارغتان. المس غرضًا لتأخذه."); return; }
     var go = function (hh) { fuPutAt(C.id, si, hh, x, y); buildMenu("fu"); };
@@ -3393,7 +3397,7 @@ function fuSceneTap(C, x, y) {
 }
 function fuSceneAct(C, a) {
   if (a == "zip") { fuZip(C); return; }
-  if (a == "screenS") { if (!hxOn("pc")) { log("الحاسوب ما يشتغل: " + hxWhy("pc") + "."); return; } if (!FUS.pc) { FUS.pc = 1; fuSnd("click"); fuClearCache("desk"); log("ستيفن شغّل حاسوبه."); } FU_SCREEN = "S"; buildMenu("screen"); return; }
+  if (a == "screenS") { if (!hxOn("pc")) { log("الحاسوب لا يعمل: " + hxWhy("pc") + "."); return; } if (!FUS.pc) { FUS.pc = 1; fuSnd("click"); fuClearCache("desk"); log("ستيفن شغّل حاسوبه."); } FU_SCREEN = "S"; buildMenu("screen"); return; }
   if (a == "curtain") { FUS.curtain = 1 - FUS.curtain; fuSnd("cloth"); fuClearCache("win"); }
   if (a == "water") { fuWater(); }
   if (a == "screenA") { if (!FUS.lap) { FUS.lap = 1; fuSnd("click"); log("لابتوب أمير القديم اشتغل بصوت مروحة عالي."); } FU_SCREEN = "A"; buildMenu("screen"); return; }
@@ -3410,7 +3414,7 @@ function fuZip(C) {
   function step() {
     var t = Math.min(1, (performance.now() - t0) / 380); FU_UI.zipA = to ? t : 1 - t;
     fuRedrawScene(C);
-    if (t < 1) requestAnimationFrame(step); else { FU_UI.zipA = null; if (!to) st.open = 0; log(to ? "ستيفن فتح سحاب " + C.n + "." : "ستيفن سكّر سحاب " + C.n + "."); buildMenu("fu"); }
+    if (t < 1) requestAnimationFrame(step); else { FU_UI.zipA = null; if (!to) st.open = 0; log(to ? "فتح ستيفن سحّاب " + C.n + "." : "أغلق ستيفن سحّاب " + C.n + "."); buildMenu("fu"); }
   }
   requestAnimationFrame(step);
 }
@@ -3423,7 +3427,7 @@ function fuWearFrom(ct, si, id) {
   if (!r.ok) { sec.slots.splice(i, 0, id); if (r.why) log(r.why); return; }
   (r.outs || []).forEach(function (q) { sec.slots.splice(i, 0, q); });
   fuAfter(ct); plAdvance(1); fuSnd("cloth");
-  log(r.pair ? "ستيفن لبس الجورب الثاني. صار لابس زوج." : "ستيفن لبس " + fuItName(id) + (r.outs && r.outs.length ? " ورجّع " + r.outs.map(fuItName).join(" و") + " مكانه." : (fuIK(id) == "socks" && !fuStk(id).length ? " (جورب واحد بس!)" : ".")));
+  log(r.pair ? "لبس ستيفن الجورب الثاني، فصار الزوج كاملًا." : "لبس ستيفن " + fuItName(id) + (r.outs && r.outs.length ? "، وأعاد " + r.outs.map(fuItName).join(" و") + (r.outs.length > 1 ? " إلى أماكنها." : " إلى " + itPl(fuItName(r.outs[0])) + ".") : (fuIK(id) == "socks" && !fuStk(id).length ? " (جورب واحد فقط)" : ".")));
 }
 function fuBuildUI() {
   var o = FU_UI && FU_UI.o; if (!o) { closeMenu(); return; }
@@ -3560,14 +3564,14 @@ function fuPaperStroke(x0, y0, x1, y1) {
     var now = performance.now(), dt = Math.max(8, now - (P.et || 0)), sp = len / dt; P.et = now;
     var risk = len * (1 / 90000 + (sp > 1.6 ? (sp - 1.6) / 1400 : 0)) * (st.cr ? 3 : 1) * (1 + (st.rub || 0) / 30000) * (fuIK(P.id) == "book" ? 0.5 : 1);
     st.rub = (st.rub || 0) + len;
-    if (Math.random() < risk) { st.holes = st.holes || []; st.holes.push([P.p, Math.round(x1), Math.round(y1), 2 + Math.round(Math.random() * 2)]); fuSnd("paper"); log("انمزقت الورقة شوي!" + (sp > 1.6 ? " (مسحت بسرعة وبقوة)" : "") + (st.cr ? " (الورق المجعّد يتمزق أسرع)" : "")); }
+    if (Math.random() < risk) { st.holes = st.holes || []; st.holes.push([P.p, Math.round(x1), Math.round(y1), 2 + Math.round(Math.random() * 2)]); fuSnd("paper"); log("تمزقت الورقة قليلًا." + (sp > 1.6 ? " (مسحت بسرعة وبقوة)" : "") + (st.cr ? " (الورق المجعّد يتمزق أسرع)" : "")); }
   } else if (T.k == "pencil") {
     var ps = fuSt(T.id); if (ps.lead == null) ps.lead = 0.8;
     var w = 1 + (1 - ps.lead) * 2.6, gp = L.pc.getContext("2d"); gp.strokeStyle = "rgba(58,58,66," + (0.55 + ps.lead * 0.35).toFixed(2) + ")"; gp.lineWidth = w; gp.lineCap = "round"; gp.beginPath(); gp.moveTo(x0, y0); gp.lineTo(x1, y1); gp.stroke();
     ps.lead = Math.max(0, ps.lead - len / 2200);
   } else {
     var ns = fuSt(T.id); if (ns.ink == null) ns.ink = 100;
-    if (ns.ink <= 0) { if (!P.inkMsg) { P.inkMsg = 1; log(fuItName(T.id) + ": خلص الحبر! ما يكتب."); } return; }
+    if (ns.ink <= 0) { if (!P.inkMsg) { P.inkMsg = 1; log(fuItName(T.id) + ": نفد الحبر، فلا يكتب."); } return; }
     ns.ink = Math.max(0, ns.ink - len / 2600); // القلم الجاف يطول كثير (أكثر من 100 مرة من حدة قلم الرصاص)
     var gi = L.ink.getContext("2d"); gi.globalAlpha = ns.ink < 4 ? 0.45 : 1; gi.strokeStyle = fuCol(T.id); gi.lineWidth = 1.1; gi.lineCap = "round"; gi.beginPath(); gi.moveTo(x0, y0); gi.lineTo(x1, y1); gi.stroke(); gi.globalAlpha = 1;
   }
@@ -3584,7 +3588,7 @@ function fuPaperUI() {
   P.L = null; fuPaperDraw();
   var last = null;
   function pos(ev) { var rc = el.getBoundingClientRect(); return [(P.ox || 0) + (ev.clientX - rc.left) / rc.width * el.width, (P.oy || 0) + (ev.clientY - rc.top) / rc.height * el.height]; }
-  el.addEventListener("pointerdown", function (ev) { ev.preventDefault(); if (!fuTool(P.h)) { log("خذ قلم أو قلم رصاص أو مساحة باليد الثانية."); return; } last = pos(ev); el.setPointerCapture(ev.pointerId); });
+  el.addEventListener("pointerdown", function (ev) { ev.preventDefault(); if (!fuTool(P.h)) { log("خذ قلمًا أو قلم رصاص أو ممحاة في اليد الأخرى."); return; } last = pos(ev); el.setPointerCapture(ev.pointerId); });
   el.addEventListener("pointermove", function (ev) { if (!last) return; ev.preventDefault(); var q = pos(ev); fuPaperStroke(last[0], last[1], q[0], q[1]); last = q; fuPaperDraw(); });
   function up() { if (!last) return; last = null; fuPaperSave(); fuPaperInfo(); }
   el.addEventListener("pointerup", up); el.addEventListener("pointercancel", up);
@@ -3592,21 +3596,21 @@ function fuPaperUI() {
   var info = document.createElement("div"); info.className = "funote"; info.id = "fupinfo"; side.appendChild(info);
   function fuPaperInfo() {
     var T = fuTool(P.h), s = "";
-    if (!T) s = "باليد الثانية: لا شيء. خذ قلم (تكتب) أو قلم رصاص (ترسم) أو مساحة (تمسح).";
-    else if (T.k == "pencil") { var ps = fuSt(T.id); s = "باليد الثانية: قلم رصاص · طوله " + (ps.len || 17.5).toFixed(1) + " سم · حدّته " + Math.round((ps.lead == null ? 0.8 : ps.lead) * 100) + "% (كل ما خفّت الحدة صار الخط أعرض)"; }
-    else if (T.k == "eraser") s = "باليد الثانية: مساحة. المسح الكثير يمزّق الورقة" + (st.cr ? "، وهذي مجعّدة فتتمزق أسرع!" : ".");
-    else { var ink = fuSt(T.id).ink; ink = ink == null ? 100 : ink; s = "باليد الثانية: " + fuItName(T.id) + " · " + (ink <= 0 ? "خلص الحبر، ما يكتب" : (ink < 10 ? "الحبر قرب يخلص" : "الحبر يطول كثير")) + ". الحبر ما ينمسح كامل."; }
+    if (!T) s = "في اليد الأخرى: لا شيء. خذ قلمًا لتكتب، أو قلم رصاص لترسم، أو ممحاة لتمسح.";
+    else if (T.k == "pencil") { var ps = fuSt(T.id); s = "في اليد الأخرى: قلم رصاص · طوله " + (ps.len || 17.5).toFixed(1) + " سم · حدّته " + Math.round((ps.lead == null ? 0.8 : ps.lead) * 100) + "% (كلما خفّت الحدّة صار الخط أعرض)"; }
+    else if (T.k == "eraser") s = "في اليد الأخرى: ممحاة. المسح الكثير يمزّق الورقة" + (st.cr ? "، وهذه مجعّدة فتتمزق أسرع!" : ".");
+    else { var ink = fuSt(T.id).ink; ink = ink == null ? 100 : ink; s = "في اليد الأخرى: " + fuItName(T.id) + " · " + (ink <= 0 ? "نفد حبره فلا يكتب" : (ink < 10 ? "حبره يوشك أن ينفد" : "حبره كثير")) + ". الحبر لا يُمحى كله."; }
     if (st.holes && st.holes.length) s += " · فيها " + st.holes.length + " شق";
     var e2 = document.getElementById("fupinfo"); if (e2) e2.textContent = s;
   }
   fuPaperInfo();
   if (np > 1) {
     var pr = document.createElement("div"); pr.className = "futabs";
-    [["→ السابقة", -1], ["الصفحة " + (P.p + 1) + "/" + np, 0], ["التالية ←", 1]].forEach(function (t) { var b = document.createElement("button"); b.textContent = t[0]; b.disabled = !t[1] || P.p + t[1] < 0 || P.p + t[1] >= np; b.onclick = function () { fuPaperSave(); P.p += t[1]; fuSnd("paper"); buildMenu("paper"); }; pr.appendChild(b); });
+    [["→ السابقة", -1], ["الصفحة " + (P.p + 1) + "/" + np, 0], ["التالية ←", 1]].forEach(function (t) { var b = document.createElement("button"); b.textContent = t[0]; b.disabled = !t[1] || P.p + t[1] < 0 || P.p + t[1] >= np; b.onclick = function () { fuPaperSave(); P.p = Math.max(0, Math.min(np - 1, P.p + t[1])); fuSnd("paper"); buildMenu("paper"); }; pr.appendChild(b); });
     side.appendChild(pr);
   }
   var k = fuIK(P.id);
-  if (k == "sheet" || k == "paper" || k == "crumple") fuMkBtn(side, "جعّد الورقة", function () { fuPaperSave(); fuSt(P.id).cr = 1; fuSnd("paper"); log("ستيفن جعّد " + fuItName(P.id) + " وصارت كورة."); closeMenu(); });
+  if (k == "sheet" || k == "paper" || k == "crumple") fuMkBtn(side, "جعّد الورقة", function () { fuPaperSave(); fuSt(P.id).cr = 1; fuSnd("paper"); log("جعّد ستيفن " + fuItName(P.id) + " فصارت كرة."); closeMenu(); });
   fuMkBtn(side, "رجوع", function () { fuPaperSave(); closeMenu(); }, "cancel");
 }
 
@@ -3641,7 +3645,7 @@ function fuScreenUI() {
   var el = document.createElement("canvas"); el.width = W; el.height = H; el.className = "fucv"; el.getContext("2d").drawImage(cv, 0, 0); items.appendChild(el);
   el.onclick = function () { log("البرامج بعدين… حاليًا سطح المكتب بس."); };
   var nt = document.createElement("div"); nt.className = "funote"; nt.textContent = A ? "لابتوب أمير القديم: مروحته عالية، بس شغّال." : "حاسوب ستيفن بشاشة 24 بوصة."; items.appendChild(nt);
-  fuMkBtn(items, A ? "سكّر اللابتوب" : "طفّ الحاسوب", function () { if (A) FUS.lap = 0; else FUS.pc = 0; fuSnd("click"); fuClearCache("desk"); closeMenu(); });
+  fuMkBtn(items, A ? "أغلق الحاسوب المحمول" : "أطفئ الحاسوب", function () { if (A) FUS.lap = 0; else FUS.pc = 0; fuSnd("click"); fuClearCache("desk"); closeMenu(); });
   fuMkBtn(items, "رجوع", function () { closeMenu(); }, "cancel");
 }
 // ---------- أفعال الأغراض اللي باليد ----------
@@ -3718,9 +3722,9 @@ function fuUseActs(h, id, k, st, o, ok, a) {
   if (k == "teacup") a.push(["اشرب رشفة شاي", function () { PS.thirst = pClamp(PS.thirst + 8); fuSnd("pour"); log("ستيفن شرب رشفة من شاي أمير البارد… والكوب ما زال ممتلئ كالعادة."); }]);
   if (k == "phones") a.push([FUS.mus ? "أوقف الموسيقى" : "اسمع موسيقى", kvMus]);
   if (k == "photo") a.push(["تأمّل الصورة", function () { log("صورة وردة وردية بإطار أبيض… يحبها ستيفن منذ زمن."); }]);
-  if (k == "pillow") a.push(["احضن الوسادة", function () { fuSnd("cloth"); log("ستيفن حضن " + nm + "… ناعمة."); }]);
-  if (k == "blanket" || k == "duvet") a.push([st.wrap ? "فك " + nm : "تلحّف بـ" + nm, function () { var s2 = fuSt(id); s2.wrap = s2.wrap ? 0 : 1; fuSnd("cloth"); plHudT = 0; log(s2.wrap ? "ستيفن تلحّف بـ" + nm + ". صار أدفى." : "ستيفن فك " + nm + "."); }]);
-  if (k == "spray") a.push(["رش الأصص", function () { if (fuHere(FUID.win) && fuDist(FUID.win, player.x, player.y) < 8) fuWater(); else { fuSnd("spray"); log("ستيفن رش ماء بالهوا… الأصص عند النافذة."); } }]);
+  if (k == "pillow") a.push(["احضن الوسادة", function () { fuSnd("cloth"); log("حضن ستيفن " + nm + ". ناعمة."); }]);
+  if (k == "blanket" || k == "duvet") a.push([st.wrap ? "أزح " + nm : "التحف بـ" + nm, function () { var s2 = fuSt(id); s2.wrap = s2.wrap ? 0 : 1; fuSnd("cloth"); plHudT = 0; log(s2.wrap ? "التحف ستيفن بـ" + nm + "، فصار أدفأ." : "أزاح ستيفن " + nm + " عن كتفيه."); }]);
+  if (k == "spray") a.push(["رش الأصص", function () { if (fuHere(FUID.win) && fuDist(FUID.win, player.x, player.y) < 8) fuWater(); else { fuSnd("spray"); log("رشّ ستيفن رذاذًا في الهواء. الأصص عند النافذة."); } }]);
   if (k == "ruler") a.push([ok == "pencil" ? "قِس قلم الرصاص" : "قِس بالمسطرة", function () { log(ok == "pencil" ? "طول قلم الرصاص " + (fuSt(o.id).len || 17.5).toFixed(1) + " سم." : "المسطرة المعدنية طولها 30 سم."); }]);
   if (k == "stapler") {
     if (ok == "sheet" && fuStk(o.id).length) a.push([(FUST[o.id] || {}).stp ? "فك الدبوس" : "دبّس الأوراق", function () { var s2 = fuSt(o.id); s2.stp = s2.stp ? 0 : 1; fuSnd("click"); log(s2.stp ? "ستيفن دبّس " + (fuStk(o.id).length + 1) + " أوراق مع بعض." : "ستيفن فك الدبوس."); }]);
@@ -3732,15 +3736,15 @@ function fuHandActs(h) {
   var id = it.id, k = fuIK(id), st = FUST[id] || {}, o = PS.hands[h == "R" ? "L" : "R"], ok = o ? fuIK(o.id) : "";
   if (fuICt(id)) a.push(["افتح " + fuItName(id), function () { fuOpenItem(id); }]);
   if (fuIsPaper(id)) {
-    if (st.cr == 1) a.push(["افتح الورقة المجعّدة", function () { fuSt(id).cr = 2; fuSnd("paper"); log("ستيفن فتح الورقة… باينة عليها التجاعيد."); fuOpenPaper(h); }]);
+    if (st.cr == 1) a.push(["افتح الورقة المجعّدة", function () { fuSt(id).cr = 2; fuSnd("paper"); log("فتح ستيفن الورقة، وبقيت التجاعيد ظاهرة عليها."); fuOpenPaper(h); }]);
     else a.push([ok == "pen" || ok == "pencil" ? "اكتب على " + fuItName(id) : (ok == "eraser" ? "امسح " + fuItName(id) : "اقرأ " + fuItName(id)), function () { fuOpenPaper(h); }]);
-    if ((k == "sheet" || k == "paper" || k == "crumple") && st.cr != 1 && !fuStk(id).length) a.push(["جعّد الورقة", function () { fuSt(id).cr = 1; fuSnd("paper"); log("ستيفن جعّد " + fuItName(id) + "."); }]);
+    if ((k == "sheet" || k == "paper" || k == "crumple") && st.cr != 1 && !fuStk(id).length) a.push(["جعّد الورقة", function () { fuSt(id).cr = 1; fuSnd("paper"); log("جعّد ستيفن " + fuItName(id) + "."); }]);
   }
   if (k == "pencil" && ok == "sharpener") a.push(["برِ القلم", function () { fuSharpen(id); }]);
-  if (fuStk(id).length && !PS.hands[h == "R" ? "L" : "R"] && !st.stp) a.push([k == "sheet" ? "افصل ورقة من الرزمة" : "افصل واحد لليد الثانية", function () { var t = fuSt(id), z = t.stk.pop(); PS.hands[h == "R" ? "L" : "R"] = { key: PKDEF[z].item, id: z }; fuSnd("paper"); log("ستيفن نقل " + fuItName(z) + " لليد الثانية (باقي " + (t.stk.length + 1) + ")."); plHudT = 0; plActT = 0; }]);
+  if (fuStk(id).length && !PS.hands[h == "R" ? "L" : "R"] && !st.stp) a.push([k == "sheet" ? "افصل ورقة من الرزمة" : "افصل واحد لليد الثانية", function () { var t = fuSt(id), z = t.stk.pop(); PS.hands[h == "R" ? "L" : "R"] = { key: PKDEF[z].item, id: z }; fuSnd("paper"); log("نقل ستيفن " + fuItName(z) + " إلى يده الأخرى (بقي " + (t.stk.length + 1) + ")."); plHudT = 0; plActT = 0; }]);
   fuUseActs(h, id, k, st, o, ok, a);
   if (k == "sharpener" && ok == "pencil") a.push(["برِ القلم", function () { fuSharpen(o.id); }]);
-  if (fuSlotOfKind(k)) a.push(["البس " + fuItName(id), function () { var r = fuWear(id); if (!r.ok) { if (r.why) log(r.why); return; } PS.hands[h] = null; fuOutsToHands(h, r.outs || []); fuSnd("cloth"); plAdvance(1); log(r.pair ? "ستيفن لبس الجورب الثاني. صار لابس زوج." : "ستيفن لبس " + fuItName(id) + (r.outs && r.outs.length ? " وشال " + r.outs.map(fuItName).join(" و") + "." : ".")); }]);
+  if (fuSlotOfKind(k)) a.push(["البس " + fuItName(id), function () { var r = fuWear(id); if (!r.ok) { if (r.why) log(r.why); return; } PS.hands[h] = null; fuOutsToHands(h, r.outs || []); fuSnd("cloth"); plAdvance(1); log(r.pair ? "لبس ستيفن الجورب الثاني، فصار الزوج كاملًا." : "لبس ستيفن " + fuItName(id) + (r.outs && r.outs.length ? "، وخلع " + r.outs.map(fuItName).join(" و") + "." : ".")); }]);
   return a;
 }
 function fuSharpen(id) {
@@ -3756,7 +3760,7 @@ function fuHandTap(h) {
   var id = it.id;
   if (fuICt(id)) { fuOpenItem(id); return; }
   if (fuIK(id) == "calc") { fuOpenCalc(id); return; }
-  if (fuIsPaper(id)) { if (fuSt(id).cr == 1) { fuSt(id).cr = 2; fuSnd("paper"); log("ستيفن فتح الورقة المجعّدة."); } fuOpenPaper(h); return; }
+  if (fuIsPaper(id)) { if (fuSt(id).cr == 1) { fuSt(id).cr = 2; fuSnd("paper"); log("فتح ستيفن الورقة المجعّدة."); } fuOpenPaper(h); return; }
   paused = true; buildMenu("inv"); ov.className = "show";
 }
 plHandHtml = function (h) {
@@ -3794,22 +3798,22 @@ function fuInvUI() {
   var sw = document.createElement("button"); sw.className = "it"; sw.textContent = "بدّل بين اليدين"; sw.disabled = !PS.hands.R && !PS.hands.L;
   sw.onclick = function () { var t = PS.hands.R; PS.hands.R = PS.hands.L; PS.hands.L = t; plHudT = 0; buildMenu("inv"); }; L.appendChild(sw);
   // ملابس ستيفن
-  var W = fuWarmth(), wd = W < 4 ? "عاري تقريبًا… بردان" : (W < 8 ? "خفيف" : (W < 13 ? "عادي" : (W < 18 ? "دافي" : "دافي جدًا (شتوي)")));
+  var W = fuWarmth(), wd = W < 4 ? "شبه عارٍ، يشعر بالبرد" : (W < 8 ? "خفيف" : (W < 13 ? "عادي" : (W < 18 ? "دافئ" : "دافئ جدًا (شتوي)")));
   var hd = document.createElement("div"); hd.className = "fush"; hd.innerHTML = "ملابس ستيفن · الدفء: " + W.toFixed(1) + " (" + wd + ")"; R.appendChild(hd);
   var gq = document.createElement("div"); gq.className = "fueqg"; R.appendChild(gq);
   function tapWorn(id, sl, idx) {
     return function () {
       if (!id) { // خانة فاضية: يلبس من اليد
         var hs2 = ["R", "L"].filter(function (h) { return PS.hands[h] && fuSlotOfKind(fuIK(PS.hands[h].id)) == sl; });
-        if (!hs2.length) { log("خذ " + FUEQN[sl] + " بيدك أول (من الخزانة أو الدرج)."); return; }
-        var go = function (h) { var it = PS.hands[h], r = fuWear(it.id); if (!r.ok) { if (r.why) log(r.why); return; } PS.hands[h] = null; fuOutsToHands(h, r.outs || []); fuSnd("cloth"); log(r.pair ? "ستيفن لبس الجورب الثاني. صار لابس زوج." : "ستيفن لبس " + fuItName(it.id) + "."); buildMenu("inv"); };
-        if (hs2.length == 1) go(hs2[0]); else fuChoose(hs2, go, "وش يلبس؟");
+        if (!hs2.length) { log("خذ " + FUEQN[sl] + " بيدك أولًا من الخزانة أو الدرج."); return; }
+        var go = function (h) { var it = PS.hands[h], r = fuWear(it.id); if (!r.ok) { if (r.why) log(r.why); return; } PS.hands[h] = null; fuOutsToHands(h, r.outs || []); fuSnd("cloth"); log(r.pair ? "لبس ستيفن الجورب الثاني، فصار الزوج كاملًا." : "لبس ستيفن " + fuItName(it.id) + "."); buildMenu("inv"); };
+        if (hs2.length == 1) go(hs2[0]); else fuChoose(hs2, go, "ماذا يلبس؟");
         return;
       }
       var old = document.getElementById("fuch"); if (old) old.remove();
       var d = document.createElement("div"); d.id = "fuch"; d.className = "fuch"; d.innerHTML = '<div class="fuct">' + fuItName(id) + "</div>";
       var b1 = document.createElement("button"); b1.className = "it"; b1.textContent = "اخلعه وخذه بيدك";
-      b1.onclick = function () { var h = plFreeHand(); if (!h) { log("يدين ستيفن ممتلئة."); return; } fuUnwear(id); PS.hands[h] = { key: PKDEF[id].item, id: id }; fuSnd("cloth"); log("ستيفن خلع " + fuItName(id) + "."); buildMenu("inv"); };
+      b1.onclick = function () { var h = plFreeHand(); if (!h) { log("يدا ستيفن ممتلئتان."); return; } fuUnwear(id); PS.hands[h] = { key: PKDEF[id].item, id: id }; fuSnd("cloth"); log("خلع ستيفن " + fuItName(id) + "."); buildMenu("inv"); };
       d.appendChild(b1);
       var b3 = document.createElement("button"); b3.className = "it cancel"; b3.textContent = "إلغاء"; b3.onclick = function () { d.remove(); }; d.appendChild(b3);
       R.prepend(d);
@@ -3822,7 +3826,7 @@ function fuInvUI() {
   for (var j = 0; j < 3; j++) fuEqCell(gq, j ? "سفلي " + (j + 1) : "سفلي 1 (يبان)", PS.eq.bot[j] || null, tapWorn(PS.eq.bot[j] || null, "bot", j), j ? "" : "out");
   fuEqCell(gq, "الجوارب", PS.eq.socks, tapWorn(PS.eq.socks, "socks", 0));
   fuEqCell(gq, "الحذاء", PS.eq.shoes, tapWorn(PS.eq.shoes, "shoes", 0));
-  var nt = document.createElement("div"); nt.className = "funote"; nt.textContent = "كل ما لبست طبقات أكثر زاد الدفء. الطبقة الأولى هي اللي تبان على ستيفن. انقر خانة فاضية وبيدك لبس عشان تلبسه."; R.appendChild(nt);
+  var nt = document.createElement("div"); nt.className = "funote"; nt.textContent = "كلما زادت الطبقات زاد الدفء، والطبقة الأولى هي الظاهرة على ستيفن. المس خانة فارغة وفي يدك ملبس ليلبسه."; R.appendChild(nt);
   fuMkBtn(R, "رجوع", function () { buildMenu(); }, "cancel");
 }
 var _bmFu = buildMenu;
@@ -3839,15 +3843,20 @@ closeMenu = function () { fuPaperSave(); FU_PAPER = null; fuWideCard(false); var
 plWearApply = function () { player.pal = fuEqPal(); };
 
 // ---------- الشنطة مفتوحة وستيفن يركض: الأغراض تطيح ----------
+function fuSpillW(id) { // لماذا يسقط ما فيها مع الركض. والسلة جدارها عالٍ وتُحمل مفتوحة، فلا يسقط منها شيء
+  var D = fuICt(id), C; if (!D || !fuSt(id).open || /bskt$|^rz_t_bask$|^ln_basket$/.test(PKDEF[id].item)) return "";
+  if (D.scene == "bag") return "السحاب مفتوح."; if (D.scene != "shbag") return "الغطاء مفتوح.";
+  C = fuItemCt(id); return fuUsed(C) > C.cap * 0.85 ? "امتلأ الكيس حتى حافته." : "";
+}
 function fuSpill() {
   if (player.act != "run") return;
   ["R", "L"].forEach(function (h) {
-    var it = PS.hands[h]; if (!it || !fuICt(it.id) || !fuSt(it.id).open) return;
+    var it = PS.hands[h], why = it ? fuSpillW(it.id) : ""; if (!why) return;
     var C = fuItemCt(it.id), ids = C.s[0].slots.filter(function (z) { return z; }); if (!ids.length || Math.random() > 0.22) return;
     var id = ids[Math.floor(Math.random() * ids.length)], b = bAt(player.x, player.y);
     C.s[0].slots.splice(C.s[0].slots.indexOf(id), 1); delete FUPOS[id];
     OBJS.push({ it: PKDROP[id], x: player.x + (Math.random() - 0.5) * 8, y: player.y + 3 + Math.random() * 4, b: b || null, f: b ? player.floor : 0, drop: 1 });
-    log("طاح " + fuItName(id) + " من " + C.n + "! السحاب مفتوح."); fuSnd("paper");
+    log("سقط " + fuItName(id) + " من " + C.n + ". " + why); fuSnd("paper"); plHudT = 0; plActT = 0;
   });
 }
 var _fuTickF = fuTick;
@@ -3964,7 +3973,7 @@ function fuOutsToHands(h, outs) {
   outs.forEach(function (q) {
     var hh = !PS.hands[h] ? h : plFreeHand();
     if (hh) PS.hands[hh] = { key: PKDEF[q].item, id: q };
-    else { var b = bAt(player.x, player.y); OBJS.push({ it: PKDROP[q], x: player.x + (Math.random() * 6 - 3), y: player.y + 5, b: b || null, f: b ? player.floor : 0, drop: 1 }); log(fuItName(q) + " طاح على الأرض (يدينك ممتلئة)."); }
+    else { var b = bAt(player.x, player.y); OBJS.push({ it: PKDROP[q], x: player.x + (Math.random() * 6 - 3), y: player.y + 5, b: b || null, f: b ? player.floor : 0, drop: 1 }); log(fuItName(q) + " سقط على الأرض، فاليدان ممتلئتان."); }
   });
   plHudT = 0; plActT = 0;
 }
@@ -4020,14 +4029,14 @@ function fuCut(tid, to) {
   if (ids[1]) fuSt(ids[0]).stk = [ids[1]];
   fuSnd("paper"); plAdvance(1); plHudT = 0; plActT = 0;
   var v = fuCalcFmt(_fuVolF(ids[0]));
-  log(to == "c" ? "ستيفن قص دائرة (مو مثالية) والزوايا الصغيرة راحت." : "ستيفن قص القطعة لقطعتين (كل وحدة " + v + "). الثنتين بيده فوق بعض.");
+  log(to == "c" ? "قصّ ستيفن دائرة غير متقنة، وسقطت الزوايا الصغيرة." : "قصّ ستيفن القطعة نصفين، حجم كل منهما " + v + "، وهما في يده معًا.");
 }
 // ---- المناديل ----
 function fuTissueTake(box) {
   var s2 = fuSt(box); if (s2.n == null) s2.n = 60;
-  if (s2.n <= 0) { log("علبة المناديل فاضية."); return; }
+  if (s2.n <= 0) { log("علبة المناديل فارغة."); return; }
   var id = fuDynNew("tissue_n"), sh = fuStackHand(id), h = sh ? null : plFreeHand();
-  if (!sh && !h) { delete PKDEF[id]; delete PKDROP[id]; fuDynKill(id); FUS.dynN--; log("يدين ستيفن ممتلئة. ما يقدر ياخذ منديل."); return; }
+  if (!sh && !h) { delete PKDEF[id]; delete PKDROP[id]; fuDynKill(id); FUS.dynN--; log("يدا ستيفن ممتلئتان، فلا يستطيع أخذ منديل."); return; }
   s2.n--; fuSnd("cloth");
   if (sh) fuStackAdd(sh, id); else { PS.hands[h] = { key: "tissue_n", id: id }; log("ستيفن سحب منديل من العلبة (باقي " + s2.n + ")."); }
   plHudT = 0; plActT = 0;
@@ -4130,8 +4139,8 @@ function fuReturnN(ct, si, hs2, n) {
     }
   });
   fuAfter(ct); plHudT = 0; plActT = 0;
-  if (done) { fuSnd(FUWEAR[fuK(sec.slots[sec.slots.length - 1])] ? "cloth" : "paper"); log("ستيفن رجّع " + done + " لـ" + C.n + "." + (full ? " (ما في مساحة لأكثر)" : "")); }
-  else log("ما في مساحة: " + C.n + ".");
+  if (done) { fuSnd(FUWEAR[fuK(sec.slots[sec.slots.length - 1])] ? "cloth" : "paper"); log("أعاد ستيفن " + done + " إلى " + C.n + "." + (full ? " لا متسع لأكثر من ذلك." : "")); }
+  else log("لا متسع في " + C.n + ".");
 }
 function fuQtyBar(html) {
   var old = document.getElementById("fuqty"); if (old) old.remove();
@@ -4140,9 +4149,9 @@ function fuQtyBar(html) {
 function fuQtyImg(id) { var im = fuIco(id); return im ? '<img src="' + im.toDataURL() + '">' : ""; }
 function fuQtyBox(h, ids, ret) {
   var hs2 = ret ? fuRetHands(ids[0], h.ct, h.si) : null, room = ret ? fuRetCount(hs2) : Math.min(ids.length, fuHandRoom(ids[0]));
-  if (room <= 0) { log(ret ? "ما بيدك شي منه." : (fuHVol(ids[0]) > HANDMAX ? "كبير مرة، ما ينشال." : "يدين ستيفن ما فيها مكان (كل يد " + HANDCAP + ").")); return; }
-  var n = 1, box = fuQtyBar(fuQtyImg(ids[0]) + '<div class="fuqt"><b>' + fuItName(ids[0]) + '</b><span>' + (ret ? "كم ترجّع؟ (بيدك " + room + ")" : "كم تاخذ؟ (موجود " + ids.length + " · يدك تشيل " + room + ")") + '</span></div>' +
-    '<button data-q="-">−</button><b class="fuqn">1</b><button data-q="+">+</button><button data-q="max">الكل</button><button data-q="ok" class="ok">' + (ret ? "رجّع" : "خذ") + '</button><button data-q="x" class="x">✕</button>');
+  if (room <= 0) { log(ret ? "ليس في يدك شيء منه." : (fuHVol(ids[0]) > HANDMAX ? "أكبر من أن يُحمل باليد." : "لا متسع في يدي ستيفن (سعة كل يد " + HANDCAP + ").")); return; }
+  var n = 1, box = fuQtyBar(fuQtyImg(ids[0]) + '<div class="fuqt"><b>' + fuItName(ids[0]) + '</b><span>' + (ret ? "كم تُعيد؟ (في يدك " + room + ")" : "كم تأخذ؟ (هنا " + ids.length + " · تتسع يدك لـ" + room + ")") + '</span></div>' +
+    '<button data-q="-">−</button><b class="fuqn">1</b><button data-q="+">+</button><button data-q="max">الكل</button><button data-q="ok" class="ok">' + (ret ? "أعِد" : "خذ") + '</button><button data-q="x" class="x">✕</button>');
   var nb = box.querySelector(".fuqn");
   box.onclick = function (ev) {
     var q = ev.target.getAttribute && ev.target.getAttribute("data-q"); if (!q) return;
@@ -4160,8 +4169,8 @@ function fuQtyBox(h, ids, ret) {
 fuQty = function (h) {
   var ids = h.ids ? h.ids.slice() : [h.id], hs2 = fuRetHands(ids[ids.length - 1], h.ct, h.si);
   if (!hs2.length) { if (ids.length == 1) { fuTakeId(h.ct, h.si, ids[0]); buildMenu("fu"); } else fuQtyBox(h, ids, false); return; }
-  var box = fuQtyBar(fuQtyImg(ids[0]) + '<div class="fuqt"><b>' + fuItName(ids[0]) + '</b><span>بيدك منه ' + fuRetCount(hs2) + ' وهنا ' + ids.length + '. ترجّع ولا تاخذ؟</span></div>' +
-    '<button data-q="ret" class="ok">↩ رجّع</button><button data-q="take" class="ok">✋ خذ</button><button data-q="x" class="x">✕</button>');
+  var box = fuQtyBar(fuQtyImg(ids[0]) + '<div class="fuqt"><b>' + fuItName(ids[0]) + '</b><span>في يدك منه ' + fuRetCount(hs2) + '، وهنا ' + ids.length + '. هل تُعيد أم تأخذ؟</span></div>' +
+    '<button data-q="ret" class="ok">↩ أعِد</button><button data-q="take" class="ok">✋ خذ</button><button data-q="x" class="x">✕</button>');
   box.onclick = function (ev) {
     var q = ev.target.getAttribute && ev.target.getAttribute("data-q"); if (!q) return;
     box.remove(); if (q == "x") return;
@@ -4186,11 +4195,11 @@ function plTapPick(o) {
   if (id && PKDEF[id] && PKDEF[id].fu && fuStackHand(id)) { plPick(o); return; }
   if (plFreeHand() || (id && PKDEF[id] && PKDEF[id].fu && fuHVol(id) > HANDMAX)) { plPick(o); return; }
   var nm = PKDEF[id] && PKDEF[id].fu ? fuItName(id) : (PK[o.it.item] ? PK[o.it.item].name : "");
-  var box = fuQtyBar('<div class="fuqt"><b>' + nm + '</b><span>يدينك ممتلئة. وش ترمي عشان تاخذه؟</span></div>');
+  var box = fuQtyBar('<div class="fuqt"><b>' + nm + '</b><span>يداك ممتلئتان. ما الذي تضعه على الأرض لتأخذه؟</span></div>');
   ["R", "L"].forEach(function (h) {
     var it = PS.hands[h]; if (!it) return; var im = plItemImg(it.id), b = document.createElement("button"); b.className = "sw";
     b.innerHTML = (im ? '<img src="' + plCrop(im).url + '">' : "") + "<span>" + (h == "R" ? "ارمِ اليمنى: " : "ارمِ اليسرى: ") + plItemName(it) + "</span>";
-    b.onclick = function () { box.remove(); if (OBJS.indexOf(o) < 0 || !plGroundNear(o)) { log("الغرض بعيد الحين."); return; } plDrop(h); plPick(o); };
+    b.onclick = function () { box.remove(); if (OBJS.indexOf(o) < 0 || !plGroundNear(o)) { log("ابتعد ستيفن عن الغرض."); return; } plDrop(h); plPick(o); };
     box.appendChild(b);
   });
   var x = document.createElement("button"); x.className = "x"; x.textContent = "✕"; x.onclick = function () { box.remove(); }; box.appendChild(x);
@@ -4239,7 +4248,7 @@ fuSave = function () { var s = _fuSaveV5(); s.dyn = FUDYN; s.gone = Object.keys(
 var _fuLoadV5 = fuLoad;
 fuLoad = function (d) {
   if (!d) return;
-  fuDynRestore(d.dyn); (d.gone || []).forEach(function (z) { FUGONE[z] = 1; });
+  fuDynRestore(d.dyn); (d.gone || []).forEach(function (z) { FUGONE[z] = 1; }); fuDynCts(d);
   _fuLoadV5(d);
   if (!(d.s && d.s.v5)) {
     FUS.cup = 0; // الكوب فاضي: يتعبّى من حوض المطبخ (لاحقًا)
@@ -4273,31 +4282,31 @@ function plCanSleep() { return PS.sleep <= 30 || plNightNow(); }
 function plSleepQual() {
   var q = 1, why = [], good = [];
   function add(v, txt) { if (v > 0.005) { q -= v; why.push([v, txt]); } }
-  var bq = fuSleepQ(); add(1 - bq, !player.fuBed ? "مو على سرير" : "السرير ناقصه وسادة أو غطاء");
+  var bq = fuSleepQ(); add(1 - bq, !player.fuBed ? "لم ينم على سرير" : "السرير تنقصه وسادة أو غطاء");
   // الأنوار والشاشات بالغرفة
   var lit = 0;
-  if (fuLit("ceil")) { add(0.16, "لمبة السقف شغالة"); lit++; }
-  if (fuLit("lampS")) { add(0.08, "مصباح ستيفن شغال"); lit++; }
-  if (fuLit("lampA")) { add(0.08, "مصباح أمير شغال"); lit++; }
-  if (fuLit("night")) { add(0.03, "المصباح الليلي شغال"); lit++; }
-  if (FUS.pc && hxOn("pc")) { add(0.05, "شاشة الحاسوب شغالة"); lit++; }
-  if (FUS.lap) { add(0.07, "لابتوب أمير شغال (ضوء وصوت مروحة)"); lit++; }
+  if (fuLit("ceil")) { add(0.16, "مصباح السقف مضاء"); lit++; }
+  if (fuLit("lampS")) { add(0.08, "مصباح ستيفن مضاء"); lit++; }
+  if (fuLit("lampA")) { add(0.08, "مصباح أمير مضاء"); lit++; }
+  if (fuLit("night")) { add(0.03, "المصباح الليلي مضاء"); lit++; }
+  if (FUS.pc && hxOn("pc")) { add(0.05, "شاشة الحاسوب مضاءة"); lit++; }
+  if (FUS.lap) { add(0.07, "حاسوب أمير المحمول يعمل (ضوء وصوت مروحة)"); lit++; }
   var t = Math.floor(clockMin) % 1440;
-  if (t > 7 * 60 && t < 18 * 60 && FUS.curtain) add(0.06, "الستارة مفتوحة والشمس داخلة");
-  if (!lit) good.push("كل الأنوار مطفية");
+  if (t > 7 * 60 && t < 18 * 60 && FUS.curtain) add(0.06, "الستارة مفتوحة والشمس تدخل");
+  if (!lit) good.push("الأنوار كلها مطفأة");
   // الجسد
-  if (PS.energy >= 45) good.push("جسمه مو منهك"); else add((45 - PS.energy) / 45 * 0.12, "جسمه منهك");
-  add(Math.max(0, 50 - PS.hunger) / 50 * 0.12, "جوعان");
-  add(Math.max(0, 50 - PS.thirst) / 50 * 0.1, "عطشان");
-  add(Math.max(0, 45 - PS.bladder) / 45 * 0.14, "يحتاج الحمام");
-  add(Math.min(1, plPain() / 60) * 0.2, "يتألم");
-  add(Math.min(1, Math.max(0, PS.hr - 85) / 50) * 0.1, "قلبه يدق بسرعة");
-  add(PS.cold * 0.15, "بردان"); add(PS.heat * 0.12, "حران");
+  if (PS.energy >= 45) good.push("جسمه غير منهك"); else add((45 - PS.energy) / 45 * 0.12, "إنهاك جسمه");
+  add(Math.max(0, 50 - PS.hunger) / 50 * 0.12, "الجوع");
+  add(Math.max(0, 50 - PS.thirst) / 50 * 0.1, "العطش");
+  add(Math.max(0, 45 - PS.bladder) / 45 * 0.14, "حاجته إلى الحمّام");
+  add(Math.min(1, plPain() / 60) * 0.2, "الألم");
+  add(Math.min(1, Math.max(0, PS.hr - 85) / 50) * 0.1, "تسارع دقات قلبه");
+  add(PS.cold * 0.15, "البرد"); add(PS.heat * 0.12, "الحر");
   // الجو والضجة
-  add(wxIs("thunder") * 0.07, "رعد برا");
+  add(wxIs("thunder") * 0.07, "الرعد في الخارج");
   // يوغا قبل النوم بشوي تهدّي الجسم
-  if (PS.yogaT && absMin() - PS.yogaT < 60) { q += 0.06; good.push("سوّى يوغا قبل النوم"); }
-  if (PS.thirst >= 50 && PS.hunger >= 50 && PS.bladder >= 45) good.push("مرتاح (مو جوعان ولا عطشان ولا يحتاج الحمام)");
+  if (PS.yogaT && absMin() - PS.yogaT < 60) { q += 0.06; good.push("مارس اليوغا قبل النوم"); }
+  if (PS.thirst >= 50 && PS.hunger >= 50 && PS.bladder >= 45) good.push("راحته (لا جوع ولا عطش ولا حاجة إلى الحمّام)");
   q = Math.max(0.15, Math.min(1, q));
   why.sort(function (a, b) { return b[0] - a[0]; });
   return { q: q, why: why.map(function (z) { return z[1]; }), good: good.filter(function (z) { return z; }) };
@@ -4332,16 +4341,16 @@ plSleep = function () {
   var ds = hs + (h && m ? " و" : "") + (m == 1 ? "دقيقة" : m == 2 ? "دقيقتين" : m > 2 && m < 11 ? m + " دقائق" : m ? m + " دقيقة" : "");
   var ql = q >= 0.85 ? "ممتازة" : q >= 0.65 ? "جيدة" : q >= 0.45 ? "متوسطة" : "سيئة";
   var tired = PS.sleep < 60;
-  var tail = P.early ? "، صحى لحاله قبل المنبه وهو مرتاح." : (P.snooze ? " (" + P.why + "، بس سكّته ورجع نام " + P.snooze + " دقيقة)" : (P.why ? " (" + P.why + ")" : ""));
-  log("ستيفن نام " + ds + " وصحى الساعة " + fmtTime() + tail + " · جودة النوم: " + ql + "." + (tired ? " صحى تعبان، النوم ما كفاه." : ""));
-  if (P.Q.why.length) log("اللي خرّب نومه: " + P.Q.why.slice(0, 3).join("، ") + ".");
-  else if (P.Q.good.length) log("ساعده ينام: " + P.Q.good.slice(0, 3).join("، ") + ".");
+  var tail = P.early ? " وحده قبل المنبه وهو مرتاح." : (P.snooze ? " (" + P.why + "، لكنه أسكته وعاد إلى النوم " + P.snooze + " دقيقة)" : (P.why ? " (" + P.why + ")" : ""));
+  log("نام ستيفن " + ds + " واستيقظ عند " + fmtTime() + tail + " · جودة النوم: " + ql + "." + (tired ? " استيقظ متعبًا، فالنوم لم يكفه." : ""));
+  if (P.Q.why.length) log("أفسد نومه: " + P.Q.why.slice(0, 3).join("، ") + ".");
+  else if (P.Q.good.length) log("ساعده على النوم: " + P.Q.good.slice(0, 3).join("، ") + ".");
 };
 // زر النوم: الشاشة تسوّد تدريجيًا، وبعد 3 ثواني يصحى وهو بالسرير (ما ينزل منه)
 function plSleepStart() {
   if (PL_SEQ) return;
-  if (!player.fuBed) { log("ستيفن لازم يكون على السرير عشان ينام."); return; }
-  if (!plCanSleep()) { log("ستيفن مو نعسان (النعاس " + Math.round(PS.sleep) + "%). ينام لما ينزل النعاس لـ30% أو بالليل من 9."); return; }
+  if (!player.fuBed) { log("ليستلقِ ستيفن على سرير أولًا، ثم ينام."); return; }
+  if (!plCanSleep()) { log("ستيفن غير نعسان الآن (النعاس " + Math.round(PS.sleep) + "%). ينام حين ينزل إلى 30%، أو ليلًا بعد التاسعة."); return; }
   var bed = player.fuBed, t0 = performance.now(), wasP = paused, slept = false;
   PL_SEQ = { t0: t0 }; paused = true; joyV.x = 0; joyV.y = 0;
   function step() {
@@ -4850,7 +4859,7 @@ function fuBgNdSill(g, S, C, rng) {
 var _fuSceneActND = fuSceneAct;
 fuSceneAct = function (C, a) {
   if (a == "ndLamp") { FUS.ndLamp = 1 - FUS.ndLamp; fuSnd("click"); fuClearCache("ndDesk"); log(!hxOn("ndLamp") ? "ستيفن ضغط زر مصباح الأرنب… بس " + hxWhy("ndLamp") + "." : (FUS.ndLamp ? "مصباح الأرنب نوّر بضوء دافي." : "ستيفن طفّى مصباح الأرنب.")); buildMenu("fu"); return; }
-  if (a == "ndCur") { FUS.ndCur = 1 - FUS.ndCur; fuSnd("cloth"); fuClearCache("ndWin"); log(FUS.ndCur ? "ستيفن جمع الستارة البيضاء وربطها على الجنب." : "ستيفن فك الستارة البيضاء الشفافة."); buildMenu("fu"); return; }
+  if (a == "ndCur") { FUS.ndCur = 1 - FUS.ndCur; fuSnd("cloth"); fuClearCache("ndWin"); log(FUS.ndCur ? "جمع ستيفن الستارة البيضاء وربطها إلى الجانب." : "فكّ ستيفن الستارة البيضاء الشفافة."); buildMenu("fu"); return; }
   if (a == "ndWin") {
     FUS.ndWin = 1 - FUS.ndWin; fuSnd("ward"); fuClearCache("ndWin");
     var t = Math.floor(clockMin) % 1440;
@@ -4863,10 +4872,10 @@ fuSceneAct = function (C, a) {
 // ---------- اللمس ----------
 var _fuTouchND = fuTouch;
 fuTouch = function (o) {
-  if (player.fuBed && o !== player.fuBed.o) { log("ستيفن على السرير. قوم أول."); return; }
+  if (player.fuBed && o !== player.fuBed.o) { log("ستيفن على السرير. قم أولًا."); return; }
   if (o.kind == "switch" && o.lk) {
     FUS[o.lk] = 1 - FUS[o.lk]; fuSnd("click"); fuClearCache(o.id);
-    log(hxKeyOn(o.lk) ? (FUS[o.lk] ? "ستيفن شغّل نور غرفة نادين." : "ستيفن طفّى نور غرفة نادين.") : "ستيفن ضغط المفتاح… بس " + hxWhy(HX_KEYFIX[o.lk]) + "."); return;
+    log(hxKeyOn(o.lk) ? (FUS[o.lk] ? "أضاء ستيفن نور غرفة نادين." : "أطفأ ستيفن نور غرفة نادين.") : "ضغط ستيفن المفتاح ولم يضئ المصباح: " + hxWhy(HX_KEYFIX[o.lk]) + "."); return;
   }
   if (o.kind == "ndnight") {
     FUS.ndNight = 1 - FUS.ndNight; fuSnd("click"); fuClearCache(o.id);
@@ -4879,7 +4888,7 @@ fuTouch = function (o) {
 var _fuWearND = fuWear;
 fuWear = function (id) {
   var d = PKDEF[id];
-  if (d && String(d.item).indexOf("nd_") == 0) return { ok: false, why: "هذي ملابس نادين… مقاسها لبنت طولها 150 سم ووزنها 42 كغ، صغيرة مرة على ستيفن (177 سم)." };
+  if (d && String(d.item).indexOf("nd_") == 0) return { ok: false, why: "هذه ملابس نادين، ومقاسها لفتاة طولها 150 سم. لا تدخل في ستيفن (177 سم)." };
   return _fuWearND(id);
 };
 // استعمال الأغراض الجديدة
@@ -4959,13 +4968,13 @@ plSleepQual = function () {
   try { r = _plSleepQualND(); } finally { K.forEach(function (k) { FUS[k] = sv[k]; }); }
   var lit = 0, t = Math.floor(clockMin) % 1440;
   function add(v, txt) { r.q -= v; r.why.push(txt); }
-  if (fuLit("ndCeil")) { add(0.16, "لمبة السقف شغالة"); lit++; }
-  if (fuLit("ndLamp")) { add(0.06, "مصباح الأرنب شغال"); lit++; }
-  if (fuLit("ndNight")) { add(0.02, "المصباح الليلي شغال (خافت)"); lit++; }
-  if (t > 7 * 60 && t < 18 * 60) add(FUS.ndCur ? 0.06 : 0.03, FUS.ndCur ? "الستارة مفتوحة والشمس داخلة" : "الستارة شفافة والنور يدخل منها");
+  if (fuLit("ndCeil")) { add(0.16, "مصباح السقف مضاء"); lit++; }
+  if (fuLit("ndLamp")) { add(0.06, "مصباح الأرنب مضاء"); lit++; }
+  if (fuLit("ndNight")) { add(0.02, "المصباح الليلي مضاء (خافت)"); lit++; }
+  if (t > 7 * 60 && t < 18 * 60) add(FUS.ndCur ? 0.06 : 0.03, FUS.ndCur ? "الستارة مفتوحة والشمس تدخل" : "الستارة شفافة والنور يدخل منها");
   if (FUS.ndWin && tempAt(player.x, player.y) < 14) add(0.05, "النافذة مفتوحة والجو بارد");
   if (FUS.ndWin && t >= 4 * 60 && t < 9 * 60) add(0.03, "ضجة شارع الخبز والمخبز من النافذة المفتوحة");
-  if (lit) r.good = r.good.filter(function (z) { return z != "كل الأنوار مطفية"; });
+  if (lit) r.good = r.good.filter(function (z) { return z != "الأنوار كلها مطفأة"; });
   r.q = Math.max(0.15, Math.min(1, r.q));
   return r;
 };
@@ -5219,7 +5228,7 @@ function hmTickClean(mins) {
   if (FUS.fog > 0 && !(FUS.shw && FUS.shT == 2)) FUS.fog = Math.max(0, FUS.fog - mins * (FUS.vent ? 0.05 : 0.012));
   if (FUS.flWet > 0) FUS.flWet = Math.max(0, FUS.flWet - mins * (FUS.vent ? 0.012 : 0.005));
   var sm = hmSmell();
-  if (sm > 0.62 && !FUS.smellW) { FUS.smellW = 1; log("ستيفن بدا يحس بريحة عرقه… يحتاج دش ويبدّل ملابسه."); }
+  if (sm > 0.62 && !FUS.smellW) { FUS.smellW = 1; log("بدأ ستيفن يشمّ رائحة عرقه. يحتاج إلى الاستحمام وتبديل ملابسه."); }
   if (sm < 0.4) FUS.smellW = 0;
   FUICO2 = {};
 }
@@ -5779,25 +5788,25 @@ plActions = function () {
   if (p == "shower") {
     var bw = hmFind("gb_bwash") || hmFindK("barsoap", ["gbCaddy", "gbShelf"]), sh = hmFind("gb_shamp"), lf = hmFindK("loofah", ["gbCaddy"]);
     A("اغسل شعرك بالشامبو", function () {
-      if (!FUS.shw) { log("الماء مسكّر. شغّل الدش أول (المس الدش)."); return; }
+      if (!FUS.shw) { log("الماء مغلق. افتح الدش أولًا بلمسه."); return; }
       if (!hmUse(sh, 8)) { log("نفد الشامبو."); return; } FUS.bDirt = Math.max(0, FUS.bDirt - 0.15); FUS.hair = absMin(); plAdvance(3); fuSnd("shower");
-      log("ستيفن غسل شعره بالشامبو (8 مل) وفركه زين."); }, !sh, "shower");
+      log("غسل ستيفن شعره بالشامبو (8 مل) وفركه جيدًا."); }, !sh, "shower");
     A("اغسل جسمك بالصابون" + (lf ? " والليفة" : ""), function () {
-      if (!FUS.shw) { log("الماء مسكّر. شغّل الدش أول (المس الدش)."); return; }
+      if (!FUS.shw) { log("الماء مغلق. افتح الدش أولًا بلمسه."); return; }
       var ok = fuIK(bw) == "barsoap" ? hmUse(bw, 1.5) : hmUse(bw, 10); if (!ok) { log("نفد الصابون."); return; }
       FUS.bDirt = lf ? 0.02 : 0.08; FUS.bDust = 0; FUS.hDirty = 0; plAdvance(lf ? 6 : 4); fuSnd("shower");
-      log("ستيفن تصبّن " + (fuIK(bw) == "barsoap" ? "بصابون الزيتون" : "بجل الياسمين (10 مل)") + (lf ? " وفرك بالليفة… جسمه صار نظيف تمام." : ". (الليفة تنظف أحسن)")); }, !bw, "shower");
-    A(FUS.shw ? "سكّر الماء" : "افتح الماء", function () { hmShowerToggle(); }, false, "shower");
+      log("غسل ستيفن جسمه " + (fuIK(bw) == "barsoap" ? "بصابون الزيتون" : "بجل الياسمين (10 مل)") + (lf ? " وفركه بالليفة، فصار نظيفًا تمامًا." : ". الليفة تنظف أكثر.")); }, !bw, "shower");
+    A(FUS.shw ? "أغلق الماء" : "افتح الماء", function () { hmShowerToggle(); }, false, "shower");
   }
   // تنشيف الجسم بالمنشفة اللي باليد
   var tw = null; ["R", "L"].forEach(function (h) { var it = PS.hands[h]; if (!tw && it && (fuIK(it.id) == "btowel" || fuIK(it.id) == "ftowel")) tw = it.id; });
   if (tw && FUS.bWet > 0.08) A("نشّف جسمك بالمنشفة", function () {
     var s = fuSt(tw), big = fuIK(tw) == "btowel", cap = 1 - (s.wet || 0);
-    if (cap < 0.1) { log("المنشفة مبلولة مرة… ما عادت تنشّف. علّقها تنشف وخذ وحدة ثانية."); return; }
+    if (cap < 0.1) { log("المنشفة مبللة ولم تعد تجفف. علّقها لتجف وخذ غيرها."); return; }
     var take = Math.min(FUS.bWet, big ? cap * 1.6 : cap * 0.5); FUS.bWet = Math.max(0, FUS.bWet - take); s.wet = Math.min(1, (s.wet || 0) + take / (big ? 1.6 : 0.5) * (big ? 0.7 : 1)); FUICO2 = {};
     if (FUS.bFoam > 0.05 || FUS.hFoam > 0.05) { s.dirt = Math.min(1, (s.dirt || 0) + 0.15); FUS.soapR = Math.min(1, (FUS.soapR || 0) + Math.max(FUS.bFoam, FUS.hFoam) * 0.5); FUS.bFoam = 0; FUS.hFoam = 0; log("مسح ستيفن الرغوة بالمنشفة، وبقيت على جلده طبقة صابون. الشطف بالماء أفضل."); }
     plAdvance(big ? 2 : 3); fuSnd("cloth");
-    log(FUS.bWet < 0.05 ? "ستيفن نشّف جسمه بـ" + fuItName(tw).split(" · ")[0] + "." : "ستيفن نشّف شوي… المنشفة صغيرة/مبلولة، جسمه لسا رطب.");
+    log(FUS.bWet < 0.05 ? "جفف ستيفن جسمه بـ" + fuItName(tw).split(" · ")[0] + "." : "جفف ستيفن جسمه قليلًا. المنشفة صغيرة أو مبللة، وما زال جسمه رطبًا.");
   }, false, "shower");
   // الملابس
   if (hmInBath() && !p && fuEqAll().length) A("اخلع ملابسك (على العلّاقة)", hmUndress, false, "cloth");
@@ -5830,7 +5839,7 @@ function hmFlush() {
 function hmShowerToggle() {
   FUS.shw = 1 - FUS.shw; fuClearCache("gbShCur"); fuSnd(FUS.shw ? "shower" : "click");
   if (FUS.shw) { var t = FUS.shT == 2 && !elHotW() ? (hxOn("wheater") && !FUS.whIso ? " (خزان السخان فارغ… الماء فاتر، ويحتاج وقتًا ليسخن!)" : " (السخان لا يسخّن: " + (FUS.whIso ? "مفتاح العزل بجانب الخزان على وضع الإيقاف" : hxWhy("wheater")) + "… وقد برد الخزان، فالماء بارد!)") : (FUS.shT == 2 ? " حار، وبدأ البخار يتصاعد." : (FUS.shT == 0 ? " بارد!" : " دافئ.")); log("فتح ستيفن الدش. الماء" + t); }
-  else log("ستيفن سكّر الدش.");
+  else log("أغلق ستيفن الدش.");
 }
 
 // ======================================================================
@@ -5868,26 +5877,26 @@ fuSceneAct = function (C, a) {
     case "tFlush": hmFlush(); break;
     case "shT": FUS.shT = (FUS.shT + 1) % 3; fuClearCache("gbShCur"); fuSnd("key"); log("ستيفن لفّ الخلاط على " + ["البارد", "الدافي", "الحار"][FUS.shT] + "."); break;
     case "shw": hmShowerToggle(); break;
-    case "shCur": FUS.shCur = 1 - FUS.shCur; fuClearCache("gbShCur"); fuSnd("cloth"); log(FUS.shCur ? "ستيفن سحب الستارة البلاستيكية." : "ستيفن فتح الستارة."); break;
+    case "shCur": FUS.shCur = 1 - FUS.shCur; fuClearCache("gbShCur"); fuSnd("cloth"); log(FUS.shCur ? "أسدل ستيفن ستارة الدش." : "أزاح ستيفن ستارة الدش."); break;
     case "mirror": if (FUS.fog > 0.05) { FUS.fog = 0.08; fuClearCache("gbSink"); fuSnd("cloth"); log("مسح ستيفن البخار عن المرآة بكفّه فظهرت صورته."); } else log(hmMirrorTxt()); break;
-    case "tap": FUS.bTap = 1 - FUS.bTap; fuClearCache("gbSink"); fuSnd(FUS.bTap ? "tap" : "key"); log(FUS.bTap ? "فتح ستيفن صنبور المغسلة." : "ستيفن سكّر الحنفية."); break;
+    case "tap": FUS.bTap = 1 - FUS.bTap; fuClearCache("gbSink"); fuSnd(FUS.bTap ? "tap" : "key"); log(FUS.bTap ? "فتح ستيفن صنبور المغسلة." : "أغلق ستيفن صنبور المغسلة."); break;
     case "wDoor": case "dDoor":
       var dr = a == "dDoor", run = dr ? FUS.dEnd : FUS.wEnd;
-      if (run) { log((dr ? "المجففة" : "الغسالة") + " شغالة والباب مقفل. أوقفها أول."); break; }
+      if (run) { log((dr ? "المجففة" : "الغسالة") + " تعمل وبابها مقفل. أوقفها أولًا."); break; }
       if (dr) FUS.dDoor = 1 - FUS.dDoor; else FUS.wDoor = 1 - FUS.wDoor; fuClearCache(dr ? "dryer" : "washer"); fuSnd("ward");
       if (!dr && !FUS.wDoor && FUS.wDone) FUS.wDone = 0; if (dr && !FUS.dDoor && FUS.dDone) FUS.dDone = 0;
       break;
     case "wDet":
-      if (FUS.wEnd) { log("الغسالة شغالة… درج المسحوق ما ينفتح الحين."); break; }
+      if (FUS.wEnd) { log("الغسالة تعمل، فلا يُفتح درج المسحوق الآن."); break; }
       var det = null; ["R", "L"].forEach(function (h) { var it = PS.hands[h]; if (!det && it && fuIK(it.id) == "detergent") det = it.id; }); if (!det) FUC.washer.s[1].slots.forEach(function (id) { if (!det && id && fuIK(id) == "detergent") det = id; });
-      if (!det) { log("وين علبة المسحوق؟ كانت فوق الغسالة."); break; }
-      if (FUS.wDet >= 90) { log("الدرج مليان (90 غ). كثر المسحوق يخلي رغوة وبقع."); break; }
-      if (!hmUse(det, 30)) { log("علبة المسحوق خلصت."); break; }
-      FUS.wDet += 30; fuSnd("pour"); log("ستيفن حط مكيال مسحوق (30 غ) بالدرج. صار فيه " + FUS.wDet + " غ." + (FUS.wDet < 60 ? " الغسلة العادية تحتاج 60 غ." : "")); break;
-    case "wProg": if (FUS.wEnd) { log("ما تقدر تغير البرنامج والغسالة شغالة."); break; } FUS.wProg = FUS.wProg == 30 ? 40 : (FUS.wProg == 40 ? 60 : 30); fuSnd("key"); log("البرنامج: " + FUS.wProg + "° — " + { 30: "خفيف وسريع (35 دقيقة)، للملابس الملونة", 40: "عادي (50 دقيقة)", 60: "حار (70 دقيقة)، للمناشف والأبيض" }[FUS.wProg] + "."); break;
+      if (!det) { log("علبة المسحوق ليست في يدك ولا فوق الغسالة."); break; }
+      if (FUS.wDet >= 90) { log("الدرج ممتلئ (90 غ). كثرة المسحوق تترك رغوة وبقعًا."); break; }
+      if (!hmUse(det, 30)) { log("نفد المسحوق من العلبة."); break; }
+      FUS.wDet += 30; fuSnd("pour"); log("وضع ستيفن مكيال مسحوق (30 غ) في الدرج. فيه الآن " + FUS.wDet + " غ." + (FUS.wDet < 60 ? " الغسلة العادية تحتاج 60 غ." : "")); break;
+    case "wProg": if (FUS.wEnd) { log("لا يتغير البرنامج والغسالة تعمل."); break; } FUS.wProg = FUS.wProg == 30 ? 40 : (FUS.wProg == 40 ? 60 : 30); fuSnd("key"); log("البرنامج: " + FUS.wProg + "° — " + { 30: "خفيف وسريع (35 دقيقة)، للملابس الملونة", 40: "عادي (50 دقيقة)", 60: "حار (70 دقيقة)، للمناشف والأبيض" }[FUS.wProg] + "."); break;
     case "wStart": hmWStart(); break;
     case "dStart": hmDStart(); break;
-    case "dLint": if (FUS.dEnd) { log("المجففة شغالة."); break; } FUS.dLint = 0; fuSnd("cloth"); log("ستيفن طلّع فلتر الوبر ونظّفه بأصابعه… طلعت طبقة وبر رمادية ورماها."); break;
+    case "dLint": if (FUS.dEnd) { log("المجففة تعمل. أوقفها أولًا."); break; } FUS.dLint = 0; fuSnd("cloth"); log("أخرج ستيفن فلتر الوبر ونظّفه بأصابعه، ورمى طبقة الوبر الرمادية."); break;
     default: hit = false;
   }
   if (hit) { buildMenu("fu"); return; }
@@ -5926,9 +5935,9 @@ function hmPegSources() { // المشابك المتاحة: اللي على ال
 }
 function hmLineHang(slot) {
   var hs2 = ["R", "L"].filter(function (h) { var it = PS.hands[h]; return it && hmWashable(it.id); });
-  if (!hs2.length) { log("بيد ستيفن لازم قطعة ملابس أو منشفة عشان يعلقها."); return; }
+  if (!hs2.length) { log("يلزم أن تكون في يد ستيفن قطعة ملابس أو منشفة ليعلّقها."); return; }
   var hh = hs2[0], id = PS.hands[hh].id, s = fuSt(id), need = fuIK(id) == "socks" ? 1 : 2;
-  if ((s.dirt || 0) > 0.45) { log(fuItName(id) + " وسخ. اغسله بالغسالة أول، الحبل للنشر بعد الغسيل."); return; }
+  if ((s.dirt || 0) > 0.45) { log(fuItName(id) + ": متسخ. يُغسل أولًا، فالحبل لما بعد الغسيل."); return; }
   var src = hmPegSources(); if (src.length < need) { log("يحتاج ستيفن إلى " + (need == 1 ? "مشبك" : "مشبكين") + " ليثبّت القطعة. خذ كيس المشابك من فوق الغسالة."); return; }
   var pegs = [];
   src.slice(0, need).forEach(function (q) {
@@ -5938,25 +5947,25 @@ function hmLineHang(slot) {
     else if (q[0] == "hand") { var it = PS.hands[q[2]], rest = fuStk(it.id); if (rest.length) { var nx = rest[0]; fuSt(nx).stk = rest.slice(1); fuSt(it.id).stk = []; PS.hands[q[2]] = { key: PKDEF[nx].item, id: nx }; } else PS.hands[q[2]] = null; }
     pegs.push(q[1]);
   });
-  var top = FUST[id] && FUST[id].stk; if (top && top.length) { log("القطع فوق بعض… علّقها وحدة وحدة."); }
+  var top = FUST[id] && FUST[id].stk; if (top && top.length) { log("القطع بعضها فوق بعض. علّقها واحدة واحدة."); }
   PS.hands[hh] = null; s.pegs = pegs; s.line = 1; FUC.line.s[0].slots[slot] = id; fuAfter("line"); plAdvance(1); fuSnd("cloth");
-  log("ستيفن علّق " + fuItName(id).split(" · ")[0] + " على الحبل بـ" + (need == 1 ? "مشبك." : "مشبكين.") + (s.wet > 0.5 ? " يقطّر ماء." : ""));
+  log("علّق ستيفن " + fuItName(id).split(" · ")[0] + " على الحبل بـ" + (need == 1 ? "مشبك." : "مشبكين.") + (s.wet > 0.5 ? " يقطّر ماء." : ""));
 }
 function hmLineTake(slot) {
   var L = FUC.line.s[0].slots, id = L[slot]; if (!id) return;
-  var h = plFreeHand(); if (!h) { log("يدين ستيفن ممتلئة."); return; }
+  var h = plFreeHand(); if (!h) { log("يدا ستيفن ممتلئتان."); return; }
   var s = fuSt(id); (s.pegs || []).forEach(function (p) { if (PKDEF[p]) FUC.line.s[1].slots.push(p); }); s.pegs = null; s.line = 0;
   L[slot] = null; PS.hands[h] = { key: PKDEF[id].item, id: id }; fuAfter("line"); fuSnd("cloth");
-  log("ستيفن نزّل " + fuItName(id) + " وخلّى المشابك على الحبل." + (s.wet > 0.2 ? " لسا رطب." : " ناشف وريحته شمس."));
+  log("أنزل ستيفن " + fuItName(id) + "، وبقيت المشابك على الحبل." + (s.wet > 0.2 ? " القماش ما زال رطبًا." : " القماش جاف وفيه رائحة الشمس."));
 }
 // الغسالة والمجففة: تشغيل وإيقاف
 function hmWStart() {
-  if (FUS.wEnd) { FUS.wEnd = 0; FUS.wPart = 1; fuClearCache("washer"); fuSnd("click"); log("ستيفن أوقف الغسالة بنص الغسلة… الملابس مبلولة وما تنظفت زين."); hmWashFinish(true); return; }
-  if (!hxOn("washer")) { log("الغسالة ما تشتغل: " + hxWhy("washer") + "."); return; }
-  if (FUS.wDoor) { log("سكّر باب الغسالة أول."); return; }
-  var inn = FUC.washer.s[0].slots.filter(function (z) { return z; }); if (!inn.length) { log("الغسالة فاضية."); return; }
+  if (FUS.wEnd) { FUS.wEnd = 0; FUS.wPart = 1; fuClearCache("washer"); fuSnd("click"); log("أوقف ستيفن الغسالة قبل أن تنتهي. الملابس مبللة ولم تنظف تمامًا."); hmWashFinish(true); return; }
+  if (!hxOn("washer")) { log("الغسالة لا تعمل: " + hxWhy("washer") + "."); return; }
+  if (FUS.wDoor) { log("أغلق باب الغسالة أولًا."); return; }
+  var inn = FUC.washer.s[0].slots.filter(function (z) { return z; }); if (!inn.length) { log("الغسالة فارغة."); return; }
   var d = { 30: 35, 40: 50, 60: 70 }[FUS.wProg]; FUS.wDur = d; FUS.wEnd = absMin() + d; FUS.wDone = 0; fuClearCache("washer"); fuSnd("beep");
-  log("ستيفن شغّل الغسالة: " + inn.length + " قطع، " + FUS.wProg + "°، " + d + " دقيقة." + (FUS.wDet ? "" : " (بدون مسحوق!)"));
+  log("شغّل ستيفن الغسالة: عدد القطع " + inn.length + "، " + FUS.wProg + "°، " + d + " دقيقة." + (FUS.wDet ? "" : " (بلا مسحوق)"));
 }
 function hmWashFinish(cut) {
   var inn = FUC.washer.s[0].slots.filter(function (z) { return z; }), det = FUS.wDet >= 45 ? 1 : (FUS.wDet > 0 ? 0.6 : 0.3);
@@ -5965,12 +5974,12 @@ function hmWashFinish(cut) {
   FUICO2 = {}; fuClearCache("washer");
 }
 function hmDStart() {
-  if (FUS.dEnd) { FUS.dEnd = 0; fuClearCache("dryer"); fuSnd("click"); log("ستيفن أوقف المجففة."); return; }
-  if (!hxOn("dryer")) { log("المجففة ما تشتغل: " + hxWhy("dryer") + "."); return; }
-  if (FUS.dDoor) { log("سكّر باب المجففة أول."); return; }
-  var inn = FUC.dryer.s[0].slots.filter(function (z) { return z; }); if (!inn.length) { log("المجففة فاضية."); return; }
+  if (FUS.dEnd) { FUS.dEnd = 0; fuClearCache("dryer"); fuSnd("click"); log("أوقف ستيفن المجففة."); return; }
+  if (!hxOn("dryer")) { log("المجففة لا تعمل: " + hxWhy("dryer") + "."); return; }
+  if (FUS.dDoor) { log("أغلق باب المجففة أولًا."); return; }
+  var inn = FUC.dryer.s[0].slots.filter(function (z) { return z; }); if (!inn.length) { log("المجففة فارغة."); return; }
   var d = FUS.dLint > 0.6 ? 75 : 50; FUS.dDur = d; FUS.dEnd = absMin() + d; FUS.dDone = 0; fuClearCache("dryer"); fuSnd("beep");
-  log("ستيفن شغّل المجففة (" + d + " دقيقة)." + (FUS.dLint > 0.6 ? " فلتر الوبر مليان… بتطوّل وتسخن زيادة." : ""));
+  log("شغّل ستيفن المجففة (" + d + " دقيقة)." + (FUS.dLint > 0.6 ? " مرشّح الوبر ممتلئ، فستطول وتزداد حرارتها." : ""));
 }
 // ملاحظة الحالة جنب الصورة
 var _fuBuildUIHM = fuBuildUI;
@@ -5982,9 +5991,9 @@ fuBuildUI = function () {
     TB.forEach(function (t2) { var bt = document.createElement("button"); bt.textContent = t2[0]; bt.className = FU_UI.sub == t2[1] ? "on" : ""; bt.onclick = function () { if (t2[1] != FU_UI.sub) fuSnd(o.tabSnd || "drawer"); FU_UI.sub = t2[1]; buildMenu("fu"); }; tb.appendChild(bt); });
     items.insertBefore(tb, items.firstChild); }
   var t = "";
-  if (o.id == "washer") t = FUS.wEnd ? "الغسالة شغالة: باقي " + Math.max(0, Math.ceil(FUS.wEnd - absMin())) + " دقيقة" + (hxOn("washer") ? "." : " (واقفة: " + hxWhy("washer") + ").") : (FUS.wDone ? "خلصت الغسلة! الملابس مبلولة: حطها بالمجففة أو انشرها على الحبل برا." : "افتح الباب، حط الملابس الوسخة، حط مسحوق (مكيالين = 60 غ)، اختار البرنامج وشغّل.");
-  if (o.id == "dryer") t = FUS.dEnd ? "المجففة شغالة: باقي " + Math.max(0, Math.ceil(FUS.dEnd - absMin())) + " دقيقة." : (FUS.dDone ? "خلص التجفيف. الملابس ناشفة ودافية." : "للملابس المبلولة من الغسالة. نظّف فلتر الوبر كل كم مرة.");
-  if (o.id == "line") t = "الحبل برا بالشمس. كل قطعة تتعلق بمشبكين (الجورب مشبك واحد). الشمس والهوا ينشّفون أسرع، والمطر يرجّع يبللها.";
+  if (o.id == "washer") t = FUS.wEnd ? "الغسالة تعمل. بقي " + Math.max(0, Math.ceil(FUS.wEnd - absMin())) + " دقيقة" + (hxOn("washer") ? "." : " (واقفة: " + hxWhy("washer") + ").") : (FUS.wDone ? "انتهت الغسلة، والملابس مبللة. انقلها إلى المجففة أو انشرها على الحبل في الخارج." : "افتح الباب وضع الملابس المتسخة، وأضف مكيالين من المسحوق (60 غ)، ثم اختر البرنامج وشغّلها.");
+  if (o.id == "dryer") t = FUS.dEnd ? "المجففة تعمل. بقي " + Math.max(0, Math.ceil(FUS.dEnd - absMin())) + " دقيقة." : (FUS.dDone ? "انتهى التجفيف، والملابس جافة ودافئة." : "للملابس المبللة بعد الغسالة. نظّف فلتر الوبر من حين إلى حين.");
+  if (o.id == "line") t = "الحبل في الخارج تحت الشمس. لكل قطعة مشبكان، وللجورب مشبك واحد. الشمس والهواء يسرّعان الجفاف، والمطر يبللها من جديد.";
   if (o.id == "gbShower" || o.id == "gbShCur" || o.id == "gbShFix") t = "المس المقبض ليغيّر الحرارة، والزر ليفتح الماء. ادخل الدش من زر الوضعية (يجب أن تكون بلا ملابس).";
   if (o.id == "gbToilet") t = "للجلوس: زر الوضعية ← «اجلس على المرحاض» (يجب أن تُنزل ملابسك أولًا). لتبديل اللفة: أمسك لفة والمس حامل الورق، وباليد الفارغة تنزع ما عليه.";
   if (!t) return; var d = document.createElement("div"); d.className = "funote"; d.textContent = t; side.insertBefore(d, side.firstChild);
@@ -5996,11 +6005,11 @@ fuBuildUI = function () {
 var _fuTouchHM = fuTouch;
 fuTouch = function (o) {
   if (o.kind == "switch" && o.rn) {
-    if (player.fuBed) { log("ستيفن على السرير. قوم أول."); return; }
+    if (player.fuBed) { log("ستيفن على السرير. قم أولًا."); return; }
     FUS[o.lk] = 1 - FUS[o.lk]; fuSnd("click"); fuClearCache(o.id); FU.forEach(function (q) { if (q.lk == o.lk) fuClearCache(q.id); });
-    log(hxKeyOn(o.lk) ? (FUS[o.lk] ? "ستيفن شغّل نور " + o.rn + "." : "ستيفن طفّى نور " + o.rn + ".") : "ستيفن ضغط المفتاح… بس " + hxWhy(HX_KEYFIX[o.lk]) + "."); return;
+    log(hxKeyOn(o.lk) ? (FUS[o.lk] ? "أضاء ستيفن نور " + o.rn + "." : "أطفأ ستيفن نور " + o.rn + ".") : "ضغط ستيفن المفتاح ولم يضئ المصباح: " + hxWhy(HX_KEYFIX[o.lk]) + "."); return;
   }
-  if (o.kind == "vent") { FUS.vent = 1 - FUS.vent; fuClearCache(o.id); fuSnd("key"); log(FUS.vent ? "ستيفن فتح فتحة التهوية… البخار بيطلع للمنور." : "ستيفن سكّر فتحة التهوية."); return; }
+  if (o.kind == "vent") { FUS.vent = 1 - FUS.vent; fuClearCache(o.id); fuSnd("key"); log(FUS.vent ? "فتح ستيفن فتحة التهوية، فيخرج البخار إلى المنور." : "أغلق ستيفن فتحة التهوية."); return; }
   if (o.kind == "washer" && !FU_UI) fuSnd("ward");
   _fuTouchHM(o);
 };
@@ -6020,13 +6029,13 @@ function hmAppl(m, now) {
     fuClearCache("gbSink"); fuClearCache("gbShower");
   }
   // الغسالة (تتوقف لو انقطعت الكهرباء، وتكمل لما ترجع)
-  if (FUS.wEnd) { if (!hxOn("washer")) FUS.wEnd += m; else if (now >= FUS.wEnd) { FUS.wEnd = 0; hmWashFinish(false); fuSnd("beep"); if (hmHome()) log("الغسالة صفّرت: خلصت الغسلة."); } }
+  if (FUS.wEnd) { if (!hxOn("washer")) FUS.wEnd += m; else if (now >= FUS.wEnd) { FUS.wEnd = 0; hmWashFinish(false); fuSnd("beep"); if (hmHome()) log("صفّرت الغسالة، فقد انتهت الغسلة."); } }
   if (FUS.dEnd) {
     if (!hxOn("dryer")) FUS.dEnd += m;
     else if (now >= FUS.dEnd) {
       FUS.dEnd = 0; FUS.dDone = 1; var lint = FUS.dLint;
       FUC.dryer.s[0].slots.forEach(function (id) { if (!id) return; var s = fuSt(id); s.wet = lint > 0.8 ? 0.15 : 0; s.warm = now; });
-      FUS.dLint = Math.min(1, FUS.dLint + 0.18); FUICO2 = {}; fuClearCache("dryer"); fuSnd("beep"); if (hmHome()) log("المجففة صفّرت: الملابس ناشفة ودافية.");
+      FUS.dLint = Math.min(1, FUS.dLint + 0.18); FUICO2 = {}; fuClearCache("dryer"); fuSnd("beep"); if (hmHome()) log("صفّرت المجففة، فالملابس جافة ودافئة.");
     } else FUC.dryer.s[0].slots.forEach(function (id) { if (id) { var s = fuSt(id); s.wet = Math.max(0, (s.wet || 0) - m / FUS.dDur); } });
   }
 }
@@ -6484,7 +6493,7 @@ function ktGrams(jar, target, cb) {
   };
 }
 function ktAddSp(st, key, g) { st.sp = st.sp || {}; st.sp[key] = Math.round(((st.sp[key] || 0) + g) * 10) / 10; FUICO2 = {}; }
-function ktHandsWarn() { if (FUS.hDirty) log("(يدين ستيفن مو نظيفة… الأحسن يغسلها قبل الطبخ)"); }
+function ktHandsWarn() { if (FUS.hDirty) log("يدا ستيفن غير نظيفتين. الأفضل أن يغسلهما قبل الطبخ."); }
 // أفعال الطبخ والأكل والجلي
 var _plActionsKT = plActions;
 plActions = function () {
@@ -6494,26 +6503,26 @@ plActions = function () {
   var mix = ktHand(function (id, k) { return k == "whisk" || k == "fork" || k == "spoon"; });
   var nearSt = hmNear("ktStove", 8), pan = nearSt ? ktPan() : null;
   // الوعاء: كسر البيض والخفق
-  if (egg && bowl) A("اكسر البيضة بالوعاء", function () { var b = fuSt(bowl.id); if (b.dirty) { log("الوعاء وسخ. اغسله أول."); return; } ktHandsWarn(); b.eggs = (b.eggs || 0) + 1; b.beat = (b.beat || 0) * (b.eggs - 1) / b.eggs; ktEggToShell(egg.h); fuSnd("crack"); FUICO2 = {}; log("ستيفن كسر بيضة بالوعاء (" + b.eggs + " بالوعاء)."); });
-  if (bowl && mix && fuSt(bowl.id).eggs && fuSt(bowl.id).beat < 0.95) A("اخفق البيض ب" + fuItName(mix.id).split(" · ")[0], function () { var b = fuSt(bowl.id), k = fuIK(mix.id), p = k == "whisk" ? 0.5 : (k == "fork" ? 0.3 : 0.22); b.beat = Math.min(1, (b.beat || 0) + p); fuSt(mix.id).dirty = 1; plAdvance(1); fuSnd("whisk"); FUICO2 = {}; log(b.beat >= 0.95 ? "البيض صار مخفوق ناعم ولونه أصفر موحد." : "ستيفن يخفق… لسا فيه صفار وبياض مو مختلطين."); });
+  if (egg && bowl) A("اكسر البيضة بالوعاء", function () { var b = fuSt(bowl.id); if (b.dirty) { log("الوعاء متسخ. اغسله أولًا."); return; } ktHandsWarn(); b.eggs = (b.eggs || 0) + 1; b.beat = (b.beat || 0) * (b.eggs - 1) / b.eggs; ktEggToShell(egg.h); fuSnd("crack"); FUICO2 = {}; log("كسر ستيفن بيضة في الوعاء، وفيه الآن " + b.eggs + "."); });
+  if (bowl && mix && fuSt(bowl.id).eggs && fuSt(bowl.id).beat < 0.95) A("اخفق البيض ب" + fuItName(mix.id).split(" · ")[0], function () { var b = fuSt(bowl.id), k = fuIK(mix.id), p = k == "whisk" ? 0.5 : (k == "fork" ? 0.3 : 0.22); b.beat = Math.min(1, (b.beat || 0) + p); fuSt(mix.id).dirty = 1; plAdvance(1); fuSnd("whisk"); FUICO2 = {}; log(b.beat >= 0.95 ? "صار البيض ناعمًا بلون أصفر واحد." : "يخفق ستيفن البيض، وما زال الصفار منفصلًا عن البياض."); });
   // المقلاة على الموقد
   if (pan) {
     var P = pan.st, lv = FUS["b" + (pan.i + 1)] || 0;
-    if (oil) A("صب زيت بالمقلاة (10 مل)", function () { if (!hmUse(oil.id, 10)) { log("القارورة فاضية."); return; } P.oil = (P.oil || 0) + 10; P.oilK = PKDEF[oil.id].item; P.dirty = 1; fuSnd("pour"); FUICO2 = {}; fuClearCache("ktStove"); log("ستيفن صب 10 مل " + PK[PKDEF[oil.id].item].name + " بالمقلاة (فيها " + P.oil + " مل)."); });
-    if (egg) A("اكسر البيضة بالمقلاة", function () { if (P.eggs && P.beat) { log("بالمقلاة بيض مخفوق. خلّه يستوي أول."); return; } if (P.eggs >= 4) { log("المقلاة ما تاخذ أكثر من 4 بيضات."); return; } ktHandsWarn(); P.eggs = (P.eggs || 0) + 1; P.beat = 0; P.cook = P.cook || 0; P.ckLog = 0; P.dirty = 1; ktEggToShell(egg.h); fuSnd(lv && P.oil ? "sizzle" : "crack"); FUICO2 = {}; fuClearCache("ktStove"); log("ستيفن كسر بيضة بالمقلاة" + (P.oil ? "" : " بدون زيت… بتلصق!") + (lv ? "" : " (النار طافية)") + "."); });
-    if (bowl && fuSt(bowl.id).eggs) A("صب البيض من الوعاء بالمقلاة", function () { var b = fuSt(bowl.id); if (P.eggs) { log("المقلاة فيها بيض."); return; } P.eggs = b.eggs; P.beat = b.beat >= 0.6 ? 1 : 0; P.cook = 0; P.ckLog = 0; P.dirty = 1; P.sp = b.sp || {}; b.eggs = 0; b.beat = 0; b.sp = {}; b.dirty = 1; fuSnd(lv && P.oil ? "sizzle" : "pour"); FUICO2 = {}; fuClearCache("ktStove"); log("ستيفن صب البيض " + (P.beat ? "المخفوق" : "") + " بالمقلاة."); });
-    if (sp && P.eggs) A(P.beat ? "حرّك البيض بالمقلّب" : "قلّب البيض بالمقلّب", function () { P.stir = absMin(); fuSt(sp.id).dirty = 1; fuSnd("sizzle"); log(P.beat ? "ستيفن حرّك البيض المخفوق عشان ما يلصق." : "ستيفن رفع أطراف البيض بالمقلّب."); });
+    if (oil) A("صب زيت بالمقلاة (10 مل)", function () { if (!hmUse(oil.id, 10)) { log("القارورة فارغة."); return; } P.oil = (P.oil || 0) + 10; P.oilK = PKDEF[oil.id].item; P.dirty = 1; fuSnd("pour"); FUICO2 = {}; fuClearCache("ktStove"); log("صبّ ستيفن 10 مل من " + PK[PKDEF[oil.id].item].name + " في المقلاة، وفيها الآن " + P.oil + " مل."); });
+    if (egg) A("اكسر البيضة بالمقلاة", function () { if (P.eggs && P.beat) { log("في المقلاة بيض مخفوق. دعه ينضج أولًا."); return; } if (P.eggs >= 4) { log("لا تتسع المقلاة لأكثر من 4 بيضات."); return; } ktHandsWarn(); P.eggs = (P.eggs || 0) + 1; P.beat = 0; P.cook = P.cook || 0; P.ckLog = 0; P.dirty = 1; ktEggToShell(egg.h); fuSnd(lv && P.oil ? "sizzle" : "crack"); FUICO2 = {}; fuClearCache("ktStove"); log("كسر ستيفن بيضة في المقلاة" + (P.oil ? "" : " بلا زيت، وستلتصق") + (lv ? "" : ". النار مطفأة") + "."); });
+    if (bowl && fuSt(bowl.id).eggs) A("صب البيض من الوعاء بالمقلاة", function () { var b = fuSt(bowl.id); if (P.eggs) { log("في المقلاة بيض."); return; } P.eggs = b.eggs; P.beat = b.beat >= 0.6 ? 1 : 0; P.cook = 0; P.ckLog = 0; P.dirty = 1; P.sp = b.sp || {}; b.eggs = 0; b.beat = 0; b.sp = {}; b.dirty = 1; fuSnd(lv && P.oil ? "sizzle" : "pour"); FUICO2 = {}; fuClearCache("ktStove"); log("صبّ ستيفن البيض " + (P.beat ? "المخفوق " : "") + "في المقلاة."); });
+    if (sp && P.eggs) A(P.beat ? "حرّك البيض بالمقلّب" : "قلّب البيض بالمقلّب", function () { P.stir = absMin(); fuSt(sp.id).dirty = 1; fuSnd("sizzle"); log(P.beat ? "حرّك ستيفن البيض المخفوق لئلا يلتصق." : "رفع ستيفن أطراف البيض بالمقلّب."); });
     if (plate && P.eggs) A("اغرف البيض بالصحن", function () {
-      var pl = fuSt(plate.id); if (pl.dirty) { log("الصحن وسخ. اغسله أول."); return; } if (pl.food) { log("الصحن فيه أكل."); return; }
+      var pl = fuSt(plate.id); if (pl.dirty) { log("الصحن متسخ. اغسله أولًا."); return; } if (pl.food) { log("في الصحن طعام."); return; }
       pl.food = { eggs: P.eggs, type: P.beat ? "scram" : "fried", cook: P.cook || 0, oil: Math.min(P.oil || 0, 6 + P.eggs * 2), oilK: P.oilK, sp: P.sp || {}, stick: P.stick ? 1 : 0, t: absMin() };
       P.oil = Math.max(0, (P.oil || 0) - pl.food.oil); P.eggs = 0; P.beat = 0; P.cook = 0; P.sp = {}; P.stick = 0; FUICO2 = {}; fuClearCache("ktStove"); fuSnd("plate");
-      log("ستيفن غرف البيض " + (pl.food.type == "fried" ? "العيون" : "المخفوق") + " بالصحن (" + ktCookTxt(pl.food.cook) + ")." + (sp ? "" : " (بدون مقلّب… انكسر شوي)")); });
-    if (lv) A("طفّي النار", function () { FUS["b" + (pan.i + 1)] = 0; fuSnd("key"); fuClearCache("ktStove"); log("ستيفن طفّى العين."); }, false, "food");
+      log("غرف ستيفن البيض " + (pl.food.type == "fried" ? "المقلي" : "المخفوق") + " في الصحن (" + ktCookTxt(pl.food.cook) + ")." + (sp ? "" : " تفتت قليلًا، فلم يكن معه مقلّب.")); });
+    if (lv) A("طفّي النار", function () { FUS["b" + (pan.i + 1)] = 0; fuSnd("key"); fuClearCache("ktStove"); log("أطفأ ستيفن عين الموقد."); }, false, "food");
   }
   // التوابل: على المقلاة، الصحن اللي باليد، أو الوعاء
   if (jar) {
     var tg = pan && pan.st.eggs ? { st: pan.st, n: "البيض بالمقلاة" } : (plate && fuSt(plate.id).food ? { st: fuSt(plate.id).food, n: "الصحن" } : (bowl && fuSt(bowl.id).eggs ? { st: fuSt(bowl.id), n: "البيض بالوعاء" } : null));
-    if (tg) A("رش " + PK[PKDEF[jar.id].item].name + " على " + tg.n, function () { ktGrams(jar.id, tg.n, function (gr) { ktAddSp(tg.st, PKDEF[jar.id].item, gr); fuSnd("spray"); fuClearCache("ktStove"); log("ستيفن رش " + hmFmtG(gr) + " " + PK[PKDEF[jar.id].item].name + " على " + tg.n + "."); plActKey = null; }); });
+    if (tg) A("رش " + PK[PKDEF[jar.id].item].name + " على " + tg.n, function () { ktGrams(jar.id, tg.n, function (gr) { ktAddSp(tg.st, PKDEF[jar.id].item, gr); fuSnd("spray"); fuClearCache("ktStove"); log("رشّ ستيفن " + hmFmtG(gr) + " من " + PK[PKDEF[jar.id].item].name + " على " + tg.n + "."); plActKey = null; }); });
   }
   // الأكل
   if (plate && fuSt(plate.id).food) A("كل البيض", function () { ktEat(plate.id); }, false, "food");
@@ -6521,17 +6530,17 @@ plActions = function () {
   if (hmNear("ktSinkC", 8)) {
     var dirty = ktHand(function (id) { var s = FUST[id]; return s && s.dirty; });
     if (dirty) A("اغسل " + fuItName(dirty.id).split(" · ")[0], function () {
-      var s = fuSt(dirty.id); if (s.food || s.eggs) { log("فيه أكل… كله أو ارمه بالسلة أول."); return; }
+      var s = fuSt(dirty.id); if (s.food || s.eggs) { log("فيه طعام. كله أو ارمه في السلة أولًا."); return; }
       var ds = ktFindIn("kt_dsoap"), spg = ktFindIn("kt_sponge"); if (ds && !hmUse(ds, 3)) ds = null;
       s.dirty = 0; s.oil = 0; s.sp = {}; s.wetD = 1; plAdvance(fuIK(dirty.id) == "pan" ? 3 : 1); fuSnd("tap"); FUICO2 = {}; FUS.hDirty = 0;
       var R = FUC.ktSink.s[0], put = R.slots.filter(function (z) { return z; }).length < 10 && !fuStk(dirty.id).length;
       if (put) { PS.hands[dirty.h] = null; R.slots.push(dirty.id); fuAfter("ktSink"); }
-      log("ستيفن غسل " + fuItName(dirty.id).split(" · ")[0] + (ds ? " بسائل الجلي" + (spg ? " والإسفنجة." : ".") : " بالماء بس… لسا فيه دهون.") + (put ? " وحطه على رف التنشيف يقطّر." : " رف التنشيف مليان، خلاه بيده.")); if (!ds) s.dirty = 0.5;
+      log("غسل ستيفن " + fuItName(dirty.id).split(" · ")[0] + (ds ? " بسائل الجلي" + (spg ? " والإسفنجة." : ".") : " بالماء وحده، فبقي عليه دهن.") + (put ? " ثم وضعه على رف التجفيف." : " رف التجفيف ممتلئ، فبقي في يده.")); if (!ds) s.dirty = 0.5;
     }, false, "wash");
-    if (ktHand(function (id) { return id.indexOf("cup_water") == 0; })) A("عبّئ كوب الماء من الحنفية", function () { if (!FUS.ktTap) { log(KT_TAPMSG); return; } if (!wtTake(0.25)) return; FUS.cup = 1; fuSnd("pour"); fuClearCache("dresser"); log("ملأ ستيفن الكوب من حنفية المطبخ."); }, FUS.cup, "thirst");
-    var gl = ktHandK("glass"); if (gl) A("عبّئ الكأس من الحنفية", function () { if (!FUS.ktTap) { log(KT_TAPMSG); return; } if (!wtTake(0.25)) return; var s = fuSt(gl.id); s.fill = 250; s.liq = "water"; FUICO2 = {}; fuSnd("pour"); log("ملأ ستيفن الكأس من الحنفية (0.25 لتر)."); }, (fuSt(gl.id).fill || 0) >= 250, "thirst");
-    A("اغسل يديك بسائل الجلي", function () { var ds = ktFindIn("kt_dsoap"); if (ds) hmUse(ds, 1.5); FUS.hDirty = 0; plAdvance(1); fuSnd("tap"); log("ستيفن غسل يديه بحوض المطبخ" + (ds ? " (ريحة ليمون)." : ".")); }, false, "wash");
-    A("اشرب من الحنفية", function () { PS.thirst = pClamp(PS.thirst + 10); PS.bladder = pClamp(PS.bladder - 1.25); plAdvance(1); fuSnd("tap"); log("ستيفن شرب 100 مل من حنفية المطبخ."); }, PS.thirst > 95, "thirst");
+    if (ktHand(function (id) { return id.indexOf("cup_water") == 0; })) A("عبّئ كوب الماء من الحنفية", function () { if (!FUS.ktTap) { log(KT_TAPMSG); return; } if (!wtTake(0.25)) return; FUS.cup = 1; fuSnd("pour"); fuClearCache("dresser"); log("ملأ ستيفن الكوب من صنبور المطبخ."); }, FUS.cup, "thirst");
+    var gl = ktHandK("glass"); if (gl) A("عبّئ الكأس من الحنفية", function () { if (!FUS.ktTap) { log(KT_TAPMSG); return; } if (!wtTake(0.25)) return; var s = fuSt(gl.id); s.fill = 250; s.liq = "water"; FUICO2 = {}; fuSnd("pour"); log("ملأ ستيفن الكأس من الصنبور (0.25 لتر)."); }, (fuSt(gl.id).fill || 0) >= 250, "thirst");
+    A("اغسل يديك بسائل الجلي", function () { var ds = ktFindIn("kt_dsoap"); if (ds) hmUse(ds, 1.5); FUS.hDirty = 0; plAdvance(1); fuSnd("tap"); log("غسل ستيفن يديه في حوض المطبخ" + (ds ? "، ففاحت منهما رائحة الليمون." : ".")); }, false, "wash");
+    A("اشرب من الحنفية", function () { PS.thirst = pClamp(PS.thirst + 10); PS.bladder = pClamp(PS.bladder - 1.25); plAdvance(1); fuSnd("tap"); log("شرب ستيفن 100 مل من صنبور المطبخ."); }, PS.thirst > 95, "thirst");
   }
   return a;
 };
@@ -6556,7 +6565,7 @@ function ktEat(pid) {
   like = Math.max(0, Math.min(10, Math.round(like * 10) / 10)); FUS.like = like;
   var fork = ktHand(function (id, k) { return k == "fork" || k == "spoon"; });
   PS.hunger = pClamp(PS.hunger + pts); pl.food = null; pl.dirty = 1; if (fork) fuSt(fork.id).dirty = 1; FUICO2 = {}; plAdvance(player.seat ? 8 : 6); fuSnd("plate");
-  log("ستيفن أكل " + f.eggs + (f.eggs > 1 ? " بيضات " : " بيضة ") + (f.type == "fried" ? "عيون" : "مخفوقة") + (fork ? "" : " بيده") + (player.seat ? " وهو جالس." : " وهو واقف.") + " الشبع +" + Math.round(pts) + (keys.length ? " (+10% من التوابل)" : "") + ". الطعم: " + like + "/10 — " + why.join("، ") + ".");
+  log("أكل ستيفن " + f.eggs + (f.eggs > 1 ? " بيضات " : " بيضة ") + (f.type == "fried" ? "مقلية" : "مخفوقة") + (fork ? "" : " بيده") + (player.seat ? " وهو جالس." : " وهو واقف.") + " الشبع +" + Math.round(pts) + (keys.length ? " (+10% من التوابل)" : "") + ". الطعم: " + like + "/10 — " + why.join("، ") + ".");
 }
 // ---- الوقت: الطبخ على النار ----
 var KT_SIZ = 0;
@@ -6574,17 +6583,17 @@ function ktFire(m) {
     if (st.eggs) {
       any = true; var rate = [0, 0.1, 0.22, 0.42][lv] * (st.oil > 3 ? 1 : 1.3) * (st.beat && absMin() - (st.stir || -1e9) > 3 ? 1.15 : 1);
       if (!(st.oil > 3)) st.stick = 1; var c0 = st.cook || 0; st.cook = c0 + m * rate;
-      if (c0 < 1 && st.cook >= 1 && inK) log("البيض بالمقلاة استوى. اغرفه بالصحن قبل يتحمّر زيادة.");
-      if (c0 < 1.6 && st.cook >= 1.6) log("ريحة حرق! البيض بالمقلاة احترق والدخان طالع.");
+      if (c0 < 1 && st.cook >= 1 && inK) log("نضج البيض في المقلاة. اغرفه في الصحن قبل أن يحمرّ أكثر.");
+      if (c0 < 1.6 && st.cook >= 1.6) log("رائحة حريق. احترق البيض في المقلاة وصعد منه الدخان.");
       FUICO2 = {}; fuClearCache("ktStove");
-    } else if (st.oil > 0) { st.hot = (st.hot || 0) + m * lv; if (st.hot > 25 && !st.smk) { st.smk = 1; log("الزيت بالمقلاة صار يدخّن… سخن مرة."); } }
+    } else if (st.oil > 0) { st.hot = (st.hot || 0) + m * lv; if (st.hot > 25 && !st.smk) { st.smk = 1; log("بدأ الزيت يدخّن في المقلاة، فقد سخن كثيرًا."); } }
   }
   KT_SIZ -= 0.5; if (any && inK && KT_SIZ <= 0) { KT_SIZ = 1.5; fuSnd("sizzle"); }
 }
 // اللمس: كراسي المطبخ
 var _fuTouchKT = fuTouch;
 fuTouch = function (o) {
-  if (o.kind == "kchair") { if (player.seat && player.seat.fu === o) { plStandQuiet(); log("ستيفن قام من الكرسي."); return; } plSit(fuChairSeat(o)); return; }
+  if (o.kind == "kchair") { if (player.seat && player.seat.fu === o) { plStandQuiet(); log("قام ستيفن عن الكرسي."); return; } plSit(fuChairSeat(o)); return; }
   if (o.kind == "fridge") { FUS.frzO = 0; FUS.frO = 0; fuSnd("fridge"); }
   if (o.kind == "pantry") fuSnd("ward");
   _fuTouchKT(o);
@@ -6690,7 +6699,7 @@ fuSpotY = function (o, spot, n) { if (!o.dbl) return _fuSpotYPR(o, spot, n); var
 var _fuWearPR = fuWear;
 fuWear = function (id) {
   var d = PKDEF[id], key = d ? String(d.item) : "";
-  if (key.indexOf("pl_") == 0) return { ok: false, why: "هذي ملابس ليلى (أمه)… ستيفن ما يلبسها." };
+  if (key.indexOf("pl_") == 0) return { ok: false, why: "هذه ملابس ليلى، أم ستيفن. لا يلبسها." };
   var r = _fuWearPR(id);
   if (r.ok && key.indexOf("pk_") == 0) log("ملابس أبوه واسعة عليه: كريم وزنه 90 كغ وستيفن أنحف وأطول شوي.");
   return r;
@@ -6953,8 +6962,8 @@ function lvTvPower(remote) {
 var _fuTouchLV = fuTouch;
 fuTouch = function (o) {
   if (o.kind == "sofa") {
-    if (player.seat && player.seat.fu === o) { plStandQuiet(); log("ستيفن قام من الأريكة."); return; }
-    var st = lvSeat(o); if (!st) { log("الأريكة مليانة."); return; } plSit(st); return;
+    if (player.seat && player.seat.fu === o) { plStandQuiet(); log("قام ستيفن عن الأريكة."); return; }
+    var st = lvSeat(o); if (!st) { log("لا مقعد خاليًا على الأريكة."); return; } plSit(st); return;
   }
   if (o.kind == "tv") { lvTvPower(false); return; }
   if (o.kind == "wphoto" && o.art) { log(o.art == "plant" ? "لوحة نبتة مونستيرا بأصيص فخار، بإطار خشب جوز وخرزة ذهبية وكرتونة بيضاء. ليلى علقتها عشان الممر يصير أخضر شوي." : "لوحة غروب على البحر: شمس برتقالية نازلة على الموج وقارب شراع صغير، بإطار ذهبي منقوش الزوايا."); return; }
@@ -6972,7 +6981,7 @@ function prWinUI() {
   document.body.appendChild(box);
   box.onclick = function (ev) { var q = ev.target.getAttribute && ev.target.getAttribute("data-q"); if (!q) return; box.remove(); if (q == "x") return;
     if (q == "b") FUS.prBlk = 1 - FUS.prBlk; else FUS.prShr = 1 - FUS.prShr; fuSnd("cloth"); fuClearCache("prWin");
-    log(q == "b" ? (FUS.prBlk ? "ستيفن سكّر الستارة المعتمة. الغرفة صارت معتمة." : "ستيفن فتح الستارة المعتمة.") : (FUS.prShr ? "ستيفن جمع الستارة الشفافة على الجنب." : "ستيفن فرد الستارة الشفافة.")); };
+    log(q == "b" ? (FUS.prBlk ? "أغلق ستيفن الستارة المعتمة، فأظلمت الغرفة." : "فتح ستيفن الستارة المعتمة.") : (FUS.prShr ? "جمع ستيفن الستارة الشفافة إلى الجانب." : "أسدل ستيفن الستارة الشفافة.")); };
 }
 // أزرار: الريموت، مصباح كريم
 var _plActionsLV = plActions;
@@ -7032,7 +7041,7 @@ fuTick = function (dt) {
   ["كريم نجيم", "ليلى نجيم"].forEach(function (nm) {
     var e = fuNPC(nm); if (!e || e.path || !prInRoom(e) || (typeof NV_OWNS != "undefined" && NV_OWNS[nm])) return; // الوالدان بيد وحدة الشخصيات الحية
     var night = t >= 22 * 60 + 30 || t < (nm == "ليلى نجيم" && FUS.almD == Math.floor(clockMin / 1440) ? FUS.almT : 5 * 60); // ليلى تقوم على المنبه للفجر
-    if (night && !e.fuBed) { if (fuBedLie(e, o, ["back", "side", "sideN"][Math.floor(Math.random() * 3)], true)) { e.asleep = true; e.fuBed.q.cov = !!c.s[1].slots[0]; FUS.prL = 0; FUS.prLampK = 0; fuClearCache("prCeil"); fuClearCache("prNsK"); fuBedPlace(o); if (prInRoom(player)) log(nm.indexOf("ليلى") == 0 ? "ليلى نامت بالسرير." : "كريم نام بالسرير."); } }
+    if (night && !e.fuBed) { if (fuBedLie(e, o, ["back", "side", "sideN"][Math.floor(Math.random() * 3)], true)) { e.asleep = true; e.fuBed.q.cov = !!c.s[1].slots[0]; FUS.prL = 0; FUS.prLampK = 0; fuClearCache("prCeil"); fuClearCache("prNsK"); fuBedPlace(o); if (prInRoom(player)) log(nm.indexOf("ليلى") == 0 ? "نامت ليلى في السرير." : "نام كريم في السرير."); } }
     else if (!night && e.fuBed && e.asleep) fuLeave(e);
   });
 };
@@ -7374,8 +7383,8 @@ function prMirrorTxt() {
 // الأدراج والأبواب ترجع تتسكّر لما تطلع من النافذة (عشان الكمودينو ما يبقى مفتوح للأبد)
 var _fuTouchPR2 = fuTouch;
 fuTouch = function (o) {
-  if (o.kind == "arm45") { if (player.seat && player.seat.fu === o) { plStandQuiet(); log("ستيفن قام من كرسي أبوه."); return; } var st = fuChairSeat(o); st.x = BID[o.b].x + o.x + o.w / 2; st.y = BID[o.b].y + o.y + o.d / 2 + 1; plSit(st); log("الكرسي يطل على شارع الخبز من النافذة."); return; }
-  if (o.kind == "vstool") { if (player.seat && player.seat.fu === o) { plStandQuiet(); return; } plSit(fuChairSeat(o)); log("ستيفن جلس قدام التسريحة."); return; }
+  if (o.kind == "arm45") { if (player.seat && player.seat.fu === o) { plStandQuiet(); log("قام ستيفن عن كرسي أبيه."); return; } var st = fuChairSeat(o); st.x = BID[o.b].x + o.x + o.w / 2; st.y = BID[o.b].y + o.y + o.d / 2 + 1; plSit(st); log("يطل الكرسي على شارع الخبز من النافذة."); return; }
+  if (o.kind == "vstool") { if (player.seat && player.seat.fu === o) { plStandQuiet(); return; } plSit(fuChairSeat(o)); return; }
   if (o.kind == "pplant") { var w = FUS.prPlW; log("نبتة البوتس: " + (w > 0.5 ? "تربتها رطبة وورقها أخضر لامع." : (w > 0.25 ? "التربة بدت تنشف." : (w > 0.08 ? "التربة ناشفة والورق بدا يصفرّ… تحتاج سقاية." : "ذبلانة! الورق أصفر ومتدلي."))) + " (اسقها بكاسة ماء)"); return; }
   _fuTouchPR2(o);
 };
@@ -7472,7 +7481,7 @@ plActions = function () {
   // كاسة ليلى: اشرب، عبّيها، اسقِ النبتة
   var gl = ktHand(function (id) { return id.indexOf("pr_wglass") == 0; });
   if (gl) { var gs = fuSt(gl.id); if (gs.fill == null) gs.fill = 180;
-    if (hmNear("ktSinkC", 8)) A("عبّئ " + fuItName(gl.id) + " من الحنفية", function () { if (!FUS.ktTap) { log(KT_TAPMSG); return; } if (!wtTake(0.25)) return; gs.fill = 250; gs.liq = "water"; fuSnd("pour"); FUICO2 = {}; log("ملأ ستيفن الكأس من الحنفية (0.25 لتر)."); }, gs.fill >= 250, "thirst");
+    if (hmNear("ktSinkC", 8)) A("عبّئ " + fuItName(gl.id) + " من الحنفية", function () { if (!FUS.ktTap) { log(KT_TAPMSG); return; } if (!wtTake(0.25)) return; gs.fill = 250; gs.liq = "water"; fuSnd("pour"); FUICO2 = {}; log("ملأ ستيفن الكأس من الصنبور (0.25 لتر)."); }, gs.fill >= 250, "thirst");
     if (hmNear("prPlant", 8) && player.floor == 1) A("اسقِ النبتة", function () { if (gs.fill < 50) { log("الكاسة ما فيها ماء كفاية."); return; } gs.fill -= 100; if (gs.fill < 0) gs.fill = 0; FUS.prPlW = Math.min(1, FUS.prPlW + 0.5); fuSnd("pour"); fuClearCache("prPlant"); FUICO2 = {}; log("ستيفن سقى نبتة أمه. التربة شربت الماء."); }, gs.fill < 50, "drop");
   }
   // مسبحة، مسواك، عود، حبوب، دفاتر، كريم يدين، سجادة الصلاة، الراديو
@@ -7485,7 +7494,7 @@ plActions = function () {
   var onSp = prOnSp(); if (onSp && !KV_PR) A("صلِّ على السجادة", function () { kvPray(onSp); }, false, "sleep");
   var sp = prSprayHand(); if (sp && hmNear("prPlant", 8) && player.floor == 1) A("رش النبتة بالرشاش", function () { prMistPlant(sp.id); }, hmAmt(sp.id) < 10, "drop");
   var rd = H("radio"); // أزرار الراديو بس لو ستيفن ماسكه بيده
-  if (rd) { A(FUS.prRad ? "طفّ الراديو" : "شغّل الراديو القديم", function () { if (!FUS.prRad && !hxOn("radio")) { log("الراديو ما يشتغل: " + hxWhy("radio") + "."); return; } FUS.prRad = 1 - FUS.prRad; fuSnd("click"); fuClearCache("prSide"); log(FUS.prRad ? (FUS.prRadCh == 1 ? "الراديو: إذاعة القرآن، صوت الشيخ هادي وفيه خشخشة خفيفة." : "الراديو: أخبار المدينة وأغاني قديمة.") : "ستيفن طفّى الراديو."); }, false, "tv");
+  if (rd) { A(FUS.prRad ? "طفّ الراديو" : "شغّل الراديو القديم", function () { if (!FUS.prRad && !hxOn("radio")) { log("الراديو لا يعمل: " + hxWhy("radio") + "."); return; } FUS.prRad = 1 - FUS.prRad; fuSnd("click"); fuClearCache("prSide"); log(FUS.prRad ? (FUS.prRadCh == 1 ? "الراديو: إذاعة القرآن، صوت الشيخ هادي وفيه خشخشة خفيفة." : "الراديو: أخبار المدينة وأغاني قديمة.") : "أطفأ ستيفن الراديو."); }, false, "tv");
     if (FUS.prRad) A("قلّب الموجة", function () { FUS.prRadCh = FUS.prRadCh == 1 ? 2 : 1; fuSnd("key"); log(FUS.prRadCh == 1 ? "إذاعة القرآن." : "موجة الأخبار والأغاني القديمة."); }, false, "tv"); }
   // مكياج: يحتاج مراية (التسريحة أو مراية الحمام)
   var mir = (hmNear("prVan", 9) && player.floor == 1) || hmInBath();
@@ -8126,8 +8135,8 @@ fuSceneAct = function (C, a) { if (a == "hmpO") { FUS.hmpO = 1 - FUS.hmpO; fuSnd
 var _fuTouchR3 = fuTouch;
 fuTouch = function (o) {
   if (o.kind == "arm45b") { fuTouch(FUID.prArm); return; }
-  if (o.kind == "arm45") { if (player.seat && player.seat.fu === o) { plStandQuiet(); log("ستيفن قام من كرسي أبوه."); return; } var st = fuChairSeat(o), b = BID[o.b]; st.x = b.x + o.x + o.w / 2; st.y = b.y + o.y + o.d / 2; st.face = "N"; plSit(st); log("كرسي أبوه المخمل: النافذة على يساره، ونور شارع الخبز يجي على الطاولة الصغيرة."); return; }
-  if (o.kind == "schair") { if (player.seat && player.seat.fu === o) { plStandQuiet(); log("ستيفن قام من كرسي الخياطة."); return; } plSit(fuChairSeat(o)); return; }
+  if (o.kind == "arm45") { if (player.seat && player.seat.fu === o) { plStandQuiet(); log("قام ستيفن عن كرسي أبيه."); return; } var st = fuChairSeat(o), b = BID[o.b]; st.x = b.x + o.x + o.w / 2; st.y = b.y + o.y + o.d / 2; st.face = "N"; plSit(st); log("كرسي أبيه المخمليّ: النافذة على يساره، وضوء شارع الخبز يقع على الطاولة الصغيرة."); return; }
+  if (o.kind == "schair") { if (player.seat && player.seat.fu === o) { plStandQuiet(); log("قام ستيفن عن كرسي الخياطة."); return; } plSit(fuChairSeat(o)); return; }
   if (o.kind == "wedph") { log("صورة عرس كريم وليلى بإطار خشب بسيط: كريم ببدلة سودا وشنبه أسود كثيف، وليلى بفستان أبيض مطرز بخيط ذهبي وحجاب أبيض، ماسكة ورد."); return; }
   if (o.kind == "calli") { log("لوحة خط عربي بخيط ذهبي على مخمل أخضر: «وجعل بينكم مودة ورحمة». هدية عرس كريم وليلى."); return; }
   if (o.kind == "hamper") fuSnd("cloth");
@@ -8491,7 +8500,7 @@ function prSpread(h) {
 }
 function prSpFold(o) {
   var i = o.sp, id = prSpItem(i), h = plFreeHand(); if (!id) return;
-  if (!h) { log("يدين ستيفن ممتلئة. فضّ يد عشان تطوي السجادة."); return; }
+  if (!h) { log("يدا ستيفن ممتلئتان. أفرغ إحداهما لتطوي السجادة."); return; }
   FUC["prSp" + i].s[0].slots = [null]; PS.hands[h] = { key: PKDEF[id].item, id: id }; fuSnd("cloth"); plAdvance(1); plHudT = 0; plActT = 0;
   log("ستيفن طوى " + fuItName(id) + " بعناية، طيّة على طيّة، وشالها.");
 }
@@ -8670,10 +8679,10 @@ fuDrawRaw0 = function (o) {
   });
 };
 function prMistPlant(id) {
-  if (hmAmt(id) < 10) { fuSnd("spray"); log("الرشاش فاضي… عبّه من الحنفية أو المغسلة أو الدش."); return; }
+  if (hmAmt(id) < 10) { fuSnd("spray"); log("الرشاش فارغ. املأه من الحنفية أو المغسلة أو الدش."); return; }
   hmUse(id, 15); FUS.prPlW = Math.min(1, FUS.prPlW + 0.22); PR_DRIP = performance.now() + 25000; FUS.prMistT = absMin();
   fuSnd("spray"); fuClearCache("prPlant"); plAdvance(1); plHudT = 0; plActT = 0;
-  log("ستيفن رش نبتة أمه " + (fuSt(id).muddy ? "بماء فيه طين… " : "") + "رشات خفيفة على الورق والتربة. الماء ينقط من أطراف الورق على الصحن. (باقي " + hmAmt(id) + " مل)");
+  log("رشّ ستيفن نبتة أمه " + (fuSt(id).muddy ? "بماء عكر " : "") + "رشات خفيفة على الورق والتربة، فتقطّر الماء من أطراف الورق على الصحن. بقي في الرشاش " + hmAmt(id) + " مل.");
 }
 var _fuTouchR4c = fuTouch;
 fuTouch = function (o) { var h = prSprayHand(); if (o.id == "prPlant" && h) { prMistPlant(h.id); return; } _fuTouchR4c(o); };
@@ -8843,7 +8852,7 @@ fuUseActs = (function (prev) { return function (h, id, k, st, o, ok, a) {
   for (var i = n0; i < a.length; i++) if (a[i][0] == "رش الأصص") a[i] = ["رش", function () {
     if (fuHere(FUID.win) && fuDist(FUID.win, player.x, player.y) < 8) { fuWater(); return; }
     if (hmNear("prPlant", 8) && player.floor == 1) { prMistPlant(id); return; }
-    if (!hmUse(id, 3)) { fuSnd("spray"); log("الرشاش فاضي… يطلع هوا بس."); return; } fuSnd("spray"); log("ستيفن رش ماء بالهوا. (باقي " + hmAmt(id) + " مل)");
+    if (!hmUse(id, 3)) { fuSnd("spray"); log("الرشاش فارغ، ولا يخرج منه إلا الهواء."); return; } fuSnd("spray"); log("رشّ ستيفن الماء في الهواء. (بقي " + hmAmt(id) + " مل)");
   }];
 }; })(fuUseActs);
 // ================= الجولة 5: ساعة جدارية بكسل، سلة الغسيل، نوافذ ما توقف الوقت، المقبس والشاحن وبطارية الجوال =================
@@ -9042,7 +9051,7 @@ function prSockTick() {
   });
   PR_SID = old; prSockTick.k = PR_SK.prSock;
   if (!prSockTick.n || performance.now() - prSockTick.n > 1000) { prSockTick.n = performance.now(); V9_PHW.forEach(prBat); }
-  var sh = document.getElementById("prSheet"), so = sh && sh._sock && (typeof koIn == "function" && koIn() ? koDo(1, function () { return FUID[sh._sock]; }) : FU.filter(function (o) { return o.id == sh._sock; })[0]);
+  var sh = document.getElementById("prSheet"), so = sh && sh._so;
   if (so && Math.hypot(player.x - (fuBX(so) + so.x + 2), player.y - (fuBY(so) + so.y + 7.8)) > 12) prSheetClose();
 }
 // الرسم: بكسل بكسل. أصل السبرايت = (x 93.6، y 143.2) بالغرفة، 16×30 بكسل
@@ -9089,7 +9098,7 @@ function prDrawSocket1(o) {
 (function () { var st = document.createElement("style"); st.textContent = "#prSheet{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 92px);z-index:30;background:#1c2030;border:2px solid #A9D6B4;border-radius:14px;padding:8px;width:min(92vw,380px);color:#fff;direction:rtl}#prSheet .t{font-size:13px;margin:2px 4px 8px;opacity:.9}#prSheet .r{display:flex;flex-wrap:wrap;gap:6px}#prSheet button{flex:1 1 45%;border:0;border-radius:11px;background:#A9D6B4;color:#111;font-weight:bold;font-size:14px;padding:10px 8px;touch-action:none;display:flex;align-items:center;justify-content:center;gap:6px}#prSheet button img{width:28px;height:28px;image-rendering:pixelated}#prSheet button.x{background:#3a3f55;color:#fff;flex-basis:100%}"; document.head.appendChild(st); })();
 function prSheetClose() { var s = document.getElementById("prSheet"); if (s) s.remove(); var a = document.getElementById("acts"); if (a) a.style.visibility = ""; }
 function prSheet(title, opts, sock) {
-  prSheetClose(); var d = document.createElement("div"); d.id = "prSheet"; d._sock = sock ? PR_SID : null;
+  prSheetClose(); var d = document.createElement("div"); d.id = "prSheet"; d._sock = sock ? PR_SID : null; d._so = sock && FUID[PR_SID] || null;
   d.innerHTML = '<div class="t">' + title + "</div>"; var r = document.createElement("div"); r.className = "r";
   opts.forEach(function (q) {
     var b = document.createElement("button"); if (q[2]) { var im = fuIco(q[2]); if (im) b.innerHTML = '<img src="' + im.toDataURL() + '">'; }
@@ -13213,13 +13222,13 @@ fuSleepQ = function () {
 var _plSleepQualL3 = plSleepQual;
 plSleepQual = function () {
   var r = _plSleepQualL3(); if (!player.fuBed) return r;
-  var o = player.fuBed.o; if (o.kind == "sofa") r.why = r.why.map(function (t) { return t == "السرير ناقصه وسادة أو غطاء" ? "على الأريكة (أضيق وأقل راحة من السرير)" : t; });
+  var o = player.fuBed.o; if (o.kind == "sofa") r.why = r.why.map(function (t) { return t == "السرير تنقصه وسادة أو غطاء" ? "على الأريكة (أضيق وأقل راحة من السرير)" : t; });
   return r;
 };
 function lvSofaSit(o) {
   if (player.fuBed && player.fuBed.o === o) fuLeave(player);
-  if (fuOcc(o).length) { log(fuOcc(o)[0].e.name + " متمدد على الأريكة."); return; }
-  var st = lvSeat(o); if (!st) { log("الأريكة مليانة."); return; } plSit(st);
+  if (fuOcc(o).length) { log("الأريكة مشغولة: عليها " + fuOcc(o)[0].e.name.split(" ")[0] + "."); return; }
+  var st = lvSeat(o); if (!st) { log("لا مقعد خاليًا على الأريكة."); return; } plSit(st);
 }
 
 // ---------- اللمس: الأريكة والتلفاز يفتحون صورتهم ----------
@@ -13227,7 +13236,7 @@ var _fuTouchL3 = fuTouch;
 fuTouch = function (o) {
   if (o.kind == "sofa" && FUC[o.ct] && FUC[o.ct].s[2]) {
     if (player.fuBed && player.fuBed.o !== o) { _fuTouchL3(o); return; }
-    if (player.seat && player.seat.fu === o) { plStandQuiet(); log("ستيفن قام من الأريكة."); return; }
+    if (player.seat && player.seat.fu === o) { plStandQuiet(); log("قام ستيفن عن الأريكة."); return; }
     fuSnd("cloth"); fuOpen(o); return;
   }
   if (o.kind == "tv" && o.ct == "lvTV" && !player.fuBed) { fuSnd(FUS.lvTVD ? "ward" : "click"); fuOpen(o); return; }
@@ -13242,7 +13251,7 @@ fuBuildUI = function () {
   if (o.kind == "sofa") {
     var back = side.lastChild, gb = document.createElement("div"); gb.className = "cg"; gb.style.gridTemplateColumns = "repeat(2,1fr)";
     var sitting = player.seat && player.seat.fu === o, lying = player.fuBed && player.fuBed.o === o;
-    fuMkBtn(gb, sitting ? "قوم من الأريكة" : "اجلس على الأريكة", function () { if (sitting) { plStandQuiet(); log("ستيفن قام من الأريكة."); } else lvSofaSit(o); closeMenu(); });
+    fuMkBtn(gb, sitting ? "قوم من الأريكة" : "اجلس على الأريكة", function () { if (sitting) { plStandQuiet(); log("قام ستيفن عن الأريكة."); } else lvSofaSit(o); closeMenu(); });
     FU_HOW.forEach(function (h) { fuMkBtn(gb, "تمدد " + FU_HOWN[h], function () { if (lying) { player.fuBed.q.how = h; fuClearCache(o.id); } else fuLieMe(o, h); closeMenu(); }); });
     side.insertBefore(gb, back);
     var nt = document.createElement("div"); nt.className = "funote"; nt.textContent = "الوسائد المربعة تصلح للأريكة وللسرير. ضع بطانية في قسم «البطانية» لتتغطى بها وتنام، والنوم على الأريكة أقل راحة من النوم على السرير."; side.insertBefore(nt, gb);
@@ -13496,7 +13505,7 @@ fuScene = function (C) {
 };
 var _fuSceneActL3 = fuSceneAct;
 fuSceneAct = function (C, a) {
-  if (a == "lvTVD") { FUS.lvTVD = 1 - FUS.lvTVD; fuSnd("ward"); fuClearCache("lvTV"); log(FUS.lvTVD ? "ستيفن فتح بابين الكومدينو." : "ستيفن سكّر بابين الكومدينو."); buildMenu("fu"); return; }
+  if (a == "lvTVD") { FUS.lvTVD = 1 - FUS.lvTVD; fuSnd("ward"); fuClearCache("lvTV"); log(FUS.lvTVD ? "فتح ستيفن بابي خزانة التلفاز." : "أغلق ستيفن بابي خزانة التلفاز."); buildMenu("fu"); return; }
   if (a == "lvTVp") { lvTvPower(false); buildMenu("fu"); return; }
   if (a == "lvLampUI") { FUS.lvLamp = 1 - FUS.lvLamp; fuSnd("click"); fuClearCache("lvFLamp"); log(hxOn("lvLamp") ? (FUS.lvLamp ? "أدار ستيفن مفتاح المصباح الواقف، فانسكب ضوء أصفر دافئ على جلسة الضيوف." : "أطفأ ستيفن المصباح الواقف.") : "أدار ستيفن المفتاح… فلم يضئ المصباح: " + hxWhy("lvLamp") + "."); buildMenu("fu"); return; }
   if (a == "vitL" || a == "vitR") {
@@ -13743,7 +13752,7 @@ var _fuSceneActL4tv = fuSceneAct;
 fuSceneAct = function (C, a) {
   if (a == "lvTVDL" || a == "lvTVDR" || a == "lvTVD") {
     var k = a == "lvTVD" ? "lvTVDL" : a; FUS[k] = 1 - FUS[k]; FUS.lvTVD = FUS.lvTVDL || FUS.lvTVDR ? 1 : 0; fuSnd("ward"); fuClearCache("lvTV");
-    log((FUS[k] ? "ستيفن فتح " : "ستيفن سكّر ") + (k == "lvTVDL" ? "الباب اليسار" : "الباب اليمين") + " بالكومدينو."); buildMenu("fu"); return;
+    log((FUS[k] ? "فتح ستيفن " : "أغلق ستيفن ") + (k == "lvTVDL" ? "الباب الأيسر" : "الباب الأيمن") + " من خزانة التلفاز."); buildMenu("fu"); return;
   }
   _fuSceneActL4tv(C, a);
 };
@@ -13765,7 +13774,7 @@ fuDrawRaw0 = function (o) {
 // ======================================================================
 fuCt("lvSock", "المقبس", [["الشاحن", "cable", [], 1], ["الجوال", "phone", [], 1]]);
 fuAdd({ id: "lvSock", kind: "socket", n: "مقبس كهرباء (جنب التلفاز)", f: 0, x: 19.2, y: 133.2, w: 4, d: 7.4, H: 0, wall: "N", sy: 140.12, near: [12, 140, 16, 10] });
-fuAdd({ id: "lvTVCab", kind: "tvcab", n: "واير التلفاز", f: 0, x: 19.6, y: 140.4, w: 5, d: 3, H: 0, flat: 1, hit: false });
+fuAdd({ id: "lvTVCab", kind: "tvcab", n: "سلك التلفاز", f: 0, x: 19.6, y: 140.4, w: 5, d: 3, H: 0, flat: 1, hit: false });
 PR_SOCKS.push("lvSock");
 // الواير بالبكسل (نفس إحداثيات سبرايت المقبس: 16×30، والأرض عند صف 29)
 var LV4_CABP = [[6, 22], [6, 23], [6, 24], [6, 25], [6, 26], [6, 27], [7, 28]]; for (var _cx = 8; _cx <= 26; _cx++) LV4_CABP.push([_cx, 29]);
@@ -13798,27 +13807,27 @@ fuDrawRaw0 = function (o) {
 var _FU_DLL4 = FU_DL;
 FU_DL = function (dl) { var n0 = dl.length; _FU_DLL4(dl); for (var i = n0; i < dl.length; i++) { var u = dl[i].u; if (!u) continue; if (u.kind == "tvcab") dl[i].y = -5.4e8; if (u.kind == "chand") dl[i].y = 1e9; } };
 function lvTVOff(why) { if (FUS.tv) { FUS.tv = 0; fuClearCache("lvTV"); if (why) log(why); } }
-function lvUnplugTV() { FUS.tvPlug = 0; fuClearCache("lvSock"); fuClearCache("lvTVCab"); fuClearCache("lvTV"); fuSnd("click"); plAdvance(0.1); var was = FUS.tv; FUS.tv = 0; log(was ? "ستيفن شلع فيشة التلفاز من المقبس. الشاشة طفت على طول، والواير طاح على الأرض." : "ستيفن شلع فيشة التلفاز من المقبس. الواير الأسود طاح على الأرض ورا الكومدينو."); }
+function lvUnplugTV() { FUS.tvPlug = 0; fuClearCache("lvSock"); fuClearCache("lvTVCab"); fuClearCache("lvTV"); fuSnd("click"); plAdvance(0.1); var was = FUS.tv; FUS.tv = 0; log(was ? "نزع ستيفن قابس التلفاز من المقبس، فانطفأت الشاشة وسقط السلك على الأرض." : "نزع ستيفن قابس التلفاز من المقبس، فسقط السلك الأسود على الأرض خلف الخزانة."); }
 function lvPlugTV() {
   var old = PR_SID; PR_SID = "lvSock"; var busy = prSockC(); PR_SID = old;
-  if (busy) { log("المقبس مشغول بـ" + fuItName(busy) + ". شيل الشاحن أول عشان تشبك التلفاز."); return; }
+  if (busy) { log("في المقبس " + fuItName(busy) + ". انزع الشاحن أولًا لتصل التلفاز."); return; }
   FUS.tvPlug = 1; fuClearCache("lvSock"); fuClearCache("lvTVCab"); fuClearCache("lvTV"); fuSnd("click"); plAdvance(0.1);
-  log("ستيفن شال الواير من الأرض ورجّع فيشة التلفاز للمقبس." + (FUS.sockOn_lvSock ? (hxOn("tv") ? " لمبة التلفاز الحمرا نورت." : " بس ما فيه كهربا: " + hxWhy("tv") + ".") : " المقبس مطفي."));
+  log("رفع ستيفن السلك عن الأرض وأعاد قابس التلفاز إلى المقبس." + (FUS.sockOn_lvSock ? (hxOn("tv") ? " أضاءت لمبة التلفاز الحمراء." : " لكن لا كهرباء: " + hxWhy("tv") + ".") : " المقبس مطفأ."));
 }
 var _prSockTouchL4 = prSockTouch;
 prSockTouch = function () {
   if (PR_SID != "lvSock") { _prSockTouchL4(); return; }
-  var tog = [prSOn() ? "طفّ المقبس" : "شغّل المقبس", function () { prSockToggle(); if (!prSOn()) lvTVOff("التلفاز طفى مع المقبس."); fuClearCache("lvTV"); }];
-  if (FUS.tvPlug) { prSheet("فيشة التلفاز مشبوكة بالمقبس (" + (prSOn() ? "شغال" : "مطفي") + ").", [["اشلع فيشة التلفاز", lvUnplugTV], tog], 1); return; }
-  if (!prSockC() && !prHandsOf("cable").length) { prSheet("مقبس كهرباء (" + (prSOn() ? "شغال" : "مطفي") + "). فيشة التلفاز طايحة على الأرض.", [["اشبك فيشة التلفاز", lvPlugTV], tog], 1); return; }
+  var tog = [prSOn() ? "أطفئ المقبس" : "شغّل المقبس", function () { prSockToggle(); if (!prSOn()) lvTVOff("انطفأ التلفاز مع المقبس."); fuClearCache("lvTV"); }];
+  if (FUS.tvPlug) { prSheet("قابس التلفاز في المقبس (" + (prSOn() ? "يعمل" : "مطفأ") + ").", [["انزع قابس التلفاز", lvUnplugTV], tog], 1); return; }
+  if (!prSockC() && !prHandsOf("cable").length) { prSheet("مقبس كهرباء (" + (prSOn() ? "يعمل" : "مطفأ") + "). قابس التلفاز ملقى على الأرض.", [["صِل قابس التلفاز", lvPlugTV], tog], 1); return; }
   _prSockTouchL4();
 };
 // التلفاز يحتاج فيشة + مقبس شغال + كهربا
 var _lvTvPowerL4 = lvTvPower;
 lvTvPower = function (remote) {
   if (!FUS.tv) {
-    if (!FUS.tvPlug) { fuSnd("click"); log("ستيفن ضغط زر التلفاز… ولا شي. الفيشة مو بالمقبس، الواير طايح على الأرض."); return; }
-    if (!FUS.sockOn_lvSock) { fuSnd("click"); log("التلفاز ما اشتغل: المقبس اللي جنبه مطفي."); return; }
+    if (!FUS.tvPlug) { fuSnd("click"); log("ضغط ستيفن زر التلفاز، ولم يحدث شيء. القابس ليس في المقبس، والسلك على الأرض."); return; }
+    if (!FUS.sockOn_lvSock) { fuSnd("click"); log("لم يعمل التلفاز: المقبس الذي بجانبه مطفأ."); return; }
   }
   _lvTvPowerL4(remote); fuClearCache("lvTV");
 };
@@ -14501,16 +14510,16 @@ function pl5Src(h) {
 function pl5Water() { var r = null; ["R", "L"].forEach(function (h) { var s = pl5Src(h); if (s && s.pure && s.ml > 0 && (!r || s.ml > r.ml)) r = s; }); return r; }
 function pl5Near() { var best = null, bd = 1e9; Object.keys(PL5).forEach(function (id) { var o = FUID[id]; if (!o || !hmNear(id, 8)) return; var d = fuDist(o, player.x, player.y); if (d < bd) { bd = d; best = id; } }); return best; }
 function pl5Pour(id, src) {
-  var P = PL5[id], v = Math.min(src.ml, 250); if (v < 10) { log("ما فيه ماء كفاية."); return; }
+  var P = PL5[id], v = Math.min(src.ml, 250); if (v < 10) { log("الماء لا يكفي."); return; }
   var w0 = pl5W(id); src.use(v); pl5Set(id, w0 + v / P.ml); P.drip(); fuSnd("pour"); plAdvance(0.5); plActT = 0;
   var w = pl5W(id);
-  log("ستيفن صب " + Math.round(v) + " مل ماء في " + P.nm + ". " + (w0 < 0.3 ? "التربة الناشفة شربت الماء وغمق لونها." : w > 1.3 ? "الماء زاد! طلع من تحت الأصيص على الصحن والتربة صارت طين غامق." : w > 1.05 ? "التربة تشبعت وغمقت مرة… كفاية." : "التربة غمقت وشربت الماء على مهلها."));
+  log("صبّ ستيفن " + Math.round(v) + " مل من الماء في " + P.nm + ". " + (w0 < 0.3 ? "شربت التربة الجافة الماء وغمق لونها." : w > 1.3 ? "زاد الماء، ففاض من تحت الأصيص على الصحن وصارت التربة طينًا." : w > 1.05 ? "تشبّعت التربة بالماء. هذا يكفي." : "شربت التربة الماء على مهل."));
 }
 function pl5Mist(id, sp) {
-  var P = PL5[id]; if (hmAmt(sp) < 10) { fuSnd("spray"); log("الرشاش فاضي… عبّه من الحنفية أو المغسلة أو الدش."); return; }
+  var P = PL5[id]; if (hmAmt(sp) < 10) { fuSnd("spray"); log("الرشاش فارغ. املأه من الحنفية أو المغسلة أو الدش."); return; }
   hmUse(sp, 15); pl5Set(id, pl5W(id) + 0.1); P.drip(); if (id == "prPlant") FUS.prMistT = absMin();
   fuSnd("spray"); plAdvance(1); plHudT = 0; plActT = 0;
-  log("ستيفن رش " + P.nm + " " + (fuSt(sp).muddy ? "بماء فيه طين… " : "") + "رشات خفيفة على الورق والتربة. الماء ينقط من أطراف الورق. (باقي " + hmAmt(sp) + " مل)");
+  log("رشّ ستيفن " + P.nm + " " + (fuSt(sp).muddy ? "بماء عكر " : "") + "رشات خفيفة على الورق والتربة، فتقطّر الماء من أطراف الورق. بقي في الرشاش " + hmAmt(sp) + " مل.");
 }
 // اللمس: بالرشاش يرش، بماء صافي يصب، بشاي يرفض، وبدونها يقول حالتها
 var _fuTouchPL6 = fuTouch;
@@ -15170,11 +15179,11 @@ buildMenu = (function (prev) { return function (page) {
 function hm8InSh() { return hmInShower() && !player.pose; }
 function hm8WaterT() { if (FUS.shT == 2 && fuPower()) return 40; if (FUS.shT == 1) return fuPower() ? 36 : [18, 26, 16, 9][season]; return [16, 24, 14, 8][season]; }
 plActions = (function (prev) { return function () {
-  var a = prev().filter(function (x) { return ["اغسل شعرك بالشامبو", "سكّر الماء", "افتح الماء"].indexOf(x[0]) < 0 && x[0].indexOf("اغسل جسمك بالصابون") != 0; });
+  var a = prev().filter(function (x) { return ["اغسل شعرك بالشامبو", "أغلق الماء", "افتح الماء"].indexOf(x[0]) < 0 && x[0].indexOf("اغسل جسمك بالصابون") != 0; });
   if (!hm8InSh()) return a;
   function A(l, f, d, ic) { a.unshift([l, f, !!d, ic || "shower"]); }
   var sh = hm8HandK(["shampoo"]), lf = hm8HandK(["loofah"]), so = hm8HandK(["bwash", "barsoap"]), free = !PS.hands.R || !PS.hands.L;
-  A(FUS.shw ? "سكّر الماء" : "افتح الماء", function () { hmShowerToggle(); }, false, "shower");
+  A(FUS.shw ? "أغلق الماء" : "افتح الماء", function () { hmShowerToggle(); }, false, "shower");
   if (sh) A("ضع شامبو على شعرك", function () {
     if (FUS.hShmp > 0) { log("فيه شامبو على شعره. افرك شعرك."); return; }
     if (!hmUse(sh.id, 8)) { log("نفد الشامبو."); return; }
@@ -15441,6 +15450,7 @@ fuSig = (function (prev) { return function (id) {
   var b = prev(id), k = fuIK(id); if (k != "lbasket" && k != "pegbag") return b;
   var C = FUC["i:" + id]; return b + "|c" + (C ? C.s[0].slots.filter(function (z) { return z; }).map(function (z) { return z.charAt(3) + z.length; }).join("") : "");
 }; })(fuSig);
+function pbIn(id) { var C = FUC["i:" + id] || PKDEF[id] && fuICt(id) && fuItemCt(id); return C ? C.s[0].slots.filter(Boolean) : []; } // ما في الكيس نفسه
 function hm10Items(key) { var C = FUC["i:" + key + "#1"]; return C ? C.s[0].slots.filter(function (z) { return z; }) : []; }
 function hm10Ring(g, cx, cy, rx, ry, c) {
   for (var x = -rx; x <= rx; x++) { var dy = Math.round(ry * Math.sqrt(Math.max(0, 1 - x * x / (rx * rx)))); fP(g, cx + x, cy - dy, c); fP(g, cx + x, cy + dy, c); }
@@ -17144,7 +17154,7 @@ var _prSockTouchKT19 = prSockTouch;
 prSockTouch = function () {
   var sid = PR_SID; if (sid != "ktSk1" && sid != "ktSk2") { _prSockTouchKT19(); return; }
   var pl = ktPlugOf(sid), on = !!FUS["sockOn_" + sid], O = [], nmS = sid == "ktSk1" ? "المقبس اليسار" : "المقبس اليمين";
-  var tog = [on ? "طفّ المقبس" : "شغّل المقبس", function () { PR_SID = sid; prSockToggle(); ktRefreshUI(); }];
+  var tog = [on ? "أطفئ المقبس" : "شغّل المقبس", function () { PR_SID = sid; prSockToggle(); ktRefreshUI(); }];
   if (pl) {
     var k = pl == "t" ? "toaster" : "blender";
     O.push(["اسحب فيشة " + ktAppNm(k), function () { ktUnplug(k); ktRefreshUI(); }, k == "toaster" ? KT_TID : KT_BID]); O.push(tog);
@@ -17174,7 +17184,7 @@ function ktToasterTap(h, part) {
   var hh = ["R", "L"].filter(function (x) { return PS.hands[x] && fuIK(PS.hands[x].id) == "tslice"; })[0];
   if (hh) { ktTstPut(hh); ktRefreshUI(); return; }
   var L = ktTstSlots();
-  if (L.length) { if (!plFreeHand() && !fuStackHand(L[0])) { log("يدين ستيفن ممتلئة."); return; } L.slice().reverse().forEach(function (z) { fuTakeId("ktTst", 0, z); }); ktRefreshUI(); return; }
+  if (L.length) { if (!plFreeHand() && !fuStackHand(L[0])) { log("يدا ستيفن ممتلئتان."); return; } L.slice().reverse().forEach(function (z) { fuTakeId("ktTst", 0, z); }); ktRefreshUI(); return; }
   if (PS.hands.R || PS.hands.L) { log("المحمصة لشرائح التوست بس."); return; }
   var cr = (FUST[KT_TID] || {}).crumb || 0;
   log("المحمصة فاضية" + (cr > 0.6 ? "، وصينية الفتات تحتها شبه مليانة." : ".") + ktHint(" انقر طرفها السفلي عشان تشيلها."));
@@ -17392,7 +17402,7 @@ function ktAppl() {
   if (FUS.blOn && !ktLive("b")) ktBlendStop("انقطع التيار عن الخلاط: " + hxWhy("blender"));
   ["toaster", "blender"].forEach(function (k) { var n = ktPlugN(k); if (!n) return; var A = ktAppPos(k); if (A && A.ct == "ktCnr" && ktReach(k, ktSidOf(n))) return; ktPlugSet(k, 0); if (A) log("سلك " + ktAppNm(k) + " انشد وطلعت الفيشة من المقبس."); });
   var fo = FUS.frO || FUS.frzO;
-  if (fo && !KT_FRB && absMin() - (FUS.frT || 0) >= 1) { KT_FRB = 1; fuSnd("pop"); log("الثلاجة تصفّر: " + (FUS.frO && FUS.frzO ? "البابين مفتوحين" : (FUS.frO ? "بابها مفتوح" : "باب الفريزر مفتوح")) + " من دقيقة، والبرد يطلع."); }
+  if (fo && !KT_FRB && absMin() - (FUS.frT || 0) >= 1) { KT_FRB = 1; fuSnd("pop"); log("تصفّر الثلاجة: " + (FUS.frO && FUS.frzO ? "باباها مفتوحان" : (FUS.frO ? "بابها مفتوح" : "باب الفريزر مفتوح")) + " منذ دقيقة، والبرد يخرج منها."); }
   if (!fo) KT_FRB = 0;
 }
 fuTick = (function (prev) { return function (dt) {
@@ -17458,7 +17468,7 @@ function ktPanHot(P) { return absMin() - (P.hotT || -1e9) < 8; }
 // ---- نقل البيض من المقلاة للصحن ----
 function ktEggMove(plate, tool) {
   var pan = ktPan(); if (!pan || !pan.st.eggs) return; var P = pan.st, pl = fuSt(plate.id);
-  if (pl.dirty) { log("الصحن وسخ. اغسله أول."); return; } if (pl.food) { log("الصحن فيه أكل."); return; }
+  if (pl.dirty) { log("الصحن متسخ. اغسله أولًا."); return; } if (pl.food) { log("في الصحن طعام."); return; }
   var hot = ktPanHot(P), fried = !P.beat, oh = plate.h == "R" ? "L" : "R", part = oh == "R" ? "اليد اليمنى" : "اليد اليسرى";
   if (!tool) {
     if (hot) plBurn(oh, 10 + Math.min(10, (P.cook || 0) * 8));
@@ -17519,7 +17529,7 @@ plActions = (function (prev) { return function () {
     if (D) {
       var dn = fuItName(D.id).split(" · ")[0];
       A(sg ? "اغسل " + dn + " بالإسفنجة" : "اشطف " + dn + " بالماء", function () {
-        if (!tapOn) { log(KT_TAPMSG); return; } var s = fuSt(D.id); if (s.food || s.eggs || s.puree) { log("فيه أكل… كله أو ارمه بالسلة أول."); return; }
+        if (!tapOn) { log(KT_TAPMSG); return; } var s = fuSt(D.id); if (s.food || s.eggs || s.puree) { log("فيه طعام. كله أو ارمه في السلة أولًا."); return; }
         var r = ktWashOne(D.id, sg); fuSnd("tap"); FUS.hDirty = 0;
         if (r == "crust") { plAdvance(2); log("ستيفن فرك " + dn + "… البيض المحمّص لاصق بالقعر وما يطلع بدون صابون. حط سائل جلي على الإسفنجة."); return; }
         var put = r == "ok" && ktRackRoom() && !fuStk(D.id).length; if (put) { PS.hands[D.h] = null; ktToRack(D.id); fuAfter("ktSink"); }
@@ -17665,9 +17675,9 @@ function tbPutBag(ct, roll) {
   log("ستيفن سحب كيس من الرول، فتحه بنفضة، ولبّسه بالسلة وثنى طرفه على الحافة. (باقي " + hmAmt(roll.id) + " كيس بالرول)"); tbRefresh(ct);
 }
 function tbTie(ct) {
-  var L = tbItems(ct); if (!FUS["bag_" + ct]) { log("ما في كيس بالسلة."); return; }
-  if (!L.length) { log("الكيس فاضي. ما يحتاج تربطه."); return; }
-  var h = !PS.hands.R ? "R" : (!PS.hands.L ? "L" : null); if (!h) { log("يدين ستيفن مليانة. نزّل شي عشان يشيل الكيس."); return; }
+  var L = tbItems(ct); if (!FUS["bag_" + ct]) { log("ليس في السلة كيس."); return; }
+  if (!L.length) { log("الكيس فارغ، فلا حاجة إلى ربطه."); return; }
+  var h = !PS.hands.R ? "R" : (!PS.hands.L ? "L" : null); if (!h) { log("يدا ستيفن ممتلئتان. أفرغ إحداهما ليحمل الكيس."); return; }
   var id = fuDynNew("kt_tbag"), v = 0;
   var IC = fuItemCt(id), r9 = mul(hs(id));
   L.forEach(function (z) { v += fuVol(z); IC.s[0].slots.push(z); FUPOS[z] = [Math.round(58 + r9() * 104), Math.round(92 + r9() * 70)]; });
@@ -17698,9 +17708,9 @@ plActions = (function (prev) { return function () {
 // ---- صحن الليمون: صحن مكشوف، ما ينفتح. تاخذ منه أو ترجّع له مباشرة ----
 function lbTake(bw) {
   var C = fuItemCt(bw), L = C ? C.s[0].slots.filter(function (z) { return z; }) : [], h = !PS.hands.R ? "R" : (!PS.hands.L ? "L" : null);
-  if (!L.length) { log("صحن الليمون فاضي."); return; } if (!h) { log("يدين ستيفن مليانة."); return; }
+  if (!L.length) { log("صحن الليمون فارغ."); return; } if (!h) { log("يدا ستيفن ممتلئتان."); return; }
   var z = L[L.length - 1]; C.s[0].slots = C.s[0].slots.filter(function (q) { return q && q != z; }); delete FUPOS[z]; PS.hands[h] = { key: PKDEF[z].item, id: z };
-  fuSnd("paper"); FUICO2 = {}; fuClearCache("ktTable"); plHudT = 0; plActT = 0; log("ستيفن أخذ ليمونة من الصحن (باقي " + (L.length - 1) + ")."); if (typeof ktRefreshUI == "function") ktRefreshUI();
+  fuSnd("paper"); FUICO2 = {}; fuClearCache("ktTable"); plHudT = 0; plActT = 0; log("أخذ ستيفن ليمونة من الصحن، وبقي فيه " + (L.length - 1) + "."); if (typeof ktRefreshUI == "function") ktRefreshUI();
 }
 function lbPut(h, bw) {
   var C = fuItemCt(bw), it = PS.hands[h]; if (!C || !it) return; var L = C.s[0].slots.filter(function (z) { return z; });
@@ -17906,12 +17916,12 @@ function frNoteTap(id, part) {
   if (!frPos(id)) return;
   if (part == "t") { // فوق، مكان اللاصق: تنشال الورقة واللاصق يبقى على الباب
     var sh = fuStackHand(id), h = sh || plFreeHand();
-    if (!h) { log("يدين ستيفن مليانة. فضّ يد عشان تشيل الورقة."); return; }
+    if (!h) { log("يدا ستيفن ممتلئتان. أفرغ إحداهما لتنزع الورقة."); return; }
     var P = frPos(id), d = FUC.frNote.s[0].slots.indexOf(id) >= 0 ? 0 : 1;
     FUC.frNote.s[d].slots = FUC.frNote.s[d].slots.filter(function (z) { return z != id; });
     frLeft().push([P[0], P[1], P[2], P[3] || ""]); delete fuSt(id).fN; delete FR_DEF[id];
     if (sh) fuStackAdd(sh, id); else PS.hands[h] = { key: PKDEF[id].item, id: id };
-    fuSnd("paper"); plHudT = 0; log("ستيفن شال " + fuItName(id).split(" · ")[0] + " عن الباب. " + (P[2] == "t" ? "قطعة الشريط بقت لاصقة" : "الملصق بقى لاصق") + " على الباب.");
+    fuSnd("paper"); plHudT = 0; log("نزع ستيفن " + fuItName(id).split(" · ")[0] + " عن الباب، وبقي " + (P[2] == "t" ? "الشريط اللاصق" : "الملصق") + " على الباب.");
     return;
   }
   frPaperPrep(id);
@@ -17920,7 +17930,7 @@ function frNoteTap(id, part) {
 }
 function frLeftTake(i) {
   var L = frLeft()[i]; if (!L) return; var h = plFreeHand();
-  if (!h) { log("يدين ستيفن مليانة."); return; }
+  if (!h) { log("يدا ستيفن ممتلئتان."); return; }
   var id = fuDynNew(L[2] == "t" ? "kt_utape" : "kt_ustk"); if (L[2] != "t") fuSt(id).sk = L[3] || "nd_stk_star";
   frLeft().splice(i, 1); PS.hands[h] = { key: PKDEF[id].item, id: id }; fuSnd("paper"); plHudT = 0;
   log("ستيفن قشط " + (L[2] == "t" ? "قطعة الشريط اللاصق" : "الملصق") + " عن الباب. صارت مستعملة وما تلصق، مكانها الزبالة.");
@@ -17976,8 +17986,8 @@ function frTakeCubes(tid, n) {
 }
 function frCubeSheet(tid, done) {
   var s = frTray(tid);
-  if (s.cubes <= 0) { log(s.wat ? "الماء اللي بالقالب لسا ما تجمّد." : "قالب الثلج فاضي. عبّيه ماء من الحنفية ورجّعه للفريزر."); return; }
-  var room = Math.min(s.cubes, frCubeRoom()); if (room <= 0) { log("يدين ستيفن مليانة. فضّ يد عشان تاخذ ثلج."); return; }
+  if (s.cubes <= 0) { log(s.wat ? "لم يتجمد الماء في القالب بعد." : "قالب الثلج فارغ. املأه من الصنبور وأعده إلى الفريزر."); return; }
+  var room = Math.min(s.cubes, frCubeRoom()); if (room <= 0) { log("يدا ستيفن ممتلئتان. أفرغ إحداهما لتأخذ الثلج."); return; }
   var n = 1, box = fuQtyBar(fuQtyImg(tid) + '<div class="fuqt"><b>مكعبات ثلج</b><span>كم مكعب؟ (بالقالب ' + s.cubes + ' · يدك تشيل ' + room + ')</span></div>' +
     '<button data-q="-">−</button><b class="fuqn">1</b><button data-q="+">+</button><button data-q="max">الكل</button><button data-q="ok" class="ok">خذ</button><button data-q="x" class="x">✕</button>');
   var nb = box.querySelector(".fuqn");
@@ -17997,7 +18007,7 @@ ktObjTap = function (C, h, x, y) {
     '<button data-q="tray" class="ok">خذ قالب الثلج</button><button data-q="cube" class="ok">خذ مكعبات ثلج</button><button data-q="x" class="x">✕</button>');
   box.onclick = function (ev) {
     var q = ev.target.getAttribute && ev.target.getAttribute("data-q"); if (!q) return; box.remove(); if (q == "x") return; fuSnd("key");
-    if (q == "tray") { if (!plFreeHand() && !fuStackHand(id)) { log("يدين ستيفن مليانة."); return; } ktTake(h); }
+    if (q == "tray") { if (!plFreeHand() && !fuStackHand(id)) { log("يدا ستيفن ممتلئتان."); return; } ktTake(h); }
     else frCubeSheet(id, function () { buildMenu("fu"); });
   };
 };
@@ -18033,9 +18043,9 @@ function frInit(id, L) {
 }
 function frBad(id) { var s = FUST[id]; return !!(s && s.lf && s.age >= s.lf); }
 function frExpTxt(id) {
-  var d = PKDEF[id]; if (!d) return ""; if (FR_NOEXP[d.item]) return FR_NOEXP[d.item] + " ما له تاريخ انتهاء، ما يخرب.";
+  var d = PKDEF[id]; if (!d) return ""; if (FR_NOEXP[d.item]) return FR_NOEXP[d.item] + ": لا تاريخ انتهاء له، فهو لا يفسد.";
   var L = frLifeOf(id); if (!L) return ""; var s = frInit(id, L), dd = s.exD, past = ((dd - dayN) % YEAR_DAYS + YEAR_DAYS) % YEAR_DAYS > YEAR_DAYS / 2;
-  return "تاريخ الانتهاء: " + SEASONS[Math.floor(dd / MD) % 4] + " " + (dd % MD + 1) + "/" + MD + (past ? " (انتهى)" : "") + (frBad(id) ? " · خربان وريحته متغيرة!" : (L[2] > 2.5 ? " · يحتاج ثلاجة" : ""));
+  return "تاريخ الانتهاء: " + SEASONS[Math.floor(dd / MD) % 4] + " " + (dd % MD + 1) + "/" + MD + (past ? " (انتهى)" : "") + (frBad(id) ? " · فاسد ورائحته متغيرة" : (L[2] > 2.5 ? " · يُحفظ في الثلاجة" : ""));
 }
 // وين الغرض؟ (فريزر، ثلاجة، أو برا). لو داخل غرض ثاني (كرتونة، كيس، لوح) ياخذ مكان الغرض اللي فيه
 function frIndex() { var M = {}; Object.keys(FUC).forEach(function (k) { FUC[k].s.forEach(function (s, si) { s.slots.forEach(function (id) { if (id) M[id] = [k, si]; }); }); }); return M; }
@@ -18066,7 +18076,7 @@ function frBreak(id, M) {
   var sh = fuDynNew(ty == "G" ? "kt_shardG" : "kt_shardC"); sec.slots[i] = sh; if (FUPOS[id]) FUPOS[sh] = FUPOS[id];
   var ic = FUC["i:" + id]; if (ic) ic.s.forEach(function (s) { s.slots.forEach(function (z) { if (z) FUGONE[z] = 1; }); s.slots = []; });
   FUGONE[id] = 1; delete FUST[id]; delete FUPOS[id]; KT_LAYC = {}; FUICO2 = {}; fuAfter(q[0]);
-  if (hmRoomK(player) == "kitchen") { fuSnd("crack"); log("طق! صوت كسر من الفريزر… " + nm + " انكسر من البرد" + (ty == "G" ? " (الزجاج ما يتحمل الفريزر)." : " (الخزف ما يتحمل الفريزر).")); }
+  if (hmRoomK(player) == "kitchen") { fuSnd("crack"); log("صوت كسر من الفريزر: " + nm + " تكسّر من البرد. " + (ty == "G" ? "الزجاج" : "الخزف") + " لا يحتمل التجميد."); }
 }
 // ---- كل دقيقة لعبة: الخراب، التجميد/الذوبان، قالب الثلج، المكعبات، الكسر، وألم المعدة ----
 var _fuTickFR = fuTick;
@@ -18106,7 +18116,7 @@ fuTick = function (dt) {
     // مكعب الثلج يذوب برا الفريزر (باليد أسرع)
     if (k == "icecube") { s = fuSt(id); var inH = ["R", "L"].some(function (h) { var it = PS.hands[h]; return it && (it.id == id || fuStk(it.id).indexOf(id) >= 0); });
       if (cold) s.melt = Math.max(0, (s.melt || 0) - m / 60); else s.melt = (s.melt || 0) + m / (inH ? 14 : (loc == "fr" ? 90 : 22));
-      if (s.melt >= 1) { frKill(id); chg = true; if (inH) log("مكعب ثلج ذاب بيد ستيفن… يده مبلولة وباردة."); } else if (Math.round(s.melt * 4) != s.mq) { s.mq = Math.round(s.melt * 4); chg = true; } }
+      if (s.melt >= 1) { frKill(id); chg = true; if (inH) log("ذاب مكعب ثلج في يد ستيفن، فابتلّت وبردت."); } else if (Math.round(s.melt * 4) != s.mq) { s.mq = Math.round(s.melt * 4); chg = true; } }
     // الثلج بالكاسة يذوب ويصير ماء
     if (s && s.ice > 0 && !cold) { s.iceM = (s.iceM || 0) + m / 25; while (s.iceM >= 1 && s.ice > 0) { s.ice--; s.iceM -= 1; s.fill = Math.min(300, (s.fill || 0) + 15); chg = true; } }
   });
@@ -18220,7 +18230,7 @@ plActions = (function (prev) { return function () {
     var ws = fuSt(wb.id), wa = hmAmt(wb.id) || 0;
     if ((ws.frz || 0) < 0.5) A("اشرب الماء من القارورة", function () {
       var have = hmAmt(wb.id) || 0, part = (ws.frz || 0) > 0.12 ? 0.4 : 1, v = Math.min(have, Math.round(100 * part));
-      if (v <= 0) { log("القارورة فاضية."); return; }
+      if (v <= 0) { log("القارورة فارغة."); return; }
       hmUse(wb.id, v); PS.thirst = pClamp(PS.thirst + v / 10); PS.bladder = pClamp(PS.bladder - v / 80); plAdvance(1); fuSnd("pour"); FUICO2 = {}; plHudT = 0;
       log("ستيفن شرب " + v + " مل ماء" + (part < 1 ? " من بين قطع الثلج اللي لسا بالقارورة" : ((ws.frz || 0) > 0 || frAt(wb.id) != "room" ? " بارد" : "")) + ". (باقي " + hmAmt(wb.id) + " مل)");
     }, wa <= 0, "thirst");
@@ -18246,7 +18256,7 @@ plActions = (function (prev) { return function () {
     var ts = frTray(tr.id);
     if (ts.cubes > 0) A("طلّع مكعبات ثلج من القالب", function () { frCubeSheet(tr.id); }, false, "hand");
     if (hmNear("ktSinkC", 8)) {
-      A("املأ قالب الثلج ماءً", function () { if (!FUS.ktTap) { log(KT_TAPMSG); return; } var n = 12 - ts.cubes - (ts.wat || 0); if (!wtTake(Math.max(0, n) * 0.025)) return; ts.wat = 12 - ts.cubes; ts.fz = 0; FUICO2 = {}; plAdvance(0.5); fuSnd("tap"); log("ملأ ستيفن " + n + " خانة من القالب ماءً. أعده إلى المجمّد ليصير ثلجًا بعد ساعتين ونصف تقريبًا."); }, ts.cubes + (ts.wat || 0) >= 12, "drop");
+      A("املأ قالب الثلج ماءً", function () { if (!FUS.ktTap) { log(KT_TAPMSG); return; } var n = 12 - ts.cubes - (ts.wat || 0); if (!wtTake(Math.max(0, n) * 0.025)) return; ts.wat = 12 - ts.cubes; ts.fz = 0; FUICO2 = {}; plAdvance(0.5); fuSnd("tap"); log("ملأ ستيفن " + n + " خانة من القالب ماءً. أعده إلى الفريزر ليصير ثلجًا بعد ساعتين ونصف تقريبًا."); }, ts.cubes + (ts.wat || 0) >= 12, "drop");
       if (ts.wat > 0) A("كب الماء من قالب الثلج", function () { ts.wat = 0; ts.fz = 0; FUICO2 = {}; fuSnd("pour"); log("ستيفن كب الماء من القالب بالحوض."); }, false, "drop");
     }
   }
@@ -18563,12 +18573,12 @@ lvSip = function (cup) { var T = lvTeaT(cup.id, 14), f0 = fuSt(cup.id).fill; _lv
 var _fuTickKK = fuTick;
 fuTick = function (dt) {
   _fuTickKK(dt); var now = absMin(); if (FUS.kkT == null || FUS.kkT > now) FUS.kkT = now; var m = now - FUS.kkT; if (m < 0.5) return; FUS.kkT = now;
-  FUC.fridge.s.concat(FUC.kf_fridge ? FUC.kf_fridge.s : []).forEach(function (sec, si) { if (si % 6 > 4) return; sec.slots.forEach(function (id) { var s = id && FUST[id]; if (id && (s && s.fill > 0 || fuIK(id) == "wbottle" || fuIK(id) == "milk")) fuSt(id).cT = now; }); });
+  FUC.fridge.s.concat(FUC.kf_fridge ? FUC.kf_fridge.s : [], FUC.rk_fridge ? FUC.rk_fridge.s : []).forEach(function (sec, si) { if (si % 6 > 4) return; sec.slots.forEach(function (id) { var s = id && FUST[id]; if (id && (s && s.fill > 0 || fuIK(id) == "wbottle" || fuIK(id) == "milk")) fuSt(id).cT = now; }); });
   if (FUS.toothEnd && now >= FUS.toothEnd) { FUS.toothEnd = 0; PS.injuries = PS.injuries.filter(function (j) { return !j.tooth; }); plHudT = 0; log("ألم أسنان ستيفن من الثلج راح."); }
   Object.keys(FUST).forEach(function (id) { var s = FUST[id]; if (s && s.swt && !fuWorn(id) && ((s.dirt || 0) < 0.02 || s.wet > 0.9)) { delete s.swt; delete s.swW; FUICO2 = {}; } }); // انغسلت
   if (FUS.bfzEnd && now >= FUS.bfzEnd) { FUS.bfzEnd = 0; PS.injuries = PS.injuries.filter(function (j) { return !j.bfz; }); plHudT = 0; }
   kkScan();
-  for (var i = 0; i < 4; i++) { var id = FUC.ktStove.s[i].slots[0]; if (id && FUST[id] && FUST[id].eggs) KK_HOT[id] = 1; }
+  [FUC.ktStove, FUC.kf_ktStove, FUC.rk_ktStove].forEach(function (C) { for (var i = 0; C && i < 4; i++) { var id = C.s[i].slots[0]; if (id && FUST[id] && FUST[id].eggs) KK_HOT[id] = 1; } });
   Object.keys(KK_HOT).forEach(function (id) {
     var s = FUST[id], st = kkHotState(id); if (!s) { delete KK_HOT[id]; return; }
     if (s.kkS !== st) { s.kkS = st; FUICO2 = {}; KT_LAYC = {}; if (st == 1 && s.food) log("البخار خف عن البيض… صار دافي وينآكل."); }
@@ -19692,13 +19702,13 @@ function gwNear() {
 }
 function gwToggle(R, which) {
   if (R.obj == "ktWin") { ktCurtain(); GW_LC = {}; plHudT = 0; plActT = 0; return; }
-  if (R.obj == "win") { FUS.curtain = 1 - FUS.curtain; fuClearCache("win"); log(FUS.curtain ? "ستيفن جمع الستارة البيضاء على الجنب." : "ستيفن سكّر الستارة البيضاء."); }
-  else if (R.obj == "ndWin") { FUS.ndCur = 1 - FUS.ndCur; fuClearCache("ndWin"); log(FUS.ndCur ? "ستيفن جمع الستارة البيضاء وربطها على الجنب." : "ستيفن فك الستارة البيضاء الشفافة."); }
+  if (R.obj == "win") { FUS.curtain = 1 - FUS.curtain; fuClearCache("win"); log(FUS.curtain ? "جمع ستيفن الستارة البيضاء إلى الجانب." : "أسدل ستيفن الستارة البيضاء."); }
+  else if (R.obj == "ndWin") { FUS.ndCur = 1 - FUS.ndCur; fuClearCache("ndWin"); log(FUS.ndCur ? "جمع ستيفن الستارة البيضاء وربطها إلى الجانب." : "فكّ ستيفن الستارة البيضاء الشفافة."); }
   else if (R.obj == "prWin") {
-    if (which == "s") { FUS.prShr = 1 - FUS.prShr; log(FUS.prShr ? "ستيفن جمع الستارة الشفافة على الجنب." : "ستيفن فرد الستارة الشفافة."); }
-    else { FUS.prBlk = 1 - FUS.prBlk; log(FUS.prBlk ? "ستيفن سكّر الستارة المعتمة. الغرفة صارت معتمة." : "ستيفن فتح الستارة المعتمة."); }
+    if (which == "s") { FUS.prShr = 1 - FUS.prShr; log(FUS.prShr ? "جمع ستيفن الستارة الشفافة إلى الجانب." : "أسدل ستيفن الستارة الشفافة."); }
+    else { FUS.prBlk = 1 - FUS.prBlk; log(FUS.prBlk ? "أغلق ستيفن الستارة المعتمة، فأظلمت الغرفة." : "فتح ستيفن الستارة المعتمة."); }
     fuClearCache("prWin");
-  } else { FUS[R.k] = FUS[R.k] ? 0 : 1; log(FUS[R.k] ? "ستيفن سكّر ستارة " + R.n + "." : "ستيفن فتح ستارة " + R.n + " ودخل النور."); }
+  } else { FUS[R.k] = FUS[R.k] ? 0 : 1; log(FUS[R.k] ? "أغلق ستيفن ستارة " + R.n + "." : "فتح ستيفن ستارة " + R.n + (clockMin > 380 && clockMin < 1080 ? "، فدخل ضوء النهار." : ".")); }
   fuSnd("cloth"); GW_LC = {}; plHudT = 0; plActT = 0; gwSync();
 }
 plActions = (function (prev) { return function () {
@@ -19706,9 +19716,9 @@ plActions = (function (prev) { return function () {
   var R = gwNear(); if (!R) return a;
   function A(l, f) { a.unshift([l, f, false, "curtain"]); }
   if (R.obj == "prWin") {
-    A(FUS.prShr ? "سكّر الستارة الشفافة" : "افتح الستارة الشفافة", function () { gwToggle(R, "s"); });
-    A(FUS.prBlk ? "افتح الستارة المعتمة" : "سكّر الستارة المعتمة", function () { gwToggle(R, "b"); });
-  } else A(gwClosed(R) ? "افتح الستارة" : "سكّر الستارة", function () { gwToggle(R); });
+    A(FUS.prShr ? "أسدل الستارة الشفافة" : "افتح الستارة الشفافة", function () { gwToggle(R, "s"); });
+    A(FUS.prBlk ? "افتح الستارة المعتمة" : "أغلق الستارة المعتمة", function () { gwToggle(R, "b"); });
+  } else A(gwClosed(R) ? "افتح الستارة" : "أغلق الستارة", function () { gwToggle(R); });
   return a;
 }; })(plActions);
 gwRuns();
@@ -20048,7 +20058,7 @@ HDP.bed = function (o, g, key, rng) {
   var D1 = o.d * FR, top1 = top / 2, nf = c.s[0].slots.filter(function (x) { return x; });
   c.s[0].slots.forEach(function (id, k) {
     if (!id) return;
-    var pc = fuCol(id), one = nf.length == 1 && !occ.length, many = c.s[0].slots.length > 2, ki = nf.indexOf(id), sp3 = Math.floor((D1 - 2) / Math.max(2, nf.length));
+    var pc = fuCol(id), one = nf.length == 1 && occ.length < 2, many = c.s[0].slots.length > 2, ki = nf.indexOf(id), sp3 = Math.floor((D1 - 2) / Math.max(2, nf.length));
     var py = many ? top1 + 1 + ki * sp3 : (one ? top1 + 4 : top1 + 2 + k * (D1 / 2 - 1)), ph = many ? sp3 - 2 : (one ? D1 - 8 : D1 / 2 - 3);
     hdPillow(g, hb + 4, Math.round(py * 2) - 2, 30, Math.round(ph * 2) + 4, pc);
     if (fuIK(id) == "apillow") { g.save(); g.scale(2, 2); fuAniPil(g, hb / 2 + 2, py, 15, ph, id); g.restore(); }
@@ -24140,6 +24150,7 @@ plAdvance = function (m) { HX.dirty = 1; return _plAdvHX.apply(this, arguments);
 
 // ---------------- 5) الأفعال: شبك، فصل، نقل، قص ----------------
 function hxNm(id) { var T = hxThing(id); return T ? T.n : id; }
+function hxWhyC(id) { var w = hxWhy(id); return !w || w == "لا يصله تيار" ? "" : ": " + w; } // السبب مرة واحدة
 function hxTgtNm(id, s) { var t = hxTarget(id); if (!t) return ""; return t.slots > 1 ? t.n + " (الفتحة " + (s + 1) + ")" : t.n; }
 function hxUnplug(id, quiet) {
   var T = hxThing(id); if (!T || T.bind || !T.plug.in) return;
@@ -24156,7 +24167,7 @@ function hxPlug(id, tgt, slot) {
   var moved = T.plug.in && (T.plug.tgt != tgt || T.plug.slot != slot);
   T.plug = { in: 1, tgt: tgt, slot: slot }; HX.dirty = 1; hxSolve(0); hxSnd("plug"); plAdvance(0.05);
   var live = (T.V || 0) > 150 || (HX.strip[id] && T.V > 150);
-  log((moved ? "نقل ستيفن قابس " : "وصل ستيفن قابس ") + T.n + " بـ" + hxTgtNm(tgt, slot) + "." + (live ? "" : " لكن لا يصله تيار: " + hxWhy(id) + "."));
+  log((moved ? "نقل ستيفن قابس " + T.n + " إلى " : "وصل ستيفن قابس " + T.n + " بـ") + hxTgtNm(tgt, slot) + "." + (live ? "" : " لكن لا يصله تيار" + hxWhyC(id) + "."));
   hxPost();
 }
 // مين يقدر ينشبك بهالفتحة (من الأجهزة والمشتركات اللي يملكها HX، وسلكها يوصل، وهي بمكانها)
@@ -24177,7 +24188,7 @@ function hxSheetTgt(tgt) {
     var pid = tg.plugs[s], T = pid && hxThing(pid);
     if (T) { if (!T.bind) O.push(["انزع " + T.n + (tg.slots > 1 ? " (" + (s + 1) + ")" : ""), function () { hxUnplug(pid); }]); }
     else hxCandidates(tgt, s).forEach(function (cid) { var C = hxThing(cid); O.push([(C.plug.in ? "انقل " : "صِل ") + C.n + (tg.slots > 1 ? " ← الفتحة " + (s + 1) : ""), function () { hxPlug(cid, tgt, s); }]); });
-    if (!isS && tg.swS && !tg.legacy) O.push([(tg.swS[s] ? "أطفئ" : "شغّل") + " مفتاح الفتحة " + (s + 1), function () { tg.swS[s] = 1 - tg.swS[s]; HX.dirty = 1; fuSnd("click"); hxPost(); log((tg.swS[s] ? "شغّل ستيفن" : "أطفأ ستيفن") + " مفتاح الفتحة " + (s + 1) + " بـ" + tg.n + "."); }]);
+    if (!isS && tg.swS && !tg.legacy) O.push([(tg.swS[s] ? "أطفئ" : "شغّل") + " مفتاح الفتحة " + (s + 1), function () { tg.swS[s] = 1 - tg.swS[s]; HX.dirty = 1; fuSnd("click"); hxPost(); log((tg.swS[s] ? "شغّل ستيفن" : "أطفأ ستيفن") + " مفتاح الفتحة " + (s + 1) + " في " + tg.n + "."); }]);
   })(s);
   if (isS) {
     if (tg.tripped) O.push(["اضغط زر إعادة ضبط القاطع الحراري", function () { if (tg.heat > 0.6) { fuSnd("click"); log("لم يثبت الزر… " + tg.n + " ما زال ساخنًا. انتظر حتى يبرد قليلًا."); return; } tg.tripped = 0; HX.dirty = 1; fuSnd("click"); hxPost(); log("ضغط ستيفن زر القاطع الحراري في " + tg.n + "، فعاد يعمل."); }]);
@@ -24192,7 +24203,7 @@ function hxSheetTgt(tgt) {
 function hxOutsInReach(T) { var r = []; Object.keys(HX.out).forEach(function (oid) { var O = HX.out[oid]; if (O.legacy) return; for (var s = 0; s < O.slots; s++) if (!O.plugs[s] && hxReach(T, oid, s)) r.push([oid, s]); }); return r; }
 function hxSheetThing(id) {
   hxEnsure(); var T = hxThing(id); if (!T) return; if (HX.strip[id]) { hxSheetTgt(id); return; }
-  var O = [], st = T.cord.cut ? "سلكه مقطوع" : T.conn ? "موصول بـ" + hxTgtNm(T.conn[0], T.conn[1]) + (T.V > 150 ? "" : " (لا يصله تيار: " + hxWhy(id) + ")") : "قابسه ملقى";
+  var O = [], st = T.cord.cut ? "سلكه مقطوع" : T.conn ? "موصول بـ" + hxTgtNm(T.conn[0], T.conn[1]) + (T.V > 150 ? "" : " (لا يصله تيار" + hxWhyC(id) + ")") : "قابسه ملقى";
   if (!T.bind && T.plug.in) O.push(["انزع القابس", function () { hxUnplug(id); }]);
   if (!T.bind && !T.cord.cut) Object.keys(HX.out).concat(Object.keys(HX.strip)).forEach(function (tid) { var tg = hxTarget(tid); if (tg.legacy) return; for (var s = 0; s < tg.slots; s++) if ((!tg.plugs[s] || tg.plugs[s] == id) && !(T.plug.in && T.plug.tgt == tid && T.plug.slot == s) && hxReach(T, tid, s)) (function (tid, s) { O.push([(T.plug.in ? "انقله إلى " : "صِله بـ") + hxTgtNm(tid, s), function () { hxPlug(id, tid, s); }]); })(tid, s); });
   prSheet(T.n + ": " + st + ". السلك " + T.cordLen + " م.", O.length ? O : [["(لا مقبس فارغًا يصله السلك)", function () {}]]);
@@ -27511,7 +27522,8 @@ function flTick(mins) {
 }
 // ---- الزهرة المقطوفة ----
 function flFresh(id) { var a = (FUST[id] || {}).ag || 0; return a < 240 ? 0 : a < 720 ? 1 : a < 2160 ? 2 : 3; } // 0 طازجة 1 مرتخية 2 ذابلة 3 جافة · مقطوفة بلا ماء: ترتخي بعد نحو 3 ساعات، وتذبل بعد نصف يوم، وتجف بعد يوم ونصف تقريبًا
-var FLFN = ["طازجة", "مرتخية", "ذابلة", "جافة"];
+var FLFN = ["طازجة", "مرتخية", "ذابلة", "جافة"], FLFM = ["طازج", "مرتخٍ", "ذابل", "جاف"];
+function flFn(n, i) { return (/^(غصن|ذيل|الأقحوان|البنفسج|الورد) /.test(n) ? FLFM : FLFN)[i]; }
 function flCutTick(mins) {
   FLK.forEach(function (k) {
     FLIT[k].forEach(function (id) {
@@ -27521,7 +27533,7 @@ function flCutTick(mins) {
       st.ag += mins * Math.max(0.35, Math.min(2.2, 0.55 + (T - 5) / 18));
       var f1 = flFresh(id);
       if (f1 != f0) { if (typeof fuClearCache == "function") try { fuClearCache(id); } catch (e) {}
-        if (w == "hand") log(FLSP[k].name + " في يد ستيفن صارت " + FLFN[f1] + "."); }
+        if (w == "hand") log(FLSP[k].name + " في يد ستيفن: " + flFn(FLSP[k].name, f1) + " الآن."); }
     });
   });
 }
@@ -27533,23 +27545,23 @@ function flNear() {
   return best;
 }
 function flPick(p) {
-  var h = plFreeHand(); if (!h) { log("يدا ستيفن ممتلئتان."); return; }
-  var id = flFreeId(p.sp); if (!id) { log("في يد ستيفن وبيته من هذه الزهرة ما يكفي."); return; }
+  var id = flFreeId(p.sp), sh = wlJoin(id), h = sh || plFreeHand(); if (!h) { log("يدا ستيفن ممتلئتان."); return; }
+  if (!id) { log("في يد ستيفن وبيته من هذه الزهرة ما يكفي."); return; }
   p.cut++; var st = fuSt(id); st.pk = absMin(); st.ag = 0; st.fv = p.v;
   try { fuClearCache(id); } catch (e) {}
-  PS.hands[h] = { key: PKDEF[id].item, id: id }; plAdvance(1);
+  if (sh) fuSt(PS.hands[h].id).stk = fuStk(PS.hands[h].id).concat([id]); else PS.hands[h] = { key: PKDEF[id].item, id: id }; plAdvance(1);
   log("ستيفن قطف ساقًا من " + FLSP[p.sp].name + (p.cut >= p.n ? " (آخر ساق مزهرة في هذه الكتلة)." : "."));
   plHudT = 0; plActT = 0;
 }
 var _plActFLW = plActions;
 plActions = function () {
   var a = _plActFLW(), p = flNear();
-  if (p) a.push(["اقطف " + FLSP[p.sp].name, function () { var q = flNear(); if (q) flPick(q); }, !plFreeHand(), null]);
+  if (p) a.push(["اقطف " + FLSP[p.sp].name, function () { var q = flNear(); if (q) flPick(q); }, !plFreeHand() && !wlJoin(flFreeId(p.sp)), null]);
   return a;
 };
 // اسم الغرض مع حالته
 var _fuItNameFLW = fuItName;
-fuItName = function (id) { var d = PKDEF[id], k = d && flKeyOfItem(d.item); return k ? FLSP[k].name + " (" + FLFN[flFresh(id)] + ")" : _fuItNameFLW(id); };
+fuItName = function (id) { var d = PKDEF[id], k = d && flKeyOfItem(d.item); return k ? FLSP[k].name + " (" + flFn(FLSP[k].name, flFresh(id)) + ")" : _fuItNameFLW(id); };
 // ---- الرسم البكسلي (4 بكسل لكل وحدة عالم، مثل العشب) ----
 var FLC = {}, FLPX = 4, FLW_ = 28, FLH_ = 22;
 function flCol(a, t, b) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
@@ -28390,17 +28402,17 @@ function msNear() {
   return best;
 }
 function msPick(p) {
-  var h = plFreeHand(); if (!h) { log("يدا ستيفن ممتلئتان."); return; }
-  var id = msFreeId(p.sp); if (!id) { log("مع ستيفن من هذا الفطر ما يكفي."); return; }
+  var id = msFreeId(p.sp), sh = wlJoin(id), h = sh || plFreeHand(); if (!h) { log("يدا ستيفن ممتلئتان."); return; }
+  if (!id) { log("مع ستيفن من هذا الفطر ما يكفي."); return; }
   var st0 = msStage(p); p.f.cut++;
   var st = fuSt(id); st.pk = 1; st.ag = st0 == 4 ? 600 : 0; st.mst = st0;
   try { fuClearCache(id); } catch (e) {} FUICO2 = {};
-  PS.hands[h] = { key: PKDEF[id].item, id: id }; plAdvance(1);
+  if (sh) fuSt(PS.hands[h].id).stk = fuStk(PS.hands[h].id).concat([id]); else PS.hands[h] = { key: PKDEF[id].item, id: id }; plAdvance(1);
   log("ستيفن قطف " + MSP[p.sp].name + " من قاعدته" + (p.f.cut >= p.f.n ? " (آخر واحدة في هذه المجموعة)." : "."));
   plHudT = 0; plActT = 0;
 }
 var _plActMS = plActions;
-plActions = function () { var a = _plActMS(), p = msNear(); if (p) a.push(["اقطف " + MSP[p.sp].name, function () { var q = msNear(); if (q) msPick(q); }, !plFreeHand(), null]); return a; };
+plActions = function () { var a = _plActMS(), p = msNear(); if (p) a.push(["اقطف " + MSP[p.sp].name, function () { var q = msNear(); if (q) msPick(q); }, !plFreeHand() && !wlJoin(msFreeId(p.sp)), null]); return a; };
 var _fuItNameMS = fuItName;
 fuItName = function (id) { var d = PKDEF[id], k = d && msKeyOfItem(d.item); if (!k) return _fuItNameMS(id); var f = msFresh(id); return MSP[k].name + " (" + (k == "ink" ? MSFNI[f] : MSFN[f]) + (MSP[k].poison ? " · سام" : "") + ")"; };
 // ---- الرسم (4 بكسل لكل وحدة) ----
@@ -28728,19 +28740,19 @@ flTick = function (mins) {
 // ---- السقاية: صب الماء أو رشه على البقعة الجافة ----
 function gpNearDry() { if (!player || bAt(player.x, player.y)) return null; return gpDryAt(player.x, player.y, 3.5); }
 function gpPour(D, src) {
-  var v = Math.min(src.ml, 250); if (v < 10) { log("ما فيه ماء كفاية."); return; }
+  var v = Math.min(src.ml, 250); if (v < 10) { log("الماء لا يكفي."); return; }
   src.use(v); D.w = Math.min(1.2, D.w + v / 1000); fuSnd("pour"); plAdvance(0.5); plActT = 0; plHudT = 0; FUICO2 = {};
-  log("ستيفن صب " + Math.round(v) + " مل ماء على التراب المتشقق. " + (D.w < 0.35 ? "شربه التراب بسرعة وغمق لونه… يحتاج ماء أكثر حتى ينبت فيه عشب." : "التراب ارتوى، والعشب سيزحف إليه من أطرافه في الأيام القادمة."));
+  log("صبّ ستيفن " + Math.round(v) + " مل من الماء على التراب المتشقق. " + (D.w < 0.35 ? "شربه التراب سريعًا وغمق لونه، ويحتاج إلى ماء أكثر حتى ينبت فيه عشب." : "التراب ارتوى، والعشب سيزحف إليه من أطرافه في الأيام القادمة."));
 }
 function gpMist(D, sp) {
-  if (hmAmt(sp) < 10) { fuSnd("spray"); log("الرشاش فاضي… عبّه من الحنفية أو المغسلة أو الدش."); return; }
+  if (hmAmt(sp) < 10) { fuSnd("spray"); log("الرشاش فارغ. املأه من الحنفية أو المغسلة أو الدش."); return; }
   hmUse(sp, 15); D.w = Math.min(1.2, D.w + 0.015); fuSnd("spray"); plAdvance(1); plActT = 0; plHudT = 0;
-  log("ستيفن رش التراب الجاف رشات خفيفة. بلّل سطحه فقط… الرشاش صغير على بقعة بهذا الحجم. (باقي " + hmAmt(sp) + " مل)");
+  log("رشّ ستيفن التراب الجاف رشات خفيفة، فابتلّ سطحه فقط. الرشاش صغير على بقعة بهذا الحجم. بقي فيه " + hmAmt(sp) + " مل.");
 }
 function gpWipe() {
   var s = FUST[PS.eq.shoes]; if (!s) return;
   var wet = (s.mudW || 0) > 0.3; s.mud = Math.max(0, s.mud * (wet ? 0.3 : 0.7)); FUICO2 = {}; plAdvance(1); plActT = 0;
-  log(wet ? "ستيفن مسح حذاءه بالعشب الرطب… راح أكثر الطين، وبقي شيء في شقوق النعل." : "الطين ناشف وملتصق… العشب ما يشيله كله. يحتاج فرشاة أو ماء.");
+  log(wet ? "مسح ستيفن حذاءه بالعشب الرطب، فزال أكثر الطين وبقي شيء في شقوق النعل." : "الطين ناشف وملتصق، والعشب لا يزيله كله. يحتاج إلى فرشاة أو ماء.");
 }
 var _plActGP = plActions;
 plActions = function () {
@@ -28754,7 +28766,7 @@ plActions = function () {
 };
 // ---- أسماء وأيقونات الحذاء الموحل ----
 var _fuItNameGP = fuItName;
-fuItName = function (id) { var n = _fuItNameGP(id), s = FUST[id]; if (s && s.mud > 0.15 && fuIK(id) != "socks") n += (s.mudW || 0) > 0.3 ? " · عليه طين مبلول" : " · عليه طين ناشف"; return n; };
+fuItName = function (id) { var n = _fuItNameGP(id), s = FUST[id]; if (s && s.mud > 0.15 && fuIK(id) != "socks") n += (itF(n) ? " · عليها" : " · عليه") + ((s.mudW || 0) > 0.3 ? " طين مبلول" : " طين ناشف"); return n; };
 var _fuSigGP = fuSig;
 fuSig = function (id) { var s = FUST[id], b = _fuSigGP(id); return s && s.mud > 0.15 ? b + "m" + Math.round(s.mud * 3) + ((s.mudW || 0) > 0.3 ? "w" : "") : b; };
 var _fuIcoGP = fuIco;
@@ -29604,7 +29616,7 @@ kh("lbasket", [24.6, 21.5, 12.3], [22.0, 15.0], function (p, id) {
 A_SIG.lbasket = function () { return hm10Items("ln_basket").map(function (z) { return z.length; }).join(""); };
 // كيس مشابك الغسيل: شبك نايلون شفاف بشماعة، المشابك الملوّنة تبان من خلاله
 kh("pegbag", [9.6, 9.6, 4.8], [7.6, 5.0], function (p, id) {
-  var c = fuCol(id), h = fuCol2(id), f = p.f, pg = hm10Items("ln_pegbag"), n = pg.length, cy = -2.7;
+  var c = fuCol(id), h = fuCol2(id), f = p.f, pg = pbIn(id), n = pg.length, cy = -2.7;
   khSh(p, 3.8, 0.5, 0.2);
   p.E(0, cy, 4.2, 2.6, khA(c, 0.35)); p.E(0, cy - 2.2, 2.2, 1.0, khA(c, 0.3));
   var r = mul(7); for (var i = 0; i < Math.min(n, 30); i++) { var a = r() * 6.28, q = Math.sqrt(r()) * 0.82, x = Math.cos(a) * q * 3.6, y = cy + 0.4 + Math.sin(a) * q * 2.0, pc = fuCol(pg[i]), lg = r() < 0.5;
@@ -29619,7 +29631,7 @@ kh("pegbag", [9.6, 9.6, 4.8], [7.6, 5.0], function (p, id) {
   p.Q([[-1.6, -6.0], [-1.8, -7.6], [0, -8.6], [1.8, -7.6], [1.6, -6.0]], khS(h, -0.35), 0.3); p.Q([[-1.6, -6.0], [-1.8, -7.6], [0, -8.6], [1.8, -7.6], [1.6, -6.0]], h, 0.2);
   p.R(-0.15, -9.2, 0.3, 0.7, "#a8acb4"); p.Q([[0, -9.2], [0.6, -9.5], [0.5, -8.9]], "#a8acb4", 0.18);
 });
-A_SIG.pegbag = function () { return hm10Items("ln_pegbag").length; };
+A_SIG.pegbag = function (id) { return pbIn(id).length; };
 // علبة المناديل: كرتون بفتحة بيضاوية بغشاء بلاستيك، والمنديل اللي عليه الدور طالع منها (إلا لو فاضية)
 kh("tissuebox", [10.6, 7.8, 5.3], [9.6, 4.8], function (p, id) {
   var it = khIt(id), c = fuCol(id), h = khC2(id), f = p.f, s = FUST[id] || {}, n = s.n == null ? 60 : s.n, W = 9.6, x = -4.8, H = 3.6, D = 2.4, T = -H - D;
@@ -30775,14 +30787,14 @@ update = function (dt) { _updGS(dt); try { gsStep(); } catch (e) {} };
 // ---- غسل الحذاء والقدمين ----
 function gsWashShoe(src) {
   var s = FUST[PS.eq.shoes]; if (!s || !(s.mud > 0.05)) return;
-  var v = Math.min(src.ml, 200); if (v < 30) { log("ما فيه ماء كفاية."); return; }
+  var v = Math.min(src.ml, 200); if (v < 30) { log("الماء لا يكفي."); return; }
   src.use(v); fuSnd("pour"); plAdvance(1.5); plActT = 0; plHudT = 0;
   var m0 = s.mud; s.mud = Math.max(0, s.mud * (v >= 120 ? 0.08 : 0.35)); if ((s.mud < 0.05)) s.mud = 0; s.mudW = 0; FUICO2 = {};
   log(s.mud < 0.05 ? "ستيفن صب الماء على حذائه وفركه بيده، فنزل الطين عن النعل وسال ماؤه بنيًّا. الحذاء نظيف الآن." : "ستيفن غسل حذاءه بالماء، وبقي الطين في ثنايا النعل.");
 }
 function gsWashFeet(src) {
   if (!(FUS.ftMud > 0.05)) return;
-  var v = Math.min(src.ml, 150); if (v < 30) { log("ما فيه ماء كفاية."); return; }
+  var v = Math.min(src.ml, 150); if (v < 30) { log("الماء لا يكفي."); return; }
   src.use(v); fuSnd("pour"); plAdvance(1.5); plActT = 0; plHudT = 0;
   FUS.ftMud = v >= 100 ? 0 : FUS.ftMud * 0.4; if (FUS.ftMud < 0.05) FUS.ftMud = 0;
   log(FUS.ftMud ? "ستيفن سكب ماء على قدميه، وبقي طين بين أصابعه." : "ستيفن غسل قدميه الحافيتين بالماء فصارتا نظيفتين.");
@@ -30817,7 +30829,7 @@ function hipNear() {
   return best;
 }
 function hipPick(i) {
-  var h = plFreeHand(); if (!h) { log("يدا ستيفن ممتلئتان."); return; }
+  var h = plFreeHand() || ["R", "L"].filter(function (q) { var t = PS.hands[q]; return t && PKDEF[t.id] && PKDEF[t.id].item == "fl_hip" && fuCanStack(t.id) && fuStk(t.id).length < 12; })[0]; if (!h) { log("يدا ستيفن ممتلئتان."); return; }
   var id = hipFreeId(); if (!id) { log("مع ستيفن من ثمر الورد ما يكفي."); return; }
   var p = FL[i], ripe = flRoseHip(p, flD()) == 3, st = fuSt(id); st.pk = 1; st.ag = ripe ? 0 : -1500; st.ripe = ripe ? 1 : 0;
   RH[i] = (RH[i] || 0) + 1; try { fuClearCache(id); } catch (e) {} FUICO2 = {};
@@ -30835,7 +30847,7 @@ function hipEat(h) {
 var _plActHIP = plActions;
 plActions = function () {
   var a = _plActHIP(), i = hipNear();
-  if (i != null) a.push(["اقطف ثمرة ورد", function () { var j = hipNear(); if (j != null) hipPick(j); }, !plFreeHand() && !["R", "L"].some(function (q) { var t = PS.hands[q]; return t && PKDEF[t.id] && PKDEF[t.id].item == "fl_hip" && fuCanStack(t.id); }), null]);
+  if (i != null) a.push(["اقطف ثمرة ورد", function () { var j = hipNear(); if (j != null) hipPick(j); }, !plFreeHand() && !["R", "L"].some(function (q) { var t = PS.hands[q]; return t && PKDEF[t.id] && PKDEF[t.id].item == "fl_hip" && fuCanStack(t.id) && fuStk(t.id).length < 12; }), null]);
   ["R", "L"].forEach(function (h) { var t = PS.hands[h]; if (t && PKDEF[t.id] && PKDEF[t.id].item == "fl_hip") a.push(["كُل ثمرة ورد" + (a.some(function (z) { return z[0].indexOf("كُل ثمرة ورد") == 0; }) ? " (اليد الأخرى)" : ""), function () { hipEat(h); }, false, "food"]); });
   return a;
 };
@@ -31755,7 +31767,7 @@ var _hitTestWSH = hitTest;
 hitTest = function (x, y) {
   if (wshHit(x, y) && !tapEntTight(x, y) && !plGroundAt(x, y)) {
     if (wshNear()) { wshOpenNear(y); return null; }
-    return { t: "حائط الأمنيات", l: ["جدار طوب خلف المخبز يلصق عليه الأطفال أمنياتهم.", "بعيد. اقترب منه بستيفن والمسه."], x: (WSH.x0 + WSH.x1) / 2, y: Math.max(WSH.y0 + 6, Math.min(WSH.y1 - 6, y)), r: 10 };
+    return { t: "حائط الأمنيات", l: ["جدار طوب خلف المخبز يلصق عليه الأطفال أمنياتهم.", "بعيد. قرّب ستيفن منه ثم المسه."], x: (WSH.x0 + WSH.x1) / 2, y: Math.max(WSH.y0 + 6, Math.min(WSH.y1 - 6, y)), r: 10 };
   }
   return _hitTestWSH(x, y);
 };
@@ -32060,7 +32072,7 @@ function wlSip(C) {
   else if (C.amt) { s.amt = Math.max(0, C.cur - v); if (s.amt < 1) delete s.liq; }
   else { s.fill = Math.max(0, C.cur - v); if (s.fill < 1) { s.fill = 0; delete s.liq; } }
   FUICO2 = {}; wlDrinkGain(v);
-  log("ستيفن شرب " + Math.round(v) + " مل ماء من " + C.nm + ". (باقي " + Math.round(C.cur - v) + " مل)");
+  log("شرب ستيفن " + Math.round(v) + " مل من الماء من " + C.nm + ". بقي " + Math.round(C.cur - v) + " مل.");
 }
 function wlUse(v) { FUS.wlL = Math.max(0, FUS.wlL - v / WL.CAP); }
 function wlCanDraw() {
@@ -32149,7 +32161,7 @@ lvPour = function (pot, cup) {
     if (cs.fill > 0 && cs.liq != "water") { log("فيه شاي. اشربه أولًا."); return; }
     var v = Math.min(hmAmt(pot.id) || 0, cap - (cs.fill || 0)); if (v < 1) { log("لا يتسع لمزيد."); return; }
     cs.fill = (cs.fill || 0) + v; cs.liq = "water"; cs.milk = 0; ps.amt = Math.max(0, (hmAmt(pot.id) || 0) - v); if (ps.amt < 1) delete ps.liq;
-    FUICO2 = {}; fuSnd("pour"); plAdvance(0.5); log("ستيفن صب " + Math.round(v) + " مل ماء من الإبريق."); return;
+    FUICO2 = {}; fuSnd("pour"); plAdvance(0.5); log("صبّ ستيفن " + Math.round(v) + " مل من ماء الإبريق."); return;
   }
   if (cs.fill > 0 && cs.liq == "water") { log("فيه ماء. اشربه أو اسكبه قبل صبّ الشاي."); return; }
   delete cs.liq; _lvPourWL(pot, cup);
@@ -32556,7 +32568,7 @@ hitTest = function (x, y) {
     var M = MB[i]; if (Math.abs(x - M.x) > 5 || y < M.y - 12 || y > M.y + 1.5) continue;
     if (tapEntTight(x, y) || plGroundAt(x, y)) break;
     if (mbNear(M)) { mbOpen(M); return null; }
-    return { t: M.n, l: [mbWho(M) + ".", "بعيد. اقترب منه بستيفن والمسه."], x: M.x, y: M.y - 6, r: 6 };
+    return { t: M.n, l: [mbWho(M) + ".", "بعيد. قرّب ستيفن منه ثم المسه."], x: M.x, y: M.y - 6, r: 6 };
   }
   return _hitTestMB(x, y);
 };
@@ -34859,7 +34871,7 @@ function igExamine(id) {
   if (!D) return; var g = igLeftG(id), lst = [{ D: D, g: g, p: FUST[id] || {} }];
   var lines = [D.name + " · " + igAmtW(g, D.liq, igDen(D)) + (D.t == "P" && D.ml ? " (العبوة " + igLit(D.ml / 1000) + ")" : ""), igStateLine(id, D)];
   lines = lines.concat(igNutLines(lst)); var tl2 = igTasteLine(lst); if (tl2) lines.push(tl2); if (igTox(lst)) lines.push("سام");
-  var ex = frExpTxt(id); if (ex) lines.splice(2, 0, ex.split("خربان وريحته متغيرة").join("فاسد ورائحته متغيرة"));
+  var ex = frExpTxt(id); if (ex) lines.splice(2, 0, ex);
   igCard(lines);
 }
 // ---- لمس وعاء على السطح ----
@@ -39867,7 +39879,7 @@ function sjTapAt(px, py) {
   if (V.ask) { var why0 = sjCanAsk(); if (why0) { V.msg = why0; sjRefresh(0); return; } }
   if (V.sel) { // وضع ما اختير
     var lv = 0, bd = 1e9; G.lv.forEach(function (L, i) { var dy = L.y - py, m = dy >= -14 ? dy : 200 - dy; if (m < bd) { bd = m; lv = i; } }); if (V.ask) { V.msg = "ناوِل ديميتري ما لا تريده عند الحساب."; sjRefresh(0); return; }
-    var nm = fuItName(V.sel), r = sjPutBack(fid, lv, Math.max(14, Math.min(W - 14, px)), V.sel); V.msg = r || "وضع ستيفن " + nm + (SJ.sp[V.sel] ? " هنا، وهذا ليس مكانه." : " في مكانه."); if (!r) { V.sel = null; fuSnd("click"); } sjRefresh(1); return;
+    var nm = fuItName(V.sel), r = sjPutBack(fid, lv, Math.max(14, Math.min(W - 14, px)), V.sel); V.msg = r || "وضع ستيفن " + nm + (SJ.sp[V.sel] ? " هنا، وهذا ليس " + itPl(nm) + "." : " في " + itPl(nm) + "."); if (!r) { V.sel = null; fuSnd("click"); } sjRefresh(1); return;
   }
   var hit = null; Object.keys(SJ.sp).forEach(function (id) { var s = SJ.sp[id]; if (s[0] != fid || !PKDEF[id]) return; var im = sjItemIco(id), y = G.lv[s[1]] ? G.lv[s[1]].y : 0; if (im && Math.abs(px - s[2]) <= im.width / 2 + 2 && py <= y + 4 && py >= y - im.height - 2) hit = id; });
   if (hit) { var nm2 = fuItName(hit), w2 = sjPickStray(hit, V.dst); V.msg = w2 || "أخذ ستيفن " + nm2 + "."; fuSnd("paper"); sjRefresh(1); return; }
@@ -39893,7 +39905,7 @@ function sjCanAsk() { var e = wtDim(); if (!wtAtCounter() || !igShopOpen()) retu
 function sjAskGive(key) { wtDimSays(["تفضّل. " + sjName(key) + " بـ" + prFmt(sjPrice(key)) + ".", "هذه لك. لا تنسَ أن تحاسب عليها.", "خذ. غيرها؟"][wtRnd(3)]); }
 SJ_TC.baskets = function (o) {
   var h = sjBskHand();
-  if (h) { var id = PS.hands[h].id, C = fuItemCt(id); if (fuUsed(C)) { wtSay("السلة ليست فارغة. أفرغها أولًا، أو حاسب عليها عند ديميتري."); return; } sjGone(id); PS.hands[h] = null; SJ.bsk++; sjBump(o.id); sjDirty(); fuSnd("click"); wtSay("أعاد ستيفن السلة إلى مكانها."); return; }
+  if (h) { var id = PS.hands[h].id, C = fuItemCt(id); if (rzCtIn(id).length) { wtSay("السلة ليست فارغة. أفرغها أولًا، أو حاسب عليها عند ديميتري."); return; } sjGone(id); PS.hands[h] = null; SJ.bsk++; sjBump(o.id); sjDirty(); fuSnd("click"); wtSay("أعاد ستيفن السلة إلى مكانها."); return; }
   if (SJ.bsk <= 0) { wtSay("لا سلال هنا الآن."); return; } var f = plFreeHand(); if (!f) { wtSay("يدا ستيفن ممتلئتان."); return; }
   var n = fuDynNew("sj_bskt"); fuSt(n).open = 1; fuItemCt(n); PS.hands[f] = { key: "sj_bskt", id: n }; SJ.bsk--; sjBump(o.id); sjDirty(); plAdvance(0.1); fuSnd("click"); wtSay("أخذ ستيفن سلة من الكومة.");
 };
@@ -42321,7 +42333,7 @@ fuScene = (function (prev) { return function (C) {
 function koLie(e, bed, how) { return koDo(1, function () { var o = FUID[bed]; if (!o || !fuBedLie(e, o, how || "back", true)) return false; e.asleep = true; return true; }); }
 var KO_FDT = 0, KO_FLAST = -1;
 function koWho(n) { for (var i = 0; i < ents.length; i++) if (ents[i].name == n) return ents[i]; return null; }
-WT_SP.koEb = [1, 6, 9]; WT_SP.koEd = [1, 5, 12];
+WT_SP.koEb = [1, 6, 9]; WT_SP.koEd = [1, 5, 11];
 function koElena(skip) { // إيلينا: تنام 22:45 وتصحو 06:10
   var e = koWho("إيلينا كوفاك"); if (!e || e.away || e === player || !BID.g1) return; var t = ((absMin() % 1440) + 1440) % 1440, bed = t >= 1365 || t < 370;
   if (!bed) { if (e.fuBed) { fuLeave(e); wtPlace(e, wtSpotW(WT_SP.koEd)); } return; }
@@ -44484,10 +44496,10 @@ fuScene = (function (prev) { return function (C) {
 }; })(fuScene);
 fuRenderScene = (function (prev) { return function (C) {
   if (shScene(C)) { // صفوف من القاع إلى الخلف، بعرض كل غرض نفسه
-    var x = 0, y = 124, row = [];
-    var flush = function () { var off = Math.max(0, Math.floor((120 - x) / 2)); row.forEach(function (q) { FUPOS[q[0]] = [24 + off + q[1], y]; }); row = []; x = 0; };
-    C.s[0].slots.filter(function (z) { return z; }).forEach(function (id) { var im = sjItemIco(id), w = im ? Math.min(120, im.width) : 18; if (x + w > 122 && row.length) { flush(); y = Math.max(58, y - 30); } row.push([id, x + w / 2]); x += w + 2; });
-    flush();
+    var x = 0, y0 = C.scene == "rzbsk" ? 146 : 124, y = 0, row = [], put = [], st;
+    var flush = function () { var off = Math.max(0, Math.floor((120 - x) / 2)); row.forEach(function (q) { put.push([q[0], 24 + off + q[1], y]); }); row = []; x = 0; };
+    C.s[0].slots.filter(function (z) { return z; }).forEach(function (id) { var im = sjItemIco(id), w = im ? Math.min(120, im.width) : 18; if (x + w > 122 && row.length) { flush(); y++; } row.push([id, x + w / 2]); x += w + 2; });
+    flush(); st = Math.min(30, 66 / Math.max(1, y)); put.forEach(function (q) { FUPOS[q[0]] = [q[1], Math.round(y0 - q[2] * st)]; });
   }
   return prev(C);
 }; })(fuRenderScene);
@@ -44580,7 +44592,11 @@ KA.igbagf = { box: function (id) { return (FUST[id] || {}).cr ? [8, 6, 4] : [13,
     if (t >= 3) { [[3.6, 1.2], [4.1, 1.9], [4.6, 1.4], [5.1, 2.4], [5.6, 1.7]].forEach(function (q) { p.R(q[0], -0.9 - q[1], 0.5, q[1] + 0.8, dd); p.R(q[0], -0.9 - q[1] - f, 0.5, f, lt); }); }
     if (s.tape) p.R(1.2, -3.2, 3.4, 0.9, "rgba(236,242,246,0.72)");
   } };
-fuItName = (function (prev) { return function (id) { var n = prev(id), k = PKDEF[id] && PKDEF[id].item; if (k != "ig_bag" && k != "ig_bagf") return n; var s = FUST[id] || {}, t = shSt(id); if (s.cr) n = "كيس ورقي مجعّد"; return n + (t == 4 ? " · ممزّق" : t == 3 ? " · قاعه ينشقّ" : t == 2 ? " · مجعّد" : "") + (s.tape && t < 4 ? " · مرقّع" : "") + (s.wet > 0.35 ? " · مبلول" : ""); }; })(fuItName);
+fuItName = (function (prev) { return function (id) { var n = prev(id), k = PKDEF[id] && PKDEF[id].item; if (k != "ig_bag" && k != "ig_bagf") return n; var s = FUST[id] || {}, t = shSt(id); if (s.cr) n = "كيس ورقي مجعّد" + (n.indexOf("(غير مدفوع)") >= 0 ? " (غير مدفوع)" : ""); return n + (t == 4 ? " · ممزّق" : t == 3 ? " · قاعه ينشقّ" : t == 2 ? " · مجعّد" : "") + (s.tape && t < 4 ? " · مرقّع" : "") + (s.wet > 0.35 ? " · مبلول" : ""); }; })(fuItName);
+function shOne(id) { // يبقى كيس واحد في هذه اليد، وتنتقل بقية الرزمة إلى الأخرى
+  var h = PS.hands.R && PS.hands.R.id == id ? "R" : "L", g = h == "R" ? "L" : "R", L = fuStk(id).slice(), z; if (!L.length) return true; if (PS.hands[g]) { log("في اليد رزمة أكياس. أفرغ اليد الأخرى لتحمل بقيتها."); return false; }
+  z = L.shift(); FUST[id].stk = []; if (L.length) fuSt(z).stk = L; PS.hands[g] = { key: PKDEF[z].item, id: z }; plHudT = 0; plActT = 0; return true;
+}
 function shSwap(id, key) { // الكيس نفسه بهيئة أخرى، في اليد نفسها
   var h = PS.hands.R && PS.hands.R.id == id ? "R" : "L", s = FUST[id] || {}, n = fuDynNew(key), t = fuSt(n); ["wr", "torn", "wet", "tape", "cr"].forEach(function (k) { if (s[k]) t[k] = s[k]; });
   PS.hands[h] = null; delete FUC["i:" + id]; frKill(id); PS.hands[h] = { key: key, id: n }; if (key == "ig_bag") { t.open = 1; fuItemCt(n); } FUICO2 = {}; plHudT = 0; plActT = 0; fuSnd("paper"); return n;
@@ -44592,8 +44608,8 @@ plActions = (function (prev) { return function () {
     if (fuSt(b).torn && tp) a.unshift(["رقّع الكيس بالشريط", function () { if (!hmUse(tp.id, 0.4)) return; var s = fuSt(b); s.torn = 0; s.wr = Math.min(0.85, 0.6 + (s.tape || 0) * 0.12); s.tape = (s.tape || 0) + 1; FUICO2 = {}; fuSnd("paper"); log("لصق ستيفن قاع الكيس بالشريط. يحمل الخفيف، ولا يُؤتمن على الثقيل."); }, false, "wash"]);
   }
   if (f) { var s = fuSt(f.id);
-    if (!s.cr) a.unshift(["جعّد الكيس", function () { s.cr = 1; FUICO2 = {}; plHudT = 0; plActT = 0; fuSnd("paper"); log("كوّر ستيفن الكيس بين كفّيه."); }, false, "wash"]);
-    if (!s.cr && !s.torn) a.unshift(["افتح الكيس", function () { s.wr = Math.min(0.95, (s.wr || 0) + 0.04); shSwap(f.id, "ig_bag"); log("نفض ستيفن الكيس ففتحه، ووقف على قاعه."); }, false, "wash"]);
+    if (!s.cr) a.unshift(["جعّد الكيس", function () { if (!shOne(f.id)) return; s.cr = 1; FUICO2 = {}; plHudT = 0; plActT = 0; fuSnd("paper"); log("كوّر ستيفن الكيس بين كفّيه."); }, false, "wash"]);
+    if (!s.cr && !s.torn) a.unshift(["افتح الكيس", function () { if (!shOne(f.id)) return; s.wr = Math.min(0.95, (s.wr || 0) + 0.04); shSwap(f.id, "ig_bag"); log("نفض ستيفن الكيس ففتحه، ووقف على قاعه."); }, false, "wash"]);
   }
   return a;
 }; })(plActions);
@@ -47883,7 +47899,7 @@ var UXAP = {
 };
 var UXAP_BY = {};
 Object.keys(UXAP).forEach(function (k) { var A = UXAP[k]; A.id = fuIt("ap_" + k, "apl", A.n, A.c, 1, { info: A.n + ". يُرفع من أسفله ويُشغَّل من أعلاه، ولا يعمل وهو خارج مكانه." })[0]; UXAP_BY["ap_" + k] = A; });
-function apKey(k) { return typeof KO_ON != "undefined" && KO_ON && UXAP["kf_" + k] ? "kf_" + k : k; }
+function apKey(k) { if (typeof RK_ON != "undefined" && RK_ON) return k.indexOf("rk_") == 0 ? k : "rk_" + k; return typeof KO_ON != "undefined" && KO_ON && UXAP["kf_" + k] ? "kf_" + k : k; }
 function apOut(k) { return !!(FUS.apOut && FUS.apOut[apKey(k)]); }
 fuIco = (function (prev) { return function (id) {
   var d = PKDEF[id], A = d && UXAP_BY[d.item]; if (!A) return prev(id); if (A.cv) return A.cv;
@@ -47893,10 +47909,10 @@ fuAccept = (function (prev) { return function (sec, id) { if (fuIK(id) != "apl")
 fuLit = (function (prev) { return function (k) { return UXAP[k] && apOut(k) ? false : prev(k); }; })(fuLit);
 hxOn = (function (prev) { return function (id) { return UXAP[id] && apOut(id) ? false : prev(id); }; })(hxOn);
 kmStands = (function (prev) { return function (o) {
-  return prev(o).map(function (t, i) { for (var k in UXAP) { var A = UXAP[k]; if (A.ct == o.id && A.st === i && k.indexOf("kf_") != 0 && apOut(k)) return { cv: kmTLEmpty(), cvUI: kmTLEmpty(), k: t.k, u: t.u, v: t.v }; } return t; });
+  return prev(o).map(function (t, i) { for (var k in UXAP) { var A = UXAP[k]; if (A.ct == o.id && A.st === i && !/^(kf|rk)_/.test(k) && apOut(k)) return { cv: kmTLEmpty(), cvUI: kmTLEmpty(), k: t.k, u: t.u, v: t.v }; } return t; });
 }; })(kmStands);
 KM.prSew.acts = [{ st: 0, act: "apsew" }];
-function apOfCt(ct) { var L = []; for (var k in UXAP) if (k.indexOf("kf_") != 0 && (UXAP[k].sc || UXAP[k].ct) == ct) L.push(k); return L; }
+function apOfCt(ct) { var L = []; for (var k in UXAP) if (!/^(kf|rk)_/.test(k) && (UXAP[k].sc || UXAP[k].ct) == ct && UXAP[apKey(k)]) L.push(k); return L; }
 var UXAP_RECT = {};
 fuRenderScene = (function (prev) { return function (C) {
   var cv = prev(C); if (!C || !FU_UI || !FU_UI.o) return cv;
@@ -47918,14 +47934,14 @@ function apTake(k) {
   if (k == "pc") { S.dk = FUS.dkPcP; FUS.dkPcP = 0; } if (k == "lap") { S.dk = FUS.dkLapP; FUS.dkLapP = 0; }
   if (k != "sew") FUS[k] = 0; if (!FUS.apOut) FUS.apOut = {}; FUS.apOut[key] = S;
   PS.hands[hh] = { key: PKDEF[A.id].item, id: A.id }; apFresh(); fuSnd("drop");
-  log("رفع ستيفن " + A.n + (A.dev ? " بعد فصل سلكه" : "") + ". المس مكانه ليعيده.");
+  log("رفع ستيفن " + A.n + (A.dev ? itF(A.n) ? " بعد فصل سلكها" : " بعد فصل سلكه" : "") + (itF(A.n) ? ". المس مكانها ليعيدها." : ". المس مكانه ليعيده."));
 }
 function apBack(k) {
   var key = apKey(k), A = UXAP[key], S = FUS.apOut && FUS.apOut[key]; if (!S) return;
   var hh = ["R", "L"].filter(function (h) { return PS.hands[h] && PS.hands[h].id == A.id; })[0]; if (!hh) { log("هذا مكان " + A.n + "."); return; }
   PS.hands[hh] = null; hxEnsure(); var D = A.dev && HX.dev[A.dev]; if (D && S.p) D.plug = S.p;
   if (k == "pc") FUS.dkPcP = S.dk; if (k == "lap") FUS.dkLapP = S.dk;
-  delete FUS.apOut[key]; apFresh(); fuSnd("drop"); log("أعاد ستيفن " + A.n + " إلى مكانه" + (S.p && S.p.in ? " وشبك سلكه." : "."));
+  delete FUS.apOut[key]; apFresh(); fuSnd("drop"); log("أعاد ستيفن " + A.n + " إلى " + itPl(A.n) + (S.p && S.p.in ? itF(A.n) ? " وشبك سلكها." : " وشبك سلكه." : "."));
 }
 function apSew() {
   var torn = ktHand(function (id) { return (FUST[id] || {}).tear; }), scrap = ktHand(function (id, k) { return k == "fabric"; });
@@ -47967,7 +47983,7 @@ fuIco = (function (prev) { return function (id) {
 fuAccept = (function (prev) { return function (sec, id) { return fuIK(id) == "apl" ? !sec.a : prev(sec, id); }; })(fuAccept);
 // مقبس يصله سلك الجهاز من حيث وُضع
 function apOutNear(k, ct) {
-  var A = UXAP[k], o = FU.filter(function (z) { return z.ct == ct; })[0] || FUID[ct]; if (!o || typeof HX == "undefined") return null; hxEnsure();
+  var A = UXAP[k], B = RK_ON ? "g2" : KO_ON ? "g1" : "s4", o = FU.filter(function (z) { return z.ct == ct && z.b == B; })[0] || FU.filter(function (z) { return z.ct == ct; })[0] || FUID[ct]; if (!o || typeof HX == "undefined") return null; hxEnsure();
   var D = A.dev && HX.dev[A.dev], L = (D && D.cordLen) || 1.8, cx = o.x + o.w / 2, cy = o.y + o.d / 2, best = null;
   Object.keys(HX.out).forEach(function (id) { var O = HX.out[id]; if (O.legacy || O.b != o.b || (O.f || 0) != (o.f || 0)) return; var m = Math.max(0, Math.hypot(O.x - cx, O.y - cy) - Math.max(o.w, o.d) / 2) * HX_UM + 0.6; if (m <= L && (!best || m < best[1])) best = [id, m]; });
   return best;
@@ -48741,9 +48757,9 @@ function wrRgbOf(s) { var m = String(s).match(/[0-9.]+/g); return String(s).char
 var RZ_SEA = ["الربيع", "الصيف", "الخريف", "الشتاء"], RZ_PLC = { sh: "الظل", su: "الشمس", po: "الأصص وحدها" };
 var RZ_SD = {
   radish: ["فجل", 120, 120, [0, 2], 10, "sh", "ig_radish", 3], arug: ["جرجير", 200, 120, [0, 2], 12, "sh", "ig_arug", 3], spin: ["سبانخ", 100, 140, [0, 2], 15, "sh", "ig_spinach", 2], lett: ["خس", 200, 140, [0, 2], 18, "sh", "ig_lettuce", 3], scal: ["بصل أخضر", 150, 140, [0, 2], 20, "sh", "ig_scall", 1], pars: ["بقدونس", 200, 130, [0], 25, "sh", "ig_parsley", 1], mint: ["نعناع", 300, 180, [0], 20, "sh", "ig_mint", 2], peas: ["بازلاء", 40, 180, [0], 22, "sh", "ig_peas", 3], carr: ["جزر", 250, 130, [0, 2], 25, "sh", "ig_carrot", 2],
-  cuc: ["خيار", 15, 210, [1], 20, "su", "kt_cuc", 4], zuc: ["كوسا", 10, 210, [1], 18, "su", "ig_zucch", 4], tom: ["طماطم", 25, 240, [0, 1], 30, "su", "kt_tom", 4], pep: ["فلفل", 20, 240, [1], 30, "su", "ig_bellp", 2], egg: ["باذنجان", 20, 240, [1], 32, "su", "ig_egg_pl", 3], wmel: ["بطيخ", 8, 280, [1], 30, "su", "ig_wmelon", 4], pump: ["قرع", 8, 260, [1], 35, "su", "ig_pumpkin", 4],
+  cuc: ["خيار", 15, 210, [1], 20, "su", "kt_cuc", 4], zuc: ["كوسا", 10, 210, [1], 18, "su", "ig_zucch", 4], tom: ["طماطم", 25, 240, [0, 1], 30, "su", "kt_tom", 4], pep: ["فلفل", 20, 240, [1], 30, "su", "ig_bellp", 2], egg: ["باذنجان", 20, 240, [1], 28, "su", "ig_egg_pl", 3], wmel: ["بطيخ", 8, 280, [1], 30, "su", "ig_wmelon", 4], pump: ["قرع", 8, 260, [1], 35, "su", "ig_pumpkin", 4],
   viol: ["بنفسج", 60, 220, [2, 0], 20, "sh", "#viol", 1], cows: ["زهرة الربيع", 50, 240, [2], 30, "sh", "#cows", 1], dais: ["أقحوان", 120, 180, [0], 25, "su", "#daisy", 2], carn: ["قرنفل", 50, 240, [0], 30, "su", "#carn", 3],
-  onio: ["بصل", 150, 140, [0], 40, "su", "kt_onion", 1], cabb: ["ملفوف", 60, 160, [0, 2], 30, "sh", "ig_cabbage", 4], caul: ["قرنبيط", 40, 200, [0, 2], 30, "sh", "ig_caulif", 4], broc: ["بروكلي", 50, 200, [0, 2], 28, "sh", "ig_brocc", 4], beet: ["شمندر", 60, 140, [0, 2], 20, "sh", "ig_beet", 3], turn: ["لفت", 150, 120, [0, 2], 18, "sh", "ig_turnip", 3], cele: ["كرفس", 300, 180, [0], 35, "sh", "ig_celery", 2], cori: ["كزبرة", 80, 130, [0, 2], 17, "sh", "ig_coriand", 3], dill: ["شبت", 200, 130, [0], 18, "su", "ig_dill", 2], basi: ["ريحان", 150, 180, [1], 22, "su", "ig_basil", 4],
+  onio: ["بصل", 150, 140, [0], 40, "su", "kt_onion", 1], cabb: ["ملفوف", 60, 160, [0, 2], 26, "sh", "ig_cabbage", 4], caul: ["قرنبيط", 40, 200, [0, 2], 25, "sh", "ig_caulif", 4], broc: ["بروكلي", 50, 200, [0, 2], 24, "sh", "ig_brocc", 4], beet: ["شمندر", 60, 140, [0, 2], 20, "sh", "ig_beet", 3], turn: ["لفت", 150, 120, [0, 2], 18, "sh", "ig_turnip", 3], cele: ["كرفس", 300, 180, [0], 35, "sh", "ig_celery", 2], cori: ["كزبرة", 80, 130, [0, 2], 17, "sh", "ig_coriand", 3], dill: ["شبت", 200, 130, [0], 18, "su", "ig_dill", 2], basi: ["ريحان", 150, 180, [1], 22, "su", "ig_basil", 4],
   bean: ["فاصولياء خضراء", 30, 190, [1], 20, "su", "ig_gbeans", 3], corn: ["ذرة", 40, 190, [1], 30, "su", "ig_corn", 2], melo: ["شمام", 12, 260, [1], 30, "su", "ig_melon", 4], thym: ["زعتر", 300, 200, [0], 30, "po", "#thyme", 3], rose: ["إكليل الجبل", 30, 260, [0], 40, "po", "ig_rosem", 1]
 };
 // ما لا يُزرع من بذرة: فصوص ودرنات، وشتلات ملفوفة الجذور بالخيش
@@ -48751,9 +48767,11 @@ var RZ_BL = {
   garl: ["فصوص ثوم للزراعة", 12, 320, [2], 90, "sh", "kt_garlic", "فصًّا"], pota: ["درنات بطاطا للزراعة", 8, 380, [0], 35, "su", "kt_potato", "درنات"], spot: ["عُقل بطاطا حلوة", 6, 420, [1], 38, "su", "ig_sweetp", "عُقل"],
   straw: ["شتلات فراولة", 4, 640, [0], 30, "su", "ig_strawb", "شتلات"], rasp: ["شتلة توت العليق", 1, 780, [0], 45, "su", "ig_raspb", "شتلة"], blkb: ["شتلة توت أسود", 1, 780, [0], 45, "su", "ig_blackb", "شتلة"], grap: ["شتلة عنب", 1, 950, [0], 60, "su", "ig_grapes", "شتلة"], blub: ["شتلة توت أزرق", 1, 880, [0], 45, "po", "ig_blueb", "شتلة"]
 };
-function rzSeas(a) { return a.map(function (s) { return RZ_SEA[s]; }).join(" و"); }
-Object.keys(RZ_SD).forEach(function (k) { var q = RZ_SD[k]; rzItem("rz_s_" + k, "rzseed", "كيس بذور " + q[0], "#e8d8b0", q[2], "كيس ورقي فيه " + q[1] + " بذرة. تُزرع في " + rzSeas(q[3]) + "، وتنضج في نحو " + q[4] + " يومًا، ومكانها " + RZ_PLC[q[5]] + ". يحفظ البذور ما دام جافًا مغلقًا."); HM_AMT["rz_s_" + k] = [q[1], q[1], "بذرة"]; });
-Object.keys(RZ_BL).forEach(function (k) { var q = RZ_BL[k]; rzItem("rz_b_" + k, "rzbulb", q[0], "#a87c48", q[2], (k == "garl" || k == "pota" || k == "spot" ? "في كيس شبكيّ مربوط. " : "جذورها عارية ملفوفة بخيش رطب، فلا تُترك لتجفّ. ") + "تُزرع في " + rzSeas(q[3]) + "، ومكانها " + RZ_PLC[q[5]] + "." + (k == "grap" ? " تحتاج إلى دعامة تتسلّقها." : k == "blkb" ? " وتحتمل الظل الخفيف. شوكها حادّ، فتُلبس لها قفازات البستنة." : k == "blub" ? " لا تعيش إلا في تربة حمضية." : "")); HM_AMT["rz_b_" + k] = [q[1], q[1], q[7]]; });
+function rzSeas(a, d) { return a.map(function (s) { return s == 1 ? (a.indexOf(0) < 0 ? "أواخر الربيع و" : "") + (rzLong(d) ? "أول الصيف" : "الصيف") : RZ_SEA[s]; }).join(" و"); } // v154: الدافئ يُبذر من آخر الربيع، وطويل النمو لا يلحق إلا أول الصيف
+function rzLong(d) { return d > 25 && d != 35; } // القرع وحده (35 يومًا) يكمل نضجه في برد الخريف
+function rzSowT(a, d) { var x = dayN % 30; return a.indexOf(season) >= 0 ? !(season == 1 && rzLong(d) && x > 2) : season == 0 && x > 19 && a.indexOf(1) >= 0; } // أوانه اليوم
+Object.keys(RZ_SD).forEach(function (k) { var q = RZ_SD[k]; rzItem("rz_s_" + k, "rzseed", "كيس بذور " + q[0], "#e8d8b0", q[2], "كيس ورقي فيه " + q[1] + " بذرة. تُزرع في " + rzSeas(q[3], q[4]) + "، وتنضج في نحو " + q[4] + " يومًا، ومكانها " + RZ_PLC[q[5]] + ". يحفظ البذور ما دام جافًا مغلقًا."); HM_AMT["rz_s_" + k] = [q[1], q[1], "بذرة"]; });
+Object.keys(RZ_BL).forEach(function (k) { var q = RZ_BL[k]; rzItem("rz_b_" + k, "rzbulb", q[0], "#a87c48", q[2], (k == "garl" || k == "pota" || k == "spot" ? "في كيس شبكيّ مربوط. " : "جذورها عارية ملفوفة بخيش رطب، فلا تُترك لتجفّ. ") + "تُزرع في " + rzSeas(q[3], q[4]) + "، ومكانها " + RZ_PLC[q[5]] + "." + (k == "grap" ? " تحتاج إلى دعامة تتسلّقها." : k == "blkb" ? " وتحتمل الظل الخفيف. شوكها حادّ، فتُلبس لها قفازات البستنة." : k == "blub" ? " لا تعيش إلا في تربة حمضية." : "")); HM_AMT["rz_b_" + k] = [q[1], q[1], q[7]]; });
 //   RZ_TL: [الاسم، السعر، الوصف، الحجم، معدن؟، الوزن بالغرام]
 var RZ_TL = {
   hoe: ["محراث يدوي", 2400, "نصل فولاذ على عصا دردار طويلة. يقلب العشب ترابًا، ويتعب صاحبه.", 9, 1, 1600], rake: ["مشط تربة", 2200, "أربع عشرة سنًّا من الفولاذ. يسوّي التربة ويجمع منها الحصى والجذور.", 9, 1, 1400], axe: ["فأس زراعية", 3200, "رأس ثقيل: جهة لقطع الجذور وجهة لنبش التربة الصلبة.", 9, 1, 2300], stak: ["حزمة دعامات", 600, "ست عصيّ خيزران وخيط قنّب، للطماطم والبازلاء والعنب.", 6, 0, 500],
@@ -48894,7 +48912,7 @@ function rzPotState(s) { var w = s.pw == null ? 0.7 : s.pw; return s.dead ? "ي�
 var _fuItNameRZ = fuItName;
 fuItName = function (id) {
   var d = PKDEF[id], s = FUST[id] || {}, k = d && flKeyOfItem(d.item), n = null, u = RZ.np[id] != null ? " (غير مدفوع)" : "";
-  if (k && RZ_SP[k]) n = (RZ_SP[k].c[s.fv || 0] || RZ_SP[k].c[0]).a + " (" + FLFN[flFresh(id)] + ")";
+  if (k && RZ_SP[k]) { n = (RZ_SP[k].c[s.fv || 0] || RZ_SP[k].c[0]).a; n += " (" + flFn(n, flFresh(id)) + ")"; }
   else if (!d || !rzIsK(id)) return _fuItNameRZ(id);
   else { n = PK[d.item].name; if (fuIK(id) == "rzbq") n = (s.nm || "باقة مغلّفة") + " (" + FLFN[rzAgF(s.bag || 0, 6)] + ")"; else if (fuIK(id) == "rzpot") n += " (" + rzPotState(s) + ")"; else if (fuIK(id) == "rzvase" && (s.fl || []).length) n += " وفيها " + rzStems(s.fl.length) + (s.fill > 5 ? "" : " بلا ماء"); else if (fuIK(id) == "rzjar" && s.amt != null && s.amt < 79) n += " (" + Math.round(s.amt) + " غ)"; else n = rzName2(d.item, s, n); }
   return n + u;
@@ -48971,7 +48989,7 @@ function rzRsOld() { // حفظ قديم: الأعداد المجردة تصير 
   var R = Object.assign({}, RZ.rs || {}); rzRsBk(function (k, s, o, i) { var S = RZ.s[o.id], n; if (S && S.length == o.sl.length && !(S.nw)) return; if (!S || S.length != o.sl.length) { S = RZ.s[o.id] = o.sl.map(function () { return null; }); S.nw = 1; RZ.a[o.id] = o.sl.map(function () { return 300; }); } n = R[k]; if (n != null) { n = Math.min(rzCnt(s) ? s.n : 1, n); R[k] -= n; S[i] = rzCnt(s) ? n : n ? 0.75 : 0; } else S[i] = s.t == "p" ? 0.75 : Math.max(1, Math.round(s.n * 0.8)); }); Object.keys(RZ.s).forEach(function (id) { if (RZ.s[id]) delete RZ.s[id].nw; }); delete RZ.rs;
 }
 function rzRsEach(f) { var seen = {}; Object.keys(RZ_O).forEach(function (id) { if (RZ_O[id].bk) return; RZ_O[id].sl.forEach(function (s, i) { if (s.t == "b" || s.t == "q") return; var k = rzKeyS(s); if (!seen[k]) { seen[k] = 1; f(k, s, RZ_O[id], i); } }); }); }
-function rzInSea(s, q) { if (s.t != "s" && s.t != "g") return true; var a = (s.t == "s" ? RZ_SD[s.k] : RZ_BL[s.k])[3]; return a.indexOf(q) >= 0; }
+function rzInSea(s, q) { if (s.t != "s" && s.t != "g") return true; var a = (s.t == "s" ? RZ_SD[s.k] : RZ_BL[s.k])[3]; return a.indexOf(q) >= 0 || q == 0 && season == 0 && dayN % 30 > 19 && a.indexOf(1) >= 0; }
 function rzFix() { if (RZ.fd == null) RZ.fd = 30; if (RZ.cd == null) RZ.cd = 24; if (RZ.ac == null) rzAcDay(); Object.keys(RZ.s).forEach(function (id) { if (!RZ_O[id]) { delete RZ.s[id]; delete RZ.a[id]; } }); rzRsOld(); Object.keys(RZ_O).forEach(function (id) { var o = RZ_O[id], S = RZ.s[id]; if (!o.sl.length) return; if (!S || S.length != o.sl.length) { RZ.s[id] = o.sl.map(function (s) { return s.t == "b" ? 10 : s.t == "p" ? 0.7 : rzCnt(s) ? s.n : 1; }); RZ.a[id] = o.sl.map(function () { return 600; }); } if (!RZ.a[id] || RZ.a[id].length != o.sl.length) RZ.a[id] = o.sl.map(function () { return 600; }); }); }
 function rzSlF(o, i) { var s = o.sl[i], a = (RZ.a[o.id] || [])[i] || 0; return s.t == "b" ? rzAgF(a, RZ_LIFE[s.k] || 7) : s.t == "q" ? rzAgF(a, 6) : 0; }
 function rzPrc(c) { return (c / 100).toFixed(2); }
@@ -49119,6 +49137,10 @@ function rzWalk() {
 // ------------------------- 8) الوقت: عمر الأزهار، والماء، والتوريد -------------------------
 function rzStock() {} function rzBqMk() {} // يعيد كتابتهما قسم 18
 function rzKillAny(id) { sjLeave(id); rzKill(id); }
+function rzDead(id) { return !PKDEF[id] || !!FUGONE[id] || /#d[0-9]+$/.test(id) && !FUDYN[id]; } // استُهلك أو حُذف، وإن بقي تعريفه
+function rzCtIn(id) { var C = FUC["i:" + id], L = []; if (C) C.s.forEach(function (s) { s.slots.forEach(function (z) { if (z && PKDEF[z]) L.push(z); }); }); return L; } // ما في الوعاء مباشرة
+function rzTopOf(id) { var w = hmWhere(id), n = 0; while (w && w.indexOf("i:") == 0 && n++ < 9) { id = w.slice(2); w = hmWhere(id); } return id; } // أعلى وعاء يضم الغرض
+function rzRoot(id) { return hmWhere(rzTopOf(id)); } // اليد أو الأرض أو الأثاث الذي هو فيه فعلًا
 var RZ_POTD = { cact: 40, succ: 26, fern: 5, basil: 4, begon: 6, lavp: 9 };
 function rzPotDry(k, w, dm) { return Math.max(0, w - dm / ((RZ_POTD[k] || 7) * 1440) * PL5_SEA[season]); }
 function rzStep(dm) {
@@ -49134,12 +49156,13 @@ function rzStep(dm) {
 }
 function rzSync() { if (!RZ_SYNC) return; RZ_SYNC = 0; rzFlit(); if (!RZ.on) rzSeed(); rzFix(); rzDkInit(); rgInit(); ptWin(); Object.keys(RZ_O).forEach(rzBump); } // يعمل حتى والوقت مجمّد بعد التحميل
 var RZ_T0 = -1;
-hxTick = (function (prev) { return function () { var now = absMin(), dm = RZ_T0 < 0 || now < RZ_T0 ? 0 : Math.min(14400, now - RZ_T0); RZ_T0 = now; prev.apply(this, arguments); rzStep(dm); }; })(hxTick);
+var RZ_LAG = 0, RZ_JMP = 0; // ما بقي من القفزة بعد اليوم المحسوب، وهل هي قفزة تقويم تزيد على ثلاثة أيام
+hxTick = (function (prev) { return function () { var now = absMin(), all = RZ_T0 < 0 || now < RZ_T0 ? 0 : now - RZ_T0, dm = Math.min(14400, all); RZ_T0 = now; prev.apply(this, arguments); rzDays(dm, all); }; })(hxTick);
 var RZ_UT = 0, RZ_WAS = 0;
 update = (function (prev) { return function (dt) {
   prev.apply(this, arguments); rzSync(); RZ_UT += dt || 0; if (RZ_UT < 0.4) return; RZ_UT = 0; if (!player || !rzB()) return; rzWalk(); rzSteps(); rzDkSync(); var inn = wrIn();
   if (RZ_WAS && !inn) { // الخروج بما لم يُدفع: يُكتب دينًا
-    rzOwnOut(); var L = rzHeld().filter(function (z) { return hmWhere(z) != "rzcnt" && rzSkF().indexOf(z) < 0; }); if (L.length) { var c = rzSum(L), near = rzAtC(rzRos()); L.forEach(function (z) { delete RZ.np[z]; }); RZ.owe += c; rtEv("owe"); sjDirty(); log("خرج ستيفن من «ورد الرصيف» ولم يدفع. صار عليه " + prFmt(RZ.owe) + " في دفتر روزاليند."); if (near) rzSay("سأكتبها في الدفتر. الورد يصبر، والحساب أيضًا.", 200); } } RZ_WAS = inn;
+    rzOwnOut(); var L = rzHeld().filter(function (z) { return rzRoot(z) != "rzcnt" && rzSkF().indexOf(rzTopOf(z)) < 0; }); if (L.length) { var c = rzSum(L), near = rzAtC(rzRos()); L.forEach(function (z) { delete RZ.np[z]; }); RZ.owe += c; rtEv("owe"); sjDirty(); log("خرج ستيفن من «ورد الرصيف» ولم يدفع. صار عليه " + prFmt(RZ.owe) + " في دفتر روزاليند."); if (near) rzSay("سأكتبها في الدفتر. الورد يصبر، والحساب أيضًا.", 200); } } RZ_WAS = inn;
 }; })(update);
 // ------------------------- 9) الأخذ والإعادة -------------------------
 function rzMake(o, i) {
@@ -49151,14 +49174,14 @@ function rzMake(o, i) {
 }
 function rzNm(s) { return s.t == "b" ? RZ_SP[s.k].c[s.v].p : s.t == "q" ? RZ_BQS[s.k].n : s.t == "h" || s.t == "d" ? "حزمة " + RZ_DRY[s.k][2] : s.k == "rib" && s.t == "m" ? "بكرة شريط " + RZ_RBN[s.v || 0] : PK[rzKeyS(s)].name; }
 function rzTake(o, i) {
-  var s = o.sl[i], S = RZ.s[o.id], n = S[i]; if (!n) return rzNm(s) + ": نفد من هنا." + (o.bk || s.t == "h" ? rgWhen(s) : s.t == "q" ? "" : rzRsN(rzRsK(s)) > 0 ? " بقي منه " + rzRsN(rzRsK(s)) + " في " + rzRsWh(rzRsK(s)) + "، وتملأ روزاليند مكانه صباحًا." : " ولا شيء منه في " + rzRsWh(rzRsK(s)) + "." + rgWhen(s)); if (rzArms(rzKeyS(s)) && (PS.hands.R || PS.hands.L)) return "الكيس ثقيل ويُحمل بالذراعين. أفرغ يديك أولًا."; var id = rzMake(o, i), why = rzGive(id); if (why) { rzKill(id); return why; }
+  var s = o.sl[i], S = RZ.s[o.id], n = S[i]; if (!n) return rzNm(s) + ": لم يبقَ هنا شيء." + (o.bk || s.t == "h" ? rgWhen(s) : s.t == "q" ? "" : rzRsN(rzRsK(s)) > 0 ? " وبقي " + rzRsN(rzRsK(s)) + " في " + rzRsWh(rzRsK(s)) + "، وتملأ روزاليند المكان صباحًا." : " ولا شيء في " + rzRsWh(rzRsK(s)) + " أيضًا." + rgWhen(s)); if (rzArms(rzKeyS(s)) && (PS.hands.R || PS.hands.L)) return "الكيس ثقيل ويُحمل بالذراعين. أفرغ يديك أولًا."; var id = rzMake(o, i), why = rzGive(id); if (why) { rzKill(id); return why; }
   S[i] = rzCnt(s) ? n - 1 : 0; if (o.bk) fuSt(id).bk = 1; rzBump(o.id); fuSnd(s.t == "j" || s.t == "v" ? "glass" : "cloth"); plAdvance(0.1); return (s.t == "b" ? "أخذ ستيفن " + fuItName(id).replace(" (غير مدفوع)", "") : "أخذ ستيفن " + rzNm(s)) + " · " + prFmt(rzPrice(s.t, s.k)) + (s.t == "p" ? " · " + rzPotState({ pw: n }) : s.t == "s" ? " · تُزرع في " + rzSeas(RZ_SD[s.k][3]) + (rzInSea(s, season) ? "، وهذا أوانها" : "") : s.t == "g" ? " · تُزرع في " + rzSeas(RZ_BL[s.k][3]) : rzCnt(s) && s.t == "t" ? " · بقي " + (n - 1) : "");
 }
 function rzBack(o, i, id) { // ما لم يُدفع يعود إلى مكان من جنسه
   if (RZ.np[id] == null) return "هذا ملك ستيفن، وليس من بضاعة المحل."; var it = PKDEF[id].item, st = FUST[id] || {}, k = it.slice(3), best = -1, bd = 1e9;
   o.sl.forEach(function (s, j) { var ok = s.t == "b" ? k == s.k && (st.fv || 0) == s.v && RZ.s[o.id][j] < s.n : rzCnt(s) ? it == rzKeyS(s) && (s.k != "rib" || (st.v || 0) == (s.v || 0)) && RZ.s[o.id][j] < s.n : !RZ.s[o.id][j] && (s.t == "q" ? it == "rz_bq" && st.nm == RZ_BQS[s.k].n : it == rzKeyS(s)); if (ok && Math.abs(j - i) < bd) { bd = Math.abs(j - i); best = j; } });
-  if (best < 0) return "ليس هذا مكانه، أو مكانه ممتلئ."; var s = o.sl[best]; if (s.t == "v" && ((st.fl || []).length || st.fill > 5)) return "أفرغ المزهرية قبل إعادتها."; if (s.t == "j" && st.amt < 79) return "أُخذ من المرطبان، فلا يعود إلى الرف."; var bad = rzSpoil(it, st) || (s.t == "m" && (HM_AMT[it] && st.amt < HM_AMT[it][0] || st.cr || st.ink || st.wet > 0.2 || nvIsTrash(id)) ? "لم يعد جديدًا، فلا يعود إلى المخزن." : "") || (s.t == "p" && st.dead ? "ماتت النبتة، فلا تعود إلى الرف." : ""); if (bad) return bad; if (st.bk && !o.bk) rzHelp(); var nm = fuItName(id).replace(" (غير مدفوع)", "");
-  RZ.s[o.id][best] = rzCnt(s) ? RZ.s[o.id][best] + 1 : s.t == "p" ? Math.max(0.01, st.pw || 0.01) : 1; sjUnhand(id); rzKill(id); rzBump(o.id); sjDirty(); fuSnd("cloth"); return "أعاد ستيفن " + nm + " إلى مكانه.";
+  if (best < 0) return "ليس هذا مكانه، أو مكانه ممتلئ."; var s = o.sl[best]; if (s.t == "v" && ((st.fl || []).length || st.fill > 5)) return "أفرغ المزهرية قبل إعادتها."; if (s.t == "j" && st.amt < 79) return "أُخذ من المرطبان، فلا يعود إلى الرف."; if (rzCtIn(id).length) return "في السلة أغراض. أفرغها قبل إعادتها."; var bad = rzSpoil(it, st) || (s.t == "m" && (HM_AMT[it] && st.amt < HM_AMT[it][0] || st.cr || st.ink || st.wet > 0.2 || nvIsTrash(id)) ? "لم يعد جديدًا، فلا يعود إلى المخزن." : "") || (s.t == "p" && st.dead ? "ماتت النبتة، فلا تعود إلى الرف." : ""); if (bad) return bad; if (st.bk && !o.bk) rzHelp(); var nm = fuItName(id).replace(" (غير مدفوع)", "");
+  RZ.s[o.id][best] = rzCnt(s) ? RZ.s[o.id][best] + 1 : s.t == "p" ? Math.max(0.01, st.pw || 0.01) : 1; sjUnhand(id); rzKill(id); rzBump(o.id); sjDirty(); fuSnd("cloth"); return "أعاد ستيفن " + nm + " إلى " + itPl(nm) + ".";
 }
 // ------------------------- 10) الصورة عن قرب: القطعة نفسها كما في العالم -------------------------
 var RZV = null;
@@ -49179,7 +49202,7 @@ function rzPaint(V) {
 }
 function rzRef() {
   var V = RZV; if (!V) return; var o = V.o, sg = (RZ_VER[o.id] || 0) + (o.sg ? o.sg() : "") + "|" + (rzTb(o) ? rzDkSig(o.st) : "") + rzHandsStr(); if (V.sg != sg) { V.sg = sg; rzPaint(V); } var tx = V.msg || o.n + (rzHeld().length ? " · غير المدفوع معك " + prFmt(rzSum(rzHeld())) : ""); if (V.inf.textContent != tx) V.inf.textContent = tx;
-  var k = rzHandsStr() + V.sel + FUICO_K(); if (V.k == k) return; V.k = k; V.bar.innerHTML = ""; ["R", "L"].forEach(function (h) { var it = PS.hands[h], e = document.createElement("div"), c = document.createElement("div"), n = document.createElement("div"); e.className = "sl"; c.className = "c"; n.textContent = h == "R" ? "اليد اليمنى" : "اليد اليسرى"; e.appendChild(c); e.appendChild(n); if (it) [it.id].concat(fuIK(it.id) == "flower" ? [] : it.key == "rz_bskt" ? fuItemCt(it.id).s[0].slots.filter(Boolean) : fuStk(it.id)).forEach(function (id) { c.appendChild(sjHandCv(id, V.sel == id, function () { V.sel = V.sel == id ? null : id; V.msg = V.sel ? (it.id == id ? plItemName(it) : fuItName(id)) + (o.sl.length ? "، المس مكانه لتعيده" : "، المس الموضع الذي تريده على الطاولة") : ""; rzRef(); })); }); V.bar.appendChild(e); });
+  var k = rzHandsStr() + V.sel + FUICO_K(); if (V.k == k) return; V.k = k; V.bar.innerHTML = ""; ["R", "L"].forEach(function (h) { var it = PS.hands[h], e = document.createElement("div"), c = document.createElement("div"), n = document.createElement("div"); e.className = "sl"; c.className = "c"; n.textContent = h == "R" ? "اليد اليمنى" : "اليد اليسرى"; e.appendChild(c); e.appendChild(n); if (it) [it.id].concat(fuIK(it.id) == "flower" ? [] : it.key == "rz_bskt" ? fuItemCt(it.id).s[0].slots.filter(Boolean) : fuStk(it.id)).forEach(function (id) { c.appendChild(sjHandCv(id, V.sel == id, function () { V.sel = V.sel == id ? null : id; V.msg = V.sel ? (it.id == id ? plItemName(it) : fuItName(id)) + (o.sl.length ? itF(fuItName(id)) ? "، المس مكانها لتعيدها" : "، المس مكانه لتعيده" : "، المس الموضع الذي تريده على الطاولة") : ""; rzRef(); })); }); V.bar.appendChild(e); });
 }
 function FUICO_K() { return ["R", "L"].map(function (h) { return PS.hands[h] ? fuSig(PS.hands[h].id) : ""; }).join("/"); }
 function rzTap(lx, ly) { // الإصابة على بكسلات الغرض المرسوم نفسه، والأمامي قبل ما خلفه
@@ -49200,7 +49223,7 @@ function rzWrap(h, mine) { // اللف: 60 سم ورق و50 سم شريط من �
   PS.hands[h] = null; L.forEach(function (z) { delete fuSt(z).stk; if (FUDYN[z]) rzKill(z); else frRemove(z); }); var b = rzNew("rz_bq"), s2 = fuSt(b); s2.bq = f; s2.nm = "باقة من صنع ستيفن"; s2.bag = [0, 5700, 8800, 13200][ag]; if (c || np) RZ.np[b] = c; PS.hands[h] = { key: "rz_bq", id: b }; plAdvance(4); rzScr(1, 14); fuSnd("paper"); sjDirty(); if (!mine) rzSay(["الأطول في الوسط… نعم، هكذا.", "يدك أهدأ مما تظن.", "اختيار شريط جيد."][wtRnd(3)]); return "لفّ ستيفن " + rzStems(L.length) + " بالورق وربطها بشريط. " + (mine ? "" : "الورق والشريط " + prFmt(100) + (np ? "، والمجموع " + prFmt(c) : "") + "، و") + "بقي من اللفة " + fuSt(pp).amt + " م.";
 }
 fuTouch = (function (prev) { return function (o) { if (!o || o.kind != "rz") return prev.apply(this, arguments); if (o.st == "pl") { rzBigTouch(o); return; } if (!RZ.on) return; rzOpen(o); }; })(fuTouch);
-function rzBigTouch(o) { var P = PL5[o.id], w = pl5W(o.id), ws = pl5Water(), sp = prSprayHand(); function st(v) { return v < 0.17 ? "تربته جافة متشققة" : v < 0.34 ? "تربته جافة" : v < 1.15 ? "تربته رطبة" : "تربته مشبعة بالماء"; } if (ws || sp && hmAmt(sp.id) >= 10) { var v = ws ? Math.min(ws.ml, 250) : 15; if (ws) ws.use(v); else hmUse(sp.id, 15); pl5Set(o.id, w + v / P.ml); fuSnd(ws ? "pour" : "spray"); plAdvance(0.5); plActT = 0; log("سقى ستيفن " + P.nm + " " + Math.round(v) + " مل. " + (pl5W(o.id) > 1.15 ? "زاد الماء عن حاجته." : "شربت التربة الماء.")); return; } log(P.nm + ": " + st(w) + "." + (w < 0.34 ? " يحتاج إلى الماء." : "") + (o.pl == "cactus" ? " أقدم ما في المحل، ولا تبيعه روزاليند." : "")); }
+function rzBigTouch(o) { var P = PL5[o.id], w = pl5W(o.id), ws = pl5Water(), sp = prSprayHand(); function st(v) { return v < 0.17 ? "التربة جافة متشققة" : v < 0.34 ? "التربة جافة" : v < 1.15 ? "التربة رطبة" : "التربة مشبعة بالماء"; } if (ws || sp && hmAmt(sp.id) >= 10) { var v = ws ? Math.min(ws.ml, 250) : 15; if (ws) ws.use(v); else hmUse(sp.id, 15); pl5Set(o.id, w + v / P.ml); fuSnd(ws ? "pour" : "spray"); plAdvance(0.5); plActT = 0; log("سقى ستيفن " + P.nm + " " + Math.round(v) + " مل. " + (pl5W(o.id) > 1.15 ? "زاد الماء عن حاجته." : "شربت التربة الماء.")); return; } log(P.nm + ": " + st(w) + "." + (w < 0.34 ? " حان وقت السقي." : "") + (o.pl == "cactus" ? " أقدم ما في المحل، ولا تبيعه روزاليند." : "")); }
 // ------------------------- 11) أفعال اليدين -------------------------
 function rzHandK(k) { return ["R", "L"].filter(function (h) { return PS.hands[h] && fuIK(PS.hands[h].id) == k; })[0] || null; }
 function rzVaseIn(hv, hf) { var v = PS.hands[hv].id; if (RZ.own[v] != null) { log("هذه مزهرية روزاليند، وأزهارها فيها."); return; } var s = fuSt(v), id = PS.hands[hf].id, L = [id].concat(fuStk(id)); s.fl = s.fl || []; if (s.fl.length + L.length > 12) { log("لا تتسع المزهرية لأكثر من 12 ساقًا."); return; } if ((RZ.np[v] != null) != (RZ.np[id] != null)) { log("ادفع ثمن الاثنين أولًا."); return; } PS.hands[hf] = null; L.forEach(function (z) { var q = FUST[z] || {}, k = flKeyOfItem(PKDEF[z].item); s.fl.push([k, [0, 1, 1.05, 1.6][flFresh(z)] * 0.68 * (RZ_LIFE[k] || 6) * 1440 * (flFresh(z) == 0 ? 0 : 1), q.fv || 0]); if (RZ.np[z] != null) RZ.np[v] += RZ.np[z]; delete fuSt(z).stk; if (FUDYN[z]) rzKill(z); else frRemove(z); }); fuSnd("cloth"); plAdvance(1); sjDirty(); log("رتّب ستيفن " + rzStems(L.length) + " في المزهرية" + (s.fill > 5 ? "." : ". تحتاج إلى ماء.")); }
@@ -49220,8 +49243,8 @@ wlSip = (function (prev) { return function (C) { var s = C && FUST[C.id], k = s 
 // ------------------------- 12) الكلام مع روزاليند: الدفع والسؤال -------------------------
 function rzTalk(q) {
   var e = rzRos(), L = rzHeld(), c = rzSum(L) + RZ.owe; nvTalkClose();
-  if (q == "pay") { nvSpeak(player, "أريد أن أحاسب من فضلك."); if (!rzOpenT()) { rzSay("المحل مغلق يا بنيّ. تعال في التاسعة."); return; } if (!c) { rzSay("على ماذا؟ يداك فارغتان من الورد."); return; } setTimeout(function () { if (wtCash() < c) { rzSay("المجموع " + prFmt(c) + ". " + (wtCash() ? "معك " + prFmt(wtCash()) + " فقط. أعد شيئًا، أو عد لاحقًا." : "أمسك محفظتك بيدك أولًا."), 0); return; } wtCashPay(c); L.forEach(function (z) { delete RZ.np[z]; }); RZ.owe = 0; rgIn(c, "stv"); RZ.bgp = dayN; Object.keys(RZ.tk).forEach(function (z) { delete RZ.tk[z]; delete RZ.own[z]; }); rzBump("rz_cut"); plAdvance(1); fuSnd("glass"); rzBump("rz_cnt"); sjDirty(); log("دفع ستيفن " + prFmt(c) + " في «ورد الرصيف»."); rzSay(["شكرًا. غيّر الماء كل يومين، ولا تقل لها إنك مشغول.", "وصل. أبعدها عن الشمس وعن الفاكهة.", "بالهناء. إن ذبلت فلا تعتذر لها، قصّ الساق فقط."][wtRnd(3)], 300); }, 900); return; }
-  if (q == "sum") { nvSpeak(player, "كم الحساب؟"); rzSay(c ? prFmt(c) + (RZ.owe ? "، منها " + prFmt(RZ.owe) + " من المرة الماضية." : ".") : "لا شيء. النظر مجاني هنا."); return; }
+  if (q == "pay") { nvSpeak(player, "أريد أن أحاسب من فضلك."); if (!rzOpenT() && (rzHeld().length || !RZ.owe)) { rzSay(RZ.bust ? "المحل مغلق حتى يزهر المشتل يا بنيّ." : "المحل مغلق يا بنيّ. تعال في التاسعة."); return; } var debt = !rzHeld().length; if (!c) { rzSay("على ماذا؟ يداك فارغتان من الورد."); return; } setTimeout(function () { L = rzHeld(); c = rzSum(L) + RZ.owe; if (!c) return; if (wtCash() < c) { rzSay("المجموع " + prFmt(c) + ". " + (wtCash() ? "معك " + prFmt(wtCash()) + " فقط. أعد شيئًا، أو عد لاحقًا." : "أمسك محفظتك بيدك أولًا."), 0); return; } wtCashPay(c); L.forEach(function (z) { delete RZ.np[z]; }); RZ.owe = 0; rgIn(c, "stv"); RZ.bgp = dayN; Object.keys(RZ.tk).forEach(function (z) { delete RZ.tk[z]; delete RZ.own[z]; }); rzBump("rz_cut"); plAdvance(1); fuSnd("glass"); rzBump("rz_cnt"); sjDirty(); log("دفع ستيفن " + prFmt(c) + " في «ورد الرصيف»."); rzSay((debt ? ["وصل. شطبتُ اسمك من الدفتر.", "شكرًا يا بنيّ. الدفتر نظيف الآن.", "وصل. لم أكن قلقة، لكن الدفتر كان ينتظر."] : ["شكرًا. غيّر الماء كل يومين، ولا تقل لها إنك مشغول.", "وصل. أبعدها عن الشمس وعن الفاكهة.", "بالهناء. إن ذبلت فلا تعتذر لها، قصّ الساق فقط."])[wtRnd(3)], 300); }, 900); return; }
+  if (q == "sum") { nvSpeak(player, "كم الحساب؟"); rzSay(c ? prFmt(c) + (RZ.owe >= c ? " من المرة الماضية." : RZ.owe ? "، منها " + prFmt(RZ.owe) + " من المرة الماضية." : ".") : "لا شيء. النظر مجاني هنا."); return; }
   if (q == "adv") { nvSpeak(player, "بماذا تنصحينني اليوم؟"); var best = null; [RZ_A, RZ_B, RZ_C, RZ_S, RZ_FR].forEach(function (o) { o.sl.forEach(function (s, i) { var n = RZ.s[o.id][i], a = RZ.a[o.id][i]; if (n > 3 && (!best || a / RZ_LIFE[s.k] < best[1])) best = [s, a / RZ_LIFE[s.k]]; }); }); rzSay(best ? "خذ " + rzNm(best[0]) + ". أطزج ما في الدلاء، والساق بـ" + prFmt(rzPrice("b", best[0].k)) + "." : "انتظر أن يزهر المشتل. لا أبيع زهرة متعبة."); return; }
   if (rzTalk2(q)) return;
   if (q == "hosp") { nvSpeak(player, "أريد باقة لمريض في المستشفى."); rzSay("باقة «سلامتك» على المنصة الجنوبية. عطر الزنبق فيها خفيف، فلا تضعها قرب السرير."); return; }
@@ -49265,12 +49288,12 @@ function rzDkInit() {
 }
 function rzDkHome(id) { var it = PKDEF[id].item, v = (FUST[id] || {}).v, Q = RZ_DK0.filter(function (z) { return z[1] == it && (z[5] == null || z[5] == v); }), q = Q.filter(function (z) { return !rzDkS(z[0]).some(function (y) { return y != id && rzOwnSame(z, y); }); })[0] || Q[0]; if (!q) return; sjUnhand(id); sjLeave(id); RZ_STS.forEach(function (c) { var a = rzDkS(c), i = a.indexOf(id); if (i >= 0) a.splice(i, 1); }); rzDkS(q[0]).push(id); RZ.dk[id] = [q[2], q[3]]; }
 function rzDkMorn() { // صباحًا: تعيد ما تُرك في المحل إلى مكانه، وتجدّد الشاي والأزهار والماء، وتأخذ الورق والشريط من المخزن
-  if (!RZ.dk) return; Object.keys(RZ.own).forEach(function (id) { if (!PKDEF[id]) { delete RZ.own[id]; return; } var s = fuSt(id), k = PKDEF[id].item, w = hmWhere(id), p; if (!/^rz(cnt|cut|wt|cs|tp|b[0-3]|fz)$/.test(w || "")) { if (w == "hand" || w == "worn") return; p = w && prItemPos(id); if (p && bAt(p.x, p.y) !== rzB()) return; rzDkHome(id); } if (k == "rz_o_mug") { s.fill = 220; s.liq = "tea"; s.th = absMin(); } if (/^rz_v_/.test(k)) { s.fill = 480; if (RZ_OFL[k] && (!(s.fl || []).length || s.fl.some(function (q) { return rzAgF(q[1], RZ_LIFE[q[0]] || 6) > 1; }))) s.fl = RZ_OFL[k].filter(function (z) { return rgStemOf(z, 0); }).map(function (z) { return [z, 0, 0]; }); } if (k == "rz_t_jug" && wrHouse() > 0) { s.fill = 1500; s.liq = "water"; } if (k == "rz_o_paper" || k == "rz_o_rib") { if (s.amt < (k == "rz_o_rib" ? 4 : 6) && rzRsAdd(k + (k == "rz_o_rib" ? "|" + (s.v || 0) : ""), -1)) s.amt = HM_AMT[k][0]; } if (k == "rz_t_prun") { s.wet = 0; s.di = 0; if (dowOf(dayN) == 1) { s.bl = 0; s.ru = 0; } } }); 
+  if (!RZ.dk) return; Object.keys(RZ.own).forEach(function (id) { if (rzDead(id)) { delete RZ.own[id]; return; } var s = fuSt(id), k = PKDEF[id].item, w = hmWhere(id), p; if (!/^rz(cnt|cut|wt|cs|tp|b[0-3]|fz)$/.test(w || "")) { if (w == "hand" || w == "worn") return; p = w && prItemPos(id); if (p && bAt(p.x, p.y) !== rzB()) return; rzDkHome(id); } if (k == "rz_o_mug") { s.fill = 220; s.liq = "tea"; s.th = absMin(); } if (/^rz_v_/.test(k)) { s.fill = 480; if (RZ_OFL[k] && (!(s.fl || []).length || s.fl.some(function (q) { return rzAgF(q[1], RZ_LIFE[q[0]] || 6) > 1; }))) s.fl = RZ_OFL[k].filter(function (z) { return rgStemOf(z, 0); }).map(function (z) { return [z, 0, 0]; }); } if (k == "rz_t_jug" && wrHouse() > 0) { s.fill = 1500; s.liq = "water"; } if (k == "rz_o_paper" || k == "rz_o_rib") { if (s.amt < (k == "rz_o_rib" ? 4 : 6) && rzRsAdd(k + (k == "rz_o_rib" ? "|" + (s.v || 0) : ""), -1)) s.amt = HM_AMT[k][0]; } if (k == "rz_t_prun") { s.wet = 0; s.di = 0; if (dowOf(dayN) == 1) { s.bl = 0; s.ru = 0; } } }); 
   rzBump("rz_cnt"); rzBump("rz_cut");
 }
 var RZ_HAD = null;
 function rzDkSync() { // ما رُفع عن الطاولة انسحب قابسه، ويعود إليه حين يُعاد
-  if (!RZ.dk) return; RZ_STS.forEach(function (c) { var a = rzDkS(c); for (var i = a.length - 1; i >= 0; i--) if (!a[i] || !PKDEF[a[i]]) a.splice(i, 1); else if (!RZ.dk[a[i]]) RZ.dk[a[i]] = [4 + i * 3 % 26, 4]; }); Object.keys(RZ.dk).forEach(function (id) { if (!RZ_STS.some(function (c) { return rzDkS(c).indexOf(id) >= 0; })) delete RZ.dk[id]; });
+  if (!RZ.dk) return; RZ_STS.forEach(function (c) { var a = rzDkS(c); for (var i = a.length - 1; i >= 0; i--) if (!a[i] || rzDead(a[i])) a.splice(i, 1); else if (!RZ.dk[a[i]]) RZ.dk[a[i]] = [4 + i * 3 % 26, 4]; }); Object.keys(RZ.dk).forEach(function (id) { if (!RZ_STS.some(function (c) { return rzDkS(c).indexOf(id) >= 0; })) delete RZ.dk[id]; });
   var on = rzDkOn("rz_o_radio") ? 1 : 0, D = HX.dev.wr_radio; if (D && RZ_HAD !== on) { if (RZ_HAD != null || !on) { D.plug.in = on; D.plug.tgt = on ? "wr_o_s2" : D.plug.tgt; HX.dirty = 1; } RZ_HAD = on; rzBump("rz_cnt"); }
   Object.keys(RZ.tk).forEach(function (id) { var w = PKDEF[id] && hmWhere(id); if (/^rz(cnt|cut|wt|cs|tp|b[0-3]|fz)$/.test(w || "")) { RZ.owe = Math.max(0, RZ.owe - RZ.tk[id]); delete RZ.tk[id]; rtEv("back"); if (rzAtC(rzRos())) rzSay("عاد إلى مكانه. شطبته من الدفتر.", 200); } });
 }
@@ -49300,7 +49323,7 @@ function rzTemp(s) { var m = absMin() - (s.th || 0); return m < 12 ? "ساخن �
 function rzDkUse(o, id) { // لمس أعلى الغرض يستعمله، وأسفله يحمله
   var k = PKDEF[id].item, s = fuSt(id), h = rzHandK("flower");
   if (k == "rz_o_bell") return rzBell(); if (k == "rz_o_radio") { if (!rzPow()) return "الراديو صامت: " + wrHx(hxWhy, null, ["wr_radio"]) + "."; RZ.rad = RZ.rad ? 0 : 1; fuSnd("click"); HX.dirty = 1; rzBump("rz_cnt"); return RZ.rad ? "عاد الراديو إلى عزفه الخافت." : "أطفأ ستيفن الراديو."; }
-  if (k == "rz_o_book" || k == "rz_o_list" || k == "rz_o_inv") { rzClose(); FU_PAPER = { id: id, h: "W", p: 0, L: null, wall: 5 }; paused = true; buildMenu("paper"); ov.className = "show"; fuSnd("paper"); return ""; }
+  if (k == "rz_o_book" || k == "rz_o_list" || k == "rz_o_inv") { rzClose(); FU_PAPER = { id: id, h: "W", p: 0, L: null, wall: 5 }; paused = true; buildMenu("paper"); ov.className = "show"; fuSnd("paper"); RZ_BKT = o.id; return ""; }
   if (k == "rz_o_pen") return "قلم الدفتر. المس أسفله لتحمله."; if (k == "rz_o_mug") return s.fill > 5 ? "شاي نعناع " + rzTemp(s) + "، بقي منه " + Math.round(s.fill) + " مل. هو لروزاليند." : "الكوب فارغ، وفي قاعه ورقة نعناع.";
   if (k == "rz_t_jug") return "دولكة فيها " + Math.round(s.fill || 0) + " مل ماء. المس أسفلها لتحملها."; if (k == "rz_bq" && RZ.own[id] != null) { var oi = (RZ.od || []).findIndex(function (z) { return z.id == id; }), oq = oi >= 0 && RZ.ody === dayN ? rzOrd()[oi] : null; return oq ? RZ_BQS[oq.q].n + " " + oq.f + "، يأخذها صاحبها الساعة " + oq.t + ". محجوزة وليست للبيع." : "باقة محجوزة."; }
   if (k == "rz_t_prun") return h ? rzRecut([PS.hands[h].id].concat(fuStk(PS.hands[h].id)), id) : "مقص روزاليند. احمل أزهارًا والمسه لتقصّ أطرافها، أو المس أسفله لتحمله."; if (k == "rz_o_paper" || k == "rz_o_rib") return h ? rzWrap(h) : k == "rz_o_paper" ? "لفة ورق بقي منها " + s.amt + " م. احمل ثلاث سيقان أو أكثر والمسها لتلفّها باقة." : "شريط " + RZ_RBN[s.v || 0] + " بقي منه " + s.amt + " م. يربط الباقة بعد لفّها.";
@@ -49324,7 +49347,7 @@ function rzName2(key, s, n) {
   else if (/^rz_b_/.test(key)) { if (s.amt != null && s.amt < A[0]) b.push(s.amt + " من " + A[0]); }
   else if (key == "rz_loose") return "بذور " + (RZ_SD[s.k] ? RZ_SD[s.k][0] : "") + " متناثرة (" + (s.amt || 0) + ")";
   else if (key == "rz_o_paper" || key == "rz_o_rib") return n + (key == "rz_o_rib" ? " " + ["حمراء", "عاجية", "خضراء"][s.v || 0] : "") + " (" + (s.amt == null ? A[0] : s.amt) + " م)";
-  else if (/^rz_t_/.test(key)) { if (A && s.amt != null && s.amt < A[0]) b.push(s.amt <= 0 ? "فارغ" : Math.round(s.amt * 10) / 10 + " " + A[2]); if (rzArms(key) && s.op) b.push("مفتوح"); if (rzArms(key) && s.tr) b.push("مشقوق"); if (s.cl) b.push("متكتّل"); if (k == "jug") b.push(s.fill > 1 ? Math.round(s.fill) + " مل" : "فارغة"); if (s.so) b.push((s.so == "acid" ? "فيه تربة حمضية " : "فيه تربة ") + (s.sw > 0.34 ? "رطبة" : "جافة")); if (s.ru > 0.6) b.push("صدأ كثيف"); else if (s.ru > 0.25) b.push("صدأ خفيف"); if (s.di > 0.3) b.push("عليه وسخ"); if (s.wet > 0.3 && !rzArms(key)) b.push("عليه بلل"); if (k == "prun" && s.bl > 0.7) b.push("كليل"); if (k == "glov" && s.tr > 0.3) b.push("مثقوبة"); }
+  else if (/^rz_t_/.test(key)) { if (A && s.amt != null && s.amt < A[0]) b.push(s.amt <= 0 ? "فارغ" : Math.round(s.amt * 10) / 10 + " " + A[2]); if (rzArms(key) && s.op) b.push("مفتوح"); if (rzArms(key) && s.tr) b.push("مشقوق"); if (s.cl) b.push("متكتّل"); if (k == "jug") b.push(s.fill > 1 ? Math.round(s.fill) + " مل" : "فارغة"); if (s.so) b.push((s.so == "acid" ? "فيه تربة حمضية " : "فيه تربة ") + (s.sw > 0.34 ? "رطبة" : "جافة")); if (s.ru > 0.6) b.push("صدأ كثيف"); else if (s.ru > 0.25) b.push("صدأ خفيف"); if (s.di > 0.3) b.push(itF(n) ? "عليها وسخ" : "عليه وسخ"); if (s.wet > 0.3 && !rzArms(key)) b.push(itF(n) ? "عليها بلل" : "عليه بلل"); if (k == "prun" && s.bl > 0.7) b.push("كليل"); if (k == "glov" && s.tr > 0.3) b.push("مثقوبة"); }
   return n + (b.length ? " (" + b.join("، ") + ")" : "");
 }
 function rzSpoil(it, s) { if (/^rz_s_/.test(it)) return s.op || s.tr || s.wet > 0.25 ? "فُتح الكيس أو ابتلّ، فلا يعود إلى الرف." : ""; if (/^rz_t_/.test(it)) return s.op || s.so || s.di > 0.1 || s.ru > 0.1 || s.fill > 5 || it == "rz_t_spry" && s.amt > 0 || s.bl > 0.05 || s.tr ? "استُعمل، فلا يعود إلى الرف. ثمنه في الحساب." : ""; return ""; }
@@ -49341,7 +49364,7 @@ function rzWear(id, K, s, dm) { // يعيد 1 إن تغيّر شكله
 function rzSpill(id, f, why) { // ما انسكب يبقى على الأرض ويُجمع
   var s = fuSt(id), k = PKDEF[id].item, n = Math.round(hmAmt(id) * f); if (n < 1) { log(why + "."); return; } s.amt = Math.max(0, hmAmt(id) - n); var z = fuDynNew("rz_loose"), q = fuSt(z), b = bAt(player.x, player.y); q.k = k.slice(5); q.amt = n; q.pk = s.pk; q.hm = s.hm; if (RZ.np[id] != null) RZ.np[z] = 0; OBJS.push({ it: PKDROP[z], x: player.x + 2, y: player.y + 4, b: b || null, f: b ? player.floor : 0, drop: 1, sn: b ? 0 : groundSnowAt(player.x + 2, player.y + 4) }); fuSnd("paper"); sjDirty(); log(why + "، وانسكبت على الأرض " + rzSN(n) + ".");
 }
-function rzShard(id, m) { var o = OBJS.filter(function (z) { return z.it && z.it.id == id; })[0], np = RZ.np[id], own = RZ.own[id]; if (!o) return; var nm = PK[PKDEF[id].item].name, z = fuDynNew(frBrkT(id) == "G" ? "kt_shardG" : "kt_shardC"), fl = (FUST[id] || {}).fl || []; if (RZ.own[id] == null) fl.forEach(function (q, i) { var y = RZ_SP[q[0]] ? rzNew("rz_" + q[0]) : flFreeId(q[0]); if (!y) return; var t = fuSt(y); t.pk = absMin(); t.ag = [0, 260, 760, 2200][rzAgF(q[1], RZ_LIFE[q[0]] || 6)]; t.fv = q[2]; OBJS.push({ it: PKDROP[y], x: o.x + (i % 4) * 1.5 - 2, y: o.y + 1 + Math.floor(i / 4), b: o.b, f: o.f, drop: 1, sn: o.sn }); }); OBJS.push({ it: PKDROP[z], x: o.x, y: o.y, b: o.b, f: o.f, drop: 1, sn: o.sn }); rzKillAny(id); if (np != null || own != null) { RZ.owe += np != null ? np : own; delete RZ.own[id]; if (rzHears()) rzSay("لا بأس، المهم أن يدك سليمة. سأكتب ثمنه في الدفتر."); } if (m == null) { fuSnd("crack"); log("أفلت ستيفن " + nm + "، فتناثرت الشظايا على الأرض. احذرها."); } else { ptSay(id, m, { p: { x: o.x, y: o.y, b: o.b, f: o.f } }); } }
+function rzShard(id, m) { var o = OBJS.filter(function (z) { return z.it && z.it.id == id; })[0], np = RZ.np[id], own = RZ.own[id]; if (!o) return; var nm = PK[PKDEF[id].item].name, z = fuDynNew(frBrkT(id) == "G" ? "kt_shardG" : "kt_shardC"), fl = (FUST[id] || {}).fl || []; fl.forEach(function (q, i) { var y = RZ_SP[q[0]] ? rzNew("rz_" + q[0]) : flFreeId(q[0]); if (!y) return; var t = fuSt(y); t.pk = absMin(); t.ag = [0, 260, 760, 2200][rzAgF(q[1], RZ_LIFE[q[0]] || 6)]; t.fv = q[2]; OBJS.push({ it: PKDROP[y], x: o.x + (i % 4) * 1.5 - 2, y: o.y + 1 + Math.floor(i / 4), b: o.b, f: o.f, drop: 1, sn: o.sn }); }); OBJS.push({ it: PKDROP[z], x: o.x, y: o.y, b: o.b, f: o.f, drop: 1, sn: o.sn }); rzKillAny(id); if (np != null || own != null) { RZ.owe += np != null ? np : own; delete RZ.own[id]; if (rzHears()) rzSay("لا بأس، المهم أن يدك سليمة. سأكتب ثمنه في الدفتر."); } if (m == null) { fuSnd("crack"); log("سقط من يد ستيفن " + nm + "، فتناثرت الشظايا على الأرض. احذرها."); } else { ptSay(id, m, { p: { x: o.x, y: o.y, b: o.b, f: o.f } }); } }
 plDrop = (function (prev) { return function (h) {
   var it = PS.hands[h], id = it && it.id, k = id && PKDEF[id] && PKDEF[id].item, s = id && FUST[id] || {}; prev.apply(this, arguments); if (!k || k.indexOf("rz_") != 0 || PS.hands[h] && PS.hands[h].id == id) return;
   if (PT_SZ[k] != null || /^rz_[vj]_|^rz_o_mug/.test(k)) { if (Math.random() < (PT_SZ[k] != null ? ptBrk(k) : 0.3)) rzShard(id); } else if (/^rz_s_/.test(k) && (s.op && !s.fo || s.tr && !s.tp)) rzSpill(id, 0.3, "سقط الكيس وفمه مفتوح"); else if (rzArms(k)) { s = fuSt(id); if (s.op || s.tr) { s.amt = Math.max(0, Math.round((hmAmt(id) - 1.5) * 10) / 10); log("انسكب من الكيس لتر ونصف حين سقط."); } else if (Math.random() < 0.06) { s.tr = 1; log("انشقّت خياطة الكيس حين ارتطم بالأرض."); } sjDirty(); }
@@ -49357,8 +49380,8 @@ function rzShH() { return ["R", "L"].filter(function (h) { var it = PS.hands[h],
 function rzPaid(id) { if (RZ.np[id] == null) return true; log("لم يدفع ستيفن ثمنه بعد، فتركه كما هو."); return false; }
 function rzGlv() { var z = FUC.rzglv.s[0].slots[0]; return z && PKDEF[z] ? z : null; }
 function rzDirtHands(v) { var g = rzGlv(); if (g) { var s = fuSt(g); s.di = Math.min(1, (s.di || 0) + v); s.tr = Math.min(1, (s.tr || 0) + v * 0.06); if (s.tr >= 0.95) log("تمزّقت راحة القفاز ولم يعد يحمي اليد."); } if (!g || fuSt(g).tr >= 0.95) FUS.hDirty = 1; }
-function rzRead(id) { var d = PKDEF[id].item, k = d.slice(5), q = RZ_SD[k] || RZ_BL[k], s = fuSt(id), a = Math.floor(Math.max(0, absMin() - (s.pk || absMin())) / 1440); return q[0] + ": " + rzUnit(id) + ". تُزرع في " + rzSeas(q[3]) + (q[3].indexOf(season) >= 0 ? " (الآن)" : "") + "، ومكانها " + RZ_PLC[q[5]] + "، وتنضج في " + q[4] + " يومًا. عُبّئت " + rzDy(a) + "، والمتوقع أن ينبت منها " + rzViab(id) + "٪."; }
-function rzInsp(id) { var k = PKDEF[id].item.slice(5), s = fuSt(id), q = RZ_TL[k], b = []; if (q[4]) b.push(s.ru > 0.6 ? "الصدأ أكل حافته" : s.ru > 0.25 ? "بدأ الصدأ على حافته" : "معدنه سليم"); if (k == "prun") b.push(s.bl > 0.7 ? "شفرته كليلة" : s.bl > 0.35 ? "شفرته أقل حدة" : "شفرته حادة"); if (k == "glov") b.push(s.tr > 0.95 ? "راحته ممزّقة" : s.tr > 0.3 ? "فيه ثقب عند السبابة" : "قماشه متين"); b.push(s.di > 0.3 ? "عليه طين" : "نظيف"); if (s.wet > 0.3) b.push("مبتلّ، فإن تُرك هكذا " + (q[4] ? "صدئ" : "تعفّن")); return q[0] + ": " + b.join("، ") + "."; }
+function rzRead(id) { var d = PKDEF[id].item, k = d.slice(5), q = RZ_SD[k] || RZ_BL[k], s = fuSt(id), a = Math.floor(Math.max(0, absMin() - (s.pk || absMin())) / 1440); return q[0] + ": " + rzUnit(id) + ". تُزرع في " + rzSeas(q[3], q[4]) + (rzSowT(q[3], q[4]) ? " (الآن)" : "") + "، ومكانها " + rzPlc(d) + "، وتنضج في " + q[4] + " يومًا. عُبّئت " + rzDy(a) + "، والمتوقع أن ينبت منها " + rzViab(id) + "٪."; }
+function rzInsp(id) { var k = PKDEF[id].item.slice(5), s = fuSt(id), q = RZ_TL[k], b = [], F = /^(trow|fork|axe|glov|stak|jug|bask)$/.test(k), P = F ? "ها" : "ه"; if (q[4]) b.push(s.ru > 0.6 ? "أكل الصدأ حافت" + P : s.ru > 0.25 ? "بدأ الصدأ على حافت" + P : "معدن" + P + " سليم"); if (k == "prun") b.push(s.bl > 0.7 ? "شفرته كليلة" : s.bl > 0.35 ? "شفرته أقل حدة" : "شفرته حادة"); if (k == "glov") b.push(s.tr > 0.95 ? "راحتها ممزّقة" : s.tr > 0.3 ? "فيها ثقب عند السبابة" : "قماشها متين"); b.push(s.di > 0.3 ? "علي" + P + " طين" : F ? "نظيفة" : "نظيف"); if (s.wet > 0.3) b.push(F ? "مبتلّة، فإن تُركت هكذا " + (q[4] ? "صدئت" : "تعفّنت") : "مبتلّ، فإن تُرك هكذا " + (q[4] ? "صدئ" : "تعفّن")); return q[0] + ": " + b.join("، ") + "."; }
 function rzActs(a) {
   function A(t, f, d) { a.push([t, f, !!d, null]); } var H = ["R", "L"].filter(function (h) { return PS.hands[h] && PKDEF[PS.hands[h].id]; }), cutr = H.filter(function (h) { var it = PS.hands[h]; return fuIK(it.id) == "scissors" || it.key == "rz_t_prun"; })[0], tape = ktHand(function (id, k) { return k == "atape" && (hmAmt(id) || 0) >= 0.4; }), g = rzGlv();
   H.forEach(function (h) {
@@ -49370,7 +49393,7 @@ function rzActs(a) {
       if (ot && PKDEF[ot.id].item == "rz_loose" && fuSt(ot.id).k == k && s.op) A("أعد البذور المتناثرة إلى الكيس", function () { var l = fuSt(ot.id), m = hmAmt(id); s.amt = Math.min(HM_AMT[key][0], m + l.amt); PS.hands[oh] = null; rzKill(ot.id); plAdvance(0.5); sjDirty(); log("أعاد ستيفن البذور إلى كيسها: " + rzUnit(id) + "."); });
     }
     if (fuIK(id) == "flower" && fuStk(id).length >= 2) { var mp = rzMine(/^rz_o_paper$/, 0.6), mr = rzMine(/^rz_o_rib$/, 0.5); if (mp && mr) A("لفّ الأزهار بورقك وشريطك", function () { log(rzWrap(h, [mp, mr])); }); }
-    if (/^rz_t_/.test(key) && !rzArms(key)) A("افحص " + nm, function () { log(k == "bask" ? "سلة صفصاف متينة، فيها " + (fuItemCt(id).s[0].slots.length || "لا شيء") + "." : rzInsp(id)); });
+    if (/^rz_t_/.test(key) && !rzArms(key)) A("افحص " + nm, function () { log(k == "bask" ? "سلة صفصاف متينة. " + rzInTx(id) : rzInsp(id)); });
     if (key == "rz_t_bask") A("انظر في سلة الحصاد", function () { fuOpenItem(id); });
     if (key == "rz_t_glov" && !g) A("البس قفازات البستنة", function () { if (!rzPaid(id)) return; PS.hands[h] = null; FUC.rzglv.s[0].slots = [id]; plAdvance(0.2); fuSnd("cloth"); sjDirty(); log("لبس ستيفن القفازات."); });
     if (key == "rz_t_jug" && s.fill > 5 && ot) { var C = wlCont(oh); if (C && C.id != id && C.cap - C.cur > 5 && C.k != "rose") A("صبّ من الدولكة في " + C.nm, function () { var why = wlBlock(C); if (why) { log(why); return; } var v = Math.min(s.fill, C.cap - C.cur), q = fuSt(C.id); s.fill -= v; if (C.id.indexOf("cup_water") == 0) { FUS.cup = Math.min(1, FUS.cup + v / 250); fuClearCache("dresser"); } else if (C.amt) { q.amt = C.cur + v; q.liq = "water"; } else { q.fill = C.cur + v; q.liq = "water"; } if (s.fill < 1) { s.fill = 0; delete s.liq; } plAdvance(0.2); fuSnd("pour"); sjDirty(); log("صبّ ستيفن " + Math.round(v) + " مل في " + C.nm + "، وبقي في الدولكة " + Math.round(s.fill) + " مل."); }); }
@@ -49390,7 +49413,7 @@ function rzTalk2(q) {
   var e = rzRos();
   if (q == "where") { nvSpeak(player, "أين تحفظين بقية البضاعة؟"); rzSay(RZ.hu > 65 ? "ما فيه حياة في غرفة التنسيق، وما لا حياة فيه في المخزن. والمخزن رطب اليوم، والبذور لا تحب ذلك." : RZ.ct > 10 ? "القطف في غرفة التنسيق، لكن خزانة التبريد دافئة اليوم. سأخسر الورد إن بقيت هكذا." : "كل ما يشرب في غرفة التنسيق: القطف في البرد، والأصص قرب النافذة. وما لا يشرب في المخزن، جافًّا كخالاتي."); return 1; }
   if (q == "left") { var k = rzAskS(), n = 0; nvSpeak(player, "كم بقي عندك من هذا؟"); rzRsEach(function (z, s, o, i) { if (z == k) n = RZ.s[o.id][i] || 0; }); rzSay(k ? "على الرف " + n + "، وفي " + rzRsWh(k) + " " + rzRsN(k) + ". " + (n + rzRsN(k) < 3 ? "إن نفد فانتظر الجمعة، إن سافرت." : "يكفي الحيّ هذا الموسم.") : "من أي شيء؟"); return 1; }
-  if (q == "sow") { nvSpeak(player, "ماذا أزرع الآن؟"); var L = []; Object.keys(RZ_SD).forEach(function (z) { if (RZ_SD[z][3].indexOf(season) >= 0) L.push(z); }); Object.keys(RZ_BL).forEach(function (z) { if (RZ_BL[z][3].indexOf(season) >= 0) L.push(z); }); var a = L.length ? [0, 1, 2].map(function (i) { return L[(dayN * 5 + i * 7) % L.length]; }).filter(function (z, i, A) { return A.indexOf(z) == i; }) : []; rzSay(a.length ? "نحن في " + RZ_SEA[season] + ": " + a.map(function (z) { var s = RZ_SD[z] || RZ_BL[z]; return s[0] + (s[5] == "sh" ? " في الظل" : s[5] == "su" ? " في الشمس" : " في أصيص"); }).join("، ") + "." : "الأرض نائمة في الشتاء. اقرأ عن الربيع، واشحذ مقصك."); return 1; }
+  if (q == "sow") { nvSpeak(player, "ماذا أزرع الآن؟"); var L = []; Object.keys(RZ_SD).forEach(function (z) { if (rzSowT(RZ_SD[z][3], RZ_SD[z][4])) L.push(z); }); Object.keys(RZ_BL).forEach(function (z) { if (rzSowT(RZ_BL[z][3], RZ_BL[z][4])) L.push(z); }); var a = L.length ? [0, 1, 2].map(function (i) { return L[(dayN * 5 + i * 7) % L.length]; }).filter(function (z, i, A) { return A.indexOf(z) == i; }) : []; rzSay(a.length ? "نحن في " + (season == 0 && dayN % 30 > 19 ? "أواخر الربيع" : season == 1 && dayN % 30 < 3 ? "أول الصيف" : RZ_SEA[season]) + ": " + a.map(function (z) { var s = RZ_SD[z] || RZ_BL[z]; return s[0] + (s[5] == "sh" ? " في الظل" : s[5] == "su" ? " في الشمس" : " في أصيص"); }).join("، ") + "." : "الأرض نائمة في الشتاء. اقرأ عن الربيع، واشحذ مقصك."); return 1; }
   if (q == "bag") { nvSpeak(player, "أحتاج إلى كيس أحمل فيه."); var f = plFreeHand(); if (!rzAtC(e)) { rzSay("الأكياس عند الطاولة. نادني حين أكون هناك."); return 1; } if (!(RZ.bags > 0)) { rzSay("نفدت الأكياس. أشتري غيرها يوم الجمعة."); return 1; } if (!f) { rzSay("بأي يد ستمسكه؟ ضع شيئًا على الطاولة أولًا."); return 1; } var free = RZ.bgd !== dayN && (RZ.bgp === dayN || rzHeld().length > 0); if (!free && wtCash() < 10) { rzSay(RZ.bgd === dayN ? "أعطيتك كيس اليوم. الكيس الثاني بـ" + prFmt(10) + "، وأمسك محفظتك بيدك." : "الكيس هدية مع أي شراء، وبـ" + prFmt(10) + " من دونه. أمسك محفظتك بيدك."); return 1; } setTimeout(function () { f = plFreeHand(); if (!f) return; if (free) RZ.bgd = dayN; else { if (!wtCashPay(10)) return; rgIn(10, "stv"); } RZ.bags--; var b = fuDynNew("ig_bag"); fuSt(b).open = 1; fuItemCt(b); PS.hands[f] = { key: "ig_bag", id: b }; fuSnd("paper"); sjDirty(); log("أخذ ستيفن كيسًا ورقيًا. بقي عند روزاليند " + RZ.bags + "."); }, 900); rzSay("خذ. ورق لا يحبّ المطر ولا التربة المبلولة. إن بقي سليمًا فاستعمله ثانية."); return 1; }
   if (q == "sharp") { nvSpeak(player, "هل تشحذين لي هذه الأداة؟"); var h = rzShH(), id = h && PS.hands[h].id; if (!id || !rzAtC(e)) { rzSay("هاته إلى الطاولة."); return 1; } if (RZ.np[id] != null || !(fuSt(id).bl > 0.1 || fuSt(id).ru > 0.25)) { rzSay("ما زالت حادة ونظيفة. وفّر نقودك."); return 1; } if (wtCash() < 200) { rzSay("الشحذ بـ" + prFmt(200) + ". أمسك محفظتك حين تكون معك."); return 1; } setTimeout(function () { wtCashPay(200); rgIn(200, "stv"); fuSt(id).bl = 0; fuSt(id).ru = 0; plAdvance(5); fuSnd("click"); sjDirty(); log("شحذت روزاليند الأداة بحجر مبلول وأزالت صدأها. دفع ستيفن " + prFmt(200) + "."); }, 900); rzSay("خمس دقائق. الحجر المبلول، ثم قطرة زيت."); return 1; }
   return 0;
@@ -49441,7 +49464,7 @@ rzDkSig = (function (prev) { return function (st) { return prev(st) + (st == "cu
 function rzBxSay(i) { return i == 0 ? "صندوق مسحوق التغذية: بقي " + rzCn(RZ.fd, "ظرف واحد", "ظرفان", "أظرف", "ظرفًا") + "، الظرف بـ" + prFmt(25) + ". المس الأظرف لتأخذ." : i == 1 ? "صندوق البطاقات: بقي " + rzCn(RZ.cd, "بطاقة واحدة", "بطاقتان", "بطاقات", "بطاقة") + "، البطاقة بـ" + prFmt(80) + "." : i == 2 ? "بكرات شريط احتياطية. تأخذ منها روزاليند حين تفرغ بكرة الطاولة." : RZ.scr < 30 ? "سلة البقايا نظيفة. تُرمى فيها السيقان المقصوصة والورق." : "في السلة نحو " + Math.round(RZ.scr) + " غرامًا من السيقان والورق والشوك. تفرغها روزاليند كل صباح."; }
 function rzCn(n, a, b, c, d) { return !n ? "لا شيء" : n == 1 ? a : n == 2 ? b : n % 100 > 2 && n % 100 < 11 ? n + " " + c : n + " " + d; }
 function rzStk0(id, key, f, max) { // ما لم يُدفع ولم يُمسّ يعود إلى رزمته
-  var s = FUST[id] || {}; if (PKDEF[id].item != key) return ""; if (RZ.np[id] == null) return "هذا ملك ستيفن الآن."; if (s.cr || s.dr && s.dr.length || s.ink || s.wet > 0.2 || s.pg) return "لم يعد جديدًا، فثمنه في الحساب."; sjUnhand(id); rzKill(id); RZ[f] = Math.min(max, RZ[f] + 1); sjDirty(); fuSnd("paper"); return "أعاده ستيفن إلى مكانه.";
+  var s = FUST[id] || {}; if (PKDEF[id].item != key) return ""; if (RZ.np[id] == null) return "هذا ملك ستيفن الآن."; if (s.cr || s.dr && s.dr.length || s.ink || s.wet > 0.2 || s.pg) return "لم يعد جديدًا، فثمنه في الحساب."; sjUnhand(id); rzKill(id); RZ[f] = Math.min(max, RZ[f] + 1); sjDirty(); fuSnd("paper"); return itF(PK[key].name) ? "أعادها ستيفن إلى مكانها." : "أعاده ستيفن إلى مكانه.";
 }
 function rzBxTap(V, q, lx, ly, held) {
   var k = q ? String(q[0]) : "", B = RZ_BO >= 0 ? RZ_BXO[RZ_BO] : null, id = V.sel || (held[0] && held[0].id), n, r;
@@ -49539,7 +49562,7 @@ var RZ_BST = rzAdd("rz_bst", "bs", "سلال التسوق", 161.9, 70.4, 7.6, 4.
 RZ_BST.sg = function () { return RZ.bsk; }; RZ_BST.base = function (R, wood, w, d, H) { wood(0, -H, w, d, "#8d5c2e"); R(0, -H, w, 0.2, "#c08c50"); wood(0, d - H, w, H, "#5f3b1e"); };
 RZ_BST.art = function (g, K, T) { var id = "rz_bskt#rzim"; fuDynMake(id, "rz_bskt"); var i0 = sjCrop(sjItemIco(id)), im = RZ_IC.bskt; if (!im) { im = RZ_IC.bskt = mk(Math.round(i0.width * RZ_K / SJ_K), Math.round(i0.height * RZ_K / SJ_K)); var h = im.getContext("2d"); h.imageSmoothingQuality = "high"; h.drawImage(i0, 0, 0, im.width, im.height); } delete PKDEF[id]; delete PKDROP[id]; delete FUST[id]; var x = Math.round((3.8 + RZ_PX) * K - im.width / 2), y = Math.round((2.9 + T) * K); fEl(g, x + im.width / 2, y, im.width * 0.46, 4, "rgba(20,10,4,0.4)"); for (var i = 0; i < RZ.bsk; i++) rzPut(g, "bk", im, x, y - im.height + 2 - i * 6); };
 RZ_BST.tap = function (q, lx, ly, V) {
-  var h = rzBskH(), id, f; V.sel = null; if (h) { id = PS.hands[h].id; if (fuUsed(fuItemCt(id))) return "السلة ليست فارغة. أفرغها أولًا."; PS.hands[h] = null; if (RZ.tk[id]) RZ.owe = Math.max(0, RZ.owe - RZ.tk[id]); delete RZ.tk[id]; delete RZ.own[id]; rzKill(id); RZ.bsk++; sjDirty(); fuSnd("click"); return "أعاد ستيفن السلة إلى كومتها."; }
+  var h = rzBskH(), id, f; V.sel = null; if (h) { id = PS.hands[h].id; if (rzCtIn(id).length) return "السلة ليست فارغة. أفرغها أولًا."; PS.hands[h] = null; if (RZ.tk[id]) RZ.owe = Math.max(0, RZ.owe - RZ.tk[id]); delete RZ.tk[id]; delete RZ.own[id]; rzKill(id); RZ.bsk++; sjDirty(); fuSnd("click"); return "أعاد ستيفن السلة إلى كومتها."; }
   if (!RZ.bsk) return "لا سلال هنا الآن."; f = plFreeHand(); if (!f) return "يدا ستيفن ممتلئتان. أفرغ إحداهما."; id = fuDynNew("rz_bskt"); fuSt(id).open = 1; fuItemCt(id); RZ.own[id] = 600; PS.hands[f] = { key: "rz_bskt", id: id }; RZ.bsk--; sjDirty(); plAdvance(0.1); fuSnd("click"); return "أخذ ستيفن سلة. ما تأخذه من الرفوف يدخلها ما دامت في يدك.";
 };
 var RZ_BGS = rzAdd("rz_bgs", "bg", "حامل الأكياس الورقية", 156.6, 74.6, 4, 2.6, 6, 6);
@@ -49592,7 +49615,7 @@ plActions = (function (prev) { return function () {
 }; })(plActions);
 function rzNewMorn() { // ما تفعله روزاليند قبل الفتح في هذه القطع
   rzAcDay(); RZ.scr = 0; RZ.pr = []; RZ.mat = 0; rzDkS("b3").slice().forEach(function (id) { if (!id || !PKDEF[id]) return; if (RZ.own[id] != null) rzDkHome(id); else if (RZ.np[id] == null) { rzDkS("b3").splice(rzDkS("b3").indexOf(id), 1); delete RZ.dk[id]; if (FUDYN[id]) rzKillAny(id); else { FUGONE[id] = 1; } } });
-  Object.keys(RZ.own).forEach(function (id) { if (!PKDEF[id] || PKDEF[id].item != "rz_bskt" || RZ.tk[id]) return; var w = hmWhere(id), p; if (w == "hand") return; p = w == "ground" ? prItemPos(id) : null; if (p && bAt(p.x, p.y) !== rzB() || fuUsed(fuItemCt(id))) return; delete RZ.own[id]; rzKillAny(id); RZ.bsk++; });
+  Object.keys(RZ.own).forEach(function (id) { if (!PKDEF[id] || PKDEF[id].item != "rz_bskt" || RZ.tk[id]) return; var w = hmWhere(id), p; if (w == "hand") return; p = w == "ground" ? prItemPos(id) : null; if (p && bAt(p.x, p.y) !== rzB() || rzCtIn(id).length) return; delete RZ.own[id]; rzKillAny(id); RZ.bsk++; });
 }
 // ======================================================================
 // ---------- v132: مخزن البذور وغرفة التنسيق: كل ما يملأ المحل صباحًا موجود فيهما قطعة قطعة ----------
@@ -49638,7 +49661,7 @@ function rzDwPic(g, j, x, y, w) { // رسم محفور صغير لما في ال
   var A = [["trow", "fork"], ["prun", "glov"], ["spry", "pest"], ["rib"], ["food", "card"]][j - 35], k = "dwp" + j, c = RZ_IB[k]; if (!c) { c = RZ_IB[k] = mk(w, 9); var h = c.getContext("2d"); h.imageSmoothingEnabled = true; A.forEach(function (z, i) { var im = z == "rib" || z == "food" || z == "card" ? rzMIm(z, 0) : z == "spry" ? RZ_IC.spry || (RZ_IC.spry = rzSpryIm()) : rzToolIm(z), s = 9 / im.height, X = A.length == 1 ? w / 2 : i ? w - 12 : 12; h.drawImage(im, X - im.width * s / 2, 0, im.width * s, 9); }); } g.drawImage(c, x, y + 15);
 }
 function rzDwSay(j) {
-  var S = RZ.s.rz_sc, L; if (j < 35) { var k = RZ_SC.sl[j].k, q = RZ_SD[k]; return "درج بذور " + q[0] + ": " + rzCn(S[j], "كيس واحد", "كيسان", "أكياس", "كيسًا") + ". تُزرع في " + rzSeas(q[3]) + (rzInSea(RZ_SC.sl[j], season) ? "، وهذا أوانها" : "") + "."; }
+  var S = RZ.s.rz_sc, L; if (j < 35) { var k = RZ_SC.sl[j].k, q = RZ_SD[k]; return "درج بذور " + q[0] + ": " + rzCn(S[j], "كيس واحد", "كيسان", "أكياس", "كيسًا") + ". تُزرع في " + rzSeas(q[3], q[4]) + (rzSowT(q[3], q[4]) ? "، وهذا أوانها" : "") + "."; }
   L = RZ_SC.sl.map(function (s, n) { return [s, S[n]]; }).filter(function (z) { return z[0].dw == j; }).map(function (z) { return rzNm(z[0]) + " (" + z[1] + ")"; }); return "درج " + RZ_DWN[j - 35] + ": " + L.join("، ") + ".";
 }
 RZ_SC.tap = function (q, lx, ly, V) {
@@ -49778,7 +49801,7 @@ function rzOrdMk(all) {
   }); rzBump("rz_wt");
 }
 function rzOrdTick() {
-  var L = RZ.od, O; if (!L || !RZ.dk || rgAway(dayN, wtTm())) return; O = RZ.ody === dayN ? rzOrd() : null; L.forEach(function (z, i) { if (z.st || O && wtTm() < O[i].m) return; var id = z.id, w; if (!PKDEF[id] || RZ.own[id] == null) { z.st = 3; return; } if (RZ.tk[id]) { z.st = 3; return; } w = hmWhere(id); if (w == "hand") { if (!z.ask && rzHears()) { z.ask = 1; rzSay("هذه الباقة ينتظرها صاحبها عند الباب. أعطني إياها من فضلك."); } return; } rgIn(RZ.own[id], "ord"); delete RZ.own[id]; rzKillAny(id); z.st = 1; rzBump("rz_wt"); rzBump("rz_cut"); rzBump("rz_cnt"); });
+  var L = RZ.od, O; if (!L || !RZ.dk || rgAway(dayN, wtTm())) return; O = RZ.ody === dayN ? rzOrd() : null; L.forEach(function (z, i) { if (z.st || O && wtTm() < O[i].m) return; var id = z.id, w; if (rzDead(id) || RZ.own[id] == null) { z.st = 3; return; } if (RZ.tk[id]) { z.st = 3; return; } w = hmWhere(id); if (w == "hand") { if (!z.ask && rzHears()) { z.ask = 1; rzSay("هذه الباقة ينتظرها صاحبها عند الباب. أعطني إياها من فضلك."); } return; } rgIn(RZ.own[id], "ord"); delete RZ.own[id]; rzKillAny(id); z.st = 1; rzBump("rz_wt"); rzBump("rz_cut"); rzBump("rz_cnt"); });
 }
 function rzOrdTx(i) { var z = RZ.ody === dayN && RZ.od && RZ.od[i]; return !z ? "" : z.st == 1 ? " (سُلّمت)" : z.st == 2 ? " (" + z.w + ")" : z.st == 3 ? " (ضاعت)" : z.mx ? " (جاهزة، بزهر الموسم)" : " (جاهزة)"; }
 function rzList() { var L = rzOrd().map(function (o, i) { return "• " + o.t + ": " + RZ_BQS[o.q].n + " " + o.f + rzOrdTx(i); }), dw = dowOf(dayN), t = []; if (dw == 5) t.push("• حافلة كاليدور 12:30"); if (RZ.bed && RZ.bed.some(function (b) { return b.st == "b"; })) t.push("• في المشتل زهر لم يُقطف"); if (RZ.wq.c > 1440) t.push("• ماء الدلاء يحتاج إلى تغيير"); if (pl5W("rz_wb") < 0.4) t.push("• اسقي رمل الشتلات"); if (RZ.dt > 3000) t.push("• فرّغي مزيل الرطوبة"); t.push("• شاي بيب قبل المدرسة"); PR_TXT.rz_o_list.p = [["الباقات", ""].concat(L, ["", "لا تنسي", ""], t)]; }
@@ -50289,7 +50312,7 @@ rhShelves("rhBook", { n: "مكتبة روزاليند", x: 109.4, y: 70.4, w: 17
 rhShelves("rhPBook", { n: "مكتبة بيب الصغيرة", top: "المكتبة", x: 10.6, y: 159.2, w: 17, d: 4.6, H: 8.2, up: 2.4, n2: 2, P: 14.6, c: "#c9b487", bk: "#cfe0bf", bf: "#e8c04a" });
 // ---- المعيشة: إطارات زهور مضغوطة. في كل إطار زهرة حقيقية تُنزع وتوضع ----
 fuIcoRk = {};
-var RK_PF = { carn: "قرنفلة", daisy: "أقحوانة", lav: "خزامى", tulip: "زنبقة", grose: "وردة", mum: "أقحوان", viol: "بنفسجة", gomph: "أمارانث كروي" };
+var RK_PF = { carn: "قرنفلة", daisy: "أقحوانة", lav: "خزامى", tulip: "زنبقة", grose: "وردة", mum: "أقحوانة نحاسية", viol: "بنفسجة", gomph: "زهرة أمارانث" };
 function rkPfCol(k) { return { carn: "#c8424a", daisy: "#f2ecd8", lav: "#8a6cbc", tulip: "#e08a4a", grose: "#c8647a", mum: "#d9a23a", viol: "#6a58b0", gomph: "#b04a8a" }[k] || "#c8647a"; }
 Object.keys(RK_PF).forEach(function (k) { fuIt("rk_pf_" + k, "rkpf", RK_PF[k] + " مضغوطة", rkPfCol(k), 1, { info: "زهرة ضُغطت أيامًا حتى جفّت وصارت رقيقة كالورق. تُحفظ في إطار أو بين صفحات دفتر، ويفسدها الماء." }); });
 FUVOL.rkpf = 0.1;
@@ -50413,7 +50436,7 @@ RK_P.rhArm = function (o, g, key, r, W, H) {
   fR(g, 2, 128, W - 4, 4, "#8a5a30"); fR(g, 2, 128, W - 4, 1, "#c08a54"); [6, W - 13].forEach(function (x) { for (i = 0; i < 11; i++) { fR(g, x + (i >> 2), 132 + i, 7 - (i >> 1) * 0.6, 1, "#6a4222"); fP(g, x + (i >> 2), 132 + i, "#a87444"); } });
 };
 fuDrawRaw0 = (function (prev) { return function (o) { if (o && o.kind == "rkarm") { fuBlit(fuSprite(o, "a", null, o.w, o.d + o.H), fuBX(o) + o.x, fuBY(o) + o.y - o.H); return; } return prev.apply(this, arguments); }; })(fuDrawRaw0);
-fuTouch = (function (prev) { return function (o) { if (!o || o.kind != "rkarm") return prev.apply(this, arguments); if (player.seat && player.seat.fu === o) { plStandQuiet(); log("قام ستيفن من " + o.n + "."); return; } var st = fuChairSeat(o); if (st.who) { log(st.who.name + " يجلس هنا."); return; } st.y = BID.g2.y + o.y + o.d - 1.4; plSit(st); log("جلس ستيفن في " + o.n + "."); }; })(fuTouch);
+fuTouch = (function (prev) { return function (o) { if (!o || o.kind != "rkarm") return prev.apply(this, arguments); if (player.seat && player.seat.fu === o) { plStandQuiet(); log("قام ستيفن عن " + o.n + "."); return; } var st = fuChairSeat(o); if (st.who) { log(st.who.name.split(" ")[0] + " يجلس هنا."); return; } st.y = BID.g2.y + o.y + o.d - 1.4; plSit(st); }; })(fuTouch);
 // ---- نباتات كبيرة في الغرف: المونستيرا، وطائر الجنة، والسرخس ----
 function rkBigIm(o) {
   var w = pl5W(o.id), ws = Math.round(w * 6) / 6, key = "rkb" + o.pl + ws; if (RZ_IC[key]) return RZ_IC[key]; var dry = ws < 0.17 ? 1 : ws < 0.34 ? 0.4 : 0, W = 150, H = 260, by = 250, cx = 75;
@@ -50782,7 +50805,7 @@ fuPaperBg = (function (prev) { return function (g, id, p) {
   if (p == 0) { fuWrap(g, "إن وجدته فأغلقه.", FUPW / 2 - 4, 96, 110, 12); fR(g, 46, 112, 50, 1, "#a89ab8"); return; } if (!q) return; var im = flIconRaw(q[0], 0, q[1], 0), s = Math.min(118 / im.width, 132 / im.height), w = Math.round(im.width * s), h = Math.round(im.height * s), x = Math.round((FUPW - 6 - w) / 2), y = 22; g.save(); g.imageSmoothingEnabled = false; g.globalAlpha = 0.82; g.drawImage(im, x, y, w, h); g.restore(); for (i = 0; i < 26; i++) fLine(g, x + w * 0.2 + i * 2, y + h + 4 + (i % 3), x + w * 0.2 + i * 2 + 5, y + h + 1, "rgba(90,84,100,0.28)"); fuWrap(g, q[2], FUPW / 2 - 4, 178, 118, 12);
 }; })(fuPaperBg);
 // ---- ملابسهما لا تأتي على ستيفن ----
-fuWear = (function (prev) { return function (id) { var it = String((PKDEF[id] || {}).item); if (/^rk_r_(d|coat|rain|s|w|p|b|und|ap)/.test(it)) return { ok: false, why: "هذه من ملابس روزاليند، مفصّلة على مقاسها." }; if (/^rk_p_(coat|s|w[0-9]|p|t[0-9]|b|und|vest)/.test(it)) return { ok: false, why: "هذه من ملابس بيب. طوله 165 سم وهو نحيل جدًا، فلا تدخل في كتفَي ستيفن." }; return prev.apply(this, arguments); }; })(fuWear);
+fuWear = (function (prev) { return function (id) { var it = String((PKDEF[id] || {}).item); if (/^rk_[rp]_/.test(it) && fuIK(id) == "scarf") return prev.apply(this, arguments); if (/^rk_[rp]_/.test(it) && /^(shoe|sneaker|sandal|socks)$/.test(fuIK(id))) return { ok: false, why: "قدم " + (it.charAt(3) == "r" ? "روزاليند" : "بيب") + " أصغر من قدم ستيفن، فلن تدخل قدمه هنا." }; if (/^rk_r_(d|coat|rain|s|w|p|b|und|ap)/.test(it)) return { ok: false, why: "هذه من ملابس روزاليند، مفصّلة على مقاسها." }; if (/^rk_p_(coat|s|w[0-9]|p|t[0-9]|b|und|vest)/.test(it)) return { ok: false, why: "هذه من ملابس بيب. طوله 165 سم وهو نحيل جدًا، فلا تدخل في كتفَي ستيفن." }; return prev.apply(this, arguments); }; })(fuWear);
 // ---- مقبس الهاتف في كل غرفة نوم ----
 rkCt("ndSock"); rkTw("prSock", 121, 128.6, { n: "مقبس كهرباء (غرفة روزاليند)", sy: 140.12 }); rkTw("ndSock", 21, 132.2, { n: "مقبس كهرباء (غرفة بيب)", sy: 140.12 });
 ["sockOn", "sockOn_ndSock"].forEach(function (k) { if (RK_KEYS.indexOf(k) < 0) RK_KEYS.push(k); RK_DEF[k] = 1; FUS["rk_" + k] = 1; });
@@ -50910,15 +50933,15 @@ var RK_JP = {
   bath: { sp: [1, 9, 15], dir: "N" }, dry: { sp: [1, 3, 3], dir: "N" }, stove: { sp: [1, 12, 2], dir: "N", on: rkCookOn, off: rkCookOff }, dish: { sp: [1, 13, 2], dir: "N" },
   tR: { sp: [1, 9, 3], sit: "ktCh1" }, tP: { sp: [1, 13, 3], sit: "ktCh3" }, arm: { sp: [1, 5, 11], sit: "rhArm", on: rkArmOn, off: rkArmOff }, sofR: { sp: [1, 12, 9], sit: "lvSofaS", on: rkTvOn, off: rkTvOff }, sofP: { sp: [1, 11, 9], sit: "lvSofaS", on: rkTvOn, off: rkTvOff },
   desk: { sp: [1, 4, 15], sit: "ndChair" }, draw: { sp: [1, 4, 15], sit: "ndChair", on: rkSkOn, off: rkSkOff }, wash: { sp: [1, 7, 2], dir: "N" }, air: { sp: [1, 8, 17], dir: "N" },
-  w1: { sp: [1, 9, 2], dir: "N" }, w2: { sp: [1, 6, 8], dir: "N" }, w3: { sp: [1, 2, 12], dir: "N" }, w4: { sp: [1, 15, 8], dir: "N" }, bell: { sp: [0, 14, 8], dir: "S" }, plate: { sp: [0, 12, 5], dir: "E" }, sch: { go: "hs" }, buy: { go: "g1" } };
+  put: { sp: [1, 10, 3], dir: "N", on: function () { if (!FUS.rkBuy) return; FUS.rkBuy = 0; rkStockUp(); } }, w1: { sp: [1, 9, 2], dir: "N" }, w2: { sp: [1, 6, 8], dir: "N" }, w3: { sp: [1, 2, 12], dir: "N" }, w4: { sp: [1, 15, 8], dir: "N" }, bell: { sp: [0, 14, 8], dir: "S" }, plate: { sp: [0, 12, 5], dir: "E" }, sch: { go: "hs" }, buy: { go: "g1" } };
 function rkSchD() { return typeof nvSchool == "function" ? nvSchool(absMin()) : dowOf(dayN) <= 4; }
 function rkPlanR(t) { // null: وقت المحل، ومواعيده في rzSpot
   if (t < 360 || t >= 1350) return "bedR"; if (t < 380) return "bath"; if (t < 402) return "dry"; if (t < 432) return "stove"; if (t < 458) return "tR"; if (t < 466) return "w1"; if (t < 474) return "w2"; if (t < 482) return "w4"; if (t < 500) return "w3"; if (t < 1080) return null;
-  if (t < 1112) return FUS.rkBuy ? "buy" : "dry"; if (t < 1140) return "dry"; if (t < 1188) return "stove"; if (t < 1218) return "tR"; if (t < 1230) return "dish"; if (t < 1236) return dayN % 2 ? "arm" : "wash"; if (t < 1290) return dayN % 3 ? "arm" : "sofR"; if (t < 1300) return dayN % 2 ? "arm" : "air"; return t < 1325 ? "arm" : "bath";
+  if (t < 1112) return FUS.rkBuy ? "buy" : "dry"; if (t < 1140) return FUS.rkBuy ? "put" : "dry"; if (t < 1188) return "stove"; if (t < 1218) return "tR"; if (t < 1230) return "dish"; if (t < 1236) return dayN % 2 ? "arm" : "wash"; if (t < 1290) return dayN % 3 ? "arm" : "sofR"; if (t < 1300) return dayN % 2 ? "arm" : "air"; return t < 1325 ? "arm" : "bath";
 }
 function rkPlanP(t) {
   var sc = rkSchD(); if (t >= 1380 || t < (sc ? 400 : 540)) return "bedP"; if (sc) { if (t < 417) return "bath"; if (t < 441) return "tP"; if (t < 645) return "sch"; } else { if (t < 556) return "bath"; if (t < 582) return "tP"; if (t < 690) return "bell"; }
-  if (t < 700) return "desk"; if (t < 788) return "readP"; if (t < 806) return "tP"; if (t < 814) return "plate"; if (t < 905) return "draw"; if (t < 985) return "bell"; if (t < 1080) return sc ? "desk" : "draw"; if (t < 1140) return "sofP"; if (t < 1188) return "draw"; if (t < 1218) return "tP"; return t < 1300 ? dayN % 3 ? "draw" : "sofP" : t < 1318 ? "bath" : "readP";
+  if (t < 700) return "desk"; if (t < 788) return "readP"; if (t < 806) return "tP"; if (t < 832) return "plate"; if (t < 905) return "draw"; if (t < 985) return "bell"; if (t < 1080) return sc ? "desk" : "draw"; if (t < 1140) return "sofP"; if (t < 1188) return "draw"; if (t < 1218) return "tP"; return t < 1300 ? dayN % 3 ? "draw" : "sofP" : t < 1318 ? "bath" : "readP";
 }
 // ---- الحركة ----
 function rkAt(e, s) { var b = BID.g2; return bAt(e.x, e.y) === b && e.floor == s[0] && Math.hypot(e.x - bhWx(b, s[1]), e.y - bhWy(b, s[2])) < 7; }
@@ -51005,7 +51028,7 @@ function rkStockUp() { var g = []; rkLack().forEach(function (q) { var h = rkPla
 var RKG = [];
 function rkTrash() { var T = rkC("ktTrash"), O = rkC("ktTrashO"); [T, O].forEach(function (C) { if (C) C.s.forEach(function (s) { s.slots.slice().forEach(function (z) { if (z && !/^(kt_binbag|rk_|pr_phone|pr_charger)/.test(PKDEF[z].item)) rkGone([z, C, C.s.indexOf(s)]); }); }); }); }
 // ---- الجدول: دقيقة من اليوم ← ما يحدث للأغراض فيها ----
-var RK_EV = [[365, function () { rkWashUp("r", 1); }], [386, function () { rkFold(); rkDown(); }], [404, rkShelve], [405, function () { rkWashUp("p", 0); }], [440, function () { rkEat(RK_BF); }], [480, rkWater], [795, function () { rkEat(RK_LN); }], [1075, function () { FUS.rkBuy = rkLack().length ? 1 : 0; }], [1108, function () { if (FUS.rkBuy) rkStockUp(); FUS.rkBuy = 0; }], [1120, rkHangUp], [1187, function (late) { if (late) rkCookOn(rkWho("R"), 1); rkServe(); }], [1218, rkClear], [1229, rkWashD], [1230, function () { if (dayN % 2 == 0 || rkC("hamper").s[0].slots.filter(Boolean).length > 6) rkLoad(); }], [1292, rkHang], [1305, function () { rkWashUp("p", 1); }], [1330, function () { rkWashUp("r", 0); if (dayN % 3 == 0) rkTrash(); }]];
+var RK_EV = [[365, function () { rkWashUp("r", 1); }], [386, function () { rkFold(); rkDown(); }], [404, rkShelve], [405, function () { rkWashUp("p", 0); }], [440, function () { rkEat(RK_BF); }], [480, rkWater], [795, function () { rkEat(RK_LN); }], [1075, function () { FUS.rkBuy = rkLack().length ? 1 : 0; }], [1138, function () { if (FUS.rkBuy) rkStockUp(); FUS.rkBuy = 0; }], [1120, rkHangUp], [1187, function (late) { if (late) rkCookOn(rkWho("R"), 1); rkServe(); }], [1218, rkClear], [1229, rkWashD], [1230, function () { if (dayN % 2 == 0 || rkC("hamper").s[0].slots.filter(Boolean).length > 6) rkLoad(); }], [1292, rkHang], [1305, function () { rkWashUp("p", 1); }], [1330, function () { rkWashUp("r", 0); if (dayN % 3 == 0) rkTrash(); }]];
 function rkEvs() { var now = absMin(), a = FUS.rkEv, d, i, t, g = 0; if (a == null || a < 0 || a > now || now - a > 4320) { FUS.rkEv = now; return; } for (d = Math.floor(a / 1440); d <= Math.floor(now / 1440); d++) for (i = 0; i < RK_EV.length; i++) { t = d * 1440 + RK_EV[i][0]; if (t > a && t <= now && g++ < 70) { FUS.rkEv = t; try { RK_EV[i][1](now - t > 6); } catch (e) { console.log("rkEv " + RK_EV[i][0] + " " + e); } } } FUS.rkEv = now; }
 // ---- الدفتر: يخرج من تحت الوسادة إلى المكتب حين يرسم بيب، ويعود إلى مكانه ----
 var RK_SK = "rk_p_sk#r1";
@@ -51033,7 +51056,7 @@ function rkSees(e) { return !!e && !!player && !e.away && !e.asleep && e.floor =
 function rkHears(w) { var e = rkWho(w); return rkSees(e) || !!e && !e.asleep && !e.away && e.floor == player.floor && bAt(e.x, e.y) === BID.g2 && bAt(player.x, player.y) === BID.g2 && Math.hypot(e.x - player.x, e.y - player.y) < 40; }
 function rkSay(w, t, d) { setTimeout(function () { var e = rkWho(w); if (!e || e.away || e.asleep) return; if (!e.path && !e.fuBed && e.pose != "sit") { var x = player.x - e.x, y = player.y - e.y; e.dir = Math.abs(x) > Math.abs(y) ? x > 0 ? "E" : "W" : y > 0 ? "S" : "N"; } nvSpeak(e, t); }, d == null ? 500 : d); }
 function rkMeet(R, P) { // تحية واحدة في اليوم، واستيقاظ من أُضيء نور غرفته وهو نائم
-  if (!rkIn() || player.asleep) return; var t = wtTm(); [[R, "R"], [P, "P"]].forEach(function (q) { var e = q[0], k = "rkHi" + q[1]; if (!e || FUS[k] == dayN || !rkSees(e) || e.chatting) return; FUS[k] = dayN; rkSay(q[1], q[1] == "R" ? t < 720 ? "صباح الخير يا بنيّ. اخلع حذاءك عند المقعد." : t < 1290 ? "أهلًا. النعناع في علبته بالمطبخ، إن أردت شايًا." : "الوقت متأخر. أكل شيء بخير؟" : ["…أهلًا.", "أهلًا. لا تلمس الدفتر الأخضر من فضلك.", "تبحث عن أمي؟"][dayN % 3]); });
+  if (!rkIn() || player.asleep) return; var t = wtTm(); [[R, "R"], [P, "P"]].forEach(function (q) { var e = q[0], k = "rkHi" + q[1]; if (!e || FUS[k] == dayN || !rkSees(e) || e.chatting) return; FUS[k] = dayN; rkSay(q[1], q[1] == "R" ? t >= 290 && t < 720 ? "صباح الخير يا بنيّ. اخلع حذاءك عند المقعد." : t >= 290 && t < 1290 ? "أهلًا. النعناع في علبته بالمطبخ، إن أردت شايًا." : "الوقت متأخر. أكل شيء بخير؟" : ["…أهلًا.", "أهلًا. لا تلمس الدفتر الأخضر من فضلك.", "تبحث عن أمي؟"][dayN % 3]); });
   [[R, "ros", "wr_ros", "R"], [P, "pip", "wr_pip", "P"]].forEach(function (q) { var e = q[0]; if (e && e.asleep && rkRoom() == q[1] && RK_LL[q[1]] === 0 && rkDo(0, function () { return FUS[q[2]]; })) { e.rkWk = absMin() + 4; e.asleep = false; rtEv("w" + q[3]); rkSay(q[3], q[3] == "R" ? "من هناك؟… ستيفن؟ أطفئ النور يا بنيّ." : "النور… من فضلك."); } RK_LL[q[1]] = rkDo(0, function () { return FUS[q[2]] ? 1 : 0; }); });
 }
 var RK_LL = {};
@@ -51051,7 +51074,7 @@ function rkDay(skip) {
   if (FUS.rkBn && !(R && R.rkJ == "stove")) rkCookOff(); if (FUS.rkTvN && !(R && R.rkJ == "sofR") && !(P && P.rkJ == "sofP")) rkTvOff(); if (FUS.rkRdN && !(R && R.rkJ == "arm")) rkArmOff();
   if (R) rkPhone("R", R); if (P) rkPhone("P", P); rkPump(); rkLite([R, P]); rkMeet(R, P);
 }
-rzWalk = (function (prev) { return function () { if (!RK_READY) return prev(); var e = rzRos(); if (e && (e.rkFree && e.rkFree > absMin() || rgWant(wtTm()))) return; if (e && !e.away && rzSpot(wtTm()) && !bAt(e.x, e.y) && !(RZ_LT >= 0 && absMin() - RZ_LT > 20)) { var q0 = rzSpot(wtTm()); RZ_LT = absMin(); if (!rkGo(e, "rz" + q0[0] + "," + q0[1], [0, q0[0], q0[1]])) return; } if (rzSpot(wtTm())) { if (e && e.rkJ) rkEnd(e); return prev(); } RZ_LT = absMin(); }; })(rzWalk);
+rzWalk = (function (prev) { return function () { if (!RK_READY) return prev(); var e = rzRos(); if (e && (e.rkFree && e.rkFree > absMin() || rgWant(wtTm()))) { RZ_LT = absMin(); return; } if (e && !e.away && rzSpot(wtTm()) && !bAt(e.x, e.y) && !(RZ_LT >= 0 && absMin() - RZ_LT > 20)) { var q0 = rzSpot(wtTm()); RZ_LT = absMin(); if (!rkGo(e, "rz" + q0[0] + "," + q0[1], [0, q0[0], q0[1]])) return; } if (rzSpot(wtTm())) { if (e && e.rkJ) rkEnd(e); return prev(); } RZ_LT = absMin(); }; })(rzWalk);
 update = (function (prev) { return function (dt) { prev(dt); if (frozen || !RK_READY || !player) return; RK_RT -= dt; if (RK_RT > 0) return; RK_RT = 0.5; var n = absMin(), sk = RK_RL < 0 || n - RK_RL > 20 || n < RK_RL; RK_RL = n; rkDay(sk); }; })(update);
 fuLoad = (function (prev) { return function (d) { ents.forEach(function (e) { if (e.rkJ && (e.name == RK_NR || e.name == RK_NP)) { if (e.fuBed) fuLeave(e); else if (e.seat) nvStand(e); e.rkJ = null; e.rkA = 0; e.wtGo = ""; } }); RK_RL = -1; RK_LL = {}; prev.apply(this, arguments); if (d && !(d.s && d.s.rkEv != null)) Object.assign(FUS, RK_DAYF, { rkBuy: 0 }); }; })(fuLoad);
 // ------------------------- 16) الكلام معهما في البيت -------------------------
@@ -51061,7 +51084,7 @@ function rkTalk(q) {
   if (q == "psal") { nvSpeak(player, "أهلًا يا بيب."); rkSay("P", { draw: "أهلًا. لحظة، لا أستطيع ترك هذه الورقة في منتصفها.", desk: "أهلًا. عندي واجب أحياء. الشيء الوحيد الذي أفهمه فيه هو النبات.", readP: "أهلًا. أنا في الفصل الأخير… أعني، أهلًا.", bell: "أهلًا. الجرس رنّ أربع مرات منذ الظهر. الرابعة كانت الريح.", tP: "أهلًا. في القدر ما يكفي.", sofP: "أهلًا. المقعد الأيمن للوسائد، ليس للناس." }[j] || "أهلًا."); return; }
   if (q == "pdraw") { nvSpeak(player, "ماذا ترسم هذه الأيام؟"); rkSay("P", ["القرنفل. بتلاته تشبه ورقًا مقصوصًا بمقص رديء، وهذا أصعب ما فيه.", "الخزامى التي في غرفة التجفيف. أرسمها كل يوم وهي تتغيّر.", "الجرس. لا زهرة له، لكن له ظلّ جميل."][dayN % 3]); return; }
   if (q == "pbook") { nvSpeak(player, "ماذا تقرأ؟"); rkSay("P", ["رواية مستعملة. على هامشها خطّ شخص لا أعرفه، ويوافقني الرأي.", "كتابًا عن الفطر. نصفه يقتلك ونصفه لذيذ، والصور متشابهة."][dayN % 2]); return; }
-  if (q == "rsal") { nvSpeak(player, wtTm() < 1020 ? "صباح الخير، بيتكم جميل." : "مساء الخير، بيتكم جميل."); rkSay("R", "يا بنيّ، هو صغير، لكن كل ما فيه حيّ. حتى الذي جفّ."); return; }
+  if (q == "rsal") { nvSpeak(player, (wtTm() >= 240 && wtTm() < 720 ? "صباح الخير" : wtTm() >= 240 && wtTm() < 840 ? "السلام عليكم" : "مساء الخير") + "، بيتكم جميل."); rkSay("R", "يا بنيّ، هو صغير، لكن كل ما فيه حيّ. حتى الذي جفّ."); return; }
   if (q == "rpl") { nvSpeak(player, "كيف تعيش نباتاتك كل هذه السنين؟"); n = RK_PLS.filter(function (z) { return pl5W(z) < 0.35; }).length; rkSay("R", n ? "ألمس التراب قبل أن أسقي. وواحدة منها عطشى الآن، شكرًا لأنك ذكّرتني." : "ألمس التراب قبل أن أسقي. من يسقي بالتقويم يقتل نباته بلطف."); return; }
   if (q == "rdry") { nvSpeak(player, "هل أعلّق شيئًا في غرفة التجفيف؟"); rkSay("R", "علّق ما شئت على خطّاف فارغ: خمس سيقان من نوع واحد، رؤوسها إلى الأسفل. إلا التوليب والزنبق، ففيهما ماء كثير ويتعفّنان."); return; }
   if (q == "rtea") { nvSpeak(player, "هل لي بكوب ماء أو شاي؟"); rkSay("R", "الأكواب فوق الحوض، والنعناع في العلبة الخضراء. اغسل ما تستعمله، وكلّ شيء لك."); FUS.rkAsk = dayN; return; }
@@ -51152,10 +51175,10 @@ rzBqMk = function (s) { // باقة للمنصة من زهر الموسم الم
 };
 rzStock = function () {
   var D = rgD(), S4 = rgSea(), wat = RG_SIM || wrHouse() > 0, full = S4 == 3 ? 2 : D > 68 && D < 90 ? 4 : 7, left = { j: 5, v: 2, p: 2, d: 3, h: 6, q: rgHq() > 4 ? 1 : 2 }, qn = 0, mon = dowOf(D) == 1; RZ.lit = 0;
-  if (!RG_SIM) Object.keys(RZ.np).forEach(function (id) { if (!PKDEF[id]) { delete RZ.np[id]; return; } var w = hmWhere(id); if (w == "hand" || w == "worn") return; var p = prItemPos(id); if (!p || p.b === rzB() || bAt(p.x, p.y) === rzB()) { var it = PKDEF[id].item, s0 = FUST[id] || {}, kk = it + (/^rz_[a-z]+$/.test(it) && RZ_SP[it.slice(3)] ? "|" + (s0.fv || 0) : it == "rz_o_rib" ? "|" + (s0.v || 0) : ""); if (rzRsL(kk).length && !rzSpoil(it, s0) && !s0.op && !(s0.fl && s0.fl.length) && !s0.dead && !s0.cr && !(HM_AMT[it] && s0.amt < HM_AMT[it][0] && it != "rz_t_spry") && !(fuIK(id) == "flower" && flFresh(id) > 1)) rzRsAdd(kk, 1); else if (fuIK(id) == "flower") RZ.cp += 20; rzKillAny(id); } });
+  if (!RG_SIM) Object.keys(RZ.np).forEach(function (id) { if (rzDead(id)) { if (PKDEF[id]) RZ.owe += RZ.np[id]; delete RZ.np[id]; return; } var w = rzRoot(id); if (w == "hand" || w == "worn") return; var p = prItemPos(id); if (!p || p.b === rzB() || bAt(p.x, p.y) === rzB()) { var it = PKDEF[id].item, s0 = FUST[id] || {}, kk = it + (/^rz_[a-z]+$/.test(it) && RZ_SP[it.slice(3)] ? "|" + (s0.fv || 0) : it == "rz_o_rib" ? "|" + (s0.v || 0) : ""); if (rzRsL(kk).length && !rzSpoil(it, s0) && !s0.op && !(s0.fl && s0.fl.length) && !s0.dead && !s0.cr && !(HM_AMT[it] && s0.amt < HM_AMT[it][0] && it != "rz_t_spry") && !(fuIK(id) == "flower" && flFresh(id) > 1)) rzRsAdd(kk, 1); else if (fuIK(id) == "flower") RZ.cp += 20; rzCtIn(id).forEach(function (z) { if (RZ.np[z] == null) rzSetOut(z); }); rzKillAny(id); } });
   RZ.cp = Math.min(20000, (RZ.cp || 0) + (RZ.scr || 0) * 0.8); if (mon && RZ.cp >= 6000 && rzRsAdd("rz_t_fert", 1)) RZ.cp -= 6000; if (mon) RZ.hs = Math.round((RZ.hs || 0) * 50) / 100;
   rzRsBk(function (k, s, o, i) { var S = RZ.s[o.id], A = RZ.a[o.id]; if (s.t == "b" && S[i] && rzSlF(o, i) >= 2) { RZ.cp += S[i] * 20; S[i] = 0; A[i] = 0; } if (s.t == "p" && S[i] > 0 && wat && S[i] < (s.k == "cact" || s.k == "succ" ? 0.2 : 0.5)) S[i] = 0.9; });
-  if (S4 != 3) rzRsBk(function (k, s, o, i) { var S = RZ.s[o.id]; if (s.t != "p" || S[i] > 0 || !(left.ct = left.ct == null ? 1 : left.ct)) return; if (!(RZ.sl >= 0.5) && rzRsAdd("rz_t_soil", -1)) RZ.sl = 20; if (!(RZ.sl >= 0.5) || rzRsN("rz_t_pots") < 1) return; rzRsAdd("rz_t_pots", -1); RZ.sl -= 0.5; S[i] = 0.9; RZ.a[o.id][i] = -21 * 1440; left.ct = 0; });
+  if (S4 != 3) rgCutNew();
   if (!RG_SIM) { rzDkMorn(); rzNewMorn(); if (!RZ.bust) rzOrdMk(); }
   Object.keys(RZ_O).forEach(function (oid) { var o = RZ_O[oid], S = RZ.s[oid], A = RZ.a[oid]; if (!o.sl.length || o.bk) return; o.sl.forEach(function (s, i) { var K = rzRsK(s), m, r, t;
     if (s.t == "b") { if (S[i] && rzSlF(o, i) >= 2) { RZ.cp += S[i] * 20; S[i] = 0; A[i] = 0; } if (S[i] < (full > 4 ? 5 : full) && (r = rzRsL(K).filter(function (q) { return RZ.s[q[0].id][q[1]] > 0; })[0])) { m = -rzRsAdd(K, S[i] - full); if (m > 0) { A[i] = Math.round((S[i] * A[i] + m * RZ.a[r[0].id][r[1]]) / (S[i] + m)); S[i] += m; } } }
@@ -51188,7 +51211,7 @@ function rgSell(live) { // كل نصف ساعة. وما دام ستيفن في �
   if (!rgOpen(rgD(), RG_M)) return; var n = 0, l = RG_LAM[rgSea()] * (RZ.rp || 0.8) * 4.6 / 17 * (dowOf(rgD()) == 4 ? 1.35 : 1) * (!RG_SIM && live && wxIs("rain") + wxIs("blizzard") + wxIs("thunder") > 0.3 ? 0.6 : 1); while (Math.random() < l / (1 + l) && n < 4) n++; if (live && rzIn() && player.floor == 0) { RZ.sq = Math.min(9, (RZ.sq || 0) + n); return; } n += RZ.sq || 0; RZ.sq = 0; while (n-- > 0) rgOne();
 }
 // ------------------------- 18و) الجمعة: قائمة بما نقص، وميزانية، وعربة لا تحمل أكثر من أربعين كيلوغرامًا -------------------------
-var RG_TG = { trow: 2, fork: 2, prun: 2, glov: 3, spry: 2, pest: 2, potl: 2, potm: 2, pots: 5, jug: 1, bask: 1, hoe: 1, rake: 1, axe: 1, stak: 2, soil: 2, acid: 1, fert: 2 }, RG_BP = { grose: 900, carn: 500, mum: 500, tulip: 700, hyd: 1100, lily: 800, delph: 500, sunf: 220, lav: 700, gyp: 500, stat: 240, gomph: 240, amar: 240, wheat: 200, euc: 900, herb: 600 };
+var RG_TG = { trow: 2, fork: 2, prun: 2, glov: 3, spry: 2, pest: 2, potl: 3, potm: 5, pots: 12, jug: 1, bask: 1, hoe: 1, rake: 1, axe: 1, stak: 2, soil: 2, acid: 1, fert: 2 }, RG_BP = { grose: 900, carn: 500, mum: 500, tulip: 700, hyd: 1100, lily: 800, delph: 500, sunf: 220, lav: 700, gyp: 500, stat: 240, gomph: 240, amar: 240, wheat: 200, euc: 900, herb: 600 };
 function rgList(bud) {
   var S4 = rgSea(), nx = rgD() % 30 > 18 ? (S4 + 1) % 4 : S4, C = [], seen = {}, kg = 0, out = [], cost = 0;
   function add(k, n, c, w, p, nm) { if (n > 0) C.push({ k: k, n: n, c: Math.round(c), w: w, p: p, nm: nm }); }
@@ -51202,11 +51225,11 @@ function rgList(bud) {
 }
 function rgLeave() { // الجمعة 12:05: تُغلق وتلحق حافلة الثانية عشرة والنصف، إن كان في الصندوق ما يكفي
   var D = rgD(); if (dowOf(D) != 5) return; RZ.tr = null; var m = rgCash(), L = rgList(Math.max(0, m - 2500 - 300)); if (!L.mis) { RZ.nt = [D, "full"]; return; } if (L.length == L.mis && L.cost < 600) { RZ.nt = [D, "few"]; return; } if (!L.length || L.cost < 600 || !rgPay(300, "bus")) { RZ.nt = [D, "money"]; if (!RG_SIM && rzHears()) rzSay("لن أسافر اليوم. لا يكفي ما في الصندوق إلا للخبز."); return; }
-  RZ.nt = null; RZ.tr = { d: D, L: L.slice(), kg: L.kg, st: 1 }; if (!RG_SIM && rzHears()) rzSay("أُغلق الآن يا بنيّ. حافلة الثانية عشرة والنصف لا تنتظر أحدًا، وأعود في السادسة والنصف.");
+  RZ.nt = null; RZ.tr = { d: D, L: L.slice(), kg: L.kg, st: 1 }; if (!RG_SIM && rzHears()) rzSay("أُغلق الآن يا بنيّ. حافلة الثانية عشرة والنصف لا تنتظر أحدًا، وأعود في السادسة والنصف." + rzByeT());
 }
 function rgBuy() { var T = RZ.tr; if (!T || T.d != rgD() || T.st != 1) return; T.L = T.L.filter(function (q) { return rgPay(q[2], "good"); }); T.st = 2; if (rgCash() > 30000) rgPay((rgCash() - 30000) * 0.15, "kal"); }
 function rgBack() { // تفرغ العربة في المخزن
-  var T = RZ.tr; if (!T || T.d != rgD() || T.st == 3) return; if (T.st == 1) rgBuy(); T.st = 3; T.L.forEach(function (q) { if (q[0] == "#jar") RZ.ej = (RZ.ej || 0) + q[1]; else if (q[0].charAt(0) == "#") RZ.fs[q[0].slice(1)] = (RZ.fs[q[0].slice(1)] || 0) + q[1]; else rzRsAdd(q[0], q[1]); }); RZ.ls = {}; if (!RG_SIM) { rzOwnFill(); if (rzIn() && player.floor == 0) log("أفرغت روزاليند عربتها في المخزن: " + T.L.slice(0, 4).map(function (q) { return q[3]; }).join("، ") + (T.L.length > 4 ? "، وغير ذلك." : ".")); }
+  var T = RZ.tr; if (!T || T.d != rgD() || T.st == 3) return; if (T.st == 1) rgBuy(); T.st = 3; T.L.forEach(function (q) { if (q[0] == "#jar") RZ.ej = (RZ.ej || 0) + q[1]; else if (q[0].charAt(0) == "#") RZ.fs[q[0].slice(1)] = (RZ.fs[q[0].slice(1)] || 0) + q[1]; else rzRsAdd(q[0], q[1]); }); RZ.ls = {}; if (!RG_SIM) { rzOwnFill(); if (rzIn() && player.floor == 0 && !RG_PAST) log("أفرغت روزاليند عربتها في المخزن: " + T.L.slice(0, 4).map(function (q) { return q[3]; }).join("، ") + (T.L.length > 4 ? "، وغير ذلك." : ".")); }
 }
 function rgAway(D, m) { return !!RZ.tr && RZ.tr.d == D && RZ.tr.st > 0 && m >= 725 && m < 1110; }
 function rgOpen(D, m) { return m >= 540 && m < 1080 && !RZ.bust && !rgAway(D, m); }
@@ -51214,7 +51237,7 @@ rzOpenT = function () { return rgOpen(dayN, wtTm()); };
 rzSpot = (function (prev) { return function (m) { return RZ.bust && m >= 540 || rgAway(dayN, m) ? null : prev(m); }; })(rzSpot);
 // ------------------------- 18ز) الساعة: كل حدث في دقيقته ولو نام ستيفن أيامًا -------------------------
 var RG_EV = [[466, rgMornA], [512, rgMornB], [525, rzStock], [725, rgLeave], [840, rgBuy], [1128, rgBack]]; (function () { for (var m = 555; m < 1080; m += 30) RG_EV.push([m, rgSell]); RG_EV.sort(function (a, b) { return a[0] - b[0]; }); })();
-function rgEvs(dm) { var now = absMin(), t = now - dm, d, i, x; for (d = Math.floor(t / 1440); d <= Math.floor(now / 1440); d++) for (i = 0; i < RG_EV.length; i++) { x = d * 1440 + RG_EV[i][0]; if (x <= t || x > now) continue; RG_D = (d % YEAR_DAYS + YEAR_DAYS) % YEAR_DAYS; RG_M = RG_EV[i][0]; try { RG_EV[i][1](now - x < 6 ? 1 : 0); } catch (e) { console.log("rgEv error " + RG_M + " " + e + (e.stack || "").slice(0, 200)); } finally { RG_D = RG_M = null; } } }
+function rgEvs(dm) { var now = absMin() - RZ_LAG, t = now - dm, d, i, x; for (d = Math.floor(t / 1440); d <= Math.floor(now / 1440); d++) for (i = 0; i < RG_EV.length; i++) { x = d * 1440 + RG_EV[i][0]; if (x <= t || x > now) continue; RG_D = (d % YEAR_DAYS + YEAR_DAYS) % YEAR_DAYS; RG_M = RG_EV[i][0]; RG_PAST = now - x > 15 ? 1 : 0; try { RG_EV[i][1](!RZ_LAG && now - x < 6 ? 1 : 0); } catch (e) { console.log("rgEv error " + RG_M + " " + e + (e.stack || "").slice(0, 200)); } finally { RG_D = RG_M = null; RG_PAST = 0; } } }
 function rgInit() { // أول مرة: يُفرَّغ المحل من امتلائه، ثم تُعاش خمسة وسبعون يومًا من الزرع والبيع، فيبدأ من حال حقيقية
   if (RZ.ec) return; RZ.ec = 1; var r = mul(hs("rg" + dayN) + 11), d, i, ct = RZ.ct, ft = RZ.ft; RZ.bed = RG_L.map(rgBed); RZ.fs = { sunf: 1, stat: 1, gomph: 1, amar: 1, wheat: 1 }; RZ.hg = {}; RZ.ej = 5; RZ.sl = 8; RZ.rp = 0.8; RZ.wk = { i: {}, o: {} }; RZ.wl = null; RZ.ls = {}; RZ.gq = []; RZ.till = 6000; RZ.bank = 44000; RZ.tr = null; RZ.due = 0; RZ.bust = 0;
   Object.keys(RZ_O).forEach(function (id) { var o = RZ_O[id], S = RZ.s[id]; o.sl.forEach(function (s, i) { if (!(S[i] > 0)) return; var x = r(); if (s.t == "b") S[i] = o.bk ? Math.min(S[i], 4) : Math.round(S[i] * (0.2 + x * 0.4)); else if (s.t == "p") { if (x < 0.35) S[i] = 0; } else if (rzCnt(s)) S[i] = s.t == "m" ? Math.ceil(S[i] * 0.4) : o.bk ? Math.floor(S[i] * x * 0.4) : Math.round(Math.min(S[i], 4) * x); else if (x < (s.t == "h" ? 0.48 : 0.45)) S[i] = 0; }); });
@@ -51231,7 +51254,7 @@ rzTake = (function (prev) { return function (o, i) { var n = RZ.s[o.id][i], h = 
 rzBack = (function (prev) { return function (o, i, id) {
   var st = FUST[id] || {}, q = PKDEF[id] && PKDEF[id].item == "rz_bq" ? RZ_BQS.map(function (z) { return z.n; }).indexOf(st.nm) : -1, dry = q >= 0 && rzAgF(st.bag || 0, 6) == 3, j, a = st.bag || 0, r;
   if (o.hang && dry && RZ.np[id] != null) { j = !RZ.s[o.id][i] ? i : o.sl.map(function (z, x) { return x; }).filter(function (x) { return !RZ.s[o.id][x]; })[0]; if (j == null) return "كل الخطاطيف مشغولة."; RZ.s[o.id][j] = 10 + q; RZ.hf = RZ.hf || {}; RZ.hf[o.id + "|" + j] = st.bq; sjUnhand(id); rzKill(id); rzBump(o.id); sjDirty(); fuSnd("cloth"); return "أعاد ستيفن الباقة اليابسة إلى خطّافها."; }
-  if (q >= 0 && dry && RZ.np[id] != null) return "جفّت هذه الباقة. مكانها خطّاف في السقف."; j = (RZ.s[o.id] || []).slice(); var B = st.bq; r = prev(o, i, id); if (q >= 0 && !PKDEF[id]) o.sl.forEach(function (s, x) { if (s.t == "q" && s.k == q && RZ.s[o.id][x] && !j[x]) { RZ.a[o.id][x] = a; RZ.bf = RZ.bf || {}; RZ.bf[x] = B; } }); return r;
+  if (q >= 0 && dry && RZ.np[id] != null) return "جفّت هذه الباقة. مكانها خطّاف في السقف."; j = (RZ.s[o.id] || []).slice(); var B = st.bq; r = prev(o, i, id); if (q >= 0 && rzDead(id)) o.sl.forEach(function (s, x) { if (s.t == "q" && s.k == q && RZ.s[o.id][x] && !j[x]) { RZ.a[o.id][x] = a; RZ.bf = RZ.bf || {}; RZ.bf[x] = B; } }); return r;
 }; })(rzBack);
 // ------------------------- 18ط) دفتر الطلبات: قائمة كاليدور وحساب الأسبوع -------------------------
 function rgBookL() { var T = RZ.tr, L, h; if (T && T.d == dayN && T.st > 1) { L = T.L; h = "اشترت اليوم:"; } else { L = rgList(Math.max(0, rgCash() - 2800)); h = L.length ? "بما في الصندوق اليوم:" : L.mis ? "لا يكفي المال للسفر." : "لا ينقص شيء."; } return [h].concat(L.slice(0, 7).map(function (q) { return "• " + q[3] + " × " + q[1]; }), L.length > 7 ? ["و" + (L.length - 7) + " غيرها"] : []); }
@@ -51300,7 +51323,7 @@ function rgCutS(i, j) {
   var b = RZ.bed[i], v = b.s[j], T, id, why, k, HF = { mint: "ig_mint", thyme: "ig_thyme_f", cham: "ig_chamo" }; if (b.st != "b" || !(v >= 0)) return; T = rgCutK(); if (!T) { log("الساق لا تُنزع باليد: تنقلع بجذرها. أمسك مقصًّا."); return; }
   if (b.k == "herb") { k = HF[RG_HB[v]]; if (!k) { log("هذه " + RZ_JAR[RG_HB[v]][0] + ". تقطفها روزاليند للتجفيف وحدها."); return; } id = fuDynNew(k); RZ.np[id] = Math.max(50, sjPrice(k)); why = nvIsTrash(id) ? "" : (function () { var f = plFreeHand(); if (!f) return "يدا ستيفن ممتلئتان."; PS.hands[f] = { key: k, id: id }; return ""; })(); if (why) { delete RZ.np[id]; fuDynKill(id); log(why); return; } }
   else { id = rzNew("rz_" + b.k); var st = fuSt(id); st.pk = absMin(); st.ag = 0; st.fv = v; RZ.np[id] = rzPrice("b", b.k); why = rzGive(id); if (why) { delete RZ.np[id]; rzKill(id); log(why); return; } }
-  b.s[j] = -1; b.pc = dayN; if (!rgStems(b)) rgOver(b); plAdvance(0.4); fuSnd("cut"); FUICO2 = {}; sjDirty(); log("قصّ ستيفن " + fuItName(id).replace(" (غير مدفوع)", "") + " من حوض " + rgNm(b.k) + ". ثمنه " + prFmt(RZ.np[id]) + " عند روزاليند.");
+  b.s[j] = -1; b.pc = dayN; if (!rgStems(b)) rgOver(b); plAdvance(0.4); fuSnd("cut"); FUICO2 = {}; sjDirty(); log("قصّ ستيفن " + fuItName(id).replace(" (غير مدفوع)", "") + " من حوض " + rgNm(b.k) + ". السعر " + prFmt(RZ.np[id]) + "، ويُدفع لروزاليند.");
 }
 function rgPour(i) { var b = RZ.bed[i], w = pl5Water(), m; if (!w) { log("لا ماء صافيًا في يد ستيفن."); return; } if (b.w > 0.9) { log("شرب الحوض كفايته، والماء الزائد يُعفّن الجذور."); return; } m = Math.min(w.ml, (1 - b.w) * 4000); w.use(m); b.w = Math.min(1, b.w + m / 4000); b.dr = 0; RZ.gw = dayN; RG_FX = { i: i, t: performance.now(), w: 1 }; if (b.w > 0.6) rtDid("bed", i); plAdvance(1); fuSnd("pour"); sjDirty(); log("صبّ ستيفن " + Math.round(m) + " مل في حوض " + rgNm(b.k) + "."); }
 function rgOpen2(i) {
@@ -51324,8 +51347,10 @@ plActions = (function (prev) { return function () {
 function rgWant(t) { var T = RZ.tr; if (!RZ.ec) return null; if (T && T.d == dayN) { if (T.st == 1 && t >= 725 && t < 750) return ["bus"]; if (T.st > 0 && t >= 725 && t < 1110) return ["gone"]; if (t >= 1110 && t < 1134) return ["home"]; } if (t >= 466 && t < 512 && RZ.gq && RZ.gq.length) return ["bed", RZ.gq[0]]; return null; }
 function rgBusP() { var c0 = Math.floor(1085 / CS), r0 = Math.floor(120 / CS), i, q, L = [[0, 0], [1, 0], [2, 0], [0, 1], [1, 1], [2, 1], [-1, 0], [-1, 1], [0, 2], [1, 2], [-1, 2], [-2, 1]]; for (i = 0; i < L.length; i++) { q = [c0 + L[i][0], r0 + L[i][1]]; if (bhOutOK(q[0], q[1]) && !PBLK[ix(q[0], q[1])]) return [q[0] * CS + 5, q[1] * CS + 5]; } return [1085, 125]; }
 bhInLeg = (function (prev) { return function (b, f, x0, y0, x1, y1, pts) { // ما خلف طاولة الحساب: ممر ضيق على طول الجدار لا تراه الشبكة، فيُمشى بنقاط معلومة
-  if (!b || b.id != "g2" || f !== 0) return prev(b, f, x0, y0, x1, y1, pts); var a = y0 == 6 && x0 >= 8, z = y1 == 6 && x1 >= 8; if (!a && !z) return prev(b, f, x0, y0, x1, y1, pts); if (a && z) { pts.push({ x: bhWx(b, x1), y: bhWy(b, y1), f: f }); return true; }
-  if (a) { pts.push({ x: b.x + 81, y: b.y + 65, f: f }, { x: b.x + 85, y: b.y + 75, f: f }); x0 = 8; y0 = 7; } if (!prev(b, f, x0, y0, z ? 8 : x1, z ? 7 : y1, pts)) return false; if (z) pts.push({ x: b.x + 81, y: b.y + 65, f: f }, { x: bhWx(b, x1), y: bhWy(b, y1), f: f }); return true;
+  if (!b || b.id != "g2" || f !== 0) return prev(b, f, x0, y0, x1, y1, pts); var n = pts.length, F = fuCellBlocked, ok;
+  fuCellBlocked = function (q, g, c, r) { return q === b && g === 0 && c == 7 && (r == 5 || r == 6) ? false : F(q, g, c, r); };
+  try { ok = prev(b, f, x0, y0, x1, y1, pts); } finally { fuCellBlocked = F; }
+  for (; n < pts.length; n++) if (Math.abs(pts[n].x - bhWx(b, 7)) < 1 && pts[n].y > bhWy(b, 4) - 1 && pts[n].y < bhWy(b, 7) + 1) pts[n].x = b.x + 78.4; return ok;
 }; })(bhInLeg);
 function rgGo(e, k, x, y) { // خطوة نحو نقطة في الخارج. تعيد 1 متى وصل
   if (!bAt(e.x, e.y) && Math.hypot(e.x - x, e.y - y) < 6) { e.path = null; return 1; } if (e.path && e.wtGo == k) return 0; e.wtGo = k; var cb = bAt(e.x, e.y), p = [], l, m, f, cx = e.x, cy = e.y;
@@ -51390,7 +51415,7 @@ function rtNeeds(m) {
 }
 update = (function (prev) { var T = 0; return function (dt) { prev(dt); if (frozen || !RK_READY || !player || !RZ.on) return; T -= dt; if (T > 0) return; T = 0.5; var S = rtS(), now = absMin(), m = S.t < 0 || S.t > now ? 0 : now - S.t; if (m >= 1 || !m) { S.t = now; if (m > 0) rtNeeds(m); } if (RT_DEV) rtDevRender(); }; })(update);
 var RT_ST = [[20, "وجه من الحيّ"], [32, "معرفة من بعيد"], [46, "جيرة طيبة"], [62, "صداقة"], [80, "صداقة قريبة"], [101, "كأنك من أهل البيت"]];
-var RT_JN = { bedR: "نائمة", bedP: "نائم", readP: "يقرأ في سريره", bath: ["في الحمام", "في الحمام"], dry: "في غرفة التجفيف", stove: "تطبخ", dish: "تغسل الصحون", tR: "على طاولة المطبخ", tP: "على طاولة المطبخ", arm: "على كرسيها قرب الراديو", sofR: "على الأريكة", sofP: "على الأريكة", desk: "يحلّ واجبه", draw: "يرسم على مكتبه", wash: "عند الغسالة", air: "تنشر الغسيل", w1: "تسقي النباتات", w2: "تسقي النباتات", w3: "تسقي النباتات", w4: "تسقي النباتات", bell: "يراقب الجرس في المحل", plate: "عند طاولة المحل", sch: "في الثانوية", buy: "في «سلة الجيران»" };
+var RT_JN = { bedR: "نائمة", bedP: "نائم", readP: "يقرأ في سريره", bath: ["في الحمام", "في الحمام"], dry: "في غرفة التجفيف", stove: "تطبخ", dish: "تغسل الصحون", tR: "على طاولة المطبخ", tP: "على طاولة المطبخ", arm: "على كرسيها قرب الراديو", sofR: "على الأريكة", sofP: "على الأريكة", desk: "يحلّ واجبه", draw: "يرسم على مكتبه", wash: "عند الغسالة", air: "تنشر الغسيل", w1: "تسقي النباتات", w2: "تسقي النباتات", w3: "تسقي النباتات", w4: "تسقي النباتات", bell: "يراقب الجرس في المحل", plate: "عند طاولة المحل", sch: "في الثانوية", buy: "في «سلة الجيران»", put: "ترتّب المشتريات في المطبخ" };
 function rtDo(k) { var e = rtE(k), j = e && e.rkJ; if (!e) return ""; if (e.away) return k == "R" ? "في كاليدور" : "خارج الحي"; if (e.asleep) return k == "R" ? "نائمة" : "نائم"; if (e.path && !e.rkA) return k == "R" ? "تمشي" : "يمشي"; if (j && RT_JN[j]) return typeof RT_JN[j] == "string" ? RT_JN[j] : RT_JN[j][0]; if (k == "R") return !bAt(e.x, e.y) ? "في المشتل" : rzAtC(e) ? "خلف طاولة المحل" : e.floor == 0 ? "تعمل في المحل" : "في البيت"; return "واقف"; }
 function rtAt(k) { var e = rtE(k), b = e && !e.away && bAt(e.x, e.y), f = RT_P[k].f, r; if (!e || e.away) return k == "R" ? "في كاليدور" : "خارج الحي"; if (b === BID.g2) { if (e.floor == 0) return "في المحل"; r = { kitchen: "في المطبخ", dry: "في غرفة التجفيف", living: "في غرفة المعيشة", pip: f ? "في غرفة بيب" : "في غرفته", bath: "في الحمام", ros: f ? "في غرفتها" : "في غرفة روزاليند", hall: "عند الدرج" }[rkRoom(e)] || "فوق"; return r + (e.asleep ? f ? "، نائمة" : "، نائم" : ""); } return b === BID.hs ? "في الثانوية" : b === BID.g1 ? "في «سلة الجيران»" : b ? "في " + b.n : k == "R" && Math.hypot(e.x - BID.g2.x, e.y - BID.g2.y) < 260 ? "خلف المحل" : "في الشارع"; }
 
@@ -51406,8 +51431,8 @@ function rtGreet(id) { return function (k) { var t = wtTm(), T = RT_T[k], S = rt
 RT_OPT.sorry.a = (function (prev) { return function (k, v) { var S = rtS()[k], a = S.a, n = rtRep("so" + k, 240); if (a < 14) { prev(k, v); return; } if (n) { rtSay(k, k == "R" ? "سمعتُك يا بنيّ. النبتة لا تصدّق الكلام، تصدّق الماء." : "قلتَها. أحتاج إلى وقت فقط."); return; } rtRel(k, 1, 1, 1, -Math.min(18, 6 + S.t * 0.14), "اعتذر ستيفن.", 0.6); rtSay(k, k == "R" ? a > 55 ? "قبلتُ. لكن لا تجعلني أقبل كثيرًا." : "لا بأس يا بنيّ. قُصّت الورقة اليابسة، والباقي حيّ." : a > 55 ? "… حسنًا. لم يعد الأمر كبيرًا." : "لا بأس. شكرًا لأنك قلتَها."); }; })(RT_OPT.sorry.a);
 
 // ------------------------- 3) الأسئلة: الجواب من الحال نفسها -------------------------
-RT_OPT.doing = { s: ["ماذا تفعل؟", "ماذا تفعلين؟", "ماذا تفعلان؟"], all: 1, a: function (k) { var e = rtE(k), j = e.rkJ, o = rtShop() && rzHeld().length;
-  rtSay(k, k == "R" ? { stove: "أطبخ " + RK_DN[dayN % RK_DN.length][0] + ". حرّكه إن مررتَ.", dry: "أقلب ما عُلّق. الجفاف يحتاج إلى صبر أكثر من الماء.", tR: "آكل قبل أن يبرد.", dish: "أغسل الصحون. ماؤها لا يصلح للنبات.", arm: "أسمع الراديو. لا أحد فيه يطلب باقة.", sofR: "أريح قدميّ قليلًا.", wash: "أفرز الغسيل. التراب لا يخرج، فأصالحه.", air: "أنشر الغسيل.", w1: "أسقي من جفّ ترابه فقط.", w2: "أسقي من جفّ ترابه فقط.", w3: "أسقي، وأسمع من يشكو.", w4: "أسقي من جفّ ترابه فقط." }[j] || (!bAt(e.x, e.y) ? "أعتني بالأحواض. اختر الممر، لا التراب." : o ? "أنتظر أن تقرر. الورد لا يستعجل أحدًا." : rzAtC(e) ? "أرتّب الطلبات، وأسمع المذياع." : "أقصّ السيقان بزاوية، فتشرب أكثر.") : { draw: "أرسم. لا تنظر الآن، بعد قليل.", desk: "واجب الأحياء.", readP: "أقرأ.", tP: "آكل.", sofP: "أشاهد نصف حلقة، وأتخيّل النصف الثاني.", bell: "أراقب الجرس. من يدخل يهزّه بطريقته.", plate: "أساعد أمي عند الطاولة." }[j] || "لا شيء. أمشي."); if (k == "P" && j == "bell") rtKnow("P", "bell"); if (k == "P" && j == "draw") rtKnow("P", "draw"); } };
+RT_OPT.doing = { s: ["ماذا تفعل؟", "ماذا تفعلين؟", "ماذا تفعلان؟"], all: 1, a: function (k) { var e = rtE(k), j = e.rkJ, t = wtTm(), o = rtShop() && rzHeld().length;
+  rtSay(k, k == "R" ? { stove: t < 720 ? "أعدّ الفطور. الشاي أولًا." : rkDish() ? "أطبخ " + rkDish()[0] + ". حرّكه إن مررتَ." : "لا شيء يُطبخ الليلة. خبز وجبن.", erS: "نسي أحد النار مشتعلة.", erT: "أغلق الماء. الخزان لا يمتلئ بالنسيان.", erF: "أغلق الثلاجة قبل أن يذوب ما فيها.", erB: "أغلق ماء الحمّام.", erG: "انكسر شيء هنا. أكنسه قبل أن يُجرح أحد.", dry: "أقلب ما عُلّق. الجفاف يحتاج إلى صبر أكثر من الماء.", tR: "آكل قبل أن يبرد.", dish: "أغسل الصحون. ماؤها لا يصلح للنبات.", arm: "أسمع الراديو. لا أحد فيه يطلب باقة.", sofR: "أريح قدميّ قليلًا.", wash: "أفرز الغسيل. التراب لا يخرج، فأصالحه.", air: "أنشر الغسيل.", put: "أرتّب ما اشتريتُه. الحليب أولًا، فهو لا ينتظر.", buy: "أشتري ما نقص من البيت.", w1: "أسقي من جفّ ترابه فقط.", w2: "أسقي من جفّ ترابه فقط.", w3: "أسقي، وأسمع من يشكو.", w4: "أسقي من جفّ ترابه فقط." }[j] || (!bAt(e.x, e.y) ? "أعتني بالأحواض. اختر الممر، لا التراب." : o ? "أنتظر أن تقرر. الورد لا يستعجل أحدًا." : rzAtC(e) ? "أرتّب الطلبات، وأسمع المذياع." : "أقصّ السيقان بزاوية، فتشرب أكثر.") : { draw: "أرسم. لا تنظر الآن، بعد قليل.", desk: "واجب الأحياء.", readP: "أقرأ.", tP: "آكل.", sofP: "أشاهد نصف حلقة، وأتخيّل النصف الثاني.", bell: "أراقب الجرس. من يدخل يهزّه بطريقته.", plate: "أساعد أمي عند الطاولة.", sch: "أنتظر أن تنتهي الحصة.", erS: "النار مشتعلة وحدها. أطفئها.", erT: "الماء يجري. أغلقه.", erF: "الثلاجة مفتوحة. أغلقها.", erB: "أغلق الماء في الحمّام.", erG: "شظايا على الأرض. أكنسها." }[j] || "لا شيء. أمشي."); if (k == "P" && j == "bell") rtKnow("P", "bell"); if (k == "P" && j == "draw") rtKnow("P", "draw"); } };
 RT_OPT.howday = { s: ["كيف كان يومك؟", "كيف كان يومكِ؟", "كيف كان يومكما؟"], all: 1, a: function (k) { var t = wtTm(), W = RZ.wk || { i: {} }, s = (W.i.sale || 0) + (W.i.ord || 0); if (!rtDay("hd" + k)) rtRel(k, 1, 0.5, 0, -1, "");
   rtSay(k, k == "R" ? RZ.bust ? "بلا زبائن، لأن الباب مغلق. وبلا مال، لأن الزبائن خلف الباب." : t < 720 ? "ما زال صغيرًا. اسألني حين أغلق." : s > 6000 ? "طيب. بعتُ هذا الأسبوع بـ" + prFmt(s) + "، ولم يسأل أحد عن ورد بلاستيكي." : s > 0 ? "هادئ. دخل المحل هذا الأسبوع " + prFmt(s) + ". الهدوء جميل، لكنه لا يدفع الفواتير." : "لم أبع شيئًا هذا الأسبوع بعد. تكلّمتُ مع الصبّار، ولم يشترِ." : rkSchD() ? t < 645 ? "لم ينتهِ بعد. ليته انتهى." : rtPick(["عادي. جلسنا أنا وكيت وبيلي عند السياج، وهذا أفضل ما فيه.", "طويل. رسمتُ على هامش دفتر الرياضيات أكثر مما كتبتُ فيه.", "مرّ. هذه كلمة جيدة ليوم كهذا."], "hdP") : "عطلة. لا أحد يناديني باسم ليس اسمي."); if (k == "P" && rkSchD() && t >= 645) rtKnow("P", "friends"); } };
 RT_OPT.whereP = { t: function () { return "أين " + RT_P[RT_CUR == "R" ? "P" : "R"].ref + "؟"; }, s: function (g, v, k) { return "أين " + RT_P[k == "R" ? "P" : "R"].ref + "؟"; }, one: 1, a: function (k) { var o = k == "R" ? "P" : "R", w = rtAt(o); rtSay(k, rtHear().indexOf(o) >= 0 ? k == "R" ? "أمامك يا بنيّ." : "هناك. خلفك تقريبًا." : k == "R" ? w + ". " + (/ثانوية/.test(w) ? "يعود قبل الحادية عشرة." : /غرفته/.test(w) ? "اطرق الباب أولًا." : "اتركه على راحته.") : "أمي؟ " + w + (/كاليدور/.test(w) ? ". تعود في السادسة والنصف." : ".")); } };
@@ -51459,16 +51484,19 @@ update = (function (prev) { return function (dt) { prev(dt); if (frozen || !play
 
 // ------------------------- 5) المساعدة: طلب حقيقي من حال المشتل والرفوف -------------------------
 function rtDid(ty, i) { var T = rtS().job; if (T && T.ty == ty && T.i === i) T.ok = 1; }
-function rtJobOk(J) { if (J && J.ty == "shelf") rzRsEach(function (z, q, o, j) { if (z == J.i && RZ.s[o.id][j] >= 1) J.ok = 1; }); return !!(J && J.ok); } // الرف يُنظر إليه نفسه
+function rtShQ(z) { var n = 0, c = 0; Object.keys(RZ_O).forEach(function (id) { var o = RZ_O[id]; if (!o.bk) o.sl.forEach(function (s, i) { if (s.t == "b" || s.t == "q" || rzKeyS(s) != z) return; var v = RZ.s[id][i] || 0; n += rzCnt(s) ? v : v > 0 ? 1 : 0; c += !rzCnt(s) ? 1 : s.t == "s" ? 3 : Math.ceil(s.n / 2); }); }); return [n, c]; } // ما على رفوف المحل من الصنف، وما تتركه روزاليند عليها كل صباح
+function rtJobOk(J) { if (J && J.ty == "shelf" && rtShQ(J.i)[0] > (J.n || 0)) J.ok = 1; return !!(J && J.ok); } // الرف يُنظر إليه نفسه
 function rtPNeed() { var L = RG_L.filter(function (k) { return k != "herb" && RZ_SP[k] && (RZ.bed || []).some(function (b) { return b && b.k == k && b.st == "b" && rgStems(b) > 0; }); }); if (!L.length) RZ_A && [RZ_A, RZ_B, RZ_C, RZ_S, RZ_FR].forEach(function (o) { o.sl.forEach(function (s, i) { if (RZ.s[o.id][i] > 0 && RZ_SP[s.k] && L.indexOf(s.k) < 0) L.push(s.k); }); }); return L; }
 RT_OPT.help = { s: ["هل أساعدك في شيء؟", "هل أساعدكِ في شيء؟", "هل أساعدكما؟"], one: 1, a: function (k) { var S = rtS(), J, L, i, b, s;
   if (k == "R") { J = S.job; rtJobOk(J); if (J && !J.ok && J.d === dayN) { rtSay("R", "ما زلتُ أنتظر: " + J.x + "."); return; } if (J && J.ok) { RT_OPT.jobD.a("R"); return; } if (rtDay("job") > 2) { delete S.tk.djob; S.tk.djob = [dayN, 9]; rtSay("R", "ساعدتَ بما يكفي اليوم. اجلس، فالكرسي لا يشكو."); return; }
-    L = []; (RZ.bed || []).forEach(function (z, j) { if (z && z.w < 0.42 && !/[zed]/.test(z.st)) L.push(j); }); if (L.length) { i = L.sort(function (p, q) { return RZ.bed[p].w - RZ.bed[q].w; })[0]; b = RZ.bed[i]; S.job = { ty: "bed", i: i, d: dayN, x: "اسقِ حوض " + rgNm(b.k) + " في المشتل" }; rtSay("R", "نعم يا بنيّ. " + rgNm(b.k) + " عطشى في المشتل خلف المحل. اسقِ حوضها، حول الساق لا فوق الزهر."); return; }
-    L = null; rzRsEach(function (z, q, o, j) { if (!L && (RZ.s[o.id][j] || 0) < 1 && rzRsN(z) > 0 && PK[z]) L = z; }); if (L) { S.job = { ty: "shelf", i: L, d: dayN, x: "املأ رف «" + PK[L].name + "»" }; rtSay("R", "رف «" + PK[L].name + "» فارغ، وفي " + rzRsWh(L) + " منه. من ينزله يوفّر عليّ مشوارًا."); return; } S.tk.djob = [dayN, Math.max(0, (S.tk.djob || [0, 1])[1] - 1)]; rtSay("R", "كل شيء شرب، والرفوف بخير. ابقَ واسمع المذياع، هذه مساعدة أيضًا."); return; }
-  J = S.pq; if (J && absMin() - J.t < 2880) { rtSay("P", "ما زلتُ أحتاج إلى " + RZ_SP[J.k].c[0].p.split(" ")[0] + " واحدة. إن لم تجد فلا بأس."); return; } L = rtPNeed(); if (!L.length) { rtSay("P", "كنتُ سأطلب زهرة أرسمها، لكن لا شيء مزهر الآن. لاحقًا."); return; } i = L[Math.floor(Math.random() * L.length)]; S.pq = { k: i, t: Math.round(absMin()) }; rtSay("P", "إن مررتَ بـ" + PK["rz_" + i].name + "، أحضر لي واحدة أرسمها. ادفع ثمنها، أمي تعدّ السيقان."); } };
+    L = []; (RZ.bed || []).forEach(function (z, j) { if (z && z.w < 0.42 && !/[zed]/.test(z.st)) L.push(j); }); if (L.length) { i = L.sort(function (p, q) { return RZ.bed[p].w - RZ.bed[q].w; })[0]; b = RZ.bed[i]; S.job = { ty: "bed", i: i, d: dayN, x: "اسقِ حوض " + rgNm(b.k) + " في المشتل" }; rtSay("R", "نعم يا بنيّ. جفّ حوض " + rgNm(b.k) + " في المشتل خلف المحل. اسقه، حول الساق لا فوق الزهر."); return; }
+    L = null; b = 1; rzRsEach(function (z) { if (!PK[z] || !(rzRsN(z) > 0)) return; var q = rtShQ(z); if (q[0] / q[1] < b) { b = q[0] / q[1]; L = z; i = q[0]; } }); if (L) { S.job = { ty: "shelf", i: L, n: i, d: dayN, x: "املأ رف «" + PK[L].name + "»" }; rtSay("R", (i ? "قلّ ما على رف «" + PK[L].name + "»" : "رف «" + PK[L].name + "» فارغ") + "، وفي " + rzRsWh(L) + " منه. من ينزله يوفّر عليّ مشوارًا."); return; } S.tk.djob = [dayN, Math.max(0, (S.tk.djob || [0, 1])[1] - 1)]; rtSay("R", "كل شيء شرب، والرفوف بخير. ابقَ واسمع المذياع، هذه مساعدة أيضًا."); return; }
+  J = S.pq; if (J && absMin() - J.t < 2880) { rtSay("P", "ما زلتُ أحتاج إلى " + PK["rz_" + J.k].name + ". إن لم تجد فلا بأس."); return; } L = rtPNeed(); if (!L.length) { rtSay("P", "كنتُ سأطلب زهرة أرسمها، لكن لا شيء مزهر الآن. لاحقًا."); return; } i = L[Math.floor(Math.random() * L.length)]; S.pq = { k: i, t: Math.round(absMin()) }; rtSay("P", "إن مررتَ ب" + PK["rz_" + i].name + "، فأحضر لي " + (rtMs(i) ? "واحدًا أرسمه. ادفع ثمنه" : "واحدة أرسمها. ادفع ثمنها") + "، أمي تعدّ السيقان."); } };
 RT_OPT.jobD = { s: "انتهيتُ مما طلبتِه.", w: "R", a: function () { var S = rtS(), J = S.job; if (!J) return; if (!rtJobOk(J)) { rtSay("R", "لا أظن ذلك يا بنيّ. " + J.x + "، ثم عد إليّ."); return; } delete S.job; rtRel("R", 4, 4, 4, -5, "ساعد ستيفن: " + J.x + ".", 0.7); rtSay("R", rtPick(["رأيتُ. يدك خفيفة، والنبات يعرف هذا قبلي.", "أحسنت. لو كان عندي ثلاثة مثلك لنمتُ إلى الثامنة."], "jd")); } };
-RT_OPT.jobP = { s: function () { var J = rtS().pq; return "هذه " + (J ? PK["rz_" + J.k].name : "الزهرة") + " التي أردتَها."; }, w: "P", a: function () { var S = rtS(), J = S.pq, id = J && rtHands(function (z) { return PKDEF[z].item == "rz_" + J.k; })[0]; if (!id) return; if (RZ.np[id] != null) { rtSay("P", "لم تُدفع بعد. أمي أولًا."); return; } if (!rtPut(id, "P")) { rtSay("P", "مكتبي ممتلئ. احتفظ بها قليلًا."); return; } delete S.pq; S.dr = { k: J.k, d: dayN }; rtKnow("P", "draw"); rtRel("P", 4, 4, 2, -5, "أحضر ستيفن زهرة ليرسمها بيب.", 0.8); rtSay("P", "هذه؟ … ممتازة. فيها بتلة مثنية، وهذا أجمل. سأرسمها الليلة."); } };
-RT_OPT.drQ = { s: "هل انتهت الرسمة؟", w: "P", a: function () { var S = rtS(), D = S.dr; if (!D) return; delete S.dr; rtRel("P", 2, 2, 0, 0, "سأل ستيفن عن الرسمة في اليوم التالي.", 0.5); if (D.k == "carn" && plFreeHand() && !S.tk.carnA) { S.tk.carnA = [1, 1]; rtSay("P", "نعم. وهذه نسخة ثانية… لك، إن أردتَها."); setTimeout(function () { var f = plFreeHand(); if (f) rtArt(f, "carn"); }, 1500); return; } rtSay("P", rtPick(["نعم. البتلة المثنية أخذت ساعة وحدها.", "انتهت. ظلّها أفضل منها، وهذا يحدث."], "dr")); } };
+function rtMs(k) { return /^(غصن|ذيل) /.test(PK["rz_" + k].name); }
+RT_OPT.jobP = { s: function () { var J = rtS().pq; return J ? (rtMs(J.k) ? "هذا " : "هذه ") + PK["rz_" + J.k].name + "، كما أردتَ." : "هذه الزهرة التي أردتَها."; }, w: "P", a: function () { var S = rtS(), J = S.pq, id = J && rtHands(function (z) { return PKDEF[z].item == "rz_" + J.k; })[0]; if (!id) return; if (RZ.np[id] != null) { rtSay("P", "لم تُدفع بعد. أمي أولًا."); return; } if (!rtPut(id, "P")) { rtSay("P", "مكتبي ممتلئ. احتفظ بها قليلًا."); return; } delete S.pq; S.dr = { k: J.k, d: dayN }; rtKnow("P", "draw"); rtRel("P", 4, 4, 2, -5, "أحضر ستيفن زهرة ليرسمها بيب.", 0.8); rtSay("P", rtPt(J.k) ? "هذه؟ … ممتازة. فيها بتلة مثنية، وهذا أجمل. سأرسمها الليلة." : J.k == "euc" ? "هذا؟ … ممتاز. فيه ورقة مثنية، وهذا أجمل. سأرسمه الليلة." : rtMs(J.k) ? "هذا؟ … ممتاز. يميل إلى جهة واحدة، وهذا أجمل. سأرسمه الليلة." : "هذه؟ … ممتازة. تميل إلى جهة واحدة، وهذا أجمل. سأرسمها الليلة."); } };
+function rtPt(k) { return !/^(euc|wheat|amar|stat|gyp|gomph|lav|delph)$/.test(k); } // زهرة لها بتلات تُعدّ
+RT_OPT.drQ = { s: "هل انتهت الرسمة؟", w: "P", a: function () { var S = rtS(), D = S.dr; if (!D) return; delete S.dr; rtRel("P", 2, 2, 0, 0, "سأل ستيفن عن الرسمة في اليوم التالي.", 0.5); if (D.k == "carn" && plFreeHand() && !S.tk.carnA) { S.tk.carnA = [1, 1]; rtSay("P", "نعم. وهذه نسخة ثانية… لك، إن أردتَها."); setTimeout(function () { var f = plFreeHand(); if (f) rtArt(f, "carn"); }, 1500); return; } rtSay("P", rtPick([rtPt(D.k) ? "نعم. البتلة المثنية أخذت ساعة وحدها." : "نعم. الانحناءة أخذت ساعة وحدها.", "انتهت. ظلّها أفضل منها، وهذا يحدث."], "dr")); } };
 
 // ------------------------- 6) الأغراض: هدية، أو غرض يعود إلى صاحبه -------------------------
 function rtPut(id, k) { // من يد ستيفن إلى غرفة من أُعطي له
@@ -51486,7 +51514,7 @@ RT_OPT.give = { sl: "hand", one: 1, t: ["خذ هذا…", "خذي هذا…", "�
   if (rtStem(id) || key == "rz_bq") { love = k == "R" && /^rz_(carn|mum)$/.test(key); if (!rtPut(id, k)) { rtSay(k, "لا أجد لها مكانًا الآن. ضعها أنت في ماء."); return; } rtRel(k, n ? 1 : love || k == "P" ? 5 : 3, 2, 1, -6, "أهدى ستيفن " + (k == "R" ? "روزاليند " : "بيب ") + rtNm(id) + ".", 0.8); rtSay(k, k == "R" ? love ? S.R.K.fav ? "تذكّرتَ. القرنفل والأقحوان… سأضعها قرب سريري." : "كيف عرفتَ؟ هذه من أحبّ ما ينبت عندي." : "تشتري الورد وتهديه إلى بائعة الورد؟ لم يفعلها أحد منذ سنين." : "لي؟ … سأرسمها قبل أن تذبل. وبعد أن تذبل أيضًا."); if (love) rtKnow("R", "fav"); return; }
   if (k == "P" && /^(book|notebook|pencil|pen|rknail|crayon)$/.test(kd) || k == "R" && (/^rz_[sb]_/.test(key) || /teabox|_mint$/.test(key))) { if (!rtPut(id, k)) { rtSay(k, "لا مكان له الآن، وهذا يؤلمني."); return; } rtRel(k, n ? 1 : 4, 2, 1, -5, "أهدى ستيفن " + RT_P[k].ref + " " + rtNm(id) + ".", 0.7); rtSay(k, k == "P" ? kd == "book" ? "هل قرأتَه؟ لا تقل لي النهاية." : "هذا… بالضبط ما كان ينقصني. شكرًا." : /^rz/.test(key) && !/_j_/.test(key) ? "بذور؟ تهديني عملًا إذن. أحسن هدية." : "نعناع! الإبريق الأخضر سيفرح بك."); return; }
   if (/^(ig_|kt_)/.test(key)) { if (!rtIsHome(k)) { rtSay(k, k == "R" ? "الطعام فوق يا بنيّ. أعطني إياه في المطبخ." : "ليس هنا. التراب في كل مكان."); return; } q = rkKey(key)[0]; C = q && rkFits(q[1], q[2], id) ? q[1] : rkC("ktTable"); if (!rkFits(C, q && C === q[1] ? q[2] : 0, id) || !rtInto(id, C, q && C === q[1] ? q[2] : 0)) { rtSay(k, "لا مكان له. ضعه على الطاولة."); return; } rtRel(k, n ? 1 : 2, 1, 1, -3, "أحضر ستيفن " + rtNm(id) + " إلى البيت."); rtSay(k, k == "R" ? "لم يكن عليك هذا. شكرًا يا بنيّ." : "شكرًا. سأخبر أمي."); return; }
-  S.tk["dgf" + k][1]--; rtSay(k, k == "R" ? "هذا لك يا بنيّ. لا أعرف أين أزرعه." : "لا، شكرًا. احتفظ به."); } };
+  S.tk["dgf" + k][1]--; q = nvItFem(rtNm(id)); rtSay(k, k == "R" ? q ? "هذه لك يا بنيّ. لا أعرف أين أزرعها." : "هذا لك يا بنيّ. لا أعرف أين أزرعه." : q ? "لا، شكرًا. احتفظ بها." : "لا، شكرًا. احتفظ به."); } };
 
 // ------------------------- 7) المزاح: يُضحك القريب مرة، ويُتعب إن تكرر. ولا مزاح في هيئة بيب -------------------------
 [["tzR1", "R", "أظن أن الصبّار لا يحبني.", ["هو لا يحب أحدًا. أنت فقط أول من اعترف.", "قلتَها، والصبّار كوّن رأيًا نهائيًا."]], ["tzR2", "R", "هل لديكِ ورد لا يحتاج إلى ماء؟", ["عندي. اسمه «صورة وردة»، وهو مجاني.", "إن قلتَ «بلاستيك» فالباب خلفك."]], ["tzP1", "P", "هل جيّد أنت في الرياضيات مثلي؟", ["إن كنتُ مثلك فكلانا في مشكلة.", "سألتَني هذا. الجواب ما زال كسرًا."]], ["tzP2", "P", "الجرس رنّ. … لا، كنتُ أمزح.", ["هذا قاسٍ. نهضتُ نصف نهضة.", "لا تفعل ذلك. أنا أصدّقه أكثر منك."]]].forEach(function (q) { RT_OPT[q[0]] = { s: q[2], w: q[1], one: 1, a: function (k) { var S = rtS()[k], n = rtDay("tz" + k), bad = n > 0 || S.c < 30 || S.a > 34; rtRel(k, bad ? -1 : 2, bad ? -1 : 0, 0, bad ? 5 + n * 3 : -1, bad ? "مازح ستيفن أكثر مما يجب." : "", 0.5); rtSay(k, q[3][bad ? 1 : 0]); } }; });
@@ -51495,7 +51523,7 @@ RT_OPT.tzP1.s = "هل أنت جيّد في الرياضيات مثلي؟";
 // ------------------------- 8) الغضب والإلحاح -------------------------
 var RT_NO = { R: ["ليس الآن يا بنيّ. دعني مع الورد قليلًا.", "اسأل نفسك أولًا لماذا أنا ساكتة."], P: ["…", "لا أريد أن أتكلم الآن.", "لاحقًا. من فضلك."] }, RT_COLD = { R: ["نعم يا ستيفن.", "أسمعك."], P: ["نعم؟", "… أهلًا."] }, RT_FREE = /^(sorry|whyA|pay|sum|give|sk|jobD|jobP|bye|bag|sharp|left|rtea|drQ)$/;
 function rtGate(id, k) { // هل يجيب؟ تعيد 1 إن رُدّ بكلمة
-  if (RT_FREE.test(id)) return 0; var S = rtS()[k], now = absMin(), L = (RT_BZ[k] || []).filter(function (t) { return now - t < 14 && t <= now; }), n; L.push(now); RT_BZ[k] = L; n = L.length; if (n > 8) { rtRel(k, n > 12 ? -1 : 0, 0, 0, k == "P" ? 4 : 3, n == 9 ? "لا يكفّ ستيفن عن الأسئلة." : "", 0.5); if (n % 3 == 0) { rtSay(k, k == "R" ? "يا بنيّ، حتى النحل يستريح بين زهرتين." : "أسئلة كثيرة. رأسي صغير."); return 1; } }
+  if (RT_FREE.test(id)) return 0; var S = rtS()[k], now = absMin(), L = (RT_BZ[k] || []).filter(function (t) { return now - t < 14 && t <= now; }), so = /^(hi|salam|gm|ge|gn|thanks)$/.test(id), n; if (!so) L.push(now); RT_BZ[k] = L; n = L.length; if (n > 8 && !so) { rtRel(k, n > 12 ? -1 : 0, 0, 0, k == "P" ? 4 : 3, n == 9 ? "لا يكفّ ستيفن عن الأسئلة." : "", 0.5); if (n % 3 == 0) { rtSay(k, k == "R" ? "يا بنيّ، حتى النحل يستريح بين زهرتين." : "أسئلة كثيرة. رأسي صغير."); return 1; } }
   if (S.a > 78 || S.a > 58 && Math.random() < (S.a - 52) / 50) { rtSay(k, rtPick(RT_NO[k], "no")); return 1; } if (S.a > 40 && /^(hi|salam|gm|ge|how|doing|howday)$/.test(id)) { rtSay(k, rtPick(RT_COLD[k], "cd")); return 1; } return 0;
 }
 // ما يحدث في المحل والبيت يُحسب أيضًا
@@ -51504,7 +51532,7 @@ function rtEv(x) { if (!RZ.on) return; if (x == "owe") rtRel("R", -3, -7, -4, 14
 // ------------------------- 9) المقترحات: ما يناسب اللحظة وحده -------------------------
 function rtSug(K, k) {
   var S = rtS(), L = [], sh = rtShop(), t = wtTm(), has = function (z) { return K.indexOf(z) >= 0 && (!k || k == z); }, add = function (id, w) { if (RT_OPT[id] && !L.some(function (q) { return q[0] == id; })) L.push([id, w || k || ""]); }, D = S.dp || {};
-  if (has("R")) { if (sh && (rzHeld().length || RZ.owe)) { add("pay", "R"); add("sum", "R"); } if (S.job) add("jobD", "R"); if (sh && rzAskS()) add("left", "R"); if (sh && rzShH()) add("sharp", "R"); if (S.R.a > 30) add("whyA", "R"); }
+  if (has("R")) { if (sh && rzHeld().length || RZ.owe) { add("pay", "R"); add("sum", "R"); } if (S.job) add("jobD", "R"); if (sh && rzAskS()) add("left", "R"); if (sh && rzShH()) add("sharp", "R"); if (S.R.a > 30) add("whyA", "R"); }
   if (has("P")) { if (rtHands(function (z) { return z == RK_SK; }).length) add("sk", "P"); if (S.pq && rtHands(function (z) { return PKDEF[z].item == "rz_" + S.pq.k; }).length) add("jobP", "P"); if (S.dr && dayN > S.dr.d) add("drQ", "P"); if (S.P.a > 30 && !(has("R") && S.R.a > 30)) add("whyA", "P"); }
   RT_K.forEach(function (z) { var n = 0; if (!has(z)) return; RT_DP.forEach(function (q, i) { if (n > 1 || D[i] || q[0] != z || S[z].c < q[1] || S[z].a > 34 || q[6] && !rtAlone(z)) return; n++; add("dp" + i, z); }); });
   if (has("R")) { if (sh) { add("adv", "R"); add("bag", "R"); add("sow", "R"); } if (rtIsHome("R")) { add("rtea", "R"); add("rdry", "R"); } add("help", "R"); } if (has("P")) { add("pdraw", "P"); add("pbook", "P"); if (!has("R")) add("help", "P"); }
@@ -51961,7 +51989,7 @@ function tlWater(i, j) {
   var q = TL.c[i + "," + j], ws = pl5Water(), sp = !ws && prSprayHand(), v, w0; if (!q || !tlFree() || !ws && !sp) return; if (tlDist(i, j) > 14) { log("البقعة بعيدة. اقترب منها بستيفن."); return; } if (groundSnowAt(i * TL_U + 10, j * TL_U + 10) >= 0.5) { log("البقعة تحت الثلج."); return; } if (tlFrz()) { log("التربة متجمدة، وما يُصبّ عليها يصير جليدًا."); return; } if (q.w > 1.05) { log("شربت التربة كفايتها، والماء واقف فوقها."); return; }
   w0 = q.w; tlFace(i * TL_U + 10, j * TL_U + 10);
   if (sp) { if (hmAmt(sp.id) < 10) { fuSnd("spray"); log("الرشاش فارغ، ولا يخرج منه إلا الهواء."); return; } hmUse(sp.id, 15); if (q.w < 0.3) q.w = Math.min(0.3, q.w + 0.05); fuSnd("spray"); }
-  else { v = Math.min(ws.ml, 1000); if (v < 10) { log("لا يكفي ما بقي من الماء."); return; } ws.use(v); q.w = Math.min(1.6, q.w + v / 1000 * 0.8); fuSnd("pour"); }
+  else { v = Math.min(ws.ml, 1000, q.w < 0.7 ? Math.max(100, Math.round((1 - q.w) * 125) * 10) : 1000); if (v < 10) { log("لا يكفي ما بقي من الماء."); return; } ws.use(v); q.w = Math.min(1.6, q.w + v / 1000 * 0.8); fuSnd("pour"); }
   plAdvance(0.5); tlSync(); sjDirty(); log(sp ? "ابتلّ وجه التراب وحده. الرشاش صغير على بقعة بهذا الحجم." : "صبّ ستيفن " + Math.round(v) + " مل. " + (q.w > 1.05 ? "زاد الماء ووقف في الأخاديد." : q.w > 0.35 ? w0 > 0.35 ? "ازداد التراب رطوبة." : "شرب التراب الماء وصار داكنًا صالحًا للبذر." : "ابتلّ بعض التراب، ويحتاج المزيد."));
 }
 function tlTxt(q) { // سطران: حال التراب، وما بقي قبل عودة العشب
@@ -51973,8 +52001,9 @@ function tlTap(x, y) { // يعيد true إن كانت اللمسة للأرض
   if (ents.some(function (e) { return e !== player && !e.away && Math.abs(e.x - x) < 6 && y < e.y + 2 && y > e.y - 18; })) return false; i = Math.floor(x / TL_U); j = Math.floor(y / TL_U); if (tlDist(i, j) > 14) return false; q = TL.c[i + "," + j]; w = pl5Water() || prSprayHand();
   if (q && w && (!id || tlDays(q) < 1 && !q.k)) { tlWater(i, j); return true; } if (!id) return false; if (!q && (objHit(x, y) || tlTall(x, y) || tlWhy(i, j))) return false; tlStrike(i, j); return true;
 }
+function tlLoose(x, y) { return !!player && !bAt(player.x, player.y) && !bAt(x, y) && !tapEntTight(x, y) && plGroundAt(x, y); } // غرض ملقى تحت الإصبع
 hitTest = (function (prev) { return function (x, y) {
-  if (tlTap(x, y)) return null; var r = prev(x, y), q; if (r || !player || bAt(player.x, player.y) || bAt(x, y)) return r; q = tlAt(x, y);
+  if (tlLoose(x, y)) return prev(x, y); if (tlTap(x, y)) return null; var r = prev(x, y), q; if (r || !player || bAt(player.x, player.y) || bAt(x, y)) return r; q = tlAt(x, y);
   if (q && groundSnowAt(x, y) < 0.5) return { t: "تربة محروثة", l: tlTxt(q), x: q.i * TL_U + 10, y: q.j * TL_U + 10, r: 10 }; if (tlHoe() && tlFree() && !tlTall(x, y)) { var i = Math.floor(x / TL_U), j = Math.floor(y / TL_U), w = tlWhy(i, j); if (tlDist(i, j) > 14) { if (!w) log("الأرض بعيدة عن المحراث. اقترب منها بستيفن."); } else if (/^هذ[اه] (طريق|أرض)|مرصوفة|جذور/.test(w)) log(w); } return r;
 }; })(hitTest);
 function tlFront() { var d = { N: [0, -12], S: [0, 12], E: [12, 0], W: [-12, 0] }[player.dir] || [0, 12]; return [Math.floor((player.x + d[0]) / TL_U), Math.floor((player.y + d[1]) / TL_U)]; }
@@ -52156,7 +52185,7 @@ function ltCell() { // البقعة التي لمسها اللاعب إن كان
 }
 var ltFront0 = tlFront; tlFront = ltCell;
 function ltLate(K) { // بُذر في فصله لكن الفصل التالي يدركه قبل نضجه
-  var l = YEAR_DAYS / 4 - dayN % (YEAR_DAYS / 4), x = (season + 1) % 4; if (K.d <= l + 3) return ""; return x == 1 && (K.heat != "stay" || K.hl) ? " ينضج بعد نحو " + ltDays(K.d) + "، ولم يبقَ على الصيف إلا " + ltDays(l) + ". قد يدركه الحر." : x == 3 && K.cold == "die" ? " ينضج بعد نحو " + ltDays(K.d) + "، ولم يبقَ على الشتاء إلا " + ltDays(l) + ". قد يدركه الصقيع." : "";
+  var l = YEAR_DAYS / 4 - dayN % (YEAR_DAYS / 4), x = (season + 1) % 4; if (x == 2) return K.tb > 5 && (K.fr ? K.st[2] + K.ft[3] : K.d) * 1.07 > l ? " ينضج المحصول بعد نحو " + ltDays(K.d) + "، ولم يبقَ على الخريف إلا " + ltDays(l) + ". يبطئه البرد، وقد لا يكتمل." : ""; if (K.d * (x == 3 ? 1.12 : 1.07) <= l + 3) return ""; return x == 1 && (K.heat != "stay" || K.hl) ? " ينضج المحصول بعد نحو " + ltDays(K.d) + "، ولم يبقَ على الصيف إلا " + ltDays(l) + ". قد يدركه الحر." : x == 3 && K.cold == "die" ? " ينضج المحصول بعد نحو " + ltDays(K.d) + "، ولم يبقَ على الشتاء إلا " + ltDays(l) + ". قد يدركه الصقيع." : "";
 }
 function ltSow(q) {
   var B = ltSeed(), s, K, n, i, tr = ltHand(/^rz_t_trow$/), p, m, kn; if (!q || !B || !tlFree() || !rzPaid(B.id)) return; K = LT_K[B.k]; s = fuSt(B.id); m = K.xy.length; if (ltOn(q)) { log("في البقعة زرع قائم."); return; } if (tr && RZ.np[tr] != null) tr = null;
@@ -52166,7 +52195,7 @@ function ltSow(q) {
   if (B.own) { kn = ltHand(/^rz_t_prun$|knife/); n = B.k == "pota" && !kn ? 1 : m; } else { i = K.bulb ? 1 : 3; n = Math.min(m, Math.floor(hmAmt(B.id) / i)); if (n < 1) { log(K.bulb ? "لم يبقَ في الكيس شيء." : "لم يبقَ في الكيس ما يكفي من البذور."); return; } hmUse(B.id, n * i); }
   p = { k: B.k, a: 0, v: B.own ? s.hg ? 0.9 * Math.max(0.3, 1 - (s.age || 0) / (s.lf || 1) * 0.6) : 0.45 : rzViab(B.id) / 100, n: K.xy.map(function (c, z) { return z < n ? 1 : 0; }), dr: 0, fl: 0, ct: 0, ht: 0, co: 0, sh: 0, rp: 0, bo: 0, bn: 0 }; if (K.cuts > 1) { p.m = p.n.map(function () { return 0; }); p.r = p.m.slice(); } q.p = p; q.g = 0; if (B.own) { sjUnhand(B.id); frKill(B.id); }
   tlFace(q.i * TL_U + 10, q.j * TL_U + 10); PS.energy = pClamp(PS.energy - 2); if (tr) { s = fuSt(tr); s.di = Math.min(1, (s.di || 0) + 0.06); if (q.w > 0.35) s.wet = Math.min(1, (s.wet || 0) + 0.05); } else rzDirtHands(0.08); fuSnd("cloth"); plAdvance(4); sjDirty(); plActT = 0;
-  log((B.own ? B.k == "pota" ? kn ? "قطع ستيفن الحبة أربع قطع، في كل قطعة عين، وغرسها." : "غرس ستيفن الحبة كاملة في موضع واحد. لو قُطعت بالسكين لملأت البقعة." : "فصص ستيفن الرأس بيده، وغرس الفصوص ورؤوسها إلى أعلى." : K.bulb ? "حفر ستيفن " + (tr ? "بالمجرفة" : "بيديه") + "، وغرس " + K.so + (K.xy.length > 1 ? " في كل موضع." : " في وسط البقعة.") : "شقّ ستيفن خطوطًا ضحلة " + (tr ? "بالمجرفة" : "بإصبعه") + "، ووضع ثلاث بذور في كل موضع.") + (K.sea.indexOf(season) < 0 ? " ليس هذا أوان " + K.n + "، وقد لا يسلم." : (i = ltLate(K)) ? i : q.w > 0.35 ? "" : K.bulb ? " لن ينبت حتى يُسقى." : " لن تنبت حتى تُسقى."));
+  log((B.own ? B.k == "pota" ? kn ? "قطع ستيفن الحبة أربع قطع، في كل قطعة عين، وغرسها." : "غرس ستيفن الحبة كاملة في موضع واحد. لو قُطعت بالسكين لملأت البقعة." : "فصص ستيفن الرأس بيده، وغرس الفصوص ورؤوسها إلى أعلى." : K.bulb ? "حفر ستيفن " + (tr ? "بالمجرفة" : "بيديه") + "، وغرس " + K.so + (K.xy.length > 1 ? " في كل موضع." : " في وسط البقعة.") : "شقّ ستيفن خطوطًا ضحلة " + (tr ? "بالمجرفة" : "بإصبعه") + "، ووضع ثلاث بذور في كل موضع.") + (K.sea.indexOf(season) < 0 && !rzSowT(K.sea, K.d) ? " ليس هذا أوان " + K.n + "، وقد لا ينجو الغرس." : (i = ltLate(K)) ? i : q.w > 0.35 ? "" : K.bulb ? " لن ينبت حتى يُسقى." : " لن تنبت حتى تُسقى."));
 }
 // ---- الخصوبة: 2 جيدة · 1 متوسطة · 0 ضعيفة (أبطأ بالربع، وينقص ثلث النبت). كل حصاد ينقصها درجة، ودرجتين إن تكرر الصنف ----
 function ltFe(q) { return q.fe == null ? 2 : q.fe; }
@@ -52249,7 +52278,7 @@ function ltCropT(q, i) {
   else { if (s < 4) l.push(K.sx[s] + " · النمو " + Math.floor(p.a / K.d * 100) + "٪، ويبقى نحو " + ltDays(K.d - p.a) + "."); else if (p.r && p.r[i] > 0) l.push("قُصّ وينمو من جديد. يجهز بعد نحو " + ltDays(p.r[i]) + (K.cuts > 50 ? "." : "، " + ltCutT(K, c)));
     else l.push((c && K.side ? K.side : K.sx[4]) + (p.wd ? K.over == "split" ? ". انفلقت رؤوسه، فلا تدوم." : ". قسا جذره، ونقص ثمنه." : (K.over == "none" ? ". " + (K.sy || "يبقى جيدًا ما دام يُسقى.") : ". يبقى جيدًا " + ltDays(K.ov - p.rp) + (K.over == "wood" ? " ثم يقسو." : K.over == "split" ? " ثم ينفلق رأسه." : " ثم يُزهر.")) + (K.cuts > 1 ? " " + ltCutT(K, c) : "")));
     a = p.dm ? "ساكن من البرد. " + (K.dt || "جذره سليم، ويعود مع الدفء.") : ltWilt(p) ? "ذابل من العطش، ويموت بعد " + ltDays((ltLim(p) - p.dr) / D) + " إن لم يُسقَ." : p.co > 0.3 * D ? K.cold == "dorm" ? "البرد يبطئه، وقد يسكن." : "البرد يؤذيه، ولا يحتمل صقيعًا طويلًا." : K.chill && s == 2 && p.a > K.st[2] - 0.03 && (p.ch || 0) < K.chill ? "توقف هنا: لا يتكوّن رأسه إلا بعد " + K.chill + " يومًا باردًا، ومرّ عليه " + Math.floor(p.ch || 0) + "." : p.fl > 0.5 * D ? "الماء كثير حول جذوره، وقد يتعفن." : K.cure && s == 4 ? q.w > 0.35 ? "التربة رطبة عليه. يُوقف السقي حتى تجف القشرة، وإن طال البلل تعفن." : p.dy >= 2 * D ? "جف التراب حوله وتماسكت القشرة، وهذا وقت قلعه." : "التربة تجف حوله. يُقلع بعد " + ltDays(2 - (p.dy || 0) / D) + " من الجفاف." : p.ht > 0.4 * D && s > (K.heat == "wood" ? 2 : 1) && !p.wd && K.heat != "stay" ? K.heat == "wood" ? "الحر يقسّي جذره." : "الحر يدفعه إلى الإزهار." : !s && q.w <= 0.35 ? (K.bulb ? "ينتظر الماء لينبت." : "البذور تنتظر الماء لتنبت.") : q.w <= 0.1 ? "عطشان، وتوقف نموه." : q.w <= 0.35 ? "ماؤه قليل، ونموه بطيء." : p.sh > 4 * D ? K.sun ? "يحتاج إلى الشمس، والظل يطيل ساقه ويضعفه." : "الظل كثيف عليه، فساقه رفيعة ونموه بطيء." : K.yl && season == 2 ? "اصفرّ ورقه من برد الخريف. يُقص الآن، ويموت من أول صقيع." : p.bn ? "سليم، وبقيت أطرافه بنية من عطش سابق." : "سليم."; l.push(a); }
-  l.push((n ? "الحي في البقعة: " + n + " من " + K.xy.length : "لم يبقَ في البقعة نبت حي") + " · يُزرع في " + rzSeas(K.sea) + (K.sea.indexOf(season) < 0 ? " (ليس الآن)" : "")); return { t: K.s, l: l };
+  l.push((n ? "الحي في البقعة: " + n + " من " + K.xy.length : "لم يبقَ في البقعة نبت حي") + " · يُزرع في " + rzSeas(K.sea, K.d) + (rzSowT(K.sea, K.d) ? "" : " (ليس الآن)")); return { t: K.s, l: l };
 }
 function ltBars(keep) { // keep: تحديث ما هو معروض فقط
   if (LT_SEL && LT_SEL.pot) { ptBars(keep); return; } var q = LT_SEL && TL.c[LT_SEL.i + "," + LT_SEL.j], A = document.getElementById("acts"), C, G; if (keep && (!LT_SEL || !LT_SEL.on || infoEl.style.display == "none" || !infoEl.classList.contains("tl2"))) { ltHide(); return; } if (!q) { infoEl.style.display = "none"; ltHide(); return; }
@@ -52264,12 +52293,12 @@ function ltAt(x, y) { // ما تحت الإصبع: نبتة برسمها الق�
 // اللمس: المحروث يعرض معلوماته دائمًا، والأفعال من الأزرار. ولمس العشب والمحراث في اليد يبقى حرثًا
 tlTap = (function (prev) { return function (x, y) { return ltAt(x, y) ? false : prev(x, y); }; })(tlTap);
 hitTest = (function (prev) { return function (x, y) {
-  var S, q; LT_PEND = null; if (player && !bAt(player.x, player.y) && !bAt(x, y) && (S = ltAt(x, y)) && !ents.some(function (e) { return e !== player && !e.away && !bAt(e.x, e.y) && Math.abs(e.x - x) < 4 && y < e.y + 1 && y > e.y - 17; })) { q = S.s < 0 ? [10, 10, 10] : LT_K[TL.c[S.i + "," + S.j].p.k].xy[S.s].concat(4); if (S.s >= 0) q[1] -= 2; LT_PEND = S; plActT = 0; return { t: "تربة محروثة", l: [], x: S.i * TL_U + q[0], y: S.j * TL_U + q[1], r: q[2] }; }
+  var S, q; LT_PEND = null; if (tlLoose(x, y)) return prev(x, y); if (player && !bAt(player.x, player.y) && !bAt(x, y) && (S = ltAt(x, y)) && !ents.some(function (e) { return e !== player && !e.away && !bAt(e.x, e.y) && Math.abs(e.x - x) < 4 && y < e.y + 1 && y > e.y - 17; })) { q = S.s < 0 ? [10, 10, 10] : LT_K[TL.c[S.i + "," + S.j].p.k].xy[S.s].concat(4); if (S.s >= 0) q[1] -= 2; LT_PEND = S; plActT = 0; return { t: "تربة محروثة", l: [], x: S.i * TL_U + q[0], y: S.j * TL_U + q[1], r: q[2] }; }
   return prev(x, y);
 }; })(hitTest);
 tlTick = (function (prev) { return function () { prev(); if (LT_SEL) ltBars(1); }; })(tlTick);
 // ---- الحفظ ----
-fuSave = (function (prev) { return function () { var s = prev.apply(this, arguments), k, p, z, o = {}; for (k in TL.c) { p = TL.c[k].p; if (!p) continue; z = o[k] = {}; Object.keys(p).forEach(function (f) { z[f] = typeof p[f] == "number" ? Math.round(p[f] * 100) / 100 : f == "r" ? p[f].map(function (v) { return Math.round(v * 100) / 100; }) : p[f]; }); } s.tlp = o; s.tlf = {}; for (k in TL.c) if (TL.c[k].fe != null) s.tlf[k] = [TL.c[k].fe, TL.c[k].lc || 0]; return s; }; })(fuSave);
+fuSave = (function (prev) { return function () { var s = prev.apply(this, arguments), k, p, z, o = {}; for (k in TL.c) { p = TL.c[k].p; if (!p) continue; z = o[k] = {}; Object.keys(p).forEach(function (f) { z[f] = typeof p[f] == "number" ? Math.round(p[f] * 100) / 100 : f == "r" ? p[f].map(function (v) { return Math.round(v * 100) / 100; }) : p[f]; }); } s.tlp = o; s.tlf = {}; for (k in TL.c) if (TL.c[k].fe != null || TL.c[k].lc) s.tlf[k] = [TL.c[k].fe == null ? null : TL.c[k].fe, TL.c[k].lc || 0]; return s; }; })(fuSave);
 fuLoad = (function (prev) { return function (d) { var r = prev.apply(this, arguments), k, o = d && d.tlp || {}; LT_SEL = null; for (k in d && d.tlf || {}) if (TL.c[k]) { TL.c[k].fe = d.tlf[k][0]; TL.c[k].lc = d.tlf[k][1]; } for (k in o) if (TL.c[k] && LT_K[o[k].k]) TL.c[k].p = Object.assign({ a: 0, v: 0.9, dr: 0, fl: 0, ct: 0, ht: 0, co: 0, sh: 0, rp: 0, bo: 0, bn: 0 }, o[k], { n: o[k].n.slice(0, LT_K[o[k].k].xy.length) }); return r; }; })(fuLoad);
 // @@V141_END
 // @@V142_BEGIN
@@ -52323,13 +52352,13 @@ function vgTalk(q) {
 rtSug = (function (prev) { return function (K, k) { var L = prev(K, k), a = []; if (K.indexOf("R") >= 0 && (!k || k == "R") && rtShop()) { if (vgHeld().length) a.push(["vgq", "R"], ["vgs", "R"]); if (RZ.cr) a.push(["vgc", "R"]); if (RZ.vd) a.push(["vgw", "R"]); } return a.concat(L).slice(0, 12); }; })(rtSug);
 // ---- الطين: ما نُزع من التراب يخرج بطينه، ويُغسل قبل البيع والأكل ----
 function ltMark(s, key, bad) { if (bad == 2.5) s.rt = 1; else if (bad) s.nb = 1; if (bad || LT_K[VG_IT[key]].root || !ltHand(/^rz_t_prun$/)) s.md = 1; } // الطين يخرج مع الجذر، والمقص يترك القطعة نظيفة
-fuItName = (function (prev) { return function (id) { var s = FUST[id], n = prev(id); if (!s || !PKDEF[id] || !VG_IT[PKDEF[id].item]) return n; return n + (s.rt ? " · متعفن" : s.nb ? " · أزهر وصار مرًّا" : s.wd ? LT_K[VG_IT[PKDEF[id].item]].wn || " · قاسٍ متشقق" : "") + (s.sm ? " · فرع صغير" : "") + (s.sp ? " · رأسه مفلوق" : "") + (s.wt ? " · قشرته رطبة" : "") + (s.md > 0.05 ? " · عليه طين" : ""); }; })(fuItName);
+fuItName = (function (prev) { return function (id) { var s = FUST[id], n = prev(id); if (!s || !PKDEF[id] || !VG_IT[PKDEF[id].item]) return n; return n + (s.rt ? itF(n) ? " · متعفنة" : " · متعفن" : s.nb ? itF(n) ? " · أزهرت وصارت مرّة" : " · أزهر وصار مرًّا" : s.wd ? LT_K[VG_IT[PKDEF[id].item]].wn || " · قاسٍ متشقق" : "") + (s.sm ? " · فرع صغير" : "") + (s.sp ? " · رأسه مفلوق" : "") + (s.wt ? itF(n) ? " · قشرتها رطبة" : " · قشرته رطبة" : "") + (s.md > 0.05 ? itF(n) ? " · عليها طين" : " · عليه طين" : ""); }; })(fuItName);
 fuSig = (function (prev) { return function (id) { var s = FUST[id]; return prev(id) + (s && VG_IT[(PKDEF[id] || {}).item] ? (s.md > 0.05 ? "md" : "") + (s.wd ? "wd" : "") + (s.tp ? "tp" : "") + (s.sm ? "sm" : "") + (s.sp ? "sp" : "") + (s.wt ? "wt" : "") : ""); }; })(fuSig);
 fuIco = (function (prev) { return function (id) { // حبيبات طين على أسفل الرأس
   var s = FUST[id], d = PKDEF[id], b = prev(id), K, c, g, r, i; if (!b || !s || !d || !(s.md > 0.05 || s.wd || s.sm || s.sp) || !VG_IT[d.item]) return b; K = d.item + "|" + fuSig(id) + "|mud"; if (FUICO2[K]) return FUICO2[K]; c = mk(b.width, b.height); g = c.getContext("2d"); r = s.sm ? 0.64 : 1; g.imageSmoothingEnabled = false; g.drawImage(b, Math.round(b.width * (1 - r) / 2), Math.round(b.height * (1 - r)), Math.round(b.width * r), Math.round(b.height * r)); g.globalCompositeOperation = "source-atop"; r = mul(77); var u = c.width / 44; if (s.sp) [0.34, 0.5, 0.65].forEach(function (x, z) { fR(g, Math.round(x * c.width), Math.round((0.36 + z % 2 * 0.06) * c.height), Math.ceil(u * 1.4), Math.round(0.42 * c.height), "#4a3428"); }); if (s.md > 0.05 || s.wd) for (i = 0; i < 46; i++) fR(g, Math.round(r() * c.width), Math.round((0.52 + r() * 0.36) * c.height), Math.ceil(u * (1 + r() * 2)), Math.ceil(u), s.md > 0.05 ? i % 3 ? "#5a3a20" : "#7c5430" : i % 3 ? "#aa805c" : "#ceac84"); return (FUICO2[K] = c);
 }; })(fuIco);
 igEatHand = (function (prev) { return function (id) { var s = FUST[id] || {}; if (s.md > 0.05) { log("عليه تراب يطحن تحت الأسنان. يُغسل أولًا."); return; } if (s.wd) { log("جذره خشبي لا تقطعه الأسنان. يلين إن طُبخ طويلًا."); return; } if (s.nb) { log("قضم ستيفن طرف الورقة ثم لفظه. مرّ لا يُؤكل."); return; } return prev(id); }; })(igEatHand);
-igCanAdd = (function (prev) { return function (a, b) { var s = FUST[a] || {}; return s.md > 0.05 ? igShort(a) + " عليه طين. يُغسل أولًا." : s.nb ? "أزهر وصار مرًّا، فلا يُطبخ." : prev(a, b); }; })(igCanAdd);
+igCanAdd = (function (prev) { return function (a, b) { var s = FUST[a] || {}; return s.md > 0.05 ? igShort(a) + (itF(igShort(a)) ? " عليها طين. تُغسل أولًا." : " عليه طين. يُغسل أولًا.") : s.nb ? "أزهر وصار مرًّا، فلا يُطبخ." : prev(a, b); }; })(igCanAdd);
 function vgMud() { return vgHeld().filter(function (z) { return FUST[z] && FUST[z].md > 0.05; }); }
 function vgWash(k) { // k: مصدر الماء. ربع لتر للقطعة
   var L = vgMud(), n = 0, w, b = BID.g2; L.some(function (id) { if (k == "ho") { if (!FUS.ktTap) { log(KT_TAPMSG); return true; } if (!wtTake(0.25)) return true; } else if (k == "g2") { if (!(wrHouse() > 0) || WRW.tank < 0.5) { log("لا ينزل من الحنفية ماء."); return true; } WRW.tank -= 0.25; } else { w = pl5Water(); if (!w || w.ml < 250) return true; w.use(250); } fuSt(id).md = 0; fuSt(id).wet = 0; n++; return false; });
@@ -52370,7 +52399,7 @@ function vgFri() { var d = (5 - dowOf(dayN) + 7) % 7; return d * 1440 + 840 - wt
 // ---- الجمعة: عربة المحصول إلى كاليدور. تبيعه أولًا، ثم تشتري بضاعتها ----
 rgLeave = (function (prev) { return function (live) {
   if (RG_SIM || dowOf(rgD()) != 5) return prev(live); var L = vgStk().filter(function (z) { return vgT(z) < 1; }), v, h = rzHears, T; L = L.slice(0, Math.max(0, L.length - 1)); v = L.reduce(function (s, z) { return s + vgVal([VG_IT[PKDEF[z].item], FUST[z].age || 0, FUST[z].lf || 8640, FUST[z].wd, FUST[z].sm, frPx(z)], 1); }, 0);
-  if (v < 500) { prev(live); T = RZ.tr; } else { rzHears = function () { return 0; }; try { prev(live); } finally { rzHears = h; } T = RZ.tr; if (!T && rgPay(300, "bus")) { T = RZ.tr = { d: rgD(), L: [], kg: 0, st: 1 }; RZ.nt = null; } if (rzHears()) rzSay(T ? "أُغلق الآن يا بنيّ. محصولك معي إلى سوق كاليدور، وأعود في السادسة والنصف." : "لن أسافر اليوم. ليس في الصندوق ثمن الحافلة."); }
+  if (v < 500) { prev(live); T = RZ.tr; } else { rzHears = function () { return 0; }; try { prev(live); } finally { rzHears = h; } T = RZ.tr; if (!T && rgPay(300, "bus")) { T = RZ.tr = { d: rgD(), L: [], kg: 0, st: 1 }; RZ.nt = null; } if (rzHears()) rzSay(T ? "أُغلق الآن يا بنيّ. محصولك معي إلى سوق كاليدور، وأعود في السادسة والنصف." + rzByeT() : "لن أسافر اليوم. ليس في الصندوق ثمن الحافلة."); }
   if (!T || T.d != rgD() || !L.length) return; T.vg = []; L.forEach(function (z) { var w = vgW(z); if ((T.kg || 0) + w > 40) return; T.vg.push(vgOut(z)); T.kg = Math.round(((T.kg || 0) + w) * 100) / 100; });
 }; })(rgLeave);
 rgBuy = (function (prev) { return function () { var T = RZ.tr, c = 0; if (T && T.d == rgD() && T.st == 1 && T.vg && T.vg.length) { T.vg.forEach(function (v) { c += vgVal(v, 1); }); rgIn(c, "vsale"); vgLog("k", T.vg.length, c, "", vgKs(T.vg)); T.vg = null; } return prev.apply(this, arguments); }; })(rgBuy);
@@ -53040,11 +53069,11 @@ var CRP = (function () { // المعتمد في pixel_previews/roots وpixel_pre
     sx: ["بذور سوداء دقيقة على وجه التراب", "بادرة بورقتين صغيرتين", "نبتة بأزواج ورق لامع", "قممه تتكاثف", "جاهز للقطف"], et: "وضعت روزاليند ورق ريحان على غدائها." });
   add("cele", "cele", "ig_celery", { n: "الكرفس", st: [7, 15, 25, 35], dy: 0.7, ov: 99, cuts: 3, re: 9, soft: 1, heat: "stay", over: "none", vb: "اقطع سيقان ", pc: "حزمة من ", xy: four, u: HZ, af: stb, ok: "ساقه تنكسر بصوت. هكذا يكون الكرفس.", cl: "قطع ستيفن سيقان الكرفس الخارجية، وترك قلبه ينمو", gm: "ورقتان لا تكادان تُريان.",
     sx: ["بذور كالغبار على وجه التراب", "بادرة لا تكاد تُرى", "نبتة بورق مسنن على سويقات", "سيقانه تغلظ وتتضلع", "سيقانه مقرمشة، جاهز للقطع"], et: "قطّعت روزاليند ساق كرفس لغدائها." });
-  add("cabb", "cabb", "ig_cabbage", { tb: -2, tw: 7, cd: 3, n: "الملفوف", st: [3, 10, 20, 30], ov: 7, vb: "اقطع ", xy: [[6, 8], [14, 14.5]], u: RS, af: "قُطع رأسها وبقي ورقها السفلي. يذبل في يومين.", ok: "صلب تحت الكف. هكذا يكون الملفوف.", cl: "قطع ستيفن رأس الملفوف من أسفله، وترك الورق الخارجي",
+  add("cabb", "cabb", "ig_cabbage", { tb: -2, tw: 7, cd: 6, hot: 4, n: "الملفوف", st: [3, 9, 17, 26], ov: 7, vb: "اقطع ", xy: [[6, 8], [14, 14.5]], u: RS, af: "قُطع رأسها وبقي ورقها السفلي. يذبل في يومين.", ok: "صلب تحت الكف. هكذا يكون الملفوف.", cl: "قطع ستيفن رأس الملفوف من أسفله، وترك الورق الخارجي",
     sx: ["بذور في شقوق ضحلة", "بادرة بورقتين كالقلب", "أوراق عريضة زرقاء مخضرة", "أوراقه الوسطى تلتف", "رأسه مكوّر صلب، جاهز للقطع"], et: "سلقت روزاليند ورق ملفوف لغدائها." });
-  add("caul", "caul", "ig_caulif", { tb: -2, tw: 7, cd: 3, n: "القرنبيط", st: [3, 10, 20, 30], ov: 4, vb: "اقطع ", bt: "رأسه متفكك مرّ", xy: [[10, 12.5]], u: RS, af: "قُطع رأسها وبقي ورقها السفلي. يذبل في يومين.", ok: "أبيض ومتراص. هكذا يكون القرنبيط.", cl: "قطع ستيفن رأس القرنبيط، وحوله بعض ورقه يحميه",
+  add("caul", "caul", "ig_caulif", { tb: -2, tw: 7, cd: 3, hot: 3, n: "القرنبيط", st: [3, 9, 17, 25], ov: 4, vb: "اقطع ", bt: "رأسه متفكك مرّ", xy: [[10, 12.5]], u: RS, af: "قُطع رأسها وبقي ورقها السفلي. يذبل في يومين.", ok: "أبيض ومتراص. هكذا يكون القرنبيط.", cl: "قطع ستيفن رأس القرنبيط، وحوله بعض ورقه يحميه",
     sx: ["بذور في شقوق ضحلة", "بادرة بورقتين كالقلب", "أوراق طويلة قائمة", "نقطة بيضاء في قلبه", "رأسه أبيض متراص، جاهز للقطع"], et: "سلقت روزاليند زهرات قرنبيط لغدائها." });
-  add("broc", "broc", "ig_brocc", { tb: -2, tw: 7, cd: 3, n: "البروكلي", st: [3, 10, 19, 28], ov: 4, cuts: 3, re: 6, vb: "اقطع ", side: "نما فرعان جانبيان مكان الرأس، جاهزان للقطع", bt: "براعمه تفتحت صفراء مرّة", xy: [[10, 12.5]], u: RS, af: "قُطعت فروعها كلها وبقيت ساقها. تذبل في يومين.", ok: "أخضر قبل أن يصفرّ. هكذا يكون البروكلي.", cl: "قطع ستيفن رأس البروكلي مائلًا، وترك الساق تُخرج فروعها",
+  add("broc", "broc", "ig_brocc", { tb: -2, tw: 7, cd: 3, hot: 3, n: "البروكلي", st: [3, 9, 16, 24], ov: 4, cuts: 3, re: 6, vb: "اقطع ", side: "نما فرعان جانبيان مكان الرأس، جاهزان للقطع", bt: "براعمه تفتحت صفراء مرّة", xy: [[10, 12.5]], u: RS, af: "قُطعت فروعها كلها وبقيت ساقها. تذبل في يومين.", ok: "أخضر قبل أن يصفرّ. هكذا يكون البروكلي.", cl: "قطع ستيفن رأس البروكلي مائلًا، وترك الساق تُخرج فروعها",
     sx: ["بذور في شقوق ضحلة", "بادرة بورقتين كالقلب", "ساق غليظة وأوراق متعرجة", "براعم خضراء تتجمع", "رأسه متراص، جاهز للقطع"], et: "سلقت روزاليند بروكلي لغدائها." });
 })();
 // @@V145_END
@@ -53163,7 +53192,7 @@ ltCropT = (function (prev) { return function (q, i) {
   c = [["زهر", /[bf]/], [K.wg || "أخضر", /g/], [K.wt || "يتلوّن", /t/], [K.wr || "ناضج", /r/], [K.wo || "فات أوانه", /o/], ["فاسد", /x/]].map(function (z) { x = frCt(p, i, z[1]); return x ? z[0] + " " + x : ""; }).filter(Boolean); w = p.cr < 0.5 ? "ضعيفة" : p.cr < 0.78 ? "متوسطة" : "ممتازة";
   l = [s < 3 ? K.sx[2] + "، وتزهر بعد نحو " + ltDays(K.st[2] - p.a) + "." : c.length ? "على هذه النبتة: " + c.join(" · ") + "." : !frBlo(K) ? "لا تزهر في " + RZ_SEA[season] + "." : "لا زهر عليها الآن. تُخرج دفعة جديدة قريبًا.", !K.sup ? K.nb : up && K.sup != "fall" ? K.nu : K.sup != "fall" ? p.lo[i] ? K.nl : K.nn : up ? p.lt[i] ? "رُبطت بعد أن رقدت، فساقها ملتوية وثمرها الجديد سليم." : "مربوطة بدعامتها، وثمرها بعيد عن التراب." : p.lo[i] ? "راقدة على التراب بلا دعامة. يتّسخ ثمرها ويتعفن نحو ثلثه، ويمكن ربطها الآن." : p.a > 12 ? "تميل ولا دعامة لها. تُربط قبل أن ترقد." : "تحتاج دعامة قبل أن تطول."];
   a = ltWilt(p) ? "ذابلة من العطش، ويسقط زهرها. تموت بعد " + ltDays((ltLim(p) - p.dr) / D) + " إن لم تُسقَ." : p.co > 0.2 * D ? K.per ? "اشتد عليها البرد، وستسكن إن طال." : "البرد يؤذيها، ولا تحتمل صقيعًا." : p.fl > 0.5 * D ? "الماء كثير حول جذورها، وقد تتعفن." : q.w <= 0.1 ? "عطشى، وتوقف نموها." : p.sh > 4 * D ? K.sun ? "تحتاج إلى الشمس، والظل يضعفها." : "الظل هنا كثيف، وهو يضعفها." : K.hl && season == 1 ? "تصفرّ من حر الصيف، وتيبس بعد " + ltDays(K.hl - (p.sm || 0)) + "." : tempOut() > K.hx ? "الحر يُسقط زهرها." : season == 2 ? K.per ? "يصفرّ ورقها في الخريف، وتسكن في الشتاء." : p.k == "toma" ? "يبطؤ ثمرها في برد الخريف، ويقتلها أول صقيع." : "لا تزهر في الخريف، ويكبر ما بقي عليها ببطء. يقتلها أول صقيع." : "سليمة."; l.push(a + " العناية: " + w + ".");
-  l.push("الحي في البقعة: " + n + " من " + K.xy.length + " · يُزرع في " + rzSeas(K.sea) + (K.sea.indexOf(season) < 0 ? " (ليس الآن)" : "")); return { t: K.s, l: l };
+  l.push("الحي في البقعة: " + n + " من " + K.xy.length + " · يُزرع في " + rzSeas(K.sea, K.d) + (rzSowT(K.sea, K.d) ? "" : " (ليس الآن)")); return { t: K.s, l: l };
 }; })(ltCropT);
 // ---- البذور من الثمر: كل حبة تُؤكل تعطي بذورها بنسبة 30٪. تُغسل من لبها، ثم تجف، ثم تُزرع ----
 //   s.sg: 0 عليها لب · 1 مغسولة تجف. s.t0 وقت بدء الحال. اللب يتعفن بعد يومين
@@ -53197,7 +53226,7 @@ function frRos() {
   if (!has("d")) Object.keys(LT_K).some(function (c) { var M = LT_K[c].dz ? L.filter(function (z) { return VG_IT[PKDEF[z].item] == c && vgT(z) > 0.55 && !FUST[z].wd; }) : []; if (M.length < 3) return false; M = M.slice(0, 6); var v = M.reduce(function (a, z) { return a + frPx(z); }, 0); M.forEach(vgOut); RZ.sx.push([dayN, "d", M.length, c, Math.round(v * 100) / 100]); return true; });
 }
 RG_EV.push([1062, frRos]); RG_EV.sort(function (a, b) { return a[0] - b[0]; });
-rgBuy = (function (prev) { return function () { var T = RZ.tr, n = (RZ.dv || 0) + (RZ.dt || 0) * IG.kt_tom.price; if (n && T && T.d == rgD() && T.st == 1) { rgIn(Math.round(n * 1.3), "vsale"); RZ.dt = RZ.dv = 0; } return prev.apply(this, arguments); }; })(rgBuy);
+rgBuy = (function (prev) { return function () { var T = RZ.tr, n = RZ.dv || 0; if (n && T && T.d == rgD() && T.st == 1) { rgIn(Math.round(n * 1.3), "vsale"); RZ.dv = 0; } return prev.apply(this, arguments); }; })(rgBuy);
 vgTold = (function (prev) { return function () { var t = prev(), o = (RZ.sx || []).map(function (q) { var c = q[3] || "toma"; return q[1] == "s" ? "أجفف بذور " + LT_K[c].n + " لأكياس المحل" : "أجفف " + vgCnA(q[2], c) + " من " + LT_K[c].n + " لأبيعها في كاليدور"; }); return t + (o.length ? " و" + o.join("، و") + "." : ""); }; })(vgTold);
 // ---- الحفظ ----
 fuSave = (function (prev) { return function () { var s = prev.apply(this, arguments), k; s.tlk = {}; for (k in TL.c) if (TL.c[k].sk) s.tlk[k] = TL.c[k].sk.map(function (z) { return z && [Math.round(z[0] * 1000) / 1000, z[1], z[2] || 0]; }); for (k in s.tlp) if (s.tlp[k].fr) s.tlp[k].fr = s.tlp[k].fr.map(function (F) { return F.map(function (v) { return Math.round(v * 100) / 100; }); }); return s; }; })(fuSave);
@@ -53219,7 +53248,7 @@ fuLoad = (function (prev) { return function (d) { var r = prev.apply(this, argum
     tough: "كبرت كوساة وقست قشرتها. ما بقيت على النبتة قلّ زهرها.", wt: "تكبر", wg: "صغيرة", wr: "جاهزة", wo: "كبرت وقست", wn: " · كبيرة قاسية", ew: "قشرتها كالخشب. تلين إن طُبخت طويلًا.", nb: "تقوم على ساقها بلا دعامة. تُقطف صغيرة كل يومين." });
   add("pepp", "pep", "ig_bellp", { n: "الفلفل", s: "نبات الفلفل", nf: 6, xy: four, st: [5, 11, 17, 30], ft: [1, 3, 8, 13, 18, 24], wv: 10, end: 100, hx: 32, hv: "الفلفل الأحمر", green: "الفلفل الأخضر", dz: 1, u: ["حبة واحدة", "حبتان", "حبات", "حبة", "حبتين", "حبة واحدة"],
     sx: ["بذور في شقوق ضحلة", "بادرة بورقتين مدببتين", "شجيرة تتفرع", "تزهر وتعقد ثمرها", "تثمر"], ok: "جلده مشدود ولامع. هكذا يكون الفلفل.", et: "حشت روزاليند حبة فلفل لغدائها.", rd: "احمرّت أول حبة فلفل وحلا طعمها.", fl: "سقطت حبات فلفل تأخر قطافها.", bd: "تعفنت حبة فلفل في التربة الغارقة.", wt: "أخضر مكتمل", wg: "صغير", wr: "أحمر", nb: "تقوم على ساقها بلا دعامة. يُقطف ثمرها أخضر، أو يُترك حتى يحمرّ ويغلو ثمنه." });
-  add("eggp", "egg", "ig_egg_pl", { n: "الباذنجان", s: "نبات الباذنجان", sup: "heavy", nf: 4, xy: two, st: [5, 11, 19, 32], ft: [1, 4, 8, 13, 17, 24], wv: 11, end: 100, hx: 36, hv: "الباذنجان", dz: 1, u: ["حبة واحدة", "حبتان", "حبات", "حبة", "حبتين", "حبة واحدة"],
+  add("eggp", "egg", "ig_egg_pl", { n: "الباذنجان", s: "نبات الباذنجان", sup: "heavy", nf: 4, xy: two, st: [5, 10, 15, 28], ft: [1, 4, 8, 13, 17, 24], wv: 11, end: 100, hx: 36, hv: "الباذنجان", dz: 1, u: ["حبة واحدة", "حبتان", "حبات", "حبة", "حبتين", "حبة واحدة"],
     sx: ["بذور في شقوق ضحلة", "بادرة بساق بنفسجية", "شجيرة عريضة الورق", "تزهر وتعقد ثمرها", "تثمر"], ok: "لامع وثقيل. هكذا يكون الباذنجان.", et: "شوت روزاليند حبة باذنجان لعشائها.", rd: "اسودّت أول حبة باذنجان ولمع جلدها.", lw: "مال نبات الباذنجان من ثقل ثمره، ولامس بعضه التراب.", up: "أقام ستيفن ساق الباذنجان المائلة وربطها بالدعامة.", fl: "تعفنت حبة باذنجان تأخر قطافها.", bd: "تعفنت حبة باذنجان تلامس التراب.",
     tough: "بهت لون حبة باذنجان وامتلأت بذورًا. ما بقيت على النبتة قلّ زهرها.", wt: "يكبر", wg: "صغير", wo: "باهت كثير البذور", wn: " · باهت كثير البذور", ew: "إسفنجي ومليء ببذور مرّة. لا يُؤكل نيئًا.", nu: "تسند الدعامة ثقل ثمرها.", nl: "مالت من ثقل ثمرها، وما لامس التراب منه يتّسخ وقد يتعفن. تُقام بدعامة.", nn: "قائمة الآن، وتميل إن ثقل ثمرها بلا دعامة." });
   add("bean", "bean", "ig_gbeans", { n: "الفاصولياء", s: "نبات الفاصولياء", nf: 9, xy: four, st: [3, 7, 12, 20], ft: [1, 2.5, 5, 8, 11, 20], wv: 6, end: 46, hx: 31, hv: "الفاصولياء", pz: 25, fix: 1, u: ["حزمة واحدة", "حزمتان", "حزم", "حزمة", "حزمتين", "حزمة واحدة"],
@@ -53326,9 +53355,9 @@ function cnStep(q, p, K, i, d, wind, near) { // يعيد 1 إن يبست الس�
 }
 function cnGive(z, p, i, j) { p.gv = p.gv || p.n.map(function () { return 0; }); p.gv[i] = 1; if (p.po && p.po[i] && p.po[i][j]) z.pf = 1; if (j) { z.se = 1; z.g = Math.round(IG.ig_corn.w * 0.7); } }
 ltKind = (function (prev) { return function (q, v, i) { var p = q.p, k = prev(q, v, i); if (p.k != "corn" || i == null || v == 2) return k; if (k == "young" && p.a > 12) k = "grown"; if (v == 1 && p.fr && /^ready/.test(k) && frCt(p, i, /o/) && !frCt(p, i, /[bfgtr]/)) k = k.replace("ready", "yell"); return p.lo && p.lo[i] && ltStg(p) > 1 && k.indexOf(":") < 0 ? "L:" + k : k; }; })(ltKind);
-ltLate = (function (prev) { return function (K) { return !K.ear ? prev(K) : dayN % (YEAR_DAYS / 4) > 2 ? " بُذرت متأخرة. ما لم يمتلئ من عرانيسها قبل الخريف لا ينضج." : ""; }; })(ltLate);
+ltLate = (function (prev) { return function (K) { return !K.ear ? prev(K) : season == 1 && dayN % (YEAR_DAYS / 4) > 1 ? " بُذرت متأخرة. ما لم يمتلئ من عرانيسها قبل الخريف لا ينضج." : ""; }; })(ltLate);
 ltSame = (function (prev) { return function (a, b) { var A = FUST[a] || {}, B = FUST[b] || {}; return prev(a, b) && !A.pf == !B.pf && !A.se == !B.se; }; })(ltSame);
-fuItName = (function (prev) { return function (id) { var s = FUST[id] || {}; return prev(id) + (s.pf ? " · ناقص الحب" : "") + (s.se ? " · صغير" : ""); }; })(fuItName);
+fuItName = (function (prev) { return function (id) { var s = PKDEF[id] && VG_IT[PKDEF[id].item] && FUST[id] || {}; return prev(id) + (s.pf ? " · ناقص الحب" : "") + (s.se ? " · صغير" : ""); }; })(fuItName);
 fuSig = (function (prev) { return function (id) { var s = FUST[id] || {}; return prev(id) + (s.pf ? "pf" : "") + (s.se ? "se" : ""); }; })(fuSig);
 fuIco = (function (prev) { return function (id) { // فجوات بين الحب، والثاني أصغر
   var b = prev.apply(this, arguments), s = FUST[id], K, c, g, D, d, i, x, y, r, u; if (!b || !s || !s.pf && !s.se) return b; K = "cn" + fuSig(id) + (PKDEF[id] || {}).item; if (FUICO2[K]) return FUICO2[K]; c = mk(b.width, b.height); g = c.getContext("2d"); r = s.se ? 0.78 : 1; g.imageSmoothingEnabled = false; g.drawImage(b, Math.round(b.width * (1 - r) / 2), Math.round(b.height * (1 - r) / 2), Math.round(b.width * r), Math.round(b.height * r));
@@ -53377,9 +53406,9 @@ function goStep(q, p, K, i, d, near) { // يعيد 1 إن يبست
 }
 function goGive(z, p, K, i, j, cut) { p.gv = [1]; if (K.swt && p.ws && p.ws[i][j] > 0) z.bl = 1; if (p.ws) p.ws[i][j] = 0; if (K.stm && !cut) { z.ns = 1; z.lf *= 0.5; } }
 ltKind = (function (prev) { return function (q, v, i) { var p = q.p, k = prev(q, v, i); return LT_K[p.k].gou && i != null && k == "young" && p.a > LT_K[p.k].st[2] - 4 ? "grown" : k; }; })(ltKind);
-ltLate = (function (prev) { return function (K) { if (!K.gou) return prev(K); var d = dayN % (YEAR_DAYS / 4); return K.fal ? season == 1 && d > 20 ? " بُذر متأخرًا، وقد يدركه الصقيع قبل أن يتلوّن." : "" : d > 5 ? " بُذر متأخرًا. ما لم يكبر من ثمره قبل الخريف لا ينضج." : ""; }; })(ltLate);
+ltLate = (function (prev) { return function (K) { if (!K.gou) return prev(K); var d = dayN % (YEAR_DAYS / 4); return K.fal ? season == 1 && d > 20 ? " بُذر متأخرًا، وقد يدركه الصقيع قبل أن يتلوّن." : "" : season == 1 && d > 1 ? " بُذر متأخرًا. ما لم يكبر من ثمره قبل الخريف لا ينضج." : ""; }; })(ltLate);
 ltSame = (function (prev) { return function (a, b) { var A = FUST[a] || {}, B = FUST[b] || {}; return prev(a, b) && !A.bl == !B.bl && !A.ns == !B.ns; }; })(ltSame);
-fuItName = (function (prev) { return function (id) { var s = FUST[id] || {}; return prev(id) + (s.bl ? " · قليل الحلاوة" : "") + (s.ns ? " · بلا عنق" : ""); }; })(fuItName);
+fuItName = (function (prev) { return function (id) { var s = PKDEF[id] && VG_IT[PKDEF[id].item] && FUST[id] || {}; return prev(id) + (s.bl ? " · قليل الحلاوة" : "") + (s.ns ? " · بلا عنق" : ""); }; })(fuItName);
 fuSig = (function (prev) { return function (id) { var s = FUST[id] || {}; return prev(id) + (s.bl ? "bl" : "") + (s.ns ? "ns" : ""); }; })(fuSig);
 vgSay = (function (prev) { return function (q) { return prev(q) + (q.ok.some(function (z) { return (FUST[z[0]] || {}).bl; }) ? " وقليل الحلاوة أرخص." : ""); }; })(vgSay);
 ltHarv = (function (prev) { return function (q) { var p = q && q.p, K = p && LT_K[p.k], n; if (!K || !K.gou || !p.fr) return prev(q); n = p.fr[0].filter(function (v) { return v > 0; }).length; prev(q); n -= p.fr[0].filter(function (v) { return v > 0; }).length; if (n > 0) PS.energy = pClamp(PS.energy - K.kg * n); }; })(ltHarv);
@@ -53546,6 +53575,7 @@ var PT_K = {
   fern: { n: "السرخس", s: "سرخس", sz: 1, wd: [3.5, 2.4, 4, 5], lo: 0.12, hi: 0.72, tm: 3, hot: 32, dd: 3, ww: 5, st: [8, 16, 26, 36], w: "الظل، والهواء الرطب" }
 };
 var PT_X = { thirst: "ماتت النبتة من العطش، ولا ينفعها السقي.", rot: "تعفنت جذورها من كثرة الماء وماتت.", frost: "قتلها الصقيع.", bare: "يبست جذورها في الهواء وماتت.", seed: "" };
+function ptGn(k, m, f) { return /^(straw|cows|lavp|bego|succ)$/.test(k) ? f : m; }
 function ptKey(id) { return PKDEF[id] && PKDEF[id].item; }
 function ptSiz(id) { var K = ptKey(id); return !!K && (PT_SZ && PT_SZ[K] != null || K.indexOf("rz_x_") == 0); }
 function ptIs(id) { return !!id && PT_SZ[ptKey(id)] != null; }
@@ -53640,7 +53670,7 @@ function ptRate(s, i, p, E) { // ما تفقده التربة في اليوم م
 }
 function ptEnv(id) { var p = ptPos(id), L = ptLight(p), E = { l: L.l, ld: L.ld, out: L.out && p && !p.muf0 ? 1 : 0, T: 18, H: 50, rain: 0, p: p }; if (!p) return E; E.T = tempAt(p.x, p.y); E.H = humAt(p.x, p.y); if (hmWhere(id) == "ground" && L.out) { E.g = 1; E.rain = shRain(); E.snow = groundSnowAt(p.x, p.y); } E.care = ptOwnR(id); return E; }
 function ptSay(id, m, E) { var p = E && E.p || ptPos(id), b = player && bAt(player.x, player.y); if (!p || ptOwnR(id)) return; if (p.b ? p.b === b : Math.hypot(p.x - player.x, p.y - player.y) < 90) log(m); }
-function ptDie(id, s, why, E) { var p = s.pl; if (p.x) return; p.x = why; p.xd = 0; ptSay(id, (why == "thirst" ? "مات " : why == "rot" ? "تعفن " : "أهلك الصقيع ") + PT_K[p.k].n + (why == "thirst" ? " من العطش." : why == "rot" ? " من كثرة الماء." : "."), E); }
+function ptDie(id, s, why, E) { var p = s.pl; if (p.x) return; p.x = why; p.xd = 0; ptSay(id, (why == "thirst" ? ptGn(p.k, "مات ", "ماتت ") : why == "rot" ? ptGn(p.k, "تعفن ", "تعفنت ") : "أهلك الصقيع ") + PT_K[p.k].n + (why == "thirst" ? " من العطش." : why == "rot" ? " من كثرة الماء." : "."), E); }
 function ptSub(id, s, m, E) {
   var i = ptBig(id), cap = PT_CAP[i], p = s.pl, K = p && PT_K[p.k], d = m / 1440, q, g, t, j, n, st, out = E.g; if (E.care) { s.fe = 2; s.cm = s.sal = s.dw = s.li = 0; if (p) { p.wt = p.lg = p.le = 0; p.lt = 0.8; p.rt = Math.min(p.rt || 0, 0.6); if (p.sl && !K.fr) p.sl.forEach(function (v, z) { if (ptCh(K, v) == "s") p.sl[z] = -1; }); } }
   if (out && E.rain > 0 && s.so && !s.tip) ptSoak(id, s, cap * E.rain * m / 60 * [0.34, 0.28, 0.22][i], 1); if (out && E.rain > 0) s.wet = Math.min(1, (s.wet || 0) + m * 0.03); s.sn = out ? E.snow || 0 : 0;
@@ -53659,8 +53689,8 @@ function ptSub(id, s, m, E) {
   p.tw = Math.max(0, (p.tw || 0) - d); p.wk = Math.max(0, (p.wk || 0) - d);
   g = p.dm || p.tw > 0 ? 0 : (s.sw < 0.15 && !K.suc ? 0 : s.sw < 0.28 && !K.suc ? 0.5 : 1) * (E.T < 5 ? 0 : E.T < 10 ? 0.4 : E.T > K.hot ? 0.3 : 1) * (p.wt > ptWw(K) * ptOver(K) ? 0.3 : 1);
   if (st) g *= Math.max(0.12, Math.min(1, p.lt / K.lo)) * (s.fe < 0.25 ? 0.5 : 1) * (K.ac && s.so != "acid" ? 0.4 : 1); if (st && p.rt >= 1) g = 0;
-  if (!st && !K.plug) { if (s.sw > 0.98) p.wt = (p.wt || 0) + d; p.a += g * d; if (p.a >= K.st[0]) { if ((p.wt || 0) < 3 && (p.sd * 0.1 + 0.05) <= 1 - Math.pow(1 - p.v, 3)) { p.a = K.st[0]; p.wt = 0; p.lt = Math.max(0.2, E.l); ptSay(id, "نبت " + K.n + ". ظهرت ورقتان فوق التراب.", E); } else { s.pl = null; ptSay(id, "لم ينبت شيء من بذور " + K.n + ".", E); } } return; }
-  t = i >= K.sz ? 1e9 : K.st[2 - (K.sz - i - 1)] - 0.01; if (p.a < t) p.a = Math.min(t, p.a + g * d); p.rt = Math.min(1, (p.rt || 0) + (p.a >= t ? d / 6 : g * d / ([70, 95, 150][i] * (K.suc ? 4 : 1)))); if (p.rt >= 1 && !p.rs && !E.care) { p.rs = 1; ptSay(id, "خرجت جذور " + K.n + " من ثقب الأصيص. ضاق به الأصيص، ويلزمه أكبر منه أو تربة جديدة.", E); } s.fe = Math.max(0, s.fe - g * d * 0.018 / (0.6 + i * 0.4));
+  if (!st && !K.plug) { if (s.sw > 0.98) p.wt = (p.wt || 0) + d; p.a += g * d; if (p.a >= K.st[0]) { if ((p.wt || 0) < 3 && (p.sd * 0.1 + 0.05) <= 1 - Math.pow(1 - p.v, 3)) { p.a = K.st[0]; p.wt = 0; p.lt = Math.max(0.2, E.l); ptSay(id, ptGn(p.k, "نبت ", "نبتت ") + K.n + ". ظهرت ورقتان فوق التراب.", E); } else { s.pl = null; ptSay(id, "لم ينبت شيء من بذور " + K.n + ".", E); } } return; }
+  t = i >= K.sz ? 1e9 : K.st[2 - (K.sz - i - 1)] - 0.01; if (p.a < t) p.a = Math.min(t, p.a + g * d); p.rt = Math.min(1, (p.rt || 0) + (p.a >= t ? d / 6 : g * d / ([70, 95, 150][i] * (K.suc ? 4 : 1)))); if (p.rt >= 1 && !p.rs && !E.care) { p.rs = 1; ptSay(id, "خرجت جذور " + K.n + " من ثقب الأصيص. " + ptGn(p.k, "ضاق به الأصيص، ويلزمه", "ضاق بها الأصيص، ويلزمها") + " أكبر منه أو تربة جديدة.", E); } s.fe = Math.max(0, s.fe - g * d * 0.018 / (0.6 + i * 0.4));
   if (K.rg && p.a >= K.st[3]) p.lv = Math.min(1, (p.lv == null ? 1 : p.lv) + g * d * 0.55 / K.rg * (p.wk > 0 ? 0.5 : 1)); if (K.one && p.a >= K.st[3]) p.ov = (p.ov || 0) + d * (E.T > K.hot ? 2 : 1);
   if (!K.fn || ptStg(p) < 4 || p.dm) return; if (!p.sl) { p.sl = []; for (j = 0; j < K.fn; j++) p.sl.push(-1); }
   if (K.fr) { // دفعات يفصل بينها خمسة أيام
@@ -53671,16 +53701,17 @@ function ptSub(id, s, m, E) {
 }
 function ptRnd(o) { Object.keys(o).forEach(function (k) { var v = o[k]; if (typeof v == "number") o[k] = Math.round(v * 1e4) / 1e4; else if (k == "sl") o[k] = v.map(function (z) { return Math.round(z * 100) / 100; }); }); }
 function ptStep(id, K, s, dm) { // يعيد 1 إن تغيّر شكله
-  PT_ACC[id] = (PT_ACC[id] || 0) + dm; if (PT_ACC[id] < 15) return 0; var m = PT_ACC[id], n, i, h, E; PT_ACC[id] = 0; s = ptS(id); if (!s.so && !(s.dw > 0) && !(s.pu > 0)) return 0; h = JSON.stringify(ptO(K, s)) + !!s.tip; E = ptEnv(id); i = clockMin % 1440; E.day = m > 700 || i > 420 && i < 1050 ? 1 : 0; n = Math.min(60, Math.ceil(m / 180));
+  if (RZ_JMP) return 0; PT_ACC[id] = (PT_ACC[id] || 0) + dm; if (PT_ACC[id] < 15) return 0; var m = PT_ACC[id], n, i, h, E; PT_ACC[id] = 0; s = ptS(id); if (!s.so && !(s.dw > 0) && !(s.pu > 0)) return 0; h = JSON.stringify(ptO(K, s)) + !!s.tip; E = ptEnv(id); i = clockMin % 1440; E.day = m > 700 || i > 420 && i < 1050 ? 1 : 0; n = Math.min(60, Math.ceil(m / 180));
   for (i = 0; i < n && !E.burst; i++) ptSub(id, s, m / n, E); if (E.g && s.so && !s.tip && !E.burst) { h = Math.random() < m / 60 * wxIs("thunder") * [0.05, 0.02, 0.003][ptBig(id)] ? (ptTip(id, s, E), "") : h; }
   if (E.burst) { rzShard(id, E.burst > 1 ? "قلبت الريح أصيصًا في الخارج فانكسر." : "تجمّد الماء في تربة أصيص مشبعة، فتمدد وشقّ الفخار."); return 1; } if (!FUST[id]) return 1; ptRnd(s); if (s.pl) ptRnd(s.pl); ptS(id); return h != JSON.stringify(ptO(K, s)) + !!s.tip;
 }
 function ptTip(id, s, E) { s.tip = 1; s.sw *= 0.7; s.dw = 0; s.fe = Math.max(0, s.fe - 0.3); if (s.pl) s.pl.tw = Math.max(s.pl.tw || 0, 1); if (Math.random() < 0.35) E.burst = 2; else ptSay(id, "قلبت الريح أصيصًا في الخارج.", E); }
 function ptXStep(id, K, s, dm) { // العارية والعقلة تجفّان في الهواء
-  if (K == "rz_x_dish") { if (s.ml > 0) s.ml = Math.max(0, s.ml - dm * 0.03); return 0; } if (K != "rz_x_bare" && K != "rz_x_cutg") return 0; var a = s.b || 0, w = K == "rz_x_bare" ? 1440 : 360; s.b = a + dm; if (a < w * 0.33 && s.b >= w * 0.33 && s.pl) s.pl.dr = 400; if (a < w && s.b >= w) { if (s.pl && !s.pl.x) { s.pl.x = "bare"; s.pl.xd = 0; } ptSay(id, K == "rz_x_bare" ? "يبست جذور " + (s.pl ? PT_K[s.pl.k].n : "النبتة") + " وماتت. لم تُغرس في وقتها." : "ذبلت العقلة وماتت. كان مكانها الماء."); return 1; } return a < w * 0.33 && s.b >= w * 0.33;
+  if (RZ_JMP) return 0; if (K == "rz_x_dish") { if (s.ml > 0) s.ml = Math.max(0, s.ml - dm * 0.03); return 0; } if (K != "rz_x_bare" && K != "rz_x_cutg") return 0; var a = s.b || 0, w = K == "rz_x_bare" ? 1440 : 360; s.b = a + dm; if (a < w * 0.33 && s.b >= w * 0.33 && s.pl) s.pl.dr = 400; if (a < w && s.b >= w) { if (s.pl && !s.pl.x) { s.pl.x = "bare"; s.pl.xd = 0; } ptSay(id, K == "rz_x_bare" ? "يبست جذور " + (s.pl ? PT_K[s.pl.k].n : "النبتة") + " وماتت. لم تُغرس في وقتها." : "ذبلت العقلة وماتت. كان مكانها الماء."); return 1; } return a < w * 0.33 && s.b >= w * 0.33;
 }
 // ---- العقلة في كأس ماء ----
 function ptGls(dm) {
+  if (RZ_JMP) return;
   (FUS.ptG || []).slice().forEach(function (id) { var s = FUST[id], c = s && s.ctg, a, p; if (!c || !PKDEF[id] || !hmWhere(id)) { FUS.ptG = FUS.ptG.filter(function (z) { return z != id; }); return; } a = c.a; s.fill = Math.max(0, (s.fill || 0) - dm * 0.014); if (c.x) return; if (s.fill < 25) { c.d = (c.d || 0) + dm; if (c.d > 420) { c.x = 1; ptSay(id, "جفّ ماء الكأس فماتت العقلة."); FUICO2 = {}; } return; } c.d = 0; p = ptPos(id); c.a += dm / 1440 * (p && tempAt(p.x, p.y) < 10 ? 0.3 : 1) * (s.liq && s.liq != "water" ? 0 : 1); if (a < PT_K[c.k].rc && c.a >= PT_K[c.k].rc) { ptSay(id, "خرجت جذور بيضاء من عقلة " + PT_K[c.k].n + ". صارت جاهزة للغرس."); } if (Math.floor(a) != Math.floor(c.a)) FUICO2 = {}; });
 }
 fuIco = (function (prev) { return function (id) { // العقلة واقفة في كأسها، وجذورها تحت الماء
@@ -53724,7 +53755,7 @@ function ptCutH(id) { // قص حزمة
   p.lv = Math.max(0, p.lv - 0.55); s.fe = Math.max(0, s.fe - 0.12); if (wk) p.wk = 10; log((tl ? "قص" : "قطع") + " ستيفن حزمة من " + K.n + (tl ? "" : " بأصابعه") + ". " + (wk ? "أخذ أكثر من ثلثيه، فسيضعف ويتأخر." : "بقي ما يكفي ليعود " + ptIn(K.rg) + ".") + (R.bask ? " وضعها في سلة الحصاد." : "")); ptDirty(id);
 }
 function ptPickF(id) {
-  var s = ptS(id), p = s.pl, K = PT_K[p.k], i = -1, z, t, w; p.sl.forEach(function (v, j) { if (i < 0 && ptCh(K, v) == "f") i = j; }); if (i < 0) return; z = RZ_SP[K.fl] ? rzNew("rz_" + K.fl) : flFreeId(K.fl); if (!z) { log("لا مكان لمزيد من هذه الأزهار."); return; } t = fuSt(z); t.pk = absMin(); t.ag = 0; t.fv = 0; t.pot = 1; w = rzGive(z); if (w) { if (RZ_SP[K.fl]) rzKill(z); else delete FUST[z]; log(w); return; } p.sl[i] = -1; plAdvance(0.5); fuSnd("cloth"); i = ptCnt(p, "f"); log("قطف ستيفن زهرة من " + K.n + (i ? ". بقي عليه " + ptFlN(i) + "." : ".")); ptDirty(id);
+  var s = ptS(id), p = s.pl, K = PT_K[p.k], i = -1, z, t, w; p.sl.forEach(function (v, j) { if (i < 0 && ptCh(K, v) == "f") i = j; }); if (i < 0) return; z = RZ_SP[K.fl] ? rzNew("rz_" + K.fl) : flFreeId(K.fl); if (!z) { log("لا مكان لمزيد من هذه الأزهار."); return; } t = fuSt(z); t.pk = absMin(); t.ag = 0; t.fv = 0; t.pot = 1; w = rzGive(z); if (w) { if (RZ_SP[K.fl]) rzKill(z); else delete FUST[z]; log(w); return; } p.sl[i] = -1; plAdvance(0.5); fuSnd("cloth"); i = ptCnt(p, "f"); log("قطف ستيفن زهرة من " + K.n + (i ? ". بقي " + ptGn(p.k, "عليه ", "عليها ") + ptFlN(i) + "." : ".")); ptDirty(id);
 }
 function ptFlN(n) { return n == 1 ? "زهرة واحدة" : n == 2 ? "زهرتان" : n < 11 ? n + " أزهار" : n + " زهرة"; }
 function ptDead(id) { var s = ptS(id), p = s.pl, K = PT_K[p.k], n = 0; p.sl = p.sl.map(function (v) { if (ptCh(K, v) != "s") return v; n++; return -1; }); p.bi = (p.bi || 0) + n * 0.5; s.li = 0; plAdvance(1); fuSnd("cloth"); log("أزال ستيفن " + (n == 1 ? "زهرة ذابلة" : n == 2 ? "زهرتين ذابلتين" : n + " أزهار ذابلة") + ". تتجه قوة النبتة الآن إلى براعم جديدة."); ptDirty(id); }
@@ -53734,14 +53765,14 @@ function ptPickB(id) { // حفنات بلا علبة، كتوت الحقل
   if (!w) return; w = Math.round(w); s.fe = Math.max(0, s.fe - w * 0.0012); plAdvance(2); fuSnd("cloth"); log("قطف ستيفن " + w + " غرامًا من " + K.n + (full ? ". لم يسع حمله الباقي." : ".")); ptDirty(id);
 }
 function ptPull(id) { // إخراج النبتة بجذورها
-  var s = ptS(id), p = s.pl, h = plFreeHand(), z; if (!h) { log("يحتاج ستيفن إلى يد فارغة."); return; } if (!ptStg(p) && !PT_K[p.k].plug) { s.pl = null; ptEmpty(id); plAdvance(1); log("قلّب ستيفن التربة وأخرج البذور منها."); ptDirty(id); return; } z = fuDynNew("rz_x_bare"); fuSt(z).pl = p; p.tw = 0; fuSt(z).b = p.x ? 2000 : 0; s.pl = null; ptEmpty(id); PS.hands[h] = { key: "rz_x_bare", id: z }; rzDirtHands(0.2); s.li = 0; plAdvance(2); fuSnd("cloth"); log("أخرج ستيفن " + PT_K[p.k].n + " بجذوره من الأصيص." + (p.x ? "" : " يُغرس خلال يوم أو تموت جذوره.")); ptDirty(id);
+  var s = ptS(id), p = s.pl, h = plFreeHand(), z; if (!h) { log("يحتاج ستيفن إلى يد فارغة."); return; } if (!ptStg(p) && !PT_K[p.k].plug) { s.pl = null; ptEmpty(id); plAdvance(1); log("قلّب ستيفن التربة وأخرج البذور منها."); ptDirty(id); return; } z = fuDynNew("rz_x_bare"); fuSt(z).pl = p; p.tw = 0; fuSt(z).b = p.x ? 2000 : 0; s.pl = null; ptEmpty(id); PS.hands[h] = { key: "rz_x_bare", id: z }; rzDirtHands(0.2); s.li = 0; plAdvance(2); fuSnd("cloth"); log("أخرج ستيفن " + PT_K[p.k].n + ptGn(p.k, " بجذوره", " بجذورها") + " من الأصيص." + (p.x ? "" : ptGn(p.k, " يُغرس خلال يوم أو تموت جذوره.", " تُغرس خلال يوم أو تموت جذورها."))); ptDirty(id);
 }
 function ptRe(p, i0, i1) { var Z = [0.35, 1, 2.2]; p.rt = i0 == null ? Math.min(0.5, p.rt || 0) : Math.min(0.7, (p.rt || 0) * Z[i0] / Z[i1]); p.rs = 0; p.le = 0; p.tw = PT_K[p.k].suc ? 0.5 : 1.5; }
 function ptPlant(id, z) { // العارية من اليد إلى أصيص فيه تربة
-  var s = ptS(id), p = fuSt(z).pl; if (p.x) { log("ماتت جذورها. لا فائدة من غرسها."); return; } ptRe(p); p.dr = 0; s.pl = p; sjUnhand(z); rzKill(z); rzDirtHands(0.15); plAdvance(3); fuSnd("cloth"); log("غرس ستيفن " + PT_K[p.k].n + " وضغط التراب حول جذوره. يحتاج إلى ماء الآن، ويذبل قليلًا يومًا أو يومين." + ptWarn(p.k, id)); ptDirty(id);
+  var s = ptS(id), p = fuSt(z).pl; if (p.x) { log("ماتت جذورها. لا فائدة من غرسها."); return; } ptRe(p); p.dr = 0; s.pl = p; sjUnhand(z); rzKill(z); rzDirtHands(0.15); plAdvance(3); fuSnd("cloth"); log("غرس ستيفن " + PT_K[p.k].n + ptGn(p.k, " وضغط التراب حول جذوره. يحتاج إلى ماء الآن، ويذبل", " وضغط التراب حول جذورها. تحتاج إلى ماء الآن، وتذبل") + " قليلًا يومًا أو يومين." + ptWarn(p.k, id)); ptDirty(id);
 }
-function ptWarn(k, id) { var K = PT_K[k], s = FUST[id]; return K.ac && s.so != "acid" ? " هذه تربة عادية، ولن يثمر إلا في الحمضية." : !K.ac && s.so == "acid" ? " التربة الحمضية لا تناسبه تمامًا." : ptBig(id) < K.sz ? " الأصيص أصغر مما يحتاج حين يكبر." : ""; }
-function ptMove(a, b) { var s = ptS(a), q = ptS(b), p = s.pl; ptRe(p, ptBig(a), ptBig(b)); q.pl = p; s.pl = null; s.li = 0; ptEmpty(a); rzDirtHands(0.25); plAdvance(5); fuSnd("cloth"); log("نقل ستيفن " + PT_K[p.k].n + " إلى الأصيص ال" + PT_SN[ptBig(b)] + " بالتراب العالق بجذوره. يُسقى الآن." + ptWarn(p.k, b)); ptDirty(a); ptDirty(b); }
+function ptWarn(k, id) { var K = PT_K[k], s = FUST[id]; return K.ac && s.so != "acid" ? " هذه تربة عادية، ولن يثمر إلا في الحمضية." : !K.ac && s.so == "acid" ? ptGn(k, " التربة الحمضية لا تناسبه تمامًا.", " التربة الحمضية لا تناسبها تمامًا.") : ptBig(id) < K.sz ? ptGn(k, " الأصيص أصغر مما يحتاج حين يكبر.", " الأصيص أصغر مما تحتاج حين تكبر.") : ""; }
+function ptMove(a, b) { var s = ptS(a), q = ptS(b), p = s.pl; ptRe(p, ptBig(a), ptBig(b)); q.pl = p; s.pl = null; s.li = 0; ptEmpty(a); rzDirtHands(0.25); plAdvance(5); fuSnd("cloth"); log("نقل ستيفن " + PT_K[p.k].n + " إلى الأصيص ال" + PT_SN[ptBig(b)] + ptGn(p.k, " بالتراب العالق بجذوره. يُسقى الآن.", " بالتراب العالق بجذورها. تُسقى الآن.") + ptWarn(p.k, b)); ptDirty(a); ptDirty(b); }
 function ptSeed() { var r = null; ["R", "L"].forEach(function (h) { var it = PS.hands[h], m; if (r || !it || !PKDEF[it.id]) return; m = /^rz_([sb])_(.+)$/.exec(PKDEF[it.id].item); if (m && PT_K[m[2]] && !RZ_POT[m[2]]) r = { id: it.id, k: m[2], b: m[1] == "b" }; }); return r; }
 function ptSow(id, B) {
   var s = ptS(id), t = fuSt(B.id), K = PT_K[B.k], n = B.b ? 1 : 3, tr = ltHand(/^rz_t_trow$/); if (!rzPaid(B.id)) return; if (!B.b) { if (!t.op && !t.tr) { log("الكيس مغلق. يُفتح أولًا."); return; } if (t.fo) { log("فوهة الكيس مطوية. تُفتح طيّتها أولًا."); return; } } if (hmAmt(B.id) < n) { log("لم يبقَ في الكيس ما يكفي."); return; }
@@ -53764,12 +53795,12 @@ function ptActs(id) { // [الاسم، الفعل، معطّل]
     if (p && !p.x && Math.abs(p.le || 0) > 0.4 && g > 1) A("أدر الأصيص", function () { p.le = -p.le * 0.7; plAdvance(0.2); fuSnd("click"); log("أدار ستيفن الأصيص نصف دورة، فصار الجانب المظلل نحو الزجاج."); ptDirty(id); });
     if (s.so && !p && (B = ptSeed())) A((B.b ? "اغرس " : "ازرع ") + PT_K[B.k].n + " في الأصيص", function () { var q = ptSeed(); if (q) ptSow(id, q); }); if (s.so && !p && (zb = ltHand(/^rz_x_bare$/))) A("اغرس " + PT_K[fuSt(zb).pl.k].n + " في الأصيص", function () { ptPlant(id, zb); });
     if (s.so && !p) ["R", "L"].forEach(function (h) { var it = PS.hands[h], c = it && FUST[it.id] && FUST[it.id].ctg; if (c && !c.x) A("اغرس عقلة " + PT_K[c.k].n + " في الأصيص", function () { var K2 = PT_K[c.k]; if (c.a < K2.rc) { log("لم تخرج جذورها بعد. تحتاج نحو " + ltDays(K2.rc - c.a) + " أخرى في الماء."); return; } s.pl = { k: c.k, a: K2.st[1], v: 1, sd: Math.floor(Math.random() * 10), lv: 1, lt: 0.6, rt: 0.02, tw: 1 }; delete FUST[it.id].ctg; rzDirtHands(0.1); plAdvance(2); fuSnd("cloth"); log("غرس ستيفن عقلة " + K2.n + " بجذورها الجديدة. تُسقى الآن."); ptDirty(id); }); });
-    if (p && !p.x && g) ptPots().filter(function (q) { var t; if (q == id || !ptNear(q) || RZ.np[q] != null || RZ.own[q] != null) return false; t = FUST[q] || {}; return t.so && !t.pl && ptBig(q) >= i; }).slice(0, 2).forEach(function (q) { A("انقل " + n + " إلى الأصيص ال" + PT_SN[ptBig(q)], function () { ptMove(id, q); }); });
+    if (p && !p.x && g) ptPots().filter(function (q) { var t; if (q == id || !ptNear(q) || RZ.np[q] != null || RZ.own[q] != null) return false; t = FUST[q] || {}; return t.so && !t.pl && !t.tip && ptBig(q) >= i; }).slice(0, 2).forEach(function (q) { A("انقل " + n + " إلى الأصيص ال" + PT_SN[ptBig(q)], function () { ptMove(id, q); }); });
     if (s.so && (zf = ltHand(/^rz_t_fork$/)) && (s.cm > 0.2 || !(s.ls && absMin() - s.ls < 7200))) A("فكّ تربة " + n + " بالشوكة", function () { var t = fuSt(zf); if (!rzPaid(zf)) return; t.di = Math.min(1, (t.di || 0) + 0.25); s.ls = absMin(); s.cm = 0; s.li = 0; s.al = 0; plAdvance(0.6); fuSnd("cloth"); log("فكّت الأسنان التربة، فصارت هشّة يدخلها الماء والهواء."); ptDirty(id); });
     if (s.so && (zs = rzNearG(/^rz_t_fert$/).filter(function (q) { return fuSt(q).op || fuSt(q).tr; })[0])) A("سمّد " + n, function () { ptFert(id, zs); });
     if (s.dish && s.dw > 5) A("أفرغ ماء الصحن", function () { var o = ptOut(), v = Math.round(s.dw); if (!o) { log("لا مكان هنا يُصبّ فيه ماء الصحن. يُحمل إلى حوض أو نافذة."); return; } s.dw = 0; if (p) p.wt = Math.max(0, (p.wt || 0) - 0.3); plAdvance(0.5); fuSnd("pour"); log("رفع ستيفن الأصيص وصبّ " + v + " مل من الصحن " + o + "."); ptDirty(id); });
     if (!s.dish && (zd = ltHand(/^rz_x_dish$/)) && (fuSt(zd).sz || 0) == i) A("ضع الصحن تحت الأصيص", function () { s.dish = 1; s.dw = fuSt(zd).ml || 0; sjUnhand(zd); rzKill(zd); plAdvance(0.3); fuSnd("click"); log("وضع ستيفن الصحن تحت الأصيص."); ptDirty(id); }); else if (s.dish) A("ارفع الصحن", function () { var h = plFreeHand(), q; if (!h) { log("يحتاج ستيفن إلى يد فارغة."); return; } q = fuDynNew("rz_x_dish"); fuSt(q).sz = i; fuSt(q).ml = s.dw || 0; PS.hands[h] = { key: "rz_x_dish", id: q }; s.dish = 0; s.dw = 0; plAdvance(0.3); fuSnd("click"); log("سحب ستيفن الصحن من تحت الأصيص."); ptDirty(id); }, !plFreeHand());
-    if (p) A(p.x == "seed" || !g && !K.plug ? "أخرج البذور" : p.x ? "اقلع النبتة الميتة" : "اقلع " + n + " بجذوره", function () { ptPull(id); }, !plFreeHand()); else if (s.so) A("أفرغ التربة", function () { ptPour(id); }, rzIn() && rzAtC(rzRos()));
+    if (p) A(p.x == "seed" || !g && !K.plug ? "أخرج البذور" : p.x ? "اقلع النبتة الميتة" : "اقلع " + n + ptGn(p.k, " بجذوره", " بجذورها"), function () { ptPull(id); }, !plFreeHand()); else if (s.so) A("أفرغ التربة", function () { ptPour(id); }, rzIn() && rzAtC(rzRos()));
   }
   if (w != "hand") A("احمل الأصيص", function () { ptLift(id); }, ptHeavy(id) ? false : !plFreeHand()); return a;
 }
@@ -53786,7 +53817,7 @@ plActions = (function (prev) { return function () {
 function ptHeaps() { return Object.keys(FUDYN).filter(function (id) { return FUDYN[id] == "rz_x_heap" && hmWhere(id) == "ground" && ptNear(id); }); }
 // ---- الاسم والوزن والكسر ----
 fuItName = (function (prev) { return function (id) {
-  var K = ptKey(id), s = FUST[id] || {}, p = s.pl, n, r = RZ.np[id] != null ? " (غير مدفوع)" : ""; if (K && K.indexOf("rz_x_") == 0) return K == "rz_x_bare" ? (p ? PT_K[p.k].s : "نبتة") + (p && p.x ? " يابس الجذور" : " عاري الجذور") : K == "rz_x_cutg" ? "عقلة " + PT_K[s.k || "mint"].s + (s.b > 360 ? " يابسة" : "") : K == "rz_x_dish" ? "صحن أصيص " + PT_SN[s.sz || 0] + (s.ml > 4 ? " (فيه ماء)" : "") : "كومة تراب" + (s.so == "acid" ? " حمضي" : "") + " (" + Math.max(1, Math.round(s.L || 1)) + " ل)";
+  var K = ptKey(id), s = FUST[id] || {}, p = s.pl, n, r = RZ.np[id] != null ? " (غير مدفوع)" : ""; if (K && K.indexOf("rz_x_") == 0) return K == "rz_x_bare" ? (p ? PT_K[p.k].s : "نبتة") + (p && p.x ? ptGn(p.k, " يابس الجذور", " يابسة الجذور") : ptGn(p ? p.k : "succ", " عاري الجذور", " عارية الجذور")) : K == "rz_x_cutg" ? "عقلة " + PT_K[s.k || "mint"].s + (s.b > 360 ? " يابسة" : "") : K == "rz_x_dish" ? "صحن أصيص " + PT_SN[s.sz || 0] + (s.ml > 4 ? " (فيه ماء)" : "") : "كومة تراب" + (s.so == "acid" ? " حمضي" : "") + " (" + Math.max(1, Math.round(s.L || 1)) + " ل)";
   if (ptIs(id) && s.so && p && p.x && p.x != "seed") return "أصيص " + PT_SN[ptBig(id)] + " فيه نبتة " + PT_K[p.k].s + " ميتة" + r;
   if (ptIs(id) && s.so && p) { p.k && (n = K.charAt(3) == "p" ? PK[K].name : "أصيص " + PT_SN[ptBig(id)] + " فيه " + (!ptStg(p) && !PT_K[p.k].plug ? "بذور " + PT_K[p.k].s : PT_K[p.k].s)); return n + " (" + ptWord(s) + ")" + r; }
   n = prev.apply(this, arguments); if (s.ctg) n += " وفيه عقلة " + PT_K[s.ctg.k].s; if (s.pot && K == "fl_viol") n = n.replace(FLSP.viol.name, "زهرة بنفسج"); return n;
@@ -53798,7 +53829,7 @@ sjGrams = (function (prev) { return function (id) { return ptIs(id) ? Math.round
 fuVol = (function (prev) { return function (id) { var v = prev.apply(this, arguments), s = ptIs(id) && FUST[id]; return s && s.pl && !(LV3_SEC && LV3_SEC.s.cnt) ? Math.round((v + ptStg(s.pl) * 0.2 * (1 + ptBig(id))) * 10) / 10 : v; }; })(fuVol);
 fuCanStack = (function (prev) { return function (id) { return ptIs(id) || /^rz_x_/.test(ptKey(id) || "") ? false : prev.apply(this, arguments); }; })(fuCanStack);
 rzShard = (function (prev) { return function (id, m) { // يتناثر الفخار والتراب، وتبقى النبتة عارية الجذور
-  if (!ptIs(id)) return prev.apply(this, arguments); var s = ptS(id), o = OBJS.filter(function (z) { return z.it && z.it.id == id; })[0], i = ptBig(id), q = o && { x: o.x, y: o.y, b: o.b, f: o.f, sn: o.sn }, own = RZ.np[id] != null, p = s.pl, so = s.so, d = s.dish; if (!o) return; prev.apply(this, arguments); if (own) return; if (so && q.b) ptPut("rz_x_heap", { so: so, L: PT_LT[i], fe: s.fe }, { x: q.x + 1.5, y: q.y + 0.8, b: q.b, f: q.f }); if (d && Math.random() < 0.5) ptPut("rz_x_dish", { sz: i, ml: 0 }, { x: q.x - 3, y: q.y + 1.4, b: q.b, f: q.f, sn: q.sn }); if (p && so && !(!ptStg(p) && !PT_K[p.k].plug)) { p.tw = 0; ptPut("rz_x_bare", { pl: p, b: p.x ? 2000 : 0 }, { x: q.x + 4, y: q.y + 1.8, b: q.b, f: q.f, sn: q.sn }); if (!p.x) log("بقيت جذور " + PT_K[p.k].n + " سليمة. يُغرس خلال يوم في أصيص آخر."); } FUICO2 = {};
+  if (!ptIs(id)) return prev.apply(this, arguments); var s = ptS(id), o = OBJS.filter(function (z) { return z.it && z.it.id == id; })[0], i = ptBig(id), q = o && { x: o.x, y: o.y, b: o.b, f: o.f, sn: o.sn }, own = RZ.np[id] != null, p = s.pl, so = s.so, d = s.dish; if (!o) return; prev.apply(this, arguments); if (own) return; if (so && q.b) ptPut("rz_x_heap", { so: so, L: PT_LT[i], fe: s.fe }, { x: q.x + 1.5, y: q.y + 0.8, b: q.b, f: q.f }); if (d && Math.random() < 0.5) ptPut("rz_x_dish", { sz: i, ml: 0 }, { x: q.x - 3, y: q.y + 1.4, b: q.b, f: q.f, sn: q.sn }); if (p && so && !(!ptStg(p) && !PT_K[p.k].plug)) { p.tw = 0; ptPut("rz_x_bare", { pl: p, b: p.x ? 2000 : 0 }, { x: q.x + 4, y: q.y + 1.8, b: q.b, f: q.f, sn: q.sn }); if (!p.x) log("بقيت جذور " + PT_K[p.k].n + " سليمة. " + ptGn(p.k, "يُغرس", "تُغرس") + " خلال يوم في أصيص آخر."); } FUICO2 = {};
 }; })(rzShard);
 function ptBrk(k) { return ({ rz_t_pots: 0.02, rz_t_potm: 0.03, rz_t_potl: 0.06 }[k] || 0.03) * (PS.energy < 15 ? 5 : 1); } // يضعه برفق، والتعب يرخي اليد
 ["plFreeHand"].forEach(function () { plFreeHand = (function (prev) { return function () { return ["R", "L"].some(function (h) { return PS.hands[h] && ptHeavy(PS.hands[h].id); }) ? null : prev(); }; })(plFreeHand); });
@@ -53812,7 +53843,7 @@ function ptPlT(id) {
   else if (K.one) l.push(p.ov > K.ov ? "طال بقاؤه بعد النضج، فمال إلى المرارة." : "رأسه مكتمل، ويُحصد الآن."); else if (K.rg) l.push(p.lv >= 0.88 ? "كثيف. تُقص منه حزمة ويعود." : p.lv >= 0.55 ? "تُقص منه حزمة، لكنه لم يكتمل بعد، فالقص الآن يضعفه." : "يعود بعد القص. حزمة أخرى " + ptAf((0.88 - p.lv) * K.rg / 0.55 * (p.wk > 0 ? 2 : 1)) + ".");
   else if (K.fr) { w = ptCnt(p, "r") + ptCnt(p, "o"); n = ptCnt(p, "g") + ptCnt(p, "t"); l.push(w ? "عليه ثمر ناضج: نحو " + Math.round(w * K.bw) + " غرامًا." + (ptCnt(p, "o") ? " بعضه تخطّى نضجه." : "") : n ? "ثمره يكبر." : ptCnt(p, "f") + ptCnt(p, "b") ? "مزهر، وكل زهرة تصير ثمرة." : p.fw >= K.fw ? "أعطى ثمر هذه السنة." : K.fs.indexOf(season) >= 0 ? "يستعد للإزهار." : "يثمر في الربيع والصيف."); }
   else if (K.fn) { w = ptCnt(p, "f"); n = ptCnt(p, "b"); l.push(w || n ? "عليها " + [w ? ptFlN(w) : "", n ? n == 1 ? "برعم واحد" : n == 2 ? "برعمان" : n + " براعم" : ""].filter(Boolean).join(" و") + "." : K.fs.indexOf(season) >= 0 ? K.suc ? "قد تزهر هذا الصيف إن بقيت في شمس قوية." : "لا زهر عليها الآن." : "تزهر في " + rzSeas(K.fs) + "."); } else l.push("مكتملة النمو، وتُربّى لورقها.");
-  l.push(p.dr > ptTh(K) ? "تدلّى ورقها من العطش. " + (p.dr > K.dd * 800 ? "إن لم تُسقَ اليوم ماتت." : "تحتاج إلى ماء الآن.") : p.wt > ptWw(K) * ptOver(K) ? "اصفرّ ورقها من كثرة الماء، وجذورها تتعفن. تُترك حتى تجف تربتها." : p.co > 20 ? "البرد يقتلها هنا. تُنقل إلى الداخل." : p.tw > 0.1 ? "ذابلة قليلًا من أثر النقل، وتستقر " + ptIn(p.tw) + "." : K.ac && s.so != "acid" ? "اصفرّ ورقها، ولن تثمر إلا في تربة حمضية." : s.fe < 0.25 ? "ورقها باهت، فقد ضعفت التربة. يلزمها سماد." : p.rt >= 1 ? "ملأت الجذور الأصيص وخرجت من ثقبه. يلزمها " + (i < 2 ? "أصيص أكبر." : "تربة جديدة.") : p.ht > 1 ? "الحر يؤذيها هنا ويوقف زهرها. تُنقل إلى مكان أبرد." : p.lg > 0.35 ? "طالت سوقها وشحب لونها من قلة الضوء." : ptCnt(p, "s") > 1 ? "عليها أزهار ذابلة تأخذ قوتها. تُزال ليخرج غيرها." : Math.abs(p.le || 0) > 0.55 ? "مالت نحو الزجاج. يُدار الأصيص لتستقيم." : p.sv > 0 ? "تتعافى من العطش." : "بخير.");
+  l.push(p.dr > ptTh(K) ? "تدلّى ورقها من العطش. " + (p.dr > K.dd * 800 ? "إن لم تُسقَ اليوم ماتت." : "تحتاج إلى ماء الآن.") : p.wt > ptWw(K) * ptOver(K) ? "اصفرّ ورقها من كثرة الماء، وجذورها تتعفن. تُترك حتى تجف تربتها." : p.co > 20 ? "البرد يقتلها هنا. تُنقل إلى الداخل." : p.tw > 0.1 ? "ذابلة قليلًا من أثر النقل، وتستقر " + ptIn(p.tw) + "." : K.ac && s.so != "acid" ? "اصفرّ ورقها، ولن تثمر إلا في تربة حمضية." : s.fe < 0.25 ? "ورقها باهت، فقد ضعفت التربة. يلزمها سماد." : p.rt >= 1 ? "ملأت الجذور الأصيص وخرجت من ثقبه. يلزمها " + (i < 2 ? "أصيص أكبر." : "تربة جديدة.") : p.ht > 1 ? p.lt > K.hi ? "الشمس القوية تحرق ورقها هنا. تُنقل إلى ظل خفيف." : "الحر يؤذيها هنا" + (K.fn ? " ويوقف زهرها" : "") + ". تُنقل إلى مكان أبرد." : p.lg > 0.35 ? "طالت سوقها وشحب لونها من قلة الضوء." : ptCnt(p, "s") > 1 ? "عليها أزهار ذابلة تأخذ قوتها. تُزال ليخرج غيرها." : Math.abs(p.le || 0) > 0.55 ? "مالت نحو الزجاج. يُدار الأصيص لتستقيم." : p.sv > 0 ? "تتعافى من العطش." : "بخير.");
   l.push("مكانها: " + K.w + ". تُسقى كل نحو " + ltDays(K.wd[season]) + "."); return o;
 }
 function ptSlT(id) {
@@ -53866,7 +53897,583 @@ fuLoad = (function (prev) { return function (d) { if (d) PT_BT.splice(0).forEach
 ltReg("blub", { n: "التوت الأزرق", seed: "-", it: "ig_blueb", d: 45, sea: [0], xy: [], ov: 99, bw: 24, u: ["حفنة واحدة", "حفنتان", "حفنات", "حفنة", "حفنتين", "حفنة واحدة"], wn: " · طري فات أوانه", ok: "عليه غباره الأبيض. لم تلمسه يد قبلك.", et: "أكلت روزاليند حفنة توت أزرق.", art: function () { return CRP.blub; } }); VG_IT.ig_blueb = "blub";
 ["thym", "rose", "blub"].forEach(function (k) { Object.defineProperty(LT_K, k, { value: LT_K[k], enumerable: false }); }); // للبيع وحده: ما يمرّ على محاصيل الحقل لا يراها
 
-// @@V153_END`;
+// @@V153_END
+// @@V154_BEGIN
+// ---------- v154: تدقيق المحل والبيت والمزرعة ----------
+// ------------------------- 1) السلال: ما فيها يبقى فيها، وتُفتح حيث وُضعت -------------------------
+FUICT.rz_bskt.scene = "shbsk"; FUICT.rz_t_bask.scene = "rzbsk";
+function rzDkFree(st, id) { // موضع خالٍ على سطح المحل، من الأمام إلى الخلف
+  var o = FU.filter(function (z) { return z.kind == "rz" && z.st == st; })[0], f = rzFoot(id), x, y; if (!o || rzArms(PKDEF[id].item) || fuHVol(id) > 12) return null;
+  for (y = o.d - 0.6; y >= 1.2; y -= 1.6) for (x = f + (st == "cnt" && y < 3.4 ? 9 : 0); x <= o.w - f; x += 0.8) if (!rzDkL(st).some(function (z) { var q = RZ.dk[z]; return z != id && Math.abs(q[0] - x) < (rzFoot(z) + f) * 0.9 && Math.abs(q[1] - y) < 1.5; })) return [Math.round(x * 100) / 100, Math.round(y * 100) / 100];
+  return null;
+}
+function rzSetOut(id) { // ما وجدته روزاليند لستيفن تضعه على طاولة الحساب، وإن ضاقت فعلى الأرض أمامها
+  var p = rzDkFree("cnt", id), b = rzB(), o = FUID.rz_cnt; sjUnhand(id); sjLeave(id); if (p) { rzDkS("cnt").push(id); RZ.dk[id] = p; rzBump("rz_cnt"); return; }
+  OBJS.push({ it: PKDROP[id], x: b.x + o.x + 4 + Math.random() * (o.w - 8), y: b.y + o.y + o.d + 4 + Math.random() * 2, b: b, f: 0, drop: 1 });
+}
+function rzInto(ct, id) { // ما في اليد إلى وعاء قائم على السطح
+  var C = fuItemCt(ct), nm = fuItName(ct).replace(" (غير مدفوع)", "").split(" · ")[0], it = ["R", "L"].map(function (h) { return PS.hands[h]; }).filter(function (z) { return z && z.id == id; })[0], stk = it && !(FUST[id] || {}).stp ? fuStk(id).slice() : [], a = C.s[0].slots;
+  if (ct == id || sjIdsIn(id).indexOf(ct) >= 0) return "لا يدخل الوعاء في نفسه."; if (C.scene == "bag" && !fuSt(ct).open) return "سحاب " + nm + " مغلق.";
+  if (rzArms(PKDEF[id].item) || !fuAccept(C.s[0], id)) return fuItName(id) + " لا يوضع في " + nm + "."; if (fuUsed(C) + fuVol(id) > fuCap(C) + 0.001) return "لا يتسع " + nm + " لهذا أيضًا.";
+  if (stk.length) fuSt(id).stk = []; sjUnhand(id); sjLeave(id); stk.concat(id).forEach(function (z) { a.push(z); }); if (stk.length) ["R", "L"].forEach(function (h) { if (PS.hands[h] && PS.hands[h].id == id) PS.hands[h] = null; });
+  plAdvance(0.1); fuSnd("cloth"); rzDkSync(); sjDirty(); rzBump("rz_cnt"); return "وضع ستيفن " + fuItName(id).replace(" (غير مدفوع)", "") + " في " + nm + ".";
+}
+var RZ_BKT = null; // السطح الذي نعود إلى صورته بعد إغلاق السلة
+rzDkTap = (function (prev) { return function (o, q, lx, ly, py) {
+  var V = RZV, z = q && PKDEF[q[0]] && fuICt(q[0]) ? q[0] : null, r;
+  if (z && V.sel && V.sel != z) { r = V.sel; V.msg = rzInto(z, r); if (hmWhere(r) != "hand") V.sel = null; return; }
+  if (z && !V.sel && py <= q[3] + q[1].height * 0.5) { V.msg = ""; rzClose(); fuOpenItem(z); RZ_BKT = o.id; return; } // فوهة الوعاء تفتحه، وأسفله يُحمل منه
+  return prev.apply(this, arguments);
+}; })(rzDkTap);
+closeMenu = (function (prev) { return function () { var b = RZ_BKT, r; RZ_BKT = null; r = prev.apply(this, arguments); if (b && FUID[b] && rzIn() && fuDist(FUID[b], player.x, player.y) < 14) { rzBump(b); rzOpen(FUID[b]); } return r; }; })(closeMenu);
+// ---- الكيس الورقي يُفتح ويُطوى وثمنه عليه ----
+shSwap = (function (prev) { return function (id, key) { var c = RZ.np[id], f = RZ.bgf === id, o = RZ.own[id], t = RZ.tk[id], n = prev.apply(this, arguments); [[RZ.np, c], [RZ.own, o], [RZ.tk, t]].forEach(function (q) { delete q[0][id]; if (q[1] != null) q[0][n] = q[1]; }); if (f) RZ.bgf = n; return n; }; })(shSwap);
+// ---- النظر في سلة الحصاد من فوق: الصفصاف نفسه الذي يُرى في اليد ----
+function rzWkC(x, y, dk) { // ضفيرة الأيقونة نفسها مكبّرة: عود يعلو العمود ثم ينزل خلفه، وكل عود مستدير الظهر
+  var u = ((x % 9) + 9) % 9, v = ((y % 6) + 6) % 6, b = (Math.floor(x / 9) + Math.floor(y / 6)) % 2, c = v == 0 ? 2 : v == 5 ? 4 : v == 4 ? 3 : v < 3 ? 1 : 2; if (b) { if (u == 0 || u == 8) c++; else if (v == 1 && u > 1 && u < 7) c = 0; } else c = Math.min(4, c + (u < 2 || u > 6 ? 2 : 1));
+  return (dk ? ["#80582f", "#6f4a28", "#5e3e21", "#4b3019", "#352110"] : ["#ecc88c", "#d2a062", "#b98444", "#966634", "#6b4526"])[Math.min(4, c)];
+}
+function rzBgWk(g, S) { // الحافة المضفورة والقاع المظلل، والمقبض قوس خلفها
+  var x, y, i, a, W = S.W, H = S.H, T = 34; for (y = 0; y < H; y += 14) { fR(g, 0, y, W, 14, y / 14 % 2 ? "#8a6a48" : "#94734f"); fR(g, 0, y, W, 1, "#6e5236"); }
+  for (i = 0; i <= 260; i++) { a = Math.PI * i / 260; x = Math.round(W / 2 - Math.cos(a) * 66); y = Math.round(T + 12 - Math.sin(a) * 40); fR(g, x - 3, y + 3, 7, 6, "rgba(0,0,0,0.05)"); } for (i = 0; i <= 260; i++) { a = Math.PI * i / 260; x = Math.round(W / 2 - Math.cos(a) * 66); y = Math.round(T + 12 - Math.sin(a) * 40); fR(g, x - 3, y - 2, 6, 5, (i >> 3) % 2 ? "#b4824a" : "#8a5a30"); fR(g, x - 3, y - 2, 6, 1, "#e2bc80"); fR(g, x - 3, y + 3, 6, 1, "#5a3a20"); }
+  fR(g, 16, H - 9, W - 32, 6, "rgba(0,0,0,0.22)"); for (y = T; y < H - 10; y++) for (x = 8; x < W - 8; x += 2) { var e = Math.min(x - 8, W - 10 - x, y - T, H - 11 - y); if (e < 3 && (x < 14 || x > W - 16) && (y < T + 6 || y > H - 17)) continue; fR(g, x, y, 2, 1, e < 1 ? "#6b4526" : e == 1 ? "#e2bc80" : e == 8 ? "#5a3a20" : rzWkC(x, y, e >= 9 ? 1 : 0)); }
+  fR(g, 17, T + 9, W - 34, 12, "rgba(20,10,4,0.4)"); fR(g, 17, T + 9, 6, H - T - 30, "rgba(20,10,4,0.3)"); fR(g, W - 23, T + 9, 6, H - T - 30, "rgba(20,10,4,0.18)");
+}
+function rzFgWk(g, S) { var x, y, W = S.W, H = S.H; for (y = H - 20; y < H - 8; y++) for (x = 10; x < W - 10; x += 2) fR(g, x, y, 2, 1, y == H - 20 ? "#e2bc80" : y == H - 9 ? "#6b4526" : rzWkC(x, y, 0)); }
+shScene = (function (prev) { return function (C) { return prev(C) || !!C && C.scene == "rzbsk"; }; })(shScene);
+fuScene = (function (prev) { return function (C) { return C && C.scene == "rzbsk" ? { W: 168, H: 170, bg: rzBgWk, fg: rzFgWk, secs: [{ r: [22, 46, 124, 102], lay: "free" }] } : prev.apply(this, arguments); }; })(fuScene);
+// ---- سلة الحصاد في اليد وعلى الأرض والطاولة: ما فيها يطلّ من فوهتها بمقاسه ----
+function rzBaskIm(base, id) {
+  var L = rzCtIn(id).map(function (z) { return sjItemIco(z); }).filter(Boolean).sort(function (a, b) { return b.height - a.height; }), n, P, up = 0, c, g, x, y, W = base.width, H = base.height; if (!L.length) return base;
+  if (L.length > 9) L = L.filter(function (z, i) { return i < 3 || i > L.length - 4 || i % Math.ceil(L.length / 5) == 0; }).slice(0, 9); n = L.length;
+  P = L.map(function (im, i) { var row = n < 4 ? 1 : i < Math.ceil(n / 2) ? 0 : 1, a = n < 4 ? 0 : row ? Math.ceil(n / 2) : 0, m = n < 4 ? n : row ? n - a : a, w = Math.min(im.width, 30), px = Math.max(6 + w / 2, Math.min(40 - w / 2, 23 + (m > 1 ? ((i - a) / (m - 1) * 2 - 1) * 12 : 0))), by = Math.min(row ? 32 : 28, 22 + im.height - (row ? 7 : 10)); up = Math.max(up, im.height - by); return [im, Math.round(px - im.width / 2), Math.round(by - im.height)]; });
+  c = mk(W, H + up); g = c.getContext("2d"); g.imageSmoothingEnabled = false; g.drawImage(base, 0, up); P.forEach(function (q) { g.drawImage(q[0], q[1], q[2] + up); }); // ثم الجدار الأمامي والمقبض فوقها
+  for (x = 0; x < W; x++) { y = Math.abs(x - 23) > 20 ? 18 : 22 + Math.floor(Math.sqrt(1 - (x - 23) * (x - 23) / 400) * 4); g.clearRect(x, y + up, 1, H - y); g.drawImage(base, x, y, 1, H - y, x, y + up, 1, H - y); } g.drawImage(base, 0, 0, W, 18, 0, up, W, 18); return c;
+}
+rzIcoOf = (function (prev) { return function (id, key) { if (key != "rz_t_bask" || !id || !rzCtIn(id).length) return prev.apply(this, arguments); var ts = rzToolS("bask", FUST[id] || {}, key); return rzFin(rzBaskIm(rzToolIm("bask", ts), id), "tbk" + rzCtIn(id).map(function (z) { return z + fuSig(z); }).join() + JSON.stringify(ts)); }; })(rzIcoOf);
+fuSig = (function (prev) { return function (id) { var b = prev.apply(this, arguments); return PKDEF[id] && PKDEF[id].item == "rz_t_bask" && FUC["i:" + id] ? b + "k" + rzCtIn(id).join() : b; }; })(fuSig);
+// ------------------------- 2) الأرض المحروثة: ما عليها يُلتقط، وما يمنع البذر يُقال -------------------------
+function ltInField(it) { for (var k in LT_K) if (new RegExp("^" + LT_K[k].seed + "$").test(it)) return k; return null; } // أيُبذر هذا الكيس في الحقل؟
+function rzPlc(it) { var k = it.slice(5), q = RZ_SD[k] || RZ_BL[k]; return RZ_PLC[q[5]] + (q[5] != "po" && !ltInField(it) ? " في أصيص" : ""); }
+Object.keys(RZ_SD).forEach(function (k) { var P = PK["rz_s_" + k], q = RZ_SD[k]; if (P) P.info = P.info.replace("ومكانها " + RZ_PLC[q[5]], "ومكانها " + rzPlc("rz_s_" + k)); });
+function tlLying(i, j, v) { // غرض ملقى على البقعة حجمه v فأكثر
+  var x = i * TL_U, y = j * TL_U; return OBJS.filter(function (o) { return !o.b && o.it && o.it.id && PKDEF[o.it.id] && o.x > x && o.x < x + TL_U && o.y > y && o.y <= y + TL_U && fuHVol(o.it.id) >= (v || 0); })[0] || null;
+}
+tlStrike = (function (prev) { return function (i, j) { var o = tlHoe() && tlFree() && tlDist(i, j) <= 14 ? tlLying(i, j) : null; if (o) { log("على البقعة " + fuItName(o.it.id) + ". يُرفع عنها قبل أن ينزل النصل."); return; } return prev.apply(this, arguments); }; })(tlStrike);
+ltSow = (function (prev) { return function (q) { var o = q && tlFree() ? tlLying(q.i, q.j, 3) : null; if (o) { log("على البقعة " + fuItName(o.it.id) + ". يُرفع عنها قبل البذر."); return; } return prev.apply(this, arguments); }; })(ltSow);
+function ltHint(q) { // لماذا لا يعمل ما في اليد في البقعة المعروضة
+  if (!player || !q || !tlFree()) return ""; var id = ltHand(/^rz_(s|b)_|^rz_loose$|^sd/), it = id && PKDEF[id].item, far = tlDist(q.i, q.j) > 14, b, z;
+  if (far) return id || tlHoe() || pl5Water() || prSprayHand() || ltHand(/^rz_t_(fert|trow|fork|prun|stak|pest|bask)$/) ? "البقعة بعيدة عن ستيفن. اقترب منها لتعمل فيها." : "";
+  if (id && !ltSeed()) return it == "rz_loose" ? "البذور المتناثرة تُعاد إلى كيس من نوعها، ثم تُبذر منه." : /^rz_/.test(it) ? (RZ_SD[it.slice(5)] ? "بذور " + RZ_SD[it.slice(5)][0] : RZ_BL[it.slice(5)][0]) + ": مكانها الأصص، ولا تُبذر في الحقل." : "";
+  if (!id && !ltOn(q)) { b = ltHand(/^rz_t_bask$|bskt$|^ig_bag$/); z = b && rzCtIn(b).filter(function (s) { return ltInField(PKDEF[s].item) && /^rz_(s|b)_/.test(PKDEF[s].item); })[0]; if (z) return fuItName(z).split(" · ")[0].replace(" (غير مدفوع)", "") + " داخل " + (PKDEF[b].item == "ig_bag" ? "الكيس" : "السلة") + ". يُحمل في اليد ليُبذر."; }
+  return "";
+}
+ltSoilT = (function (prev) { return function (q) { var r = prev.apply(this, arguments), h = ltHint(q); if (h) r.l.push(h); return r; }; })(ltSoilT);
+shBig = (function (prev) { return function (k) { return prev(k) || k == "rz_bskt" || k == "rz_t_bask"; }; })(shBig); // أسفل السلة يحملها، وفوهتها تفتحها وهي على الأرض
+// ------------------------- 3) لكل وعاء محتواه: لا بيضة في كرتونتين -------------------------
+//   كانت كرتونة روزاليند وكرتونة بيت نجيم تشيران إلى البيضات الاثنتي عشرة نفسها، ومثلهما كيس المشابك وصندوق الرسومات
+fuIt("rk_p_box", "shoebox", "علبة أحذية فيها رسومات بيب", "#8a9a72", 0, { c2: "#f4eedd", info: "علبة أحذية رياضية قديمة. يضع فيها بيب ما لا يعلّقه على لوح الفلين: محاولات أولى، وأوراق لم يعجبه ظلّها." });
+FUICT.rk_p_box = { scene: "box", cap: 6, def: [] };
+var OW_BX = "nd_drawbox#r1", OW_CT = ["ln_pegbag#k1", "kt_carton#r1", "ln_pegbag#r1"], OW_PIP = ["mon", "hand", "cat", "bell"].map(function (k) { return rkMk("rk_ar_" + k)[0][0]; });
+function owLet(X) { var h = X.split("#")[1] || ""; return /^[kr][0-9]+$/.test(h) ? h.charAt(0) : ""; }
+OW_CT.forEach(function (X) {
+  var L = owLet(X), C = PKDEF[X] && fuItemCt(X); if (!C) return; C.s[0].slots = C.s[0].slots.filter(Boolean).map(function (z) { if (owLet(z)) return z; var c = z.replace("#", "#" + L); if (!PKDEF[c]) fuDynMake(c, PKDEF[z].item); return c; }); C.s[0].def = C.s[0].slots.slice();
+});
+if (PKDEF[OW_BX]) { fuDynMake(OW_BX, "rk_p_box"); delete FUC["i:" + OW_BX]; fuItemCt(OW_BX).s[0].slots = OW_PIP.slice(); }
+// حفظ أقدم: ما اشترك فيه وعاءان يبقى لصاحبه الأول، وللآخر قطع مثلها بحالها
+function owSplit(d) {
+  var N = {}, n = d.s && d.s.dynN || 0, dyn = d.dyn = d.dyn || {}, st = d.st = d.st || {}, gone = {}; (d.gone || []).forEach(function (z) { gone[z] = 1; }); Object.keys(dyn).forEach(function (z) { n = Math.max(n, +(z.split("#d")[1]) || 0); });
+  function cnt(z) { if (z) N[z] = (N[z] || 0) + 1; } Object.keys(d.c).forEach(function (k) { d.c[k].forEach(function (s) { String(s).split(",").forEach(cnt); }); }); ["R", "L"].forEach(function (h) { if (PS.hands[h]) cnt(PS.hands[h].id); }); OBJS.forEach(function (o) { if (o.it) cnt(o.it.id); }); Object.keys(st).forEach(function (k) { (st[k] && st[k].stk || []).forEach(cnt); });
+  Object.keys(d.c).forEach(function (k) {
+    if (k.slice(0, 2) != "i:") return; var X = k.slice(2), h = X.split("#")[1] || "", D = PKDEF[X] ? fuICt(X) : FUICT[dyn[X]], L = owLet(X); if (h == "1" || !D || !L && !dyn[X]) return;
+    if (X == OW_BX) { if (/nd_draw#/.test(d.c[k].join())) d.c[k] = [OW_PIP.join(",")]; return; } if (!(D.def || []).length) return;
+    d.c[k] = d.c[k].map(function (s) { return String(s).split(",").map(function (z) {
+      if (D.def.indexOf(z) < 0 || N[z] < 2 && !gone[z]) return z; var c; if (L) c = z.replace("#", "#" + L); else { n++; c = PKDEF[z].item + "#d" + n; dyn[c] = PKDEF[z].item; } N[z]--; if (st[z] && !st[c]) st[c] = JSON.parse(JSON.stringify(st[z])); return c;
+    }).join(","); });
+  });
+  if (d.s) d.s.dynN = n;
+}
+FUS.v154 = 1;
+fuLoad = (function (prev) { return function (d) {
+  if (d && d.c && !(d.s && d.s.v154)) owSplit(d); var N = d && d.dyn ? Object.keys(FUDYN).filter(function (z) { return !d.dyn[z]; }) : [], r = prev.apply(this, arguments), A; FUS.v154 = 1; if (!N.length) return r;
+  // ما وُلد مع اللعبة الجديدة وليس في الحفظ ولا في وعاء: استُهلك قبل الحفظ، فلا يعود
+  A = {}; Object.keys(FUC).forEach(function (k) { FUC[k].s.forEach(function (s) { s.slots.forEach(function (z) { if (z) A[z] = 1; }); }); }); Object.keys(FUST).forEach(function (k) { (FUST[k] && FUST[k].stk || []).forEach(function (z) { A[z] = 1; }); }); ["R", "L"].forEach(function (h) { if (PS.hands[h]) A[PS.hands[h].id] = 1; }); OBJS.forEach(function (o) { if (o.it) A[o.it.id] = 1; });
+  N.forEach(function (z) { if (!A[z]) fuDynKill(z); }); return r;
+}; })(fuLoad);
+// ما يقبله كل وعاء: المرطبان للزيتون، والكرتونة للبيض، وأكياس الخبز لخبزها، وكلها مفتوحة
+fuAccept = (function (prev) { return function (sec, id) { var r = prev(sec, id), X = r && sec && sec.ci, k = X && PKDEF[X] && PKDEF[X].item; if (!k) return r; if (k == "kt_olives") return fuIK(id) == "olive" && !!(FUST[X] || {}).open; return KA_OPENQ[k] ? fuIK(id) == KA_OPENQ[k][0] && !!(FUST[X] || {}).open : r; }; })(fuAccept);
+// وعاء انتهى ورُمي: ما بقي فيه انتهى معه، فلا يبقى في الحفظ بلا مكان
+function owClean() {
+  Object.keys(FUC).forEach(function (k) { if (k.slice(0, 2) != "i:") return; var X = k.slice(2); if (!FUGONE[X] && PKDEF[X] && !(/#d[0-9]+$/.test(X) && !FUDYN[X])) return; FUC[k].s.forEach(function (s) { s.slots.forEach(function (z) { if (!z) return; if (FUDYN[z]) fuDynKill(z); else FUGONE[z] = 1; }); s.slots = []; }); delete FUC[k]; });
+}
+fuSave = (function (prev) { return function () { owClean(); return prev.apply(this, arguments); }; })(fuSave);
+// ------------------------- 4) الدفاتر، ووصف ما في السلة -------------------------
+fuPages = (function (prev) { return function (id) { var k = PKDEF[id] && PKDEF[id].item; if (k == "rz_o_book") rzLedger(); else if (k == "rz_o_list") rzList(); else if (k == "rz_o_inv") rzInv(); else if (id == "sj_ledger#1") sjLedger(); return prev(id); }; })(fuPages);
+function rzInTx(id) { // «فيها: 3 جزر، وخس.»
+  var N = {}, L; rzCtIn(id).concat([].concat.apply([], rzCtIn(id).map(fuStk))).forEach(function (z) { var n = fuItName(z).split(" · ")[0].replace(" (غير مدفوع)", ""); N[n] = (N[n] || 0) + 1; }); L = Object.keys(N).map(function (n) { return N[n] > 1 ? n + " ×" + N[n] : n; });
+  return L.length ? "فيها: " + L.slice(0, 8).join("، ") + (L.length > 8 ? "، وغير ذلك." : ".") : "وهي فارغة.";
+}
+// ---- 5) قفزة التاريخ من القائمة: يُعاش كل يوم بصباحه: سقاية فقطف فبيع. وما زاد على عشرة أيام يُختصر كما في أول اللعبة ----
+function rzDays(dm, all) {
+  if (!(dm > 1440)) return rzStep(dm); var left = dm, s, d; RZ_JMP = all > 4320 ? 1 : 0;
+  try { if (all > dm) rgSkip(all - dm); while (left > 0) { s = Math.min(1440, left); left -= s; RZ_LAG = left; d = Math.floor((absMin() - left) / 1440); RG_D = (d % YEAR_DAYS + YEAR_DAYS) % YEAR_DAYS; rzTank(); rzStep(s); } } finally { RZ_LAG = RZ_JMP = 0; RG_D = null; }
+}
+function rzTank() { // يُشغَّل الماطور كل يوم من أيام القفزة إن هبط الخزان دون ثلثه، ويُحسب ماؤه وكهرباؤه
+  var w = WRW, q = KW_CAP * 0.96 - w.tank; if (w.tank > KW_CAP * 0.5 || w.pB || !hxOn("wr_wpump") || wrDry()) return; w.tank += q; w.m3 += q / 1000; HX.svc.g2.kWh += q / KW_QP / 60 * 0.75;
+}
+function rgSkip(m) {
+  var n = Math.min(YEAR_DAYS, Math.floor(m / 1440)), e = Math.floor(absMin() / 1440) - 10, d, i, ct = RZ.ct, ft = RZ.ft; if (!RZ.ec || !n) return;
+  RG_SIM = 1; RZ.ct = 5; RZ.ft = 4; try { for (d = n; d > 0; d--) { RG_D = ((e - d) % YEAR_DAYS + YEAR_DAYS) % YEAR_DAYS; rgBeds(1440); rzAgeSl(1440); for (i = 0; i < RG_EV.length; i++) { RG_M = RG_EV[i][0]; RG_EV[i][1](0); } rgPay(940, "home"); } } finally { RG_SIM = 0; RG_D = RG_M = null; RZ.ct = ct; RZ.ft = ft; }
+  if (RZ.tr) RZ.tr.st = 3; Object.keys(RZ_O).forEach(rzBump);
+}
+// ---- 6) عُقل المحل: كل صباح عقلة واحدة في أصيص صغير، من النوع الذي قلّ عندها أكثر ----
+function rgPN(k) { var n = 0; Object.keys(RZ_O).forEach(function (id) { RZ_O[id].sl.forEach(function (s, i) { if (s.t == "p" && s.k == k && RZ.s[id][i] > 0) n++; }); }); return n; }
+function rgCutNew() {
+  var E = [], q; rzRsBk(function (k, s, o, i) { if (s.t == "p" && !(RZ.s[o.id][i] > 0)) E.push([rgPN(s.k), o.id, i]); }); if (!E.length) return; E.sort(function (a, b) { return a[0] - b[0] || a[2] - b[2]; }); q = E[0];
+  if (!(RZ.sl >= 0.5) && rzRsAdd("rz_t_soil", -1)) RZ.sl = 20; if (!(RZ.sl >= 0.5) || rzRsN("rz_t_pots") < 1) return; rzRsAdd("rz_t_pots", -1); RZ.sl -= 0.5; RZ.s[q[1]][q[2]] = 0.9; RZ.a[q[1]][q[2]] = -21 * 1440; rzBump(q[1]);
+}
+rgInit = (function (prev) { return function () { // لعبة محفوظة قبل التصحيح: صبّارة وعصارية على رف المحل
+  prev.apply(this, arguments); if (!RZ.ec || RZ.pf) return; RZ.pf = 1; ["cact", "succ"].forEach(function (k) { if (rgPN(k)) return; var o = RZ_O.rz_pt; o.sl.some(function (s, i) { if (s.t != "p" || s.k != k) return false; RZ.s.rz_pt[i] = 0.8; RZ.a.rz_pt[i] = 0; return true; }); rzBump("rz_pt"); });
+}; })(rgInit);
+// ---- 7) سرير الجيران لأصحابه: لا يشاركهم ستيفن فيه، ومن جاء لينام فوجده عليه طلب منه أن يقوم ----
+var BD_SAY = { "روزاليند": ["قم يا بنيّ، هذا سريري. الأريكة لك إن تعبتَ.", "هذا سريري يا بنيّ، وقد حان نومي."], "بيب": ["هذا سريري. … قم، من فضلك.", "أريد أن أنام، وهذا سريري."], "لوكا": ["قم، أريد أن أنام.", "هذا سريري يا ستيفن."], "ديميتري": ["هذا سريري يا فتى. قم.", "في بيتي سرير واحد لي، وأنت عليه."], "إيلينا": ["يا بنيّ، هذا سريرنا. قم، والأريكة لك.", "قم يا بنيّ، حان وقت النوم."] };
+fuBedLie = (function (prev) { return function (e, o) {
+  if (e && o && o.kind == "bed" && (o.b == "g1" || o.b == "g2")) {
+    var L = fuOcc(o).map(function (q) { return q.e; });
+    if (e === player && L.some(function (z) { return z !== player; })) return false;
+    if (e !== player && L.indexOf(player) >= 0) {
+      var w = BD_SAY[e.name.split(" ")[0]]; player.asleep = false; fuLeave(player); plActT = 0; plHudT = 0;
+      if (w) nvSpeak(e, w[dayN % w.length]); log("قام ستيفن عن " + o.n + ".");
+      if (o.b == "g2") { e.bdT = absMin(); return false; }
+    }
+    if (o.b == "g2" && e.bdT != null && absMin() - e.bdT < 1 && absMin() >= e.bdT) return false;
+  }
+  return prev.apply(this, arguments);
+}; })(fuBedLie);
+// ---- 8) حمّام بيت روزاليند: من فيه يغلقه عليه من الداخل، ومن احتاج إليه وستيفن داخله يطرق وينتظر خارجه ----
+function rkBathW() { return ["R", "P"].map(rkWho).filter(function (e) { return e && e !== player && !e.away && e.rkJ == "bath" && e.rkA && rkRoom(e) == "bath"; })[0] || null; }
+function rkBathShut() { return !!RK_BD && !rkBathIn() && !!rkBathW(); }
+if (RK_BD) Object.defineProperty(RK_BD, "locked", { get: function () { return !!rkGet("bLt") || rkBathShut(); }, set: function () {}, configurable: true });
+Object.defineProperty(RK_JP.bath, "sp", { get: function () { return rkBathIn() ? [1, 9, 12] : [1, 9, 15]; }, configurable: true });
+RK_JP.bath.on = function (e) {
+  var k = e.name == RK_NR ? "R" : "P", f = k == "R";
+  if (!rkBathIn()) { if (RK_BD && RK_BD.open && doorFree(RK_BD)) { doorSet(RK_BD, false, e); sndDoor("lock", RK_BD); } return; }
+  if (e.bdK != null && absMin() - e.bdK < 4 && absMin() >= e.bdK) return; e.bdK = absMin(); sndDoor("rattle", RK_BD);
+  log(f ? "تطرق روزاليند باب الحمّام وتنتظر." : "يطرق بيب باب الحمّام وينتظر."); if (f) rkSay("R", "خذ وقتك يا بنيّ، أنا في الانتظار.", 900);
+};
+rkAct = (function (prev) { return function (e, k, skip) { if (k == "bath") { var w = rkBathIn() ? 1 : 0; if (e.rkW !== w) { e.rkW = w; if (e.rkJ == "bath") { e.path = null; e.wtGo = ""; } } } return prev(e, k, skip); }; })(rkAct);
+doorPush = (function (prev) { return function (d, who) {
+  if (d && d === RK_BD && who === player && !d.open && rkBathShut()) { var now = performance.now(); if (now - (d.rattleT || 0) < 1300) return; d.rattleT = now; sndDoor("rattle", d); log("باب الحمّام مغلق من الداخل، وفيه " + rkBathW().name.split(" ")[0] + "."); return; }
+  return prev(d, who);
+}; })(doorPush);
+doorSet = (function (prev) { return function (d, open, who) { if (open && d && d === RK_BD && who === player && rkBathShut()) return false; return prev(d, open, who); }; })(doorSet);
+rtDo = (function (prev) { return function (k) { var e = rtE(k); return e && e.rkJ == "bath" && !e.asleep && rkBathIn() && !e.path ? k == "R" ? "تنتظر خارج الحمّام" : "ينتظر خارج الحمّام" : prev(k); }; })(rtDo);
+// ---- 9) سلة المحل تُعطى لروزاليند فتعود إلى أخواتها، ولا تقول إنها لستيفن ----
+RT_OPT.give.a = (function (prev) { return function (k, v) {
+  var id = v.id, m;
+  if (k == "R" && PKDEF[id] && PKDEF[id].item == "rz_bskt" && RZ.own[id] != null && rtHands(function (z) { return z == id; }).length) {
+    if (!rtShop()) { rtSay("R", "أنزلها إلى المحل يا بنيّ، مكانها مع أخواتها عند الباب."); return; }
+    if (rzCtIn(id).length) { rtSay("R", rzHeld().length ? "ضعها على الطاولة، فأحسب ما فيها." : "فيها أغراضك. أفرغها أولًا يا بنيّ."); return; }
+    m = rzBskBack(id); rtSay("R", m ? "شكرًا يا بنيّ. مكانها مع أخواتها." : "ضعها مع أخواتها يا بنيّ."); return;
+  }
+  return prev(k, v);
+}; })(RT_OPT.give.a);
+function rzBskBack(id) { var h = ["R", "L"].filter(function (z) { return PS.hands[z] && PS.hands[z].id == id; })[0]; if (!h || rzCtIn(id).length) return 0; PS.hands[h] = null; if (RZ.tk[id]) RZ.owe = Math.max(0, RZ.owe - RZ.tk[id]); delete RZ.tk[id]; delete RZ.own[id]; rzKill(id); RZ.bsk++; rzBump("rz_bst"); sjDirty(); plHudT = 0; plActT = 0; fuSnd("click"); return 1; }
+// ---- 10) آخر السنة، أو تاريخ أقدم من القائمة: يرجع عدّاد الأيام فترجع معه الأوقات المحفوظة. فلا يعود كيس البذور القديم جديدًا، ولا تدور غسالة سنة كاملة، ولا يعلق موعد ----
+function yrShift(n) { // n عدد الأيام، سالب
+  var d = n * 1440, S = RZ.rt && RZ.rt.v ? RZ.rt : null, O = FUS.cl && FUS.cl.od || {}; function mv(o, L) { if (o) L.forEach(function (k) { if (typeof o[k] == "number" && o[k]) o[k] = o[k] + d || -1; }); }
+  Object.keys(FUST).forEach(function (id) { if (PKDEF[id] && /^(rz_|sdfr_)/.test(PKDEF[id].item)) mv(FUST[id], ["pk", "th", "ls", "t0"]); });
+  mv(RZ, ["call", "skt"]); (RZ.pr || []).forEach(function (q) { q[3] += d; }); (RZ.vl || []).forEach(function (q) { q[0] += n; }); ["", "rk_", "kf_"].forEach(function (p) { mv(FUS, [p + "wEnd", p + "dEnd"]); }); mv(FUS, ["rkSkA", "rkSkT", "rkRdT"]); if (typeof WT == "object") mv(WT, ["wSeen"]);
+  ents.forEach(function (e) { mv(e, ["rkFree", "rkWk", "bdT", "bdK"]); }); if (RT_ASK) RT_ASK.t += d; Object.keys(O).forEach(function (k) { O[k].forEach(function (m) { m.t += d; }); });
+  if (S) { ["R", "P"].forEach(function (k) { S[k].M.forEach(function (m) { m.t += d; }); }); if (S.pq) S.pq.t += d; if (S.dr) S.dr.d += n; if (S.wk != null) S.wk += n; }
+}
+dayNext = (function (prev) { return function () { var a = dayN, r = prev.apply(this, arguments); if (dayN < a) yrShift(-YEAR_DAYS, absMin() + YEAR_DAYS * 1440); return r; }; })(dayNext);
+setDate = (function (prev) { return function (m, d) { var a = m * MD + d; if (a < dayN) yrShift(a - dayN, absMin()); return prev.apply(this, arguments); }; })(setDate);
+// ========= 11) بيت روزاليند لا يُترك على حاله: من يسمع أو يرى ما بقي مفتوحًا يقوم إليه ويغلقه =========
+var RK_LFT = {}, RK_LFS = {}, RK_VIS = -1e9, RK_TELL = null;
+function rkLft(k, on, m) { var n = absMin(); if (!on) { delete RK_LFT[k]; return false; } if (RK_LFT[k] == null || RK_LFT[k] > n) RK_LFT[k] = n; return n - RK_LFT[k] >= m; } // بقي على حاله هذا العدد من الدقائق
+function rkFar(rm) { return !(rkIn() && rkRoom() == rm) && !rkUi(); }
+function rkFire() { var S = rkC("ktStove"), r = rkGet("oven") ? 1 : 0; [1, 2, 3, 4].forEach(function (i) { if (rkGet("b" + i) && FUS.rkBn != i) r = Math.max(r, S.s[i - 1].slots.filter(Boolean).length ? 1 : 2); }); return r; } // 2: نار ليس عليها شيء
+function rkLeftL() { // المحطات التي تحتاج إلى يد الآن. والقدر الذي عليه طعام يُمهَل ما دام ستيفن في البيت
+  var f = rkFire(), a = rkLft("fire", f, f == 2 ? 3 : rkIn() ? 50 : 20), b = rkLft("bath", rkGet("shw") || rkGet("bTap"), 3), c = rkLft("tap", rkGet("ktTap"), 2), d = rkLft("fr", rkGet("frO") || rkGet("frzO"), 3), K = rkFar("kitchen");
+  return [a && K ? "erS" : "", c && K ? "erT" : "", d && K ? "erF" : "", b && !rkBathIn() && !rkBathW() ? "erB" : ""].filter(Boolean);
+}
+var RK_ERX = /^(bedR|bedP|buy|sch)$/;
+function rkErr(w, k) { // من في الطابق ومستيقظ: روزاليند للمطبخ، وبيب للحمّام، ومن كان وحده فلكليهما. النار أولًا، ثم ما في الغرفة نفسها
+  var L = rkLeftL(), can = function (x) { return !!x && x !== player && !x.away && !x.asleep && !x.chatting && x.floor == 1 && bAt(x.x, x.y) === BID.g2; }, e = rkWho(w), o, r;
+  if (!L.length || RK_ERX.test(k) || !can(e)) return ""; o = rkWho(w == "R" ? "P" : "R"); if (can(o) && !RK_ERX.test(o.rkJ || "")) L = L.filter(function (z) { return (w == "P") == (z == "erB"); });
+  if (!L.length || L[0] == "erS") return L[0] || ""; if (L.indexOf(e.rkJ) >= 0) return e.rkJ; r = rkRoom(e); return L.filter(function (z) { return (z == "erB" ? "bath" : "kitchen") == r; })[0] || L[0];
+}
+rkPlanR = (function (prev) { return function (t) { var k = prev(t); return k && rkErr("R", k) || k; }; })(rkPlanR);
+rkPlanP = (function (prev) { return function (t) { var k = prev(t); return k && rkErr("P", k) || k; }; })(rkPlanP);
+var RK_SHT = { // ما يُقفل، وما يُكتب حين يُرى، وما تقوله روزاليند أو بيب
+  fire: ["الموقد", "النار لا تُترك وحدها يا بنيّ. أطفأتُها.", "كانت النار مشتعلة. أطفأتُها."],
+  tap: ["حنفية المطبخ", "كان الماء يجري في المطبخ. أغلقتُه قبل أن يفرغ الخزان.", "حنفية المطبخ كانت مفتوحة. أغلقتُها."],
+  fr: ["الثلاجة", "كان باب الثلاجة مفتوحًا يا بنيّ. البرد فيها بثمن.", "الثلاجة كانت مفتوحة. أغلقتُها."],
+  bath: ["ماء الحمّام", "كان ماء الحمّام يجري وحده. خزاننا صغير يا بنيّ.", "الماء في الحمّام كان يجري. أغلقتُه."] };
+function rkShut(e, k) {
+  var w = e.name == RK_NR ? "R" : "P", i;
+  if (k == "fire") { for (i = 1; i < 5; i++) if (FUS.rkBn != i) rkPut("b" + i, 0); rkPut("oven", 0); }
+  if (k == "tap") rkPut("ktTap", 0); if (k == "fr") { rkPut("frO", 0); rkPut("frzO", 0); } if (k == "bath") { rkPut("bTap", 0); rkPut("shw", 0); }
+  delete RK_LFT[k]; HX.dirty = 1; rkDo(1, function () { ["ktStove", "ktSinkC", "ktFridge", "gbSink", "gbShower", "gbShCur"].forEach(function (c) { if (FUID[c]) fuClearCache(c); }); });
+  if (rkSees(e)) log((w == "R" ? k == "fire" ? "أطفأت روزاليند " : "أغلقت روزاليند " : k == "fire" ? "أطفأ بيب " : "أغلق بيب ") + RK_SHT[k][0] + ".");
+  if (RK_LFS[k] === dayN || absMin() - RK_VIS > 720 || absMin() < RK_VIS) return; RK_LFS[k] = dayN; if (rkHears(w)) rkSay(w, RK_SHT[k][w == "R" ? 1 : 2]); else RK_TELL = [w, k, dayN];
+}
+RK_JP.erS = { sp: [1, 12, 2], dir: "N", on: function (e) { rkShut(e, "fire"); } }; RK_JP.erT = { sp: [1, 13, 2], dir: "N", on: function (e) { rkShut(e, "tap"); } };
+RK_JP.erF = { sp: [1, 16, 2], dir: "N", on: function (e) { rkShut(e, "fr"); } }; RK_JP.erB = { sp: [1, 9, 15], dir: "N", on: function (e) { rkShut(e, "bath"); } };
+rtDo = (function (prev) { return function (k) { var e = rtE(k), j = e && !e.asleep && !e.away && e.rkJ || ""; return /^er[STFB]$/.test(j) ? (k == "R" ? "ذاهبة لإغلاق " : "ذاهب لإغلاق ") + { erS: "الموقد", erT: "حنفية المطبخ", erF: "الثلاجة", erB: "ماء الحمّام" }[j] : prev(k); }; })(rtDo);
+rkDay = (function (prev) { return function (skip) { // ومن لم يسمع حين أُغلق الشيء يُقال له عند أول لقاء في اليوم نفسه
+  if (rkIn() && player.floor == 1) RK_VIS = absMin(); prev(skip); var T = RK_TELL, e; if (!T) return; if (T[2] !== dayN) { RK_TELL = null; return; } e = rkWho(T[0]); if (rkSees(e) && !e.path && !e.chatting) { RK_TELL = null; rkSay(T[0], RK_SHT[T[1]][T[0] == "R" ? 1 : 2], 1200); }
+}; })(rkDay);
+function rkEvF(t, f) { RK_EV.forEach(function (q) { if (q[0] == t) q[1] = f; }); }
+Object.assign(FUS, { rkDnD: -9, rkDnI: -1, rkCld: -1, rkBuy: 0, rkHiR: -1, rkHiP: -1, ftMud: FUS.ftMud || 0 }); // ما لا يُسجَّل هنا لا يُستعاد من الحفظ
+RK_EV.push([1349, function () { // آخر من ينام يمرّ على المفاتيح: نور الغرف الخالية والتلفاز والمصباح والراديو
+  var on = {}, s = FUST[RK_RAD]; [player, rkWho("R"), rkWho("P")].forEach(function (e) { var r = e && !e.asleep && !e.away ? rkRoom(e) : ""; if (r) on[r] = 1; });
+  rkDo(0, function () { Object.keys(RK_RL2).forEach(function (r) { var k = RK_RL2[r]; if (!on[r] && FUS[k]) { FUS[k] = 0; HX.dirty = 1; } }); }); if (on.living) return;
+  rkDo(1, function () { if (FUS.tv) { FUS.tv = 0; fuClearCache("lvTV"); } FUS.lvLamp = 0; HX.dirty = 1; }); FUS.rkTvN = 0; if (s && s.on && rkAll(function (z) { return z == RK_RAD; }).length) { s.on = 0; FUS.rkRdN = 0; FUICO2 = {}; }
+}]);
+// ========= 12) مؤونة البيت: يؤكل ما قارب الفساد أولًا، ويُرمى ما فسد، ويُشترى بدله =========
+function rkLf(z) { var s = FUST[z] || {}; return s.lf ? s.lf - s.age : 1e9; }
+function rkHave(k) { return rkKey(k).filter(function (q) { return !/ktTrash/.test(q[1].id) && !frBad(q[0]); }); } // الصالح من الصنف
+function rkFit(k) { return rkHave(k).filter(function (q) { return !((FUST[q[0]] || {}).frz >= 0.5); }).sort(function (a, b) { return rkLf(a[0]) - rkLf(b[0]); }); } // وغير المتجمّد منه، والأقرب إلى الفساد أولًا
+function rkG(z) { var h = hmAmt(z); return h == null ? igLeftG(z) : h; }
+function rkSum(L) { return L.reduce(function (s, q) { return s + rkG(q[0]); }, 0); }
+rkEat = function (str) { // «صنف*عدد» أو «صنف:كمية». تعيد كم صنفًا وُجد
+  var ok = 0; str.split(" ").forEach(function (q) { var a = q.split(/[*:]/), n = +a[1], L, t = 0; if (!a[0]) return; L = rkFit(a[0]);
+    if (q.indexOf("*") > 0) L.slice(0, n).forEach(function (z) { rkGone(z); t = 1; });
+    else L.forEach(function (z) { if (n <= 0) return; var h = hmAmt(z[0]), g = h == null ? igLeftG(z[0]) : h, u = Math.min(g, n), s = fuSt(z[0]), D = IG[a[0]]; if (!(u > 0)) return; t = 1; n -= u; s[h == null ? "g" : "amt"] = Math.round((g - u) * 10) / 10; if (D && D.t != "L" || IG_SEAL[a[0]]) s.open = 1; if (g - u < 1) rkGone(z); else rkDirt(z[1]); });
+    ok += t; }); return ok;
+};
+function rkOne(L) { var b = null; L.forEach(function (s) { var q = rkFit(s.split(/[*:]/)[0])[0], v; if (!q) return; v = rkLf(q[0]); if (!b || v < b[0]) b = [v, s]; }); return b ? " " + b[1] : ""; } // من هذه الأصناف: الأقرب إلى الفساد
+rkEvF(440, function () { rkEat(RK_BF + (dayN % 2 ? " kt_egg*2" : "") + (rkSchD() ? "" : " ig_cereal:60")); });
+rkEvF(795, function () { rkEat("ig_dbread:150 kt_yog*1" + rkOne(["ig_crcheese:50", "ig_mozz:60", "ig_parm:25"]) + rkOne(["kt_tom*1", "ig_bellp*1"]) + rkOne(["ig_apple*1", "ig_pear*1"]) + (dayN % 3 ? "" : " kt_lemon*1")); });
+RK_DN.push(["معكرونة بالفطر والكريمة", "kt_spag:190 ig_mush_b:200 ig_wcream:120 kt_garlic*1 kt_butter:14 kt_sp_salt:6", [["kt_water", 200, 0], ["kt_spag", 420, 0], ["ig_mush_b", 180, 2], ["ig_wcream", 120, 0], ["kt_garlic", 8, 3], ["kt_butter", 14, 0], ["kt_sp_salt", 6, 0]]],
+  ["حساء البطاطس والسبانخ", "kt_potato*3 ig_spinach*1 kt_onion*1 kt_milk:150 kt_butter:16 kt_sp_salt:6", [["kt_water", 280, 0], ["kt_potato", 380, 3], ["ig_spinach", 180, 3], ["kt_milk", 150, 0], ["kt_onion", 90, 3], ["kt_butter", 16, 0], ["kt_sp_salt", 6, 0]]]);
+var RK_ADD = /garlic|salt|tpaste|butter|sunoil/; // ما يُستغنى عنه في الطبق
+function rkDish() { // طبق الليلة: ما في مكوّناته شيء يوشك أن يفسد، ولا يتكرر طبق البارحة إن وُجد غيره. ثابت طوال المساء
+  if (FUS.rkDnD === dayN) return RK_DN[FUS.rkDnI] || null; var b = null, y = FUS.rkDnD === (dayN + YEAR_DAYS - 1) % YEAR_DAYS ? FUS.rkDnI : -1;
+  RK_DN.forEach(function (d, i) { var lo = 1e9, no = 0; d[1].split(" ").forEach(function (q) { var a = q.split(/[*:]/), L = rkFit(a[0]); if (RK_ADD.test(a[0])) return; if (q.indexOf("*") > 0 ? L.length < +a[1] : rkSum(L) < +a[1] * 0.7) no = 1; else lo = Math.min(lo, rkLf(L[0][0])); }); if (no) return; lo = lo / 1440 + (i == y ? 9 : 0) + (dayN * 7 + i * 3) % 5; if (!b || lo < b[0]) b = [lo, i]; });
+  FUS.rkDnD = dayN; FUS.rkDnI = b ? b[1] : -1; return b ? RK_DN[b[1]] : null;
+}
+rkCookOn = function (e, skip) {
+  if (wtTm() < 1100 || FUS.rkSrv) return; var P = rkPot(), S = rkC("ktStove"), i, b = -1, w = wrHouse() > 0, d, has, M; if (!P) { FUS.rkNoPot = dayN; if (rkSees(e)) rkSay("R", "أين القدر؟ كان على الموقد صباحًا. خبز وجبن إذًا."); return; }
+  M = igMx(P[0]) || []; if (M.length && igMxG(P[0]) < 500) { igMxClear(P[0]); M = []; } // بقية لا تكفي اثنين
+  if (!M.length) {
+    d = rkDish(); if (!d || !w && (rkSum(rkFit("kt_water")) < 900 || (FUST[P[0]] || {}).dirty)) { if (rkSees(e) && FUS.rkCld !== dayN) { FUS.rkCld = dayN; rkSay("R", !rkFit("ig_dbread").length ? "لم يبقَ في البيت ما يؤكل. عليّ أن أتسوّق." : w ? "لم يبقَ ما يُطبخ. خبز وجبن الليلة." : "لا ماء في الأنابيب. خبز وجبن الليلة."); } return; }
+    if ((FUST[P[0]] || {}).dirty) { delete fuSt(P[0]).dirty; rkEat("kt_dsoap:4"); rkDo(1, function () { wtDraw(5, 0.6); }); }
+    has = {}; d[2].forEach(function (m) { has[m[0]] = m[0] == "kt_water" || rkFit(m[0]).length; }); rkEat(d[1]); if (w) rkDo(1, function () { wtDraw(1.4, 0); }); else rkEat("kt_water:900");
+    fuSt(P[0]).mx = d[2].filter(function (m) { return has[m[0]]; }).map(function (m) { return { k: m[0], g: m[1], f: m[2], ck: 1 }; });
+  }
+  for (i = 0; i < 4; i++) if (S.s[i].slots.indexOf(P[0]) >= 0) b = i; if (b < 0) { for (i = 3; i >= 0; i--) if (!S.s[i].slots.filter(Boolean).length) b = i; if (b < 0) return; rkMv(rkPot(), S, b); } FUICO2 = {}; rkDirt(S);
+  if (!skip && !rkGet("b" + (b + 1))) { rkPut("b" + (b + 1), 1); FUS.rkBn = b + 1; HX.dirty = 1; } if (rkSees(e)) log("وضعت روزاليند القدر على النار" + (d ? "، وفاحت رائحة " + d[0] : " لتسخّن ما بقي من البارحة") + ".");
+};
+RK_JP.stove.on = function (e, s) { rkCookOn(e, s); };
+rkServe = (function (prev) { return function () { // وما لم يُطبخ له شيء، أو لم يبقَ له صحن نظيف، فعشاؤه بارد
+  var P = rkPot(), M = P && (igMx(P[0]) || []).length; if (M) prev(); else rkCookOff(); if (!FUS.rkSrv) rkEat("ig_dbread:180" + rkOne(["ig_crcheese:60", "ig_mozz:80", "ig_parm:40"]) + rkOne(["kt_tom*1", "ig_bellp*1", "ig_carrot*1"]));
+}; })(rkServe);
+rkEvF(1187, function (late) { if (late) rkCookOn(rkWho("R"), 1); rkServe(); });
+rkPump = (function (prev) { return function () { if (!WRW.sw && !wrPow()) { FUS.rkPm = 0; return; } prev(); }; })(rkPump); // الماطور لا يدور بلا كهرباء
+RK_BUY.push(["kt_carton", 1], ["kt_potato", 4], ["ig_spinach", 1], ["ig_mush_b", 1], ["ig_wcream", 1], ["ig_bellp", 2], ["ig_pear", 3], ["kt_lemon", 2], ["ig_mozz", 1], ["ig_cereal", 1], ["ig_raspb", 1], ["ig_puff", 1]);
+var RK_LOW = { ig_dbread: 260, kt_milk: 260, kt_carton: 3, ln_det: 45, ig_oats: 90 }; // دون هذا لا يكفي ليوم: يُشترى بدله
+function rkEg(z) { var C = fuItemCt(z); return C ? C.s[0].slots.filter(function (x) { return x && PKDEF[x] && !frBad(x); }).length : 0; } // البيض الصالح في الكرتونة
+rkLack = function () { return RK_BUY.filter(function (q) { var L = rkHave(q[0]).filter(function (z) { return rkLf(z[0]) > 1100; }), A = HM_AMT[q[0]], m = RK_LOW[q[0]]; if (q[0] == "kt_carton") return rkHave("kt_egg").length < m; if (m) return rkSum(L) < m; return L.length < Math.ceil(q[1] / 2) || A && L.every(function (z) { return hmAmt(z[0]) < A[0] * 0.2; }); }); };
+function rkRoomy(C, i, id) { return rkFits(C, i, id) && (!C.s[i].cap || lvSecUsed(C.s[i]) + fuVol(id) <= C.s[i].cap + 0.001); }
+rkGone = (function (prev) { return function (q) { var c = FUC["i:" + q[0]]; prev(q); if (c) owClean(); }; })(rkGone); // وما كان فيه انتهى معه
+function rkBin(q) { var T = rkC("ktTrash"); if (!rkRoomy(T, 0, q[0])) rkTrash(); if (rkRoomy(T, 0, q[0])) rkMv(q, T, 0); else rkGone(q); }
+function rkSpent(k) { // لا مكان للجديد: القديم الذي كاد ينفد إلى السلة، وما بقي من البيض إلى باب الثلاجة
+  var q = rkHave(k)[0], F = rkC("fridge"), C; if (!q || !RK_LOW[k]) return 0;
+  if (k == "kt_carton") { C = fuItemCt(q[0]); C.s[0].slots.slice().forEach(function (e) { var j = e && PKDEF[e] && !frBad(e) ? [4, 1, 2, 3].filter(function (x) { return rkRoomy(F, x, e); })[0] : null; if (j != null) rkMv([e, C, 0], F, j); }); }
+  rkBin(q); return 1;
+}
+function rkToss() { // ما فسد إلى السلة، ومعه كرتونة البيض الفارغة. وإن امتلأت السلة أُفرغت
+  var n = []; rkAll(function (z) { var k = PKDEF[z].item; return !!FR_LIFE[k] && (k == "kt_carton" ? !rkEg(z) : frBad(z)); }).forEach(function (q) {
+    if (/ktTrash/.test(q[1].id)) return; var nm = fuItName(q[0]).split(" · ")[0].replace(/ *[(].*/, ""); rkBin(q); if (n.indexOf(nm) < 0) n.push(nm); });
+  if (n.length && rkIn() && rkRoom() == "kitchen") log("رمت روزاليند ما فسد في المطبخ: " + n.slice(0, 4).join("، ") + "."); return n;
+}
+function rkSpot(C, h, id) { return rkRoomy(C, h[1], id) ? h[1] : /fridge/.test(h[0]) ? [1, 2, 3, 4].filter(function (x) { return rkRoomy(C, x, id); })[0] : null; }
+rkStockUp = function () {
+  var g = [], r, w; rkToss(); rkLack().forEach(function (q) { var h = rkPlace(q[0]), C = h && rkCtS(h[0]), L = rkHave(q[0]), n = (HM_AMT[q[0]] || RK_LOW[q[0]]) && L.length ? 1 : q[1] - L.length, i, j, id, c = sjPrice(q[0]); if (!C) return;
+    for (i = 0; i < n; i++) { id = nvMakeBuy(q[0]); j = rkSpot(C, h, id); if (j == null && rkSpent(q[0])) j = rkSpot(C, h, id); if (j == null || !rgPay(c, "home")) { fuDynKill(id); owClean(); break; } C.s[j].slots.push(id); if (!i) g.push(PK[q[0]].name); } rkDirt(C); }); // لا يُدفع ثمن ما لا مكان له
+  RKG = g; if (g.length && rkIn() && rkRoom() == "kitchen") log("أفرغت روزاليند كيس المشتريات: " + g.slice(0, 4).join("، ") + "."); r = rkKey("gb_rollu")[0]; if (r && hmAmt(r[0]) < 12) { w = rkKey("gb_roll")[0]; if (w) { rkGone(w); fuSt(r[0]).amt = HM_AMT.gb_rollu[0]; } } return g;
+};
+rkTrash = (function (prev) { return function () { var T = rkC("ktTrash"), n = T.s[0].slots.filter(Boolean).length; prev(); if (n) rkEat("kt_binbag:1"); }; })(rkTrash);
+// ========= 13) الصحون والغسيل والماء =========
+var RK_DSH = /^kt_(bowl|bowlS|plate|platter|glass|mug|pan|pot|mbowl|spoon|tspoon|fork|knife|bknife|ladle|whisk|spat|board|colander|grater|peeler|cakepan|tray)$/, RK_HM = {};
+[["ktSink", 2, "plate"], ["ktSink", 3, "platter"], ["ktSink", 4, "bowl glass"], ["ktSink", 5, "mug"], ["ktCounter", 9, "pan ladle"], ["ktCounter", 0, "board"], ["ktCounter", 3, "colander grater mbowl"], ["ktCounter", 4, "cakepan"], ["ktCnr", 1, "spoon tspoon fork knife"], ["ktCnr", 2, "whisk spat bknife peeler"], ["ktCnr", 8, "bowlS"], ["ktStove", 4, "tray"]].forEach(function (q) { q[2].split(" ").forEach(function (k) { RK_HM["kt_" + k] = q; }); });
+function rkGather() { // بعد العشاء: كل صحن متسخ أو فيه بقية، في أي غرفة، إلى الحوض
+  var S = rkC("ktSink"), n = 0; rkAll(function (z) { var s = FUST[z] || {}; return RK_DSH.test(PKDEF[z].item) && (s.dirty || (igMx(z) || []).length); }).forEach(function (q) {
+    if (q[1] === S && q[2] == 1 || /^clHn/.test(q[1].id)) return; if (/_pot$/.test(PKDEF[q[0]].item) && (igMx(q[0]) || []).length) return; if ((igMx(q[0]) || []).length) igMxClear(q[0]); if (rkRoomy(S, 1, q[0])) { rkMv(q, S, 1); n++; } }); return n;
+}
+rkEvF(1218, function () { rkClear(); rkGather(); rkToss(); });
+rkEvF(404, function () { var S = rkC("ktSink"); S.s[0].slots.slice().forEach(function (z) { var h = z && PKDEF[z] && RK_HM[PKDEF[z].item], C = h && rkC(h[0]); if (C && !(FUST[z] || {}).dirty && !(igMx(z) || []).length && rkRoomy(C, h[1], z)) rkMv([z, S, 0], C, h[1]); }); }); // صباحًا: ما جفّ يعود إلى خزانته
+rkWashUp = (function (prev) { return function (w, sh) { if (wrHouse() > 0) return prev(w, sh); rkEat("gb_rollu:1"); }; })(rkWashUp); // بلا ماء لا دشّ ولا صابون
+rkVases = (function (prev) { return function () { if (wrHouse() > 0) return prev(); }; })(rkVases);
+rkEvF(480, function () { // السقي من الحنفية، وإن انقطع الماء فما كاد يجفّ من قناني الثلاجة
+  if (wrHouse() > 0) return rkWater(); var L = rkAll(function (z) { var s = FUST[z] || {}; return PKDEF[z].item.indexOf("rz_p_") == 0 && !s.dead && (s.pw == null ? 0.7 : s.pw) < (/succ|cact|aloe/.test(PKDEF[z].item) ? 0.06 : 0.22); }); L.forEach(function (q) { if (rkSum(rkFit("kt_water")) < 150) return; rkEat("kt_water:120"); fuSt(q[0]).pw = 0.6; rkDirt(q[1]); });
+});
+function rkWashOk() { return wrHouse() > 0 && rkDo(1, function () { hxSolve(0); return hxOn("washer"); }) && rkKey("ln_det").some(function (z) { return hmAmt(z[0]) >= 45; }); } // لا غسل بلا ماء أو كهرباء أو مسحوق
+rkLoad = (function (prev) { return function () { // وما نُسي في الغسالة يُغسل مع الغسلة
+  var W = rkC("washer"), H = rkC("hamper"); if (rkGet("wEnd") || FUS.rkWk || !rkWashOk()) return; rkPut("wDoor", 0); W.s[0].slots.slice().forEach(function (z) { if (z) rkMv([z, W, 0], H, 0); });
+  ["ward", "ndWard"].forEach(function (c) { var C = rkC(c); C.s.forEach(function (s, i) { s.slots.slice().forEach(function (z) { if (z && PKDEF[z] && HM_WASH[fuIK(z)] && (FUST[z] || {}).dirt > 0.45 && rkFits(H, 0, z)) rkMv([z, C, i], H, 0); }); }); }); prev(); // وما عُلّق متسخًا لأن السلة كانت ممتلئة
+}; })(rkLoad);
+rkHang = (function (prev) { return function () { var W = rkC("washer"), H = rkC("hamper"); if (rkGet("wEnd") || !FUS.rkWk) return; W.s[0].slots.slice().forEach(function (z) { if (z && (FUST[z] || {}).dirt > 0.45) rkMv([z, W, 0], H, 0); }); return prev(); }; })(rkHang); // ما خرج متسخًا يعود إلى السلة
+rkEvF(1292, function () { rkHang(); });
+var RK_KN = null; // أصناف البيت كلها كما فُرش أول مرة
+function rkZz(id) { // ما ليس لأهل البيت مما يُغسل أو يُطوى (قميص ضيف أو منشفته أو جوربه): على المقعد قرب الباب
+  if (!RK_KN) { RK_KN = {}; RK_FILL.forEach(function (f) { f[1].forEach(function (s) { s.forEach(function (t) { t[0].forEach(function (z) { if (PKDEF[z]) RK_KN[PKDEF[z].item] = 1; }); }); }); }); }
+  var k = PKDEF[id].item; return !/^rk_/.test(k) && !RK_KN[k];
+}
+rkHomeOf = (function (prev) { return function (id) { return rkZz(id) ? ["rhShoe", 0] : prev(id); }; })(rkHomeOf);
+rkFold = (function (prev) { return function () {
+  var A = FUC.rhAir, H = rkC("hamper"), g = ""; A.s[0].slots.slice().forEach(function (z) { if (!z || !PKDEF[z]) return; if ((FUST[z] || {}).dirt > 0.6 && rkFits(H, 0, z)) rkMv([z, A, 0], H, 0); else if (rkZz(z) && !((FUST[z] || {}).wet > 0.12)) g = z; }); prev(); if (g && hmWhere(g) == "rhShoe") RZ.gc = g;
+}; })(rkFold);
+rkMeet = (function (prev) { return function (R, P) { prev(R, P); var g = RZ.gc; if (!g) return; if (!PKDEF[g] || hmWhere(g) != "rhShoe") { RZ.gc = 0; return; } if (rkSees(R) && !R.path && !R.chatting && !RK_TELL) { RZ.gc = 0; rkSay("R", "وجدتُ ثيابًا ليست لنا في غسيلنا فغسلتُها. هي مطوية على المقعد قرب الباب.", 1500); } }; })(rkMeet);
+// ========= 14) دفتر بيب: يجده إن رآه على سطح أو على الأرض في الغرفة التي هو فيها، وإن ضاع نهائيًا اشترى غيره =========
+var RK_SF = /^(rk_ktTable|rk_ktCounter|rk_ktCnr|rk_lvTable|rk_lvTV|rk_ndDesk|rk_prNsL|rk_gbTank|rhTea|rhCart|rhSide|rhBook|rhPBook|rhVan|rhDry|rhDrJ|rhShoe|rhHerb)[/]0$|^rk_(bedS|prBed)[/]2$|^rk_lvSofaS[/]0$|^rhPBook[/][12]$|^rhCart[/]1$/;
+function rkCtRoom(C) { var o = Object.keys(FUID).map(function (k) { return FUID[k]; }).filter(function (x) { return x.b == "g2" && x.ct && FUC[x.ct] === C; })[0], B = BID.g2; return o ? rkRoom({ x: B.x + o.x + o.w / 2, y: B.y + o.y + o.d + 3, floor: o.f || 0 }) : ""; }
+function rkSpy(e, id, C, k) { // غرضه ظاهر على سطح أو على الأرض في الغرفة التي هو فيها: يأخذه إلى الوعاء C
+  var r = rkRoom(e), L = rkAll(function (z) { return z == id; })[0], i, o; if (!r) return false;
+  if (L) { if (!RK_SF.test(L[1].id + "/" + L[2]) || rkCtRoom(L[1]) != r) return false; rkMv(L, C, k || 0); return true; }
+  for (i = OBJS.length - 1; i >= 0; i--) if (OBJS[i].it && OBJS[i].it.id == id) break; if (i < 0) return false; o = OBJS[i]; if (rkRoom({ x: o.x, y: o.y, floor: o.f || 0 }) != r) return false;
+  OBJS.splice(i, 1); C.s[k || 0].slots.push(id); rkDirt(C); return true;
+}
+function rkSkFind(e) { if (!rkSpy(e, RK_SK, FUC.rkUnP)) return false; FUS.rkSkA = 0; if (rkSees(e)) { log("وجد بيب دفتره، وأخذه."); rkSay("P", "ها هو. كان أقرب مما ظننت."); } return true; }
+rkPhone = (function (prev) { return function (w, e) { // الهاتف: من شاحنه وقرب السرير يأخذه كل صباح، ومن غير ذلك حين يراه في الغرفة نفسها، لا من آخر البيت
+  var id = "pr_phone" + w + "#1", h = hmWhere(id), own = w == "R" ? /^rk_(prSock|prNsL)$|^rkPkR$/ : /^rk_(ndSock|ndDesk)$|^rkPkP$/; if (e.asleep || own.test(h || "")) return prev(w, e); if (typeof v9ChatDue == "function") v9ChatDue(w);
+  if (e.away || e.path || !rkHouse(e) || !rkSpy(e, id, FUC["rkPk" + w])) return; HX.dirty = 1; FUICO2 = {}; if (rkSees(e)) log(w == "R" ? "وجدت روزاليند هاتفها، وأخذته." : "وجد بيب هاتفه، وأخذه.");
+}; })(rkPhone);
+rkSkTick = (function (prev) { return function (e) {
+  if (e && !e.asleep && !e.away && FUS.rkSkA && rkHouse(e)) { if (rkSkFind(e)) return; if (rkSkW() == "gone") { if (absMin() - FUS.rkSkA < 2880) return prev(e); delete FUGONE[RK_SK]; delete FUST[RK_SK]; FUC.rkUnP.s[0].slots.push(RK_SK); rkDirt(FUC.rkUnP); FUS.rkSkA = 0; if (rkSees(e)) rkSay("P", "اشتريتُ دفترًا جديدًا. القديم لم يعد."); return; } }
+  return prev(e);
+}; })(rkSkTick);
+// ---- أرض الحمّام ومرآته تجفّان في كل بيت، لا في بيت نجيم وحده ----
+function hmDry(a, f) { var n = absMin(), m = a == null || a < 0 || a > n ? 0 : Math.min(n - a, 1440); f(); if (m < 0.2) return; if (FUS.fog > 0 && !(FUS.shw && FUS.shT == 2)) FUS.fog = Math.max(0, FUS.fog - m * (FUS.vent ? 0.05 : 0.012)); if (FUS.flWet > 0) FUS.flWet = Math.max(0, FUS.flWet - m * (FUS.vent ? 0.012 : 0.005)); }
+rkTick = (function (prev) { return function () { hmDry(FUS.rkT, prev); }; })(rkTick);
+koTick = (function (prev) { return function () { hmDry(FUS.koT, prev); }; })(koTick);
+// ---- عارضتا التجفيف: ما تعفّن يُرمى، وما جفّ ولا يُربط منه حزمة للمحل يبقى زينة حتى يُحتاج إلى خطّافه، فينزل إلى سلة السيقان ----
+rkDown = (function (prev) { return function () {
+  var n = prev(), D = FUC.rhDry, fr = 0; RK_RODS.forEach(function (c) { FUC[c].s.forEach(function (s) { fr += s.slots.filter(Boolean).length ? 0 : 1; }); }); RK_RODS.forEach(function (c) { var C = FUC[c]; C.s.forEach(function (s, i) { var L = s.slots.filter(function (z) { return z && PKDEF[z] && fuIK(z) == "flower"; }); if (!L.length) return;
+    L.filter(function (z) { return (FUST[z] || {}).mo; }).forEach(function (z) { rkGone([z, C, i]); }); L = L.filter(function (z) { return PKDEF[z] && s.slots.indexOf(z) >= 0; });
+    if (fr < 2 && L.length && L.every(function (z) { return (FUST[z] || {}).dd; }) && (L.length < 5 || !rkDrK(L[0]))) L.forEach(function (z) { if (rkRoomy(D, 3, z)) rkMv([z, C, i], D, 3); }); if (!s.slots.filter(Boolean).length) fr++; }); }); return n;
+}; })(rkDown);
+// ---- الراديو والتلفاز لا يعملان معًا: من جلست إلى الراديو أطفأت التلفاز، إلا إن كان ستيفن في الغرفة فتتركه له ----
+rkArmOn = (function (prev) { return function (e) { if (rkGet("tv") && rkDo(1, function () { return hxOn("tv"); })) { if (rkIn() && rkRoom() == "living") return; rkDo(1, function () { FUS.tv = 0; HX.dirty = 1; fuClearCache("lvTV"); }); FUS.rkTvN = 0; } return prev(e); }; })(rkArmOn);
+RK_JP.arm.on = function (e) { rkArmOn(e); };
+// ========= 15) ما في أيديهما: يؤخذ من الغرفة نفسها أمام العين، والحقيبة تبقى على الكتف حتى الباب =========
+clHd = (function (prev) { return function (k, e) {
+  var L = prev(k, e), b = bAt(e.x, e.y); if (k == "R" && /^w[1-4]$/.test(e.rkJ || "") && !e.rkA && clHn("R").some(function (z) { return PKDEF[z].item == "rz_t_spry"; })) L.push([["rz_t_spry"]]); // المرشّة معها من نبتة إلى نبتة
+  if (/^[RP]$/.test(k) && b !== BID.g2 && !L.some(function (w) { return w[1]; })) { k = "rk_" + k.toLowerCase() + "_bag"; if (clHn(k.charAt(3).toUpperCase()).some(function (z) { return PKDEF[z].item == k; })) L.push([[k], 1]); } return L; // والحقيبة إلى أن يعود إلى البيت
+}; })(clHd);
+function clJump(e, C) { var r = rkCtRoom(C); return !!r && rkRoom(e) != r && (clSeen(e) || rkIn() && rkRoom() == r); } // يرى ستيفن الغرض ينتقل وحده بين غرفتين
+clHands = (function (prev) { return function (k, e, skip) {
+  if (!/^[RP]$/.test(k) || skip) return prev(k, e, skip); var S = clS(), L = [], W = clHd, F = clHdFind;
+  if (e.path) (S.h[k] || []).forEach(function (r) { var C = clN(r[1]); if (clHn(k).indexOf(r[0]) >= 0 && /_bag$/.test(PKDEF[r[0]].item) && C && clJump(e, C)) L.push(PKDEF[r[0]].item); });
+  clHd = function (kk, ee) { var A = W(kk, ee); L.forEach(function (it) { if (!A.some(function (w) { return w[0].indexOf(it) >= 0; })) A.push([[it], 1]); }); return A; };
+  clHdFind = function (kk, keys) { var i, q; for (i = 0; i < keys.length; i++) { q = F(kk, [keys[i]]); if (q && !clJump(e, q[1])) return q; } return null; };
+  try { return prev(k, e, skip); } finally { clHd = W; clHdFind = F; }
+}; })(clHands);
+// ------------------------- 16) إغلاق المحل: لا تصعد روزاليند وأمامها من يحمل زهرة لم يدفع ثمنها -------------------------
+var RG_PAST = 0, RZ_LTD = -1, RZ_LTW = 0; // موعد مضى قبل ربع ساعة أو أكثر فلا يُقال · يوم انتظرته فيه · ما قالته الليلة
+rzHears = (function (prev) { return function () { return !RG_PAST && prev.apply(this, arguments); }; })(rzHears);
+function rzLate(m) { // من السادسة إلى السادسة والربع: تنتظر من كان في المحل قبل الإغلاق وفي يده ما لم يُدفع
+  if (m < 1066 || m >= 1095 || RZ.bust || rgAway(dayN, m) || !rzIn()) return false; if (m < 1080) { if (rzAtC(rzRos())) RZ_LTD = dayN; return false; } return RZ_LTD === dayN && rzHeld().length > 0;
+}
+function rzByeT() { return rzHeld().length ? " ما في يدك أعده إلى مكانه، أو أكتبه في الدفتر." : ""; }
+rkPlanR = (function (prev) { return function (t) { return rzLate(t) ? null : prev(t); }; })(rkPlanR);
+rzSpot = (function (prev) { return function (m) { return rzLate(m) ? [RZ_SPT[1], RZ_SPT[2], "S"] : prev(m); }; })(rzSpot);
+rzOpenT = (function (prev) { return function () { return prev() || rzLate(wtTm()); }; })(rzOpenT);
+rzWalk = (function (prev) { return function () {
+  prev.apply(this, arguments); var m = wtTm(), e = rzRos(), n; if (m < 1066 || m > 1100 || RZ.bust || rgAway(dayN, m) || !rzHears() || e.chatting || !rzAtC(e) && m < 1094) return; if (Math.floor(RZ_LTW / 10) !== dayN + 1) RZ_LTW = (dayN + 1) * 10; n = RZ_LTW % 10;
+  if (m < 1080 && m >= 1068 && !(n & 1)) { RZ_LTW += 1; rzSay(rzHeld().length ? "أغلق بعد قليل يا بنيّ. إن اخترتَ فهاته أحاسبك." : "أغلق بعد قليل يا بنيّ. انظر على مهلك."); }
+  else if (m >= 1080 && m < 1094 && !(n & 2) && rzLate(m)) { RZ_LTW += 2; rzSay("السادسة. أحاسبك على ما في يدك، ثم أصعد."); }
+  else if (m >= 1094 && !(n & 4) && n & 2 && rzHeld().length) { RZ_LTW += 4; rzSay("سأصعد الآن يا بنيّ. إن خرجتَ به كتبتُه في الدفتر."); }
+}; })(rzWalk);
+function rgAt(e) { var B = BID.g2; return !!B && !e.floor && e.x > B.x + RG_X0 - 8 && e.x < B.x && e.y > B.y + RG_Y0 - 14 && e.y < B.y + RG_Y0 + 112; } // في المشتل؟
+// ---------- 17) فُتح الحفظ وأحدهم في باب أو على درج: يبقى حيث وقف، ولا يعود إلى غرفته ----------
+placePeople = (function (prev) { return function (sv) {
+  var r = prev.apply(this, arguments), P = sv && sv.v >= 3 && sv.mp >= 3 && sv.p && sv.p.length == ents.length ? sv.p : null;
+  if (P) P.forEach(function (q, i) {
+    var e = ents[i], b, w, c; if (!q || !e || spotOK({ x: q[1], y: q[2], floor: q[0] })) return;
+    b = bAt(q[1], q[2]); if (!b || !(q[0] < b.fl)) return;
+    w = b.maps[q[0]][Math.floor((q[2] - b.y) / CS)]; c = w ? w.charAt(Math.floor((q[1] - b.x) / CS)) : "";
+    if (c == "d" || c == "D" || c == "S") { e.floor = q[0]; e.x = q[1]; e.y = q[2]; }
+  });
+  return r;
+}; })(placePeople);
+// ------------------------- 18) ما ينكسر على أرض المحل أو البيت يُكنس، ولا يبقى الزجاج حيث وقع -------------------------
+var RZ_SW = -1, RZ_SHC = [-1, [], []]; // بدأت تكنس عند هذه الدقيقة · ما على أرض الطابقين الآن
+function rzShds(f) {
+  var B = BID.g2, n = absMin(); if (Math.abs(n - RZ_SHC[0]) > 0.15) { RZ_SHC = [n, [], []]; OBJS.forEach(function (z) { if (z.drop && z.it && /^kt_shard[GC]$/.test(z.it.item) && bAt(z.x, z.y) === B && (z.f || 0) < 2) RZ_SHC[1 + (z.f || 0)].push(z); }); }
+  return RZ_SHC[1 + f].filter(function (z) { return OBJS.indexOf(z) >= 0; });
+}
+function rzShdC(z) { // أقرب خانة يقف فيها من يكنسه
+  var B = BID.g2, f = z.f || 0, c = Math.floor((z.x - B.x) / CS), r = Math.floor((z.y - B.y) / CS), q = null, d0 = 14, i, j, d, x, y, w;
+  for (j = -2; j < 3; j++) for (i = -2; i < 3; i++) { w = B.maps[f][r + j]; if (!w || w.charAt(c + i) != "." || fuCellBlocked(B, f, c + i, r + j)) continue; x = bhWx(B, c + i); y = bhWy(B, r + j); d = Math.abs(Math.hypot(x - z.x, y - z.y) - 6); if (d < d0) { d0 = d; q = [c + i, r + j, Math.abs(z.x - x) > Math.abs(z.y - y) ? (z.x > x ? "E" : "W") : z.y > y ? "S" : "N"]; } }
+  return q;
+}
+function rzSwp(e, L) { // يكنس ما حوله: الشظايا، وتراب الأصيص المكسور، وما سقط من سيقان مزهريتها
+  if (!L.length) return; var f = L[0].f || 0, g = L[0].it.item == "kt_shardG", see = e && player && !player.asleep && bAt(player.x, player.y) === BID.g2 && (player.floor || 0) == f, so = 0, nr = function (z) { return !e || Math.hypot(z.x - e.x, z.y - e.y) < 24; };
+  L.forEach(function (z) { var id = z.it.id, T = f && rkC("ktTrash"); if (T && !rkRoomy(T, 0, id)) rkTrash(); if (T && rkRoomy(T, 0, id)) { sjLeave(id); clMove(id, "rk_ktTrash", 0); } else rzKillAny(id); });
+  OBJS.filter(function (z) { return z.drop && z.it && z.it.item == "rz_x_heap" && bAt(z.x, z.y) === BID.g2 && (z.f || 0) == f && nr(z); }).forEach(function (z) { so = 1; rzKillAny(z.it.id); });
+  RZ.fall = (RZ.fall || []).filter(function (id) { var o = OBJS.filter(function (z) { return z.it && z.it.id == id; })[0]; if (rzDead(id) || !o) return false; if (!nr(o) || (o.f || 0) != f) return true; rzKillAny(id); RZ.scr = Math.min(3000, (RZ.scr || 0) + 20); return false; });
+  RZ_SHC[0] = -1; if (see) { fuSnd2("cloth", e); log((e.name == RK_NR ? "كنست روزاليند " : "كنس بيب ") + (g ? "الزجاج المكسور" : "الخزف المكسور") + (so ? " والتراب" : "") + " عن الأرض."); }
+}
+rzShard = (function (prev) { return function (id, m) {
+  var o = OBJS.filter(function (z) { return z.it && z.it.id == id; })[0], q = RZ.np[id] != null || RZ.own[id] != null, own = RZ.own[id] != null, n = OBJS.length, r = prev.apply(this, arguments), b = o && bAt(o.x, o.y) === BID.g2, w;
+  if (!b) return r; RZ_SHC[0] = -1; if (own) RZ.fall = (RZ.fall || []).concat(OBJS.slice(n > 0 ? n - 1 : 0).filter(function (z) { return z.drop && z.it && !/^kt_shard/.test(z.it.item) && Math.hypot(z.x - o.x, z.y - o.y) < 6 && (z.f || 0) == (o.f || 0); }).map(function (z) { return z.it.id; }));
+  if (m != null || q && !(o.f || 0)) return r; if (!(o.f || 0)) { if (rzHears()) rzSay("ابتعد عن الشظايا يا بنيّ. سأكنسها."); } else if (rkHears("R")) rkSay("R", "لا بأس يا بنيّ، ابتعد عن الشظايا. سأكنسها."); else if (rkHears("P")) rkSay("P", "انتبه لقدميك. سأكنسها.");
+  return r;
+}; })(rzShard);
+rzSpot = (function (prev) { return function (m) { var q = prev(m), L; if (!q || m < 515 || m >= 1080) return q; L = rzShds(0); return L.length && rzShdC(L[0]) || q; }; })(rzSpot);
+rzWalk = (function (prev) { return function () {
+  prev.apply(this, arguments); var e = rzRos(), L; if (!e || e.away || e.asleep || e.floor || e.path || bAt(e.x, e.y) !== BID.g2 || !rzShds(0).length) { RZ_SW = -1; return; }
+  L = rzShds(0).filter(function (z) { return Math.hypot(z.x - e.x, z.y - e.y) < 18; }); if (!L.length) { RZ_SW = -1; return; } if (RZ_SW < 0 || absMin() < RZ_SW) { RZ_SW = absMin(); return; } if (absMin() - RZ_SW >= 1.5) { RZ_SW = -1; rzSwp(e, L); }
+}; })(rzWalk);
+rzStock = (function (prev) { return function () { var r = prev.apply(this, arguments); if (!RG_SIM && !(player && bAt(player.x, player.y) === BID.g2)) [0, 1].forEach(function (f) { rzSwp(null, rzShds(f)); }); return r; }; })(rzStock); // وكنس الصباح لا يترك منه شيئًا
+rkLeftL = (function (prev) { return function () { var L = prev(), S = rzShds(1), q = S.length && rzShdC(S[0]); if (q) { RK_JP.erG.sp = [1, q[0], q[1]]; RK_JP.erG.dir = q[2]; L.push("erG"); } return L; }; })(rkLeftL);
+RK_JP.erG = { sp: [1, 12, 9], dir: "S", on: function (e) { rzSwp(e, rzShds(1).filter(function (z) { return Math.hypot(z.x - e.x, z.y - e.y) < 24; })); } };
+rtDo = (function (prev) { return function (k) { var e = rtE(k); return e && !e.asleep && !e.away && e.rkJ == "erG" ? (k == "R" ? "ذاهبة لكنس الشظايا" : "ذاهب لكنس الشظايا") : k == "R" && RZ_SW >= 0 ? "تكنس الشظايا" : prev(k); }; })(rtDo);
+RT_OPT.doing.a = (function (prev) { return function (k) { return k == "R" && RZ_SW >= 0 ? "أكنس الشظايا. لا تقترب منها." : prev.apply(this, arguments); }; })(RT_OPT.doing.a);
+// ------------------------- 19) آخر السنة أو تاريخ أقدم: تعود معه مواعيد أهل المدينة كلهم، فلا يتوقف ديميتري عن عمله ولا يسكت أحد سنة كاملة -------------------------
+// تُنقل المواعيد وحدها، بأسمائها وبقربها من الساعة القديمة معًا، فلا تُمس قراءة عدّاد ولا مبلغ ولا بذرة رسم
+var YR_SK = /^(P|e|x|y|lx|ly|tx|ty|f|floor|age|lf|exD|box|bk|dyn|path|home|maps|fu|o|b|koHb|w)$/, YR_CN = /^(tdy|cd|scd|no|odd)$/;
+var YR_TK = /^(t|t0|t1|pt0|b0|r0|at|until|end|next|ready|last|lastG|lo|lt|first|mv|wait|asked|askd|call|born|sw|dl|hair|teeth|face|handCr|mateLock|wudu|lastShop|jamaHeard|mealHeard|reminded|keyProm|heardP|helpP|geP|didP|nbAg|nbAsk|nbLuka|nbHeard|fajrUp|chatG|htFix|nofood|rkEv|rkSkA|rkFree|koFree|rkWk|bdK|elGen|elRcdW|elWetS|lvL|lvS|dipF|bathAsk|bathIn|[A-Za-z0-9]*(T[0-9]?|End|Until|At))$/;
+function yrNear(o, lo, hi, d, dp, U, all) {
+  if (!o || typeof o != "object" || dp > 6 || o.nodeType || ArrayBuffer.isView(o) || U.has(o)) return; U.add(o);
+  Object.keys(o).forEach(function (k) { if (YR_SK.test(k)) return; var v = o[k]; if (typeof v == "number") { if (v >= lo && v <= hi && (all || YR_TK.test(k))) o[k] = v + d; } else if (v && typeof v == "object") yrNear(v, lo, hi, d, dp + 1, U, YR_CN.test(k)); });
+}
+yrShift = (function (prev) { return function (n, old) {
+  prev.apply(this, arguments); if (old == null) return; var d = n * 1440, lo = old - 4320, hi = old + 4320, U = new Set(), N = FUS.nb || {}, W = ["cT", "hotT", "nvT", "tM", "warm", "wash", "wetT"];
+  function mv(o, L) { if (o) L.forEach(function (k) { if (typeof o[k] == "number" && o[k] > 0) o[k] += d; }); } function early(o, L) { if (o) (L || Object.keys(o)).forEach(function (k) { if (typeof o[k] == "number" && o[k] > 0 && o[k] < lo) o[k] += d; }); }
+  Object.keys(FUST).forEach(function (id) { mv(FUST[id], PKDEF[id] && /^(rz_|sdfr_)/.test(PKDEF[id].item) ? W : W.concat("pk", "th", "ls", "t0")); });
+  Object.keys(NV).forEach(function (k) { var S = NV[k]; (S.mem || []).forEach(function (m) { early(m, ["t"]); }); Object.keys(S.seen || {}).forEach(function (q) { early(S.seen[q], ["first", "mv", "t"]); }); early(S.cd); early(S, Object.keys(S).filter(function (z) { return S[z] > 1440 && !YR_SK.test(z) && YR_TK.test(z); })); });
+  Object.keys(NV_HEARD).forEach(function (k) { NV_HEARD[k].forEach(function (q) { q[0] += d; }); }); (FUS.koHb || []).forEach(function (q) { q[1] += d; });
+  mv(N.lend, Object.keys(N.lend || {})); early(N.scd); Object.keys(N.M || {}).forEach(function (k) { (N.M[k] || []).forEach(function (m) { early(m, ["t"]); }); });
+  Object.keys(NV).forEach(function (k) { var S = NV[k]; if (S.plan) { S.plan.d += d; (S.plan.L || []).forEach(function (q) { q.a += d; q.b += d; }); U.add(S.plan); } });
+  if (old < 7200) return; // دون خمسة أيام يلحق بها الوقت وحده
+  [NV, NV_CART, NV_JAMA, NV_MEAL, NV_PMEAL, NV_PUN, NV_TRASH, NV_PH, NV_SHOPLOG, NV_DARK, NV_FRK, NV_FT, NV_HT, FUS, SJ, KO_ALT, KV_ASK, NB_J, WT, WX].forEach(function (o) { yrNear(o, lo, hi, d, 0, U); });
+  [NB_G0, NB_GR, NB_HSN].forEach(function (o) { yrNear(o, lo, hi, d, 0, U, true); });
+  ents.forEach(function (e) { Object.keys(e).forEach(function (k) { if (YR_TK.test(k) && e[k] >= lo && e[k] <= hi) e[k] += d; }); });
+  ["NB_SNU", "NB_SNX", "NB_EAR", "NB_RMQ", "NV_BATHT", "RK_VIS", "RZ_SW", "SJ_WARN", "FL_OVT"].forEach(function (k) { if (typeof window[k] == "number" && window[k] >= lo && window[k] <= hi) window[k] += d; });
+}; })(yrShift);
+// ------------------------- 20) فتح الحفظ يعيد كل شيء كما كان -------------------------
+//   الحفظ يكتب FUS كلها، والفتح كان يعيد منها الأرقام المعرّفة عند بدء الصفحة وحدها. وما يُعرَّف أثناء اللعب كان يضيع:
+//   أصص النافذة الأولى (فتتكرر مع كل فتح)، وماء نباتات بيت روزاليند الكبيرة، وأساس العدّاد، وعناية ستيفن بنفسه، وقفل الهواتف، واتجاه الأطباق…
+//   فصار كل رقم محفوظ يعود (إلا ساعات العدّ التي تبدأ وحدها)، ومعه هذه النصوص والكائنات. ومن أضاف نصًّا أو كائنًا إلى FUS فليُسمِّه هنا.
+var SV_RS = 0, SV_K = ["tPlq", "dkO", "bat", "apOut", "apOn", "koHb", "rkSrv"], SV_NO = { ktT: 1, ktT2: 1, hm8T: 1, rkRdT: 1, mus: 1, musT: 1 };
+rkWant = (function (prev) { return function () { return SV_RS ? 0 : prev(); }; })(rkWant);
+koWant = (function (prev) { return function () { return SV_RS ? 0 : prev(); }; })(koWant);
+kbWant = (function (prev) { return function () { return SV_RS ? 0 : prev(); }; })(kbWant);
+function svCtx() { try { rkSet(0); koSet(koWant()); kbSet(kbWant()); if (rkWant()) rkSet(1); } catch (e) { try { console.error(e); } catch (e2) {} } }
+fuLoad = (function (prev) { return function (d) {
+  var v = d && d.s, r; if (v) Object.keys(v).forEach(function (k) { if (typeof v[k] == "number" ? !SV_NO[k] : v[k] != null && SV_K.indexOf(k) >= 0) FUS[k] = JSON.parse(JSON.stringify(v[k])); });
+  r = prev.apply(this, arguments); if (v) { if (!v.v154) { svPots(); svMeter(); } svAp(); } return r;
+}; })(fuLoad);
+// ما خلّفه الخلل في حفظ قديم: كل أربعة أصص زائدة على نافذة ستيفن وأمير لم يلمسها أحد تُزال، وتبقى الأربعة الأولى
+function svPots() {
+  var K = ["dais", "mint", "cact", "viol"], T = ["m", "m", "s", "m"], X = [0.13, 0.36, 0.58, 0.79], n0 = null; if (!FUC.sill) return;
+  Object.keys(FUDYN).map(function (z) { var m = /^rz_t_potm#d([0-9]+)$/.exec(z); return m ? +m[1] : -1; }).filter(function (n) { return n >= 0; }).sort(function (a, b) { return a - b; }).forEach(function (n) {
+    var S = T.map(function (t, i) { return "rz_t_pot" + t + "#d" + (n + i); }); if (!S.every(function (z) { return FUDYN[z]; }) || (n0 != null && n < n0 + 4)) return;
+    if (!S.some(function (z, i) { var p = FUST[z] && FUST[z].pl; return p && p.k == K[i]; })) return;
+    if (n0 == null) { n0 = n; S.forEach(function (z, i) { var p = FUPOS[z]; if (p && fuHas("sill", z) && Math.abs(p[0] - X[i]) < 0.16) FUPOS[z] = [X[i], 0.72, "ux"]; }); return; }
+    S.forEach(function (z, i) { var p = FUST[z] && FUST[z].pl; if (fuHas("sill", z) && p && p.k == K[i]) rzKillAny(z); });
+  }); fuClearCache("win");
+}
+// والعدّاد: كل فتح كان يزيده بقراءة تركيبه مرة أخرى
+function svMeter() { var n = Math.floor((FUS.elKwh || 0) / EL_KWH0) - 1; if (n > 0) ["elKwh", "elR0", "elBillR0", "elBillR1"].forEach(function (k) { if (FUS[k] >= n * EL_KWH0) FUS[k] = Math.round((FUS[k] - n * EL_KWH0) * 1000) / 1000; }); }
+// وجهاز رُفع من مكانه ثم ظهر في مكانه بعد الفتح: لا يبقى منه اثنان
+function svAp() { Object.keys(UXAP).forEach(function (k) { var id = UXAP[k].id; if (!id || (FUS.apOut && FUS.apOut[k])) return; ["R", "L"].forEach(function (h) { if (PS.hands[h] && PS.hands[h].id == id) PS.hands[h] = null; }); if (hmWhere(id)) { sjLeave(id); frRemove(id); } }); }
+// ---- مصباح بيب يُرفع كما يُرفع مصباح نادين ولوكا، وهو مصباحه ----
+UXAP.rk_ndLamp = { ct: "ndDesk", act: "ndLamp", dev: "rk_ndLamp", n: "مصباح مكتب بيب", c: "#d8604a", st: 0, k: 2, ic: function (on) { return rkMush(on ? 1 : 0); } };
+UXAP.rk_ndLamp.id = fuIt("ap_rk_ndLamp", "apl", UXAP.rk_ndLamp.n, UXAP.rk_ndLamp.c, 1, { info: UXAP.rk_ndLamp.n + ". يُرفع من أسفله ويُشغَّل من أعلاه، ولا يعمل وهو خارج مكانه." })[0]; UXAP_BY.ap_rk_ndLamp = UXAP.rk_ndLamp;
+// ---- 21) مطبخ عائلة كوفاك: ما قارب الفساد يؤكل أولًا، وما فسد يُرمى، وما تجلبه إيلينا من المحل طازج بتاريخ يومه ----
+function koBadL() { // الفاسد في الخزائن والثلاجة، ومعه ما في كرتونة البيض. والكرتونة نفسها تبقى ويُعاد ملؤها
+  var L = [], f = function (z) { if (z && PKDEF[z] && z != "kt_carton#k1" && FR_LIFE[PKDEF[z].item] && frBad(z)) L.push(z); return false; }, C = FUC["i:kt_carton#k1"]; koAll(f); if (C && koAll(function (z) { return z == "kt_carton#k1"; })) C.s[0].slots.forEach(f); return L;
+}
+koFindK = (function (prev) { return function (key) { var L = prev(key), r = function (z) { var s = FUST[z]; return s && s.lf ? s.age / s.lf : 0; }; return FR_LIFE[key] ? L.filter(function (z) { return !frBad(z); }).sort(function (a, b) { return r(b) - r(a); }) : L; }; })(koFindK);
+koStockUp = (function (prev) { return function () {
+  var B = koBadL(), n = B.map(function (z) { return fuItName(z).split(" · ")[0]; }).filter(function (z, i, a) { return a.indexOf(z) == i; }), f0 = fuDynNew, r, eg = 0; B.forEach(function (z) { koEat(z); });
+  if (B.length) { koDo(1, function () { ["fridge", "ktCounter", "ktEast", "ktCnr", "ktTable"].forEach(function (c) { if (FUID[c]) fuClearCache(c); }); }); if (koIn() && koRoom() == "kitchen") log("رمت إيلينا ما فسد: " + n.slice(0, 4).join("، ") + "."); }
+  fuDynNew = function (k) { var id = f0.apply(this, arguments); nvFresh(id); if (k == "kt_egg") eg++; return id; }; try { r = prev(); } finally { fuDynNew = f0; } if (eg && PKDEF["kt_carton#k1"]) nvFresh("kt_carton#k1"); return r;
+}; })(koStockUp);
+// ------------------------- 22) الحزمة خارج اليد: ما فيها موجود حيث هي -------------------------
+//   كان يُعدّ مفقودًا، فتُقطف الزهرة نفسها مرتين، ولا يذبل من الحزمة على الأرض إلا أعلاها
+function fuStkTop(id) { // من يضم هذا الغرض في كومته. زوج الجوارب جورب واحد
+  if (!PKDEF[id] || fuIK(id) == "socks") return null; for (var k in FUST) { var s = FUST[k] && FUST[k].stk; if (s && s.length && s.indexOf(id) >= 0) return k; } return null;
+}
+hmWhere = (function (prev) { return function (id) { var w = prev(id), q; if (w) return w; q = fuStkTop(id); return q ? prev(q) : null; }; })(hmWhere);
+prItemPos = (function (prev) { return function (id, depth) { var p = prev.apply(this, arguments), q; if (p) return p; q = fuStkTop(id); return q ? prev(q, depth) : null; }; })(prItemPos);
+frRemove = (function (prev) { return function (id) { var q = fuStkTop(id); prev.apply(this, arguments); if (q && FUST[q] && FUST[q].stk) FUST[q].stk = FUST[q].stk.filter(function (z) { return z != id; }); }; })(frRemove);
+rzShard = (function (prev) { return function (id) { // تنكسر العليا، وما تحتها يسقط بجانبها سليمًا. كان يختفي معها
+  var o = OBJS.filter(function (z) { return z.it && z.it.id == id; })[0], L = o ? fuStk(id).slice() : [], r; if (L.length) fuSt(id).stk = []; r = prev.apply(this, arguments);
+  L.forEach(function (z, i) { OBJS.push({ it: PKDROP[z], x: o.x + [3, -3, 0, 3][i % 4], y: o.y + [1, 1, 3, 4][i % 4], b: o.b, f: o.f, drop: 1, sn: o.sn }); }); return r;
+}; })(rzShard);
+function wlJoin(id) { return id ? fuStackHand(id) : null; } // يد فيها من جنسه ومكان له
+// ---- المؤنث في رسائل الأغراض: مكانها، عليها ----
+function itF(n) { return typeof nvItFem == "function" && nvItFem(n); }
+function itPl(n) { return itF(n) ? "مكانها" : "مكانه"; }
+// ---------- 19) شحن الهواتف: لكل هاتف ليله على شاحنه، في البيوت الثلاثة ----------
+// مقابس بيت روزاليند تشحن أيضًا. كان الحساب يعرف بيتين فقط
+prChgOn = (function (prev) { return function (pid) {
+  if (prev(pid)) return true; if (!RK_READY || !PR_SOCKS.some(function (s) { var C = rkC(s); return !!C && !!C.s[1] && C.s[1].slots.indexOf(pid) >= 0; })) return false;
+  return rkDo(1, function () { var o = PR_SID, r = false; PR_SOCKS.forEach(function (s) { PR_SID = s; if (prSockP() == pid && prSockLive()) r = true; }); PR_SID = o; return r; });
+}; })(prChgOn);
+var PH_SK = { K: "prSock", L: "prSock", R: "rk_prSock", P: "rk_ndSock", D: "kf_prSock", E: "kf_ktSk1", U: "kf_ndSock" }; // مقبس كل هاتف
+var PH_NT = { K: [1365, 290], L: [450, 900], R: [1350, 360], P: [1380, 400], D: [1350, 390], E: [1365, 370], U: [1380, 420] }; // [يوضع على الشاحن، يُؤخذ منه]. مقبس غرفة كريم وليلى واحد: له الليل ولها النهار
+var PH_TH = { K: 90, L: 90, R: 101, P: 101, D: 35, E: 45, U: 101 }; // لا يُشحن إلا إن نزل عن هذا
+var PH_OWN = { K: /^pr(NsK|Sock)$/, L: /^pr(NsL|Sock)$/, R: /^rkPkR$|^rk_pr(Sock|NsL)$/, P: /^rkPkP$|^rk_nd(Sock|Desk)$/, D: /^koPkD$|^kf_pr(Sock|NsK)$/, E: /^koPkE$|^kf_(ktSk1|prNsL)$/, U: /^koPkU$|^kf_nd(Sock|Desk)$/ };
+function phCh(w) { return w == "K" ? "pr_charger#1" : "pr_charger" + w + "#1"; }
+function phNight(w, m) { var N = PH_NT[w]; return N[0] < N[1] ? m >= N[0] && m < N[1] : m >= N[0] || m < N[1]; }
+function phReach(w) { // هل كان الهاتف سيصل إلى شاحنه؟ هو عند صاحبه، وشاحنه في مكانه، والمقبس فيه كهرباء
+  var id = "pr_phone" + w + "#1", c = hmWhere(phCh(w)), C = FUC[PH_SK[w]], q, O; if (!C || !PH_OWN[w].test(hmWhere(id) || "") || c != PH_SK[w] && !(/[KL]/.test(w) && c == "prNs" + w)) return false;
+  q = C.s[1].slots.filter(Boolean)[0]; if (q && q != id && !/[KL]/.test(w)) return false; hxEnsure(); O = HX.out[PH_SK[w]]; return !!O && O.V > 150;
+}
+// قفزة زمن طويلة، كنوم ستيفن: ليلها شحن، ونهارها استعمال. كان الليل كله يُحسب استعمالًا فتموت الهواتف كلها
+prBat = (function (prev) { return function (w) {
+  var B = FUS.bat && FUS.bat[w], now = absMin(), t, n, was, on = 0, K; if (!B || !PH_NT[w] || !(now - B.t >= 40) || prChgOn("pr_phone" + w + "#1") || !koDo(0, phReach, null, [w])) return prev(w);
+  K = KPH_BT[w] || (w == "K" ? [1 / 11, 1.1] : [1 / 15, 0.8]);
+  for (t = Math.max(B.t, now - 4320); t < now; t += 5) { n = phNight(w, ((t % 1440) + 1440) % 1440); if (!n) on = 0; else if (!was) on = B.b < PH_TH[w] ? 1 : 0; was = n; B.b = Math.max(0, Math.min(100, B.b + 5 * (on ? K[1] * (B.b < 80 ? 1 : 0.35) : -K[0]))); }
+  B.t = now; return B.b;
+}; })(prBat);
+// كريم وليلى: يخرج أحدهما شاحنه من منضدته ويصل هاتفه بمقبس الغرفة، ثم يعيدهما إلى مكانهما
+function phMv(id, c, i) { var Q = FUC[hmWhere(id)]; if (!Q) return; Q.s.forEach(function (s) { var j = s.slots.indexOf(id); if (j >= 0) s.slots.splice(j, 1); }); delete FUPOS[id]; FUC[c].s[i].slots.push(id); FUICO2 = {}; FSPR = {}; HX.dirty = 1; }
+function phParOn(w) { var id = "pr_phone" + w + "#1", S = FUC.prSock; if (hmWhere(id) != "prNs" + w || hmWhere(phCh(w)) != "prNs" + w || S.s[0].slots.concat(S.s[1].slots).filter(Boolean).length) return; phMv(phCh(w), "prSock", 0); phMv(id, "prSock", 1); FUS.phSw = FUS.sockOn ? 1 : 0; FUS.sockOn = 1; FUS["phP" + w] = 1; }
+function phParOff(w) { var id = "pr_phone" + w + "#1", c = phCh(w), n = "prNs" + w; if (hmWhere(id) == "prSock" && !kphFull(FUC[n], 0)) phMv(id, n, 0); if (hmWhere(c) == "prSock" && !FUC.prSock.s[1].slots.filter(Boolean).length) { phMv(c, n, 1); FUS.sockOn = FUS.phSw ? 1 : 0; } FUS["phP" + w] = 0; }
+function phParTick() {
+  if (!FUC.prSock || !FUID.prSock || typeof nbNj != "function") return; var K = nbNj("karim"), L = nbNj("layla"), m = koT(), o = FUID.prSock, see = bAt(player.x, player.y) === BID.s4 && player.floor == 1 && !player.asleep && fuDist(o, player.x, player.y) < 50;
+  function by(S) { return !see || !!S && !S.away && S.e.floor == 1 && fuDist(o, S.e.x, S.e.y) < 50; } // لا يتحرك شيء أمام ستيفن وصاحبه بعيد
+  if (FUS.phPK && !phNight("K", m) && !(K && K.e.asleep) && by(K)) phParOff("K"); if (FUS.phPL && (!phNight("L", m) || FUS.bat && FUS.bat.L && FUS.bat.L.b >= 97) && by(L)) phParOff("L");
+  if (!FUS.phPK && !FUS.phPL && K && !K.away && K.e.asleep && phNight("K", m) && prBat("K") < PH_TH.K) phParOn("K");
+  if (!FUS.phPK && !FUS.phPL && L && !L.away && !L.e.asleep && phNight("L", m) && prBat("L") < PH_TH.L && by(L)) phParOn("L");
+}
+prSockTick = (function (prev) { return function () { var r = prev.apply(this, arguments); if (!phParTick.n || performance.now() - phParTick.n > 1500) { phParTick.n = performance.now(); koDo(0, phParTick); } return r; }; })(prSockTick);
+// ---------- 20) الشموع في كل بيت: شمعة الخزامى عند روزاليند تضيء وتذوب، ولا تنطفئ شمعة على طاولة مكشوفة ----------
+HM_AMT.rk_cand = [300, 210, "دقيقة"]; ["rk_cand#r1"].forEach(function (id) { if (PKDEF[id] && LV2.cand.indexOf(id) < 0) LV2.cand.push(id); });
+lvCandleOK = (function (prev) { return function (id) { var w = String(hmWhere(id) || ""); return prev(id) || !!LV_SURF[w.replace(/^(kf|rk)_/, "")] || /^(rz(cnt|cut|wt|tp)|sj(cnt|desk|btop|fp))$/.test(w); }; })(lvCandleOK);
+if (FUC.rk_ndSock) FUC.rk_ndSock.n = "مقبس بيب";
+// دفء الموقد وبرد الثلاجة المفتوحة على جسم ستيفن: في أي مطبخ يقف فيه
+function ctHere(f) { return function (prev) { return function () { if (!RK_ON && !KO_ON) { if (rkIn()) return f.some(function (k) { return rkGet(k); }) ? rkDo(1, prev) : 0; if (KO_READY && koIn()) return f.some(function (k) { return koGet(k); }) ? koDo(1, prev) : 0; } return prev(); }; }; }
+kkStoveHeat = ctHere(["b1", "b2", "b3", "b4", "oven"])(kkStoveHeat); kkFridgeCool = ctHere(["frO", "frzO"])(kkFridgeCool);
+// تنفيذ شيء بأسماء بيت نجيم مهما كان البيت الذي فيه ستيفن
+function ctx0(f, self, args) { return kbDo(0, koDo, null, [0, f, self, args]); }
+// من كان جالسًا لحظة الحفظ يعود إلى مقعده نفسه. كانت روزاليند وبيب وآل كوفاك يقفون بجانب كراسيهم حتى يتحرك الوقت
+var SV_ST = null;
+function svNr(v) { return Math.round(v * 10) / 10; }
+fuSave = (function (prev) { return function () { var s = prev.apply(this, arguments); s.sts = ctx0(function () { return ents.map(function (e, i) { return [RK_NR, RK_NP, KO_E, KO_L, WT_DN].indexOf(e.name) >= 0 && e !== player && !e.away && e.seat && e.seat.fu ? [i, e.seat.fu.id, svNr(e.x), svNr(e.y), e.preSit ? svNr(e.preSit.x) : null, e.preSit ? svNr(e.preSit.y) : null] : null; }).filter(Boolean); }); return s; }; })(fuSave);
+fuLoad = (function (prev) { return function (d) { SV_ST = d && Array.isArray(d.sts) ? d.sts : null; return prev.apply(this, arguments); }; })(fuLoad);
+function svSeats() {
+  var L = SV_ST; SV_ST = null; (L || []).forEach(function (q) {
+    var e = ents[q[0]], o = FUID[q[1]]; if (!e || !o || e.away || e.seat || e.fuBed || bAt(q[2], q[3]) !== BID[o.b]) return;
+    e.floor = o.f || 0; e.x = q[2]; e.y = q[3]; e.path = null; if (nvSit(e, q[1])) { e.svS = 1; if (q[4] != null) e.preSit = { x: q[4], y: q[5] }; }
+  });
+}
+// وأول نبضة بعد الفتح تقرر من جديد: يجلس ثانية إن كان هذا وقت جلوسه، ويقوم إن فات. وبلا هذا كانت روزاليند تصل إلى طاولة الحساب جالسة
+function svUp(L) { L.forEach(function (e) { if (e && e.svS) { e.svS = 0; if (e.seat && !e.rkA && !e.koAt) nvStand(e); } }); }
+rkDay = (function (prev) { return function () { svUp([rkWho("R"), rkWho("P")]); return prev.apply(this, arguments); }; })(rkDay);
+koElena = (function (prev) { return function () { svUp([koWho(KO_E), koWho(KO_L)]); return prev.apply(this, arguments); }; })(koElena);
+wtDimTick = (function (prev) { return function () { svUp([wtDim()]); return prev.apply(this, arguments); }; })(wtDimTick);
+wtDimSkip = (function (prev) { return function (e) { svUp([e]); return prev.apply(this, arguments); }; })(wtDimSkip);
+// @@V154_END`;
 
 const PAGE_CSS = `#joy{position:fixed;left:18px;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);width:104px;height:104px;border-radius:50%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.3);z-index:15;touch-action:none}
 #knob{position:absolute;left:32px;top:32px;width:40px;height:40px;border-radius:50%;background:rgba(169,214,180,.85);pointer-events:none}

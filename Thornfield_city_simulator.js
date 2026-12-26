@@ -5324,7 +5324,7 @@ function wxStart(id, dur, man) {
   var D = WXDEF[id]; if (!D) return;
   if (D.day && !man && nightAmt() > 0.3) { WX.next = absMin() + 45; return; }
   WX.ev = { id: id, t0: absMin(), dur: dur || D.d[0] + Math.random() * (D.d[1] - D.d[0]), y: 350 + Math.random() * 1700, dy: (Math.random() - 0.5) * 500, man: man ? 1 : 0 };
-  log("الطقس: " + D.n + (D.storm ? " جاية من الشرق." : "."));
+  log("الطقس: " + D.n + (D.storm ? " قادمة من الشرق." : "."));
 }
 function wxEnd(quiet, noRb) {
   var now = absMin(), ev = WX.ev;
@@ -5340,7 +5340,7 @@ function wxEnd(quiet, noRb) {
 function wxCloud(id) {
   var now = absMin(), lead = 600 + Math.random() * 2280;
   WX.oc = { t0: now, t1: null }; WX.pend = { id: id, at: now + lead };
-  log(id == "snow" ? "الجو بدأ يغيّم... شكلها بتثلج قريب." : "الجو بدأ يغيّم... شكلها بتمطر خلال يوم أو يومين.");
+  log(id == "snow" ? "بدأت الغيوم تتجمع. يبدو أن الثلج قريب." : "بدأت الغيوم تتجمع. يبدو أن المطر قادم خلال يوم أو يومين.");
 }
 // كمية الغيوم 0..1 (تتجمع بساعة ونص وتنقشع بساعتين)
 function wxOC() {

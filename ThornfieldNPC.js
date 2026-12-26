@@ -11834,7 +11834,7 @@ function nvInit() {
   });
 }
 var _resetNV = reset;
-reset = function () { SV_RS = 1; try { var r = _resetNV.apply(this, arguments); try { nvInit(); svSeats(); } catch (er) { try { console.error(er); } catch (e2) {} } return r; } finally { SV_RS = 0; svCtx(); } }; // الفتح كله في بيت نجيم، ثم يُختار البيت الذي فيه ستيفن
+reset = function () { SV_RS = 1; try { var r = _resetNV.apply(this, arguments); try { nvInit(); svSeats(); svDrops(); } catch (er) { try { console.error(er); } catch (e2) {} } return r; } finally { SV_RS = 0; svCtx(); } }; // الفتح كله في بيت نجيم، ثم يُختار البيت الذي فيه ستيفن
 
 // ---------------------------------------------------------------------
 // 66) المطبخ العربي (v89): ليلى تعرف وصفات البيت (مكوّناتها وأدواتها وخطواتها) وتطبخها بأكل حقيقي في القدر،

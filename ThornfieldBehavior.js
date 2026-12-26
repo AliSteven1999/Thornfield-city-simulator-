@@ -44407,7 +44407,7 @@ function sjPackStep() { // ديميتري يضعها في الكيس، الثق�
   if (k && sjIn()) fuSnd("paper");
   if (!c.q.length) {
     c.st = "bag";
-    if (sjIn()) wtDimSays(c.bags.length > 1 ? "تفضّل، أكياسك." : "تفضّل، كيسك.");
+    if (sjIn()) wtDimSays((c.bags.length > 1 ? "تفضّل، أكياسك." : "تفضّل، كيسك.") + (c.bid && sjOnDesk(c.bid) && shIn(c.bid).length ? " وما هو لك بقي في السلة الخضراء." : ""));
   }
   sjDirty(); sjTblBump(); igChange();
 }
@@ -54473,6 +54473,54 @@ rkDay = (function (prev) { return function () { svUp([rkWho("R"), rkWho("P")]); 
 koElena = (function (prev) { return function () { svUp([koWho(KO_E), koWho(KO_L)]); return prev.apply(this, arguments); }; })(koElena);
 wtDimTick = (function (prev) { return function () { svUp([wtDim()]); return prev.apply(this, arguments); }; })(wtDimTick);
 wtDimSkip = (function (prev) { return function (e) { svUp([e]); return prev.apply(this, arguments); }; })(wtDimSkip);
+// ---- سلة الجيران: ما وُضع من بضاعتها داخل وعاء ستيفن (سلة حصاده مثلًا) يُحسب معه، وما هو لستيفن يبقى في السلة الخضراء حيث وضعه ولا يُحشر في كيس الورق ----
+sjCntIds = (function (prev) { return function () { var L = prev(); L.slice().forEach(function (z) { sjIdsIn(z).forEach(function (q) { if (L.indexOf(q) < 0 && sjNp(q)) L.push(q); }); }); return L; }; })(sjCntIds);
+sjCntOut = (function (prev) { return function (id) { prev.apply(this, arguments); if (sjCntIds().indexOf(id) >= 0) frRemove(id); }; })(sjCntOut);
+sjBagUp = (function (prev) { return function () {
+  var c0 = SJ.cs, b = c0 && c0.bid && sjOnDesk(c0.bid) ? c0.bid : null, top = sjS("sjcnt").concat(b ? shIn(b) : []), np = top.filter(sjNp);
+  prev.apply(this, arguments); var c = SJ.cs; if (!c || c.st != "pack" || !b) return; c.q = c.q.filter(function (z) { return np.indexOf(z) >= 0 || sjS("sjcnt").indexOf(z) >= 0; });
+  if (!c.q.length) { SJ.cs = null; if (sjIn()) wtDimSays("تفضّل يا بنيّ. كل شيء في سلتك كما كان."); sjDirty(); sjTblBump(); }
+}; })(sjBagUp);
+// حاوية القمامة خلف سلة الجيران: تفرغها شاحنة البلدية فجر الاثنين والخميس. كانت تمتلئ ولا يفرغها أحد
+koElena = (function (prev) { return function () {
+  var r = prev.apply(this, arguments), d = dayN - (wtTm() < 300 ? 1 : 0), n = 0; while (n++ < 7 && dowOf(d) != 1 && dowOf(d) != 4) d--; if (SJ.dnD !== d) { SJ.dnD = d; SJ.dn = 0; } return r;
+}; })(koElena);
+// ما أسقطه ستيفن في الخارج يُلتقط بلمسه ولو كان بجانب وردة برية أو فطر أو شجرة. كانت الوردة تأخذ اللمسة فلا يُلتقط أبدًا
+function plDropAt(x, y) { // أقرب غرض ساقط تحت الإصبع، ولا تحجبه حصاة أو ورقة شجر بجانبه
+  var best = null, bd = 1e9; SH_TY = y; OBJS.forEach(function (o) { var im, r, d; if (!o.drop || o.b || !o.it || !o.it.item || o.it.item == "wl_leaf" || !(im = plObjImg(o))) return; r = plObjRect(o, im); if (x < r.x - 1.5 || x > r.x + r.w + 1.5 || y < r.y - 1.5 || y > r.y + r.h + 1.5) return; d = Math.hypot(o.x - x, o.y - r.h / 2 - y); if (d < bd) { bd = d; best = o; } }); return best;
+}
+hitTest = (function (prev) { return function (x, y) {
+  var g = player && !bAt(player.x, player.y) && !bAt(x, y) && !tapEntTight(x, y) ? plDropAt(x, y) : null; if (!g || ptIs(g.it.id)) return prev(x, y);
+  if (plGroundNear(g)) { plTapPick(g); return null; } return { t: fuItName(g.it.id), l: ["بعيد. قرّب ستيفن منه ثم المسه لتأخذه."], x: g.x, y: g.y - 3, r: 5 };
+}; })(hitTest);
+// أوراق الشجر الساقطة على التربة: تُلتقط بلمسها هي، ولا تأخذ اللمسة من التربة حولها ولا من نبتة تحتها
+tlLoose = (function (prev) { return function (x, y) {
+  var g = prev(x, y), r; if (!g || !g.it || g.it.item != "wl_leaf") return g; var S = ltAt(x, y); if (S && S.s >= 0) return false; if (!S && !tlAt(x, y)) return g;
+  r = plObjRect(g, plObjImg(g)); return x >= r.x - 0.8 && x <= r.x + r.w + 0.8 && y >= r.y - 0.8 && y <= r.y + r.h + 0.8 ? g : false;
+}; })(tlLoose);
+// ما يقع من يد ستيفن يقع حيث يُرى ويُلمس: لا تحت سقف مبنى يقف بجانبه، ولا داخل جدار، ولا وراء أثاث، ولا فوق غرض آخر على الأرض
+function drOk(x, y, b, f) {
+  if (!b) return !bAt(x, y + 0.5) && !bAt(x - 1.5, y) && !bAt(x + 1.5, y);
+  return [-1.2, 0, 1.2].every(function (d) { return bAt(x + d, y) === b && nvCellCh(b, f, x + d, y) == "."; }) && !fuBlockAt(x, y, f);
+}
+function drFree(o, x, y) { // لا يغطي غرضًا ساقطًا قبله
+  var im = plObjImg(o), z, r; if (!im) return true; z = { it: o.it, x: x, y: y }; r = plObjRect(z, im);
+  return !OBJS.some(function (q) { var i, k; if (q === o || !q.drop || !q.it || !q.it.item || (q.b || null) !== (o.b || null) || q.b && q.f != o.f || Math.abs(q.x - x) > 14 || Math.abs(q.y - y) > 14 || !(i = plObjImg(q))) return false; k = plObjRect(q, i); return r.x < k.x + k.w - 0.3 && k.x < r.x + r.w - 0.3 && r.y < k.y + k.h - 0.3 && k.y < r.y + r.h - 0.3; });
+}
+function drSet(o, x0, y0, px, py) { // أقرب موضع سليم إلى حيث كان سيقع، وفي متناول اليد
+  var b = o.b || null, f = o.f || 0, r, a, x, y, any = null; for (r = 0; r <= 9; r += 1.5) for (a = 0; a < (r ? 12 : 1); a++) { x = x0 + Math.cos(a * Math.PI / 6 + 0.26) * r; y = y0 + Math.sin(a * Math.PI / 6 + 0.26) * r; if (Math.hypot(x - px, y - 2 - py) > 10.5 || !drOk(x, y, b, f)) continue; if (drFree(o, x, y)) { drAt(o, x, y); return; } any = any || [x, y]; }
+  if (!any && drOk(x0, y0, b, f)) return; drAt(o, any ? any[0] : px, any ? any[1] : py);
+}
+function drAt(o, x, y) { o.x = x; o.y = y; if (!o.b && o.sn != null) o.sn = groundSnowAt(x, y); } // فوق ثلج موضعه الجديد لا تحته
+function drFix(fn) { return function () { var n = OBJS.length, r = fn.apply(this, arguments), i, o; for (i = n; i < OBJS.length; i++) { o = OBJS[i]; if (o.drop && o.it && o.it.item && Math.hypot(o.x - player.x, o.y - player.y) < 14) drSet(o, o.x, o.y, player.x, player.y); } return r; }; }
+plDrop = drFix(plDrop); fuSpill = drFix(fuSpill); fuOutsToHands = drFix(fuOutsToHands); shSpill = drFix(shSpill); rzSpill = drFix(rzSpill);
+function svDrops() { // الحفظ القديم: ما وقع تحت سقف أو داخل جدار يخرج إلى أقرب مكان يُرى فيه
+  OBJS.forEach(function (o) {
+    if (!o.drop || !o.it || !o.it.item) return; var b = o.b || null, B = bAt(o.x, o.y), r, a, x, y, w, h, L;
+    if (!b && B) { w = B.w * CS; h = (B.h || B.maps[0].length) * CS; L = [[o.x - B.x, B.x - 3, o.y], [B.x + w - o.x, B.x + w + 3, o.y], [o.y - B.y, o.x, B.y - 2], [B.y + h - o.y, o.x, B.y + h + 4]].sort(function (p, q) { return p[0] - q[0]; }).filter(function (q) { return drOk(q[1], q[2], null, 0); })[0]; if (L) drAt(o, L[1], L[2]); return; }
+    if (b && (B !== b || nvCellCh(b, o.f || 0, o.x, o.y) == "#")) for (r = 2; r <= 24; r += 2) for (a = 0; a < 12; a++) { x = o.x + Math.cos(a * Math.PI / 6) * r; y = o.y + Math.sin(a * Math.PI / 6) * r; if (drOk(x, y, b, o.f || 0)) { drAt(o, x, y); return; } }
+  });
+}
 // @@V154_END`;
 
 const PAGE_CSS = `#joy{position:fixed;left:18px;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);width:104px;height:104px;border-radius:50%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.3);z-index:15;touch-action:none}

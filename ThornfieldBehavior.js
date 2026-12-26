@@ -48626,12 +48626,11 @@ function hssArt(f, part) {
         for (z = 0; z < d; z += 0.5) R(x, b0 + z, S, 0.5, hdS("#3f6a52", -Math.min(0.9, 0.2 + (b0 - a0 + z) * 0.055)));
         tread(x, b0 + d, LD, 1, -Math.min(0.9, 0.05 + (9 - i) * 0.11));
       }
-      rail(xl, b0 + H, x1, b0); // درابزينها ينزل معها
       for (i = 0; i < 9; i++) R(xl + i * S, b0, S, 18, "rgba(8,8,14," + ((9 - i) * 0.055).toFixed(3) + ")");
       for (x = 0; x < 4; x++) R(HSS.x0, b1 - 2 + x * 0.5, x1 - HSS.x0, 0.5, "rgba(0,0,0," + (0.08 * x).toFixed(2) + ")");
       g.restore();
       R(HSS.x0, b1 - 0.25, x1 - HSS.x0, 1, "#e6e2d4"); R(HSS.x0, b1 - 0.25, x1 - HSS.x0, 0.25, "#8f8a7c");
-      R(x1 - 0.25, b0, 1, LD, "#d9a92e"); R(x1 - 0.25, b0, 0.25, LD, "#7a5c12"); // شريط أصفر عند أول النزول
+      R(x1 - 0.25, b0, 1, LD, "#e6e2d4"); R(x1 - 0.25, b0, 0.25, LD, "#8f8a7c"); // حافة الأرضية عند أول النزول
       if (f == 2) { R(x1 - 0.25, a0, 1, b0 - a0, "#e6e2d4"); }
     }
   } else if (part == "A") {
@@ -48639,10 +48638,16 @@ function hssArt(f, part) {
     for (x = xl; x < x1; x += 0.25) { z = hssZA(x + 0.1); var sl = (x1 - x) / S * u; R(x, a1 - z, 0.25, Math.min(z, z - sl + 2.2), "#bdb6a2"); R(x, a1 - z, 0.25, 0.25, "#f1ede0"); if (sl > 3.2) R(x, a1 - sl + 2.2, 0.25, 0.25, "#2c4a3a"); }
     R(xl, a1 - 0.75, x1 - xl, 0.75, "#2c4a3a");
     for (i = 0; i < 10; i++) { z = (i + 1) * u; tread(x1 - (i + 1) * S, a0 - z, LD, -1, i * 0.045 - 0.1); }
-    R(x1 - 0.375, a0 - u, 0.375, LD + u, "#d9a92e"); // شريط أصفر عند أول الصعود
     floor(HSS.x0, a0 - H, xl - HSS.x0, b1 - a0); R(HSS.x0, a0 - H, xl - HSS.x0, b1 - a0, "rgba(255,250,232,0.34)");
     R(HSS.x0, a0 - H - 0.25, xl - HSS.x0, 0.25, "#b3a688"); for (x = 0; x < 4; x++) R(HSS.x0 + x * 0.5, a0 - H, 0.5, b1 - a0, "rgba(0,0,0," + (0.16 - x * 0.04).toFixed(2) + ")");
     R(HSS.x0, b1 - H, xl - HSS.x0, 2.6, "#bdb6a2"); R(HSS.x0, b1 - H, xl - HSS.x0, 0.3, "#f1ede0"); R(HSS.x0, b1 - H + 2.3, xl - HSS.x0, 0.375, "#6b665a");
+  } else if (part == "D") { // درابزين القلبة النازلة: أقرب إلى الكاميرا من A فيُرسم فوق جانبها كاملًا، ويلتقي بدرابزينها
+    g.save(); g.beginPath(); g.rect(0, 0, c.width, Y(b1)); g.clip();
+    rail(xl, b0 + H, x1, b0);
+    g.globalCompositeOperation = "source-atop";
+    for (i = 0; i < 9; i++) R(xl + i * S, a0 - H, S, b1 - a0 + H, "rgba(8,8,14," + ((9 - i) * 0.055).toFixed(3) + ")");
+    g.restore();
+    if (f == 1) { R(x1 - 0.625, a1 - 7.6, 1.25, b0 - a1 + 1.125, "#8b939a"); R(x1 - 0.625, a1 - 7.6, 0.375, b0 - a1 + 1.125, "#e6eaed"); R(x1 + 0.5, a1 - 7.6, 0.125, b0 - a1 + 1.125, "#43484e"); }
   } else if (part == "Af") { // أمام من يصعد A
     rail(xl, a1 - H, x1, a1);
   } else if (part == "B") {
@@ -48676,6 +48681,7 @@ FU_DL = (function (prev) {
     dl.forEach(function (d) { if (!d.e) return; var z = hssAt(d.e); if (z == "B" || z == "L" && d.e.y - b.y >= HSS.a1) d.y = Yw(HSS.b1 + 0.05); }); // من على B أو البسطة فوق كل ما تحته
     P(HSS.a0 + 0.2, "base", 1);
     if (f > 0) P(HSS.b1 + 0.3, "G", 1);
+    if (f > 0) P(HSS.b0, "D", 1);
     if (f == 2) { P(HSS.b0 - 0.5, "E", 1); return; }
     var a = seeA("hssB", hssUnder());
     P(HSS.a0 + 0.3, "A", 1); P(HSS.a1 + 0.5, "Af", 1); P(HSS.b1, "B", a); P(HSS.b1 + 0.1, "Bf", a);

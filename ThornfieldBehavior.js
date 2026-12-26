@@ -12591,7 +12591,7 @@ function stHeadMin(lx) {
 }
 chDraw = (function (prev) {
   return function (e) {
-    var off = e === player || bAt(e.x, e.y) !== BID.g2 ? stOff(e) : 0; if (!off) return prev(e); // وبيت روزاليند له غلافه (wrOff)
+    var off = e === player || bAt(e.x, e.y) !== BID.g2 && !hssOn(e) ? stOff(e) : 0; if (!off) return prev(e); // ولبيت روزاليند (wrOff) ودرج الثانوية (hssOff) غلافاهما
     ctx.save(); ctx.translate(0, off); prev(e); ctx.restore();
   };
 })(chDraw);

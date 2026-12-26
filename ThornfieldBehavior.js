@@ -476,7 +476,7 @@ function plWinterHidden(key) { return season == 3 && PK[key] && PK[key].winter =
 // هل الغرض ظاهر الحين (الفطر يختفي بالشتاء، والمرمي داخل البيت يُرى بدوره فقط)
 function plObjShown(o) {
   if (!o.b) return true;
-  return inView(o.b) && o.f === shownFloor(o.b, 1);
+  return (inView(o.b) || onOpenRoof(o.b)) && o.f === shownFloor(o.b, 1);
 }
 var _drawObj = drawObj;
 drawObj = function (o) {
@@ -932,7 +932,7 @@ var _drawP = draw;
 draw = function () {
   _drawP(); plOverlay();
   var b = player && bAt(player.x, player.y), m = mode();
-  if (b && m > 0) {
+  if (b && (m > 0 || onOpenRoof(b))) {
     var txt = b.n.split("«")[0].trim() + "<br>الدور " + flName(b, Math.min(player.floor, b.fl - 1)) + " · x" + zoom.toFixed(1);
     if (flEl.innerHTML != txt) flEl.innerHTML = txt;
     lastZs = zoom.toFixed(1) + "|" + m; plFlOn = true;
@@ -9235,11 +9235,16 @@ reset = function () {
     PS.run = !!pl.run;
     if (typeof pl.bt == "number") PS.bt = pl.bt;
     PS.wear = pl.wear == "winter" ? "winter" : ""; plWearApply();
-    if (typeof pl.dr == "string" && (pl.dr.length == DOORS.length + 1 || pl.dr.length == DOORS.length + 3)) { // v127 حذف بابي مطبخ محل الزهور: يُنزع رمزه كي لا تنزاح الأبواب بعده
-      var kg = DOORS.filter(function (d) { return d.b === BID.g2 && d.f == 1 && d.r > 6; })[0].i + pl.dr.length - DOORS.length - 1; pl.dr = pl.dr.slice(0, kg) + pl.dr.slice(kg + 1);
+    // v157: ثانوية الصفصاف زادت ثلاثة أبواب بتخطيطها الجديد. حفظ أقدم منها (طوله بالعدد القديم DN0) تُدخل فيه أبوابها كي لا تنزاح أبواب البيوت بعدها
+    var hsNew = typeof pl.dr == "string" && pl.dr.length == DOORS.length && saved.mp >= 3, DN0 = hsNew ? -9 : DOORS.length - 3;
+    if (typeof pl.dr == "string" && (pl.dr.length == DN0 + 1 || pl.dr.length == DN0 + 3)) { // v127 حذف بابي مطبخ محل الزهور: يُنزع رمزه كي لا تنزاح الأبواب بعده
+      var kg = DOORS.filter(function (d) { return d.b === BID.g2 && d.f == 1 && d.r > 6; })[0].i + pl.dr.length - DN0 - 1; pl.dr = pl.dr.slice(0, kg) + pl.dr.slice(kg + 1);
     }
-    if (typeof pl.dr == "string" && pl.dr.length == DOORS.length + 2) { // حفظ أقدم من v104: كان في الطابق الأول من مبنى كوفاك خمسة أبواب بدل ثلاثة
+    if (typeof pl.dr == "string" && pl.dr.length == DN0 + 2) { // حفظ أقدم من v104: كان في الطابق الأول من مبنى كوفاك خمسة أبواب بدل ثلاثة
       var kd = DOORS.filter(function (d) { return d.b === BID.g1 && d.f == 1; }), k0 = kd[0].i; pl.dr = pl.dr.slice(0, k0) + kd.map(function (d) { return d.open ? 1 : 0; }).join("") + pl.dr.slice(k0 + 5);
+    }
+    if (typeof pl.dr == "string" && pl.dr.length == DN0) {
+      var hd = DOORS.filter(function (d) { return d.b === BID.hs; }), h0 = hd[0].i; pl.dr = pl.dr.slice(0, h0) + hd.map(function (d) { return d.open ? 1 : 0; }).join("") + pl.dr.slice(h0 + hd.length - 3);
     }
     if (typeof pl.dr == "string" && pl.dr.length == DOORS.length) DOORS.forEach(function (d, i) { var v = +pl.dr.charAt(i); d.open = !!(v & 1); d.locked = !!(v & 2); d.a = d.open ? 1 : 0; d.npc = null; });
     if (pl.wx) {
@@ -48386,7 +48391,7 @@ reset = (function (prev) { return function () {
   var b = BID.g2; if (!old || !b) return;
   WR_DOORS.forEach(function (q) { q.d.open = q.open; q.d.locked = q.locked; q.d.a = q.open ? 1 : 0; q.d.npc = null; });
   var md = WR_DOORS.filter(function (q) { return q.d.main; })[0];
-  if (md && typeof dr0 == "string") { var v = +dr0.charAt(WR_DOORS[0].d.i + (dr0.length == DOORS.length + 3 ? 2 : 0)); md.d.open = !!(v & 1); md.d.locked = !!(v & 2); md.d.a = md.d.open ? 1 : 0; } // الرئيسي كان أول أبواب المحل، و+2 لأبواب كوفاك القديمة قبله
+  if (md && typeof dr0 == "string") { var v = +dr0.charAt(WR_DOORS[0].d.i + (dr0.length == DOORS.length ? 2 : 0)); md.d.open = !!(v & 1); md.d.locked = !!(v & 2); md.d.a = md.d.open ? 1 : 0; } // الرئيسي كان أول أبواب المحل، و+2 لأبواب كوفاك القديمة قبله
   OBJS.forEach(function (o) { if (!o.drop || bAt(o.x, o.y) !== b) return; var f = o.f || 0, ch = b.maps[f] && b.maps[f][Math.floor((o.y - b.y) / CS)].charAt(Math.floor((o.x - b.x) / CS)); if (ch != ".") { o.x = b.x + 125; o.y = b.y + 95; o.f = 0; o.b = b; } });
 }; })(reset);
 (function () { var b = BID.g2; if (b) { b.img = []; b.wimg = {}; b.wpc = null; } })();

@@ -55138,7 +55138,7 @@ var HSU_RM = [
   ["hsu_g8", 1, "الصف الثامن", [[133, 110]], [[125, 36], [125, 64]], [90, -19, 70, 119]],
   ["hsu_g12", 1, "الصف الثاني عشر", [[213, 110]], [[205, 36], [205, 64]], [170, -19, 70, 119]],
   ["hsu_g10", 1, "الصف العاشر", [[247, 110]], [[290, 36], [290, 64]], [250, -19, 80, 119]],
-  ["hsu_hl1", 1, "ممر الطابق الأول", [[67, 110], [226, 110]], [[28, 152], [88, 152], [146, 152], [200, 152], [246, 152]], [10, 81, 250, 79]],
+  ["hsu_hl1", 1, "ممر الطابق الأول", [[67, 110], [215.6, 110]], [[28, 152], [88, 152], [146, 152], [200, 152], [246, 152]], [10, 81, 250, 79]],
   ["hsu_lab", 1, "المختبر", [[46, 170]], [[35, 212]], [10, 141, 50, 89]],
   ["hsu_art", 1, "غرفة الفنون", [[104, 170]], [[95, 212]], [70, 141, 50, 89]],
   ["hsu_g7", 1, "الصف السابع", [[164, 170]], [[160, 212]], [130, 141, 60, 89]],
@@ -55156,7 +55156,7 @@ HSU_RM.forEach(function (q) {
 [["hsu_o_lib", "hsu_c_o0", 0, 214, 10, "مقبس المكتبة"], ["hsu_o_hal", "hsu_c_o0", 0, 100, 110, "مقبس الممر الأرضي"], ["hsu_o_nur", "hsu_c_o0", 0, 300, 110, "مقبس غرفة الممرضة"], ["hsu_o_sec", "hsu_c_o0", 0, 226, 170, "مقبس السكرتارية"], ["hsu_o_prn", "hsu_c_o0", 0, 316, 170, "مقبس مكتب المدير"],
   ["hsu_o_ca1", "hsu_c_kt", 0, 284, 10, "مقبس الكافتيريا الأول"], ["hsu_o_ca2", "hsu_c_kt", 0, 325, 10, "مقبس الكافتيريا الثاني"],
   ["hsu_o_g11", "hsu_c_o1", 1, 30, 10, "مقبس الصف الحادي عشر"], ["hsu_o_g8", "hsu_c_o1", 1, 100, 10, "مقبس الصف الثامن"], ["hsu_o_g12", "hsu_c_o1", 1, 190, 10, "مقبس الصف الثاني عشر"], ["hsu_o_g10", "hsu_c_o1", 1, 270, 10, "مقبس الصف العاشر"],
-  ["hsu_o_hl1", "hsu_c_o1", 1, 150, 110, "مقبس ممر الطابق الأول"], ["hsu_o_art", "hsu_c_o1", 1, 114, 170, "مقبس غرفة الفنون"], ["hsu_o_g7", "hsu_c_o1", 1, 180, 170, "مقبس الصف السابع"], ["hsu_o_g9", "hsu_c_o1", 1, 250, 170, "مقبس الصف التاسع"], ["hsu_o_gym", "hsu_c_o1", 1, 310, 110, "مقبس الصالة الرياضية"],
+  ["hsu_o_hl1", "hsu_c_o1", 1, 194, 110, "مقبس ممر الطابق الأول"], ["hsu_o_art", "hsu_c_o1", 1, 114, 170, "مقبس غرفة الفنون"], ["hsu_o_g7", "hsu_c_o1", 1, 180, 170, "مقبس الصف السابع"], ["hsu_o_g9", "hsu_c_o1", 1, 250, 170, "مقبس الصف التاسع"], ["hsu_o_gym", "hsu_c_o1", 1, 310, 110, "مقبس الصالة الرياضية"],
   ["hsu_o_lab", "hsu_c_lb", 1, 34, 170, "مقبس المختبر"]
 ].forEach(function (q) {
   var n = hsuNode("hsu_n_" + q[0], q[1], q[2], q[3], q[4]), O = hxOut(q[0], n, { b: "hs", wall: "N", n: q[5] }); O.ry = 2; O.hm = 0.5;
@@ -55242,7 +55242,7 @@ function hsuStep(dm, now) {
   if (nvSchool(now) && !hsuNearB()) { // جولتا الحارس: قبل الدوام يعيد ما وجده معطلًا، وبعده يطفئ ما نُسي. لا يحدث شيء منها أمام ستيفن
     var D = Math.floor(now / 1440);
     if (t >= 450 && t < 600 && w.ck != D) { w.ck = D; w.vM = w.vO = w.vH = 1; w.kn = 2; w.iso = 0; w.tp = {}; w.lk = 0; if (w.pB && D - w.pD >= 2) { w.pB = 0; w.pH = 0; } ["hs_main"].concat(HX.svc.hs.brks).forEach(function (z) { HX.brk[z].on = 1; HX.brk[z].tripped = 0; }); HX.dirty = 1; }
-    if (t >= 660 && w.of != D) { w.of = D; w.tp = {}; HSU_RM.forEach(function (z) { FUS[z[0]] = 0; }); HX.dirty = 1; }
+    if (t >= 660 && w.of != D) { w.of = D; w.tp = {}; HSU_RM.forEach(function (z) { FUS[z[0]] = 0; }); HSL.forEach(function (z) { FUS[z.dk] = 0; }); HX.dirty = 1; }
   }
 }
 var HSU_T = -1, HSU_ST = 0, HSU_K = 0;
@@ -55535,11 +55535,11 @@ chDraw = (function (prev) { return function (e) {
   ctx.save(); ctx.beginPath(); ctx.rect(e.x - 40, e.y - 60, 80, fuBY(o) + o.hsd[1] - 5.1 - e.y + 60); ctx.clip(); try { return prev.apply(this, arguments); } finally { ctx.restore(); }
 }; })(chDraw);
 // الوضع على المنضدة: أقرب مكان للمسة لا يغطي فيه الغرض غرضًا آخر ولا يغطيه غيره، وإلا فلا مكان له
-function hsdFree(o, id, u, v) {
-  var ic = kmIco(id), q = KM[o.id].secs[0], r = q.r, w = ic.width * KM_F, h = ic.height * KM_F, L = kmPos(o, q).filter(function (z) { return z.id != id; }), best = null, bd = 1e9, stk = fsStk(id);
-  var a0 = r[0] + Math.min(w, r[2]) / 2, a1 = r[0] + r[2] - Math.min(w, r[2]) / 2, b0 = r[1] + Math.min(h, r[3]) / 2 - 2, b1 = r[1] + r[3] - Math.min(h, r[3]) / 2 + 1;
+function hsdFree(o, id, u, v, q) {
+  q = q || KM[o.id].secs[0]; var ic = kmIco(id), r = q.r, k = KM_F * (q.sc || 1), w = ic.width * k, h = ic.height * k, L = kmPos(o, q).filter(function (z) { return z.id != id; }), best = null, bd = 1e9;
+  var a0 = r[0] + Math.min(w, r[2]) / 2, a1 = r[0] + r[2] - Math.min(w, r[2]) / 2, b0 = r[1] + Math.min(h, r[3]) / 2 - 2, b1 = r[1] + r[3] - Math.min(h, r[3]) / 2 + 1; if (q.hk) b0 = b1 = q.hk + h / 2;
   for (var y = b0; y <= b1 + 0.01; y += 0.5) for (var x = a0; x <= a1 + 0.01; x += 0.5) { var d = (x - u) * (x - u) + (y - v) * (y - v); if (d >= bd) continue;
-    if (L.some(function (z) { return !(stk && fsStk(z.id)) && uxOver([x - w / 2, y - h / 2, w, h], [z.u - z.w / 2, z.v - z.h / 2, z.w, z.h]) > 0.12 * Math.min(w * h, z.w * z.h); })) continue; bd = d; best = [x, y]; }
+    if (L.some(function (z) { return uxOver([x - w / 2, y - h / 2, w, h], [z.u - z.w / 2, z.v - z.h / 2, z.w, z.h]) > 0.12 * Math.min(w * h, z.w * z.h); })) continue; bd = d; best = [x, y]; }
   return best;
 }
 fuPutAt = (function (prev) { return function (ct, si, hh, x, y) {
@@ -55549,6 +55549,88 @@ fuPutAt = (function (prev) { return function (ct, si, hh, x, y) {
   if (r && FUC[ct].s[0].slots.indexOf(id) >= 0) FUPOS[id] = [Math.round(f[0] * 10) / 10, Math.round(f[1] * 10) / 10, "km2", ct, 0]; return r;
 }; })(fuPutAt);
 // @@HSDK_END
+// @@HSLK_BEGIN
+// ======================================================================
+// ---------- v172: خزائن ممر الطابق الأول ----------
+//   كل خزانة قطعة مستقلة: باب يُفتح ويُغلق، ورف علوي، وعلّاقتان، وقاع. ما يتسع له المكان يُوضع، ولا شيء ثابت في داخلها.
+//   بين كل باب وأول خزانة عرض خزانتين (10 وحدات) على جانبيه. خزائن الشمال وجهها إلى الكاميرا.
+//   خزائن الجنوب وجهها إلى الممر، فلا يُرى في العالم إلا ظهرها وسطحها حين يشفّ الجدار، وصورتها كصورة خزائن الشمال.
+// ======================================================================
+var HSL_W = 5, HSL_D = 6, HSL_H = 21, HSL = [], HSL_PX = 0, HSL_M = "#37788c";
+// [الجدار، أول س، العدد]
+var HSL_G = [["N", 90, 4], ["N", 140, 10], ["N", 220, 4], ["S", 70, 2], ["S", 110, 6], ["S", 170, 8], ["S", 240, 4]];
+function hslBody(P) { var M = HSL_M, f = P.f; // السطح من فوق ثم الواجهة. الأصل منتصف أسفل الواجهة
+  P.R(-2.5, 0, 5, 0.6, "rgba(20,8,2,0.16)"); P.R(-2.5, -27, 5, 27, hdS(M, -0.62));
+  P.R(-2.5 + f, -27 + f, 5 - 2 * f, 5.75, hdS(M, 0.18)); P.R(-2.5 + f, -27 + f, 5 - 2 * f, 2 * f, hdS(M, 0.42)); P.R(-2.5 + f, -27 + f, f, 5.75, hdS(M, 0.32));
+  P.R(-2.5 + f, -21.2, 5 - 2 * f, 0.3, hdS(M, 0.46)); P.R(-2.5 + f, -20.9, 5 - 2 * f, 20.1, M); P.R(-2.5 + f, -20.9, f, 20.1, hdS(M, 0.25)); P.R(2.5 - 2 * f, -20.9, f, 20.1, hdS(M, -0.3)); P.R(-2.5 + f, -0.8, 5 - 2 * f, 0.7, hdS(M, -0.45));
+}
+function hslVents(P, x, y, w) { for (var i = 0; i < 4; i++) { P.R(x, y + i * 0.625, w, 0.25, hdS(HSL_M, -0.55)); P.R(x, y + i * 0.625 + 0.25, w, P.f, hdS(HSL_M, 0.35)); } }
+function hslShut(P) { var M = HSL_M, f = P.f; hslBody(P);
+  P.R(-2.125, -20.4, 4.25, 19.3, hdS(M, -0.42)); P.R(-2, -20.25, 4, 19, hdS(M, 0.04)); P.R(-2, -20.25, 4, f, hdS(M, 0.4)); P.R(-2, -20.25, f, 19, hdS(M, 0.3));
+  hslVents(P, -1.125, -19, 2.25); hslVents(P, -1.125, -4.4, 2.25);
+  P.R(-0.875, -15.6, 1.75, 1.125, "#c8ced2"); P.R(-0.875, -15.6, 1.75, f, "#eef2f4"); P.R(-0.5, -15.125, 1, 0.25, "#59636b"); // حامل الاسم
+  P.R(0.875, -12.25, 0.875, 2.5, "#20282e"); P.R(1, -12.125, 0.625, 2.25, "#b8c0c6"); P.R(1, -12.125, f, 2.25, "#eef2f4"); P.R(1.125, -10.75, 0.375, 0.5, "#2a3238"); // المقبض
+  [-18, -10.5, -3].forEach(function (y) { P.R(-2.125, y, 0.25, 1.125, "#8e979e"); });
+}
+function hslOpen(P) { var M = HSL_M, f = P.f, x; hslBody(P); P.R(-2.25, -20.4, 4.5, 19.3, hdS(M, -0.5));
+  [[-17.6, -13.6], [-5.8, -1.9]].forEach(function (q) { // الرف والقاع من فوق بعمقهما، بلا جوانب
+    for (var y = q[0]; y < q[1] - 0.001; y += f) P.R(-2.25, y, 4.5, f, hdS(M, 0.02 + 0.22 * (y - q[0]) / (q[1] - q[0])));
+    P.R(-2.25, q[0], 4.5, 0.3, hdS(M, -0.66)); P.R(-2.25, q[0] + 0.3, 4.5, 0.35, hdS(M, -0.22)); P.R(-2.25, q[1], 4.5, 2 * f, hdS(M, 0.55)); P.R(-2.25, q[1] + 2 * f, 4.5, 0.4, hdS(M, 0.12)); P.R(-2.25, q[1] + 0.65, 4.5, 0.25, hdS(M, -0.62)); });
+  P.R(-2.25, -12.7, 4.5, 0.7, "rgba(6,14,18,0.28)");
+  [-1.1, 1.1].forEach(function (x) { P.R(x - 0.375, -11.9, 0.75, 0.625, "#7d878e"); P.R(x - 0.375, -11.9, 0.75, f, "#dfe5e8"); P.R(x - f, -11.25, 0.25, 0.875, "#b8c0c6"); P.R(x - f, -10.5, 0.625, 0.25, "#b8c0c6"); P.R(x + 0.25, -10.875, 0.25, 0.375, "#dfe5e8"); });
+  for (x = 0; x < 2.25; x += f) { var k = x / 2.25, a = -20.4 - 0.9 * k, b = -1.1 + 1.1 * k; P.R(-2.375 - x, a, f, b - a, hdS(M, -0.1 + 0.16 * k)); P.R(-2.375 - x, a, f, 2 * f, hdS(M, -0.55)); P.R(-2.375 - x, b - 2 * f, f, 2 * f, hdS(M, -0.55)); } // الباب مفتوح غربًا
+  P.R(-4.75, -21.3, 0.25, 21.4, hdS(M, -0.55)); P.R(-4.5, -21.2, f, 21.2, hdS(M, 0.45)); for (x = 0; x < 4; x++) { P.R(-4.1, -18.6 + x * 0.625, 1.375, 0.25, hdS(M, -0.55)); P.R(-4.1, -3.8 + x * 0.625, 1.375, 0.25, hdS(M, -0.55)); }
+  P.R(-4.375, -11.9, 0.5, 1.75, "#b8c0c6"); [-18, -10.5, -3].forEach(function (y) { P.R(-2.5, y, 0.25, 1.125, "#c8ced2"); });
+}
+function hslBack(P, op) { var M = HSL_M, f = P.f; hslBody(P); // ظهر الخزانة: لوح مصمت مثنيّ الحواف ومبرشم، بلا باب ولا مقبض
+  if (op) { P.R(1.75, -28.75, 0.5, 1.85, hdS(M, -0.6)); P.R(1.875, -28.625, 0.25, 1.6, hdS(M, 0.3)); } // حافة الباب المفتوح نحو الممر
+  P.R(-2, -20.3, 4, 18.9, hdS(M, -0.3)); P.R(-1.875, -20.175, 3.75, 18.65, hdS(M, -0.1)); P.R(-1.875, -20.175, 3.75, f, hdS(M, 0.14));
+  [-13.9, -7.6].forEach(function (y) { P.R(-1.875, y, 3.75, f, hdS(M, -0.36)); P.R(-1.875, y + f, 3.75, f, hdS(M, 0.12)); });
+  [-19.6, -14.7, -8.4, -2.4].forEach(function (y) { [-1.6, 1.35].forEach(function (x) { P.R(x, y, 0.25, 0.25, "#8e979e"); P.R(x, y, f, f, "#d4dade"); }); });
+}
+function hslSpr(k) { return kwSpr("hsl_" + k, "1", 11, 33, 6, 32, k == "c" ? hslShut : k == "o" ? hslOpen : function (P) { hslBack(P, k == "bo"); }); }
+function hslKey(o) { var op = !HSL_PX && FUS[o.dk]; return o.sd == "S" && !KM_CAP && !HSL_PX ? op ? "bo" : "b" : op ? "o" : "c"; }
+var HSL_HK = /^(backpack|coat|jacket|hoodie|blazer|sweater|shirt|tee|vest|scarf|hat|cap|umbrella|bag|tote|handbag|satchel)$/;
+HSL_G.forEach(function (G) {
+  for (var i = 0; i < G[2]; i++) {
+    var n = HSL.length + 1, id = "hsl_" + n, S = G[0] == "S", y = S ? 160 - HSL_D : 110, x = G[1] + i * HSL_W, dk = "hslD" + n; FUS[dk] = 0;
+    HSL.push(fuAdd({ id: id, kind: "hslock", n: "الخزانة المدرسية رقم " + n, b: "hs", f: 1, x: x, y: y, w: HSL_W, d: HSL_D, H: HSL_H, ct: id, sd: G[0], dk: dk, hsl: [x + HSL_W / 2, y + HSL_D], gp: i ? i == G[2] - 1 ? 2 : 1 : 0, near: [x, S ? y - 9 : y + HSL_D, HSL_W, 9] }));
+    fuCt(id, "الخزانة المدرسية رقم " + n, [["الرف العلوي", null, [], 0], ["العلّاقتان", function (z) { return HSL_HK.test(fuIK(z)); }, [], 0], ["قاع الخزانة", null, [], 0]]); FUC[id].cap = 999; // المكان نفسه يحدّد ما يتسع
+    KM[id] = { M: 20, mt: 20, S: 6, noSh: 1, secs: [{ si: 0, r: [1.2, 38.8, 17.6, 14.8], door: dk, sc: 0.85 }, { si: 1, r: [1.2, 58, 17.6, 27], door: dk, sc: 0.85, hk: 63 }, { si: 2, r: [1.2, 86, 17.6, 14.4], door: dk, sc: 0.85 }],
+      acts: [{ r: [1.5, 26.4, 17, 77], ro: [-9.2, 23, 9.4, 85], k: dk, act: "hslD" }] };
+  }
+});
+kmOid = (function (prev) { return function (ct) { return /^hsl_/.test(ct) ? ct : prev(ct); }; })(kmOid);
+kmPos = (function (prev) { return function (o, q) { var L = prev(o, q); if (q.hk) L.forEach(function (z) { z.v = q.hk + z.h / 2; }); return L; }; })(kmPos); // المعلّق يتدلى من العلّاقة
+fuSceneAct = (function (prev) { return function (C, a) {
+  if (a != "hslD") return prev.apply(this, arguments); var o = FU_UI && FU_UI.o; if (!o || !o.hsl) return; FUS[o.dk] = FUS[o.dk] ? 0 : 1; fuSnd("ward"); log(FUS[o.dk] ? "فتح ستيفن باب الخزانة." : "أغلق ستيفن باب الخزانة."); buildMenu("fu");
+}; })(fuSceneAct);
+fuDrawRaw0 = (function (prev) { return function (o) {
+  if (!o || !o.hsl) return prev(o); var k = hslKey(o); kwPut(hslSpr(k), fuBX(o) + o.hsl[0], fuBY(o) + o.hsl[1]); if (KM_CAP || k != "o") return;
+  var p = kmXY(o), sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false; kkScan(); // طبقة الإظهار: ما في الخزانة المفتوحة
+  KM[o.id].secs.forEach(function (q) { if (FUC[o.ct].s[q.si].slots.some(function (z) { return z; })) kmPos(o, q).forEach(function (it) { ctx.drawImage(it.ic, p[0] + (it.u - it.w / 2) / FR, p[1] + (it.v - it.h / 2) / FR, it.w / FR, it.h / FR); }); });
+  ctx.imageSmoothingEnabled = sm;
+}; })(fuDrawRaw0);
+// صورة خزانة الجنوب: ما حولها منسوخ من خزانة شمالية في مثل موضعها من صفّها
+kmEnv = (function (prev) { return function (o, g, G, q) {
+  if (!o.hsl || o.sd != "S") return prev.apply(this, arguments); HSL_PX = 1; try { return prev(HSL.filter(function (z) { return z.sd == "N" && z.gp == o.gp; })[0], g, G, q); } finally { HSL_PX = 0; }
+}; })(kmEnv);
+fuPutAt = (function (prev) { return function (ct, si, hh, x, y) {
+  var it = PS.hands[hh], id = it && it.id, o = FUID[ct]; if (!id || !o || !o.hsl || !kmIco(id)) return prev.apply(this, arguments);
+  var q = KM[ct].secs[si], p = x == null || y == null ? [10, q.r[1] + q.r[3] / 2] : kmGeo(o).inv(x, y), f = hsdFree(o, id, p[0], p[1], q); if (!f) { log("لا مكان لـ" + fuItName(id) + (si == 1 ? " على العلّاقتين." : " هنا.") + " انقل غرضًا أولًا."); return false; }
+  var r = prev.apply(this, arguments); if (r && FUC[ct].s[si].slots.indexOf(id) >= 0) FUPOS[id] = [Math.round(f[0] * 10) / 10, Math.round(f[1] * 10) / 10, "km2", ct, si]; return r;
+}; })(fuPutAt);
+fuOpaqueAt = (function (prev) { return function (o, x, y, r) {
+  if (!o || !o.hsl) return prev(o, x, y, r);
+  var c = hslSpr(hslKey(o)), z = c.width / 11, px = Math.floor((x - BID.hs.x - o.hsl[0] + 6) * z), py = Math.floor((y - BID.hs.y - o.hsl[1] + 32) * z);
+  if (!c._px) c._px = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; return px >= 0 && py >= 0 && px < c.width && py < c.height && c._px[(py * c.width + px) * 4 + 3] > 60;
+}; })(fuOpaqueAt);
+// خزائن الجنوب يغطيها الجدار ما لم يقف ستيفن خلفه، فلا تُلمس من خلاله
+fuTapAt = (function (prev) { return function () {
+  if (player.y - BID.hs.y >= 131) return prev.apply(this, arguments); var L = HSL.filter(function (o) { return o.sd == "S" && !o.deco; }); L.forEach(function (o) { o.deco = 1; });
+  try { return prev.apply(this, arguments); } finally { L.forEach(function (o) { delete o.deco; }); }
+}; })(fuTapAt);
+// @@HSLK_END
 // @@WL29_END`;
 
 const PAGE_CSS = `#joy{position:fixed;left:18px;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);width:104px;height:104px;border-radius:50%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.3);z-index:15;touch-action:none}

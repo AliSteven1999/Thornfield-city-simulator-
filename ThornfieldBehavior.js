@@ -2557,7 +2557,7 @@ lampLevel = function (L, t) { return fuPower() ? _lampLevelF(L, t) : 0; };
 // ---------- الأنوار داخل الغرفة بالليل ----------
 INDOOR_LIGHTS = function () {
   var b = BID.s4, out = []; if (!b || !inView(b) || shownFloor(b, mode()) != 1) return out;
-  var cl = [b.x + 70, b.y - 14, 92, 114];
+  var cl = [b.x + 70, b.y - 14, 80, 114];
   function L(x, y, r, lv, col) { out.push({ x: b.x + x, y: b.y + y, r: r, lv: lv, col: col, clip: cl }); }
   if (fuLit("ceil")) L(115, 46, 78, 0.97, "255,236,200");
   if (fuLit("lampS")) L(86, 28, 24, 0.85, "255,214,150");
@@ -55128,7 +55128,7 @@ var HSU_RM = [
   ["hsu_chg", 0, "غرفة تبديل الملابس", [[163, 110]], [[155, 50], [155, 92]], [130, -19, 50, 119]],
   ["hsu_lib", 0, "المكتبة", [[223, 110]], [[220, 50], [220, 92]], [190, -19, 60, 119]],
   ["hsu_caf", 0, "الكافتيريا", [[257, 110]], [[295, 50], [295, 92]], [260, -19, 70, 119]],
-  ["hsu_hal", 0, "الممر الأرضي", [[72, 110], [136, 110]], [[28, 152], [88, 152], [148, 152], [204, 152], [252, 152], [150, 212, [130, 141, 40, 89]]], [10, 81, 260, 79]],
+  ["hsu_hal", 0, "الممر الأرضي", [[72, 110], [136, 110]], [[28, 152], [88, 152], [148, 152], [204, 152], [252, 152], [150, 212, [130, 130, 40, 100]]], [10, 81, 260, 79]],
   ["hsu_nur", 0, "غرفة الممرضة", [[284, 110]], [[305, 152]], [280, 81, 50, 79]],
   ["hsu_boy", 0, "دورة مياه الأولاد", [[46, 170]], [[35, 212]], [10, 141, 50, 89]],
   ["hsu_gir", 0, "دورة مياه البنات", [[116, 170]], [[95, 212]], [70, 141, 50, 89]],
@@ -55200,7 +55200,7 @@ function hsuFl() { var b = BID.hs; return !b ? -1 : inRoofHut(b) ? 2 : inView(b)
 fuShown = (function (prev) { return function (o) { return o && o.hsu && o.f == 2 ? hsuFl() == 2 : prev.apply(this, arguments); }; })(fuShown);
 INDOOR_LIGHTS = (function (prev) { return function () {
   var o = prev(), b = BID.hs, fl = hsuFl(); if (fl < 0) return o; var k = Math.min(1, elBOn("hs")) * elDip(), s = scale(), w = VW / 2 / s + 60, h = VH / 2 / s + 60;
-  HSU_RM.forEach(function (q) { if (q[1] != fl || !fuLit(q[0])) return; q[4].forEach(function (p) { var x = b.x + p[0], y = b.y + p[1]; if (Math.abs(x - cam.x) > w || Math.abs(y - cam.y) > h) return; var c = p[2] || q[5], px = player.x - b.x, py = player.y - b.y, inn = px > c[0] && px < c[0] + c[2] && py > c[1] + 29 && py < c[1] + c[3] + 2; o.push({ x: x, y: y - 20, r: 58, ry: 56, lv: 0.95 * k, col: "236,244,255", clip: [b.x + c[0], b.y + c[1], c[2], c[3] - (inn || c[1] + c[3] > 200 ? 0 : 19)] }); /* جدار الغرفة التالية يغطي آخر 19 وحدة، إلا إن كان ستيفن هنا فشفّ الجدار */ }); });
+  HSU_RM.forEach(function (q) { if (q[1] != fl || !fuLit(q[0])) return; q[4].forEach(function (p) { var x = b.x + p[0], y = b.y + p[1]; if (Math.abs(x - cam.x) > w || Math.abs(y - cam.y) > h) return; var c = p[2] || q[5]; (q[0] == "hsu_hal" && p[0] == 148 ? [c, [130, 160, 40, 70]] : [c]).forEach(function (c) { o.push({ x: x, y: y - 26, fy: y, r: 64, ry: 64, lv: 0.95 * k, col: "236,244,255", clip: [b.x + c[0], b.y + c[1], c[2], c[3]] }); }); /* ومصباح الممر أمام المدخل يضيء ذراعيه */ /* الجدار الجنوبي يحجب الضوء بنفسه (@@WLIT) */ }); });
   return o;
 }; })(INDOOR_LIGHTS);
 // ------------------------- 2) الماء -------------------------
@@ -55257,11 +55257,35 @@ hxTick = (function (prev) { return function () {
 //   g: على الأرض شرق المبنى · r: على السطح
 var HSU_P = { vM: ["g", 374, 206], pump: ["g", 364, 206], met: ["g", 354, 206], box: ["g", 346.5, 204], tank: ["r", 312, 148], vO: ["r", 296, 153], vH: ["r", 287, 147.4], wh: ["r", 276, 149] };
 var HSU_VN = { vM: ["الصمام الرئيسي", "#c8302a", "بين خط كاليدور والمضخة"], vO: ["صمام المدرسة", "#2a62c8", "على الماء البارد النازل إلى الحنفيات"], vH: ["صمام السخان", "#e07820", "بين الخزان والسخان"] };
+// الظلال: الشمس من اليمين كظل البيوت، فكل نقطة ارتفاعها z يقع ظلها يسارًا ونازلًا (HSU_SX*z، HSU_SY*z). القريب من الأرض ظله ملاصق، والمرتفع ظله بعيد عنه
+var HSU_SX = -0.52, HSU_SY = 0.24, HSU_PZ = 1.7;
+function hsuShd(P) { // قلم الظل: كله أسود معتم، والشفافية مرة واحدة عند اللصق حتى لا يتضاعف حيث تتقاطع الظلال
+  var K = "#000";
+  return {
+    col: function (x, y, z0, z1, rx, ry) { for (var z = z0; z <= z1 + 0.01; z += 0.3) P.E(x + HSU_SX * z, y + HSU_SY * z, rx, ry, K); }, // قائم من ارتفاع إلى ارتفاع
+    pipe: function (x0, y0, x1, y1, z) { var a = HSU_SX * z, b = HSU_SY * z; if (y0 == y1) P.R(x0 + a, y0 + b - 0.55, x1 - x0, 1.1, K); else P.R(x0 + a - 0.55, y0 + b, 1.1, y1 - y0, K); }
+  };
+}
+function hsuShRoof(P) { // الأصل (268، 162)، والأنابيب مرفوعة HSU_PZ عن البلاط، فأرضها عند y = -15 + HSU_PZ
+  var D = hsuShd(P), z = HSU_PZ, y = -15 + z;
+  D.col(44, -14.2, 0, 19, 7.2, 2.3); D.pipe(52.6, y, 71.6, y, z); D.pipe(10, y, 37, y, z);
+  D.col(53, y, 0, 18, 0.6, 0.5); [54, 62, 70, 18, 34].forEach(function (x) { D.col(x, y + 0.4, 0, 1.2, 1, 0.5); });
+  D.pipe(28, y, 28, -1.6, z); D.pipe(10.4, y, 10.4, -1.6, z); [28, 10.4].forEach(function (x) { D.col(x, -1, 0, z, 0.7, 0.7); P.E(x - 0.5, -0.6, 2.2, 1.2, "#000"); });
+  D.col(28, -9, 0, 5.2, 0.7, 0.5); D.col(19, y, 0, 5.2, 0.7, 0.5); // مقبضا الصمامين
+  D.col(8, -13, 0, 18, 2.9, 1.1); // السخان
+}
+function hsuShGround(P) { // الأصل (338، 206)
+  var D = hsuShd(P), z = 1.2, y = -1 + z; D.pipe(3, y, 40, y, z); D.col(40.4, 0.2, 0, 2, 1.6, 0.8);
+  D.col(26, 0, 0, 7, 4.2, 1.1); D.col(36, 0, 0, 4.6, 1.3, 0.8); D.col(16, 0, 0, 2.4, 0.5, 0.4); D.col(16, 0, 2.4, 7, 1.8, 0.7); D.col(8.5, -2, 0, 7.4, 0.55, 0.45); D.col(8.5, -2, 7.4, 14.2, 2.7, 0.9);
+  [11, 22, 31.5].forEach(function (x) { D.col(x, y, 0, 1.4, 0.9, 0.5); });
+}
+function hsuShA() { return 0.42 * (1 - 0.45 * wxOC()) * (1 - 0.6 * wxIs("fog")); }
 function hsuTankP(P) { // خزان بيت نجيم نفسه بمقاس أكبر، وعلى جنبه أنبوب زجاجي يُرى فيه الماء
   var w = HSUW, i, x, f = P.f, y0 = -19, H = 16.4; P.E(-0.8, 0.5, 9, 2.2, "rgba(0,0,0,0.22)");
   P.R(-7.6, -2.6, 15.2, 2.8, "#8a8c90"); P.R(-7.6, -2.6, 15.2, 0.5, "#b4b6ba"); P.R(-7.6, -0.2, 15.2, 0.4, "#6a6c70");
-  function col(x, c) { return hdS(c, x < -5.9 ? -0.08 : x < -3.6 ? 0.1 : x < 1.6 ? 0 : x < 4.4 ? -0.1 : x < 5.9 ? -0.18 : -0.28); }
+  function col(x, c) { return hdS(c, x < -5.9 ? -0.42 : x < -4.4 ? -0.3 : x < -2.2 ? -0.18 : x < 0.8 ? -0.07 : x < 3 ? 0 : x < 5.4 ? 0.12 : -0.06); }
   for (x = -6.6; x < 6.6; x += f) { var e = Math.sqrt(Math.max(0, 1 - x * x / 43.56)) * 0.9; P.R(x, y0, f, H - 0.9 + e, col(x, "#eceae2")); for (i = 0; i < 6; i++) { P.R(x, y0 + 1.6 + i * 2.5 + e, f, 0.55, col(x, "#b8b6ae")); P.R(x, y0 + 1.25 + i * 2.5 + e, f, 0.35, col(x, "#fdfcf8")); } }
+  for (x = -6.6; x < 6.6; x += f) { e = Math.sqrt(Math.max(0, 1 - x * x / 43.56)); P.R(x, y0 + e * 2, f, 0.9, "rgba(30,34,44,0.22)"); P.R(x, y0 + H - 2 + e * 0.9, f, 1.1, "rgba(30,34,44,0.28)"); } P.R(-7.6, -2.6, 4.6, 2.4, "rgba(20,24,34,0.22)"); // ظل الغطاء تحته، وظل البطن على القاعدة
   P.E(0, y0, 6.6, 2.1, "#c9c7bf"); P.E(0, y0 - 0.2, 6.4, 1.95, "#f6f4ee"); P.E(0, y0 - 0.6, 3.1, 1.1, "#b8b6ae"); P.E(0, y0 - 1.1, 3, 1.05, "#e2e0d8"); P.R(-0.9, y0 - 1.9, 1.8, 0.7, "#8a9096"); P.R(-0.9, y0 - 1.9, 1.8, 0.2, "#c0c6cc");
   P.R(1.4, y0 - 2.4, 1, 1.9, "#4a5058"); P.R(1.4, y0 - 2.4, 1, 0.3, "#8a949e"); // فم سلك العوّامة
   P.R(3, -15.6, 1.6, 0.7, "#8a6a28"); P.R(3, -4.7, 1.6, 0.7, "#8a6a28"); P.R(3.25, -15, 1.1, 10.4, "#4a5058"); P.R(3.45, -14.8, 0.7, 10, "#e6eef2"); var h = 10 * Math.min(1, w.tank / HSU_CAP); if (h > 0.05) { P.R(3.45, -4.8 - h, 0.7, h, "#3a8ad8"); P.R(3.45, -4.8 - h, 0.7, 0.2, "#a8d4f8"); } P.R(3.5, -14.8, 0.15, 10, "rgba(255,255,255,0.55)");
@@ -55300,13 +55324,16 @@ function hsuGroundP(P) { // أنابيب الأرض: من فوهة خط كالي
   P.R(38.6, -2.4, 3.6, 2.8, "#3a4046"); P.R(39, -2, 2.8, 2, "#6a747e"); P.R(39, -2, 2.8, 0.4, "#9aa4ae"); kwPipeH(P, 4, 39.4, -1, KW_PC); [11, 22, 31.5].forEach(function (x) { kwClamp(P, x, -1); });
 }
 function hsuRiserP(P) { // الصاعد على حافة الجدار الشرقي، ومعه سلك العوّامة
-  kwPipeV(P, 3, -58, -0.6, KW_PC); P.R(3.9, -58, 0.3, 52, "#22262c"); P.L(4, -6, 7.6, -5, 0.3, "#22262c"); [-8, -22, -36, -50].forEach(function (y) { kwClamp(P, 3, y); }); kwNut(P, 3, -1, 0.9);
+  P.R(1.3, -57, 1.2, 56, "rgba(12,14,24,0.4)"); [-8, -22, -36, -50].forEach(function (y) { P.R(1.6, y - 0.3, 1.2, 0.6, "#2c3036"); }); // بين الأنبوب والجدار فراغ مظلل، ومساند تثبّته
+  kwPipeV(P, 3, -58, -0.6, KW_PC); for (var i = 0; i < 6; i++) P.R(2.45, -26 + i * 4.2, 1.1, 26 - i * 4.2, "rgba(16,20,34,0.055)"); /* أسفله أعتم وأعلاه أفتح */ P.R(3.9, -58, 0.3, 52, "#22262c"); P.L(4, -6, 7.6, -5, 0.3, "#22262c"); [-8, -22, -36, -50].forEach(function (y) { kwClamp(P, 3, y); }); kwNut(P, 3, -1, 0.9);
 }
 function hsuRoofP(P) { // أنابيب السطح. الأصل (268, 162)
   var c = KW_PC, i; [54, 62, 70].forEach(function (x) { P.R(x - 0.9, -14.4, 1.8, 1.1, "#5a3a20"); P.R(x - 0.9, -14.4, 1.8, 0.3, "#a87444"); });
   P.R(52.6, -13.9, 21, 0.3, "#22262c"); kwPipeH(P, 52.6, 73, -15, c); kwNut(P, 73, -15, 0.9); kwPipeV(P, 53, -31.8, -14.6, c); kwNut(P, 53, -15, 0.9); kwPipeH(P, 51, 53.4, -31.4, c); P.R(53.9, -34, 0.3, 20.3, "#22262c"); P.L(54, -34, 45.9, -34.6, 0.3, "#22262c");
-  kwPipeH(P, 10, 37, -15, c); kwNut(P, 28, -15, 1); kwPipeV(P, 28, -15, -1, "#4f7fc0"); P.E(28, -1, 2, 1.1, "#3a3e44"); P.E(28, -1.2, 1.6, 0.8, "#7a848e"); P.E(28, -1.3, 0.8, 0.4, "#22262c");
-  kwPipeV(P, 10.4, -14, -1, "#c8803c"); P.E(10.4, -1, 2, 1.1, "#3a3e44"); P.E(10.4, -1.2, 1.6, 0.8, "#7a848e"); P.E(10.4, -1.3, 0.8, 0.4, "#22262c");
+  [18, 34].forEach(function (x) { P.R(x - 0.9, -14.4, 1.8, 1.1, "#5a3a20"); P.R(x - 0.9, -14.4, 1.8, 0.3, "#a87444"); });
+  function down(x, c) { P.R(x - 0.55, -2.9, 1.1, 0.5, hdS(c, 0.35)); P.R(x - 0.55, -2.4, 1.1, 1.5, hdS(c, -0.35)); P.R(x - 0.35, -2.4, 0.25, 1.4, hdS(c, 0.05)); } // الكوع ينزل في فتحة السقف: يعتم كلما نزل
+  kwPipeH(P, 10, 37, -15, c); kwNut(P, 28, -15, 1); kwPipeV(P, 28, -15, -1, "#4f7fc0"); P.E(28, -1, 2, 1.1, "#3a3e44"); P.E(28, -1.2, 1.6, 0.8, "#7a848e"); P.E(28, -1.3, 0.9, 0.5, "#14161a"); down(28, "#4f7fc0");
+  kwPipeV(P, 10.4, -14, -1, "#c8803c"); P.E(10.4, -1, 2, 1.1, "#3a3e44"); P.E(10.4, -1.2, 1.6, 0.8, "#7a848e"); P.E(10.4, -1.3, 0.9, 0.5, "#14161a"); down(10.4, "#c8803c");
   if (HSUW.ice > 0.5) for (i = 0; i < 6; i++) P.R(12 + i * 4, -14.5, 0.35, 0.8 + (i % 3) * 0.6, "#dff2ff");
 }
 fuAdd({ id: "hsu_bk0", kind: "hsubk", n: "", b: "hs", f: 2, x: 305, y: 144, w: 14, d: 4, H: 0, deco: 1, hit: true, hsu: 1 });
@@ -55327,6 +55354,7 @@ FU_DL = (function (prev) { return function (dl) {
   var b = BID.hs, n0 = dl.length, i, u; prev(dl); if (!b) return; for (i = n0; i < dl.length; i++) { u = dl[i].u; if (u && u.hsu && u.f == 2) dl[i].y = roofY(b, dl[i].y); }
   var s = scale(), w = VW / 2 / s + 60, h = VH / 2 / s + 70, fl = hsuFl(); if (fl >= 0) dl.push({ y: 1e9, u: { hsuD: "tube" } });
   if (Math.abs(b.x + 325 - cam.x) > w || Math.abs(b.y + 175 - cam.y) > h) return;
+  dl.push({ y: b.y + 197, u: { hsuD: "gsh" } }); if (fl < 0) dl.push({ y: roofY(b, b.y), u: { hsuD: "rsh" } });
   dl.push({ y: b.y + 202, u: { hsuD: "gp" } }, { y: b.y + b.ph + 0.01, u: { hsuD: "riser" } }); if (fl < 0) dl.push({ y: roofY(b, b.y + 120), u: { hsuD: "rp" } });
   Object.keys(HSU_P).forEach(function (k) { var q = HSU_P[k]; if (q[0] == "g") dl.push({ y: b.y + q[2] + 0.1, u: { hsuD: k } }); else if (fl < 0) dl.push({ y: roofY(b, b.y + q[2] + 0.1), u: { hsuD: k } }); });
 }; })(FU_DL);
@@ -55341,6 +55369,7 @@ FU_DRAW = (function (prev) { return function (o) {
   if (k == "tube") { // أنابيب النيون نفسها التي في متجر سلة الجيران
     var fl = hsuFl(); HSU_RM.forEach(function (z) { if (z[1] != fl) return; var on = fuLit(z[0]) && elBOn("hs") > 0.1; z[4].forEach(function (p) { var x = b.x + p[0] - 7, y = b.y + p[1] - 20; ctx.globalAlpha = ga * 0.85; wtR(x + 2, y - 1.4, 0.3, 1.6, "#8a8e90"); wtR(x + 11.7, y - 1.4, 0.3, 1.6, "#8a8e90"); wtR(x, y, 14, 1.5, "#d8dcda"); wtR(x, y, 14, 0.3, "#f4f6f4"); wtR(x + 0.6, y + 0.6, 12.8, 0.75, on ? "#ffffff" : "#9aa2a4"); if (on) wtR(x + 0.6, y + 1.35, 12.8, 0.3, "rgba(230,244,255,0.6)"); }); }); ctx.globalAlpha = ga; return;
   }
+  if (k == "gsh" || k == "rsh") { ctx.globalAlpha = ga * hsuShA() * (k == "rsh" ? xb : 1.4); if (k == "rsh") kwPut(kwSpr("hsurs", "1", 86, 34, 10, 24, hsuShRoof), b.x + 268, b.y + 162); else kwPut(kwSpr("hsugs", "1", 48, 14, 6, 6, hsuShGround), b.x + 338, b.y + 206); ctx.globalAlpha = ga; return; }
   if (k == "gp") { kwPut(kwSpr("hsugp", "1", 45, 5, 0, 4, hsuGroundP), b.x + 338, b.y + 206); return; }
   if (k == "riser") { ctx.globalAlpha = ga * xb; if (hsuFl() >= 0) { ctx.save(); ctx.beginPath(); ctx.rect(b.x + 338, b.y + 177, 10, 40); ctx.clip(); } kwPut(kwSpr("hsuri", "1", 10, 60, 0, 59, hsuRiserP), b.x + 338, b.y + 206); if (hsuFl() >= 0) ctx.restore(); ctx.globalAlpha = ga; return; }
   if (!q || q[0] == "r") ctx.globalAlpha = ga * xb;
@@ -55416,6 +55445,16 @@ plActions = (function (prev) { return function () {
 fuSave = (function (prev) { return function () { var s = prev.apply(this, arguments); s.hsu = { w: HSUW, kwh: HX.svc.hs.kWh, lt: HSU_RM.map(function (q) { return FUS[q[0]] ? 1 : 0; }).join("") }; return s; }; })(fuSave);
 fuLoad = (function (prev) { return function (d) { prev.apply(this, arguments); if (!d) return; var z = d.hsu || {}; HSUW = Object.assign(JSON.parse(HSUW0), JSON.parse(JSON.stringify(z.w || {}))); HX.svc.hs.kWh = z.kwh || 0; HSU_T = -1; HSU_K = HX.svc.hs.kWh; HSU_RM.forEach(function (q, i) { FUS[q[0]] = z.lt && z.lt.charAt(i) == "1" ? 1 : 0; }); HX.dirty = 1; }; })(fuLoad);
 hxSolve(0);
+// ---- مصابيح السقف معلّقة: صورتها وضوؤها يرتفعان معًا فلا يبقيان خلف الجدار الجنوبي، ووجه الجدار المضاء بارتفاعه الجديد (29) لا القديم (14) ----
+var CLG_UP = 16, CLG_L = null, CLG_N = -1;
+function clgAt(x, y) { if (CLG_N != FU.length) { CLG_N = FU.length; CLG_L = FU.filter(function (o) { return o.wall == "C"; }); } return CLG_L.some(function (o) { var b = BID[o.b]; return b && Math.abs(b.x + o.x + o.w / 2 - x) < 6 && Math.abs(b.y + o.y + o.d / 2 - y) < 7; }); }
+INDOOR_LIGHTS = (function (prev) { return function () {
+  var o = prev(); o.forEach(function (L) {
+    var b = bAt(L.x, L.y), q; if (!b || b.id == "hs" || !L.clip) return; q = L.clip = L.clip.slice(); if (((Math.round(q[1] - b.y) % 10) + 10) % 10 == 6) { q[1] -= WALLH * AR - 14; q[3] += WALLH * AR - 14; }
+    if (clgAt(L.x, L.y)) { L.fy = L.y; L.y -= CLG_UP; L.ry = (L.ry || L.r) * 1.12; L.r *= 1.12; }
+  }); return o;
+}; })(INDOOR_LIGHTS);
+FU_DRAW = (function (prev) { return function (o) { if (!o || o.wall != "C") return prev.apply(this, arguments); ctx.save(); ctx.translate(0, -CLG_UP); try { return prev.apply(this, arguments); } finally { ctx.restore(); } }; })(FU_DRAW);
 // @@HSUT_END
 // @@WL29_END`;
 

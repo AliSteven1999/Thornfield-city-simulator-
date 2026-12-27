@@ -4004,7 +4004,25 @@ function seeA(key, behind, tb) {
   var v = SEE_F[key] == null ? 1 : SEE_F[key], t = behind ? (tb == null ? WALL_SEE : tb) : 1;
   v += (t - v) * Math.min(1, SEE_T * 9); if (Math.abs(v - t) < 0.01) v = t; SEE_F[key] = v; return v;
 }
-var NIGHT = { cv: null, lc: null };
+var NIGHT = { cv: null, lc: null, occ: [] };
+// @@WLIT_BEGIN ---- الجدار فوق الضوء: ما يُرسم أمام المصباح (وجه الجدار الجنوبي وسطحه وبابه المغلق) لا يصله ضوؤه ----
+// مستطيلات ما يحجب الضوء الآن: [x, y, w, h, خط أسفل الجدار، شفافيته]، من قائمة الرسم نفسها فتتبع شفافية الجدار حين يقف ستيفن خلفه
+function nightOcc() {
+  var o = [];
+  NIGHT.occ.forEach(function (d) {
+    var q = d.wr, e = d.dr, H = WALLH * AR, b, L;
+    if (q) {
+      b = q[0]; L = q[7]; if (q[5] < 0.005) return;
+      var x = b.x + q[3] * CS, y = b.y + q[2] * CS - H, w = (q[4] - q[3] + 1) * CS, F = b.y + ((L && L.r1 || q[2]) + 1) * CS;
+      if (L && L.V) { o.push([x, y, w, F - (L.end ? DOORH * AR : H) - y, 1e9, q[5]]); return; }
+      o.push([x, y, w, CS, 1e9, q[5]]); if (L || /[^#w]/.test((b.maps[q[1]][q[2] + 1] || " ").substr(q[3], q[4] - q[3] + 1) || " ")) o.push([x, y + CS, w, L ? H - DOORH * AR : H, F, q[5]]); // السطح لا يصله ضوء، والوجه يضيئه ما أمامه
+    } else if (e.o == "h" && e.a < 0.98) { b = e.b; o.push([b.x + e.c * CS, b.y + (e.r + 1) * CS - DOORH * AR, e.n * CS, DOORH * AR, b.y + (e.r + 1) * CS, 1 - e.a]); }
+  });
+  return o.sort(function (a, c) { return a[4] - c[4]; });
+}
+// آخر خط جدار يصله الضوء: مصباح السقف (fy موضعه على الأرض) يضيء الجدران التي شماله، وغيره يضيء أيضًا الجدار المعلّق عليه المصباح إن كانت غرفته جنوبه
+function nightReach(L) { if (L.fy != null) return L.fy; var bot = L.clip[1] + L.clip[3]; return Math.max(L.y, Math.min(L.y + WALLH * AR, bot - 5)); }
+// @@WLIT_END
 // شروق وغروب كل فصل (ساعات): الشتاء نهاره قصير والصيف طويل
 var SUN = [[6, 19.5], [5, 20.75], [6.5, 18.5], [7.5, 16.75]];
 function nightAmt() {
@@ -4029,7 +4047,8 @@ function lampLevel(L, t) {
 function drawNight(s) {
   var n = nightAmt(); if (n <= 0.01) return;
   // القناع بدقة متوسطة ثم يُكبَّر بتنعيم → ضوء ناعم يتلاشى تدريجيًا (مثل ضوء الشمس الداخل من نافذة)
-  var t = performance.now() / 1000, u = Math.max(2, 2 / s);
+  var IL = INDOOR_LIGHTS ? INDOOR_LIGHTS().filter(function (L) { return L.lv == null || L.lv > 0; }) : [], OC = IL.length ? nightOcc() : [];
+  var t = performance.now() / 1000, u = Math.max(OC.length ? 1 : 2, 2 / s);
   var vx0 = cam.x - VW / 2 / s, vy0 = cam.y - VH / 2 / s, ox = Math.floor(vx0 / u) * u - u, oy = Math.floor(vy0 / u) * u - u;
   var W = Math.ceil(VW / s / u) + 3, H = Math.ceil(VH / s / u) + 3;
   if (!NIGHT.cv) { NIGHT.cv = mk(W, H); NIGHT.lc = mk(W, H); }
@@ -4076,15 +4095,40 @@ function drawNight(s) {
     });
   });
   // أضواء داخل الغرف (مقصوصة على حدود الغرفة حتى ما تطلع برا الجدار)
-  if (INDOOR_LIGHTS) INDOOR_LIGHTS().forEach(function (L) {
-    var lv = L.lv != null ? L.lv : 1; if (lv <= 0) return;
-    var q = L.clip, c = L.col || [255, 220, 170], dn = OUTDN && !outIs(L.x, L.y) ? OUTDN : 0; // الدور العلوي لا ينزاح مع الشارع
+  function indoor(L) {
+    var lv = L.lv != null ? L.lv : 1, q = L.clip, c = L.col || [255, 220, 170], dn = OUTDN && !outIs(L.x, L.y) ? OUTDN : 0; // الدور العلوي لا ينزاح مع الشارع
     [g, gl].forEach(function (cx) { cx.save(); cx.beginPath(); cx.rect((q[0] - ox) / u, (q[1] - dn - oy) / u, q[2] / u, q[3] / u); cx.clip(); });
     g.globalCompositeOperation = "destination-out"; gl.globalCompositeOperation = "source-over";
     glow((L.x - ox) / u, (L.y - dn - oy) / u, L.r / u, (L.ry || L.r) / u, lv, typeof c == "string" ? c : c.join(","));
     g.restore(); gl.restore();
     g.globalCompositeOperation = "source-over"; gl.globalCompositeOperation = "destination-out";
-  });
+  }
+  if (!OC.length) IL.forEach(indoor);
+  else {
+    // قناعان: الأرض (كل الأضواء)، والجدران (كل جدار يمسح ما قبله من الضوء ثم يُضاء بما أمامه)، ثم يُجمعان بحافة حادة عند حدود الجدار
+    var N2 = NIGHT.w || (NIGHT.w = [mk(1, 1), mk(1, 1), mk(1, 1), mk(1, 1)]), K = 2, k = 0, odn = OUTDN;
+    N2.forEach(function (c, i) { var w = W * (i > 1 ? K : 1), h = H * (i > 1 ? K : 1); if (c.width != w || c.height != h) { c.width = w; c.height = h; } });
+    [[N2[0], cv2], [N2[1], lc]].forEach(function (q) { var c = q[0].getContext("2d"); c.globalCompositeOperation = "copy"; c.drawImage(q[1], 0, 0); });
+    IL.forEach(indoor);
+    g = N2[0].getContext("2d"); gl = N2[1].getContext("2d"); g.fillStyle = dk; gl.fillStyle = "#000"; g.globalCompositeOperation = "source-over"; gl.globalCompositeOperation = "destination-out";
+    var LS = IL.map(function (L) { return [nightReach(L), L]; }).sort(function (a, c) { return a[0] - c[0]; });
+    OC.forEach(function (q) {
+      for (; k < LS.length && LS[k][0] <= q[4]; k++) indoor(LS[k][1]);
+      var x = (q[0] - ox) / u, y = (q[1] - odn - oy) / u - 1, w = q[2] / u, h = q[3] / u + 1; g.fillStyle = dk; g.clearRect(x, y, w, h); g.fillRect(x, y, w, h); gl.fillRect(x, y, w, h);
+    });
+    for (; k < LS.length; k++) indoor(LS[k][1]);
+    [[N2[2], cv2, N2[0]], [N2[3], lc, N2[1]]].forEach(function (z) {
+      var c = z[0].getContext("2d"), m = K / u; c.globalAlpha = 1; c.imageSmoothingEnabled = true; c.globalCompositeOperation = "copy"; c.drawImage(z[1], 0, 0, W * K, H * K);
+      OC.forEach(function (q) {
+        var x = Math.round((q[0] - ox) * m), y = Math.round((q[1] - odn - oy) * m), x1 = Math.round((q[0] + q[2] - ox) * m), y1 = Math.round((q[1] + q[3] - odn - oy) * m);
+        x = Math.max(0, x); y = Math.max(0, y); x1 = Math.min(W * K, x1); y1 = Math.min(H * K, y1); if (x1 <= x || y1 <= y) return;
+        c.globalAlpha = q[5]; c.globalCompositeOperation = "destination-out"; c.fillStyle = "#000"; c.fillRect(x, y, x1 - x, y1 - y);
+        c.globalCompositeOperation = "lighter"; c.drawImage(z[2], x / K, y / K, (x1 - x) / K, (y1 - y) / K, x, y, x1 - x, y1 - y);
+      });
+      c.globalAlpha = 1;
+    });
+    cv2 = N2[2]; lc = N2[3];
+  }
   ctx.save();
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.imageSmoothingEnabled = true;
   var sx = VW / 2 + (ox - cam.x) * s, sy = VH / 2 + (oy - cam.y) * s, sw = W * u * s, sh = H * u * s;
@@ -7640,6 +7684,7 @@ function draw() {
     if (d.y > -1e8 && d.y <= tp + 0.5) d.y -= 2e9;
   });
   dl.sort(function (a, b2) { return a.y - b2.y; });
+  NIGHT.occ = dl.filter(function (d) { return d.wr || d.dr; }); // تُحجب بها أضواء الغرف في drawNight
   dl.forEach(function (d) { if (d.out) outCam(function () { item(d); }); else item(d); });
   function item(d) {
     if (d.u) { if (fovShow(d.u)) FU_DRAW(d.u); return; }

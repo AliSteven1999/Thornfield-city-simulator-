@@ -7806,8 +7806,19 @@ function draw() {
   if (zs !== lastZs) { lastZs = zs; flEl.innerHTML = (ffl != null ? "عرض الدور " + ["الأرضي", "الأول", "الثاني"][ffl] : MODE_NAMES[viewB() ? 1 : 0]) + "<br>x" + zoom.toFixed(1); }
 }
 var last = 0, GLW = 0, saveStr = null;
-// لقطة للاسترجاع: يأخذها Scriptable كل دقيقة ويبقيها في ذاكرته، ولا تمس ملف الحفظ
-function snapOut() { try { return JSON.stringify([saveStr(), typeof nvSaveObj == "function" ? JSON.stringify(ctx0(nvSaveObj)) : ""]); } catch (e) { return ""; } }
+// لقطة كل دقيقة يأخذها Scriptable: للاسترجاع إن ماتت الصفحة، وللحفظ التلقائي (v187).
+//   الخانة الثالثة: 1 تُكتب على الجهاز، 0 العالم متجمد فلا جديد يُحفظ، 2 ستيفن يغمض عينيه لينام فيُعاد السؤال بعد قليل
+function snapOut() {
+  var n = ""; try { if (typeof nvSaveObj == "function") n = JSON.stringify(ctx0(nvSaveObj)); } catch (e) { n = ""; }
+  try { return JSON.stringify([saveStr(), n, frozen || window.__TF_RESET ? 0 : typeof PL_SEQ != "undefined" && PL_SEQ ? 2 : 1]); } catch (e) { return ""; }
+}
+// خبر الحفظ التلقائي: كلمة قصيرة على زر الحفظ نفسه، والعالم يكمل بلا تجميد
+var AS_TM = 0, AS_BAD = 0;
+function asDone(ok) {
+  if (!ok) { if (!AS_BAD) log("تعذّر الحفظ التلقائي. اضغط زر الحفظ، وتأكد من المساحة الفارغة في الجهاز."); AS_BAD = 1; return; }
+  AS_BAD = 0; if (frozen) return;
+  sv.innerHTML = PXI("save") + "Autosaved"; clearTimeout(AS_TM); AS_TM = setTimeout(setBtn, 1800);
+}
 // خطأ في إطار واحد لا يوقف اللعبة: يُكتب مرة، ويكمل الإطار التالي بحالة رسم نظيفة
 var FRERR = {};
 function frSafe(fn, dt) { try { fn(dt); } catch (e) { var k = String(e && e.message); if (!FRERR[k]) { FRERR[k] = 1; try { console.error(e); } catch (e2) {} } else FRERR[k]++; if (ctx.clean) ctx.clean(); } }
@@ -7927,15 +7938,22 @@ await Promise.all(uniq(wanted).filter(f => !IMAGES[f]).map(async f => { const d 
 const SOUND_DATA = {};
 await Promise.all(Object.keys(SOUNDS).filter(k => SOUNDS[k]).map(async k => { const d = await readImage(SOUNDS[k]); if (d) SOUND_DATA[k] = d; else MISSING.push(SOUNDS[k]); }));
 
-let savedJSON = "null";
-try { if (fm.fileExists(SAVE_PATH)) { const s = fm.readString(SAVE_PATH); JSON.parse(s); savedJSON = s; } } catch (e) { savedJSON = "null"; }
+// ملفا الحفظ: تُكتب النسخة الاحتياطية أولًا ثم الملف. إن أُغلقت اللعبة في منتصف الكتابة بقي أحدهما سليمًا، ويُقرأ السليم
+const bakOf = p => p + ".bak";
+function putSave(p, s) { fm.writeString(bakOf(p), s); fm.writeString(p, s); }
+function getSave(p) {
+  if (!fm.fileExists(p)) return null;
+  for (const q of [p, bakOf(p)]) { try { if (fm.fileExists(q)) { const s = fm.readString(q), o = JSON.parse(s); if (o && typeof o === "object") return s; } } catch (e) {} }
+  return null;
+}
+const savedJSON = getSave(SAVE_PATH) || "null";
 // الإعدادات (إخفاء الأسماء، الصوت...) بملف لحالها عشان تنحفظ حتى لو ما حفظت اللعبة
 let setJSON = "null";
 try { if (fm.fileExists(SET_PATH)) { const s = fm.readString(SET_PATH); JSON.parse(s); setJSON = s; } } catch (e) { setJSON = "null"; }
 
 // ذاكرة الشخصيات (اختيارية): تُقرأ كما هي، مع تأمين "<" حتى لا يكسر كلامٌ مكتوب الصفحة
 let npcJSON = "null";
-try { if (fm.fileExists(NPC_PATH)) npcJSON = jsonForHtml(JSON.parse(fm.readString(NPC_PATH))); } catch (e) { npcJSON = "null"; }
+try { const s = getSave(NPC_PATH); if (s) npcJSON = jsonForHtml(JSON.parse(s)); } catch (e) { npcJSON = "null"; }
 
 let html = HTML;
 // وحدة التصرفات والحوارات (اختيارية): إن لم تكن موجودة تعمل المدينة بدونها
@@ -7962,6 +7980,7 @@ const subs = {
 for (const k in subs) html = html.replace(k, () => subs[k]);
 
 const wv = new WebView();
+const AUTOSAVE_MS = 59000; // الحارس يسأل كل خمس ثوانٍ، فيقع الحفظ عند تمام الدقيقة
 // إعادة البدء: تُحذف ملفات الحفظ وذاكرة الشخصيات (الإعدادات تبقى)، وتُبنى الصفحة من جديد كأول تشغيل
 let resetting = false;
 function freshHTML() {
@@ -7973,11 +7992,20 @@ function freshHTML() {
 // الصفحة نفسها بآخر لقطة، وإلا فبآخر حفظ على الجهاز
 function savedHTML() {
   const rd = p => { try { if (fm.fileExists(p)) { const s = fm.readString(p); JSON.parse(s); return s; } } catch (e) {} return null; };
-  const s = snap ? snap[0] : rd(SAVE_PATH), n = snap && snap[1] ? snap[1] : rd(NPC_PATH), t = rd(SET_PATH), o = Object.assign({}, subs, { "__SAVED__": s ? jsonForHtml(JSON.parse(s)) : "null", "__SETSAVED__": t || "null", "__NPCSAVED__": n ? jsonForHtml(JSON.parse(n)) : "null" });
+  const s = snap ? snap[0] : getSave(SAVE_PATH), n = snap && snap[1] ? snap[1] : getSave(NPC_PATH), t = rd(SET_PATH), o = Object.assign({}, subs, { "__SAVED__": s ? jsonForHtml(JSON.parse(s)) : "null", "__SETSAVED__": t || "null", "__NPCSAVED__": n ? jsonForHtml(JSON.parse(n)) : "null" });
   let h = HTML_T; for (const k in o) h = h.replace(k, () => o[k]); return h;
 }
-let reviving = false, revived = 0, alive = false, dead = 0, snap = null, snapT = 0;
-function takeSnap(v) { try { const a = JSON.parse(v); JSON.parse(a[0]); if (a[1]) JSON.parse(a[1]); snap = a; } catch (e) {} }
+let reviving = false, revived = 0, alive = false, dead = 0, snap = null, snapT = 0, saveN = 0;
+function takeSnap(v) { try { const a = JSON.parse(v); JSON.parse(a[0]); if (a[1]) JSON.parse(a[1]); snap = a; return a; } catch (e) { return null; } }
+// الحفظ التلقائي (v187): اللقطة نفسها تُكتب على الجهاز كل دقيقة ما دام العالم يمشي. n: رقم آخر حفظ يدوي أو إعادة بدء وقت الطلب، فلا تُكتب لقطة أقدم منه
+function autoSave(v, n) {
+  if (n !== saveN || resetting || reviving) return;
+  const a = takeSnap(v); if (a && a[2] === 0) return;
+  if (a && a[2] === 2) { snapT = Date.now() - AUTOSAVE_MS; return; }
+  let ok = false;
+  if (a) try { putSave(SAVE_PATH, a[0]); if (a[1]) putSave(NPC_PATH, a[1]); ok = true; } catch (e) {}
+  wv.evaluateJavaScript("asDone(" + (ok ? 1 : 0) + "); 1").catch(() => {});
+}
 function revive(live) { // ثلاث مرات على الأكثر في التشغيل الواحد. live: الصفحة ما زالت تجيب، فتؤخذ منها لقطة هذه اللحظة
   if (reviving || resetting || revived >= 3) return; reviving = true; revived++; alive = false; dead = 0;
   const go = () => wv.loadHTML(savedHTML()).then(() => { reviving = false; }).catch(() => { reviving = false; });
@@ -7987,8 +8015,8 @@ wv.shouldAllowRequest = function (req) {
   const u = req.url || "";
   if (u.startsWith("thornreset://")) {
     if (!resetting) {
-      resetting = true; snap = null;
-      for (const p of [SAVE_PATH, NPC_PATH]) { try { if (fm.fileExists(p)) fm.remove(p); } catch (e) {} }
+      resetting = true; snap = null; saveN++;
+      for (const p of [SAVE_PATH, NPC_PATH, bakOf(SAVE_PATH), bakOf(NPC_PATH)]) { try { if (fm.fileExists(p)) fm.remove(p); } catch (e) {} }
       const go = () => wv.loadHTML(freshHTML()).then(() => { resetting = false; }).catch(() => { resetting = false; });
       if (typeof Timer !== "undefined") Timer.schedule(60, false, go); else go();
     }
@@ -7998,16 +8026,16 @@ wv.shouldAllowRequest = function (req) {
   // حفظ متأخر من الصفحة القديمة أثناء إعادة البدء لا يُكتب
   if (resetting && (u.startsWith("thornsave://") || u.startsWith("thornnpc://"))) return false;
   if (u.startsWith("thornsave://")) {
-    try { const data = decodeURIComponent(u.slice("thornsave://".length)); JSON.parse(data); fm.writeString(SAVE_PATH, data); snap = null; snapT = Date.now(); } catch (e) {}
+    try { const data = decodeURIComponent(u.slice("thornsave://".length)); JSON.parse(data); saveN++; putSave(SAVE_PATH, data); snap = null; snapT = Date.now(); } catch (e) {}
     return false;
   }
   if (u.startsWith("thornnpc://")) {
     const rest = u.slice("thornnpc://".length);
     if (rest === "pull") {   // ذاكرة كبيرة: تُسحب من الصفحة بدل الرابط
-      wv.evaluateJavaScript("window.__NV_OUT || ''").then(s => { try { JSON.parse(s); fm.writeString(NPC_PATH, s); } catch (e) {} }).catch(() => {});
+      wv.evaluateJavaScript("window.__NV_OUT || ''").then(s => { try { JSON.parse(s); if (!resetting) putSave(NPC_PATH, s); } catch (e) {} }).catch(() => {});
       return false;
     }
-    try { const data = decodeURIComponent(rest); JSON.parse(data); fm.writeString(NPC_PATH, data); } catch (e) {}
+    try { const data = decodeURIComponent(rest); JSON.parse(data); putSave(NPC_PATH, data); } catch (e) {}
     return false;
   }
   if (u.startsWith("thornset://")) {
@@ -8017,13 +8045,13 @@ wv.shouldAllowRequest = function (req) {
   return true;
 };
 await wv.loadHTML(html);
-// حارس: إن أغلق الآيباد عملية الصفحة لضيق الذاكرة بقيت سوداء بلا خبر. يُسأل عنها كل خمس ثوانٍ، وإن غابت مرتين متتاليتين بعد أن كانت حية تُبنى من آخر لقطة (كل دقيقة)
+// حارس: إن أغلق الآيباد عملية الصفحة لضيق الذاكرة بقيت سوداء بلا خبر. يُسأل عنها كل خمس ثوانٍ، وإن غابت مرتين متتاليتين بعد أن كانت حية تُبنى من آخر لقطة (كل دقيقة، وهي نفسها الحفظ التلقائي)
 let guard = null, asking = false;
 if (typeof Timer !== "undefined") {
   guard = new Timer(); guard.timeInterval = 5000; guard.repeats = true;
   guard.schedule(() => {
     if (asking || reviving || resetting) return; asking = true;
-    const got = v => { asking = false; if (v === "object") { alive = true; dead = 0; if (Date.now() - snapT > 60000) { snapT = Date.now(); wv.evaluateJavaScript("snapOut()").then(takeSnap).catch(() => {}); } } else if (alive && ++dead >= 2) revive(); };
+    const got = v => { asking = false; if (v === "object") { alive = true; dead = 0; if (Date.now() - snapT >= AUTOSAVE_MS) { const n = saveN; snapT = Date.now(); wv.evaluateJavaScript("snapOut()").then(v => autoSave(v, n)).catch(() => {}); } } else if (alive && ++dead >= 2) revive(); };
     try { wv.evaluateJavaScript("typeof player").then(got).catch(() => got("")); } catch (e) { got(""); }
   });
 }

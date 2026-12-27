@@ -55940,6 +55940,7 @@ function gzSetS(b) { // زجاج الواجهة الجنوبية كما تُرى
     var y = b.y + g[1] * EXK, base = b.y + (q.r + 1) * CS - q.f * (sg.wh / b.nf) * EXK; L.push(gzPane(b, q.f, q.r, b.x + g[0] * EXK, y, g[2] * EXK, g[3] * EXK, base - y, { q: q, sg: sg, a: had ? 0.6 : 0 }));
   });
   (b.extDR || []).forEach(function (q) { var d = null; DOORS.forEach(function (z) { if (z.b === b && z.f == 0 && z.o == "h" && z.r == q[5] && q[4] >= z.c && q[4] < z.c + z.n) d = z; }); if (!d) return;
+    L.push(gzPane(b, 0, q[5], b.x + (q[0] - EXPX) * EXK, b.y + (q[1] - EXPT) * EXK, q[2] * EXK, q[3] * EXK, (b.y + (q[5] + 1) * CS) - (b.y + (q[1] - EXPT) * EXK), { d: d, dw: 1, a: 1 })); // فتحة الباب نفسها حين يُفتح
     gzDoorPanes(L, b, d, 0, b.x + (q[0] - EXPX) * EXK, b.y + (q[1] - EXPT) * EXK, q[2] * EXK, q[3] * EXK, b.y + (q[5] + 1) * CS); L.forEach(function (P) { if (P.d === d) P.sg = { bot: q[5] }; }); });
   return gzPack(S);
 }
@@ -55975,6 +55976,7 @@ function gzTC(w, h) { var t = GZ.tc; if (!t) { t = GZ.tc = mk(512, 256); t.g = t
 function gzWith(g, fn) { var o = ctx, s = seeA; ctx = g; seeA = function () { return 1; }; g.save(); try { fn(); } catch (e) { GZ.err = e.message; } finally { g.restore(); ctx = o; seeA = s; } }
 function gzBuild(P) {
   var b = P.b, f = P.f, S = P.S, ag = gzCv(S), g, c0 = Math.floor((P.cx - b.x) / CS);
+  if (P.dw) { P.ov = 1; dyRoom(b, f, P.cx, P.y0 - 5); } // فتحة باب: لا زجاج فوقها
   if (!P.ov) { // الزجاج: مرة واحدة
     var o = P.q ? gzMatte(P.q, f == 0 && gzHasFu(b)) : P.d ? gzDoorOv(P) : P.ovc || null; P.ov = 1; P.ovc = null; P.shut = o && o.op > 0.985 ? 1 : 0; ag.clearRect(P.uo, P.vo, P.pw, P.ph);
     if (o) ag.drawImage(o, 0, 0, o.width, o.height, P.uo, P.vo, P.pw, P.ph);
@@ -55993,7 +55995,7 @@ function gzKey(S) { return S.b.id + ":" + (S.f == null ? "s" : S.f); }
 function gzBase(S, f, force) { // يرجع لوحة القصاصات إن كان الدور f جاهزًا فيها
   var k = gzKey(S), b = S.b, Q = GZ.bs[k]; if (!Q || Q.w != S.w || Q.h != S.h || Q.n != S.L.length) Q = GZ.bs[k] = { cv: mk(S.w, S.h), w: S.w, h: S.h, n: S.L.length, f: {} };
   if (Q.f[f]) return Q.cv; var had = !!(b.img && b.img[f]), fu = gzHasFu(b);
-  if (!had && fu && GZ.mv && !force) return null; // خبز طابق مؤثث أثناء المشي يقطعه: ينتظر وقوف ستيفن
+  if (!had && fu && GZ.mv && !GZ.fc && !force) return null; // خبز طابق مؤثث أثناء المشي يقطعه: ينتظر وقوف ستيفن
   var F = getFloor(b, f), W = getWalls(b, f), k2 = F.width / b.pw, kw = W.width / b.pw, top = WALLH * AR, g = Q.cv.getContext("2d");
   [GZ.S[b.id], GZ.I[b.id + ":" + f]].forEach(function (S2) { // الواجهة وأبواب الدور معًا ما دامت اللوحة بين أيدينا
     if (!S2) return; var Q2 = S2 === S ? Q : GZ.bs[gzKey(S2)]; if (!Q2) Q2 = GZ.bs[gzKey(S2)] = { cv: mk(S2.w, S2.h), w: S2.w, h: S2.h, n: S2.L.length, f: {} }; if (Q2.f[f] || Q2.n != S2.L.length || Q2.h != S2.h) return; Q2.f[f] = 1;
@@ -56037,7 +56039,7 @@ function gzUnit(q) { var o = q.u, sp, st, dn; if (q.dr) { drawDoor1(q.dr); retur
 function gzAt(P, g) { var K = GZ.K; g.setTransform(K, 0, 0, K, -P.x * K, -P.y1 * K); } // موضع العالم نفسه، بلا تصغير ولا إزاحة
 function gzWarm(P) { // القطعة التي لم تُرسم من قبل قد يطول رسمها: قطعة قطعة على الإطارات (وبعد الثقيلة مهلة)، ولا تُرسم وستيفن يمشي كي لا يتقطع المشي
   var L = P.B || (P.B = gzSeen(P)), W = GZ.wm || (GZ.wm = {}), t0 = performance.now(), i, ok = true;
-  gzWith(gzTC(P.pw, P.ph), function () { gzAt(P, ctx); gzAs(P.b, P.f, function () { for (i = 0; i < L.length; i++) { var o = L[i].u; if (!o || !o.id || W[o.id]) continue; if (GZ.mv) { P.wm = 1; ok = false; return; } if (performance.now() - t0 > GZ.MS) { ok = false; return; } W[o.id] = 1; var t1 = performance.now(); gzUnit(L[i]); if (performance.now() - t1 > 8) { GZ.cool = performance.now() + 150; ok = false; return; } } }); }); return ok;
+  gzWith(gzTC(P.pw, P.ph), function () { gzAt(P, ctx); gzAs(P.b, P.f, function () { for (i = 0; i < L.length; i++) { var o = L[i].u; if (!o || !o.id || W[o.id]) continue; if (GZ.mv && !GZ.fc) { P.wm = 1; ok = false; return; } if (performance.now() - t0 > GZ.MS) { ok = false; return; } W[o.id] = 1; var t1 = performance.now(); gzUnit(L[i]); if (performance.now() - t1 > 8) { GZ.cool = performance.now() + 150; ok = false; return; } } }); }); return ok;
 }
 function gzIn(P, g, bs) { // الغرفة: أرضيتها الحقيقية في هذا الموضع، ثم سجادها وأثاثها وجدرانها بترتيب اللعبة
   var L = P.B || gzSeen(P); P.B = null; g.imageSmoothingEnabled = false; g.drawImage(bs, P.u, P.v, P.pw, P.ph, 0, 0, P.pw, P.ph);
@@ -56074,7 +56076,7 @@ function gzLit(P) {
 }
 function gzLitAt(b, e) { return gzLit({ b: b, f: e.floor || 0, cx: e.x, y0: e.y + 6, r: Math.floor((e.y - b.y) / CS) + 1 }) > 0.2; } // هل الواقف هنا في الضوء؟
 NIGHT_GLASS = function () { // [x, y, w, h, شدة الضوء] لنوافذ البيوت المضاءة التي نراها من الخارج
-  var o = []; GZ.vis.forEach(function (P) { if (P.inn || P.shut && !P.q || !P.lit || !P.done && !P.shut) return; o.push([P.x, P.y + (P.iv ? P.f * EXFL - (OUTDN || 0) : 0), P.w, P.h, P.lit * GZ.fade * (P.shut ? 0.3 : 0.9) * (P.iv ? gzWallA(P) : 1), P.iv ? P.b : null]); }); return o; // والأخير: المبنى الذي نحن فيه، فزجاجه في لوح الداخل
+  var o = []; GZ.vis.forEach(function (P) { if (!gzOn(P)) return; if (P.inn || P.shut && !P.q || !P.lit || !P.done && !P.shut) return; o.push([P.x, P.y + (P.iv ? P.f * EXFL - (OUTDN || 0) : 0), P.w, P.h, P.lit * GZ.fade * (P.dw ? gzEase(P.d.a) : P.shut ? 0.3 : 0.9) * (P.iv ? gzWallA(P) : 1), P.iv ? P.b : null]); }); return o; // والأخير: المبنى الذي نحن فيه، فزجاجه في لوح الداخل
 };
 // ---------- الأشخاص خلف الزجاج ----------
 function gzPeople(b) { if (!GZ.pp) { GZ.pp = {}; ents.forEach(function (e) { if (e.away || e.fuBed || e.act == "lie" || e.act == "bed") return; var q = bAt(e.x, e.y), k = q ? q.id : ""; (GZ.pp[k] || (GZ.pp[k] = [])).push(e); }); } return GZ.pp[b ? b.id : ""] || []; }
@@ -56114,16 +56116,30 @@ function gzThru(p, q) {
 function gzWallA(P) { // شفافية جدار اللوح داخل المبنى الذي نراه
   var b = P.b, W = wallPieces(b, P.f), c = Math.floor((P.cx - b.x) / CS), i, a; if (P.d && P.inn) return 1; for (i = 0; i < W.length; i++) if (!W[i].V && W[i].r == P.r && c >= W[i].c0 && c <= W[i].c1) { a = SEE_F["w" + b.id + ":" + P.f + ":" + W[i].g]; return a == null ? 1 : a; } return 1;
 }
+function gzOn(P) { return !P.d || (P.dw ? P.d.a > 0.02 : P.d.a <= 0.02); } // زجاج الباب وهو مغلق، وفتحته وهو مفتوح
+function gzEase(a) { return a * a * (3 - 2 * a); }
+function gzDim(P, y, n, A) { // عتمة الغرفة خلف الباب المفتوح نهارًا: ضوء النهار نفسه (@@DYL) في كل نصف خانة، والليل يتولاه drawNight
+  if (!DYL.on || n > 0.98) return; var b = P.b, G = dyGeo(b, P.f), st = P.d.a > 0.9 ? 2 : 1, c0 = Math.floor((P.x - b.x) / 5) - 1, r0 = Math.floor((P.y1 - b.y) / 5) - 1, w = Math.ceil(P.w / 5) + 3, h = Math.ceil(P.h / 5) + 3, k, i, j;
+  if (st != P.ds) { P.ds = st; G.tq = 0; } dyRoom(b, P.f, P.cx, P.y0 - 5); k = G.ver + ":" + Math.round((P.lit || 0) * 20) + ":" + Math.round(n * 40);
+  if (k != P.dk) { P.dk = k; if (!P.dc) P.dc = mk(w, h); var g = P.dc.getContext("2d"), im = g.createImageData(w, h), last = P.r * 2 - 1;
+    for (j = 0; j < h; j++) for (i = 0; i < w; i++) { var l = dyPt(G, b.x + (Math.max(c0 + i, P.d.c * 2) + 0.5) * 5, b.y + (Math.min(r0 + j, last) + 0.5) * 5); im.data[(j * w + i) * 4 + 3] = 255 * DYL.DK * (1 - n) * (1 - Math.max(l, Math.min(1, P.lit || 0))); }
+    g.putImageData(im, 0, 0); }
+  ctx.imageSmoothingEnabled = true; ctx.drawImage(P.dc, (P.x - b.x) / 5 - c0, (P.y1 - b.y) / 5 - r0, P.w / 5, P.h / 5, P.x, y, P.w, P.h);
+}
+EXDOOR_IN = (function (prev) { return function (b, d) { // 2: المشهد جاهز وسيُرسم فوق الواجهة. وإلا فالصورة القريبة القديمة (عند التبعيد)
+  var S = d && GZ.fade >= 1 && GZ.S[b.id]; if (S && S.rec === b.glz && S.L.some(function (P) { return P.dw && P.d === d && P.done && GZ.vis.indexOf(P) >= 0; })) return 2; return prev.apply(this, arguments);
+}; })(EXDOOR_IN);
 function gzDraw(u) {
   var L = u.gz, sm = ctx.imageSmoothingEnabled, ga = ctx.globalAlpha, n = nightAmt(), cv = L[0].S.cv; if (!cv) return; ctx.imageSmoothingEnabled = dpr * scale() < GZ.K;
   L.forEach(function (P) {
-    if (!P.done || P.d && P.d.a > 0.02) return; if (P.a < 1) P.a = Math.min(1, P.a + 0.08);
+    if (!P.done || !gzOn(P)) return; if (P.a < 1) P.a = Math.min(1, P.a + 0.08);
     var dy = P.iv && !P.inn ? P.f * EXFL : 0, y = P.y + dy, a = u.al == null ? gzWallA(P) : u.al, A = ga * a * P.a * GZ.fade; if (A < 0.01) return;
     ctx.globalAlpha = A; ctx.drawImage(cv, P.u, P.v, P.pw, P.ph, P.x, y, P.w, P.h);
     var W = gzWho(P); if (W) W.forEach(function (e) { // الشخص بحجمه وموضعه الحقيقيين، ثم ما أمامه من أثاث
       ctx.save(); ctx.beginPath(); ctx.rect(P.x, y, P.w, P.h); ctx.clip(); ctx.translate(0, y - P.y1);
       try { chDraw(e); var ey = e.seat ? e.seat.pr.by + 0.1 : e.y; gzAs(P.b, P.f, function () { P.fr.forEach(function (q) { if (q.y > ey && q.x0 < e.x + 7 && q.x1 > e.x - 7 && q.y0 < e.y) gzUnit(q); }); }); } finally { ctx.restore(); }
     });
+    if (P.dw) { gzDim(P, y, n, A); if (dpr * scale() >= GZ.K) ctx.imageSmoothingEnabled = false; drawExtLeaf(P.b, P.d, P.x, y, P.w, P.h, gzEase(P.d.a), 1); return; }
     if (P.inn && (n > 0.02 || !P.out)) { var dk = P.out ? 0 : 0.8 * (1 - dyRoom(P.b, P.f, P.cx, P.b.y + (P.r - 0.5) * CS)) * (1 - Math.min(1, P.lit || 0)); if (dk > 0.02) { ctx.globalAlpha = A * dk; ctx.fillStyle = "#060a20"; ctx.fillRect(P.x, y, P.w, P.h); ctx.globalAlpha = A; } }
     ctx.drawImage(cv, P.uo, P.vo, P.pw, P.ph, P.x, y, P.w, P.h);
   });
@@ -56133,7 +56149,7 @@ FU_DL = (function (prev) { GZ.prevDL = prev; return function (dl) {
   prev.apply(this, arguments); GZ.vis = []; GZ.pp = null; GZ.fade = GZ.on ? Math.max(0, Math.min(1, (zoom - GZ.Z0) / (GZ.Z1 - GZ.Z0))) : 0; var now = performance.now(); gzFree(now); if (GZ.fade <= 0) return;
   var s = scale(), x0 = cam.x - VW / 2 / s, x1 = cam.x + VW / 2 / s, y0 = cam.y - VH / 2 / s - (OUTDN || 0), y1 = cam.y + VH / 2 / s + 2, n = nightAmt(), J = [], O = [], F = [], mg = 160;
   if (FOV.on) { var R = FOV.r1 + 30; x0 = Math.max(x0, FOV.x - R); x1 = Math.min(x1, FOV.x + R); y0 = Math.max(y0, FOV.y - R - 40); y1 = Math.min(y1, FOV.y + R + 40); }
-  function add(P, dy) { if (P.x > x1 || P.x + P.w < x0 || P.y + dy > y1 || P.y + dy + P.h < y0) { if (P.t < 0) F.push(P); return false; } GZ.vis.push(P); if (n > 0.02 || P.inn && !P.out) P.lit = gzLit(P); if (P.t < 0) J.push(P); else if (!P.shut && now - P.t > (P.soon ? 500 : P.out ? 15000 : 5000) && (P.out || P.soon || gzHasFu(P.b))) O.push(P); return !P.shut; }
+  function add(P, dy) { if (P.x > x1 || P.x + P.w < x0 || P.y + dy > y1 || P.y + dy + P.h < y0) { if (P.t < 0) F.push(P); return false; } GZ.vis.push(P); if (P.dw) { var on = P.d.a > 0.02; if (on && !P.on && P.done) P.soon = 1; P.on = on; }  if (n > 0.02 || P.inn && !P.out || P.dw && P.on) P.lit = gzLit(P); if (P.t < 0) J.push(P); else if (!P.shut && gzOn(P) && now - P.t > (P.soon ? 500 : P.out ? 15000 : 5000) && (P.out || P.soon || gzHasFu(P.b))) O.push(P); return !P.shut && (!P.d || P.inn || gzOn(P)); }
   BD.forEach(function (b) {
     if (b.x > x1 + mg || b.x + b.pw < x0 - mg || b.y - EXUW > y1 + mg || b.y + b.ph < y0 - mg) return; gzCurt(b, now); var iv = inView(b), S, f, by = {};
     if (b.glz && b.ext && b.exSea === season) {
@@ -56150,11 +56166,11 @@ FU_DL = (function (prev) { GZ.prevDL = prev; return function (dl) {
 }; })(FU_DL);
 function gzWork(J, O, now) { // الأقرب إلى وسط الشاشة أولًا، وفي حدود GZ.MS من كل إطار. والتحديث لوح واحد كل ثلث ثانية
   if (player.x != GZ.px || player.y != GZ.py) { GZ.px = player.x; GZ.py = player.y; GZ.tM = now; } GZ.mv = now - (GZ.tM || 0) < 200; // يمشي الآن
-  J = J.filter(function (P) { return !(GZ.mv && P.wm); });
-  if (J.length) { if (now < (GZ.cool || 0)) return; J.sort(function (a, c) { return Math.abs(a.cx - cam.x) + Math.abs(a.y - cam.y) - Math.abs(c.cx - cam.x) - Math.abs(c.y - cam.y); }); var t0 = performance.now(), i = 0; do gzTry(J[i++]); while (i < J.length && performance.now() - t0 < GZ.MS && performance.now() > (GZ.cool || 0)); return; }
+  J = J.filter(function (P) { return !(GZ.mv && P.wm) || P.dw && P.on; });
+  if (J.length) { if (now < (GZ.cool || 0)) return; J.sort(function (a, c) { return !!(c.dw && c.on) - !!(a.dw && a.on) || Math.abs(a.cx - cam.x) + Math.abs(a.y - cam.y) - Math.abs(c.cx - cam.x) - Math.abs(c.y - cam.y); }); var t0 = performance.now(), i = 0; do gzTry(J[i++]); while (i < J.length && performance.now() - t0 < GZ.MS && performance.now() > (GZ.cool || 0)); return; }
   if (O.length && now - GZ.tR > 330) { GZ.tR = now; O.sort(function (a, c) { return a.t - c.t; }); O[0].soon = 0; gzTry(O[0]); }
 }
-function gzTry(P) { try { gzBuild(P); } catch (e) { GZ.err = e.message; P.t = performance.now(); P.shut = P.done ? P.shut : 1; } }
+function gzTry(P) { GZ.fc = P.dw && P.on; try { gzBuild(P); } catch (e) { GZ.err = e.message; P.t = performance.now(); P.shut = P.done ? P.shut : 1; } }
 function gzFree(now) { // مبنى لم يُرَ زجاجه منذ نصف دقيقة: يُفرَّغ لوحه، ويُعاد بناؤه حين يُرى
   if (now - (GZ.tF || 0) < 5000) return; GZ.tF = now; [GZ.S, GZ.I].forEach(function (Q) { for (var k in Q) { var S = Q[k]; if (S.cv && now - S.used > 30000) { S.cv.width = S.cv.height = 1; delete Q[k]; } } });
 }

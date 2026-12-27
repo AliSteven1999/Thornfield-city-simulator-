@@ -1568,6 +1568,19 @@ function doorLeaf(H, F, U1, th, sty, col, TH, d, flip) {
   ctx.fillStyle = shade(edge, 0.4); ctx.beginPath(); ctx.moveTo(Ht[0], Ht[1]); ctx.lineTo(Et[0], Et[1]); ctx.lineTo(Et[0], Et[1] + 0.35); ctx.lineTo(Ht[0], Ht[1] + 0.35); ctx.closePath(); ctx.fill();
 }
 // الباب الرئيسي على الواجهة (من برا): لما ينفتح تبان فتحة غامقة والضلفة تدور لداخل
+function drawExtLeaf(b, d, x, y, w, h, e, exi) { // ضلفة باب الواجهة أو ضلفتاه، منفتحة بمقدار e
+  var sty = d ? doorStyle(d) : "main", n = d ? (d.n >= 2 ? 2 : 1) : (w >= 12 ? 2 : 1), L = (d ? d.n * CS : w) / n;
+  var spr = doorSprite(sty, L, d && !d.main ? null : b.st.dc, d && d.locked), lw = w / n * Math.max(0.08, 1 - e);
+  ctx.imageSmoothingEnabled = false;
+  for (var k = 0; k < n; k++) {
+    var flip = n == 2 ? k == 1 : !!(d && d.hinge), hx = flip ? x + w : x;
+    ctx.save(); ctx.translate(hx, y); if (flip) ctx.scale(-1, 1);
+    if (sty == "glass") ctx.globalAlpha *= 0.85;
+    ctx.drawImage(exi && DOOR_SEE && DOOR_SEE(spr, sty, 0) || spr, 0, 0, lw, h);
+    if (e > 0.01) { ctx.fillStyle = "rgba(20,12,6," + (0.45 * e).toFixed(3) + ")"; ctx.fillRect(0, 0, lw, h); } // الضلفة تدور لجوا فيبان ظهرها
+    ctx.restore();
+  }
+}
 function drawExtDoor(b, g) {
   if (!b.extDR || !b.extDR.length || !b.ext) return;
   var ox = b.x - EXPX * EXK, oy = b.y - EXPT * EXK, sm = ctx.imageSmoothingEnabled;
@@ -1576,17 +1589,7 @@ function drawExtDoor(b, g) {
     if (q.d === undefined) { q.d = null; for (var i = 0; i < DOORS.length; i++) { var d0 = DOORS[i]; if (d0.b === b && d0.f == 0 && d0.o == "h" && d0.r == q[5] && q[4] >= d0.c && q[4] < d0.c + d0.n) { q.d = d0; break; } } }
     var d = q.d, x = ox + q[0] * EXK, y = oy + q[1] * EXK, w = q[2] * EXK, h = q[3] * EXK, a = d ? d.a : 0, e = a * a * (3 - 2 * a);
     var exi = e > 0.01 && EXDOOR_IN && EXDOOR_IN(b, d, x, y, w, h); if (e > 0.01 && !exi) { ctx.fillStyle = "rgba(255,220,150,0.18)"; ctx.fillRect(x, y + h * 0.6, w, h * 0.4); } // ضوء البيت من جوا
-    var sty = d ? doorStyle(d) : "main", n = d ? (d.n >= 2 ? 2 : 1) : (w >= 12 ? 2 : 1), L = (d ? d.n * CS : w) / n;
-    var spr = doorSprite(sty, L, d && !d.main ? null : b.st.dc, d && d.locked), lw = w / n * Math.max(0.08, 1 - e);
-    ctx.imageSmoothingEnabled = false;
-    for (var k = 0; k < n; k++) {
-      var flip = n == 2 ? k == 1 : !!(d && d.hinge), hx = flip ? x + w : x;
-      ctx.save(); ctx.translate(hx, y); if (flip) ctx.scale(-1, 1);
-      if (sty == "glass") ctx.globalAlpha *= 0.85;
-      ctx.drawImage(exi && DOOR_SEE && DOOR_SEE(spr, sty, 0) || spr, 0, 0, lw, h);
-      if (e > 0.01) { ctx.fillStyle = "rgba(20,12,6," + (0.45 * e).toFixed(3) + ")"; ctx.fillRect(0, 0, lw, h); } // الضلفة تدور لجوا فيبان ظهرها
-      ctx.restore();
-    }
+    if (exi !== 2) drawExtLeaf(b, d, x, y, w, h, e, exi); // 2: يرسمها الزجاج الشفاف فوق مشهد الداخل (gzDraw)
     ctx.imageSmoothingEnabled = sm;
   });
 }

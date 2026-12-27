@@ -27485,6 +27485,13 @@ function hsFloorArt(b, f, F) {
       else { var Tt = inf.T, tx = X - ((X - inf.ox) % Tt + Tt) % Tt, ty = Y - ((Y - inf.oy) % Tt + Tt) % Tt; if (i & 1) txChip(g, tx, ty, Tt, "#8a8478", "#e8e6de", rng); else txCrackRect(g, tx + 1, ty + 1, Tt - 1, Tt - 1, "rgba(60,56,52,0.8)", "rgba(255,255,255,0.6)", rng); }
     }
   });
+  // عتبات الأبواب في الجدران الأفقية: باب جدار الممر الشمالي عتبته خشب، وباب جداره الجنوبي عتبته أرضية الممر
+  function rk(c, r) { var li = b.ri[f][r * b.w + c], l = li >= 0 ? b.lv[f][li] : null; return l ? l.k || l.t : ""; }
+  for (r = 1; r < b.h - 1; r++) for (c = 0; c < b.w; c++) {
+    if (rows[r].charAt(c) != "d" || rows[r - 1].charAt(c) != "." || rows[r + 1].charAt(c) != ".") continue;
+    var up = rk(c, r - 1), dn = rk(c, r + 1), sk = dn == "corridor" && up != "corridor" ? (HS_MAT[up] && HS_MAT[up].kind == "wood" ? up : "g8") : up == "corridor" && dn != "corridor" ? "corridor" : "", m = sk && INTR.rooms["hs/" + sk];
+    if (m) { g.fillStyle = g.createPattern(TX_MAT[m.floor], "repeat"); g.fillRect(c * Q, T + r * Q, Q, Q); }
+  }
   g.restore();
 }
 function hsPool(g, x, y, w, h) {

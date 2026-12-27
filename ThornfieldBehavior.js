@@ -56370,7 +56370,7 @@ HSC_P.wheel = ["عجلة الألوان", "الأحمر والأصفر والأ�
   fR(g, 0, 0, W, H, "#f8f4e6"); fR(g, 4, 4, 20, 2, "#3a3a4a"); var C = ["#cc2a2e", "#e0582a", "#ec7a24", "#f2a828", "#f2c62a", "#98b03a", "#2f8a44", "#2a7880", "#2a58b8", "#5a4aa0", "#7a3a88", "#a8325c"], x, y; for (y = -11; y <= 11; y++) for (x = -11; x <= 11; x++) { var d = Math.hypot(x, y), a = Math.floor(((Math.atan2(y, x) + 7.85) % 6.2832) / 0.5236) % 12; if (d < 11.4 && d > 4) fP(g, 14 + x, 20 + y, d > 8 ? hdS(C[a], 0.3) : C[a]); } fR(g, 6, 34, 16, 1, "#8a8a92"); }];
 hscAdd({ id: "ham_po", kind: "hscpost", n: "لوحة عجلة الألوان", x: 101, y: 148, w: 3.5, d: 4.75, H: 0, wall: "N", sy: 170.05, near: [98, 170, 10, 16], art: "wheel" });
 hamAdd({ id: "ham_ir", kind: "hamirack", ham: "i", n: "رف الآلات", x: 105, y: 141.6, w: 14.6, d: 13.4, H: 0, wall: "N", sy: 170.05, near: [104, 175, 16, 9], ct: "ham_ir" });
-hscKm("ham_ir", "رف الآلات", [["علّاقات الآلات", function (z) { return /^(ham_(gtr|vln|bow|tmb)|ko_gtr)$/.test(fuIK(z)); }, [HAM_IT.gt, HAM_IT.vl, HAM_IT.bw, HAM_IT.tm], 0]], [{ si: 0, hk: 4, r: [1, 1, 56.4, 52] }]);
+hscKm("ham_ir", "رف الآلات", [["علّاقات الآلات", function (z) { return /^(ham_(gtr|vln|bow|tmb)|ko_gtr)$/.test(fuIK(z)); }, [HAM_IT.gt, HAM_IT.vl, HAM_IT.bw, HAM_IT.tm], 0]], [hamSpots({ si: 0, hk: 4, r: [1, 1, 56.4, 52] }, [[9, 46], [25, 30], [35, 33], [47, 15]])]);
 hamAdd({ id: "ham_pn", kind: "hampiano", ham: "p", n: "بيانو قديم", x: 105, y: 170, w: 14.6, d: 5, H: 12, ct: "ham_pn" });
 hscKm("ham_pn", "البيانو", [["سطح البيانو", null, [HAM_IT.bk[0]], 0]], [{ si: 0, r: [1.5, 0.5, 55, 13] }]);
 hamAdd({ id: "ham_ps", kind: "chair", ham: "o", n: "كرسي البيانو", x: 109, y: 177, w: 6.6, d: 3.4, H: 4.6, face: "N", seat: 1 });

@@ -55140,7 +55140,7 @@ var HSU_RM = [
   ["hsu_pool", 0, "المسبح", [[114, 10]], [[38, 50], [92, 50], [38, 92], [92, 92]], [10, -19, 110, 119]],
   ["hsu_chg", 0, "غرفة تبديل الملابس", [[163, 110]], [[155, 50], [155, 92]], [130, -19, 50, 119]],
   ["hsu_lib", 0, "المكتبة", [[223, 110]], [[220, 50], [220, 92]], [190, -19, 60, 119]],
-  ["hsu_caf", 0, "الكافتيريا", [[257, 110]], [[295, 50], [295, 92]], [260, -19, 70, 119]],
+  ["hsu_caf", 0, "الكافتيريا", [[257, 110]], [[295, 58], [295, 79]], [260, -19, 70, 119]],
   ["hsu_hal", 0, "الممر الأرضي", [[72, 110], [136, 110]], [[28, 152], [88, 152], [148, 152], [204, 152], [252, 152], [150, 212, [130, 130, 40, 100]]], [10, 81, 260, 79]],
   ["hsu_nur", 0, "غرفة الممرضة", [[284, 110]], [[305, 152]], [280, 81, 50, 79]],
   ["hsu_boy", 0, "دورة مياه الأولاد", [[46, 170]], [[35, 212]], [10, 141, 50, 89]],
@@ -55167,7 +55167,7 @@ HSU_RM.forEach(function (q) {
   q[3].forEach(function (s, i) { fuAdd({ id: k + "_sw" + i, kind: "switch", n: "مفتاح نور " + q[2], b: "hs", f: q[1], x: s[0] - 0.8, y: s[1] - 8, w: 1.6, d: 0, H: 0, wall: "N", sy: s[1] + 0.1, lk: k, rn: q[2], hsu: 1, near: [s[0] - 5, s[1], 10, 10] }); });
 });
 [["hsu_o_lib", "hsu_c_o0", 0, 214, 10, "مقبس المكتبة"], ["hsu_o_hal", "hsu_c_o0", 0, 100, 110, "مقبس الممر الأرضي"], ["hsu_o_nur", "hsu_c_o0", 0, 300, 110, "مقبس غرفة الممرضة"], ["hsu_o_sec", "hsu_c_o0", 0, 226, 170, "مقبس السكرتارية"], ["hsu_o_prn", "hsu_c_o0", 0, 316, 170, "مقبس مكتب المدير"],
-  ["hsu_o_ca1", "hsu_c_kt", 0, 284, 10, "مقبس الكافتيريا الأول"], ["hsu_o_ca2", "hsu_c_kt", 0, 325, 10, "مقبس الكافتيريا الثاني"],
+  ["hsu_o_ca1", "hsu_c_kt", 0, 289, 10, "مقبس الكافتيريا الأول"], ["hsu_o_ca2", "hsu_c_kt", 0, 325, 10, "مقبس الكافتيريا الثاني"],
   ["hsu_o_g11", "hsu_c_o1", 1, 30, 10, "مقبس الصف الحادي عشر"], ["hsu_o_g8", "hsu_c_o1", 1, 110, 10, "مقبس الصف الثامن"], ["hsu_o_g12", "hsu_c_o1", 1, 190, 10, "مقبس الصف الثاني عشر"], ["hsu_o_g10", "hsu_c_o1", 1, 270, 10, "مقبس الصف العاشر"],
   ["hsu_o_hl1", "hsu_c_o1", 1, 194, 110, "مقبس ممر الطابق الأول"], ["hsu_o_art", "hsu_c_o1", 1, 86, 170, "مقبس غرفة الفنون"], ["hsu_o_g7", "hsu_c_o1", 1, 180, 170, "مقبس الصف السابع"], ["hsu_o_g9", "hsu_c_o1", 1, 250, 170, "مقبس الصف التاسع"], ["hsu_o_gym", "hsu_c_o1", 1, 310, 110, "مقبس الصالة الرياضية"],
   ["hsu_o_lab", "hsu_c_lb", 1, 34, 170, "مقبس المختبر"]
@@ -56591,6 +56591,257 @@ hsuStep = (function (prev) { return function (dm, now) {
 fuSave = (function (prev) { return function () { var s = prev.apply(this, arguments); s.ham = { u: HAM_ST.u, c: HAM_ST.c }; return s; }; })(fuSave);
 fuLoad = (function (prev) { return function (d) { var r = prev.apply(this, arguments); if (d) { HAM_CV = {}; HAM_ST = d.ham ? { u: d.ham.u, c: d.ham.c } : { u: -1, c: -1 }; if (!d.ham) { fuReconcile(); HAM_SG.forEach(function (q, i) { FUS["hamL" + i] = 0; }); HAM_IT.gl.forEach(function (id) { hamFill(id); }); } FUICO2 = {}; } return r; }; })(fuLoad);
 // @@HSAM_END
+// @@HSCF_BEGIN
+// ======================================================================
+// ---------- v185: كافتيريا المدرسة ----------
+//   خط تقديم ساخن بأربع صواني عميقة وسكة للصواني، وثلاجة عرض، وطباخ كهربائي بعينين، ومغسلة، وطاولة تحضير، وأربع طاولات بكراسيها.
+//   الوجبة تتبدل كل يوم دراسي وهي طعام حقيقي بالغرامات (FUST[صينية].mx)، تبرد وتفسد وتنفد. الأجهزة الثلاثة بقوابس على قاطع المطبخ (20 أمبير).
+//   الرسم: الأصل وسط الحافة الجنوبية للقطعة على الأرض، وص = -(العمق + الارتفاع).
+// ======================================================================
+var HCF_ST = { i: 0, u: -1, c: -1, m: -1, mn: 0, T: 20, k: 0, fw: 0, wg: 0, b: [0, 0], ct: [0, 0] }, HCF_ST0 = JSON.stringify(HCF_ST), HCF_FZ = 0;
+FUS.hcfD = 0;
+["hcf_gn", "hcf_tr"].forEach(function (k) { KT_PENK[k] = 1; KT_GREASY[k] = 1; }); Object.assign(FUVOL, { hcf_gn: 9, hcf_tr: 2.4 });
+IG_CNAME.hcf_gn = "صينية التقديم"; IG_CNAME.hcf_tr = "الصينية";
+igCap = (function (prev) { return function (id) { var k = fuIK(id); return k == "hcf_gn" ? 3.4 : k == "hcf_tr" ? 1.7 : prev(id); }; })(igCap);
+igCName = (function (prev) { return function (id) { var s = FUST[id]; return fuIK(id) == "hcf_gn" && s && s.dn && s.mx ? "صينية " + s.dn : prev(id); }; })(igCName);
+var HCF_IT = {
+  gn: fuIt("hcf_gn", "hcf_gn", "صينية تقديم عميقة", "#c2ccd2", 4, { info: "صينية فولاذ عميقة تنزل في فتحة خط التقديم، وتسع 3.4 لتر." }), tr: fuIt("hcf_tr", "hcf_tr", "صينية طعام بأقسام", "#7fa8bc", 8, { info: "صينية لها خمسة أقسام، فلا يختلط طعامها. ضعها على سكة الصواني واغرف فيها." }),
+  cp: fuIt("hcf_cup", "glass", "كأس الكافتيريا", "#d8ecf4", 8, { info: "كأس بلاستيك شفاف للحليب والعصير والماء." }), fk: fuIt("hcf_fork", "fork", "شوكة", "#c8ccd4", 4, { c2: "#a8acb4" }), sp: fuIt("hcf_spoon", "spoon", "ملعقة", "#c8ccd4", 4, { c2: "#a8acb4" }),
+  ld: fuIt("hcf_ladle", "ladle", "مغرفة", "#b8c2c8", 2, { c2: "#e4eaee", info: "مغرفة خط التقديم. أمسكها في يد لتغرف." }), pt: fuIt("hcf_pot", "pot", "قدر المطبخ", "#b4bec4", 2, { c2: "#e4eaee", info: "قدر فولاذ سعته أربعة لترات." }),
+  bd: fuIt("hcf_board", "board", "لوح تقطيع", "#e8e4d4", 1, { c2: "#b8b4a4" }), kn: fuIt("hcf_knife", "knife", "سكين", "#c8ccd4", 1, { c2: "#3a3a40" }), ds: fuIt("hcf_dsoap", "dsoap", "سائل جلي", "#f0e040", 1, { c2: "#4aa84a", info: "سائل جلي 750 مل. تحتاج الصينية إلى نحو 3 مل." }), ti: fuIt("hcf_tis", "tissue", "منديل مستعمل", "#f4f4f0", 8)
+};
+HM_AMT.hcf_dsoap = [750, 610, "مل"];
+// ---------- لائحة الأسبوع: لكل يوم أربع صواني [الاسم، [المكوّن، غرام، الشكل، نيّئ]] ----------
+var HCF_MN = [
+  [["دجاج مشوي", [["ig_thigh", 1900, 1], ["kt_potato", 500, 3], ["kt_sp_salt", 9]]], ["أرز أبيض", [["ig_wrice", 1900, 0], ["ig_carrot", 180, 3], ["ig_peas", 140, 0], ["kt_sp_salt", 9]]], ["فاصوليا بالطماطم", [["ig_gbeans", 1400, 1], ["kt_tom", 700, 3], ["kt_sp_salt", 8]]], ["شوربة عدس", [["kt_water", 1700, 0], ["kt_lentil", 620, 4], ["ig_carrot", 160, 3], ["kt_sp_salt", 10]]]],
+  [["كرات لحم", [["ig_mince", 1700, 3], ["kt_onion", 250, 3], ["kt_tom", 400, 4], ["kt_sp_salt", 9]]], ["معكرونة", [["kt_penne", 1300, 0], ["kt_tpaste", 160, 4], ["kt_sp_salt", 8]]], ["سلطة خضراء", [["ig_lettuce", 420, 2, 1], ["kt_cuc", 520, 2, 1], ["kt_tom", 480, 3, 1]]], ["شوربة خضار", [["kt_water", 1700, 0], ["kt_potato", 380, 3], ["ig_carrot", 300, 3], ["ig_celery", 160, 3], ["kt_sp_salt", 10]]]],
+  [["يخنة بامية باللحم", [["ig_okra", 1000, 0], ["ig_lamb", 800, 3], ["kt_tom", 500, 4], ["kt_sp_salt", 9]]], ["برغل", [["kt_bulgur", 1800, 0], ["kt_onion", 200, 3], ["kt_sp_salt", 8]]], ["بطاطا مهروسة", [["kt_potato", 2100, 4], ["kt_butter", 120, 4], ["kt_sp_salt", 9]]], ["شوربة شعيرية", [["ig_stock", 1700, 0], ["ig_vermic", 420, 0], ["ig_carrot", 180, 3]]]],
+  [["سمك مشوي", [["ig_wfish", 1900, 1], ["kt_lemon", 200, 2], ["kt_sp_salt", 9]]], ["أرز أصفر", [["ig_wrice", 1900, 0], ["ig_raisin", 160, 0], ["kt_sp_turm", 12], ["kt_sp_salt", 8]]], ["سبانخ بالحمص", [["ig_spinach", 1300, 2], ["kt_chick", 500, 0], ["kt_sp_salt", 8]]], ["شوربة ذرة", [["kt_milk", 1400, 0], ["ig_corn", 700, 0], ["kt_sp_salt", 9]]]],
+  [["دجاج بالخضار", [["ig_breast", 1300, 3], ["ig_bellp", 500, 2], ["ig_zucch", 450, 2], ["kt_sp_salt", 9]]], ["نودلز", [["ig_noodle", 1500, 0], ["ig_cabbage", 300, 2], ["ig_soys", 60, 0]]], ["أرز بالحليب", [["kt_milk", 1000, 0], ["ig_wrice", 900, 0], ["kt_sugar", 160, 0], ["kt_sp_cinn", 6, 4]]], ["شوربة طماطم", [["kt_tom", 1700, 4], ["kt_water", 800, 0], ["kt_sp_salt", 10]]]],
+  [["جبن أبيض", [["kt_cheese", 1300, 2, 1]]], ["خبز", [["kt_toastbag", 700, 1, 1]]], ["خضار مقطّعة", [["kt_cuc", 800, 2, 1], ["kt_tom", 700, 2, 1]]], ["سلطة فواكه", [["ig_apple", 700, 3, 1], ["ig_orange", 600, 3, 1], ["ig_banana", 400, 2, 1]]]]
+], HCF_GR = { ig_wrice: 1, kt_bulgur: 1, kt_penne: 1, ig_noodle: 1, ig_vermic: 1, kt_lentil: 1, kt_chick: 1 };
+HCF_MN.forEach(function (m) { m.forEach(function (d) { d[1] = d[1].filter(function (q) { return !!IG[q[0]]; }); }); });
+function hcfFill(id, d, T) { var s = fuSt(id); s.mx = d[1].map(function (q) { var z = { k: q[0], f: q[2] || 0, g: q[1], ck: q[3] || IG[q[0]].liq ? 0 : 1 }; if (HCF_GR[q[0]]) { z.g0 = Math.round(q[1] / 1.6); z.ab = q[1] - z.g0; } return z; }); s.dn = d[0]; s.hT = T; s.dz = 0; s.dirty = 0; s.mxD = 1; }
+// ---------- الأغراض ----------
+function hcfFood(p, x, y, w, h, mx, seed, lv) { // طعام يملأ مستطيلًا: قطع بألوان مكوّناته حسب حجم كل منها
+  var c = p.f * 2, V = 0, L = [], lq = 0, ms = 0, avg = [0, 0, 0], i, j; mx.forEach(function (q) { var D = igPD(q), v = igVol1(q); if (!D || q.g < 1) return; var C = igCk(D, Math.min(1.5, q.ck || 0)), col = q.b ? khS(C[0], -0.35) : q.f && q.f != 4 && D.cat == 1 ? C[1] : C[0], r = khRgb(col); V += v; if (D.liq) lq += v; else if (q.f == 4) ms += v; for (i = 0; i < 3; i++) avg[i] += r[i] * v; L.push([col, v, D.cat == 3 || D.cat == 9 ? 1 : q.f == 4 || D.liq ? 0 : 2]); });
+  if (!V) return; var base = "rgb(" + avg.map(function (z) { return Math.round(z / V); }).join(",") + ")", soup = lq / V > 0.45 || lq / V > 0.15 && (lq + ms) / V > 0.9, ins = (1 - Math.min(1, lv * 1.15)) * Math.min(w, h) * 0.28; x += ins; w -= 2 * ins; y += ins * 0.7; h -= ins * 0.7; base = hdS(base, soup ? 0.04 : -0.08); p.R(x, y, w, h, base);
+  function pick(z) { z *= V; for (var k = 0; k < L.length - 1 && z > L[k][1]; k++) z -= L[k][1]; return L[k]; }
+  for (j = 0; j < h - c / 2; j += c) for (i = 0; i < w - c / 2; i += c) { // كل خانة تتبع أقرب قطعة إليها، فالقطع غير منتظمة ولكل منها لمعة وظل
+    var a = Math.round(i / c), b = Math.round(j / c), n = txH(a, b, seed), S = 3, ga = Math.floor(a / S), gb = Math.floor(b / S), bd = 99, d2 = 99, pa = 0, pb = 0, dx = 0, dy = 0, u, v2; for (u = ga - 1; u <= ga + 1; u++) for (v2 = gb - 1; v2 <= gb + 1; v2++) { var ex = a - (u + txH(u + 9, v2 + 9, seed + 1)) * S, ey = b - (v2 + txH(u + 9, v2 + 9, seed + 2)) * S, dd = ex * ex + ey * ey; if (dd < bd) { d2 = bd; bd = dd; pa = u; pb = v2; dx = ex; dy = ey; } else if (dd < d2) d2 = dd; }
+    var q = pick(txH(pa + 9, pb + 9, seed + 5)); if (q[2] == 1) q = pick(n); if (soup && (q[2] == 0 || bd > 2.2 || txH(pa + 9, pb + 9, seed + 9) > 0.6)) { if (n > 0.95) p.R(x + i, y + j, c, p.f, hdS(base, 0.3)); continue; }
+    p.R(x + i, y + j, c, c, hdS(q[0], q[2] == 2 ? (Math.sqrt(d2) - Math.sqrt(bd) < 0.55 && dx + dy > 0 ? -0.34 : dx + dy < -1 ? 0.2 : dx + dy > 1.2 ? -0.14 : 0.03) : (n - 0.5) * 0.24)); }
+  p.R(x, y, w, p.f, hdS(base, -0.35)); if (soup) { p.R(x + w * 0.15, y + h * 0.25, w * 0.3, p.f, hdS(base, 0.45)); p.R(x + w * 0.2, y + h * 0.25 + p.f, w * 0.14, p.f, hdS(base, 0.3)); }
+}
+function hcfSig(id) { var s = FUST[id] || {}; return (s.dirty ? "d" : "") + (s.mx || []).map(function (q) { return q.k + Math.round(q.g / 40) + (q.b || "") + Math.round((q.ck || 0) * 2); }).join(","); }
+A_SIG.hcf_gn = hcfSig; A_SIG.hcf_tr = hcfSig;
+function hcfScrap(p, x, y, w, h, sd) { for (var i = 0; i < 9; i++) p.R(x + txH(i, 1, sd) * (w - 0.6), y + txH(i, 2, sd) * (h - 0.5), 0.6, 0.4, ["#a8763c", "#c89a58", "#8a4a2a"][i % 3]); }
+kh("hcf_gn", [20.6, 14.2, 10.3], [20, 13], function (p, id) {
+  var f = p.f, c = fuCol(id), s = FUST[id] || {}, sd = hs(id) % 97; p.R(-9.8, -13, 20, 13.2, "rgba(20,28,36,0.25)"); p.R(-10, -13.8, 20, 13.4, khS(c, -0.55)); p.R(-10 + f, -13.8 + f, 20 - 2 * f, 13.4 - 2 * f, khS(c, 0.3)); p.R(-9.2, -13, 18.4, 11.8, khS(c, -0.45)); p.R(-9, -12.8, 18, 1.8, khS(c, -0.3)); p.R(-9, -11, 18, 9.6, khS(c, -0.1)); p.R(-9, -1.8, 18, 0.4, khS(c, 0.4));
+  if (s.mx) hcfFood(p, -8.8, -12, 17.6, 10.4, s.mx, sd, igMxVol(id) / 3.4); else { p.R(-7, -9, 8, f, khS(c, 0.35)); p.R(-6, -8.4, 5, f, khS(c, 0.25)); if (s.dirty) hcfScrap(p, -8.4, -10.6, 16.8, 8.8, sd); }
+});
+var HCF_CMP = [[-6, -5, 6.2, 4], [0.7, -5, 5.3, 4], [-6, -9.2, 3.7, 3.6], [-1.8, -9.2, 3.6, 3.6], [2.3, -9.2, 3.7, 3.6]]; // الرئيسي، النشويات، الخضار، الشوربة، والباقي
+kh("hcf_tr", [13.4, 10.4, 6.7], [13, 10], function (p, id) {
+  var f = p.f, c = fuCol(id), s = FUST[id] || {}, G = [[], [], [], [], []], sd = hs(id) % 89; p.R(-6.3, -9.5, 13, 9.7, "rgba(20,28,36,0.25)"); p.R(-6.5, -9.8, 13, 9.4, khS(c, -0.5)); p.R(-6.5 + f, -9.8 + f, 13 - 2 * f, 9.4 - 2 * f, c); p.R(-6.5 + f, -9.8 + f, 13 - 2 * f, f, khS(c, 0.45));
+  if (s.mx) s.mx.forEach(function (q, i) { var w = s.cm && s.cm[q.k] != null ? s.cm[q.k] : i % 5; G[w].push(q); }); HCF_CMP.forEach(function (q, i) { p.R(q[0], q[1], q[2], q[3], khS(c, -0.36)); p.R(q[0] + f, q[1] + f * 2, q[2] - 2 * f, q[3] - 3 * f, khS(c, -0.12)); p.R(q[0], q[1] + q[3] - f, q[2], f, khS(c, 0.35)); if (G[i].length) { var v = 0; G[i].forEach(function (z) { v += igVol1(z); }); hcfFood(p, q[0] + f, q[1] + f, q[2] - 2 * f, q[3] - 2 * f, G[i], sd + i, v / 0.24); } });
+  if (s.dirty && !s.mx) hcfScrap(p, -5.6, -8.8, 11.4, 7.6, sd);
+});
+ktPotP = (function (prev) { return function (p, id, u, v) { // قدر الفولاذ: باطنه فولاذ لا نحاس
+  prev(p, id, u, v); if (!/^hcf_pot/.test(id)) return; var s = FUST[id] || {}, y = v - 9.5; if (s.mx || s.eggs || s.food) return; p.E(u, y + 0.2, 3.85, 3, "#56626a"); p.E(u, y + 0.75, 3.45, 2.55, "#87949b"); p.R(u - 2, y + 2.4, 2.4, p.f, "#c2ccd2"); if (s.fill > 0) { p.E(u, y + 0.45, 3.65, 2.8, "#5f94b4"); p.E(u - 0.4, y + 0.2, 2.6, 1.4, "#8ac0e0"); } if (s.dirty) p.E(u, y + 0.9, 2.2, 1.4, "#9a7040");
+}; })(ktPotP);
+// ---------- القطع ----------
+function hcfAdd(o) { var F = hscAdd(o); F.f = 0; F.hcf = F.hcf || "x"; GW_OCCK[F.kind] = 1; return F; }
+function hcfCase(id, n, x, y, w, d, H, sh, col, items) { hscCase(id, n, x, y, w, d, H, sh, col, "", items); var F = FUID[id]; F.f = 0; F.hcf = "c"; GW_OCCK.hsccase = 1; return F; }
+hcfAdd({ id: "hcf_sk", kind: "hcfsk", hcf: "s", n: "مغسلة المطبخ", x: 261, y: 10, w: 13, d: 7, H: 8, ct: "hcf_sk" });
+hscKm("hcf_sk", "مغسلة المطبخ", [["حافة المغسلة", null, [HCF_IT.ds[0]], 0]], [{ si: 0, r: [38, 1, 13, 26] }], [{ r: [6, 0, 9, 9], act: "hcfT1" }, { r: [23, 0, 9, 9], act: "hcfT2" }]);
+hcfAdd({ id: "hcf_fr", kind: "hcffr", hcf: "f", n: "ثلاجة الكافتيريا", x: 275, y: 10, w: 10.4, d: 6, H: 20, ct: "hcf_fr" });
+hscKm("hcf_fr", "ثلاجة الكافتيريا", [["الرف العلوي", null, [], 0], ["الرف الأوسط", null, [], 0], ["الرف السفلي", null, [], 0]], [0, 1, 2].map(function (i) { var y = 34 + i * 21.4; return hamSpots({ si: i, r: [4, y, 33.6, 19.4] }, [[[8, 12], [16, 12], [24.4, 12], [32.6, 12]], [[7.4, 10], [14.2, 10], [21, 10], [27.8, 10], [33.8, 10]], [[7.4, 7.4], [14, 7.4], [32, 10], [11, 18.6], [23.6, 18.6]]][i].map(function (q) { return [q[0], y + q[1]]; })); }), [{ r: [2.5, 31.5, 36.6, 68], ro: [35.6, 31.5, 6, 68], k: "hcfD", act: "hcfD" }]);
+hcfAdd({ id: "hcf_pr", kind: "hcfpr", hcf: "p", n: "طاولة التحضير", x: 293.4, y: 10, w: 13.6, d: 6.5, H: 8, ct: "hcf_pr" });
+hscKm("hcf_pr", "طاولة التحضير", [["سطح طاولة التحضير", null, [HCF_IT.bd[0], HCF_IT.kn[0]], 0], ["الرف السفلي", null, HCF_IT.pt.slice(), 0]], [hscTopSec(13.6, 6.5), { si: 1, r: [4, 31, 46.4, 20] }]);
+hcfAdd({ id: "hcf_ck", kind: "hcfck", hcf: "k", n: "طباخ كهربائي", x: 308, y: 10, w: 12.6, d: 6.5, H: 8, ct: "hcf_ck" });
+hscKm("hcf_ck", "الطباخ الكهربائي", [["العين اليسرى", function (z) { return /^(pot|pan)$/.test(fuIK(z)); }, [], 1], ["العين اليمنى", function (z) { return /^(pot|pan)$/.test(fuIK(z)); }, [], 1]], [0, 1].map(function (i) { return hamSpots({ si: i, r: [1.5 + i * 24.7, 1, 22.6, 24] }, [[12.8 + i * 24.8, 22.6]]); }), [{ r: [7, 29, 11, 10], act: "hcfK0" }, { r: [32, 29, 11, 10], act: "hcfK1" }]);
+hcfAdd({ id: "hcf_ct", kind: "hcfct", hcf: "t", n: "خط التقديم", x: 277, y: 25, w: 46, d: 12, H: 9, ct: "hcf_ct" });
+hscKm("hcf_ct", "خط التقديم", [0, 1, 2, 3].map(function (i) { return ["الفتحة " + ["الأولى", "الثانية", "الثالثة", "الرابعة"][i], "hcf_gn", [HCF_IT.gn[i]], 1]; }).concat([["طرف خط التقديم", null, HCF_IT.ld.slice(), 0], ["سكة الصواني", null, [HCF_IT.tr[2], HCF_IT.tr[3], HCF_IT.tr[6], HCF_IT.tr[7]], 0]]),
+  [0, 1, 2, 3].map(function (i) { return hamSpots({ si: i, r: [2 + i * 33, 2, 32, 28] }, [[18 + i * 33, 28]]); }).concat([hamSpots({ si: 4, r: [136, 1.5, 46, 29] }, [[144.4, 16], [158, 16], [169, 8], [176, 8], [170.4, 18.6], [177, 28.6], [142.4, 27], [153.4, 27], [165.4, 27]]), { si: 5, r: [2, 46.5, 180, 15.5] }]), [{ r: [143, 34, 12, 12], act: "hcfH" }]);
+hcfCase("hcf_tl", "عربة الصواني", 260.6, 39, 11.6, 5.4, 12, 2, "#8f9ba3", [HCF_IT.cp.slice(0, 6), HCF_IT.fk.concat(HCF_IT.sp), HCF_IT.tr.slice(0, 2)]);
+(function () { var S = KM.hcf_tl.secs, a = S[1].r, b = S[2].r; hamSpots(S[0], [0, 1, 2, 3, 4, 5].map(function (i) { return [5.4 + i * 7, i % 2 ? 19.6 : 13]; })); hamSpots(S[1], [0, 1, 2, 3, 4, 5, 6, 7].map(function (i) { return [a[0] + a[2] * (i % 4 + 0.5) / 4, a[1] + (i < 4 ? 9.4 : 18.4)]; })); hamSpots(S[2], [0, 1].map(function (i) { return [b[0] + b[2] * (i ? 0.75 : 0.25), b[1] + b[3] - 1.5]; })); })();
+hcfCase("hcf_rr", "حامل الصواني المستعملة", 260.6, 62, 8, 5, 12, 2, "#a87a3c", [HCF_IT.cp.slice(6), [HCF_IT.tr[4]], [HCF_IT.tr[5]]]);
+hcfAdd({ id: "hcf_bn", kind: "hscbin", hcf: "n", n: "سلة مهملات الكافتيريا", x: 323.6, y: 40, w: 5.4, d: 3.4, H: 5, ct: "hcf_bn" }); fuCt("hcf_bn", "سلة المهملات", [["داخل السلة", function (z) { return hscTrash(z); }, HCF_IT.ti.slice(0, 2), 0]]);
+[[278, 50], [304, 50], [278, 73], [304, 73]].forEach(function (q, i) {
+  hcfAdd({ id: "hcf_t" + i, kind: "hcftable", hcf: "b", t: i, n: "طاولة الكافتيريا", x: q[0], y: q[1], w: 23, d: 8, H: 7.4, ct: "hcf_t" + i }); hscKm("hcf_t" + i, "الطاولة", [["سطح الطاولة", null, [], 0]], [hscTopSec(23, 8)]);
+  [0, 1].forEach(function (r) { for (var k = 0; k < 3; k++) hcfAdd({ id: "hcf_c" + i + r + k, kind: "chair", hcf: "o", t: i, r: r, n: "كرسي الكافتيريا", x: q[0] + 0.6 + k * 7.6, y: q[1] + (r ? 9.6 : -4.4), w: 6.4, d: 3.4, H: 4.6, face: r ? "N" : "S", seat: 1 }); });
+});
+hcfAdd({ id: "hcf_mn", kind: "hcfmenu", hcf: "m", n: "لوحة قائمة الطعام", x: 261, y: -17, w: 13, d: 11, H: 0, wall: "N", sy: 10.05, near: [260, 10, 16, 16] });
+HSC_P.food = ["الطبق الصحي", "نصف الطبق خضار وفاكهة، وربعه حبوب، وربعه لحم أو بقول، ومعه كأس حليب أو ماء.", 36, 42, function (g, W, H) {
+  fR(g, 0, 0, W, H, "#f6f2e2"); fR(g, 3, 4, W - 6, 4, "#3f8a4a"); fR(g, 8, 5, 20, 1, "#f6f2e2"); var x, y, C; for (y = -13; y <= 13; y++) for (x = -13; x <= 13; x++) { var d = Math.hypot(x, y); if (d > 13.3) continue; C = d > 11.6 ? "#c8ccd0" : x < 0 && y < 1 ? "#5aa84a" : x < 0 ? "#e0523a" : y < 0 ? "#d8b060" : "#a8623a"; if (d < 11.6 && (x == 0 || x < 0 && y == 1 || x > 0 && y == 0)) C = "#f6f2e2"; fP(g, 17 + x, 24 + y, d < 11 && txH(x + 20, y + 20, 4) > 0.8 ? hdS(C, 0.25) : C); } fR(g, 29, 10, 5, 7, "#8cc4e0"); fR(g, 30, 12, 3, 5, "#ffffff"); }];
+hcfAdd({ id: "hcf_po", kind: "hscpost", n: "لوحة الطبق الصحي", x: 322.4, y: -8, w: 4.5, d: 5.25, H: 0, wall: "N", sy: 10.05, near: [318, 10, 11, 14], art: "food" });
+fuAdd({ id: "hcf_k", kind: "wclock", n: "ساعة الكافتيريا", b: "hs", f: 0, x: 322.4, y: -15, w: 4.5, d: 4.5, H: 0, wall: "N", sy: 10.1, near: [316, 10, 14, 14] });
+fuAdd({ id: "hcf_cords", kind: "hxcords", n: "", b: "hs", f: 0, x: 0, y: 0, w: 1, d: 1, H: 0, flat: 1, hit: false, deco: 1 });
+(function () { var o = FUID.hsu_t_caf; o.deco = 1; o.hwc = "x"; o.near = [261, 10, 13, 12]; })();
+Object.keys(FUC).forEach(function (k) { if (/^hcf_/.test(k)) FUC[k].s.forEach(function (s, si) { s.slots.forEach(function (id) { if (id && !FUDEFLOC[id]) FUDEFLOC[id] = [k, si]; }); }); });
+kmOid = (function (prev) { return function (ct) { return /^hcf_/.test(ct) ? KM[ct] ? ct : null : prev(ct); }; })(kmOid);
+// ---------- الكهرباء: ثلاثة قوابس على قاطع المطبخ ----------
+function hcfTg() { return [0, 55, 65, 80][HCF_ST.k]; }
+hxDev("hsu_cf_fr", { n: "ثلاجة الكافتيريا", b: "hs", f: 0, at: function () { return [285, 12]; }, hAt: 0.2, cordLen: 1.6, home: ["hsu_o_ca1", 0], motor: 1, draw: 1, w: function () { return HCF_ST.fw > 0.03 || Math.floor(absMin() / 9) % 5 < 2 ? 260 : 14; } });
+hxDev("hsu_cf_ct", { n: "خط التقديم الساخن", b: "hs", f: 0, at: function () { return [292, 25]; }, hAt: 0.2, cordLen: 4, home: ["hsu_o_ca1", 1], draw: 1, w: function (V) { return HCF_ST.k ? (HCF_ST.T < hcfTg() - 1 ? 1600 : 420) * Math.pow(V / 230, 2) : 0; } });
+hxDev("hsu_cf_ck", { n: "الطباخ الكهربائي", b: "hs", f: 0, at: function () { return [320.6, 13]; }, hAt: 0.2, cordLen: 1.8, home: ["hsu_o_ca2", 0], draw: 1, w: function (V) { return ([0, 500, 950, 1400][HCF_ST.b[0]] + [0, 500, 950, 1400][HCF_ST.b[1]]) * Math.pow(V / 230, 2); } });
+[["hsu_cf_fr", "hsu_o_ca1", 0, "#26262c"], ["hsu_cf_ct", "hsu_o_ca1", 1, "#4a4e54"], ["hsu_cf_ck", "hsu_o_ca2", 0, "#33302c"]].forEach(function (q) { HX.dev[q[0]].plug = { in: 1, tgt: q[1], slot: q[2] }; HX.dev[q[0]].cord.col = q[3]; });
+(function () { var n = JSON.parse(JSON.stringify(hxSave())); ["brk", "out", "dev"].forEach(function (k) { Object.keys(n[k]).forEach(function (id) { if (/^hsu_/.test(id) && !HX_DEF[k][id]) HX_DEF[k][id] = n[k][id]; }); }); })(); HX.dirty = 1;
+function hcfOn(k) { return hsuHx(hxOn, null, ["hsu_cf_" + k]); }
+function hcfWhy(k) { return hsuHx(hxWhy, null, ["hsu_cf_" + k]); }
+// ---------- الرسوم ----------
+function hcfSt(P, x, y, w, h, c, n, sd) { var f = P.f, i; P.R(x, y, w, h, hdS(c, -0.5)); P.R(x + f, y + f, w - 2 * f, h - 2 * f, c); for (i = 0; i < n; i++) P.R(x + 0.4 + txH(i, 1, sd) * w * 0.6, y + 0.4 + (h - 0.8) * i / n, w * 0.3, f, hdS(c, i % 2 ? 0.14 : -0.07)); P.R(x + f, y + f, w - 2 * f, f, hdS(c, 0.5)); }
+function hcfLegs(P, w, z, d) { [-1, 1].forEach(function (s) { [d - 0.6, 0].forEach(function (q) { var x = s * (w / 2 - 0.6); P.R(x - 0.45, -z - q, 0.9, z, "#5e6a73"); P.R(x - 0.35, -z - q, 0.3, z - f0(P), "#d3dce2"); P.R(x - 0.65, -q - 0.4, 1.3, 0.4, "#3c444a"); }); }); }
+function f0(P) { return P.f; }
+function hcfSinkP(P) { // حوضان عميقان وحافة، وتحتهما مصرفان
+  var f = P.f, w = 13, c = "#b8c2c8", m = HSUW.tp.hsu_t_caf || 0; P.R(-w / 2 - 0.4, -7, w + 0.4, 7, "rgba(20,28,36,0.22)"); [-3.9, 0.7].forEach(function (x) { P.R(x - 0.4, -6.6, 0.8, 3.4, "#6b767e"); P.R(x - 0.3, -6.6, 0.3, 3.4, "#dfe7ec"); }); P.R(-4.3, -3.6, 5.4, 0.8, "#6b767e"); P.R(-4.2, -3.5, 5.2, 0.35, "#dfe7ec"); hcfLegs(P, w, 7.4, 1);
+  hcfSt(P, -w / 2, -16.2, w, 1.5, hdS(c, 0.1), 2, 3); hcfSt(P, -w / 2, -15, w, 7, c, 16, 4); [-5.9, -1.35].forEach(function (x) { P.R(x, -13, 4.2, 4.5, hdS(c, -0.55)); P.R(x + f, -13 + f, 4.2 - 2 * f, 4.5 - 2 * f, hdS(c, -0.3)); P.R(x + 0.35, -12.2, 3.5, 3.4, hdS(c, -0.1)); P.R(x + 0.35, -9.1, 3.5, 0.3, hdS(c, 0.28)); P.E(x + 2.1, -10.4, 0.55, 0.4, "#39424a"); });
+  P.R(-w / 2, -8.2, w, 1.7, hdS(c, -0.55)); P.R(-w / 2 + f, -8.2 + f, w - 2 * f, 1.4, hdS(c, -0.16)); P.R(-w / 2 + f, -8.2 + f, w - 2 * f, f, hdS(c, 0.5));
+  [[-3.9, "#2f7ad0", 1], [0.4, "#d23a30", 2]].forEach(function (q) { P.E(q[0], -14, 0.72, 0.62, "#5e6a73"); P.E(q[0], -14.15, 0.6, 0.5, "#eef4f7"); if (m & q[2]) P.R(q[0] - 0.18, -14.9, 0.36, 1.5, "#8b979f"); else P.R(q[0] - 0.75, -14.35, 1.5, 0.36, "#8b979f"); P.R(q[0] - 0.18, -14.35, 0.36, 0.36, q[1]); });
+  P.R(-2.3, -15, 1.1, 1.4, "#5e6a73"); P.R(-2.2, -14.9, 0.9, 1.2, "#c2ccd3"); P.L(-1.75, -14.2, -2.9, -11.9, 0.8, "#5e6a73"); P.L(-1.75, -14.2, -2.9, -12, 0.55, "#d6dee3"); P.R(-3.2, -11.9, 0.6, 0.25, "#39424a");
+}
+var HCF_FC = "#c9d1d6";
+function hcfFridgeP(P, on, T) { // باطنها ثلاثة رفوف يُرى سطح كل منها
+  var f = P.f, w = 10.4, c = HCF_FC, i, k = on ? "#e6f0f2" : "#8f9da2"; P.R(-w / 2 - 0.5, -6, w + 0.5, 6.2, "rgba(20,28,36,0.24)"); hcfSt(P, -w / 2, -26, w, 6, hdS(c, 0.08), 9, 7); P.R(-3.4, -24.6, 6.8, 3, hdS(c, -0.3)); for (i = 0; i < 5; i++) P.R(-3.2, -24.4 + i * 0.6, 6.4, f, "#4a545b"); // شبكة التهوية فوقها
+  P.R(-w / 2, -20, w, 19.6, hdS(c, -0.55)); P.R(-w / 2 + f, -20, w - 2 * f, 19.4, c); P.R(-w / 2 + f, -20, 0.3, 19.4, hdS(c, 0.4)); P.R(-w / 2 + f, -20, w - 2 * f, f, hdS(c, 0.5));
+  P.R(-4.6, -18.2, 9.2, 16.8, "#4a565d"); for (i = 0; i < 3; i++) { var y = -18 + i * 5.35; P.R(-4.4, y, 8.8, 1.6, hdS(k, -0.34)); P.R(-4.4, y + 1.6, 8.8, 3.3, hdS(k, -0.06)); P.R(-4.4, y + 1.6, 8.8, f, hdS(k, -0.2)); for (var x = -4; x < 4.4; x += 0.75) P.R(x, y + 1.7, f, 3.1, hdS(k, -0.16)); P.R(-4.4, y + 4.8, 8.8, 0.45, "#eef4f6"); P.R(-4.4, y + 5.2, 8.8, f, "#5e6a73"); } if (on) P.R(-4.4, -18.2, 8.8, 0.3, "#ffffff");
+  P.R(-w / 2 + 0.4, -1.2, w - 0.8, 0.8, "#3c444a"); for (i = 0; i < 8; i++) P.R(-4.4 + i * 1.2, -1, 0.6, f * 2, "#6b767e"); P.R(-w / 2 + 0.3, -0.4, 1, 0.4, "#2c3036"); P.R(w / 2 - 1.3, -0.4, 1, 0.4, "#2c3036");
+  P.R(1.6, -19.6, 2.8, 1.2, "#14181c"); if (on) { var s = String(Math.max(0, Math.min(99, Math.round(T)))); for (i = 0; i < s.length; i++) { var D = PX_DIG[+s.charAt(i)]; for (k = 0; k < 15; k++) if (D.charAt(k) == "1") P.R(2 + i * 0.6 + (k % 3) * f, -19.4 + Math.floor(k / 3) * f, f, f, T > 8 ? "#ff6a4a" : "#6af0a0"); } P.R(4, -19.4, f, f, "#6af0a0"); } P.R(-4.4, -19.4, 3.4, 0.8, "#2f7ad0"); P.R(-4, -19.1, 2.6, f, "#ffffff");
+}
+function hcfGlassP(P, op) { // الباب الزجاجي، أو حافته حين يُفتح نحو الشرق
+  var f = P.f, c = HCF_FC, i; if (op) { P.R(4.1, -18.6, 1.1, 21, "rgba(20,28,36,0.22)"); P.R(4.1, -22.6, 0.9, 4.4, hdS(c, 0.35)); P.R(4.1, -18.6, 0.9, 20.4, hdS(c, -0.5)); P.R(4.1 + f, -18.6 + f, 0.6, 20.1, hdS(c, 0.1)); P.R(4.1 + f, -18.6 + f, f, 20.1, hdS(c, 0.5)); P.R(4.95, -9, 0.4, 3.4, "#5e6a73"); return; }
+  P.R(-4.6, -18.4, 9.2, 0.7, hdS(c, 0.2)); P.R(-4.6, -2.1, 9.2, 0.7, hdS(c, -0.1)); P.R(-4.6, -18.4, 0.7, 17, hdS(c, 0.25)); P.R(3.9, -18.4, 0.7, 17, hdS(c, -0.08)); P.R(-3.9, -17.7, 7.8, f, "#5e6a73"); P.R(-3.9, -17.7, f, 15.6, "#5e6a73"); P.R(-3.8, -17.6, 7.6, 15.4, "rgba(190,225,240,0.16)");
+  for (i = 0; i < 44; i++) { P.R(-2.6 + i * f, -6 - i * f * 1.6, f * 5, f * 2, "rgba(255,255,255,0.2)"); if (i < 30) P.R(0.4 + i * f, -4 - i * f * 1.6, f * 2, f * 2, "rgba(255,255,255,0.16)"); } P.R(-4.4, -12, 0.5, 4.6, "#5e6a73"); P.R(-4.4 + f, -11.9, f, 4.4, "#f4f9fc");
+}
+function hcfPrepP(P) {
+  var f = P.f, w = 13.6, c = "#c0cad0"; P.R(-w / 2 - 0.4, -6.4, w + 0.4, 6.6, "rgba(20,28,36,0.24)"); P.R(-w / 2 + 0.6, -7.4, w - 1.2, 6, "#39434a"); hcfSt(P, -w / 2 + 0.7, -6.6, w - 1.4, 4.9, hdS(c, -0.22), 9, 12); P.R(-w / 2 + 0.7, -1.8, w - 1.4, 0.7, hdS(c, -0.45)); P.R(-w / 2 + 0.7, -1.8, w - 1.4, f, hdS(c, 0.35)); // الرف السفلي
+  [-1, 1].forEach(function (s) { var x = s * (w / 2 - 0.6); P.R(x - 0.45, -7.4, 0.9, 7.4, "#5e6a73"); P.R(x - 0.35, -7.4, 0.3, 7.3, "#d3dce2"); P.R(x - 0.65, -0.4, 1.3, 0.4, "#3c444a"); }); hcfSt(P, -w / 2, -14.5, w, 6.5, c, 16, 9); P.R(-w / 2, -8.1, w, 0.9, hdS(c, -0.5)); P.R(-w / 2 + f, -8.1, w - 2 * f, 0.7, hdS(c, -0.12)); P.R(-w / 2 + f, -8.1, w - 2 * f, f, hdS(c, 0.5));
+}
+function hcfCookP(P) {
+  var f = P.f, w = 12.6, c = "#aeb8be", i, r; P.R(-w / 2 - 0.4, -6.4, w + 0.4, 6.6, "rgba(20,28,36,0.24)"); hcfSt(P, -w / 2, -14.5, w, 6.6, c, 12, 15);
+  [0, 1].forEach(function (i) { var x = -3.05 + i * 6.2, h = HCF_ST.ct[i]; P.E(x, -11.1, 2.75, 2.6, "#4a545b"); P.E(x, -11.2, 2.6, 2.4, "#24282c"); for (r = 0; r < 4; r++) P.O(x, -11.2, 2.15 - r * 0.55, 0.22, h > 0.15 ? hdS("#ff5a20", (h - 1) * 0.55) : "#4a5056"); P.R(x - 1.4, -12.8, 0.6, f, h > 0.4 ? "#ffd0a0" : "#6b7278"); });
+  P.R(-w / 2, -8, w, 7.4, hdS(c, -0.5)); P.R(-w / 2 + f, -8 + f, w - 2 * f, 7.1, hdS(c, -0.08)); P.R(-w / 2 + f, -8 + f, w - 2 * f, f, hdS(c, 0.5)); P.R(-w / 2 + 0.5, -7.4, w - 1, 3, "#2c3238"); [0, 1].forEach(function (i) { var x = -3.2 + i * 6.25, a = -1.57 + HCF_ST.b[i] * 1.1; P.E(x, -5.9, 1.05, 1, "#0e1114"); P.E(x, -6, 0.9, 0.85, "#d8dee2"); P.L(x, -6, x + Math.cos(a) * 0.75, -6 + Math.sin(a) * 0.7, 0.28, "#b02a20"); for (r = 0; r < 4; r++) P.R(x + Math.cos(-1.57 + r * 1.1) * 1.35 - f / 2, -6 + Math.sin(-1.57 + r * 1.1) * 1.25, f, f, r ? "#ff9a4a" : "#ffffff"); P.R(x + 1.7, -6.9, 0.4, 0.4, HCF_ST.b[i] && hcfOn("ck") ? "#ff4a30" : "#5a2a26"); });
+  P.R(-w / 2 + 0.6, -4, w - 1.2, 3.2, hdS(c, 0.04)); P.R(-w / 2 + 0.6, -4, w - 1.2, f, hdS(c, -0.3)); for (i = 0; i < 7; i++) P.R(-3 + i * 0.95, -2.9, 0.5, 1.4, "#4a545b"); [-1, 1].forEach(function (s) { P.R(s * 5.4 - 0.5, -0.6, 1, 0.6, "#2c3036"); });
+}
+function hcfLineP(P) { // السطح بفتحاته، ثم وجهه وفيه المفتاح، ثم سكة الصواني على مساند
+  var f = P.f, w = 46, c = "#c2ccd2", i, x, on = hcfOn("ct"), a; P.R(-w / 2 - 0.5, -11.8, w + 0.5, 12.1, "rgba(20,28,36,0.22)"); P.R(-w / 2 + 0.6, -5, w - 1.2, 1.2, "#2c343a"); for (i = 0; i < 6; i++) { x = -w / 2 + 1.4 + i * 8.6; P.R(x - 0.4, -5.2, 0.8, 5, "#5e6a73"); P.R(x - 0.3, -5.2, 0.25, 4.8, "#d3dce2"); P.R(x - 0.6, -0.4, 1.2, 0.4, "#3c444a"); }
+  hcfSt(P, -w / 2, -21, w, 8.1, c, 18, 21); for (i = 0; i < 4; i++) { x = -w / 2 + 0.6 + i * 8.25; P.R(x, -20.4, 7.9, 6.8, hdS(c, -0.6)); P.R(x + f, -20.4 + f, 7.9 - 2 * f, 6.8 - 2 * f, "#31393f"); P.R(x + 0.4, -19.6, 7.1, 5.4, "#4a545b"); if (HCF_ST.k && on) P.R(x + 0.8, -17.2, 6.3, 0.35, "#e0582a"); P.R(x + f, -13.9, 7.9 - 2 * f, f, hdS(c, 0.4)); }
+  P.R(-w / 2, -13, w, 3.6, "#7c1f1a"); P.R(-w / 2 + f, -13 + f, w - 2 * f, 3.2, "#b8392e"); P.R(-w / 2 + f, -13 + f, w - 2 * f, f, "#e08a78"); for (i = 0; i < 23; i++) P.R(-w / 2 + 0.6 + i * 2, -11.2, 1, 0.9, "#f0e2bc"); P.R(-w / 2 + f, -10, w - 2 * f, 0.5, "#8a2820"); // شريط مربعات بلون الأرضية
+  x = 14.25; P.R(12.4, -12.7, 10.2, 3, "#2c3238"); P.R(12.4, -12.7, 10.2, f, "#6b767e"); P.E(x, -11.2, 1.15, 1.1, "#0e1114"); P.E(x, -11.3, 1, 0.95, "#d8dee2"); a = -1.57 + HCF_ST.k * 1.1; P.L(x, -11.3, x + Math.cos(a) * 0.8, -11.3 + Math.sin(a) * 0.78, 0.28, "#b02a20"); P.R(16.4, -12.1, 0.5, 0.5, HCF_ST.k && on ? "#ff4a30" : "#5a2a26");
+  P.R(17.6, -12.2, 4.4, 1.9, "#0c1014"); if (on) { var s = String(Math.round(HCF_ST.T)); for (i = 0; i < s.length; i++) { var D = PX_DIG[+s.charAt(i)]; for (var k = 0; k < 15; k++) if (D.charAt(k) == "1") P.R(18.4 + i * 1.3 + (k % 3) * 0.3, -11.95 + Math.floor(k / 3) * 0.28, 0.3, 0.28, "#ff8a4a"); } }
+  P.R(-w / 2, -9.5, w, 4.1, hdS(c, -0.55)); for (i = 0; i < 4; i++) { P.R(-w / 2 + f, -9.4 + i, w - 2 * f, 0.7, hdS(c, 0.06)); P.R(-w / 2 + f, -9.4 + i, w - 2 * f, f, hdS(c, 0.6)); P.R(-w / 2 + f, -8.8 + i, w - 2 * f, f, hdS(c, -0.3)); } P.R(-w / 2, -5.5, w, 0.6, hdS(c, -0.4)); P.R(-w / 2, -5.5, w, f, hdS(c, 0.3));
+}
+function hcfTableP(P, o) { // سطح كريمي بحافة حمراء على قائمتين
+  var f = P.f, w = 23, c = "#ece2c6", i; P.R(-w / 2 - 0.5, -7, w + 0.5, 7.2, "rgba(30,20,16,0.2)"); [-7.4, 7.4].forEach(function (x) { P.R(x - 2, -1, 4, 0.9, "#3c444a"); P.R(x - 2, -1, 4, f, "#8b979f"); P.R(x - 0.7, -7.2, 1.4, 6.3, "#5e6a73"); P.R(x - 0.5, -7.2, 0.4, 6.2, "#d3dce2"); });
+  P.R(-w / 2 + 0.4, -15.4, w - 0.8, 8.2, hdS("#b8392e", -0.5)); P.R(-w / 2, -15, w, 7.4, hdS("#b8392e", -0.5)); P.R(-w / 2 + f, -15, w - 2 * f, 7.3, "#b8392e"); P.R(-w / 2 + 0.4, -15.4 + f, w - 0.8, 7.8, "#b8392e"); P.R(-w / 2 + 0.5, -15, w - 1, 7, c); for (i = 0; i < 130; i++) P.R(-w / 2 + 0.7 + txH(i, 1, o.t + 3) * (w - 1.6), -14.8 + txH(i, 2, o.t + 3) * 6.6, f, f, i % 3 ? hdS(c, -0.12) : "#c86a58");
+  P.R(-w / 2 + 0.5, -15, w - 1, f, "#ffffff"); P.R(-w / 2 + 0.2, -7.6, w - 0.4, 0.9, hdS("#b8392e", -0.42)); P.R(-w / 2 + 0.2, -7.6, w - 0.4, f, "#e08a78"); if (o.t % 2) { P.E(4, -11, 1, 0.8, hdS(c, -0.09)); P.E(4, -11, 0.7, 0.55, c); }
+}
+function hcfStoolP(P) { var f = P.f, c = "#b8392e"; P.E(0.2, -1.5, 2.9, 1.7, "rgba(30,20,16,0.2)"); P.E(0, -1.4, 1.9, 1, "#3c444a"); P.E(0, -1.6, 1.8, 0.9, "#8b979f"); P.R(-0.5, -6, 1, 4.5, "#5e6a73"); P.R(-0.35, -6, 0.3, 4.4, "#e4ebef"); P.E(0, -6, 3.1, 2.1, hdS(c, -0.6)); P.E(0, -6.2, 3, 2, "#aab4bc"); P.E(0, -6.5, 3, 1.9, hdS(c, -0.4)); P.E(0, -6.7, 2.85, 1.75, c); P.E(-0.5, -7.1, 1.7, 0.9, hdS(c, 0.2)); P.R(-1.6, -7.6, 1.3, f, hdS(c, 0.55)); P.E(0, -6.7, 0.28, 0.2, hdS(c, -0.4)); }
+function hcfMenuP(P, o) { // لوحة طباشير: أربعة أطباق مرسومة وأسطر تحتها. الكلام كاملًا في صورتها المكبّرة
+  var f = P.f, w = o.w, h = o.d, c = "#8a5c34", i, L = HCF_MN[hcfMenu()], C = ["#f4e6c0", "#ffd070", "#a8e08a", "#ffa080"]; P.R(-w / 2 + 0.4, -h + 0.5, w, h, "rgba(30,20,10,0.25)"); P.R(-w / 2, -h, w, h, hdS(c, -0.5)); P.R(-w / 2 + f, -h + f, w - 2 * f, h - 2 * f, c); P.R(-w / 2 + f, -h + f, w - 2 * f, f, hdS(c, 0.4)); P.R(-w / 2 + 0.7, -h + 0.7, w - 1.4, h - 1.4, "#1f2c28"); for (i = 0; i < 60; i++) P.R(-w / 2 + 0.9 + txH(i, 1, 5) * (w - 2.6), -h + 0.9 + txH(i, 2, 5) * (h - 2), 0.8, f, "rgba(230,240,230,0.07)");
+  P.R(-3, -h + 1.4, 6, 0.4, "#f8f4e4"); P.R(-2, -h + 2.1, 4, f, "#ffd070"); L.forEach(function (d, k) { var y = -h + 3.1 + k * 1.75, q = d[1].slice().sort(function (a, b) { return b[1] - a[1]; }), D = IG[q[0][0]], C2 = igCk(D, q[0][3] || D.liq ? 0 : 1)[0]; P.E(4.7, y + 0.6, 0.95, 0.7, "#e8ece8"); P.E(4.7, y + 0.55, 0.65, 0.45, q[1] && q[0][0] == "kt_water" ? igCk(IG[q[1][0]], 1)[0] : C2); var n = 3 + d[0].length % 4, x = 3.2; for (i = 0; i < n; i++) { var l = 0.7 + txH(i, k, 7) * 0.9; x -= l; if (x < -5.2) break; P.R(x, y + 0.5 + (i % 2) * f, l - 0.3, 0.26, C[k]); if (i % 2) P.R(x + 0.2, y + 0.1, f, 0.3, C[k]); } });
+}
+hscSpr = (function (prev) { return function (o) {
+  var k = o.hcf; if (!k || /[ncx]/.test(k)) return prev(o); var S = HCF_ST, on;
+  if (k == "s") return kwSpr(o.id, "t" + (HSUW.tp.hsu_t_caf || 0), 15, 19, 7.5, 18, hcfSinkP); if (k == "o") return kwSpr("hcf_o", "1", 8, 10, 4, 9.4, hcfStoolP); if (k == "b") return kwSpr("hcf_b", "t" + o.t, 26, 18, 13, 17, function (P) { hcfTableP(P, o); });
+  if (k == "p") return kwSpr(o.id, "1", 16, 17, 8, 16, hcfPrepP); if (k == "f") { on = hcfOn("fr"); var T = Math.round(4 + S.fw * 15); return kwSpr(o.id, on + "|" + T, 13, 29, 6.5, 27, function (P) { hcfFridgeP(P, on, T); }); }
+  if (k == "k") return kwSpr(o.id, S.b.join("") + S.ct.map(function (v) { return Math.round(v * 4); }).join("") + hcfOn("ck"), 15, 17, 7.5, 16, hcfCookP); if (k == "t") return kwSpr(o.id, S.k + "|" + hcfOn("ct") + Math.round(S.T), 48, 24, 24, 22, hcfLineP);
+  return kwSpr(o.id, "m" + hcfMenu(), 15, 13, 7.5, 12, function (P) { hcfMenuP(P, o); });
+}; })(hscSpr);
+function hcfGl() { return kwSpr("hcf_gl", "d" + (FUS.hcfD ? 1 : 0), 13, 29, 6.5, 25, function (P) { hcfGlassP(P, FUS.hcfD); }); }
+fuDrawRaw0 = (function (prev) { return function (o) {
+  prev.apply(this, arguments); if (!o || !o.hcf) return; var k = o.hcf, X, Y, t, i, j; if (k != "s" && k != "f" && k != "t") return; X = fuBX(o) + o.c[0]; Y = fuBY(o) + o.c[1]; t = performance.now() / 1000;
+  if (k == "s" && hsuTapRun("hsu_t_caf")) hsuWet(X - 2.9, Y - 11.7, 1.4); if (k == "f" && !(KM_CAP && !FUS.hcfD)) kwPut(hcfGl(), X, Y);
+  if (k == "t" && !KM_CAP) for (i = 0; i < 4; i++) { var id = FUC.hcf_ct.s[i].slots[0], s = id && FUST[id]; if (!s || !s.mx || !(s.hT > 48)) continue; for (j = 0; j < 4; j++) { var a = (t * 0.45 + j * 0.27 + i * 0.13) % 1; fR2(X - 20.4 + i * 8.25 + j * 1.5 + Math.sin(t * 2 + j * 2 + i) * 0.4, Y - 17 - a * 6, 0.5, 0.9, "rgba(255,255,255," + (0.3 * (1 - a) * Math.min(1, (s.hT - 45) / 20)).toFixed(2) + ")"); } }
+}; })(fuDrawRaw0);
+fuRenderScene = (function (prev) { return function (C) { // الزجاج فوق ما في الثلاجة، في الصورة كما في الغرفة
+  var cv = prev.apply(this, arguments); if (C.id != "hcf_fr" || FUS.hcfD) return cv; var S = fuScene(C); if (!S.km) return cv; var o = FUID.hcf_fr, c = hcfGl(), z = c._o, R = kmMapR(S.km.map, [(o.w / 2 - z[0]) * 4, (o.d + o.H - z[1]) * 4, z[2] * 4, z[3] * 4]), g = cv.getContext("2d"); g.imageSmoothingEnabled = false; g.drawImage(c, R[0], R[1], R[2], R[3]); return cv;
+}; })(fuRenderScene);
+hscBinN = (function (prev) { return function (o) { return prev(o) + (o.id == "hcf_bn" ? Math.ceil(HCF_ST.wg / 500) : 0); }; })(hscBinN);
+fuTapAt = (function (prev) { return function () { // الطاولتان الجنوبيتان خلف الجدار حتى يقترب ستيفن منه
+  if (player.y - BID.hs.y >= 71 || player.floor != 0) return prev.apply(this, arguments); var L = HSC.filter(function (o) { return o.hcf && o.y > 71 && !o.deco; }); L.forEach(function (o) { o.deco = 1; }); try { return prev.apply(this, arguments); } finally { L.forEach(function (o) { delete o.deco; }); }
+}; })(fuTapAt);
+// ---------- اللمس ----------
+function hcfMenu() { var a = absMin(), d = nvDow(a), t = a % 1440; if (nvSchool(a) && t < 670) return HCF_ST.m == Math.floor(a / 1440) ? HCF_ST.mn : d; for (var i = 1; i < 8; i++) if (nvSchool(a + i * 1440)) return nvDow(a + i * 1440); return 0; }
+function hcfMenuPic(o) {
+  var c = hscSpr(o); plAdvance(0.1); kwPop({ W: 330, H: 290, near: function () { return fuHere(o) && fuDist(o, player.x, player.y) < 26; }, paint: function (g) { fR(g, 0, 0, 330, 290, "#e4c878"); g.imageSmoothingEnabled = false; g.drawImage(c, -15, -4, 360, 312); return []; },
+    text: function () { var a = absMin(), t = a % 1440, m = hcfMenu(), now = nvSchool(a) && t < 670; return (now ? "وجبة اليوم: " : "وجبة يوم الدراسة القادم: ") + HCF_MN[m].map(function (d) { return d[0]; }).join("، ") + ". ومعه فاكهة وحليب." + (m == 5 ? " المطبخ بلا كهرباء اليوم، فالوجبة باردة." : ""); } });
+}
+fuTouch = (function (prev) { return function (o) { if (o && o.hcf && !player.fuBed) { hcfInit(); if (o.hcf == "m") return hcfMenuPic(o); if (o.hcf == "n" && HCF_ST.wg > 0 && !FUC.hcf_bn.s[0].slots.some(Boolean) && !PS.hands.R && !PS.hands.L) { log("في السلة بقايا طعام، ولا شيء يستحق أن يؤخذ."); return; } } return prev.apply(this, arguments); }; })(fuTouch);
+fuChairSeat = (function (prev) { return function (o) { var s = prev(o); if (o.hcf == "o") s.y -= 1.2; return s; }; })(fuChairSeat);
+fuSceneAct = (function (prev) { return function (C, a) {
+  if (!/^hcf/.test(a)) return prev.apply(this, arguments); var S = HCF_ST, N = ["إيقاف", "منخفض", "متوسط", "مرتفع"];
+  if (a == "hcfT1" || a == "hcfT2") hsuTapSet("hsu_t_caf", +a.charAt(4)); else if (a == "hcfD") { FUS.hcfD = FUS.hcfD ? 0 : 1; fuSnd("drawer"); plAdvance(0.05); log(FUS.hcfD ? "فتح ستيفن باب الثلاجة، فخرج منها هواء " + (S.fw < 0.4 ? "بارد." : "فاتر.") : "أغلق ستيفن باب الثلاجة."); }
+  else if (a == "hcfH") { S.k = (S.k + 1) % 4; fuSnd("click"); HX.dirty = 1; hxSolve(0); log("أدار ستيفن مفتاح خط التقديم إلى «" + N[S.k] + "»" + (S.k ? hcfOn("ct") ? " (" + hcfTg() + "°)." : "، ولم يسخن: " + hcfWhy("ct") + "." : ".")); }
+  else { var i = +a.charAt(4); S.b[i] = (S.b[i] + 1) % 4; fuSnd("click"); HX.dirty = 1; hxSolve(0); log("أدار ستيفن مفتاح العين " + (i ? "اليمنى" : "اليسرى") + " إلى «" + N[S.b[i]] + "»" + (S.b[i] && !hcfOn("ck") ? "، ولم تسخن: " + hcfWhy("ck") + "." : ".")); }
+  FUICO2 = {}; buildMenu("fu");
+}; })(fuSceneAct);
+fuSceneTap = (function (prev) { return function (C, x, y) { // وعاء على السطح: يُضاف إليه أو يُغرف منه أو يؤخذ
+  if (!C || !/^hcf_/.test(C.id)) return prev.apply(this, arguments); if (C.id == "hcf_fr" && !FUS.hcfD) { fuSceneAct(C, "hcfD"); return; }
+  for (var i = FU_HITS.length - 1, h = null; i >= 0; i--) { h = FU_HITS[i]; if (!(x < h.x || y < h.y || x > h.x + h.w || y > h.y + h.h)) break; h = null; } var id = h && !h.act && h.id; if (!id || !(igCap(id) > 0) || fuIK(id) == "board") return prev.apply(this, arguments);
+  var self = this, ar = arguments, done = function () { buildMenu("fu"); }, take = function () { if (fuIK(id) == "hcf_gn" && (FUST[id] || {}).hT > 50) { log("صينية التقديم ساخنة، ولا تُحمل حتى تبرد."); return; } prev.apply(self, ar); }, held = igHandsOf(function (z) { return z != id && igAddable(z); })[0];
+  if (held && !(FUST[id] || {}).dirty) { igAddMenu(PS.hands[held].id, id, done); return; }
+  var emp = igHandsOf(function (z) { return z != id && igCap(z) > 0 && fuIK(z) != "board"; })[0], v = emp && PS.hands[emp].id, O = []; if (!igMx(id) && !(v && igMx(v))) return take();
+  if (igMx(id)) { if (v && fuIK(v) != "glass") O.push(["اغرف منه في " + igCName(v), function () { igLadle(id, v); done(); }, v]); if (!v || v && fuIK(id) != "hcf_gn") hcfRail().forEach(function (z, j, L) { if (z != id && igToolIn(["ladle"]) && O.length < 3) O.push(["اغرف منه في الصينية التي على السكة" + (L.length > 1 ? " (" + (j + 1) + ")" : ""), function () { igLadle(id, z); done(); }, z]); }); }
+  if (v && igMx(v)) O.push(["صبّ ما في " + igCName(v) + " هنا", function () { if (igMove(v, id, 1e9)) { fuSnd("pour"); plAdvance(0.3); log("صبّ ستيفن المحتوى."); } done(); }, v]);
+  if (igMx(id)) { var tl = igToolIn(["fork", "spoon", "tspoon", "ladle"]); if (fuIK(id) != "hcf_gn") O.push([igDrinkable(id) ? "اشرب منه" : "كل منه" + (tl ? "" : " بيدك"), function () { igEatCont(id, tl); done(); }, id]); O.push(["افحص المحتوى", function () { igExamine(id); }, id]); if (tl) O.push(["حرّك", function () { igStir(id, tl); }, tl]); }
+  if (plFreeHand()) O.push(["خذ " + igCName(id), take, id]); prSheet(fuItName(id) + ((FUST[id] || {}).dn && igMx(id) ? " · " + FUST[id].dn : ""), O);
+}; })(fuSceneTap);
+function hcfRail() { return hcfNr("hcf_ct", 9) ? FUC.hcf_ct.s[5].slots.filter(function (z) { return z && igCap(z) > 0 && fuIK(z) != "glass" && !(FUST[z] || {}).dirty; }) : []; }
+function hcfNr(id, r) { var o = FUID[id]; return hsuIn() && player.floor == 0 && fuDist(o, player.x, player.y) < (r || 7); }
+igNearStoveVessels = (function (prev) { return function () { var a = prev(); if (hcfNr("hcf_ck", 8)) [0, 1].forEach(function (i) { var v = FUC.hcf_ck.s[i].slots[0]; if (v) a.push(v); }); return a; }; })(igNearStoveVessels);
+igOnFire = (function (prev) { return function (v) { return prev(v) || [0, 1].some(function (i) { return FUC.hcf_ck.s[i].slots[0] == v && HCF_ST.ct[i] > 0.4; }); }; })(igOnFire);
+igLadle = (function (prev) { return function (v, id) {
+  var gn = fuIK(v) == "hcf_gn", s = fuSt(v), t, b = {}, w = -1; if (!gn) return prev.apply(this, arguments); if (igFree(id) < 0.04) { log(igCName(id) + " ممتلئة، ولا تتسع لغرفة أخرى."); return; } (igMx(id) || []).forEach(function (q) { b[q.k] = 1; }); [0, 1, 2, 3].forEach(function (i) { if (FUC.hcf_ct.s[i].slots[0] == v) w = i; }); var hot = s.hot; s.hot = s.hT > 52 ? 9 : 0; try { prev.apply(this, arguments); } finally { s.hot = hot; }
+  if (fuIK(id) == "hcf_tr") { t = fuSt(id); t.cm = t.cm || {}; (igMx(id) || []).forEach(function (q) { if (!b[q.k]) t.cm[q.k] = w < 0 ? 4 : w; }); FUICO2 = {}; }
+}; })(igLadle);
+igFire = (function (prev) { return function (m, inK) { // عينا الطباخ تطبخان كموقد البيت، والوقت واحد مهما كان البيت المعروض
+  var r = prev.apply(this, arguments); if (KO_ON || HCF_FZ) return r; HCF_FZ = 1; try { [0, 1].forEach(function (i) { var S = HCF_ST, lv = S.b[i], on = lv && hcfOn("ck"), c0 = S.ct[i], v = FUC.hcf_ck.s[i].slots[0], nr = hcfNr("hcf_ck", 20); S.ct[i] = c0 + ((on ? 0.4 + lv * 0.2 : 0) - c0) * (1 - Math.exp(-m / (on ? 2 : 9))); if (S.ct[i] < 0.02) S.ct[i] = 0; if (on && v) { koBoil(v, lv, m, nr); r = igCookStep(v, lv, m, false, nr) || r; if (igMx(v)) FUICO2 = {}; } }); } finally { HCF_FZ = 0; } return r;
+}; })(igFire);
+// ---------- الثلاجة تُبرّد فعلًا، وما خرج منها يفسد أسرع ----------
+var HCF_LC = 0;
+frLoc = (function (prev) { return function (id, M, n) { var q = M[id]; HCF_LC = 0; if (q && q[0] == "hcf_fr") { FR_KO = false; HCF_LC = 1; return "fr"; } return prev.apply(this, arguments); }; })(frLoc);
+frWarmOf = (function (prev) { return function (loc) { return loc == "fr" && HCF_LC ? HCF_ST.fw : prev.apply(this, arguments); }; })(frWarmOf);
+// ---------- المؤونة ----------
+var HCF_SK = [["hcf_fr", 0, { ig_ojuice: 2, kt_milk: 2 }], ["hcf_fr", 1, { kt_yog: 4, kt_cheese: 1 }], ["hcf_fr", 2, { kt_tom: 2, kt_cuc: 1, ig_carrot: 2 }], ["hcf_ct", 4, { ig_apple: 3, ig_banana: 2, ig_minicake: 2 }], ["hcf_pr", 0, { ig_wrice: 1, kt_sp_salt: 1 }], ["hcf_t0", 0, { ig_ketchup: 1 }], ["hcf_t1", 0, { kt_sp_salt: 1 }]];
+function hcfGone(id) { frKill(id); }
+function hcfStock() { // يُرمى الفاسد والفارغ، ويُعوَّض النقص
+  HCF_SK.forEach(function (q) { var S = FUC[q[0]].s[q[1]]; Object.keys(q[2]).forEach(function (k) { if (!PK[k] || !IG[k]) return; S.slots.filter(function (z) { return z && igKey(z) == k && (frBad(z) || igLeftG(z) < IG[k].w * 0.12); }).forEach(hcfGone); for (var n = S.slots.filter(function (z) { return z && igKey(z) == k; }).length; n < q[2][k] && S.slots.filter(Boolean).length < 9; n++) S.slots = S.slots.filter(Boolean).concat([igShopMake(k)]); }); });
+}
+function hcfAt(id) { return /^hcf_/.test(hmWhere(id) || ""); }
+function hcfHome(id) { var d = FUDEFLOC[id]; if (!d || !hcfAt(id)) return; frRemove(id); delete FUPOS[id]; FUC[d[0]].s[d[1]].slots = FUC[d[0]].s[d[1]].slots.filter(Boolean).concat([id]); }
+function hcfCook() { var a = absMin(), pw = elBOn("hs") > 0.1 && hcfOn("ct"), m = pw ? nvDow(a) : 5; HCF_ST.mn = m; HCF_ST.m = Math.floor(a / 1440); HCF_ST.k = pw ? 2 : 0; HCF_ST.T = pw ? 64 : 20; HX.dirty = 1; HCF_IT.gn.forEach(function (id, i) { if (FUC.hcf_ct.s[i].slots[0] == id) hcfFill(id, HCF_MN[m][i], pw ? 72 : 20); }); FUICO2 = {}; }
+function hcfClean() { // بعد الدوام: تُغسل الأواني وتعود إلى أماكنها، ويُطفأ كل شيء
+  [].concat(HCF_IT.gn, HCF_IT.tr, HCF_IT.cp, HCF_IT.fk, HCF_IT.sp, HCF_IT.ld, HCF_IT.pt, HCF_IT.bd, HCF_IT.kn, HCF_IT.ds).forEach(function (id) { if (!hcfAt(id)) return; if (igMx(id)) igMxClear(id, false); var s = FUST[id]; if (s) ["dirty", "dn", "hT", "dz", "cm", "stEnd", "hot", "hyg", "wT"].forEach(function (k) { delete s[k]; }); if (s && fuIK(id) == "glass") { s.fill = 0; delete s.liq; delete s.milk; } hcfHome(id); });
+  if (hcfAt(HCF_IT.ds[0]) && hmAmt(HCF_IT.ds[0]) < 80) fuSt(HCF_IT.ds[0]).amt = 750; HCF_ST.k = 0; HCF_ST.b = [0, 0]; FUS.hcfD = 0; HCF_ST.wg = 0; HX.dirty = 1; var B = FUC.hcf_bn.s[0]; B.slots.forEach(function (q) { if (q) { if (FUDYN[q]) fuDynKill(q); else FUGONE[q] = 1; } }); B.slots = []; FUICO2 = {};
+}
+function hcfInit() { if (HCF_ST.i || typeof nvMakeBuy != "function") return; HCF_ST.i = 1; hcfStock(); var a = absMin(), t = a % 1440, D = Math.floor(a / 1440); if (nvSchool(a) && t >= 460 && t < 645) hcfCook(); if (t >= 645) HCF_ST.u = D; if (t >= 670) HCF_ST.c = D; }
+hsuStep = (function (prev) { return function (dm, now) {
+  prev.apply(this, arguments); hcfInit(); var S = HCF_ST, t = ((now % 1440) + 1440) % 1440, D = Math.floor(now / 1440), on = S.k && hcfOn("ct"), tg = on ? hcfTg() : 20, i, T0 = Math.round(S.T); if (dm > 0) {
+    S.T += (tg - S.T) * (1 - Math.exp(-dm / (on ? 14 : 45))); if (Math.round(S.T) != T0) HX.dirty = 1; if (!hcfOn("fr")) S.fw = Math.min(1, S.fw + dm / 360); else if (FUS.hcfD) S.fw = Math.min(0.6, S.fw + dm / 200); else S.fw = Math.max(0, S.fw - dm / 90);
+    HCF_IT.gn.forEach(function (id) { var s = FUST[id]; if (!s || !s.mx) return; var w = [0, 1, 2, 3].some(function (k) { return FUC.hcf_ct.s[k].slots[0] == id; }), cold = (hmWhere(id) == "hcf_fr"); s.hT = s.hT == null ? 20 : s.hT; s.hT += ((cold ? 4 + S.fw * 15 : w ? S.T : 20) - s.hT) * (1 - Math.exp(-dm / 38)); if (s.hT > 8 && s.hT < 57) s.dz = (s.dz || 0) + dm; if (s.dz > 300 && !s.mx[0].b) { s.mx.forEach(function (q) { q.b = 1; }); FUICO2 = {}; } }); }
+  if (!nvSchool(now) || hsuNearB() && player.floor == 0 && player.x - BID.hs.x > 180) return; // ما دام ستيفن في غير هذا الجناح فالعمل يجري
+  if (t >= 460 && t < 645 && S.m != D) { S.m = D; hcfClean(); hcfCook(); }
+  if (t >= 645 && t < 670 && S.u != D) { S.u = D; HCF_IT.gn.forEach(function (id) { var s = FUST[id]; if (hcfAt(id) && s && s.mx) s.mx.forEach(function (q) { q.g = Math.round(q.g * 1.4) / 10; }); });
+    var R = FUC.hcf_rr.s, n = 0; HCF_IT.tr.slice(0, 3).forEach(function (id, k) { if (!hcfAt(id)) return; frRemove(id); delete FUPOS[id]; var s = fuSt(id); delete s.mx; s.dirty = 1; var q = R[1 + k % 2]; if (q.slots.filter(Boolean).length > 1) q = FUC["hcf_t" + k].s[0]; q.slots = q.slots.filter(Boolean).concat([id]); n++; }); HCF_IT.cp.concat(HCF_IT.fk, HCF_IT.sp).forEach(function (id, k) { if (hcfAt(id) && k % 3 == 0) { fuSt(id).dirty = 1; } });
+    HCF_SK.forEach(function (q) { var L = FUC[q[0]].s[q[1]].slots.filter(Boolean); L.forEach(function (z, k) { if (!IG[igKey(z)]) return; if (hmAmt(z) != null && HM_AMT[igKey(z)]) hmUse(z, HM_AMT[igKey(z)][0] * (0.15 + (k + D) % 3 * 0.12)); else if ((k + D) % 2) hcfGone(z); }); }); S.wg = Math.min(4000, S.wg + 1800); var B = FUC.hcf_bn.s[0]; HCF_IT.ti.slice(0, 5).forEach(function (id) { if (B.slots.filter(Boolean).length < 8 && B.slots.indexOf(id) < 0 && (FUGONE[id] || !hmWhere(id))) { delete FUGONE[id]; B.slots = B.slots.filter(Boolean).concat([id]); } }); FUICO2 = {}; }
+  if (t >= 670 && S.c != D) { S.c = D; hcfClean(); hcfStock(); }
+}; })(hsuStep);
+// ---------- الأفعال ----------
+plActions = (function (prev) { return function () {
+  var a = prev.apply(this, arguments), H = ["R", "L"].map(function (h) { return PS.hands[h] && PS.hands[h].id; }).filter(Boolean); if (!hsuIn() || player.floor != 0 || player.x - BID.hs.x < 260) return a; function A(l, f, d) { a.unshift([l, f, !!d, "food"]); }
+  if (hcfNr("hcf_sk", 7)) { H.forEach(function (id) { var s = FUST[id]; if (!s || !s.dirty || !KT_GREASY[fuIK(id)] && fuIK(id) != "glass") return; A("اغسل " + fuItName(id).split(" · ")[0], function () { if (!hwcWater(3)) return; var ds = FUC.hcf_sk.s[0].slots.concat(H).filter(function (z) { return z && fuIK(z) == "dsoap" && hmAmt(z) >= 3; })[0]; plAdvance(1); fuSnd("tap"); FUS.hDirty = 0; if (!ds) { log("شطفه ستيفن بالماء وحده، وبقي عليه الدهن. يحتاج إلى سائل جلي."); return; } hmUse(ds, 3); s.dirty = 0; delete s.cm; delete s.dn; FUICO2 = {}; log("غسل ستيفن " + fuItName(id).split(" · ")[0] + " بسائل الجلي وشطفه."); }); }); }
+  if (hcfNr("hcf_bn", 7)) H.forEach(function (id) { var D = igRec(id); if (igCap(id) > 0 && igMx(id)) A("أفرغ " + igCName(id) + " في السلة", function () { HCF_ST.wg += igMxG(id); igMxClear(id); fuSnd("paper"); log("أفرغ ستيفن " + igCName(id) + " في سلة المهملات، ويحتاج الآن إلى الغسل."); }); else if (D && D.t == "P" && igLeftG(id) <= 0.5) A("ارمِ " + igShort(id) + " الفارغ", function () { frKill(id); HCF_ST.wg += 60; fuSnd("paper"); log("رمى ستيفن العبوة الفارغة في سلة المهملات."); }); });
+  var ln = [0, 1, 2, 3].map(function (i) { return FUC.hcf_ct.s[i].slots[0]; }).filter(function (v) { return v && igMx(v); }); // زر واحد يفتح قائمة الأصناف، كي لا تمتلئ الشاشة
+  if (ln.length && hcfNr("hcf_ct", 7)) A("اغرف من خط التقديم", function () {
+    var to = H.filter(function (z) { return igCap(z) > 0 && fuIK(z) != "board" && fuIK(z) != "glass" && !(FUST[z] || {}).dirty; })[0] || hcfRail()[0]; if (!to) { log("ضع صينية نظيفة على السكة، أو أمسكها بيدك."); return; } if (!igToolIn(["ladle"])) { log("تحتاج إلى مغرفة. هي على طرف خط التقديم."); return; }
+    prSheet("ماذا تغرف في " + igCName(to) + "؟", ln.map(function (v) { return [(FUST[v].dn || "الطعام") + " (بقي " + Math.round(igMxG(v)) + " غ" + ((FUST[v].hT || 20) > 50 ? "، ساخن" : (FUST[v].hT || 20) < 30 ? "، بارد" : "، فاتر") + ")", function () { igLadle(v, to); }, v]; }));
+  });
+  return a;
+}; })(plActions);
+fuSave = (function (prev) { return function () { var s = prev.apply(this, arguments); s.hcf = JSON.parse(JSON.stringify(HCF_ST)); return s; }; })(fuSave);
+fuLoad = (function (prev) { return function (d) { if (d && !d.hcf) Object.keys(FUC).forEach(function (k) { if (/^hcf_/.test(k)) FUC[k].s.forEach(function (s) { s.slots.forEach(function (z) { if (z && FUDYN[z]) fuDynKill(z); }); s.slots = []; }); }); var r = prev.apply(this, arguments); if (d) { HCF_ST = Object.assign(JSON.parse(HCF_ST0), JSON.parse(JSON.stringify(d.hcf || {}))); if (!d.hcf) { FUS.hcfD = 0; fuReconcile(); } HX.dirty = 1; FUICO2 = {}; } return r; }; })(fuLoad);
+// @@HSCF_END
 // @@WL29_END
 // @@GLZ_BEGIN ---- الزجاج الشفاف (v176): الزجاج فتحة تُظهر حرفيًا ما خلفه في الموضع نفسه، بمنظور اللعبة من الأعلى ----
 //   لكل زجاج (لوح) صورتان صغيرتان في لوح واحد للمبنى (4 بكسل للوحدة): "المشهد"، و"الزجاج" فوقه

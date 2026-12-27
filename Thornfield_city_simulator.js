@@ -6100,7 +6100,7 @@ function GL2D(canvas) {
     "float lum(vec3 c){return dot(c,vec3(0.3,0.59,0.11));}" +
     "vec3 clipc(vec3 c){float l=lum(c);float n=min(c.r,min(c.g,c.b));float x=max(c.r,max(c.g,c.b));if(n<0.0)c=l+(c-l)*l/(l-n);if(x>1.0)c=l+(c-l)*(1.0-l)/(x-l);return c;}" +
     "void main(){vec2 dv=vec2(gl_FragCoord.x,R.y-gl_FragCoord.y);vec2 u=(iv*vec3(dv,1.0)).xy;vec4 o;" +
-    "if(md==0){o=texture2D(T,vt)*vc;}" +
+    "if(md==0){vec4 s=texture2D(T,vt);o=vt.x<-0.5?vc:s*vc;}" +
     "else if(md==1){vec2 d=g1.zw-g1.xy;float L=dot(d,d);o=grad(L>0.0?dot(u-g1.xy,d)/L:0.0)*vc.a;}" +
     "else if(md==2){float r=length(u-g2.xy);o=grad(g1.w>g1.z?(r-g1.z)/(g1.w-g1.z):0.0)*vc.a;}" +
     "else if(md==3){vec2 q=(u-pt.xy)/pt.zw;if(pf==1)q=fract(q);o=texture2D(T,q)*vc.a;}" +
@@ -6116,29 +6116,32 @@ function GL2D(canvas) {
     "o=vec4(mix(d,r,fc.a),1.0);}" +
     "gl_FragColor=o;}";
   function sh(t, s) { var o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; }
-  var pr;
-  try { pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr)); }
-  catch (e) { try { console.log("GL2D: " + e.message); } catch (e2) {} return null; }
-  gl.useProgram(pr);
-  var U = {}; ["T", "B", "M", "md", "R", "iv", "g1", "g2", "sc", "st", "ns", "pt", "ps", "pf", "bl", "mk", "fc", "mch", "mm", "mw"].forEach(function (k) { U[k] = gl.getUniformLocation(pr, k); });
-  gl.uniform1i(U.T, 0); gl.uniform1i(U.B, 1); gl.uniform1i(U.M, 2);
-  var aP = gl.getAttribLocation(pr, "p"), aT = gl.getAttribLocation(pr, "t"), aC = gl.getAttribLocation(pr, "c");
-  var MAXQ = 4096, VB = new Float32Array(MAXQ * 4 * 8), nq = 0;
-  var vbo = gl.createBuffer(), ibo = gl.createBuffer(), IB = new Uint16Array(MAXQ * 6);
+  // كل ما يعيش داخل معالج الرسوم يُبنى هنا، ويُبنى من جديد في مكانه إن سحب الجهاز سياق الرسم ثم أعاده
+  var pr, U = {}, aP, aT, aC, MAXQ = 4096, VB = new Float32Array(MAXQ * 4 * 8), nq = 0, nt = 0, vbo, ibo, IB = new Uint16Array(MAXQ * 6), WHITE, BACK, BW = 0, BH = 0, fanBuf;
   for (var q = 0; q < MAXQ; q++) { IB[q * 6] = q * 4; IB[q * 6 + 1] = q * 4 + 1; IB[q * 6 + 2] = q * 4 + 2; IB[q * 6 + 3] = q * 4; IB[q * 6 + 4] = q * 4 + 2; IB[q * 6 + 5] = q * 4 + 3; }
+  function glInit() {
+  try { pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr)); }
+  catch (e) { try { console.log("GL2D: " + e.message); } catch (e2) {} return false; }
+  gl.useProgram(pr);
+  ["T", "B", "M", "md", "R", "iv", "g1", "g2", "sc", "st", "ns", "pt", "ps", "pf", "bl", "mk", "fc", "mch", "mm", "mw"].forEach(function (k) { U[k] = gl.getUniformLocation(pr, k); });
+  gl.uniform1i(U.T, 0); gl.uniform1i(U.B, 1); gl.uniform1i(U.M, 2);
+  aP = gl.getAttribLocation(pr, "p"); aT = gl.getAttribLocation(pr, "t"); aC = gl.getAttribLocation(pr, "c");
+  vbo = gl.createBuffer(); ibo = gl.createBuffer(); fanBuf = gl.createBuffer();
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, IB, gl.STATIC_DRAW);
   gl.bindBuffer(gl.ARRAY_BUFFER, vbo); gl.bufferData(gl.ARRAY_BUFFER, VB.byteLength, gl.DYNAMIC_DRAW);
   gl.enableVertexAttribArray(aP); gl.enableVertexAttribArray(aT); gl.enableVertexAttribArray(aC);
   gl.vertexAttribPointer(aP, 2, gl.FLOAT, false, 32, 0); gl.vertexAttribPointer(aT, 2, gl.FLOAT, false, 32, 8); gl.vertexAttribPointer(aC, 4, gl.FLOAT, false, 32, 16);
   gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
   gl.enable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
+  WHITE = mkTex(); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([255, 255, 255, 255]));
+  BACK = mkTex(); BW = BH = 0; return true;
+  }
   var MAXT = gl.getParameter(gl.MAX_TEXTURE_SIZE) || 4096;
   function mkTex() { var t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST); return t; }
-  var WHITE = mkTex(); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([255, 255, 255, 255]));
-  var BACK = mkTex(), BW = 0, BH = 0, EMPTY = WHITE;
+  if (!glInit()) return null;
 
   // ---- الصور على معالج الرسوم: ذاكرة محدودة، والأقدم استعمالًا يُحذف ----
-  var TEXM = new Map(), TBYTES = 0, TBUDGET = 160e6, FRN = 0;
+  var TEXM = new Map(), TBYTES = 0, TBUDGET = 110e6, FRN = 0;
   function isPOT(n) { return (n & (n - 1)) == 0; }
   function texOf(src) {
     var w = src.naturalWidth || src.videoWidth || src.width, h = src.naturalHeight || src.videoHeight || src.height;
@@ -6157,11 +6160,14 @@ function GL2D(canvas) {
     TBYTES += e.b;
     return e;
   }
+  function texDrop(k) { var e = TEXM.get(k); if (!e) return; gl.deleteTexture(e.t); TBYTES -= e.b; TEXM.delete(k); bTex = null; }
+  // بالحجم، وبالعمر، وبالعدد: صورة لم تُرسم منذ نحو عشرين ثانية تُحذف ولو كانت صغيرة. (كانت الصغيرة تتراكم بالآلاف حتى يسحب الآيباد سياق الرسم فتسودّ الصفحة)
   function evict() {
+    if (FRN % 120 == 0 || TEXM.size > 1600) { var lim = FRN - (TEXM.size > 1600 ? 60 : 1200), D = []; TEXM.forEach(function (e, k) { if (e.u < lim) D.push(k); }); D.forEach(texDrop); }
     if (TBYTES <= TBUDGET) return;
-    var L = []; TEXM.forEach(function (e, k) { if (e.u < FRN - 2) L.push([e.u, k, e]); });
+    var L = []; TEXM.forEach(function (e, k) { if (e.u < FRN - 2) L.push([e.u, k]); });
     L.sort(function (a, b) { return a[0] - b[0]; });
-    for (var i = 0; i < L.length && TBYTES > TBUDGET * 0.75; i++) { gl.deleteTexture(L[i][2].t); TBYTES -= L[i][2].b; TEXM.delete(L[i][1]); }
+    for (var i = 0; i < L.length && TBYTES > TBUDGET * 0.75; i++) texDrop(L[i][1]);
   }
   // فلتر الصورة: حاد (بكسل) أو ناعم، ومع التكرار (نقش) والتصغير الشديد: mipmap
   function filt(e, smooth, wrap, mip) {
@@ -6212,6 +6218,7 @@ function GL2D(canvas) {
   };
   C.save = function () { var s = St(); for (var k in S) s[k] = S[k]; s.m = S.m.slice(); STK.push(s); };
   C.restore = function () { if (STK.length) S = STK.pop(); };
+  C.clean = function () { while (STK.length) S = STK.pop(); S.cl = null; S.a = 1; S.op = "source-over"; };
   C.setTransform = function (a, b, c, d, e, f) { if (typeof a == "object" && a) { S.m = [a.a, a.b, a.c, a.d, a.e, a.f]; return; } S.m = [+a, +b, +c, +d, +e, +f]; };
   C.resetTransform = function () { S.m = [1, 0, 0, 1, 0, 0]; };
   C.transform = function (a, b, c, d, e, f) { var m = S.m; S.m = [m[0] * a + m[2] * b, m[1] * a + m[3] * b, m[0] * c + m[2] * d, m[1] * c + m[3] * d, m[0] * e + m[2] * f + m[4], m[1] * e + m[3] * f + m[5]]; };
@@ -6255,7 +6262,7 @@ function GL2D(canvas) {
     if (!nq) return;
     gl.bindBuffer(gl.ARRAY_BUFFER, vbo); gl.bufferSubData(gl.ARRAY_BUFFER, 0, VB.subarray(0, nq * 32));
     gl.drawElements(gl.TRIANGLES, nq * 6, gl.UNSIGNED_SHORT, 0);
-    nq = 0;
+    nq = 0; nt = 0;
   }
   var ID = [1, 0, 0, 1, 0, 0], IDM = new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1]);
   // يجهّز الحالة لدفعة عادية (صورة × لون). يرجع false لو لا يُرسم شيء
@@ -6263,7 +6270,7 @@ function GL2D(canvas) {
     frameStart();
     var cl = S.cl, ck = cl ? cl.join(",") : "";
     if (tex !== bTex || S.op !== bOp || ck !== bKey || smooth !== bSm) {
-      flush();
+      if (nt || S.op !== bOp || ck !== bKey) flush(); // المعلّق مستطيلات ملونة فقط: لا يهمها أي صورة مربوطة، فتنضم إلى الدفعة التالية
       if (S.op !== bOp) { if (!blendFor(S.op)) blendFor("source-over"); bOp = S.op; }
       if (ck !== bKey) { scis(cl); bKey = ck; }
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex.t); if (tex.e) filt(tex.e, smooth, false, false);
@@ -6271,6 +6278,7 @@ function GL2D(canvas) {
       bTex = tex; bSm = smooth;
     }
     if (nq >= MAXQ) flush();
+    if (tex !== WT) nt = 1;
     return true;
   }
   function quad(x0, y0, x1, y1, x2, y2, x3, y3, u0, v0, u1, v1, r, g, b, a) {
@@ -6295,7 +6303,7 @@ function GL2D(canvas) {
     if (fb) {
       var w = canvas.width, h = canvas.height;
       gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, BACK);
-      if (BW !== w || BH !== h) { var bf = gl.getContextAttributes().alpha ? gl.RGBA : gl.RGB; gl.texImage2D(gl.TEXTURE_2D, 0, bf, w, h, 0, bf, gl.UNSIGNED_BYTE, null); BW = w; BH = h; }
+      if (BW !== w || BH !== h) { var bf = gl.RGB; gl.texImage2D(gl.TEXTURE_2D, 0, bf, w, h, 0, bf, gl.UNSIGNED_BYTE, null); BW = w; BH = h; }
       gl.copyTexSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 0, 0, w, h);
       gl.activeTexture(gl.TEXTURE0);
       var c = col(typeof style == "string" ? style : "#000") || [0, 0, 0, 1];
@@ -6336,7 +6344,7 @@ function GL2D(canvas) {
   C.fillRect = function (x, y, w, h) {
     if (!(w && h)) return;
     var st = S.fs;
-    if (typeof st == "string" && !FBM[S.op]) { var c = fillCol(st); if (!c || (c[3] <= 0 && S.op == "source-over")) return; prep(WT, false); rectQ(x, y, w, h, 0, 0, 1, 1, c[0], c[1], c[2], c[3]); return; }
+    if (typeof st == "string" && !FBM[S.op]) { var c = fillCol(st); if (!c || (c[3] <= 0 && S.op == "source-over")) return; var cl = S.cl; if (!bTex || nq >= MAXQ || S.op !== bOp || (cl ? cl.join(",") : "") !== bKey) prep(WT, false); else frameStart(); rectQ(x, y, w, h, -1, -1, -1, -1, c[0], c[1], c[2], c[3]); return; }
     special(st, function (a) { rectQ(x, y, w, h, 0, 0, 1, 1, a, a, a, a); });
   };
   C.clearRect = function (x, y, w, h) { var o = S.op, f = S.fs, a = S.a; S.op = "copy"; S.fs = "rgba(0,0,0,0)"; S.a = 1; C.fillRect(x, y, w, h); S.op = o; S.fs = f; S.a = a; };
@@ -6359,7 +6367,7 @@ function GL2D(canvas) {
       frameStart(); flush();
       var w = canvas.width, h = canvas.height;
       gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, BACK);
-      if (BW !== w || BH !== h) { var bf = gl.getContextAttributes().alpha ? gl.RGBA : gl.RGB; gl.texImage2D(gl.TEXTURE_2D, 0, bf, w, h, 0, bf, gl.UNSIGNED_BYTE, null); BW = w; BH = h; }
+      if (BW !== w || BH !== h) { var bf = gl.RGB; gl.texImage2D(gl.TEXTURE_2D, 0, bf, w, h, 0, bf, gl.UNSIGNED_BYTE, null); BW = w; BH = h; }
       gl.copyTexSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 0, 0, w, h); gl.activeTexture(gl.TEXTURE0);
       var bt = { t: BACK, e: null }; prep(bt, false);
       rectQ(dx, dy, dw, dh, sx / w, 1 - sy / h, (sx + sw) / w, 1 - (sy + sh) / h, a, a, a, a); flush(); bTex = null; return;
@@ -6375,7 +6383,7 @@ function GL2D(canvas) {
     frameStart(); flush();
     var w = canvas.width, h = canvas.height;
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, BACK);
-    if (BW !== w || BH !== h) { var bf = gl.getContextAttributes().alpha ? gl.RGBA : gl.RGB; gl.texImage2D(gl.TEXTURE_2D, 0, bf, w, h, 0, bf, gl.UNSIGNED_BYTE, null); BW = w; BH = h; }
+    if (BW !== w || BH !== h) { var bf = gl.RGB; gl.texImage2D(gl.TEXTURE_2D, 0, bf, w, h, 0, bf, gl.UNSIGNED_BYTE, null); BW = w; BH = h; }
     gl.copyTexSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 0, 0, w, h); gl.activeTexture(gl.TEXTURE0);
     var bt = { t: BACK, e: null }, a = S.a;
     for (var i = 0; i < L.length; i += 2) { var sh = Math.min(st, h - L[i]); prep(bt, false); rectQ(L[i + 1], L[i], w, sh, 0, 1 - L[i] / h, 1, 1 - (L[i] + sh) / h, a, a, a, a); }
@@ -6413,7 +6421,7 @@ function GL2D(canvas) {
   };
   C.arcTo = function (x1, y1, x2, y2) { C.lineTo(x1, y1); C.lineTo(x2, y2); };
   // تعبئة دقيقة لأي شكل (مقعر أو متقاطع) بطريقة الـ stencil: مراوح مثلثات تعدّ الالتفاف، ثم مستطيل يلوّن ما غُطّي
-  var TB = new Float32Array(8192 * 2), fanBuf = gl.createBuffer();
+  var TB = new Float32Array(8192 * 2);
   function stencilCover(tris, nTri, bb, style, evenodd) {
     frameStart(); flush();
     if (bb[2] <= bb[0] || bb[3] <= bb[1]) return;
@@ -6509,7 +6517,7 @@ function GL2D(canvas) {
       var dir = (canvas.dir || document.dir || "ltr") == "rtl";
       var al = S.ta == "center" ? 0.5 : (S.ta == "right" || S.ta == "end" && !dir || S.ta == "start" && dir) ? 1 : 0;
       e = { c: c, ox: -pad - mt.width * al, oy: -by, k: k };
-      if (TXC.size > 400) { TXC.forEach(function (v, kk) { var te = TEXM.get(v.c); if (te) { gl.deleteTexture(te.t); TBYTES -= te.b; TEXM.delete(v.c); } }); TXC.clear(); }
+      if (TXC.size > 400) { TXC.forEach(function (v, kk) { texDrop(v.c); }); TXC.clear(); }
       TXC.set(key, e);
     }
     var m0 = S.m, p = tp(x, y), sm = S.sm; S.m = [1, 0, 0, 1, 0, 0]; S.sm = true;
@@ -6524,8 +6532,17 @@ function GL2D(canvas) {
   C.setLineDash = function () {}; C.getLineDash = function () { return []; };
   C.flush = flush;
   C.stats = function () { return { tex: TEXM.size, mb: Math.round(TBYTES / 1e6) }; };
-  canvas.addEventListener("webglcontextlost", function (ev) { ev.preventDefault(); }, false);
-  canvas.addEventListener("webglcontextrestored", function () { location.reload(); }, false);
+  C.drop = function (c) { texDrop(c); }; // لوحة كبيرة انتهت الحاجة إليها
+  // سحب الجهاز سياق الرسم (ذاكرة ضيقة): تُبنى موارد المعالج في مكانها حين يعود، واللعبة لا تخسر شيئًا.
+  // لا يُستعمل location.reload: الصفحة محمّلة من نص، فإعادة تحميلها تعطي صفحة سوداء فارغة
+  C.lost = 0; C.losts = 0;
+  canvas.addEventListener("webglcontextlost", function (ev) {
+    ev.preventDefault(); C.lost = performance.now(); C.losts++; nq = nt = 0; bTex = null;
+  }, false);
+  canvas.addEventListener("webglcontextrestored", function () {
+    TEXM.clear(); TBYTES = 0; nq = nt = 0; bTex = null; bKey = ""; bSc = null; bOp = ""; bSm = null; sched = false; TBUDGET = Math.max(60e6, TBUDGET * 0.75);
+    if (glInit()) { WT.t = WHITE; C.lost = 0; }
+  }, false);
   return C;
 }
 
@@ -7788,13 +7805,33 @@ function draw() {
   var ffl = forcedFl(), zs = zoom.toFixed(1) + "|" + m + "|" + ffl;
   if (zs !== lastZs) { lastZs = zs; flEl.innerHTML = (ffl != null ? "عرض الدور " + ["الأرضي", "الأول", "الثاني"][ffl] : MODE_NAMES[viewB() ? 1 : 0]) + "<br>x" + zoom.toFixed(1); }
 }
-var last = 0;
+var last = 0, GLW = 0, saveStr = null;
+// لقطة للاسترجاع: يأخذها Scriptable كل دقيقة ويبقيها في ذاكرته، ولا تمس ملف الحفظ
+function snapOut() { try { return JSON.stringify([saveStr(), typeof nvSaveObj == "function" ? JSON.stringify(ctx0(nvSaveObj)) : ""]); } catch (e) { return ""; } }
+// خطأ في إطار واحد لا يوقف اللعبة: يُكتب مرة، ويكمل الإطار التالي بحالة رسم نظيفة
+var FRERR = {};
+function frSafe(fn, dt) { try { fn(dt); } catch (e) { var k = String(e && e.message); if (!FRERR[k]) { FRERR[k] = 1; try { console.error(e); } catch (e2) {} } else FRERR[k]++; if (ctx.clean) ctx.clean(); } }
+function glWait() { // السياق مسحوب: العالم واقف. إن لم يعد خلال ست ثوانٍ تُبنى الصفحة من جديد من Scriptable على اللحظة نفسها
+  if (GLW || performance.now() - ctx.lost < 6000) return; GLW = 1;
+  try { window.location.href = "thornreload://"; } catch (e) {}
+}
+// لوحات الطوابق أكبر ما في الذاكرة (حتى 19 ميجابايت للوحة): طابق لا يُرى يُفرَّغ فعلًا، الأقدم أولًا، ما دام مجموع غير المرئي فوق الحد
+var MEMS = { t: 0, max: 40e6 };
+function cvFree(c) { if (!c || !c.getContext) return; if (ctx.drop) ctx.drop(c); c.width = c.height = 1; }
+function memSweep() {
+  var now = performance.now(), L = [], sum = 0; if (now - MEMS.t < 2000) return; MEMS.t = now;
+  BD.forEach(function (b) { for (var f = 0; f < (b.img || []).length; f++) { var F = b.img[f], W = b.wimg && b.wimg[f], n; if (!F) continue;
+    if (inView(b) && shownFloor(b, mode()) == f || onOpenRoof(b) && f == b.fl - 1) { F.seenT = now; continue; }
+    if (!F.seenT) F.seenT = now; n = (F.width * F.height + (W ? W.width * W.height : 0)) * 4; sum += n; if (now - F.seenT > 3000) L.push([F.seenT, b, f, n]); } });
+  L.sort(function (a, c) { return a[0] - c[0]; });
+  for (var i = 0; i < L.length && sum > MEMS.max; i++) { var b = L[i][1], f = L[i][2]; cvFree(b.img[f]); if (b.wimg) { cvFree(b.wimg[f]); b.wimg[f] = null; } b.img[f] = null; sum -= L[i][3]; }
+}
 function frame(ts) {
   var dt = Math.min(0.05, (ts - last) / 1000 || 0.016);
   last = ts;
-  if (!paused) update(dt);
-  draw();
-  exIdle();
+  if (ctx.lost) { glWait(); requestAnimationFrame(frame); return; }
+  if (!paused) frSafe(update, dt);
+  frSafe(draw); frSafe(exIdle); frSafe(memSweep);
   requestAnimationFrame(frame);
 }
 window.addEventListener("resize", resize);
@@ -7933,21 +7970,35 @@ function freshHTML() {
   const o = Object.assign({}, subs, { "__SAVED__": "null", "__NPCSAVED__": "null", "__SETSAVED__": sj, "__RESETFX__": "true" });
   let h = HTML_T; for (const k in o) h = h.replace(k, () => o[k]); return h;
 }
+// الصفحة نفسها بآخر لقطة، وإلا فبآخر حفظ على الجهاز
+function savedHTML() {
+  const rd = p => { try { if (fm.fileExists(p)) { const s = fm.readString(p); JSON.parse(s); return s; } } catch (e) {} return null; };
+  const s = snap ? snap[0] : rd(SAVE_PATH), n = snap && snap[1] ? snap[1] : rd(NPC_PATH), t = rd(SET_PATH), o = Object.assign({}, subs, { "__SAVED__": s ? jsonForHtml(JSON.parse(s)) : "null", "__SETSAVED__": t || "null", "__NPCSAVED__": n ? jsonForHtml(JSON.parse(n)) : "null" });
+  let h = HTML_T; for (const k in o) h = h.replace(k, () => o[k]); return h;
+}
+let reviving = false, revived = 0, alive = false, dead = 0, snap = null, snapT = 0;
+function takeSnap(v) { try { const a = JSON.parse(v); JSON.parse(a[0]); if (a[1]) JSON.parse(a[1]); snap = a; } catch (e) {} }
+function revive(live) { // ثلاث مرات على الأكثر في التشغيل الواحد. live: الصفحة ما زالت تجيب، فتؤخذ منها لقطة هذه اللحظة
+  if (reviving || resetting || revived >= 3) return; reviving = true; revived++; alive = false; dead = 0;
+  const go = () => wv.loadHTML(savedHTML()).then(() => { reviving = false; }).catch(() => { reviving = false; });
+  if (live) wv.evaluateJavaScript("snapOut()").then(v => { takeSnap(v); return go(); }).catch(go); else go();
+}
 wv.shouldAllowRequest = function (req) {
   const u = req.url || "";
   if (u.startsWith("thornreset://")) {
     if (!resetting) {
-      resetting = true;
+      resetting = true; snap = null;
       for (const p of [SAVE_PATH, NPC_PATH]) { try { if (fm.fileExists(p)) fm.remove(p); } catch (e) {} }
       const go = () => wv.loadHTML(freshHTML()).then(() => { resetting = false; }).catch(() => { resetting = false; });
       if (typeof Timer !== "undefined") Timer.schedule(60, false, go); else go();
     }
     return false;
   }
+  if (u.startsWith("thornreload://")) { revive(true); return false; } // تعذّر استرجاع الرسم: الصفحة من جديد من آخر حفظ
   // حفظ متأخر من الصفحة القديمة أثناء إعادة البدء لا يُكتب
   if (resetting && (u.startsWith("thornsave://") || u.startsWith("thornnpc://"))) return false;
   if (u.startsWith("thornsave://")) {
-    try { const data = decodeURIComponent(u.slice("thornsave://".length)); JSON.parse(data); fm.writeString(SAVE_PATH, data); } catch (e) {}
+    try { const data = decodeURIComponent(u.slice("thornsave://".length)); JSON.parse(data); fm.writeString(SAVE_PATH, data); snap = null; snapT = Date.now(); } catch (e) {}
     return false;
   }
   if (u.startsWith("thornnpc://")) {
@@ -7966,5 +8017,16 @@ wv.shouldAllowRequest = function (req) {
   return true;
 };
 await wv.loadHTML(html);
+// حارس: إن أغلق الآيباد عملية الصفحة لضيق الذاكرة بقيت سوداء بلا خبر. يُسأل عنها كل خمس ثوانٍ، وإن غابت مرتين متتاليتين بعد أن كانت حية تُبنى من آخر لقطة (كل دقيقة)
+let guard = null, asking = false;
+if (typeof Timer !== "undefined") {
+  guard = new Timer(); guard.timeInterval = 5000; guard.repeats = true;
+  guard.schedule(() => {
+    if (asking || reviving || resetting) return; asking = true;
+    const got = v => { asking = false; if (v === "object") { alive = true; dead = 0; if (Date.now() - snapT > 60000) { snapT = Date.now(); wv.evaluateJavaScript("snapOut()").then(takeSnap).catch(() => {}); } } else if (alive && ++dead >= 2) revive(); };
+    try { wv.evaluateJavaScript("typeof player").then(got).catch(() => got("")); } catch (e) { got(""); }
+  });
+}
 await wv.present(true);
+if (guard) guard.invalidate();
 Script.complete();

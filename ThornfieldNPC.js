@@ -578,8 +578,8 @@ function nvCarry(S) { return FUC[NV_CTK[S.P.voice].c].s[0].slots; }
 function nvWornL(S) { return FUC[NV_CTK[S.P.voice].w].s[0].slots.filter(function (z) { return z && !FUGONE[z]; }); }
 function nvHas(S, id) { return nvCarry(S).indexOf(id) >= 0; }
 function nvFind(id) { var r = null; Object.keys(FUC).some(function (k) { return FUC[k].s.some(function (s, si) { var i = s.slots.indexOf(id); if (i >= 0) { r = { k: k, s: si, i: i }; return true; } return false; }); }); return r; }
-function nvTake(id) { var w = nvFind(id); if (!w) return false; FUC[w.k].s[w.s].slots[w.i] = null; fuClearCache(w.k); try { fuAfter(w.k); } catch (er) {} FUICO2 = {}; return true; }
-function nvPut(id, ct, si) { var C = FUC[ct]; if (!C || !C.s[si || 0]) return false; var sl = C.s[si || 0].slots, i = sl.indexOf(null); if (i < 0) sl.push(id); else sl[i] = id; fuClearCache(ct); try { fuAfter(ct); } catch (er) {} FUICO2 = {}; return true; }
+function nvTake(id) { var w = nvFind(id); if (!w) return false; FUC[w.k].s[w.s].slots[w.i] = null; fuClearCache(w.k); try { fuAfter(w.k); } catch (er) {} fuIcoSoft(); return true; }
+function nvPut(id, ct, si) { var C = FUC[ct]; if (!C || !C.s[si || 0]) return false; var sl = C.s[si || 0].slots, i = sl.indexOf(null); if (i < 0) sl.push(id); else sl[i] = id; fuClearCache(ct); try { fuAfter(ct); } catch (er) {} fuIcoSoft(); return true; }
 function nvGrab(S, id) { if (!id) return false; if (nvHas(S, id)) return true; if (!nvTake(id)) return false; return nvPut(id, NV_CTK[S.P.voice].c, 0); }
 function nvDrop(S, id, ct, si) { if (!id) return false; var sl = nvCarry(S), i = sl.indexOf(id); if (i >= 0) sl[i] = null; else nvTake(id); return nvPut(id, ct, si); }
 function nvHome(id) { return FUDEFLOC[id] || null; }
@@ -593,7 +593,7 @@ function nvInCt(ct, test, si) { var C = FUC[ct], r = null; if (!C) return null; 
 function nvAllIn(ct, test, si) { var C = FUC[ct], r = []; if (!C) return r; C.s.forEach(function (s, i) { if (si != null && i != si) return; s.slots.forEach(function (id) { if (id && !FUGONE[id] && (!test || test(id))) r.push(id); }); }); return r; }
 function nvBad(id) { return typeof frBad == "function" && frBad(id); }
 function nvFrozen(id) { return ((FUST[id] || {}).frz || 0) >= 0.5; }
-function nvEatUp(id) { nvTake(id); FUGONE[id] = 1; delete FUST[id]; FUICO2 = {}; }
+function nvEatUp(id) { nvTake(id); FUGONE[id] = 1; delete FUST[id]; fuIcoSoft(); }
 function nvToTrash(id) { nvTake(id); if (!nvPut(id, "ktTrash", 0)) FUGONE[id] = 1; }
 // غرض حقيقي بمفتاحه (أول نسخة موجودة في البيت)، أو كل نسخه
 function nvItem(key) { var ids = Object.keys(PKDEF).filter(function (i) { return PKDEF[i].item == key && !FUGONE[i] && nvFind(i); }); return ids[0] || null; }
@@ -605,7 +605,7 @@ function nvAmt(key) { var t = 0; nvItems(key).forEach(function (id) { var a = hm
 function nvUseAmt(key, n) {
   var ids = nvItems(key), got = 0;
   for (var i = 0; i < ids.length && got < n - 0.01; i++) { var a = hmAmt(ids[i]); if (a == null) { got = n; break; } var q = Math.min(a, n - got); if (q > 0) { fuSt(ids[i]).amt = Math.max(0, Math.round((a - q) * 10) / 10); got += q; } }
-  FUICO2 = {}; return got;
+  fuIcoSoft(); return got;
 }
 function nvCount(kind, ct) { return nvAllIn(ct, function (z) { return fuIK(z) == kind && !nvBad(z); }).length; }
 
@@ -660,7 +660,7 @@ function nvWear(S, id, dirtyTo) {
   if (W.indexOf(id) >= 0) return true;
   W.slice().forEach(function (z) { if (z && z != id && nvClash(k, nvClKind(z))) nvOff(S, z, dirtyTo); });
   nvTake(id); var i = W.indexOf(null); if (i < 0) W.push(id); else W[i] = id;
-  FUICO2 = {}; fuClearCache(NV_CTK[S.P.voice].w); return true;
+  fuIcoSoft(); fuClearCache(NV_CTK[S.P.voice].w); return true;
 }
 // يخلع قطعة: الوسخة إلى سلة الغسيل، والنظيفة تُعلّق أو تُطوى مكانها (المعطف والعباءة على العلّاقة)
 function nvOff(S, id, dirtyTo) {
@@ -1095,7 +1095,7 @@ function nvDrink(S, parts, gl) {
   if (gl) nvGlassUsed(gl);
 }
 // المرتب يعيد ملء قنينة الماء من الحنفية ويرجعها إلى الثلاجة
-function nvBotFill(S, w) { var A = HM_AMT[nvKeyOf(w)]; if (A) { fuSt(w).amt = A[0]; FUICO2 = {}; nvMem(S, "act", "ملأتُ قنينة الماء من الحنفية وأرجعتها إلى الثلاجة.", { s: 0.1 }); } }
+function nvBotFill(S, w) { var A = HM_AMT[nvKeyOf(w)]; if (A) { fuSt(w).amt = A[0]; fuIcoSoft(); nvMem(S, "act", "ملأتُ قنينة الماء من الحنفية وأرجعتها إلى الثلاجة.", { s: 0.1 }); } }
 function nvJobDrink(S) {
   var hasB = function () { return !!nvInCt("fridge", function (z) { return fuIK(z) == "wbottle" && !nvFrozen(z) && (hmAmt(z) || 0) >= 100; }); };
   return nvJob("drink", "ذاهب ليشرب", nvLitIn(S, "kitchen").concat([
@@ -1175,7 +1175,7 @@ function nvTGlass() { return nvInCt("ktSink", function (z) { return fuIK(z) == "
 // الحصص: الجبن واللبنة والزيتون تُقسم حصصًا حقيقية (حين تنتهي الحصص ينتهي الغرض)
 var NV_PORN = { cheese: 10, labneh: 8, olives: 9, butter: 12 };
 function nvJarL(id) { var C = fuIK(id) == "olives" && fuICt(id) ? fuItemCt(id) : null; return C ? C.s[0].slots.filter(function (z) { return z && !FUGONE[z]; }) : null; } // حبّات المرطبان
-function nvPortion(id) { var s = fuSt(id), k = fuIK(id), L = nvJarL(id), n; if (s.nvP == null) s.nvP = NV_PORN[k] || 1; s.nvP--; FUICO2 = {};
+function nvPortion(id) { var s = fuSt(id), k = fuIK(id), L = nvJarL(id), n; if (s.nvP == null) s.nvP = NV_PORN[k] || 1; s.nvP--; fuIcoSoft();
   if (HM_AMT[PKDEF[id].item]) s.amt = Math.round(hmAmt(id) * Math.max(0, s.nvP) / (s.nvP + 1));
   if (L) { n = Math.max(1, Math.round(L.length / (s.nvP + 1))); if (L.length <= n) s.nvP = 0; L.slice(0, s.nvP > 0 ? n : L.length).forEach(nvEatUp); }
   if (s.nvP <= 0) { nvEatUp(id); return 0; } return s.nvP; }
@@ -1201,7 +1201,7 @@ function nvEatNow(S, M) {
   var out = { parts: [] }, B = S.b, kid = S.P.age < 16;
   if (M && M.pot && (M.k == "lunch" || M.k == "dinner")) {
     var D = FUST[M.pot] && FUST[M.pot].nvDish;
-    if (D && D.por > 0) { D.por--; out.parts.push("صحن " + D.n); B.hunger = nvC(B.hunger + (kid ? 38 : 45)); B.thirst = nvC(B.thirst + 4); out.dish = D.n; FUICO2 = {}; }
+    if (D && D.por > 0) { D.por--; out.parts.push("صحن " + D.n); B.hunger = nvC(B.hunger + (kid ? 38 : 45)); B.thirst = nvC(B.thirst + 4); out.dish = D.n; fuIcoSoft(); }
     nvBread(S, 1, out);
     var sal = nvInCt("ktTable", function (z) { var s = FUST[z]; return s && s.nvDish && s.nvDish.sal && s.nvDish.por > 0; }, 0);
     if (sal) { FUST[sal].nvDish.por--; out.parts.push("سلطة"); B.hunger = nvC(B.hunger + 4); }
@@ -1981,7 +1981,7 @@ function nvListPaint(id) {
   var paint = function (pc, ink) { L.forEach(function (q, i) { nvListDraw(q.pen == "ink" ? ink.getContext("2d") : pc.getContext("2d"), q, i, q.pen == "ink"); }); };
   if (mine) {
     var pc = mk(FUPW, FUPH), ink = mk(FUPW, FUPH); paint(pc, ink);
-    st.pg = { 0: [pc.toDataURL(), ink.toDataURL()] }; st.nvSig = st.pg[0][0].length + "|" + st.pg[0][1].length; st.nvN = L.length; FUICO2 = {}; return;
+    st.pg = { 0: [pc.toDataURL(), ink.toDataURL()] }; st.nvSig = st.pg[0][0].length + "|" + st.pg[0][1].length; st.nvN = L.length; fuIcoSoft(); return;
   }
   // كتب عليها ستيفن: نرسم الأسطر الجديدة فقط فوق ما كتبه
   var from = st.nvN || 0, add = L.slice(from); if (!add.length) return;
@@ -10258,7 +10258,7 @@ function nvUseSndK(k) { return /^(frO|frzO)$/.test(k) ? "fridge" : /hmp|Bin|chO/
 function nvUseRefresh(fid, keys) {
   try { if (fid) fuClearCache(fid); } catch (er) {}
   if (keys.some(function (k) { return k == "lvTVDL" || k == "lvTVDR"; })) FUS.lvTVD = FUS.lvTVDL || FUS.lvTVDR ? 1 : 0;
-  FUICO2 = {};
+  fuIcoSoft();
 }
 // يفتح ما يغطي القسم قبل أن تمتد اليد إليه
 function nvUseOpen(ct, si) {
@@ -12043,7 +12043,7 @@ nvEatNow = function (S, M) {
     var ok = !/^(poison|spoiled|burnt|rawmeat|haram)$/.test(out.verdict.code);
     if (ok) { out.parts.push("صحن " + D.n); B.hunger = nvC(B.hunger + (kid ? 38 : 45)); B.thirst = nvC(B.thirst + 4); out.dish = D.n; }
     else { out.refuse = out.verdict; out.mx = null; }
-    FUICO2 = {};
+    fuIcoSoft();
   }
   nvBread(S, 1, out);
   var sal = nvInCt("ktTable", function (z) { var s = FUST[z]; return s && s.nvDish && s.nvDish.sal && s.nvDish.por > 0; }, 0);

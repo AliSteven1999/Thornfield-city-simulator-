@@ -781,10 +781,27 @@ function nvClarity(a, b, loud) {
 }
 function nvPerceive(S) {
   var e = S.e, now = absMin(), seen = [];
-  if (S.away || e.asleep) { S.sees = []; return; }
+  S.seesW = []; if (S.away || e.asleep) { S.sees = []; return; }
   var eb = bAt(e.x, e.y);
   for (var i = 0; i < ents.length; i++) { var o = ents[i]; if (o === e || o.away || bAt(o.x, o.y) !== eb) continue; if (!nvCanSee(S, o)) continue; seen.push(o.name); nvSeen(S, o, now); }
-  S.sees = seen;
+  S.sees = seen; nvThruGlass(S, e, eb, now);
+}
+// ما يراه عبر الزجاج (v175): من في الشارع وهو في الداخل، ومن خلف النافذة وهو في الخارج. الستارة المغلقة والجدار يحجبان، ومن في غرفة مظلمة ليلًا لا يُرى
+//   لا يدخل في S.sees: فالتحية والكلام لمن معه في المكان نفسه
+var NV_GLR = { day: 200, dusk: 70, lamp: 130 };
+function nvGlassSee(S, o) {
+  var e = S.e, dx = o.x - e.x, dy = o.y - e.y, d = Math.hypot(dx, dy), ob = bAt(o.x, o.y); if (o.away || o.fuBed || d > NV_GLR.day || typeof gzThru != "function") return 0;
+  if (d > NVD.view.near && !e.fuBed && !nvInCone(e, dx, dy)) return 0;
+  if (nightAmt() > 0.5 && d > (ob && gzLitAt(ob, o) ? NV_GLR.lamp : ob ? 0 : NV_GLR.dusk)) return 0;
+  return gzThru(e, o);
+}
+function nvThruGlass(S, e, eb, now) {
+  var W = S.seenW || (S.seenW = {});
+  for (var i = 0; i < ents.length; i++) {
+    var o = ents[i], ob, h, r; if (o === e || o.away) continue; ob = bAt(o.x, o.y); if (!eb == !ob) continue; h = nvGlassSee(S, o); if (!h) continue;
+    S.seesW.push(o.name); r = W[o.name]; W[o.name] = now; if (r != null && now - r < 90) continue;
+    nvMem(S, "saw", eb ? "رأيتُ " + nvKin(S, o.name) + " في الخارج من خلف " + (h == "w" ? "النافذة." : "زجاج الباب.") : "رأيتُ " + nvKin(S, o.name) + " خلف " + (h == "w" ? "نافذة " : "زجاج باب ") + nvPlaceOf(o) + " وأنا في الخارج.", { who: o.name, s: o === player ? 0.3 : 0.15 });
+  }
 }
 function nvSeen(S, o, now) {
   var r = S.seen[o.name];
@@ -11663,7 +11680,7 @@ function nvDevRender() {
   h += "<div class='g'>مع ستيفن</div>" + nvBarRow("heart", "القرب", R.c) + nvBarRow("key", "الثقة", R.t) + nvBarRow("star", "الاحترام", R.r) + nvBarRow("annoy", "الانزعاج", R.a, true);
   h += "<div class='g'>العائلة والأصدقاء</div>";
   Object.keys(S.rel).forEach(function (w) { if (w == NV_ST) return; var r = S.rel[w]; h += "<div class='t'>" + nvEsc(nvKin(S, w)) + ": قرب " + Math.round(r.c) + " · ثقة " + Math.round(r.t) + " · احترام " + Math.round(r.r) + " · انزعاج " + Math.round(r.a) + "</div>"; });
-  h += "<div class='g'>الإدراك</div><div class='t'>" + PXI("eye", 1.6) + " يرى: " + nvEsc(S.sees && S.sees.length ? S.sees.map(function (n) { return nvKin(S, n); }).join("، ") : "لا أحد") + "</div>";
+  h += "<div class='g'>الإدراك</div><div class='t'>" + PXI("eye", 1.6) + " يرى: " + nvEsc(S.sees && S.sees.length ? S.sees.map(function (n) { return nvKin(S, n); }).join("، ") : "لا أحد") + (S.seesW && S.seesW.length ? " · ومن خلف الزجاج: " + nvEsc(S.seesW.map(function (n) { return nvKin(S, n); }).join("، ")) : "") + "</div>";
   if (S.heard) h += "<div class='t'>" + PXI("talk", 1.2) + " آخر ما سمع (" + nvHM(S.heard.t) + "، وضوح " + Math.round(S.heard.c * 100) + "%): " + nvEsc(S.heard.x || "صوت غير مفهوم") + "</div>";
   var W = nvWornL(S).map(nvBaseName), Cr = nvCarry(S).filter(function (z) { return z && !FUGONE[z]; }).map(nvBaseName);
   h += "<div class='g'>" + PXI("hand", 1.6) + " اللباس واليدان</div><div class='t'>يلبس: " + nvEsc(W.join("، ") || "—") + "</div><div class='t'>يحمل: " + nvEsc(Cr.join("، ") || "لا شيء") + "</div>";

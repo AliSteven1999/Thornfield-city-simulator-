@@ -2171,13 +2171,15 @@ function exGlassRefl(B, gx, gy, gw, gh, ph, al) { // انعكاس السماء +
     var t = gh > 1 ? yy / (gh - 1) : 0, c = xm([198, 222, 236], [92, 124, 150], Math.pow(t, 0.8));
     var u = xmod(Math.floor(xx + yy * 0.8 + ph), 23), a = al * (0.75 - 0.35 * t);
     if (u < 2) { c = [236, 246, 252]; a = Math.min(1, a + 0.25); } else if (u == 5) { c = [222, 236, 246]; a += 0.1; }
-    B.p(gx + xx, gy + yy, c, a);
+    B.p(gx + xx, gy + yy, c, EX_IN ? a * 0.62 : a);
   }
 }
+// الزجاج الشفاف (@@GLZ في ThornfieldBehavior.js): EX_IN لون ما خلف الزجاج أثناء استخراج شفافيته، و EX_GLZ تأخذ بكسلات الواجهة، و NIGHT_GLASS النوافذ المضاءة ليلًا
+var EX_IN = null, EX_GLZ = null, NIGHT_GLASS = null;
 function exGlass(B, E, gx, gy, gw, gh, sd, f, kind) {
   var rg = mul(sd + 5), xx, yy, cur = kind || E.curt;
   // الداخل (غامق) أول
-  for (yy = 0; yy < gh; yy++) for (xx = 0; xx < gw; xx++) B.p(gx + xx, gy + yy, xs([46, 50, 62], (h2(xx, yy, sd) - 0.5) * 0.06 - yy / gh * 0.15));
+  for (yy = 0; yy < gh; yy++) for (xx = 0; xx < gw; xx++) B.p(gx + xx, gy + yy, EX_IN || xs([46, 50, 62], (h2(xx, yy, sd) - 0.5) * 0.06 - yy / gh * 0.15));
   if (cur == "cur" && rg() < 0.18) cur = "none";
   if (cur && cur.st) { // ستارة حقيقية: مسكّرة = قماش على الزجاج كله، مفتوحة = مجموعة على الجنبين ومربوطة
     var tc = cur.c, tw = cur.st == "shut" ? Math.ceil(gw / 2) : Math.max(2, Math.round(gw * 0.2));
@@ -2204,8 +2206,8 @@ function exGlass(B, E, gx, gy, gw, gh, sd, f, kind) {
     }
   } else if (cur == "dark") { // ستائر داكنة مسكّرة تقريبًا
     for (yy = 0; yy < gh; yy++) for (xx = 0; xx < gw; xx++) { if (Math.abs(xx - gw / 2 + 0.5) < 0.6) continue; B.p(gx + xx, gy + yy, xs([66, 50, 62], (xx % 2 ? -0.12 : 0.05))); }
-  } else if (cur == "blinds") { // ستارة شرائح نازلة لنص النافذة تقريبًا
-    var bl = Math.round(gh * (0.25 + rg() * 0.5));
+  } else if (cur == "blinds") { // ستارة شرائح مرفوعة: تغطي أعلى النافذة فقط، فوق رأس الواقف خلفها
+    var bl = Math.round(gh * (0.1 + rg() * 0.16));
     for (yy = 0; yy < bl; yy++) for (xx = 0; xx < gw; xx++) B.p(gx + xx, gy + yy, yy % 2 ? [176, 172, 162] : [222, 218, 206]);
     for (xx = 0; xx < gw; xx++) B.p(gx + xx, gy + bl, [140, 136, 128]);
   } else if (rg() < 0.6) { // بدون ستارة: نبتة على حافة النافذة من جوا
@@ -2273,7 +2275,7 @@ function exShopWin(B, E, x, y, w, h, j) {
   B.r(x - 2, y - 2, w + 4, h + 4, xs(wf, -0.55)); B.r(x - 1, y - 1, w + 2, h + 2, wf);
   B.r(x - 1, y - 1, w + 2, 1, xs(wf, 0.22)); B.r(x - 1, Y1, w + 2, 1, xs(wf, -0.25));
   // الداخل مضاء بضوء دافي
-  for (yy = 0; yy < h; yy++) for (xx = 0; xx < w; xx++) B.p(x + xx, y + yy, xm([236, 214, 176], [128, 100, 76], yy / h));
+  for (yy = 0; yy < h; yy++) for (xx = 0; xx < w; xx++) B.p(x + xx, y + yy, EX_IN || xm([236, 214, 176], [128, 100, 76], yy / h));
   if (kind == "grocery" || kind == "discs" || kind == "bakery") { // رفوف
     var shelves = [Math.round(h * 0.34), Math.round(h * 0.66)];
     shelves.forEach(function (sy) { B.r(x, y + sy, w, 1, [118, 82, 50]); B.r(x, y + sy + 1, w, 1, [0, 0, 0], 0.25); });
@@ -2999,7 +3001,7 @@ function exBake(b) {
   exExtras(B, E);
   exFence(B, b);
   exSideDoors(B, b, E);
-  b.ext = B.out(); b.hutCv = null;
+  b.ext = B.out(); b.hutCv = null; if (EX_GLZ) EX_GLZ(b, B);
   var HR = roofHut(b);
   if (HR) { // غرفة الدرج تُرسم بعد حفظ السطح بدونها، ويُقص لوحها وحده
     exRoofHut(B, E, b); var hx = HR[0] * EP, hy = HR[1] * EP - HUTH, hw = HR[2] * EP + 14, hh = HR[3] * EP + HUTH + 3, hc = mk(hw, hh);
@@ -4094,6 +4096,12 @@ function drawNight(s) {
       g.clearRect(x0, yy, w, h); g.fillRect(x0, yy, w, h); gl.fillRect(x0, yy, w, h);
     });
   });
+  if (NIGHT_GLASS) NIGHT_GLASS().forEach(function (q) { // نافذة مضاءة: ينقشع الظلام عن زجاجها وحده
+    var x = (q[0] - ox) / u, y = (q[1] - oy) / u, w = q[2] / u, h = q[3] / u;
+    g.globalCompositeOperation = "destination-out"; g.fillStyle = "rgba(0,0,0," + q[4].toFixed(3) + ")"; g.fillRect(x, y, w, h);
+    gl.globalCompositeOperation = "source-over"; gl.fillStyle = "rgba(255,206,130," + (0.12 * q[4] * n).toFixed(3) + ")"; gl.fillRect(x, y, w, h);
+  });
+  g.globalCompositeOperation = "source-over"; g.fillStyle = dk; gl.globalCompositeOperation = "destination-out"; gl.fillStyle = "#000";
   // أضواء داخل الغرف (مقصوصة على حدود الغرفة حتى ما تطلع برا الجدار)
   function indoor(L) {
     var lv = L.lv != null ? L.lv : 1, q = L.clip, c = L.col || [255, 220, 170], dn = OUTDN && !outIs(L.x, L.y) ? OUTDN : 0; // الدور العلوي لا ينزاح مع الشارع

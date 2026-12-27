@@ -42860,7 +42860,7 @@ function koRmL(e) { if (!koHome(e)) return ""; var x = e.x - BID.g1.x, y = e.y -
 function koLitesOut() { var on = {}; [player].concat([WT_DN, KO_L].map(koWho)).forEach(function (e) { if (e && !e.asleep) on[koRmL(e)] = 1; }); koDo(1, function () { KO_LR.forEach(function (q) { if (!on[q[0]] && FUS[q[0]]) { FUS[q[0]] = 0; HX.dirty = 1; } }); }); } // آخر من ينام يمرّ على المفاتيح
 function koLite(F) {
   var dk = nightAmt() > 0.3, on = {}; F.concat([player]).forEach(function (e) { if (e && !e.asleep) { var r = koRmL(e); if (r) on[r] = 1; } });
-  F.forEach(function (e) { var r = e && !e.asleep ? koRmL(e) : "", o = e ? e.koRm || "" : ""; if (!e || r == o) return; e.koRm = r; koDo(1, function () { if (o && !on[o] && FUS[o]) { FUS[o] = 0; HX.dirty = 1; } if (r && dk && !FUS[r] && !F.some(function (z) { return z && z.asleep && koRmL(z) == r; })) { FUS[r] = 1; HX.dirty = 1; } }); });
+  F.forEach(function (e) { var r = e && !e.asleep ? koRmL(e) : "", o = e ? e.koRm || "" : ""; if (!e || r == o) return; e.koRm = r; koDo(1, function () { if (o && !on[o] && FUS[o]) { FUS[o] = 0; HX.dirty = 1; } if (r && (dk || dyDim(e)) && !FUS[r] && !F.some(function (z) { return z && z.asleep && koRmL(z) == r; })) { FUS[r] = 1; HX.dirty = 1; } }); });
 }
 koElena = function (skip) {
   var t = koT(), D = koWho(WT_DN), E = koWho(KO_E), L = koWho(KO_L), now = absMin(), F = [D, E, L]; if (!BID.g1) return; if (FUS.koMd == null) FUS.koMd = dayN * 10 + KO_ML.filter(function (q) { return t >= q[1]; }).length;
@@ -51428,7 +51428,7 @@ function rkTvOff() { if (!FUS.rkTvN || rkRoom() == "living") return; FUS.rkTvN =
 var RK_RL2 = { kitchen: "wr_kit", dry: "wr_dry", living: "wr_liv", pip: "wr_pip", bath: "wr_bath", ros: "wr_ros", hall: "wr_hall" };
 function rkLite(F) { rkDo(0, function () {
   var dk = nightAmt() > 0.3, on = {}; F.concat([player]).forEach(function (e) { if (e && !e.asleep && !e.away) { var r = rkRoom(e); if (r) on[r] = 1; } });
-  F.forEach(function (e) { if (!e) return; var r = e.asleep || e.away ? "" : rkRoom(e), o = e.rkRm || "", k; if (r == o) return; e.rkRm = r; k = RK_RL2[o]; if (k && !on[o] && FUS[k]) { FUS[k] = 0; HX.dirty = 1; } k = RK_RL2[r]; if (k && dk && !FUS[k] && !F.some(function (z) { return z && z.asleep && rkRoom(z) == r; })) { FUS[k] = 1; HX.dirty = 1; } });
+  F.forEach(function (e) { if (!e) return; var r = e.asleep || e.away ? "" : rkRoom(e), o = e.rkRm || "", k; if (r == o) return; e.rkRm = r; k = RK_RL2[o]; if (k && !on[o] && FUS[k]) { FUS[k] = 0; HX.dirty = 1; } k = RK_RL2[r]; if (k && (dk || dyDim(e)) && !FUS[k] && !F.some(function (z) { return z && z.asleep && rkRoom(z) == r; })) { FUS[k] = 1; HX.dirty = 1; } });
 }); }
 // ---- الهاتف: في الجيب نهارًا، وعلى الشاحن أو المنضدة ليلًا ----
 function rkPhone(w, e) { var id = "pr_phone" + w + "#1", P = FUC["rkPk" + w].s[0].slots, S = rkC(w == "R" ? "prSock" : "ndSock"), i = P.indexOf(id); if (typeof v9ChatDue == "function") v9ChatDue(w);
@@ -56074,7 +56074,7 @@ function gzLit(P) {
 }
 function gzLitAt(b, e) { return gzLit({ b: b, f: e.floor || 0, cx: e.x, y0: e.y + 6, r: Math.floor((e.y - b.y) / CS) + 1 }) > 0.2; } // هل الواقف هنا في الضوء؟
 NIGHT_GLASS = function () { // [x, y, w, h, شدة الضوء] لنوافذ البيوت المضاءة التي نراها من الخارج
-  var o = []; GZ.vis.forEach(function (P) { if (P.inn || P.shut && !P.q || !P.lit || !P.done && !P.shut) return; o.push([P.x, P.y + (P.iv ? P.f * EXFL - (OUTDN || 0) : 0), P.w, P.h, P.lit * GZ.fade * (P.shut ? 0.3 : 0.9) * (P.iv ? gzWallA(P) : 1)]); }); return o;
+  var o = []; GZ.vis.forEach(function (P) { if (P.inn || P.shut && !P.q || !P.lit || !P.done && !P.shut) return; o.push([P.x, P.y + (P.iv ? P.f * EXFL - (OUTDN || 0) : 0), P.w, P.h, P.lit * GZ.fade * (P.shut ? 0.3 : 0.9) * (P.iv ? gzWallA(P) : 1), P.iv ? P.b : null]); }); return o; // والأخير: المبنى الذي نحن فيه، فزجاجه في لوح الداخل
 };
 // ---------- الأشخاص خلف الزجاج ----------
 function gzPeople(b) { if (!GZ.pp) { GZ.pp = {}; ents.forEach(function (e) { if (e.away || e.fuBed || e.act == "lie" || e.act == "bed") return; var q = bAt(e.x, e.y), k = q ? q.id : ""; (GZ.pp[k] || (GZ.pp[k] = [])).push(e); }); } return GZ.pp[b ? b.id : ""] || []; }
@@ -56124,7 +56124,7 @@ function gzDraw(u) {
       ctx.save(); ctx.beginPath(); ctx.rect(P.x, y, P.w, P.h); ctx.clip(); ctx.translate(0, y - P.y1);
       try { chDraw(e); var ey = e.seat ? e.seat.pr.by + 0.1 : e.y; gzAs(P.b, P.f, function () { P.fr.forEach(function (q) { if (q.y > ey && q.x0 < e.x + 7 && q.x1 > e.x - 7 && q.y0 < e.y) gzUnit(q); }); }); } finally { ctx.restore(); }
     });
-    if (n > 0.02 && P.inn) { var dk = P.out ? 0.84 * n : 0.8 * n * (1 - Math.min(1, P.lit || 0)); if (dk > 0.02) { ctx.globalAlpha = A * dk; ctx.fillStyle = "#060a20"; ctx.fillRect(P.x, y, P.w, P.h); ctx.globalAlpha = A; } }
+    if (P.inn && (n > 0.02 || !P.out)) { var dk = P.out ? 0 : 0.8 * (1 - dyRoom(P.b, P.f, P.cx, P.b.y + (P.r - 0.5) * CS)) * (1 - Math.min(1, P.lit || 0)); if (dk > 0.02) { ctx.globalAlpha = A * dk; ctx.fillStyle = "#060a20"; ctx.fillRect(P.x, y, P.w, P.h); ctx.globalAlpha = A; } }
     ctx.drawImage(cv, P.uo, P.vo, P.pw, P.ph, P.x, y, P.w, P.h);
   });
   ctx.imageSmoothingEnabled = sm; ctx.globalAlpha = ga;
@@ -56133,7 +56133,7 @@ FU_DL = (function (prev) { GZ.prevDL = prev; return function (dl) {
   prev.apply(this, arguments); GZ.vis = []; GZ.pp = null; GZ.fade = GZ.on ? Math.max(0, Math.min(1, (zoom - GZ.Z0) / (GZ.Z1 - GZ.Z0))) : 0; var now = performance.now(); gzFree(now); if (GZ.fade <= 0) return;
   var s = scale(), x0 = cam.x - VW / 2 / s, x1 = cam.x + VW / 2 / s, y0 = cam.y - VH / 2 / s - (OUTDN || 0), y1 = cam.y + VH / 2 / s + 2, n = nightAmt(), J = [], O = [], F = [], mg = 160;
   if (FOV.on) { var R = FOV.r1 + 30; x0 = Math.max(x0, FOV.x - R); x1 = Math.min(x1, FOV.x + R); y0 = Math.max(y0, FOV.y - R - 40); y1 = Math.min(y1, FOV.y + R + 40); }
-  function add(P, dy) { if (P.x > x1 || P.x + P.w < x0 || P.y + dy > y1 || P.y + dy + P.h < y0) { if (P.t < 0) F.push(P); return false; } GZ.vis.push(P); if (n > 0.02) P.lit = gzLit(P); if (P.t < 0) J.push(P); else if (!P.shut && now - P.t > (P.soon ? 500 : P.out ? 15000 : 5000) && (P.out || P.soon || gzHasFu(P.b))) O.push(P); return !P.shut; }
+  function add(P, dy) { if (P.x > x1 || P.x + P.w < x0 || P.y + dy > y1 || P.y + dy + P.h < y0) { if (P.t < 0) F.push(P); return false; } GZ.vis.push(P); if (n > 0.02 || P.inn && !P.out) P.lit = gzLit(P); if (P.t < 0) J.push(P); else if (!P.shut && now - P.t > (P.soon ? 500 : P.out ? 15000 : 5000) && (P.out || P.soon || gzHasFu(P.b))) O.push(P); return !P.shut; }
   BD.forEach(function (b) {
     if (b.x > x1 + mg || b.x + b.pw < x0 - mg || b.y - EXUW > y1 + mg || b.y + b.ph < y0 - mg) return; gzCurt(b, now); var iv = inView(b), S, f, by = {};
     if (b.glz && b.ext && b.exSea === season) {
@@ -56163,7 +56163,148 @@ FU_DRAW = (function (prev) { return function (o) { if (o && o.gz) { gzDraw(o); r
 grassWarm = (function (prev) { return function () {
   prev.apply(this, arguments); try { BD.forEach(function (b) { if (!gzHasFu(b)) return; getExt(b); var f, had = (b.img || []).slice(), S = gzSetS(b); for (f = 0; f < b.fl && f < b.maps.length; f++) { var I = gzSetI(b, f); if (S.L.some(function (P) { return P.f == f; })) gzBase(S, f, 1); if (I.L.length) gzBase(I, f, 1); if (!had[f] && b.img[f] && !(inView(b) && shownFloor(b, mode()) == f)) { [b.img[f], b.wimg[f]].forEach(function (c) { c.width = c.height = 1; }); b.img[f] = b.wimg[f] = null; } } }); } catch (e) { GZ.err = e.message; }
 }; })(grassWarm);
-// @@GLZ_END`;
+// @@GLZ_END
+// @@DYL_BEGIN
+// ======================================================================
+// ---------- v178: ضوء النهار يدخل من النوافذ، والغرفة التي لا ضوء فيها مظلمة ----------
+//   المصدر: السماء خلف كل نافذة وباب خارجي (الساعة والفصل والغيم والستارة)، والشمس المباشرة، ثم ما ينعكس من غرفة
+//   إلى أخرى عبر بابها المفتوح أو زجاجه. الجدار يحجب. وهكذا يُضاء كل موضع بقدر ما يرى من فتحات غرفته وبُعده عنها.
+//   الحساب لكل طابق مرة، ويُعاد حين تتغير ساعة أو غيمة أو ستارة أو باب أو مصباح، لا في كل إطار.
+// ======================================================================
+var DYL = { on: 1, K: 2, DK: 0.91, E1: 0.02, G: 0.62, RHO: 0.5, SUB: 5, v: null, ms: 0, n: 0, t: 0, tr: {}, trT: 0, err: null, B: null, MS: 3 };
+// ---------- هندسة الطابق: الغرف (ما بين الجدران والأبواب) وفتحاتها ----------
+function dyGeo(b, f) {
+  var Z = b._dy || (b._dy = {}); if (Z[f]) return Z[f]; var rows = b.maps[f], w = b.w, h = b.h, id = new Int16Array(w * h).fill(-1), R = [], D4 = [[0, 1], [0, -1], [1, 0], [-1, 0]], c, r, i, q, st;
+  function at(c, r) { return c < 0 || r < 0 || c >= w || r >= h ? " " : rows[r].charAt(c) || " "; }
+  function fl(c, r) { return !/[#wdDf ]/.test(at(c, r)); }
+  for (r = 0; r < h; r++) for (c = 0; c < w; c++) { if (!fl(c, r) || id[r * w + c] >= 0) continue;
+    q = { i: R.length, n: 0, per: 0, out: 0, ops: [], cl: [], x0: c, x1: c, y0: r, y1: r, m: 0 }; R.push(q); st = [[c, r]]; id[r * w + c] = q.i;
+    while (st.length) { var p = st.pop(); q.n++; q.x0 = Math.min(q.x0, p[0]); q.x1 = Math.max(q.x1, p[0]); q.y0 = Math.min(q.y0, p[1]); q.y1 = Math.max(q.y1, p[1]);
+      for (i = 0; i < 4; i++) q.cl.push((p[1] * 2 + (i >> 1)) * w * 2 + p[0] * 2 + (i & 1));
+      D4.forEach(function (d) { var a = p[0] + d[0], e = p[1] + d[1]; if (fl(a, e)) { if (id[e * w + a] < 0) { id[e * w + a] = q.i; st.push([a, e]); } } else { q.per++; if (/[f ]/.test(at(a, e))) q.out = 1; } }); }
+    if (b.roofAccess && f == b.fl - 1) { var HR = roofHut(b); if (!HR || q.x0 < HR[0] || q.y0 < HR[1] || q.x1 >= HR[0] + HR[2] || q.y1 >= HR[1] + HR[3]) q.out = 1; } // السطح نفسه في الخارج
+    q.box = q.n == (q.x1 - q.x0 + 1) * (q.y1 - q.y0 + 1); }
+  function rg(c, r) { return fl(c, r) ? id[r * w + c] : -1; }
+  var G = Z[f] = { b: b, f: f, w: w, h: h, id: id, R: R, O: [], D: [], E: new Float32Array(w * h * 4), N: new Float32Array(w * h * 4), L: new Float32Array(w * h * 4), cv: null, key: "", ver: 0 };
+  for (r = 0; r < h; r++) for (c = 0; c < w; c++) { var ch = at(c, r); if (!/[wdD]/.test(ch)) continue; var dr = ch == "w" ? null : doorAt(b, f, c, r); if (dr && G.D.indexOf(dr) < 0) G.D.push(dr);
+    D4.forEach(function (d) { var q = rg(c + d[0], r + d[1]); if (q < 0) return; var ax = d[0] ? 0 : 1, ay = d[0] ? 1 : 0;
+      function same(k) { var a = c + ax * k, e = r + ay * k; return at(a, e) == ch && rg(a + d[0], e + d[1]) == q && (!dr || doorAt(b, f, a, e) === dr); }
+      if (same(-1)) return; var n = 1; while (same(n)) n++; var o = rg(c - d[0], r - d[1]);
+      var O = { q: q, o: o, w: ch == "w" ? 1 : 0, d: dr, dx: d[0], dy: d[1], c: c, r: r, n: n, F: null, nr: null, V: 0, x: (d[0] > 0 ? c + 1 : d[0] < 0 ? c : c + n / 2) * CS, y: (d[1] > 0 ? r + 1 : d[1] < 0 ? r : r + n / 2) * CS };
+      G.O.push(O); R[q].ops.push(O); }); }
+  G.O.forEach(function (O) { if (O.o < 0) return; var tx = O.x - O.dx * 18, ty = O.y - O.dy * 18; O.nr = R[O.o].cl.filter(function (i) { return Math.hypot((i % (w * 2) + 0.5) * 5 - tx, (Math.floor(i / w / 2) + 0.5) * 5 - ty) < 17; }); O.tx = tx; O.ty = ty; });
+  return G;
+}
+// كم يرى كل موضع من الفتحة: إضاءة سطح أفقي من مستطيل رأسي مضيء (بالمتر، والوحدة 20 سم)
+function dyForm(G, O) {
+  var R = G.R[O.q], W = G.w * 2, F = O.F = new Float32Array(R.cl.length), zs = O.w ? 0.9 : 0, zt = O.w ? 2.1 : 2.2, a = zs * zs, z = zt * zt, i, j, m = O.n * 2, px = O.dx ? (O.dx > 0 ? O.c + 1 : O.c) * CS : 0, py = O.dy ? (O.dy > 0 ? O.r + 1 : O.r) * CS : 0;
+  for (i = 0; i < F.length; i++) { var x = (R.cl[i] % W + 0.5) * 5, y = (Math.floor(R.cl[i] / W) + 0.5) * 5, dp = O.dx ? (x - px) * O.dx : (y - py) * O.dy, s = 0; if (dp <= 0) continue; dp *= 0.2;
+    for (j = 0; j < m; j++) { var sx = O.dx ? px + O.dx : O.c * CS + (j + 0.5) * 5, sy = O.dx ? O.r * CS + (j + 0.5) * 5 : py + O.dy, dx = sx - x, dy = sy - y, p2 = (dx * dx + dy * dy) * 0.04; if (!R.box && !dySee(G, O.q, x, y, dx, dy)) continue; s += dp / 6.2832 * (1 / (p2 + a + 0.05) - 1 / (p2 + z)); }
+    F[i] = s; }
+}
+function dySee(G, q, x, y, dx, dy) { var n = Math.ceil(Math.hypot(dx, dy) / 4), i; for (i = 1; i < n; i++) if (G.id[Math.floor((y + dy * i / n) / CS) * G.w + Math.floor((x + dx * i / n) / CS)] != q) return false; return true; }
+// ---------- ما في الخارج ----------
+function dySky() { return (1 - 0.6 * (typeof wxOC == "function" ? wxOC() : 0)); } // شدتها بحسب الغيم. وما ينقص منها في الغروب يُضرب في النهاية، فلا تكون غرفة أضوأ من الشارع
+function dyIn(b, f, fn) { return b.id == "g1" && f == 1 && KO_READY ? koDo(1, fn) : b.id == "g2" && f == 1 && RK_READY ? rkDo(1, fn) : b.id == "s4" ? KO_ON || RK_ON ? koDo(0, function () { return RK_ON ? rkDo(0, fn) : fn(); }) : fn() : null; } // سياق البيت ذي الستائر
+function dyTr(b, f) { // ما تمرره ستارة كل نافذة [شمس، سماء]، يُراجع مرتين في الثانية
+  var k = b.id + f, now = performance.now(), T = DYL.tr[k]; if (T && now - T.t < 500) return T; T = DYL.tr[k] = { t: now, m: {}, s: "" };
+  dyIn(b, f, function () { gwRuns().forEach(function (R) { if (R.f != f) return; var t = gwTrans(R), x, y; for (y = R.r0; y <= R.r1; y++) for (x = R.c0; x <= R.c1; x++) T.m[x + "," + y] = t; T.s += t[1] + ";"; }); }); return T;
+}
+function dyGls(d) { var L = gzDoorRects(doorStyle(d), 100, 220), s = 0; if (L) L.forEach(function (q) { s += q[2] * q[3]; }); return s / 22000 * 0.8; }
+// ---------- الحساب ----------
+function dyCalc(b, f, IL) {
+  var G = dyGeo(b, f), T = dyTr(b, f), sky = dySky(), S = gwSun(), oc = typeof wxOC == "function" ? wxOC() : 0, W = G.w * 2, day = 1 - Math.round(nightAmt() * 48) / 48, i, it, key = day.toFixed(2) + Math.round(sky * 40) + ":" + (S ? Math.floor(clockMin / 10) : 0) + ":" + Math.round(oc * 6) + ":" + T.s;
+  G.D.forEach(function (d) { key += Math.round((d.a || 0) * 4); });
+  if (IL) G.O.forEach(function (O) { if (O.w || O.o < 0) return; var e = 0; IL.forEach(function (L) { var x = L.x - b.x, y = (L.fy != null ? L.fy : L.y) - b.y; if (G.id[Math.floor(y / CS) * G.w + Math.floor(x / CS)] != O.o) return; e += 0.07 * (L.lv == null ? 1 : L.lv) * Math.max(0, 1 - Math.hypot(x - O.tx, y - O.ty) / (L.r * 1.7)); }); O.la = Math.round(Math.min(0.1, e) * 200) / 200; key += "," + O.la; });
+  if (G.key == key) return G; var t0 = performance.now(); G.key = key; G.ver++;
+  G.O.forEach(function (O) { var v = 0, t; if (O.o < 0) { if (O.w) { t = T.m[O.c + "," + O.r] || [1, 1]; v = sky * t[1]; O.sun = S ? Math.max(0, -S.sx * O.dx - S.sy * O.dy) * S.day * (1 - 0.85 * oc) * t[0] * 2.5 : 0; } else { v = sky * Math.max(O.d ? O.d.a || 0 : 1, O.d ? dyGls(O.d) : 0); O.sun = 0; } } O.V = v; });
+  for (it = 0; it < 4; it++) {
+    if (it) G.O.forEach(function (O) { if (O.o < 0) return; var s = 0, j, k = O.d ? Math.max(O.d.a || 0, dyGls(O.d)) : 1; if (k > 0.001) { for (j = 0; j < O.nr.length; j++) s += G.E[O.nr[j]]; O.V = DYL.RHO * k * (s / (O.nr.length || 1) * day + (O.la || 0)) / Math.max(0.02, day); O.sun = 0; } else O.V = 0; });
+    G.R.forEach(function (R) {
+      var fx = 0, bo, cl = R.cl, L = R.ops.filter(function (O) { return O.V > 1e-5; }), j, k; L.forEach(function (O) { if (!O.F) dyForm(G, O); fx += (O.V + (O.sun || 0)) * O.n * 2 * (O.w ? 1.2 : 2.2) * 0.5; });
+      bo = R.out ? sky : fx * DYL.RHO / (1 - DYL.RHO) / (R.n * 8 + R.per * 5.8); for (j = 0; j < cl.length; j++) { var e = bo, own = 0; for (k = 0; k < L.length; k++) { var v = L[k].F[j] * L[k].V; e += v; if (L[k].d && L[k].dy > 0 && cl[j] < (L[k].r + 2) * W * 2) own += v; } G.E[cl[j]] = e; G.N[cl[j]] = e - own * 0.85; }
+    });
+  }
+  // N: ما يصل وجه الجدار الشمالي (الباب المفتوح في الجدار نفسه لا يضيء وجهه). وما تراه العين: الخافت يبدو أفتح مما هو. ثم يمتد الضوء إلى الجدران، كل نصف من غرفته
+  G.L.fill(-1); G.R.forEach(function (R) { var s = 0; R.cl.forEach(function (i) { var l = dyEye(G.E[i]) * day; G.L[i] = l; s += l; }); R.m = s / R.cl.length; });
+  for (it = 0; it < 2; it++) { var M = G.L.slice(); for (i = 0; i < M.length; i++) { if (G.L[i] >= 0) continue; var x = i % W, s = 0, n = 0; [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]].forEach(function (d, z) { if (z > 3 && n) return; var a = x + d[0], e = Math.floor(i / W) + d[1]; if (a < 0 || e < 0 || a >= W || e >= G.h * 2) return; var l = G.L[e * W + a]; if (l >= 0) { s += l; n++; } }); if (n) M[i] = s / n; } G.L.set(M); }
+  if (IL) { G.cv = G.cv || mk(W, G.h * 2); G.cf = G.cf || mk(W, G.h * 2); var g = G.cv.getContext("2d"), im = g.createImageData(W, G.h * 2); for (i = 0; i < G.L.length; i++) im.data[i * 4 + 3] = Math.max(0, G.L[i]) * 255; g.putImageData(im, 0, 0); G.R.forEach(function (R) { R.cl.forEach(function (i) { im.data[i * 4 + 3] = dyEye(G.N[i]) * day * 255; }); }); G.cf.getContext("2d").putImageData(im, 0, 0); }
+  DYL.ms = performance.now() - t0; return G;
+}
+function dyEye(e) { return Math.min(1, Math.pow(e / DYL.E1, DYL.G)); }
+function dyRoom(b, f, x, y) { // ضوء النهار في الغرفة التي فيها هذا الموضع: 0 ظلام، 1 نهار كامل. يُراجع كل بضع ثوانٍ
+  if (!DYL.on || !b || !b.maps[f]) return 1; var G = dyGeo(b, f), now = performance.now(), i = G.id[Math.floor((y - b.y) / CS) * b.w + Math.floor((x - b.x) / CS)]; if (!(i >= 0)) return 1;
+  if (!G.key || now - (G.tq || 0) > 4000 && !(DYL.v && DYL.v.b === b && DYL.v.f == f)) { G.tq = now; dyCalc(b, f, null); if (G.cv) G.key = "x"; } return G.R[i].m;
+}
+function dyDim(e) { var b = bAt(e.x, e.y); return !!b && dyRoom(b, e.floor || 0, e.x, e.y) < 0.3; } // هل الغرفة التي فيها هذا الشخص تحتاج مصباحًا؟
+// ---------- الشمس على أرض المباني كلها، بحساب بيت نجيم نفسه (gwLightCv) ----------
+gwHB = (function (prev) { return function () { return DYL.B || prev(); }; })(gwHB);
+gwTrans = (function (prev) { return function (R) { return R.dy9 ? [1, 1] : prev(R); }; })(gwTrans);
+function dyOwn(b, f) { return b.id == "s4" || b.id == "g1" && f == 1 && KO_READY || b.id == "g2" && f == 1 && RK_READY; } // له ستائره وشمسه من قبل
+function dyRuns(b, f) { return dyGeo(b, f).O.filter(function (O) { return O.w && O.o < 0; }).map(function (O) { return O.R || (O.R = { dy9: 1, id: "dy" + b.id + f + "_" + O.c + "_" + O.r + (O.dx || O.dy * 2), f: f, v: !!O.dx, dx: O.dx, dy: O.dy, c0: O.c, r0: O.r, c1: O.dx ? O.c : O.c + O.n - 1, r1: O.dx ? O.r + O.n - 1 : O.r }); }); }
+function dyWith(b, fn) { var o = GW_OCC, l = GW_LC, p = DYL.B; GW_OCC = b._gwo || (b._gwo = {}); GW_LC = b._gwl || (b._gwl = {}); DYL.B = b; try { return fn(); } finally { DYL.B = p; b._gwo = GW_OCC; b._gwl = GW_LC; GW_OCC = o; GW_LC = l; } }
+function dySun(b, f, look) { // لوحات الشمس لهذا الطابق. ما تغيّر منها يُحسب على إطارات متتابعة
+  var S = gwSun(), V = DYL.v; if (!S) return []; if (dyOwn(b, f)) return dyIn(b, f, function () { return gwRuns().filter(function (R) { return R.f == f && dyFace(R, S); }).map(function (R) { return gwLightCv(R, S); }); }) || [];
+  var k = Math.floor(clockMin / 10) + ":" + Math.round((typeof wxOC == "function" ? wxOC() : 0) * 5) + season, t0 = performance.now(), L = [], wait = 0;
+  dyWith(b, function () { dyRuns(b, f).forEach(function (R) { if (!dyFace(R, S)) { R.sk = null; R.L = null; return; } if (R.sk != k) { if (look || performance.now() - t0 > DYL.MS) wait = 1; else { R.sk = k; R.L = gwLightCv(R, S); } } if (R.L) L.push(R.L); }); }); if (V) V.wait = wait; return L;
+}
+function dyFace(R, S) { return -S.sx * R.dx - S.sy * R.dy > 0.05; }
+FU_DL = (function (prev) { return function (dl) { prev.apply(this, arguments); if (!DYL.on || zoom < 2) return; BD.forEach(function (b) { if (!inView(b) || forcedFl() != null) return; var f = shownFloor(b, mode()); if (dyOwn(b, f)) return; dySun(b, f).forEach(function (L) { dl.push({ y: -5.9e8, u: { dyL: L, dyB: b } }); }); }); }; })(FU_DL);
+FU_DRAW = (function (prev) { return function (o) { if (!o || !o.dyL) return prev.apply(this, arguments); var L = o.dyL, b = o.dyB, sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false; ctx.globalCompositeOperation = "screen"; ctx.drawImage(L.cv, b.x + L.x, b.y + L.y, L.cv.width / L.U, L.cv.height / L.U); ctx.globalCompositeOperation = "source-over"; ctx.imageSmoothingEnabled = sm; }; })(FU_DRAW);
+// ---------- لوح الظلام والضوء لداخل المبنى الذي نراه: يُركّب مرة، ويُعاد منه الجزء الذي تغيّر وحده ----------
+function dyCol(a) { return "rgba(5,8,26," + a.toFixed(3) + ")"; }
+IN_LIGHT = function (b, f, RC, IL, GQ, n) { // RC مستطيلات الداخل، IL المصابيح، GQ زجاج الواجهة المضاء
+  if (!DYL.on) return null; var K = DYL.K, G = dyCalc(b, f, IL), V = DYL.v, i, x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  RC.forEach(function (q) { x0 = Math.min(x0, q[0]); y0 = Math.min(y0, q[1]); x1 = Math.max(x1, q[0] + q[2]); y1 = Math.max(y1, q[1] + q[3]); });
+  if (!V || V.b !== b || V.f != f || V.x != x0 || V.y != y0 || V.w != x1 - x0 || V.h != y1 - y0) {
+    if (V && V.b !== b) { V.b._gwo = {}; V.b._gwl = {}; if (V.b._dy) for (i in V.b._dy) V.b._dy[i].O.forEach(function (O) { if (O.R) { O.R.sk = null; O.R.L = null; } }); }
+    var W = x1 - x0, H = y1 - y0, C = V ? V.C : [0, 0, 0, 0, 0, 0].map(function () { return mk(1, 1); }); C.forEach(function (c, i) { var k = i < 4 ? 1 : K; c.width = W * k; c.height = H * k; }); V = DYL.v = { b: b, f: f, x: x0, y: y0, w: W, h: H, C: C, it: null, k: "" };
+  }
+  var SU = dySun(b, f, 1), nq = Math.round(n * 64) / 64, k = G.ver + ":" + nq + ":" + SU.map(function (s) { return s.key.length + s.key; }).join("|"), it = {}, D = null, old = V.it;
+  function put(k, r) { it[k] = r; }
+  var OC = nightOcc(b).map(function (q) { return [q[0], q[1], q[2], q[3], q[4], Math.round(q[5] * 12) / 12]; }).filter(function (q) { return q[5] > 0; });
+  if (onOpenRoof(b)) OC.push([x0, y1 - WALLH * AR, CS, WALLH * AR, y1, 1]); // غرفة درج السطح: ركن واجهتها الغربي ملاصق لسور السطح، ووجهه في الخارج
+  OC.forEach(function (q) { put("w" + q.join(), q); });
+  IL.forEach(function (L) { L.q9 = Math.round((L.lv == null ? 1 : L.lv) * 32) / 32; put("l" + [Math.round(L.x * 2), Math.round(L.y * 2), Math.round(L.r), L.q9, L.clip.map(Math.round)].join(), L.clip); });
+  GQ.forEach(function (q) { q[4] = Math.round(q[4] * 24) / 24; if (n > 0.01) put("g" + [q[0], q[1], q[2], q[3], q[4]].join(), q); });
+  if (!old || V.k != k && !(V.wait && V.k)) D = [x0, y0, x1, y1]; else { var U = function (q) { var a = [q[0] - 1, q[1] - 1, q[0] + q[2] + 1, q[1] + q[3] + 1]; D = D ? [Math.min(D[0], a[0]), Math.min(D[1], a[1]), Math.max(D[2], a[2]), Math.max(D[3], a[3])] : a; }; for (i in it) if (!old[i]) U(it[i]); for (i in old) if (!it[i]) U(old[i]); }
+  // تلاشي الجدران أثناء المشي: ثلاثون مرة في الثانية تكفي العين، وتوفر نصف الرفع إلى معالج الرسم
+  if (D && old && V.k == k && performance.now() - (V.t || 0) < 30) D = null;
+  if (D) { V.t = performance.now(); if (!old || !V.wait || !V.k) V.k = k; V.it = it; D = [Math.max(x0, Math.floor(D[0])), Math.max(y0, Math.floor(D[1])), Math.min(x1, Math.ceil(D[2])), Math.min(y1, Math.ceil(D[3]))]; if (D[2] > D[0] && D[3] > D[1]) { var t0 = performance.now(); var col = IL.length || n > 0.01 && GQ.length ? 1 : 0; if (col && !V.col) D = [x0, y0, x1, y1]; V.col = col; dyComp(V, G, RC, D, OC, IL, GQ, SU, nq); DYL.t = performance.now() - t0; DYL.n++; } }
+  return { dk: V.C[4], gl: V.col ? V.C[5] : null, x: V.x, y: V.y, w: V.w, h: V.h };
+};
+function dyComp(V, G, RC, D, OC, IL, GQ, SU, n) {
+  var b = V.b, K = DYL.K, X = V.x, Y = V.y, S = DYL.SUB, g = V.C.map(function (c, i) { if (!V.col && i % 2) return null; var g = c.getContext("2d"), k = i < 4 ? 1 : K; g.setTransform(1, 0, 0, 1, 0, 0); g.save(); g.scale(k, k); g.translate(-X, -Y); g.beginPath(); g.rect(D[0], D[1], D[2] - D[0], D[3] - D[1]); g.clip(); g.globalAlpha = 1; g.globalCompositeOperation = "source-over"; g.clearRect(D[0], D[1], D[2] - D[0], D[3] - D[1]); g.imageSmoothingEnabled = true; return g; });
+  function hit(q) { return q[0] < D[2] && q[0] + q[2] > D[0] && q[1] < D[3] && q[1] + q[3] > D[1]; }
+  function op(c, o) { c.globalCompositeOperation = o; }
+  // الأرض
+  var A = g[0], C = g[1], WA = g[2], WC = g[3], dk = dyCol(DYL.DK), dn = dyCol(DYL.DK * n); A.fillStyle = dk; A.fillRect(X, Y, V.w, V.h); op(A, "destination-out"); A.drawImage(G.cv, b.x, b.y, b.w * CS, b.h * CS);
+  SU.forEach(function (s) { var q = [b.x + s.x, b.y + s.y, s.cv.width / s.U, s.cv.height / s.U]; if (hit(q)) for (var i = 0; i < 2; i++) A.drawImage(s.cv, q[0], q[1], q[2], q[3]); });
+  function lamp(L, a, c) { var q = L.clip; if (!hit(q) || !(L.q9 > 0)) return; [a, c].forEach(function (z) { z.save(); z.beginPath(); z.rect(q[0], q[1], q[2], q[3]); z.clip(); }); op(a, "destination-out"); op(c, "source-over"); nightGlow(a, c, L.x, L.y, L.r, L.ry || L.r, L.q9, typeof L.col == "string" ? L.col : (L.col || [255, 220, 170]).join(","), 1 - 0.85 * dyPt(G, L.x, L.fy != null ? L.fy : L.y)); a.restore(); c.restore(); }
+  IL.forEach(function (L) { lamp(L, A, C); });
+  // الجدران: كل وجه يضيئه ما أمامه من الأرض، والوجه الخارجي وسطح الجدار بضوء الخارج
+  WA.drawImage(V.C[0], X, Y); if (C) WC.drawImage(V.C[1], X, Y);
+  var LS = IL.map(function (L) { return [nightReach(L), L]; }).sort(function (a, c) { return a[0] - c[0]; }), k = 0;
+  OC.forEach(function (q) {
+    for (; k < LS.length && LS[k][0] <= q[4]; k++) lamp(LS[k][1], WA, WC); if (!hit(q)) return;
+    op(WA, "source-over"); if (C) { op(WC, "destination-out"); WC.fillStyle = "#000"; WC.fillRect(q[0], q[1], q[2], q[3]); } WA.clearRect(q[0], q[1], q[2], q[3]);
+    var c0 = Math.floor((q[0] - b.x) / CS), c1 = Math.ceil((q[0] + q[2] - b.x) / CS), r = Math.floor((q[4] - b.y) / CS), c, e;
+    if (q[4] > 1e8) { WA.fillStyle = dn; WA.fillRect(q[0], q[1], q[2], q[3]); return; }
+    for (c = c0; c < c1; c = e) { var inn = dyIns(G, c, r); e = c + 1; while (e < c1 && dyIns(G, e, r) == inn) e++; op(WA, "source-over"); WA.fillStyle = inn ? dk : dn; WA.fillRect(b.x + c * CS, q[1], (e - c) * CS, q[3]); if (inn) { op(WA, "destination-out"); WA.drawImage(G.cf, c * 2, r * 2, (e - c) * 2, 1, b.x + c * CS, q[1], (e - c) * CS, q[3]); } }
+  });
+  for (; k < LS.length; k++) lamp(LS[k][1], WA, WC);
+  // جمع القناعين بشفافية كل جدار
+  [[4, 0, 2], [5, 1, 3]].forEach(function (z) { var c = g[z[0]]; if (!c) return; c.drawImage(V.C[z[1]], X, Y); c.imageSmoothingEnabled = true; OC.forEach(function (q) { if (!hit(q)) return; var a = Math.max(q[0], X), e = Math.max(q[1], Y), w = Math.min(q[0] + q[2], X + V.w) - a, h = Math.min(q[1] + q[3], Y + V.h) - e; if (w <= 0 || h <= 0) return; c.globalAlpha = q[5]; op(c, "destination-out"); c.fillStyle = "#000"; c.fillRect(a, e, w, h); op(c, "lighter"); c.drawImage(V.C[z[2]], a - X, e - Y, w, h, a, e, w, h); c.globalAlpha = 1; op(c, "source-over"); }); });
+  // زجاج الجدار الشمالي يعرض الخارج: ظلمته ظلمة الخارج لا الغرفة
+  var o = g[4], co = g[5]; if (typeof gzSetI == "function" && !onOpenRoof(b)) gzSetI(b, V.f).L.forEach(function (P) { if (P.d || G.b.ri[V.f][Math.max(0, P.r - 1) * b.w + Math.floor((P.cx - b.x) / CS)] >= 0 && P.r > 0) return; var q = [P.x, P.y, P.w, P.h]; if (!hit(q)) return; var a = gzWallA(P); o.globalAlpha = a; op(o, "destination-out"); o.fillStyle = "#000"; o.fillRect(q[0], q[1], q[2], q[3]); op(o, "lighter"); o.fillStyle = dn; o.fillRect(q[0], q[1], q[2], q[3]); o.globalAlpha = 1; op(o, "source-over"); });
+  if (n > 0.01) GQ.forEach(function (q) { if (!hit(q)) return; op(o, "destination-out"); o.fillStyle = "rgba(0,0,0," + q[4] + ")"; o.fillRect(q[0], q[1], q[2], q[3]); co.fillStyle = "rgba(255,206,130," + (0.12 * q[4] * n).toFixed(3) + ")"; co.fillRect(q[0], q[1], q[2], q[3]); });
+  // خارج مستطيلات المبنى لا شيء، والحافة نفسها يغطيها ظلام الشارع
+  g.forEach(function (c) { if (c) c.restore(); });
+  if (RC.length > 1) [4, 5].forEach(function (i) { if (!g[i]) return; var c = V.C[i].getContext("2d"); c.save(); c.beginPath(); c.rect(0, 0, V.w * K, V.h * K); RC.forEach(function (q) { var x = (q[0] - X) * K, y = (q[1] - Y) * K, w = q[2] * K, h = q[3] * K; c.moveTo(x, y); c.lineTo(x, y + h); c.lineTo(x + w, y + h); c.lineTo(x + w, y); c.closePath(); }); c.clip(); c.clearRect(0, 0, V.w * K, V.h * K); c.restore(); });
+}
+function dyIns(G, c, r) { if (c < 0 || c >= G.w || r < 0 || r >= G.h) return 0; if (G.id[r * G.w + c] >= 0) return 1; var k = G.b.maps[G.f][r].charAt(c); return k == "d" || k == "#" || k == "w" ? 1 : 0; }
+function dyPt(G, x, y) { var c = Math.floor((x - G.b.x) / 5), r = Math.floor((y - G.b.y) / 5); return c < 0 || r < 0 || c >= G.w * 2 || r >= G.h * 2 ? 0 : Math.max(0, G.L[r * G.w * 2 + c]); }
+// @@DYL_END`;
 
 const PAGE_CSS = `#joy{position:fixed;left:18px;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);width:104px;height:104px;border-radius:50%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.3);z-index:15;touch-action:none}
 #knob{position:absolute;left:32px;top:32px;width:40px;height:40px;border-radius:50%;background:rgba(169,214,180,.85);pointer-events:none}

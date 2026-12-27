@@ -220,7 +220,12 @@ function nvPlaceOf(e) {
   return b.n;
 }
 function nvLit(e) { var L = NVD.light[hmRoomK(e)] || []; for (var i = 0; i < L.length; i++) if (FUS[L[i]] && hxKeyOn(L[i])) return true; return false; }
-function nvDark(e) { var b = bAt(e.x, e.y); return b ? nightAmt() > 0.45 && !nvLit(e) : nightAmt() > 0.6; }
+function nvDark(e) { var b = bAt(e.x, e.y); return b ? (nightAmt() > 0.45 || dyDim(e)) && !nvLit(e) : nightAmt() > 0.6; } // وغرفة بلا نافذة مظلمة نهارًا أيضًا
+function nvRoomDim(rk) { // هل غرفة البيت هذه تحتاج مصباحًا الآن؟ (ليلًا، أو لا يصلها ضوء النهار)
+  if (nightAmt() > 0.35) return true; var b = BID.s4, P = NVD.dimP || (NVD.dimP = {}), f, i, q; if (!b) return false;
+  if (!P[rk]) for (f = 0; f < b.fl && !P[rk]; f++) for (i = 0; i < b.w * b.h; i++) { q = { x: b.x + (i % b.w + 0.5) * CS, y: b.y + (Math.floor(i / b.w) + 0.5) * CS, floor: f }; if (b.ri[f][i] >= 0 && hmRoomK(q) == rk) { P[rk] = q; break; } }
+  return !!P[rk] && dyDim(P[rk]);
+}
 function nvInRoom(e, k) { return !e.away && bAt(e.x, e.y) === BID.s4 && hmRoomK(e) == k; }
 function nvD0(a) { return Math.floor(a / 1440 + 1e-7) * 1440; }
 function nvDow(a) { return dowOf(Math.floor(a / 1440 + 1e-7)); }   // 0 الأحد … 5 الجمعة، 6 السبت
@@ -953,7 +958,7 @@ function nvLightSet(S, key, on) {
 function nvOthersIn(S, k) { return ents.some(function (o) { return o !== S.e && !o.away && nvInRoom(o, k) && !(o.asleep && o.fuBed && k != "gbath"); }); }
 function nvSleeperIn(S, k) { return ents.some(function (o) { return o !== S.e && !o.away && nvInRoom(o, k) && o.asleep; }); }
 function nvPlayerAwakeIn(k) { return player && !player.asleep && nvInRoom(player, k); }
-function nvNeedLight(S, rk) { var key = NVD.roomL[rk]; return key && nightAmt() > 0.35 && !FUS[key] && !nvSleeperIn(S, rk); }
+function nvNeedLight(S, rk) { var key = NVD.roomL[rk]; return key && nvRoomDim(rk) && !FUS[key] && !nvSleeperIn(S, rk); }
 // يدخل غرفة: يشعل نورها إن كانت مظلمة (لا يوقظ نائمًا)
 function nvLitIn(S, rk) {
   var key = NVD.roomL[rk]; if (!key) return [];
@@ -6842,7 +6847,7 @@ function nvLightReq(S, on) {
   if (!key || !NVD.sw[key]) return nvLine2(S, "r_light", { tg: "y_noSw" });
   if (!!FUS[key] == !!on) { c.tg = "y_already"; c.x = on ? "النور مضاء" : "النور مطفأ"; return nvLine2(S, "r_light", c); }
   if (!on && nvSleeperIn(S, rk)) return nvLine2(S, "r_light", { tg: "y_sleeper" });
-  if (!on && S.P.voice == "nadine" && nightAmt() > 0.45) return nvLine2(S, "r_light", { tg: "y_dark" });
+  if (!on && S.P.voice == "nadine" && (nightAmt() > 0.45 || nvRoomDim(rk))) return nvLine2(S, "r_light", { tg: "y_dark" });
   if (nvBusy(S)) return nvLine2(S, "r_busy");
   if (on && !hxKeyOn(key)) { nvQueue(S, nvJob("lightfix", "يضغط مفتاح النور", [nvG("fu:" + NVD.sw[key], "يذهب إلى مفتاح النور"), nvD(function (S2) { nvLightSet(S2, key, 1); nvMem(S2, "obs", "ضغطتُ مفتاح النور فلم يضئ.", { s: 0.3 }); return true; })]), true); return nvLine2(S, "r_light", { tg: "y_noPower" }); }
   S.didP = absMin();
@@ -7273,10 +7278,10 @@ var NV_OBS = [
       nvRelAdd(S, NV_ST, 0, 0, 0, 5, "أيقظني ستيفن حين أشعل النور."); nvMem(S, "event", "أيقظني ستيفن حين أشعل النور.", { who: NV_ST, s: 0.5 });
       nvSayAsk(S, "lightWake", {}, { k: "light", q: 1 }, 800); return;
     }
-    if (!S.e.asleep && nightAmt() > 0.35) nvObsSay(S, "obs_lightOn", S.P.voice == "nadine" ? 0.8 : 0.25, 60);
+    if (!S.e.asleep && nvRoomDim(hmRoomK(player))) nvObsSay(S, "obs_lightOn", S.P.voice == "nadine" ? 0.8 : 0.25, 60);
   }],
   [/^ستيفن طفي (النور|نور)/, function (S, n, now, see, same) {
-    if (!same || S.e.asleep || nightAmt() <= 0.35) return;
+    if (!same || S.e.asleep || !nvRoomDim(hmRoomK(player))) return;
     var rk = hmRoomK(player), key = NVD.roomL[rk];
     if (S.P.voice == "nadine") {
       S.b.stress = nvC(S.b.stress + 10); nvRelAdd(S, NV_ST, 0, 0, 0, 5, "أطفأ ستيفن النور وأنا في الغرفة.");
@@ -11526,7 +11531,7 @@ function nvSuggest(C) {
   }
   if (w.rain) add("itsRain"); else if (w.cold) add("itsCold"); else if (w.hot) add("itsHot");
   var rk = nvHomeE(player) ? hmRoomK(player) : "", key = NVD.roomL[rk];
-  if (key && nightAmt() > 0.4 && !FUS[key]) add("lightOn");
+  if (key && !FUS[key] && nvRoomDim(rk)) add("lightOn");
   if (rk == "living" && !FUS.tv && nvTvOK()) add("tvOn");
   if (nvHomeE(player) && nvListId()) add("missing");
   return L.slice(0, 12);

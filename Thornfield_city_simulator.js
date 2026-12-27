@@ -78,7 +78,6 @@ const PLACED = [
 //   floor       : صورة الأرضية — "default" لكل الغرف، ويمكن تخصيص غرفة: bath, kitchen, bed, living, shop, storage...
 //   wallInner   : نسيج الوجه الداخلي للجدار (يتكرر)
 //   wallOuter   : نسيج الوجه الخارجي (لو ما في صورة يُرسم بلون وشكل واجهة المنزل نفسه)
-//   windowLight : ضوء النافذة على الأرضية (يُرسم بحجمه الأصلي مركزه قدام كل نافذة)
 const INTERIOR = {
   wallH: 14.5, // 29 وحدة عالم (نحو 2.85 م): أعلى من الشخصية (18 وحدة) بفارق واضح
   doorH: 11,   // 22 وحدة (نحو 2.15 م): الباب أقصر من الجدار وفوقه عتبة
@@ -86,7 +85,6 @@ const INTERIOR = {
   floor: { "default": "floor_wood.png" },
   wallInner: "wall_inner.png",
   wallOuter: "wall_outer.png",
-  windowLight: "window_light.png",
   // غرف مخصصة: "معرّف المبنى/مفتاح الغرفة" → صورة الأرضية + صورة الجدار الداخلي
   //   tiles = كم خانة (الخانة = مترين) تغطيها الصورة الواحدة قبل ما تتكرر
   res: 4,   // دقة رسم الأدوار اللي فيها غرف مخصصة (أعلى = أوضح وأثقل)
@@ -1895,7 +1893,7 @@ function loadImgs(done) {
   PLACED.forEach(function (p) { if (p.file && !seen[p.file]) { seen[p.file] = 1; jobs.push([p.file, function (im) { PIMG[p.file] = im; }]); } });
   var iFiles = [];
   if (INTR.floor) for (var ik in INTR.floor) iFiles.push(INTR.floor[ik]);
-  ["wallInner", "wallOuter", "windowLight"].forEach(function (k) { if (INTR[k]) iFiles.push(INTR[k]); });
+  ["wallInner", "wallOuter"].forEach(function (k) { if (INTR[k]) iFiles.push(INTR[k]); });
   if (INTR.rooms) for (var rk in INTR.rooms) { if (INTR.rooms[rk].floor) iFiles.push(INTR.rooms[rk].floor); if (INTR.rooms[rk].wall) iFiles.push(INTR.rooms[rk].wall); }
   function addSet(o) { if (o) for (var sk in o) if (o[sk]) iFiles.push(o[sk]); }
   if (OUTD) { addSet(OUTD.treeShadow); if (OUTD.ground) addSet(OUTD.ground.files); (OUTD.items || []).forEach(function (it) { addSet(it.img); addSet(it.shadow); }); }
@@ -3185,20 +3183,7 @@ function bakeFloor(b, f) {
     if (inn(c - 1, r)) rr(g, bx0, by0, 0.5, AP, eC); if (inn(c + 1, r)) rr(g, bx0 + AP - 0.5, by0, 0.5, AP, eC);
   }
   if (STAIR_PAINT) STAIR_PAINT(b, f, g, T, AP);
-  // 2) ضوء النوافذ على الأرضية
-  var DR = [[0, 1], [0, -1], [1, 0], [-1, 0]], di;
-  for (r = 0; r < b.h; r++) for (c = 0; c < b.w; c++) {
-    if (ch(c, r) != "w") continue;
-    for (di = 0; di < 4; di++) {
-      var dx = DR[di][0], dy = DR[di][1];
-      if (!inn(c + dx, r + dy)) continue;
-      var cx = (c + 0.5 + dx * 1.3) * AP, cy = T + (r + 0.5 + dy * 1.3) * AP, rad = 2.6 * AP;
-      if (iOK(INTR.windowLight)) { var wl = IIMG[INTR.windowLight]; g.drawImage(wl, Math.round(cx - wl.naturalWidth / 2), Math.round(cy - wl.naturalHeight / 2)); }
-      else { var gr = g.createRadialGradient(cx, cy, 0, cx, cy, rad); gr.addColorStop(0, "rgba(255,214,110,0.20)"); gr.addColorStop(1, "rgba(255,214,110,0)"); g.fillStyle = gr; g.fillRect(cx - rad, cy - rad, rad * 2, rad * 2); }
-      break;
-    }
-  }
-  // 3) الجدران والأبواب والأسوار: من الصف العلوي للسفلي
+  // 2) الجدران والأبواب والأسوار: من الصف العلوي للسفلي (ضوء النوافذ ليس في لوحة الأرضية: يُحسب حيًا في @@DYL)
   // الوجه الخارجي للجدار الجنوبي = نفس رسم الواجهة من برا (exFaceStrip)، لوح لكل صف
   var FSR = {};
   function faceStrip(r3) {
@@ -3990,6 +3975,7 @@ function pxPath(x, y, wx, wy, gx, gy, cl, sea) {
 var NIGHT_LIGHTS = [];
 // أثاث الغرف (يعبّيها ThornfieldBehavior): رسم بقائمة العمق + أضواء داخلية (لمبة السقف/المكتب)
 var FU_DL = null, FU_DRAW = null, INDOOR_LIGHTS = null;
+var IN_LIGHT = null; // ظلام داخل المبنى وضوؤه، ليلًا ونهارًا (ضوء النوافذ والمصابيح): يعطي لوحين جاهزين (يعبّيها ThornfieldBehavior)
 var EXDOOR_IN = null; // ما يظهر خلف باب المبنى المفتوح من الشارع (يعبّيها ThornfieldBehavior)
 var NAME_DY = null; // كم يرتفع الاسم مع صاحبه على درج مرسوم (يعبّيها ThornfieldBehavior)
 var STAIR_PAINT = null, STAIR_OWN = null; // رسم درج مفصّل لمبنى معيّن (يعبّيها ThornfieldBehavior)
@@ -4009,9 +3995,10 @@ function seeA(key, behind, tb) {
 var NIGHT = { cv: null, lc: null, occ: [] };
 // @@WLIT_BEGIN ---- الجدار فوق الضوء: ما يُرسم أمام المصباح (وجه الجدار الجنوبي وسطحه وبابه المغلق) لا يصله ضوؤه ----
 // مستطيلات ما يحجب الضوء الآن: [x, y, w, h, خط أسفل الجدار، شفافيته]، من قائمة الرسم نفسها فتتبع شفافية الجدار حين يقف ستيفن خلفه
-function nightOcc() {
+function nightOcc(B) {
   var o = [];
   NIGHT.occ.forEach(function (d) {
+    if ((d.wr ? d.wr[0] : d.dr.b) !== B) return;
     var q = d.wr, e = d.dr, H = WALLH * AR, b, L;
     if (q) {
       b = q[0]; L = q[7]; if (q[5] < 0.005) return;
@@ -4046,12 +4033,43 @@ function lampLevel(L, t) {
   if (L.old && ph < 0.5 && h2(Math.floor(t * 10), Math.floor(L.seed * 1e4), 304) < 0.5) return 0.55;
   return 1;
 }
+// تلاشي ناعم: قوي في المركز ثم ينزل بمنحنى ناعم حتى يختفي. g قناع الظلام (يُمحى منه)، وgl لون الضوء
+var NIGHT_FALL = [[0, 1], [0.1, 0.95], [0.25, 0.8], [0.42, 0.56], [0.6, 0.32], [0.76, 0.14], [0.9, 0.04], [1, 0]];
+function nightGlow(g, gl, cx, cy, R, ry, lv, col, kc) {
+  var k = ry / R;
+  g.save(); g.translate(cx, cy); g.scale(1, k);
+  var gr = g.createRadialGradient(0, 0, 0, 0, 0, R);
+  NIGHT_FALL.forEach(function (f) { gr.addColorStop(f[0], "rgba(0,0,0," + (f[1] * lv * 0.97).toFixed(3) + ")"); });
+  g.fillStyle = gr; g.fillRect(-R, -R, 2 * R, 2 * R); g.restore();
+  gl.save(); gl.translate(cx, cy); gl.scale(1, k);
+  var g2 = gl.createRadialGradient(0, 0, 0, 0, 0, R * 0.85);
+  NIGHT_FALL.forEach(function (f) { g2.addColorStop(f[0], "rgba(" + col + "," + (f[1] * lv * 0.2 * (kc == null ? 1 : kc)).toFixed(3) + ")"); });
+  gl.fillStyle = g2; gl.fillRect(-R, -R, 2 * R, 2 * R); gl.restore();
+}
+// المباني التي نرى داخلها الآن: [المبنى، الدور، مستطيلات الداخل [x, y, w, h]]
+function nightIns(vx0, vy0, vx1, vy1) {
+  var o = [], H = WALLH * AR;
+  if (IN_LIGHT) BD.forEach(function (b) {
+    if (b.x > vx1 || b.x + b.pw < vx0 || b.y - H > vy1 || b.y + b.ph < vy0) return;
+    var h = inRoofHut(b) && roofHut(b);
+    if (h) o.push([b, b.fl - 1, [[b.x + h[0] * CS, b.y + h[1] * CS - H, h[2] * CS, h[3] * CS + H]]]);
+    else if (inView(b) && (forcedFl() == null || b === viewB())) o.push([b, shownFloor(b, mode()), bldRects(b, H)]);
+  });
+  return o;
+}
 function drawNight(s) {
-  var n = nightAmt(); if (n <= 0.01) return;
+  var n = nightAmt(), vx0 = cam.x - VW / 2 / s, vy0 = cam.y - VH / 2 / s, IN = nightIns(vx0, vy0 - OUTDN, vx0 + VW / s, vy0 + VH / s + OUTDN); if (n <= 0.01 && !IN.length) return;
+  var IL = INDOOR_LIGHTS ? INDOOR_LIGHTS().filter(function (L) { return L.lv == null || L.lv > 0; }) : [], GQ = NIGHT_GLASS && n > 0.01 ? NIGHT_GLASS() : [];
+  function inside(b, x, y) { return x >= b.x && x < b.x + b.pw && y >= b.y - WALLH * AR && y < b.y + b.ph; }
+  if (n > 0.01) drawNightOut(s, n, vx0, vy0, IN, IL.filter(function (L) { return !IN.some(function (q) { return inside(q[0], L.x, L.y); }); }), GQ.filter(function (q) { return !q[5] || !IN.length; }));
+  IN.forEach(function (q) {
+    var b = q[0], R = IN_LIGHT(b, q[1], q[2], IL.filter(function (L) { return inside(b, L.x, L.y); }), GQ.filter(function (z) { return z[5] === b; }).map(function (z) { return [z[0], z[1] + OUTDN, z[2], z[3], z[4]]; }), n); if (!R) return;
+    var sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = true; ctx.drawImage(R.dk, R.x, R.y - OUTDN, R.w, R.h); if (R.gl) { ctx.globalCompositeOperation = "lighter"; ctx.drawImage(R.gl, R.x, R.y - OUTDN, R.w, R.h); } ctx.globalCompositeOperation = "source-over"; ctx.imageSmoothingEnabled = sm;
+  });
+}
+function drawNightOut(s, n, vx0, vy0, IN, IL, GQ) { // الشارع وواجهات البيوت
   // القناع بدقة متوسطة ثم يُكبَّر بتنعيم → ضوء ناعم يتلاشى تدريجيًا (مثل ضوء الشمس الداخل من نافذة)
-  var IL = INDOOR_LIGHTS ? INDOOR_LIGHTS().filter(function (L) { return L.lv == null || L.lv > 0; }) : [], OC = IL.length ? nightOcc() : [];
-  var t = performance.now() / 1000, u = Math.max(OC.length ? 1 : 2, 2 / s);
-  var vx0 = cam.x - VW / 2 / s, vy0 = cam.y - VH / 2 / s, ox = Math.floor(vx0 / u) * u - u, oy = Math.floor(vy0 / u) * u - u;
+  var t = performance.now() / 1000, u = Math.max(IN.length ? 1 : 2, 2 / s), ox = Math.floor(vx0 / u) * u - u, oy = Math.floor(vy0 / u) * u - u;
   var W = Math.ceil(VW / s / u) + 3, H = Math.ceil(VH / s / u) + 3;
   if (!NIGHT.cv) { NIGHT.cv = mk(W, H); NIGHT.lc = mk(W, H); }
   var cv2 = NIGHT.cv, lc = NIGHT.lc;
@@ -4061,19 +4079,7 @@ function drawNight(s) {
   g.fillStyle = dk; g.fillRect(0, 0, W, H);
   gl.globalCompositeOperation = "source-over"; gl.clearRect(0, 0, W, H);
   g.globalCompositeOperation = "destination-out";
-  // تلاشي ناعم: قوي في المركز ثم ينزل بمنحنى ناعم حتى يختفي
-  var FALL = [[0, 1], [0.1, 0.95], [0.25, 0.8], [0.42, 0.56], [0.6, 0.32], [0.76, 0.14], [0.9, 0.04], [1, 0]];
-  function glow(cx, cy, R, ry, lv, col) {
-    var k = ry / R;
-    g.save(); g.translate(cx, cy); g.scale(1, k);
-    var gr = g.createRadialGradient(0, 0, 0, 0, 0, R);
-    FALL.forEach(function (f) { gr.addColorStop(f[0], "rgba(0,0,0," + (f[1] * lv * 0.97).toFixed(3) + ")"); });
-    g.fillStyle = gr; g.fillRect(-R, -R, 2 * R, 2 * R); g.restore();
-    gl.save(); gl.translate(cx, cy); gl.scale(1, k);
-    var g2 = gl.createRadialGradient(0, 0, 0, 0, 0, R * 0.85);
-    FALL.forEach(function (f) { g2.addColorStop(f[0], "rgba(" + col + "," + (f[1] * lv * 0.2).toFixed(3) + ")"); });
-    gl.fillStyle = g2; gl.fillRect(-R, -R, 2 * R, 2 * R); gl.restore();
-  }
+  function glow(cx, cy, R, ry, lv, col) { nightGlow(g, gl, cx, cy, R, ry, lv, col); }
   var lights = [];
   LAMPS.concat(YLAMPS).forEach(function (L) {
     var R = L.yard ? 48 : 100;
@@ -4096,50 +4102,23 @@ function drawNight(s) {
       g.clearRect(x0, yy, w, h); g.fillRect(x0, yy, w, h); gl.fillRect(x0, yy, w, h);
     });
   });
-  g.globalCompositeOperation = "source-over"; g.fillStyle = dk; gl.globalCompositeOperation = "destination-out"; gl.fillStyle = "#000";
-  // أضواء داخل الغرف (مقصوصة على حدود الغرفة حتى ما تطلع برا الجدار)
-  function indoor(L) {
-    var lv = L.lv != null ? L.lv : 1, q = L.clip, c = L.col || [255, 220, 170], dn = OUTDN && !outIs(L.x, L.y) ? OUTDN : 0; // الدور العلوي لا ينزاح مع الشارع
-    [g, gl].forEach(function (cx) { cx.save(); cx.beginPath(); cx.rect((q[0] - ox) / u, (q[1] - dn - oy) / u, q[2] / u, q[3] / u); cx.clip(); });
-    g.globalCompositeOperation = "destination-out"; gl.globalCompositeOperation = "source-over";
-    glow((L.x - ox) / u, (L.y - dn - oy) / u, L.r / u, (L.ry || L.r) / u, lv, typeof c == "string" ? c : c.join(","));
+  // داخل المبنى الذي نراه له لوحه (IN_LIGHT): يُفتح له هنا، ويبقى عند الحافة خط بعرض وحدة فلا يظهر بينهما فاصل
+  IN.forEach(function (q) { q[2].forEach(function (r) {
+    var a = q[2].some(function (z) { return z[0] + z[2] == r[0]; }) ? 0 : 1, c = q[2].some(function (z) { return z[0] == r[0] + r[2]; }) ? 0 : 1, y = r[1] - OUTDN + 1;
+    [g, gl].forEach(function (cx) { cx.clearRect((r[0] + a - ox) / u, (y - oy) / u, (r[2] - a - c) / u, (r[3] - 2) / u); });
+  }); });
+  // مصابيح وشموع يحملها أحد في الخارج
+  g.globalCompositeOperation = "destination-out"; gl.globalCompositeOperation = "source-over";
+  IL.forEach(function (L) {
+    var q = L.clip, c = L.col || [255, 220, 170];
+    [g, gl].forEach(function (cx) { cx.save(); cx.beginPath(); cx.rect((q[0] - ox) / u, (q[1] - oy) / u, q[2] / u, q[3] / u); cx.clip(); });
+    glow((L.x - ox) / u, (L.y - oy) / u, L.r / u, (L.ry || L.r) / u, L.lv != null ? L.lv : 1, typeof c == "string" ? c : c.join(","));
     g.restore(); gl.restore();
-    g.globalCompositeOperation = "source-over"; gl.globalCompositeOperation = "destination-out";
-  }
-  if (!OC.length) IL.forEach(indoor);
-  else {
-    // قناعان: الأرض (كل الأضواء)، والجدران (كل جدار يمسح ما قبله من الضوء ثم يُضاء بما أمامه)، ثم يُجمعان بحافة حادة عند حدود الجدار
-    var N2 = NIGHT.w || (NIGHT.w = [mk(1, 1), mk(1, 1), mk(1, 1), mk(1, 1)]), K = 2, k = 0, odn = OUTDN;
-    N2.forEach(function (c, i) { var w = W * (i > 1 ? K : 1), h = H * (i > 1 ? K : 1); if (c.width != w || c.height != h) { c.width = w; c.height = h; } });
-    [[N2[0], cv2], [N2[1], lc]].forEach(function (q) { var c = q[0].getContext("2d"); c.globalCompositeOperation = "copy"; c.drawImage(q[1], 0, 0); });
-    IL.forEach(indoor);
-    g = N2[0].getContext("2d"); gl = N2[1].getContext("2d"); g.fillStyle = dk; gl.fillStyle = "#000"; g.globalCompositeOperation = "source-over"; gl.globalCompositeOperation = "destination-out";
-    var LS = IL.map(function (L) { return [nightReach(L), L]; }).sort(function (a, c) { return a[0] - c[0]; });
-    OC.forEach(function (q) {
-      for (; k < LS.length && LS[k][0] <= q[4]; k++) indoor(LS[k][1]);
-      var x = (q[0] - ox) / u, y = (q[1] - odn - oy) / u - 1, w = q[2] / u, h = q[3] / u + 1; g.fillStyle = dk; g.clearRect(x, y, w, h); g.fillRect(x, y, w, h); gl.fillRect(x, y, w, h);
-    });
-    for (; k < LS.length; k++) indoor(LS[k][1]);
-    [[N2[2], cv2, N2[0]], [N2[3], lc, N2[1]]].forEach(function (z) {
-      var c = z[0].getContext("2d"), m = K / u; c.globalAlpha = 1; c.imageSmoothingEnabled = true; c.globalCompositeOperation = "copy"; c.drawImage(z[1], 0, 0, W * K, H * K);
-      OC.forEach(function (q) {
-        var x = Math.round((q[0] - ox) * m), y = Math.round((q[1] - odn - oy) * m), x1 = Math.round((q[0] + q[2] - ox) * m), y1 = Math.round((q[1] + q[3] - odn - oy) * m);
-        x = Math.max(0, x); y = Math.max(0, y); x1 = Math.min(W * K, x1); y1 = Math.min(H * K, y1); if (x1 <= x || y1 <= y) return;
-        c.globalAlpha = q[5]; c.globalCompositeOperation = "destination-out"; c.fillStyle = "#000"; c.fillRect(x, y, x1 - x, y1 - y);
-        c.globalCompositeOperation = "lighter"; c.drawImage(z[2], x / K, y / K, (x1 - x) / K, (y1 - y) / K, x, y, x1 - x, y1 - y);
-      });
-      c.globalAlpha = 1;
-    });
-    cv2 = N2[2]; lc = N2[3];
-  }
-  if (NIGHT_GLASS) { // نافذة مضاءة: ينقشع الظلام عن زجاجها وحده. بعد ظلام الجدران، فتضيء نوافذ الدور الذي فيه ستيفن أيضًا
-    var gq = NIGHT_GLASS(), zm = cv2.width / W / u, gn = cv2.getContext("2d"), gm = lc.getContext("2d");
-    if (gq.length) { gn.globalAlpha = gm.globalAlpha = 1; gn.globalCompositeOperation = "destination-out"; gm.globalCompositeOperation = "source-over"; }
-    gq.forEach(function (q) {
-      var x = (q[0] - ox) * zm, y = (q[1] - oy) * zm, w = q[2] * zm, h = q[3] * zm;
-      gn.fillStyle = "rgba(0,0,0," + q[4].toFixed(3) + ")"; gn.fillRect(x, y, w, h); gm.fillStyle = "rgba(255,206,130," + (0.12 * q[4] * n).toFixed(3) + ")"; gm.fillRect(x, y, w, h);
-    });
-  }
+  });
+  GQ.forEach(function (q) { // نافذة مضاءة: ينقشع الظلام عن زجاجها وحده
+    var x = (q[0] - ox) / u, y = (q[1] - oy) / u, w = q[2] / u, h = q[3] / u;
+    g.fillStyle = "rgba(0,0,0," + q[4].toFixed(3) + ")"; g.fillRect(x, y, w, h); gl.fillStyle = "rgba(255,206,130," + (0.12 * q[4] * n).toFixed(3) + ")"; gl.fillRect(x, y, w, h);
+  });
   ctx.save();
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.imageSmoothingEnabled = true;
   var sx = VW / 2 + (ox - cam.x) * s, sy = VH / 2 + (oy - cam.y) * s, sw = W * u * s, sh = H * u * s;
@@ -7897,7 +7876,7 @@ const IMAGES = {}, MISSING = [];
 // صور الداخل اختيارية: لو غير موجودة تُتجاهل بدون تحذير
 const optionalImgs = [];
 Object.keys(INTERIOR.floor || {}).forEach(k => optionalImgs.push(INTERIOR.floor[k]));
-["wallInner", "wallOuter", "windowLight"].forEach(k => { if (INTERIOR[k]) optionalImgs.push(INTERIOR[k]); });
+["wallInner", "wallOuter"].forEach(k => { if (INTERIOR[k]) optionalImgs.push(INTERIOR[k]); });
 // تُحمَّل كل الصور معًا (أسرع بكثير عند التحميل من الإنترنت)
 const uniq = a => a.filter((f, i) => f && a.indexOf(f) === i);
 await Promise.all(uniq(optionalImgs).map(async f => { const d = await readImage(f); if (d) IMAGES[f] = d; }));

@@ -27444,6 +27444,7 @@ function hsFace(g, x, y, w, h, k, hWin, rng) {
   g.fillStyle = g.createPattern(txPlaster(q[0]), "repeat"); g.fillRect(x, y, w, h);
   if (q[3] < 200) txWallMarks(g, x, y + 5, w, h - q[3] - 6, q[0], rng, 0);
   hsDado(g, x, w, bot, q);
+  if (k == "g7" || k == "g9") hsrWall(g, x, w, y, bot, q[3], q[0], q[2], rng);
   if (k == "art") for (var i = 0; i < 5; i++) if (rng() < 0.6) { var px = x + (rng() * w | 0), py = bot - 30 - (rng() * 60 | 0), pc = ["#c8403a", "#2f6fc0", "#e0b030", "#3f9a58"][rng() * 4 | 0]; fR(g, px, py, 2, 2, pc); fP(g, px + 2, py + 1, pc); fR(g, px, py + 2, 1, 2 + (rng() * 5 | 0), pc); }
   fR(g, x, y, w, 1, hdS(q[0], -0.18)); fR(g, x, y + 1, w, 2, "rgba(70,45,22,0.07)");
   g.restore();
@@ -27476,6 +27477,7 @@ function hsFloorArt(b, f, F) {
     for (i = 0; i < cells.length * 2; i++) { var p = cells[rng() * cells.length | 0], ax = p[0] * Q + 8 + (rng() * 60 | 0), ay = T + p[1] * Q + 8 + (rng() * 60 | 0), n = 3 + (rng() * 9 | 0), sl = rng() - 0.5; for (var t = 0; t < n; t++) fP(g, ax + t, ay + Math.round(t * sl), "rgba(45,32,22,0.17)"); }
     var inf = HS_MAT[k], inside = cells.filter(function (p) { return [[1, 0], [-1, 0], [0, 1], [0, -1]].every(function (d) { return rows[p[1] + d[1]].charAt(p[0] + d[0]) == "."; }); });
     if (!inf || !inside.length) return;
+    if (k == "g7" || k == "g9") { hsrFloor(g, x0, y0, x1, y1, inf, rng); return; } // الصفان المهجوران
     var nd = Math.min(7, 1 + (cells.length / 14 | 0));
     for (i = 0; i < nd; i++) {
       var cl = inside[rng() * inside.length | 0], X = cl[0] * Q + (rng() * 40 | 0), Y = T + cl[1] * Q + 12 + (rng() * 40 | 0);
@@ -55242,7 +55244,7 @@ function hsuStep(dm, now) {
   if (nvSchool(now) && !hsuNearB()) { // جولتا الحارس: قبل الدوام يعيد ما وجده معطلًا، وبعده يطفئ ما نُسي. لا يحدث شيء منها أمام ستيفن
     var D = Math.floor(now / 1440);
     if (t >= 450 && t < 600 && w.ck != D) { w.ck = D; w.vM = w.vO = w.vH = 1; w.kn = 2; w.iso = 0; w.tp = {}; w.lk = 0; if (w.pB && D - w.pD >= 2) { w.pB = 0; w.pH = 0; } ["hs_main"].concat(HX.svc.hs.brks).forEach(function (z) { HX.brk[z].on = 1; HX.brk[z].tripped = 0; }); HX.dirty = 1; }
-    if (t >= 660 && w.of != D) { w.of = D; w.tp = {}; HSU_RM.forEach(function (z) { FUS[z[0]] = 0; }); HSL.forEach(function (z) { FUS[z.dk] = 0; }); HX.dirty = 1; }
+    if (t >= 660 && w.of != D) { w.of = D; w.tp = {}; HSU_RM.forEach(function (z) { FUS[z[0]] = 0; }); HSL.forEach(function (z) { FUS[z.dk] = 0; }); FUS.hsrB1 = FUS.hsrB2 = 0; HX.dirty = 1; }
   }
 }
 var HSU_T = -1, HSU_ST = 0, HSU_K = 0;
@@ -55588,25 +55590,30 @@ function hslBack(P, op) { var M = HSL_M, f = P.f; hslBody(P); // ظهر الخز
   [-13.9, -7.6].forEach(function (y) { P.R(-1.875, y, 3.75, f, hdS(M, -0.36)); P.R(-1.875, y + f, 3.75, f, hdS(M, 0.12)); });
   [-19.6, -14.7, -8.4, -2.4].forEach(function (y) { [-1.6, 1.35].forEach(function (x) { P.R(x, y, 0.25, 0.25, "#8e979e"); P.R(x, y, f, f, "#d4dade"); }); });
 }
-function hslSpr(k) { return kwSpr("hsl_" + k, "1", 11, 33, 6, 32, k == "c" ? hslShut : k == "o" ? hslOpen : function (P) { hslBack(P, k == "bo"); }); }
+function hslSpr(k, rst) { return kwSpr("hsl_" + k + (rst ? "r" : ""), "1", 11, 33, 6, 32, function (P) {
+  var m = HSL_M, i, x, y; if (rst) HSL_M = "#5f7470"; if (k == "c") hslShut(P); else if (k == "o") hslOpen(P); else hslBack(P, k == "bo"); HSL_M = m;
+  if (rst) for (i = 0; i < 190; i++) { x = -2.3 + txH(i, 1, 71) * 4.2; y = txH(i, 4, 71) < 0.55 ? -0.4 - Math.pow(txH(i, 2, 71), 2) * 7 : -26.6 + txH(i, 2, 71) * 25; if (k == "o" && y > -20.4 && y < -1.2) continue; P.R(x, y, P.f * (1 + (txH(i, 5, 71) * 3 | 0)), P.f * (1 + (txH(i, 6, 71) * 4 | 0)), txH(i, 3, 71) < 0.6 ? "#84492a" : "#a96534"); } // صدأ يزيد قرب الأرض
+}); }
 function hslKey(o) { var op = !HSL_PX && FUS[o.dk]; return o.sd == "S" && !KM_CAP && !HSL_PX ? op ? "bo" : "b" : op ? "o" : "c"; }
 var HSL_HK = /^(backpack|coat|jacket|hoodie|blazer|sweater|shirt|tee|vest|scarf|hat|cap|umbrella|bag|tote|handbag|satchel)$/;
 HSL_G.forEach(function (G) {
   for (var i = 0; i < G[2]; i++) {
-    var n = HSL.length + 1, id = "hsl_" + n, S = G[0] == "S", y = S ? 160 - HSL_D : 110, x = G[1] + i * HSL_W, dk = "hslD" + n; FUS[dk] = 0;
-    HSL.push(fuAdd({ id: id, kind: "hslock", n: "الخزانة المدرسية رقم " + n, b: "hs", f: 1, x: x, y: y, w: HSL_W, d: HSL_D, H: HSL_H, ct: id, sd: G[0], dk: dk, hsl: [x + HSL_W / 2, y + HSL_D], gp: i ? i == G[2] - 1 ? 2 : 1 : 0, near: [x, S ? y - 9 : y + HSL_D, HSL_W, 9] }));
-    fuCt(id, "الخزانة المدرسية رقم " + n, [["الرف العلوي", null, [], 0], ["العلّاقتان", function (z) { return HSL_HK.test(fuIK(z)); }, [], 0], ["قاع الخزانة", null, [], 0]]); FUC[id].cap = 999; // المكان نفسه يحدّد ما يتسع
-    KM[id] = { M: 20, mt: 20, S: 6, noSh: 1, secs: [{ si: 0, r: [1.2, 38.8, 17.6, 14.8], door: dk, sc: 0.85 }, { si: 1, r: [1.2, 58, 17.6, 27], door: dk, sc: 0.85, hk: 63 }, { si: 2, r: [1.2, 86, 17.6, 14.4], door: dk, sc: 0.85 }],
-      acts: [{ r: [1.5, 26.4, 17, 77], ro: [-9.2, 23, 9.4, 85], k: dk, act: "hslD" }] };
+    var n = HSL.length + 1; HSL.push(hslPiece("hsl_" + n, "الخزانة المدرسية رقم " + n, G[1] + i * HSL_W, G[0] == "S" ? 160 - HSL_D : 110, G[0], { dk: "hslD" + n, gp: i ? i == G[2] - 1 ? 2 : 1 : 0 }));
   }
 });
+function hslPiece(id, n, x, y, sd, ex) {
+    var S = sd == "S", dk = ex.dk || id + "D", o = Object.assign({ id: id, kind: "hslock", n: n, b: "hs", f: 1, x: x, y: y, w: HSL_W, d: HSL_D, H: HSL_H, ct: id, sd: sd, dk: dk, hsl: [x + HSL_W / 2, y + HSL_D], near: [x, S ? y - 9 : y + HSL_D, HSL_W, 9] }, ex); o.dk = dk; o = fuAdd(o); FUS[dk] = 0;
+    fuCt(id, n, [["الرف العلوي", null, [], 0], ["العلّاقتان", function (z) { return HSL_HK.test(fuIK(z)); }, [], 0], ["قاع الخزانة", null, [], 0]]); FUC[id].cap = 999; // المكان نفسه يحدّد ما يتسع
+    KM[id] = { M: 20, mt: 20, S: 6, noSh: 1, secs: [{ si: 0, r: [1.2, 38.8, 17.6, 14.8], door: dk, sc: 0.85 }, { si: 1, r: [1.2, 58, 17.6, 27], door: dk, sc: 0.85, hk: 63 }, { si: 2, r: [1.2, 86, 17.6, 14.4], door: dk, sc: 0.85 }],
+      acts: [{ r: [1.5, 26.4, 17, 77], ro: [-9.2, 23, 9.4, 85], k: dk, act: "hslD" }] }; return o;
+}
 kmOid = (function (prev) { return function (ct) { return /^hsl_/.test(ct) ? ct : prev(ct); }; })(kmOid);
 kmPos = (function (prev) { return function (o, q) { var L = prev(o, q); if (q.hk) L.forEach(function (z) { z.v = q.hk + z.h / 2; }); return L; }; })(kmPos); // المعلّق يتدلى من العلّاقة
 fuSceneAct = (function (prev) { return function (C, a) {
   if (a != "hslD") return prev.apply(this, arguments); var o = FU_UI && FU_UI.o; if (!o || !o.hsl) return; FUS[o.dk] = FUS[o.dk] ? 0 : 1; fuSnd("ward"); log(FUS[o.dk] ? "فتح ستيفن باب الخزانة." : "أغلق ستيفن باب الخزانة."); buildMenu("fu");
 }; })(fuSceneAct);
 fuDrawRaw0 = (function (prev) { return function (o) {
-  if (!o || !o.hsl) return prev(o); var k = hslKey(o); kwPut(hslSpr(k), fuBX(o) + o.hsl[0], fuBY(o) + o.hsl[1]); if (KM_CAP || k != "o") return;
+  if (!o || !o.hsl) return prev(o); var k = hslKey(o); kwPut(hslSpr(k, o.rst), fuBX(o) + o.hsl[0], fuBY(o) + o.hsl[1]); if (KM_CAP || k != "o") return;
   var p = kmXY(o), sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false; kkScan(); // طبقة الإظهار: ما في الخزانة المفتوحة
   KM[o.id].secs.forEach(function (q) { if (FUC[o.ct].s[q.si].slots.some(function (z) { return z; })) kmPos(o, q).forEach(function (it) { ctx.drawImage(it.ic, p[0] + (it.u - it.w / 2) / FR, p[1] + (it.v - it.h / 2) / FR, it.w / FR, it.h / FR); }); });
   ctx.imageSmoothingEnabled = sm;
@@ -55622,7 +55629,7 @@ fuPutAt = (function (prev) { return function (ct, si, hh, x, y) {
 }; })(fuPutAt);
 fuOpaqueAt = (function (prev) { return function (o, x, y, r) {
   if (!o || !o.hsl) return prev(o, x, y, r);
-  var c = hslSpr(hslKey(o)), z = c.width / 11, px = Math.floor((x - BID.hs.x - o.hsl[0] + 6) * z), py = Math.floor((y - BID.hs.y - o.hsl[1] + 32) * z);
+  var c = hslSpr(hslKey(o), o.rst), z = c.width / 11, px = Math.floor((x - BID.hs.x - o.hsl[0] + 6) * z), py = Math.floor((y - BID.hs.y - o.hsl[1] + 32) * z);
   if (!c._px) c._px = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; return px >= 0 && py >= 0 && px < c.width && py < c.height && c._px[(py * c.width + px) * 4 + 3] > 60;
 }; })(fuOpaqueAt);
 // خزائن الجنوب يغطيها الجدار ما لم يقف ستيفن خلفه، فلا تُلمس من خلاله
@@ -55631,6 +55638,222 @@ fuTapAt = (function (prev) { return function () {
   try { return prev.apply(this, arguments); } finally { L.forEach(function (o) { delete o.deco; }); }
 }; })(fuTapAt);
 // @@HSLK_END
+// @@HSRN_BEGIN
+// ======================================================================
+// ---------- v173: الصفان السابع والتاسع: مهجوران ----------
+//   مقاعد متهالكة بزوايا مختلفة، بعضها مقلوب يُوقَف باللمس. الغبار على الأرض والعناكب تُكنس بالمكنسة، والمناضد والكراسي تُمسح بالخرقة.
+//   وأثاث متفرق: رف كتب قديم، وصناديق كرتون، وخزائن صدئة، وطاولة معلم، وسلة تُفرغ فيها المجرفة. كله يُستعمل.
+//   الرسم بزاوية حرة: (u يمينًا، v شمالًا) تُدار ثم تُسقط: ص = -(العمق + الارتفاع). الأصل مركز القطعة على الأرض.
+//   الأرضية والجدران المتشققة تُخبز في hsFloorArt وhsFace (hsrFloor وhsrWall).
+// ======================================================================
+var HSR = [], HSR_T = "#ab9068", HSR_C = "#4f6d74", HSR_M = "#6d655f";
+function hsrPt(th, u, v) { var c = Math.cos(th), s = Math.sin(th); return [u * c - v * s, u * s + v * c]; }
+function hsrQuad(P, th, hw, hd, z, col) { // سطح مستطيل مُدار على ارتفاع z
+  var f = P.f, c = Math.cos(th), s = Math.sin(th), W = Math.ceil((Math.abs(c) * hw + Math.abs(s) * hd) / f) * f, D = Math.ceil((Math.abs(s) * hw + Math.abs(c) * hd) / f) * f;
+  for (var d = -D; d <= D; d += f) for (var x = -W; x < W; x += f) { var X = x + f / 2, u = X * c + d * s, v = -X * s + d * c; if (Math.abs(u) > hw || Math.abs(v) > hd) continue; var q = col(u, v); if (q) P.R(x, -(d + z), f, f, q); }
+}
+function hsrLegs(P, th, L, z, w) { var m = HSD_M; HSD_M = HSR_M; L.map(function (q) { return hsrPt(th, q[0], q[1]); }).sort(function (a, b) { return b[1] - a[1]; }).forEach(function (p) { hsdTube(P, p[0], -(p[1] + z), -p[1], w); hsdFoot(P, p[0], -p[1]); }); HSD_M = m; }
+function hsrRust(P, sd, n, x0, y0, w, h) { for (var i = 0; i < n; i++) { var x = x0 + txH(i, 1, sd) * w, y = y0 + txH(i, 2, sd) * h; P.A(x, y, 0.25 + txH(i, 3, sd) * 0.5, P.f * (1 + (txH(i, 4, sd) * 3 | 0)), txH(i, 5, sd) < 0.6 ? "#8a4a26" : "#b06a34"); } }
+// خشب المنضدة البالي: عروق وخدوش وبقع حبر وزاوية مكسورة، وفوقها طبقة وسخ حتى تُمسح
+function hsrNz(x, y, s) { var a = Math.floor(x), b = Math.floor(y), u = x - a, v = y - b; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); return (txH(a, b, s) * (1 - u) + txH(a + 1, b, s) * u) * (1 - v) + (txH(a, b + 1, s) * (1 - u) + txH(a + 1, b + 1, s) * u) * v; } // تموّج ناعم
+function hsrWood(sd, hw, hd, dirt) {
+  var cx = (txH(1, 1, sd) < 0.5 ? -1 : 1) * hw, cy = (txH(1, 2, sd) < 0.5 ? -1 : 1) * hd, cr = 0.5 + txH(1, 3, sd) * 1.3, ix = (txH(2, 1, sd) - 0.5) * hw * 1.4, iy = (txH(2, 2, sd) - 0.5) * hd, sl = txH(2, 3, sd) - 0.5, sc = (txH(2, 4, sd) - 0.5) * hd;
+  return function (u, v) {
+    var e = Math.abs(u - cx) + Math.abs(v - cy); if (e < cr + (txH(u * 4 | 0, v * 4 | 0, sd) - 0.5) * 0.5) return null;
+    var k = -0.02 + 0.08 * (txH(Math.floor(v * 3 + 40), Math.floor(u / 3 + 40), sd) - 0.5), n = txH(Math.floor(u * 8 + 400), Math.floor(v * 8 + 400), sd + 3), g = txH(Math.floor(u * 1.4 + 90), Math.floor(v * 1.6 + 90), sd + 5);
+    if (Math.abs(u) > hw - 0.14 || Math.abs(v) > hd - 0.14) k -= 0.3; else if (e < cr + 0.4) k += 0.22;
+    if (Math.abs(v - sc - u * sl * 0.5) < 0.08 && Math.abs(u) < hw * 0.7) k += 0.24; if (Math.abs(v + sc * 0.6 - u * 0.7) < 0.09 && u > 0) k -= 0.24;
+    if (Math.hypot(u - ix, v - iy) < 0.55 + n * 0.35) return "#3a4258"; if (Math.abs(Math.hypot(u + ix * 0.6, v + iy * 0.7) - 0.9) < 0.1) k -= 0.2;
+    if (Math.floor(v * 8 + 400) % 5 == 0 && txH(Math.floor(u / 2 + 40), Math.floor(v * 8 + 400), sd + 7) < 0.6) k -= 0.13;
+    if (!dirt) return hdS(HSR_T, k); g = hsrNz(u * 0.55 + 20, v * 0.7 + 20, sd + 5) + (n - 0.5) * 0.12; return g > 0.6 ? hdS("#6f5d42", k * 0.7) : g > 0.44 ? hdS("#8a7552", k) : hdS("#a08860", k);
+  };
+}
+function hsrDesk(P, o, down, dirt) {
+  var th = o.th, hw = o.hw, hd = o.hd, W = hsrWood(o.sd, hw, hd, dirt), f = P.f, i;
+  if (down) { // واقعة على حافتها: السطح قائم نحو الكاميرا، والأرجل ممدودة وراءه
+    P.R(-hw - 0.6, -0.6, 2 * hw + 0.4, 1, HSD_SH); var m = HSD_M; HSD_M = HSR_M;
+    [-5.3, 5.3].forEach(function (x) { x *= hw / 6.4; hsdTube(P, x, -12.6, -5.2, 0.9); P.R(x - 0.6, -12.9, 1.2, 0.5, "#1d2125"); }); P.R(-hw + 0.8, -10.2, 2 * hw - 1.6, 0.6, hdS(HSR_M, -0.35)); P.R(-hw + 0.8, -10.2, 2 * hw - 1.6, f, hdS(HSR_M, 0.2)); HSD_M = m; hsrRust(P, o.sd, 14, -hw + 0.6, -12, 2 * hw - 1.4, 2);
+    P.R(-hw, -2 * hd - 0.5, 2 * hw, 0.5, hdS(HSR_T, -0.3)); P.R(-hw, -2 * hd - 0.5, 2 * hw, f, hdS(HSR_T, 0.25));
+    for (var y = 0; y < 2 * hd; y += f) for (var x = -hw; x < hw; x += f) { var q = W(x + f / 2, hd - y - f / 2); if (q) P.R(x, -2 * hd + y, f, f, q); } return;
+  }
+  hsrQuad(P, th, hw + 0.2, hd + 0.2, 0, function () { return HSD_SH; });
+  hsrLegs(P, th, [[-hw + 1.1, hd - 0.9], [hw - 1.1, hd - 0.9], [-hw + 1.1, -hd + 0.6], [hw - 1.1, -hd + 0.6]], 7.2, 1);
+  hsrLegs2(P, o); for (i = 5; i > 0; i--) hsrQuad(P, th, hw, hd, 7.8 - i * f, function (u, v) { return W(u, v) && hdS(HSR_T, i > 4 ? -0.55 : -0.32); }); hsrQuad(P, th, hw, hd, 7.8, W);
+}
+function hsrLegs2(P, o) { [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (s, i) { var p = hsrPt(o.th, s[0] * (o.hw - 1.1), s[1] < 0 ? -o.hd + 0.6 : o.hd - 0.9); hsrRust(P, o.sd + i, 5, p[0] - 0.4, -(p[1] + 5.5), 0.4, 5); }); } // صدأ على الأرجل
+function hsrCCol(sd, dirt) { return function (u, v, k) { var n = txH(Math.floor(u * 8 + 200), Math.floor(v * 8 + 200), sd), g = txH(Math.floor(u * 1.5 + 60), Math.floor(v * 1.5 + 60), sd + 2); if (Math.abs(u - 0.6 - Math.sin(v * 2) * 0.35) < 0.09 && v > -0.4) return "#16252a"; g = hsrNz(u * 0.7 + 20, v * 0.8 + 20, sd + 2) + (n - 0.5) * 0.12; if (dirt && g > 0.56) return hdS(g > 0.68 ? "#6a604c" : "#5f665c", k); return hdS(HSR_C, k + (n > 0.965 ? 0.2 : 0) - (g > 0.5 ? 0.05 : 0)); }; }
+function hsrBack(P, o, dirt) { var th = o.th, f = P.f, c = Math.cos(th), C = hsrCCol(o.sd + 9, dirt), m = HSD_M; HSD_M = HSR_M;
+  [-2.7, 2.7].forEach(function (u) { var p = hsrPt(th, u, -2.3); hsdTube(P, p[0], -(p[1] + 8.4), -p[1], 0.85); hsdFoot(P, p[0], -p[1]); hsrRust(P, o.sd + u, 5, p[0] - 0.4, -(p[1] + 5), 0.4, 4.6); }); HSD_M = m;
+  for (var u = -3.6; u < 3.6; u += f / 2) { var p = hsrPt(th, u, -2.3), e = Math.max(0, Math.abs(u) - 2.7), r = Math.round((e > 0 ? 0.9 - Math.sqrt(Math.max(0, 0.81 - e * e)) : 0) / f) * f, w = Math.abs(c) < 0.5 ? 0.6 : f; for (var y = r; y < 4 - r; y += f) P.R(Math.round((p[0] - w / 2) / f) * f, Math.round(-(p[1] + 10.4 - y) / f) * f, w, f, y < r + f || y > 4 - r - f * 1.5 || Math.abs(u) > 3.5 ? hdS(HSR_C, -0.45) : C(u, y - 1.5, 0.12 - 0.05 * y - (c < 0 ? 0.12 : 0))); }
+}
+function hsrChair(P, o, part, dirt) { // part: s ما تحت الجالس، b ما أمامه، c الكل، d واقع على ظهره
+  var th = o.th, f = P.f, C = hsrCCol(o.sd, dirt), i, x, y;
+  if (part == "d") { P.R(-4.2, -0.6, 7.6, 1, HSD_SH); var m = HSD_M; HSD_M = HSR_M; [-2.6, 2.6].forEach(function (x) { hsdTube(P, x, -13.4, -9, 0.8); P.R(x - 0.5, -13.7, 1, 0.5, "#1d2125"); hsdTube(P, x, -5, -3.6, 0.8); }); HSD_M = m;
+    for (y = 0; y < 5; y += f) for (x = -3.6; x < 3.6; x += f) P.R(x, -9.6 + y, f, f, y < f || y > 5 - 2 * f || Math.abs(x + f / 2) > 3.45 ? hdS(HSR_C, -0.45) : C(x, y - 2.4, -0.16)); // المقعد قائم
+    for (y = 0; y < 3.9; y += f) for (x = -3.7; x < 3.7; x += f) P.R(x, -3.9 + y, f, f, y < f || y > 3.9 - 2 * f || Math.abs(x + f / 2) > 3.55 ? hdS(HSR_C, -0.45) : C(x, y - 1.6, 0.12)); P.R(-3.6, 0, 7.2, 0.3, hdS(HSR_C, -0.6)); hsrRust(P, o.sd, 8, -3, -13, 0.3, 4); return; } // الظهر على الأرض
+  var near = Math.cos(th) > 0; if (part != "b") {
+    hsrQuad(P, th, 3.8, 2.8, 0, function () { return HSD_SH; }); if (!near) hsrBack(P, o, dirt);
+    hsrLegs(P, th, [[-2.6, 2], [2.6, 2]], 4.4, 0.8); for (i = 4; i > 0; i--) hsrQuad(P, th, 3.6, 2.5, 4.6 - i * f, function () { return hdS(HSR_C, -0.5); }); hsrQuad(P, th, 3.6, 2.5, 4.6, function (u, v) { return Math.abs(u) > 3.45 || Math.abs(v) > 2.35 ? hdS(HSR_C, -0.4) : C(u, v, 0.04 - 0.02 * Math.abs(u)); }); }
+  if (near && part != "s") hsrBack(P, o, dirt);
+}
+function hsrShelf(P, dirt) { var c = "#7a5836", f = P.f, x; // رف كتب قديم، w14 d5 H16، ينقصه ظهر أحد أدراجه
+  P.R(-7.2, 0, 14.4, 0.6, HSD_SH); P.R(-7, -21, 14, 21, hdS(c, -0.62)); P.R(-6.875, -20.875, 13.75, 4.75, hdS(c, 0.1)); for (x = 0; x < 9; x++) P.R(-6.6 + txH(x, 1, 5) * 8, -20.4 + x * 0.5, 2 + txH(x, 2, 5) * 3, f, hdS(c, txH(x, 3, 5) < 0.5 ? -0.12 : 0.22)); P.R(-6.875, -16.25, 13.75, 0.375, hdS(c, 0.3)); P.R(-6.875, -15.875, 0.875, 15.75, c); P.R(6, -15.875, 0.875, 15.75, hdS(c, -0.12)); P.R(-6.875, -15.875, f, 15.75, hdS(c, 0.3));
+  [-11.2, -6.2, -1.2].forEach(function (y, i) { P.R(-6, y - 4.6, 12, 2.6, hdS(c, -0.56)); for (x = -6; x < 6; x += 1.5) P.R(x, y - 4.6, f, 2.6, hdS(c, -0.66)); if (i == 1) P.R(1.6, y - 4.4, 2.6, 2.2, "#1a1410");
+    for (var d = 0; d < 2.4; d += f) P.R(-6, y - 2.4 + d, 12, f, hdS(c, -0.22 + 0.16 * d)); P.R(-6, y - 2.4, 12, 0.25, hdS(c, -0.6)); P.R(-6, y, 12, 0.6, hdS(c, 0.14)); P.R(-6, y, 12, f, hdS(c, 0.42)); P.R(-6, y + 0.6, 12, 0.25, hdS(c, -0.62)); if (i == 0) { P.R(2.4, y, 1.1, 0.6, hdS(c, -0.5)); P.R(2.6, y, f, 0.6, "#1a1410"); } });
+  P.R(-6.875, -0.6, 13.75, 0.6, hdS(c, -0.4)); for (x = 0; x < 26; x++) P.A(-6.6 + txH(x, 5, 9) * 13, -20.6 + txH(x, 6, 9) * 4, 0.25, 0.25, "#cbbb98");
+}
+function hsrBox(P, o) { var c = o.sd % 2 ? "#b58a56" : "#a47c4c", f = P.f, w = o.w / 2, i; // كرتون مفتوح: نرى قاعه من فوق
+  P.R(-w - 0.4, 0, 2 * w + 0.4, 0.6, HSD_SH); P.R(-w - 0.9, -10.4, 1, 4.4, hdS(c, -0.16)); P.R(w - 0.1, -10.2, 1, 4.6, hdS(c, 0.08)); P.R(-w + 0.4, -11.4, 2 * w - 0.8, 1.4, hdS(c, 0.14)); P.R(-w + 0.4, -11.4, 2 * w - 0.8, f, hdS(c, 0.36));
+  P.R(-w, -10, 2 * w, 10, hdS(c, -0.6)); P.R(-w + 0.25, -9.75, 2 * w - 0.5, 1.6, hdS(c, -0.36)); P.R(-w + 0.25, -8.2, 2 * w - 0.5, 4, hdS(c, -0.2)); P.R(-w + 0.25, -8.2, 2 * w - 0.5, 0.25, hdS(c, -0.5)); P.R(-0.1, -8, 0.25, 3.8, hdS(c, -0.32));
+  P.R(-w + f, -4.1, 2 * w - 2 * f, 4, c); P.R(-w + f, -4.1, 2 * w - 2 * f, 0.25, hdS(c, 0.36)); P.R(-0.7, -4.1, 1.4, 4, hdS(c, 0.18)); P.R(-w + f, -0.5, 2 * w - 2 * f, 0.4, hdS(c, -0.25));
+  P.R(-w + 0.6, -3, 1.6, 0.25, hdS(c, -0.35)); P.R(-w + 0.6, -2.4, 1.1, 0.25, hdS(c, -0.35)); for (i = 0; i < 12; i++) P.A(-w + 0.4 + txH(i, 1, o.sd) * (2 * w - 1.4), -1.9 + txH(i, 2, o.sd) * 1.6, 0.5, 0.25, "#6e5230"); // بقعة رطوبة أسفله
+}
+function hsrBin(P, n) { var c = "#6f7a7c", f = P.f, x, y; P.R(-2.8, -0.4, 5, 0.9, HSD_SH); // سلة معدنية منبعجة
+  for (y = 0; y < 6; y += f) { var w = 2.6 - y * 0.08; for (x = -w; x < w; x += f) P.R(x, -6 + y, f, f, hdS(c, -0.1 - 0.3 * Math.abs(x + 0.5) / w + ((Math.floor(x * 2) + Math.floor(y * 2)) % 2 ? 0.06 : -0.08))); }
+  for (y = -1.6; y < 1.6; y += f) { var h = 2.7 * Math.sqrt(Math.max(0, 1 - y * y / 2.56)); P.R(-h, -6.4 + y, 2 * h, f, hdS(c, 0.3)); if (h > 0.6 && Math.abs(y) < 1.35) P.R(-h + 0.4, -6.4 + y, 2 * h - 0.8, f, n && y > 1.2 - n * 0.25 ? txH(y * 8 | 0, n, 4) < 0.5 ? "#8b8068" : "#a59a80" : "#23282a"); } hsrRust(P, 77, 12, -2.2, -5, 3.8, 4.6);
+}
+function hsrDust(P, o) { var f = P.f, i, sd = o.sd, x, y; // كومة غبار وورق ممزق وفتات جص، أو نسيج عنكبوت في الزاوية
+  if (o.web) { var s = o.web; for (i = 0; i < 6; i++) { var a = i / 5 * Math.PI / 2; for (x = 0; x < 6.6 - (i % 2); x += f) P.A(s * Math.cos(a) * x, Math.sin(a) * x, f, f, "rgba(118,112,98,0.8)"); } for (i = 1; i < 5; i++) for (y = 0; y < Math.PI / 2; y += 0.05) { var r = i * 1.35 - 0.45 * Math.abs(Math.sin(y * 5)); P.A(s * Math.cos(y) * r, Math.sin(y) * r, f, f, "rgba(132,126,112,0.7)"); } P.R(s * 3.1, 2.6, 0.5, 0.5, "#241c16"); return; }
+  for (i = 0; i < 240; i++) { var a = txH(i, 1, sd) * 6.283, r = Math.pow(txH(i, 2, sd), 0.7); P.A(Math.cos(a) * r * 4.6, Math.sin(a) * r * 2.4, 0.25, 0.25, txH(i, 3, sd) < 0.5 ? "rgba(92,80,60,0.6)" : "rgba(150,136,108,0.6)"); }
+  for (i = 0; i < 7; i++) { x = (txH(i, 4, sd) - 0.5) * 7; y = (txH(i, 5, sd) - 0.5) * 3.4; if (i % 2) { P.R(x, y, 1.1, 0.75, "#b9b19c"); P.R(x, y, 1.1, f, "#e4dfcf"); P.R(x + 0.25, y + 0.35, 0.5, f, "#77705f"); } else { P.R(x, y, 0.75, 0.5, "#a89e88"); P.R(x, y, 0.75, f, "#d9d1bb"); P.R(x, y + 0.5, 0.75, f, "#5f574a"); } }
+}
+// ---------- الأرضية والجدران (تُخبز مع الطابق) ----------
+function hsrBlot(g, cx, cy, rx, ry, col, sd, k) { for (var y = -ry; y <= ry; y++) for (var x = -rx; x <= rx; x++) { var r = Math.hypot(x / rx, y / ry) + (txH(x >> 2, y >> 2, sd) - 0.5) * 0.35; if (r < 1 && txH(x, y, sd + 1) < k * (1.25 - r)) fP(g, cx + x, cy + y, col); } }
+function hsrFloor(g, x0, y0, x1, y1, inf, rng) {
+  var i, j, W = x1 - x0, H = y1 - y0, sd = x0 + 3, x, y, F = g.canvas; g.save(); g.beginPath(); g.rect(x0, y0, W, H); g.clip();
+  function at() { return txWoodAt(inf, x0 + 12 + (rng() * (W - 24) | 0), y0 + 10 + (rng() * (H - 24) | 0)); }
+  fR(g, x0, y0, W, H, "rgba(66,58,46,0.3)"); // خشب باهت مغبرّ
+  for (i = 0; i < 26; i++) hsrBlot(g, x0 + rng() * W | 0, y0 + rng() * H | 0, 20 + rng() * 46 | 0, 12 + rng() * 26 | 0, rng() < 0.6 ? "rgba(58,44,28,0.34)" : "rgba(134,124,102,0.36)", sd + i, 0.75);
+  for (i = 0; i < 16; i++) { var P = at(); if (P.x0 > x0 && P.x0 + P.L < x1) txRaise(g, F, P.x0, P.y0, P.L, rng); }
+  for (i = 0; i < 44; i++) { P = at(); if (P.x0 > x0 && P.x0 + P.L < x1) (i % 3 ? txSplit : txBreak)(g, P.x0, P.y0, P.L, rng); }
+  for (i = 0; i < 13; i++) { // ألواح مقلوعة: يظهر تحتها الإسمنت وعوارض الخشب، وحافتها مكسّرة
+    P = at(); var n = 1 + (rng() * 3 | 0), hx = P.x0 + (rng() * P.L * 0.4 | 0), hw = 16 + rng() * 38 | 0;
+    for (j = 0; j < n; j++) { var a = hx + ((rng() - 0.5) * 14 | 0), b = hw + ((rng() - 0.5) * 16 | 0), Y = P.y0 + j * inf.PW; for (y = 1; y < inf.PW; y++) { var l = a + (rng() * 5 | 0), r = a + b - (rng() * 5 | 0); fR(g, l, Y + y, r - l, 1, "#5d564b"); for (x = l; x < r; x += 2) if (rng() < 0.4) fP(g, x, Y + y, rng() < 0.5 ? "#4c463d" : "#736b5d"); for (x = Math.ceil(l / 32) * 32; x < r; x += 32) fR(g, x, Y + y, Math.min(5, r - x), 1, "#3d2a1a"); fP(g, l - 1, Y + y, "#e0bd88"); fP(g, r, Y + y, "#d2aa74"); }
+      if (!j) { fR(g, a, Y + 1, b, 2, "rgba(16,9,4,0.7)"); fR(g, a, Y + 3, b, 1, "rgba(16,9,4,0.35)"); } }
+    for (j = 0; j < 7; j++) { x = hx + rng() * hw; y = P.y0 + n * inf.PW + rng() * 9; fR(g, x, y, 2 + rng() * 5 | 0, 1, "#d8b27c"); fR(g, x, y + 1, 2 + rng() * 4 | 0, 1, "rgba(30,16,6,0.45)"); } }
+  for (i = 0; i < 9; i++) { // شقوق طويلة تعبر الألواح، ولها فروع
+    var px = x0 + rng() * W, py = y0 + rng() * H, an = rng() * 6.283, ln = 60 + rng() * 120; for (j = 0; j < ln; j++) { var w = j < ln * 0.5 ? 2 : 1; fR(g, px | 0, py | 0, w, w, "#20140b"); if (rng() < 0.45) fP(g, (px | 0) + w, (py | 0) + w, "rgba(255,226,180,0.55)"); an += (rng() - 0.5) * 0.7; px += Math.cos(an); py += Math.sin(an) * 0.8; if (rng() < 0.03) { var bx = px, by = py, ba = an + (rng() < 0.5 ? 1 : -1); for (var t = 0; t < 22; t++) { fP(g, bx | 0, by | 0, "#2a1b10"); ba += (rng() - 0.5) * 0.8; bx += Math.cos(ba); by += Math.sin(ba); } } } }
+  for (i = 0; i < 260; i++) { x = x0 + rng() * W | 0; y = y0 + (rng() < 0.4 ? rng() * 26 : rng() * H) | 0; fR(g, x, y, 1 + (rng() * 3 | 0), 1, rng() < 0.5 ? "#cfc6ae" : "#8d846f"); } // فتات جص، أكثره عند الجدار
+  for (i = 0; i < 5; i++) hsrBlot(g, x0 + 30 + rng() * (W - 60) | 0, y0 + 30 + rng() * (H - 60) | 0, 9 + rng() * 9 | 0, 6 + rng() * 5 | 0, i % 2 ? "rgba(34,38,58,0.75)" : "rgba(70,36,16,0.7)", sd + 60 + i, 1.1); // حبر وصدأ
+  g.restore();
+}
+function hsrWall(g, x, w, top, bot, h, up, dado, rng) { // دهان متقشّر، وسيلان رطوبة، وشقوق
+  var i, j, sd = x * 3 + 11, db = bot - h; fR(g, x, db, w, h, "rgba(48,38,24,0.2)");
+  for (i = 0; i < w; i += 1) { var t = txH((x + i) >> 3, 2, 31), l = 20 + t * 70 | 0; for (j = 0; j < l; j++) if (txH(x + i, j, 33) < 0.42 * (1 - j / l)) fP(g, x + i, top + 3 + j, "rgba(112,88,50,0.5)"); }
+  for (i = 0; i < 4; i++) hsrBlot(g, x + rng() * w | 0, top + 20 + rng() * (db - top - 30) | 0, 8 + rng() * 14 | 0, 6 + rng() * 14 | 0, i % 2 ? "rgba(88,104,64,0.4)" : "rgba(110,86,52,0.4)", sd + i, 0.7);
+  for (i = 0; i < 5; i++) { var d = i > 2, cx = x + rng() * w | 0, cy = d ? db + 14 + rng() * (h - 34) | 0 : top + 16 + rng() * (db - top - 34) | 0, rx = 5 + rng() * 11 | 0, ry = 4 + rng() * 9 | 0; for (var y = -ry; y <= ry; y++) for (var X = -rx; X <= rx; X++) { var r = Math.hypot(X / rx, y / ry) + (txH(X >> 1, y >> 1, sd + 9 + i) - 0.5) * 0.6; if (r < 0.86) fP(g, cx + X, cy + y, txH(X, y, sd) < 0.2 ? "#a39a86" : "#bdb39c"); else if (r < 1) fP(g, cx + X, cy + y, y < 0 ? hdS(d ? dado : up, -0.45) : hdS(d ? dado : up, 0.35)); } }
+  if (rng() < 0.7) { var a = x + rng() * w, n = 50 + rng() * 90; for (j = 0; j < n; j++) { fR(g, a | 0, top + 4 + j, j < n * 0.4 ? 2 : 1, 1, "#4a3e2e"); fP(g, (a | 0) + 2, top + 4 + j, "rgba(255,250,235,0.5)"); a += (rng() - 0.5) * 2.4; } }
+  for (i = 0; i < w; i += 2) if (rng() < 0.5) fR(g, x + i, bot - 3 - (rng() * 9 | 0), 1 + (rng() * 3 | 0), 2, "rgba(52,40,24,0.55)");
+}
+// ---------- القطع ----------
+var HSR_IT = { bk: fuIt("hsr_bk", "book", "كتاب مدرسي مهترئ", "#7d5b3c", 5, { c2: "#cdbb92", kind: "book", info: "كتاب مدرسي قديم اصفرّت أوراقه وانفكّ غلافه." }), cr: fuIt("hsr_cr", "crumple", "ورقة دفتر مجعّدة", "#e2d9bd", 5), rag: fuIt("hsr_rag", "rag", "خرقة قديمة", "#9a8f78", 1, { c2: "#6f6654", info: "خرقة بالية تُركت في الصف. تُمسح بها المناضد، وتُغسل إذا اتسخت." }),
+  brm: fuIt("hsr_brmi", "sjbrm", "مكنسة ومجرفة", "#d8a868", 1, { c2: "#c83028", size: 6, info: "مكنسة شعر بمقبض خشبي، ومجرفة معلّقة بها. تُكنس بها الأرض ثم تُفرغ المجرفة في سلة المهملات." }) };
+function hsrAdd(o) { o.b = "hs"; o.f = 1; o.hsr = 1; o.sd = 100 + HSR.length * 7; var F = fuAdd(o); HSR.push(F); return F; }
+// [س، ص مركز القطعة، زاوية بالدرجات، مقلوبة]
+[["g7", "السابع", [[139, 185, 8], [176, 188, 0, 1], [134.5, 208, 90], [159, 211, -10], [178, 206, 6], [144, 223, 0, 1]], [[142, 194, -14], [166, 197, 0, 1], [143, 209, 78], [161, 219.5, 12], [175, 215, -8], [186, 222, 172]]],
+  ["g9", "التاسع", [[210, 189, -11], [249, 200, 0, 1], [204.5, 209, 90], [231, 210, 9], [253, 214, -7], [215, 224, 0, 1]], [[214, 198, 18], [218, 211, 0, 1], [228, 218.5, -9], [243, 216, -84], [236, 198, 165], [254, 222.5, 6]]]].forEach(function (R) {
+  R[2].forEach(function (q, i) { var id = "hsr_" + R[0] + "_" + (i + 1), th = q[2] * Math.PI / 180, V = Math.abs(q[2]) == 90, w = V ? 5.6 : 12.8, d = V ? 12.8 : 5.6 + Math.abs(Math.sin(th)) * 5; FUS[id + "_t"] = q[3] || 0; FUS[id + "_d"] = 1;
+    var iw = V ? 4.4 : 11 - Math.abs(q[2]) * 0.08, ih = V ? 11.6 : 4.8 - Math.abs(Math.sin(th)) * 5;
+    hsrAdd({ id: id, kind: "hsrdesk", n: "منضدة الصف " + R[1] + " القديمة", x: q[0] - w / 2, y: q[1] - d / 2, w: w, d: d, H: 7.8, ct: id, c: [q[0], q[1]], th: th, hw: 6.4, hd: 2.8 });
+    fuCt(id, "المنضدة", [["سطح المنضدة", null, i == 0 ? [HSR_IT.cr[R[0] == "g7" ? 0 : 1]] : [], 0]]); KM[id] = { M: 20, mt: 20, noSh: 1, secs: [{ si: 0, r: [(w - iw) * 2, (d - ih) * 2 - 0.5, iw * 4, ih * 4] }] }; });
+  R[3].forEach(function (q, i) { var id = "hsr_" + R[0] + "_c" + (i + 1), th = q[2] * Math.PI / 180, sx = -Math.sin(th), cy = Math.cos(th); FUS[id + "_t"] = q[3] || 0; FUS[id + "_d"] = 1;
+    hsrAdd({ id: id, kind: "chair", n: "كرسي الصف " + R[1] + " القديم", x: q[0] - 3.6, y: q[1] - 2.5, w: 7.2, d: 5, H: 5.4, seat: 1, c: [q[0], q[1]], th: th, face: Math.abs(sx) > 0.7 ? sx > 0 ? "E" : "W" : cy > 0 ? "N" : "S" }); });
+});
+hsrAdd({ id: "hsr_tch", kind: "hsrdesk", n: "طاولة معلم قديمة", x: 235, y: 181.5, w: 17, d: 8, H: 7.8, ct: "hsr_tch", c: [243.5, 185.5], th: -0.07, hw: 8.4, hd: 3.4 }); FUS.hsr_tch_t = 0; FUS.hsr_tch_d = 1;
+fuCt("hsr_tch", "الطاولة", [["سطح الطاولة", null, [HSR_IT.bk[4], HSR_IT.rag[0]], 0]]); KM.hsr_tch = { M: 20, mt: 20, noSh: 1, secs: [{ si: 0, r: [4, 3.5, 60, 24] }] }; fuSt(HSR_IT.rag[0]).dirt = 0.3;
+hsrAdd({ id: "hsr_shf", kind: "hsrshelf", n: "رف كتب قديم", x: 130.2, y: 170, w: 14, d: 5, H: 16, ct: "hsr_shf", c: [137.2, 175], near: [130, 175, 14, 9] });
+fuCt("hsr_shf", "رف الكتب القديم", [["الرف العلوي", null, HSR_IT.bk.slice(0, 2), 0], ["الرف الأوسط", null, [HSR_IT.bk[2]], 0], ["الرف السفلي", null, [HSR_IT.cr[2]], 0]]);
+KM.hsr_shf = { M: 20, mt: 20, noSh: 1, secs: [0, 1, 2].map(function (i) { return { si: i, r: [4.5, 24.6 + i * 20, 47, 14.6] }; }) };
+[["hsr_bx1", 167, 170, 8, [HSR_IT.cr[3]]], ["hsr_bx2", 169.5, 176.8, 7, []], ["hsr_bx3", 236.6, 170, 8, [HSR_IT.bk[3]]], ["hsr_bx4", 252.6, 170, 7, [HSR_IT.cr[4]]]].forEach(function (q) { var w = q[3];
+  hsrAdd({ id: q[0], kind: "hsrbox", n: "صندوق كرتون", x: q[1], y: q[2], w: w, d: 6, H: 4, ct: q[0], c: [q[1] + w / 2, q[2] + 6] }); fuCt(q[0], "صندوق الكرتون", [["داخل الصندوق", null, q[4], 0]]); KM[q[0]] = { M: 20, mt: 20, noSh: 1, secs: [{ si: 0, r: [1.5, 5, w * 4 - 3, 18.5], sc: 0.85 }] }; });
+Object.keys(KM).forEach(function (k) { if (/^hsr_/.test(k)) FUC[k].cap = 999; });
+hslPiece("hsr_lk1", "خزانة صدئة", 184.8, 170, "N", { rst: 1 }); hslPiece("hsr_lk2", "خزانة صدئة", 201, 170, "N", { rst: 1 }); hslPiece("hsr_lk3", "خزانة صدئة", 207, 170.8, "N", { rst: 1 });
+FUS.hsrB1 = FUS.hsrB2 = 0;
+hsrAdd({ id: "hsr_bin1", kind: "hsrbin", n: "سلة مهملات قديمة", x: 184.4, y: 193.5, w: 5.2, d: 3.2, H: 5, c: [187, 196], bk: "hsrB1" }); hsrAdd({ id: "hsr_bin2", kind: "hsrbin", n: "سلة مهملات قديمة", x: 201, y: 193, w: 5.2, d: 3.2, H: 5, c: [203.6, 195.5], bk: "hsrB2" });
+hsrAdd({ id: "hsr_nail", kind: "hsrnail", n: "مسمار المكنسة", x: 146, y: 158, w: 3, d: 0, H: 0, wall: "N", sy: 170.1, c: [147.5, 169.6], ct: "hsr_nail", near: [143, 170, 9, 9] }); fuCt("hsr_nail", "مسمار المكنسة", [["المسمار", function (z) { return fuIK(z) == "sjbrm"; }, HSR_IT.brm.slice(), 1]]);
+[[153, 190], [170, 181], [151, 203], [168, 211], [184, 212], [135, 197], [152, 225], [223, 185], [226, 202], [244, 194], [214, 183], [240, 224], [208, 201], [221, 224]].forEach(function (q, i) { FUS["hsrS" + i] = 1; hsrAdd({ id: "hsr_s" + i, kind: "hsrdust", n: "غبار وفتات", x: q[0] - 4.5, y: q[1] - 2.4, w: 9, d: 4.8, H: 0, flat: 1, hit: false, c: q, sk: "hsrS" + i }); });
+[[130.3, 1], [189.7, -1], [259.7, -1]].forEach(function (q, i) { FUS["hsrW" + i] = 1; hsrAdd({ id: "hsr_w" + i, kind: "hsrdust", n: "نسيج عنكبوت", x: q[0] - (q[1] < 0 ? 7 : 0), y: 142, w: 7, d: 0, H: 0, wall: "N", sy: 170.2, hit: false, c: [q[0], 142], web: q[1], sk: "hsrW" + i, near: [q[0] - 7, 170, 14, 10] }); });
+GW_OCCK.hsrdesk = 1; kmOid = (function (prev) { return function (ct) { return /^hsr_/.test(ct) ? KM[ct] ? ct : null : prev(ct); }; })(kmOid);
+// ---------- الرسم ----------
+function hsrSpr(o, part) {
+  var k = o.kind, st = k == "hsrdesk" || k == "chair" ? (part || "") + (FUS[o.id + "_t"] ? "t" : "") + (FUS[o.id + "_d"] > 0 ? "d" : "") : k == "hsrbin" ? "n" + Math.min(5, Math.ceil(FUS[o.bk] / 2)) : "", web = o.web;
+  return kwSpr(o.id, st || "1", 22, 30, 11, web ? 3 : k == "hsrdust" ? 12 : 22, function (P) { P.A = P.A || P.R; var d = FUS[o.id + "_d"] > 0, t = FUS[o.id + "_t"];
+    if (k == "hsrdesk") hsrDesk(P, o, t, d); else if (k == "chair") hsrChair(P, o, t ? "d" : part || "c", d); else if (k == "hsrshelf") hsrShelf(P); else if (k == "hsrbox") hsrBox(P, o); else if (k == "hsrbin") hsrBin(P, Math.min(5, Math.ceil(FUS[o.bk] / 2))); else if (k == "hsrdust") hsrDust(P, o); });
+}
+function hsrGone(o) { return o.kind == "hsrdust" && !FUS[o.sk]; }
+fuDrawRaw0 = (function (prev) { return function (o) {
+  if (!o || !o.hsr || o.hsl) return prev(o); if (hsrGone(o)) return; var X = fuBX(o) + o.c[0], Y = fuBY(o) + o.c[1], sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false;
+  if (o.kind == "hsrnail") { var id = FUC.hsr_nail.s[0].slots[0], ic = id && kmIco(id); fR(ctx, X - 0.3, Y - 10.6, 0.6, 0.6, "#8a8f92"); if (ic) { var h = 8.8, w = ic.width * h / ic.height; ctx.drawImage(ic, X - w / 2, Y - h, w, h); } ctx.imageSmoothingEnabled = sm; return; }
+  kwPut(hsrSpr(o, o.kind == "chair" && hsdWho(o) && !KM_CAP ? "s" : ""), X, Y); ctx.imageSmoothingEnabled = false;
+  if (KM[o.id] && !KM_CAP && !FUS[o.id + "_t"] && FUC[o.ct].s.some(function (s) { return s.slots.some(function (z) { return z; }); })) { var p = kmXY(o); kkScan(); KM[o.id].secs.forEach(function (q) { kmPos(o, q).forEach(function (it) { ctx.drawImage(it.ic, p[0] + (it.u - it.w / 2) / FR, p[1] + (it.v - it.h / 2) / FR, it.w / FR, it.h / FR); }); }); }
+  ctx.imageSmoothingEnabled = sm;
+}; })(fuDrawRaw0);
+FU_DL = (function (prev) { return function (dl) {
+  prev(dl); for (var i = 0, n = dl.length; i < n; i++) { var u = dl[i].u; if (u && u.hsr && u.kind == "chair" && hsdWho(u) && Math.cos(u.th) > 0) dl.push({ y: fuBY(u) + u.y + u.d + 0.3, u: { hsrB: u } }); }
+  if (HSR_SW && performance.now() - HSR_SW.t < 600) dl.push({ y: BID.hs.y + HSR_SW.y + 1, u: { hsrSw: HSR_SW } });
+}; })(FU_DL);
+FU_DRAW = (function (prev) { return function (o) {
+  if (o && o.hsrB) { var u = o.hsrB, a = SEE_F["u" + u.id], g = ctx.globalAlpha; ctx.globalAlpha = g * (a == null ? 1 : a); kwPut(hsrSpr(u, "b"), fuBX(u) + u.c[0], fuBY(u) + u.c[1]); ctx.globalAlpha = g; return; }
+  if (o && o.hsrSw) { var S = o.hsrSw, sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false; hdSweep(S, BID.hs.x + S.x + Math.sin((performance.now() - S.t) / 600 * 18) * 2.2, BID.hs.y + S.y + 0.4); ctx.imageSmoothingEnabled = sm; return; }
+  return prev.apply(this, arguments);
+}; })(FU_DRAW);
+fuChairSeat = (function (prev) { return function (o) { var s = prev(o); if (o.hsr) { s.x = BID.hs.x + o.c[0]; s.y = BID.hs.y + o.c[1] + 0.9; } return s; }; })(fuChairSeat);
+chDraw = (function (prev) { return function (e) { // الجالس نحو الشمال: ساقاه تحت المنضدة
+  var o = e && e.seat && e.seat.fu; if (!o || !o.hsr || o.face != "N") return prev.apply(this, arguments);
+  ctx.save(); ctx.beginPath(); ctx.rect(e.x - 40, e.y - 60, 80, fuBY(o) + o.c[1] - 2.6 - e.y + 60); ctx.clip(); try { return prev.apply(this, arguments); } finally { ctx.restore(); }
+}; })(chDraw);
+fuOpaqueAt = (function (prev) { return function (o, x, y, r) {
+  if (!o || !o.hsr || o.hsl) return prev(o, x, y, r); if (hsrGone(o)) return false; var lx = x - BID.hs.x - o.c[0], ly = y - BID.hs.y - o.c[1];
+  if (o.kind == "hsrnail") return Math.abs(lx) < 2 && ly < 0.5 && ly > -11.5; if (o.web) return lx * o.web > -0.5 && lx * o.web < 6.6 && ly > -0.5 && ly < 6.6; if (o.kind == "hsrdust") return Math.abs(lx) < 4.6 && Math.abs(ly) < 2.6;
+  var c = hsrSpr(o), z = c.width / 22, px = Math.floor((lx + 11) * z), py = Math.floor((ly + 22) * z); if (!c._px) c._px = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; return px >= 0 && py >= 0 && px < c.width && py < c.height && c._px[(py * c.width + px) * 4 + 3] > 60;
+}; })(fuOpaqueAt);
+function hsrHide(fn) { var L = HSR.filter(function (o) { return hsrGone(o) && !o.deco; }); L.forEach(function (o) { o.deco = 1; }); try { return fn(); } finally { L.forEach(function (o) { delete o.deco; }); } } // ما كُنس لا يُلمس
+fuTapAt = (function (prev) { return function (x, y) { return hsrHide(function () { return prev(x, y); }); }; })(fuTapAt);
+fuNearAll = (function (prev) { return function () { return hsrHide(prev); }; })(fuNearAll);
+fuNearest = (function (prev) { return function () { return hsrHide(prev); }; })(fuNearest);
+// ---------- الأفعال ----------
+var HSR_SW = null;
+function hsrBrm() { return fuHeld("sjbrm") || ["R", "L"].map(function (h) { var it = PS.hands[h]; return it && fuIK(it.id) == "sjbrm" ? { h: h, it: it } : null; }).filter(Boolean)[0]; }
+function hsrCloth() { return ["R", "L"].map(function (h) { var it = PS.hands[h]; return it && KT_CLOTH[fuIK(it.id)] ? it : null; }).filter(Boolean)[0]; }
+function hsrWipe(o) { // مسحة بخرقة مبلولة تنظف القطعة، والجافة تحتاج مسحتين
+  var c = hsrCloth(), s, n, k = o.id + "_d"; if (!c || !(FUS[k] > 0)) return false; s = fuSt(c.id); n = KT_CLOTH[fuIK(c.id)]; if ((s.dirt || 0) > 0.85) { log(n + " متسخة جدًا ولا تمسح. اغسلها أولًا."); return true; }
+  FUS[k] = Math.max(0, Math.round((FUS[k] - (s.wet > 0.2 ? 1 : 0.5)) * 10) / 10); s.dirt = Math.min(1, Math.round(((s.dirt || 0) + 0.07) * 100) / 100); s.stain = s.stain || 0; FUICO2 = {}; fuSnd("cloth"); plAdvance(1); PS.energy = pClamp(PS.energy - 0.3);
+  log(FUS[k] ? "مسح ستيفن " + o.n + ". " + n + " جافة، فبقي أثر الغبار." : "مسح ستيفن " + o.n + ". زال الوسخ وبقيت الخدوش."); return true;
+}
+function hsrSweep(o) {
+  var B = hsrBrm(), s, w = o.web; if (!B) { log(w ? "نسيج عنكبوت في الزاوية. تلزمه مكنسة." : "غبار وورق ممزق وفتات جص. تلزمه مكنسة."); return; } s = fuSt(B.it.id);
+  if (!w && (s.pan || 0) >= 5) { log("امتلأت المجرفة. أفرغها في سلة المهملات."); return; } if (!w) s.pan = (s.pan || 0) + 1; FUS[o.sk] = 0; FUICO2 = {};
+  player.dir = BID.hs.x + o.c[0] < player.x - 3 ? "W" : BID.hs.x + o.c[0] > player.x + 3 ? "E" : player.dir; HSR_SW = { t: performance.now(), k: "brm", x: o.c[0] + (w ? w * 3 : 0), y: o.c[1] + (w ? 3 : 0) }; fuSnd("cloth"); plAdvance(1); PS.energy = pClamp(PS.energy - 0.6);
+  log(w ? "أزال ستيفن نسيج العنكبوت بالمكنسة." : "كنس ستيفن الغبار والفتات إلى المجرفة." + (s.pan >= 5 ? " امتلأت المجرفة." : ""));
+  var x0 = o.c[0] < 195 ? 130 : 200; if (!HSR.some(function (z) { return z.kind == "hsrdust" && FUS[z.sk] && z.c[0] >= x0 - 1 && z.c[0] <= x0 + 61; })) log("أرض الصف نظيفة من الغبار، وبقيت الشقوق.");
+}
+function hsrNail() { var S = FUC.hsr_nail.s[0], id = S.slots[0], B = hsrBrm(), h;
+  if (id) { h = !PS.hands.R ? "R" : !PS.hands.L ? "L" : ""; if (!h) { log("يدا ستيفن مشغولتان."); return; } S.slots[0] = null; PS.hands[h] = { key: PKDEF[id].item, id: id }; log("أخذ ستيفن المكنسة والمجرفة عن المسمار."); }
+  else if (B) { S.slots[0] = B.it.id; PS.hands[B.h] = null; log("علّق ستيفن المكنسة والمجرفة على المسمار."); } else { log("مسمار في الجدار كانت المكنسة معلّقة عليه."); return; } fuSnd("tap"); plHudT = 0; }
+function hsrBinT(o) { var B = hsrBrm(), s = B && fuSt(B.it.id), c = ["R", "L"].filter(function (h) { var it = PS.hands[h]; return it && fuIK(it.id) == "crumple"; })[0];
+  if (FUS[o.bk] >= 10 && (s && s.pan || c)) { log("السلة ممتلئة. يفرغها الحارس بعد دوام المدرسة."); return; }
+  if (s && s.pan) { FUS[o.bk] = Math.min(10, FUS[o.bk] + s.pan); s.pan = 0; FUICO2 = {}; fuSnd("cloth"); log("أفرغ ستيفن المجرفة في السلة."); return; }
+  if (c) { log("رمى ستيفن " + fuItName(PS.hands[c].id) + " في السلة."); PS.hands[c] = null; FUS[o.bk]++; plHudT = 0; fuSnd("cloth"); return; }
+  log(FUS[o.bk] ? "في السلة غبار وأوراق." + (FUS[o.bk] >= 10 ? " ممتلئة حتى حافتها." : "") : "سلة معدنية منبعجة، فارغة."); }
+fuTouch = (function (prev) { return function (o) {
+  if (o && o.kind == "hsutap" && hsuTapRun(o.id)) { var c = hsrCloth(), s = c && fuSt(c.id); if (s && ((s.dirt || 0) > 0.15 || !(s.wet > 0.2))) { s.dirt = Math.round((s.dirt || 0) * 0.3 * 100) / 100; s.wet = 0.8; if (!(s.dirt > 0.1)) s.stain = 0; FUICO2 = {}; fuSnd("tap"); plAdvance(1); log("شطف ستيفن " + KT_CLOTH[fuIK(c.id)] + " تحت الحنفية وعصرها. صارت مبلولة."); return; } }
+  if (!o || !o.hsr || o.hsl || player.fuBed) return prev.apply(this, arguments);
+  if (o.kind == "hsrdust") return hsrSweep(o); if (o.kind == "hsrnail") return hsrNail(); if (o.kind == "hsrbin") return hsrBinT(o);
+  if (FUS[o.id + "_t"]) { FUS[o.id + "_t"] = 0; fuSnd("ward"); plAdvance(0.3); PS.energy = pClamp(PS.energy - 0.3); log("رفع ستيفن " + o.n + " وأوقف" + (o.kind == "chair" ? "ه" : "ها") + " على أرجله" + (o.kind == "chair" ? "." : "ا.")); return; }
+  if ((o.kind == "chair" || o.kind == "hsrdesk") && !(player.seat && player.seat.fu === o) && hsrWipe(o)) return;
+  if (o.kind == "chair" && FUS[o.id + "_d"] > 0 && !(player.seat && player.seat.fu === o)) { prev.apply(this, arguments); if (player.seat && player.seat.fu === o) { fuEqAll().forEach(function (z) { if (/^(pants|under|pajama)$/.test(fuIK(z)) && fuIK(z) != "under") { var s = fuSt(z); s.dust = Math.min(1, (s.dust || 0) + 0.25); } }); log("الكرسي مغبرّ، وصرّ تحت ستيفن. علق الغبار بملابسه."); } return; }
+  return prev.apply(this, arguments);
+}; })(fuTouch);
+plNearSeat = (function (prev) { return function () { var L = HSR.filter(function (o) { return o.kind == "chair" && FUS[o.id + "_t"] && o.seat; }); L.forEach(function (o) { o.seat = 0; o.kind = "chairx"; }); try { return prev.apply(this, arguments); } finally { L.forEach(function (o) { o.seat = 1; o.kind = "chair"; }); } }; })(plNearSeat); // المقلوب لا يُجلس عليه
+fuPutAt = (function (prev) { return function (ct, si, hh, x, y) { // لا غرض فوق غرض: أقرب مكان خالٍ من موضع اللمس
+  var it = PS.hands[hh], id = it && it.id, o = FUID[ct]; if (!id || !o || !o.hsr || !KM[ct] || !kmIco(id)) return prev.apply(this, arguments);
+  var q = KM[ct].secs[si], on = o.kind == "hsrdesk", p = x == null || y == null ? [q.r[0] + q.r[2] / 2, q.r[1] + q.r[3] / 2] : kmGeo(o).inv(x, y), f = hsdFree(o, id, p[0], p[1], q); if (!f) { log("لا مكان لـ" + fuItName(id) + (on ? " على " + FUC[ct].n : " هنا") + ". انقل غرضًا أولًا."); return false; }
+  var l0 = log, r; log = function (m) { return l0(on ? String(m).replace(" في " + FUC[ct].n, " على " + FUC[ct].n) : m); }; try { r = prev.apply(this, arguments); } finally { log = l0; }
+  if (r && FUC[ct].s[si].slots.indexOf(id) >= 0) FUPOS[id] = [Math.round(f[0] * 10) / 10, Math.round(f[1] * 10) / 10, "km2", ct, si]; return r;
+}; })(fuPutAt);
+// خزائن الممر الجنوبية خلف جدار هذه الغرف: لا تظهر في صور أثاثها
+uxWorld = (function (prev) { return function (g, o, x0, y0, w, h, k, skip, W, H) { return prev(g, o, x0, y0, w, h, k, o && o.b == "hs" && o.f == 1 && o.y > 141 && o.sd != "S" ? function (z) { return z.sd == "S" && z.hsl || skip && skip(z); } : skip, W, H); }; })(uxWorld);
+// @@HSRN_END
 // @@WL29_END`;
 
 const PAGE_CSS = `#joy{position:fixed;left:18px;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);width:104px;height:104px;border-radius:50%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.3);z-index:15;touch-action:none}

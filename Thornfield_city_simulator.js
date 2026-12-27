@@ -678,7 +678,7 @@ var TP = {
     VV(6, HH(9, "bath", "stairs"), HH(8, VV(6, "bed:dez", "bed:leia"), VV(6, "kitchen", "living"))) ] },
   // ثانوية الصفصاف حسب رسمة ستيفن: العرض 12|5|7|8، والعمق 10|ممر 5|7، والمدخل من تحت
   hs: { W: 34, H: 24, dx: 14, dw: 2, roofAccess: 1, hut: [1, 11, 7, 5, 8, 13], roofRows: 18,
-    open: [[4, 11, 1, 5], [13, 16, 4, 1]], shut: [[1, 10, 11, 1], [12, 1, 1, 9], [19, 10, 6, 1], [26, 10, 7, 1], [25, 16, 8, 1], [18, 16, 6, 1]], moved: [[12, 19]], doors: [[[12, 2], [21, 10], [26, 10], [26, 16], [12, 17]], [[7, 10], [12, 10], [20, 10], [25, 10], [5, 16], [9, 16], [15, 16], [22, 16], [26, 13]]], f: [
+    winN: [null, [6, 7, 14, 15, 22, 23, 30, 31]], open: [[4, 11, 1, 5], [13, 16, 4, 1]], shut: [[1, 10, 11, 1], [12, 1, 1, 9], [19, 10, 6, 1], [26, 10, 7, 1], [25, 16, 8, 1], [18, 16, 6, 1]], moved: [[12, 19]], doors: [[[12, 2], [21, 10], [26, 10], [26, 16], [12, 17]], [[7, 10], [12, 10], [20, 10], [25, 10], [5, 16], [9, 16], [15, 16], [22, 16], [26, 13]]], f: [
 HH(9, VV(11, "pool", VV(5, "changing", VV(6, "library", "hall:cafeteria"))), HH(5, VV(3, "stairs", VV(22, "corridor", "clinic:nurse")), VV(5, "bath:boys", VV(5, "bath:girls", VV(4, "corridor", VV(6, "reception:secretary", "office:principal")))))),
     HH(9, VV(7, "class:g11", VV(7, "class:g8", VV(7, "class:g12", "class:g10"))), VV(25, HH(5, VV(3, "stairs", "corridor"), VV(5, "lab", VV(5, "class:art", VV(6, "class:g7", "class:g9")))), "hall:gym")) ] },
   nei: { W: 22, H: 14, dx: 14, dw: 2, f: [HH(4, VV(8, "bed:pearl", VV(5, "bath", "storage")), VV(6, "kitchen", "hall"))] },
@@ -1242,6 +1242,7 @@ function genBuilding(b) {
       (tp.ext || []).forEach(function (p) { F.m[p[1]][p[0]] = "D"; });
     }
     addWindows(F, W, Hh);
+    if (tp.winN && tp.winN[f]) F.m[0] = F.m[0].map(function (q, x) { return q == "w" || q == "#" ? tp.winN[f].indexOf(x) >= 0 ? "w" : "#" : q; }); // نوافذ الشمال محددة باليد
     markStairs(F);
     F.leaves.forEach(function (q) { if (q.t == "stairs") stairsLeaf = q; });
     floors.push(F);

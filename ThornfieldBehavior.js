@@ -55901,7 +55901,7 @@ function gzDoorRects(sty, W, H) {
   if (sty == "kitchen") return [[s, r(H * 0.07), W - 2 * s, r(H * 0.46)]];
   return null;
 }
-function gzDoorOv(P) { // قطعة الضلفة نفسها: الزجاج الأزرق يشف، والقواطع والمقبض والملصق تبقى
+function gzDoorOv(P) { // (spr الصورة، sr الجزء المطلوب منها) قطعة الضلفة نفسها: الزجاج الأزرق يشف، والقواطع والمقبض والملصق تبقى
   var s = P.spr, q = P.sr, cv = mk(q[2], q[3]), g = cv.getContext("2d"), im, D, i, hx = P.sty == "glass" ? s.width - Math.max(4, Math.round(Math.max(5, Math.round(s.width * 0.13)) * 0.8)) - 8 : 1e9;
   if (P.flip) { g.translate(q[2], 0); g.scale(-1, 1); } g.drawImage(s, q[0], q[1], q[2], q[3], 0, 0, q[2], q[3]); im = g.getImageData(0, 0, q[2], q[3]); D = im.data;
   for (i = 0; i < D.length; i += 4) {
@@ -55912,6 +55912,12 @@ function gzDoorOv(P) { // قطعة الضلفة نفسها: الزجاج الأ�
   }
   g.putImageData(im, 0, 0); cv.op = 0; return cv;
 }
+DOOR_SEE = function (spr, sty, dark) { // ضلفة الباب الداخلي بأي اتجاه وزاوية: زجاجها يشف عمّا رُسم خلفها
+  var R = gzDoorRects(sty, spr.width, spr.height), k = dark ? "_gzD" : "_gzL"; if (!R || !GZ.on) return null; if (spr[k]) return spr[k];
+  var W = spr.width, H = spr.height, cv = gzDoorOv({ spr: spr, sr: [0, 0, W, H], sty: sty }), g = cv.getContext("2d");
+  if (dark) { g.globalCompositeOperation = "source-atop"; g.fillStyle = "rgba(20,12,6," + dark + ")"; g.fillRect(0, 0, W, H); }
+  return spr[k] = cv;
+};
 // ---------- الألواح ----------
 function gzPane(b, f, r, x, y, w, h, zt, o) { // x,y,w,h موضع الزجاج في العالم، و zt ارتفاع حافته العليا عن أرض دوره
   var K = GZ.K, P = { y1: b.y + (r + 1) * CS - zt, y2: b.y + (r + 1) * CS - zt, b: b, f: f, r: r, x: x, y: y, w: w, h: h, zt: zt, cx: x + w / 2, y0: b.y + r * CS, pw: Math.max(1, Math.round(w * K)), ph: Math.max(1, Math.round(h * K)), a: 0, t: -1, fr: [], hash: 0 }; for (var k in o) P[k] = o[k]; return P;
@@ -55948,7 +55954,6 @@ function gzSetI(b, f) { // زجاج الجدران التي نراها من ال
     if (x1 - x0 <= 2) continue; var A = gzArt(b, f, b.x + c0 * CS, base - WALLH * AR, (c + 1 - c0) * CS, WALLH * AR); // الزجاج كما رُسم في هذه النافذة نفسها
     if (A) L.push(gzPane(b, f, r, A.x, A.y, A.w, A.h, base - A.y, { ovc: A.cv })); else L.push(gzPane(b, f, r, x0, base - WTOP, x1 - x0, WTOP - WSILL, WTOP, {}));
   }
-  DOORS.forEach(function (d) { if (d.b === b && d.f == f && d.o == "h") gzDoorPanes(L, b, d, f, b.x + d.c * CS, b.y + (d.r + 1) * CS - DOORH * AR, d.n * CS, DOORH * AR, b.y + (d.r + 1) * CS); });
   L.forEach(function (P) { P.inn = 1; }); return gzPack(S);
 }
 function gzArt(b, f, x, y, w, h) { // يقصّ رسمة النافذة من لوحة الجدران: الأزرق الفاتح زجاج فيشف، والإطار والقوائم تبقى كما رُسمت
@@ -56069,7 +56074,7 @@ function gzLit(P) {
 }
 function gzLitAt(b, e) { return gzLit({ b: b, f: e.floor || 0, cx: e.x, y0: e.y + 6, r: Math.floor((e.y - b.y) / CS) + 1 }) > 0.2; } // هل الواقف هنا في الضوء؟
 NIGHT_GLASS = function () { // [x, y, w, h, شدة الضوء] لنوافذ البيوت المضاءة التي نراها من الخارج
-  var o = []; GZ.vis.forEach(function (P) { if (P.inn || P.iv || P.shut && !P.q || !P.lit || !P.done && !P.shut) return; o.push([P.x, P.y, P.w, P.h, P.lit * GZ.fade * (P.shut ? 0.3 : 0.9)]); }); return o;
+  var o = []; GZ.vis.forEach(function (P) { if (P.inn || P.shut && !P.q || !P.lit || !P.done && !P.shut) return; o.push([P.x, P.y + (P.iv ? P.f * EXFL - (OUTDN || 0) : 0), P.w, P.h, P.lit * GZ.fade * (P.shut ? 0.3 : 0.9) * (P.iv ? gzWallA(P) : 1)]); }); return o;
 };
 // ---------- الأشخاص خلف الزجاج ----------
 function gzPeople(b) { if (!GZ.pp) { GZ.pp = {}; ents.forEach(function (e) { if (e.away || e.fuBed || e.act == "lie" || e.act == "bed") return; var q = bAt(e.x, e.y), k = q ? q.id : ""; (GZ.pp[k] || (GZ.pp[k] = [])).push(e); }); } return GZ.pp[b ? b.id : ""] || []; }
@@ -56133,8 +56138,8 @@ FU_DL = (function (prev) { GZ.prevDL = prev; return function (dl) {
     if (b.x > x1 + mg || b.x + b.pw < x0 - mg || b.y - EXUW > y1 + mg || b.y + b.ph < y0 - mg) return; gzCurt(b, now); var iv = inView(b), S, f, by = {};
     if (b.glz && b.ext && b.exSea === season) {
       S = gzSetS(b); S.used = now; f = iv ? shownFloor(b, mode()) : -1; var lo = {}; // lo: واجهات الأدوار التي تحت الدور المكشوف
-      S.L.forEach(function (P) { var dn = iv && P.f < f && OUTDN, W = dn ? lo : by; if (iv && !dn && (P.f != f || P.d)) return; P.iv = iv && !dn; if (add(P, P.iv ? P.f * EXFL : dn ? OUTDN : 0)) (W[P.r] || (W[P.r] = [])).push(P); });
-      var al = iv || onOpenRoof(b) || SEE_F["xb" + b.id] == null ? 1 : SEE_F["xb" + b.id], put = function (L, r, inn) { dl.push({ y: b.y + (+r + 1) * CS + (inn ? -0.045 : 0.0005), u: inn ? { gz: L } : { gz: L, out: 1, b: b.id, x: b.pw / 2, w: 0, al: al } }); };
+      S.L.forEach(function (P) { var dn = iv && P.f < f && OUTDN, W = dn ? lo : by; if (iv && !dn && P.f != f) return; P.iv = iv && !dn; if (add(P, P.iv ? P.f * EXFL : dn ? OUTDN : 0)) { var kk = P.r + (P.iv && P.d ? 0.5 : 0); (W[kk] || (W[kk] = [])).push(P); } });
+      var al = iv || onOpenRoof(b) || SEE_F["xb" + b.id] == null ? 1 : SEE_F["xb" + b.id], put = function (L, r, inn) { dl.push({ y: b.y + (Math.floor(+r) + 1) * CS + (inn ? +r % 1 ? -0.02 : -0.045 : 0.0005), u: inn ? { gz: L } : { gz: L, out: 1, b: b.id, x: b.pw / 2, w: 0, al: al } }); };
       for (var r in by) put(by[r], r, iv); for (r in lo) put(lo[r], r, false);
     }
     if (!iv || forcedFl() != null) return; f = shownFloor(b, mode()); S = gzSetI(b, f); S.used = now; var bi = {};

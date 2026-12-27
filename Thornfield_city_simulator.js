@@ -1552,8 +1552,8 @@ function doorLeaf(H, F, U1, th, sty, col, TH, d, flip) {
     ctx.save(); ctx.transform(ax, ay, 0, TH / spr.height, A[0], A[1]);
     var sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false;
     // المفصلة دايمًا عند H (x=0 بالصورة) والمقبض عند الطرف الحر E — ما نقلب الصورة (القلب كان يحط المقبض جهة المفصلة)
-    ctx.drawImage(spr, 0, 0);
-    if (dark) { ctx.fillStyle = "rgba(20,12,6," + dark + ")"; ctx.fillRect(0, 0, spr.width, spr.height); }
+    var see = DOOR_SEE && DOOR_SEE(spr, sty, dark); ctx.drawImage(see || spr, 0, 0);
+    if (dark && !see) { ctx.fillStyle = "rgba(20,12,6," + dark + ")"; ctx.fillRect(0, 0, spr.width, spr.height); }
     if (glass && !dark) { // لمعة تمشي على الزجاج
       var ph = ((performance.now() / 2600 + d.i * 0.37) % 1.6) - 0.3, gx = ph * spr.width;
       ctx.beginPath(); ctx.rect(4, 4, spr.width - 8, spr.height - 12); ctx.clip();
@@ -1577,7 +1577,7 @@ function drawExtDoor(b, g) {
     if (g && (q[4] < g.c0 || q[4] > g.c1)) return;
     if (q.d === undefined) { q.d = null; for (var i = 0; i < DOORS.length; i++) { var d0 = DOORS[i]; if (d0.b === b && d0.f == 0 && d0.o == "h" && d0.r == q[5] && q[4] >= d0.c && q[4] < d0.c + d0.n) { q.d = d0; break; } } }
     var d = q.d, x = ox + q[0] * EXK, y = oy + q[1] * EXK, w = q[2] * EXK, h = q[3] * EXK, a = d ? d.a : 0, e = a * a * (3 - 2 * a);
-    if (e > 0.01 && !(EXDOOR_IN && EXDOOR_IN(b, d, x, y, w, h))) { ctx.fillStyle = "rgba(255,220,150,0.18)"; ctx.fillRect(x, y + h * 0.6, w, h * 0.4); } // ضوء البيت من جوا
+    var exi = e > 0.01 && EXDOOR_IN && EXDOOR_IN(b, d, x, y, w, h); if (e > 0.01 && !exi) { ctx.fillStyle = "rgba(255,220,150,0.18)"; ctx.fillRect(x, y + h * 0.6, w, h * 0.4); } // ضوء البيت من جوا
     var sty = d ? doorStyle(d) : "main", n = d ? (d.n >= 2 ? 2 : 1) : (w >= 12 ? 2 : 1), L = (d ? d.n * CS : w) / n;
     var spr = doorSprite(sty, L, d && !d.main ? null : b.st.dc, d && d.locked), lw = w / n * Math.max(0.08, 1 - e);
     ctx.imageSmoothingEnabled = false;
@@ -1585,7 +1585,7 @@ function drawExtDoor(b, g) {
       var flip = n == 2 ? k == 1 : !!(d && d.hinge), hx = flip ? x + w : x;
       ctx.save(); ctx.translate(hx, y); if (flip) ctx.scale(-1, 1);
       if (sty == "glass") ctx.globalAlpha *= 0.85;
-      ctx.drawImage(spr, 0, 0, lw, h);
+      ctx.drawImage(exi && DOOR_SEE && DOOR_SEE(spr, sty, 0) || spr, 0, 0, lw, h);
       if (e > 0.01) { ctx.fillStyle = "rgba(20,12,6," + (0.45 * e).toFixed(3) + ")"; ctx.fillRect(0, 0, lw, h); } // الضلفة تدور لجوا فيبان ظهرها
       ctx.restore();
     }
@@ -2175,7 +2175,7 @@ function exGlassRefl(B, gx, gy, gw, gh, ph, al) { // انعكاس السماء +
   }
 }
 // الزجاج الشفاف (@@GLZ في ThornfieldBehavior.js): EX_IN لون ما خلف الزجاج أثناء استخراج شفافيته، و EX_GLZ تأخذ بكسلات الواجهة، و NIGHT_GLASS النوافذ المضاءة ليلًا
-var EX_IN = null, EX_GLZ = null, NIGHT_GLASS = null;
+var EX_IN = null, EX_GLZ = null, NIGHT_GLASS = null, DOOR_SEE = null; // DOOR_SEE(صورة الضلفة، نوعها، ظلمة الوجه): الصورة نفسها وزجاجها شفاف
 function exGlass(B, E, gx, gy, gw, gh, sd, f, kind) {
   var rg = mul(sd + 5), xx, yy, cur = kind || E.curt;
   // الداخل (غامق) أول
@@ -4096,11 +4096,6 @@ function drawNight(s) {
       g.clearRect(x0, yy, w, h); g.fillRect(x0, yy, w, h); gl.fillRect(x0, yy, w, h);
     });
   });
-  if (NIGHT_GLASS) NIGHT_GLASS().forEach(function (q) { // نافذة مضاءة: ينقشع الظلام عن زجاجها وحده
-    var x = (q[0] - ox) / u, y = (q[1] - oy) / u, w = q[2] / u, h = q[3] / u;
-    g.globalCompositeOperation = "destination-out"; g.fillStyle = "rgba(0,0,0," + q[4].toFixed(3) + ")"; g.fillRect(x, y, w, h);
-    gl.globalCompositeOperation = "source-over"; gl.fillStyle = "rgba(255,206,130," + (0.12 * q[4] * n).toFixed(3) + ")"; gl.fillRect(x, y, w, h);
-  });
   g.globalCompositeOperation = "source-over"; g.fillStyle = dk; gl.globalCompositeOperation = "destination-out"; gl.fillStyle = "#000";
   // أضواء داخل الغرف (مقصوصة على حدود الغرفة حتى ما تطلع برا الجدار)
   function indoor(L) {
@@ -4136,6 +4131,14 @@ function drawNight(s) {
       c.globalAlpha = 1;
     });
     cv2 = N2[2]; lc = N2[3];
+  }
+  if (NIGHT_GLASS) { // نافذة مضاءة: ينقشع الظلام عن زجاجها وحده. بعد ظلام الجدران، فتضيء نوافذ الدور الذي فيه ستيفن أيضًا
+    var gq = NIGHT_GLASS(), zm = cv2.width / W / u, gn = cv2.getContext("2d"), gm = lc.getContext("2d");
+    if (gq.length) { gn.globalAlpha = gm.globalAlpha = 1; gn.globalCompositeOperation = "destination-out"; gm.globalCompositeOperation = "source-over"; }
+    gq.forEach(function (q) {
+      var x = (q[0] - ox) * zm, y = (q[1] - oy) * zm, w = q[2] * zm, h = q[3] * zm;
+      gn.fillStyle = "rgba(0,0,0," + q[4].toFixed(3) + ")"; gn.fillRect(x, y, w, h); gm.fillStyle = "rgba(255,206,130," + (0.12 * q[4] * n).toFixed(3) + ")"; gm.fillRect(x, y, w, h);
+    });
   }
   ctx.save();
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.imageSmoothingEnabled = true;

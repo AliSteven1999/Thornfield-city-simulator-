@@ -47794,7 +47794,7 @@ function uxBake(o) { var b = BID[o.b], f = o.f || 0; if (!b) return null; if (!b
 // يرسم ما حول القطعة كما هو: الأرضية والجدار المخبوزان، ثم القطع بترتيب العالم. (x0, y0) بوحدات المبنى، و k بكسل لكل وحدة
 function uxWorld(g, o, x0, y0, w, h, k, skip, W, H) {
   var B = uxBake(o); if (!B) return; g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false; W = W || Math.round(w * k); H = H || Math.round(h * k);
-  [B.F, B.S].forEach(function (im) { if (im) g.drawImage(im, x0 * B.I, (y0 + B.T) * B.I, w * B.I, h * B.I, 0, 0, W, H); });
+  [B.F, B.S].forEach(function (im) { if (im) g.drawImage(im, x0 * B.I, (y0 + B.T) * B.I, w * B.I, h * B.I, 0, 0, W, H); }); UX_GLS(g, o, x0, y0, w, h, k); // زجاج النوافذ يُظهر ما خلفه كما في العالم
   var L = FU.filter(function (z) {
     if (!z || z === o || z.b != o.b || (z.f || 0) != (o.f || 0) || !z.ko != !o.ko || !z.kb != !o.kb || z.stEdge || z.kind == "ceil" || z.wall == "C" || GW_OBJK[z.kind] || skip && skip(z)) return false;
     if (uxFlat(z) && !z.wall && z.y + z.d > o.y + o.d + 0.3 && z.x < o.x + o.w && z.x + z.w > o.x) return false; // ما أمامها ويغطيها لا يُرسم
@@ -56375,6 +56375,22 @@ FU_DL = (function (prev) { GZ.prevDL = prev; return function (dl) {
   });
   gzWork(J.length && !(GZ.mv && J.every(function (P) { return P.wm; })) ? J : F, O, now); // F: القريب خارج الشاشة يُجهَّز قبل أن يصل إليه ستيفن
 }; })(FU_DL);
+// ---------- زجاج النوافذ في الصورة المكبّرة: لوحا العالم نفساهما (المشهد ثم الزجاج)، ثم ستارة النافذة ----------
+function UX_GLS(g, o, x0, y0, w, h, k) {
+  if (!GZ.on) return; var b = BID[o.b], f = o.f || 0, V = uxCover(o), S, L, n = nightAmt(), old = ctx, sa = seeA, ms = GZ.MS, fc = GZ.fc; if (!b || !b.maps[f] || o.out) return;
+  function vis(x, y, W, H) { x -= b.x; y -= b.y; return x < x0 + w && x + W > x0 && y < y0 + h && y + H > y0 && !(V && x < V.x1 && x + W > V.x0 && y < V.y1 && y + H > V.y0); }
+  try {
+    S = gzSetI(b, f); S.used = performance.now(); L = S.L.filter(function (P) { return !P.d && vis(P.x, P.y, P.w, P.h); }); GZ.MS = 1e4; GZ.fc = 1;
+    L.forEach(function (P) { for (var i = 0; i < 40 && !P.done && !P.shut; i++) gzBuild(P); });
+    L.forEach(function (P) {
+      if (!P.done) return; var x = Math.round((P.x - b.x - x0) * k), y = Math.round((P.y - b.y - y0) * k), W = Math.round((P.x + P.w - b.x - x0) * k) - x, H = Math.round((P.y + P.h - b.y - y0) * k) - y, dk;
+      g.drawImage(S.cv, P.u, P.v, P.pw, P.ph, x, y, W, H); P.lit = gzLit(P); dk = P.out ? 0.91 * n : 0.8 * (1 - dyRoom(b, f, P.cx, b.y + (P.r - 0.5) * CS)) * (1 - Math.min(1, P.lit || 0));
+      if (dk > 0.02) { g.fillStyle = "rgba(5,8,26," + dk.toFixed(3) + ")"; g.fillRect(x, y, W, H); } g.drawImage(S.cv, P.uo, P.vo, P.pw, P.ph, x, y, W, H);
+    });
+    if (dyOwn(b, f) && gwHB() === b) { g.save(); g.setTransform(k, 0, 0, k, -(b.x + x0) * k, -(b.y + y0) * k); ctx = g; seeA = function () { return 1; };
+      try { gwRuns().forEach(function (R) { if (R.f != f || R.v || R.dy <= 0) return; var r = gwRect(R); if (vis(r[0], r[1], r[2] - r[0], r[3] - r[1])) gwDrawCurtain(R); }); } finally { ctx = old; seeA = sa; g.restore(); } }
+  } catch (e) { GZ.err = e.message; } finally { GZ.MS = ms; GZ.fc = fc; }
+}
 function gzWork(J, O, now) { // الأقرب إلى وسط الشاشة أولًا، وفي حدود GZ.MS من كل إطار. والتحديث لوح واحد كل ثلث ثانية
   if (player.x != GZ.px || player.y != GZ.py) { GZ.px = player.x; GZ.py = player.y; GZ.tM = now; } GZ.mv = now - (GZ.tM || 0) < 200; // يمشي الآن
   J = J.filter(function (P) { return !(GZ.mv && P.wm) || P.dw && P.on; });

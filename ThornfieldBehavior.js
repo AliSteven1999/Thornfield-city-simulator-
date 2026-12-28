@@ -26102,13 +26102,6 @@ function kaRot(id) { var s = FUST[id]; if (!s || !s.lf) return 0; return Math.ma
 function kaSt(id) { var s = FUST[id] || {}; return { frz: s.frz || 0, mush: !!s.mush, rot: kaRot(id), wet: s.wet || 0, stain: s.stain || 0, dirt: s.dirt || 0, cut: s.cut || 0 }; }
 // ---- أدوات رسم مشتركة ----
 // جسم مدوّر مظلّل: حافة غامقة، جسم، فاتح فوق يسار، لمعة. (cx, cy) = المركز
-function kaBall(p, cx, cy, rx, ry, c, o) {
-  o = o || {}; var d = o.d || shade(c, -0.32), l = o.l || shade(c, 0.2), h = o.h || shade(c, 0.5);
-  p.E(cx, cy, rx, ry, d); p.E(cx - rx * 0.07, cy - ry * 0.1, rx - p.f * 1.1, ry - p.f * 1.1, c);
-  p.E(cx - rx * 0.28, cy - ry * 0.32, rx * 0.52, ry * 0.42, l);
-  if (o.hl !== false) { p.E(cx - rx * 0.42, cy - ry * 0.48, Math.max(p.f, rx * 0.16), Math.max(p.f, ry * 0.11), h); }
-}
-function kaShadow(p, w, d) { p.E(0.3, -0.35, w, Math.max(0.3, d), "rgba(0,0,0,0.22)"); }
 // صندوق 2.5D: (0,0) = نص الحافة القدامية تحت. w عرض، d عمق (من فوق)، h ارتفاع
 function kaBox(p, w, d, h, cTop, cFront, o) {
   o = o || {}; var x = -w / 2, yT = -h - d, cs = o.side || shade(cFront, -0.18);
@@ -26120,7 +26113,6 @@ function kaBox(p, w, d, h, cTop, cFront, o) {
 // أسطوانة واقفة: rx نص القطر، ry عمق البيضاوي، h ارتفاع. ترجع y الغطا
 function kaCyl(p, rx, ry, h, c, top) { ktCyl(p, 0, -ry, rx, ry, h, c); p.E(0, -ry - h, rx, ry, top || shade(c, 0.18)); return -ry - h; }
 // نقاط عشوائية داخل بيضاوي
-function kaDots(p, cx, cy, rx, ry, n, cols, rng, sz) { for (var i = 0; i < n; i++) { var a = rng() * 6.283, r = Math.sqrt(rng()); p.R(cx + Math.cos(a) * rx * r, cy + Math.sin(a) * ry * r, (sz || 1) * p.f, (sz || 1) * p.f, cols[i % cols.length]); } }
 // ---- طبقات الحالة على اللوحة (تنقص على الألفا) ----
 function kaPix(c) { var g = c.getContext("2d"); return { g: g, D: g.getImageData(0, 0, c.width, c.height), W: c.width, H: c.height }; }
 function kaOp(a, W, H, x, y) { return x >= 0 && y >= 0 && x < W && y < H && a[(y * W + x) * 4 + 3] > 60; }
@@ -26193,13 +26185,31 @@ function kaUnderShadow(c) {
   g.putImageData(sh, 0, 0); g.drawImage(c, 0, 0);
   src.clearRect(0, 0, W, H); src.drawImage(out, 0, 0);
 }
+// ---- صورة الغرض من ملفه (v202) ----
+// items.json لكل غرض: r مكان كل صورة في الملف [س، ص، عرض، ارتفاع، إزاحة س، إزاحة ص من نقطة ارتكازه]، a محاور الحالة [الخاصية، 1 قيم أو 0 حدود، القيم، رقمها حين لا تكون مسجلة]، m صورة كل حالة لكل نسخة، v نسخة كل رقم، g حالات تُرسم بالكود (ما قُصّ أو كُتب عليه)، w مكان العرق والرقعة
+function ixVal(q, id, k, s, S) {
+  switch (q) {
+    case "rot": return S.rot; case "amt": return hmAmt(id); case "born": return s.born != null ? hm8TbWear(id) : 0; case "full": return Math.round(khFull(id) * 20) / 20;
+    case "cnt": return khCt(id).length; case "pcnt": return pbIn(id).length; case "sig": return +A_SIG[k](id) || 0; case "cupw": return FUS.cup;
+  }
+  return s[q];
+}
+function ixBase(g, p, id, k, s, S, ax, ay) {
+  var I = IXI && IXI.it[PKDEF[id].item], t = 0, m = 1, i, j; if (!I) return 0;
+  if (I.g) for (i = 0; i < I.g.length; i++) { var gv = s[I.g[i]]; if (gv && (typeof gv != "object" || (gv.length != null ? gv.length : Object.keys(gv).length))) return 0; }
+  if (I.a) for (i = 0; i < I.a.length; i++) { var a = I.a[i], v = ixVal(a[0], id, k, s, S), L = a[2], n = 0; if (v === true) v = 1; if (v == null && a[3]) n = a[3]; else if (a[0] == "liq") { n = L.indexOf(v || ""); if (n < 0) return 0; } else { v = +v || 0; for (j = 0; j < L.length; j++) if (L[j] <= v + 1e-6) n = a[1] ? j : j + 1; } t += n * m; m *= a[1] ? L.length : L.length + 1; }
+  var vr = 0; if (I.v) { vr = I.v[id]; if (vr == null) { var h = hs(id); vr = I.v["~" + h % 4]; if (vr == null) vr = I.v["~" + h % 2]; } }
+  j = (I.m ? I.m[vr][t] : 0) * 6; var r = I.r; g.drawImage(ixSheet(IXI.files[I.f]), r[j], r[j + 1], r[j + 2], r[j + 3], ax + r[j + 4], ay + r[j + 5], r[j + 2], r[j + 3]);
+  if (I.w && (s.swt > 0.08 || s.patch || s.tear)) khWear(p, id, { x: I.w[0], T: I.w[1], W: I.w[2], D: I.w[3] }); // العرق والشق والرقعة فوق الصورة
+  return 1;
+}
 function kaCv(id) {
   var k = fuIK(id), A = KA[k]; if (!A) return null;
   var key = kaKey(id); if (KA_C[key]) return KA_C[key]; if (++KA_N > 400) { KA_C = {}; KA_N = 0; }
   var s = FUST[id] || {}, S = kaSt(id), B0 = A.box(id, s, S), D = kaDiag(k, id, s, B0), B = D ? D.B : B0, wet = S.wet > 0.3 && A.cloth, mx = 0.8, mt = 0.6, mb = wet ? 2.2 : 0.5, K = 5;
   var c = mk(Math.ceil((B[0] + mx * 2) * K), Math.ceil((B[1] + mt + mb) * K)), g = c.getContext("2d"); g.imageSmoothingEnabled = false;
   var ax = (B[2] + mx) * K, ay = (B[1] + mt) * K, p = ktPen(g, K, ax, ay, mul(hs(id) + 3)), seed = hs(id) % 9973; if (D) p = kaPenRot(p, D);
-  KA_RAW = 1; try { A.draw(p, id, s, S); } finally { KA_RAW = 0; }
+  if (!ixBase(g, p, id, k, s, S, Math.round(ax), Math.round(ay))) { if (A.draw) { KA_RAW = 1; try { A.draw(p, id, s, S); } finally { KA_RAW = 0; } } else dgBad("ixn" + id, "لا صورة للغرض " + id); }
   if (D) kaUnderShadow(c);
   if (S.rot > 0 && A.rot) A.rot(c, S.rot, seed, id, s);
   if (S.mush && A.mush !== false) kaMushMask(c, seed);
@@ -26229,93 +26239,29 @@ var KA_PILE = { olive: 1, potato: 1, onion: 1, garlic: 1, tomato: 1, lemon: 1, e
 // @@V56A_END
 // ---- الأكل: الرسّامين ----
 // قصّ عام: نصين، شرايح، مكعبات. F = { face(p, cx, cy, rx, ry), skin, flesh, hr: نص قطر الوجه, sr: نص قطر الشريحة }
-function kaCutP(p, id, s, F) {
-  var rng = mul(hs(id) + 57), sk = F.skin, fl = F.flesh;
-  if (s.cut == 1) { [-1, 1].forEach(function (sd) { var cx = sd * (F.hr + 0.12), cy = -F.hr * 0.78 - 0.25;
-      p.E(cx + 0.3, -0.3, F.hr, 0.42, "rgba(0,0,0,0.2)"); p.E(cx, cy + 0.32, F.hr, F.hr * 0.72, shade(sk, -0.28)); p.E(cx - 0.08, cy + 0.22, F.hr - p.f * 2, F.hr * 0.6, sk);
-      F.face(p, cx, cy, F.hr, F.hr * 0.74, rng); }); return; }
-  if (s.cut == 2) { var n = F.sn || 4, sr = F.sr; for (var i = 0; i < n; i++) { var cx = (i - (n - 1) / 2) * sr * 1.45, cy = -sr * 0.72 - 0.18 - (i % 2) * 0.1;
-      p.E(cx + 0.22, -0.26, sr, 0.32, "rgba(0,0,0,0.18)"); p.E(cx, cy + 0.22, sr, sr * 0.72, shade(sk, -0.25)); F.face(p, cx, cy, sr, sr * 0.72, rng); } return; }
-  for (var k = 0; k < 9; k++) { var row = k < 4 ? 1 : 0, x = (k % 4 - 1.5) * 0.95 + (row ? 0.3 : 0) + (rng() - 0.5) * 0.15, y = -0.7 - row * 0.8 + (rng() - 0.5) * 0.12;
-    if (k >= 8) { x = 1.9; y = -0.62; } var w = 0.78, h = 0.55, sd = 0.28;
-    p.R(x + 0.12, y + h + sd - 0.05, w, 0.18, "rgba(0,0,0,0.16)"); p.R(x, y + h, w, sd, k % 2 ? sk : shade(fl, -0.15)); p.R(x, y, w, h, fl);
-    p.R(x, y, w, p.f, shade(fl, 0.2)); if (F.cube) F.cube(p, x, y, w, h, k, rng); }
-}
 function kaCutBox(s, hr, sr, sn) { return s.cut == 1 ? [hr * 4 + 0.6, hr * 1.8 + 0.6, hr * 2 + 0.3] : (s.cut == 2 ? [(sn || 4) * sr * 1.45 + sr * 0.6, sr * 1.9 + 0.4, ((sn || 4) * sr * 1.45 + sr * 0.6) / 2] : [5.2, 2.5, 2.4]); }
 function kaCutDims(s, hr, sr, sn) { return s.cut == 1 ? [hr * 4 + 0.3, hr * 1.5] : (s.cut == 2 ? [(sn || 4) * sr * 1.45 + 0.2, sr * 1.4] : [4.6, 2.2]); }
 // ---- الطماطم (7 سم) ----
-var KA_TOMF = { skin: "#d8341e", flesh: "#e8503a", hr: 1.3, sr: 0.95,
-  face: function (p, cx, cy, rx, ry, r) { p.E(cx, cy, rx, ry, "#c82a1a"); p.E(cx, cy, rx - p.f * 1.5, ry - p.f * 1.5, "#e8503a");
-    for (var i = 0; i < 4; i++) { var a = i * 1.571 + 0.4, gx = cx + Math.cos(a) * rx * 0.46, gy = cy + Math.sin(a) * ry * 0.46; p.E(gx, gy, rx * 0.26, ry * 0.24, "#f2a24a"); p.E(gx, gy, rx * 0.16, ry * 0.14, "#f6c46a"); p.R(gx - p.f, gy, p.f, p.f, "#fbeec0"); p.R(gx + p.f, gy - p.f, p.f, p.f, "#fbeec0"); }
-    p.E(cx, cy, rx * 0.2, ry * 0.18, "#f4806a"); p.R(cx - rx * 0.5, cy - ry * 0.55, rx * 0.25, p.f, "rgba(255,255,255,0.6)"); },
-  cube: function (p, x, y, w, h, k) { p.R(x + w * 0.3, y + h * 0.3, w * 0.4, h * 0.4, "#f2a24a"); p.R(x + w * 0.4, y + h * 0.4, p.f, p.f, "#fbeec0"); } };
 KA.tomato = {
   box: function (id, s) { return s.cut ? kaCutBox(s, 1.3, 0.95) : [3.1, 2.7, 1.55]; }, d: function (id, s) { return s.cut ? kaCutDims(s, 1.3, 0.95) : [2.9, 2.0]; },
-  draw: function (p, id, s) {
-    if (s.cut) { kaCutP(p, id, s, KA_TOMF); return; }
-    var c = "#d8341e", cy = -1.3; kaShadow(p, 1.35, 0.42); kaBall(p, 0, cy, 1.45, 1.22, c, { d: "#9a1e10", l: "#ec5a3a", h: "#fff0e0" });
-    [-0.62, 0.05, 0.66].forEach(function (x) { p.R(x, cy - 0.85, p.f, 0.95, "rgba(140,20,10,0.35)"); });
-    var tx = 0.1, ty = cy - 0.8; for (var i = 0; i < 5; i++) { var a = i * 1.2566 - 1.2; p.L(tx, ty, tx + Math.cos(a) * 0.6, ty + Math.sin(a) * 0.36, "#2e6a22", p.f); }
-    p.E(tx, ty, 0.2, 0.14, "#3a7a2a"); p.R(tx - p.f * 0.5, ty - 0.3, p.f * 1.5, 0.3, "#4a6a2a"); },
   rot: function (c, t, seed) { kaPatch(c, t * 0.6, "#6a1a10", seed); kaMold(c, t, "#1c1a18", "#f4f4ee", seed, 6); }
 };
 // ---- الخيار (18 × 4 سم) ----
-function kaCucBody(p, x0, x1, cyf, ry, endL, endR) {
-  var L = (x1 - x0) / 2, mid = (x0 + x1) / 2;
-  for (var x = x0; x < x1; x += p.f) { var t = (x + p.f / 2 - mid) / L, tp = Math.pow(Math.abs(t), 6), rr = ry * Math.sqrt(Math.max(0.05, 1 - ((t < 0 ? endL : endR) ? tp : 0))), cy = cyf - 0.14 * (1 - t * t);
-    p.R(x, cy - rr, p.f, rr * 2, "#1e4a18"); p.R(x, cy - rr + p.f, p.f, rr * 2 - p.f * 2, "#2e6222"); p.R(x, cy - rr * 0.55, p.f, rr * 0.5, "#4a8a36"); p.R(x, cy - rr * 0.1, p.f, p.f, "#5a9a40");
-    if (Math.abs(t) < 0.85) p.R(x, cy - rr * 0.72, p.f, p.f, "#8ac06a"); p.R(x, cy + rr * 0.4, p.f, rr * 0.5, "#183c14"); }
-}
-var KA_CUCF = { skin: "#2e6222", flesh: "#cfe6a8", hr: 0.85, sr: 0.72, sn: 5,
-  face: function (p, cx, cy, rx, ry) { p.E(cx, cy, rx, ry, "#24521c"); p.E(cx, cy, rx - p.f * 1.4, ry - p.f * 1.4, "#cfe6a8"); p.E(cx, cy, rx * 0.56, ry * 0.56, "#e4f2c4");
-    for (var i = 0; i < 3; i++) { var a = i * 2.094 + 0.5; p.R(cx + Math.cos(a) * rx * 0.3, cy + Math.sin(a) * ry * 0.3, p.f, p.f * 1.5, "#f8f8dc"); p.L(cx, cy, cx + Math.cos(a) * rx * 0.5, cy + Math.sin(a) * ry * 0.5, "#d4e8b0", p.f); } },
-  cube: function (p, x, y, w, h, k) { if (k % 3 == 0) p.R(x + w * 0.35, y + h * 0.35, p.f, p.f * 1.5, "#f8f8dc"); } };
 KA.cucumber = {
   box: function (id, s) { return s.cut == 1 ? [8, 2.2, 4] : (s.cut ? kaCutBox(s, 0.85, 0.72, 5) : [7.6, 2.1, 3.8]); },
   d: function (id, s) { return s.cut == 1 ? [7.6, 1.8] : (s.cut ? kaCutDims(s, 0.85, 0.72, 5) : [7.4, 1.7]); },
-  draw: function (p, id, s) {
-    var r = mul(hs(id) + 5);
-    if (s.cut == 1) { p.E(0.3, -0.32, 3.8, 0.4, "rgba(0,0,0,0.2)"); kaCucBody(p, -3.7, -0.25, -0.85, 0.75, 1, 0); kaCutCucFace(p, -0.25, -0.9); kaCucBody(p, 0.35, 3.8, -0.85, 0.75, 0, 1); kaCutCucFace(p, 0.35, -0.9); return; }
-    if (s.cut) { kaCutP(p, id, s, KA_CUCF); return; }
-    p.E(0.3, -0.32, 3.6, 0.42, "rgba(0,0,0,0.22)"); kaCucBody(p, -3.6, 3.6, -0.88, 0.78, 1, 1);
-    for (var i = 0; i < 22; i++) { var x = -3.1 + r() * 6.2, y = -0.88 - 0.6 + r() * 0.95; p.R(x, y, p.f, p.f, i % 3 ? "#7ab45a" : "#163a12"); }
-    p.E(3.55, -0.9, 0.2, 0.26, "#6a5a2a"); p.R(3.62, -0.95, 0.3, p.f, "#8a7a3a"); p.E(-3.55, -0.9, 0.16, 0.2, "#c8c87a"); },
   rot: function (c, t, seed) { kaPatch(c, t, "#c8b840", seed, 0.9); kaPatch(c, t * 0.7, "#2a2a14", seed + 9, 0.6); kaMold(c, t * 0.8, "#e8ece0", "#ffffff", seed, 3); }
 };
-function kaCutCucFace(p, x, cy) { p.E(x, cy, 0.3, 0.74, "#24521c"); p.E(x, cy, 0.22, 0.64, "#cfe6a8"); p.E(x, cy, 0.12, 0.38, "#e4f2c4"); p.R(x, cy - 0.15, p.f, p.f, "#f8f8dc"); p.R(x, cy + 0.12, p.f, p.f, "#f8f8dc"); }
 // ---- البصل الأحمر (7 سم) ----
-var KA_ONF = { skin: "#7e2a40", flesh: "#f2e4ec", hr: 1.3, sr: 0.95,
-  face: function (p, cx, cy, rx, ry) { p.E(cx, cy, rx, ry, "#7e2a40"); for (var i = 0; i < 6; i++) { var f = 1 - i * 0.15; p.E(cx, cy + i * 0.03, rx * f - p.f, ry * f - p.f, i % 2 ? "#f4e8f0" : "#d690b0"); p.E(cx, cy + i * 0.03, rx * f - p.f * 2, ry * f - p.f * 2, i % 2 ? "#f4e8f0" : "#faf2f6"); }
-    p.E(cx, cy + 0.2, rx * 0.12, ry * 0.12, "#e8d4dc"); p.R(cx - rx * 0.5, cy - ry * 0.45, rx * 0.3, p.f, "rgba(255,255,255,0.7)"); },
-  cube: function (p, x, y, w, h, k) { p.R(x, y + h * 0.5, w, p.f, "#c87898"); p.R(x + w * 0.5, y, p.f, h, "#e8c8d8"); } };
 KA.onion = {
   box: function (id, s, S) { return s.cut ? kaCutBox(s, 1.3, 0.95) : [3.2, 2.9 + (S.rot > 0.3 ? 2.2 : 0), 1.6]; }, d: function (id, s) { return s.cut ? kaCutDims(s, 1.3, 0.95) : [2.9, 2.1]; },
-  draw: function (p, id, s) {
-    if (s.cut) { kaCutP(p, id, s, KA_ONF); return; }
-    var cy = -1.35, c = "#93324c"; kaShadow(p, 1.35, 0.42);
-    kaBall(p, 0, cy, 1.48, 1.3, c, { d: "#5a1a2c", l: "#b0506a", h: "#f0c8d4" });
-    for (var i = -3; i <= 3; i++) { var xo = i * 0.4; p.L(xo * 0.15, cy - 1.15, xo, cy - 0.2, "rgba(60,14,28,0.45)", p.f); p.L(xo, cy - 0.2, xo * 0.35, cy + 1.1, "rgba(60,14,28,0.45)", p.f); }
-    p.L(0, cy - 1.25, 0.12, cy - 1.75, "#a8784a", p.f * 2); p.L(0.12, cy - 1.75, 0.3, cy - 1.9, "#c8a070", p.f); // العنق الناشف
-    p.E(-0.6, cy - 0.5, 0.3, 0.2, "rgba(232,200,150,0.55)"); p.E(0.7, cy + 0.2, 0.25, 0.18, "rgba(232,200,150,0.5)"); // قشر ورقي
-    p.E(0, cy + 1.12, 0.36, 0.14, "#c8a878"); for (var j = -2; j <= 2; j++) p.L(j * 0.12, cy + 1.2, j * 0.2, cy + 1.4, "#e0c8a0", p.f); },
   rot: function (c, t, seed) { kaPatch(c, t * 0.7, "#2e1a14", seed, 0.8); kaMold(c, t * 0.7, "#1a1a1a", "#4a4a44", seed, 3); },
   out: function (p, id, s, S) { if (s.cut || S.rot < 0.3) return; var L = Math.min(2, (S.rot - 0.3) * 3), cy = -1.35 - 1.3; p.L(0.05, cy, 0.0, cy - L, "#5ab040", p.f * 2); p.L(0.1, cy - L * 0.3, 0.5, cy - L * 0.85, "#6ac04a", p.f * 1.5); p.R(-p.f, cy - L, p.f, p.f, "#8ad86a"); }
 };
 // ---- البطاطس (9 × 6 سم): عيون، ترابها، تقشيرها، جذورها واخضرارها لما تخرب ----
-var KA_POTF = { skin: "#a8743a", flesh: "#f2e0a0", hr: 1.35, sr: 1.0,
-  face: function (p, cx, cy, rx, ry) { p.E(cx, cy, rx, ry, "#8a5a2a"); p.E(cx, cy, rx - p.f * 1.2, ry - p.f * 1.2, "#f2e0a0"); p.E(cx, cy, rx * 0.72, ry * 0.72, "#ecd690"); p.E(cx, cy, rx * 0.66, ry * 0.66, "#f4e4a8"); p.R(cx - rx * 0.5, cy - ry * 0.5, rx * 0.4, p.f, "rgba(255,255,255,0.55)"); } };
 var KA_POTEYE = [[-1.0, -0.35], [0.35, -0.75], [0.95, 0.1], [-0.25, 0.3], [-1.35, 0.15]];
 KA.potato = {
   box: function (id, s, S) { return s.cut ? kaCutBox(s, 1.35, 1.0) : [4.2 + (S.rot > 0.25 ? 2 : 0), 2.6 + (S.rot > 0.25 ? 1.6 : 0), 2.1 + (S.rot > 0.25 ? 1 : 0)]; }, d: function (id, s) { return s.cut ? kaCutDims(s, 1.35, 1.0) : [3.6, 2.2]; },
-  draw: function (p, id, s) {
-    if (s.cut) { kaCutP(p, id, s, KA_POTF); return; }
-    var cy = -1.15, r = mul(hs(id) + 3), pe = (s.peel || 0) > 0.5, c = pe ? "#ecd898" : "#b8884a";
-    kaShadow(p, 1.8, 0.45);
-    kaBall(p, -0.35, cy, 1.5, 1.1, c, { hl: false, d: pe ? "#c8b070" : "#7a5228" }); kaBall(p, 0.5, cy + 0.05, 1.3, 1.02, c, { hl: false, d: pe ? "#c8b070" : "#7a5228" });
-    p.E(0.1, cy - 0.05, 1.6, 0.85, c); p.E(-0.4, cy - 0.35, 0.95, 0.5, shade(c, 0.12)); p.E(-0.7, cy - 0.5, 0.3, 0.15, shade(c, 0.35));
-    if (pe) { for (var f = 0; f < 5; f++) p.R(-1.2 + f * 0.55, cy - 0.6 + (f % 2) * 0.3, 0.4, p.f, "#f8ecc0"); p.R(0.9, cy + 0.2, 0.35, 0.25, "#a8743a"); return; }
-    KA_POTEYE.forEach(function (q) { p.R(q[0], cy + q[1], p.f * 2, p.f, "#5a3a1a"); p.R(q[0], cy + q[1] - p.f, p.f * 2, p.f, "#d8b07a"); });
-    for (var i = 0; i < 18; i++) p.R(-1.5 + r() * 3, cy - 0.7 + r() * 1.4, p.f, p.f, i % 2 ? "#8a6234" : "#6a5a44"); },
   rot: function (c, t, seed) { kaPatch(c, t, "#8a9a40", seed, 0.38); kaMold(c, t * 0.5, "#5a4a2a", "#7a6a44", seed + 2, 3); },
   out: function (p, id, s, S) { if (s.cut || S.rot < 0.25) return; var L = Math.min(1, (S.rot - 0.25) / 0.6), cy = -1.15;
     KA_POTEYE.forEach(function (q, i) { if (i > 1 + L * 4) return; var x = q[0], y = cy + q[1], a = -1.9 + i * 0.75, len = (0.6 + (i % 2) * 0.5) * L * 1.6, ex = x + Math.cos(a) * len, ey = y + Math.sin(a) * len - 0.2;
@@ -26323,164 +26269,67 @@ KA.potato = {
       if (len > 0.6) { p.L(x + Math.cos(a) * len * 0.5, y + Math.sin(a) * len * 0.5 - 0.3, x + Math.cos(a) * len * 0.5 + 0.25, y + Math.sin(a) * len * 0.5, "#f4f0e8", p.f); } }); }
 };
 // ---- الثوم (6 سم): فصوص بخطوط، قشر ورقي بخطوط بنفسجية، جذور تحت وطرف مدبب فوق ----
-var KA_GARF = { skin: "#e8e0cc", flesh: "#f6eed6", hr: 1.15, sr: 0.42, sn: 8,
-  face: function (p, cx, cy, rx, ry) { p.E(cx, cy, rx, ry, "#d8ccb0"); p.E(cx, cy, rx - p.f, ry - p.f, "#f6eed6");
-    if (rx > 0.6) for (var i = 0; i < 7; i++) { var a = i * 0.8976; p.L(cx, cy, cx + Math.cos(a) * rx * 0.95, cy + Math.sin(a) * ry * 0.95, "#c8b890", p.f); }
-    p.E(cx, cy, rx * 0.16, ry * 0.16, "#e8dcc0"); p.R(cx - rx * 0.4, cy - ry * 0.4, p.f * 2, p.f, "#ffffff"); },
-  cube: function (p, x, y, w, h) { } };
 KA.garlic = {
   box: function (id, s, S) { return s.cut == 3 ? [3.6, 1.6, 1.8] : (s.cut ? kaCutBox(s, 1.15, 0.42, 8) : [2.8, 3.0 + (S.rot > 0.25 ? 1.8 : 0), 1.4]); },
   d: function (id, s) { return s.cut == 3 ? [3.2, 1.4] : (s.cut ? kaCutDims(s, 1.15, 0.42, 8) : [2.5, 1.9]); },
-  draw: function (p, id, s) {
-    if (s.cut == 3) { var r = mul(hs(id) + 9); p.E(0.2, -0.3, 1.6, 0.4, "rgba(0,0,0,0.18)"); for (var m = 0; m < 70; m++) { var a = r() * 6.283, rr = Math.sqrt(r()); p.R(Math.cos(a) * 1.4 * rr, -0.5 + Math.sin(a) * 0.5 * rr - (1 - rr) * 0.4, p.f, p.f, m % 4 ? "#f4ecd2" : "#d8c8a0"); } return; }
-    if (s.cut) { kaCutP(p, id, s, KA_GARF); return; }
-    var cy = -1.25, c = "#efe8d8"; kaShadow(p, 1.15, 0.4); kaBall(p, 0, cy, 1.28, 1.15, c, { d: "#c8bca0", l: "#faf6ec", h: "#ffffff" });
-    for (var i = -2; i <= 2; i++) { var x = i * 0.45; p.Q([[x * 0.2, cy - 1.0], [x * 1.05, cy - 0.2], [x * 0.5, cy + 0.95]], i ? "rgba(150,130,110,0.5)" : "rgba(150,130,110,0.3)", p.f); }
-    [[-0.55, -0.1], [0.35, 0.3], [0.75, -0.45]].forEach(function (q) { p.R(q[0], cy + q[1], p.f, 0.5, "rgba(170,110,140,0.6)"); });
-    p.Q([[0, cy - 1.05], [0.05, cy - 1.45], [0.18, cy - 1.75]], "#d8ccb0", p.f * 2); p.R(0.18, cy - 1.8, p.f, p.f, "#c8b890");
-    p.E(0, cy + 1.05, 0.4, 0.14, "#c8b490"); for (var j = -3; j <= 3; j++) p.L(j * 0.1, cy + 1.1, j * 0.16, cy + 1.32, "#d8c8a8", p.f); },
   rot: function (c, t, seed) { kaPatch(c, t * 0.6, "#7a6a44", seed); kaMold(c, t * 0.6, "#3a5a3a", "#c8d0b8", seed, 3); },
   out: function (p, id, s, S) { if (s.cut || S.rot < 0.25) return; var L = Math.min(1.7, (S.rot - 0.25) * 2.6), cy = -1.25 - 1.0; p.L(0.05, cy, -0.25, cy - L, "#5ab040", p.f * 1.5); p.L(0.2, cy, 0.45, cy - L * 0.8, "#6ac04a", p.f * 1.5); }
 };
 // ---- البيضة (5.7 × 4.4 سم): منقطة خفيف، وتنشق بالتجميد ----
 KA.egg = {
   box: function () { return [2.6, 2.0, 1.3]; }, d: function () { return [2.3, 1.6]; },
-  draw: function (p, id, s, S) { var c = fuCol(id), cy = -0.95, r = mul(hs(id) + 2); kaShadow(p, 1.05, 0.35);
-    kaBall(p, 0, cy, 1.15, 0.88, c, { d: shade(c, -0.28), l: shade(c, 0.12), h: "#fffaf0" }); kaDots(p, 0.1, cy + 0.1, 0.9, 0.6, 9, [shade(c, -0.14), shade(c, -0.08)], r);
-    if (S.frz > 0.7) { p.Q([[-0.6, cy - 0.5], [-0.3, cy - 0.2], [-0.4, cy + 0.1], [0, cy + 0.3], [0.2, cy + 0.6]], "#6a5a44", p.f); p.Q([[-0.55, cy - 0.45], [-0.25, cy - 0.15], [-0.35, cy + 0.15], [0.05, cy + 0.35]], "#fbf8ee", p.f); } },
   rot: function (c, t, seed) { kaPatch(c, t * 0.5, "#8a8a72", seed); kaMold(c, t * 0.35, "#4a4a3a", "#9a9a88", seed, 2); }
 };
 KA.shell = {
-  box: function () { return [3.2, 1.6, 1.6]; }, d: function () { return [2.8, 1.4]; }, mush: false,
-  draw: function (p, id) { var c = fuCol(id); [[-0.75, 0], [0.8, -0.1]].forEach(function (q, i) { var x = q[0], y = -0.75 + q[1];
-    p.E(x + 0.2, -0.25, 0.8, 0.22, "rgba(0,0,0,0.18)"); p.E(x, y + 0.18, 0.82, 0.55, shade(c, -0.2)); p.E(x, y, 0.8, 0.5, c); p.E(x, y + 0.04, 0.66, 0.38, "#fbf8ee"); p.E(x + 0.08, y + 0.1, 0.5, 0.26, "#f0ece0");
-    for (var j = 0; j < 6; j++) p.R(x - 0.7 + j * 0.25, y - 0.48 + (j % 2) * p.f * 2, p.f, p.f * 2, c); }); }
+  box: function () { return [3.2, 1.6, 1.6]; }, d: function () { return [2.8, 1.4]; }, mush: false
 };
 // ---- الجبنة البيضاء (10 × 6 × 3 سم) ----
-function kaCheeseBlk(p, x, w, d, h, r) { var b = { x: x - w / 2, yT: -h - d }; p.R(b.x + 0.25, -0.3, w, 0.4, "rgba(0,0,0,0.18)"); p.R(b.x, -h, w, h, "#ece6d0"); p.R(b.x + w - p.f, -h, p.f, h, "#d8d0b8");
-  p.R(b.x, b.yT, w, d, "#f8f6ec"); p.R(b.x, b.yT, w, p.f, "#ffffff"); p.R(b.x, -h - p.f, w, p.f, "#e0dac4"); p.R(b.x, -p.f, w, p.f, "#c8c0a8");
-  for (var i = 0; i < Math.round(w * d * 2.2); i++) p.R(b.x + r() * (w - p.f), b.yT + r() * (d + h - p.f), p.f, p.f, i % 3 ? "#e4dcc4" : "#d4cab0"); }
 KA.cheese = {
   box: function (id, s) { return s.cut == 1 ? [5.2, 2.6, 2.6] : (s.cut == 2 ? [5.4, 2.2, 2.7] : (s.cut == 3 ? [5.2, 2.5, 2.4] : [4.4, 2.8, 2.2])); },
   d: function (id, s) { return s.cut ? [4.6, 2] : [3.8, 2]; },
-  draw: function (p, id, s) { var r = mul(hs(id) + 4);
-    if (s.cut == 1) { kaCheeseBlk(p, -1.05, 1.85, 1.6, 1.2, r); kaCheeseBlk(p, 1.05, 1.85, 1.6, 1.2, r); return; }
-    if (s.cut == 2) { for (var i = 0; i < 4; i++) { var x = -1.8 + i * 1.2; p.R(x + 0.2, -0.3, 1.0, 0.3, "rgba(0,0,0,0.16)"); p.R(x, -0.55 - i * 0.12, 1.0, 0.45, "#ece6d0"); p.R(x, -1.85 - i * 0.12, 1.0, 1.3, "#f8f6ec"); p.R(x, -1.85 - i * 0.12, 1.0, p.f, "#ffffff"); for (var j = 0; j < 4; j++) p.R(x + r() * 0.9, -1.7 - i * 0.12 + r() * 1.1, p.f, p.f, "#ddd4bc"); } return; }
-    if (s.cut == 3) { kaCutP(p, id, s, { skin: "#ece6d0", flesh: "#f8f6ec", cube: function (p2, x, y, w, h, k, rr) { p2.R(x + rr() * w * 0.8, y + rr() * h * 0.8, p2.f, p2.f, "#d8d0b8"); } }); return; }
-    kaCheeseBlk(p, 0, 3.8, 1.7, 1.2, r); p.R(-1.6, -2.6, 1.2, p.f, "rgba(255,255,255,0.8)"); },
   rot: function (c, t, seed) { kaPatch(c, t * 0.6, "#d8c878", seed); kaMold(c, t, "#2e6a6a", "#c8e4dc", seed, 5); }
 };
 // ---- الزبدة (قالب 200 غ بورق مطبوع) ----
 KA.butter = {
   box: function () { return [4.6, 2.9, 2.3]; }, d: function () { return [4, 1.7]; },
-  draw: function (p, id, s) { var b = kaBox(p, 4, 1.4, 1.3, "#f6f4ec", "#f0ece0");
-    p.R(b.x, -1.0, 4, 0.55, "#f2d860"); p.R(b.x, -1.0, 4, p.f, "#c8a830"); p.R(b.x, -0.45 - p.f, 4, p.f, "#c8a830"); for (var i = 0; i < 6; i++) p.R(b.x + 0.4 + i * 0.6, -0.8, 0.3, p.f, i % 2 ? "#3a7a3a" : "#c8443a");
-    p.R(b.x + 0.5, b.yT + 0.3, 3, 0.7, "#f2d860"); p.E(b.x + 2, b.yT + 0.65, 0.5, 0.25, "#3a7a3a"); p.L(b.x, b.yT, b.x + 0.6, b.yT + 1.4, "#d8d2c0", p.f); p.L(b.x + 4, b.yT, b.x + 3.4, b.yT + 1.4, "#d8d2c0", p.f);
-    p.R(b.x + w0(4) - 0.4, -1.3, 0.4, 1.3, "#f4e08a"); },
   rot: function (c, t, seed) { kaPatch(c, t * 0.5, "#c8a040", seed); }
 };
 function w0(w) { return w; }
 // ---- كرتون الحليب (لتر، سقف جملون) ----
 KA.milk = {
-  box: function (id, s, S) { return [3.0, 8.4, 1.5]; }, d: function () { return [2.6, 2]; },
-  draw: function (p, id, s, S) { var bl = S.rot > 0.6 ? 0.12 : 0, w = 2.4 + bl * 2, x = -w / 2, h = 6.2, c2 = fuCol2(id);
-    p.R(x + 0.35, -0.35, w, 0.5, "rgba(0,0,0,0.2)"); p.R(x, -h, w, h, "#f6f6f2"); p.R(x + w - 0.45, -h, 0.45, h, "#dcdcd6"); p.R(x, -p.f, w, p.f, "#b8b8b2");
-    p.R(x, -h + 0.9, w, 2.7, c2); p.R(x, -h + 0.9, w, p.f, shade(c2, 0.3)); p.E(x + 1.0, -h + 2.2, 0.65, 0.55, "#ffffff"); p.E(x + 1.15, -h + 2.1, 0.22, 0.16, "#2a2a2a"); p.E(x + 0.8, -h + 2.4, 0.18, 0.14, "#2a2a2a");
-    p.R(x + 0.3, -h + 4.0, w - 0.6, 0.25, "#3a3a3a"); p.R(x + 0.3, -h + 4.45, w * 0.5, p.f * 2, "#8a8a8a");
-    p.R(x, -h - 1.0, w, 1.0, "#ececE6"); p.R(x + w * 0.5 - p.f, -h - 1.0, p.f * 2, 1.0, "#d0d0ca"); p.R(x, -h - 1.4, w, 0.45, "#f8f8f4"); p.R(x, -h - 1.4, w, p.f, "#ffffff");
-    p.E(x + 0.65, -h - 0.55, 0.3, 0.2, c2); p.E(x + 0.65, -h - 0.62, 0.22, 0.12, shade(c2, 0.3)); }
+  box: function (id, s, S) { return [3.0, 8.4, 1.5]; }, d: function () { return [2.6, 2]; }
 };
 // ---- الزبادي واللبنة (علب بغطا ألمنيوم / غطا بلاستيك) ----
-function kaTub(p, rx, h, c, band, lid, bulge) { var ry = rx * 0.55; p.E(0.35, -0.35, rx, ry * 0.6, "rgba(0,0,0,0.2)"); ktCyl(p, 0, -ry, rx, ry, h, c);
-  p.R(-rx, -ry - h * 0.62, rx * 2, h * 0.36, band); p.R(-rx, -ry - h * 0.62, rx * 2, p.f, shade(band, 0.3)); for (var i = 0; i < 4; i++) p.E(-rx * 0.5 + i * rx * 0.34, -ry - h * 0.45, 0.18, 0.14, i % 2 ? "#ffffff" : shade(band, -0.3));
-  var ty = -ry - h - (bulge ? 0.25 : 0); p.E(0, -ry - h, rx + p.f, ry + p.f, shade(lid, -0.2)); if (bulge) p.E(0, ty + 0.1, rx * 0.9, ry * 0.9 + 0.2, shade(lid, -0.05)); p.E(0, ty, rx * 0.95, ry * 0.9, lid); p.E(-rx * 0.35, ty - ry * 0.3, rx * 0.3, ry * 0.25, shade(lid, 0.25)); }
-KA.yogurt = { box: function () { return [3.6, 4.4, 1.8]; }, d: function () { return [3.2, 2]; },
-  draw: function (p, id, s, S) { kaTub(p, 1.55, 2.8, "#f6f4ee", fuCol2(id), "#d8dce2", S.rot > 0.5); p.R(-1.2, -4.0, 0.35, 0.25, "#b8bcc4"); } };
-KA.labneh = { box: function () { return [4.4, 4.0, 2.2]; }, d: function () { return [4, 2.4]; },
-  draw: function (p, id, s, S) { kaTub(p, 1.95, 2.1, "#f6f2e6", fuCol2(id), "#e4e8dc", S.rot > 0.5); p.E(0, -3.3, 0.6, 0.3, "#c8c040"); } };
+KA.yogurt = { box: function () { return [3.6, 4.4, 1.8]; }, d: function () { return [3.2, 2]; } };
+KA.labneh = { box: function () { return [4.4, 4.0, 2.2]; }, d: function () { return [4, 2.4]; } };
 // ---- قنينة الماء (1.5 لتر PET): شفافة، تحززات، مستوى الماء، وتتجمد بيضا وتنتفخ ----
-KA.wbottle = { box: function () { return [3.2, 10.0, 1.6]; }, d: function () { return [2.6, 2.1]; },
-  draw: function (p, id, s, S) { var rx = 1.15 + (S.frz > 0.7 ? 0.1 : 0), H = 6.2, ry = 0.7, fl = (hmAmt(id) || 0) / 1500, wy = -ry - H * 0.86 * fl, c2 = fuCol2(id), ice = S.frz > 0.5;
-    p.E(0.4, -0.4, rx, ry * 0.6, "rgba(0,0,0,0.18)");
-    p.R(-rx, -ry - H, rx * 2, H, "rgba(214,236,248,0.35)"); if (fl > 0) p.R(-rx + p.f, wy, rx * 2 - p.f * 2, -ry - wy, ice ? "rgba(236,246,252,0.92)" : "rgba(150,200,236,0.45)"); if (fl > 0) p.E(0, wy, rx - p.f, ry * 0.6, ice ? "#f4fafe" : "rgba(200,232,250,0.8)");
-    for (var i = 1; i < 8; i++) p.R(-rx, -ry - i * 1.1, rx * 2, p.f, "rgba(150,190,214,0.55)");
-    p.R(-rx, -ry - H * 0.55, rx * 2, 1.6, c2); p.R(-rx, -ry - H * 0.55, rx * 2, p.f, shade(c2, 0.35)); p.R(-rx * 0.6, -ry - H * 0.55 + 0.6, rx * 1.2, p.f * 2, "#ffffff");
-    p.R(-rx + 0.25, -ry - H + 0.6, p.f * 2, H - 1.2, "rgba(255,255,255,0.7)"); p.R(rx - 0.4, -ry - H + 1, p.f, H - 2, "rgba(255,255,255,0.4)");
-    p.R(-rx, -ry - H, p.f, H, "rgba(120,160,190,0.7)"); p.R(rx - p.f, -ry - H, p.f, H, "rgba(120,160,190,0.7)");
-    p.Q([[-rx, -ry - H], [-0.4, -ry - H - 1.0]], "rgba(150,190,214,0.8)", p.f); p.Q([[rx, -ry - H], [0.4, -ry - H - 1.0]], "rgba(150,190,214,0.8)", p.f); p.R(-0.4, -ry - H - 1.0, 0.8, 1.0, "rgba(214,236,248,0.4)");
-    p.R(-0.48, -ry - H - 1.6, 0.96, 0.65, c2); p.R(-0.48, -ry - H - 1.6, 0.96, p.f, shade(c2, 0.35)); for (var t = 0; t < 4; t++) p.R(-0.4 + t * 0.25, -ry - H - 1.45, p.f, 0.45, shade(c2, -0.25)); } };
+KA.wbottle = { box: function () { return [3.2, 10.0, 1.6]; }, d: function () { return [2.6, 2.1]; } };
 // ---- كيس البازلاء المجمدة (900 غ): كيس مخدة، نافذة تبين الحب، وطبعة ----
-KA.peas = { box: function () { return [5.4, 6.6, 2.7]; }, d: function () { return [4.8, 1.4]; },
-  draw: function (p, id) { var c = fuCol(id), r = mul(hs(id) + 8), w = 4.6, x = -w / 2, h = 5.6;
-    p.R(x + 0.35, -0.3, w, 0.4, "rgba(0,0,0,0.2)"); p.R(x, -h, w, h, c); p.R(x + w - 0.4, -h, 0.4, h, shade(c, -0.2)); p.R(x, -h, 0.3, h, shade(c, 0.15));
-    p.R(x, -h - 0.5, w, 0.5, shade(c, -0.1)); for (var i = 0; i < 12; i++) p.R(x + i * 0.4, -h - 0.5, p.f, 0.5, shade(c, -0.3));
-    p.E(0, -h * 0.42, 1.55, 1.15, "#f4f2ea"); p.E(0, -h * 0.42, 1.4, 1.0, "#7ac85a"); for (var j = 0; j < 22; j++) { var a = r() * 6.283, rr = Math.sqrt(r()); kaPea(p, Math.cos(a) * 1.15 * rr, -h * 0.42 + Math.sin(a) * 0.8 * rr); }
-    p.R(x + 0.4, -h + 0.5, 2.0, 0.45, "#f4f2ea"); p.R(x + 0.4, -h + 1.1, 1.2, p.f * 2, "#f4f2ea"); p.E(x + w - 0.9, -h + 0.8, 0.45, 0.45, "#e8443a"); p.R(x + 0.2, -1.0, w - 0.4, p.f, "rgba(255,255,255,0.5)");
-    for (var k = 0; k < 5; k++) p.L(x + 0.3 + r() * 3.8, -h + 0.2 + r() * 4.8, x + 0.6 + r() * 3.6, -h + 0.4 + r() * 4.8, "rgba(255,255,255,0.25)", p.f); } };
-function kaPea(p, x, y) { p.R(x - p.f, y - p.f, p.f * 2, p.f * 2, "#5aa83a"); p.R(x - p.f, y - p.f, p.f, p.f, "#a8e07a"); }
+KA.peas = { box: function () { return [5.4, 6.6, 2.7]; }, d: function () { return [4.8, 1.4]; } };
 // ---- الدجاجة الكاملة (1.2 كغ) على صينية فلين بنايلون ----
 KA.chicken = { box: function () { return [9.4, 5.6, 4.7]; }, d: function () { return [8.6, 4.6]; },
-  draw: function (p, id) { var c = fuCol(id), r = mul(hs(id) + 6), b = kaBox(p, 8.6, 3.6, 0.5, "#f6f6f2", "#e4e4de");
-    var cy = -2.6; p.E(0.1, cy + 0.9, 3.4, 1.4, "rgba(120,80,60,0.2)");
-    p.E(-2.7, cy + 0.6, 1.0, 0.7, shade(c, -0.25)); p.E(2.7, cy + 0.6, 1.0, 0.7, shade(c, -0.25)); // الجناحين
-    kaBall(p, 0, cy, 3.1, 1.85, c, { d: shade(c, -0.3), l: shade(c, 0.1), h: "#fff8f0" });
-    p.E(-1.2, cy + 1.15, 0.95, 0.6, shade(c, -0.1)); p.E(1.2, cy + 1.15, 0.95, 0.6, shade(c, -0.1)); p.E(-1.4, cy + 1.0, 0.6, 0.35, shade(c, 0.08)); p.E(1.0, cy + 1.0, 0.6, 0.35, shade(c, 0.08)); // الفخذين
-    p.E(-0.55, cy + 1.6, 0.3, 0.22, "#f4ece0"); p.E(0.55, cy + 1.6, 0.3, 0.22, "#f4ece0"); p.R(-0.6, cy + 1.5, 1.2, p.f, "#e8e0d0"); // طرف العظم والخيط
-    p.L(0, cy - 1.6, 0, cy + 1.2, shade(c, -0.18), p.f); for (var i = 0; i < 40; i++) p.R(-2.6 + r() * 5.2, cy - 1.4 + r() * 2.6, p.f, p.f, shade(c, -0.12));
-    for (var k = 0; k < 6; k++) p.L(-3.8 + k * 1.4, -4.4, -3.0 + k * 1.4, -0.9, "rgba(255,255,255,0.35)", p.f); p.R(b.x + 0.4, -4.6, 8, p.f, "rgba(255,255,255,0.6)");
-    p.R(b.x + 5.8, -1.5, 2.2, 0.9, "#f4f2ea"); p.R(b.x + 5.8, -1.5, 2.2, 0.25, fuCol2(id)); },
   rot: function (c, t, seed) { kaPatch(c, t * 0.8, "#8a9a7a", seed, 0.9); kaTint(c, "#6a7a5a", t * 0.2); }
 };
 // ---- قالب الثلج ومكعب الثلج ----
-KA.icetray = { box: function () { return [10.2, 4.0, 5.1]; }, d: function () { return [9.6, 3.6]; }, mush: false,
-  draw: function (p, id, s) { var cu = s.cubes == null ? 12 : s.cubes, wa = s.wat || 0, b = kaBox(p, 9.6, 2.6, 0.9, "#eaf4fa", "#d4e6f2");
-    for (var ix = 0; ix < 6; ix++) for (var iy = 0; iy < 2; iy++) { var n = iy * 6 + ix, x = b.x + 0.3 + ix * 1.52, y = b.yT + 0.2 + iy * 1.2, w = 1.32, h = 1.0;
-      p.R(x, y, w, h, "#b8d4e6"); p.R(x, y, w, p.f, "#90b4ca");
-      if (n < cu) { p.R(x + p.f, y + p.f, w - p.f * 2, h - p.f * 2, "#f2faff"); p.R(x + p.f, y + p.f, w - p.f * 2, p.f, "#ffffff"); p.R(x + w - p.f * 2, y + p.f * 2, p.f, h - p.f * 3, "#a8cce4"); p.R(x + 0.3, y + 0.35, p.f, p.f, "#ffffff"); }
-      else if (n < cu + wa) { p.R(x + p.f, y + p.f * 2, w - p.f * 2, h - p.f * 3, "rgba(120,190,236,0.55)"); p.R(x + p.f, y + p.f * 2, w - p.f * 2, p.f, "rgba(220,244,255,0.8)"); } } } };
-KA.icecube = { box: function (id, s) { return [1.8, 1.9, 0.9]; }, d: function () { return [1.1, 0.9]; }, mush: false,
-  draw: function (p, id, s) { var m = s.melt || 0, z = 1.0 * (1 - m * 0.55), x = -z / 2;
-    if (m > 0.25) p.E(0.1, -0.15, z * 0.7 + m * 0.6, 0.25 + m * 0.2, "rgba(160,210,240,0.45)");
-    p.R(x, -z * 0.55, z, z * 0.55, "rgba(200,230,250,0.85)"); p.R(x, -z * 1.3, z, z * 0.75, "rgba(232,246,255,0.92)"); p.R(x, -z * 1.3, z, p.f, "#ffffff"); p.R(x + z - p.f, -z * 1.3, p.f, z * 1.3, "rgba(150,196,228,0.9)");
-    p.R(x + z * 0.25, -z * 1.05, p.f, p.f, "#ffffff"); p.R(x + z * 0.5, -z * 0.35, p.f * 2, p.f, "rgba(255,255,255,0.8)"); } };
+KA.icetray = { box: function () { return [10.2, 4.0, 5.1]; }, d: function () { return [9.6, 3.6]; }, mush: false };
+KA.icecube = { box: function (id, s) { return [1.8, 1.9, 0.9]; }, d: function () { return [1.1, 0.9]; }, mush: false };
 // ---- الخبز: شريحة التوست (تتحمص)، الرغيف، الخبز المجمد بكيس ----
-function kaToastCol(t) { return t < 0.3 ? "#f2e0b4" : (t < 0.8 ? "#e6c47e" : (t < 1.2 ? "#cc9448" : (t < 1.6 ? "#8a5428" : "#2e2016"))); }
 KA.tslice = { box: function () { return [4.8, 3.4, 2.4]; }, d: function () { return [4.4, 2.9]; },
-  draw: function (p, id, s) { var t = s.tst || 0, cr = kaToastCol(t), r = mul(hs(id) + 1), x = -2.1, w = 4.2, top = -3.0, h = 0.45;
-    p.R(x + 0.3, -0.3, w, 0.35, "rgba(0,0,0,0.18)");
-    p.R(x, -h, w, h, "#a86a32"); p.R(x, -p.f, w, p.f, "#7a4a22");
-    p.E(-1.05, top + 0.85, 1.05, 0.8, "#a86a32"); p.E(1.05, top + 0.85, 1.05, 0.8, "#a86a32"); p.R(x, top + 0.8, w, -h - top - 0.8, "#a86a32");
-    p.E(-1.05, top + 0.95, 0.88, 0.66, cr); p.E(1.05, top + 0.95, 0.88, 0.66, cr); p.R(x + 0.18, top + 0.9, w - 0.36, -h - top - 1.05, cr);
-    for (var i = 0; i < 26; i++) p.R(x + 0.35 + r() * (w - 0.7), top + 0.6 + r() * 1.7, p.f, p.f, shade(cr, i % 3 ? -0.1 : 0.12));
-    if (t > 1.6) for (var j = 0; j < 8; j++) p.R(x + 0.4 + r() * 3.4, top + 0.6 + r() * 1.7, p.f * 2, p.f, "#121008"); },
   rot: function (c, t, seed) { kaMold(c, t, "#3a7a6a", "#eef2ea", seed, 5); kaPatch(c, t * 0.4, "#8a9a7a", seed); }
 };
 KA.pita = { box: function () { return [8.6, 3.4, 4.3]; }, d: function () { return [8.0, 2.8]; },
-  draw: function (p, id, s) { var r = mul(hs(id) + 2), rx = 3.9, ry = 1.4, cy = -1.6;
-    p.E(0.35, -0.35, rx, 0.5, "rgba(0,0,0,0.18)"); p.E(0, cy + 0.25, rx, ry, "#c8964e"); p.E(0, cy, rx, ry, "#e8cc98"); p.E(-0.3, cy - 0.15, rx * 0.8, ry * 0.75, "#f0d8a8");
-    for (var i = 0; i < 16; i++) { var a = r() * 6.283, rr = Math.sqrt(r()) * 0.9; p.E(Math.cos(a) * rx * rr, cy + Math.sin(a) * ry * rr, 0.25 + r() * 0.25, 0.12 + r() * 0.1, i % 3 ? "#c89a5a" : "#a87038"); }
-    p.R(-rx * 0.5, cy - ry * 0.55, rx * 0.5, p.f, "rgba(255,255,255,0.5)"); },
   rot: function (c, t, seed) { kaMold(c, t, "#3a7a6a", "#eef2ea", seed, 6); }
 };
-KA.fbread = { box: function () { return [8.8, 4.4, 4.4]; }, d: function () { return [8.2, 3]; },
-  draw: function (p, id) { var rx = 3.9, ry = 1.35; p.E(0.35, -0.35, rx + 0.2, 0.5, "rgba(0,0,0,0.18)");
-    for (var i = 0; i < 6; i++) { var cy = -1.5 - i * 0.28; p.E(0, cy + 0.2, rx, ry, "#c8964e"); p.E(0, cy, rx, ry, i == 5 ? "#ecd2a0" : "#e0c088"); }
-    var cy2 = -1.5 - 5 * 0.28, r = mul(hs(id) + 3); for (var j = 0; j < 12; j++) { var a = r() * 6.283, rr = Math.sqrt(r()) * 0.85; p.E(Math.cos(a) * rx * rr, cy2 + Math.sin(a) * ry * rr, 0.25, 0.12, "#c89a5a"); }
-    p.E(0, -1.5 - 1.6, rx + 0.3, ry + 1.6, "rgba(230,240,250,0.22)"); p.R(-rx * 0.8, -3.6, rx * 1.4, p.f, "rgba(255,255,255,0.6)"); p.R(rx + 0.1, -2.3, 0.6, 0.3, "#e8d040"); p.R(rx + 0.4, -2.5, 0.25, 0.7, "#e8d040"); } };
+KA.fbread = { box: function () { return [8.8, 4.4, 4.4]; }, d: function () { return [8.2, 3]; } };
 KA.falafel = { box: function () { return [4.4, 4.0, 2.2]; }, d: function () { return [4, 2.4]; },
-  draw: function (p, id) { var r = mul(hs(id) + 1); kaTub(p, 1.95, 1.9, "#f2f0e8", "#e89a3a", "rgba(220,236,240,0.5)", false);
-    for (var i = 0; i < 40; i++) { var a = r() * 6.283, rr = Math.sqrt(r()) * 0.9; p.R(Math.cos(a) * 1.7 * rr, -3.0 + Math.sin(a) * 0.95 * rr, p.f, p.f, i % 3 ? "#6a7a32" : (i % 2 ? "#8a9a48" : "#4a5a24")); }
-    p.E(-0.6, -3.3, 0.6, 0.2, "rgba(255,255,255,0.55)"); },
   rot: function (c, t, seed) { kaMold(c, t, "#3a3a2a", "#e8e8dc", seed, 4); }
 };
 // ---- الزيتونة والليمونة: نفس رسوماتهم (v54/v55) تدخل نفس النظام ----
 KA.olive = { box: function () { return [1.6, 1.2, 0.8]; }, d: function () { return [1.2, 0.9]; },
-  draw: function (p, id) { ktOlivePix(p, 0, -3 * p.f, KT_OLPAL, false, hs(id) % 2 == 1); },
   rot: function (c, t, seed) { kaPatch(c, t, "#1e3010", seed, 1.4); kaTint(c, "#1a2a0c", t * 0.25); } };
 KA.lemon = {
   box: function (id, s) { return s.cut == 1 ? [5.6, 2.6, 2.8] : (s.cut == 2 ? [6.2, 2.2, 3.1] : (s.cut == 3 ? [5, 2.4, 2.4] : [4.2, 2.7, 2.1])); },
   d: function (id, s) { return s.cut == 1 ? [5.2, 2.6] : (s.cut == 2 ? [5.6, 2.2] : (s.cut == 3 ? [4.4, 2.6] : [3.6, 2.5])); },
-  draw: function (p, id, s) { if (s.cut) ktLemonCutP(p, id, 0, 0); else ktLemonWholeP(p, id, 0, 0); },
   rot: function (c, t, seed) { kaMold(c, t, "#3e7a6a", "#f2f4ec", seed, 5); kaPatch(c, t * 0.5, "#a89a3a", seed); }
 };
 ktLemFrost = (function (prev) { return function () { if (KA_RAW) return; return prev.apply(null, arguments); }; })(ktLemFrost);
@@ -26526,98 +26375,33 @@ FUICO2 = {}; KT_LAYC = {}; FSPR = {};
 function kaCnt(id) { return ktJarCount(id); }
 function kaShine(p, x, y, h) { p.R(x, y, p.f, h, "rgba(255,255,255,0.75)"); }
 // أدوات منسدحة على السطح (من فوق شوي): طولها على x
-function kaFlat(p, L, w, c, hc, hl) { p.R(-L / 2 + 0.3, -0.25, L, 0.3, "rgba(0,0,0,0.2)"); }
-KA.spoon = { box: function () { return [7.6, 1.4, 3.8]; }, d: function () { return [7.4, 1.2]; }, mush: false,
-  draw: function (p, id) { var c = fuCol(id), y = -0.6; kaFlat(p, 7, 0.4); p.R(-3.4, y - 0.12, 4.4, 0.3, shade(c, -0.2)); p.R(-3.4, y - 0.12, 4.4, p.f, shade(c, 0.3)); p.E(-3.3, y, 0.35, 0.25, c);
-    p.E(2.3, y - 0.05, 1.35, 0.6, shade(c, -0.3)); p.E(2.25, y - 0.1, 1.2, 0.48, c); p.E(2.4, y, 0.9, 0.32, shade(c, -0.15)); p.R(1.6, y - 0.3, 0.6, p.f, "#ffffff"); } };
-KA.tspoon = { box: function () { return [5.4, 1.2, 2.7]; }, d: function () { return [5.2, 1]; }, mush: false,
-  draw: function (p, id) { var c = fuCol(id), y = -0.5; kaFlat(p, 5, 0.3); p.R(-2.5, y - 0.1, 3.2, 0.24, shade(c, -0.2)); p.R(-2.5, y - 0.1, 3.2, p.f, shade(c, 0.3));
-    p.E(1.6, y - 0.05, 0.9, 0.42, shade(c, -0.3)); p.E(1.55, y - 0.08, 0.78, 0.33, c); p.E(1.65, y, 0.55, 0.2, shade(c, -0.15)); p.R(1.1, y - 0.22, 0.4, p.f, "#ffffff"); } };
-KA.fork = { box: function () { return [7.6, 1.4, 3.8]; }, d: function () { return [7.4, 1.2]; }, mush: false,
-  draw: function (p, id) { var c = fuCol(id), y = -0.6; kaFlat(p, 7, 0.4); p.R(-3.4, y - 0.12, 4.2, 0.3, shade(c, -0.2)); p.R(-3.4, y - 0.12, 4.2, p.f, shade(c, 0.3)); p.E(-3.3, y, 0.35, 0.25, c);
-    p.R(0.8, y - 0.45, 0.9, 0.9, c); p.R(0.8, y + 0.35, 0.9, p.f, shade(c, -0.3)); for (var i = 0; i < 4; i++) { p.R(1.7, y - 0.45 + i * 0.25, 1.9, p.f * 0.8, i % 2 ? shade(c, -0.15) : c); } p.R(1, y - 0.4, 0.5, p.f, "#ffffff"); } };
-KA.knife = { box: function () { return [8.4, 1.3, 4.2]; }, d: function () { return [8.2, 1.1]; }, mush: false,
-  draw: function (p, id) { var c = fuCol(id), h = fuCol2(id), y = -0.6; kaFlat(p, 8, 0.4); p.R(-4, y - 0.2, 3.2, 0.42, h); p.R(-4, y - 0.2, 3.2, p.f, shade(h, 0.4)); p.R(-3.4, y - 0.05, p.f, p.f, "#c8ccd4"); p.R(-2.2, y - 0.05, p.f, p.f, "#c8ccd4");
-    p.R(-0.8, y - 0.25, 4.4, 0.5, c); p.R(-0.8, y - 0.25, 4.4, p.f, "#ffffff"); p.R(3.6, y - 0.2, 0.4, 0.35, c); for (var i = 0; i < 9; i++) p.R(-0.4 + i * 0.45, y + 0.2, p.f, p.f, shade(c, -0.35)); } };
-KA.bknife = { box: function () { return [11.4, 2.0, 5.7]; }, d: function () { return [11.2, 1.6]; }, mush: false,
-  draw: function (p, id) { var c = fuCol(id), h = fuCol2(id), y = -0.8; kaFlat(p, 11, 0.5); ktWoodP(p, -5.4, y - 0.3, 4.2, 0.62, h, false, 11); p.R(-5.4, y - 0.3, 4.2, p.f, shade(h, 0.3)); [-4.8, -3.6, -2.4].forEach(function (x) { p.R(x, y - 0.1, p.f * 1.5, p.f * 1.5, "#d8dce2"); });
-    p.R(-1.2, y - 0.4, 0.3, 0.8, "#9aa0a8"); p.Q([[-0.9, y - 0.75], [3.8, y - 0.6], [5.5, y + 0.1]], shade(c, -0.1), p.f * 2); p.R(-0.9, y - 0.7, 5.2, 0.95, c); p.E(4.3, y - 0.2, 1.3, 0.55, c); p.R(-0.9, y + 0.2, 5.6, p.f, "#ffffff"); p.R(-0.6, y - 0.6, 4.4, p.f, shade(c, 0.2)); } };
-KA.whisk = { box: function () { return [11.0, 2.6, 5.5]; }, d: function () { return [10.8, 2.2]; }, mush: false,
-  draw: function (p, id) { var c = fuCol(id), h = fuCol2(id), y = -1.1; kaFlat(p, 10.5, 0.8); ktWoodP(p, -5.2, y - 0.35, 4.2, 0.7, h, false, 3); p.R(-5.2, y - 0.35, 4.2, p.f, shade(h, 0.3)); p.R(-1.1, y - 0.3, 0.6, 0.6, c);
-    for (var i = -2; i <= 2; i++) p.Q([[-0.5, y], [1.6, y + i * 0.42], [4.3, y + i * 0.28], [5.2, y]], i % 2 ? shade(c, -0.25) : c, p.f); } };
-KA.spatula = { box: function () { return [11.0, 1.8, 5.5]; }, d: function () { return [10.8, 1.6]; }, mush: false,
-  draw: function (p, id) { var c = fuCol(id), y = -0.7; kaFlat(p, 10.5, 0.6); ktWoodP(p, -5.2, y - 0.22, 6.4, 0.44, c, false, 5); p.R(-5.2, y - 0.22, 6.4, p.f, shade(c, 0.25)); p.E(-5.1, y, 0.3, 0.22, shade(c, -0.2));
-    ktWoodP(p, 1.2, y - 0.6, 4.0, 1.2, c, false, 9); p.R(1.2, y - 0.6, 4, p.f, shade(c, 0.25)); p.R(5.1, y - 0.6, p.f, 1.2, shade(c, -0.25)); p.R(1.2, y + 0.55, 4, p.f, shade(c, -0.3)); } };
-KA.peeler = { box: function () { return [7.0, 1.6, 3.5]; }, d: function () { return [6.8, 1.3]; }, mush: false,
-  draw: function (p, id) { var c = fuCol(id), h = fuCol2(id), y = -0.65; kaFlat(p, 6.6, 0.5); p.R(-3.3, y - 0.3, 3.6, 0.6, h); p.R(-3.3, y - 0.3, 3.6, p.f, shade(h, 0.4)); p.E(-2.6, y, 0.25, 0.18, shade(h, -0.4));
-    p.R(0.3, y - 0.5, 2.8, p.f * 2, c); p.R(0.3, y + 0.3, 2.8, p.f * 2, c); p.R(3, y - 0.5, p.f * 2, 1.0, c); p.R(0.7, y - 0.12, 2.2, 0.3, shade(c, 0.15)); p.R(0.7, y - 0.12, 2.2, p.f, "#ffffff"); p.R(1.2, y + 0.05, 1.2, p.f, "#5a5a62"); } };
-KA.canop = { box: function () { return [8.2, 2.2, 4.1]; }, d: function () { return [8, 1.8]; }, mush: false,
-  draw: function (p, id) { var c = fuCol(id), h = fuCol2(id), y = -0.9; kaFlat(p, 8, 0.6); p.R(-3.9, y - 0.6, 4.6, 0.45, h); p.R(-3.9, y + 0.05, 4.6, 0.45, shade(h, -0.15)); p.R(-3.9, y - 0.6, 4.6, p.f, shade(h, 0.4));
-    p.R(0.7, y - 0.7, 1.6, 1.3, c); p.E(1.5, y - 0.05, 0.62, 0.62, shade(c, -0.25)); p.E(1.5, y - 0.05, 0.45, 0.45, c); p.R(2.3, y - 0.25, 1.6, 0.4, c); p.E(3.9, y - 0.05, 0.45, 0.45, shade(c, -0.2)); p.R(0.9, y - 0.6, 1.2, p.f, "#ffffff"); } };
-KA.lighter = { box: function () { return [11.0, 1.6, 5.5]; }, d: function () { return [10.8, 1.3]; }, mush: false,
-  draw: function (p, id) { var c = fuCol(id), h = fuCol2(id), y = -0.65; kaFlat(p, 10.6, 0.5); p.R(-5.2, y - 0.5, 4.4, 1.0, c); p.R(-5.2, y - 0.5, 4.4, p.f, shade(c, 0.4)); p.R(-2.2, y + 0.2, 1, 0.5, h);
-    p.R(-0.8, y - 0.2, 5.8, 0.4, "#c8ccd4"); p.R(-0.8, y - 0.2, 5.8, p.f, "#ffffff"); p.R(4.9, y - 0.25, 0.4, 0.5, "#8a9098"); p.R(-4.6, y - 0.2, 1.6, p.f, "#ffffff"); } };
-KA.ladle = { box: function () { return [12.0, 3.0, 6.0]; }, d: function () { return [11.8, 2.6]; }, mush: false,
-  draw: function (p, id) { var c = fuCol(id), y = -1.2; kaFlat(p, 11.5, 1); p.R(-5.6, y - 0.18, 7.4, 0.36, c); p.R(-5.6, y - 0.18, 7.4, p.f, fuCol2(id)); p.E(-5.6, y, 0.4, 0.4, shade(c, -0.25)); p.E(-5.6, y, 0.2, 0.2, "#e9e5dc");
-    p.E(3.6, y, 2.1, 1.25, shade(c, -0.3)); p.E(3.6, y - 0.08, 1.9, 1.05, c); p.E(3.7, y + 0.05, 1.5, 0.75, shade(c, -0.25)); p.E(3.0, y - 0.35, 0.5, 0.22, fuCol2(id)); } };
-KA.grater = { box: function () { return [4.4, 9.4, 2.2]; }, d: function () { return [4, 4]; }, mush: false,
-  draw: function (p, id) { var c = fuCol(id), H = 8.2, x = -1.8, r = mul(hs(id));
-    p.R(x + 0.3, -0.4, 3.9, 0.6, "rgba(0,0,0,0.2)"); p.R(x, -H, 2.6, H, c); p.R(x + 2.6, -H, 1.0, H, shade(c, -0.25)); p.R(x, -H, 3.6, 0.35, shade(c, 0.2));
-    for (var yy = -H + 0.8; yy < -0.6; yy += 0.55) for (var xx = x + 0.3; xx < x + 2.3; xx += 0.5) { p.R(xx, yy, 0.3, p.f, "#3a3a40"); p.R(xx, yy - p.f, 0.3, p.f, "#ffffff"); }
-    p.R(x + 0.5, -H - 1.2, 2.6, 0.5, fuCol2(id)); p.R(x + 0.5, -H - 1.2, p.f * 2, 1.2, fuCol2(id)); p.R(x + 2.9, -H - 1.2, p.f * 2, 1.2, fuCol2(id)); kaShine(p, x + 0.15, -H + 0.3, H - 1); } };
-KA.rollpin = { box: function () { return [17.4, 1.9, 8.7]; }, d: function () { return [17.2, 1.8]; }, mush: false,
-  draw: function (p, id) { var c = fuCol(id), h = fuCol2(id), y = -0.9; kaFlat(p, 17, 0.6); ktWoodP(p, -5.6, y - 0.72, 11.2, 1.44, c, false, 4); p.R(-5.6, y - 0.72, 11.2, 0.3, shade(c, 0.25)); p.R(-5.6, y + 0.5, 11.2, 0.22, shade(c, -0.25));
-    [-1, 1].forEach(function (sd) { var x0 = sd < 0 ? -8.4 : 5.6; p.R(x0, y - 0.38, 2.8, 0.76, h); p.R(x0, y - 0.38, 2.8, p.f, shade(h, 0.3)); p.E(sd * 8.4, y, 0.3, 0.38, shade(h, -0.2)); }); } };
-KA.colander = { box: function () { return [9.6, 4.6, 4.8]; }, d: function () { return [9.2, 6.5]; }, mush: false,
-  draw: function (p, id) { var c = fuCol(id), rx = 3.6, ry = 1.6, top = -3.7;
-    p.E(0.4, -0.35, 2.4, 0.6, "rgba(0,0,0,0.2)"); p.R(-1.6, -0.6, 3.2, 0.6, shade(c, -0.2));
-    for (var yy = top; yy < -0.6; yy += p.f) { var f = (yy - top) / (-0.6 - top), hw = rx * Math.sqrt(1 - f * f * 0.75); p.R(-hw, yy, hw * 2, p.f, shade(c, -0.1 + (1 - f) * 0.1)); }
-    for (var row = 0; row < 4; row++) for (var i = -4; i <= 4; i++) { var xx = i * 0.65 * (1 - row * 0.15), yy2 = top + 0.8 + row * 0.65; p.R(xx, yy2, p.f, p.f, "#4a4e56"); }
-    p.E(0, top, rx, ry, shade(c, 0.2)); p.E(0, top + 0.1, rx - 0.35, ry - 0.3, "#5a5e66"); p.E(0, top + 0.25, rx - 0.6, ry - 0.55, shade(c, -0.15));
-    [-1, 1].forEach(function (sd) { p.R(sd * (rx + 0.2) - 0.4, top - 0.2, 0.8, 0.4, c); }); kaShine(p, -rx + 0.4, top + 0.6, 2); } };
+KA.spoon = { box: function () { return [7.6, 1.4, 3.8]; }, d: function () { return [7.4, 1.2]; }, mush: false };
+KA.tspoon = { box: function () { return [5.4, 1.2, 2.7]; }, d: function () { return [5.2, 1]; }, mush: false };
+KA.fork = { box: function () { return [7.6, 1.4, 3.8]; }, d: function () { return [7.4, 1.2]; }, mush: false };
+KA.knife = { box: function () { return [8.4, 1.3, 4.2]; }, d: function () { return [8.2, 1.1]; }, mush: false };
+KA.bknife = { box: function () { return [11.4, 2.0, 5.7]; }, d: function () { return [11.2, 1.6]; }, mush: false };
+KA.whisk = { box: function () { return [11.0, 2.6, 5.5]; }, d: function () { return [10.8, 2.2]; }, mush: false };
+KA.spatula = { box: function () { return [11.0, 1.8, 5.5]; }, d: function () { return [10.8, 1.6]; }, mush: false };
+KA.peeler = { box: function () { return [7.0, 1.6, 3.5]; }, d: function () { return [6.8, 1.3]; }, mush: false };
+KA.canop = { box: function () { return [8.2, 2.2, 4.1]; }, d: function () { return [8, 1.8]; }, mush: false };
+KA.lighter = { box: function () { return [11.0, 1.6, 5.5]; }, d: function () { return [10.8, 1.3]; }, mush: false };
+KA.ladle = { box: function () { return [12.0, 3.0, 6.0]; }, d: function () { return [11.8, 2.6]; }, mush: false };
+KA.grater = { box: function () { return [4.4, 9.4, 2.2]; }, d: function () { return [4, 4]; }, mush: false };
+KA.rollpin = { box: function () { return [17.4, 1.9, 8.7]; }, d: function () { return [17.2, 1.8]; }, mush: false };
+KA.colander = { box: function () { return [9.6, 4.6, 4.8]; }, d: function () { return [9.2, 6.5]; }, mush: false };
 // ---- لفات وعلب مسطحة ----
-KA.foil = { box: function () { return [13.0, 2.6, 6.5]; }, d: function () { return [12.6, 1.8]; }, mush: false,
-  draw: function (p, id) { var c = fuCol(id), h = fuCol2(id), b = kaBox(p, 12.4, 1.3, 1.4, shade(h, 0.1), h); p.R(b.x, -1.0, 12.4, 0.45, "#ffffff"); p.R(b.x + 0.5, -0.9, 3, 0.25, h); p.R(b.x + 8, -0.95, 3.5, p.f * 2, shade(h, -0.3));
-    p.R(b.x, b.yT + 0.2, 12.4, 0.5, c); p.R(b.x, b.yT + 0.2, 12.4, p.f, "#ffffff"); for (var i = 0; i < 24; i++) p.R(b.x + i * 0.5, b.yT + 0.62, p.f, p.f, "#5a5a62"); } };
-KA.zbag = { box: function () { return [6.6, 4.0, 3.3]; }, d: function () { return [6.2, 2.4]; }, mush: false,
-  draw: function (p, id) { var h = fuCol2(id), b = kaBox(p, 6.2, 2.0, 1.6, "#f4f6f8", "#ffffff"); p.R(b.x, -1.6, 6.2, 0.5, h); p.R(b.x + 0.4, -0.95, 2.2, 0.3, "#3a3a42"); p.R(b.x + 3.6, -1.0, 2, 0.6, "#e8eef4"); p.R(b.x + 3.7, -0.9, 1.8, 0.4, "rgba(150,190,214,0.6)"); p.R(b.x + 3.7, -0.9, 1.8, p.f, h);
-    p.R(b.x + 1, b.yT + 0.8, 4.2, 0.4, shade("#f4f6f8", -0.1)); } };
-KA.bclip = { box: function () { return [3.2, 1.4, 1.6]; }, d: function () { return [3, 1]; }, mush: false,
-  draw: function (p, id) { var c = fuCol(id), h = fuCol2(id), y = -0.6; kaFlat(p, 3, 0.4); p.R(-1.4, y - 0.28, 2.8, 0.26, c); p.R(-1.4, y + 0.02, 2.8, 0.26, shade(c, -0.18)); p.R(-1.4, y - 0.28, 2.8, p.f, shade(c, 0.35)); p.R(0.9, y - 0.35, 0.5, 0.7, h); p.R(-1.5, y - 0.1, 0.3, 0.2, h); } };
+KA.foil = { box: function () { return [13.0, 2.6, 6.5]; }, d: function () { return [12.6, 1.8]; }, mush: false };
+KA.zbag = { box: function () { return [6.6, 4.0, 3.3]; }, d: function () { return [6.2, 2.4]; }, mush: false };
+KA.bclip = { box: function () { return [3.2, 1.4, 1.6]; }, d: function () { return [3, 1]; }, mush: false };
 // ---- قناني البخاخ والجلي ----
-KA.dsoap = { box: function () { return [3.2, 9.4, 1.6]; }, d: function () { return [2.8, 2]; }, mush: false,
-  draw: function (p, id) { var c = fuCol(id), h = fuCol2(id), fl = (hmAmt(id) || 0) / ((HM_AMT[PKDEF[id].item] || [750])[0]), rx = 1.25, H = 6.6, ry = 0.62;
-    p.E(0.4, -0.4, rx, ry * 0.6, "rgba(0,0,0,0.2)"); p.R(-rx, -ry - H, rx * 2, H, "rgba(220,236,214,0.4)"); p.R(-rx + p.f, -ry - H * fl, rx * 2 - p.f * 2, H * fl, kaRgba(c, 0.85)); if (fl > 0.02) p.R(-rx + p.f, -ry - H * fl, rx * 2 - p.f * 2, p.f, shade(c, 0.4));
-    p.R(-rx, -ry - H * 0.62, rx * 2, 2.2, h); p.R(-rx, -ry - H * 0.62, rx * 2, p.f, shade(h, 0.4)); p.E(0, -ry - H * 0.62 + 1.1, 0.5, 0.5, "#f0e040"); p.R(0.25, -ry - H * 0.62 + 0.5, 0.3, 0.3, "#5ab040");
-    p.R(-rx, -ry - H, p.f, H, "rgba(120,150,110,0.7)"); p.R(rx - p.f, -ry - H, p.f, H, "rgba(120,150,110,0.7)"); kaShine(p, -rx + 0.3, -ry - H + 0.5, H - 1.5);
-    p.R(-0.6, -ry - H - 0.9, 1.2, 0.9, h); p.R(-0.6, -ry - H - 0.9, 1.2, p.f, shade(h, 0.4)); p.R(-0.25, -ry - H - 1.6, 0.5, 0.7, shade(h, -0.2)); } };
-KA.cspray = { box: function () { return [4.4, 11.0, 2.2]; }, d: function () { return [3, 2]; }, mush: false,
-  draw: function (p, id) { var c = fuCol(id), h = fuCol2(id), fl = (hmAmt(id) || 0) / ((HM_AMT[PKDEF[id].item] || [500])[0]), rx = 1.35, H = 7, ry = 0.65;
-    p.E(0.4, -0.4, rx, ry * 0.6, "rgba(0,0,0,0.2)"); p.R(-rx, -ry - H, rx * 2, H, "rgba(232,240,248,0.55)"); p.R(-rx + p.f, -ry - H * fl * 0.95, rx * 2 - p.f * 2, H * fl * 0.95, "rgba(120,190,236,0.55)");
-    p.R(-rx, -ry - H * 0.6, rx * 2, 2.4, "#ffffff"); p.R(-rx + 0.2, -ry - H * 0.6 + 0.3, rx * 2 - 0.4, 0.5, h); p.R(-rx + 0.2, -ry - H * 0.6 + 1.1, rx, p.f * 2, "#5a5a62");
-    p.R(-rx, -ry - H, p.f, H, "rgba(130,160,190,0.8)"); p.R(rx - p.f, -ry - H, p.f, H, "rgba(130,160,190,0.8)"); kaShine(p, -rx + 0.3, -ry - H + 0.5, H - 1.5);
-    p.R(-0.7, -ry - H - 0.6, 1.4, 0.6, h); p.R(-0.9, -ry - H - 2.2, 2.0, 1.6, h); p.R(-0.9, -ry - H - 2.2, 2.0, p.f, shade(h, 0.4)); p.R(1.1, -ry - H - 2.0, 0.9, 0.45, h); p.R(1.9, -ry - H - 1.95, 0.25, 0.3, "#2a2a30");
-    p.Q([[-0.2, -ry - H - 0.6], [0.6, -ry - H + 0.6], [0.3, -ry - H + 1.6]], shade(h, -0.2), p.f * 2); } };
+KA.dsoap = { box: function () { return [3.2, 9.4, 1.6]; }, d: function () { return [2.8, 2]; }, mush: false };
+KA.cspray = { box: function () { return [4.4, 11.0, 2.2]; }, d: function () { return [3, 2]; }, mush: false };
 // ---- القماش: خرقة، منشفة، إسفنجة، مفرش. البقعة بلون السائل الشفاف، والغسيل = بلل + قطرات ----
-KA.rag = { cloth: 1, box: function () { return [6.0, 2.2, 3.0]; }, d: function () { return [5.6, 3.2]; }, mush: false,
-  draw: function (p, id) { var c = fuCol(id), r = mul(hs(id) + 4); p.E(0.4, -0.35, 2.8, 0.45, "rgba(0,0,0,0.2)");
-    p.Q([[-2.7, -0.4], [-2.6, -1.4], [-1.2, -1.75], [0.8, -1.6], [2.6, -1.3], [2.7, -0.4]], shade(c, -0.25), p.f * 2); p.R(-2.6, -1.5, 5.2, 1.15, c); p.E(-1.2, -1.55, 1.4, 0.3, c); p.E(1.2, -1.45, 1.4, 0.25, c);
-    p.R(-2.6, -0.45, 5.2, 0.2, shade(c, -0.25)); p.Q([[-1.8, -1.4], [-0.6, -0.9], [0.9, -1.1]], shade(c, 0.18), p.f); p.Q([[-0.4, -1.5], [1.2, -0.7], [2.2, -0.9]], shade(c, -0.15), p.f);
-    for (var i = 0; i < 26; i++) p.R(-2.5 + r() * 5, -1.5 + r() * 1.05, p.f, p.f, i % 2 ? shade(c, 0.1) : shade(c, -0.1)); } };
-KA.dtowel = { cloth: 1, box: function () { return [7.0, 2.4, 3.5]; }, d: function () { return [6.6, 3.6]; }, mush: false,
-  draw: function (p, id) { var c = fuCol(id), h = fuCol2(id), b = kaBox(p, 6.4, 1.6, 0.75, c, shade(c, -0.06));
-    [0.25, 0.85].forEach(function (f) { p.R(b.x, b.yT + f * 1.4, 6.4, 0.18, h); p.R(b.x, -0.75 + f * 0.6, 6.4, p.f, h); });
-    p.R(b.x, -0.38, 6.4, p.f, shade(c, -0.2)); for (var i = 0; i < 12; i++) p.R(b.x + 0.25 + i * 0.52, -p.f * 2, p.f, p.f * 2, shade(c, -0.12)); p.R(b.x + 5.8, b.yT - 0.3, 0.5, 0.3, h); } };
-KA.sponge = { cloth: 1, box: function () { return [4.4, 2.6, 2.2]; }, d: function () { return [4, 2.2]; }, mush: false,
-  draw: function (p, id) { var c = fuCol(id), h = fuCol2(id), r = mul(hs(id) + 2), b = kaBox(p, 3.8, 1.3, 1.1, c, shade(c, -0.08));
-    p.R(b.x, -0.45, 3.8, 0.45, h); p.R(b.x, -0.45, 3.8, p.f, shade(h, 0.3)); for (var i = 0; i < 22; i++) p.R(b.x + r() * 3.7, b.yT + r() * 1.9, p.f, p.f, shade(c, -0.22));
-    if ((FUST[id] || {}).soap > 0) for (var j = 0; j < 7; j++) { var x = b.x + 0.4 + r() * 3, y = b.yT + 0.1 + r() * 0.9; p.E(x, y, 0.28, 0.22, "rgba(255,255,255,0.85)"); p.R(x - p.f, y - p.f, p.f, p.f, "#ffffff"); } } };
+KA.rag = { cloth: 1, box: function () { return [6.0, 2.2, 3.0]; }, d: function () { return [5.6, 3.2]; }, mush: false };
+KA.dtowel = { cloth: 1, box: function () { return [7.0, 2.4, 3.5]; }, d: function () { return [6.6, 3.6]; }, mush: false };
+KA.sponge = { cloth: 1, box: function () { return [4.4, 2.6, 2.2]; }, d: function () { return [4, 2.2]; }, mush: false };
 A_SIG.sponge = function (id) { return (FUST[id] || {}).soap ? "s" : ""; };
-KA.tcloth = { cloth: 1, box: function () { return [8.4, 3.0, 4.2]; }, d: function () { return [8, 4]; }, mush: false,
-  draw: function (p, id) { var c = fuCol(id), h = fuCol2(id), chk = PKDEF[id].item == "kt_tcChk", b = kaBox(p, 7.8, 2.0, 1.0, c, shade(c, -0.08));
-    if (chk) { for (var y = 0; y < 4; y++) for (var x = 0; x < 13; x++) if ((x + y) % 2 == 0) p.R(b.x + x * 0.6, b.yT + y * 0.5, 0.6, 0.5, h); for (var x2 = 0; x2 < 13; x2 += 2) p.R(b.x + x2 * 0.6, -1, 0.6, 1, h); p.R(b.x + 1, b.yT + 0.2, 3, p.f, "rgba(255,255,255,0.6)"); }
-    else { p.R(b.x, b.yT + 0.15, 7.8, p.f, h); p.R(b.x, -0.25, 7.8, p.f, h); p.R(b.x, -0.5, 7.8, p.f, shade(c, -0.2)); }
-    p.R(b.x, -0.5, 7.8, p.f, "rgba(0,0,0,0.2)"); } };
+KA.tcloth = { cloth: 1, box: function () { return [8.4, 3.0, 4.2]; }, d: function () { return [8, 4]; }, mush: false };
 // ---- الكاسات والأكواب: زجاج شفاف، خزف ----
 function kaFillOf(id) { var s = FUST[id] || {}; return s.fill || 0; }
 KA.glass = { box: function () { return [3.4, 4.8, 1.7]; }, d: function () { return [2.8, 2.6]; }, mush: false,
@@ -26647,86 +26431,27 @@ KA.tupper = { box: function () { return [6.0, 3.6, 3.0]; }, d: function () { ret
   draw: function (p, id) { var h = fuCol2(id), b = kaBox(p, 5.6, 2.4, 1.9, "rgba(230,240,246,0.55)", "rgba(220,236,244,0.55)"); p.R(b.x, -1.9 - 0.35, 5.6, 0.45, h); p.R(b.x, b.yT - 0.3, 5.6, 2.4, h); p.R(b.x, b.yT - 0.3, 5.6, p.f, shade(h, 0.35)); p.R(b.x + 0.4, b.yT + 0.3, 4.8, 1.4, shade(h, -0.08));
     [b.x - 0.25, b.x + 5.6].forEach(function (x) { p.R(x, -2.1, 0.25, 0.7, shade(h, -0.2)); }); p.R(b.x, -1.6, p.f, 1.6, "rgba(140,170,190,0.8)"); p.R(b.x + 5.6 - p.f, -1.6, p.f, 1.6, "rgba(140,170,190,0.8)"); kaShine(p, b.x + 0.3, -1.5, 1.2); } };
 // ---- التغليف: علب كرتون، أكياس، أكياس كبيرة، علب صفيح، قناني زيت، مرطبانات ----
-KA.box = { box: function (id) { return [4.6, 6.6, 2.3]; }, d: function () { return [4.2, 2.4]; }, mush: false,
-  draw: function (p, id) { var c = fuCol(id), h = fuCol2(id), b = kaBox(p, 4.0, 1.4, 5.0, shade(c, 0.1), c); p.R(b.x, -3.8, 4.0, 1.7, h); p.R(b.x, -3.8, 4.0, p.f, shade(h, 0.3)); p.R(b.x + 0.4, -3.3, 2.6, 0.3, shade(h, -0.6)); p.R(b.x + 0.4, -2.75, 1.8, p.f * 2, shade(h, -0.4));
-    p.E(b.x + 2, -1.1, 0.7, 0.5, shade(c, 0.3)); p.R(b.x + 0.3, -4.7, 1.2, p.f * 2, "rgba(255,255,255,0.6)"); p.R(b.x, b.yT + 0.6, 4.0, p.f, shade(c, -0.25)); } };
-KA.pkt = { box: function () { return [4.6, 7.2, 2.3]; }, d: function () { return [4.2, 2.2]; }, mush: false,
-  draw: function (p, id) { var c = fuCol(id), h = fuCol2(id), r = mul(hs(id) + 1), w = 3.8, x = -w / 2, H = 6.2, salt = PKDEF[id].item == "kt_saltB";
-    p.R(x + 0.35, -0.3, w, 0.4, "rgba(0,0,0,0.2)"); p.Q([[x, 0], [x - 0.15, -H * 0.5], [x, -H]], "#e8e8e2", p.f * 2); p.R(x, -H, w, H, "#f4f4ee"); p.R(x + w - 0.35, -H, 0.35, H, "#d8d8d0");
-    p.R(x, -H - 0.4, w, 0.5, "#e4e4dc"); for (var i = 0; i < 10; i++) p.R(x + i * 0.38, -H - 0.4, p.f, 0.5, "#c8c8c0");
-    p.R(x, -H + 0.4, w, 1.2, h); p.R(x + 0.3, -H + 0.7, 2.2, 0.3, "#ffffff"); p.R(x + 0.3, -H + 1.15, 1.4, p.f * 2, "#ffffff");
-    if (!salt) { p.E(0, -2.4, 1.4, 1.3, "rgba(220,230,236,0.9)"); for (var j = 0; j < 46; j++) { var a = r() * 6.283, rr = Math.sqrt(r()); p.R(Math.cos(a) * 1.2 * rr - p.f / 2, -2.4 + Math.sin(a) * 1.1 * rr, p.f, p.f, j % 3 ? c : shade(c, -0.2)); } p.R(-1.1, -3.4, 0.6, p.f, "#ffffff"); }
-    else { p.R(x + 0.3, -3.2, w - 0.6, 1.8, "#e8f0f8"); for (var k = 0; k < 8; k++) p.R(x + 0.5 + r() * 2.6, -3 + r() * 1.4, p.f, p.f, "#c8d4e0"); }
-    p.R(x, -0.25, w, p.f, "#c8c8c0"); } };
-KA.sack = { box: function () { return [8.6, 13.6, 4.3]; }, d: function () { return [8.2, 4.4]; }, mush: false,
-  draw: function (p, id) { var c = fuCol(id), h = fuCol2(id), r = mul(hs(id) + 6), w = 7.6, x = -w / 2, H = 11.6;
-    p.E(0.4, -0.4, w / 2 + 0.3, 0.6, "rgba(0,0,0,0.2)"); p.E(0, -0.6, w / 2, 0.7, shade(c, -0.15)); p.R(x, -H, w, H - 0.6, c); p.R(x + w - 0.6, -H, 0.6, H - 0.6, shade(c, -0.15)); p.R(x, -H, 0.4, H - 0.6, shade(c, 0.08));
-    for (var i = 0; i < 70; i++) p.R(x + r() * w, -H + r() * (H - 0.6), p.f, p.f, i % 2 ? shade(c, -0.06) : shade(c, 0.05)); // نسيج الكيس
-    p.R(x - 0.1, -H - 0.8, w + 0.2, 0.8, shade(c, -0.08)); for (var j = 0; j < 22; j++) p.R(x + j * 0.35, -H - 0.8, p.f, 0.8, shade(c, -0.2)); p.R(x, -H, w, p.f, "#8a7a6a");
-    p.R(x + 0.6, -H + 1.4, w - 1.2, 3.4, h); p.R(x + 0.6, -H + 1.4, w - 1.2, p.f, shade(h, 0.35)); p.R(x + 1.1, -H + 2.0, 4.4, 0.6, "#ffffff"); p.R(x + 1.1, -H + 3.0, 3, p.f * 2, "#ffffff"); p.R(x + 1.1, -H + 3.6, 2, p.f * 2, "#ffffff");
-    p.E(x + w - 1.5, -H + 6.8, 0.9, 0.9, h); p.R(x + 0.8, -2.2, w - 1.6, p.f, shade(c, -0.2)); p.Q([[x + 1, -H + 7.5], [x + 2.5, -H + 8.5], [x + 1.5, -4]], shade(c, -0.1), p.f); } };
-KA.canister = { box: function () { return [4.0, 7.8, 2.0]; }, d: function () { return [3.4, 3]; }, mush: false,
-  draw: function (p, id) { var c = fuCol(id), wd = fuCol2(id), rx = 1.65, ry = 0.7, H = 5.4, fl = Math.max(0, Math.min(1, (hmAmt(id) || 0) / ((HM_AMT[PKDEF[id].item] || [1])[0]))), r = mul(hs(id) + 3);
-    p.E(0.4, -0.4, rx, ry * 0.6, "rgba(0,0,0,0.18)"); p.R(-rx, -ry - H, rx * 2, H, "rgba(214,236,248,0.35)"); p.E(0, -ry, rx, ry, "rgba(190,220,236,0.7)");
-    if (fl > 0) { var lv = -ry - H * 0.94 * fl; p.R(-rx + p.f, lv, rx * 2 - p.f * 2, -ry - lv, c); p.E(0, lv, rx - p.f, ry - p.f, shade(c, 0.06)); for (var i = 0; i < 20; i++) p.R(-rx + 0.2 + r() * (rx * 2 - 0.4), lv + r() * (-ry - lv), p.f, p.f, shade(c, -0.08)); }
-    p.R(-rx, -ry - H, p.f, H, "rgba(140,180,200,0.85)"); p.R(rx - p.f, -ry - H, p.f, H, "rgba(140,180,200,0.85)"); kaShine(p, -rx + 0.3, -ry - H + 0.6, H - 1.2);
-    ktCyl(p, 0, -ry - H, rx + 0.1, ry, 0.9, wd); p.E(0, -ry - H - 0.9, rx + 0.1, ry, shade(wd, 0.15)); p.E(0, -ry - H - 1.15, 0.45, 0.25, shade(wd, -0.2)); p.R(-0.15, -ry - H - 1.5, 0.3, 0.4, shade(wd, -0.25)); } };
+KA.box = { box: function (id) { return [4.6, 6.6, 2.3]; }, d: function () { return [4.2, 2.4]; }, mush: false };
+KA.pkt = { box: function () { return [4.6, 7.2, 2.3]; }, d: function () { return [4.2, 2.2]; }, mush: false };
+KA.sack = { box: function () { return [8.6, 13.6, 4.3]; }, d: function () { return [8.2, 4.4]; }, mush: false };
+KA.canister = { box: function () { return [4.0, 7.8, 2.0]; }, d: function () { return [3.4, 3]; }, mush: false };
 A_SIG.canister = function (id) { return Math.round((hmAmt(id) || 0) / 50); };
-KA.pasta = { box: function () { return [11.0, 3.6, 5.5]; }, d: function () { return [10.6, 3.4]; }, mush: false,
-  draw: function (p, id) { var c = fuCol(id), h = fuCol2(id), spag = PKDEF[id].item == "kt_spag", r = mul(hs(id) + 2), b = kaBox(p, 10.4, 1.4, 1.8, "#f0f0ea", "#f6f6f0");
-    p.R(b.x + 0.4, b.yT + 0.2, 6.6, 1.0, "rgba(220,230,236,0.9)"); p.R(b.x + 0.4, -1.6, 6.6, 1.3, "rgba(220,230,236,0.9)");
-    if (spag) { for (var i = 0; i < 7; i++) p.R(b.x + 0.5, -1.5 + i * 0.18, 6.4, p.f, i % 2 ? c : shade(c, -0.15)); for (var j = 0; j < 5; j++) p.R(b.x + 0.5, b.yT + 0.3 + j * 0.18, 6.4, p.f, i % 2 ? c : shade(c, -0.12)); }
-    else for (var k = 0; k < 18; k++) { var x = b.x + 0.6 + r() * 6, y = k < 9 ? -1.5 + r() * 1 : b.yT + 0.3 + r() * 0.7; p.R(x, y, 0.5, 0.25, c); p.R(x, y, 0.5, p.f, shade(c, -0.2)); p.R(x, y + 0.25 - p.f, 0.5, p.f, shade(c, -0.25)); }
-    p.R(b.x + 7.3, -1.8, 3.1, 1.8, h); p.R(b.x + 7.3, b.yT, 3.1, 1.4, shade(h, 0.1)); p.R(b.x + 7.6, -1.4, 2.4, 0.3, "#ffffff"); p.R(b.x + 7.6, -0.9, 1.6, p.f * 2, "#ffffff"); } };
-KA.can = { box: function () { return [3.6, 4.0, 1.8]; }, d: function () { return [3.2, 2.4]; }, mush: false,
-  draw: function (p, id) { var c = fuCol(id), h = fuCol2(id), tuna = PKDEF[id].item == "kt_tuna", rx = tuna ? 1.7 : 1.5, ry = 0.6, H = tuna ? 1.8 : 3.0;
-    p.E(0.4, -0.35, rx, ry * 0.6, "rgba(0,0,0,0.2)"); ktCyl(p, 0, -ry, rx, ry, H, "#c4cad0"); p.R(-rx, -ry - H + 0.3, rx * 2, H - 0.6, c); for (var x = -rx; x < rx; x += p.f) { var t = x / rx; if (t > 0.4) p.R(x, -ry - H + 0.3, p.f, H - 0.6, "rgba(0,0,0," + ((t - 0.4) * 0.4).toFixed(2) + ")"); if (t > -0.6 && t < -0.3) p.R(x, -ry - H + 0.3, p.f, H - 0.6, "rgba(255,255,255,0.2)"); }
-    p.E(tuna ? -0.3 : 0, -ry - H * 0.5, tuna ? 0.8 : 0.7, tuna ? 0.45 : 0.6, h); if (!tuna) { p.E(0, -ry - H * 0.5, 0.45, 0.4, "#e8302a"); p.R(-0.1, -ry - H * 0.5 - 0.55, 0.25, 0.2, h); }
-    p.E(0, -ry - H, rx, ry, "#d8dce2"); p.E(0, -ry - H, rx - 0.2, ry - 0.12, "#b8bec6"); p.E(0, -ry - H, rx - 0.45, ry - 0.3, "#c8ced6"); if (tuna) { p.E(0.5, -ry - H, 0.35, 0.2, "#9aa0a8"); p.E(0.5, -ry - H, 0.2, 0.1, "#d8dce2"); } } };
-KA.oilb = { box: function (id) { return PKDEF[id].item == "kt_olive" ? [3.0, 8.4, 1.5] : [3.6, 9.4, 1.8]; }, d: function () { return [3, 2.2]; }, mush: false,
-  draw: function (p, id) { var c = fuCol(id), h = fuCol2(id), gl = PKDEF[id].item == "kt_olive", A = HM_AMT[PKDEF[id].item] || [1], fl = Math.max(0, Math.min(1, (hmAmt(id) || 0) / A[0])), rx = gl ? 1.1 : 1.35, ry = 0.55, H = gl ? 5.4 : 6.2;
-    p.E(0.4, -0.4, rx, ry * 0.6, "rgba(0,0,0,0.2)"); p.R(-rx, -ry - H, rx * 2, H, gl ? "rgba(40,60,20,0.55)" : "rgba(236,240,220,0.35)");
-    if (fl > 0) p.R(-rx + p.f, -ry - H * 0.92 * fl, rx * 2 - p.f * 2, H * 0.92 * fl, gl ? kaRgba(c, 0.75) : kaRgba(c, 0.8)); if (fl > 0) p.R(-rx + p.f, -ry - H * 0.92 * fl, rx * 2 - p.f * 2, p.f, shade(c, 0.4));
-    if (!gl) for (var i = 1; i < 6; i++) p.R(-rx, -ry - i * 1.5, rx * 2, p.f, "rgba(200,190,120,0.5)");
-    p.R(-rx, -ry - H * 0.55, rx * 2, 2.4, gl ? "#f2e8c8" : h); p.R(-rx, -ry - H * 0.55, rx * 2, p.f, gl ? "#5a6a1a" : shade(h, 0.3)); p.E(0, -ry - H * 0.55 + 1.2, 0.55, 0.5, gl ? "#5a6a1a" : "#f0d860"); if (gl) p.E(0.2, -ry - H * 0.55 + 1.2, 0.2, 0.15, "#8a9a2a");
-    p.R(-rx, -ry - H, p.f, H, gl ? "#1e2e10" : "rgba(160,160,120,0.8)"); p.R(rx - p.f, -ry - H, p.f, H, gl ? "#1e2e10" : "rgba(160,160,120,0.8)"); kaShine(p, -rx + 0.3, -ry - H + 0.5, H - 1.4);
-    p.Q([[-rx, -ry - H], [-0.35, -ry - H - 1.6]], gl ? "#2a3a14" : "rgba(200,200,160,0.9)", p.f * 1.5); p.Q([[rx, -ry - H], [0.35, -ry - H - 1.6]], gl ? "#2a3a14" : "rgba(200,200,160,0.9)", p.f * 1.5); p.R(-0.35, -ry - H - 1.6, 0.7, 1.6, gl ? "rgba(40,60,20,0.7)" : "rgba(236,240,220,0.5)");
-    p.R(-0.45, -ry - H - 2.3, 0.9, 0.75, gl ? "#c8a050" : h); p.R(-0.45, -ry - H - 2.3, 0.9, p.f, "#ffffff"); } };
+KA.pasta = { box: function () { return [11.0, 3.6, 5.5]; }, d: function () { return [10.6, 3.4]; }, mush: false };
+KA.can = { box: function () { return [3.6, 4.0, 1.8]; }, d: function () { return [3.2, 2.4]; }, mush: false };
+KA.oilb = { box: function (id) { return PKDEF[id].item == "kt_olive" ? [3.0, 8.4, 1.5] : [3.6, 9.4, 1.8]; }, d: function () { return [3, 2.2]; }, mush: false };
 A_SIG.oilb = function (id) { return Math.round((hmAmt(id) || 0) / 50); };
-KA.jarL = { box: function () { return [3.6, 4.8, 1.8]; }, d: function () { return [3.2, 2.6]; }, mush: false,
-  draw: function (p, id) { var c = fuCol(id), h = fuCol2(id), rx = 1.45, ry = 0.6, H = 3.3, A = HM_AMT[PKDEF[id].item] || [1], fl = HM_AMT[PKDEF[id].item] ? Math.max(0, Math.min(1, (hmAmt(id) || 0) / A[0])) : 0.85;
-    p.E(0.4, -0.35, rx, ry * 0.6, "rgba(0,0,0,0.18)"); p.R(-rx, -ry - H, rx * 2, H, "rgba(214,236,248,0.35)"); if (fl > 0) { var lv = -ry - H * 0.9 * fl; p.R(-rx + p.f, lv, rx * 2 - p.f * 2, -ry - lv, kaRgba(c, 0.9)); p.R(-rx + p.f, lv, rx * 2 - p.f * 2, p.f, shade(c, 0.3)); p.R(-rx + 0.5, lv + 0.3, 0.3, -ry - lv - 0.5, kaRgba(shade(c, 0.3), 0.6)); }
-    p.R(-rx, -ry - H * 0.65, rx * 2, 1.3, "#f4f0e0"); p.R(-rx, -ry - H * 0.65, rx * 2, p.f, h); p.R(-rx + 0.4, -ry - H * 0.65 + 0.45, rx * 2 - 0.8, 0.3, h);
-    p.R(-rx, -ry - H, p.f, H, "rgba(140,180,200,0.85)"); p.R(rx - p.f, -ry - H, p.f, H, "rgba(140,180,200,0.85)"); kaShine(p, -rx + 0.25, -ry - H + 0.3, H - 0.8);
-    ktCyl(p, 0, -ry - H, rx - 0.05, ry, 0.6, h); p.E(0, -ry - H - 0.6, rx - 0.05, ry, shade(h, 0.2)); p.E(-0.3, -ry - H - 0.7, 0.5, 0.2, shade(h, 0.45)); } };
+KA.jarL = { box: function () { return [3.6, 4.8, 1.8]; }, d: function () { return [3.2, 2.6]; }, mush: false };
 A_SIG.jarL = function (id) { return Math.round((hmAmt(id) || 0) / 25); };
-KA.spice = { box: function () { return [2.2, 4.2, 1.1]; }, d: function () { return [2, 1.6]; }, mush: false,
-  draw: function (p, id) { var c = fuCol(id), rx = 0.85, ry = 0.38, H = 2.8, A = HM_AMT[PKDEF[id].item], fl = A ? Math.max(0, Math.min(1, (hmAmt(id) || 0) / A[0])) : 0.8, r = mul(hs(id) + 9);
-    p.E(0.3, -0.25, rx, ry * 0.6, "rgba(0,0,0,0.18)"); p.R(-rx, -ry - H, rx * 2, H, "rgba(214,236,248,0.35)"); if (fl > 0) { var lv = -ry - H * 0.88 * fl; p.R(-rx + p.f, lv, rx * 2 - p.f * 2, -ry - lv, c); for (var i = 0; i < 8; i++) p.R(-rx + 0.2 + r() * (rx * 2 - 0.4), lv + r() * (-ry - lv), p.f, p.f, shade(c, i % 2 ? -0.2 : 0.2)); }
-    p.R(-rx, -ry - H * 0.6, rx * 2, 0.8, "#f4f0e0"); p.R(-rx + 0.2, -ry - H * 0.6 + 0.3, rx * 2 - 0.4, p.f * 2, "#5a5a62");
-    p.R(-rx, -ry - H, p.f, H, "rgba(140,180,200,0.85)"); p.R(rx - p.f, -ry - H, p.f, H, "rgba(140,180,200,0.85)"); kaShine(p, -rx + 0.2, -ry - H + 0.3, H - 0.7);
-    ktCyl(p, 0, -ry - H, rx, ry, 0.5, "#e8e8e2"); p.E(0, -ry - H - 0.5, rx, ry, "#f8f8f4"); for (var j = -1; j <= 1; j++) p.R(j * 0.3, -ry - H - 0.55, p.f, p.f, "#5a5a62"); } };
+KA.spice = { box: function () { return [2.2, 4.2, 1.1]; }, d: function () { return [2, 1.6]; }, mush: false };
 A_SIG.spice = function (id) { return Math.round((hmAmt(id) || 0) / 5); };
 // ---- رولات وأكياس الزبالة، الشريط، القلم، الورق ----
-KA.binbag = { box: function () { return [4.0, 3.8, 2.0]; }, d: function () { return [3.6, 2.6]; }, mush: false,
-  draw: function (p, id) { var c = fuCol(id), h = fuCol2(id); p.E(0.4, -0.35, 1.8, 0.5, "rgba(0,0,0,0.22)"); ktCyl(p, 0, -0.75, 1.65, 0.75, 1.9, c); p.E(0, -0.75 - 1.9, 1.65, 0.75, h); p.E(0, -0.75 - 1.9, 0.5, 0.25, "#a88a5a"); p.E(0, -0.75 - 1.9, 0.3, 0.15, "#6a5030");
-    for (var i = 0; i < 3; i++) p.E(0, -0.75 - 1.9, 0.9 + i * 0.25, 0.42 + i * 0.1, i % 2 ? shade(h, 0.1) : shade(h, -0.1)); p.E(0, -0.75 - 1.9, 0.5, 0.25, "#a88a5a"); p.E(0, -0.75 - 1.9, 0.3, 0.15, "#6a5030"); p.R(-1.3, -2.4, 0.4, 1.3, "rgba(255,255,255,0.18)"); } };
-KA.tbag = { box: function () { return [8.4, 11.0, 4.2]; }, d: function () { return [8, 5]; }, mush: false,
-  draw: function (p, id) { var c = fuCol(id), n = kaCnt(id), f = Math.min(1, 0.35 + n / 12), w = 3.8 * (0.7 + f * 0.3), H = 7.6 * f + 1;
-    p.E(0.4, -0.4, w, 0.7, "rgba(0,0,0,0.25)"); p.E(0, -H * 0.45, w, H * 0.5, c); p.E(-w * 0.35, -H * 0.6, w * 0.4, H * 0.25, shade(c, 0.18)); p.E(-w * 0.45, -H * 0.62, w * 0.12, H * 0.12, shade(c, 0.4));
-    p.Q([[-w * 0.3, -H * 0.3], [0, -H * 0.4], [w * 0.4, -H * 0.2]], shade(c, -0.3), p.f); p.Q([[-w * 0.6, -H * 0.5], [-w * 0.2, -H * 0.7]], shade(c, 0.12), p.f);
-    p.Q([[-0.6, -H * 0.9], [0, -H - 0.2], [0.6, -H * 0.9]], c, p.f * 4); p.E(0, -H - 0.4, 0.5, 0.35, shade(c, 0.1)); p.Q([[-0.2, -H - 0.6], [-0.9, -H - 1.6], [-0.3, -H - 1.3]], c, p.f * 3); p.Q([[0.2, -H - 0.6], [1.0, -H - 1.5], [0.3, -H - 1.2]], c, p.f * 3); } };
+KA.binbag = { box: function () { return [4.0, 3.8, 2.0]; }, d: function () { return [3.6, 2.6]; }, mush: false };
+KA.tbag = { box: function () { return [8.4, 11.0, 4.2]; }, d: function () { return [8, 5]; }, mush: false };
 A_SIG.tbag = function (id) { return kaCnt(id); };
-KA.atape = { box: function () { return [2.4, 2.6, 1.2]; }, d: function () { return [2.2, 1.6]; }, mush: false,
-  draw: function (p, id) { var c = fuCol(id), A = HM_AMT[PKDEF[id].item], fl = A ? Math.max(0.2, (hmAmt(id) || 0) / A[0]) : 1, R = 0.55 + 0.5 * fl;
-    p.E(0.3, -0.3, R, 0.3, "rgba(0,0,0,0.18)"); p.E(0, -R - 0.1, R, R, "rgba(200,220,228,0.85)"); p.E(0, -R - 0.1, R - p.f, R - p.f, "rgba(226,238,244,0.7)"); p.E(0, -R - 0.1, 0.5, 0.5, "#c8b490"); p.E(0, -R - 0.1, 0.38, 0.38, "#e9e5dc"); p.R(-R * 0.6, -R * 1.6, p.f * 2, p.f, "#ffffff"); } };
-KA.utape = { box: function () { return [2.0, 0.9, 1.0]; }, d: function () { return [1.8, 0.8]; }, mush: false,
-  draw: function (p) { p.Q([[-0.8, -0.3], [-0.2, -0.5], [0.3, -0.25], [0.8, -0.45]], "rgba(200,220,228,0.85)", 0.3); p.R(-0.3, -0.5, p.f, p.f, "#ffffff"); p.R(0.2, -0.35, p.f * 2, p.f, "#a89a80"); } };
-KA.ustk = { box: function () { return [1.8, 1.4, 0.9]; }, d: function () { return [1.6, 1.0]; }, mush: false,
-  draw: function (p, id) { var c = fuCol(id); for (var i = 0; i < 5; i++) { var a = i * 1.2566 - 1.57; p.L(0, -0.6, Math.cos(a) * 0.7, -0.6 + Math.sin(a) * 0.55, "#f0c83a", 0.3); } p.E(0, -0.6, 0.35, 0.28, "#f8d860"); p.R(0.2, -0.35, 0.3, 0.2, c); } };
-KA.pencil = { box: function () { return [7.6, 1.0, 3.8]; }, d: function () { return [7.4, 0.8]; }, mush: false,
-  draw: function (p, id) { var c = fuCol(id), h = fuCol2(id), y = -0.5; kaFlat(p, 7.2, 0.3); p.R(-3.0, y - 0.25, 5.4, 0.5, c); p.R(-3.0, y - 0.25, 5.4, p.f, shade(c, 0.35)); p.R(-3.0, y + 0.1, 5.4, p.f, shade(c, -0.25));
-    p.R(-3.6, y - 0.25, 0.6, 0.5, h); p.R(-3.0, y - 0.25, 0.25, 0.5, "#c8ccd4"); p.Q([[2.4, y - 0.25], [3.5, y], [2.4, y + 0.25]], "#e8c898", p.f * 2); p.R(2.4, y - 0.2, 0.6, 0.4, "#e8c898"); p.R(3.3, y - p.f, 0.3, p.f * 2, "#2a2a2a"); } };
+KA.atape = { box: function () { return [2.4, 2.6, 1.2]; }, d: function () { return [2.2, 1.6]; }, mush: false };
+KA.utape = { box: function () { return [2.0, 0.9, 1.0]; }, d: function () { return [1.8, 0.8]; }, mush: false };
+KA.ustk = { box: function () { return [1.8, 1.4, 0.9]; }, d: function () { return [1.6, 1.0]; }, mush: false };
+KA.pencil = { box: function () { return [7.6, 1.0, 3.8]; }, d: function () { return [7.4, 0.8]; }, mush: false };
 KA.sheet = { box: function () { return [5.4, 1.4, 2.7]; }, d: function () { return [5.2, 6.6]; }, mush: false,
   draw: function (p, id) { var c = fuCol(id), dr = PKDEF[id].item == "kt_ndraw"; p.R(-2.4, -1.0, 5, 0.9, "rgba(0,0,0,0.12)"); p.R(-2.5, -1.1, 5, 0.9, c); p.R(-2.5, -1.1, 5, p.f, "#ffffff");
     if (dr) { p.E(-1.4, -0.8, 0.35, 0.18, "#f0c830"); p.R(-2.3, -0.45, 4.6, 0.18, "#4ab04a"); p.R(0.5, -0.75, 1.5, p.f, "#4a8ad8"); } else for (var i = 0; i < 3; i++) p.R(-2.1, -0.95 + i * 0.25, 2.4 + (i % 2) * 1.2, p.f, "#4a5a8a"); } };
@@ -26738,31 +26463,11 @@ KA.shard = { box: function () { return [5.6, 1.8, 2.8]; }, d: function () { retu
       if (G) { for (var k = 1; k < pts.length; k++) p.L(pts[k - 1][0], pts[k - 1][1], pts[k][0], pts[k][1], "rgba(170,210,230,0.9)", p.f); p.R(x + w * 0.3, y + h * 0.35, Math.max(p.f, w * 0.4), Math.max(p.f, h * 0.4), "rgba(220,240,250,0.45)"); p.R(x + w * 0.2, y + h * 0.2, p.f, p.f, "#ffffff"); }
       else { p.R(x, y, w, h, c); p.R(x, y + h - p.f, w, p.f, shade(c, -0.25)); p.R(x, y, w, p.f, "#ffffff"); if (i % 3 == 0) p.R(x + w * 0.2, y + h * 0.3, w * 0.6, p.f, c2); p.R(x + w - p.f, y, p.f, h, "#d8d8d2"); } } } };
 // ---- الأكياس والكراتين اللي تنفتح (مثل مرطبان الزيتون): مسكّرة، ومفتوحة تبين اللي فيها بعددها الحقيقي ----
-KA.carton = { box: function (id) { return (FUST[id] || {}).open ? [7.8, 4.6, 3.9] : [7.8, 2.8, 3.9]; }, d: function () { return [7.4, 3]; }, mush: false,
-  draw: function (p, id, s) { var c = fuCol(id), n = kaCnt(id), op = s.open, x = -3.6, w = 7.2;
-    p.R(x + 0.3, -0.3, w, 0.4, "rgba(0,0,0,0.2)"); p.R(x, -1.3, w, 1.3, c); for (var i = 0; i < 6; i++) { p.E(x + 0.6 + i * 1.2, -0.65, 0.5, 0.55, shade(c, -0.1)); p.E(x + 0.6 + i * 1.2, -0.75, 0.4, 0.4, shade(c, 0.06)); }
-    if (!op) { p.R(x, -2.4, w, 1.1, shade(c, 0.08)); for (var j = 0; j < 6; j++) { p.E(x + 0.6 + j * 1.2, -2.1, 0.55, 0.35, shade(c, 0.15)); p.E(x + 0.6 + j * 1.2, -2.2, 0.35, 0.2, shade(c, 0.28)); } p.R(x + 2.3, -1.7, 2.6, 0.45, "#f4f0e4"); p.R(x + 2.5, -1.58, 1.4, p.f * 2, "#c8443a"); p.R(x, -1.35, w, p.f, shade(c, -0.3)); return; }
-    p.R(x, -3.9, w, 1.5, shade(c, 0.08)); p.R(x, -3.9, w, p.f, shade(c, 0.3)); for (var k = 0; k < 6; k++) p.E(x + 0.6 + k * 1.2, -3.15, 0.5, 0.4, shade(c, -0.05)); p.R(x, -2.4, w, 0.35, shade(c, -0.2)); // الغطا مفتوح لورا
-    p.R(x, -2.05, w, 0.8, shade(c, -0.25)); for (var r2 = 0; r2 < 2; r2++) for (var cI = 0; cI < 6; cI++) { var ex = x + 0.6 + cI * 1.2, ey = -1.65 + r2 * 0.6, ni = r2 * 6 + cI; p.E(ex, ey + 0.1, 0.5, 0.32, shade(c, -0.35));
-      if (ni < n) { p.E(ex, ey - 0.15, 0.48, 0.42, shade("#f0e0c4", -0.2)); p.E(ex - 0.05, ey - 0.2, 0.4, 0.34, "#f0e0c4"); p.R(ex - 0.2, ey - 0.42, p.f * 2, p.f, "#fffaf0"); } } } };
+KA.carton = { box: function (id) { return (FUST[id] || {}).open ? [7.8, 4.6, 3.9] : [7.8, 2.8, 3.9]; }, d: function () { return [7.4, 3]; }, mush: false };
 A_SIG.carton = function (id) { return kaCnt(id); };
-KA.toastbag = { box: function (id) { return [12.4, 5.6, 6.2]; }, d: function () { return [12, 4]; }, mush: false,
-  draw: function (p, id, s) { var c = fuCol(id), h = fuCol2(id), n = kaCnt(id), op = s.open, H = 4.4, L = 9.4, x0 = -5.6;
-    p.E(0.4, -0.4, 5.8, 0.6, "rgba(0,0,0,0.2)");
-    for (var i = 0; i < n - 1; i++) { var x = x0 + 0.5 + i * (L - 1.4) / 17; p.E(x, -2.4, 0.45, 2.0, "#a86a32"); p.E(x + 0.08, -2.4, 0.38, 1.85, "#f2e0b4"); p.R(x - 0.38, -2.4 - 1.5, 0.08, 3, "#e6cc98"); }
-    if (n) { p.E(x0 + 0.5 + (n - 1) * (L - 1.4) / 17 + 0.1, -2.4, 1.15, 2.05, "#a86a32"); p.E(x0 + 0.5 + (n - 1) * (L - 1.4) / 17 + 0.15, -2.45, 1.0, 1.85, "#f2e0b4"); }
-    p.R(x0, -H - 0.2, L, H, "rgba(240,244,248,0.28)"); p.R(x0 + 0.4, -H + 0.2, L - 0.8, 0.25, "rgba(255,255,255,0.6)"); p.R(x0, -H - 0.2, p.f, H, "rgba(160,180,200,0.6)"); p.R(x0, -0.3, L, p.f, "rgba(160,180,200,0.6)");
-    p.R(x0 + 2, -2.8, 4.2, 1.6, c); p.R(x0 + 2, -2.8, 4.2, p.f, h); p.R(x0 + 2.3, -2.4, 2.6, 0.4, h); p.R(x0 + 2.3, -1.8, 1.8, p.f * 2, "#8a5a2a");
-    if (!op) { p.Q([[x0 + L, -H], [x0 + L + 0.8, -2.4], [x0 + L, -0.3]], "rgba(200,214,226,0.8)", p.f * 2); p.R(x0 + L + 0.6, -2.8, 0.5, 0.8, "#e8c030"); p.Q([[x0 + L + 1.1, -2.4], [x0 + L + 1.9, -3.2], [x0 + L + 2.2, -1.9]], "rgba(220,230,240,0.8)", p.f * 2); }
-    else { p.E(x0 + L + 0.3, -2.3, 0.6, 2.2, "rgba(230,238,246,0.5)"); p.Q([[x0 + L, -H - 0.2], [x0 + L + 1.4, -H - 0.8], [x0 + L + 2.0, -H + 0.4]], "rgba(200,214,226,0.8)", p.f * 2); p.Q([[x0 + L, -0.3], [x0 + L + 1.6, 0.0]], "rgba(200,214,226,0.8)", p.f * 2); } } };
+KA.toastbag = { box: function (id) { return [12.4, 5.6, 6.2]; }, d: function () { return [12, 4]; }, mush: false };
 A_SIG.toastbag = function (id) { return kaCnt(id); };
-KA.pitabag = { box: function () { return [10.0, 4.4, 5.0]; }, d: function () { return [9.6, 3.2]; }, mush: false,
-  draw: function (p, id, s) { var n = kaCnt(id), op = s.open, rx = 4.0, ry = 1.35; p.E(0.4, -0.4, rx + 0.3, 0.55, "rgba(0,0,0,0.2)");
-    for (var i = 0; i < n; i++) { var cy = -1.5 - i * 0.3; p.E(0, cy + 0.2, rx - 0.2, ry, "#c8964e"); p.E(0, cy, rx - 0.2, ry, i == n - 1 ? "#ecd2a0" : "#e0c088"); }
-    var top = -1.5 - Math.max(0, n - 1) * 0.3; p.E(0, top - 0.5, rx + 0.2, ry + 0.6 + n * 0.2, "rgba(236,242,248,0.28)"); p.R(-rx * 0.7, top - 1.2, rx * 1.2, p.f, "rgba(255,255,255,0.6)");
-    p.R(-1.8, top - 0.6, 3.6, 0.8, "#f4f2ea"); p.R(-1.5, top - 0.4, 2, p.f * 2, "#c8443a"); p.R(-1.5, top - 0.15, 1.2, p.f, "#3a8a3a");
-    if (!op) { p.Q([[rx + 0.2, top - 0.2], [rx + 1.0, top + 0.4]], "rgba(200,214,226,0.9)", p.f * 3); p.R(rx + 0.8, top + 0.2, 0.4, 0.4, "#3a8ad8"); }
-    else p.Q([[rx + 0.2, top - 1.0], [rx + 1.2, top - 1.6], [rx + 0.9, top + 0.5]], "rgba(200,214,226,0.8)", p.f * 2); } };
+KA.pitabag = { box: function () { return [10.0, 4.4, 5.0]; }, d: function () { return [9.6, 3.2]; }, mush: false };
 A_SIG.pitabag = function (id) { return kaCnt(id); };
 // @@V56D_END
 // ---- الكرتونة وأكياس الخبز: «افتح …» أول، وبعدها نافذة الكميات تحت (تاخذ كم، ترجّع كم). مسكّرة ما تطلع منها شي ----
@@ -26843,122 +26548,34 @@ function kaPenRot(p, D) {
 function kaScl(p, cx, cy, sc) { return { f: p.f, k: p.k, g: p.g, R: function (x, y, w, h, c) { p.R(cx + (x - cx) * sc, cy + (y - cy) * sc, Math.max(p.f, w * sc), Math.max(p.f, h * sc), c); },
   E: function (x, y, rx, ry, c) { p.E(cx + (x - cx) * sc, cy + (y - cy) * sc, Math.max(p.f * 0.8, rx * sc), Math.max(p.f * 0.8, ry * sc), c); },
   L: function (x0, y0, x1, y1, c, t) { p.L(cx + (x0 - cx) * sc, cy + (y0 - cy) * sc, cx + (x1 - cx) * sc, cy + (y1 - cy) * sc, c, Math.max(p.f, (t || p.f) * sc)); } }; }
-function kaCubeE(p, x, y, s) { p.R(x, y, s, s * 0.32, "#ffffff"); p.R(x, y + s * 0.32, s, s * 0.68, "#dce8f4"); p.R(x + s - 0.2, y + s * 0.32, 0.2, s * 0.68, "#a8c4e0"); p.R(x, y + s - p.f, s, p.f, "#a8c4e0"); }
-var KA_EMBS = {
-  wheat: function (p, cx, cy) { var f = p.f; p.R(cx - f / 2, cy - 0.4, f, 1.7, "#8a6a28"); for (var i = 0; i < 4; i++) { var y = cy - 0.95 + i * 0.42; p.R(cx - 0.5, y + 0.12, 0.42, 0.3, "#e8b838"); p.R(cx - 0.5, y + 0.12, 0.42, f, "#f8dc78"); p.R(cx + 0.08, y, 0.42, 0.3, "#d8a828"); p.R(cx + 0.08, y, 0.42, f, "#f4d060"); }
-    p.R(cx - 0.2, cy - 1.45, 0.4, 0.45, "#e8b838"); p.L(cx - 0.1, cy - 1.45, cx - 0.45, cy - 2.0, "#c89a28", f); p.L(cx + 0.1, cy - 1.45, cx + 0.45, cy - 2.0, "#c89a28", f); p.L(cx, cy - 1.5, cx, cy - 2.1, "#c89a28", f); },
-  rice: function (p, cx, cy) { [[-0.8, 0.6], [0, 0.6], [0.8, 0.6], [-0.4, 0.2], [0.4, 0.2], [0, -0.2], [-1.2, 0.6], [1.2, 0.6], [-0.8, 0.2], [0.8, 0.2]].forEach(function (q, i) { var x = cx + q[0], y = cy + q[1]; p.R(x - 0.24, y - 0.05, 0.48, 0.24, "#ffffff"); p.R(x - 0.24, y + 0.15, 0.48, p.f, "#cfc6a8"); p.R(x - 0.2, y - 0.05, 0.2, p.f, i % 2 ? "#f4efe0" : "#ffffff"); }); },
-  cube: function (p, cx, cy) { kaCubeE(p, cx - 1.1, cy + 0.1, 0.95); kaCubeE(p, cx + 0.1, cy + 0.1, 0.95); kaCubeE(p, cx - 0.5, cy - 0.85, 0.95); },
-  salt: function (p, cx, cy) { p.R(cx - 0.6, cy - 0.5, 1.2, 1.5, "#eef4fa"); p.R(cx - 0.6, cy - 0.5, 0.25, 1.5, "#ffffff"); p.R(cx + 0.4, cy - 0.5, 0.2, 1.5, "#b8cce0"); p.R(cx - 0.65, cy - 0.95, 1.3, 0.5, "#c8ccd4"); p.R(cx - 0.65, cy - 0.95, 1.3, p.f, "#ffffff");
-    p.R(cx - 0.3, cy - 0.8, p.f, p.f, "#4a4e58"); p.R(cx + 0.1, cy - 0.8, p.f, p.f, "#4a4e58"); p.R(cx - 0.3, cy + 0.1, 0.6, 0.5, "#8aa4c8"); for (var i = 0; i < 5; i++) p.R(cx - 1.1 + i * 0.5, cy + 1.2 + (i % 2) * 0.12, p.f, p.f, "#ffffff"); },
-  lentil: function (p, cx, cy) { [[-0.7, 0.2], [0.1, 0.4], [0.8, 0.1], [-0.3, -0.5], [0.5, -0.5], [-1.0, -0.6], [0.1, -1.1]].forEach(function (q) { p.E(cx + q[0], cy + q[1], 0.36, 0.3, "#d86a28"); p.E(cx + q[0], cy + q[1] - 0.05, 0.3, 0.22, "#ee8c3a"); p.R(cx + q[0] - 0.18, cy + q[1] - 0.2, p.f * 1.5, p.f, "#f8c080"); }); },
-  bulgur: function (p, cx, cy) { var r = mul(31); for (var i = 0; i < 34; i++) { var a = r() * 6.283, d = Math.sqrt(r()); p.R(cx + Math.cos(a) * 1.3 * d, cy + Math.sin(a) * 0.9 * d, p.f * 2, p.f * 2, i % 3 ? "#c8a060" : (i % 2 ? "#a88040" : "#e0c080")); } },
-  chickpea: function (p, cx, cy) { [[-0.7, 0.3], [0.7, 0.2], [0, -0.7]].forEach(function (q) { p.E(cx + q[0], cy + q[1], 0.52, 0.5, "#b88a40"); p.E(cx + q[0] - 0.03, cy + q[1] - 0.04, 0.46, 0.44, "#e0bc78"); p.E(cx + q[0] - 0.15, cy + q[1] - 0.15, 0.2, 0.15, "#f6e0a8"); p.R(cx + q[0] + 0.15, cy + q[1] - 0.45, p.f * 1.5, 0.25, "#b88a40"); }); },
-  bean: function (p, cx, cy) { [[-0.55, 0.45], [0.6, -0.4]].forEach(function (q) { p.E(cx + q[0], cy + q[1], 0.75, 0.55, "#2e1a0c"); p.E(cx + q[0] - 0.03, cy + q[1] - 0.05, 0.68, 0.48, "#5a3a22"); p.E(cx + q[0] - 0.2, cy + q[1] - 0.2, 0.3, 0.16, "#8a6040"); p.R(cx + q[0] - 0.55, cy + q[1] - 0.04, 1.1, p.f * 1.5, "#2a1408"); p.R(cx + q[0] - 0.2, cy + q[1] - 0.2, 0.4, p.f, "#2a1408"); p.R(cx + q[0] + 0.1, cy + q[1] + 0.1, 0.4, p.f, "#2a1408"); }); },
-  leaf: function (p, cx, cy) { p.E(cx - 0.35, cy - 0.1, 0.62, 0.95, "#2e7a2a"); p.E(cx - 0.38, cy - 0.15, 0.52, 0.85, "#4aa83a"); p.R(cx - 0.38, cy - 0.85, p.f, 1.6, "#2e7a2a"); p.E(cx + 0.65, cy + 0.35, 0.45, 0.65, "#3a8a30"); p.E(cx + 0.62, cy + 0.3, 0.37, 0.57, "#5ab848"); p.R(cx + 0.62, cy - 0.25, p.f, 1.1, "#2e7a2a"); p.E(cx - 0.7, cy - 0.45, 0.14, 0.12, "#a8e888"); },
-  yeast: function (p, cx, cy) { var r = mul(17); p.E(cx, cy + 0.5, 1.1, 0.55, "#e8dcc0"); for (var i = 0; i < 26; i++) { var a = r() * 6.283, d = Math.sqrt(r()); p.R(cx + Math.cos(a) * 1.0 * d, cy + 0.5 + Math.sin(a) * 0.45 * d - 0.15 * (1 - d), p.f, p.f, i % 2 ? "#c8a868" : "#f4ecd8"); } [[-0.8, -0.4], [0.2, -0.8], [0.9, -0.3]].forEach(function (q) { p.E(cx + q[0], cy + q[1], 0.26, 0.26, "#e8d8a8"); p.R(cx + q[0] - 0.1, cy + q[1] - 0.12, p.f, p.f, "#ffffff"); }); },
-  powder: function (p, cx, cy) { p.E(cx, cy + 0.7, 1.2, 0.5, "#ffffff"); p.E(cx, cy + 0.55, 0.9, 0.38, "#f4f6fa"); p.R(cx - 0.4, cy + 0.4, 0.5, p.f, "#cfd8e4"); p.L(cx + 1.2, cy - 1.2, cx + 0.3, cy + 0.2, "#aab0b8", 0.22); p.E(cx + 0.1, cy + 0.3, 0.42, 0.3, "#c8ccd4"); p.E(cx + 0.1, cy + 0.25, 0.32, 0.22, "#ffffff"); },
-  fish: function (p, cx, cy) { p.E(cx - 0.2, cy, 1.0, 0.55, "#4a78a8"); p.E(cx - 0.25, cy - 0.05, 0.92, 0.45, "#7aa8d0"); p.R(cx - 1.0, cy + 0.1, 1.6, 0.2, "#d8e8f4"); p.L(cx + 0.7, cy, cx + 1.4, cy - 0.5, "#4a78a8", 0.26); p.L(cx + 0.7, cy, cx + 1.4, cy + 0.5, "#4a78a8", 0.26); p.R(cx + 1.3, cy - 0.5, 0.2, 1.0, "#4a78a8");
-    p.R(cx - 0.8, cy - 0.2, 0.2, 0.2, "#ffffff"); p.R(cx - 0.75, cy - 0.15, p.f, p.f, "#1a1a1a"); p.R(cx - 0.2, cy - 0.4, p.f, 0.7, "#4a78a8"); p.R(cx + 0.15, cy - 0.35, p.f, 0.6, "#4a78a8"); },
-  tomato: function (p, cx, cy) { p.E(cx, cy + 0.15, 0.95, 0.85, "#a82a18"); p.E(cx - 0.05, cy + 0.1, 0.85, 0.75, "#e8442a"); p.E(cx - 0.3, cy - 0.15, 0.35, 0.25, "#f47a5a"); p.R(cx - 0.45, cy - 0.45, 0.25, p.f, "#ffd8c8"); p.E(cx, cy - 0.65, 0.4, 0.15, "#3a7a2a"); p.R(cx - 0.05, cy - 0.95, 0.15, 0.3, "#4a6a2a"); },
-  olive: function (p, cx, cy) { p.L(cx - 1.2, cy + 0.9, cx + 0.8, cy - 0.7, "#5a4a2a", p.f * 1.5); p.E(cx + 0.55, cy - 0.35, 0.3, 0.7, "#2e6a22"); p.E(cx - 0.5, cy + 0.1, 0.6, 0.3, "#3a7a2a");
-    p.E(cx - 0.3, cy - 0.55, 0.5, 0.38, "#4a6a1a"); p.E(cx - 0.33, cy - 0.6, 0.44, 0.32, "#7a9a32"); p.R(cx - 0.55, cy - 0.8, 0.2, p.f, "#e8f2bc"); p.E(cx + 0.45, cy + 0.45, 0.45, 0.35, "#4a6a1a"); p.E(cx + 0.42, cy + 0.4, 0.39, 0.3, "#7a9a32"); },
-  sun: function (p, cx, cy) { for (var i = 0; i < 10; i++) { var a = i * 0.6283; p.E(cx + Math.cos(a) * 0.95, cy + Math.sin(a) * 0.95, 0.3, 0.22, i % 2 ? "#f0b010" : "#f8d030"); } p.E(cx, cy, 0.62, 0.62, "#5a3010"); p.E(cx, cy, 0.5, 0.5, "#7a4a1a"); for (var j = 0; j < 8; j++) p.R(cx - 0.35 + (j % 4) * 0.22, cy - 0.3 + Math.floor(j / 4) * 0.35, p.f, p.f, "#3a1c08"); },
-  honey: function (p, cx, cy) { [[-0.55, 0.45], [0.55, 0.45], [0, -0.45]].forEach(function (q, i) { var x = cx + q[0], y = cy + q[1]; p.R(x - 0.3, y - 0.5, 0.6, 1.0, "#c88410"); p.R(x - 0.5, y - 0.25, 1.0, 0.5, "#c88410"); p.R(x - 0.2, y - 0.4, 0.4, 0.8, i == 2 ? "#ffd868" : "#f4b838"); p.R(x - 0.4, y - 0.18, 0.8, 0.36, i == 2 ? "#ffd868" : "#f4b838"); }); p.E(cx + 1.0, cy - 0.9, 0.2, 0.28, "#f4b838"); },
-  apricot: function (p, cx, cy) { p.E(cx, cy + 0.2, 1.0, 0.9, "#c85a14"); p.E(cx - 0.05, cy + 0.15, 0.9, 0.8, "#f08a30"); p.E(cx - 0.35, cy - 0.1, 0.4, 0.3, "#f8b060"); p.R(cx + 0.1, cy - 0.5, p.f, 1.2, "#c85a14"); p.E(cx + 0.55, cy - 0.85, 0.45, 0.22, "#4a9a3a"); p.R(cx, cy - 0.85, 0.1, 0.25, "#6a4a1a"); },
-  sesame: function (p, cx, cy) { var r = mul(23); p.E(cx, cy, 1.1, 0.9, "#8a5a2a"); p.E(cx - 0.05, cy - 0.05, 1.0, 0.8, "#b8864a"); for (var i = 0; i < 18; i++) { var a = r() * 6.283, d = Math.sqrt(r()); p.R(cx + Math.cos(a) * 0.9 * d - 0.12, cy + Math.sin(a) * 0.7 * d, 0.28, p.f * 1.4, "#f8f0d8"); } },
-  spag: function (p, cx, cy) { for (var i = 0; i < 7; i++) p.R(cx - 0.9 + i * 0.3, cy - 1.0, p.f * 1.3, 2.0, i % 2 ? "#f0c860" : "#e0aa38"); p.R(cx - 1.0, cy - 0.2, 2.0, 0.4, "#c8443a"); p.R(cx - 1.0, cy - 0.2, 2.0, p.f, "#e8706a"); },
-  penne: function (p, cx, cy) { [[-0.5, 0.5], [0.6, 0.35], [0, -0.55]].forEach(function (q) { p.L(cx + q[0] - 0.45, cy + q[1] + 0.35, cx + q[0] + 0.45, cy + q[1] - 0.35, "#e8b448", 0.5); p.L(cx + q[0] - 0.4, cy + q[1] + 0.3, cx + q[0] + 0.4, cy + q[1] - 0.3, "#f4cc70", 0.3); p.E(cx + q[0] + 0.5, cy + q[1] - 0.38, 0.2, 0.15, "#a87820"); }); }
-};
-var KA_EMB = { kt_flour: "wheat", kt_flourJ: "wheat", kt_rice: "rice", kt_sugar: "cube", kt_sugarJ: "cube", kt_saltB: "salt", kt_lentil: "lentil", kt_bulgur: "bulgur", kt_chick: "chickpea", kt_coffee: "bean", kt_teabox: "leaf", kt_yeast: "yeast", kt_bpow: "powder",
-  kt_tuna: "fish", kt_tpaste: "tomato", kt_olive: "olive", kt_sunoil: "sun", kt_honey: "honey", kt_jam: "apricot", kt_tahini: "sesame", kt_spag: "spag", kt_penne: "penne" };
-function kaEmb(p, id, cx, cy, sc) { var e = KA_EMB[PKDEF[id].item], F = e && KA_EMBS[e]; if (!F) return; F(sc && sc != 1 ? kaScl(p, cx, cy, sc) : p, cx, cy); }
 // ألوان الأكياس الكبيرة: الطحين بلون القمح، الرز أبيض بأحمر، السكر أزرق فاتح (غير كيس الملح)
-var KA_SACKP = { kt_flour: ["#efe2c4", "#b88a2a"], kt_rice: ["#f8f4e8", "#b83a3a"], kt_sugar: ["#e2eefa", "#2f7ac8"] };
-KA.sack.draw = function (p, id) { var P = KA_SACKP[PKDEF[id].item] || [fuCol(id), fuCol2(id)], c = P[0], h = P[1], r = mul(hs(id) + 6), w = 7.6, x = -w / 2, H = 11.6;
-  p.E(0.4, -0.4, w / 2 + 0.3, 0.6, "rgba(0,0,0,0.2)"); p.E(0, -0.6, w / 2, 0.7, shade(c, -0.15)); p.R(x, -H, w, H - 0.6, c); p.R(x + w - 0.6, -H, 0.6, H - 0.6, shade(c, -0.15)); p.R(x, -H, 0.4, H - 0.6, shade(c, 0.08));
-  for (var i = 0; i < 60; i++) p.R(x + r() * w, -H + r() * (H - 0.6), p.f, p.f, i % 2 ? shade(c, -0.05) : shade(c, 0.04));
-  p.R(x - 0.1, -H - 0.8, w + 0.2, 0.8, shade(c, -0.08)); for (var j = 0; j < 22; j++) p.R(x + j * 0.35, -H - 0.8, p.f, 0.8, shade(c, -0.2)); p.R(x, -H, w, p.f, "#8a7a6a");
-  p.R(x, -H + 0.6, w, 2.2, h); p.R(x, -H + 0.6, w, p.f, shade(h, 0.4)); p.R(x + 0.7, -H + 1.2, 3.8, 0.45, "#ffffff"); p.R(x + 0.7, -H + 2.0, 2.4, p.f * 2, "#ffffff");
-  p.E(0, -5.7, 2.55, 2.35, shade(c, -0.12)); p.E(0, -5.75, 2.45, 2.25, shade(c, 0.12)); kaEmb(p, id, 0, -5.6, 1.15);
-  p.R(x + 0.8, -2.5, 2.0, 0.4, h); p.R(x + 0.8, -2.5, 2.0, p.f, shade(h, 0.4)); p.R(x + 3.1, -2.4, 1.5, p.f * 2, shade(c, -0.3)); p.R(x + 0.8, -1.7, w - 1.6, p.f, shade(c, -0.2)); };
-KA.pkt.draw = function (p, id) { var c = fuCol(id), h = fuCol2(id), r = mul(hs(id) + 1), w = 3.8, x = -w / 2, H = 6.2, salt = PKDEF[id].item == "kt_saltB", bc = salt ? "#f6f8fc" : "#f4f4ee";
-  p.R(x + 0.35, -0.3, w, 0.4, "rgba(0,0,0,0.2)"); p.R(x, -H, w, H, bc); p.R(x + w - 0.35, -H, 0.35, H, shade(bc, -0.12)); p.R(x, -H, p.f, H, "#ffffff");
-  p.R(x, -H - 0.4, w, 0.5, "#e4e4dc"); for (var i = 0; i < 10; i++) p.R(x + i * 0.38, -H - 0.4, p.f, 0.5, "#c8c8c0");
-  p.R(x, -H + 0.3, w, 1.1, h); p.R(x, -H + 0.3, w, p.f, shade(h, 0.4)); p.R(x + 0.3, -H + 0.6, 2.0, 0.3, "#ffffff"); p.R(x + 0.3, -H + 1.0, 1.2, p.f, "#ffffff");
-  p.E(0, -3.3, 1.5, 1.45, shade(c, 0.35)); p.E(0, -3.33, 1.4, 1.35, "#fffdf6"); kaEmb(p, id, 0, -3.3, 0.62);
-  p.R(x + 0.4, -1.25, 1.6, p.f * 2, h); p.R(x + 2.2, -1.2, 1.0, p.f, shade(c, -0.2)); p.R(x, -0.25, w, p.f, "#c8c8c0"); };
-KA.box.draw = function (p, id) { var c = fuCol(id), h = fuCol2(id), b = kaBox(p, 4.0, 1.4, 5.0, shade(c, 0.1), c); p.R(b.x, -4.4, 4.0, 1.0, h); p.R(b.x, -4.4, 4.0, p.f, shade(h, 0.3)); p.R(b.x + 0.3, -4.1, 2.4, p.f * 2, shade(h, -0.6));
-  p.R(b.x + 0.35, -3.55, 3.3, 2.7, shade(c, 0.28)); p.R(b.x + 0.35, -3.55, 3.3, p.f, "#ffffff"); kaEmb(p, id, 0, -2.2, 0.62); p.R(b.x + 0.35, -0.75, 1.8, p.f * 2, h); p.R(b.x + 0.3, b.yT + 0.6, 4.0, p.f, shade(c, -0.25)); };
-KA.can.draw = function (p, id) { var c = fuCol(id), h = fuCol2(id), tuna = PKDEF[id].item == "kt_tuna", rx = tuna ? 1.75 : 1.5, ry = 0.62, H = tuna ? 2.2 : 3.4;
-  p.E(0.4, -0.35, rx, ry * 0.6, "rgba(0,0,0,0.2)"); ktCyl(p, 0, -ry, rx, ry, H, "#c4cad0"); p.R(-rx, -ry - H + 0.3, rx * 2, H - 0.6, c);
-  for (var x = -rx; x < rx; x += p.f) { var t = x / rx; if (t > 0.4) p.R(x, -ry - H + 0.3, p.f, H - 0.6, "rgba(0,0,0," + ((t - 0.4) * 0.4).toFixed(2) + ")"); if (t > -0.6 && t < -0.3) p.R(x, -ry - H + 0.3, p.f, H - 0.6, "rgba(255,255,255,0.2)"); }
-  p.R(-rx + 0.35, -ry - H + 0.35, rx * 2 - 0.7, H - 0.7, h); kaEmb(p, id, 0.1, -ry - H * 0.5 + 0.05, tuna ? 0.5 : 0.62);
-  p.E(0, -ry - H, rx, ry, "#d8dce2"); p.E(0, -ry - H, rx - 0.2, ry - 0.12, "#b8bec6"); p.E(0, -ry - H, rx - 0.45, ry - 0.3, "#c8ced6"); if (tuna) { p.E(0.55, -ry - H, 0.35, 0.2, "#9aa0a8"); p.E(0.55, -ry - H, 0.2, 0.1, "#d8dce2"); } };
-KA.oilb.draw = (function (prev) { return function (p, id, s, S) { prev(p, id, s, S); var gl = PKDEF[id].item == "kt_olive", H = gl ? 5.4 : 6.2, ry = 0.55; // صورة على الملصق
-  p.R(-1.0, -ry - H * 0.55 - 0.1, 2.0, 2.55, gl ? "#f2e8c8" : "#fff4c8"); p.R(-1.0, -ry - H * 0.55 - 0.1, 2.0, p.f, gl ? "#5a6a1a" : "#f0a020"); p.R(-1.0, -ry - H * 0.55 + 2.4, 2.0, p.f, gl ? "#5a6a1a" : "#f0a020"); kaEmb(p, id, 0, -ry - H * 0.55 + 1.15, 0.5); }; })(KA.oilb.draw);
-KA.pasta.draw = (function (prev) { return function (p, id, s, S) { prev(p, id, s, S); kaEmb(p, id, 3.65, -0.9, 0.5); }; })(KA.pasta.draw);
-KA.jarL.draw = function (p, id) { var c = fuCol(id), h = fuCol2(id), rx = 1.5, ry = 0.62, H = 3.9, A = HM_AMT[PKDEF[id].item], fl = A ? Math.max(0, Math.min(1, (hmAmt(id) || 0) / A[0])) : 0.85;
-  p.E(0.4, -0.35, rx, ry * 0.6, "rgba(0,0,0,0.18)"); p.R(-rx, -ry - H, rx * 2, H, "rgba(214,236,248,0.35)"); p.E(0, -ry, rx, ry, "rgba(214,236,248,0.5)");
-  if (fl > 0) { var lv = -ry - H * 0.9 * fl; p.R(-rx + p.f, lv, rx * 2 - p.f * 2, -ry - lv, kaRgba(c, 0.92)); p.E(0, -ry, rx - p.f, ry - p.f, kaRgba(c, 0.92)); p.E(0, lv, rx - p.f, ry - p.f, shade(c, 0.12)); p.R(-rx + 0.5, lv + 0.3, 0.3, -ry - lv - 0.5, kaRgba(shade(c, 0.35), 0.5)); }
-  p.R(-rx, -ry - H * 0.72, rx * 2, 2.1, "#f4f0e0"); p.R(-rx, -ry - H * 0.72, rx * 2, p.f, h); p.R(-rx, -ry - H * 0.72 + 2.1 - p.f, rx * 2, p.f, h); kaEmb(p, id, 0, -ry - H * 0.72 + 1.05, 0.55);
-  p.R(-rx, -ry - H, p.f, H, "rgba(140,180,200,0.85)"); p.R(rx - p.f, -ry - H, p.f, H, "rgba(140,180,200,0.85)"); kaShine(p, -rx + 0.25, -ry - H + 0.3, H - 0.8);
-  ktCyl(p, 0, -ry - H, rx - 0.05, ry, 0.6, h); p.E(0, -ry - H - 0.6, rx - 0.05, ry, shade(h, 0.2)); p.E(-0.3, -ry - H - 0.7, 0.5, 0.2, shade(h, 0.45)); };
+
+
+
+
+
+
+
 KA.jarL.box = function () { return [3.8, 5.6, 1.9]; };
-KA.canister.draw = (function (prev) { return function (p, id, s, S) { prev(p, id, s, S); var wd = fuCol2(id), ry = 0.7; p.R(-1.05, -ry - 3.9, 2.1, 2.2, "#fffaf0"); p.R(-1.05, -ry - 3.9, 2.1, p.f, wd); p.R(-1.05, -ry - 1.7 - p.f, 2.1, p.f, wd); kaEmb(p, id, 0, -ry - 2.8, 0.5); }; })(KA.canister.draw);
+
 // قواعد العبوات الشفافة: نصف بيضاوي تحت يكمل لون المحتوى (ما يبقى المحتوى طايرًا فوق القاع)
 function kaBaseFix(p, rx, ry, rim) {
   var d = p.g.getImageData(p.X(0), p.Y(-ry - 0.3), 1, 1).data; if (d[3] < 30) return; var col = "rgba(" + d[0] + "," + d[1] + "," + d[2] + "," + (d[3] / 255).toFixed(2) + ")";
   for (var x = -rx; x < rx - 0.001; x += p.f) { var t = (x + p.f / 2) / rx, e = ry * Math.sqrt(Math.max(0, 1 - t * t)); p.R(x, -ry, p.f, e, col); p.R(x, -ry + e - p.f, p.f, p.f, rim); }
 }
-[["wbottle", 1.15, 0.7], ["dsoap", 1.25, 0.62], ["cspray", 1.35, 0.65], ["oilb", 1.35, 0.55], ["jarL", 1.5, 0.62]].forEach(function (q) { var A = KA[q[0]], prev = A.draw; A.draw = function (p, id, s, S) { prev(p, id, s, S); var gl = PKDEF[id].item == "kt_olive"; kaBaseFix(p, q[0] == "oilb" && gl ? 1.1 : q[1], q[2], gl ? "#1e2e10" : "rgba(110,150,174,0.8)"); }; });
 // ---- (5) البهارات: قاع كامل، الحبات داخل الزجاج فقط، غطا بفتحات ----
-KA.spice = { box: function () { return [2.4, 4.6, 1.2]; }, d: function () { return [2.2, 1.6]; }, mush: false,
-  draw: function (p, id) { var c = fuCol(id), rx = 0.9, ry = 0.4, H = 2.9, A = HM_AMT[PKDEF[id].item], fl = A ? Math.max(0, Math.min(1, (hmAmt(id) || 0) / A[0])) : 0.8, r = mul(hs(id) + 9), f = p.f;
-    p.E(0.3, -0.25, rx, ry * 0.6, "rgba(0,0,0,0.18)"); p.R(-rx, -ry - H, rx * 2, H, "rgba(214,236,248,0.4)"); p.E(0, -ry, rx, ry, "rgba(176,206,222,0.85)");
-    if (fl > 0) { var lv = -ry - H * 0.86 * fl; p.R(-rx + f, lv, rx * 2 - f * 2, -ry - lv, c); p.E(0, -ry, rx - f, ry - f, c); p.E(0, lv, rx - f, ry * 0.8, shade(c, 0.12));
-      for (var i = 0; i < 9; i++) p.R(-rx + 0.3 + r() * (rx * 2 - 0.6 - f), lv + 0.1 + r() * Math.max(0.05, -ry - lv - 0.15), f, f, i % 2 ? shade(c, -0.22) : shade(c, 0.22)); }
-    p.R(-rx, -ry - H * 0.62, rx * 2, 0.9, "#f4f0e0"); p.R(-rx, -ry - H * 0.62, rx * 2, f, shade(c, -0.15)); p.R(-rx + 0.25, -ry - H * 0.62 + 0.35, rx * 2 - 0.5, f * 2, "#5a5a62");
-    p.R(-rx, -ry - H, f, H, "rgba(120,160,184,0.9)"); p.R(rx - f, -ry - H, f, H, "rgba(120,160,184,0.9)"); p.R(-rx + 0.2, -ry - H + 0.3, f, H * 0.5, "rgba(255,255,255,0.7)");
-    for (var x = -rx; x < rx - 0.001; x += f) { var t = (x + f / 2) / rx, e = ry * Math.sqrt(Math.max(0, 1 - t * t)); p.R(x, -ry + e - f, f, f, "rgba(110,150,174,0.85)"); }
-    p.R(-rx - f, -ry - H - 0.5, rx * 2 + f * 2, 0.55, "#e4e4de"); p.R(-rx - f, -ry - H - 0.5, rx * 2 + f * 2, f, "#ffffff"); p.R(rx, -ry - H - 0.5, f, 0.55, "#b8b8b2");
-    p.E(0, -ry - H - 0.5, rx + f, ry, "#f4f4ee"); p.E(0, -ry - H - 0.5, rx - 0.15, ry - 0.12, "#e0e0da"); for (var j = -1; j <= 1; j++) p.R(j * 0.32 - f / 2, -ry - H - 0.53, f, f, "#5a5a62"); } };
+KA.spice = { box: function () { return [2.4, 4.6, 1.2]; }, d: function () { return [2.2, 1.6]; }, mush: false };
 // ---- (3) الأغراض الملتبسة، من جديد ----
 // ملقط الأكياس: قطعة بلاستيك مسطحة بشق طويل وأسنان، تُرسم مائلة 45° بحجم أكبر
-KA.bclip = { box: function () { return [5.6, 1.8, 2.8]; }, d: function () { return [5, 1.5]; }, mush: false,
-  draw: function (p, id) { var c = fuCol(id), h = fuCol2(id), y = -0.9, f = p.f; p.E(0.3, -0.3, 2.8, 0.4, "rgba(0,0,0,0.2)");
-    p.R(-2.6, y - 0.55, 5.2, 1.1, shade(c, -0.25)); p.R(-2.6, y - 0.55, 5.2, 0.9, c); p.R(-2.6, y - 0.55, 5.2, f, shade(c, 0.4)); p.E(-2.6, y - 0.1, 0.4, 0.5, c); p.E(2.6, y - 0.1, 0.4, 0.5, shade(c, -0.1));
-    p.R(-1.9, y - 0.15, 3.6, 0.3, "#3a3a40"); p.R(-1.9, y - 0.15, 3.6, f, "#1a1a1e"); p.E(-1.9, y, 0.15, 0.15, "#3a3a40"); p.E(1.7, y, 0.15, 0.15, "#3a3a40");
-    for (var i = 0; i < 8; i++) p.R(-1.6 + i * 0.45, y + 0.15, 0.2, 0.2, shade(c, -0.4)); p.R(-1.2, y - 0.5, 1.4, f, "#ffffff"); p.R(1.9, y - 0.5, 0.6, 0.9, h); } };
+KA.bclip = { box: function () { return [5.6, 1.8, 2.8]; }, d: function () { return [5, 1.5]; }, mush: false };
 // ورق الألمنيوم: كرتونة طويلة بنص لفة فضية ظاهرة من الطرفين وشريحة ورق تطلع من الفتحة وحافة قص مسننة
-KA.foil = { box: function () { return [13.0, 3.6, 6.5]; }, d: function () { return [12.6, 2.6]; }, mush: false,
-  draw: function (p, id) { var f = p.f, film = PKDEF[id].item == "kt_film", h = fuCol2(id), R = 1.35, cy = -R - 0.95, L = 6.2;
-    p.E(0.4, -0.35, 6.2, 0.55, "rgba(0,0,0,0.2)");
-    var body = film ? "#c8443a" : "#3a6aa8"; p.R(-L, cy - R, L * 2, R * 2, body); p.R(-L, cy - R, L * 2, 0.4, shade(body, 0.3)); p.R(-L, cy + R - 0.5, L * 2, 0.5, shade(body, -0.3));
-    p.R(-L + 0.2, cy - 0.4, 3.4, 0.9, "#ffffff"); p.R(-L + 0.5, cy - 0.15, 2.2, f * 2, body); if (film) { p.R(L - 3.6, cy - 0.2, 3.2, f * 2, "#f4d0cc"); } else { p.R(L - 3.8, cy - 0.5, 3.4, 1.0, "#e8f0f8"); p.R(L - 3.6, cy - 0.2, 2.6, f * 2, body); }
-    for (var i = 0; i < 28; i++) p.R(-L + 0.3 + i * 0.43, cy + R - 0.1, f, 0.2, "#e8e8e8"); // حافة القص المسننة
-    [-1, 1].forEach(function (sd) { var ex = sd * L; p.E(ex, cy, 0.5, R, film ? "#e8f2f8" : "#d8dee6"); p.E(ex, cy, 0.38, R - 0.12, film ? "#cfe4f0" : "#f4f6fa"); p.E(ex, cy, 0.22, R - 0.5, film ? "#e8f4fa" : "#b8c0ca"); p.R(ex - 0.15, cy - R * 0.6, f * 2, 1.0, "#ffffff"); });
-    p.R(-L - 0.5, cy + R - 0.2, f, 0.2, "#aab0b8");
-    p.R(-1.0, cy + R - 0.1, 3.4, 1.0, film ? "rgba(230,242,250,0.8)" : "#dfe5ec"); p.R(-1.0, cy + R - 0.1, 3.4, f, "#ffffff"); p.R(1.5, cy + R + 0.1, 0.8, 0.4, film ? "rgba(200,220,236,0.8)" : "#aab2bc"); p.R(-0.8, cy + R + 0.3, f, 0.5, film ? "rgba(190,210,226,0.8)" : "#c0c8d2"); } };
+KA.foil = { box: function () { return [13.0, 3.6, 6.5]; }, d: function () { return [12.6, 2.6]; }, mush: false };
 // أكياس الحفظ: علبة كرتون خضرا (اسمها الأخضر) وكيس شفاف يطلع منها بسحّاب ملوّن وزر منزلق
-KA.zbag = { box: function () { return [8.0, 5.4, 4.0]; }, d: function () { return [7.2, 2.8]; }, mush: false,
-  draw: function (p, id) { var h = fuCol2(id), f = p.f, b = kaBox(p, 6.6, 1.6, 2.4, shade(h, 0.35), h);
-    p.R(b.x + 0.5, -2.0, 4.0, 0.9, "#ffffff"); p.R(b.x + 0.7, -1.7, 2.4, f * 2, h); p.R(b.x + 0.7, -1.35, 1.5, f, h); for (var i = 0; i < 4; i++) p.E(b.x + 5.1 + (i % 2) * 0.55, -1.8 + Math.floor(i / 2) * 0.55, 0.2, 0.2, "#ffffff"); p.R(b.x, -2.4, 6.6, f, shade(h, 0.3));
-    p.R(b.x + 0.8, b.yT + 0.25, 5.0, 0.5, "#2a2a30"); p.R(b.x + 0.8, b.yT + 0.25, 5.0, f, "#5a5a62");
-    var tx = b.x + 1.2, ty = b.yT - 0.2; p.R(tx, ty - 2.4, 4.6, 2.5, "rgba(236,244,250,0.55)"); p.R(tx, ty - 2.4, f, 2.5, "rgba(160,190,210,0.8)"); p.R(tx + 4.6 - f, ty - 2.4, f, 2.5, "rgba(160,190,210,0.8)"); p.R(tx, ty - 2.4, 4.6, f, "rgba(160,190,210,0.8)");
-    p.R(tx + 0.3, ty - 1.9, 4.0, 0.3, "#3a8ad8"); p.R(tx + 0.3, ty - 1.6, 4.0, 0.3, "#f0d020"); p.R(tx + 3.2, ty - 2.2, 0.7, 0.9, "#2a2a30"); p.R(tx + 3.3, ty - 2.15, 0.5, f, "#8a8a92"); p.R(tx + 0.6, ty - 2.2, 1.2, f, "#ffffff");
-    p.R(tx + 0.6, ty - 0.9, 1.0, 0.4, "rgba(255,255,255,0.7)"); } };
+KA.zbag = { box: function () { return [8.0, 5.4, 4.0]; }, d: function () { return [7.2, 2.8]; }, mush: false };
 // الشريط اللاصق: لفة بحلقة وذيل مفتوح يتدلى (واضح إنه شريط)
-KA.atape = { box: function () { return [4.6, 2.6, 2.3]; }, d: function () { return [4, 1.6]; }, mush: false,
-  draw: function (p, id) { var f = p.f, R = 1.15, cy = -R - 0.1; p.E(0.3, -0.3, R + 0.8, 0.35, "rgba(0,0,0,0.18)");
-    p.E(0, cy, R, R, "rgba(168,198,212,0.95)"); p.E(0, cy, R - f, R - f, "rgba(206,228,238,0.9)"); p.E(0, cy, R - 0.3, R - 0.3, "rgba(190,218,230,0.9)"); p.E(0, cy, 0.5, 0.5, "#c8b490"); p.E(0, cy, 0.38, 0.38, "#e9e5dc");
-    p.R(-R * 0.65, cy - R + 0.15, 0.5, f, "#ffffff"); p.R(-R + 0.05, cy - 0.3, f, 0.5, "#ffffff"); p.R(R - 0.35, cy + 0.2, f, 0.4, "rgba(120,160,180,0.9)");
-    p.Q([[R - 0.2, cy + 0.6], [R + 0.6, cy + 0.9], [R + 1.4, cy + 0.6], [R + 1.5, cy + 0.9]], "rgba(190,218,230,0.95)", 0.4); p.Q([[R + 0.1, cy + 0.65], [R + 1.4, cy + 0.65]], "rgba(240,250,255,0.9)", f); } };
+KA.atape = { box: function () { return [4.6, 2.6, 2.3]; }, d: function () { return [4, 1.6]; }, mush: false };
 // القلم: خشب بوجوه سداسية (ضلع فاتح وضلع غامق)، ممحاة وحلقة
-KA.pencil.draw = function (p, id) { var c = fuCol(id), h = fuCol2(id), y = -0.55, f = p.f; p.E(0.3, -0.3, 3.4, 0.35, "rgba(0,0,0,0.2)");
-  p.R(-3.2, y - 0.3, 5.8, 0.6, c); p.R(-3.2, y - 0.3, 5.8, f, shade(c, 0.45)); p.R(-3.2, y - 0.3 + f, 5.8, f, shade(c, 0.2)); p.R(-3.2, y + 0.1, 5.8, f, shade(c, -0.2)); p.R(-3.2, y + 0.3 - f, 5.8, f, shade(c, -0.4));
-  p.R(-3.9, y - 0.3, 0.7, 0.6, h); p.R(-3.9, y - 0.3, 0.7, f, shade(h, 0.3)); p.R(-3.25, y - 0.3, 0.3, 0.6, "#b8bcc4"); p.R(-3.25, y - 0.3, 0.3, f, "#e8ecf0"); p.R(-3.0, y - 0.3, f, 0.6, "#8a8e96");
-  p.Q([[2.6, y - 0.3], [3.8, y], [2.6, y + 0.3]], "#e8c898", f * 2); p.R(2.6, y - 0.28, 0.9, 0.56, "#e8c898"); p.R(2.6, y - 0.28, 0.9, f, "#f8e0b8"); p.R(3.55, y - f, 0.35, f * 2, "#2a2a2a"); p.R(-0.4, y - 0.1, 2.0, f, shade(c, -0.35)); };
+
 // ---- (1) نفس رسمة السطح باليد: لوح التقطيع والأواني تمر على الرسّام نفسه ----
 ["board", "bowl", "platter", "gbowl", "pot", "pan", "tray", "cakepan"].forEach(function (k) { KT_PENK[k] = 1; });
 // حدود الرسمة: هوامش أوسع حتى ما يُقص منها شي
@@ -26967,59 +26584,24 @@ KA.fbread.box = function () { return [10.2, 5.6, 5.1]; }; KA.pitabag.box = funct
 FUICO2 = {}; KT_LAYC = {}; FSPR = {}; KA_C = {}; ktPenCanvas.c = {};
 // @@V56F_END
 // ---- تحسينات بعد المراجعة: صور الأغلفة أكبر وأوضح، الأدوات أسمك بحواف داكنة، ورق الألمنيوم والنايلون وأكياس الحفظ من جديد ----
-KA.sack.draw = (function (prev) { return function (p, id, s, S) { prev(p, id, s, S); var P = KA_SACKP[PKDEF[id].item] || [fuCol(id), fuCol2(id)], h = P[1], e = KA_EMB[PKDEF[id].item];
-  p.E(0, -5.7, 2.75, 2.55, shade(h, -0.3)); p.E(0, -5.7, 2.6, 2.4, shade(h, -0.12)); kaEmb(p, id, 0, -5.6, e == "wheat" ? 1.2 : 1.7); }; })(KA.sack.draw);
-KA.pkt.draw = (function (prev) { return function (p, id, s, S) { prev(p, id, s, S); kaEmb(p, id, 0, -3.3, 0.85); }; })(KA.pkt.draw);
-KA.box.draw = (function (prev) { return function (p, id, s, S) { prev(p, id, s, S); kaEmb(p, id, 0, -2.2, 0.55); }; })(KA.box.draw);
+
+
+
 function kaCutl(p, pts, c, t) { p.Q(pts, shade(c, -0.5), t + p.f * 2); p.Q(pts, c, t); }
-KA.spoon.draw = function (p, id) { var c = fuCol(id), y = -0.7, f = p.f; p.E(0.3, -0.3, 3.4, 0.4, "rgba(0,0,0,0.2)");
-  p.R(-3.4, y - 0.3, 4.6, 0.62, shade(c, -0.5)); p.R(-3.3, y - 0.25, 4.5, 0.5, c); p.R(-3.3, y - 0.25, 4.5, f, shade(c, 0.35)); p.E(-3.3, y, 0.35, 0.34, shade(c, -0.5)); p.E(-3.3, y, 0.27, 0.27, c);
-  p.E(2.3, y, 1.65, 0.95, shade(c, -0.55)); p.E(2.3, y - 0.03, 1.5, 0.82, c); p.E(2.4, y + 0.05, 1.1, 0.55, shade(c, -0.2)); p.E(1.9, y - 0.25, 0.5, 0.2, "#ffffff"); };
-KA.tspoon.draw = function (p, id) { var c = fuCol(id), y = -0.6, f = p.f; p.E(0.3, -0.3, 2.8, 0.35, "rgba(0,0,0,0.2)");
-  p.R(-2.7, y - 0.24, 3.4, 0.5, shade(c, -0.5)); p.R(-2.6, y - 0.2, 3.3, 0.4, c); p.R(-2.6, y - 0.2, 3.3, f, shade(c, 0.35));
-  p.E(1.7, y, 1.2, 0.72, shade(c, -0.55)); p.E(1.7, y - 0.02, 1.08, 0.62, c); p.E(1.75, y + 0.04, 0.8, 0.42, shade(c, -0.2)); p.E(1.4, y - 0.2, 0.35, 0.15, "#ffffff"); };
-KA.fork.draw = function (p, id) { var c = fuCol(id), y = -0.7, f = p.f; p.E(0.3, -0.3, 3.4, 0.4, "rgba(0,0,0,0.2)");
-  p.R(-3.4, y - 0.3, 4.2, 0.62, shade(c, -0.5)); p.R(-3.3, y - 0.25, 4.1, 0.5, c); p.R(-3.3, y - 0.25, 4.1, f, shade(c, 0.35)); p.E(-3.3, y, 0.35, 0.34, shade(c, -0.5)); p.E(-3.3, y, 0.27, 0.27, c);
-  p.R(0.7, y - 0.65, 1.1, 1.3, shade(c, -0.5)); p.R(0.75, y - 0.6, 1.0, 1.2, c); for (var i = 0; i < 4; i++) { p.R(1.7, y - 0.65 + i * 0.4, 2.0, 0.26, shade(c, -0.5)); p.R(1.7, y - 0.62 + i * 0.4, 1.95, 0.18, c); } p.R(0.9, y - 0.5, 0.6, f, "#ffffff"); };
-KA.knife.draw = function (p, id) { var c = fuCol(id), h = fuCol2(id), y = -0.7, f = p.f; p.E(0.3, -0.3, 4.0, 0.4, "rgba(0,0,0,0.2)");
-  p.R(-4.1, y - 0.36, 3.4, 0.72, "#111114"); p.R(-4.0, y - 0.3, 3.3, 0.6, h); p.R(-4.0, y - 0.3, 3.3, f, shade(h, 0.4)); p.R(-3.4, y - 0.05, f * 1.5, f * 1.5, "#c8ccd4"); p.R(-2.3, y - 0.05, f * 1.5, f * 1.5, "#c8ccd4");
-  p.R(-0.75, y - 0.38, 4.8, 0.76, shade(c, -0.5)); p.R(-0.7, y - 0.32, 4.6, 0.62, c); p.R(-0.7, y - 0.32, 4.6, f, "#ffffff"); p.R(3.9, y - 0.3, 0.5, 0.5, shade(c, -0.5)); for (var i = 0; i < 9; i++) p.R(-0.3 + i * 0.45, y + 0.28, f, f, shade(c, -0.55)); };
+
+
+
+
 // ورق الألمنيوم / نايلون التغليف: لفة طويلة كرتونها بالنص وطرفاها ظاهران (فضي لامع / شفاف بنواة كرتون) وشريحة تتدلى من الحافة المسننة
-KA.foil.draw = function (p, id) { var f = p.f, film = PKDEF[id].item == "kt_film", R = 1.35, cy = -R - 0.95, L = 6.2, bx = film ? "#c8443a" : "#3a6aa8";
-  p.E(0.4, -0.35, 6.2, 0.55, "rgba(0,0,0,0.2)");
-  // اللفة نفسها بكامل الطول
-  for (var x = -L; x < L; x += f) { p.R(x, cy - R, f, R * 2, film ? "rgba(222,240,250,0.65)" : "#d6dce4"); }
-  if (film) { for (var j = -3; j <= 3; j++) p.R(-L, cy + j * 0.35, L * 2, f, "rgba(170,200,222,0.7)"); p.R(-L, cy - R, L * 2, f, "rgba(255,255,255,0.9)"); p.R(-L, cy + R - f, L * 2, f, "rgba(140,172,196,0.9)"); }
-  else { p.R(-L, cy - R, L * 2, 0.4, "#f8fafc"); p.R(-L, cy - R + 0.4, L * 2, 0.5, "#e4e8ee"); p.R(-L, cy + 0.1, L * 2, 0.55, "#b4bcc8"); p.R(-L, cy + R - 0.35, L * 2, 0.35, "#8c94a2"); for (var k = 0; k < 18; k++) p.R(-L + 0.4 + k * 0.68, cy - R + 0.55, 0.3, f, "#ffffff"); }
-  // الكرتونة بالنص
-  p.R(-4.1, cy - R - 0.12, 8.2, R * 2 + 0.24, bx); p.R(-4.1, cy - R - 0.12, 8.2, 0.4, shade(bx, 0.35)); p.R(-4.1, cy + R - 0.2, 8.2, 0.32, shade(bx, -0.35)); p.R(-4.2, cy - R - 0.12, f * 2, R * 2 + 0.24, shade(bx, -0.4)); p.R(4.0, cy - R - 0.12, f * 2, R * 2 + 0.24, shade(bx, -0.4));
-  p.R(-3.5, cy - 0.5, 4.2, 1.0, "#ffffff"); p.R(-3.3, cy - 0.25, 2.8, f * 2, bx); p.R(-3.3, cy + 0.1, 1.8, f, bx); p.E(2.4, cy, 1.0, 0.8, film ? "#e8f4fa" : "#e4e8ee"); p.E(2.4, cy, 0.7, 0.55, film ? "#b8d8ec" : "#aab4c0");
-  // طرفا اللفة
-  [-1, 1].forEach(function (sd) { var ex = sd * L; p.E(ex, cy, 0.55, R, film ? "#d8ecf6" : "#c4ccd6"); p.E(ex, cy, 0.42, R - 0.12, film ? "#eef8fc" : "#f4f6fa"); p.E(ex, cy, 0.3, R - 0.45, "#c8b490"); p.E(ex, cy, 0.18, R - 0.7, "#e9e5dc"); });
-  // الشريحة المتدلية
-  p.R(-1.2, cy + R - 0.05, 3.6, 0.95, film ? "rgba(226,242,252,0.8)" : "#e6ebf1"); p.R(-1.2, cy + R - 0.05, 3.6, f, "#ffffff"); p.R(-0.4, cy + R + 0.1, f, 0.6, film ? "rgba(170,196,216,0.9)" : "#b8c0cc"); p.R(1.1, cy + R + 0.2, f, 0.5, film ? "rgba(170,196,216,0.9)" : "#b8c0cc"); p.R(2.4, cy + R - 0.05, 0.4, 0.5, film ? "rgba(200,222,238,0.8)" : "#d2d8e0"); };
+
 // أكياس الحفظ: ثلاثة أكياس شفافة مرصوصة (كل كيس بسحّاب ملوّن وزر منزلق وخانة كتابة بيضا)
-KA.zbag.draw = function (p, id) { var h = fuCol2(id), f = p.f, w = 5.4, hgt = 3.4;
-  p.E(0.4, -0.3, 3.6, 0.4, "rgba(0,0,0,0.2)");
-  for (var i = 0; i < 3; i++) { var x = -w / 2 - 0.4 + i * 0.45, y = -0.5 - i * 0.28, top = y - hgt; p.R(x, top, w, hgt, "rgba(238,246,252,0.82)"); p.R(x, top, f, hgt, "rgba(150,184,206,0.95)"); p.R(x + w - f, top, f, hgt, "rgba(150,184,206,0.95)"); p.R(x, y - f, w, f, "rgba(150,184,206,0.95)"); p.R(x, top, w, f, "rgba(150,184,206,0.95)");
-    p.R(x + 0.5, y - f * 3, 1, f, "rgba(255,255,255,0.8)"); }
-  var x0 = -w / 2 - 0.4 + 0.9, top0 = -0.5 - 0.56 - hgt; p.R(x0 - 0.9, top0 + 0.5, w, 0.28, "#3a8ad8"); p.R(x0 - 0.9, top0 + 0.78, w, 0.28, "#f0d020"); p.R(x0 - 0.9, top0 + 0.5, w, f, "#8ac0f0");
-  p.R(x0 + 2.8, top0 + 0.3, 0.7, 1.0, "#2a2a30"); p.R(x0 + 2.9, top0 + 0.35, 0.5, f, "#8a8a92"); p.R(x0 - 0.5, top0 + 1.6, 2.6, 1.2, "#ffffff"); p.R(x0 - 0.3, top0 + 1.9, 1.8, f, "#9aa8b8"); p.R(x0 - 0.3, top0 + 2.3, 1.2, f, "#9aa8b8"); p.R(x0 + 3.3, top0 + 1.8, 0.9, 0.9, h); p.R(x0 + 3.5, top0 + 2.0, 0.5, 0.5, "#ffffff"); };
+
 KA.zbag.box = function () { return [7.2, 5.4, 3.6]; }; KA.zbag.d = function () { return [6, 3]; };
 KA.foil.d = function () { return [12.6, 3.2]; };
 FUICO2 = {}; KT_LAYC = {}; FSPR = {}; KA_C = {}; ktPenCanvas.c = {};
 // @@V56G_END
 // ---- اللاصق: لفة شريط شفاف واقفة على قاعدتها (ظهرها للحلقة الدايرية)، فيها ذيل مقطوع يتدلى من الجنب ----
-KA.atape = { box: function () { return [4.4, 3.2, 1.9]; }, d: function () { return [2.8, 2]; }, mush: false,
-  draw: function (p, id) { var f = p.f, rx = 1.25, ry = 0.5, H = 2.2, cy = -ry;
-    p.E(0.3, -0.25, rx + 0.4, 0.4, "rgba(0,0,0,0.2)");
-    p.R(-rx, cy - H, rx * 2, H, "rgba(190,220,234,0.9)"); p.R(-rx, cy - H, f, H, "rgba(140,176,196,0.95)"); p.R(rx - f, cy - H, f, H, "rgba(140,176,196,0.95)");
-    for (var i = 1; i < 4; i++) p.R(-rx + 0.2, cy - H + i * 0.5, rx * 2 - 0.4, f, "rgba(120,160,184,0.7)");
-    p.E(0, cy - H, rx, ry, "rgba(214,236,244,0.95)"); p.E(0, cy - H, rx - 0.25, ry - 0.2, "rgba(176,208,224,0.9)"); p.E(0, cy - H, 0.5, 0.25, "#c8b490"); p.E(0, cy - H, 0.32, 0.16, "#e9e5dc");
-    p.E(0, cy, rx, ry, "rgba(120,160,184,0.9)"); p.E(0, cy, rx - 0.2, ry - 0.15, "rgba(190,220,234,0.9)");
-    p.R(-rx + 0.4, cy - H + 0.25, 0.4, f, "#ffffff"); p.R(-rx + 0.2, cy - H + 1.2, f, 0.5, "#ffffff");
-    p.Q([[rx - 0.2, cy - 0.4], [rx + 0.35, cy + 0.3], [rx + 0.1, cy + 1.0], [rx + 0.5, cy + 1.4]], "rgba(190,220,234,0.95)", f * 3);
-    p.R(rx + 0.3, cy + 1.4, 0.5, 0.25, "rgba(200,226,240,0.95)"); }
+KA.atape = { box: function () { return [4.4, 3.2, 1.9]; }, d: function () { return [2.8, 2]; }, mush: false
 };
 // @@V56_END
 // @@V57_BEGIN
@@ -29337,7 +28919,6 @@ function khPoly(p, pts, c) {
 function khRR(p, x, y, w, h, r, c) { r = Math.min(r, w / 2, h / 2); if (r < p.f) { p.R(x, y, w, h, c); return; } p.R(x + r, y, w - r * 2, h, c); p.R(x, y + r, w, h - r * 2, c); p.E(x + r, y + r, r, r, c); p.E(x + w - r, y + r, r, r, c); p.E(x + r, y + h - r, r, r, c); p.E(x + w - r, y + h - r, r, r, c); }
 // مستطيل بحافة غامقة (حدود بكسل)
 function khOR(p, x, y, w, h, c, dk) { p.R(x - p.f, y - p.f, w + p.f * 2, h + p.f * 2, dk || khS(c, -0.45)); p.R(x, y, w, h, c); }
-function khOE(p, cx, cy, rx, ry, c, dk) { p.E(cx, cy, rx + p.f, ry + p.f, dk || khS(c, -0.45)); p.E(cx, cy, rx, ry, c); }
 // ظل ملامس بيضاوي تحت قاعدة الأغراض الواقفة
 function khSh(p, rx, ry, dx) { p.E(dx == null ? 0.3 : dx, -0.3, rx, ry || 0.4, "rgba(0,0,0,0.2)"); }
 // ظل مستطيل للأشياء المنسدحة (كتب، قماش مطوي)
@@ -29366,460 +28947,128 @@ kaDiag = function (k, id, s, B0) { var D = _kaDiag68(k, id, s, B0); if (!D || !K
 // (أ) أغراض صغيرة منسدحة: مائلة بالرسم
 // ======================================================================
 // القلم الجاف بغطاه وملقطه، وقلم التلوين أسمك بغطاء مضلّع، وقلم أمير الأسود بحلقات ذهبية
-kh("pen", [6.8, 1.3, 3.4], [6.4, 0.8], function (p, id) {
-  var c = fuCol(id), it = khIt(id), f = p.f, y = -0.6;
-  if (/^nd_pen/.test(it)) { // قلم تلوين (فلوماستر)
-    p.R(-3.0, y - 0.38, 4.4, 0.76, khS(c, -0.55)); p.R(-2.95, y - 0.32, 4.3, 0.64, "#f6f4ee"); p.R(-2.95, y - 0.32, 4.3, f, "#ffffff"); p.R(-2.95, y + 0.2, 4.3, f, "#c8c6c0");
-    p.R(-1.3, y - 0.32, 1.6, 0.64, c); p.R(-1.3, y - 0.32, 1.6, f, khS(c, 0.35)); p.R(-1.0, y - 0.1, 1.0, f, "#ffffff");
-    p.R(-3.35, y - 0.32, 0.45, 0.64, khS(c, -0.15)); p.R(-3.35, y - 0.32, 0.45, f, khS(c, 0.3));
-    p.R(1.35, y - 0.42, 1.9, 0.84, khS(c, -0.5)); p.R(1.4, y - 0.37, 1.8, 0.74, c); for (var i = 0; i < 5; i++) p.R(1.55 + i * 0.32, y - 0.37, f, 0.74, khS(c, -0.22)); p.R(1.4, y - 0.37, 1.8, f, khS(c, 0.4));
-    p.R(3.2, y - 0.2, 0.25, 0.4, khS(c, -0.3)); return; }
-  if (it == "am_pen") { // قلم حبر أسود بحلقات ذهبية
-    p.R(-3.0, y - 0.32, 5.4, 0.64, "#0e0e12"); p.R(-2.95, y - 0.27, 5.3, 0.54, c); p.R(-2.95, y - 0.27, 5.3, f, "#6a6a74"); p.R(-2.95, y + 0.15, 5.3, f, "#16161a");
-    p.E(-2.95, y, 0.3, 0.27, c); p.R(0.3, y - 0.3, 0.25, 0.6, "#c8a050"); p.R(0.3, y - 0.3, 0.25, f, "#f0d890"); p.R(-2.6, y - 0.3, 0.2, 0.6, "#c8a050");
-    p.R(-2.4, y - 0.5, 2.6, 0.22, "#c8a050"); p.R(-2.4, y - 0.5, 2.6, f, "#f0d890"); p.R(-0.0, y - 0.5, 0.25, 0.4, "#c8a050");
-    p.Q([[2.4, y - 0.27], [3.3, y], [2.4, y + 0.27]], "#c8a050", f * 2); p.R(2.4, y - 0.22, 0.6, 0.44, "#d8b060"); p.R(3.2, y - f / 2, 0.4, f, "#2a2a2a"); return; }
-  var c2 = it == "pr_penK" ? "#c8ccd4" : c, bar = it == "pr_penK" ? c : "rgba(226,234,240,0.95)"; // جاف شفاف بأنبوب حبر ملوّن، أو قلم ضغّاط أزرق
-  p.R(-2.9, y - 0.3, 4.6, 0.6, khS(it == "pr_penK" ? c : "#9aa8b4", -0.35)); p.R(-2.85, y - 0.25, 4.5, 0.5, bar); p.R(-2.85, y - 0.25, 4.5, f, "rgba(255,255,255,0.9)");
-  if (it != "pr_penK") { p.R(-2.6, y - f / 2, 3.9, f, c); p.R(-2.6, y + 0.12, 3.9, f, "rgba(160,176,190,0.9)"); }
-  p.R(-3.25, y - 0.22, 0.4, 0.44, c2); p.R(-3.25, y - 0.22, 0.4, f, khS(c2, 0.35));
-  if (it == "pr_penK") { p.R(-3.55, y - 0.15, 0.3, 0.3, "#c8ccd4"); p.R(-2.7, y - 0.5, 2.0, 0.2, "#c8ccd4"); p.R(-2.7, y - 0.5, 2.0, f, "#ffffff"); p.R(-0.5, y - 0.3, 0.25, 0.6, "#c8ccd4");
-    p.Q([[1.6, y - 0.25], [2.6, y], [1.6, y + 0.25]], "#c8ccd4", f * 2); p.R(1.6, y - 0.2, 0.7, 0.4, "#dde0e6"); p.R(2.6, y - f / 2, 0.35, f, "#3a3a3a"); return; }
-  p.R(1.1, y - 0.36, 1.9, 0.72, khS(c, -0.45)); p.R(1.15, y - 0.31, 1.8, 0.62, c); p.R(1.15, y - 0.31, 1.8, f, khS(c, 0.4)); p.R(2.95, y - 0.2, 0.2, 0.4, khS(c, -0.25));
-  p.R(0.0, y - 0.52, 2.2, 0.2, c); p.R(0.0, y - 0.52, 2.2, f, khS(c, 0.35)); p.R(0.0, y - 0.52, 0.25, 0.35, c);
-}, { diag: 1 });
+kh("pen", [6.8, 1.3, 3.4], [6.4, 0.8], null, { diag: 1 });
 // المساحة: مستطيل ناعم بزوايا مدوّرة وجلبة كرتون/ملوّن على نصها، وحوافها ممسوحة
-kh("eraser", [3.2, 1.6, 1.6], [2.6, 1.2], function (p, id) {
-  var it = khIt(id), c = fuCol(id), h = fuCol2(id), f = p.f, x = -1.3, w = 2.6;
-  if (it == "nd_eraser") { khRR(p, x - f, -1.3 - f, w + f * 2, 1.0 + f * 2, 0.3, khS(c, -0.45)); khRR(p, x, -1.3, w * 0.5, 1.0, 0.25, c); khRR(p, x + w * 0.5, -1.3, w * 0.5, 1.0, 0.25, h); p.R(x + w * 0.5 - f, -1.3, f, 1.0, khS(h, -0.3));
-    p.R(x + 0.2, -1.2, 1.0, f, khS(c, 0.35)); p.R(x + w * 0.5 + 0.1, -1.2, 1.0, f, khS(h, 0.35)); p.R(x + 0.1, -0.45, w - 0.2, f, "rgba(0,0,0,0.2)"); return; }
-  khRR(p, x - f, -1.3 - f, w + f * 2, 1.0 + f * 2, 0.25, "#a8a49a"); khRR(p, x, -1.3, w, 1.0, 0.22, c); p.R(x + 0.15, -1.2, w - 0.3, f, "#ffffff");
-  p.R(x + 0.8, -1.35, 1.5, 1.1, khS(h, -0.4)); p.R(x + 0.85, -1.3, 1.4, 1.0, h); p.R(x + 0.85, -1.3, 1.4, f, khS(h, 0.35)); p.R(x + 1.05, -0.95, 0.9, f * 2, "#ffffff"); p.R(x + 1.05, -0.6, 0.6, f, khS(h, -0.3));
-  p.R(x + 0.1, -0.45, 0.6, f, "rgba(120,110,100,0.5)");
-}, { diag: 1 });
+kh("eraser", [3.2, 1.6, 1.6], [2.6, 1.2], null, { diag: 1 });
 // المبراة: معدن بلون أزرق، فتحة القلم، والشفرة بمسمارها
-kh("sharpener", [2.4, 1.8, 1.2], [1.8, 1.2], function (p, id) {
-  var c = fuCol(id), f = p.f; khBox(p, -0.9, -0.25, 1.8, 0.55, 0.9, khS(c, 0.15), c); p.R(-0.9 - f, -1.7 - f, 1.8 + f * 2, f, khS(c, -0.5));
-  p.E(-0.25, -0.75, 0.32, 0.32, khS(c, -0.6)); p.E(-0.25, -0.75, 0.2, 0.2, "#1e1e22"); p.R(0.1, -1.1, 0.6, 0.55, "#d8dce2"); p.R(0.1, -1.1, 0.6, f, "#ffffff"); p.R(0.35, -0.85, f, f, "#5a5e66"); p.R(-0.9, -1.45, 1.8, f, "rgba(255,255,255,0.4)");
-  for (var i = 0; i < 3; i++) p.R(-0.75 + i * 0.25, -0.4, f, f, khS(c, -0.3));
-}, { diag: 1 });
+kh("sharpener", [2.4, 1.8, 1.2], [1.8, 1.2], null, { diag: 1 });
 // المسطرة المعدنية 30 سم: شرطات السنتيمتر والنص سنتيمتر وأرقام بكسلية صغيرة
-kh("ruler", [13.2, 1.6, 6.6], [12.6, 1.2], function (p, id) {
-  var c = fuCol(id), f = p.f, x = -6.2, w = 12.4, y0 = -1.35, h = 1.0;
-  p.R(x - f, y0 - f, w + f * 2, h + f * 2, "#6a6e76"); p.R(x, y0, w, h, c); p.R(x, y0, w, f, "#ffffff"); p.R(x, y0 + h - f, w, f, "#9a9ea6");
-  for (var i = 0; i <= 30; i++) { var xx = x + 0.3 + i * (w - 0.6) / 30; p.R(xx, y0, f, i % 5 == 0 ? 0.45 : 0.25, "#3a3e46"); if (i % 10 == 0 && i < 30) p.R(xx + 0.1, y0 + 0.55, f * 2, f * 2, "#3a3e46"); }
-  p.E(x + w - 0.5, y0 + 0.6, 0.18, 0.18, "#6a6e76"); p.R(x + 2, y0 + 0.75, 3, f, "rgba(255,255,255,0.55)");
-}, { diag: 1 });
+kh("ruler", [13.2, 1.6, 6.6], [12.6, 1.2], null, { diag: 1 });
 // المقص: مقبضين بفتحتين وشفرتين متقاطعتين بمسمار (مقص الورق بمقابض زرقاء، مقص الخياطة معدن كله)
-kh("scissors", [7.4, 2.6, 3.7], [7.0, 2.0], function (p, id) {
-  var it = khIt(id), c = fuCol(id), h = it == "pr_sciss" ? "#b8bcc4" : c, f = p.f, y = -1.2, dk = khS(h, -0.5);
-  [-1, 1].forEach(function (sd) { var cy = y + sd * 0.55; p.E(-2.4, cy, 0.95, 0.55, dk); p.E(-2.4, cy, 0.8, 0.42, h); p.E(-2.35, cy, 0.48, 0.2, khS(h, -0.65)); p.R(-2.8, cy - 0.36, 0.6, f, khS(h, 0.45)); });
-  p.R(-1.6, y - 0.55, 1.4, 0.35, dk); p.R(-1.6, y + 0.2, 1.4, 0.35, dk); p.R(-1.55, y - 0.5, 1.3, 0.25, h); p.R(-1.55, y + 0.25, 1.3, 0.25, h);
-  khPoly(p, [[-0.3, y - 0.35], [3.5, y - 0.1], [3.5, y + 0.02], [-0.3, y + 0.05]], "#6a6e76"); khPoly(p, [[-0.25, y - 0.28], [3.35, y - 0.08], [-0.25, y]], "#eef0f4");
-  khPoly(p, [[-0.3, y + 0.35], [3.4, y + 0.12], [3.4, y + 0.24], [-0.3, y - 0.02]], "#6a6e76"); khPoly(p, [[-0.25, y + 0.28], [3.25, y + 0.16], [-0.25, y + 0.05]], "#c8ccd4");
-  p.E(0.1, y, 0.24, 0.24, "#3a3e46"); p.E(0.1, y, 0.1, 0.1, "#c8ccd4");
-}, { diag: 1 });
+kh("scissors", [7.4, 2.6, 3.7], [7.0, 2.0], null, { diag: 1 });
 // الدبّاسة: واقفة على قاعدتها (ثابتة)، رأس أحمر وقاعدة سوداء ولقمة معدن
-kh("stapler", [7.4, 3.2, 3.6], [6.6, 1.6], function (p, id) {
-  var c = fuCol(id), f = p.f; khSh(p, 3.4, 0.45);
-  khBox(p, -3.3, -0.2, 6.6, 0.7, 0.5, "#3a3a40", "#26262c"); p.R(2.4, -1.4, 0.9, 0.7, "#c8ccd4");
-  p.R(-3.0, -2.2, 5.6, 1.0, khS(c, -0.5)); p.R(-2.95, -2.15, 5.5, 0.9, c); p.R(-2.95, -2.15, 5.5, f, khS(c, 0.45)); p.E(2.5, -1.7, 0.4, 0.5, c); p.R(-2.95, -1.4, 5.5, f, khS(c, -0.3));
-  p.R(-3.2, -1.8, 0.5, 0.9, "#5a5e66"); p.E(-2.95, -1.35, 0.22, 0.22, "#c8ccd4"); p.R(-1.5, -2.0, 2.6, f, "rgba(255,255,255,0.5)"); p.R(2.6, -1.25, 0.5, f, "#5a5e66");
-});
+kh("stapler", [7.4, 3.2, 3.6], [6.6, 1.6], null);
 // الآلة الحاسبة: منسدحة، شاشة خضرا فيها أرقام، وأزرار بصفوف (وأزرار ملوّنة)
-kh("calc", [6.0, 3.4, 3.0], [5.2, 3.2], function (p, id) {
-  var c = fuCol(id), f = p.f; khShR(p, 5.2, 0.5); var b = kaBox(p, 5.0, 2.5, 0.5, c, khS(c, -0.15), { noShadow: 1 }), x = b.x, yT = b.yT;
-  p.R(x + 0.4, yT + 0.25, 4.2, 0.75, "#2a2c30"); p.R(x + 0.5, yT + 0.32, 4.0, 0.6, "#a8b890"); p.R(x + 0.5, yT + 0.32, 4.0, f, "#c8d4b0");
-  [[2.6, 0], [3.1, 0], [3.6, 0], [4.05, 0]].forEach(function (q) { p.R(x + q[0], yT + 0.45, 0.3, 0.38, "#2a3020"); });
-  for (var r = 0; r < 4; r++) for (var k = 0; k < 5; k++) { var bx = x + 0.4 + k * 0.85, by = yT + 1.12 + r * 0.33, cc = k == 4 ? (r == 3 ? "#d87a2a" : "#6a6c74") : (r == 0 && k < 2 ? "#c8443a" : "#4a4c54");
-    p.R(bx, by, 0.65, 0.25, khS(cc, -0.4)); p.R(bx, by - f, 0.65, 0.22, cc); p.R(bx, by - f, 0.65, f, khS(cc, 0.35)); }
-  p.R(x + 0.2, yT + 0.1, 1.2, f, khS(c, 0.3));
-});
+kh("calc", [6.0, 3.4, 3.0], [5.2, 3.2], null);
 // متر القياس: علبة صفرا مدوّرة بشريط معدني طالع منها ولسان
-kh("tape", [4.2, 3.2, 2.0], [3.2, 2.0], function (p, id) {
-  var c = fuCol(id), h = fuCol2(id), f = p.f; khSh(p, 1.7, 0.45);
-  p.R(-1.55, -2.35, 3.1, 1.9, khS(c, -0.5)); khRR(p, -1.5, -2.6, 3.0, 2.3, 0.8, c); p.E(-0.1, -1.6, 0.8, 0.65, khS(c, -0.15)); p.E(-0.1, -1.6, 0.45, 0.35, h); p.E(-0.15, -1.68, 0.2, 0.15, "#5a5a62");
-  p.R(-1.3, -2.45, 2.0, f, khS(c, 0.45)); p.R(-1.5, -0.6, 3.0, 0.3, h); p.R(1.5, -1.0, 0.9, 0.35, "#e8dc8a"); p.R(1.5, -1.0, 0.9, f, "#ffffff"); p.R(2.3, -1.15, 0.2, 0.55, "#c8ccd4");
-  for (var i = 0; i < 3; i++) p.R(1.6 + i * 0.25, -0.75, f, 0.1, "#2a2a30"); p.R(1.3, -1.9, 0.25, 0.6, h);
-});
+kh("tape", [4.2, 3.2, 2.0], [3.2, 2.0], null);
 // البطارية AA: أسطوانة سودا بحلقة نحاسية وطرف موجب
-kh("battery", [5.0, 1.4, 2.5], [4.6, 1.0], function (p, id) {
-  var c = fuCol(id), h = fuCol2(id), f = p.f, y = -0.7, s = FUST[id] || {};
-  p.R(-2.05, y - 0.5, 4.0, 1.0, "#0e0e12"); p.R(-2.0, y - 0.45, 3.9, 0.9, c); p.R(-2.0, y - 0.3, 3.9, 0.2, khS(c, 0.35)); p.R(-2.0, y + 0.3, 3.9, f, "#08080a");
-  p.R(-2.0, y - 0.45, 1.3, 0.9, h); p.R(-2.0, y - 0.3, 1.3, 0.2, khS(h, 0.4)); p.R(1.9, y - 0.2, 0.3, 0.4, "#c8ccd4"); p.R(1.9, y - 0.2, 0.3, f, "#ffffff"); p.R(-2.15, y - 0.4, 0.15, 0.8, "#a8acb4");
-  p.R(-0.4, y - 0.15, 1.6, f, "#e8e8e8"); p.R(0.6, y + 0.05, 0.9, f, "#c8c8c8"); if (s.use > 0.98) p.R(-1.8, y + 0.05, 0.6, f, "#c83a3a");
-}, { diag: 1 });
+kh("battery", [5.0, 1.4, 2.5], [4.6, 1.0], null, { diag: 1 });
 A_SIG.battery = function (id) { return ((FUST[id] || {}).use || 0) > 0.98 ? "e" : ""; };
 // المفاتيح: مفتاح نحاسي/فضي بأسنان ورأس مثقوب، وحلقة ومعه علامة ملوّنة (مفاتيح السيارة: ريموت أسود وحلقة فيها مفتاحين)
-kh("rkey", [6.4, 2.6, 3.2], [5.8, 1.8], function (p, id) {
-  var it = khIt(id), c = fuCol(id), h = khC2(id), f = p.f, y = -1.2;
-  function key(x0, yy, col, L) { p.E(x0, yy, 0.75, 0.62, khS(col, -0.45)); p.E(x0, yy, 0.62, 0.5, col); p.E(x0 - 0.15, yy - 0.15, 0.25, 0.15, khS(col, 0.45)); p.E(x0 - 0.3, yy, 0.17, 0.15, khS(col, -0.6));
-    p.R(x0 + 0.5, yy - 0.2, L, 0.42, khS(col, -0.45)); p.R(x0 + 0.5, yy - 0.15, L, 0.32, col); p.R(x0 + 0.5, yy - 0.15, L, f, khS(col, 0.4));
-    for (var i = 0; i < 4; i++) p.R(x0 + 0.9 + i * 0.42 * L / 2.4, yy + 0.15, 0.22, 0.16 + (i % 2) * 0.12, col); p.R(x0 + 0.5 + L - 0.15, yy - 0.15, 0.15, 0.3, khS(col, -0.2)); }
-  // الحلقة
-  for (var a = 0; a < 6.28; a += 0.3) p.R(-2.3 + Math.cos(a) * 0.65 - f / 2, y + Math.sin(a) * 0.65 - f / 2, f * 1.5, f * 1.5, a < 3 ? "#c8ccd4" : "#8a8e96");
-  if (it == "pr_cartkey") { khRR(p, -3.6, y + 0.2, 1.3, 1.6, 0.35, "#1e1e22"); p.E(-2.95, y + 0.7, 0.3, 0.25, "#3a3a40"); p.E(-2.95, y + 1.25, 0.3, 0.25, "#3a3a40"); p.R(-3.4, y + 0.35, 0.8, f, "#5a5a62"); p.R(-3.0, y + 1.65, 0.3, f, h);
-    key(-1.2, y - 0.2, c, 2.4); key(-1.0, y + 0.55, "#c8ccd4", 2.0); return; }
-  key(-1.1, y, c, 2.6); if (it != "pr_rkey") { p.R(-2.75, y + 0.55, 0.9, 0.7, khS(h, -0.45)); khRR(p, -2.7, y + 0.6, 0.8, 0.6, 0.15, h); p.R(-2.6, y + 0.68, 0.5, f, khS(h, 0.45)); }
-  else { p.R(-2.9, y + 0.5, 1.0, 0.8, "#4a2e18"); p.R(-2.85, y + 0.55, 0.9, 0.7, h); p.R(-2.75, y + 0.65, 0.6, f, khS(h, 0.4)); }
-}, { diag: 1 });
+kh("rkey", [6.4, 2.6, 3.2], [5.8, 1.8], null, { diag: 1 });
 // أقلام المكياج: الكحل أسود بغطاء، الحواجب بني بفرشاة، أحمر الشفاه علبة ذهبية وطول الإصبع حسب المتبقي، مرطب الشفاه أصغر
 function khAmtF(id) { var A = HM_AMT[khIt(id)]; if (!A) return 1; var a = hmAmt(id); return Math.max(0, Math.min(1, (a || 0) / A[0])); }
-kh("kohl", [6.0, 1.2, 3.0], [5.6, 0.7], function (p, id) {
-  var c = fuCol(id), h = fuCol2(id), f = p.f, y = -0.55, L = 1.6 + 3.0 * khAmtF(id);
-  p.R(-2.8, y - 0.3, L + 0.1, 0.6, "#060608"); p.R(-2.75, y - 0.25, L, 0.5, c); p.R(-2.75, y - 0.25, L, f, "#5a5a64"); p.R(-2.75 + L - 0.6, y - 0.25, 0.2, 0.5, h);
-  p.Q([[-2.75 + L, y - 0.25], [-2.75 + L + 0.6, y - 0.05], [-2.75 + L, y + 0.25]], "#e8c898", f * 2); p.R(-2.75 + L, y - 0.2, 0.35, 0.4, "#e8c898"); p.R(-2.75 + L + 0.45, y - f, 0.3, f * 2, "#0e0e10");
-  p.R(-3.1, y - 0.25, 0.35, 0.5, h);
-}, { diag: 1 });
+kh("kohl", [6.0, 1.2, 3.0], [5.6, 0.7], null, { diag: 1 });
 A_SIG.kohl = A_SIG.browpen = A_SIG.lipstick = A_SIG.lipbalm = A_SIG.miswak = function (id) { return Math.round(khAmtF(id) * 10); };
-kh("browpen", [6.2, 1.2, 3.1], [5.8, 0.7], function (p, id) {
-  var c = fuCol(id), h = fuCol2(id), f = p.f, y = -0.55, L = 1.6 + 2.8 * khAmtF(id);
-  p.R(-2.55, y - 0.28, L + 0.1, 0.56, khS(c, -0.5)); p.R(-2.5, y - 0.23, L, 0.46, c); p.R(-2.5, y - 0.23, L, f, khS(c, 0.4)); p.R(-2.5 + L - 0.3, y - 0.23, 0.15, 0.46, h);
-  p.Q([[-2.5 + L, y - 0.23], [-2.5 + L + 0.5, y - 0.05], [-2.5 + L, y + 0.23]], "#e8c898", f * 2); p.R(-2.5 + L + 0.35, y - f, 0.25, f * 2, khS(c, -0.3));
-  p.R(-3.2, y - 0.08, 0.7, 0.16, "#c8ccd4"); for (var i = 0; i < 5; i++) p.R(-3.4 - i * 0.05, y - 0.25 + i * 0.12, 0.25, f, "#3a2a1a");
-}, { diag: 1 });
-kh("lipstick", [4.2, 1.5, 2.1], [3.8, 0.9], function (p, id) {
-  var c = fuCol(id), h = fuCol2(id), f = p.f, y = -0.7, L = 0.3 + 1.0 * khAmtF(id);
-  p.R(-1.9, y - 0.45, 2.3, 0.9, khS(h, -0.45)); p.R(-1.85, y - 0.4, 2.2, 0.8, h); p.R(-1.85, y - 0.28, 2.2, 0.18, khS(h, 0.45)); p.R(-1.85, y + 0.25, 2.2, f, khS(h, -0.3)); p.R(-0.4, y - 0.4, f, 0.8, khS(h, -0.3));
-  p.R(0.35, y - 0.3, L, 0.6, khS(c, -0.35)); p.R(0.35, y - 0.25, L, 0.5, c); p.Q([[0.35 + L, y - 0.3], [0.35 + L + 0.45, y + 0.25], [0.35 + L, y + 0.3]], c, f * 2); p.R(0.35, y - 0.2, L + 0.2, f, khS(c, 0.4));
-}, { diag: 1 });
-kh("lipbalm", [3.6, 1.4, 1.8], [3.2, 0.8], function (p, id) {
-  var c = fuCol(id), h = fuCol2(id), f = p.f, y = -0.65;
-  p.R(-1.6, y - 0.38, 3.1, 0.76, khS(c, -0.4)); p.R(-1.55, y - 0.33, 3.0, 0.66, c); p.R(-1.55, y - 0.22, 3.0, 0.16, "#ffffff"); p.R(-0.2, y - 0.33, 1.65, 0.66, h); p.R(-0.2, y - 0.22, 1.65, 0.16, khS(h, 0.45));
-  p.R(-0.25, y - 0.33, f, 0.66, khS(h, -0.4)); p.R(-1.2, y + 0.05, 0.8, f, khS(h, -0.1)); p.R(0.3, y - 0.02, 0.6, f, "#ffffff");
-}, { diag: 1 });
+kh("browpen", [6.2, 1.2, 3.1], [5.8, 0.7], null, { diag: 1 });
+kh("lipstick", [4.2, 1.5, 2.1], [3.8, 0.9], null, { diag: 1 });
+kh("lipbalm", [3.6, 1.4, 1.8], [3.2, 0.8], null, { diag: 1 });
 // ملقط الحواجب: ساقين معدن ملتقين من ورا، مسننين من قدام
-kh("tweezers", [4.6, 1.4, 2.3], [4.2, 0.9], function (p, id) {
-  var f = p.f, y = -0.7; [-1, 1].forEach(function (sd) { p.Q([[-2.0, y], [1.9, y + sd * 0.35]], "#6a6e76", 0.36); p.Q([[-2.0, y], [1.9, y + sd * 0.35]], sd < 0 ? "#eef0f4" : "#c8ccd4", 0.22); });
-  p.R(-2.15, y - 0.22, 0.4, 0.44, "#a8acb4"); for (var i = 0; i < 4; i++) p.R(-0.6 + i * 0.25, y - 0.4 + (i % 2) * 0.05, f, f, "#8a8e96"); p.R(-1.0, y - 0.3, 1.2, f, "#ffffff");
-}, { diag: 1 });
+kh("tweezers", [4.6, 1.4, 2.3], [4.2, 0.9], null, { diag: 1 });
 // مقص الحواجب: صغير، فتحاته وردية وشفرة مقوّسة
-kh("bscis", [4.4, 1.8, 2.2], [4.0, 1.2], function (p, id) {
-  var h = khC2(id), f = p.f, y = -0.9;
-  [-1, 1].forEach(function (sd) { var cy = y + sd * 0.35; p.E(-1.4, cy, 0.62, 0.36, khS(h, -0.45)); p.E(-1.4, cy, 0.5, 0.26, h); p.E(-1.4, cy, 0.28, 0.12, khS(h, -0.6)); });
-  p.Q([[-0.8, y - 0.3], [0.4, y], [1.9, y - 0.25]], "#6a6e76", 0.32); p.Q([[-0.8, y - 0.3], [0.4, y], [1.9, y - 0.25]], "#eef0f4", 0.2);
-  p.Q([[-0.8, y + 0.3], [0.4, y], [1.9, y - 0.05]], "#6a6e76", 0.32); p.Q([[-0.8, y + 0.3], [0.4, y], [1.9, y - 0.05]], "#c8ccd4", 0.2); p.E(0.35, y, 0.15, 0.15, "#3a3e46");
-}, { diag: 1 });
+kh("bscis", [4.4, 1.8, 2.2], [4.0, 1.2], null, { diag: 1 });
 // المسواك: عود خشب بلحاء بني، وطرفه شعيرات مفروكة (يقصر مع الاستعمال)
-kh("miswak", [6.6, 1.3, 3.3], [6.2, 0.8], function (p, id) {
-  var c = fuCol(id), h = fuCol2(id), f = p.f, y = -0.6, L = 2.2 + 3.8 * khAmtF(id), x0 = -L / 2;
-  p.R(x0 - f, y - 0.32, L + f, 0.64, khS(h, -0.4)); p.R(x0, y - 0.27, L, 0.54, h); khGrain(p, x0, y - 0.27, L, 0.54, h, Math.round(L * 5), hs(id), 0.15); p.R(x0, y - 0.27, L, f, khS(h, 0.3));
-  for (var i = 0; i < 4; i++) p.R(x0 + 0.5 + i * L / 4, y - 0.1, 0.4, f, khS(h, -0.3));
-  p.R(x0 + L - 0.7, y - 0.27, 0.7, 0.54, c); for (var j = 0; j < 6; j++) p.R(x0 + L - 0.1, y - 0.27 + j * 0.1, 0.3 + (j % 2) * 0.15, f, j % 2 ? "#f0e0c0" : c);
-}, { diag: 1 });
+kh("miswak", [6.6, 1.3, 3.3], [6.2, 0.8], null, { diag: 1 });
 // فرشاة الأسنان: مقبض ملوّن بخصر مطاطي أبيض، ورأس بشعيرات بيضا وزرقا. تتفلّق مع الشهور (born)
-kh("tbrush", [7.8, 2.0, 3.9], [7.4, 1.0], function (p, id) {
-  var c = fuCol(id), h = fuCol2(id), f = p.f, y = -0.75, s = FUST[id] || {}, age = s.born != null ? Math.max(0, hm8TbWear(id)) : 0;
-  p.R(-3.6, y - 0.32, 4.6, 0.64, khS(c, -0.45)); p.R(-3.55, y - 0.27, 4.5, 0.54, c); p.R(-3.55, y - 0.27, 4.5, f, khS(c, 0.45)); p.E(-3.55, y, 0.3, 0.27, c);
-  p.R(-2.2, y - 0.27, 1.2, 0.54, h); p.R(-2.2, y - 0.27, 1.2, f, "#ffffff"); p.R(0.95, y - 0.2, 1.0, 0.4, khS(c, -0.4)); p.R(0.95, y - 0.15, 1.0, 0.3, c);
-  p.R(1.9, y - 0.32, 1.9, 0.64, khS(c, -0.45)); p.R(1.95, y - 0.27, 1.8, 0.54, c);
-  var sp = Math.min(1, age); for (var i = 0; i < 7; i++) { var bx = 2.0 + i * 0.25, tall = 0.55 + sp * (i % 2 ? 0.35 : 0.15), lean = sp * (i - 3) * 0.06;
-    p.R(bx + lean, y - 0.27 - tall, 0.18, tall, i % 3 == 1 ? "#8ac8f0" : "#ffffff"); p.R(bx + lean, y - 0.27 - tall, 0.18, f, i % 3 == 1 ? "#c8e8fa" : "#ffffff"); }
-  p.R(1.95, y - 0.32, 1.8, f, "rgba(120,140,160,0.6)");
-}, { diag: 1 });
+kh("tbrush", [7.8, 2.0, 3.9], [7.4, 1.0], null, { diag: 1 });
 A_SIG.tbrush = function (id) { return (FUST[id] || {}).born != null ? Math.min(8, Math.floor(hm8TbWear(id) * 6)) : ""; };
 // المشط (خشب بأسنان) وفرشاة الشعر (مقبض وردي ووسادة سودا فيها إبر)
-kh("comb", [7.4, 2.8, 3.7], [7.0, 1.6], function (p, id) {
-  var it = khIt(id), c = fuCol(id), h = fuCol2(id), f = p.f, y = -1.2;
-  if (it == "pr_hbrush") { p.R(-3.6, y - 0.32, 3.4, 0.64, khS(c, -0.45)); p.R(-3.55, y - 0.27, 3.3, 0.54, c); p.R(-3.55, y - 0.27, 3.3, f, khS(c, 0.45)); p.E(-3.55, y, 0.32, 0.3, c);
-    khOE(p, 1.3, y, 2.1, 1.0, c); p.E(1.3, y, 1.75, 0.75, h); for (var i = 0; i < 16; i++) { var gx = 0.0 + (i % 6) * 0.5, gy = y - 0.45 + Math.floor(i / 6) * 0.4 + (i % 2) * 0.1; if (Math.pow((gx + 0.1 - 1.3) / 1.6, 2) + Math.pow((gy - y) / 0.65, 2) > 1) continue; p.R(gx, gy, f, f * 2, "#e8e8e8"); p.R(gx, gy - f, f, f, "#ffffff"); }
-    p.R(0.0, y - 0.9, 1.8, f, khS(c, 0.45)); return; }
-  p.R(-3.1, y - 1.0, 6.2, 0.75, khS(c, -0.45)); p.R(-3.05, y - 0.95, 6.1, 0.65, c); p.R(-3.05, y - 0.95, 6.1, f, khS(c, 0.35)); p.R(-3.05, y - 0.4, 6.1, f, khS(c, -0.2));
-  for (var j = 0; j < 16; j++) { var x = -2.95 + j * 0.38, L2 = j < 7 ? 1.0 : 0.8; p.R(x, y - 0.3, 0.2, L2, khS(c, -0.4)); p.R(x, y - 0.3, f, L2 - f, khS(c, 0.05)); }
-}, { diag: 1 });
+kh("comb", [7.4, 2.8, 3.7], [7.0, 1.6], null, { diag: 1 });
 // علبة الإبر: كرتونة صغيرة فيها إبر مغروسة بشريط قماش
-kh("needle", [4.0, 1.4, 2.0], [3.6, 2.2], function (p, id) {
-  var h = fuCol2(id), f = p.f; var b = kaBox(p, 3.4, 1.6, 0.25, "#f4f0e6", "#d8d4c8", { noShadow: 1 }); khShR(p, 3.4, 0.4);
-  p.R(b.x, b.yT, 3.4, 0.4, h); p.R(b.x + 0.2, b.yT + 0.1, 1.4, f, "#ffffff"); p.R(b.x + 0.3, b.yT + 0.7, 2.8, 0.6, "#2a2a30");
-  for (var i = 0; i < 7; i++) { var x = b.x + 0.5 + i * 0.37; p.R(x, b.yT + 0.55, f, 0.9, "#d8dce2"); p.R(x, b.yT + 0.55, f, f, "#5a5e66"); }
-}, { diag: 1 });
+kh("needle", [4.0, 1.4, 2.0], [3.6, 2.2], null, { diag: 1 });
 // دبابيس الحجاب: كرت صغير مغروس فيه دبابيس برؤوس لؤلؤ ملوّنة
-kh("hpins", [3.8, 1.4, 1.9], [3.4, 2.2], function (p, id) {
-  var h = fuCol2(id), f = p.f; var b = kaBox(p, 3.2, 1.6, 0.15, "#f8f4ee", "#d8d4cc", { noShadow: 1 }); khShR(p, 3.2, 0.35);
-  for (var i = 0; i < 6; i++) { var x = b.x + 0.35 + i * 0.5, yy = b.yT + 0.3 + (i % 2) * 0.55; p.R(x, yy, 0.55, f, "#a8acb4"); p.E(x, yy, 0.16, 0.16, i % 2 ? h : "#ffffff"); p.R(x - 0.08, yy - 0.08, f, f, "#ffffff"); }
-  p.R(b.x, b.yT + 1.45, 3.2, f, h);
-}, { diag: 1 });
+kh("hpins", [3.8, 1.4, 1.9], [3.4, 2.2], null, { diag: 1 });
 // نظارة القراءة: مطوية، عدستين بإطار وذراعين مطويين
-kh("specs", [5.6, 2.2, 2.8], [5.0, 1.6], function (p, id) {
-  var c = fuCol(id), f = p.f, y = -1.15;
-  p.R(-2.5, y + 0.35, 5.0, 0.22, khS(c, -0.3)); p.R(-2.5, y + 0.35, 5.0, f, khS(c, 0.35)); p.R(2.3, y + 0.25, 0.25, 0.35, "#c8c8c8"); p.R(-2.55, y + 0.25, 0.25, 0.35, "#c8c8c8");
-  [-1.3, 1.3].forEach(function (cx) { p.E(cx, y, 1.15, 0.75, c); p.E(cx, y, 0.95, 0.58, "#cfe0ea"); p.E(cx + 0.15, y + 0.12, 0.6, 0.32, "#bcd2de"); p.R(cx - 0.6, y - 0.35, 0.45, f, "#ffffff"); p.R(cx - 0.75, y - 0.2, f, 0.3, "#ffffff"); });
-  p.Q([[-0.3, y - 0.3], [0, y - 0.48], [0.3, y - 0.3]], c, 0.22);
-}, { diag: 1 });
+kh("specs", [5.6, 2.2, 2.8], [5.0, 1.6], null, { diag: 1 });
 // الهاتف: شاشة سودا بلمعة، إطار ملوّن (جراب)، كاميرا وسماعة
-kh("phone", [5.0, 3.2, 3.4], [4.6, 2.8], function (p, id) {
-  var c = fuCol(id), h = fuCol2(id), f = p.f, x = -2.0, y = -2.9, w = 4.0, H = 2.5;
-  p.R(x, y + H, w, 0.3, khS(h, -0.35)); khRR(p, x - f, y - f, w + f * 2, H + f * 2, 0.55, khS(h, -0.5)); khRR(p, x, y, w, H, 0.5, h); khRR(p, x + 0.2, y + 0.18, w - 0.4, H - 0.36, 0.3, "#0e0e12");
-  p.R(x + 0.6, y + 0.32, w - 1.1, H - 0.64, c); p.L(x + 0.9, y + H - 0.45, x + 1.9, y + 0.42, "rgba(255,255,255,0.35)", 0.25); p.L(x + 1.7, y + H - 0.45, x + 2.7, y + 0.42, "rgba(255,255,255,0.16)", 0.4);
-  p.R(x + 0.28, y + 0.95, f, 0.6, "#3a3a44"); p.E(x + 0.38, y + 0.6, f, f, "#3a6a9a"); p.R(x + w - 0.36, y + 0.95, f, 0.6, "#5a5a64");
-}, { diag: 1 });
+kh("phone", [5.0, 3.2, 3.4], [4.6, 2.8], null, { diag: 1 });
 // الريموت: أسود طويل، زر تشغيل أحمر، أزرار أرقام وأسهم
-kh("remote", [7.2, 1.8, 3.6], [6.8, 1.4], function (p, id) {
-  var c = fuCol(id), h = fuCol2(id), f = p.f, y = -0.9; khRR(p, -3.35, y - 0.7, 6.7, 1.4, 0.4, "#0a0a0c"); khRR(p, -3.3, y - 0.65, 6.6, 1.3, 0.35, c); p.R(-3.0, y - 0.6, 6.0, f, "#5a5a62");
-  p.E(2.7, y - 0.05, 0.25, 0.25, h); p.E(2.65, y - 0.1, 0.1, 0.1, khS(h, 0.5)); khOE(p, 1.3, y, 0.5, 0.45, "#4a4a52", "#1a1a1e"); p.E(1.3, y, 0.2, 0.18, "#2a2a30");
-  for (var r = 0; r < 3; r++) for (var k = 0; k < 4; k++) { p.R(-2.6 + k * 0.6, y - 0.42 + r * 0.32, 0.35, 0.2, "#5a5a64"); p.R(-2.6 + k * 0.6, y - 0.42 + r * 0.32, 0.35, f, "#8a8a94"); }
-  p.R(-0.1, y - 0.3, 0.5, 0.2, "#3a7ac8"); p.R(-0.1, y + 0.05, 0.5, 0.2, "#3aa85a");
-}, { diag: 1 });
+kh("remote", [7.2, 1.8, 3.6], [6.8, 1.4], null, { diag: 1 });
 // الشاحن: رأس أبيض بشوكتين وسلك ملفوف ينتهي بوصلة
-kh("cable", [5.6, 2.8, 2.8], [5.0, 2.4], function (p, id) {
-  var c = fuCol(id), f = p.f, dk = khS(c, -0.35); khSh(p, 2.4, 0.5);
-  for (var i = 0; i < 4; i++) { var rx = 1.4 - i * 0.12, ry = 0.62 - i * 0.04, cy = -0.95 - i * 0.14, cx = 0.6 + i * 0.05; for (var a = 0; a < 6.3; a += 0.12) { var x = cx + Math.cos(a) * rx, y = cy + Math.sin(a) * ry; p.R(x - f, y - f, f * 2, f * 2, Math.sin(a) > 0 ? c : dk); } }
-  for (var a2 = 0; a2 < 6.3; a2 += 0.12) p.R(0.75 + Math.cos(a2) * 1.0 - f / 2, -1.4 + Math.sin(a2) * 0.4 - f, f, f, "#ffffff");
-  khBox(p, -2.7, -0.35, 1.4, 0.5, 1.2, khS(c, 0.05), c); p.R(-2.4, -2.45, 0.2, 0.45, "#c8ccd4"); p.R(-1.8, -2.45, 0.2, 0.45, "#c8ccd4"); p.R(-2.6, -1.2, 1.0, f, dk);
-  p.Q([[-1.3, -0.85], [-0.6, -0.7]], c, f * 2); p.R(1.9, -0.55, 0.9, 0.35, "#d8d8d8"); p.R(2.8, -0.5, 0.4, 0.25, "#a8acb4");
-});
+kh("cable", [5.6, 2.8, 2.8], [5.0, 2.4], null);
 // العملات: قرص معدني منسدح بحافة مسننة وصورة بارزة (السنت نحاسي)
-kh("coin", function (id) { var it = khIt(id); var r = it == "c25" ? 1.0 : (it == "c5" ? 0.85 : (it == "c1" ? 0.8 : 0.72)); return [r * 2 + 0.6, r * 0.9 + 0.6, r + 0.3]; }, function (id) { return [1.8, 1.2]; }, function (p, id) {
-  var it = khIt(id), c = fuCol(id), f = p.f, r = it == "c25" ? 1.0 : (it == "c5" ? 0.85 : (it == "c1" ? 0.8 : 0.72)), ry = r * 0.6, cy = -ry - 0.15;
-  khSh(p, r, 0.3); p.E(0, cy + 0.12, r, ry, khS(c, -0.45)); p.E(0, cy, r, ry, khS(c, -0.15)); p.E(0, cy, r - 0.12, ry - 0.08, c);
-  p.E(-0.1, cy - 0.05, r * 0.42, ry * 0.5, khS(c, 0.2)); p.R(-0.25, cy - 0.15, r * 0.4, f, khS(c, -0.35)); p.R(-r * 0.55, cy - ry * 0.45, r * 0.45, f, "#ffffff");
-});
+kh("coin", function (id) { var it = khIt(id); var r = it == "c25" ? 1.0 : (it == "c5" ? 0.85 : (it == "c1" ? 0.8 : 0.72)); return [r * 2 + 0.6, r * 0.9 + 0.6, r + 0.3]; }, function (id) { return [1.8, 1.2]; }, null);
 // الورقة النقدية: منسدحة مطوية نص، خضرا بإطار وصورة
-kh("bill", [6.6, 1.6, 3.3], [6.0, 2.8], function (p, id) {
-  var c = fuCol(id), h = fuCol2(id), f = p.f, x = -3.0, y = -1.4, w = 6.0, H = 1.15, it = khIt(id);
-  p.R(x - f, y - f, w + f * 2, H + f * 2, khS(c, -0.4)); p.R(x, y, w, H, c); p.R(x + 0.2, y + 0.15, w - 0.4, H - 0.3, khS(c, 0.12)); p.R(x + 0.2, y + 0.15, w - 0.4, f, h); p.R(x + 0.2, y + H - 0.15 - f, w - 0.4, f, h);
-  p.E(0, y + H / 2, 0.5, 0.42, khS(c, -0.15)); p.E(0, y + H / 2 - 0.05, 0.3, 0.28, h); p.R(x + 0.4, y + 0.35, 0.5, 0.45, h); p.R(x + w - 0.9, y + 0.35, 0.5, 0.45, h);
-  var nm = it.replace("usd", ""); for (var i = 0; i < nm.length; i++) p.R(x + 0.5 + i * 0.25, y + 0.4, 0.15, 0.35, "#f4f4ea"); p.R(x + 1.5, y + H - 0.25, 2.8, f, khS(c, -0.2));
-}, { diag: 1 });
+kh("bill", [6.6, 1.6, 3.3], [6.0, 2.8], null, { diag: 1 });
 // بطاقة الهوية: كرت أبيض مزرّق بصورة شخصية وأسطر وشريط
-kh("idcard", [4.4, 1.6, 2.2], [3.8, 2.6], function (p, id) {
-  var c = fuCol(id), h = fuCol2(id), f = p.f, x = -1.8, y = -1.45, w = 3.6, H = 1.2; khRR(p, x - f, y - f, w + f * 2, H + f * 2, 0.15, khS(c, -0.45)); khRR(p, x, y, w, H, 0.12, c);
-  p.R(x, y, w, 0.25, h); p.R(x + 0.2, y + 0.35, 0.75, 0.7, "#e8d8c0"); p.E(x + 0.57, y + 0.6, 0.22, 0.2, "#c8946a"); p.R(x + 0.3, y + 0.85, 0.55, 0.2, h);
-  for (var i = 0; i < 3; i++) p.R(x + 1.15, y + 0.42 + i * 0.22, 1.6 - i * 0.3, f, "#5a6a8a"); p.R(x + 2.9, y + 0.7, 0.45, 0.35, "#c8a050");
-}, { diag: 1 });
+kh("idcard", [4.4, 1.6, 2.2], [3.8, 2.6], null, { diag: 1 });
 // الإيصال: شريط ورق حراري ملفوف طرفه، أسطر وأرقام
-kh("receipt", [5.4, 1.4, 2.7], [5.0, 2.0], function (p, id) {
-  var c = fuCol(id), f = p.f, x = -2.4, y = -1.25, w = 4.8, H = 0.9; p.R(x - f, y - f, w + f * 2, H + f * 2, "#b8b4a8"); p.R(x, y, w, H, c); p.E(x + w, y + H / 2, 0.22, H / 2, khS(c, -0.1));
-  for (var i = 0; i < 9; i++) p.R(x + 0.3 + i * 0.45, y + 0.2 + (i % 3) * 0.2, 0.3, f, "#8a8a90"); p.R(x + 3.6, y + 0.6, 0.7, f * 2, "#3a3a40"); for (var j = 0; j < 8; j++) p.R(x + j * 0.6, y + H, 0.3, f, c);
-}, { diag: 1 });
+kh("receipt", [5.4, 1.4, 2.7], [5.0, 2.0], null, { diag: 1 });
 // غلاف الحلوى: لامع ملفوف وطرفاه مبرومين
-kh("wrapper", [4.6, 1.8, 2.3], [4.0, 1.4], function (p, id) {
-  var c = fuCol(id), h = fuCol2(id), f = p.f, y = -0.85;
-  [-1, 1].forEach(function (sd) { khPoly(p, [[sd * 0.9, y - 0.35], [sd * 2.0, y - 0.6], [sd * 1.75, y], [sd * 2.0, y + 0.55], [sd * 0.9, y + 0.35]], khS(c, -0.1)); p.L(sd * 1.1, y - 0.2, sd * 1.8, y - 0.45, khS(c, 0.4), f); p.L(sd * 1.1, y + 0.2, sd * 1.8, y + 0.4, khS(c, -0.35), f); });
-  khOE(p, 0, y, 1.05, 0.55, c); p.R(-0.8, y - 0.1, 1.6, 0.2, h); p.R(-0.6, y - 0.35, 0.7, f, "#ffffff"); p.Q([[-0.3, y + 0.3], [0.2, y - 0.2], [0.6, y + 0.2]], khS(c, -0.3), f);
-}, { diag: 1 });
+kh("wrapper", [4.6, 1.8, 2.3], [4.0, 1.4], null, { diag: 1 });
 // مشبك الغسيل: ساقين خشب/بلاستيك بينهم سوستة معدن
-kh("peg", [4.0, 1.4, 2.0], [3.6, 0.9], function (p, id) {
-  var c = fuCol(id), h = fuCol2(id), f = p.f, y = -0.7;
-  [-1, 1].forEach(function (sd) { p.R(-1.8, y + (sd < 0 ? -0.42 : 0.02), 3.6, 0.4, khS(c, -0.4)); p.R(-1.75, y + (sd < 0 ? -0.38 : 0.06), 3.5, 0.32, c); p.R(-1.75, y + (sd < 0 ? -0.38 : 0.06), 3.5, f, khS(c, 0.35)); });
-  p.R(1.2, y - 0.05, 0.6, 0.1, "rgba(0,0,0,0.5)"); p.R(-0.45, y - 0.5, 0.75, 1.0, "#6a6e76"); p.R(-0.4, y - 0.45, 0.65, 0.9, h); for (var i = 0; i < 3; i++) p.R(-0.35 + i * 0.22, y - 0.45, f, 0.9, "#8a8e96"); p.R(-0.4, y - 0.45, 0.65, f, "#ffffff");
-}, { diag: 1 });
+kh("peg", [4.0, 1.4, 2.0], [3.6, 0.9], null, { diag: 1 });
 // شريطة الشعر: فيونكة قماش بطرفين نازلين وعقدة بالنص
-kh("ribbon", [4.6, 2.8, 2.3], [3.8, 1.6], function (p, id) {
-  var c = fuCol(id), f = p.f, d = khS(c, -0.4), cy = -1.7; khSh(p, 1.7, 0.4);
-  khPoly(p, [[-0.25, cy + 0.2], [-0.6, -0.3], [-1.0, -0.15], [-0.5, cy + 0.4]], d); khPoly(p, [[0.25, cy + 0.2], [0.7, -0.2], [1.1, -0.35], [0.5, cy + 0.4]], d);
-  khPoly(p, [[-0.25, cy + 0.2], [-0.62, -0.32], [-0.92, -0.2], [-0.45, cy + 0.38]], c); khPoly(p, [[0.25, cy + 0.2], [0.72, -0.24], [1.02, -0.37], [0.47, cy + 0.38]], c);
-  khPoly(p, [[0, cy], [-1.9, cy - 0.85], [-2.0, cy + 0.6]], d); khPoly(p, [[0, cy], [1.9, cy - 0.85], [2.0, cy + 0.6]], d);
-  khPoly(p, [[0, cy], [-1.75, cy - 0.65], [-1.85, cy + 0.45]], c); khPoly(p, [[0, cy], [1.75, cy - 0.65], [1.85, cy + 0.45]], c);
-  p.L(-1.5, cy - 0.35, -0.4, cy - 0.05, khS(c, 0.4), f); p.L(1.5, cy - 0.35, 0.4, cy - 0.05, khS(c, 0.4), f); p.L(-1.2, cy + 0.2, -0.4, cy + 0.1, d, f);
-  khOE(p, 0, cy, 0.38, 0.42, c); p.R(-0.15, cy - 0.25, 0.2, f, khS(c, 0.45));
-});
+kh("ribbon", [4.6, 2.8, 2.3], [3.8, 1.6], null);
 // المسبحة: حبات مستديرة بدائرة ملتوية، فاصلة أكبر وشرّابة
-kh("tasbih", [5.4, 3.0, 2.7], [4.6, 2.4], function (p, id) {
-  var c = fuCol(id), h = fuCol2(id), f = p.f, cx = 0.1, cy = -1.5; khSh(p, 2.2, 0.45);
-  for (var i = 0; i < 33; i++) { var a = i / 33 * 6.283, rx = 1.9 + Math.sin(a * 2) * 0.2, ry = 0.95, x = cx + Math.cos(a) * rx, y = cy + Math.sin(a) * ry; if (i == 0) continue; khOE(p, x, y, 0.22, 0.2, c, h); p.R(x - 0.1, y - 0.1, f, f, khS(c, 0.5)); }
-  p.R(cx + 1.8, cy - 0.15, 0.6, 0.35, h); khOE(p, cx + 2.25, cy, 0.3, 0.32, c, h); for (var j = 0; j < 5; j++) p.R(cx + 2.1 + j * 0.08, cy + 0.3, f, 0.6 + (j % 2) * 0.15, h);
-});
+kh("tasbih", [5.4, 3.0, 2.7], [4.6, 2.4], null);
 // ربطة العنق: ملفوفة لفّة من الطرف العريض، وطرفها المدبب طالع
-kh("tie", [4.6, 3.4, 2.0], [3.6, 2.2], function (p, id) {
-  var c = fuCol(id), f = p.f, d = khS(c, -0.4), rx = 1.3, ry = 0.62, H = 1.7; khSh(p, 1.5, 0.45);
-  khPoly(p, [[0.6, -0.35], [2.0, -0.15], [2.5, -0.45], [2.1, -0.8], [0.8, -0.85]], d); khPoly(p, [[0.65, -0.42], [1.95, -0.25], [2.35, -0.47], [2.05, -0.72], [0.85, -0.78]], c); p.L(1.0, -0.7, 2.0, -0.6, khS(c, 0.3), f);
-  ktCyl(p, 0, -ry, rx, ry, H, c); for (var i = 1; i < 4; i++) p.R(-rx, -ry - H * i / 4, rx * 2, f, khS(c, -0.25));
-  p.E(0, -ry - H, rx, ry, khS(c, 0.12)); for (var a = 0; a < 15; a += 0.25) { var r = 0.15 + a * 0.075; if (r > rx - 0.1) break; p.R(Math.cos(a) * r - f / 2, -ry - H + Math.sin(a) * r * 0.48 - f / 2, f, f, d); }
-  p.R(-rx + 0.3, -ry - H + 0.5, f, H - 0.7, khS(c, 0.35)); for (var j = 0; j < 6; j++) p.R(-rx + 0.4 + j * 0.4, -ry - H * 0.55 + (j % 2) * 0.3, f, f, khS(c, 0.3));
-});
+kh("tie", [4.6, 3.4, 2.0], [3.6, 2.2], null);
 // شريط الحبوب: بليستر ألمنيوم بفقاعات شفافة فيها حبات (العدد الحقيقي)
-kh("pills", [4.4, 1.6, 2.2], [3.8, 2.4], function (p, id) {
-  var h = fuCol2(id), f = p.f, A = HM_AMT[khIt(id)], n = A ? Math.round(hmAmt(id) || 0) : 10, N = A ? A[0] : 10, x = -1.8, y = -1.35, w = 3.6, H = 1.15;
-  p.R(x - f, y - f, w + f * 2, H + f * 2, "#8a8e96"); p.R(x, y, w, H, "#d8dce2"); p.R(x, y, w, f, "#ffffff"); p.R(x, y + H - 0.25, w, 0.25, h);
-  var cols = Math.ceil(N / 2); for (var i = 0; i < N; i++) { var px = x + 0.35 + (i % cols) * (w - 0.6) / cols, py = y + 0.15 + Math.floor(i / cols) * 0.42, full = i < n;
-    p.E(px + 0.18, py + 0.17, 0.2, 0.15, full ? "rgba(214,236,248,0.9)" : "#b8bcc4"); if (full) { p.E(px + 0.18, py + 0.17, 0.13, 0.1, i % 2 ? "#ffffff" : "#f4f2ea"); p.R(px + 0.1, py + 0.08, f, f, "#ffffff"); } else p.R(px + 0.05, py + 0.12, 0.25, f, "#8a8e96"); }
-}, { diag: 1 });
+kh("pills", [4.4, 1.6, 2.2], [3.8, 2.4], null, { diag: 1 });
 A_SIG.pills = function (id) { return hmAmt(id); };
 // ======================================================================
 // (ب) الأواني والعبوات الواقفة على قاعدتها: مستقيمة، وظلها بيضاوي تحت القاعدة
 // ======================================================================
 // قارورة عامة: o = { rx, H (الجسم), sh (كتف)، nk (عنق)، nr (نص قطر العنق)، c (اللون)، glass، fill (0..1)، lc (لون السائل)، cap: "flip"|"screw"|"pump"|"spray"|"drop"|"none"، cc (لون الغطاء)، lab (ملصق)، lc2 }
-function khBottle(p, o) {
-  var f = p.f, rx = o.rx, ry = Math.max(0.3, rx * 0.4), H = o.H, sh = o.sh || 0, nk = o.nk || 0, nr = o.nr || rx * 0.4, c = o.c, y0 = -ry, top = y0 - H;
-  khSh(p, rx + 0.1, ry * 0.7);
-  if (o.glass) { p.R(-rx, top, rx * 2, H, khA(c, 0.38)); p.E(0, y0, rx, ry, khA(c, 0.6));
-    if (o.fill > 0) { var lv = y0 - H * 0.95 * o.fill; p.R(-rx + f, lv, rx * 2 - f * 2, y0 - lv, khA(o.lc, 0.85)); p.E(0, y0, rx - f, ry - f, khA(o.lc, 0.9)); p.E(0, lv, rx - f, ry * 0.8, khS(o.lc, 0.15)); }
-    p.R(-rx, top, f, H, khS(c, -0.35)); p.R(rx - f, top, f, H, khS(c, -0.35)); kaShine(p, -rx + 0.3, top + 0.3, H - 0.6); p.R(rx - 0.45, top + 0.5, f, H * 0.5, "rgba(255,255,255,0.4)"); }
-  else { ktCyl(p, 0, y0, rx, ry, H, c); if (o.fill != null && o.see) { var lv2 = y0 - H * 0.95 * o.fill; p.R(rx - 0.3, lv2, f, y0 - lv2, khA(khS(c, -0.35), 0.6)); } }
-  if (sh > 0) { for (var s = 0; s < sh; s += f) { var t = s / sh, w = rx - (rx - nr) * (t * t); p.E(0, top - s, w, ry * (w / rx), o.glass ? khA(c, 0.45) : khS(c, 0.1 - t * 0.08)); } if (!o.glass) p.E(-rx * 0.35, top - sh * 0.35, rx * 0.25, ry * 0.4, khS(c, 0.35)); }
-  else p.E(0, top, rx, ry, o.glass ? khA(c, 0.6) : khS(c, 0.15));
-  var nt = top - sh; if (nk > 0) { ktCyl(p, 0, nt, nr, ry * nr / rx, nk, o.glass ? khA(c, 0.7) : c); nt -= nk; }
-  if (o.lab) { var lh = o.lab[1] || H * 0.45, ly = y0 - H * (o.lab[0] || 0.25) - lh; p.R(-rx, ly, rx * 2, lh, o.lab[2] || "#ffffff"); p.R(-rx, ly, rx * 2, f, o.lab[3] || khS(o.cc || c, 0)); p.R(-rx, ly + lh - f, rx * 2, f, o.lab[3] || khS(o.cc || c, 0));
-    for (var x = -rx; x < rx; x += f) { var tt = x / rx; if (tt > 0.45) p.R(x, ly, f, lh, "rgba(0,0,0," + ((tt - 0.45) * 0.35).toFixed(2) + ")"); }
-    if (o.labDraw) o.labDraw(p, ly, lh); }
-  var cc = o.cc || "#f4f2ea", cr = Math.max(nr, rx * (o.capW || 0.5)), cry = ry * cr / rx;
-  switch (o.cap) {
-    case "flip": ktCyl(p, 0, nt, cr, cry, 0.9, cc); p.E(0, nt - 0.9, cr, cry, khS(cc, 0.2)); p.R(-cr * 0.5, nt - 0.9 - cry * 0.5, cr, 0.2, khS(cc, -0.25)); p.R(cr - 0.2, nt - 0.75, 0.25, 0.2, khS(cc, -0.3)); return nt - 0.9 - cry;
-    case "screw": ktCyl(p, 0, nt, cr, cry, 0.7, cc); p.E(0, nt - 0.7, cr, cry, khS(cc, 0.2)); for (var i = -cr + 0.15; i < cr - 0.1; i += 0.3) p.R(i, nt - 0.6, f, 0.5, khS(cc, -0.2)); return nt - 0.7 - cry;
-    case "pump": ktCyl(p, 0, nt, cr, cry, 0.5, cc); ktCyl(p, 0, nt - 0.5, 0.22, 0.1, 0.8, cc); p.R(-0.25, nt - 1.55, 1.6, 0.4, khS(cc, -0.3)); p.R(-0.25, nt - 1.6, 1.55, 0.32, cc); p.R(-0.25, nt - 1.6, 1.55, f, khS(cc, 0.35)); p.R(1.25, nt - 1.4, 0.2, 0.3, khS(cc, -0.3)); return nt - 1.6;
-    case "spray": ktCyl(p, 0, nt, cr, cry, 0.5, cc); p.R(-0.55, nt - 1.6, 1.2, 1.1, khS(cc, -0.3)); p.R(-0.5, nt - 1.55, 1.1, 1.0, cc); p.R(-0.5, nt - 1.55, 1.1, f, khS(cc, 0.35)); p.R(-1.0, nt - 1.45, 0.5, 0.3, cc); p.R(-0.1, nt - 0.75, 0.35, 0.9, khS(cc, -0.15)); return nt - 1.6;
-    case "drop": ktCyl(p, 0, nt, cr, cry, 0.5, "#e8e4dc"); p.E(0, nt - 1.2, cr * 0.75, 0.75, khS(cc, -0.3)); p.E(0, nt - 1.25, cr * 0.65, 0.68, cc); p.R(-cr * 0.3, nt - 1.7, f, 0.5, khS(cc, 0.4)); return nt - 2.0;
-    case "cork": ktCyl(p, 0, nt, nr, ry * nr / rx, 0.6, "#c89a5a"); p.E(0, nt - 0.6, nr, ry * nr / rx, "#d8b070"); return nt - 0.6;
-  }
-  return nt;
-}
 // الإبريق: نحاس مطروق، صنبور مقوّس، مقبض، غطاء بزر. لمعة ونقرات
-kh("teapot", [8.6, 7.8, 4.2], [6.0, 4.0], function (p, id) {
-  var c = fuCol(id), h = fuCol2(id), f = p.f, dk = khS(c, -0.4), rx = 2.3, ry = 0.9, H = 3.2, s = FUST[id] || {}; khSh(p, 2.4, 0.55);
-  // الصنبور (ورا الجسم يسار)
-  for (var i = 0; i <= 14; i++) { var t = i / 14, x = -1.8 - t * 2.1, y = -1.6 - t * 2.4 + t * t * 0.6, w = 0.42 - t * 0.18; p.E(x, y, w + f, w + f, dk); p.E(x, y, w, w, c); p.R(x - w * 0.3, y - w * 0.6, f, f, khS(c, 0.4)); }
-  p.R(-4.15, -3.6, 0.35, 0.2, dk);
-  // المقبض (يمين)
-  p.Q([[1.9, -3.9], [3.3, -4.0], [3.7, -2.8], [3.0, -1.5], [2.1, -1.4]], dk, 0.5); p.Q([[1.9, -3.9], [3.3, -4.0], [3.7, -2.8], [3.0, -1.5], [2.1, -1.4]], h, 0.3);
-  // الجسم: بطن واسع وكتف
-  for (var yy = 0; yy <= H; yy += f) { var t2 = yy / H, w2 = rx * (0.78 + Math.sin(t2 * 3.0) * 0.25); for (var x2 = -w2; x2 < w2; x2 += f) { var u = x2 / w2, sh = u < -0.6 ? -0.15 : (u < -0.2 ? 0.22 : (u < 0.35 ? 0.04 : (u < 0.75 ? -0.15 : -0.32))); p.R(x2, -ry * 0.8 - yy, f, f, khS(c, sh)); } }
-  p.E(0, -ry * 0.8, rx * 0.78, ry * 0.7, khS(c, -0.25)); p.R(-rx * 0.78, -ry * 0.8, rx * 1.56, f, dk);
-  ktCyl(p, 0, -ry * 0.8 - H, 1.3, 0.5, 0.6, khS(c, 0.05)); p.E(0, -ry * 0.8 - H - 0.6, 1.3, 0.5, h); p.E(0, -ry * 0.8 - H - 0.7, 1.1, 0.4, khS(h, 0.15));
-  p.E(0, -ry * 0.8 - H - 1.3, 0.35, 0.35, dk); p.E(0, -ry * 0.8 - H - 1.35, 0.28, 0.28, h); p.R(-0.1, -ry * 0.8 - H - 1.5, f, f, "#fff0d0"); p.R(-0.1, -ry * 0.8 - H - 1.05, f * 1.5, 0.35, dk);
-  var r = mul(hs(id) + 4); for (var k = 0; k < 14; k++) { var dx = (r() - 0.5) * 3.0, dy = -1.2 - r() * 2.2; p.R(dx, dy, f, f, r() < 0.5 ? khS(c, 0.3) : khS(c, -0.25)); }
-  p.R(-1.2, -3.4, f, 1.6, "rgba(255,240,220,0.8)"); p.R(-1.0, -3.6, f, 0.4, "#ffffff"); p.R(-rx * 0.8, -2.0, rx * 1.6, f, khS(c, -0.2));
-});
+kh("teapot", [8.6, 7.8, 4.2], [6.0, 4.0], null);
 A_SIG.teapot = function (id) { return Math.round((hmAmt(id) || 0) / 100); };
 // الكوب: كوب الماء زجاج (يبان الماء لو معبّى)، وكوب ستيفن مج أبيض فيه أثر حليب
-kh("cup", [4.6, 5.0, 2.1], [3.4, 2.8], function (p, id) {
-  var it = khIt(id), c = fuCol(id), h = fuCol2(id), f = p.f;
-  if (it == "cup_water") { var full = 0.85 * FUS.cup, rx = 1.35, ry = 0.55, H = 4.0; khSh(p, rx, ry * 0.6);
-    p.R(-rx, -ry - H, rx * 2, H, "rgba(214,236,248,0.32)"); p.E(0, -ry, rx, ry, "rgba(190,220,236,0.75)"); p.E(0, -ry, rx - 0.25, ry - 0.15, "rgba(214,236,248,0.6)");
-    if (full) { var lv = -ry - H * full; p.R(-rx + f, lv, rx * 2 - f * 2, -ry - lv, "rgba(138,200,240,0.45)"); p.E(0, lv, rx - f, ry - f, "rgba(170,214,244,0.85)"); p.R(-rx * 0.6, lv - f, rx * 0.5, f, "#ffffff"); }
-    p.R(-rx, -ry - H, f, H, "rgba(140,180,200,0.9)"); p.R(rx - f, -ry - H, f, H, "rgba(140,180,200,0.9)"); kaShine(p, -rx + 0.3, -ry - H + 0.4, H - 0.9);
-    p.E(0, -ry - H, rx, ry, "rgba(160,200,220,0.9)"); p.E(0, -ry - H, rx - f, ry - f, "rgba(230,244,250,0.5)"); p.R(-rx, -ry + 0.2, rx * 2, 0.3, "rgba(170,206,226,0.8)"); return; }
-  var rx2 = 1.45, ry2 = 0.58, H2 = 3.6; khSh(p, rx2 + 0.2, ry2 * 0.6);
-  p.Q([[rx2 - 0.1, -ry2 - H2 + 0.7], [rx2 + 0.9, -ry2 - H2 + 0.8], [rx2 + 0.9, -ry2 - 1.3], [rx2 - 0.1, -ry2 - 1.1]], khS(c, -0.35), 0.5); p.Q([[rx2 - 0.1, -ry2 - H2 + 0.7], [rx2 + 0.9, -ry2 - H2 + 0.8], [rx2 + 0.9, -ry2 - 1.3], [rx2 - 0.1, -ry2 - 1.1]], c, 0.32);
-  ktCyl(p, 0, -ry2, rx2, ry2, H2, c); p.R(-rx2, -ry2 - H2 + 0.5, rx2 * 2, 0.25, "#8fc8ec"); p.R(-rx2, -ry2 - 0.6, rx2 * 2, 0.25, "#8fc8ec");
-  p.E(0, -ry2 - H2, rx2, ry2, khS(c, 0.1)); p.E(0, -ry2 - H2, rx2 - 0.2, ry2 - 0.14, "#e4dccc"); p.E(0.1, -ry2 - H2 + 0.12, rx2 - 0.45, ry2 - 0.3, "#f4efe4"); p.R(-0.5, -ry2 - H2 - 0.05, 0.6, f, "#ffffff");
-});
+kh("cup", [4.6, 5.0, 2.1], [3.4, 2.8], null);
 A_SIG.cup = function (id) { return khIt(id) == "cup_water" ? Math.round(FUS.cup * 10) : ((FUST[id] || {}).fill > 0 ? "f" : ""); };
 // كوب الشاي بصحنه: خزف أبيض بحافة ملوّنة، والشاي داخله لو معبّى
-kh("teacup", [6.2, 4.4, 3.1], [5.0, 3.2], function (p, id) {
-  var c = fuCol(id), h = fuCol2(id), f = p.f, s = FUST[id] || {}; khSh(p, 2.7, 0.5);
-  p.E(0, -0.6, 2.7, 0.75, khS(c, -0.3)); p.E(0, -0.68, 2.6, 0.68, c); p.E(0, -0.72, 1.9, 0.45, khS(c, -0.08)); p.E(0, -0.6, 2.7, 0.08, h);
-  var rx = 1.55, ry = 0.55, H = 2.2, base = -0.9;
-  p.Q([[rx - 0.1, base - H + 0.4], [rx + 0.9, base - H + 0.6], [rx + 0.7, base - 0.6], [rx - 0.2, base - 0.5]], khS(c, -0.35), 0.45); p.Q([[rx - 0.1, base - H + 0.4], [rx + 0.9, base - H + 0.6], [rx + 0.7, base - 0.6], [rx - 0.2, base - 0.5]], c, 0.28);
-  for (var yy = 0; yy <= H; yy += f) { var t = yy / H, w = 0.95 + 0.6 * Math.sqrt(t); p.R(-w, base - yy, w * 2, f, khS(c, -0.12 + t * 0.1)); p.R(-w + 0.25, base - yy, 0.3, f, "#ffffff"); p.R(w - 0.45, base - yy, 0.4, f, khS(c, -0.25)); }
-  p.R(-rx, base - H + 0.25, rx * 2, 0.22, h); p.E(0, base - H, rx, ry, khS(c, 0.1)); p.E(0, base - H, rx - 0.18, ry - 0.13, s.fill > 0 ? "#8a3e12" : khS(c, -0.15)); if (s.fill > 0) p.E(-0.3, base - H - 0.05, 0.4, 0.12, "rgba(255,210,170,0.6)");
-});
+kh("teacup", [6.2, 4.4, 3.1], [5.0, 3.2], null);
 A_SIG.teacup = A_SIG.fcup = A_SIG.teag = function (id) { var s = FUST[id] || {}; return (s.fill > 0 ? "f" + Math.round(s.fill / 10) : "") + (s.milk ? "m" : "") + (s.liq == "water" ? "w" : ""); };
 // الفنجان: صغير بلا يد، خط ملوّن وزخرفة، وفيه قهوة/شاي لو معبّى
-kh("fcup", [3.0, 2.6, 1.5], [2.4, 2.0], function (p, id) {
-  var c = fuCol(id), h = fuCol2(id), f = p.f, s = FUST[id] || {}, ry = 0.38, H = 1.55; khSh(p, 1.0, 0.3);
-  for (var yy = 0; yy <= H; yy += f) { var t = yy / H, w = 0.55 + 0.45 * Math.sqrt(t); p.R(-w, -ry - yy, w * 2, f, khS(c, -0.1 + t * 0.08)); p.R(-w + 0.15, -ry - yy, 0.2, f, "#ffffff"); p.R(w - 0.3, -ry - yy, 0.3, f, khS(c, -0.22)); }
-  p.E(0, -ry, 0.55, 0.2, khS(c, -0.3)); p.R(-1.0, -ry - H + 0.25, 2.0, 0.2, h); for (var i = 0; i < 5; i++) p.R(-0.7 + i * 0.35, -ry - H * 0.45, f, f * 2, h);
-  p.E(0, -ry - H, 1.0, ry, khS(c, 0.12)); p.E(0, -ry - H, 0.85, ry - 0.1, s.fill > 0 ? (s.liq == "water" ? "#8ac0e0" : s.milk ? "#c8945a" : "#7a3a12") : khS(c, -0.18)); p.R(-1.0, -ry - H - f * 0.5, 2.0, f, h);
-});
+kh("fcup", [3.0, 2.6, 1.5], [2.4, 2.0], null);
 // كاسة الشاي / الاستكانة: زجاج بخصر، على صحن، والشاي أحمر شفاف حسب الكمية
-kh("teag", [3.6, 4.4, 1.8], [3.2, 2.4], function (p, id) {
-  var gc = fuCol2(id), f = p.f, s = FUST[id] || {}, fl = Math.min(1, (s.fill || 0) / 100); khSh(p, 1.6, 0.4);
-  p.E(0, -0.55, 1.6, 0.55, "#f4f2ec"); p.E(0, -0.62, 1.3, 0.42, "#e8e4da"); p.E(0, -0.55, 1.6, 0.1, gc);
-  var top = -3.7, bot = -0.75; for (var yy = top; yy < bot; yy += f) { var t = (yy - top) / (bot - top), hw = 0.95 - Math.sin(t * 3.1) * 0.22 - t * 0.1, fill = fl > 0 && yy > bot - (bot - top) * fl * 0.88;
-    p.R(-hw, yy, hw * 2, f, fill ? (s.liq == "water" ? "rgba(132,190,228,0.7)" : s.milk ? "rgba(200,148,90,0.85)" : "rgba(168,64,24,0.78)") : "rgba(214,236,248,0.34)"); p.R(-hw, yy, f, f, "rgba(150,170,180,0.9)"); p.R(hw - f, yy, f, f, "rgba(150,170,180,0.9)"); if (t > 0.1 && t < 0.8) p.R(-hw + 0.2, yy, f, f, "rgba(255,255,255,0.65)"); }
-  p.E(0, top, 0.95, 0.3, "rgba(200,220,232,0.75)"); p.R(-0.95, top - f * 0.5, 1.9, f, gc);
-});
+kh("teag", [3.6, 4.4, 1.8], [3.2, 2.4], null);
 // الشمعة: بيضاء طويلة تقصر حسب الدقائق الباقية، فتيل أسود، قطرات شمع ذايبة، ولهب لو مولّعة
-kh("candle", [3.4, 9.0, 1.7], [2.6, 2.4], function (p, id) {
-  var c = fuCol(id), h = fuCol2(id), f = p.f, s = FUST[id] || {}, fr = khAmtF(id), H = 0.5 + 5.6 * fr, rx = 1.15, ry = 0.46; khSh(p, 1.4, 0.4);
-  ktCyl(p, 0, -ry, rx, ry, H, c); p.E(0, -ry - H, rx, ry, khS(c, 0.1)); p.E(0, -ry - H + 0.03, rx - 0.15, ry - 0.08, s.lit ? "#fff8e0" : khS(c, -0.08));
-  if (fr < 0.97) { p.E(0, -ry - H + 0.05, rx - 0.3, ry - 0.15, khS(c, -0.14)); p.R(rx - 0.3, -ry - H, 0.2, 0.9, khS(c, -0.04)); p.E(rx - 0.2, -ry - H + 0.95, 0.14, 0.16, khS(c, -0.04)); p.R(-rx + 0.35, -ry - H, 0.18, 0.55, c); p.E(-rx + 0.44, -ry - H + 0.6, 0.12, 0.12, c); }
-  p.R(-rx + 0.25, -ry - H + 0.3, f, H - 0.4, "rgba(255,255,255,0.7)"); p.R(-rx + 0.45, -ry - H + 0.3, f, H - 0.4, "rgba(255,255,255,0.35)");
-  if (fr > 0) { p.R(-f / 2, -ry - H - 0.45, f, 0.45, "#2a2420"); p.R(f / 2, -ry - H - 0.55, f, f, "#5a4a3a"); }
-  if (s.lit && fr > 0) { var fy = -ry - H - 0.5; p.E(0, fy - 0.45, 0.32, 0.6, "rgba(255,170,40,0.95)"); p.E(0, fy - 0.35, 0.2, 0.4, "#ffe070"); p.E(0, fy - 0.2, 0.1, 0.2, "#ffffff"); p.E(0, fy + 0.05, 0.1, 0.1, "#5a8ad8"); }
-});
+kh("candle", [3.4, 9.0, 1.7], [2.6, 2.4], null);
 A_SIG.candle = function (id) { var s = FUST[id] || {}; return (s.lit ? "L" : "") + Math.round(khAmtF(id) * 30); };
 // الكريمات بالمرطبان: علبة قصيرة عريضة بغطاء ملوّن وملصق (مزيل المكياج قارورة بغطاء قلاب)
-kh("jar", function (id) { return khIt(id) == "pr_mkrem" ? [3.4, 7.8, 1.7] : [4.0, 3.4, 2.0]; }, function (id) { return khIt(id) == "pr_mkrem" ? [2.6, 2.0] : [3.2, 2.4]; }, function (p, id) {
-  var it = khIt(id), c = fuCol(id), h = fuCol2(id), f = p.f;
-  if (it == "pr_mkrem") { khBottle(p, { rx: 1.2, H: 4.6, sh: 0.6, nk: 0.2, nr: 0.5, c: c, glass: 1, fill: khAmtF(id), lc: "#dceef8", cap: "flip", cc: h, lab: [0.2, 2.0, "#ffffff", h, 0], labDraw: function (p2, ly) { p2.R(-0.8, ly + 0.5, 1.4, f * 2, h); p2.R(-0.8, ly + 0.95, 1.0, f, "#8aa4c0"); p2.E(0.3, ly + 1.45, 0.3, 0.22, "#a8d0e8"); } }); return; }
-  var rx = 1.5, ry = 0.6, H = 1.2; khSh(p, rx + 0.1, 0.4); ktCyl(p, 0, -ry, rx, ry, H, c); p.R(-rx, -ry - H * 0.75, rx * 2, 0.55, khS(h, 0.55)); p.R(-rx, -ry - H * 0.75, rx * 2, f, h);
-  p.R(-0.6, -ry - H * 0.55, 1.2, f, h); p.R(-rx + 0.25, -ry - H + 0.15, f, H - 0.3, "rgba(255,255,255,0.6)");
-  ktCyl(p, 0, -ry - H, rx + 0.08, ry + 0.03, 0.75, h); p.E(0, -ry - H - 0.75, rx + 0.08, ry + 0.03, khS(h, 0.18)); p.E(-0.4, -ry - H - 0.8, 0.5, 0.15, khS(h, 0.45));
-  for (var i = -rx + 0.2; i < rx; i += 0.3) p.R(i, -ry - H - 0.6, f, 0.5, khS(h, -0.2));
-});
+kh("jar", function (id) { return khIt(id) == "pr_mkrem" ? [3.4, 7.8, 1.7] : [4.0, 3.4, 2.0]; }, function (id) { return khIt(id) == "pr_mkrem" ? [2.6, 2.0] : [3.2, 2.4]; }, null);
 // العبوات الواقفة على غطاها (لوشن، غسول، واقي شمس): أنبوب مقلوب، الغطاء تحت والطرف المضغوط فوق
-kh("tube", [3.6, 7.6, 1.8], [2.6, 1.8], function (p, id) {
-  var c = fuCol(id), h = fuCol2(id), f = p.f, ry = 0.38; khSh(p, 1.0, 0.3);
-  ktCyl(p, 0, -ry, 0.8, ry, 0.9, h); p.E(0, -ry - 0.9, 0.8, ry, khS(h, 0.2)); p.R(-0.6, -ry - 0.3, 1.2, f, khS(h, -0.3));
-  for (var yy = 0; yy < 5.3; yy += f) { var t = yy / 5.3, w = 0.75 + t * 0.55; for (var x = -w; x < w; x += f) { var u = x / w; p.R(x, -ry - 1.0 - yy, f, f, khS(c, u < -0.5 ? 0.05 : (u < 0 ? 0.25 : (u < 0.55 ? 0 : -0.22)))); } }
-  p.R(-1.35, -ry - 6.6, 2.7, 0.35, khS(c, -0.15)); for (var i = 0; i < 9; i++) p.R(-1.3 + i * 0.3, -ry - 6.6, f, 0.35, khS(c, -0.35));
-  p.R(-0.6, -ry - 4.3, 1.4, 1.2, "#ffffff"); p.R(-0.6, -ry - 4.3, 1.4, f, h); p.R(-0.45, -ry - 3.9, 1.0, f * 2, h); p.R(-0.45, -ry - 3.4, 0.7, f, khS(h, -0.3)); p.R(-0.95, -ry - 5.8, f, 4.5, "rgba(255,255,255,0.6)");
-});
+kh("tube", [3.6, 7.6, 1.8], [2.6, 1.8], null);
 // معجون الأسنان: أنبوب منسدح، ينضغط ويتسطّح من وراه كل ما قلّ
-kh("tpaste", [6.6, 1.8, 3.3], [6.2, 1.4], function (p, id) {
-  var c = fuCol(id), h = fuCol2(id), f = p.f, y = -0.85, fr = khAmtF(id), flat = 1 - fr; khSh(p, 3, 0.3);
-  p.R(-3.0, y - 0.4, 0.5, 0.8, h); p.R(-3.0, y - 0.4, 0.5, f, khS(h, 0.4)); p.R(-3.05, y - 0.15, 0.1, 0.3, khS(h, -0.3));
-  for (var x = -2.5; x < 2.6; x += f) { var t = (x + 2.5) / 5.1, hh = 0.45 + t * 0.35, sq = t > 0.4 ? Math.min(1, flat * 1.6) * (t - 0.4) / 0.6 : 0, hgt = hh * (1 - sq * 0.75);
-    p.R(x, y - hgt, f, hgt * 2, c); p.R(x, y - hgt, f, f, "#ffffff"); p.R(x, y + hgt - f, f, f, khS(c, -0.3)); }
-  p.R(2.6, y - 0.75 + flat * 0.4, 0.3, 1.5 - flat * 0.8, khS(c, -0.1)); for (var i = 0; i < 5; i++) p.R(2.6, y - 0.7 + flat * 0.4 + i * 0.28, 0.3, f, khS(c, -0.35));
-  p.R(-1.6, y - 0.3, 2.2, 0.5, h); p.R(-1.4, y - 0.18, 1.4, f * 2, "#ffffff"); p.R(-1.6, y - 0.3, 2.2, f, khS(h, 0.4));
-}, { diag: 1 });
+kh("tpaste", [6.6, 1.8, 3.3], [6.2, 1.4], null, { diag: 1 });
 A_SIG.tpaste = function (id) { return Math.round(khAmtF(id) * 8); };
 // زيت اللوز: قارورة زجاج كهرماني صغيرة بغطاء ذهبي وملصق
-kh("oil", [2.8, 6.4, 1.4], [2.0, 1.6], function (p, id) {
-  var c = fuCol(id), h = fuCol2(id); khBottle(p, { rx: 0.85, H: 3.2, sh: 0.6, nk: 0.5, nr: 0.35, c: "#b8742a", glass: 1, fill: 0.7, lc: c, cap: "screw", cc: h, capW: 0.5, lab: [0.25, 1.4, "#f8f0dc", h], labDraw: function (p2, ly) { p2.E(0, ly + 0.7, 0.35, 0.3, "#e8c890"); p2.R(-0.25, ly + 0.4, 0.15, 0.15, "#8a5a2a"); } });
-});
+kh("oil", [2.8, 6.4, 1.4], [2.0, 1.6], null);
 // السيروم: قارورة زجاج بقطّارة مطاط
-kh("dropper", [2.4, 6.2, 1.2], [1.8, 1.4], function (p, id) {
-  var c = fuCol(id), h = fuCol2(id), A = HM_AMT[khIt(id)]; khBottle(p, { rx: 0.75, H: 2.8, sh: 0.4, nk: 0.3, nr: 0.35, c: "#d8e4ee", glass: 1, fill: khAmtF(id), lc: "#f4ecd0", cap: "drop", cc: "#2a2a30", capW: 0.5, lab: [0.2, 1.2, "#ffffff", h], labDraw: function (p2, ly) { p2.R(-0.5, ly + 0.4, 0.9, p2.f * 2, "#4a5a7a"); p2.R(-0.5, ly + 0.8, 0.6, p2.f, "#8a9ab8"); } });
-});
+kh("dropper", [2.4, 6.2, 1.2], [1.8, 1.4], null);
 // العطر: قارورة زجاج مشطوفة بسائل وردي وغطاء
-kh("perfume", [3.4, 5.6, 1.7], [2.6, 1.8], function (p, id) {
-  var c = fuCol(id), h = fuCol2(id), f = p.f; khSh(p, 1.4, 0.35);
-  p.R(-1.35, -3.3, 2.7, 3.0, khS(h, -0.4)); p.R(-1.25, -3.2, 2.5, 2.8, khA(c, 0.85)); p.R(-1.0, -2.6, 2.0, 2.0, khA(h, 0.55)); p.R(-1.25, -3.2, 2.5, f, "#ffffff"); p.R(-1.05, -3.0, f, 2.4, "#ffffff"); p.R(0.9, -3.0, f, 2.4, khS(c, -0.25));
-  p.R(-1.35, -0.45, 2.7, 0.2, khS(h, -0.3)); p.R(-0.25, -3.75, 0.5, 0.45, "#d8b860"); p.R(-0.25, -3.75, 0.5, f, "#f8e0a0");
-  p.R(-0.7, -5.0, 1.4, 1.3, khS(h, -0.35)); p.R(-0.6, -4.9, 1.2, 1.15, h); p.R(-0.6, -4.9, 1.2, f, khS(h, 0.45)); p.R(-0.45, -4.7, f, 0.8, "rgba(255,255,255,0.6)"); p.E(0.6, -1.4, 0.25, 0.2, "#ffffff");
-});
+kh("perfume", [3.4, 5.6, 1.7], [2.6, 1.8], null);
 // ماء الورد: قارورة زجاج بسائل وردي شفاف حسب الكمية، وملصق وردة
-kh("rose", [3.2, 8.2, 1.6], [2.4, 2.0], function (p, id) {
-  var c = fuCol(id), h = fuCol2(id); khBottle(p, { rx: 1.05, H: 4.2, sh: 0.8, nk: 0.8, nr: 0.38, c: "#dcecf4", glass: 1, fill: khAmtF(id), lc: wlRoseP(id) < 0.1 ? "#9cd0f0" : c, cap: "screw", cc: h, capW: 0.45, lab: [0.2, 1.6, "#fff8f8", h], labDraw: function (p2, ly) { p2.E(0, ly + 0.8, 0.4, 0.35, h); p2.E(-0.08, ly + 0.72, 0.22, 0.18, khS(h, 0.4)); p2.R(-0.05, ly + 1.1, p2.f, 0.4, "#4a8a3a"); } });
-});
+kh("rose", [3.2, 8.2, 1.6], [2.4, 2.0], null);
 A_SIG.rose = A_SIG.oil = A_SIG.dropper = A_SIG.jar = A_SIG.shampoo = A_SIG.bwash = A_SIG.lsoap = A_SIG.fwash = A_SIG.spray = A_SIG.spray2 = A_SIG.sunscr = function (id) { return Math.round(khAmtF(id) * 12); };
 // الشامبو وجل الاستحمام: قوارير بلاستيك كبيرة بغطاء قلاب وملصق
-kh("shampoo", [4.4, 10.4, 2.2], [3.4, 2.4], function (p, id) {
-  var c = fuCol(id), h = fuCol2(id); khBottle(p, { rx: 1.6, H: 7.0, sh: 0.9, c: c, cap: "flip", cc: h, capW: 0.55, see: 1, fill: khAmtF(id), lab: [0.18, 3.2, "#fffbea", h], labDraw: function (p2, ly) { p2.R(-1.2, ly + 0.5, 2.0, p2.f * 2, h); p2.R(-1.2, ly + 1.0, 1.4, p2.f, khS(h, -0.3)); p2.E(0.2, ly + 2.2, 0.6, 0.5, khS(c, 0.2)); p2.E(0.1, ly + 2.1, 0.3, 0.25, "#ffffff"); } });
-});
-kh("bwash", [4.0, 9.4, 2.0], [3.0, 2.2], function (p, id) {
-  var c = fuCol(id), h = fuCol2(id); khBottle(p, { rx: 1.45, H: 6.2, sh: 0.8, c: c, cap: "flip", cc: h, capW: 0.55, see: 1, fill: khAmtF(id), lab: [0.2, 2.8, "#ffffff", h], labDraw: function (p2, ly) { p2.R(-1.0, ly + 0.5, 1.8, p2.f * 2, h); for (var i = 0; i < 3; i++) p2.E(-0.6 + i * 0.6, ly + 1.8 - (i % 2) * 0.3, 0.25, 0.25, "rgba(255,255,255,0.9)"); } });
-});
+kh("shampoo", [4.4, 10.4, 2.2], [3.4, 2.4], null);
+kh("bwash", [4.0, 9.4, 2.0], [3.0, 2.2], null);
 // الصابون السائل: قارورة شفافة بمضخة، والسائل الوردي حسب الكمية
-kh("lsoap", [4.6, 8.6, 1.8], [2.8, 2.2], function (p, id) {
-  var c = fuCol(id), h = fuCol2(id); khBottle(p, { rx: 1.3, H: 4.6, sh: 0.5, nk: 0.3, nr: 0.45, c: "#e8f0f4", glass: 1, fill: khAmtF(id), lc: h, cap: "pump", cc: "#f4f2ea", capW: 0.42, lab: [0.25, 1.6, "#ffffff", h], labDraw: function (p2, ly) { p2.R(-0.8, ly + 0.5, 1.4, p2.f * 2, khS(h, -0.4)); p2.E(0.2, ly + 1.1, 0.25, 0.2, h); } });
-});
+kh("lsoap", [4.6, 8.6, 1.8], [2.8, 2.2], null);
 // غسول الوجه: قارورة مضخة رغوة بيضاء وخط أخضر
-kh("fwash", [4.4, 8.0, 1.8], [2.6, 2.0], function (p, id) {
-  var c = fuCol(id), h = fuCol2(id); khBottle(p, { rx: 1.15, H: 4.4, sh: 0.4, nk: 0.25, nr: 0.5, c: c, cap: "pump", cc: h, capW: 0.5, see: 1, fill: khAmtF(id), lab: [0.3, 1.8, "#ffffff", h], labDraw: function (p2, ly) { p2.R(-0.7, ly + 0.45, 1.3, p2.f * 2, h); p2.E(0.1, ly + 1.2, 0.35, 0.28, khS(h, 0.4)); } });
-});
+kh("fwash", [4.4, 8.0, 1.8], [2.6, 2.0], null);
 // واقي الشمس: أنبوب صغير واقف على غطاه، برتقالي وأبيض بشمس
-kh("sunscr", [3.0, 6.2, 1.5], [2.2, 1.6], function (p, id) {
-  var c = fuCol(id), h = fuCol2(id), f = p.f, ry = 0.32; khSh(p, 0.85, 0.28);
-  ktCyl(p, 0, -ry, 0.7, ry, 0.8, h); p.E(0, -ry - 0.8, 0.7, ry, khS(h, 0.2));
-  for (var yy = 0; yy < 4.2; yy += f) { var t = yy / 4.2, w = 0.65 + t * 0.45; for (var x = -w; x < w; x += f) { var u = x / w; p.R(x, -ry - 0.9 - yy, f, f, khS(c, u < 0 ? 0.15 : (u < 0.55 ? 0 : -0.2))); } }
-  p.R(-1.1, -ry - 5.35, 2.2, 0.3, khS(c, -0.2)); p.E(0, -ry - 3.0, 0.5, 0.5, h); for (var a = 0; a < 6.28; a += 0.78) p.R(Math.cos(a) * 0.75 - f / 2, -ry - 3.0 + Math.sin(a) * 0.75 - f / 2, f, f, h); p.R(-0.5, -ry - 1.8, 1.0, f * 2, khS(h, -0.3));
-});
+kh("sunscr", [3.0, 6.2, 1.5], [2.2, 1.6], null);
 // رشاش الماء: قارورة زرقاء شفافة بزناد، والماء حسب الكمية
-kh("spray", [4.6, 9.2, 2.0], [3.0, 2.2], function (p, id) {
-  var c = fuCol(id); khBottle(p, { rx: 1.3, H: 5.2, sh: 0.6, nk: 0.3, nr: 0.5, c: khS(c, 0.45), glass: 1, fill: khAmtF(id), lc: "#9cd0f0", cap: "spray", cc: c, capW: 0.5, lab: [0.35, 1.2, "#ffffff", c] });
-});
+kh("spray", [4.6, 9.2, 2.0], [3.0, 2.2], null);
 // المطهر (قارورة بيضا بغطاء أمان أزرق) ومعطر الجو (علبة بخاخ معدن)
-kh("spray2", function (id) { return khIt(id) == "gb_fresh" ? [3.2, 8.4, 1.6] : [4.4, 9.6, 2.2]; }, function (id) { return khIt(id) == "gb_fresh" ? [2.4, 2.0] : [3.4, 2.4]; }, function (p, id) {
-  var it = khIt(id), c = fuCol(id), h = fuCol2(id), f = p.f;
-  if (it == "gb_fresh") { var top = khBottle(p, { rx: 1.05, H: 5.8, sh: 0.6, c: c, cap: "none", lab: [0.2, 3.0, khS(h, 0.6), h], labDraw: function (p2, ly) { for (var i = 0; i < 5; i++) p2.E(-0.4 + (i % 3) * 0.4, ly + 0.8 + Math.floor(i / 3) * 0.6, 0.25, 0.22, i % 2 ? h : "#f8d8ec"); p2.R(-0.6, ly + 2.3, 1.2, p2.f * 2, khS(h, -0.3)); } });
-    ktCyl(p, 0, top + 0.1, 0.55, 0.22, 0.7, "#e8e8ec"); p.E(0, top - 0.6, 0.55, 0.22, "#ffffff"); p.R(-0.15, top - 0.95, 0.3, 0.35, h); p.R(-0.35, top - 0.8, 0.2, 0.15, "#3a3a40"); return; }
-  var top2 = khBottle(p, { rx: 1.55, H: 5.4, sh: 1.0, nk: 0.4, nr: 0.55, c: c, cap: "screw", cc: h, capW: 0.42, lab: [0.25, 2.4, "#ffffff", h], labDraw: function (p2, ly) { p2.R(-1.2, ly + 0.4, 2.0, p2.f * 3, h); p2.R(-1.2, ly + 1.0, 1.4, p2.f, "#3a3a40"); p2.R(0.4, ly + 1.4, 0.6, 0.6, "#f0a020"); p2.R(0.55, ly + 1.55, 0.3, 0.3, "#1e1e22"); } });
-  p.Q([[1.35, -5.6], [1.9, -5.0], [1.6, -3.6]], khS(c, -0.25), 0.5); p.Q([[1.35, -5.6], [1.9, -5.0], [1.6, -3.6]], c, 0.3);
-});
+kh("spray2", function (id) { return khIt(id) == "gb_fresh" ? [3.2, 8.4, 1.6] : [4.4, 9.6, 2.2]; }, function (id) { return khIt(id) == "gb_fresh" ? [2.4, 2.0] : [3.4, 2.4]; }, null);
 // مسحوق الغسيل: كرتونة كبيرة بمقبض بلاستيك وصورة رغوة وقميص
-kh("detergent", [9.2, 11.4, 4.6], [8.0, 4.0], function (p, id) {
-  var c = fuCol(id), h = fuCol2(id), f = p.f; khShR(p, 8.0, 0.55); var b = kaBox(p, 7.6, 2.0, 8.6, khS(c, 0.05), c, { noShadow: 1 });
-  p.R(b.x, -8.6, 7.6, 2.4, h); p.R(b.x, -8.6, 7.6, f, khS(h, 0.4)); p.R(b.x + 0.5, -7.9, 4.0, 0.6, "#ffffff"); p.R(b.x + 0.5, -7.1, 2.6, f * 2, "#ffffff");
-  p.E(0.2, -3.6, 2.6, 2.1, khS(h, 0.65)); for (var i = 0; i < 8; i++) p.E(-1.4 + (i % 4) * 1.0, -4.8 + Math.floor(i / 4) * 0.7 + (i % 2) * 0.2, 0.45, 0.4, "#ffffff");
-  khPoly(p, [[-0.6, -3.4], [1.2, -3.4], [1.7, -2.9], [1.3, -2.6], [1.2, -1.7], [-0.6, -1.7], [-0.7, -2.6], [-1.1, -2.9]], "#ffffff"); p.R(0.1, -3.4, 0.4, 0.3, h); p.R(b.x, -1.2, 7.6, 0.7, h); p.R(b.x + 0.4, -1.0, 2.4, f * 2, "#ffffff");
-  p.R(-1.8, b.yT - 0.6, 3.6, 0.35, khS(h, -0.4)); p.R(-1.8, b.yT - 0.6, 0.3, 1.0, khS(h, -0.4)); p.R(1.5, b.yT - 0.6, 0.3, 1.0, khS(h, -0.4)); p.R(-1.75, b.yT - 0.55, 3.5, f, khS(h, 0.3));
-  var A = HM_AMT[khIt(id)]; if (A && hmAmt(id) <= 0) p.R(b.x + 5.5, -2.5, 1.5, f * 2, "#c83a3a");
-});
+kh("detergent", [9.2, 11.4, 4.6], [8.0, 4.0], null);
 A_SIG.detergent = function (id) { return (hmAmt(id) || 0) <= 0 ? "e" : ""; };
 // ======================================================================
 // (ج) العلب والسلال والأجهزة وأغراض الحمّام: ثابتة على قاعدتها فترسم مستقيمة (إلا الليفة الطبيعية وعلبة الكبريت والمحفظة والماسك: منسدحة فمائلة)
@@ -29828,114 +29077,24 @@ A_SIG.detergent = function (id) { return (hmAmt(id) || 0) <= 0 ? "e" : ""; };
 function khCt(id) { var C = typeof fuItemCt == "function" ? fuItemCt(id) : null; return C ? C.s[0].slots.filter(function (z) { return z; }) : []; }
 function khCtSig(id) { return khCt(id).map(function (z) { var s = FUST[z] || {}; return z.length + (s.len ? Math.round(s.len) : ""); }).join(","); }
 // سلة الغسيل: بلاستيك مثقّب بمقابض على الجنبين، والملابس اللي فيها تبان من فوق ومتدلية على الحافة
-kh("lbasket", [24.6, 21.5, 12.3], [22.0, 15.0], function (p, id) {
-  var c = fuCol(id), h = fuCol2(id), f = p.f, its = hm10Items("ln_basket"), H = 10.4, T = -H, D = 6.0, d = khS(c, -0.12), dk = khS(c, -0.3);
-  var full = Math.min(1, its.reduce(function (a, z) { return a + fuVol(z); }, 0) / 30);
-  p.R(-10.6, -0.55, 22.2, 0.75, "rgba(0,0,0,0.2)");
-  // الحافة الخلفية والجدار الداخلي
-  khRR(p, -11.6, T - D - 0.4, 23.2, D + 0.8, 1.2, khS(c, -0.05)); khRR(p, -11.0, T - D + 0.2, 22.0, D - 0.2, 1.0, khS(c, -0.22));
-  for (var x = -9.6; x < 9.8; x += 1.2) p.R(x, T - D + 0.7, 0.4, 1.4, khS(c, -0.38));
-  khRR(p, -10.8, T - D + 2.4, 21.6, D - 2.4, 0.8, khS(c, -0.3));
-  // الملابس: كومة من ورا لقدام، كل قطعة بلونها، ترتفع حسب الامتلاء
-  if (its.length) { var r = mul(hs(id) + 11), n = Math.min(its.length, 14);
-    for (var i = 0; i < n; i++) { var cc = fuCol(its[i]), row = i / n, cx = -8.5 + r() * 17, cy = T - D + 1.6 + row * (D - 1.2) - full * 2.6 * (1 - Math.abs(cx) / 12), rx = 1.6 + r() * 1.5, ry = 0.8 + r() * 0.6;
-      p.E(cx, cy, rx + f, ry + f, khS(cc, -0.4)); p.E(cx, cy, rx, ry, cc); p.E(cx - rx * 0.3, cy - ry * 0.35, rx * 0.5, ry * 0.35, khS(cc, 0.22)); p.R(cx - rx * 0.6, cy + ry * 0.2, rx * 1.1, f, khS(cc, -0.2)); }
-    // قطعة متدلية على الحافة الأمامية (مثل كم قميص)
-    var hc = fuCol(its[0]); khRR(p, 3.2, T - 0.7, 2.6, 3.4, 0.5, khS(hc, -0.4)); khRR(p, 3.3, T - 0.6, 2.4, 3.2, 0.45, hc); p.R(3.5, T - 0.4, f, 2.6, khS(hc, 0.25)); p.R(3.3, T + 2.3, 2.4, f * 2, khS(hc, -0.2)); }
-  // الجدار الأمامي: يضيق تحت، ثقوب طويلة بصفين، الحافة العلوية سميكة
-  khPoly(p, [[-11.2, T], [11.2, T], [10.0, -0.2], [-10.0, -0.2]], c);
-  for (var y = T + 0.2; y < -0.2; y += f) { var t = (y - T) / H, hw = 11.2 - t * 1.2; p.R(hw - 0.7, y, 0.7, f, d); p.R(-hw, y, 0.35, f, khS(c, 0.06)); }
-  [T + 2.4, T + 5.6].forEach(function (yy, ri) { for (var x = -8.6 + ri * 0.6; x < 8.6; x += 1.25) { khRR(p, x, yy, 0.5, 2.3, 0.22, dk); p.R(x, yy + 2.1, 0.5, f, khS(c, 0.12)); } });
-  p.R(-9.6, -1.5, 19.2, 0.5, d); p.R(-9.6, -1.5, 19.2, f, khS(c, 0.1)); p.R(-10.0, -0.4, 20.0, 0.4, dk);
-  khRR(p, -11.6, T - 0.4, 23.2, 1.3, 0.5, khS(c, -0.4)); khRR(p, -11.5, T - 0.3, 23.0, 1.1, 0.45, c); p.R(-11.0, T - 0.2, 22.0, f, "#ffffff"); p.R(-11.0, T + 0.6, 22.0, f, d);
-  // المقابض: فتحات بيضاوية على الطرفين
-  [-1, 1].forEach(function (sx) { var hx = sx * 9.9; khRR(p, hx - 0.9, T - D * 0.55, 1.8, D * 0.55 + 0.2, 0.6, khS(c, -0.1)); khRR(p, hx - 0.6, T - D * 0.45, 1.2, 0.8, 0.35, dk); p.R(hx - 0.6, T - D * 0.45 + 0.8, 1.2, f, khS(c, 0.15)); });
-  p.R(-0.9, T + 7.8, 1.8, 0.9, khS(h, 0.3)); p.R(-0.9, T + 7.8, 1.8, f, h); p.R(-0.6, T + 8.2, 1.2, f, h);
-});
+kh("lbasket", [24.6, 21.5, 12.3], [22.0, 15.0], null);
 A_SIG.lbasket = function () { return hm10Items("ln_basket").map(function (z) { return z.length; }).join(""); };
 // كيس مشابك الغسيل: شبك نايلون شفاف بشماعة، المشابك الملوّنة تبان من خلاله
-kh("pegbag", [9.6, 9.6, 4.8], [7.6, 5.0], function (p, id) {
-  var c = fuCol(id), h = fuCol2(id), f = p.f, pg = pbIn(id), n = pg.length, cy = -2.7;
-  khSh(p, 3.8, 0.5, 0.2);
-  p.E(0, cy, 4.2, 2.6, khA(c, 0.35)); p.E(0, cy - 2.2, 2.2, 1.0, khA(c, 0.3));
-  var r = mul(7); for (var i = 0; i < Math.min(n, 30); i++) { var a = r() * 6.28, q = Math.sqrt(r()) * 0.82, x = Math.cos(a) * q * 3.6, y = cy + 0.4 + Math.sin(a) * q * 2.0, pc = fuCol(pg[i]), lg = r() < 0.5;
-    if (lg) { p.R(x - 0.5, y - 0.12, 1.1, 0.3, khS(pc, -0.4)); p.R(x - 0.45, y - 0.08, 1.0, 0.22, pc); p.R(x - 0.45, y - 0.08, 1.0, f, khS(pc, 0.35)); p.R(x - 0.05, y - 0.12, 0.2, 0.3, "#c8ccd4"); }
-    else { p.R(x - 0.12, y - 0.5, 0.3, 1.0, khS(pc, -0.4)); p.R(x - 0.08, y - 0.45, 0.22, 0.9, pc); p.R(x - 0.08, y - 0.45, f, 0.9, khS(pc, 0.35)); p.R(x - 0.12, y - 0.05, 0.3, 0.2, "#c8ccd4"); } }
-  for (var yy = -5.2; yy < 0; yy += 0.6) for (var xx = -4.2; xx < 4.2; xx += 0.6) { var u = xx / 4.2, v = (yy - cy) / 2.6; if (u * u + v * v < 1 || (yy < -3.8 && Math.abs(xx) < 2.0)) p.R(xx + ((Math.round(yy * 2)) % 2 ? 0.25 : 0), yy, f, f, khA(khS(c, -0.3), 0.45)); }
-  for (var t = 0; t < 6.29; t += 0.05) { var ex = Math.cos(t) * 4.2, ey = cy + Math.sin(t) * 2.6; if (ey > -4.8) p.R(ex, ey, f, f, khS(c, -0.4)); }
-  p.R(-2.8, -1.6, 0.25, f * 2, "rgba(255,255,255,0.6)"); p.R(-3.3, -3.2, f, 1.2, "rgba(255,255,255,0.6)");
-  // الرقبة المزمومة والخيط والشماعة
-  p.R(-1.4, -5.6, 2.8, 0.6, khS(c, -0.2)); for (var k = -1.3; k < 1.4; k += 0.4) p.R(k, -5.6, f, 0.6, khS(c, -0.45));
-  p.R(-1.6, -5.9, 3.2, 0.35, h); p.R(-1.6, -5.9, 3.2, f, "#ffffff"); p.R(1.5, -5.6, 0.35, 0.9, h); p.E(1.7, -4.6, 0.2, 0.2, khS(h, -0.2));
-  p.Q([[-1.6, -6.0], [-1.8, -7.6], [0, -8.6], [1.8, -7.6], [1.6, -6.0]], khS(h, -0.35), 0.3); p.Q([[-1.6, -6.0], [-1.8, -7.6], [0, -8.6], [1.8, -7.6], [1.6, -6.0]], h, 0.2);
-  p.R(-0.15, -9.2, 0.3, 0.7, "#a8acb4"); p.Q([[0, -9.2], [0.6, -9.5], [0.5, -8.9]], "#a8acb4", 0.18);
-});
+kh("pegbag", [9.6, 9.6, 4.8], [7.6, 5.0], null);
 A_SIG.pegbag = function (id) { return pbIn(id).length; };
 // علبة المناديل: كرتون بفتحة بيضاوية بغشاء بلاستيك، والمنديل اللي عليه الدور طالع منها (إلا لو فاضية)
-kh("tissuebox", [10.6, 7.8, 5.3], [9.6, 4.8], function (p, id) {
-  var it = khIt(id), c = fuCol(id), h = khC2(id), f = p.f, s = FUST[id] || {}, n = s.n == null ? 60 : s.n, W = 9.6, x = -4.8, H = 3.6, D = 2.4, T = -H - D;
-  khShR(p, W, 0.55); khBox(p, x, 0, W, D, H, khS(c, 0.1), c, khS(c, -0.18));
-  if (it == "lv_tissue") { p.R(x, -H + 0.3, W, f, h); p.R(x, -0.5, W, f, h); for (var i = 0; i < 5; i++) { var fx = x + 1.0 + i * 1.9; p.E(fx, -H / 2 - 0.1, 0.35, 0.35, h); p.E(fx, -H / 2 - 0.1, 0.14, 0.14, "#f8f0dc"); p.R(fx - 0.6, -H / 2 - 0.1, 0.25, f, khS(h, 0.2)); p.R(fx + 0.4, -H / 2 - 0.1, 0.25, f, khS(h, 0.2)); } }
-  else { var r = mul(31); for (var j = 0; j < 7; j++) { var wx = x + 0.4 + r() * (W - 1.6), wy = -H + 0.5 + r() * (H - 1.4); p.E(wx, wy, 0.55, 0.28, "rgba(255,255,255,0.75)"); p.E(wx + 0.45, wy - 0.12, 0.4, 0.24, "rgba(255,255,255,0.75)"); }
-    p.R(x + 0.4, -1.0, 2.2, 0.45, "#ffffff"); p.R(x + 0.55, -0.88, 1.6, f, khS(c, -0.3)); }
-  p.R(x, -H - D + f, W, f, khS(c, 0.3));
-  // الفتحة
-  p.E(0, -H - D / 2, 2.9, 0.75, khS(c, -0.25)); p.E(0, -H - D / 2, 2.6, 0.6, n > 0 ? "#f0f0ea" : "#3a3a36"); p.E(0, -H - D / 2 + 0.1, 2.6, 0.45, n > 0 ? "#d8d8d0" : "#1e1e1a");
-  p.R(-2.0, -H - D / 2 - 0.05, 4.0, f, "rgba(220,235,240,0.8)");
-  if (n > 0) { var ty = -H - D / 2, th = n < 8 ? 1.0 : 1.8;
-    khPoly(p, [[-1.3, ty], [-0.9, ty - th * 0.7], [-0.4, ty - th], [0.3, ty - th * 0.9], [0.8, ty - th * 0.5], [1.4, ty]], "#c8c8c0");
-    khPoly(p, [[-1.2, ty], [-0.8, ty - th * 0.68], [-0.4, ty - th + 0.1], [0.25, ty - th * 0.88], [0.7, ty - th * 0.5], [1.3, ty]], "#fbfbf8");
-    p.L(-0.4, ty - th + 0.15, 0.1, ty - 0.1, "#e0e0d8", 0.15); p.L(0.3, ty - th * 0.85, 0.5, ty - 0.1, "#e8e8e0", 0.12); p.R(-0.85, ty - th * 0.65, 0.3, f, "#ffffff"); }
-});
+kh("tissuebox", [10.6, 7.8, 5.3], [9.6, 4.8], null);
 A_SIG.tissuebox = function (id) { var s = FUST[id] || {}, n = s.n == null ? 60 : s.n; return n <= 0 ? "e" : (n < 8 ? "l" : "f"); };
 // العلب الصغيرة (مساحات، مبريات): كرتون بشباك بلاستيك يبين اللي داخل بعدده
-kh("smallbox", [5.8, 2.8, 2.9], [5.0, 2.2], function (p, id) {
-  var it = khIt(id), c = fuCol(id), h = khC2(id), f = p.f, its = khCt(id), W = 5.0, x = -2.5, H = 0.9, D = 1.4, T = -H - D;
-  khShR(p, W, 0.45); khBox(p, x, 0, W, D, H, khS(c, 0.12), c, khS(c, -0.2));
-  p.R(x + 0.2, -H + 0.2, 1.6, f * 2, "#ffffff"); p.R(x + 0.2, -H + 0.55, 1.0, f, khS(c, -0.35)); p.R(x + W - 1.0, -H + 0.25, 0.6, 0.4, h);
-  var wx = x + 0.5, wy = T + 0.25, ww = W - 1.0, wh = D - 0.45; p.R(wx - f, wy - f, ww + f * 2, wh + f * 2, khS(c, -0.3)); p.R(wx, wy, ww, wh, khS(c, -0.45));
-  var nn = its.length, cw = ww / Math.max(5, nn);
-  for (var i = 0; i < nn; i++) { var ix = wx + i * cw + 0.05, ic = fuCol(its[i]);
-    if (it == "pp_sharp") { p.R(ix, wy + 0.1, cw - 0.12, wh - 0.2, ic); p.R(ix, wy + 0.1, cw - 0.12, f, khS(ic, 0.35)); p.R(ix + cw * 0.3, wy + 0.35, cw * 0.3, f, "#2a2a30"); }
-    else { khRR(p, ix, wy + 0.08, cw - 0.1, wh - 0.16, 0.12, ic); p.R(ix, wy + 0.08, cw - 0.1, f, "#ffffff"); p.R(ix + (cw - 0.1) / 2, wy + 0.08, (cw - 0.1) / 2, wh - 0.16, khS(ic, -0.08)); } }
-  p.R(wx, wy, ww, wh, "rgba(210,232,244,0.28)"); p.R(wx + 0.15, wy + 0.05, ww * 0.4, f, "rgba(255,255,255,0.75)");
-});
+kh("smallbox", [5.8, 2.8, 2.9], [5.0, 2.2], null);
 A_SIG.smallbox = function (id) { return khCt(id).length; };
 // صندوق الأحذية / صندوق الرسومات: كرتون بغطاء أعرض شوي، شعار وخطوط الطيّ (صندوق ندى وردي بنقاط بيضا)
-kh("shoebox", [14.4, 9.8, 7.2], [13.2, 8.0], function (p, id) {
-  var it = khIt(id), c = fuCol(id), h = khC2(id), f = p.f, W = 13.2, x = -6.6, H = 4.8, D = 4.0, L = 1.3;
-  khShR(p, W + 0.2, 0.6); khBox(p, x, 0, W, 0, H - L + 0.2, c, khS(c, -0.08), khS(c, -0.25));
-  khBox(p, x - 0.2, -H + L, W + 0.4, D, L, khS(c, 0.1), c, khS(c, -0.2)); p.R(x - 0.2, -H + L - f, W + 0.4, f, khS(c, -0.4));
-  if (it == "nd_drawbox") { var r = mul(5); for (var i = 0; i < 22; i++) { var dx = x + 0.4 + r() * (W - 0.8), dy = -H - D + 0.3 + r() * (D - 0.6); p.R(dx, dy, 0.3, f, h); p.R(dx + 0.05, dy - 0.05, f, 0.3, h); }
-    for (var j = 0; j < 9; j++) p.R(x + 0.6 + j * 1.45, -H + L - 0.8 + (j % 2) * 0.3, 0.3, 0.3, h);
-    p.R(-0.25, -H - D, 0.5, D, khS(c, -0.25)); p.R(-W / 2 - 0.2, -H - D / 2 - 0.2, W + 0.4, 0.4, khS(c, -0.25)); p.R(-W / 2 - 0.2, -H - D / 2 - 0.2, W + 0.4, f, khS(c, 0.1)); p.E(-0.5, -H - D / 2, 0.6, 0.4, khS(c, -0.35)); p.E(0.5, -H - D / 2, 0.6, 0.4, khS(c, -0.35)); p.E(0, -H - D / 2, 0.25, 0.25, khS(c, -0.45)); return; }
-  p.R(x + 0.5, -H - D + 0.6, 3.2, 0.9, khS(c, -0.3)); p.R(x + 0.7, -H - D + 0.8, 2.8, f * 2, "#f4f2ea"); p.R(x + 0.7, -H - D + 1.2, 1.6, f, "#f4f2ea");
-  p.E(x + W - 1.6, -H - D / 2, 0.8, 0.5, khS(c, -0.3)); p.Q([[x + W - 2.2, -H - D / 2 + 0.2], [x + W - 1.6, -H - D / 2 - 0.3], [x + W - 1.0, -H - D / 2 + 0.2]], "#f4f2ea", 0.15);
-  p.R(x + 1.0, -H + L - 0.85, 2.6, 0.5, "#f4f2ea"); p.R(x + 1.1, -H + L - 0.75, 0.8, f, "#2a2a30"); p.R(x + 2.0, -H + L - 0.75, 1.4, f, "#5a5a60"); p.R(x + 1.1, -H + L - 0.55, 2.2, f, "#8a8a90");
-  p.R(x + W * 0.5, -H + L + 0.2, f, H - L - 0.4, khS(c, -0.2));
-});
+kh("shoebox", [14.4, 9.8, 7.2], [13.2, 8.0], null);
 // علبة دستة الأقلام: كرتون أزرق بشباك فوق يبين الأقلام الصفراء المبرية، عددها حسب اللي باقي
-kh("penbox", [8.6, 3.4, 4.3], [7.6, 3.6], function (p, id) {
-  var c = fuCol(id), f = p.f, its = khCt(id), W = 7.6, x = -3.8, H = 0.8, D = 2.0, T = -H - D;
-  khShR(p, W, 0.45); khBox(p, x, 0, W, D, H, khS(c, 0.12), c, khS(c, -0.2));
-  p.R(x + 0.3, -H + 0.25, 2.6, f, "#ffffff"); p.R(x + 3.2, -H + 0.25, 1.4, f, "#f0c83a"); p.R(x + W - 1.0, -H + 0.2, 0.6, 0.4, "#f0c83a"); p.R(x + W - 0.9, -H + 0.3, 0.4, f, "#2a2a30");
-  var wx = x + 0.4, wy = T + 0.3, ww = W - 2.2, wh = D - 0.5; p.R(wx - f, wy - f, ww + f * 2, wh + f * 2, khS(c, -0.4)); p.R(wx, wy, ww, wh, "#1e2a4a");
-  var rows = Math.min(4, Math.ceil(its.length / 5)); for (var i = 0; i < rows; i++) { var py = wy + wh - 0.4 - i * 0.37, pc = its[i * 5] ? fuCol(its[i * 5]) : "#f0c83a";
-    p.R(wx + 0.6, py, ww - 0.6, 0.3, pc); p.R(wx + 0.6, py, ww - 0.6, f, khS(pc, 0.35)); p.R(wx + 0.25, py + 0.05, 0.35, 0.2, "#e8c89a"); p.R(wx + 0.1, py + 0.1, 0.15, 0.1, "#2a2a30"); p.R(wx + ww - 0.3, py, 0.3, 0.3, "#b8bcc4"); }
-  p.R(wx, wy, ww, wh, "rgba(210,232,244,0.2)"); p.R(wx + 0.2, wy + 0.08, ww * 0.35, f, "rgba(255,255,255,0.7)");
-  var lx = x + W - 1.6; p.L(lx, T + 1.6, lx + 1.1, T + 0.4, "#f0c83a", 0.3); p.R(lx + 1.0, T + 0.3, 0.3, 0.3, "#f4a0a8"); p.R(lx - 0.15, T + 1.55, 0.25, 0.2, "#e8c89a");
-});
+kh("penbox", [8.6, 3.4, 4.3], [7.6, 3.6], null);
 A_SIG.penbox = function (id) { return Math.ceil(khCt(id).length / 5); };
 // العلبة المعدنية المدوّرة (بسكويت قديم): غطاء أعرض، ورود مطبوعة على الجنب والغطاء
-kh("tin", [8.0, 5.4, 4.0], [7.2, 7.2], function (p, id) {
-  var c = fuCol(id), h = khC2(id), f = p.f, rx = 3.6, ry = 1.4, H = 2.2, L = 0.7;
-  khSh(p, rx + 0.1, 0.5); ktCyl(p, 0, -ry, rx, ry, H, c);
-  for (var i = 0; i < 6; i++) { var a = (i + 0.5) / 6 * Math.PI, fx = -Math.cos(a) * (rx - 0.5), fy = -ry - 0.9 + Math.sin(a) * 0.4; if (Math.abs(fx) < rx - 0.4) { p.E(fx, fy, 0.38, 0.32, h); p.E(fx, fy, 0.14, 0.12, "#f8e070"); p.R(fx + 0.3, fy + 0.15, 0.4, f, "#5a9a5a"); } }
-  p.R(-rx, -ry - 0.2, rx * 2, f, khS(c, -0.3));
-  ktCyl(p, 0, -ry - H + 0.3, rx + 0.12, ry + 0.05, L, khS(c, 0.05)); p.E(0, -ry - H - L + 0.3, rx + 0.12, ry + 0.05, khS(c, 0.15)); p.E(0, -ry - H - L + 0.3, rx - 0.3, ry - 0.15, khS(c, 0.08));
-  var ty = -ry - H - L + 0.3; [[-1.3, -0.2], [0, 0.25], [1.3, -0.15], [-0.4, -0.55], [0.8, -0.6]].forEach(function (q) { p.E(q[0], ty + q[1], 0.42, 0.22, h); p.E(q[0], ty + q[1], 0.15, 0.08, "#f8e070"); });
-  p.R(-rx + 0.4, -ry - H + 0.3, f, H - 0.4, "rgba(255,255,255,0.55)"); p.E(-1.8, ty - 0.5, 0.8, 0.15, "rgba(255,255,255,0.5)");
-});
+kh("tin", [8.0, 5.4, 4.0], [7.2, 7.2], null);
 // المنبه: جسم مدوّر بجرسين ومطرقة، العقارب تبين الوقت اللي عليه المنبه (يقف لو بطاريته خلصت)، والجرسين يهتزون وهو يرن
 kh("aclock", [5.6, 7.4, 2.8], [4.4, 2.4], function (p, id) {
   var c = fuCol(id), h = khC2(id), f = p.f, cy = -3.4, R = 2.1, ring = typeof FUS != "undefined" && FUS.almR, sh = ring ? 0.2 : 0;
@@ -29978,67 +29137,14 @@ kh("radio", [11.4, 10.4, 5.7], [10.4, 5.2], function (p, id) {
 });
 A_SIG.radio = function () { return typeof FUS != "undefined" && FUS.prRad && (typeof hxOn != "function" || hxOn("radio")) ? 1 : 0; };
 // الكرة الأرضية: قاعدة خشب، ساق، قوس نحاسي مايل 23°، كرة زرقا بقارات خضرا وتظليل
-kh("globe", [8.6, 12.6, 4.3], [5.0, 5.0], function (p, id) {
-  var c = fuCol(id), h = khC2(id), f = p.f, cy = -7.6, R = 3.2, tl = 23 * Math.PI / 180;
-  khSh(p, 2.5, 0.5); ktCyl(p, 0, -0.75, 2.3, 0.75, 0.5, "#5a3a22"); p.E(0, -1.25, 2.3, 0.75, "#7a5232"); p.E(-0.6, -1.4, 0.9, 0.2, "#9a7048");
-  p.R(-0.25, -3.6, 0.5, 2.4, "#c8a050"); p.R(-0.25, -3.6, f, 2.4, "#f0d890"); p.E(0, -1.3, 0.55, 0.22, "#a88030");
-  // الكرة
-  p.E(0, cy, R, R, khS(c, -0.25)); p.E(-0.3, cy - 0.25, R - 0.3, R - 0.3, c);
-  var r = mul(hs(id) + 41), lands = [[-1.2, -1.4, 1.0, 0.7], [-1.7, -0.3, 0.6, 1.1], [-0.9, 1.0, 0.5, 0.9], [0.9, -1.2, 1.2, 0.6], [1.0, -0.1, 0.7, 1.0], [1.7, 1.2, 0.6, 0.4], [0.3, 2.4, 1.3, 0.3]];
-  lands.forEach(function (L, i) { for (var j = 0; j < 4; j++) { var lx = L[0] + (r() - 0.5) * L[2], ly = L[1] + (r() - 0.5) * L[3], q = lx * lx + ly * ly; if (q < (R - 0.3) * (R - 0.3)) p.E(lx, cy + ly, L[2] * 0.55, L[3] * 0.5, i % 3 == 1 ? "#c8b070" : h); } });
-  for (var yy = -R; yy < R; yy += f) { var hw = Math.sqrt(Math.max(0, R * R - yy * yy)); p.R(hw * 0.35, cy + yy, hw * 0.65, f, "rgba(10,20,50,0.22)"); }
-  p.E(-1.2, cy - 1.3, 0.8, 0.5, "rgba(255,255,255,0.35)"); p.R(-1.5, cy - 1.6, 0.4, f, "#ffffff");
-  for (var k = -2; k <= 2; k++) { var gy = cy + k * 1.1, gw = Math.sqrt(Math.max(0, R * R - (k * 1.1) * (k * 1.1))); for (var gx = -gw + 0.2; gx < gw - 0.2; gx += 0.4) p.R(gx, gy, f, f, "rgba(255,255,255,0.18)"); }
-  // القوس النحاسي (نص دائرة مايلة) والمحور
-  for (var t = -Math.PI * 0.85; t < Math.PI * 0.85; t += 0.03) { var ax = Math.sin(t) * (R + 0.35), ay = -Math.cos(t) * (R + 0.35); var X = ax * Math.cos(tl) - ay * Math.sin(tl), Y = ax * Math.sin(tl) + ay * Math.cos(tl); if (X > -0.2 || Math.abs(t) > 1.2) { p.R(X - 0.1, cy + Y - 0.1, 0.3, 0.3, "#a88030"); p.R(X - 0.1, cy + Y - 0.1, f, f, "#f0d890"); } }
-  var px = Math.sin(tl) * (R + 0.35), py = -Math.cos(tl) * (R + 0.35); p.E(px, cy + py, 0.22, 0.22, "#c8a050"); p.E(-px, cy - py, 0.22, 0.22, "#c8a050");
-  p.L(0.15, cy + R + 0.3, 0.1, -3.6, "#a88030", 0.3);
-});
+kh("globe", [8.6, 12.6, 4.3], [5.0, 5.0], null);
 // إطار الصورة الواقف: برواز خشب أو ذهبي، كرتون أبيض، الصورة (أطفال بحديقة، بحر وشمس، صورة قديمة)، والسند من ورا
-kh("frame", [7.6, 9.8, 3.8], [6.8, 3.0], function (p, id) {
-  var it = khIt(id), c = fuCol(id), h = khC2(id), f = p.f, W = 6.8, x = -3.4, H = 8.8, T = -H - 0.2, gold = it == "pr_kidsph";
-  p.R(-2.6, -0.5, 6.4, 0.6, "rgba(0,0,0,0.2)"); p.L(1.8, -0.2, 2.6, T + 4.5, khS(c, -0.5), 0.35);
-  khOR(p, x, T, W, H, c, khS(c, -0.55)); p.R(x, T, W, f * 2, khS(c, 0.3)); p.R(x, T + H - f * 2, W, f * 2, khS(c, -0.3)); p.R(x + W - f * 2, T, f * 2, H, khS(c, -0.2));
-  if (gold) { for (var i = 0; i < 16; i++) { p.R(x + 0.3 + i * 0.4, T + 0.2, f, f, "#f8e8a8"); p.R(x + 0.3 + i * 0.4, T + H - 0.4, f, f, "#8a6a20"); } }
-  else khGrain(p, x, T, W, H, c, 50, 3, 0.1);
-  var mx = x + 0.7, my = T + 0.7, mw = W - 1.4, mh = H - 1.4; p.R(mx, my, mw, mh, "#f4f0e8"); p.R(mx, my, mw, f, khS(c, -0.4)); p.R(mx, my, f, mh, khS(c, -0.4));
-  var ix = mx + 0.45, iy = my + 0.45, iw = mw - 0.9, ih = mh - 0.9;
-  if (it == "lv_ph_sea") { p.R(ix, iy, iw, ih * 0.5, "#bfe0f4"); p.R(ix, iy + ih * 0.15, iw, f, "#d8ecf8"); p.E(ix + iw * 0.72, iy + ih * 0.22, 0.5, 0.5, "#f8e070"); p.R(ix, iy + ih * 0.5, iw, ih * 0.3, h); for (var w = 0; w < 6; w++) p.R(ix + 0.2 + (w * 0.9) % (iw - 0.6), iy + ih * 0.55 + (w % 3) * 0.5, 0.6, f, "#ffffff"); p.R(ix, iy + ih * 0.8, iw, ih * 0.2, "#e8d4a0"); p.R(ix, iy + ih * 0.8, iw, f, "#f8f0d8"); p.R(ix + 0.8, iy + ih * 0.27, 0.4, f, "#5a6a7a"); p.R(ix + 1.1, iy + ih * 0.25, f, f, "#5a6a7a"); }
-  else { var sky = gold ? "#e0d0b0" : h, gr = gold ? "#b8a078" : "#6aa84a", sk = gold ? "#a8805a" : "#e8b890"; p.R(ix, iy, iw, ih, sky); p.R(ix, iy + ih * 0.65, iw, ih * 0.35, gr); p.R(ix, iy + ih * 0.65, iw, f, khS(gr, 0.2));
-    var kids = gold ? [[-1.0, "#6a4a3a"], [0, "#8a6a5a"], [1.0, "#5a4a40"]] : [[-0.7, "#d84a5a"], [0.7, "#3a7ac8"]];
-    kids.forEach(function (k2, j) { var kx = ix + iw / 2 + k2[0], ky = iy + ih * 0.78, kh2 = j == 1 && gold ? 1.9 : 1.6 + j * 0.2; p.R(kx - 0.3, ky - kh2 * 0.55, 0.6, kh2 * 0.55, k2[1]); p.R(kx - 0.25, ky, 0.2, 0.4, khS(sk, -0.4)); p.R(kx + 0.05, ky, 0.2, 0.4, khS(sk, -0.4)); p.E(kx, ky - kh2 * 0.55 - 0.3, 0.3, 0.3, sk); p.R(kx - 0.3, ky - kh2 * 0.55 - 0.6, 0.6, 0.2, gold ? "#3a2a1e" : "#3a2414"); });
-    if (!gold) { p.E(ix + 0.8, iy + 0.7, 0.45, 0.45, "#f8e070"); p.E(ix + iw - 1.0, iy + 0.9, 0.6, 0.25, "#ffffff"); } else p.R(ix, iy, iw, ih, "rgba(160,120,60,0.15)"); }
-  p.L(ix + 0.2, iy + ih - 0.3, ix + iw * 0.6, iy + 0.2, "rgba(255,255,255,0.25)", 0.3);
-});
+kh("frame", [7.6, 9.8, 3.8], [6.8, 3.0], null);
 // صحن المكسرات: زجاج شفاف، لوز وكاجو وفستق كومة تقل مع الأكل
-kh("nuts", [7.0, 4.6, 3.5], [5.6, 5.6], function (p, id) {
-  var c = fuCol(id), f = p.f, fr = khAmtF(id), rx = 2.9, ry = 1.25, H = 1.7, top = -ry - H, r = mul(hs(id) + 5);
-  khSh(p, 2.3, 0.45); p.E(0, -ry * 0.55, 1.7, 0.55, khA(khS(c, -0.2), 0.7));
-  for (var yy = 0; yy < H; yy += f) { var t = yy / H, w = 1.7 + (rx - 1.7) * Math.pow(t, 0.7); p.R(-w, -ry * 0.55 - yy, w * 2, f, khA(c, 0.3)); p.R(-w, -ry * 0.55 - yy, f, f, khA(khS(c, -0.35), 0.8)); p.R(w - f, -ry * 0.55 - yy, f, f, khA(khS(c, -0.35), 0.8)); }
-  p.E(0, top + 0.6, rx, ry, khA(khS(c, -0.2), 0.5));
-  var n = Math.round(34 * fr), pts = []; for (var i = 0; i < n; i++) { var a = r() * 6.28, q = Math.sqrt(r()), px = Math.cos(a) * q * (rx - 0.5), py = top + 0.6 + Math.sin(a) * q * (ry - 0.3); pts.push([px, py - (1 - q) * fr * 0.9 - r() * 0.15, i % 3, r()]); }
-  pts.sort(function (a2, b) { return a2[1] - b[1]; });
-  pts.forEach(function (q2) { var x = q2[0], y = q2[1];
-    if (q2[2] == 0) { p.E(x, y, 0.32, 0.2, "#6a3e1e"); p.E(x, y, 0.27, 0.15, "#a8683a"); p.R(x - 0.15, y - 0.08, 0.15, f, "#c88a5a"); }
-    else if (q2[2] == 1) { p.E(x, y, 0.32, 0.2, "#a8946a"); p.E(x, y - 0.02, 0.26, 0.15, "#f0e4c0"); p.E(x + 0.12, y + 0.08, 0.14, 0.08, "#c8b48a"); }
-    else { p.E(x, y, 0.27, 0.2, "#8a7a5a"); p.E(x, y, 0.22, 0.15, "#d8c8a0"); p.R(x - 0.05, y - 0.08, 0.2, 0.12, "#7aa83a"); } });
-  for (var t2 = 0; t2 < 6.29; t2 += 0.04) { var ex = Math.cos(t2) * rx, ey = top + 0.6 + Math.sin(t2) * ry; p.R(ex, ey, f, f, t2 < 3.14 ? khA(khS(c, -0.3), 0.85) : "rgba(255,255,255,0.85)"); }
-  p.R(-rx + 0.35, top + 1.0, f, H - 0.6, "rgba(255,255,255,0.75)"); p.R(-rx + 0.6, top + 1.2, f, H - 1.0, "rgba(255,255,255,0.4)");
-});
+kh("nuts", [7.0, 4.6, 3.5], [5.6, 5.6], null);
 A_SIG.nuts = function (id) { return Math.round(khAmtF(id) * 34); };
 // علبة البقلاوة: صفيحة ذهبية بغطاء بلاستيك شفاف، 12 قطعة مربعات بفستق، الفاضي يبين ورقته البيضا
-kh("baklava", [9.2, 5.8, 4.6], [8.0, 6.0], function (p, id) {
-  var c = fuCol(id), h = khC2(id), f = p.f, n = Math.round(hmAmt(id) || 0), W = 8.0, x = -4.0, H = 1.6, D = 3.2, T = -H - D;
-  khShR(p, W, 0.5); khBox(p, x, 0, W, D, H, khS(c, -0.2), c, khS(c, -0.22));
-  p.R(x, -H + 0.35, W, 0.6, h); p.R(x, -H + 0.35, W, f, khS(h, 0.3)); for (var i = 0; i < 9; i++) p.R(x + 0.4 + i * 0.85, -H + 0.55, 0.35, f, "#f0d890"); p.R(x + 0.2, -H + 0.12, W - 0.4, f, "#f8e8a8");
-  p.R(x + 0.25, T + 0.2, W - 0.5, D - 0.4, "#f4f0e4");
-  var cw = (W - 0.6) / 4, ch = (D - 0.5) / 3;
-  for (var k = 0; k < 12; k++) { var col = k % 4, row = Math.floor(k / 4), bx = x + 0.3 + col * cw, by = T + 0.25 + row * ch;
-    if (k < n) { p.R(bx + 0.05, by + 0.05, cw - 0.1, ch - 0.05, "#8a5a1a"); p.R(bx + 0.1, by + 0.05, cw - 0.2, ch - 0.25, "#d89a3a"); p.R(bx + 0.1, by + 0.05, cw - 0.2, f, "#f0c868"); p.R(bx + 0.1, by + ch - 0.25, cw - 0.2, f, "#a86a22");
-      for (var j = 0; j < 3; j++) p.R(bx + 0.2 + j * 0.4, by + 0.1, f, ch - 0.35, "#c88a2a"); p.E(bx + cw / 2, by + ch * 0.35, 0.3, 0.14, "#6a9a3a"); p.R(bx + cw / 2 - 0.15, by + ch * 0.3, f, f, "#9ac85a"); }
-    else { p.R(bx + 0.1, by + 0.08, cw - 0.2, ch - 0.15, "#ffffff"); p.R(bx + 0.1, by + ch - 0.15, cw - 0.2, f, "#d8d0c0"); p.R(bx + 0.3, by + 0.3, f, f, "#e8c070"); } }
-  p.R(x, T, W, D, "rgba(230,240,248,0.16)"); p.R(x, T, W, f, "rgba(255,255,255,0.8)"); p.R(x + 0.4, T + 0.3, 2.4, f, "rgba(255,255,255,0.6)"); p.R(x + 0.4, T + 0.3, f, D - 0.8, "rgba(255,255,255,0.5)");
-});
+kh("baklava", [9.2, 5.8, 4.6], [8.0, 6.0], null);
 A_SIG.baklava = function (id) { return Math.round(hmAmt(id) || 0); };
 // منظم الأقلام الخشبي: صندوق مربع بخشب ظاهر، وأقلامه طالعة منه بألوانها وأطوالها الحقيقية
 kh("organizer", [6.6, 9.0, 3.3], [3.6, 3.6], function (p, id) {
@@ -30053,151 +29159,35 @@ kh("organizer", [6.6, 9.0, 3.3], [3.6, 3.6], function (p, id) {
 });
 A_SIG.organizer = function (id) { return khCtSig(id); };
 // التذكارات: مجسم جمل خشب على قاعدة بسرج أحمر وشراشيب / صحن نحاس منقوش واقف على حامل
-kh("souv", function (id) { return khIt(id) == "lv_souv2" ? [9.0, 9.4, 4.5] : [6.8, 6.0, 3.4]; }, function (id) { return khIt(id) == "lv_souv2" ? [6.0, 2.6] : [5.6, 2.0]; }, function (p, id) {
-  var it = khIt(id), c = fuCol(id), h = khC2(id), f = p.f;
-  if (it == "lv_souv2") { var cy = -4.5, R = 4.0; p.R(-3.2, -0.5, 7.0, 0.6, "rgba(0,0,0,0.2)");
-    p.L(-1.6, -0.2, -0.6, cy + 1.0, "#2a2a30", 0.22); p.L(1.6, -0.2, 0.6, cy + 1.0, "#2a2a30", 0.22); p.L(0.2, -0.2, 0.9, cy + 2.4, "#2a2a30", 0.22);
-    p.E(0, cy, R + f, R + f, khS(c, -0.55)); p.E(0, cy, R, R, c); p.E(0, cy, R - 0.45, R - 0.45, khS(c, -0.15)); p.E(0, cy, R - 0.6, R - 0.6, c);
-    for (var t = 0; t < 6.28; t += 0.26) p.R(Math.cos(t) * (R - 0.25) - f / 2, cy + Math.sin(t) * (R - 0.25) - f / 2, f, f, khS(c, 0.35));
-    for (var k = 0; k < 8; k++) { var a = k / 8 * Math.PI * 2, a2 = a + Math.PI / 8; p.L(Math.cos(a) * 2.4, cy + Math.sin(a) * 2.4, Math.cos(a2) * 1.2, cy + Math.sin(a2) * 1.2, h, f); p.L(Math.cos(a2) * 1.2, cy + Math.sin(a2) * 1.2, Math.cos(a + Math.PI / 4) * 2.4, cy + Math.sin(a + Math.PI / 4) * 2.4, h, f); }
-    p.E(0, cy, 0.6, 0.6, h); p.E(0, cy, 0.3, 0.3, khS(c, 0.3)); for (var t2 = 0; t2 < 6.28; t2 += 0.5) p.R(Math.cos(t2) * 3.0 - f / 2, cy + Math.sin(t2) * 3.0 - f / 2, f, f, h);
-    p.E(-1.6, cy - 1.8, 1.2, 0.6, "rgba(255,230,190,0.35)"); p.R(-2.2, cy - 2.4, 0.8, f, "#f8d8a8"); return; }
-  // الجمل
-  khSh(p, 3.0, 0.4); khBox(p, -2.8, 0, 5.6, 0.8, 0.5, khS(h, 0.15), h, khS(h, -0.2));
-  var y0 = -1.3; [-1.6, -1.1, 1.0, 1.5].forEach(function (lx, i) { p.L(lx, y0 + 0.1, lx + (i % 2 ? 0.1 : -0.1), -2.9 - (i < 2 ? 0 : 0.1), i % 2 ? khS(c, -0.25) : c, 0.28); p.R(lx - 0.2, y0 - 0.05, 0.4, 0.2, khS(c, -0.4)); });
-  p.E(0, -3.3, 2.1, 0.8, khS(c, -0.4)); p.E(0, -3.35, 2.0, 0.72, c); p.E(-0.1, -4.0, 1.0, 0.7, c); p.E(-0.3, -4.2, 0.5, 0.35, khS(c, 0.2));
-  khPoly(p, [[1.6, -3.6], [2.2, -4.6], [2.5, -5.4], [2.85, -5.4], [2.6, -4.4], [2.0, -3.2]], c); p.E(2.85, -5.4, 0.42, 0.25, c); p.R(3.15, -5.4, 0.15, f, khS(c, -0.4)); p.R(2.7, -5.55, f, f, "#1e1e22"); p.R(2.6, -5.75, 0.15, 0.15, khS(c, -0.3));
-  p.Q([[-2.0, -3.6], [-2.4, -3.2], [-2.3, -2.6]], khS(c, -0.35), f);
-  p.R(-0.9, -4.0, 1.6, 0.7, "#c8443a"); p.R(-0.9, -4.0, 1.6, f, "#e86a5a"); for (var q = 0; q < 4; q++) { p.R(-0.85 + q * 0.42, -3.3, f, 0.35, "#f0c83a"); p.R(-0.9 + q * 0.42, -2.95, 0.2, 0.2, "#2a6ac8"); }
-  khGrain(p, -2, -4.2, 4, 1.4, c, 14, 7, 0.08);
-});
+kh("souv", function (id) { return khIt(id) == "lv_souv2" ? [9.0, 9.4, 4.5] : [6.8, 6.0, 3.4]; }, function (id) { return khIt(id) == "lv_souv2" ? [6.0, 2.6] : [5.6, 2.0]; }, null);
 // الصابونة: مستطيلة مدوّرة الحواف، تصغر وتنحف مع الاستعمال، الحروف المحفورة تمسح
-kh("barsoap", [4.4, 2.8, 2.2], [3.8, 2.6], function (p, id) {
-  var c = fuCol(id), h = khC2(id), f = p.f, fr = khAmtF(id), k = Math.max(0.45, Math.pow(fr, 1 / 3)), W = 3.6 * k, D = 1.25 * k, H = Math.max(0.3, 1.05 * k * k), x = -W / 2;
-  khShR(p, W + 0.1, 0.4);
-  khRR(p, x - f, -H - D - f, W + f * 2, H + D + f * 2, 0.4 * k + 0.1, khS(c, -0.4)); khRR(p, x, -H, W, H, 0.3, khS(c, -0.08)); khRR(p, x, -H - D, W, D + 0.2, 0.45 * k, c);
-  p.R(x + 0.3, -H - D + f, W - 0.6, f, khS(c, 0.25)); p.R(x + 0.2, -H - f, W - 0.4, f, khS(c, -0.2));
-  if (fr > 0.35) { var a = fr > 0.7 ? 0.9 : 0.45; p.E(0, -H - D / 2, W * 0.32, D * 0.3, khA(khS(h, -0.1), a)); p.E(0, -H - D / 2, W * 0.26, D * 0.22, c); for (var i = 0; i < 4; i++) p.R(-W * 0.18 + i * W * 0.11, -H - D / 2 - f / 2, f, f, khA(khS(h, -0.3), a)); }
-  p.R(x + 0.3, -H + 0.15, W * 0.3, f, "rgba(255,255,255,0.5)");
-});
+kh("barsoap", [4.4, 2.8, 2.2], [3.8, 2.6], null);
 A_SIG.barsoap = function (id) { return Math.round(khAmtF(id) * 10); };
 // الليفات: الطبيعية أسطوانة ألياف بحبل (مائلة لأنها تتدحرج)، السيليكون قرص بشعيرات، الشبك كرة كشكش بحبل، القفاز منسدح بخطوط تقشير
 function khLfK(id) { var it = khIt(id); return it == "gb_loofah" ? "n" : it == "gb_lf_s" ? "s" : it == "gb_lf_l" ? "g" : "m"; }
-kh("loofah", function (id) { var k = khLfK(id); return k == "n" ? [7.0, 3.4, 3.5] : k == "s" ? [5.0, 2.6, 2.5] : k == "g" ? [8.6, 3.2, 4.3] : [5.6, 6.2, 2.8]; }, function (id) { var k = khLfK(id); return k == "n" ? [6.4, 2.8] : k == "g" ? [8.0, 4.8] : [4.4, 4.4]; }, function (p, id) {
-  var k = khLfK(id), c = fuCol(id), h = khC2(id), f = p.f, r = mul(hs(id) + 9);
-  if (k == "n") { var y = -1.5, R = 1.3; p.R(-3.0, y - R - f, 6.0, R * 2 + f * 2, khS(c, -0.45)); p.R(-3.0, y - R, 6.0, R * 2, c);
-    for (var i = 0; i < 160; i++) { var fx = -2.9 + r() * 5.8, fy = y - R + r() * R * 2; p.R(fx, fy, r() < 0.5 ? 0.4 : f, f, r() < 0.5 ? h : khS(c, 0.12)); }
-    for (var j = 0; j < 14; j++) p.E(-2.6 + r() * 5.2, y - R + 0.3 + r() * (R * 2 - 0.6), 0.18, 0.12, khS(h, -0.35));
-    for (var yy = y - R; yy < y + R; yy += f) { var t = (yy - y) / R; if (t < -0.5 || t > 0.45) p.R(-3.0, yy, 6.0, f, t < -0.5 ? "rgba(255,255,255,0.18)" : "rgba(60,40,20,0.2)"); }
-    p.E(3.0, y, 0.35, R, khS(h, -0.1)); for (var q = 0; q < 6; q++) p.R(2.85, y - R + 0.3 + q * 0.4, 0.3, f, khS(h, -0.4));
-    p.Q([[-3.0, y - 0.3], [-3.6, y - 0.9], [-3.9, y], [-3.4, y + 0.6], [-3.0, y + 0.2]], "#e8e0d0", f * 1.5); return; }
-  if (k == "s") { var cy = -1.0; khSh(p, 2.0, 0.5); p.E(0, cy + 0.25, 2.1, 0.95, khS(c, -0.35)); p.E(0, cy, 2.1, 0.95, c);
-    for (var a = 0; a < 3; a++) for (var t2 = 0; t2 < 6.28; t2 += 0.5 - a * 0.1) { var bx = Math.cos(t2) * (0.5 + a * 0.55), by = cy + Math.sin(t2) * (0.22 + a * 0.24); p.R(bx, by - f, f, f * 2, khS(c, -0.18)); p.R(bx, by - f, f, f, khS(c, 0.3)); }
-    p.R(-1.2, cy - 0.25, 2.4, 0.5, khS(h, -0.2)); p.R(-1.2, cy - 0.25, 2.4, f, khS(h, 0.3)); p.R(-1.3, cy - 0.3, 0.2, 0.6, khS(h, -0.4)); p.R(1.1, cy - 0.3, 0.2, 0.6, khS(h, -0.4));
-    p.R(-1.5, cy - 0.5, 0.6, f, "rgba(255,255,255,0.7)"); return; }
-  if (k == "g") { var gy = -1.5; p.R(-3.6, -0.4, 7.4, 0.5, "rgba(0,0,0,0.2)");
-    khRR(p, -3.8, gy - 1.05, 5.4, 2.1, 0.9, khS(c, -0.45)); khRR(p, -3.7, gy - 0.95, 5.2, 1.9, 0.85, c); khPoly(p, [[-1.0, gy - 0.8], [-0.2, gy - 1.8], [0.5, gy - 1.6], [0.2, gy - 0.6]], c);
-    for (var d = -4; d < 2; d += 0.45) p.L(d, gy + 0.85, d + 0.9, gy - 0.85, khS(c, -0.18), f);
-    p.R(1.5, gy - 0.9, 2.2, 1.8, h); for (var e = 0; e < 6; e++) p.R(1.6 + e * 0.35, gy - 0.85, f, 1.7, khS(h, -0.2)); p.R(1.5, gy - 0.9, 2.2, f, khS(h, 0.3));
-    p.R(-3.3, gy - 0.75, 2.6, f, khS(c, 0.3)); p.Q([[3.7, gy - 0.2], [4.2, gy - 0.8], [4.4, gy + 0.2]], "#e8e0f0", f); return; }
-  // كرة الشبك (كشكش): لون واحد أو خطين متبادلين، وحبل تعليق
-  var cy2 = -2.5, R2 = 2.3, c2 = khIt(id) == "gb_lf_n" ? h : khS(c, 0.12); khSh(p, 2.1, 0.45);
-  p.E(0, cy2, R2 + f, R2 * 0.95 + f, khS(c, -0.45)); p.E(0, cy2, R2, R2 * 0.95, c);
-  for (var m = 0; m < 70; m++) { var ma = r() * 6.28, mq = Math.sqrt(r()) * (R2 - 0.25), mx = Math.cos(ma) * mq, my = cy2 + Math.sin(ma) * mq * 0.95, mc = (Math.floor((mx + 3) / 0.9) % 2) ? c2 : c;
-    p.Q([[mx - 0.35, my + 0.1], [mx, my - 0.25], [mx + 0.35, my + 0.1]], khS(mc, -0.3), f); p.Q([[mx - 0.3, my], [mx, my - 0.3], [mx + 0.3, my]], mc, f); }
-  for (var yy2 = -R2; yy2 < R2; yy2 += f) { var hw = Math.sqrt(Math.max(0, R2 * R2 - yy2 * yy2)); p.R(hw * 0.3, cy2 + yy2 * 0.95, hw * 0.7, f, "rgba(0,0,0,0.14)"); }
-  p.E(-0.8, cy2 - 0.9, 0.6, 0.4, "rgba(255,255,255,0.25)");
-  p.Q([[-0.3, cy2 - R2 + 0.2], [-0.6, cy2 - R2 - 1.0], [0.2, cy2 - R2 - 1.5], [0.6, cy2 - R2 - 0.8], [0.3, cy2 - R2 + 0.2]], khS(c2, -0.3), 0.2); p.R(-0.35, cy2 - R2 - 0.05, 0.7, 0.35, khS(c, -0.3));
-}, { diag: function (id) { return khLfK(id) == "n"; } });
+kh("loofah", function (id) { var k = khLfK(id); return k == "n" ? [7.0, 3.4, 3.5] : k == "s" ? [5.0, 2.6, 2.5] : k == "g" ? [8.6, 3.2, 4.3] : [5.6, 6.2, 2.8]; }, function (id) { var k = khLfK(id); return k == "n" ? [6.4, 2.8] : k == "g" ? [8.0, 4.8] : [4.4, 4.4]; }, null, { diag: function (id) { return khLfK(id) == "n"; } });
 // أكياس الماسك: ظرف ورق لامع منسدح، صورة الفاكهة، حواف مسننة ملحومة (مائلة)
-kh("mask", [5.0, 2.4, 2.5], [4.0, 5.2], function (p, id) {
-  var c = fuCol(id), h = khC2(id), f = p.f, x = -2.0, y = -2.0, w = 4.0, H = 1.7;
-  khRR(p, x - f, y - f, w + f * 2, H + f * 2, 0.1, khS(c, -0.45)); p.R(x, y, w, H, c); p.R(x + 0.35, y, w - 0.7, H, khS(c, 0.12));
-  for (var i = 0; i < 10; i++) { p.R(x + i * 0.4, y - f, 0.2, f, khS(c, -0.45)); p.R(x + 0.2 + i * 0.4, y + H, 0.2, f, khS(c, -0.45)); }
-  p.R(x, y, 0.35, H, khS(c, -0.12)); p.R(x + w - 0.35, y, 0.35, H, khS(c, -0.12));
-  p.E(x + 1.4, y + H / 2, 0.55, 0.5, khS(h, -0.3)); p.E(x + 1.4, y + H / 2, 0.48, 0.42, h); p.E(x + 1.4, y + H / 2, 0.2, 0.18, khS(c, -0.1)); for (var k = 0; k < 6; k++) { var a = k / 6 * 6.28; p.R(x + 1.4 + Math.cos(a) * 0.32, y + H / 2 + Math.sin(a) * 0.28, f, f, khS(c, -0.25)); }
-  p.R(x + 2.2, y + 0.4, 1.2, f * 2, "#ffffff"); p.R(x + 2.2, y + 0.85, 0.9, f, khS(c, -0.4)); p.R(x + 2.2, y + 1.15, 0.7, f, khS(c, -0.4)); p.R(x + 0.5, y + 0.2, 2.8, f, "rgba(255,255,255,0.6)");
-}, { diag: 1 });
+kh("mask", [5.0, 2.4, 2.5], [4.0, 5.2], null, { diag: 1 });
 // القطن: كيس شفاف فيه كرات قطن منفوشة وملصق أزرق
-kh("cotton", [5.0, 5.8, 2.5], [4.0, 2.6], function (p, id) {
-  var f = p.f, r = mul(hs(id) + 3), cy = -2.4; khSh(p, 2.0, 0.45);
-  khRR(p, -2.1, cy - 2.6, 4.2, 5.0, 0.6, "rgba(220,232,240,0.35)");
-  var balls = []; for (var i = 0; i < 16; i++) balls.push([-1.5 + (i % 4) * 1.0 + (r() - 0.5) * 0.3, cy + 1.5 - Math.floor(i / 4) * 1.0 + (r() - 0.5) * 0.3]);
-  balls.forEach(function (b) { p.E(b[0], b[1], 0.62, 0.55, "#d8d8d4"); p.E(b[0] - 0.05, b[1] - 0.05, 0.55, 0.48, "#fbfbf8"); p.E(b[0] - 0.2, b[1] - 0.2, 0.2, 0.15, "#ffffff"); p.R(b[0] + 0.15, b[1] + 0.2, 0.25, f, "#e4e4e0"); });
-  p.R(-2.1, cy - 2.6, f, 5.0, "rgba(140,160,180,0.6)"); p.R(2.1 - f, cy - 2.6, f, 5.0, "rgba(140,160,180,0.6)"); p.R(-1.8, cy - 2.4, f, 3.8, "rgba(255,255,255,0.8)");
-  p.R(-2.2, cy - 3.0, 4.4, 0.45, "rgba(200,214,226,0.9)"); for (var k = -2.1; k < 2.2; k += 0.3) p.R(k, cy - 3.0, f, 0.45, "rgba(150,170,190,0.9)");
-  p.R(-1.3, cy - 0.1, 2.6, 1.1, "#3a7ac8"); p.R(-1.3, cy - 0.1, 2.6, f, "#6aa4e8"); p.R(-1.0, cy + 0.2, 1.4, f * 2, "#ffffff"); p.E(0.8, cy + 0.5, 0.25, 0.25, "#ffffff");
-});
+kh("cotton", [5.0, 5.8, 2.5], [4.0, 2.6], null);
 // علبة الكبريت: درج نص مفتوح يبين رؤوس الأعواد الحمرا (عددها حسب الباقي)، شريط الحك البني على الجنب (مائلة)
-kh("matchbox", [3.2, 1.8, 1.6], [2.2, 1.6], function (p, id) {
-  var c = fuCol(id), h = khC2(id), f = p.f, fr = khAmtF(id), x = -1.1, y = -1.5, w = 2.2, H = 1.1, op = 0.5;
-  p.R(x - op - f, y + 0.1 - f, op + 0.2, H - 0.2 + f * 2, "#5a4a3a"); p.R(x - op, y + 0.1, op + 0.2, H - 0.2, "#e8d8b0");
-  var n = Math.round(6 * fr); for (var i = 0; i < n; i++) { var my = y + 0.2 + i * 0.13; p.R(x - op + 0.05, my, 0.2, 0.11, "#c8302a"); p.R(x - op + 0.05, my, f / 2, 0.11, "#e85a4a"); p.R(x - op + 0.25, my + 0.02, 0.3, f / 2, "#d8b880"); }
-  khOR(p, x, y, w, H, c, khS(c, -0.5)); p.R(x, y, w, 0.15, "#5a3a2a"); p.R(x, y + H - 0.15, w, 0.15, "#5a3a2a");
-  p.R(x + 0.35, y + 0.25, w - 0.7, H - 0.5, h); p.E(x + w / 2, y + H / 2, 0.25, 0.22, c); p.R(x + w / 2 - f / 2, y + H / 2 - 0.35, f, 0.2, "#2a2a30"); p.R(x + 0.4, y + 0.28, w - 0.8, f, khS(h, 0.3));
-}, { diag: 1 });
+kh("matchbox", [3.2, 1.8, 1.6], [2.2, 1.6], null, { diag: 1 });
 A_SIG.matchbox = function (id) { return Math.round(6 * khAmtF(id)); };
 // بكرة الخيط: واقفة على طرفها، الخيط يرقّ مع الاستعمال لين يبين خشب البكرة، وطرف خيط متدلي
-kh("thread", [2.4, 3.0, 1.2], [1.6, 1.6], function (p, id) {
-  var c = fuCol(id), h = khC2(id), f = p.f, fr = khAmtF(id), R = 0.72, ry = 0.3, H = 1.9, tr = 0.32 + (R - 0.42) * fr;
-  khSh(p, 0.85, 0.3); ktCyl(p, 0, -ry, R, ry, 0.2, khS(h, -0.1)); ktCyl(p, 0, -ry - 0.2, 0.3, 0.13, H - 0.4, khS(h, -0.15));
-  if (fr > 0) { ktCyl(p, 0, -ry - 0.2, tr, ry * tr / R, H - 0.4, c); for (var yy = -ry - 0.25; yy > -ry - H + 0.25; yy -= f * 2) p.R(-tr + f, yy, tr * 2 - f * 2, f / 2, khS(c, -0.15));
-    p.R(-tr + 0.08, -ry - H + 0.3, f, H - 0.6, khS(c, 0.35)); p.Q([[tr - 0.05, -ry - 1.0], [tr + 0.25, -ry - 0.6], [tr + 0.15, -ry - 0.1]], c, f / 2); }
-  ktCyl(p, 0, -ry - H + 0.2, R, ry, 0.2, h); p.E(0, -ry - H, R, ry, khS(h, 0.2)); p.E(0, -ry - H, 0.15, 0.07, "#2a2420"); p.R(R - 0.15, -ry - H + 0.2, 0.12, 0.12, khS(h, -0.4));
-});
+kh("thread", [2.4, 3.0, 1.2], [1.6, 1.6], null);
 A_SIG.thread = function (id) { return Math.round(khAmtF(id) * 8); };
 // أكياس اللافندر: أورجانزا شفافة مزمومة بشريطة، حبوب اللافندر تبين من خلالها
-kh("sachet", [4.2, 4.8, 2.1], [3.2, 2.2], function (p, id) {
-  var c = fuCol(id), h = khC2(id), f = p.f, r = mul(hs(id) + 17); khSh(p, 1.6, 0.4);
-  var body = [[-1.1, -0.15], [1.1, -0.15], [1.55, -0.6], [1.6, -1.6], [1.0, -2.9], [-1.0, -2.9], [-1.6, -1.6], [-1.55, -0.6]];
-  khPoly(p, body.map(function (q) { return [q[0] * 1.08, q[1] + 0.08]; }), khS(c, -0.4)); khPoly(p, body, khS(c, 0.35));
-  for (var i = 0; i < 60; i++) { var x = (r() - 0.5) * 2.6, y = -0.35 - r() * 2.3, w = 1.5 - (y < -1.6 ? (-1.6 - y) * 0.45 : 0); if (Math.abs(x) < w) p.R(x, y, f, f, r() < 0.5 ? "#6a4a9a" : (r() < 0.5 ? "#8a6ab8" : "#5a7a4a")); }
-  khPoly(p, body, khA(c, 0.45)); p.R(-1.1, -2.6, f, 2.2, "rgba(255,255,255,0.55)"); p.R(-0.8, -2.7, f, 0.8, "rgba(255,255,255,0.4)"); p.R(1.25, -1.8, f, 1.4, khA(khS(c, -0.3), 0.6));
-  khPoly(p, [[-0.9, -2.85], [0.9, -2.85], [1.4, -3.8], [0.9, -3.55], [0.5, -4.05], [0, -3.6], [-0.5, -4.05], [-0.9, -3.55], [-1.4, -3.8]], khA(khS(c, 0.2), 0.85));
-  for (var k = -1.1; k < 1.2; k += 0.45) p.L(k * 0.6, -2.9, k, -3.75, khA(khS(c, -0.25), 0.7), f);
-  p.R(-0.95, -3.1, 1.9, 0.32, khS(h, -0.35)); p.R(-0.9, -3.05, 1.8, 0.22, h);
-  khPoly(p, [[0, -3.0], [-0.9, -3.45], [-0.95, -2.7]], h); khPoly(p, [[0, -3.0], [0.9, -3.45], [0.95, -2.7]], h); p.E(0, -3.0, 0.17, 0.17, khS(h, -0.3));
-  p.L(-0.1, -2.9, -0.45, -2.0, h, f); p.L(0.1, -2.9, 0.4, -2.05, h, f); p.R(-0.7, -3.35, 0.3, f, khS(h, 0.4));
-});
+kh("sachet", [4.2, 4.8, 2.1], [3.2, 2.2], null);
 KA.lavbag = KA.sachet; KH_NEW.lavbag = 1;
 // مخدة الدبابيس: طماطة قماش بأضلاع وورق أخضر، دبابيس برؤوس ملوّنة مغروزة
-kh("pins", [3.6, 3.4, 1.8], [3.0, 3.0], function (p, id) {
-  var c = fuCol(id), h = khC2(id), f = p.f, cy = -1.25, R = 1.4; khSh(p, 1.3, 0.4);
-  p.E(0, cy, R + f, 1.0 + f, khS(c, -0.5)); p.E(0, cy, R, 1.0, c); for (var k = -2; k <= 2; k++) p.Q([[k * 0.5, cy - 0.95], [k * 0.62, cy], [k * 0.5, cy + 0.95]], khS(c, -0.22), f);
-  p.E(-0.5, cy - 0.45, 0.5, 0.3, khS(c, 0.22)); khPoly(p, [[-0.6, cy - 0.9], [0, cy - 1.2], [0.6, cy - 0.9], [0.2, cy - 0.75], [0, cy - 0.95], [-0.2, cy - 0.75]], "#4a8a3a"); p.R(-0.05, cy - 1.45, f, 0.3, "#3a6a2a");
-  var cols = ["#f0c83a", "#3a7ac8", "#f4f2ea", "#3aa84a", "#e86ab0", "#2a2a30", "#f08a3a"];
-  [[-0.9, -0.4, -1.3, -1.0], [-0.3, -0.6, -0.35, -1.6], [0.5, -0.5, 0.9, -1.5], [1.0, -0.1, 1.6, -0.7], [-1.1, 0.2, -1.7, -0.1], [0.3, 0.1, 0.5, -0.6], [-0.4, 0.3, -0.9, -0.3]].forEach(function (q, i) {
-    p.L(q[0], cy + q[1], q[2], cy + q[3], h, f / 2); p.E(q[2], cy + q[3], 0.14, 0.14, cols[i]); p.R(q[2] - 0.06, cy + q[3] - 0.08, f / 2, f / 2, "#ffffff"); });
-});
+kh("pins", [3.6, 3.4, 1.8], [3.0, 3.0], null);
 // المحفظة: جلد مطوي، خياطة على الحافة، طرف بطاقة طالع، زر كبس (مائلة)
-kh("wallet", [5.4, 2.4, 2.7], [4.4, 3.6], function (p, id) {
-  var c = fuCol(id), h = khC2(id), f = p.f, x = -2.2, y = -2.1, w = 4.4, H = 1.8;
-  p.R(x + 0.5, y - 0.25, 1.6, 0.4, "#e8e8f0"); p.R(x + 0.5, y - 0.25, 1.6, f, "#c8a050"); p.R(x + 2.3, y - 0.15, 1.3, 0.3, "#3a7ac8");
-  khRR(p, x - f, y - f, w + f * 2, H + f * 2, 0.3, khS(c, -0.5)); khRR(p, x, y, w, H, 0.28, c); p.R(x, y + H - 0.35, w, 0.35, khS(c, -0.18));
-  for (var i = 0; i < 20; i++) { p.R(x + 0.15 + i * 0.21, y + 0.15, f / 2, f / 2, khS(h, 0.2)); p.R(x + 0.15 + i * 0.21, y + H - 0.25, f / 2, f / 2, khS(h, 0.2)); }
-  p.R(x + w - 1.0, y + 0.45, 1.0, 0.8, h); p.R(x + w - 1.0, y + 0.45, 1.0, f, khS(h, 0.3)); p.E(x + w - 0.5, y + 0.85, 0.18, 0.18, "#c8c8d0"); p.E(x + w - 0.5, y + 0.85, 0.08, 0.08, "#8a8a92");
-  p.R(x + 0.3, y + 0.35, 2.2, f, khS(c, 0.3)); khGrain(p, x, y, w, H, c, 20, 6, 0.08);
-}, { diag: 1 });
+kh("wallet", [5.4, 2.4, 2.7], [4.4, 3.6], null, { diag: 1 });
 // لفة ورق الحمام: واقفة على طرفها، قطرها يصغر كل ما نقصت، الحلقات الدايرية فوق، الطرف المخرّم متدلي، وتنتهي بالرول الكرتون
-kh("troll", [5.6, 6.0, 2.8], [4.6, 4.6], function (p, id) {
-  var it = khIt(id), c = fuCol(id), f = p.f, fr = gbIsRoll(id) ? khAmtF(id) : 1, core = 0.9, R = core + 1.3 * fr, ry = R * 0.42, H = 4.0;
-  khSh(p, R + 0.1, 0.45);
-  if (R > core + 0.08) { ktCyl(p, 0, -ry, R, ry, H, "#f4f4f0"); for (var yy = -ry - 0.4; yy > -ry - H + 0.2; yy -= 0.6) for (var xx = -R + 0.3; xx < R - 0.2; xx += 0.6) p.R(xx + ((yy * 5 | 0) % 2 ? 0.3 : 0), yy, f, f, "#dcdcd4");
-    p.R(-R + 0.2, -ry - H + 0.3, f, H - 0.5, "#ffffff"); p.R(R - 0.35, -ry - H + 0.3, 0.3, H - 0.5, "rgba(0,0,0,0.08)");
-    p.E(0, -ry - H, R, ry, "#fbfbf8"); for (var q = core + 0.25; q < R - 0.05; q += 0.3) p.E(0, -ry - H, q, q * 0.42, "#e8e8e2"), p.E(0, -ry - H, q - f, (q - f) * 0.42, "#fbfbf8");
-    p.R(R * 0.3, -ry - 1.4, R * 0.65, 1.4 + ry * 0.4, "#f8f8f4"); p.R(R * 0.3, -ry - 1.4, f, 1.4 + ry * 0.4, "#d8d8d0"); for (var d = R * 0.3; d < R * 0.95; d += f * 2) p.R(d, -ry - 0.6, f, f, "#c8c8c0");
-    if (it == "gb_roll") { p.R(-R, -ry - H * 0.65, R * 2, 1.0, "rgba(230,240,250,0.4)"); p.R(-R * 0.6, -ry - H * 0.6, R * 1.2, 0.6, "#3a8ad8"); p.R(-R * 0.45, -ry - H * 0.55, R * 0.6, f, "#ffffff"); } }
-  else ktCyl(p, 0, -ry, core, core * 0.42, H, "#c8a878");
-  p.E(0, -ry - H, core, core * 0.42, "#c8a878"); p.E(0, -ry - H, core - 0.15, (core - 0.15) * 0.42, "#5a4028"); p.R(-core + 0.15, -ry - H - 0.05, core * 1.2, f, "#8a6a40");
-});
+kh("troll", [5.6, 6.0, 2.8], [4.6, 4.6], null);
 A_SIG.troll = function (id) { return gbIsRoll(id) ? Math.round(khAmtF(id) * 20) : "n"; };
 // دهن العود: قارورة كريستال صغيرة مضلّعة، سائل بني غامق، غطاء ذهبي طويل
-kh("oud", [2.4, 5.0, 1.2], [1.6, 1.6], function (p, id) {
-  var c = fuCol(id), h = khC2(id), f = p.f, t = khBottle(p, { rx: 0.6, H: 1.8, sh: 0.4, nk: 0.2, nr: 0.22, c: "#e8eef4", glass: 1, fill: khAmtF(id), lc: c, cap: "none" });
-  for (var i = -0.4; i < 0.5; i += 0.3) p.R(i, -2.0, f / 2, 1.6, "rgba(255,255,255,0.45)");
-  ktCyl(p, 0, t, 0.3, 0.12, 0.3, h); p.E(0, t - 0.3, 0.3, 0.12, khS(h, 0.3)); khPoly(p, [[-0.22, t - 0.3], [0.22, t - 0.3], [0.08, t - 1.9], [-0.08, t - 1.9]], h); p.E(0, t - 1.95, 0.14, 0.14, khS(h, 0.3)); p.R(-0.1, t - 1.6, f / 2, 1.2, "#f8e8a8");
-  p.R(-0.6, -1.0, 1.2, 0.2, h); p.R(-0.6, -1.0, 1.2, f / 2, "#f8e8a8");
-});
+kh("oud", [2.4, 5.0, 1.2], [1.6, 1.6], null);
 A_SIG.oud = function (id) { return Math.round(khAmtF(id) * 10); };
 // المحمصة والخلاط: رسمتها الحالية بالقلم بدال الأيقونة القديمة (نفس الرسمة بكل مكان)
 KT_PENK.toaster = 1; KT_PENK.blender = 1;
@@ -30257,208 +29247,41 @@ var KH_CL = {
 };
 function khClBox(id) { var k = fuIK(id), Q = KH_CL[k], m = khKid(id); return [Q[0] * m + 1.6, Q[2] + Q[1] * m + 1.4, (Q[0] * m + 1.6) / 2]; }
 function khClD(id) { var Q = KH_CL[fuIK(id)], m = khKid(id); return [Q[0] * m, Q[1] * m * 2]; }
-function khButtons(p, x, y0, y1, n, c) { for (var i = 0; i < n; i++) { var by = y0 + (y1 - y0) * (i + 0.5) / n; p.E(x, by, 0.16, 0.12, khS(c, -0.45)); p.R(x - 0.06, by - 0.06, p.f, p.f, khS(c, 0.4)); } }
-function khPrint(p, it, cx, cy, s) { var f = p.f;
-  if (/pink|_pk|pj$/.test(it)) { p.E(cx - 0.25 * s, cy, 0.3 * s, 0.28 * s, "#ffffff"); p.E(cx + 0.25 * s, cy, 0.3 * s, 0.28 * s, "#ffffff"); khPoly(p, [[cx - 0.55 * s, cy + 0.05], [cx + 0.55 * s, cy + 0.05], [cx, cy + 0.6 * s]], "#ffffff"); return; }
-  if (/yel|pj2/.test(it)) { khPoly(p, [[cx, cy - 0.6 * s], [cx + 0.18 * s, cy - 0.12 * s], [cx + 0.6 * s, cy - 0.1 * s], [cx + 0.25 * s, cy + 0.15 * s], [cx + 0.38 * s, cy + 0.6 * s], [cx, cy + 0.32 * s], [cx - 0.38 * s, cy + 0.6 * s], [cx - 0.25 * s, cy + 0.15 * s], [cx - 0.6 * s, cy - 0.1 * s], [cx - 0.18 * s, cy - 0.12 * s]], "#f0a020"); return; }
-  for (var i = 0; i < 5; i++) { var a = i / 5 * 6.28; p.E(cx + Math.cos(a) * 0.32 * s, cy + Math.sin(a) * 0.22 * s, 0.22 * s, 0.17 * s, "#ffffff"); } p.E(cx, cy, 0.16 * s, 0.13 * s, "#f0c040"); }
-function khClDraw(p, id) {
-  var k = fuIK(id), it = khIt(id), c = fuCol(id), h = khC2(id), f = p.f, Q = KH_CL[k], m = khKid(id), W = Q[0] * m, D = Q[1] * m, H = Q[2], F, cx = 0, r = mul(hs(id) + 3);
-  if (k == "pajama") { var bF = khFold(p, W, D, H * 0.45, khS(c, -0.05), 1); p.R(bF.x + 0.2, bF.T + bF.D - 0.5, W - 0.4, f, h); F = khFold(p.sub(-0.25, -H * 0.45), W, D, H * 0.5, c, 1); F.x -= 0.25; F.T -= H * 0.45; }
-  else F = khFold(p, W, D, H, c, Q[3], k == "under" || k == "hijab" ? 0.35 : 0.45);
-  var x = F.x, T = F.T, y1 = T + D, top = T;
-  // نسيج القماش العام
-  khGrain(p, x + 0.2, T + 0.2, W - 0.4, D - 0.4, c, Math.round(W * D * 1.5), hs(id) % 97, 0.05);
-  switch (k) {
-    case "shirt": case "pajama":
-      khPoly(p, [[-1.4, top + 0.15], [-0.2, top + 0.15], [0, top + 0.95], [-1.1, top + 0.8]], khS(c, 0.12)); khPoly(p, [[1.4, top + 0.15], [0.2, top + 0.15], [0, top + 0.95], [1.1, top + 0.8]], khS(c, 0.08));
-      p.Q([[-1.4, top + 0.15], [-1.1, top + 0.8], [0, top + 0.95], [1.1, top + 0.8], [1.4, top + 0.15]], khS(c, -0.3), f); p.R(-0.6, top + 0.1, 1.2, 0.25, khS(c, -0.25));
-      p.R(-0.25, top + 0.95, 0.5, D - 1.0, khS(c, 0.06)); p.R(-0.25, top + 0.95, f, D - 1.0, khS(c, -0.2)); p.R(0.25, top + 0.95, f, D - 1.0, khS(c, -0.2));
-      khButtons(p, 0, top + 1.2, y1 - 0.2, 4, c); p.R(1.3, top + 1.4, 1.5, 1.3, khS(c, -0.05)); p.R(1.3, top + 1.4, 1.5, f, khS(c, -0.3));
-      if (it == "pk_shirt") for (var sx = x + 0.6; sx < x + W - 0.4; sx += 0.6) p.R(sx, top + 0.4, f, D - 0.6, khA(h, 0.55));
-      if (k == "pajama") { p.R(x + 0.3, top + 0.3, W - 0.6, f, h); p.R(x + 0.3, y1 - 0.4, W - 0.6, f, h); p.Q([[-1.4, top + 0.2], [-1.1, top + 0.85], [0, top + 1.0], [1.1, top + 0.85], [1.4, top + 0.2]], h, f);
-        if (/^nd_/.test(it)) for (var d = 0; d < 9; d++) khPrint(p, it, x + 1 + (d * 2.3) % (W - 2), top + 1.4 + (d % 3) * 1.2, 0.55); }
-      if (it == "nd_schshirt") { p.E(-0.75, top + 0.55, 0.7, 0.4, "#ffffff"); p.E(0.75, top + 0.55, 0.7, 0.4, "#ffffff"); p.Q([[-1.4, top + 0.5], [-0.7, top + 0.95], [0, top + 0.6], [0.7, top + 0.95], [1.4, top + 0.5]], khS(c, -0.3), f); }
-      break;
-    case "tee": case "vest":
-      if (k == "vest") { p.E(0, top + 0.9, 1.7, 1.0, khS(c, -0.2)); p.E(0, top + 0.82, 1.5, 0.85, khS(c, -0.32)); p.R(-1.5, top + 0.1, 3.0, 0.7, khS(c, -0.32)); p.R(x + 1.4, top, 0.9, 0.5, khS(c, 0.1)); p.R(x + W - 2.3, top, 0.9, 0.5, khS(c, 0.1)); for (var v = x + 0.4; v < x + W - 0.3; v += 0.4) p.R(v, top + 1.4, f, D - 1.6, khS(c, -0.05)); }
-      else { p.E(0, top + 0.75, 1.5, 0.7, khS(c, -0.3)); p.E(0, top + 0.7, 1.32, 0.56, khS(c, 0.1)); p.E(0, top + 0.62, 1.12, 0.42, khS(c, -0.38)); p.R(-1.1, top + 0.2, 2.2, 0.3, khS(c, 0.06)); p.R(x + 0.4, y1 - 0.55, W - 0.8, f, khS(c, -0.2));
-        if (/^nd_/.test(it)) khPrint(p, it, 0, top + D * 0.55, 1.3); if (it == "st_sleeptee") for (var pl = 0; pl < 12; pl++) p.R(x + 0.5 + r() * (W - 1), top + 0.8 + r() * (D - 1.2), f, f, khS(c, 0.2)); }
-      break;
-    case "sweater": case "hoodie":
-      for (var kx = x + 0.3; kx < x + W - 0.3; kx += 0.4) for (var ky = top + 0.3; ky < y1 - 0.8; ky += 0.4) p.R(kx, ky, f, f * 1.5, khS(c, ((kx * 5 | 0) % 2) ? -0.12 : 0.08));
-      p.R(x + 0.2, y1 - 0.75, W - 0.4, 0.6, khS(c, -0.1)); for (var rb = x + 0.3; rb < x + W - 0.3; rb += 0.3) p.R(rb, y1 - 0.75, f, 0.6, khS(c, -0.28));
-      if (k == "hoodie") { p.E(0, top + 0.9, 2.4, 1.0, khS(c, -0.15)); p.E(0, top + 0.8, 2.1, 0.8, khS(c, 0.05)); p.E(0, top + 0.75, 1.2, 0.45, khS(c, -0.4)); p.L(-0.5, top + 1.2, -0.6, top + 2.6, "#f4f2ea", f); p.L(0.5, top + 1.2, 0.6, top + 2.6, "#f4f2ea", f); p.R(-0.7, top + 2.6, 0.2, 0.25, "#c8ccd4"); p.R(0.5, top + 2.6, 0.2, 0.25, "#c8ccd4");
-        khPoly(p, [[-2.2, y1 - 2.1], [2.2, y1 - 2.1], [2.6, y1 - 0.9], [-2.6, y1 - 0.9]], khS(c, -0.08)); p.Q([[-2.2, y1 - 2.1], [2.2, y1 - 2.1]], khS(c, -0.32), f); }
-      else { p.E(0, top + 0.75, 1.5, 0.7, khS(c, -0.35)); p.E(0, top + 0.68, 1.3, 0.55, khS(c, -0.1)); p.E(0, top + 0.6, 1.1, 0.4, khS(c, -0.4)); if (/cardi|cardigan/.test(it)) { p.L(0, top + 0.7, 0, y1 - 0.2, khS(c, -0.35), f); khButtons(p, 0.3, top + 1.0, y1 - 0.8, 4, it == "nd_cardi" ? "#f4f0f8" : "#5a3a22"); } if (it == "nd_sw_lilac") khPrint(p, "pink", 0, top + D * 0.5, 1.1); }
-      break;
-    case "jacket": case "blazer": case "coat":
-      var lc = k == "jacket" && it == "st_leather" ? khS(c, -0.2) : khS(c, -0.15);
-      khPoly(p, [[-2.0, top + 0.1], [-0.3, top + 0.1], [0, top + 2.2], [-1.2, top + 1.6], [-1.8, top + 1.0]], lc); khPoly(p, [[2.0, top + 0.1], [0.3, top + 0.1], [0, top + 2.2], [1.2, top + 1.6], [1.8, top + 1.0]], khS(lc, -0.05));
-      p.Q([[-2.0, top + 0.1], [-1.8, top + 1.0], [-1.2, top + 1.6], [0, top + 2.2], [1.2, top + 1.6], [1.8, top + 1.0], [2.0, top + 0.1]], khS(c, -0.4), f);
-      if (it == "st_leather" || it == "am_uni") { p.L(0, top + 2.2, 0, y1 - 0.2, "#c8ccd4", f); for (var z = top + 2.3; z < y1 - 0.3; z += 0.3) p.R(-0.1, z, 0.2, f, "#8a8c94"); p.R(x + 0.8, top + 0.6, 1.2, f, "rgba(255,255,255,0.35)"); p.L(x + 0.7, top + 1.0, x + 2.0, y1 - 0.6, "rgba(255,255,255,0.18)", 0.3); if (it == "am_uni") { p.R(x + W - 2.6, top + 1.2, 1.0, 0.7, "#c8a050"); p.R(x + W - 2.5, top + 1.3, 0.8, f, "#f0d890"); } }
-      else { khButtons(p, 0.3, top + 2.6, y1 - 0.3, k == "coat" ? 3 : 2, it == "st_coat" ? "#d8c8a8" : c); if (it == "lv_coatK") khButtons(p, 1.3, top + 2.6, y1 - 0.3, 3, c); p.R(x + 1.0, y1 - 1.5, 1.8, f, khS(c, -0.35)); p.R(x + W - 2.8, y1 - 1.5, 1.8, f, khS(c, -0.35)); p.R(x + 1.2, top + 2.0, 1.2, f, khS(c, -0.3)); }
-      if (it == "st_coat") for (var tg = 0; tg < 3; tg++) { p.R(0.0, top + 2.8 + tg * 1.0, 0.7, 0.22, "#d8c8a8"); p.R(-0.4, top + 2.85 + tg * 1.0, 0.4, f, "#5a3a22"); }
-      break;
-    case "pants": case "under":
-      p.R(x + 0.1, top + 0.1, W - 0.2, k == "under" ? 0.55 : 0.6, khS(c, k == "under" ? 0.22 : -0.08)); p.R(x + 0.1, top + 0.1, W - 0.2, f, khS(c, 0.25));
-      if (k == "under") { for (var e = x + 0.2; e < x + W - 0.2; e += 0.3) p.R(e, top + 0.15, f, 0.45, khS(c, 0.05)); p.R(x + 0.3, top + 0.38, W - 0.6, f, "#f4f2ea"); p.Q([[x + 0.8, y1 - 0.2], [0, top + 1.2], [x + W - 0.8, y1 - 0.2]], khS(c, -0.25), f); break; }
-      var jean = /jean/.test(it), leg = it == "nd_leg";
-      if (!leg) { for (var bl = 0; bl < 4; bl++) p.R(x + 1.0 + bl * (W - 2) / 3, top + 0.05, 0.25, 0.7, khS(c, -0.22)); p.E(x + W - 1.6, top + 0.35, 0.2, 0.18, jean ? "#c8a050" : khS(c, -0.4));
-        p.Q([[x + W - 2.2, top + 0.7], [x + W - 2.2, top + 2.6], [x + W - 1.6, top + 3.2]], jean ? "#d88a3a" : khS(c, -0.3), f);
-        p.L(x + 0.8, top + 0.8, x + 0.8, y1 - 0.2, khS(c, -0.15), f); p.L(x + W * 0.5, top + 0.8, x + W * 0.5, y1 - 0.2, khS(c, -0.22), f);
-        if (jean) { p.Q([[x + 0.4, top + 0.9], [x + 2.2, top + 1.6]], "#d88a3a", f / 2); p.R(x + 0.6, top + 0.8, 0.15, 0.15, "#c8a050"); for (var dn = 0; dn < W * D; dn++) p.R(x + 0.2 + r() * (W - 0.4), top + 0.7 + r() * (D - 0.9), f * 2, f, khS(c, r() < 0.5 ? 0.12 : -0.1)); }
-        else p.L(x + W * 0.25, top + 0.8, x + W * 0.25, y1 - 0.2, khS(c, 0.15), f); }
-      else { for (var lg = x + 0.3; lg < x + W - 0.3; lg += 0.5) p.R(lg, top + 0.75, f, D - 0.9, khS(c, 0.08)); }
-      break;
-    case "dress": case "abaya": case "thobe": case "pinafore": case "apron":
-      if (k == "thobe") { p.R(-0.5, top + 0.05, 1.0, 0.45, khS(c, -0.08)); p.R(-0.5, top + 0.05, 1.0, f, khS(c, -0.3)); p.R(-0.1, top + 0.5, 0.2, D * 0.6, khS(c, -0.1)); khButtons(p, 0, top + 0.7, top + D * 0.6, 3, "#d8d4c8"); p.R(x + 1.0, top + 1.5, 1.4, f, khS(c, -0.2)); }
-      else if (k == "abaya") { p.E(0, top + 0.7, 1.4, 0.6, khS(c, -0.3)); p.E(0, top + 0.62, 1.2, 0.42, khS(c, -0.42)); p.R(x + 0.2, top + 0.3, W - 0.4, f, khS(h, 0.1)); p.R(x + 0.2, y1 - 0.5, W - 0.4, 0.25, h); for (var ab = x + 0.4; ab < x + W - 0.4; ab += 0.5) p.R(ab, y1 - 0.45, f, f, khS(h, 0.4)); p.L(x + 1.5, top + 0.6, x + 2.5, y1 - 0.8, "rgba(255,255,255,0.12)", 0.3); if (it == "pr_isdal") p.E(0, top + 0.5, 2.2, 0.6, khS(c, -0.08)); }
-      else if (k == "apron") { p.R(-1.4, top + 0.1, 2.8, 0.25, h); p.Q([[x + 0.6, top + 0.4], [x - 0.3, top + 1.4], [x - 0.6, top + 2.6]], h, 0.22); p.Q([[x + W - 0.6, top + 0.4], [x + W + 0.3, top + 1.4], [x + W + 0.5, top + 2.6]], h, 0.22); p.R(-1.5, top + 2.0, 3.0, 1.4, khS(c, -0.05)); p.R(-1.5, top + 2.0, 3.0, f, h); p.R(-0.05, top + 2.0, f, 1.4, h); }
-      else if (k == "pinafore") { p.R(x + 1.6, top, 0.6, 1.6, c); p.R(x + W - 2.2, top, 0.6, 1.6, c); p.E(x + 1.9, top + 1.4, 0.17, 0.17, h); p.E(x + W - 1.9, top + 1.4, 0.17, 0.17, h); p.R(x + 0.3, top + 1.8, W - 0.6, f, khS(c, -0.3)); for (var pl2 = x + 0.8; pl2 < x + W - 0.4; pl2 += 1.1) p.L(pl2, top + 1.9, pl2 - 0.2, y1 - 0.2, khS(c, -0.25), f); }
-      else { p.E(0, top + 0.7, 1.3, 0.6, khS(c, -0.3)); p.E(0, top + 0.62, 1.1, 0.42, khS(c, -0.42)); if (/pink|sky/.test(it)) { p.E(-0.7, top + 0.55, 0.65, 0.35, "#ffffff"); p.E(0.7, top + 0.55, 0.65, 0.35, "#ffffff"); }
-        p.R(x + 0.2, top + 1.7, W - 0.4, 0.4, /^pl_/.test(it) ? h : khS(c, -0.1)); if (it == "nd_dress_pink" || it == "nd_dress_sky") { p.E(1.4, top + 1.9, 0.4, 0.3, "#ffffff"); p.E(2.0, top + 1.9, 0.4, 0.3, "#ffffff"); }
-        if (it == "nd_dress_flow") for (var fl = 0; fl < 10; fl++) { var fx = x + 0.7 + r() * (W - 1.4), fy = top + 2.3 + r() * (D - 2.6); p.E(fx, fy, 0.25, 0.18, h); p.R(fx - f / 2, fy - f / 2, f, f, "#f0d040"); }
-        if (it == "nd_dress_yel") for (var dt = 0; dt < 16; dt++) p.R(x + 0.5 + (dt * 1.3) % (W - 1), top + 2.3 + (dt % 4) * 0.7, f * 1.5, f * 1.5, "#ffffff");
-        if (it == "pl_hdress") { p.Q([[-1.3, top + 0.25], [0, top + 1.6], [1.3, top + 0.25]], h, 0.22); for (var em = 0; em < 6; em++) p.R(-0.15, top + 0.5 + em * 0.25, f * 1.5, f, khS(h, -0.3)); }
-        if (/^pl_dress/.test(it)) for (var gt = x + 0.4; gt < x + W - 0.4; gt += 0.6) p.R(gt, y1 - 0.45, 0.3, f, h); }
-      break;
-    case "hijab": case "scarf":
-      p.L(x + 0.4, top + 0.3, x + W - 0.6, y1 - 0.3, khS(c, -0.1), 0.3); p.R(x + 0.3, top + D * 0.5, W - 0.6, f, khS(c, -0.18));
-      if (k == "scarf") { var knit = it == "st_scarf" || it == "nd_scarf"; if (knit) for (var sk = x + 0.3; sk < x + W - 0.3; sk += 0.35) p.R(sk, top + 0.2, f, D - 0.4, khS(c, -0.12));
-        if (it == "pl_scarf" || it == "lv_scarfL") { for (var pz = 0; pz < 5; pz++) { var px2 = x + 1.0 + pz * (W - 2) / 4; khPoly(p, [[px2, top + 0.6], [px2 + 0.4, top + D / 2], [px2, y1 - 0.6], [px2 - 0.4, top + D / 2]], h); p.R(px2 - f / 2, top + D / 2 - f / 2, f, f, c); } p.R(x + 0.2, top + 0.3, W - 0.4, f, h); p.R(x + 0.2, y1 - 0.4, W - 0.4, f, h); }
-        for (var fr2 = x + 0.3; fr2 < x + W - 0.2; fr2 += 0.3) p.R(fr2, 0, f, 0.5, khS(c, -0.15)); }
-      else for (var hx = 0; hx < 4; hx++) p.Q([[x + 1 + hx * 1.6, top + 0.3], [x + 1.6 + hx * 1.6, top + D / 2], [x + 1 + hx * 1.6, y1 - 0.3]], khS(c, 0.1), f);
-      break;
-  }
-  khWear(p, id, F);
-}
-Object.keys(KH_CL).forEach(function (k) { kh(k, khClBox, khClD, khClDraw, { cloth: 1, stain: 1 }); });
+Object.keys(KH_CL).forEach(function (k) { kh(k, khClBox, khClD, null, { cloth: 1, stain: 1 }); });
 A_SIG.shirt = A_SIG.tee = A_SIG.vest = A_SIG.sweater = A_SIG.hoodie = A_SIG.jacket = A_SIG.blazer = A_SIG.coat = A_SIG.pajama = A_SIG.pants = A_SIG.under = A_SIG.dress = A_SIG.abaya = A_SIG.thobe = A_SIG.apron = A_SIG.pinafore = A_SIG.hijab = A_SIG.scarf =
   function (id) { var s = FUST[id] || {}; return (s.swt > 0.08 ? "w" + Math.round(s.swt * 4) : "") + (s.tear ? "T" : "") + (s.patch ? "P" : ""); };
 // الجوارب: زوج منسدح (مائل)، كعب وأصابع أغمق، كفة مضلّعة
 // الجورب (فردة وحدة؛ الزوج كومة فردتين): منسدح، كفة مضلّعة، الكعب بارز تحت، الأصابع مدوّرة وأغمق (مائل)
-kh("socks", [7.0, 2.4, 3.5], [6.4, 1.8], function (p, id) {
-  var c = fuCol(id), f = p.f, m = khKid(id), L = 6.0 * m, x0 = -L / 2, y = -1.25, hc = khS(c, c == "#f4f2ea" || c == "#f6f3ee" ? -0.12 : -0.18);
-  khRR(p, x0 - f, y - 0.5 - f, L + f * 2, 0.95 + f * 2, 0.45, khS(c, -0.5)); p.E(x0 + L * 0.62, y + 0.4, 0.72 + f, 0.5 + f, khS(c, -0.5));
-  khRR(p, x0, y - 0.5, L, 0.95, 0.42, c); p.E(x0 + L * 0.62, y + 0.4, 0.72, 0.5, hc); p.E(x0 + L * 0.62, y + 0.25, 0.5, 0.28, khS(hc, 0.06));
-  khRR(p, x0 + L - 1.0, y - 0.5, 1.0, 0.95, 0.42, hc); p.R(x0 + L - 1.0, y - 0.5, f, 0.95, khS(hc, -0.15));
-  for (var rb = 0; rb < 7; rb++) p.R(x0 + 0.12 + rb * 0.22, y - 0.45, f, 0.85, khS(c, -0.2)); p.R(x0 + 1.7, y - 0.5, f, 0.95, khS(c, -0.14));
-  p.R(x0 + 0.3, y - 0.42, L - 0.8, f, khS(c, 0.28)); p.R(x0 + 1.8, y + 0.32, L * 0.35, f, khS(c, -0.12));
-  khWear(p, id, { x: x0, T: y - 1.2, W: L, D: 1.4 });
-}, { diag: 1, cloth: 1, stain: 1 });
+kh("socks", [7.0, 2.4, 3.5], [6.4, 1.8], null, { diag: 1, cloth: 1, stain: 1 });
 A_SIG.socks = A_SIG.shirt;
 // الطاقية: صوف واقفة على حافتها، حافة مثنية بخط كريمي، كرة صوف فوق
-kh("hat", [8.2, 7.6, 4.1], [7.0, 7.0], function (p, id) {
-  var c = fuCol(id), h = khC2(id), f = p.f, R = 3.3, Hh = 4.4;
-  khSh(p, 3.4, 0.6); for (var yy = 0; yy < Hh; yy += f) { var t = yy / Hh, w = R * Math.sqrt(1 - t * t * 0.88); p.R(-w, -0.5 - yy, w * 2, f, c); p.R(-w, -0.5 - yy, f, f, khS(c, -0.4)); p.R(w - f, -0.5 - yy, f, f, khS(c, -0.4)); p.R(w * 0.55, -0.5 - yy, w * 0.45, f, khS(c, -0.1)); }
-  for (var kx = -R + 0.3; kx < R - 0.2; kx += 0.4) for (var ky = -Hh + 0.2; ky < -1.4; ky += 0.35) if (Math.abs(kx) < R * Math.sqrt(Math.max(0, 1 - Math.pow((-ky - 0.5) / Hh, 2) * 0.88)) - 0.2) p.R(kx, ky, f, f * 1.5, khS(c, -0.14));
-  p.E(-1.1, -3.5, 0.9, 0.7, khA("#ffffff", 0.14));
-  khRR(p, -R - 0.15, -1.9, R * 2 + 0.3, 1.6, 0.35, khS(c, -0.08)); for (var rb = -R; rb < R; rb += 0.32) p.R(rb, -1.85, f, 1.5, khS(c, -0.28)); p.R(-R - 0.1, -1.35, R * 2 + 0.2, 0.35, h); p.R(-R - 0.15, -1.9, R * 2 + 0.3, f, khS(c, 0.25));
-  p.E(0, -0.5 - Hh - 0.6, 1.0, 0.9, khS(h, -0.25)); p.E(0, -0.5 - Hh - 0.65, 0.9, 0.8, h); for (var i = 0; i < 16; i++) { var a = i / 16 * 6.28; p.R(Math.cos(a) * 0.75, -0.5 - Hh - 0.65 + Math.sin(a) * 0.65, f, f, khS(h, i % 2 ? -0.18 : 0.2)); }
-  khWear(p, id, { x: -R, T: -Hh, W: R * 2, D: 2.6 });
-}, { cloth: 1, stain: 1 });
+kh("hat", [8.2, 7.6, 4.1], [7.0, 7.0], null, { cloth: 1, stain: 1 });
 A_SIG.hat = A_SIG.shirt;
 // ---- المفارش ----
 // البطانيات: مطوية سميكة بطبقات، نقشة كل وحدة (خطوط، مربعات، قلوب، شراشيب للصوف)
-kh("blanket", [17.6, 11.0, 8.8], [16.0, 12.0], function (p, id) {
-  var it = khIt(id), c = fuCol(id), h = khC2(id), f = p.f, F = khFold(p, 16.0, 6.0, 4.0, c, 4, 0.7), x = F.x, T = F.T, W = F.W, D = F.D, r = mul(hs(id) + 1);
-  for (var i = 0; i < 4; i++) p.R(x + 0.2, -4.0 + (i + 1) * 0.8 - 0.3, W - 0.6, 0.15, khS(h, -0.05));
-  if (it == "win_blanket" || it == "pr_wbl1" || it == "pr_wbl2") { [0.25, 0.75].forEach(function (q) { p.R(x + 0.3, T + D * q - 0.3, W - 0.6, 0.6, h); p.R(x + 0.3, T + D * q - 0.3, W - 0.6, f, khS(h, 0.3)); }); }
-  else if (it == "nd_blanket") { for (var j = 0; j < 14; j++) { var hx = x + 1 + (j * 2.1) % (W - 2), hy = T + 0.8 + (j % 4) * 1.3; p.E(hx - 0.15, hy, 0.2, 0.18, h); p.E(hx + 0.15, hy, 0.2, 0.18, h); khPoly(p, [[hx - 0.35, hy + 0.05], [hx + 0.35, hy + 0.05], [hx, hy + 0.4]], h); } }
-  else if (it == "lv_blkW") { for (var cx = x + 0.4; cx < x + W - 0.4; cx += 2.0) p.R(cx, T + 0.2, 0.5, D - 0.4, khA(h, 0.5)); for (var cy = T + 0.6; cy < T + D - 0.4; cy += 1.6) p.R(x + 0.2, cy, W - 0.4, 0.35, khA(h, 0.5)); for (var fr = x + 0.3; fr < x + W - 0.2; fr += 0.35) p.R(fr, 0, f, 0.6, h); }
-  else { for (var k = 0; k < W * D * 2; k++) p.R(x + 0.3 + r() * (W - 0.6), T + 0.3 + r() * (D - 0.6), f, f, khS(c, r() < 0.5 ? 0.12 : -0.12)); p.R(x + 0.4, T + 0.4, W - 0.8, f, h); p.R(x + 0.4, T + D - 0.5, W - 0.8, f, h); }
-  p.E(x + 3, T + 1.4, 2.4, 0.5, khA("#ffffff", 0.1)); khWear(p, id, F);
-}, { cloth: 1, stain: 1 });
+kh("blanket", [17.6, 11.0, 8.8], [16.0, 12.0], null, { cloth: 1, stain: 1 });
 A_SIG.blanket = A_SIG.shirt;
 // اللحاف: أسمك، خياطة مربعات منفوخة
-kh("duvet", [19.6, 14.0, 9.8], [18.0, 14.0], function (p, id) {
-  var it = khIt(id), c = fuCol(id), h = khC2(id), f = p.f, F = khFold(p, 18.0, 7.0, 6.0, c, 3, 1.2), x = F.x, T = F.T, W = F.W, D = F.D;
-  for (var gx = x + 1.8; gx < x + W - 0.5; gx += 2.0) p.R(gx, T + 0.4, f, D - 0.8, khS(c, -0.14)); for (var gy = T + 1.7; gy < T + D - 0.3; gy += 1.7) p.R(x + 0.4, gy, W - 0.8, f, khS(c, -0.14));
-  for (var gx2 = x + 0.8; gx2 < x + W - 0.8; gx2 += 2.0) for (var gy2 = T + 0.6; gy2 < T + D - 0.6; gy2 += 1.7) p.E(gx2, gy2, 0.6, 0.3, khS(c, 0.12));
-  for (var i = 1; i <= 3; i++) { var ly = -6.0 + i * 1.5; p.E(x + 0.2, ly - 0.75, 0.4, 0.75, khS(c, -0.08)); }
-  if (it == "nd_duvet") for (var k = 0; k < 8; k++) { var sx = x + 1.6 + k * 2.0, sy = T + 1.3 + (k % 3) * 1.7; khPoly(p, [[sx, sy - 0.4], [sx + 0.12, sy - 0.1], [sx + 0.4, sy], [sx + 0.12, sy + 0.1], [sx, sy + 0.4], [sx - 0.12, sy + 0.1], [sx - 0.4, sy], [sx - 0.12, sy - 0.1]], h); }
-  if (it == "pr_duv") { p.R(x + 0.3, T + 0.3, W - 0.6, 0.3, h); p.R(x + 0.3, T + D - 0.6, W - 0.6, 0.3, h); for (var m = 0; m < 5; m++) { var mx = x + 2 + m * 3.5; khPoly(p, [[mx, T + D / 2 - 1], [mx + 0.8, T + D / 2], [mx, T + D / 2 + 1], [mx - 0.8, T + D / 2]], khA(h, 0.7)); } }
-  khWear(p, id, F);
-}, { cloth: 1, stain: 1 });
+kh("duvet", [19.6, 14.0, 9.8], [18.0, 14.0], null, { cloth: 1, stain: 1 });
 A_SIG.duvet = A_SIG.shirt;
 // الشرشف المنقوش: مطوي رقيق بنقشة بيزلي وشراشيب
-kh("throw", [13.2, 7.4, 6.6], [12.0, 8.0], function (p, id) {
-  var c = fuCol(id), h = khC2(id), f = p.f, F = khFold(p, 12.0, 4.0, 2.0, c, 3, 0.4), x = F.x, T = F.T, W = F.W, D = F.D;
-  p.R(x + 0.3, T + 0.3, W - 0.6, f, h); p.R(x + 0.3, T + D - 0.5, W - 0.6, f, h);
-  for (var i = 0; i < 6; i++) { var px = x + 1.1 + i * 2.0, py = T + D / 2 + (i % 2 ? 0.4 : -0.4); p.E(px, py, 0.55, 0.42, h); p.E(px + 0.35, py - 0.35, 0.22, 0.18, h); p.E(px, py, 0.32, 0.22, c); p.R(px - f / 2, py - f / 2, f, f, h); }
-  for (var j = x + 0.2; j < x + W; j += 0.4) p.R(j, -0.05, f, 0.55, khS(h, -0.1));
-}, { cloth: 1, stain: 1 });
+kh("throw", [13.2, 7.4, 6.6], [12.0, 8.0], null, { cloth: 1, stain: 1 });
 // سجادة الصلاة: مطوية، المحراب والإطار والشراشيب
-kh("prayer", [11.6, 7.8, 5.8], [10.0, 8.0], function (p, id) {
-  var c = fuCol(id), h = khC2(id), f = p.f, F = khFold(p, 10.0, 4.6, 2.2, c, 3, 0.35), x = F.x, T = F.T, W = F.W, D = F.D;
-  p.R(x + 0.3, T + 0.3, W - 0.6, D - 0.6, h); p.R(x + 0.5, T + 0.5, W - 1.0, D - 1.0, c);
-  khPoly(p, [[x + 1.4, T + D - 0.7], [x + 1.4, T + 1.6], [x + 2.6, T + 0.8], [x + 3.8, T + 1.6], [x + 3.8, T + D - 0.7]], khS(c, -0.15)); p.Q([[x + 1.4, T + D - 0.7], [x + 1.4, T + 1.6], [x + 2.6, T + 0.8], [x + 3.8, T + 1.6], [x + 3.8, T + D - 0.7]], h, f);
-  p.E(x + 2.6, T + 1.4, 0.2, 0.2, h); for (var i = 0; i < 4; i++) { p.E(x + 5.2 + i * 1.0, T + 1.4 + (i % 2) * 1.6, 0.35, 0.25, h); p.R(x + 4.8 + i * 1.0, T + 2.2, 0.6, f, khS(h, -0.2)); }
-  for (var j = x + 0.2; j < x + W; j += 0.35) p.R(j, -0.05, f, 0.45, "#f4ecd8");
-  khWear(p, id, F);
-}, { cloth: 1, stain: 1 });
+kh("prayer", [11.6, 7.8, 5.8], [10.0, 8.0], null, { cloth: 1, stain: 1 });
 // سجادة اليوغا: ملفوفة أسطوانة منسدحة (مائلة لأنها تتدحرج)، اللفة الحلزونية بالطرف، وشريطين ربط
-kh("yogamat", [16.0, 3.4, 8.0], [15.2, 3.0], function (p, id) {
-  var c = fuCol(id), h = khC2(id), f = p.f, y = -1.55, R = 1.5, L = 15.0, x = -L / 2;
-  p.R(x, y - R - f, L, R * 2 + f * 2, khS(c, -0.45)); p.R(x, y - R, L, R * 2, c); p.R(x, y - R + 0.3, L, 0.4, khS(c, 0.25)); p.R(x, y + R - 0.6, L, 0.6, khS(c, -0.18));
-  for (var tx = x + 0.3; tx < x + L - 0.3; tx += 0.5) p.R(tx, y - 0.2, f, f, khS(c, -0.1));
-  [x + 3.5, x + L - 3.5].forEach(function (sx) { p.R(sx, y - R - f, 0.6, R * 2 + f * 2, khS(h, -0.3)); p.R(sx, y - R, 0.6, R * 2, h); p.R(sx, y - R, f, R * 2, khS(h, 0.3)); });
-  p.E(x + L, y, 0.5, R, khS(c, -0.3)); p.E(x + L, y, 0.42, R - 0.08, khS(c, -0.12)); for (var k = 0; k < 4; k++) p.Q([[x + L, y - R + 0.3 + k * 0.32], [x + L + 0.3, y], [x + L, y + R - 0.3 - k * 0.32]], khS(c, -0.35), f); p.E(x + L, y, 0.12, 0.25, khS(c, -0.5));
-}, { diag: 1, cloth: 1, stain: 1 });
+kh("yogamat", [16.0, 3.4, 8.0], [15.2, 3.0], null, { diag: 1, cloth: 1, stain: 1 });
 // الوسادة (المخدة): منتفخة بحواف مخيطة
-kh("pillow", [19.0, 6.6, 9.5], [18.0, 12.0], function (p, id) {
-  var it = khIt(id), c = fuCol(id), h = khC2(id), f = p.f, W = 18.0, x = -9.0, D = 5.0, H = 1.6, T = -H - D;
-  khShR(p, W - 0.6, 0.55); khRR(p, x + 0.3, -H - 0.5, W - 0.6, H + 0.5, 0.8, khS(c, -0.2)); p.R(x + 0.8, -0.3, W - 1.6, f, khS(c, -0.4));
-  khRR(p, x - f, T - f, W + f * 2, D + f * 2, 1.4, khS(c, -0.4)); khRR(p, x, T, W, D, 1.3, c);
-  p.E(0, T + D * 0.45, W * 0.42, D * 0.33, khS(c, 0.1)); p.E(-2.5, T + D * 0.35, W * 0.2, D * 0.16, khS(c, 0.18));
-  p.Q([[x + 0.4, T + 0.5], [0, T + 0.25], [x + W - 0.4, T + 0.5]], khS(c, -0.15), f); p.Q([[x + 0.4, T + D - 0.4], [0, T + D - 0.2], [x + W - 0.4, T + D - 0.4]], khS(c, -0.2), f);
-  if (h && it == "pr_pil") { p.R(x + 0.8, T + D / 2 - 0.2, W - 1.6, 0.4, khA(h, 0.7)); }
-  if (it == "pillow_b") for (var i = 0; i < 20; i++) p.R(x + 1 + (i * 1.7) % (W - 2), T + 0.8 + (i % 4) * 0.9, f, f, khS(c, 0.2));
-  khWear(p, id, { x: x, T: T, W: W, D: D });
-}, { cloth: 1, stain: 1 });
+kh("pillow", [19.0, 6.6, 9.5], [18.0, 12.0], null, { cloth: 1, stain: 1 });
 A_SIG.pillow = A_SIG.shirt;
 // وسائد الحيوانات (أرنب، قطة، دب): قاعدة على ظهرها، وجه وآذان
-kh("apillow", [10.0, 10.6, 5.0], [9.0, 5.0], function (p, id) {
-  var it = khIt(id), c = fuCol(id), h = khC2(id), f = p.f, cy = -4.2;
-  khSh(p, 4.0, 0.6);
-  if (it == "nd_pil_bun") { [-1.4, 1.4].forEach(function (ex) { p.E(ex, cy - 4.2, 0.95, 2.4, khS(c, -0.3)); p.E(ex, cy - 4.2, 0.85, 2.3, c); p.E(ex, cy - 4.0, 0.45, 1.7, h); }); }
-  else if (it == "nd_pil_cat") { [-1, 1].forEach(function (sx) { khPoly(p, [[sx * 3.4, cy - 1.8], [sx * 2.8, cy - 4.4], [sx * 1.3, cy - 3.0]], khS(c, -0.3)); khPoly(p, [[sx * 3.1, cy - 2.0], [sx * 2.8, cy - 3.9], [sx * 1.7, cy - 2.9]], h); }); }
-  else { [-2.8, 2.8].forEach(function (ex) { p.E(ex, cy - 2.6, 1.1, 1.05, khS(c, -0.3)); p.E(ex, cy - 2.6, 1.0, 0.95, c); p.E(ex, cy - 2.5, 0.55, 0.5, h); }); }
-  p.E(0, cy, 4.0 + f, 3.6 + f, khS(c, -0.45)); p.E(0, cy, 4.0, 3.6, c); p.E(-1.0, cy - 1.2, 2.0, 1.4, khS(c, 0.12));
-  for (var i = 0; i < 30; i++) { var a = i / 30 * 6.28; p.R(Math.cos(a) * 3.7, cy + Math.sin(a) * 3.3, f, f, khS(c, -0.15)); }
-  p.E(-1.3, cy - 0.2, 0.32, 0.4, "#2a2026"); p.E(1.3, cy - 0.2, 0.32, 0.4, "#2a2026"); p.R(-1.4, cy - 0.45, f, f, "#ffffff"); p.R(1.2, cy - 0.45, f, f, "#ffffff");
-  p.E(-2.2, cy + 0.8, 0.55, 0.3, khA("#f08aa0", 0.6)); p.E(2.2, cy + 0.8, 0.55, 0.3, khA("#f08aa0", 0.6));
-  if (it == "nd_pil_bear") { p.E(0, cy + 1.0, 1.1, 0.8, h); p.E(0, cy + 0.6, 0.35, 0.25, "#3a2420"); } else p.E(0, cy + 0.55, 0.22, 0.16, it == "nd_pil_cat" ? h : "#e86a8a");
-  p.Q([[-0.5, cy + 1.0], [0, cy + 1.3], [0.5, cy + 1.0]], "#3a2420", f);
-  if (it == "nd_pil_cat") for (var w = 0; w < 3; w++) { p.L(2.0, cy + 0.6 + w * 0.3, 3.4, cy + 0.3 + w * 0.45, khS(c, -0.4), f); p.L(-2.0, cy + 0.6 + w * 0.3, -3.4, cy + 0.3 + w * 0.45, khS(c, -0.4), f); }
-}, { cloth: 1, stain: 1 });
+kh("apillow", [10.0, 10.6, 5.0], [9.0, 5.0], null, { cloth: 1, stain: 1 });
 // الوسادة المربعة (الكنب): منتفخة مربعة، نقشة معينات وشراشيب بالزوايا
-kh("cushion", [11.4, 8.8, 5.7], [10.0, 10.0], function (p, id) {
-  var c = fuCol(id), h = khC2(id), f = p.f, W = 10.0, x = -5.0, D = 5.0, H = 1.8, T = -H - D;
-  khShR(p, W - 0.4, 0.55); khRR(p, x + 0.2, -H - 0.5, W - 0.4, H + 0.5, 0.8, khS(c, -0.22));
-  khRR(p, x - f, T - f, W + f * 2, D + f * 2, 1.0, khS(c, -0.45)); khRR(p, x, T, W, D, 0.9, c); p.E(0, T + D / 2, W * 0.4, D * 0.36, khS(c, 0.08));
-  khPoly(p, [[0, T + 0.6], [3.0, T + D / 2], [0, T + D - 0.6], [-3.0, T + D / 2]], h); khPoly(p, [[0, T + 1.1], [2.0, T + D / 2], [0, T + D - 1.1], [-2.0, T + D / 2]], c); p.E(0, T + D / 2, 0.45, 0.3, h);
-  for (var i = x + 0.5; i < x + W - 0.4; i += 0.6) { p.R(i, T + 0.25, f * 1.5, f, h); p.R(i, T + D - 0.4, f * 1.5, f, h); }
-  [[x, T + 0.2], [x + W, T + 0.2], [x, T + D - 0.2], [x + W, T + D - 0.2]].forEach(function (q) { p.E(q[0], q[1], 0.25, 0.25, h); p.R(q[0] - 0.15, q[1], 0.3, 0.7, h); for (var t = 0; t < 3; t++) p.R(q[0] - 0.15 + t * 0.12, q[1] + 0.5, f / 2, 0.3, khS(h, -0.2)); });
-  khWear(p, id, { x: x, T: T, W: W, D: D });
-}, { cloth: 1, stain: 1 });
+kh("cushion", [11.4, 8.8, 5.7], [10.0, 10.0], null, { cloth: 1, stain: 1 });
 A_SIG.cushion = A_SIG.shirt;
 // المناشف: مطوية، شريط منسوج (دوبي) بالطرف، وبر ناعم؛ منشفة المطبخ بخطوط حمرا
-kh("btowel", [14.2, 7.8, 7.1], [12.6, 8.0], function (p, id) {
-  var c = fuCol(id), h = khC2(id), f = p.f, F = khFold(p, 12.6, 4.0, 2.8, c, 3, 0.5), x = F.x, T = F.T, W = F.W, D = F.D, r = mul(hs(id));
-  for (var i = 0; i < W * D * 3; i++) p.R(x + 0.2 + r() * (W - 0.4), T + 0.2 + r() * (D - 0.4), f, f, khS(c, r() < 0.5 ? 0.1 : -0.1));
-  p.R(x + 0.2, T + D - 1.3, W - 0.4, 0.7, h); for (var k = x + 0.3; k < x + W - 0.3; k += 0.4) p.R(k, T + D - 1.2, f, 0.5, khS(h, -0.2)); p.R(x + 0.2, -2.8 + 0.7, W - 0.4, 0.4, h);
-  khWear(p, id, F);
-}, { cloth: 1, stain: 1 });
+kh("btowel", [14.2, 7.8, 7.1], [12.6, 8.0], null, { cloth: 1, stain: 1 });
 A_SIG.btowel = A_SIG.shirt;
-kh("ftowel", [9.0, 5.4, 4.5], [7.6, 6.0], function (p, id) {
-  var it = khIt(id), c = fuCol(id), h = khC2(id), f = p.f, F = khFold(p, 7.6, 3.0, 1.6, c, 2, 0.4), x = F.x, T = F.T, W = F.W, D = F.D, r = mul(hs(id));
-  if (it == "ln_ktowel" || it == "pk_sweat") { [0.3, 0.55].forEach(function (q) { p.R(x + 0.2, T + D * q, W - 0.4, 0.3, h); }); p.R(x + 0.2, -1.6 + 0.4, W - 0.4, 0.25, h); for (var w = x + 0.3; w < x + W - 0.2; w += 0.3) p.R(w, T + 0.2, f, D - 0.4, khS(c, -0.05)); }
-  else { for (var i = 0; i < W * D * 3; i++) p.R(x + 0.2 + r() * (W - 0.4), T + 0.2 + r() * (D - 0.4), f, f, khS(c, r() < 0.5 ? 0.1 : -0.1)); p.R(x + 0.2, T + D - 0.9, W - 0.4, 0.45, h); }
-  if (it == "ln_ktowel") { p.Q([[x + W - 0.8, T + 0.2], [x + W - 0.4, T - 0.5], [x + W - 0.1, T + 0.2]], h, f); }
-  khWear(p, id, F);
-}, { cloth: 1, stain: 1 });
+kh("ftowel", [9.0, 5.4, 4.5], [7.6, 6.0], null, { cloth: 1, stain: 1 });
 A_SIG.ftowel = A_SIG.shirt;
 // قطع القماش: الكاملة مطوية بحاشية ذهبية، والقصاصات قطعة منسدحة بخيوط على الحواف (مائلة)، والمقصوصة بشكلها
 kh("fabric", function (id) { return /scrap/.test(khIt(id)) || (FUST[id] || {}).crop ? [6.2, 2.6, 3.1] : [9.4, 5.6, 4.7]; }, function (id) { return /scrap/.test(khIt(id)) || (FUST[id] || {}).crop ? [5.4, 4.0] : [8.0, 7.0]; }, function (p, id) {
@@ -30506,13 +29329,7 @@ A_SIG.sheet = function (id) { var s = FUST[id] || {}; return (s.cr || 0) + ":" +
 // القلم الرصاص: طوله الحقيقي من حالته (يقصر بالبري)، والرصاص يبين لو مبري
 KA.pencil.box = function (id) { var L = Math.max(2.4, ((FUST[id] || {}).len || 17.5) / 2.5); return [L + 0.6, 1.0, (L + 0.6) / 2]; };
 KA.pencil.d = function (id) { var L = Math.max(2.4, ((FUST[id] || {}).len || 17.5) / 2.5); return [L + 0.4, 0.8]; };
-KA.pencil.draw = function (p, id) {
-  var c = fuCol(id), h = khC2(id), s = FUST[id] || {}, L = Math.max(2.4, (s.len || 17.5) / 2.5), lead = s.lead == null ? 0.8 : s.lead, y = -0.55, f = p.f, x0 = -L / 2, tip = 0.9, body = L - tip - 0.65;
-  p.R(x0, y - 0.3, 0.45, 0.6, h); p.R(x0, y - 0.3, 0.45, f, khS(h, 0.3)); p.R(x0 + 0.45, y - 0.3, 0.25, 0.6, "#b8bcc4"); p.R(x0 + 0.45, y - 0.3, 0.25, f, "#e8ecf0"); p.R(x0 + 0.55, y - 0.3, f, 0.6, "#8a8e96");
-  var bx = x0 + 0.7; p.R(bx, y - 0.3, body, 0.6, c); p.R(bx, y - 0.3, body, f, khS(c, 0.45)); p.R(bx, y - 0.3 + f, body, f, khS(c, 0.2)); p.R(bx, y + 0.1, body, f, khS(c, -0.2)); p.R(bx, y + 0.3 - f, body, f, khS(c, -0.4)); p.R(bx + body * 0.3, y - 0.1, body * 0.4, f, khS(c, -0.35));
-  var tx = bx + body; khPoly(p, [[tx, y - 0.3], [tx + tip, y - 0.05], [tx + tip, y + 0.05], [tx, y + 0.3]], "#e8c898"); p.R(tx, y - 0.28, f, 0.56, "#f8e0b8");
-  if (lead > 0.3) { khPoly(p, [[tx + tip * 0.6, y - 0.12], [tx + tip + 0.15, y], [tx + tip * 0.6, y + 0.12]], "#2a2a2a"); } else p.R(tx + tip - 0.1, y - 0.08, 0.15, 0.16, "#5a5a5a");
-};
+
 A_SIG.pencil = function (id) { var s = FUST[id] || {}; return Math.round(s.len || 17.5) + (s.lead > 0.3 ? "s" : "b"); };
 // الورقة المكرمشة: كورة، ولو انفتحت ورقة بطيّات (ورقة الكود بأسطر ملوّنة)
 kh("crumple", function (id) { return (FUST[id] || {}).cr == 2 ? [9.0, 4.4, 4.5] : [4.2, 3.8, 2.1]; }, function () { return [3.2, 3.2]; }, function (p, id) {
@@ -30522,7 +29339,7 @@ kh("crumple", function (id) { return (FUST[id] || {}).cr == 2 ? [9.0, 4.4, 4.5] 
 }, { diag: function (id) { return (FUST[id] || {}).cr == 2; } });
 A_SIG.crumple = function (id) { return (FUST[id] || {}).cr || 1; };
 // المنديل: مفرود مربع ناعم بنقش بارز (ويتقص)، والمستعمل كورة طرية
-kh("tissue", [3.0, 2.6, 1.5], [2.4, 2.4], function (p, id) { khPaperBall(p, id, "#f2f2ec", 1.1, null); }, {});
+kh("tissue", [3.0, 2.6, 1.5], [2.4, 2.4], null, {});
 kh("tissuef", function (id) { return (FUST[id] || {}).used ? [3.0, 2.6, 1.5] : [8.8, 4.0, 4.4]; }, function () { return [8.4, 8.4]; }, function (p, id) {
   var s = FUST[id] || {}, c = fuCol(id), f = p.f; if (s.used) { khPaperBall(p, id, "#f2f2ec", 1.1, null); return; }
   var x = -4.2, y = -3.6, w = 8.4, h = 3.3, P = khPiece(p, id, x, y, w, h, "#c8c8c0"), q = P.p; if (!P.poly) p.R(x - f, y - f, w + f * 2, h + f * 2, "#c8c8c0");
@@ -30539,245 +29356,54 @@ kh("drawing", [9.0, 4.4, 4.5], [8.4, 6.0], function (p, id) {
   q.E(x + 7.0, y + 2.0, 0.35, 0.3, "#f06aa0"); q.R(x + 7.0 - f / 2, y + 2.3, f, 0.7, "#3a9a3a"); q.E(x + 6.4, y + 1.0, 0.6, 0.25, "#8ac8f0");
 }, { diag: 1 });
 // ورقة الملصقات: نجوم/قلوب/حيوانات، الملصق المستعمل يخلي مكانه فاضي
-kh("stickers", [4.8, 2.4, 2.4], [4.0, 6.0], function (p, id) {
-  var it = khIt(id), c = fuCol(id), h = khC2(id), f = p.f, x = -2.0, y = -2.0, w = 4.0, H = 1.7, n = 0;
-  p.R(x - f, y - f, w + f * 2, H + f * 2, khS(c, -0.4)); p.R(x, y, w, H, c); p.R(x, y, w, f, "#ffffff");
-  for (var j = 0; j < 3; j++) for (var i = 0; i < 5; i++) { var cx = x + 0.45 + i * 0.78, cy = y + 0.35 + j * 0.52; n++;
-    if (it == "nd_stk_heart") { p.E(cx - 0.12, cy, 0.15, 0.13, h); p.E(cx + 0.12, cy, 0.15, 0.13, h); khPoly(p, [[cx - 0.26, cy + 0.03], [cx + 0.26, cy + 0.03], [cx, cy + 0.26]], h); }
-    else if (it == "nd_stk_anim") { p.E(cx, cy + 0.05, 0.22, 0.18, h); p.E(cx - 0.15, cy - 0.12, 0.08, 0.08, h); p.E(cx + 0.15, cy - 0.12, 0.08, 0.08, h); p.R(cx - 0.08, cy, f / 2, f / 2, "#2a2020"); p.R(cx + 0.06, cy, f / 2, f / 2, "#2a2020"); }
-    else khPoly(p, [[cx, cy - 0.25], [cx + 0.08, cy - 0.06], [cx + 0.26, cy - 0.05], [cx + 0.11, cy + 0.07], [cx + 0.16, cy + 0.25], [cx, cy + 0.14], [cx - 0.16, cy + 0.25], [cx - 0.11, cy + 0.07], [cx - 0.26, cy - 0.05], [cx - 0.08, cy - 0.06]], h);
-    p.R(cx - 0.1, cy - 0.1, f / 2, f / 2, "rgba(255,255,255,0.8)"); }
-}, { diag: 1 });
+kh("stickers", [4.8, 2.4, 2.4], [4.0, 6.0], null, { diag: 1 });
 // الظرف: شريط بريد جوي أحمر وأزرق، اللسان المثلث، طابع، أسطر عنوان
-kh("envel", [9.6, 2.6, 4.8], [8.8, 4.4], function (p, id) {
-  var c = fuCol(id), h = khC2(id), f = p.f, x = -4.4, y = -2.2, w = 8.8, H = 1.8;
-  p.R(x - f, y - f, w + f * 2, H + f * 2, khS(c, -0.4)); p.R(x, y, w, H, c); p.R(x, y, w, f, "#ffffff");
-  for (var i = 0; i < w; i += 0.8) { p.R(x + i, y + 0.05, 0.4, f, h); p.R(x + i + 0.4, y + 0.05, 0.4, f, "#3a5a9a"); p.R(x + i, y + H - 0.15, 0.4, f, h); p.R(x + i + 0.4, y + H - 0.15, 0.4, f, "#3a5a9a"); }
-  p.L(x + 0.2, y + 0.3, 0, y + H * 0.65, khS(c, -0.2), f); p.L(x + w - 0.2, y + 0.3, 0, y + H * 0.65, khS(c, -0.2), f);
-  p.R(x + w - 1.4, y + 0.35, 0.9, 0.8, "#c8d8e8"); p.R(x + w - 1.35, y + 0.4, 0.8, 0.7, h); p.R(x + w - 1.2, y + 0.55, 0.5, 0.35, "#f4ead0");
-  for (var l = 0; l < 3; l++) p.R(x + 1.2, y + 1.05 + l * 0.2, 2.6 - l * 0.4, f / 2, "#4a4a5a");
-}, { diag: 1 });
+kh("envel", [9.6, 2.6, 4.8], [8.8, 4.4], null, { diag: 1 });
 // الصورة المطبوعة: إطار أبيض، وردة حمرا على خلفية خضرا غامقة، لمعة
-kh("photo", [6.8, 2.4, 3.4], [6.0, 4.0], function (p, id) {
-  var c = fuCol(id), h = khC2(id), f = p.f, x = -3.0, y = -2.0, w = 6.0, H = 1.75;
-  p.R(x - f, y - f, w + f * 2, H + f * 2, "#a8a49a"); p.R(x, y, w, H, c); p.R(x + 0.3, y + 0.2, w - 0.6, H - 0.55, "#2a4a2a");
-  for (var i = 0; i < 6; i++) { var a = i / 6 * 6.28; p.E(Math.cos(a) * 0.35, y + 0.75 + Math.sin(a) * 0.22, 0.3, 0.2, khS(h, -0.15)); } p.E(0, y + 0.72, 0.3, 0.2, h); p.E(0.05, y + 0.68, 0.14, 0.1, khS(h, 0.3));
-  p.L(0, y + 0.95, 0.2, y + H - 0.4, "#4a8a3a", f); p.E(0.45, y + 1.15, 0.3, 0.12, "#4a8a3a"); p.L(x + 0.4, y + H - 0.5, x + 2.4, y + 0.25, "rgba(255,255,255,0.22)", 0.3);
-}, { diag: 1 });
+kh("photo", [6.8, 2.4, 3.4], [6.0, 4.0], null, { diag: 1 });
 // ---- الكتب والدفاتر والمجلات ----
 // الكتاب: غلاف بلونه وإطار محفور ومستطيل عنوان، الكعب أو الصفحات من قدام (حسب وضعه)
-kh("book", function (id) { var o = khIt(id) == "old_book"; return [10.0, (o ? 1.4 : 1.0) + 3.0 + 0.8, 5.0]; }, function () { return [9.2, 6.0]; }, function (p, id) {
-  var it = khIt(id), c = fuCol(id), h = khC2(id), f = p.f, old = it == "old_book", W = 9.2, x = -4.6, H = old ? 1.4 : 1.0, D = 2.8, T = -H - D, spine = hs(id) % 2 == 0;
-  khShR(p, W, 0.5);
-  if (spine) { khRR(p, x, -H - 0.1, W, H + 0.1, 0.3, khS(c, -0.15)); p.R(x + 0.8, -H + 0.15, f, H - 0.3, khS(c, -0.35)); p.R(x + W - 0.9, -H + 0.15, f, H - 0.3, khS(c, -0.35)); p.R(x + 2.0, -H / 2 - 0.15, 3.6, 0.3, "#d8b860"); p.R(x + 2.0, -H / 2 - 0.15, 3.6, f, "#f8e8a8"); p.R(x + 6.2, -H / 2 - 0.1, 1.2, 0.2, "#d8b860"); p.R(x, -H - 0.1, W, f, khS(c, 0.3)); }
-  else { p.R(x, -H - 0.1, W, H + 0.1, khS(c, -0.3)); p.R(x + 0.1, -H + 0.05, W - 0.35, H - 0.15, old ? "#d8c8a0" : h); for (var l = -H + 0.15; l < -0.1; l += f * 2) p.R(x + 0.15, l, W - 0.45, f / 2, khS(h, -0.12)); }
-  khRR(p, x - f, T - f, W + f * 2, D + f * 2, 0.2, khS(c, -0.45)); khRR(p, x, T, W, D, 0.18, c); p.R(x + W - 0.25, T, 0.25, D, khS(c, -0.15)); p.R(x, T, W, f, khS(c, 0.3));
-  p.R(x + 0.4, T + 0.3, W - 0.8, f, khS(c, -0.2)); p.R(x + 0.4, T + D - 0.35, W - 0.8, f, khS(c, -0.2)); p.R(x + 0.4, T + 0.3, f, D - 0.6, khS(c, -0.2)); p.R(x + W - 0.5, T + 0.3, f, D - 0.6, khS(c, -0.2));
-  p.R(-1.8, T + 0.8, 3.6, 1.1, khS(c, 0.15)); p.R(-1.8, T + 0.8, 3.6, f, "#d8b860"); p.R(-1.8, T + 1.9 - f, 3.6, f, "#d8b860"); p.R(-1.3, T + 1.15, 2.6, f * 2, khS(c, -0.4)); p.R(-0.9, T + 1.55, 1.8, f, khS(c, -0.3));
-  if (old) { var r = mul(hs(id)); for (var i = 0; i < 25; i++) p.R(x + r() * W, T + r() * D, f, f, khS(c, 0.2)); p.R(x, T, 0.5, 0.4, khS(c, 0.2)); p.R(x + W - 0.6, T + D - 0.4, 0.6, 0.4, khS(c, 0.25)); }
-});
+kh("book", function (id) { var o = khIt(id) == "old_book"; return [10.0, (o ? 1.4 : 1.0) + 3.0 + 0.8, 5.0]; }, function () { return [9.2, 6.0]; }, null);
 // الدفتر السلك: غلاف بلونه، حلقات السلك بالأعلى، ملصق اسم، شكل مميز لكل واحد
-kh("notebook", [7.0, 4.8, 3.5], [6.0, 8.4], function (p, id) {
-  var it = khIt(id), c = fuCol(id), h = khC2(id), f = p.f, W = 6.0, x = -3.0, H = 0.45, D = 3.8, T = -H - D;
-  khShR(p, W, 0.45); p.R(x, -H - 0.05, W, H + 0.05, khS(h, -0.05)); for (var l = -H + 0.1; l < 0; l += f) p.R(x + 0.1, l, W - 0.2, f / 2, khS(h, -0.15)); p.R(x, -f, W, f, khS(c, -0.3));
-  khRR(p, x - f, T - f, W + f * 2, D + f * 2, 0.15, khS(c, -0.45)); khRR(p, x, T, W, D, 0.15, c); p.R(x, T + D - f, W, f, khS(c, -0.25));
-  for (var s = x + 0.3; s < x + W - 0.2; s += 0.35) { p.R(s, T - 0.25, 0.15, 0.45, "#a8acb4"); p.R(s, T - 0.25, 0.15, f, "#e8ecf0"); p.R(s, T + 0.15, 0.15, f, "#2a2a30"); }
-  p.R(-1.6, T + 0.9, 3.2, 1.1, "#ffffff"); p.R(-1.6, T + 0.9, 3.2, f, khS(c, -0.3)); p.R(-1.3, T + 1.2, 2.4, f, "#8a8a96"); p.R(-1.3, T + 1.5, 1.6, f, "#8a8a96");
-  if (it == "st_nb_code") { p.R(-1.0, T + 2.6, 0.3, f, "#5ad8a0"); p.R(-1.2, T + 2.8, 0.3, f, "#5ad8a0"); p.R(-1.0, T + 3.0, 0.3, f, "#5ad8a0"); p.R(0.7, T + 2.6, 0.3, f, "#5ad8a0"); p.R(0.9, T + 2.8, 0.3, f, "#5ad8a0"); p.R(0.7, T + 3.0, 0.3, f, "#5ad8a0"); p.L(0.2, T + 2.5, -0.1, T + 3.1, "#5ad8a0", f); }
-  else if (it == "st_nb_idea") { p.E(0, T + 2.7, 0.45, 0.4, "#f8f0a0"); p.R(-0.2, T + 3.05, 0.4, 0.25, "#8a8a92"); }
-  else if (it == "nd_letters" || it == "nd_nb_sch") { for (var k = 0; k < 4; k++) khPrint(p, it == "nd_letters" ? "pink" : "flow", x + 0.9 + k * 1.4, T + 2.8, 0.55); }
-  else if (it == "old_nb") { var r = mul(5); for (var i = 0; i < 20; i++) p.R(x + r() * W, T + r() * D, f, f, khS(c, -0.2)); p.R(x + W - 0.8, T, 0.8, 0.5, khS(c, 0.15)); }
-  else if (it == "am_lect") { p.R(x + 0.3, T + 2.4, W - 0.6, 0.3, "#c8a050"); }
-  p.R(x + W - 0.3, T + 0.3, f, D - 0.5, khS(c, -0.15));
-});
+kh("notebook", [7.0, 4.8, 3.5], [6.0, 8.4], null);
 // الدفتر الصغير (دفتر الحسابات): جلد بشريط مطاط
-kh("notebk", [4.4, 3.4, 2.2], [3.6, 5.6], function (p, id) {
-  var c = fuCol(id), h = khC2(id), f = p.f, W = 3.6, x = -1.8, H = 0.45, D = 2.5, T = -H - D;
-  khShR(p, W, 0.4); p.R(x, -H, W, H, h); for (var l = -H + 0.1; l < 0; l += f) p.R(x + 0.08, l, W - 0.16, f / 2, khS(h, -0.15)); p.R(x, -H, f, H, khS(c, -0.2));
-  khRR(p, x - f, T - f, W + f * 2, D + f * 2, 0.2, khS(c, -0.5)); khRR(p, x, T, W, D, 0.2, c); p.R(x, T, W, f, khS(c, 0.3)); khGrain(p, x, T, W, D, c, 16, 4, 0.08);
-  p.R(x + W - 0.7, T - f, 0.25, D + H + f * 2, "#1e1e22"); p.R(x + W - 0.7, T - f, f, D + H, "#4a4a52"); p.R(x + 0.4, T + 0.4, 1.4, f, khS(c, 0.25));
-});
+kh("notebk", [4.4, 3.4, 2.2], [3.6, 5.6], null);
 // المصحف: غلاف بإطار ذهبي وزخرفة بالوسط، حواف صفحات مذهّبة
-kh("quran", [8.0, 4.8, 4.0], [7.0, 5.0], function (p, id) {
-  var c = fuCol(id), h = khC2(id), f = p.f, W = 7.0, x = -3.5, H = 1.2, D = 2.4, T = -H - D;
-  khShR(p, W, 0.5); p.R(x, -H - 0.1, W, H + 0.1, khS(c, -0.3)); p.R(x + 0.12, -H + 0.05, W - 0.3, H - 0.17, h); for (var l = -H + 0.1; l < -0.1; l += f * 2) p.R(x + 0.15, l, W - 0.4, f / 2, khS(h, -0.18));
-  khRR(p, x - f, T - f, W + f * 2, D + f * 2, 0.2, khS(c, -0.45)); khRR(p, x, T, W, D, 0.18, c); p.R(x, T, W, f, khS(c, 0.3));
-  p.R(x + 0.35, T + 0.25, W - 0.7, f, h); p.R(x + 0.35, T + D - 0.3, W - 0.7, f, h); p.R(x + 0.35, T + 0.25, f, D - 0.5, h); p.R(x + W - 0.4, T + 0.25, f, D - 0.5, h);
-  for (var i = x + 0.6; i < x + W - 0.5; i += 0.5) { p.R(i, T + 0.45, f, f, h); p.R(i, T + D - 0.5, f, f, h); }
-  khPoly(p, [[0, T + 0.55], [1.1, T + D / 2], [0, T + D - 0.55], [-1.1, T + D / 2]], h); khPoly(p, [[0, T + 0.8], [0.75, T + D / 2], [0, T + D - 0.8], [-0.75, T + D / 2]], c); p.E(0, T + D / 2, 0.25, 0.18, h);
-  [[x + 0.35, T + 0.25], [x + W - 0.35, T + 0.25], [x + 0.35, T + D - 0.3], [x + W - 0.35, T + D - 0.3]].forEach(function (q) { p.E(q[0], q[1], 0.3, 0.2, h); });
-});
+kh("quran", [8.0, 4.8, 4.0], [7.0, 5.0], null);
 // المجلة: غلاف لامع بصورة (طبق أكل) وشريط العنوان
-kh("magz", [9.2, 4.6, 4.6], [8.4, 5.6], function (p, id) {
-  var c = fuCol(id), h = khC2(id), f = p.f, W = 8.4, x = -4.2, H = 0.35, D = 3.6, T = -H - D;
-  khShR(p, W, 0.4); p.R(x, -H, W, H, "#f4f2ea"); p.R(x, -f, W, f, "#c8c4b8");
-  p.R(x - f, T - f, W + f * 2, D + f * 2, khS(c, -0.45)); p.R(x, T, W, D, c); p.R(x, T, W, 0.7, h); p.R(x + 0.3, T + 0.2, 3.2, f * 2, "#ffffff"); p.R(x + 4.0, T + 0.25, 1.2, f, "#ffffff");
-  p.R(x + 0.3, T + 0.9, W - 2.6, D - 1.1, "#e8dcc8"); p.E(x + 3.2, T + 2.3, 1.9, 0.9, "#f8f8f4"); p.E(x + 3.2, T + 2.25, 1.4, 0.6, "#d89a3a"); p.E(x + 2.8, T + 2.1, 0.4, 0.2, "#5ab84a"); p.E(x + 3.6, T + 2.3, 0.35, 0.18, "#d85a3a"); p.R(x + 0.3, T + 0.9, W - 2.6, f, khS(c, -0.2));
-  for (var l = 0; l < 4; l++) p.R(x + W - 2.0, T + 1.0 + l * 0.5, 1.6 - (l % 2) * 0.5, f, khS(h, -0.2)); p.R(x + W - 2.0, T + 3.0, 1.4, 0.4, h);
-  p.L(x + 0.5, T + D - 0.2, x + 2.0, T + 0.9, "rgba(255,255,255,0.25)", 0.3);
-});
+kh("magz", [9.2, 4.6, 4.6], [8.4, 5.6], null);
 // الجريدة: مطوية، اسم الجريدة، عنوان عريض، أعمدة، صورة؛ نشرة العروض صفرا بأسعار حمرا؛ القديمة مصفرّة
-kh("newsp", [12.6, 4.4, 6.3], [11.6, 7.4], function (p, id) {
-  var it = khIt(id), c = fuCol(id), h = khC2(id), f = p.f, W = 11.6, x = -5.8, H = 0.45, D = 3.4, T = -H - D, r = mul(hs(id));
-  khShR(p, W, 0.4); p.R(x, -H, W, H, khS(c, -0.08)); for (var l = -H + 0.1; l < 0; l += f) p.R(x, l, W, f / 2, khS(c, -0.2));
-  p.R(x - f, T - f, W + f * 2, D + f * 2, khS(c, -0.4)); p.R(x, T, W, D, c);
-  if (it == "lv_ads") { p.R(x, T, W, 0.6, h); p.R(x + 0.3, T + 0.18, 3.0, f * 2, "#ffffff");
-    for (var k = 0; k < 6; k++) { var bx = x + 0.4 + (k % 3) * 3.8, by = T + 0.9 + Math.floor(k / 3) * 1.25; p.R(bx, by, 1.3, 1.0, ["#f0a030", "#5ab84a", "#d85a3a", "#f8f4e8", "#8ac8e8", "#c89a5a"][k]); p.E(bx + 2.1, by + 0.5, 0.7, 0.45, h); p.R(bx + 1.8, by + 0.45, 0.6, f, "#ffffff"); p.R(bx + 1.45, by + 0.15, 0.6, f, "#4a4a52"); } return; }
-  p.R(x + 0.3, T + 0.15, W - 0.6, 0.55, "#1e1e22"); p.R(x + 3.0, T + 0.3, 5.6, f, c); p.R(x + 0.3, T + 0.8, W - 0.6, f, "#1e1e22");
-  p.R(x + 0.4, T + 1.0, 6.2, 0.35, "#3a3a42"); p.R(x + 0.4, T + 1.45, 4.0, f * 1.5, "#5a5a62");
-  p.R(x + 0.4, T + 1.9, 3.4, 1.3, "#9a968a"); p.E(x + 1.6, T + 2.5, 0.6, 0.4, "#6a685e"); p.R(x + 2.4, T + 2.2, 1.0, 0.9, "#7a786e");
-  for (var col = 0; col < 3; col++) for (var ln = 0; ln < 6; ln++) p.R(x + 4.2 + col * 2.4, T + 1.9 + ln * 0.22, 2.0 - (r() < 0.2 ? 0.6 : 0), f / 2, "#6a6a72");
-  if (it == "lv_newsO") { for (var y2 = 0; y2 < 12; y2++) p.R(x + r() * W, T + r() * D, 0.5, f, khA("#c8a860", 0.4)); p.E(x + W - 1.5, T + 1.2, 0.8, 0.5, khA("#a87a40", 0.25)); }
-});
+kh("newsp", [12.6, 4.4, 6.3], [11.6, 7.4], null);
 // مجلة الكلمات المتقاطعة: شبكة مربعات بيضا وسودا، بعضها محلول
-kh("xword", [9.2, 4.6, 4.6], [8.4, 5.6], function (p, id) {
-  var c = fuCol(id), h = khC2(id), f = p.f, W = 8.4, x = -4.2, H = 0.35, D = 3.6, T = -H - D, r = mul(hs(id) + 2);
-  khShR(p, W, 0.4); p.R(x, -H, W, H, "#f4f2ea"); p.R(x - f, T - f, W + f * 2, D + f * 2, khS(c, -0.45)); p.R(x, T, W, D, c); p.R(x, T, W, 0.6, h); p.R(x + 0.3, T + 0.15, 2.6, f * 2, "#ffffff");
-  var gx = x + 0.4, gy = T + 0.85; p.R(gx - f, gy - f, 7 * 0.6 + f, 5 * 0.5 + f, "#2a2a30");
-  for (var i = 0; i < 7; i++) for (var j = 0; j < 5; j++) { var blk = (i * 3 + j * 5) % 7 == 0; p.R(gx + i * 0.6, gy + j * 0.5, 0.6 - f, 0.5 - f, blk ? "#2a2a30" : "#ffffff"); if (!blk && r() < 0.35) p.R(gx + i * 0.6 + 0.2, gy + j * 0.5 + 0.12, f, f * 1.5, "#3a4a8a"); }
-  for (var l = 0; l < 5; l++) p.R(x + 5.0, T + 0.9 + l * 0.5, 2.8 - (l % 2) * 0.8, f, "#6a6a72");
-});
+kh("xword", [9.2, 4.6, 4.6], [8.4, 5.6], null);
 // الورق: رزمة 500 ورقة مغلفة بشريط أزرق / أوراق مرتبة فوق بعض بمشبك
-kh("paper", [13.0, 4.2, 6.5], [11.9, 8.4], function (p, id) {
-  var it = khIt(id), c = fuCol(id), h = khC2(id), f = p.f, W = 11.9, x = -5.95, D = 3.4;
-  if (it == "pp_ream") { var H = 2.0, T = -H - D; khShR(p, W, 0.55); khBox(p, x, 0, W, D, H, "#f8f8f4", "#eeeee8", "#d8d8d0");
-    p.R(x, -H * 0.6, W, 0.6, "#3a6ad8"); p.R(x, -H * 0.6, W, f, "#6a9af0"); p.R(x + 0.8, -H * 0.6 + 0.2, 2.4, f, "#ffffff"); p.R(x + 4.5, T + 0.6, 3.0, 1.6, "#3a6ad8"); p.R(x + 4.8, T + 0.9, 2.4, f * 2, "#ffffff"); p.R(x + 4.8, T + 1.4, 1.6, f, "#c8d8f8");
-    p.L(x + 0.3, T + 0.3, x + 1.5, T + D - 0.3, "#e0e0d8", f); p.L(x + W - 0.3, T + 0.3, x + W - 1.5, T + D - 0.3, "#e0e0d8", f); return; }
-  var H2 = 0.7, T2 = -H2 - D; khShR(p, W, 0.45); p.R(x, -H2, W, H2, khS(c, -0.08)); for (var l = -H2 + 0.1; l < 0; l += f) p.R(x, l, W - 0.05 * (l * 10 % 3), f / 2, khS(c, -0.2));
-  [[0.3, -0.12], [-0.2, 0.08], [0, 0]].forEach(function (o, i) { p.R(x + o[0] - f, T2 + o[1] - f, W + f * 2, D + f * 2, khS(c, -0.35)); p.R(x + o[0], T2 + o[1], W, D, i == 2 ? c : khS(c, -0.04)); });
-  for (var ln = 0; ln < 9; ln++) p.R(x + 0.6, T2 + 0.35 + ln * 0.32, W * (0.5 + (ln * 7 % 4) * 0.1), f / 2, h);
-  p.R(x + 0.6, T2 + 0.15, 2.2, f * 2, khS(h, -0.3)); p.R(-0.8, T2 - 0.3, 1.6, 0.6, "#2a2a30"); p.R(-0.6, T2 - 0.7, f, 0.5, "#c8ccd4"); p.R(0.5, T2 - 0.7, f, 0.5, "#c8ccd4"); p.R(-0.6, T2 - 0.7, 1.15, f, "#c8ccd4");
-});
+kh("paper", [13.0, 4.2, 6.5], [11.9, 8.4], null);
 // ---- الشنط ----
 function khFull(id) { var C = typeof fuItemCt == "function" ? fuItemCt(id) : null; return C ? Math.min(1, fuUsed(C) / Math.max(1, fuCap(C))) : 0; }
 // الحقيبة (شنطة كتف / شنطة شغل): غطاء بإبزيمين وحزام، تنتفخ لو مليانة
-kh("bag", [15.6, 14.2, 7.8], [14.0, 4.0], function (p, id) {
-  var it = khIt(id), c = fuCol(id), f = p.f, W = 14.0, x = -7.0, H = 9.6, D = 1.6, fl = khFull(id), b = fl * 0.6, T = -H - D, work = it == "am_bag";
-  khShR(p, W, 0.6);
-  p.Q([[x + 1.0, T + 0.4], [x + 2.5, T - 3.2], [0, T - 3.8], [x + W - 2.5, T - 3.2], [x + W - 1.0, T + 0.4]], khS(c, -0.45), 0.55); p.Q([[x + 1.0, T + 0.4], [x + 2.5, T - 3.2], [0, T - 3.8], [x + W - 2.5, T - 3.2], [x + W - 1.0, T + 0.4]], khS(c, -0.1), 0.35);
-  khRR(p, x - b * 0.5, T, W + b, D + 0.4, 0.6, khS(c, 0.1)); p.R(x + 0.6, T + 0.3, W - 1.2, f, khS(c, -0.25));
-  khRR(p, x - b * 0.5 - f, -H - f, W + b + f * 2, H + f, 0.7, khS(c, -0.5)); khRR(p, x - b * 0.5, -H, W + b, H, 0.6, c); p.E(0, -H * 0.45, W * 0.4 + b, H * 0.3 + b, khS(c, 0.05 + fl * 0.05));
-  p.R(x + W - 0.6, -H + 0.5, 0.6, H - 0.8, khS(c, -0.2)); p.R(x, -0.4, W, 0.4, khS(c, -0.3));
-  if (work) { p.R(x + 0.3, -H + 0.3, W - 0.6, f, khS(c, 0.35)); for (var i = x + 0.6; i < x + W - 0.5; i += 0.4) p.R(i, -H + 0.6, f, f, khS(c, 0.3)); [-3.0, 3.0].forEach(function (cx) { p.R(cx - 0.5, -H + 0.6, 1.0, 0.7, "#c8ccd4"); p.R(cx - 0.5, -H + 0.6, 1.0, f, "#f0f0f4"); p.R(cx - 0.15, -H + 0.85, 0.3, 0.25, "#5a5a62"); });
-    khRR(p, -1.6, T - 1.6, 3.2, 1.0, 0.4, khS(c, -0.4)); khRR(p, -1.3, T - 1.3, 2.6, 0.5, 0.25, "#f4f2ea"); return; }
-  var fh = H * 0.62; khRR(p, x - b * 0.5 - 0.1, -H - 0.1, W + b + 0.2, fh, 0.7, khS(c, -0.08)); p.R(x + 0.2, -H + fh - 0.35, W - 0.4, f, khS(c, -0.4)); for (var st = x + 0.3; st < x + W - 0.3; st += 0.45) p.R(st, -H + fh - 0.55, 0.2, f, khS(c, 0.25));
-  [-3.5, 3.5].forEach(function (cx) { p.R(cx - 0.35, -H + 0.8, 0.7, fh + 1.4, khS(c, -0.35)); p.R(cx - 0.35, -H + 0.8, f, fh + 1.4, khS(c, -0.15)); p.R(cx - 0.55, -H + fh - 0.1, 1.1, 0.8, "#c8a050"); p.R(cx - 0.35, -H + fh + 0.1, 0.7, 0.4, khS(c, -0.35)); p.R(cx - 0.55, -H + fh - 0.1, 1.1, f, "#f0d890"); });
-  khGrain(p, x, -H, W, H, c, 70, 3, 0.06);
-});
+kh("bag", [15.6, 14.2, 7.8], [14.0, 4.0], null);
 A_SIG.bag = A_SIG.backpack = A_SIG.suitcase = A_SIG.pcase = function (id) { return Math.round(khFull(id) * 5); };
 // حقيبة الظهر: واقفة، جيب أمامي بسحاب مقوّس، أحزمة الكتف على الجنبين، علاقة فوق، وتنتفخ مع الحمل
-kh("backpack", [13.6, 17.8, 6.8], [12.0, 6.0], function (p, id) {
-  var it = khIt(id), c = fuCol(id), f = p.f, W = 11.6, x = -5.8, H = 15.0, fl = khFull(id), b = fl * 0.7;
-  khSh(p, 6.2, 0.7); [-1, 1].forEach(function (sx) { khRR(p, sx * (W / 2 + 0.2) - 0.6, -H + 2.0, 1.2, H - 3.0, 0.5, khS(c, -0.4)); p.R(sx * (W / 2 + 0.2) - 0.2, -H + 2.4, 0.4, H - 4.0, khS(c, -0.25)); });
-  p.Q([[-1.0, -H + 0.2], [-0.8, -H - 1.0], [0.8, -H - 1.0], [1.0, -H + 0.2]], khS(c, -0.45), 0.4); p.Q([[-1.0, -H + 0.2], [-0.8, -H - 1.0], [0.8, -H - 1.0], [1.0, -H + 0.2]], khS(c, -0.15), 0.22);
-  khRR(p, x - b - f, -H - f, W + b * 2 + f * 2, H + f, 3.0, khS(c, -0.5)); khRR(p, x - b, -H, W + b * 2, H, 2.9, c); p.E(-1.5, -H * 0.62, W * 0.3, H * 0.28, khS(c, 0.1)); p.R(x + W - 0.6 + b, -H + 2.5, 0.6, H - 3.5, khS(c, -0.18));
-  p.Q([[x + 0.8, -H + 3.0], [-2.0, -H + 0.7], [2.0, -H + 0.7], [x + W - 0.8, -H + 3.0]], "#c8ccd4", f); p.R(2.6, -H + 0.9, 0.3, 0.7, "#c8ccd4");
-  khRR(p, x + 1.0 - b * 0.4, -H * 0.48, W - 2.0 + b * 0.8, H * 0.42, 1.6, khS(c, -0.1)); p.Q([[x + 1.5, -H * 0.4], [0, -H * 0.5], [x + W - 1.5, -H * 0.4]], "#c8ccd4", f); p.R(x + W - 2.0, -H * 0.43, 0.3, 0.7, "#c8ccd4");
-  for (var st = x + 1.5; st < x + W - 1.4; st += 0.45) p.R(st, -1.0, 0.2, f, khS(c, 0.25));
-  p.R(x + 0.8, -0.6, W - 1.6, 0.6, khS(c, -0.35));
-  if (it == "nd_bag") { p.L(x + W - 2.0, -H * 0.43 + 0.6, x + W - 1.8, -H * 0.43 + 1.6, "#c8ccd4", f); p.E(x + W - 2.0, -H * 0.43 + 2.0, 0.35, 0.3, "#f8f4f0"); p.E(x + W - 2.25, -H * 0.43 + 2.0, 0.25, 0.22, "#e84a7a"); p.E(x + W - 1.75, -H * 0.43 + 2.0, 0.25, 0.22, "#e84a7a"); khPoly(p, [[x + W - 2.5, -H * 0.43 + 2.05], [x + W - 1.5, -H * 0.43 + 2.05], [x + W - 2.0, -H * 0.43 + 2.55]], "#e84a7a"); }
-  khGrain(p, x, -H, W, H, c, 80, 6, 0.05);
-});
+kh("backpack", [13.6, 17.8, 6.8], [12.0, 6.0], null);
 // حقيبة السفر: واقفة على عجلاتها، أضلاع، مقبض مسحوب لتحت، مقبض جانبي، زوايا حماية
-kh("suitcase", [19.6, 28.6, 9.8], [17.0, 10.0], function (p, id) {
-  var c = fuCol(id), f = p.f, W = 17.0, x = -8.5, H = 25.0, D = 2.6, T = -H - 0.8;
-  khShR(p, W, 0.6); [x + 1.2, x + W - 1.2].forEach(function (wx) { p.E(wx, -0.5, 0.7, 0.5, "#1e1e22"); p.E(wx - 0.2, -0.6, 0.25, 0.2, "#5a5a62"); p.R(wx - 0.6, -1.4, 1.2, 0.7, "#2a2a30"); });
-  khRR(p, x + 0.4, T - D + 0.6, W - 0.8, D, 1.2, khS(c, 0.12)); p.R(-2.5, T - D + 0.9, 5.0, 0.9, "#2a2a30"); p.R(-2.3, T - D + 1.0, 4.6, 0.35, "#5a5a62");
-  khRR(p, x - f, T - f, W + f * 2, H + f, 1.4, khS(c, -0.5)); khRR(p, x, T, W, H, 1.3, c);
-  for (var rx = x + 2.0; rx < x + W - 1.5; rx += 2.6) { p.R(rx, T + 1.4, 0.4, H - 2.8, khS(c, 0.12)); p.R(rx + 0.4, T + 1.4, f, H - 2.8, khS(c, -0.3)); }
-  p.R(x, T + H * 0.5, W, 0.4, khS(c, -0.3)); p.R(x, T + H * 0.5, W, f, "#c8ccd4");
-  [[x, T], [x + W - 1.4, T], [x, -2.2], [x + W - 1.4, -2.2]].forEach(function (q) { khRR(p, q[0], q[1], 1.4, 1.4, 0.6, "#2a2a30"); });
-  p.R(x + W - f * 2, T + H * 0.3, 0.5, 3.0, "#2a2a30"); p.R(x + 0.5, T + 0.5, f, H - 1.0, khS(c, 0.25)); p.R(x + W - 1.0, T + 1.4, 1.0, H - 2.8, khS(c, -0.12));
-  p.R(x + 3.0, T + 3.0, 2.4, 1.5, "#f4ead0"); p.R(x + 3.0, T + 3.0, 2.4, f, "#c8a050"); p.R(x + 3.3, T + 3.5, 1.6, f, "#6a6a72"); p.R(x + 3.3, T + 3.9, 1.0, f, "#6a6a72");
-});
+kh("suitcase", [19.6, 28.6, 9.8], [17.0, 10.0], null);
 // المقلمة: جراب قماش بسحاب على طوله وميدالية قلب
-kh("pcase", [9.4, 4.6, 4.7], [8.0, 3.0], function (p, id) {
-  var c = fuCol(id), h = khC2(id), f = p.f, W = 8.0, x = -4.0, H = 2.6, fl = khFull(id), b = fl * 0.3;
-  khShR(p, W, 0.45); khRR(p, x - f, -H - b - f, W + f * 2, H + b + f, 1.0, khS(c, -0.45)); khRR(p, x, -H - b, W, H + b, 0.95, c); p.E(-0.8, -H * 0.5, W * 0.35, H * 0.3, khS(c, 0.1));
-  p.R(x + 0.4, -H - b + 0.35, W - 0.8, 0.25, "#d8d8d0"); for (var z = x + 0.5; z < x + W - 0.4; z += 0.2) p.R(z, -H - b + 0.4, f / 2, 0.15, "#8a8a92");
-  p.R(x + W - 1.0, -H - b + 0.3, 0.5, 0.4, "#c8ccd4"); p.L(x + W - 0.75, -H - b + 0.7, x + W - 0.6, -H - b + 1.6, "#c8ccd4", f); p.E(x + W - 0.6, -H - b + 1.9, 0.28, 0.25, "#e84a7a");
-  khPrint(p, "pink", -1.0, -H * 0.45, 0.8); khPrint(p, "pink", 1.6, -H * 0.55, 0.5);
-});
+kh("pcase", [9.4, 4.6, 4.7], [8.0, 3.0], null);
 // الجزدان: كيس صغير بقفل معدن ذهبي (كرتين يتقاطعون)
-kh("cpurse", [5.2, 4.8, 2.6], [4.4, 2.0], function (p, id) {
-  var c = fuCol(id), h = khC2(id), f = p.f, W = 4.4, H = 3.0;
-  khSh(p, 2.2, 0.4); khPoly(p, [[-W / 2 + 0.1, -H + 0.3], [W / 2 - 0.1, -H + 0.3], [W / 2 + 0.2, -1.0], [W / 2 - 0.3, -0.1], [-W / 2 + 0.3, -0.1], [-W / 2 - 0.2, -1.0]], khS(c, -0.45));
-  khPoly(p, [[-W / 2 + 0.2, -H + 0.35], [W / 2 - 0.2, -H + 0.35], [W / 2 + 0.1, -1.0], [W / 2 - 0.35, -0.2], [-W / 2 + 0.35, -0.2], [-W / 2 - 0.1, -1.0]], c); p.E(-0.5, -1.6, 1.2, 0.7, khS(c, 0.15));
-  p.Q([[-W / 2 + 0.1, -H + 0.4], [0, -H - 0.1], [W / 2 - 0.1, -H + 0.4]], h, 0.25); p.Q([[-W / 2 + 0.1, -H + 0.4], [0, -H - 0.1], [W / 2 - 0.1, -H + 0.4]], khS(h, 0.4), f / 2);
-  p.E(-0.22, -H - 0.3, 0.22, 0.22, h); p.E(0.22, -H - 0.3, 0.22, 0.22, h); p.R(-0.3, -H - 0.42, f, f, "#f8e8a8"); p.R(0.14, -H - 0.42, f, f, "#f8e8a8");
-});
+kh("cpurse", [5.2, 4.8, 2.6], [4.4, 2.0], null);
 // ---- الأحذية (زوج: الفردة الثانية ورا الأولى) ----
 // مقطع جانبي للحذاء بمقاسه الحقيقي (طول 27 سم للكبار): نعل بانحناءة عند الأصابع، كعب، فتحة الرجل، لسان ورباط، غطاء الأصابع
-function khShoe(p, L, o) {
-  var f = p.f, k = L / 10.8, x0 = -L / 2, c = o.c, so = o.sole || "#2a2420", st = o.st || 0.5; function P(a) { return a.map(function (q) { return [x0 + q[0] * k, q[1] * k * (q[1] < -0.6 ? 1.12 : 1)]; }); }
-  var lo = o.low ? 0.72 : 1, up = P([[0.05, -st], [-0.1, -1.6 * lo], [0.1, -3.0 * lo], [0.9, -3.15 * lo], [2.2, -2.6 * lo], [3.3, -2.65 * lo], [3.7, -3.0 * lo], [5.6, -2.35 * lo], [7.8, -1.75], [9.6, -1.35], [10.55, -0.95], [10.75, -st]]);
-  khPoly(p, up.map(function (q) { return [q[0] + (q[0] < x0 + L / 2 ? -f : f), q[1] - f]; }), khS(c, -0.55)); khPoly(p, up, c);
-  khPoly(p, P([[0.3, -2.85 * lo], [0.95, -3.0 * lo], [2.2, -2.5 * lo], [3.25, -2.55 * lo], [3.1, -2.3 * lo], [2.1, -2.25 * lo], [0.9, -2.6 * lo]]), khS(c, -0.62)); p.R(x0 + 0.4 * k, -2.75 * lo * k, 1.0 * k, f, khS(c, -0.3));
-  p.Q(P([[3.7, -2.95 * lo], [5.6, -2.3 * lo], [7.8, -1.7], [9.6, -1.3]]), khS(c, 0.3), f); p.E(x0 + 9.4 * k, -1.0 * k, 0.9 * k, 0.3 * k, khS(c, 0.22));
-  p.Q(P([[0.15, -1.2], [0.4, -2.85 * lo]]), khS(c, 0.2), f); p.R(x0 + 0.2 * k, -st - 0.15, 9.8 * k, 0.15, khS(c, -0.25));
-  if (!o.noSeam) { p.Q(P([[1.6, -st / k - 0.1], [2.3, -1.6], [3.0, -2.5 * lo]]), khS(c, -0.35), f); p.Q(P([[8.0, -st / k - 0.1], [8.2, -1.0], [8.0, -1.65]]), khS(c, -0.35), f); }
-  var sole = P([[-0.05, -0.02], [9.9, -0.02], [10.4, -0.1], [10.85, -0.35], [10.8, -st], [0, -st]]); khPoly(p, sole, so); p.R(x0, -st, L * 0.97, f, khS(so, 0.3));
-  if (o.heel) p.R(x0, -st, 2.3 * k, f * 2, khS(so, -0.2));
-  return { x0: x0, k: k, lo: lo, P: P };
-}
-function khLaces(q, S, col, n) { var f = q.f; for (var i = 0; i < n; i++) { var a = S.P([[3.9 + i * 0.5, -2.85 + i * 0.2 - 0.25], [4.3 + i * 0.5, -2.75 + i * 0.2 + 0.1]]); q.L(a[0][0], a[0][1], a[1][0], a[1][1], col, f); q.L(a[0][0], a[1][1], a[1][0], a[0][1], col, f); } }
-function khShoes(p, id, L, draw) { khShR(p, L + 1.6, 0.6); draw(p.sub(0.9, -1.5), 1); draw(p, 0); }
-kh("shoe", function (id) { var L = 10.8 * khKid(id); return [L + 2.4, L * 0.34 + 2.8, (L + 2.4) / 2]; }, function (id) { var L = 10.8 * khKid(id); return [L, 4.0]; }, function (p, id) {
-  var it = khIt(id), c = fuCol(id), L = 10.8 * khKid(id), mj = it == "nd_shoe" || it == "lv_nshoe";
-  khShoes(p, id, L, function (q, back) { var cc = back ? khS(c, -0.18) : c, f = q.f, S = khShoe(q, L, { c: cc, sole: it == "lv_nshoe" ? "#e8e4d8" : "#1e1a16", low: mj, heel: 1, noSeam: mj, st: 0.45 });
-    if (mj) { var a = S.P([[3.0, -2.0], [3.6, -0.6]]); q.L(a[0][0], a[0][1], a[1][0], a[1][1], khS(cc, -0.35), 0.35); var b2 = S.P([[3.3, -1.35]]); q.R(b2[0][0] - 0.2, b2[0][1] - 0.2, 0.4, 0.4, "#c8ccd4"); q.R(b2[0][0] - 0.1, b2[0][1] - 0.1, f, f, khS(cc, -0.4)); if (cc == c) q.R(S.x0 + 6 * S.k, -1.9 * S.k, 1.4 * S.k, f, "rgba(255,255,255,0.4)"); return; }
-    khLaces(q, S, it == "am_shoe" ? "#3a3a42" : "#e8dcc0", 4); });
-}, { cloth: 1 });
-kh("sneaker", function (id) { var L = 10.8 * khKid(id); return [L + 2.4, L * 0.36 + 2.8, (L + 2.4) / 2]; }, function (id) { var L = 10.8 * khKid(id); return [L, 4.0]; }, function (p, id) {
-  var c = fuCol(id), h = khC2(id), L = 10.8 * khKid(id);
-  khShoes(p, id, L, function (q, back) { var cc = back ? khS(c, -0.14) : c, f = q.f, S = khShoe(q, L, { c: cc, sole: back ? "#d8d8d0" : "#f8f8f4", st: 0.95, noSeam: 1 }), P = S.P;
-    khPoly(q, P([[2.4, -0.95 / S.k], [4.0, -2.4], [4.8, -2.3], [3.4, -0.95 / S.k]]), h); khPoly(q, P([[4.0, -0.95 / S.k], [5.3, -2.1], [5.9, -1.95], [4.9, -0.95 / S.k]]), h);
-    khPoly(q, P([[-0.05, -1.4], [-0.05, -2.9], [0.7, -3.0], [0.8, -1.4]]), h); q.R(S.x0, -0.95, L, f, "#c8c8c0"); for (var t = 0.3; t < 10.4; t += 0.6) q.R(S.x0 + t * S.k, -0.35, 0.3, f, "#b8b8b0");
-    khLaces(q, S, "#ffffff", 4); });
-}, { cloth: 1 });
+kh("shoe", function (id) { var L = 10.8 * khKid(id); return [L + 2.4, L * 0.34 + 2.8, (L + 2.4) / 2]; }, function (id) { var L = 10.8 * khKid(id); return [L, 4.0]; }, null, { cloth: 1 });
+kh("sneaker", function (id) { var L = 10.8 * khKid(id); return [L + 2.4, L * 0.36 + 2.8, (L + 2.4) / 2]; }, function (id) { var L = 10.8 * khKid(id); return [L, 4.0]; }, null, { cloth: 1 });
 // الصنادل والشبشب: نعل وأشرطة على الأصابع والكاحل بإبزيم (صندل ليلى بكعب مايل)، الشبشب منفوش مقفول
-kh("sandal", function (id) { var L = 10.4 * khKid(id); return [L + 2.4, 5.4, (L + 2.4) / 2]; }, function (id) { return [10.4 * khKid(id), 4.0]; }, function (p, id) {
-  var it = khIt(id), c = fuCol(id), h = khC2(id), L = 10.4 * khKid(id);
-  khShoes(p, id, L, function (q, back) { var cc = back ? khS(c, -0.18) : c, f = q.f, x0 = -L / 2, k = L / 10.4, wedge = it == "lv_lsand", sh = wedge ? 1.5 : 0.5;
-    if (it == "nd_slip") { khPoly(q, [[x0, -0.02], [x0 + L, -0.02], [x0 + L, -0.55], [x0, -0.55]], khS(cc, -0.35)); khPoly(q, [[x0 + L * 0.36, -0.55], [x0 + L * 0.5, -2.2], [x0 + L * 0.85, -1.9], [x0 + L + 0.05, -0.6]], khS(cc, -0.45)); khPoly(q, [[x0 + L * 0.38, -0.55], [x0 + L * 0.52, -2.05], [x0 + L * 0.84, -1.78], [x0 + L - 0.1, -0.6]], cc);
-      var r = mul(hs(id) + (back ? 3 : 0)); for (var i = 0; i < 34; i++) q.R(x0 + L * (0.42 + r() * 0.5), -0.7 - r() * 1.25, f, f, khS(cc, r() < 0.5 ? 0.22 : -0.12)); q.E(x0 + L * 0.72, -1.95, 0.45, 0.32, "#ffffff"); q.E(x0 + L * 0.72, -1.95, 0.2, 0.15, "#f8d0dc"); return; }
-    var bed = khS(h || cc, -0.25); khPoly(q, [[x0, -0.02], [x0 + L, -0.02], [x0 + L + 0.1, -0.4], [x0 + L * 0.55, -0.5], [x0 + L * 0.2, -sh], [x0, -sh]], bed); q.L(x0, -sh, x0 + L * 0.2, -sh, khS(bed, 0.35), f); q.L(x0 + L * 0.2, -sh, x0 + L * 0.55, -0.5, khS(bed, 0.35), f); q.R(x0 + L * 0.55, -0.5, L * 0.45, f, khS(bed, 0.35));
-    q.Q([[x0 + L * 0.66, -0.5], [x0 + L * 0.74, -1.5], [x0 + L * 0.88, -0.5]], khS(cc, -0.4), 0.5); q.Q([[x0 + L * 0.66, -0.5], [x0 + L * 0.74, -1.5], [x0 + L * 0.88, -0.5]], cc, 0.34);
-    q.Q([[x0 + L * 0.5, -0.6], [x0 + L * 0.58, -1.55], [x0 + L * 0.72, -1.45]], cc, 0.32);
-    q.Q([[x0 + 0.35, -sh], [x0 + 0.25, -sh - 1.5], [x0 + L * 0.34, -sh - 1.05], [x0 + L * 0.5, -0.6]], khS(cc, -0.4), 0.42); q.Q([[x0 + 0.35, -sh], [x0 + 0.25, -sh - 1.5], [x0 + L * 0.34, -sh - 1.05], [x0 + L * 0.5, -0.6]], cc, 0.28);
-    q.R(x0 + L * 0.3, -sh - 1.25, 0.4, 0.4, "#c8a050"); q.R(x0 + L * 0.3 + 0.1, -sh - 1.15, f, f, khS(cc, -0.4)); });
-}, { cloth: 1 });
+kh("sandal", function (id) { var L = 10.4 * khKid(id); return [L + 2.4, 5.4, (L + 2.4) / 2]; }, function (id) { return [10.4 * khKid(id), 4.0]; }, null, { cloth: 1 });
 // ---- الألعاب ----
 // الدمية قاعدة: فستان، شعر، عيون، خدود
-kh("doll", [6.4, 9.0, 3.2], [4.0, 3.0], function (p, id) {
-  var it = khIt(id), c = fuCol(id), h = khC2(id), f = p.f, dc = ["#f08ab0", "#8ac8f0", "#f8d860"][hs(it) % 3];
-  khSh(p, 2.4, 0.5); p.E(-1.0, -0.6, 0.55, 0.35, c); p.E(1.0, -0.6, 0.55, 0.35, c); p.E(-1.3, -0.55, 0.3, 0.25, "#c83a4a"); p.E(1.3, -0.55, 0.3, 0.25, "#c83a4a");
-  khPoly(p, [[-1.0, -4.8], [1.0, -4.8], [2.3, -0.9], [-2.3, -0.9]], khS(dc, -0.4)); khPoly(p, [[-0.9, -4.7], [0.9, -4.7], [2.2, -1.0], [-2.2, -1.0]], dc); p.R(-2.1, -1.3, 4.2, 0.25, "#ffffff"); p.R(-0.8, -4.4, 1.6, 0.3, "#ffffff");
-  p.E(-1.4, -3.6, 0.35, 1.0, dc); p.E(1.4, -3.6, 0.35, 1.0, dc); p.E(-1.5, -2.5, 0.25, 0.25, c); p.E(1.5, -2.5, 0.25, 0.25, c);
-  p.E(0, -6.2, 1.55, 1.6, h); p.E(0, -6.0, 1.2, 1.25, c); khPoly(p, [[-1.4, -6.6], [1.4, -6.6], [1.2, -7.4], [-1.2, -7.4]], h); p.R(-1.6, -6.4, 0.4, 2.2, h); p.R(1.2, -6.4, 0.4, 2.2, h);
-  p.E(-0.45, -6.0, 0.2, 0.24, "#2a2026"); p.E(0.45, -6.0, 0.2, 0.24, "#2a2026"); p.R(-0.5, -6.1, f, f, "#ffffff"); p.R(0.4, -6.1, f, f, "#ffffff"); p.E(-0.8, -5.5, 0.22, 0.12, "#f4a0a8"); p.E(0.8, -5.5, 0.22, 0.12, "#f4a0a8"); p.R(-0.2, -5.3, 0.4, f, "#c8506a");
-  p.E(0.9, -7.3, 0.4, 0.3, dc);
-}, { cloth: 1, stain: 1 });
+kh("doll", [6.4, 9.0, 3.2], [4.0, 3.0], null, { cloth: 1, stain: 1 });
 // الدبدوب: قاعد، بطن وكفوف أفتح، أنف ومبسم، فيونكة حمرا
-kh("teddy", [8.0, 9.4, 4.0], [6.0, 5.0], function (p, id) {
-  var c = fuCol(id), h = khC2(id), f = p.f, dk = khS(c, -0.4);
-  khSh(p, 3.4, 0.6); p.E(-1.9, -0.9, 1.1, 0.8, dk); p.E(-1.9, -0.95, 1.0, 0.72, c); p.E(1.9, -0.9, 1.1, 0.8, dk); p.E(1.9, -0.95, 1.0, 0.72, c); p.E(-2.3, -0.9, 0.5, 0.55, h); p.E(2.3, -0.9, 0.5, 0.55, h);
-  p.E(0, -3.0, 2.4, 2.4, dk); p.E(0, -3.0, 2.3, 2.3, c); p.E(0, -2.6, 1.4, 1.5, h);
-  p.E(-2.4, -3.3, 0.75, 1.1, dk); p.E(-2.4, -3.3, 0.68, 1.0, c); p.E(2.4, -3.3, 0.75, 1.1, dk); p.E(2.4, -3.3, 0.68, 1.0, c);
-  p.E(-1.7, -7.6, 0.85, 0.85, dk); p.E(-1.7, -7.6, 0.75, 0.75, c); p.E(-1.7, -7.55, 0.4, 0.4, h); p.E(1.7, -7.6, 0.85, 0.85, dk); p.E(1.7, -7.6, 0.75, 0.75, c); p.E(1.7, -7.55, 0.4, 0.4, h);
-  p.E(0, -6.4, 2.1, 1.9, dk); p.E(0, -6.4, 2.0, 1.8, c); p.E(-0.6, -7.0, 0.8, 0.5, khS(c, 0.12)); p.E(0, -5.8, 0.85, 0.65, h);
-  p.E(-0.75, -6.7, 0.2, 0.24, "#1e1612"); p.E(0.75, -6.7, 0.2, 0.24, "#1e1612"); p.R(-0.8, -6.8, f, f, "#ffffff"); p.R(0.7, -6.8, f, f, "#ffffff"); p.E(0, -6.05, 0.3, 0.2, "#2a1a14"); p.Q([[-0.35, -5.5], [0, -5.65], [0.35, -5.5]], "#2a1a14", f);
-  khPoly(p, [[0, -4.6], [-1.2, -5.1], [-1.2, -4.1]], "#c8283a"); khPoly(p, [[0, -4.6], [1.2, -5.1], [1.2, -4.1]], "#c8283a"); p.E(0, -4.6, 0.3, 0.3, "#a81e2e"); p.R(-1.0, -4.9, 0.4, f, "#e85a6a");
-  var r = mul(hs(id)); for (var i = 0; i < 40; i++) p.R(-2 + r() * 4, -8 + r() * 7, f, f, khS(c, r() < 0.5 ? 0.12 : -0.12));
-}, { cloth: 1, stain: 1 });
+kh("teddy", [8.0, 9.4, 4.0], [6.0, 5.0], null, { cloth: 1, stain: 1 });
 // سماعات الرأس: قوس بحشوة وكفّتين بإسفنج، واقفة على كفاتها
-kh("phones", [8.6, 7.6, 4.3], [7.0, 3.6], function (p, id) {
-  var c = fuCol(id), f = p.f; khShR(p, 7.0, 0.5);
-  for (var t = Math.PI; t <= Math.PI * 2 + 0.01; t += 0.04) { var x = Math.cos(t) * 3.0, y = -2.6 + Math.sin(t) * 3.8; p.R(x - 0.3, y - 0.3, 0.6, 0.6, khS(c, -0.45)); }
-  for (var t2 = Math.PI; t2 <= Math.PI * 2 + 0.01; t2 += 0.04) { var x2 = Math.cos(t2) * 3.0, y2 = -2.6 + Math.sin(t2) * 3.8; p.R(x2 - 0.22, y2 - 0.22, 0.44, 0.44, c); p.R(x2 - 0.22, y2 - 0.22, 0.44, f, khS(c, 0.35)); }
-  khRR(p, -1.6, -6.75, 3.2, 0.55, 0.25, "#2a2a30"); p.R(-1.4, -6.7, 2.8, f, "#5a5a62");
-  [-1, 1].forEach(function (sx) { var cx = sx * 2.9; p.R(cx - 0.2, -3.2, 0.4, 0.8, "#c8ccd4"); khRR(p, cx - 0.9, -2.6, 1.8, 2.5, 0.8, khS(c, -0.45)); khRR(p, cx - 0.8, -2.5, 1.6, 2.3, 0.7, c); p.E(cx + sx * 0.1, -1.35, 0.45, 0.8, khS(c, 0.2)); khRR(p, cx - sx * 0.95 - 0.25, -2.4, 0.5, 2.1, 0.25, "#2a2a30"); });
-});
+kh("phones", [8.6, 7.6, 4.3], [7.0, 3.6], null);
 // ---- v68: الأيقونات صارت بحجمها الحقيقي (5 بكسل لكل 2.5 سم)، فالأماكن اللي كانت تفترض مربع 46×46 تحتاج ملاءمة ----
 // khFitDraw: يرسم الجزء الصلب من الأيقونة (بدون الهامش الشفاف) في وسط (cx) وقاعدته على (by)، ويصغّره بنسبة ثابتة لو أكبر من (mw×mh)
 function khFitDraw(g, im, cx, by, mw, mh, up) {
@@ -32908,32 +31534,7 @@ function ndsShelfUI(o, g, G) {
 (function () { var K = KM.ndShelf; K.noSh = 1; K.q = 4; K.hd = function (o, g) { ndsShelfHD(o, g); }; K.persp = 1; K.rot = ""; K.geo = ndsGeo; K.ui = function (o, g, G) { ndsShelfUI(o, g, G); };
   K.secs = [{ si: 0, r: [3, 15, 11, 46], face: "E" }]; })();
 // ---- دمى نادين: كل واحدة كما يصفها وصفها (ضفيرتان سوداوان، شعر صوف أصفر، أرنب أبيض) ----
-var _ndsDollDraw = KA.doll.draw;
-KA.doll.draw = function (p, id) {
-  var it = khIt(id), D = NDDOLL[it]; if (!D) return _ndsDollDraw.apply(this, arguments);
-  var c = fuCol(id), h = khC2(id), f = p.f, dr = D[0];
-  khSh(p, 2.4, 0.5);
-  if (D[1] == "bunny") { // أرنب قماش: أذنان طويلتان ببطانة وردية، وقدمان كبيرتان
-    var ol = khS(c, -0.35);
-    [-1, 1].forEach(function (sx) { p.E(sx * 0.75, -7.6, 0.55, 1.4, ol); p.E(sx * 0.75, -7.6, 0.45, 1.3, c); p.E(sx * 0.75, -7.6, 0.2, 0.95, h); p.E(sx * 1.2, -0.65, 0.85, 0.5, ol); p.E(sx * 1.2, -0.7, 0.75, 0.42, c); p.E(sx * 1.25, -0.65, 0.3, 0.2, h); });
-    p.E(0, -2.6, 1.8, 1.9, ol); p.E(0, -2.6, 1.7, 1.8, c); p.E(0, -2.2, 0.9, 1.0, khS(c, -0.07));
-    p.E(-1.6, -3.0, 0.5, 0.9, ol); p.E(-1.6, -3.0, 0.4, 0.8, c); p.E(1.6, -3.0, 0.5, 0.9, ol); p.E(1.6, -3.0, 0.4, 0.8, c);
-    p.E(0, -5.4, 1.65, 1.5, ol); p.E(0, -5.4, 1.55, 1.4, c);
-    p.E(-0.55, -5.6, 0.2, 0.24, "#2a2026"); p.E(0.55, -5.6, 0.2, 0.24, "#2a2026"); p.R(-0.6, -5.7, f, f, "#ffffff"); p.R(0.5, -5.7, f, f, "#ffffff");
-    p.E(0, -5.0, 0.25, 0.17, "#e8709c"); p.R(-f / 2, -4.85, f, 0.35, "#c8748c"); p.E(-1.0, -5.0, 0.25, 0.14, "#f8c0cc"); p.E(1.0, -5.0, 0.25, 0.14, "#f8c0cc");
-    p.R(-1.0, -4.1, 2.0, 0.35, dr); p.E(-0.45, -3.9, 0.4, 0.3, dr); p.E(0.45, -3.9, 0.4, 0.3, dr); p.E(0, -3.9, 0.2, 0.2, khS(dr, -0.3));
-    for (var s = 0; s < 4; s++) p.R(-f / 2, -3.2 + s * 0.45, f, 0.2, h);
-    return;
-  }
-  p.E(-1.0, -0.6, 0.55, 0.35, c); p.E(1.0, -0.6, 0.55, 0.35, c); p.E(-1.3, -0.55, 0.3, 0.25, "#c83a4a"); p.E(1.3, -0.55, 0.3, 0.25, "#c83a4a");
-  khPoly(p, [[-1.0, -4.8], [1.0, -4.8], [2.3, -0.9], [-2.3, -0.9]], khS(dr, -0.4)); khPoly(p, [[-0.9, -4.7], [0.9, -4.7], [2.2, -1.0], [-2.2, -1.0]], dr); p.R(-2.1, -1.3, 4.2, 0.25, "#ffffff"); p.R(-0.8, -4.4, 1.6, 0.3, "#ffffff");
-  p.E(-1.4, -3.6, 0.35, 1.0, dr); p.E(1.4, -3.6, 0.35, 1.0, dr); p.E(-1.5, -2.5, 0.25, 0.25, c); p.E(1.5, -2.5, 0.25, 0.25, c);
-  for (var st = 0; st < 5; st++) p.R(-1.6 + st * 0.75, -2.0 + (st % 2) * 0.3, f, f, khS(dr, 0.55));
-  p.E(0, -6.2, 1.55, 1.6, h); p.E(0, -6.0, 1.2, 1.25, c); khPoly(p, [[-1.4, -6.6], [1.4, -6.6], [1.2, -7.4], [-1.2, -7.4]], h);
-  if (D[1] == "braid") [-1, 1].forEach(function (sx) { for (var k = 0; k < 6; k++) p.E(sx * (1.55 + (k % 2) * 0.12), -6.3 + k * 0.45, 0.36, 0.3, k % 2 ? khS(h, 0.18) : h); p.E(sx * 1.55, -3.55, 0.42, 0.22, "#f06aa0"); p.R(sx * 1.55 - 0.2, -3.4, 0.4, 0.4, h); });
-  else [-1, 1].forEach(function (sx) { for (var k = 0; k < 5; k++) p.E(sx * (1.4 + k * 0.08), -6.6 + k * 0.5, 0.45, 0.4, k % 2 ? khS(h, -0.14) : khS(h, 0.14)); });
-  p.E(-0.45, -6.0, 0.2, 0.24, "#2a2026"); p.E(0.45, -6.0, 0.2, 0.24, "#2a2026"); p.R(-0.5, -6.1, f, f, "#ffffff"); p.R(0.4, -6.1, f, f, "#ffffff"); p.E(-0.8, -5.5, 0.22, 0.12, "#f4a0a8"); p.E(0.8, -5.5, 0.22, 0.12, "#f4a0a8"); p.R(-0.2, -5.3, 0.4, f, "#c8506a");
-};
+
 // @@V85_END
 // @@V87_BEGIN
 // ======================================================================
@@ -33545,51 +32146,8 @@ function igTube(p, pts, c, o) {
   return S;
 }
 // كرة فاكهة: rx, ry ونص قاعدتها عند y=0
-function igBall(p, rx, ry, c, o) {
-  o = o || {}; var f = p.f, cy = -ry - f;
-  p.E(0.3, -0.3, rx * 0.95, Math.max(0.3, ry * 0.28), "rgba(0,0,0,0.2)");
-  p.E(0, cy, rx + f, ry + f, o.d || khS(c, -0.42));
-  p.E(0, cy, rx, ry, c);
-  p.E(rx * 0.12, cy + ry * 0.2, rx * 0.82, ry * 0.74, khS(c, -0.12));
-  p.E(-rx * 0.1, cy - ry * 0.06, rx * 0.82, ry * 0.78, c);
-  p.E(-rx * 0.3, cy - ry * 0.34, rx * 0.46, ry * 0.36, o.l || khS(c, 0.18));
-  if (o.hl !== false) { p.E(-rx * 0.42, cy - ry * 0.46, Math.max(f, rx * 0.16), Math.max(f, ry * 0.11), o.h || khS(c, 0.55)); p.R(-rx * 0.2, cy - ry * 0.62, f, f, "rgba(255,255,255,0.75)"); }
-  return cy;
-}
 // ورقة واحدة: من (x,y) بطول len وعرض w بزاوية ang (0 = يمين، -1.57 = فوق)
-function igLeaf(p, x, y, ang, len, w, c, o) {
-  o = o || {}; var ca = Math.cos(ang), sa = Math.sin(ang), pts = [], n = 8, i;
-  function P(u, v) { return [x + ca * u - sa * v, y + sa * u + ca * v]; }
-  for (i = 0; i <= n; i++) { var t = i / n, hw = w * Math.pow(Math.sin(Math.PI * Math.min(0.999, t * 0.94 + 0.03)), 0.8) * (o.saw ? (i % 2 ? 0.72 : 1) : 1) * (1 - t * (o.tip || 0.2)); pts.push(P(len * t, -hw)); }
-  for (i = n; i >= 0; i--) { var t2 = i / n, hw2 = w * Math.pow(Math.sin(Math.PI * Math.min(0.999, t2 * 0.94 + 0.03)), 0.8) * (o.saw ? (i % 2 ? 0.72 : 1) : 1) * (1 - t2 * (o.tip || 0.2)); pts.push(P(len * t2, hw2)); }
-  khPoly(p, pts, o.d || khS(c, -0.3));
-  var in2 = pts.map(function (q) { var m = P(len * 0.5, 0); return [m[0] + (q[0] - m[0]) * 0.82, m[1] + (q[1] - m[1]) * 0.82]; });
-  khPoly(p, in2, c);
-  var v0 = P(len * 0.05, 0), v1 = P(len * 0.86, -w * 0.05);
-  p.L(v0[0], v0[1], v1[0], v1[1], o.v || khS(c, 0.35), p.f);
-  if (o.veins) for (i = 1; i <= 3; i++) { var a0 = P(len * i * 0.22, 0), a1 = P(len * (i * 0.22 + 0.16), -w * 0.55), a2 = P(len * (i * 0.22 + 0.16), w * 0.55);
-    p.L(a0[0], a0[1], a1[0], a1[1], o.v || khS(c, 0.22), p.f); p.L(a0[0], a0[1], a2[0], a2[1], o.v || khS(c, 0.22), p.f); }
-}
 // حزمة أعشاب: سيقان من نقطة الربط، أوراق بالأطراف، ورباط
-function igBunch(p, id, o) {
-  var r = igH(id, 3), n = o.n || 11, f = p.f, i;
-  p.E(0.3, -0.3, o.w * 0.45, 0.55, "rgba(0,0,0,0.18)");
-  if (o.inner) for (var q = 0; q < o.inner; q++) { var aa = -Math.PI + 0.55 + (q + 0.5) / o.inner * (Math.PI - 1.1) + (r() - 0.5) * 0.3, rr = 0.34 + r() * 0.22, x0 = Math.cos(aa) * o.w * 0.5 * rr, y0 = -0.8 + Math.sin(aa) * o.h * 0.72 * rr; igLeaf(p, x0, y0, aa + (r() - 0.5) * 0.4, o.leaf * 0.95, o.leaf * (o.fat || 0.36), khS(o.c, q % 2 ? -0.08 : 0.06), { saw: o.saw, veins: o.veins, tip: o.tip }); }
-  for (i = 0; i < n; i++) {
-    var t = (i + 0.5) / n, a = -Math.PI + 0.35 + t * (Math.PI - 0.7) + (r() - 0.5) * 0.25, len = o.h * (0.72 + r() * 0.3);
-    var ex = Math.cos(a) * o.w * 0.5, ey = -0.6 + Math.sin(a) * len * 0.72;
-    p.L(0, -0.8, ex * 0.6, ey * 0.7, o.stem, f * 2); p.L(ex * 0.6, ey * 0.7, ex, ey, khS(o.stem, 0.2), f * 1.4);
-    var L = o.leaf, c = i % 3 == 0 ? khS(o.c, -0.14) : (i % 3 == 1 ? o.c : khS(o.c, 0.1));
-    if (o.kind == "frond") { for (var k = 0; k < 7; k++) { var u = 0.45 + k * 0.09, px = ex * u, py = -0.8 + (ey + 0.8) * u; p.L(px, py, px + (k % 2 ? 0.75 : -0.75), py - 0.35, c, f); p.L(px, py, px + (k % 2 ? -0.4 : 0.4), py - 0.55, khS(c, 0.14), f); } }
-    else if (o.kind == "needle") { for (var k2 = 0; k2 < 9; k2++) { var u2 = 0.3 + k2 * 0.08, qx = ex * u2, qy = -0.8 + (ey + 0.8) * u2; p.L(qx, qy, qx - 0.65, qy - 0.45, c, f * 1.3); p.L(qx, qy, qx + 0.65, qy - 0.45, khS(c, 0.2), f * 1.3); } }
-    else if (o.kind == "tiny") { for (var k3 = 0; k3 < 7; k3++) { var u3 = 0.35 + k3 * 0.1, tx = ex * u3, ty = -0.8 + (ey + 0.8) * u3; p.E(tx - 0.3, ty, 0.26, 0.2, c); p.E(tx + 0.3, ty - 0.15, 0.24, 0.18, khS(c, 0.14)); } }
-    else if (o.kind == "compound") { for (var k4 = 0; k4 < 3; k4++) { var ang = a + (k4 - 1) * 0.75; igLeaf(p, ex, ey, ang, L * 0.75, L * 0.3, c, { saw: 1, tip: 0.1 }); } }
-    else igLeaf(p, ex * 0.82, -0.8 + (ey + 0.8) * 0.82, a + (r() - 0.5) * 0.3, L, L * (o.fat || 0.36), c, { saw: o.saw, veins: o.veins, tip: o.tip });
-  }
-  // الرباط المطاطي وأطراف السيقان المقصوصة
-  for (i = 0; i < 6; i++) p.L(0, -0.9, (i - 2.5) * 0.28, -0.12, i % 2 ? o.stem : khS(o.stem, 0.25), f * 1.6);
-  p.R(-0.75, -1.15, 1.5, 0.42, o.band || "#c86a3a"); p.R(-0.75, -1.15, 1.5, f, khS(o.band || "#c86a3a", 0.35));
-}
 // وجوه القطع: skin, flesh، نوع الداخل
 function igFaceF(o) {
   return function (p, cx, cy, rx, ry, rng) {
@@ -33615,12 +32173,6 @@ function igFaceF(o) {
   };
 }
 // أوراق مفرومة (خس، بقدونس...): كومة قصاصات
-function igChop(p, id, c, c2, lv) {
-  var r = igH(id, 8), f = p.f, W = 4.6, n = lv > 1 ? 130 : 55, i;
-  p.E(0.3, -0.35, W * 0.55, 0.6, "rgba(0,0,0,0.18)");
-  for (i = 0; i < n; i++) { var a = r() * 6.283, rr = Math.sqrt(r()), x = Math.cos(a) * W * 0.5 * rr, y = -0.7 + Math.sin(a) * 0.85 * rr - (1 - rr) * 1.1;
-    var col = i % 5 == 0 ? c2 : (i % 3 == 0 ? khS(c, -0.22) : (i % 2 ? c : khS(c, 0.16))), w = lv > 1 ? f * (1 + Math.floor(r() * 2)) : f * (2 + Math.floor(r() * 3)); p.R(x, y, w, lv > 1 ? f : f * 2, col); }
-}
 function igRotVeg(c, t, seed) { kaPatch(c, t * 0.7, "#5a3a14", seed); kaMold(c, t * 0.85, "#4a6a5a", "#e4e8da", seed, 2); }
 function igRotLeaf(c, t, seed) { kaPatch(c, t, "#b89a28", seed, 1.3); kaPatch(c, t * 0.8, "#4a2e10", seed + 7); }
 function igRotFruit(c, t, seed) { kaPatch(c, t * 0.8, "#4a2008", seed); kaMold(c, t * 0.85, "#3e7a6a", "#eceee4", seed, 2.2); }
@@ -33642,157 +32194,54 @@ function igK(key, box, dd, draw, o) {
 }
 // رسّام خضار/فاكهة بحالات القطع
 function igProd(key, box, dd, draw, F, o) {
-  if (!F) { igK(key, box, dd, draw, o); return; }
+  if (!F) { igK(key, box, dd, null, o); return; }
   var hr = F.hr, sr = F.sr, sn = F.sn || 4;
-  if (!F.leafy) { F.face = F.face || igFaceF(F); F.flesh = F.flesh || "#fff8d8"; F.skin = F.skin || F.rind; }
   igK(key, function (id, s) { return s.cut ? (F.leafy ? [5.4, 2.6, 2.7] : kaCutBox(s, hr, sr, sn)) : (typeof box == "function" ? box(id, s) : box); },
     function (id, s) { return s.cut ? (F.leafy ? [4.8, 2.2] : kaCutDims(s, hr, sr, sn)) : (typeof dd == "function" ? dd(id, s) : dd); },
-    function (p, id, s, S) { if (s.cut) { if (F.leafy) igChop(p, id, F.c || IG[key].c, F.c2 || IG[key].c2 || "#d8e8b0", s.cut); else kaCutP(p, id, s, F); return; } draw(p, id, s, S); }, o);
+    null, o);
 }
 // ===== خضار =====
-function igStalk(p, id, o) { // سيقان طويلة منسدحة (بصل أخضر، كراث)
-  var r = igH(id, 2), i; for (i = 0; i < o.n; i++) { var y = -0.5 - i * o.gap, x0 = -o.L / 2 + (r() - 0.5) * 0.4, mid = x0 + o.L * o.white;
-    for (var k = 0; k < 3; k++) { var ex = o.L / 2 - r() * 1.2, ey = y - 0.5 + k * 0.5 + (r() - 0.5) * 0.3; igTube(p, [[mid - 0.3, y, o.r * 0.7], [(mid + ex) / 2, (y + ey) / 2, o.r * 0.55], [ex, ey, o.r * 0.18]], k == 1 ? o.c : khS(o.c, -0.14), { under: false }); }
-    igTube(p, [[x0, y, o.r * 1.25], [x0 + 0.5, y, o.r], [mid, y, o.r * 0.85]], o.w, { d: "#b8c098" });
-    for (var h = 0; h < 5; h++) p.L(x0, y, x0 - 0.5 - r() * 0.5, y + (h - 2) * 0.22, "#d8ceb0", p.f); }
-}
-igProd("ig_scall", [10.4, 3, 5.2], [9.6, 2.2], function (p, id) { p.E(0.3, -0.3, 4.6, 0.5, "rgba(0,0,0,0.18)"); igStalk(p, id, { n: 3, gap: 0.55, L: 9.6, white: 0.34, r: 0.3, c: "#4a9a34", w: "#f4f4e2" }); p.R(-1.6, -2.3, 0.5, 2.1, "#c8443a"); }, { leafy: 1, c: "#4a9a34", c2: "#f0f4dc" }, { diag: 1 });
-igProd("ig_sweetp", [6.4, 3, 3.2], [5.8, 2], function (p, id) { var r = igH(id, 1); p.E(0.3, -0.3, 2.9, 0.5, "rgba(0,0,0,0.2)");
-  igTube(p, [[-2.9, -0.9, 0.14], [-2.2, -1.05, 0.7], [-0.6, -1.3, 1.22], [0.9, -1.25, 1.12], [2.2, -1.0, 0.7], [2.95, -0.85, 0.14]], "#a84a3a");
-  for (var i = 0; i < 14; i++) p.R(-2.2 + r() * 4.4, -1.9 + r() * 1.5, p.f * (1 + (i % 3)), p.f, i % 2 ? "#7a2e24" : "#c8745a");
-  p.Q([[-1.9, -1.55], [-0.4, -2.05], [1.2, -1.85]], "#c86a54", p.f * 1.5); p.Q([[-1.6, -0.75], [0.2, -0.55], [1.9, -0.8]], "#6e2418", p.f);
-  p.Q([[2.95, -0.85], [3.35, -0.7], [3.5, -0.4]], "#8a5a3a", p.f); p.Q([[-2.9, -0.9], [-3.2, -1.15]], "#7a4a2a", p.f * 2); }, { skin: "#a84a3a", flesh: "#f08a30", hr: 1.25, sr: 0.95, in: "veins" });
-igProd("ig_carrot", [8.4, 2.2, 4.2], [7.8, 1.5], function (p, id) { var r = igH(id, 1); p.E(0.2, -0.3, 3.8, 0.4, "rgba(0,0,0,0.2)");
-  [[-0.5, -0.9], [0.1, -1.55], [-0.1, -0.35]].forEach(function (q, i) { p.L(2.2, -0.85, 3.4, q[1], "#3a7a24", p.f * 2); for (var k = 0; k < 4; k++) igLeaf(p, 3 + k * 0.28, q[1] - 0.1 * i, -0.7 + k * 0.42 + q[0], 0.95, 0.26, k % 2 ? "#4a9a2e" : "#3a8424", { saw: 1 }); });
-  igTube(p, [[-4, -0.62, 0.08], [-2.4, -0.7, 0.36], [0.2, -0.82, 0.66], [2.2, -0.9, 0.78]], "#e8741e");
-  p.E(2.25, -0.9, 0.3, 0.6, "#c85a10");
-  for (var j = 0; j < 9; j++) { var x = -3 + j * 0.56 + r() * 0.2; p.R(x, -1.2 + r() * 0.3, p.f, 0.3 + r() * 0.4, "#b85412"); } }, { skin: "#d8661a", flesh: "#f08a30", hr: 0.85, sr: 0.66, sn: 5, in: "ring", rc: "#f8b050" }, { diag: 1 });
-igProd("ig_lettuce", [8.2, 7, 4.1], [7.4, 4.4], function (p, id) { var r = igH(id, 4), c = "#7ab840"; p.E(0.3, -0.35, 3.4, 0.9, "rgba(0,0,0,0.2)");
-  for (var i = 0; i < 11; i++) { var a = -Math.PI + i * 0.314 + (r() - 0.5) * 0.2; igLeaf(p, 0, -1.4, a, 3.6 + r() * 1.4, 1.5, i % 2 ? "#5e9a2e" : "#72ae38", { saw: 1, veins: 1, tip: 0.05, v: "#c8e490" }); }
-  for (var j = 0; j < 7; j++) { var b = -Math.PI + 0.3 + j * 0.42; igLeaf(p, 0, -1.2, b, 2.8 + r() * 0.8, 1.25, j % 2 ? "#8ac850" : "#9ad462", { saw: 1, veins: 1, tip: 0, v: "#e0f0b8" }); }
-  for (var k = 0; k < 5; k++) igLeaf(p, (k - 2) * 0.35, -0.9, -1.57 + (k - 2) * 0.35, 2.6, 0.85, k % 2 ? "#c8e898" : "#b0dc74", { saw: 1, tip: 0, v: "#f0f8d8" });
-  p.E(0, -0.7, 0.9, 0.5, "#e8f0c8"); }, { leafy: 1, c: "#8ac850", c2: "#e8f4c8" });
-function igCabb(p, id) { var r = igH(id, 4), cy = igBall(p, 3.5, 3.1, "#a8c878", { d: "#5a7a3a", l: "#c8e098" });
-  p.L(0.3, -0.4, -0.2, cy - 2.2, "#e8f4d0", p.f * 2); [[-1, -1.9], [1, -1.6], [-0.7, -0.6], [1.1, 0.3]].forEach(function (q) { p.Q([[0.1, cy + q[1] * 0.2 + 1], [q[0] * 1.2, cy + q[1] * 0.6 + 0.4], [q[0] * 2.3, cy + q[1] * 0.75]], "#dcecb8", p.f); });
-  igLeaf(p, -2.6, -0.8, -1.35, 4.2, 1.5, "#8ab458", { veins: 1, tip: 0.05 }); igLeaf(p, 2.7, -0.6, -1.85, 3.8, 1.35, "#7ca64c", { veins: 1, tip: 0.05 }); p.Q([[-3.1, cy - 0.4], [-1.6, cy - 2], [0.2, cy - 2.5]], "#e8f4d0", p.f); }
-igProd("ig_cabbage", [7.8, 7, 3.9], [7, 4.4], igCabb, { leafy: 1, c: "#a8c878", c2: "#eef4d8" });
-function igFloret(p, x, y, r0, c) { p.E(x, y, r0 + p.f, r0 * 0.86 + p.f, khS(c, -0.28)); p.E(x, y, r0, r0 * 0.86, c); for (var i = 0; i < 7; i++) { var a = i * 0.9; p.E(x + Math.cos(a) * r0 * 0.55, y + Math.sin(a) * r0 * 0.5, r0 * 0.24, r0 * 0.22, i % 2 ? khS(c, 0.2) : khS(c, -0.1)); } p.E(x - r0 * 0.25, y - r0 * 0.3, r0 * 0.3, r0 * 0.24, khS(c, 0.28)); }
-igProd("ig_caulif", [8.4, 6.6, 4.2], [7.4, 4.6], function (p) { p.E(0.3, -0.35, 3.4, 0.9, "rgba(0,0,0,0.2)");
-  for (var i = 0; i < 9; i++) igLeaf(p, 0, -1.1, -Math.PI - 0.1 + i * 0.41, 3.9 + (i % 2) * 0.5, 1.2, i % 2 ? "#5a8a34" : "#6a9a3e", { veins: 1, v: "#c8dca0", tip: 0.1 });
-  [[-2, -2.6, 1.05], [2, -2.5, 1.05], [-1, -3.9, 1.15], [1, -4, 1.15], [0, -4.6, 0.95], [-1.5, -2, 0.9], [1.5, -1.9, 0.9], [0, -3, 1.4], [0, -1.8, 1.1]].forEach(function (q) { igFloret(p, q[0], q[1], q[2], "#f4eeda"); }); }, { skin: "#e8e0c4", flesh: "#f8f4e4", hr: 1.9, sr: 1.3, in: "veins" });
-igProd("ig_brocc", [6.8, 6.4, 3.4], [6, 3.4], function (p) { p.E(0.3, -0.35, 2.4, 0.6, "rgba(0,0,0,0.2)");
-  igTube(p, [[0, -0.6, 0.95], [0.1, -2, 0.8], [0, -3, 0.9]], "#8ab060"); [[-0.9, -2.6, -2, -3.6], [0.9, -2.6, 2, -3.5]].forEach(function (q) { igTube(p, [[q[0] * 0.4, q[1] + 0.6, 0.5], [q[2] * 0.8, q[3], 0.4]], "#8ab060", { under: false }); });
-  [[-2.1, -3.6, 1.15], [2.1, -3.5, 1.15], [-1.2, -4.8, 1.25], [1.2, -4.9, 1.2], [0, -5.3, 1.05], [0, -3.9, 1.35]].forEach(function (q) { igFloret(p, q[0], q[1], q[2], "#2e6a2a"); });
-  for (var i = 0; i < 3; i++) p.L(-0.6 + i * 0.5, -0.4, -0.5 + i * 0.45, -2, "#a8cc80", p.f); }, { skin: "#2e6a2a", flesh: "#9ac070", hr: 1.9, sr: 1.3, in: "veins" });
-igProd("ig_spinach", [8, 6, 4], [7, 2.6], function (p, id) { igBunch(p, id, { n: 9, inner: 8, w: 6.4, h: 5.2, leaf: 2.3, fat: 0.46, c: "#2e6e2a", stem: "#8ab060", veins: 1, tip: 0.05, band: "#c8443a" }); }, { leafy: 1, c: "#2e6e2a", c2: "#8ab060" });
-igProd("ig_arug", [7.4, 5.4, 3.7], [6.4, 2.4], function (p, id) { igBunch(p, id, { n: 11, inner: 8, w: 5.8, h: 4.6, leaf: 1.9, fat: 0.3, c: "#3a8a2e", stem: "#c8d8a0", saw: 1, tip: 0.02, band: "#d8a030" }); }, { leafy: 1, c: "#3a8a2e", c2: "#c8d8a0" });
-igProd("ig_egg_pl", [8.6, 4, 4.3], [8, 2.6], function (p, id) { p.E(0.3, -0.35, 3.8, 0.6, "rgba(0,0,0,0.22)");
-  igTube(p, [[-2.6, -1.75, 1.6], [-1.2, -1.75, 1.66], [0.6, -1.6, 1.3], [2, -1.45, 0.92], [2.8, -1.4, 0.72]], "#4a1e5a", { l: "#7a3e90", d: "#1e0a26" });
-  p.E(-2.6, -2.5, 0.65, 0.3, "rgba(255,255,255,0.45)"); p.R(-1.8, -3, 1.6, p.f, "rgba(255,255,255,0.4)");
-  for (var i = 0; i < 5; i++) igLeaf(p, 3.15, -1.4, 2.35 + i * 0.4, 1.5, 0.34, i % 2 ? "#4a6a2a" : "#5a7a34", { tip: 0.6 }); p.E(3.1, -1.4, 0.5, 0.75, "#5a7a34"); igTube(p, [[3.1, -1.4, 0.32], [4, -2, 0.2]], "#6a8a3a"); },
+igProd("ig_scall", [10.4, 3, 5.2], [9.6, 2.2], null, { leafy: 1, c: "#4a9a34", c2: "#f0f4dc" }, { diag: 1 });
+igProd("ig_sweetp", [6.4, 3, 3.2], [5.8, 2], null, { skin: "#a84a3a", flesh: "#f08a30", hr: 1.25, sr: 0.95, in: "veins" });
+igProd("ig_carrot", [8.4, 2.2, 4.2], [7.8, 1.5], null, { skin: "#d8661a", flesh: "#f08a30", hr: 0.85, sr: 0.66, sn: 5, in: "ring", rc: "#f8b050" }, { diag: 1 });
+igProd("ig_lettuce", [8.2, 7, 4.1], [7.4, 4.4], null, { leafy: 1, c: "#8ac850", c2: "#e8f4c8" });
+igProd("ig_cabbage", [7.8, 7, 3.9], [7, 4.4], null, { leafy: 1, c: "#a8c878", c2: "#eef4d8" });
+igProd("ig_caulif", [8.4, 6.6, 4.2], [7.4, 4.6], null, { skin: "#e8e0c4", flesh: "#f8f4e4", hr: 1.9, sr: 1.3, in: "veins" });
+igProd("ig_brocc", [6.8, 6.4, 3.4], [6, 3.4], null, { skin: "#2e6a2a", flesh: "#9ac070", hr: 1.9, sr: 1.3, in: "veins" });
+igProd("ig_spinach", [8, 6, 4], [7, 2.6], null, { leafy: 1, c: "#2e6e2a", c2: "#8ab060" });
+igProd("ig_arug", [7.4, 5.4, 3.7], [6.4, 2.4], null, { leafy: 1, c: "#3a8a2e", c2: "#c8d8a0" });
+igProd("ig_egg_pl", [8.6, 4, 4.3], [8, 2.6], null,
   { skin: "#4a1e5a", flesh: "#f0e8c8", hr: 1.7, sr: 1.35, in: "seeds", sc: "#b8a870" }, { diag: 1 });
-igProd("ig_zucch", [7.8, 2.8, 3.9], [7.2, 1.8], function (p, id) { var r = igH(id, 1); p.E(0.2, -0.3, 3.5, 0.45, "rgba(0,0,0,0.2)");
-  igTube(p, [[-3.4, -1, 0.86], [-2, -1.1, 0.98], [1, -1.1, 0.88], [3.1, -1.1, 0.7]], "#6a9a3a");
-  for (var i = 0; i < 40; i++) p.R(-3.4 + r() * 6.6, -1.8 + r() * 1.4, p.f * 2, p.f, i % 3 ? "#8abc54" : "#b8d88a");
-  p.E(-3.55, -1, 0.3, 0.45, "#c8a860"); igTube(p, [[3.25, -1.1, 0.42], [3.75, -1.15, 0.32]], "#8a9a48"); }, { skin: "#5a8a34", flesh: "#f4f2d0", hr: 1.05, sr: 0.9, in: "seeds", sc: "#d8cc90", sn: 5 }, { diag: 1 });
-igProd("ig_pumpkin", [8.6, 7, 4.3], [8, 5], function (p) { var c = "#e8801e"; p.E(0.3, -0.45, 4, 1.1, "rgba(0,0,0,0.22)");
-  [[-2.6, 1.6], [2.6, 1.6], [-1.6, 2], [1.6, 2], [0, 2]].forEach(function (q, i) { var rx = q[1], ry = i < 2 ? 2.5 : 2.8, cy = -ry - 0.15; p.E(q[0], cy, rx + p.f, ry + p.f, "#8a3e08"); p.E(q[0], cy, rx, ry, i < 2 ? "#cc6a14" : c); p.E(q[0] - rx * 0.3, cy - ry * 0.3, rx * 0.34, ry * 0.45, "#f8a040"); });
-  p.E(0, -5.5, 1.6, 0.4, "#a85408"); igTube(p, [[0, -5.6, 0.55], [0.2, -6.3, 0.42], [0.9, -6.7, 0.34]], "#6a7a2a"); igLeaf(p, -0.4, -5.6, 3.5, 2, 0.8, "#4a7a28", { saw: 1, veins: 1 }); },
+igProd("ig_zucch", [7.8, 2.8, 3.9], [7.2, 1.8], null, { skin: "#5a8a34", flesh: "#f4f2d0", hr: 1.05, sr: 0.9, in: "seeds", sc: "#d8cc90", sn: 5 }, { diag: 1 });
+igProd("ig_pumpkin", [8.6, 7, 4.3], [8, 5], null,
   { skin: "#c86a14", flesh: "#f8b848", hr: 2.2, sr: 1.5, in: "seeds", sc: "#f8ecc0", mid: "#f8d078" });
-igProd("ig_bellp", [4.6, 4.8, 2.3], [3.8, 2.6], function (p) { var c = "#c8241e"; p.E(0.25, -0.3, 1.8, 0.5, "rgba(0,0,0,0.2)");
-  [[-1, 1.05, 1.75], [1, 1.05, 1.75], [0, 1.15, 1.95]].forEach(function (q, i) { var cy = -q[2] - 0.1; p.E(q[0], cy, q[1] + p.f, q[2] + p.f, "#6a0c08"); p.E(q[0], cy, q[1], q[2], i < 2 ? "#ac1a16" : c); p.E(q[0] - q[1] * 0.35, cy - q[2] * 0.3, q[1] * 0.28, q[2] * 0.42, "#ea5a44"); });
-  p.R(-0.85, -3.2, p.f, 1.6, "rgba(255,255,255,0.7)"); p.E(0, -3.8, 0.85, 0.32, "#3a6a20"); igTube(p, [[0, -3.85, 0.34], [0.15, -4.35, 0.26], [0.7, -4.55, 0.22]], "#4a7a28"); },
+igProd("ig_bellp", [4.6, 4.8, 2.3], [3.8, 2.6], null,
   { skin: "#b81e18", flesh: "#e85a3a", hr: 1.4, sr: 1.1, in: "seeds", sc: "#f8e8b0", mid: "#f4a070" });
-igProd("ig_chili", [4.8, 1.8, 2.4], [4.2, 1], function (p) { p.E(0.2, -0.25, 2, 0.3, "rgba(0,0,0,0.2)");
-  igTube(p, [[-2.1, -0.42, 0.07], [-1, -0.5, 0.27], [0.4, -0.66, 0.42], [1.5, -0.75, 0.42]], "#3a8a28", { l: "#7ac04a" }); p.E(1.65, -0.75, 0.3, 0.5, "#6a9a34"); igTube(p, [[1.85, -0.78, 0.17], [2.5, -1.2, 0.11]], "#7a9a38", { under: false }); },
+igProd("ig_chili", [4.8, 1.8, 2.4], [4.2, 1], null,
   { skin: "#3a8a28", flesh: "#c8d870", hr: 0.5, sr: 0.42, sn: 5, in: "seeds", sc: "#fbf4d0" }, { diag: 1 });
-function igCornBody(p, husk) { var f = p.f; p.E(0.3, -0.3, 3.8, 0.55, "rgba(0,0,0,0.2)");
-  if (husk) { igLeaf(p, -3.6, -1.1, -0.22, 6.4, 1.05, "#8ab85a", { veins: 0, v: "#c8e098" }); }
-  igTube(p, [[-3, -1.3, 0.85], [-1, -1.35, 1.14], [1.4, -1.35, 1.02], [3.3, -1.3, 0.4]], "#e8b820", { d: "#8a6a0a" });
-  for (var x = -3; x < 3.2; x += 0.42) { var hh = x < 2 ? 1 : 0.65; for (var y = -2.2; y < -0.45; y += 0.38) { var yy = -1.33 + (y + 1.33) * hh; p.R(x, yy, f * 1.7, f * 1.5, "#f8d850"); p.R(x, yy, f, f, "#fff4b0"); p.R(x + f * 1.7, yy, f * 0.6, f * 1.6, "#c89410"); } }
-  if (husk) { igLeaf(p, -3.6, -0.85, 0.06, 6, 0.9, "#9ac060", { v: "#d8eca8" }); igLeaf(p, -3.7, -1.5, -0.5, 4.4, 0.6, "#7aa84a", {}); for (var i = 0; i < 6; i++) p.L(3.4, -1.3, 4.1 + (i % 3) * 0.14, -1.8 + i * 0.22, i % 2 ? "#e8d8a0" : "#b89a5a", f); }
-  else p.E(-3.55, -1.3, 0.4, 0.6, "#d8d0a0"); }
-igProd("ig_corn", [8.6, 3.2, 4.3], [8, 2], function (p) { igCornBody(p, true); }, { skin: "#d89a10", flesh: "#f4d040", hr: 1.1, sr: 0.95, in: "hole", mid: "#f8ecb8" }, { diag: 1 });
-function igPod(p, x, y, a, L, r0, c, bumps) { var ex = x + Math.cos(a) * L, ey = y + Math.sin(a) * L, mx = (x + ex) / 2 - Math.sin(a) * 0.45, my = (y + ey) / 2 + Math.cos(a) * 0.45;
-  igTube(p, [[x, y, r0 * 0.35], [mx, my, r0], [ex, ey, r0 * 0.28]], c); if (bumps) for (var i = 1; i <= 3; i++) { var t = i / 4, qx = (1 - t) * (1 - t) * x + 2 * (1 - t) * t * mx + t * t * ex, qy = (1 - t) * (1 - t) * y + 2 * (1 - t) * t * my + t * t * ey; p.E(qx - 0.1, qy - 0.08, r0 * 0.45, r0 * 0.45, khS(c, 0.24)); }
-  p.L(ex, ey, ex + Math.cos(a) * 0.45, ey + Math.sin(a) * 0.45 - 0.15, khS(c, -0.3), p.f); }
-igK("ig_peas", [6.6, 3.8, 3.3], [5.6, 2.6], function (p, id) { p.E(0.2, -0.35, 2.9, 0.8, "rgba(0,0,0,0.18)");
-  [[-2.9, -1.5, 0.32, 3.5, "#4f9426"], [-1.2, -0.55, -0.34, 3.9, "#5ea62e"], [-0.4, -2.5, 0.42, 3.2, "#54982a"]].forEach(function (q) { igPod(p, q[0], q[1], q[2], q[3], 0.52, q[4], true); });
-  // قرن مفتوح: نصفان وحبّ ظاهر
-  igTube(p, [[-2.5, -0.9, 0.12], [-1.2, -1.45, 0.62], [0.8, -1.55, 0.66], [2.4, -0.9, 0.12]], "#3f7c1e", { under: false });
-  [-1.45, -0.55, 0.35, 1.25].forEach(function (x, i) { var y = -1.55 - (i == 1 || i == 2 ? 0.14 : 0); p.E(x, y, 0.5, 0.48, "#2f5c14"); p.E(x, y, 0.43, 0.41, "#8ccc4a"); p.E(x - 0.14, y - 0.14, 0.17, 0.14, "#d8f4a8"); });
-  p.Q([[-2.5, -0.9], [-1.2, -0.75], [0.8, -0.8], [2.4, -0.9]], "#7ab840", p.f * 2); p.Q([[2.4, -0.9], [2.95, -1.35], [2.8, -1.75]], "#3f7c1e", p.f); });
-igProd("ig_gbeans", [7.6, 3, 3.8], [7, 2], function (p, id) { var r = igH(id, 5); p.E(0.2, -0.3, 3.2, 0.55, "rgba(0,0,0,0.18)");
-  for (var i = 0; i < 11; i++) igPod(p, -3.4 + r() * 0.7, -0.35 - (i % 4) * 0.45 - r() * 0.15, -0.06 + (r() - 0.5) * 0.22, 5.9 + r() * 0.7, 0.24, i % 3 ? "#4a9a3a" : "#60b048"); }, { skin: "#3e8a30", flesh: "#8ac060", hr: 0.7, sr: 0.5, sn: 6, in: "seeds", sc: "#e0f0b8" }, { diag: 1 });
-igProd("ig_beet", [5.6, 6, 2.8], [4.4, 2.8], function (p, id) { p.E(0.3, -0.3, 1.9, 0.5, "rgba(0,0,0,0.22)");
-  var tp = id && typeof FUST == "object" && FUST[id] && FUST[id].tp; [[-0.5, -2.2], [0.1, -1.5], [0.55, -0.9]].forEach(function (q, i) { if (tp) { p.L(q[0] * 0.7, -2.7, q[0] * 1.1, -3.4, i % 2 ? "#a01848" : "#c83a68", p.f * 2); return; } p.L(q[0] * 0.3, -2.9, q[0] * 2.4, -4.4 - (i == 1 ? 0.5 : 0), "#a01848", p.f * 2); igLeaf(p, q[0] * 2.2, -4.2 - (i == 1 ? 0.4 : 0), q[1], 1.8, 0.72, i % 2 ? "#3a7a2a" : "#468a34", { veins: 1, v: "#c83a68" }); });
-  var cy = igBall(p, 1.55, 1.45, "#7a1438", { d: "#34061a", l: "#a82a58" }); p.L(0, -0.25, 0.9, 0.05, "#5a0c28", p.f); for (var i = 0; i < 5; i++) p.R(-1 + i * 0.45, cy - 0.3 + (i % 2) * 0.6, p.f * 2, p.f, "#4a0a22"); },
+igProd("ig_corn", [8.6, 3.2, 4.3], [8, 2], null, { skin: "#d89a10", flesh: "#f4d040", hr: 1.1, sr: 0.95, in: "hole", mid: "#f8ecb8" }, { diag: 1 });
+igK("ig_peas", [6.6, 3.8, 3.3], [5.6, 2.6], null);
+igProd("ig_gbeans", [7.6, 3, 3.8], [7, 2], null, { skin: "#3e8a30", flesh: "#8ac060", hr: 0.7, sr: 0.5, sn: 6, in: "seeds", sc: "#e0f0b8" }, { diag: 1 });
+igProd("ig_beet", [5.6, 6, 2.8], [4.4, 2.8], null,
   { skin: "#5a0c28", flesh: "#a81848", hr: 1.4, sr: 1.05, in: "ring", rc: "#d0447a" });
-function igRoot(p, x, y, r0, c, c2) { p.E(x, y, r0 + p.f, r0 * 1.05 + p.f, khS(c, -0.45)); p.E(x, y, r0, r0 * 1.05, c); if (c2) { p.E(x, y + r0 * 0.5, r0 * 0.62, r0 * 0.5, c2); } p.E(x - r0 * 0.35, y - r0 * 0.35, r0 * 0.28, r0 * 0.24, khS(c, 0.4)); p.L(x, y + r0, x + 0.25, y + r0 + 0.5, "#e8e0d0", p.f); }
-igProd("ig_radish", [6.8, 5.8, 3.4], [5.4, 2.4], function (p, id) { p.E(0.2, -0.3, 2.4, 0.55, "rgba(0,0,0,0.2)");
-  for (var i = 0; i < 6; i++) { var a = -2.55 + i * 0.4; p.L(0, -2, Math.cos(a) * 1.9, -2.4 + Math.sin(a) * 1.9, "#7aaa4a", p.f * 1.4); igLeaf(p, Math.cos(a) * 1.7, -2.4 + Math.sin(a) * 1.7, a, 1.7, 0.7, i % 2 ? "#3a8a2a" : "#4a9a34", { saw: 1, veins: 1 }); }
-  [[-1.4, -1, 0.75], [1.4, -1.05, 0.72], [0.1, -0.95, 0.85], [-0.7, -1.7, 0.66], [0.8, -1.75, 0.64]].forEach(function (q) { p.L(q[0], q[1] - q[2], 0, -2.3, "#8aba5a", p.f); igRoot(p, q[0], q[1], q[2], "#d8244a", "#f8d0d8"); });
-  p.R(-0.6, -2.6, 1.2, 0.34, "#c86a3a"); }, { skin: "#c81e44", flesh: "#fbf4f0", hr: 0.85, sr: 0.66, sn: 5, in: "veins" });
-igProd("ig_turnip", [5, 5.6, 2.5], [4, 2.8], function (p, id) { var tp = id && typeof FUST == "object" && FUST[id] && FUST[id].tp; p.E(0.3, -0.3, 1.8, 0.5, "rgba(0,0,0,0.2)");
-  [[-0.4, -2.1], [0, -1.55], [0.4, -1]].forEach(function (q) { if (tp) { p.L(q[0] * 0.7, -2.7, q[0] * 1.2, -3.35, "#c8d8a0", p.f * 2); return; } p.L(0, -2.8, q[0] * 3, -4, "#c8d8a0", p.f * 2); igLeaf(p, q[0] * 2.8, -3.9, q[1], 1.6, 0.66, "#4a8a34", { veins: 1, saw: 1 }); });
-  var cy = igBall(p, 1.65, 1.42, "#f0ece4", { d: "#a89ab0", l: "#fbf8f2" }); p.E(0, cy - 0.72, 1.3, 0.62, "#8a3a7a"); p.E(-0.3, cy - 0.85, 0.7, 0.35, "#b0609c"); p.E(0, cy - 0.3, 1.45, 0.3, "rgba(160,90,140,0.45)"); p.L(0, -0.1, 0.4, 0.3, "#d8d0c0", p.f); },
+igProd("ig_radish", [6.8, 5.8, 3.4], [5.4, 2.4], null, { skin: "#c81e44", flesh: "#fbf4f0", hr: 0.85, sr: 0.66, sn: 5, in: "veins" });
+igProd("ig_turnip", [5, 5.6, 2.5], [4, 2.8], null,
   { skin: "#c0a0b8", flesh: "#f8f4ea", hr: 1.4, sr: 1.1, in: "veins" });
-igProd("ig_celery", [11.4, 4.4, 5.7], [10.6, 2.6], function (p, id) { var r = igH(id, 2); p.E(0.2, -0.35, 5, 0.7, "rgba(0,0,0,0.2)");
-  for (var k = 0; k < 14; k++) igLeaf(p, 2.2 + r() * 2.2, -1.2 - r() * 2.2, -0.9 + r() * 1.5, 1.4, 0.6, k % 2 ? "#4a8a2e" : "#5e9e38", { saw: 1, tip: 0.1 });
-  [[-0.55, 0.5], [-2.05, 0.46], [-1.3, 0.52], [-0.9, 0.44], [-1.75, 0.4]].forEach(function (q, i) { igTube(p, [[-5.3, -1 + (q[0] + 1.3) * 0.25, q[1]], [-1, q[0], q[1] * 0.82], [3, q[0] - 0.25 + (i % 2) * 0.4, q[1] * 0.4]], i % 2 ? "#8ac058" : "#9ccc6a", { l: "#d8ecb0" }); p.L(-4.6, q[0], 2.4, q[0] - 0.2, "rgba(232,246,200,0.8)", p.f); });
-  p.E(-5.35, -1.05, 0.55, 0.95, "#e8f0c8"); p.E(-5.35, -1.05, 0.3, 0.6, "#c8d898"); }, { skin: "#7ab048", flesh: "#d8ecb0", hr: 0.75, sr: 0.55, sn: 6, in: "hole", mid: "#a8c878" }, { diag: 1 });
-igProd("ig_leek", [11.4, 3, 5.7], [10.6, 2], function (p, id) { p.E(0.2, -0.3, 5, 0.6, "rgba(0,0,0,0.2)"); var r = igH(id, 6);
-  for (var k = 0; k < 6; k++) igTube(p, [[0, -1.1, 0.55], [2.6, -1.1 + (k - 2.5) * 0.32, 0.42], [5 + r() * 0.5, -1.1 + (k - 2.5) * 0.62, 0.12]], k % 2 ? "#4a8a40" : "#6aaa54", { under: false });
-  igTube(p, [[-4.8, -1.1, 0.92], [-4, -1.1, 0.82], [-1.4, -1.1, 0.74], [0.6, -1.1, 0.68]], "#eef2dc", { d: "#a8b488" }); p.E(0.2, -1.1, 0.5, 0.75, "#c8dc98");
-  for (var h = 0; h < 9; h++) p.L(-5.2, -1.1, -5.6 - r() * 0.4, -1.9 + h * 0.2, "#d8d0b0", p.f); }, { skin: "#c8d8a0", flesh: "#f4f4e0", hr: 0.95, sr: 0.82, in: "ring", rc: "#a8c870", sn: 5 }, { diag: 1 });
-function igOkraPod(p, x, y, a, L, c) { var ex = x + Math.cos(a) * L, ey = y + Math.sin(a) * L, nx = -Math.sin(a), ny = Math.cos(a), w = 0.52;
-  khPoly(p, [[x + nx * w, y + ny * w], [x + Math.cos(a) * L * 0.55 + nx * w * 0.8, y + Math.sin(a) * L * 0.55 + ny * w * 0.8], [ex, ey], [x + Math.cos(a) * L * 0.55 - nx * w * 0.8, y + Math.sin(a) * L * 0.55 - ny * w * 0.8], [x - nx * w, y - ny * w]], c);
-  p.Q([[x + nx * w, y + ny * w], [x + Math.cos(a) * L * 0.55 + nx * w * 0.8, y + Math.sin(a) * L * 0.55 + ny * w * 0.8], [ex, ey]], "#34501a", p.f);
-  p.Q([[x - nx * w, y - ny * w], [x + Math.cos(a) * L * 0.55 - nx * w * 0.8, y + Math.sin(a) * L * 0.55 - ny * w * 0.8], [ex, ey]], "#b8d880", p.f);
-  p.L(x + Math.cos(a) * 0.35, y + Math.sin(a) * 0.35, ex - Math.cos(a) * 0.5, ey - Math.sin(a) * 0.5, "#a0c868", p.f);
-  p.E(x, y, 0.42, 0.46, "#2e4a14"); p.E(x, y, 0.34, 0.38, "#5a7a26"); p.L(x, y, x - Math.cos(a) * 0.55, y - Math.sin(a) * 0.55, "#6a5a24", p.f * 2); }
-igProd("ig_okra", [6.8, 4.2, 3.4], [5.8, 2.6], function (p, id) { var r = igH(id, 5); p.E(0.2, -0.35, 3.0, 0.8, "rgba(0,0,0,0.18)");
-  [[-2.4, -2.6, 0.22, 4.2], [2.5, -2.1, 2.92, 4.0], [-2.6, -1.55, 0.02, 4.4], [2.4, -1.05, 3.2, 4.1], [-2.2, -0.65, -0.12, 4.0]].forEach(function (q, i) { igOkraPod(p, q[0] + (r() - 0.5) * 0.3, q[1] + (r() - 0.5) * 0.2, q[2] + (r() - 0.5) * 0.12, q[3], i % 2 ? "#6a9a3a" : "#7cae46"); }); },
+igProd("ig_celery", [11.4, 4.4, 5.7], [10.6, 2.6], null, { skin: "#7ab048", flesh: "#d8ecb0", hr: 0.75, sr: 0.55, sn: 6, in: "hole", mid: "#a8c878" }, { diag: 1 });
+igProd("ig_leek", [11.4, 3, 5.7], [10.6, 2], null, { skin: "#c8d8a0", flesh: "#f4f4e0", hr: 0.95, sr: 0.82, in: "ring", rc: "#a8c870", sn: 5 }, { diag: 1 });
+igProd("ig_okra", [6.8, 4.2, 3.4], [5.8, 2.6], null,
   { skin: "#5a8a2e", flesh: "#c8d890", hr: 0.7, sr: 0.55, sn: 6, in: "star" });
-igProd("ig_molokh", [8, 6.4, 4], [7, 2.6], function (p, id) { igBunch(p, id, { n: 13, inner: 9, w: 6.2, h: 5.6, leaf: 1.6, fat: 0.33, c: "#24601e", stem: "#6a9a3a", saw: 1, veins: 1, band: "#c8b070" }); }, { leafy: 1, c: "#24601e", c2: "#5a9a3a" });
-igProd("ig_asparg", [9.6, 3.2, 4.8], [9, 2.2], function (p, id) { p.E(0.2, -0.3, 4.2, 0.55, "rgba(0,0,0,0.2)"); var r = igH(id, 2);
-  [[-0.45, 0.3], [-1.35, 0.3], [-2.2, 0.28], [-0.9, 0.34], [-1.75, 0.33]].forEach(function (q) { var x1 = 3.6 + r() * 0.6; igTube(p, [[-4.3, q[0], q[1]], [x1 - 0.8, q[0], q[1] * 0.9]], "#6a9a48"); igTube(p, [[x1 - 0.8, q[0], q[1] * 1.05], [x1, q[0], q[1] * 0.85], [x1 + 0.7, q[0], 0.05]], "#7a8a48", { under: false }); p.E(x1, q[0] - 0.1, 0.25, 0.18, "#8a5a8a"); p.E(x1 - 0.45, q[0] + 0.12, 0.25, 0.14, "#8a5a8a");
-    for (var k = 0; k < 4; k++) p.L(-3.4 + k * 1.6, q[0] - 0.2, -2.9 + k * 1.6, q[0], "#4a7a30", p.f); p.R(-4.6, q[0] - 0.2, 0.5, 0.4, "#c8c8a0"); });
-  p.R(-1.6, -2.6, 0.55, 2.5, "#8a5ac8"); p.R(-1.6, -2.6, p.f, 2.5, "#b08ae0"); }, { skin: "#5a8a38", flesh: "#a8cc70", hr: 0.6, sr: 0.42, sn: 6, in: "hole", mid: "#d8e8a8" }, { diag: 1 });
-function igArtiBody(p) { p.E(0.3, -0.3, 1.9, 0.5, "rgba(0,0,0,0.22)"); igTube(p, [[0, -0.4, 0.5], [0.15, -1.3, 0.55]], "#8aa060");
-  p.E(0, -2.95, 2.25, 2.15, "#2e4a20"); p.E(0, -2.95, 2.1, 2.0, "#5a7a3a");
-  [[-1.75, [-1.35, -0.45, 0.45, 1.35], 0.72], [-2.55, [-1.7, -0.9, 0, 0.9, 1.7], 0.66], [-3.4, [-1.3, -0.45, 0.45, 1.3], 0.66], [-4.2, [-0.85, 0, 0.85], 0.62], [-4.85, [-0.4, 0.4], 0.55]].forEach(function (row, ri) {
-    row[1].forEach(function (x) { var y = row[0] + x * x * 0.11, s = row[2], c = ri % 2 ? "#6a8c44" : "#7c9e52";
-      khPoly(p, [[x - s * 0.72, y - 0.25], [x, y - s * 0.95], [x + s * 0.72, y - 0.25], [x + s * 0.48, y + 0.45], [x, y + 0.66], [x - s * 0.48, y + 0.45]], "#34541e");
-      khPoly(p, [[x - s * 0.56, y - 0.2], [x, y - s * 0.72], [x + s * 0.56, y - 0.2], [x + s * 0.36, y + 0.34], [x, y + 0.48], [x - s * 0.36, y + 0.34]], c);
-      p.L(x - s * 0.3, y - 0.2, x, y - s * 0.66, "#a8c478", p.f); p.R(x - p.f, y - s * 0.95, p.f * 2, p.f * 2, "#8a5a7a"); }); });
-}
-igProd("ig_artich", [4.8, 5.8, 2.4], [4, 2.8], igArtiBody, { skin: "#5a7a3a", flesh: "#d8d8a0", hr: 1.55, sr: 1.2, in: "ring", rc: "#a890a0" });
-igProd("ig_vleaf", [7, 4.4, 3.5], [6.2, 3], function (p, id) { p.E(0.3, -0.35, 3.0, 0.85, "rgba(0,0,0,0.18)");
-  function vl(dx, dy, c, sc) { var pts = [[0, -1.75], [0.55, -0.95], [1.75, -1.3], [1.5, -0.35], [2.35, 0.2], [1.2, 0.4], [1.15, 1.05], [0.3, 0.65], [0, 1.15], [-0.3, 0.65], [-1.15, 1.05], [-1.2, 0.4], [-2.35, 0.2], [-1.5, -0.35], [-1.75, -1.3], [-0.55, -0.95]].map(function (q) { return [dx + q[0] * sc, dy + q[1] * 0.82 * sc]; });
-    khPoly(p, pts, "#223c0e"); khPoly(p, pts.map(function (q) { return [dx + (q[0] - dx) * 0.86, dy + (q[1] - dy) * 0.84]; }), c);
-    [[0, -1.5], [1.45, -1.05], [1.95, 0.15], [-1.45, -1.05], [-1.95, 0.15], [0.9, 0.8], [-0.9, 0.8]].forEach(function (q) { p.L(dx, dy + 0.3, dx + q[0] * sc * 0.9, dy + q[1] * 0.72 * sc, "#c0e080", p.f); });
-    p.L(dx, dy + 0.2, dx, dy + 1.35 * sc, "#98b850", p.f * 1.6); }
-  vl(-1.45, -2.1, "#4a7a22", 0.86); vl(1.45, -2.05, "#57882a", 0.86); vl(-0.05, -1.15, "#669830", 1.06); }, { leafy: 1, c: "#5a8a2a", c2: "#a8c86a" });
-function igAppleBody(p, c, r0, ry) { var cy = igBall(p, r0, ry, c, { d: khS(c, -0.5), h: "#fbd8c8" }); p.E(0, cy - ry + 0.18, r0 * 0.34, 0.26, khS(c, -0.3)); return cy; }
-igProd("ig_apple", [3.8, 4.4, 1.9], [3.3, 2.2], function (p, id) { var r = igH(id, 1), cy = igAppleBody(p, "#c81e2a", 1.55, 1.48); for (var i = 0; i < 12; i++) p.R(-1.1 + r() * 2.2, cy - 0.9 + r() * 1.8, p.f, p.f * (1 + (i % 3)), "rgba(248,210,110,0.55)");
-  p.L(0, cy - 1.3, 0.25, cy - 2.15, "#5a3416", p.f * 1.6); igLeaf(p, 0.2, cy - 1.75, -0.35, 1.25, 0.5, "#4a8a2a", { veins: 1 }); }, { skin: "#b81824", flesh: "#f8f0d0", hr: 1.4, sr: 1.1, in: "core" });
-function igBananaBody(p) { p.E(0.2, -0.3, 3.3, 0.6, "rgba(0,0,0,0.2)");
-  [[-0.55, "#d8ae18"], [0, "#f4cc2a"]].forEach(function (q) { var dy = q[0]; igTube(p, [[-3, -2.15 + dy, 0.24], [-2, -1.35 + dy, 0.62], [-0.3, -0.85 + dy, 0.76], [1.5, -1 + dy, 0.66], [2.8, -1.75 + dy, 0.36]], q[1], { d: "#8a6208", l: "#fbe46a" }); p.Q([[-2.6, -1.85 + dy], [-1.2, -1.1 + dy], [0.6, -1 + dy], [2.2, -1.5 + dy]], "#d8a812", p.f); });
-  p.E(-3.1, -2.3, 0.22, 0.22, "#4a3408"); p.E(-3.1, -2.85, 0.22, 0.22, "#4a3408"); igTube(p, [[2.85, -1.9, 0.3], [3.35, -2.4, 0.24]], "#a89a28"); p.R(3.2, -2.75, 0.45, 0.3, "#5a4008");
-  p.R(-1.4, -1.55, p.f * 2, p.f, "#8a6208"); p.R(0.6, -1.5, p.f, p.f, "#8a6208"); }
-igProd("ig_banana", [7.4, 3.6, 3.7], [6.8, 2.2], igBananaBody, { skin: "#f0c41e", flesh: "#f8ecc0", hr: 0.95, sr: 0.82, sn: 5, in: "seeds", sc: "#b89a50", mid: "#f4e0a0" }, { diag: 1 });
-function igCitrus(p, id, rx, ry, c, o) { var r = igH(id, 2), cy = igBall(p, rx, ry, c, {}); for (var i = 0; i < Math.round(rx * ry * 9); i++) { var a = r() * 6.283, rr = Math.sqrt(r()) * 0.86; p.R(Math.cos(a) * rx * rr, cy + Math.sin(a) * ry * rr, p.f, p.f, i % 2 ? khS(c, 0.24) : khS(c, -0.14)); }
-  p.E(0.15, cy - ry + 0.28, 0.3, 0.2, "#5a6a20"); p.E(0.15, cy - ry + 0.24, 0.15, 0.1, "#8a9a34"); if (o && o.leaf) igLeaf(p, 0.2, cy - ry + 0.2, -0.45, 1.3, 0.48, "#3a7a22", { veins: 1 }); return cy; }
-igProd("ig_orange", [3.9, 4, 1.95], [3.5, 2.3], function (p, id) { igCitrus(p, id, 1.66, 1.6, "#f08a14"); }, { rind: "#f08a14", pith: "#fbe8c0", flesh: "#f8a830", skin: "#e07c0c", hr: 1.45, sr: 1.2, in: "seg" });
-igProd("ig_tanger", [3.4, 3.4, 1.7], [2.9, 1.9], function (p, id) { igCitrus(p, id, 1.36, 1.12, "#f4760c", { leaf: 1 }); }, { rind: "#f4760c", pith: "#fbe4b8", flesh: "#f89828", skin: "#e06808", hr: 1.15, sr: 0.95, in: "seg" });
-igProd("ig_lime", [2.8, 2.7, 1.4], [2.3, 1.6], function (p, id) { var cy = igCitrus(p, id, 1.04, 0.95, "#5a9a24"); p.E(1.08, cy + 0.05, 0.2, 0.2, "#4a7a1a"); }, { rind: "#5a9a24", pith: "#e8f4c8", flesh: "#c8e478", skin: "#4e8a1e", hr: 0.85, sr: 0.72, in: "seg" });
-igProd("ig_grapef", [4.9, 4.9, 2.45], [4.4, 2.9], function (p, id) { var cy = igCitrus(p, id, 2.14, 2.04, "#f0b040"); p.E(0.6, cy + 0.6, 1.2, 1, "rgba(240,100,80,0.3)"); }, { rind: "#f0b040", pith: "#fbf0d4", flesh: "#f07060", skin: "#e8a430", hr: 1.9, sr: 1.5, in: "seg" });
-function igGrapeB(p, x, y, r0, c) { p.E(x, y, r0 + p.f, r0 * 1.08 + p.f, khS(c, -0.45)); p.E(x, y, r0, r0 * 1.08, c); p.E(x - r0 * 0.3, y - r0 * 0.35, r0 * 0.34, r0 * 0.34, khS(c, 0.34)); p.R(x - r0 * 0.45, y - r0 * 0.5, p.f, p.f, "#f0d8ec"); }
-igK("ig_grapes", [6.4, 6, 3.2], [5.4, 3], function (p, id) { var r = igH(id, 7); p.E(0.3, -0.35, 2.6, 0.8, "rgba(0,0,0,0.2)");
-  igTube(p, [[0.1, -4.7, 0.18], [0.5, -5.4, 0.16]], "#7a5a2a"); p.L(0.4, -5.2, 1.6, -5.4, "#6a8a2a", p.f * 2);
-  [[-4.55, 3], [-3.75, 4], [-2.9, 5], [-2.05, 4], [-1.3, 3], [-0.62, 2]].forEach(function (row, ri) { for (var i = 0; i < row[1]; i++) igGrapeB(p, (i - (row[1] - 1) / 2) * 0.93 + (r() - 0.5) * 0.3, row[0] + (r() - 0.5) * 0.25, 0.52, (i + ri) % 3 == 0 ? "#8a3a7a" : ((i + ri) % 3 == 1 ? "#6a2260" : "#7a2a6a")); });
-  igLeaf(p, 0.7, -5.2, 0.4, 2.1, 1, "#5a8a2a", { saw: 1, veins: 1 }); }, { rot: igRotFruit });
+igProd("ig_molokh", [8, 6.4, 4], [7, 2.6], null, { leafy: 1, c: "#24601e", c2: "#5a9a3a" });
+igProd("ig_asparg", [9.6, 3.2, 4.8], [9, 2.2], null, { skin: "#5a8a38", flesh: "#a8cc70", hr: 0.6, sr: 0.42, sn: 6, in: "hole", mid: "#d8e8a8" }, { diag: 1 });
+igProd("ig_artich", [4.8, 5.8, 2.4], [4, 2.8], null, { skin: "#5a7a3a", flesh: "#d8d8a0", hr: 1.55, sr: 1.2, in: "ring", rc: "#a890a0" });
+igProd("ig_vleaf", [7, 4.4, 3.5], [6.2, 3], null, { leafy: 1, c: "#5a8a2a", c2: "#a8c86a" });
+igProd("ig_apple", [3.8, 4.4, 1.9], [3.3, 2.2], null, { skin: "#b81824", flesh: "#f8f0d0", hr: 1.4, sr: 1.1, in: "core" });
+igProd("ig_banana", [7.4, 3.6, 3.7], [6.8, 2.2], null, { skin: "#f0c41e", flesh: "#f8ecc0", hr: 0.95, sr: 0.82, sn: 5, in: "seeds", sc: "#b89a50", mid: "#f4e0a0" }, { diag: 1 });
+igProd("ig_orange", [3.9, 4, 1.95], [3.5, 2.3], null, { rind: "#f08a14", pith: "#fbe8c0", flesh: "#f8a830", skin: "#e07c0c", hr: 1.45, sr: 1.2, in: "seg" });
+igProd("ig_tanger", [3.4, 3.4, 1.7], [2.9, 1.9], null, { rind: "#f4760c", pith: "#fbe4b8", flesh: "#f89828", skin: "#e06808", hr: 1.15, sr: 0.95, in: "seg" });
+igProd("ig_lime", [2.8, 2.7, 1.4], [2.3, 1.6], null, { rind: "#5a9a24", pith: "#e8f4c8", flesh: "#c8e478", skin: "#4e8a1e", hr: 0.85, sr: 0.72, in: "seg" });
+igProd("ig_grapef", [4.9, 4.9, 2.45], [4.4, 2.9], null, { rind: "#f0b040", pith: "#fbf0d4", flesh: "#f07060", skin: "#e8a430", hr: 1.9, sr: 1.5, in: "seg" });
+igK("ig_grapes", [6.4, 6, 3.2], [5.4, 3], null, { rot: igRotFruit });
 // عبوة التوت الشفافة: علبة بلاستيك وفيها الحب حسب الكمية الباقية
 function igFill(id) { var D = IG[PKDEF[id].item], A = HM_AMT[PKDEF[id].item]; if (!A) return 1; var v = hmAmt(id); return Math.max(0, Math.min(1, (v == null ? A[0] : v) / A[0])); }
 function igIsOpen(s) { return !!(s && s.open); }
@@ -33830,85 +32279,37 @@ function f2(p) { return p.f; }
 ["ig_strawb", "ig_blueb", "ig_blackb", "ig_raspb", "ig_cherry"].forEach(function (k) {
   var F = { ig_strawb: { skin: "#c8141e", flesh: "#f4606a", hr: 0.8, sr: 0.66, sn: 5, in: "straw" }, ig_cherry: { skin: "#7a0816", flesh: "#d83040", hr: 0.6, sr: 0.5, sn: 6, in: "stone" } }[k];
   var draw = function (p, id, s) { if (s && s.hom) brHeap(p, id, IG_BERRY[k]); else igPunnet(p, id, s, 5, 2.2, IG_BERRY[k]); };
-  if (F) igProd(k, [5.8, 4.4, 2.9], [5, 2.8], draw, F, { rot: igRotFruit }); else igK(k, [5.8, 4.4, 2.9], [5, 2.8], draw, { rot: igRotFruit });
+  if (F) igProd(k, [5.8, 4.4, 2.9], [5, 2.8], null, F, { rot: igRotFruit }); else igK(k, [5.8, 4.4, 2.9], [5, 2.8], null, { rot: igRotFruit });
 });
-function igStoneFruit(p, c, rx, ry, o) { var cy = igBall(p, rx, ry, c, o); p.Q([[0.05, cy - ry + 0.1], [-rx * 0.22, cy - ry * 0.3], [-rx * 0.18, cy + ry * 0.35]], khS(c, -0.28), p.f); p.L(0, cy - ry, 0.15, cy - ry - 0.55, "#5a3a16", p.f * 1.5); return cy; }
-igProd("ig_peach", [3.6, 4, 1.8], [3.1, 2.1], function (p, id) { var r = igH(id, 3), cy = igStoneFruit(p, "#f4a45a", 1.45, 1.4, { d: "#a8401c" }); p.E(0.55, cy - 0.15, 0.75, 0.95, "rgba(214,60,60,0.6)"); p.E(-0.6, cy - 0.5, 0.45, 0.4, "#fbcc80"); for (var i = 0; i < 24; i++) p.R(-1.2 + r() * 2.4, cy - 1.1 + r() * 2.2, p.f, p.f, "rgba(255,240,220,0.4)"); igLeaf(p, 0.1, cy - 1.7, -0.25, 1.4, 0.45, "#5a8a2a", { veins: 1 }); },
+igProd("ig_peach", [3.6, 4, 1.8], [3.1, 2.1], null,
   { skin: "#d86a3a", flesh: "#f8d070", hr: 1.3, sr: 1.05, in: "stone", st: "#9a3a20" });
-igProd("ig_apricot", [2.4, 2.9, 1.2], [1.9, 1.4], function (p) { var cy = igStoneFruit(p, "#f4a21e", 0.9, 0.9, { d: "#a85a08" }); p.E(0.34, cy - 0.1, 0.4, 0.52, "rgba(216,80,24,0.55)"); }, { skin: "#e8900e", flesh: "#f8c050", hr: 0.82, sr: 0.66, sn: 5, in: "stone" });
-igProd("ig_plum", [2.6, 3.4, 1.3], [2.2, 1.6], function (p) { var cy = igStoneFruit(p, "#5a1a5a", 1.02, 1.14, { d: "#1e041e", l: "#7a2e7a", h: "#c890c8" }); p.E(0.2, cy + 0.3, 0.55, 0.5, "rgba(120,130,190,0.35)"); }, { skin: "#3a0c3a", flesh: "#f0c060", hr: 0.95, sr: 0.75, sn: 5, in: "stone", st: "#8a4a1a" });
-igProd("ig_pear", [3.6, 5.2, 1.8], [3.1, 2.1], function (p, id) { var r = igH(id, 3), c = "#c0c83a"; p.E(0.3, -0.3, 1.35, 0.42, "rgba(0,0,0,0.2)");
-  p.E(0, -1.45, 1.53, 1.4, "#6a7018"); p.E(0, -2.9, 0.92, 1.2, "#6a7018"); p.E(0, -1.45, 1.44, 1.3, c); p.E(0, -2.9, 0.83, 1.1, c); p.R(-0.85, -2.6, 1.7, 0.9, c);
-  p.E(-0.45, -1.8, 0.7, 0.75, "#d8de62"); p.E(-0.3, -3.2, 0.35, 0.55, "#dce268"); p.E(0.6, -1.2, 0.65, 0.7, "rgba(224,160,60,0.45)");
-  for (var i = 0; i < 26; i++) p.R(-1.2 + r() * 2.4, -3.6 + r() * 3, p.f, p.f, "#8a7a1e");
-  p.L(0, -3.9, 0.35, -4.75, "#5a3416", p.f * 1.6); igLeaf(p, 0.25, -4.45, 0.15, 1.2, 0.45, "#4a8a2a", { veins: 1 }); }, { skin: "#b0b830", flesh: "#f4f0d0", hr: 1.4, sr: 1.05, in: "core" });
-function igWmelon(p, id) { var rx = 4.9, ry = 3.5, cy = -ry - 0.1, r = igH(id, 2); p.E(0.45, -0.45, 4.6, 1.2, "rgba(0,0,0,0.24)"); p.E(0, cy, rx + p.f, ry + p.f, "#0e2a0a"); p.E(0, cy, rx, ry, "#4a9a34");
-  for (var k = -3; k <= 3; k++) { var pts = []; for (var j = 0; j <= 9; j++) { var t = j / 9, a = -1.45 + t * 2.9, x = k * 1.42 * Math.cos(a) + (r() - 0.5) * 0.35, y = cy + Math.sin(a) * ry * 0.96; if (Math.abs(x) < rx * Math.sqrt(Math.max(0, 1 - Math.pow((y - cy) / ry, 2)))) pts.push([x, y]); } if (pts.length > 1) { p.Q(pts, "#1e5214", 0.6); p.Q(pts.map(function (q) { return [q[0] + 0.3, q[1]]; }), "#2e6a1e", p.f); } }
-  p.E(-rx * 0.4, cy - ry * 0.45, rx * 0.22, ry * 0.18, "rgba(230,250,200,0.5)"); p.E(rx * 0.94, cy, 0.3, 0.45, "#b8a85a"); p.E(-rx * 0.1, cy + ry * 0.75, rx * 0.5, ry * 0.18, "#d8d078"); }
-igProd("ig_wmelon", [10.8, 7.8, 5.4], [10, 6], igWmelon, { rind: "#1e5a14", pith: "#e8f4c8", flesh: "#e83a3a", skin: "#2e6a26", rt: 0.35, hr: 2.9, sr: 2.1, sn: 3, in: "seeds", sc: "#1a100a", mid: "#f05050" });
-igProd("ig_melon", [7.6, 6.4, 3.8], [6.8, 4.4], function (p, id) { var r = igH(id, 2), cy = igBall(p, 3.3, 2.85, "#d8c888", { d: "#7a6a34", l: "#eadca4" });
-  for (var i = 0; i < 16; i++) { var x = (r() - 0.5) * 5.4, y = cy + (r() - 0.5) * 4.4, ex = x + (r() - 0.5) * 1.8, ey = y + (r() - 0.5) * 1.6; if (Math.pow(x / 3.1, 2) + Math.pow((y - cy) / 2.65, 2) < 1 && Math.pow(ex / 3.1, 2) + Math.pow((ey - cy) / 2.65, 2) < 1) p.L(x, y, ex, ey, "#f4ecc4", p.f); }
-  for (var k = -2; k <= 2; k++) p.Q([[k * 0.5, cy - 2.75], [k * 1.35, cy - 1], [k * 1.35, cy + 1], [k * 0.5, cy + 2.7]], "rgba(120,130,60,0.45)", p.f * 1.4);
-  igTube(p, [[0, cy - 2.85, 0.25], [0.3, cy - 3.3, 0.2]], "#7a8a3a"); }, { rind: "#b8a860", pith: "#d8e490", flesh: "#f4a85a", skin: "#c8b870", rt: 0.3, hr: 2.5, sr: 1.8, sn: 3, in: "seeds", sc: "#f8ecc0", mid: "#f8c888" });
-igProd("ig_pineap", [6.4, 11, 3.2], [4.8, 3.2], function (p, id) { var r = igH(id, 4); p.E(0.3, -0.35, 2.2, 0.7, "rgba(0,0,0,0.22)");
-  for (var i = 0; i < 13; i++) { var a = -1.57 + (i - 6) * 0.17 + (r() - 0.5) * 0.1; igLeaf(p, (i - 6) * 0.12, -6.4, a, 3.2 + (1 - Math.abs(i - 6) / 6) * 1.6 + r() * 0.4, 0.34, i % 2 ? "#3a7a34" : "#5a9a48", { tip: 0.85 }); }
-  p.E(0, -3.5, 2.3, 3.45, "#6a4a0a"); p.E(0, -3.5, 2.2, 3.35, "#c8901e");
-  for (var row = 0; row < 8; row++) for (var col = -3; col <= 3; col++) { var x = col * 0.72 + (row % 2) * 0.36, y = -6.4 + row * 0.82; if (Math.pow(x / 2.05, 2) + Math.pow((y + 3.5) / 3.15, 2) > 1) continue; khPoly(p, [[x, y - 0.42], [x + 0.36, y], [x, y + 0.42], [x - 0.36, y]], (row + col) % 2 ? "#e8b428" : "#d89c1a"); p.R(x - p.f, y - p.f, p.f * 2, p.f * 2, "#7a5a10"); p.R(x - p.f, y - p.f * 2, p.f, p.f, "#f8e070"); }
-  p.E(-1.2, -4.8, 0.5, 1.2, "rgba(255,230,130,0.35)"); }, { rind: "#8a6a10", flesh: "#f8d840", skin: "#c8901e", rt: 0.3, hr: 2.1, sr: 1.7, sn: 3, in: "pine" });
-igProd("ig_mango", [5.4, 4, 2.7], [4.8, 2.4], function (p) { p.E(0.3, -0.3, 2.2, 0.55, "rgba(0,0,0,0.22)");
-  igTube(p, [[-1.55, -1.45, 1.1], [-0.4, -1.65, 1.55], [0.9, -1.55, 1.42], [2.05, -1.25, 0.75]], "#f8b82a", { d: "#8a3a08", l: "#fbd860" }); p.E(-1.3, -2.1, 1.05, 0.85, "rgba(224,60,40,0.75)"); p.E(-1.9, -1.4, 0.55, 0.7, "rgba(200,30,40,0.6)"); p.E(1.4, -1.4, 0.8, 0.65, "rgba(110,160,40,0.55)"); p.E(-0.8, -2.55, 0.4, 0.22, "#fbe8c0"); igTube(p, [[-2.3, -2.5, 0.16], [-2.55, -2.95, 0.12]], "#6a5a20"); },
+igProd("ig_apricot", [2.4, 2.9, 1.2], [1.9, 1.4], null, { skin: "#e8900e", flesh: "#f8c050", hr: 0.82, sr: 0.66, sn: 5, in: "stone" });
+igProd("ig_plum", [2.6, 3.4, 1.3], [2.2, 1.6], null, { skin: "#3a0c3a", flesh: "#f0c060", hr: 0.95, sr: 0.75, sn: 5, in: "stone", st: "#8a4a1a" });
+igProd("ig_pear", [3.6, 5.2, 1.8], [3.1, 2.1], null, { skin: "#b0b830", flesh: "#f4f0d0", hr: 1.4, sr: 1.05, in: "core" });
+igProd("ig_wmelon", [10.8, 7.8, 5.4], [10, 6], null, { rind: "#1e5a14", pith: "#e8f4c8", flesh: "#e83a3a", skin: "#2e6a26", rt: 0.35, hr: 2.9, sr: 2.1, sn: 3, in: "seeds", sc: "#1a100a", mid: "#f05050" });
+igProd("ig_melon", [7.6, 6.4, 3.8], [6.8, 4.4], null, { rind: "#b8a860", pith: "#d8e490", flesh: "#f4a85a", skin: "#c8b870", rt: 0.3, hr: 2.5, sr: 1.8, sn: 3, in: "seeds", sc: "#f8ecc0", mid: "#f8c888" });
+igProd("ig_pineap", [6.4, 11, 3.2], [4.8, 3.2], null, { rind: "#8a6a10", flesh: "#f8d840", skin: "#c8901e", rt: 0.3, hr: 2.1, sr: 1.7, sn: 3, in: "pine" });
+igProd("ig_mango", [5.4, 4, 2.7], [4.8, 2.4], null,
   { skin: "#e87a22", flesh: "#f8b82a", hr: 1.7, sr: 1.25, in: "stone", st: "#f0d890" });
-igProd("ig_kiwi", [3, 2.6, 1.5], [2.5, 1.7], function (p, id) { var r = igH(id, 2), cy = igBall(p, 1.18, 0.95, "#8a6a3a", { d: "#4a3416", l: "#a4844a", h: "#c8b078" }); for (var i = 0; i < 34; i++) { var a = r() * 6.283, rr = Math.sqrt(r()); p.R(Math.cos(a) * 1.1 * rr, cy + Math.sin(a) * 0.88 * rr, p.f, p.f, i % 2 ? "#5a4020" : "#b89a60"); } p.E(-1.1, cy, 0.18, 0.2, "#4a3416"); },
+igProd("ig_kiwi", [3, 2.6, 1.5], [2.5, 1.7], null,
   { skin: "#7a5a2a", flesh: "#8ac040", hr: 1.05, sr: 0.85, sn: 5, in: "kiwi" });
-igProd("ig_pomeg", [4.2, 4.9, 2.1], [3.7, 2.4], function (p) { var cy = igBall(p, 1.75, 1.7, "#b0182a", { d: "#520610", l: "#d0384a", h: "#f8b0b0" }); p.E(0.7, cy + 0.4, 0.7, 0.8, "rgba(224,150,70,0.35)");
-  khPoly(p, [[-0.55, cy - 1.55], [-0.85, cy - 2.6], [-0.36, cy - 2.15], [0, cy - 2.75], [0.36, cy - 2.15], [0.85, cy - 2.6], [0.55, cy - 1.55]], "#8a1420"); p.E(0, cy - 1.75, 0.4, 0.22, "#d88a3a"); },
+igProd("ig_pomeg", [4.2, 4.9, 2.1], [3.7, 2.4], null,
   { rind: "#a01424", pith: "#f4e0b0", flesh: "#f4e0b0", skin: "#a01424", hr: 1.55, sr: 1.25, in: "pom" });
-igProd("ig_fig", [2.5, 3.2, 1.25], [2.1, 1.5], function (p) { p.E(0.25, -0.25, 0.9, 0.3, "rgba(0,0,0,0.2)"); p.E(0, -0.95, 1.04, 0.95, "#24141e"); p.E(0, -1.9, 0.42, 0.7, "#24141e"); p.E(0, -0.95, 0.96, 0.87, "#5a3a5a"); p.E(0, -1.9, 0.34, 0.62, "#6a5a48");
-  for (var i = -2; i <= 2; i++) p.Q([[i * 0.08, -2.2], [i * 0.36, -1.2], [i * 0.22, -0.2]], "#8a5a80", p.f); p.E(-0.4, -1.2, 0.2, 0.26, "#a884a8"); igTube(p, [[0, -2.55, 0.14], [0.2, -2.9, 0.11]], "#6a7a34"); }, { skin: "#4a2a4a", flesh: "#f4e0d8", hr: 0.95, sr: 0.75, sn: 5, in: "fig" });
-igProd("ig_guava", [3.4, 4, 1.7], [2.9, 2], function (p, id) { var r = igH(id, 2), cy = igBall(p, 1.34, 1.45, "#b8c850", { d: "#5a6a1a", l: "#d0de74" }); for (var i = 0; i < 20; i++) p.R(-1 + r() * 2, cy - 1 + r() * 2, p.f, p.f, "#8a9a30"); p.E(0, cy - 1.42, 0.3, 0.16, "#6a5a20"); for (var k = -1; k <= 1; k++) p.L(0, cy - 1.4, k * 0.35, cy - 1.85, "#7a6a2a", p.f); },
+igProd("ig_fig", [2.5, 3.2, 1.25], [2.1, 1.5], null, { skin: "#4a2a4a", flesh: "#f4e0d8", hr: 0.95, sr: 0.75, sn: 5, in: "fig" });
+igProd("ig_guava", [3.4, 4, 1.7], [2.9, 2], null,
   { rind: "#a8b844", pith: "#e8ecc0", flesh: "#f4a0a0", skin: "#a8b844", hr: 1.25, sr: 1, in: "seeds", sc: "#f8e8c0", mid: "#f8c0b8" });
-igProd("ig_avocado", [4.8, 3.6, 2.4], [4.2, 2.2], function (p, id) { var r = igH(id, 2); p.E(0.3, -0.3, 1.9, 0.5, "rgba(0,0,0,0.22)");
-  igTube(p, [[-1.2, -1.45, 1.42], [-0.2, -1.45, 1.36], [1, -1.4, 0.92], [1.75, -1.35, 0.62]], "#2e4a1e", { d: "#0e1a08", l: "#4a6a2e" }); for (var i = 0; i < 46; i++) p.R(-2.3 + r() * 4.2, -2.5 + r() * 2, p.f, p.f, i % 2 ? "#1a2c10" : "#5a7a38"); p.E(2.4, -1.35, 0.2, 0.22, "#6a5a2a"); },
+igProd("ig_avocado", [4.8, 3.6, 2.4], [4.2, 2.2], null,
   { rind: "#1e3010", pith: "#6a9a30", flesh: "#d8e070", skin: "#2a421a", rt: 0.22, hr: 1.5, sr: 1.1, in: "stone", st: "#7a4a22" });
-igProd("ig_coconut", [5.4, 5.2, 2.7], [4.8, 3.2], function (p, id) { var r = igH(id, 6), cy = igBall(p, 2.3, 2.2, "#6a4a2a", { d: "#2a1a0a", l: "#8a6a42", h: "#a88a60" }); for (var i = 0; i < 70; i++) { var a = r() * 6.283, rr = Math.sqrt(r()) * 0.98, x = Math.cos(a) * 2.25 * rr, y = cy + Math.sin(a) * 2.15 * rr; p.L(x, y, x + (r() - 0.5) * 0.5, y + 0.3 + r() * 0.3, i % 2 ? "#3a2410" : "#a8845a", p.f); }
-  [[-0.5, -1.35], [0.45, -1.4], [0, -0.75]].forEach(function (q) { p.E(q[0], cy + q[1], 0.24, 0.2, "#1a0e04"); }); }, { rind: "#4a3018", pith: "#8a6a42", flesh: "#f8f6f0", skin: "#5a3e20", rt: 0.3, hr: 2, sr: 1.4, sn: 3, in: "hole", mid: "#d8c8b0" });
-igK("ig_rosehip", [4.4, 3.4, 2.2], [3.6, 2.2], function (p, id) { var r = igH(id, 4); p.E(0.2, -0.3, 1.7, 0.5, "rgba(0,0,0,0.18)");
-  p.Q([[-1.8, -0.9], [-0.4, -2.2], [1.7, -2.4]], "#6a4a1a", p.f * 2); igLeaf(p, -0.6, -2, -2.6, 1.3, 0.5, "#4a7a2a", { saw: 1, veins: 1 }); igLeaf(p, 0.8, -2.35, -0.6, 1.2, 0.45, "#3a6a22", { saw: 1 });
-  [[-1.3, -0.75], [-0.3, -0.65], [0.7, -0.8], [1.45, -1.35], [0.1, -1.55], [-0.85, -1.5]].forEach(function (q) { p.E(q[0], q[1], 0.5 + p.f, 0.62 + p.f, "#6a1406"); p.E(q[0], q[1], 0.5, 0.62, "#c8381a"); p.E(q[0] - 0.16, q[1] - 0.2, 0.17, 0.2, "#f8804a"); p.R(q[0] - p.f, q[1] + 0.55, p.f * 3, p.f * 2, "#3a2a10"); }); }, { rot: igRotFruit });
+igProd("ig_coconut", [5.4, 5.2, 2.7], [4.8, 3.2], null, { rind: "#4a3018", pith: "#8a6a42", flesh: "#f8f6f0", skin: "#5a3e20", rt: 0.3, hr: 2, sr: 1.4, sn: 3, in: "hole", mid: "#d8c8b0" });
+igK("ig_rosehip", [4.4, 3.4, 2.2], [3.6, 2.2], null, { rot: igRotFruit });
 // ===== فطر وأعشاب =====
-function igMushOne(p, x, y, cap, capRx, capRy, stemC, lean) {
-  p.E(x + 0.15, y, capRx * 0.75, 0.3, "rgba(0,0,0,0.18)");
-  igTube(p, [[x, y - 0.25, capRx * 0.36], [x + lean * 0.3, y - 1.1, capRx * 0.3], [x + lean * 0.55, y - 1.65, capRx * 0.34]], stemC, { d: khS(stemC, -0.3) });
-  var cy = y - 1.85, cx = x + lean * 0.6;
-  p.E(cx, cy + capRy * 0.45, capRx * 0.96, capRy * 0.5, khS(cap, -0.5)); for (var i = -3; i <= 3; i++) p.L(cx, cy + capRy * 0.2, cx + i * capRx * 0.26, cy + capRy * 0.75, khS(cap, -0.25), p.f);
-  p.E(cx, cy, capRx + p.f, capRy * 0.82 + p.f, khS(cap, -0.45)); p.E(cx, cy, capRx, capRy * 0.82, cap); p.E(cx - capRx * 0.28, cy - capRy * 0.3, capRx * 0.45, capRy * 0.32, khS(cap, 0.22)); p.R(cx - capRx * 0.45, cy - capRy * 0.45, p.f * 2, p.f, "rgba(255,255,255,0.7)");
-}
-function igMushDraw(cap, stem, sc) { return function (p, id, s) {
-  var fr = igFill(id), r = igH(id, 4), x = -2.6, w = 5.2, h = 1.5, f = p.f;
-  p.E(0.35, -0.3, w * 0.55, 0.7, "rgba(0,0,0,0.2)");
-  khPoly(p, [[x, -h], [x + w, -h], [x + w - 0.35, 0], [x + 0.35, 0]], "#2a4a8a"); p.R(x, -h, w, f * 2, "#4a6aaa");
-  var n = Math.round(5 * fr); var spots = [[-1.5, -1.1], [0.1, -1.3], [1.6, -1.05], [-0.7, -0.55], [0.95, -0.5]];
-  for (var i = 0; i < n; i++) { var q = spots[i]; igMushOne(p, q[0] + (r() - 0.5) * 0.25, q[1] + 0.1, cap, 0.95 * (sc || 1), 0.72 * (sc || 1), stem, (r() - 0.5) * 0.8); }
-  p.R(x, -0.95, w, 0.95, "rgba(30,56,110,0.92)"); p.R(x + 0.5, -0.75, w - 1, f, "#f4f2ea"); p.R(x + 0.9, -0.45, w * 0.4, f * 2, "#f4f2ea");
-  if (!igIsOpen(s)) { p.R(x, -h - 2.6, w, 2.6, "rgba(226,240,248,0.16)"); p.R(x + 0.2, -h - 2.5, w - 0.4, f, "rgba(255,255,255,0.75)"); p.L(x + 0.5, -h - 0.4, x + 1.6, -h - 2.4, "rgba(255,255,255,0.5)", f * 2); }
-}; }
 var IG_MUSHC = { ig_mush_w: ["#ece4d4", "#f4efe4", "#e0d8c8"], ig_mush_b: ["#a87048", "#e8d8c0", "#c89a70"], ig_mush_s: ["#6a3e22", "#e8d8b8", "#a87048"] };
 ["ig_mush_w", "ig_mush_b", "ig_mush_s"].forEach(function (k) { var C = IG_MUSHC[k];
-  igProd(k, [6.2, 4.8, 3.1], [5.4, 2.8], igMushDraw(C[0], C[1], k == "ig_mush_s" ? 1.08 : 1), { skin: C[0], flesh: "#f4ecd8", c: C[0], hr: 1.05, sr: 0.86, sn: 4,
-    face: function (p, cx, cy, rx, ry) { p.E(cx, cy - ry * 0.18, rx, ry * 0.75, C[0]); p.E(cx, cy - ry * 0.12, rx * 0.86, ry * 0.6, "#f4ecd8"); p.R(cx - rx * 0.28, cy, rx * 0.56, ry * 0.85, "#f4ecd8"); p.R(cx - rx * 0.28, cy + ry * 0.8, rx * 0.56, p.f, C[0]); p.E(cx, cy + ry * 0.12, rx * 0.66, ry * 0.18, khS(C[2], -0.2)); } }, { rot: igRotMush });
+  igProd(k, [6.2, 4.8, 3.1], [5.4, 2.8], null, { skin: C[0], flesh: "#f4ecd8", c: C[0], hr: 1.05, sr: 0.86, sn: 4 }, { rot: igRotMush });
 });
-igProd("ig_mush_o", [6.2, 4.6, 3.1], [5.4, 2.8], function (p, id) { var r = igH(id, 3); p.E(0.3, -0.35, 2.4, 0.7, "rgba(0,0,0,0.2)");
-  [[-1.5, -2.2, 1.45], [1.45, -2.4, 1.35], [-0.2, -3.2, 1.4], [0.2, -1.7, 1.6], [-1.9, -1.1, 1.05], [1.8, -1.15, 1.1]].forEach(function (q, i) { var c = i % 2 ? "#b8ac9c" : "#a89c8c";
-    igTube(p, [[0, -0.5, 0.45], [q[0] * 0.55, q[1] * 0.6, 0.35], [q[0], q[1] + 0.3, 0.25]], "#f4efe4", { under: false });
-    p.E(q[0], q[1], q[2] + p.f, q[2] * 0.56 + p.f, "#5a4e40"); p.E(q[0], q[1], q[2], q[2] * 0.56, c); p.E(q[0] - q[2] * 0.2, q[1] - q[2] * 0.14, q[2] * 0.55, q[2] * 0.28, khS(c, 0.2));
-    for (var k = -3; k <= 3; k++) p.L(q[0], q[1] + q[2] * 0.14, q[0] + k * q[2] * 0.27, q[1] + q[2] * 0.48, "#f4efe4", p.f); }); },
+igProd("ig_mush_o", [6.2, 4.6, 3.1], [5.4, 2.8], null,
   { skin: "#b8ac9c", flesh: "#f4efe4", c: "#b8ac9c", hr: 1.1, sr: 0.9, in: "veins" }, { rot: igRotMush });
-igProd("ig_mush_i", [4.4, 5.6, 2.2], [3.8, 2.4], function (p, id) { var r = igH(id, 3); p.E(0.2, -0.3, 1.6, 0.45, "rgba(0,0,0,0.2)");
-  [[-0.95, 0.92, -0.4], [0.9, 0.86, 0.45], [0, 1, 0.05]].forEach(function (q, i) { var x = q[0], s = q[1];
-    igTube(p, [[x * 0.5, -0.4, 0.3], [x * 0.85, -1.6 * s, 0.26]], "#f4efe4", { d: "#b8b0a0" });
-    var cy = -3.0 * s; p.E(x, cy, 0.86 + p.f, 1.55 * s + p.f, "#8a8070"); p.E(x, cy, 0.86, 1.55 * s, "#f0ece0"); p.E(x, cy - 1.0 * s, 0.6, 0.55, "#d8c8a8");
-    for (var k = 0; k < 14; k++) { var a = r() * 6.283, rr = Math.sqrt(r()); p.R(x + Math.cos(a) * 0.7 * rr, cy + Math.sin(a) * 1.3 * s * rr, p.f, p.f * 2, "#a89878"); }
-    p.E(x, cy + 1.4 * s, 0.8, 0.22, "#2a2420"); p.R(x - 0.6, cy + 1.5 * s, p.f, 0.45, "#2a2420"); p.R(x + 0.4, cy + 1.5 * s, p.f, 0.3, "#2a2420"); }); },
+igProd("ig_mush_i", [4.4, 5.6, 2.2], [3.8, 2.4], null,
   { skin: "#f0ece0", flesh: "#f4f0e4", c: "#d8d0c0", hr: 0.95, sr: 0.75, sn: 5, in: "seeds", sc: "#3a3028", mid: "#e8e0d0" }, { rot: igRotMush });
 var IG_HERB = {
   ig_parsley: { n: 11, w: 5.6, h: 5.0, leaf: 1.35, c: "#2e7a2a", stem: "#6a9a3a", kind: "compound" }, ig_coriand: { n: 11, w: 5.6, h: 4.8, leaf: 1.25, c: "#56a83e", stem: "#9ac060", kind: "compound" },
@@ -33917,299 +32318,18 @@ var IG_HERB = {
   ig_thyme_f: { n: 10, w: 5.6, h: 4.6, leaf: 0.6, c: "#5a7a3a", stem: "#7a6a3a", kind: "tiny" }
 };
 Object.keys(IG_HERB).forEach(function (k) { var H = IG_HERB[k]; var o = {}; for (var q in H) o[q] = H[q];
-  igProd(k, [7, 6.4, 3.5], [6, 2.4], function (p, id) { igBunch(p, id, o); }, { leafy: 1, c: H.c, c2: IG[k].c2 }, { rot: igRotLeaf }); });
+  igProd(k, [7, 6.4, 3.5], [6, 2.4], null, { leafy: 1, c: H.c, c2: IG[k].c2 }, { rot: igRotLeaf }); });
 // ======================================================================
 // ---------- الحبوب والمسحوقات: حبّة وكومة (تُستعمل في النوافذ والأطباق والمقالي) ----------
 //   gr نوع الحبّة، c لونها
 // ======================================================================
-function igBit(p, x, y, gr, c, r, i, sc) {
-  var f = p.f, s = sc || 1, hi = khS(c, 0.28), lo = khS(c, -0.22), a = r() * 6.283, ca = Math.cos(a), sa = Math.sin(a);
-  switch (gr) {
-    case "powder": p.R(x, y, f * 2, f, i % 3 ? hi : lo); p.R(x + f * 2, y + f, f, f, c); break;
-    case "rice": if (Math.abs(ca) > 0.6) { p.R(x - 0.24 * s, y - f, 0.48 * s, f * 2, i % 3 ? c : hi); p.R(x - 0.24 * s, y + f, 0.48 * s, f, lo); } else { p.R(x - f, y - 0.22 * s, f * 2, 0.44 * s, i % 3 ? c : hi); p.R(x + f, y - 0.22 * s, f, 0.44 * s, lo); } break;
-    case "flake": p.E(x, y, 0.34 * s, 0.22 * s, lo); p.E(x - 0.04, y - 0.06, 0.28 * s, 0.17 * s, i % 3 ? c : hi); break;
-    case "ring": var rc = [c, "#d86a2a", "#e8b040", "#c8a060"][i % 4]; p.E(x, y, 0.34 * s, 0.26 * s, khS(rc, -0.3)); p.E(x, y - f, 0.28 * s, 0.2 * s, rc); p.E(x, y - f, 0.11 * s, 0.07 * s, khS(rc, -0.45)); break;
-    case "kernel": p.E(x, y, 0.24 * s, 0.22 * s, lo); p.E(x, y - f, 0.18 * s, 0.16 * s, c); p.R(x - f, y - f * 2, f, f, "#fff8c8"); break;
-    case "bean": p.E(x, y, 0.36 * s, 0.25 * s, lo); p.E(x - 0.02, y - 0.04, 0.3 * s, 0.2 * s, c); p.R(x - 0.18 * s, y - 0.12 * s, f * 2, f, hi); break;
-    case "fava": p.E(x, y, 0.45 * s, 0.34 * s, lo); p.E(x - 0.02, y - 0.04, 0.38 * s, 0.28 * s, c); p.R(x - 0.3 * s, y - f, f, 0.3 * s, "#3a2410"); p.R(x + 0.05, y - 0.18 * s, f * 2, f, hi); break;
-    case "disc": p.E(x, y, 0.26 * s, 0.2 * s, lo); p.E(x, y - f, 0.2 * s, 0.14 * s, i % 4 ? c : hi); break;
-    case "round": p.E(x, y, 0.24 * s, 0.23 * s, lo); p.E(x - 0.02, y - 0.03, 0.18 * s, 0.18 * s, c); p.R(x - 0.1 * s, y - 0.1 * s, f, f, hi); break;
-    case "vermi": p.L(x - ca * 0.45 * s, y - sa * 0.18 * s, x + ca * 0.45 * s, y + sa * 0.18 * s, i % 3 ? c : hi, f); break;
-    case "noodle": p.Q([[x - 0.45 * s, y], [x - 0.15 * s, y - 0.3 * s], [x + 0.15 * s, y + 0.15 * s], [x + 0.45 * s, y - 0.1 * s]], i % 3 ? c : hi, f * 1.3); p.Q([[x - 0.45 * s, y + f], [x, y + 0.1 * s], [x + 0.45 * s, y + f]], lo, f); break;
-    case "pasta": if (i % 2) { p.L(x - 0.45 * s, y + ca * 0.12, x + 0.45 * s, y - ca * 0.12, lo, 0.34 * s); p.L(x - 0.4 * s, y + ca * 0.1 - f, x + 0.4 * s, y - ca * 0.1 - f, c, 0.2 * s); } else { p.E(x, y, 0.34 * s, 0.26 * s, c); p.E(x, y, 0.14 * s, 0.1 * s, lo); } break;
-    case "clove": p.L(x - ca * 0.28, y - sa * 0.2, x + ca * 0.2, y + sa * 0.15, c, f * 2); p.E(x + ca * 0.26, y + sa * 0.19, 0.16, 0.15, "#7a4628"); p.R(x + ca * 0.26, y + sa * 0.19 - f, f, f, "#a86a40"); break;
-    case "leafd": igLeaf(p, x - ca * 0.4, y - sa * 0.25, a, 0.95 * s, 0.34 * s, i % 2 ? c : lo, { tip: 0.4 }); break;
-    case "thread": p.Q([[x - 0.3, y], [x - 0.05, y - 0.2 * sa], [x + 0.3, y + 0.1 * ca]], i % 3 ? "#b8200c" : "#e85a1a", f); break;
-    case "dlime": p.E(x, y, 0.55 * s, 0.48 * s, "#1e140c"); p.E(x - 0.04, y - 0.05, 0.47 * s, 0.4 * s, c); p.R(x - 0.3, y - 0.2, f * 2, f, "#8a7050"); p.L(x, y - 0.4, x + 0.1, y + 0.35, "#1e140c", f); break;
-    case "seed": p.R(x, y, f * 2, f, c); p.R(x, y - f, f, f, hi); break;
-    case "sesame": p.R(x, y, f * 2, f, i % 4 ? c : hi); p.R(x + f, y + f, f * 2, f, khS(c, -0.14)); break;
-    case "marsh": p.E(x, y, 0.45 * s, 0.34 * s, "#d8a8b0"); p.E(x, y - 0.08, 0.4 * s, 0.28 * s, i % 2 ? "#fdf6f6" : "#fbd8e4"); p.R(x - 0.2, y - 0.25, f * 2, f, "#ffffff"); break;
-    case "candy": var cc = [c, "#3ab83a", "#f0a020", "#7a3ad8", "#e8e030"][i % 5]; p.E(x, y, 0.34 * s, 0.3 * s, khS(cc, -0.35)); p.E(x, y - f, 0.27 * s, 0.22 * s, cc); p.R(x - 0.15, y - 0.18, f * 2, f, "#ffffff"); p.R(x - 0.55 * s, y - f, f * 2, f * 2, "#e8eef4"); p.R(x + 0.4 * s, y - f, f * 2, f * 2, "#e8eef4"); break;
-    case "gummy": var gc = [c, "#3ab83a", "#e8303a", "#f8d820", "#f06ab0"][i % 5]; p.E(x, y - 0.1, 0.22 * s, 0.22 * s, gc); p.E(x, y + 0.18, 0.28 * s, 0.2 * s, gc); p.R(x - 0.3 * s, y - 0.32 * s, f * 2, f * 2, gc); p.R(x + 0.18 * s, y - 0.32 * s, f * 2, f * 2, gc); p.R(x - f, y - 0.18, f, f, "#ffffff"); break;
-    case "gum": p.R(x - 0.3 * s, y - 0.16 * s, 0.6 * s, 0.34 * s, "#c8d0d8"); p.R(x - 0.3 * s, y - 0.16 * s, 0.6 * s, f, "#ffffff"); p.R(x - 0.3 * s, y + 0.18 * s - f, 0.6 * s, f, "#8a949c"); break;
-    case "almond": p.E(x, y, 0.4 * s, 0.24 * s, "#6a3a14"); p.E(x - 0.03, y - 0.04, 0.34 * s, 0.19 * s, c); p.L(x - 0.2, y - 0.02, x + 0.22, y - 0.06, "#8a5024", f); break;
-    case "walnut": p.E(x, y, 0.45 * s, 0.36 * s, "#5a3a1a"); p.E(x, y - 0.04, 0.38 * s, 0.3 * s, c); p.L(x - 0.3, y - 0.1, x + 0.3, y + 0.05, "#6a4420", f); p.R(x - 0.2, y - 0.2, f * 2, f, "#e0b878"); p.R(x + 0.05, y + 0.08, f * 2, f, "#6a4420"); break;
-    case "pista": p.E(x, y, 0.36 * s, 0.25 * s, "#8a7a4a"); p.E(x - 0.03, y - 0.04, 0.3 * s, 0.19 * s, "#e8dcb0"); p.E(x + 0.02, y, 0.18 * s, 0.11 * s, c); p.R(x - 0.05, y - 0.02, f, f, "#6a2a6a"); break;
-    case "cashew": p.Q([[x - 0.34, y + 0.04], [x - 0.15, y - 0.2], [x + 0.14, y - 0.18], [x + 0.32, y + 0.08]], "#a88a50", 0.34 * s); p.Q([[x - 0.3, y], [x - 0.13, y - 0.22], [x + 0.13, y - 0.2], [x + 0.28, y + 0.02]], c, 0.22 * s); break;
-    case "hazelnut": p.E(x, y, 0.32 * s, 0.3 * s, "#5a2e0e"); p.E(x, y, 0.27 * s, 0.25 * s, c); p.E(x, y - 0.16, 0.17 * s, 0.1 * s, "#e8d0a0"); p.R(x - 0.14, y - 0.02, f, f, "#e8b070"); break;
-    case "peanut": p.E(x - 0.14, y, 0.24 * s, 0.2 * s, "#8a5a24"); p.E(x + 0.16, y - 0.02, 0.23 * s, 0.19 * s, "#8a5a24"); p.E(x - 0.14, y - 0.03, 0.19 * s, 0.15 * s, c); p.E(x + 0.16, y - 0.05, 0.18 * s, 0.14 * s, c); p.R(x - 0.2, y - 0.1, f, f, "#f0d0a0"); break;
-    case "pine": p.L(x - ca * 0.28, y - sa * 0.14, x + ca * 0.28, y + sa * 0.14, "#c8a868", 0.2 * s); p.L(x - ca * 0.2, y - sa * 0.1 - f, x + ca * 0.2, y + sa * 0.1 - f, c, f); break;
-    case "raisin": p.E(x, y, 0.28 * s, 0.22 * s, "#1e0c08"); p.E(x - 0.03, y - 0.03, 0.23 * s, 0.17 * s, c); p.R(x - 0.1, y - 0.08, f, f, "#9a6a4a"); p.R(x + 0.06, y + 0.03, f, f, "#2a100a"); break;
-    case "dfig": p.E(x, y, 0.55 * s, 0.4 * s, "#7a5a2a"); p.E(x - 0.04, y - 0.05, 0.48 * s, 0.33 * s, c); p.E(x, y - 0.12, 0.18 * s, 0.08 * s, "#8a6a30"); p.L(x - 0.3, y + 0.05, x + 0.3, y + 0.1, "#a87a3a", f); break;
-    case "dapri": p.E(x, y, 0.45 * s, 0.34 * s, "#8a3a0a"); p.E(x - 0.04, y - 0.05, 0.38 * s, 0.28 * s, c); p.L(x - 0.2, y - 0.1, x + 0.2, y + 0.06, "#b85a10", f); p.R(x - 0.22, y - 0.18, f * 2, f, "#f8b050"); break;
-    case "dates": p.E(x, y, 0.55 * s, 0.3 * s, "#2a1004"); p.E(x - 0.04, y - 0.04, 0.48 * s, 0.24 * s, c); p.R(x - 0.3, y - 0.14, 0.4, f, "#c88040"); p.R(x + 0.1, y + 0.04, f * 2, f, "#3a1808"); break;
-    case "sunseed": p.L(x - ca * 0.26, y - sa * 0.16, x + ca * 0.26, y + sa * 0.16, "#1a1a1a", 0.22 * s); p.L(x - ca * 0.18, y - sa * 0.11 - f, x + ca * 0.18, y + sa * 0.11 - f, "#8a8a82", f); break;
-    case "chip": p.E(x, y, 0.62 * s, 0.42 * s, "#a86a14"); p.E(x - 0.03, y - 0.05, 0.54 * s, 0.35 * s, i % 3 ? "#f0c040" : "#f8d468"); p.R(x - 0.2, y - 0.1, f * 2, f, "#c88a20"); p.R(x + 0.1, y + 0.02, f, f, "#a86a14"); break;
-    case "cracker": p.R(x - 0.45 * s, y - 0.3 * s, 0.9 * s, 0.6 * s, "#a87430"); p.R(x - 0.4 * s, y - 0.28 * s, 0.8 * s, 0.5 * s, c); for (var k = 0; k < 4; k++) p.R(x - 0.2 + (k % 2) * 0.35, y - 0.16 + Math.floor(k / 2) * 0.22, f, f, "#8a5a1a"); break;
-    case "biscuit": p.E(x, y, 0.55 * s, 0.4 * s, "#7a4a1a"); p.E(x, y - 0.05, 0.48 * s, 0.33 * s, c); p.E(x, y - 0.05, 0.3 * s, 0.2 * s, khS(c, 0.18)); p.R(x - 0.15, y - 0.08, f, f, "#6a3a10"); p.R(x + 0.1, y, f, f, "#6a3a10"); break;
-    case "fries": p.L(x - ca * 0.55 * s, y - sa * 0.3 * s, x + ca * 0.55 * s, y + sa * 0.3 * s, khS(c, -0.3), 0.32 * s); p.L(x - ca * 0.5 * s, y - sa * 0.27 * s - f, x + ca * 0.5 * s, y + sa * 0.27 * s - f, c, 0.2 * s); break;
-    case "mixveg": var mc = ["#5aa83a", "#e87a1e", "#f0d030", "#8ac860"][i % 4]; if (i % 4 == 1) { p.R(x - 0.2, y - 0.18, 0.4, 0.36, mc); p.R(x - 0.2, y - 0.18, 0.4, f, khS(mc, 0.3)); } else { p.E(x, y, 0.2 * s, 0.2 * s, mc); p.R(x - f, y - f * 2, f, f, khS(mc, 0.4)); } break;
-    case "ice": p.R(x - 0.34 * s, y - 0.28 * s, 0.68 * s, 0.56 * s, "rgba(190,224,246,0.9)"); p.R(x - 0.34 * s, y - 0.28 * s, 0.68 * s, f, "#ffffff"); p.R(x + 0.34 * s - f, y - 0.28 * s, f, 0.56 * s, "rgba(140,190,226,0.95)"); p.R(x - 0.2, y - 0.14, f, f, "#ffffff"); break;
-    case "chamo": p.E(x, y, 0.3 * s, 0.22 * s, "#f8f6ec"); p.E(x, y, 0.13 * s, 0.11 * s, "#e8b820"); break;
-    default: p.E(x, y, 0.26 * s, 0.2 * s, lo); p.E(x, y - f, 0.2 * s, 0.15 * s, c);
-  }
-}
 // كومة حبّات داخل بيضاوي (cx, cy) بنصفي قطر (rx, ry) وارتفاع hgt
-function igHeap(p, cx, cy, rx, ry, gr, c, n, seed, hgt, sc) {
-  var r = mul(seed || 7), i, P = [];
-  if (gr == "powder") { // كومة ناعمة بقمة
-    p.E(cx, cy, rx, ry, khS(c, -0.14)); var H = hgt || ry * 0.8; for (i = 0; i <= 5; i++) { var t = i / 5; p.E(cx - rx * 0.05 * t, cy - H * t, rx * (1 - t * 0.82), ry * (1 - t * 0.78), i < 3 ? c : khS(c, 0.14)); }
-    for (i = 0; i < Math.round(rx * ry * 7); i++) { var a = r() * 6.283, d = Math.sqrt(r()); p.R(cx + Math.cos(a) * rx * 0.9 * d, cy + Math.sin(a) * ry * 0.85 * d - (1 - d) * (hgt || ry * 0.8), p.f, p.f, i % 2 ? khS(c, -0.1) : khS(c, 0.2)); } return; }
-  p.E(cx, cy, rx, ry, khS(c, -0.34));
-  for (i = 0; i < n; i++) { var a2 = r() * 6.283, d2 = Math.sqrt(r()) * 0.92; P.push([cx + Math.cos(a2) * rx * d2, cy + Math.sin(a2) * ry * d2 - (1 - d2) * (hgt || 0), i]); }
-  P.sort(function (a, b) { return a[1] - b[1]; }); P.forEach(function (q) { igBit(p, q[0], q[1], gr, c, r, q[2], sc); });
-}
 // صورة صغيرة على الغلاف تبيّن المحتوى
-function igEmb(p, cx, cy, D, sc) {
-  var s = sc || 1, c = D.c, r = mul(D.n * 13 + 5), f = p.f, k = D.key;
-  if (D.gr && D.gr != "powder") { var seq = [[-0.55, 0.3], [0.5, 0.35], [0, -0.3], [-0.1, 0.5], [0.45, -0.25], [-0.6, -0.2]]; var n = D.gr == "chip" || D.gr == "fries" || D.gr == "noodle" || D.gr == "biscuit" || D.gr == "cracker" ? 3 : 6; for (var i = 0; i < n; i++) igBit(p, cx + seq[i][0] * s, cy + seq[i][1] * s, D.gr, D.gr == "noodle" || D.gr == "ice" ? "#e8a820" : c, r, i, s); return; }
-  if (k == "ig_bflour" || k == "ig_semol" || k == "ig_bcrumb") { KA_EMBS.wheat(p, cx, cy); return; }
-  if (D.liq) { p.E(cx, cy + 0.2 * s, 0.55 * s, 0.55 * s, c); khPoly(p, [[cx - 0.5 * s, cy + 0.05], [cx, cy - 0.85 * s], [cx + 0.5 * s, cy + 0.05]], c); p.E(cx - 0.2 * s, cy + 0.15, 0.14 * s, 0.2 * s, "rgba(255,255,255,0.75)"); return; }
-  p.E(cx, cy + 0.25 * s, 0.85 * s, 0.4 * s, khS(c, -0.3)); p.E(cx, cy, 0.7 * s, 0.45 * s, c); p.E(cx - 0.2 * s, cy - 0.14 * s, 0.26 * s, 0.14 * s, khS(c, 0.35));
-}
 // بطاقة بيضاء باسم مختصر (خطوط) وصورة
-function igLabel(p, x, y, w, h, D, col) { p.R(x, y, w, h, col || "#fbf8ee"); p.R(x, y, w, p.f, khS(D.c2 || D.c, 0.3)); p.R(x, y + h - p.f, w, p.f, khS(D.c2 || D.c, -0.2)); }
 // ---------- أشكال العبوات ----------
-function igBagP(p, id, s, D, w, H) { // كيس قائم بنافذة
-  var x = -w / 2, f = p.f, c2 = D.c2 || "#3a6aa8", fr = igFill(id), body = D.gr == "powder" ? "#f4eee0" : khS(c2, 0.1), open = igIsOpen(s);
-  p.E(0.35, -0.3, w * 0.55, 0.6, "rgba(0,0,0,0.2)");
-  khPoly(p, [[x - 0.2, -0.3], [x + 0.25, -H], [x + w - 0.25, -H], [x + w + 0.2, -0.3], [x + w - 0.2, 0], [x + 0.2, 0]], khS(body, -0.3));
-  khPoly(p, [[x, -0.35], [x + 0.35, -H + f], [x + w - 0.35, -H + f], [x + w, -0.35], [x + w - 0.3, -f], [x + 0.3, -f]], body);
-  p.R(x + 0.5, -H + 0.3, f * 2, H - 0.9, khS(body, 0.25)); p.R(x + w - 0.7, -H + 0.3, f * 2, H - 0.9, khS(body, -0.18));
-  p.R(x + 0.3, -H * 0.93, w - 0.6, H * 0.24, c2); p.R(x + 0.3, -H * 0.93, w - 0.6, f, khS(c2, 0.4)); p.R(x + 0.9, -H * 0.86, w * 0.5, f * 2, "#ffffff"); p.R(x + 0.9, -H * 0.8, w * 0.34, f, "#ffffff");
-  if (D.gr && D.gr != "powder") { var wy = -H * 0.36; p.E(0, wy, w * 0.34, H * 0.2, khS(c2, -0.3)); p.E(0, wy, w * 0.3, H * 0.17, "#f4f0e8"); if (fr > 0.05) igHeap(p, 0, wy + (1 - fr) * H * 0.1, w * 0.27, H * 0.14 * Math.max(0.35, fr), D.gr, D.c, Math.round(16 * fr) + 6, D.n, 0, 0.8); p.R(-w * 0.18, wy - H * 0.13, w * 0.14, f, "rgba(255,255,255,0.8)"); }
-  else { igLabel(p, -w * 0.3, -H * 0.56, w * 0.6, H * 0.38, D); igEmb(p, 0, -H * 0.37, D, Math.min(1.1, w * 0.25)); }
-  if (!open) { p.R(x + 0.25, -H - 0.55, w - 0.5, 0.6, khS(body, -0.12)); for (var i = 0; i * 0.35 < w - 0.6; i++) p.R(x + 0.35 + i * 0.35, -H - 0.55, f, 0.55, khS(body, -0.3)); p.R(x + 0.25, -H - 0.55, w - 0.5, f, khS(body, 0.25)); }
-  else { p.E(0, -H, w / 2 - 0.25, 0.6, khS(body, -0.35)); if (fr > 0.02) igHeap(p, 0, -H + 0.1, w / 2 - 0.55, 0.38, D.gr || "disc", D.c, Math.round(20 * Math.max(0.2, fr)), D.n + 3, D.gr == "powder" ? 0.3 : 0.15, 0.8);
-    khPoly(p, [[x + 0.25, -H], [x - 0.35, -H - 1.1], [x + 0.6, -H - 0.75], [x + 0.9, -H - 0.1]], khS(body, -0.06)); khPoly(p, [[x + w - 0.25, -H], [x + w + 0.35, -H - 1.0], [x + w - 0.7, -H - 0.7], [x + w - 0.9, -H - 0.1]], khS(body, -0.16)); }
-}
-function igSackP(p, id, s, D) { // كيس ورق مربّع (طحين أسمر، ثلج ورقي)
-  var w = 5.4, x = -w / 2, H = 6.6, f = p.f, pc = "#d8bc8a", open = igIsOpen(s);
-  p.R(x + 0.35, -0.35, w, 0.5, "rgba(0,0,0,0.2)"); p.R(x - f, -H - f, w + f * 2, H + f * 2, khS(pc, -0.5)); p.R(x, -H, w, H, pc); p.R(x + w - 0.6, -H, 0.6, H, khS(pc, -0.14)); p.R(x, -H, 0.35, H, khS(pc, 0.2));
-  khGrain(p, x, -H, w, H, pc, 60, D.n, 0.1);
-  p.R(x, -H * 0.82, w, H * 0.2, D.c2 || "#8a5a2a"); p.R(x + 0.5, -H * 0.76, 3, f * 2, "#f8ecd0"); p.R(x + 0.5, -H * 0.7, 2, f, "#f8ecd0");
-  p.E(0, -H * 0.36, 1.6, 1.5, "#f8ecd0"); igEmb(p, 0, -H * 0.36, D, 0.95);
-  if (!open) { p.R(x - 0.1, -H - 0.7, w + 0.2, 0.75, khS(pc, -0.1)); for (var i = 0; i < 14; i++) p.R(x + i * 0.39, -H - 0.7, f, 0.7, khS(pc, -0.3)); p.R(x, -H - 0.2, w, f * 2, "#8a3a2a"); }
-  else { p.E(0, -H, w / 2 - 0.1, 0.75, "#8a6a3a"); igHeap(p, 0, -H + 0.15, w / 2 - 0.5, 0.55, D.gr || "powder", D.c, 24, D.n, 0.5 * igFill(id)); p.Q([[x, -H], [x - 0.3, -H - 0.9], [x + 1.4, -H - 0.55]], pc, 0.3); p.Q([[x + w, -H], [x + w + 0.3, -H - 0.8], [x + w - 1.4, -H - 0.55]], khS(pc, -0.12), 0.3); }
-}
-function igBoxP(p, id, s, D, w, h, d) { // علبة كرتون
-  var c2 = D.c2 || "#3a6aa8", open = igIsOpen(s), b = kaBox(p, w, d, h, khS(c2, 0.22), c2), f = p.f, x = b.x;
-  p.R(x + 0.3, -h + 0.35, w - 0.6, h * 0.26, "#ffffff"); p.R(x + 0.6, -h + 0.6, w * 0.5, f * 2, c2); p.R(x + 0.6, -h + 0.95, w * 0.34, f, khS(c2, -0.3));
-  p.R(x + 0.35, -h * 0.6, w - 0.7, h * 0.5, khS(c2, 0.62)); igEmb(p, 0, -h * 0.35, D, Math.min(1.25, w * 0.24));
-  if (open) { p.R(x + 0.3, b.yT + 0.25, w - 0.6, d - 0.5, "#3a2a1a"); igHeap(p, 0, b.yT + d * 0.55, w * 0.36, d * 0.26, D.gr || (D.pow ? "powder" : "flake"), D.c, 18, D.n, 0.25 * igFill(id), 0.75);
-    khPoly(p, [[x, b.yT], [x + w, b.yT], [x + w - 0.2, b.yT - d * 0.9], [x + 0.2, b.yT - d * 0.9]], khS(c2, 0.3)); p.R(x + 0.2, b.yT - d * 0.9, w - 0.4, f, "#ffffff"); }
-  else p.R(x + 0.2, b.yT + d / 2, w - 0.4, f, khS(c2, -0.3));
-}
-function igCanP(p, id, s, D, rx, H) { // علبة معدن
-  var ry = rx * 0.42, f = p.f, c2 = D.c2 || "#c8341e", open = igIsOpen(s), top = -ry - H, x;
-  p.E(0.4, -0.35, rx, ry * 0.7, "rgba(0,0,0,0.22)"); ktCyl(p, 0, -ry, rx + f, ry + f, H + f, "#5a6068"); ktCyl(p, 0, -ry, rx, ry, H, "#c4cad0");
-  p.R(-rx, top + 0.35, rx * 2, H - 0.7, c2); for (x = -rx; x < rx; x += f) { var t = x / rx; if (t > 0.35) p.R(x, top + 0.35, f, H - 0.7, "rgba(0,0,0," + ((t - 0.35) * 0.42).toFixed(2) + ")"); if (t > -0.62 && t < -0.34) p.R(x, top + 0.35, f, H - 0.7, "rgba(255,255,255,0.22)"); }
-  p.R(-rx + 0.25, top + 0.7, rx * 2 - 0.5, H - 1.4, "#fbf6e8"); igEmb(p, 0, top + H * 0.56, D, Math.min(1.0, rx * 0.6)); p.R(-rx + 0.45, top + 0.9, rx * 1.1, f * 2, c2);
-  p.R(-rx, top + H * 0.14, rx * 2, f, "rgba(255,255,255,0.5)"); p.R(-rx, -ry - 0.28, rx * 2, f, "rgba(255,255,255,0.45)");
-  p.E(0, top, rx + f, ry + f, "#5a6068"); p.E(0, top, rx, ry, "#dfe3e8");
-  if (!open) { p.E(0, top, rx - 0.22, ry - 0.12, "#b8bec6"); p.E(0, top, rx - 0.48, ry - 0.28, "#ced4da"); p.E(rx * 0.42, top, 0.34, 0.18, "#8a9098"); p.E(rx * 0.42, top, 0.2, 0.09, "#e8ecf0"); p.R(-rx * 0.55, top - ry * 0.45, rx * 0.5, f, "#ffffff"); }
-  else { p.E(0, top, rx - 0.22, ry - 0.12, "#6a7078"); var fr = igFill(id); if (fr > 0.02) { var cy = top + (1 - fr) * 0.45; if (D.gr) igHeap(p, 0, cy, rx - 0.42, ry - 0.2, D.gr, D.c, 16, D.n, 0.12, 0.75); else { p.E(0, cy, rx - 0.3, ry - 0.16, D.c); p.E(-rx * 0.25, cy - 0.08, rx * 0.35, ry * 0.25, khS(D.c, 0.3)); } }
-    khOE(p, -rx - 0.35, top - 0.55, rx * 0.72, ry * 0.8, "#c8ced6", "#5a6068"); p.E(-rx - 0.35, top - 0.55, rx * 0.45, ry * 0.45, "#dfe3e8"); }
-}
-function igTinP(p, id, s, D, rx, H) { // علبة أسطوانية بغطا (حليب بودرة، كاكاو، سمن)
-  var ry = rx * 0.45, f = p.f, c2 = D.c2 || "#c8801e", open = igIsOpen(s), top = -ry - H;
-  p.E(0.4, -0.35, rx, ry * 0.7, "rgba(0,0,0,0.22)"); ktCyl(p, 0, -ry, rx + f, ry + f, H + f, khS(c2, -0.55)); ktCyl(p, 0, -ry, rx, ry, H, c2);
-  p.R(-rx, top + H * 0.14, rx * 2, f * 2, "#e8e0c8"); p.R(-rx, -ry - H * 0.14, rx * 2, f * 2, "#e8e0c8"); p.R(-rx * 0.62, top + H * 0.28, rx * 1.24, H * 0.5, "#fbf6e8"); igEmb(p, 0, top + H * 0.55, D, Math.min(1.05, rx * 0.55));
-  p.R(-rx + 0.3, top + H * 0.18, f * 2, H * 0.6, "rgba(255,255,255,0.35)");
-  p.E(0, top, rx + f, ry + f, "#4a5058"); p.E(0, top, rx, ry, "#d8dce2");
-  if (!open) { p.E(0, top - 0.25, rx, ry, khS(c2, -0.25)); ktCyl(p, 0, top, rx, ry, 0.25, khS(c2, -0.2)); p.E(0, top - 0.25, rx - 0.2, ry - 0.12, khS(c2, 0.15)); p.E(-rx * 0.3, top - 0.35, rx * 0.3, ry * 0.25, khS(c2, 0.45)); }
-  else { p.E(0, top, rx - 0.2, ry - 0.12, "#5a4a3a"); var fr = igFill(id); if (fr > 0.02) { if (D.paste) { p.E(0, top + (1 - fr) * 0.5, rx - 0.3, ry - 0.18, D.c); p.E(-rx * 0.2, top + (1 - fr) * 0.5 - 0.1, rx * 0.4, ry * 0.3, khS(D.c, 0.3)); } else igHeap(p, 0, top + (1 - fr) * 0.45, rx - 0.3, ry - 0.18, "powder", D.c, 0, D.n, 0.4 * fr); }
-    khOE(p, rx + 0.35, -ry * 0.55, rx * 0.72, ry * 0.7, khS(c2, -0.1), khS(c2, -0.55)); p.E(rx + 0.35, -ry * 0.55, rx * 0.48, ry * 0.42, "#d8dce2"); }
-}
-function igCartonP(p, id, s, D, w, h) { // كرتون بسقف جملون
-  var x = -w / 2, f = p.f, c2 = D.c2 || "#c86a1e", open = igIsOpen(s), d = w * 0.34;
-  p.R(x + 0.35, -0.35, w + d * 0.4, 0.5, "rgba(0,0,0,0.2)"); p.R(x - f, -h - f, w + f * 2, h + f * 2, "#6a6a66"); p.R(x, -h, w, h, "#f8f6f0"); p.R(x + w - 0.45, -h, 0.45, h, "#d8d6d0");
-  p.R(x, -h + 0.7, w, h * 0.55, c2); p.R(x, -h + 0.7, w, f, khS(c2, 0.45)); p.E(0, -h * 0.55, w * 0.32, w * 0.3, "#ffffff"); igEmb(p, 0, -h * 0.55, D, Math.min(1.0, w * 0.3)); p.R(x + 0.35, -h * 0.22, w - 0.7, f * 2, c2); p.R(x + 0.35, -h * 0.22 + 0.35, w * 0.45, f, "#8a8a82");
-  khPoly(p, [[x, -h], [x + 0.35, -h - d], [x + w - 0.35, -h - d], [x + w, -h]], "#e8e6de"); p.L(0, -h, 0, -h - d, "#c8c6be", f); p.R(x + 0.35, -h - d - 0.45, w - 0.7, 0.45, "#f8f8f4"); p.R(x + 0.35, -h - d - 0.45, w - 0.7, f, "#ffffff");
-  if (open) { khPoly(p, [[x + 0.1, -h - 0.15], [x - 0.55, -h - d - 0.1], [x + 0.55, -h - d + 0.1], [x + 0.85, -h - 0.3]], "#f8f6f0"); p.E(x + 0.3, -h - d * 0.6, 0.34, 0.2, D.c); p.R(x - 0.55, -h - d - 0.1, 0.5, f, c2); }
-  else { p.E(x + w * 0.28, -h - d * 0.55, 0.34, 0.22, khS(c2, -0.2)); p.E(x + w * 0.28, -h - d * 0.6, 0.24, 0.14, c2); }
-}
 // قارورة: جسم شفاف بمستوى سائل، رقبة وسدادة
-function igBottleP(p, id, s, D, o) {
-  var rx = o.rx, H = o.H, ry = rx * 0.42, f = p.f, fr = igFill(id), open = igIsOpen(s), c2 = D.c2 || "#c8241e";
-  var gl = o.glass || "rgba(214,236,248,0.34)", rim = o.rim || "rgba(108,148,172,0.9)", lq = o.lq || D.c, nk = o.neck || 1.3, nw = o.nw || rx * 0.36, sh = o.sh == null ? 0.9 : o.sh, top = -ry - H, x;
-  p.E(0.4, -0.35, rx, ry * 0.7, "rgba(0,0,0,0.2)");
-  if (o.square) { p.R(-rx - f, top - f, rx * 2 + f * 2, H + ry + f, rim); p.R(-rx, top, rx * 2, H + ry * 0.6, gl); } else { p.R(-rx, top, rx * 2, H, gl); p.E(0, -ry, rx, ry, gl); }
-  if (fr > 0.01) { var lv = -ry - (H - 0.25) * 0.97 * fr; p.R(-rx + f, lv, rx * 2 - f * 2, -ry - lv, lq); if (!o.square) p.E(0, -ry, rx - f, ry - f, lq); else p.R(-rx + f, -ry, rx * 2 - f * 2, ry * 0.5, lq); p.E(0, lv, rx - f, ry * 0.55, o.surf || "rgba(255,255,255,0.28)"); p.R(-rx + 0.35, lv + 0.25, f * 2, Math.max(0, -ry - lv - 0.35), "rgba(255,255,255,0.3)"); }
-  if (o.square) { p.R(-rx, -ry * 0.35, rx * 2, f, rim); }
-  // الكتف والرقبة
-  khPoly(p, [[-rx, top], [-nw, top - sh], [nw, top - sh], [rx, top]], gl); p.L(-rx, top, -nw, top - sh, rim, f); p.L(rx - f, top, nw - f, top - sh, rim, f);
-  if (fr > 0.97) khPoly(p, [[-rx + f, top], [-nw, top - sh * 0.8], [nw, top - sh * 0.8], [rx - f, top]], lq);
-  p.R(-nw, top - sh - nk, nw * 2, nk + f, gl); p.R(-nw, top - sh - nk, f, nk, rim); p.R(nw - f, top - sh - nk, f, nk, rim);
-  p.R(-rx, top, f, H, rim); p.R(rx - f, top, f, H, rim);
-  for (x = -rx; x < rx - 0.001; x += f) { var t = (x + f / 2) / rx, e = ry * Math.sqrt(Math.max(0, 1 - t * t)); if (!o.square) p.R(x, -ry + e - f, f, f, rim); }
-  if (o.ribs) for (var i = 1; i * 1.15 < H - 0.5; i++) p.R(-rx, -ry - i * 1.15, rx * 2, f, "rgba(150,190,214,0.5)");
-  // الملصق
-  var ly = o.ly != null ? o.ly : -ry - H * 0.66, lh = o.lh || H * 0.44, lc = o.lc || "#f6f2e4";
-  p.R(-rx, ly, rx * 2, lh, lc); p.R(-rx, ly, rx * 2, f * 2, c2); p.R(-rx, ly + lh - f * 2, rx * 2, f * 2, c2); if (o.emb != null) o.emb(p, 0, ly + lh * 0.52); else igEmb(p, 0, ly + lh * 0.54, D, Math.min(0.95, rx * 0.66));
-  p.R(rx - 0.45, ly, 0.45, lh, "rgba(0,0,0,0.14)"); p.R(-rx + 0.22, top + 0.25, f, H - 0.7, "rgba(255,255,255,0.75)");
-  var cy = top - sh - nk;
-  if (!open) { p.R(-nw - f, cy - 0.65, nw * 2 + f * 2, 0.7, o.cap || c2); p.R(-nw - f, cy - 0.65, nw * 2 + f * 2, f, khS(o.cap || c2, 0.45)); for (var k = 0; k < 3; k++) p.R(-nw + 0.15 + k * nw * 0.55, cy - 0.5, f, 0.5, khS(o.cap || c2, -0.3)); if (o.foil) p.R(-nw - f, cy + 0.05, nw * 2 + f * 2, 0.6, o.foil); }
-  else { p.E(0, cy, nw, nw * 0.4, rim); p.E(0, cy, nw - f, nw * 0.4 - f, "#3a4a52"); khOE(p, rx + 0.45, -0.35, nw + f * 2, 0.3, o.cap || c2); }
-}
-function igSqueezeP(p, id, s, D) { // قارورة الكاتشب المعصورة
-  var f = p.f, fr = igFill(id), c = D.c, open = igIsOpen(s);
-  p.E(0.4, -0.35, 1.5, 0.45, "rgba(0,0,0,0.2)");
-  var shape = [[-1.3, -0.3], [-1.5, -2.2], [-1.05, -3.6], [-1.5, -5.4], [-0.7, -6.4], [0.7, -6.4], [1.5, -5.4], [1.05, -3.6], [1.5, -2.2], [1.3, -0.3]];
-  khPoly(p, shape.map(function (q) { return [q[0] * 1.08, q[1] - (q[1] < -3 ? f : -f)]; }), khS(c, -0.5)); khPoly(p, shape, c);
-  p.R(-1.0, -5.8, f * 2, 2.0, "rgba(255,255,255,0.45)"); p.R(-1.0, -2.6, f * 2, 1.9, "rgba(255,255,255,0.45)");
-  if (fr < 0.85) p.R(-1.0, -6.3, 2.0, (1 - fr) * 3.2, "rgba(255,190,160,0.45)");
-  p.R(-1.3, -3.4, 2.6, 2.1, "#f8f4ec"); p.R(-1.3, -3.4, 2.6, f * 2, c); igEmb(p, 0, -2.3, { key: "tom", c: "#d8341e", n: 1 }, 0.9); p.E(0, -3.0, 0.3, 0.14, "#3a7a2a");
-  p.R(-0.6, -7.2, 1.2, 0.9, "#f4f2ea"); p.R(-0.6, -7.2, 1.2, f, "#ffffff"); p.R(-0.6, -6.6, 1.2, f, "#c8c4b8");
-  if (open) { p.R(-0.18, -7.7, 0.36, 0.5, "#f4f2ea"); khOE(p, 1.15, -7.3, 0.45, 0.25, "#f4f2ea"); p.R(-f, -7.75, f * 2, f, khS(c, -0.3)); } else p.R(-0.45, -7.65, 0.9, 0.45, "#e8e4d8");
-}
-function igJarP(p, id, s, D, rx, H, o) { // مرطبان زجاج بغطا
-  o = o || {}; var ry = rx * 0.44, f = p.f, fr = igFill(id), open = igIsOpen(s), c = D.c, c2 = D.c2 || "#c8241e", top = -ry - H;
-  p.E(0.4, -0.35, rx, ry * 0.7, "rgba(0,0,0,0.2)"); p.R(-rx, top, rx * 2, H, "rgba(214,236,248,0.34)"); p.E(0, -ry, rx, ry, "rgba(186,214,230,0.6)");
-  if (fr > 0.01) { var lv = -ry - H * 0.9 * fr; p.R(-rx + f, lv, rx * 2 - f * 2, -ry - lv, c); p.E(0, -ry, rx - f, ry - f, c); p.E(0, lv, rx - f, ry * 0.8, khS(c, 0.16)); if (D.gr) igHeap(p, 0, lv, rx - 0.3, ry * 0.7, D.gr, c, 14, D.n, 0.2, 0.8); if (o.lumps) { var r = mul(D.n * 3); for (var i = 0; i < 16; i++) p.E(-rx + 0.4 + r() * (rx * 2 - 0.8), lv + 0.3 + r() * Math.max(0.2, -ry - lv - 0.5), 0.3, 0.24, i % 2 ? khS(c, 0.24) : khS(c, -0.2)); } p.R(-rx + 0.45, lv + 0.3, f * 2, Math.max(0, -ry - lv - 0.5), "rgba(255,255,255,0.35)"); }
-  p.R(-rx, -ry - H * 0.7, rx * 2, H * 0.42, "#f8f4e8"); p.R(-rx, -ry - H * 0.7, rx * 2, f * 2, c2); p.R(-rx, -ry - H * 0.28 - f * 2, rx * 2, f * 2, c2); igEmb(p, 0, -ry - H * 0.49, D, Math.min(0.9, rx * 0.55)); p.R(rx - 0.45, -ry - H * 0.7, 0.45, H * 0.42, "rgba(0,0,0,0.12)");
-  p.R(-rx, top, f, H, "rgba(108,148,172,0.9)"); p.R(rx - f, top, f, H, "rgba(108,148,172,0.9)"); p.R(-rx + 0.22, top + 0.2, f, H * 0.82, "rgba(255,255,255,0.7)");
-  for (var x = -rx; x < rx - 0.001; x += f) { var t = (x + f / 2) / rx, e = ry * Math.sqrt(Math.max(0, 1 - t * t)); p.R(x, -ry + e - f, f, f, "rgba(108,148,172,0.85)"); }
-  var lc = o.lid || c2;
-  if (!open) { ktCyl(p, 0, top, rx + f, ry, 0.65, lc); p.E(0, top - 0.65, rx + f, ry, khS(lc, 0.2)); p.E(-rx * 0.3, top - 0.75, rx * 0.4, ry * 0.35, khS(lc, 0.45)); for (var k = -3; k <= 3; k++) p.R(k * rx * 0.27, top - 0.35, f, 0.5, khS(lc, -0.3)); }
-  else { p.E(0, top, rx, ry, "rgba(108,148,172,0.95)"); p.E(0, top, rx - 0.2, ry - 0.12, "rgba(60,80,90,0.55)"); if (fr > 0.85) { p.E(0, top + 0.1, rx - 0.22, ry - 0.14, c); p.E(-rx * 0.2, top, rx * 0.35, ry * 0.25, khS(c, 0.3)); }
-    khOE(p, rx + 0.55, -ry * 0.55, rx * 0.8, ry * 0.75, lc); p.E(rx + 0.55, -ry * 0.55, rx * 0.5, ry * 0.45, khS(lc, -0.2)); }
-}
-function igTubP(p, id, s, D, rx, H) { // علبة بلاستيك مدوّرة بغطا
-  var ry = rx * 0.5, f = p.f, fr = igFill(id), open = igIsOpen(s), c2 = D.c2 || "#2a6ac8", body = "#f6f4ee", top = -ry - H;
-  p.E(0.4, -0.35, rx, ry * 0.65, "rgba(0,0,0,0.2)"); ktCyl(p, 0, -ry, rx + f, ry + f, H + f, "#8a8a84"); ktCyl(p, 0, -ry, rx, ry, H, body);
-  p.R(-rx, top + H * 0.3, rx * 2, H * 0.55, c2); p.R(-rx, top + H * 0.3, rx * 2, f, khS(c2, 0.45)); p.E(0, top + H * 0.62, rx * 0.5, H * 0.24, "#ffffff"); igEmb(p, 0, top + H * 0.6, D, Math.min(0.95, H * 0.3)); p.R(rx - 0.6, top + H * 0.3, 0.6, H * 0.55, "rgba(0,0,0,0.14)");
-  p.E(0, top, rx + f * 2, ry + f, "#b8b8b0"); p.E(0, top, rx + f, ry, "#ffffff");
-  if (!open) { p.E(0, top - 0.2, rx + f, ry, "#e8e8e0"); p.E(0, top - 0.3, rx - 0.2, ry - 0.14, khS(c2, 0.6)); p.E(0, top - 0.3, rx * 0.4, ry * 0.4, c2); p.E(-rx * 0.35, top - 0.45, rx * 0.25, ry * 0.2, "#ffffff"); }
-  else { p.E(0, top, rx - 0.2, ry - 0.14, "#d8d4c8"); if (fr > 0.01) { var sy = top + (1 - fr) * Math.min(0.55, H * 0.35); p.E(0, sy, rx - 0.3, ry - 0.2, D.c); p.E(-rx * 0.22, sy - 0.08, rx * 0.45, ry * 0.3, khS(D.c, 0.2)); igScoops(p, id, s, 0, sy, rx - 0.3, ry - 0.2, D.c); }
-    khOE(p, -rx - 0.5, -ry * 0.6, rx * 0.8, ry * 0.75, "#f4f4ee"); p.E(-rx - 0.5, -ry * 0.6, rx * 0.56, ry * 0.5, khS(c2, 0.55)); }
-}
 // آثار الغَرْف على سطح المعجون: من الإصبع حفرة مدوّرة بذيل، ومن الملعقة أخدود
-function igScoops(p, id, s, cx, cy, rx, ry, c) {
-  var L = (s && s.sc) || []; if (!L.length) return; var r = igH(id, 9);
-  for (var i = 0; i < Math.min(5, L.length); i++) { var x = cx - rx * 0.55 + r() * rx * 1.1, y = cy - ry * 0.45 + r() * ry * 0.9;
-    if (L[L.length - 1 - i] == "f") { p.E(x, y, 0.3, 0.2, khS(c, -0.24)); p.E(x, y + 0.06, 0.2, 0.12, khS(c, -0.1)); p.Q([[x + 0.1, y], [x + 0.4, y - 0.2], [x + 0.55, y - 0.1]], khS(c, 0.22), p.f); }
-    else { p.E(x, y, rx * 0.34, ry * 0.28, khS(c, -0.2)); p.E(x - 0.08, y + 0.08, rx * 0.26, ry * 0.2, khS(c, -0.08)); p.E(x + rx * 0.16, y - ry * 0.18, rx * 0.2, ry * 0.1, khS(c, 0.3)); } }
-}
-function igVialP(p, id, s, D) { // قنينة صغيرة (فانيلا، زعفران)
-  var f = p.f, open = igIsOpen(s), fr = igFill(id), sf = D.gr == "thread";
-  p.E(0.3, -0.25, 0.8, 0.28, "rgba(0,0,0,0.2)"); var glass = sf ? "rgba(214,236,248,0.45)" : "#2a1406";
-  khRR(p, -0.75 - f, -2.6 - f, 1.5 + f * 2, 2.6 + f, 0.4, "#2a1a0c"); khRR(p, -0.75, -2.6, 1.5, 2.55, 0.35, glass);
-  if (sf) { igHeap(p, 0, -0.7, 0.55, 0.45, "thread", D.c, Math.round(26 * fr) + 3, D.n, 0.6 * fr); p.R(-0.75, -2.6, f, 2.4, "rgba(108,148,172,0.9)"); p.R(0.75 - f, -2.6, f, 2.4, "rgba(108,148,172,0.9)"); }
-  p.R(-0.75, -1.85, 1.5, 0.9, D.c2 || "#e8d090"); p.R(-0.55, -1.6, 1.1, f, "#5a3a1a"); p.R(-0.55, -1.25, 0.7, f, "#5a3a1a"); p.R(-0.5, -2.5, f, 1.7, "rgba(255,255,255,0.65)");
-  p.R(-0.36, -3.1, 0.72, 0.55, glass);
-  if (!open) { p.R(-0.46, -3.75, 0.92, 0.7, sf ? "#c8a050" : "#1a1a1a"); p.R(-0.46, -3.75, 0.92, f, "rgba(255,255,255,0.6)"); }
-  else { p.E(0, -3.1, 0.36, 0.14, "#8aa4b4"); khOE(p, 1.25, -0.3, 0.46, 0.24, sf ? "#c8a050" : "#1a1a1a"); }
-}
-function igSpiceP(p, id, s, D) { // مرطبان بهار صغير بمحتواه الحقيقي
-  var rx = 0.95, ry = 0.42, H = 3.0, f = p.f, fr = igFill(id), c = D.c, open = igIsOpen(s), top = -ry - H;
-  p.E(0.3, -0.25, rx, ry * 0.6, "rgba(0,0,0,0.18)"); p.R(-rx, top, rx * 2, H, "rgba(214,236,248,0.4)"); p.E(0, -ry, rx, ry, "rgba(176,206,222,0.85)");
-  if (fr > 0.01) { var lv = -ry - H * 0.82 * fr, r = igH(id, 5), n = Math.round(20 * fr) + 4; p.R(-rx + f, lv, rx * 2 - f * 2, -ry - lv, D.gr == "leafd" ? "rgba(120,138,72,0.35)" : khS(c, -0.3)); p.E(0, -ry, rx - f, ry - f, khS(c, -0.3));
-    for (var i = 0; i < n; i++) igBit(p, -rx + 0.3 + r() * (rx * 2 - 0.6), lv + 0.15 + r() * Math.max(0.1, -ry - lv - 0.25), D.gr || "seed", c, r, i, D.gr == "leafd" || D.gr == "dlime" ? 0.9 : 1); }
-  p.R(-rx, -ry - H * 0.66, rx * 2, 0.8, "#f4f0e0"); p.R(-rx, -ry - H * 0.66, rx * 2, f, khS(D.c2 || c, 0.1)); p.R(-rx + 0.25, -ry - H * 0.66 + 0.32, rx * 2 - 0.5, f * 2, "#5a5a62");
-  p.R(-rx, top, f, H, "rgba(108,148,172,0.9)"); p.R(rx - f, top, f, H, "rgba(108,148,172,0.9)"); p.R(-rx + 0.2, top + 0.25, f, H * 0.55, "rgba(255,255,255,0.7)");
-  if (!open) { p.R(-rx - f, top - 0.55, rx * 2 + f * 2, 0.6, "#2a6a3a"); p.R(-rx - f, top - 0.55, rx * 2 + f * 2, f, "#6aaa7a"); p.E(0, top - 0.55, rx + f, ry, "#3a7a4a"); p.E(-0.2, top - 0.62, 0.4, 0.16, "#8aca9a"); }
-  else { p.E(0, top, rx, ry, "rgba(108,148,172,0.95)"); p.E(0, top, rx - 0.16, ry - 0.1, "rgba(60,80,90,0.5)"); khOE(p, rx + 0.55, -0.35, 0.65, 0.3, "#3a7a4a"); }
-}
-function igSardineP(p, id, s, D) {
-  var f = p.f, open = igIsOpen(s), b = kaBox(p, 5.0, 2.1, 1.0, "#c8ccd4", "#c8301e"); p.R(b.x + 0.4, -0.75, 2.6, 0.4, "#f8f4ec"); p.R(b.x + 3.2, -0.75, 1.4, f * 2, "#f8c838");
-  if (!open) { p.R(b.x + 0.3, b.yT + 0.25, 4.4, 1.6, "#d8dce4"); p.R(b.x + 0.6, b.yT + 0.55, 3.8, 1.0, "#3a5a9a"); for (var i = 0; i < 2; i++) { p.E(-0.8 + i * 1.7, b.yT + 1.05, 0.65, 0.3, "#c8d4e0"); p.L(-0.15 + i * 1.7, b.yT + 1.05, 0.25 + i * 1.7, b.yT + 0.75, "#c8d4e0", f); p.L(-0.15 + i * 1.7, b.yT + 1.05, 0.25 + i * 1.7, b.yT + 1.35, "#c8d4e0", f); } p.E(1.95, b.yT + 0.55, 0.32, 0.24, "#8a9098"); p.E(1.95, b.yT + 0.55, 0.16, 0.1, "#e8ecf0"); }
-  else { p.R(b.x + 0.3, b.yT + 0.25, 4.4, 1.6, "#c89a20"); var n = Math.ceil(5 * igFill(id)); for (var k = 0; k < n; k++) { var x = b.x + 0.55 + k * 0.85; p.E(x + 0.3, b.yT + 1.05, 0.36, 0.72, "#4a6a7a"); p.E(x + 0.26, b.yT + 1.0, 0.3, 0.66, "#a8bcc8"); p.R(x + 0.1, b.yT + 0.45, f, 1.1, "#e8f0f4"); p.E(x + 0.3, b.yT + 0.45, 0.16, 0.12, "#3a4a58"); }
-    khOE(p, b.x - 0.8, b.yT + 0.35, 1.1, 0.55, "#d8dce4"); p.E(b.x - 0.8, b.yT + 0.35, 0.7, 0.3, "#b8bec6"); }
-}
-function igTeaP(p, id, s, D) { var c2 = D.c2 || "#2a8a4a", open = igIsOpen(s), b = kaBox(p, 3.8, 1.6, 4.4, khS(c2, 0.2), c2), f = p.f;
-  p.R(b.x + 0.3, -4.0, 3.2, 0.9, "#f8f4e0"); p.R(b.x + 0.6, -3.7, 2.2, f * 2, c2); p.E(0, -1.7, 1.35, 1.2, "#f8f4e0");
-  if (D.gr == "chamo") { for (var i = 0; i < 6; i++) p.E(Math.cos(i * 1.047) * 0.55, -1.7 + Math.sin(i * 1.047) * 0.5, 0.34, 0.26, "#ffffff"); p.E(0, -1.7, 0.34, 0.3, "#f0b818"); } else { igLeaf(p, -0.7, -1.2, -0.7, 1.5, 0.55, "#4a9a34", { veins: 1 }); igLeaf(p, 0.1, -1.3, -1.5, 1.2, 0.45, "#6ab84a", {}); }
-  if (open) { p.R(b.x + 0.25, b.yT + 0.2, 3.3, 1.2, "#4a3a1a"); for (var k = 0; k < Math.round(4 * igFill(id)); k++) { p.R(b.x + 0.4 + k * 0.78, b.yT - 0.4, 0.6, 1.5, "#f4f0e0"); p.R(b.x + 0.4 + k * 0.78, b.yT - 0.4, 0.6, f * 2, c2); p.L(b.x + 0.7 + k * 0.78, b.yT - 0.4, b.x + 0.9 + k * 0.78, b.yT - 1.0, "#e8e4d8", f); p.R(b.x + 0.75 + k * 0.78, b.yT - 1.3, 0.3, 0.3, c2); } }
-  else p.R(b.x + 0.2, b.yT + 0.8, 3.4, f, khS(c2, -0.3)); }
-function igNBagP(p, id, s, D) { igBagP(p, id, s, D, 3.8, 4.4); }
-function igChipsP(p, id, s, D) {
-  var c2 = D.c2 || "#c81818", f = p.f, open = igIsOpen(s), fr = igFill(id);
-  p.E(0.4, -0.35, 2.6, 0.6, "rgba(0,0,0,0.22)");
-  khPoly(p, [[-2.4, -0.4], [-2.9, -3.2], [-2.3, -6.4], [2.3, -6.4], [2.9, -3.2], [2.4, -0.4]], khS(c2, -0.45)); khPoly(p, [[-2.25, -0.5], [-2.7, -3.2], [-2.15, -6.3], [2.15, -6.3], [2.7, -3.2], [2.25, -0.5]], c2);
-  p.E(-1.1, -4.4, 0.6, 1.5, "rgba(255,255,255,0.28)"); p.R(1.6, -5.8, f * 2, 4.6, "rgba(0,0,0,0.18)");
-  p.E(0, -2.6, 1.75, 1.4, "#f8e8b0"); igHeap(p, 0, -2.4, 1.2, 0.8, "chip", "#f0c040", 6, D.n, 0.3); p.R(-1.5, -5.4, 3.0, 0.7, "#ffffff"); p.R(-1.1, -5.15, 2.2, f * 2, c2);
-  p.R(-2.3, -0.5, 4.6, 0.5, khS(c2, -0.2)); for (var i = 0; i < 13; i++) p.R(-2.2 + i * 0.36, -0.5, f, 0.5, khS(c2, -0.45));
-  if (!open) { p.R(-2.2, -7.0, 4.4, 0.65, khS(c2, -0.1)); for (var j = 0; j < 13; j++) p.R(-2.1 + j * 0.34, -7.0, f, 0.65, khS(c2, -0.4)); p.R(-2.2, -7.0, 4.4, f, khS(c2, 0.45)); }
-  else { p.E(0, -6.35, 2.05, 0.55, "#d8d8de"); if (fr > 0.03) igHeap(p, 0, -6.4, 1.55, 0.4, "chip", "#f0c040", Math.round(7 * fr) + 1, D.n + 2, 0.5 * fr); khPoly(p, [[-2.15, -6.3], [-2.9, -7.3], [-1.1, -6.9]], "#c8ccd4"); khPoly(p, [[2.15, -6.3], [2.9, -7.2], [1.0, -6.85]], "#b8bcc4"); }
-}
-function igFlatP(p, id, s, D) { // ربطة تورتيلا
-  var f = p.f, open = igIsOpen(s), n = Math.max(1, Math.round(8 * igFill(id))), rx = 3.4, ry = 1.25;
-  p.E(0.35, -0.35, rx + 0.2, 0.5, "rgba(0,0,0,0.18)");
-  for (var i = 0; i < n; i++) { var cy = -1.4 - i * 0.2; p.E(0, cy + 0.14, rx, ry, "#c8a060"); p.E(0, cy, rx, ry, "#f0dcb0"); }
-  var ty = -1.4 - (n - 1) * 0.2, r = igH(id, 2); for (var k = 0; k < 14; k++) { var a = r() * 6.283, d = Math.sqrt(r()) * 0.85; p.E(Math.cos(a) * rx * d, ty + Math.sin(a) * ry * d, 0.22, 0.12, k % 3 ? "#c8964e" : "#a8743a"); }
-  if (!open) { p.E(0, ty + 0.5, rx + 0.35, ry + 0.9, "rgba(226,238,248,0.28)"); p.R(-rx, ty - ry * 0.3, rx * 2, 0.85, D.c2 || "#2a8a4a"); p.R(-rx + 0.5, ty - ry * 0.3 + 0.3, 2.6, f * 2, "#ffffff"); p.R(-rx * 0.7, ty - ry - 0.2, rx, f, "rgba(255,255,255,0.7)"); }
-}
-function igGumP(p, id, s, D) { var f = p.f, open = igIsOpen(s), b = kaBox(p, 3.2, 1.1, 0.8, D.c2 || "#2ab8a0", khS(D.c2 || "#2ab8a0", -0.12)); p.R(b.x + 0.3, b.yT + 0.3, 2.6, 0.5, "#ffffff"); p.R(b.x + 0.6, b.yT + 0.45, 1.6, f * 2, D.c2 || "#2ab8a0");
-  if (open) { var n = Math.max(0, Math.round(5 * igFill(id))); for (var i = 0; i < n; i++) { p.R(b.x + 0.35 + i * 0.52, b.yT - 0.75, 0.42, 1.0, "#e8ecf0"); p.R(b.x + 0.35 + i * 0.52, b.yT - 0.75, 0.42, f, "#ffffff"); p.R(b.x + 0.35 + i * 0.52, b.yT - 0.3, 0.42, f, "#b8bec6"); } } }
-function igFBagP(p, id, s, D) { // كيس مجمّدات
-  var w = 5.2, x = -w / 2, H = 5.6, f = p.f, c2 = D.c2 || "#c8241e", open = igIsOpen(s), r = igH(id, 3);
-  p.R(x + 0.4, -0.3, w, 0.45, "rgba(0,0,0,0.2)"); khPoly(p, [[x, -0.2], [x - 0.15, -H * 0.5], [x + 0.2, -H], [x + w - 0.2, -H], [x + w + 0.15, -H * 0.5], [x + w, -0.2]], "#dbe8f4");
-  p.R(x + 0.1, -H + 0.3, w - 0.2, H * 0.3, c2); p.R(x + 0.1, -H + 0.3, w - 0.2, f, khS(c2, 0.4)); p.R(x + 0.6, -H + 0.8, 2.8, f * 2, "#ffffff"); p.R(x + 0.6, -H + 1.25, 1.8, f, "#ffffff");
-  p.E(0, -H * 0.3, 1.9, 1.35, "#f4f8fc"); igHeap(p, 0, -H * 0.28, 1.6, 1.0, D.gr, D.c, D.gr == "fries" ? 9 : 24, D.n, 0.35, 0.9);
-  p.R(x + 0.3, -H + 0.2, f * 2, H - 0.8, "rgba(255,255,255,0.7)"); for (var i = 0; i < 40; i++) p.R(x + r() * (w - f), -H + r() * (H - 0.3), f, f, "rgba(255,255,255,0.7)");
-  if (!open) { p.R(x + 0.2, -H - 0.5, w - 0.4, 0.55, "#c8d8e8"); for (var j = 0; j < 14; j++) p.R(x + 0.3 + j * 0.34, -H - 0.5, f, 0.55, "#a8bcd0"); }
-  else { p.E(0, -H, w / 2 - 0.25, 0.6, "#a8bcd0"); igHeap(p, 0, -H + 0.05, w / 2 - 0.6, 0.4, D.gr, D.c, 12, D.n + 2, 0.2, 0.85); khPoly(p, [[x + 0.2, -H], [x - 0.3, -H - 0.9], [x + 0.8, -H - 0.55]], "#dbe8f4"); }
-}
-function igIceBagP(p, id, s, D) { var f = p.f, open = igIsOpen(s), r = igH(id, 4), fr = igFill(id), c2 = D.c2 || "#2a6ac8", H = 2.6 + 3.0 * fr;
-  p.E(0.4, -0.35, 3.0, 0.7, "rgba(0,0,0,0.2)");
-  var bag = [[-2.8, -0.35], [-2.5, -H * 0.72], [-1.5, -H], [1.5, -H], [2.5, -H * 0.72], [2.8, -0.35], [2.4, 0], [-2.4, 0]];
-  khPoly(p, bag, "rgba(176,212,238,0.65)");
-  var n = Math.round(16 * fr) + 2, per = 5;
-  for (var i = 0; i < n; i++) { var row = Math.floor(i / per), x = -1.95 + (i % per) * 0.98 + (row % 2) * 0.3 + (r() - 0.5) * 0.2, y = -0.75 - row * 0.86 + (r() - 0.5) * 0.14; if (y < -H + 0.5) continue;
-    p.R(x - 0.46, y - 0.44, 0.92, 0.86, "#7aaad0"); p.R(x - 0.4, y - 0.38, 0.8, 0.74, "#d4ecfa"); p.R(x - 0.4, y - 0.38, 0.8, 0.22, "#ffffff"); p.R(x + 0.16, y - 0.1, 0.24, 0.46, "#a8d0ec"); p.R(x - 0.3, y - 0.05, f, 0.3, "#ffffff"); }
-  p.Q(bag.concat([bag[0]]), "rgba(96,140,176,0.95)", f); p.R(-2.3, -H * 0.62, f * 2, H * 0.45, "rgba(255,255,255,0.8)");
-  p.R(-1.9, -H * 0.52, 3.8, 0.95, c2); p.R(-1.2, -H * 0.52 + 0.3, 2.4, f * 2, "#ffffff"); p.R(-0.8, -H * 0.52 + 0.65, 1.6, f, "#bcd8f4");
-  if (!open) { p.R(-0.55, -H - 0.35, 1.1, 0.45, "rgba(176,212,238,0.85)"); p.R(-0.6, -H - 0.3, 1.2, 0.3, "#c8241e"); khPoly(p, [[-0.35, -H - 0.3], [-1.1, -H - 1.25], [-0.2, -H - 0.8], [0.15, -H - 1.35], [0.9, -H - 1.05], [0.35, -H - 0.3]], "rgba(196,222,242,0.9)"); }
-  else { p.E(0, -H, 1.5, 0.45, "rgba(90,130,165,0.8)"); khPoly(p, [[-1.5, -H], [-2.0, -H - 0.9], [-0.9, -H - 0.5]], "rgba(196,222,242,0.8)"); khPoly(p, [[1.5, -H], [2.1, -H - 0.8], [0.9, -H - 0.5]], "rgba(196,222,242,0.8)"); }
-}
-function igPizzaP(p, id, s, D) { var f = p.f, open = igIsOpen(s);
-  if (!open) { var b = kaBox(p, 8.4, 6.2, 0.8, D.c2 || "#1a3a8a", khS(D.c2 || "#1a3a8a", -0.25)); igPizzaDisc(p, 0, b.yT + 3.1, 3.2, 2.45, false, id); p.R(b.x + 0.4, b.yT + 0.35, 3.6, 0.8, "#f8f4e8"); p.R(b.x + 0.8, b.yT + 0.65, 2.6, f * 2, "#c8241e"); p.R(b.x + 0.4, b.yT + 5.4, 2.4, f * 2, "#f8c838"); }
-  else { p.E(0.35, -0.35, 3.9, 0.7, "rgba(0,0,0,0.18)"); igPizzaDisc(p, 0, -2.9, 3.9, 2.8, (s.ck || 0) >= 0.8, id, s.ck); }
-}
-function igPizzaDisc(p, cx, cy, rx, ry, cooked, id, ck) {
-  var f = p.f, burn = ck > 1.5; p.E(cx, cy + 0.25, rx + f, ry + f, "#7a5418"); p.E(cx, cy, rx, ry, burn ? "#5a3410" : (cooked ? "#c8842a" : "#ecd8a0")); p.E(cx, cy, rx * 0.84, ry * 0.84, burn ? "#7a2008" : (cooked ? "#b82a14" : "#c8341e"));
-  p.E(cx, cy, rx * 0.78, ry * 0.77, cooked ? "#f0b838" : "#f4e8c0"); var r = mul(id ? hs(id) + 6 : 8), i;
-  for (i = 0; i < 26; i++) { var a = r() * 6.283, d = Math.sqrt(r()) * 0.72; p.E(cx + Math.cos(a) * rx * d, cy + Math.sin(a) * ry * d, 0.45, 0.28, cooked ? (i % 3 ? "#f8d058" : "#d88a18") : (i % 3 ? "#fbf4dc" : "#c8341e")); }
-  [[-0.45, -0.2], [0.35, -0.4], [0.5, 0.25], [-0.15, 0.4], [-0.5, 0.3], [0.05, -0.05]].forEach(function (q) { p.E(cx + q[0] * rx, cy + q[1] * ry, 0.42, 0.3, "#3a7a22"); p.E(cx + q[0] * rx, cy + q[1] * ry, 0.18, 0.12, cooked ? "#f0b838" : "#f4e8c0"); });
-  [[0.1, -0.55], [-0.4, 0.05], [0.25, 0.1], [0.4, -0.1]].forEach(function (q) { p.E(cx + q[0] * rx, cy + q[1] * ry, 0.36, 0.26, "#1a1408"); p.E(cx + q[0] * rx, cy + q[1] * ry, 0.14, 0.1, "#c8341e"); });
-}
 // ---------- قوارير المشروبات ----------
-var IG_BOT = {
-  pbottle: function (D) { return D.key == "ig_cola" ? { rx: 1.35, H: 6.4, neck: 0.8, nw: 0.5, sh: 1.3, lc: "#d81818", cap: "#d81818", ribs: 1 } : { rx: 1.25, H: 5.2, neck: 0.5, nw: 0.62, sh: 0.9, lc: "#eaf4fc", cap: "#2a6ac8", lq: "#f6f6f0" }; },
-  sauce: function (D) { return { rx: 0.95, H: 3.9, neck: 1.2, nw: 0.4, sh: 0.8, cap: D.key == "ig_vinegar" ? "#e8e0c8" : (D.c2 || "#c8241e") }; },
-  bottle: function (D) { return { rx: 1.2, H: 5.2, neck: 1.2, nw: 0.45, sh: 1.0, cap: "#f4f0e8" }; },
-  maple: function () { return { rx: 1.3, H: 3.6, neck: 0.9, nw: 0.45, sh: 1.5, cap: "#c8301e", lc: "#f8ecd0" }; },
-  glassw: function () { return { rx: 1.0, H: 5.0, neck: 1.6, nw: 0.36, sh: 1.6, glass: "rgba(120,200,170,0.4)", rim: "rgba(40,120,100,0.9)", lq: "rgba(200,240,232,0.55)", cap: "#1a6a4a", lc: "#f4fbf8" }; },
-  beer: function () { return { rx: 1.0, H: 4.2, neck: 1.9, nw: 0.36, sh: 1.2, glass: "rgba(120,74,20,0.75)", rim: "#3a2208", lq: "rgba(190,120,20,0.8)", cap: "#c8a040", lc: "#1a5a3a" }; },
-  wine: function (D) { var red = D.key == "ig_rwine"; return { rx: 1.2, H: 5.8, neck: 2.0, nw: 0.4, sh: 1.4, glass: red ? "rgba(20,40,20,0.85)" : "rgba(130,160,60,0.55)", rim: red ? "#0a1a0a" : "#3a4a18", lq: red ? "rgba(60,4,16,0.85)" : "rgba(220,206,100,0.65)", cap: red ? "#8a0c20" : "#c8b890", foil: red ? "#8a0c20" : "#c8b890", lc: "#f0e8d0" }; },
-  champ: function () { return { rx: 1.3, H: 5.4, neck: 1.6, nw: 0.42, sh: 2.0, glass: "rgba(30,60,24,0.85)", rim: "#0c1c08", lq: "rgba(150,140,40,0.7)", cap: "#d8b040", foil: "#d8b040", lc: "#e8d8a0" }; },
-  square: function () { return { rx: 1.45, H: 5.0, neck: 1.1, nw: 0.46, sh: 0.7, square: 1, cap: "#1a1a1a", lc: "#1a1a1a", emb: function (p, x, y) { p.R(-0.9, y - 0.7, 1.8, p.f * 2, "#c8a040"); p.E(x, y, 0.55, 0.42, "#c8a040"); p.E(x, y, 0.3, 0.22, "#1a1a1a"); p.R(-0.7, y + 0.6, 1.4, p.f, "#c8a040"); } }; },
-  spirit: function (D) { var v = D.key == "ig_vodka", g = D.key == "ig_gin", k = D.key == "ig_cliq"; return { rx: 1.15, H: 5.6, neck: 1.3, nw: 0.42, sh: 1.1, glass: g ? "rgba(130,210,190,0.4)" : "rgba(214,236,248,0.4)", lq: v ? "rgba(236,246,252,0.55)" : (g ? "rgba(214,244,236,0.55)" : D.c), cap: k ? "#e8c020" : "#b8bcc4", lc: v ? "#2a4a9a" : (g ? "#1a7a6a" : (k ? "#e8c020" : "#c8301e")),
-      emb: function (p, x, y) { p.E(x, y, 0.6, 0.6, "#f8f4e8"); if (g) { p.E(x - 0.2, y, 0.24, 0.24, "#3a4a8a"); p.E(x + 0.25, y + 0.1, 0.24, 0.24, "#3a4a8a"); igLeaf(p, x, y - 0.1, -1.2, 0.55, 0.18, "#3a7a2a"); } else if (k) { p.E(x, y, 0.36, 0.28, "#3a1e0c"); p.R(x - 0.34, y - p.f, 0.68, p.f, "#c89a5a"); } else if (v) { for (var i = 0; i < 3; i++) p.L(x - 0.45, y - 0.3 + i * 0.3, x + 0.45, y - 0.3 + i * 0.3, "#8ab8e8", p.f); } else { p.E(x, y, 0.3, 0.3, "#8a3a0c"); } } }; },
-  round: function (D) { var br = D.key == "ig_brandy"; return { rx: 1.6, H: 3.6, neck: 1.6, nw: 0.44, sh: 1.7, glass: br ? "rgba(214,236,248,0.4)" : "rgba(58,36,16,0.92)", rim: br ? "rgba(108,148,172,0.9)" : "#1e1004", lq: br ? D.c : "rgba(70,44,22,0.95)", cap: "#c8a040", lc: br ? "#f0e4c0" : "#c89a6a",
-      emb: function (p, x, y) { if (br) { p.R(-0.9, y - 0.35, 1.8, p.f * 2, "#8a1a0a"); p.E(x, y + 0.2, 0.4, 0.32, "#c8a040"); } else { p.E(x, y, 0.55, 0.45, "#fbf0dc"); p.E(x - 0.1, y - 0.1, 0.25, 0.18, "#c89a6a"); } } }; }
-};
 // صندوق كل عبوة: [عرض، ارتفاع، بصمة] حسب نوع التغليف
 var IG_PKBOX = {
   punnet: [[5.8, 4.4, 2.9], [5, 2.8]], bag: [[5.6, 7.8, 2.8], [4.8, 2.2]], sack: [[6.4, 8.2, 3.2], [5.6, 3]], box: [[4.8, 7.6, 2.4], [4.2, 2.2]], cbox: [[5.2, 9.6, 2.6], [4.8, 2.2]], can: [[3.8, 5.6, 1.9], [3.2, 2.2]], tin: [[4.6, 5.8, 2.3], [3.8, 2.6]], carton: [[3.6, 8.4, 1.8], [3, 2.2]],
@@ -34218,40 +32338,10 @@ var IG_PKBOX = {
   pizzabox: [[9, 7.6, 4.4], [8.4, 5]], maple: [[3.4, 7.6, 1.7], [2.8, 2]], glassw: [[2.6, 10, 1.3], [2.2, 1.8]], beer: [[2.6, 9, 1.3], [2.2, 1.8]], wine: [[3, 11.4, 1.5], [2.6, 2]], champ: [[3.2, 11.2, 1.6], [2.8, 2]], square: [[3.6, 9, 1.8], [3.2, 2]], spirit: [[3, 10, 1.5], [2.6, 2]], round: [[4, 9, 2], [3.4, 2.4]]
 };
 function igPkKind(D) { var t = D.pk; if (t == "carton" && D.ml && D.ml < 500) return "scarton"; if (t == "box" && D.key == "ig_dates") return "punnet"; return t; }
-function igPkDraw(p, id, s, S) {
-  var D = IG[PKDEF[id].item], t = igPkKind(D);
-  switch (t) {
-    case "punnet": igPunnet(p, id, s, 5, 2.2, function (pp, x, y, r, i) { igBit(pp, x, y, "dates", D.c, r, i, 1); }); break;
-    case "bag": igBagP(p, id, s, D, D.w >= 1000 ? 5 : 4.4, D.w >= 1000 ? 6.6 : 5.8); break;
-    case "sack": igSackP(p, id, s, D); break;
-    case "box": igBoxP(p, id, s, D, D.w >= 400 || D.key == "ig_crack" ? 4.4 : 3.6, D.w >= 300 ? 5.2 : 4.2, 1.5); break;
-    case "cbox": igBoxP(p, id, s, D, 4.8, 7.4, 1.6); break;
-    case "can": igCanP(p, id, s, D, D.w > 200 ? 1.55 : 1.35, D.w > 350 ? 3.8 : (D.w > 250 ? 3.2 : 2.4)); break;
-    case "tin": igTinP(p, id, s, D, D.w >= 400 ? 1.95 : 1.7, D.w >= 400 ? 3.8 : 3.0); break;
-    case "carton": igCartonP(p, id, s, D, 3.0, 6.2); break;
-    case "scarton": igCartonP(p, id, s, D, 2.4, 3.9); break;
-    case "squeeze": igSqueezeP(p, id, s, D); break;
-    case "jar": igJarP(p, id, s, D, 1.55, 3.1); break;
-    case "pjar": igJarP(p, id, s, D, 2.05, 4.0, { lumps: 1, lid: "#c8501e" }); break;
-    case "tub": igTubP(p, id, s, D, D.w >= 400 ? 2.2 : 1.9, D.key == "ig_icecream" ? 2.6 : 1.9); break;
-    case "vial": igVialP(p, id, s, D); break;
-    case "spice": igSpiceP(p, id, s, D); break;
-    case "sardine": igSardineP(p, id, s, D); break;
-    case "tea": igTeaP(p, id, s, D); break;
-    case "nbag": igNBagP(p, id, s, D); break;
-    case "chips": igChipsP(p, id, s, D); break;
-    case "flatpack": igFlatP(p, id, s, D); break;
-    case "gum": igGumP(p, id, s, D); break;
-    case "icebag": igIceBagP(p, id, s, D); break;
-    case "fbag": igFBagP(p, id, s, D); break;
-    case "pizzabox": igPizzaP(p, id, s, D); break;
-    default: igBottleP(p, id, s, D, IG_BOT[t](D));
-  }
-}
 function igPkReg(D) {
   var t = igPkKind(D), B = IG_PKBOX[t]; if (!B) return;
   var box = function (id, s) { var b = B[0]; if (!(s && s.open)) return b; if (t == "pizzabox") return [8.4, 6.6, 4.2]; return [b[0] + 2.4, b[1] + 1.2, b[2] + 1.2]; };
-  igK(D.kind, box, B[1], igPkDraw, { rot: IG_ROT[D.lifeK] });
+  igK(D.kind, box, B[1], null, { rot: IG_ROT[D.lifeK] });
   A_SIG[D.kind] = function (id) { var s = FUST[id] || {}; return Math.round((hmAmt(id) || 0) / Math.max(1, (HM_AMT[PKDEF[id].item] || [20])[0] / 20)) + (s.open ? "o" : "") + ((s.sc || []).join("")) + Math.round((s.ck || 0) * 5); };
 }
 // ======================================================================
@@ -34272,16 +32362,6 @@ function igChunk(p, pts, cx, cy, cols, r, o) {
   if (o.rim) p.Q(o.rim, cols[1], o.rimT || 0.32);
 }
 // صينية فلين بنايلون ولاصقة السعر
-function igMeatTray(p, id, D, w, d, content) {
-  var x = -w / 2, f = p.f, h = 0.7, yT = -h - d;
-  p.R(x + 0.4, -0.35, w, 0.55, "rgba(0,0,0,0.2)"); khPoly(p, [[x - f, yT - f], [x + w + f, yT - f], [x + w + f, -h], [x + w - 0.3, f], [x + 0.3, f], [x - f, -h]], "#8a8e96");
-  p.R(x, -h, w, h, "#e4e4de"); p.R(x, yT, w, d, "#f8f8f4"); p.R(x + 0.3, yT + 0.3, w - 0.6, d - 0.5, "#e8e8e2");
-  p.R(x + 0.8, yT + d - 0.75, w - 1.6, 0.4, "rgba(180,40,40,0.16)");
-  content(p, 0, yT + d * 0.55);
-  for (var k = 0; k < 4; k++) p.L(x + 0.5 + k * w * 0.24, yT + 0.2, x + 1.3 + k * w * 0.24, -0.4, "rgba(255,255,255,0.3)", f * 2);
-  p.R(x + 0.2, yT + 0.1, w - 0.4, f, "rgba(255,255,255,0.75)"); p.R(x, yT, f, d + h, "rgba(255,255,255,0.6)");
-  p.R(x + w - 2.6, -1.25, 2.3, 1.1, "#fbf8ee"); p.R(x + w - 2.6, -1.25, 2.3, 0.28, D.pork ? "#c85a8a" : "#c8301e"); p.R(x + w - 2.4, -0.75, 1.5, f * 2, "#2a2a2a"); p.R(x + w - 2.4, -0.4, 1.0, f, "#8a8a82");
-}
 // رسّام لحم كامل: body(p, cx, cy, cols, rng, ck, s) وحالة التقطيع تأتي من وجه اللحم
 function igMeat(key, o) {
   var D = IG[key]; if (!D) return;
@@ -34294,12 +32374,7 @@ function igMeat(key, o) {
   var box = o.box, dd = o.d;
   igK(key, function (id, s) { if (s.cut) return kaCutBox(s, F.hr, F.sr, F.sn); if (!s.open && D.t == "W") return [o.tw + 0.8, o.td + 2.2 + (o.th || 0), (o.tw + 0.8) / 2]; return box; },
     function (id, s) { if (s.cut) return kaCutDims(s, F.hr, F.sr, F.sn); if (!s.open && D.t == "W") return [o.tw, o.td]; return dd; },
-    function (p, id, s) {
-      if (s.cut) { if (o.cutP) o.cutP(p, id, s, faces(s)); else kaCutP(p, id, s, faces(s)); return; }
-      var ck = s.ck || 0, cols = igCk(D, ck), r = igH(id, 11);
-      if (!s.open && D.t == "W") { igMeatTray(p, id, D, o.tw, o.td, function (pp, cx, cy) { o.body(kaScl(pp, cx, cy, o.tsc || 0.82), cx, cy + (o.by || 0.6), cols, igH(id, 11), ck, s, true); }); return; }
-      p.E(0.3, -0.3, box[0] * 0.4, 0.55, "rgba(0,0,0,0.22)"); o.body(p, 0, -0.3, cols, r, ck, s, false);
-    }, { rot: igRotMeat });
+    null, { rot: igRotMeat });
 }
 // ---- لحم بقري / غنم / خنزير: شريحة سميكة ----
 function igSteak(bone) { return function (p, cx, cy, C, r, ck) {
@@ -34412,38 +32487,17 @@ function igSquidBody(p, cx, cy, C, r, ck) { var y = cy - 1.4, i;
   for (i = 0; i < 24; i++) p.R(cx - 3 + r() * 3.6, y - 0.8 + r() * 1.5, p.f, p.f, ck > 0.6 ? "#c87a5a" : C[1]); p.E(cx + 0.85, y, 0.35, 0.82, "#d8c8c8"); p.E(cx + 1.3, y - 0.3, 0.2, 0.2, "#14100c"); igGrill(p, cx - 1.6, y, 1.8, 0.8, ck); }
 igMeat("ig_squid", { box: [8.6, 3.4, 4.4], d: [7.8, 2.4], tw: 9.4, td: 4, tsc: 0.95, by: 0.7, hr: 1.1, sr: 0.8, sn: 6, body: igSquidBody, face: function (p, cx, cy, rx, ry, rng, cols) { p.E(cx, cy, rx * 0.55, ry * 0.5, "#8a7a6a"); p.E(cx, cy + p.f, rx * 0.46, ry * 0.4, "rgba(240,232,220,0.9)"); } });
 // ---- سلطعون ----
-function igCrabBody(p, cx, cy, C, r, ck) { var y = cy - 1.9, i, c = C[0];
-  [-1, 1].forEach(function (sd) { for (i = 0; i < 3; i++) { var a = i * 0.55 + 0.1; igTube(p, [[cx + sd * 1.8, y + 0.3 + i * 0.25, 0.3], [cx + sd * (3.2 + i * 0.1), y - 0.1 + a, 0.22], [cx + sd * (3.6 - i * 0.2), y + 0.9 + a * 0.6, 0.08]], c, { under: false }); }
-    igTube(p, [[cx + sd * 1.7, y - 0.4, 0.42], [cx + sd * 3.0, y - 1.25, 0.34], [cx + sd * 2.7, y - 2.0, 0.45]], c); p.E(cx + sd * 2.45, y - 2.55, 0.72, 0.62, C[2]); p.E(cx + sd * 2.45, y - 2.55, 0.62, 0.52, c); khPoly(p, [[cx + sd * 2.45, y - 2.6], [cx + sd * 1.7, y - 3.25], [cx + sd * 2.15, y - 2.3]], C[2]); khPoly(p, [[cx + sd * 2.1, y - 3.0], [cx + sd * 1.75, y - 2.9], [cx + sd * 2.05, y - 2.6]], "#f4ecd8"); });
-  p.E(cx, y + 0.15, 2.4 + p.f, 1.55 + p.f, C[2]); p.E(cx, y, 2.35, 1.5, c); p.E(cx - 0.6, y - 0.5, 1.2, 0.6, khS(c, 0.2));
-  for (i = 0; i < 30; i++) p.R(cx - 1.9 + r() * 3.8, y - 1.1 + r() * 2.1, p.f, p.f, i % 2 ? khS(c, -0.25) : C[1]);
-  p.Q([[cx - 1.3, y - 0.2], [cx - 0.3, y + 0.35], [cx + 0.6, y + 0.3], [cx + 1.3, y - 0.25]], C[2], p.f);
-  [-0.55, 0.55].forEach(function (dx) { p.L(cx + dx * 0.8, y - 1.3, cx + dx, y - 1.85, c, p.f * 2); p.E(cx + dx, y - 1.95, 0.2, 0.2, "#14100c"); }); }
-igK("ig_crab", [9.4, 6.2, 4.7], [8, 3.6], function (p, id, s) { if (s.cut) { kaCutP(p, id, s, { skin: "#c83a14", flesh: "#f8ece0", hr: 1.4, sr: 1, face: function (pp, cx, cy, rx, ry, rng) { pp.E(cx, cy, rx, ry, "#c83a14"); pp.E(cx, cy, rx * 0.75, ry * 0.7, "#f8ece0"); for (var i = 0; i < 5; i++) pp.L(cx - rx * 0.5 + rng() * rx, cy - ry * 0.4 + rng() * ry * 0.8, cx - rx * 0.3 + rng() * rx * 0.8, cy + rng() * ry * 0.3, "#f0a080", pp.f); } }); return; }
-  p.E(0.3, -0.35, 3.4, 0.8, "rgba(0,0,0,0.2)"); igCrabBody(p, 0, -0.3, igCk(IG.ig_crab, s.ck || 0), igH(id, 11), s.ck || 0); }, { rot: igRotMeat });
+igK("ig_crab", [9.4, 6.2, 4.7], [8, 3.6], null, { rot: igRotMeat });
 // ---------- ألبان صلبة ----------
-function igWedge(p, id, s, c, rind, holes) { var f = p.f; p.E(0.35, -0.35, 2.8, 0.55, "rgba(0,0,0,0.2)");
-  khPoly(p, [[-2.9, -0.9], [2.2, -2.7], [3.0, -2.2], [3.0, -0.6], [-2.6, f]], khS(rind, -0.45));
-  khPoly(p, [[-2.8, -0.9], [2.2, -2.55], [2.9, -2.1], [-2.0, -0.4]], khS(c, 0.22)); khPoly(p, [[-2.8, -0.9], [-2.0, -0.4], [2.9, -2.1], [2.9, -0.65], [-2.6, -f]], c);
-  khPoly(p, [[2.2, -2.7], [3.0, -2.2], [3.0, -0.6], [2.45, -0.8]], rind); var r = igH(id, 3); for (var i = 0; i < 26; i++) p.R(-2.2 + r() * 4.4, -1.55 + r() * 1.0, f, f, i % 3 ? khS(c, -0.16) : khS(c, 0.25));
-  if (holes) [[-0.4, -0.75], [1.3, -1.1], [-1.5, -0.6]].forEach(function (q) { p.E(q[0], q[1], 0.22, 0.17, khS(c, -0.24)); }); }
 function igCheese(key, c, rind, holes) { var D = IG[key]; igK(key, function (id, s) { return s.cut ? kaCutBox(s, 1.3, 1.0, 4) : (s.open ? [6.6, 3.4, 3.2] : [7, 4.4, 3.5]); }, function (id, s) { return s.cut ? kaCutDims(s, 1.3, 1.0, 4) : [5.8, 2.4]; },
-  function (p, id, s) { var ck = s.ck || 0, col = ck > 0.4 ? igMix(c, D.ck || "#e8a030", ck * 0.6) : c;
-    if (s.cut == 4) { var r = igH(id, 5); p.E(0.2, -0.3, 2.2, 0.55, "rgba(0,0,0,0.18)"); for (var m = 0; m < 90; m++) { var a = r() * 6.283, d = Math.sqrt(r()), x = Math.cos(a) * 2.0 * d, y = -0.55 + Math.sin(a) * 0.6 * d - (1 - d) * 0.9; p.L(x, y, x + 0.45 * (r() - 0.5), y + 0.3 * (r() - 0.5), m % 3 ? col : khS(col, 0.3), p.f); } return; }
-    if (s.cut) { kaCutP(p, id, s, { skin: khS(col, -0.1), flesh: col, hr: 1.3, sr: 1, sn: 4, face: function (pp, cx, cy, rx, ry, rng) { pp.E(cx, cy, rx + pp.f, ry + pp.f, khS(col, -0.35)); pp.E(cx, cy, rx, ry, col); if (holes) for (var i = 0; i < 3; i++) pp.E(cx - rx * 0.5 + rng() * rx, cy - ry * 0.35 + rng() * ry * 0.7, rx * 0.1, ry * 0.12, khS(col, -0.22)); pp.R(cx - rx * 0.6, cy - ry * 0.55, rx * 0.5, pp.f, khS(col, 0.45)); } }); return; }
-    igWedge(p, id, s, col, rind, holes);
-    if (!s.open) { khPoly(p, [[-3.0, -0.95], [2.2, -2.95], [3.2, -2.3], [3.2, -0.55], [-2.7, 0.15]], "rgba(226,240,248,0.25)"); p.L(-2.6, -0.95, 2.0, -2.65, "rgba(255,255,255,0.8)", p.f * 2); p.R(-1.5, -1.3, 2.8, 1.0, "#fbf8ee"); p.R(-1.5, -1.3, 2.8, 0.28, key == "ig_parm" ? "#1a6a3a" : "#c8301e"); p.R(-1.1, -0.82, 1.9, p.f * 2, "#3a2a1a"); } }, { rot: igRotDairy }); }
+  null, { rot: igRotDairy }); }
 igCheese("ig_cheddar", "#f0a82a", "#d8861a", false);
 igCheese("ig_parm", "#f0dc90", "#c8902a", false);
 igK("ig_mozz", function (id, s) { return s.cut ? kaCutBox(s, 1.2, 0.9, 4) : (s.open ? [4.4, 3.4, 2.2] : [5.4, 5, 2.7]); }, function (id, s) { return s.cut ? kaCutDims(s, 1.2, 0.9, 4) : [4.4, 2.4]; },
-  function (p, id, s) { var ck = s.ck || 0, c = ck > 0.4 ? igMix("#fbf8ec", "#e8c060", ck * 0.7) : "#fbf8ec";
-    if (s.cut) { if (s.cut == 4) { var r = igH(id, 5); for (var m = 0; m < 80; m++) { var a = r() * 6.283, d = Math.sqrt(r()), x = Math.cos(a) * 1.9 * d, y = -0.55 + Math.sin(a) * 0.55 * d - (1 - d) * 0.8; p.L(x, y, x + 0.45 * (r() - 0.5), y + 0.3 * (r() - 0.5), m % 3 ? c : "#e8e0c8", p.f); } return; } kaCutP(p, id, s, { skin: "#e8e4d4", flesh: c, hr: 1.2, sr: 0.9, sn: 4, face: function (pp, cx, cy, rx, ry) { pp.E(cx, cy, rx + pp.f, ry + pp.f, "#c8c0a8"); pp.E(cx, cy, rx, ry, c); pp.E(cx - rx * 0.25, cy - ry * 0.25, rx * 0.35, ry * 0.3, "#ffffff"); pp.E(cx + rx * 0.2, cy + ry * 0.2, rx * 0.3, ry * 0.2, khS(c, -0.08)); } }); return; }
-    var cy = -1.65; p.E(0.3, -0.3, 1.8, 0.45, "rgba(0,0,0,0.18)"); p.E(0, cy, 1.75 + p.f, 1.5 + p.f, "#b8b098"); p.E(0, cy, 1.75, 1.5, c); p.E(0.25, cy + 0.3, 1.3, 1.05, khS(c, -0.05)); p.E(-0.55, cy - 0.55, 0.75, 0.55, "#ffffff"); p.E(0.15, cy - 1.45, 0.42, 0.22, c); p.R(-0.1, cy - 1.7, p.f * 2, 0.35, "#e8e0c8"); if (ck > 0.6) p.E(0.4, cy - 0.4, 0.8, 0.5, "rgba(190,110,20,0.5)");
-    if (!s.open) { p.E(0, -2.2, 2.55, 2.25, "rgba(186,220,244,0.32)"); p.L(-2.1, -3.0, -1.2, -4.0, "rgba(255,255,255,0.85)", p.f * 2); p.R(-1.6, -1.35, 3.2, 1.05, "rgba(250,250,244,0.95)"); p.R(-1.6, -1.35, 3.2, 0.28, "#2a7a3a"); p.R(-1.0, -0.82, 2.0, p.f * 2, "#c8301e"); khPoly(p, [[-0.5, -4.35], [-1.0, -4.95], [0, -4.65], [1.0, -4.95], [0.5, -4.35]], "rgba(200,226,246,0.8)"); p.R(-0.5, -4.45, 1.0, 0.3, "#c8301e"); } }, { rot: igRotDairy });
+  null, { rot: igRotDairy });
 // ---------- مخبوزات ----------
-function igCrumbFace(crust, crumb, seeds) { return function (p, cx, cy, rx, ry, rng) { p.E(cx, cy - ry * 0.12, rx + p.f, ry + p.f, khS(crust, -0.3)); p.E(cx, cy - ry * 0.12, rx, ry, crust); p.E(cx, cy + ry * 0.04, rx * 0.8, ry * 0.74, crumb); for (var i = 0; i < 9; i++) p.R(cx - rx * 0.6 + rng() * rx * 1.2, cy - ry * 0.45 + rng() * ry * 0.95, p.f * (1 + (i % 2)), p.f, i % 2 ? khS(crumb, -0.2) : khS(crumb, 0.4)); }; }
 function igBread(key, o) { var D = IG[key], crust = D.c, crumb = D.c2;
-  igProd(key, o.box, o.d, o.draw, { skin: crust, flesh: crumb, hr: o.hr, sr: o.sr, sn: o.sn || 4, c: crust, face: igCrumbFace(crust, crumb), cube: function (p, x, y, w, h) { p.R(x + w * 0.2, y + h * 0.3, p.f, p.f, khS(crumb, -0.2)); p.R(x + w * 0.6, y + h * 0.6, p.f, p.f, khS(crumb, -0.25)); } }, { rot: igRotBread }); }
+  igProd(key, o.box, o.d, null, { skin: crust, flesh: crumb, hr: o.hr, sr: o.sr, sn: o.sn || 4, c: crust }, { rot: igRotBread }); }
 function igLoaf(c, cr) { return function (p, id) { var r = igH(id, 4), f = p.f; p.E(0.35, -0.35, 4.6, 0.75, "rgba(0,0,0,0.2)");
   khRR(p, -4.6 - f, -3.0 - f, 9.2 + f * 2, 3.0 + f * 2, 0.6, khS(c, -0.45)); khRR(p, -4.6, -3.0, 9.2, 3.0, 0.55, khS(c, -0.12)); [-2.5, 0, 2.5].forEach(function (x) { p.E(x, -3.0, 2.0, 1.45, khS(c, -0.45)); }); [-2.5, 0, 2.5].forEach(function (x) { p.E(x, -3.0, 1.9, 1.34, c); p.E(x - 0.45, -3.5, 1.0, 0.55, khS(c, 0.24)); });
   p.R(-4.6, -3.0, 9.2, 1.0, c); p.R(-4.6, -0.55, 9.2, 0.55, khS(c, -0.25)); [-2.5, 0, 2.5].forEach(function (x) { p.Q([[x - 0.9, -3.3], [x, -4.05], [x + 0.9, -3.55]], cr, f * 2); });
@@ -34460,27 +32514,12 @@ igBread("ig_bun", { box: [5, 3.8, 2.5], d: [4.4, 2.8], hr: 1.45, sr: 1.1, sn: 3,
   p.E(0, -0.85, 2.2 + p.f, 0.75 + p.f, "#7a4410"); p.E(0, -0.85, 2.2, 0.75, "#e8c488"); p.R(-2.2, -1.5, 4.4, 0.45, "#f8e4b8"); p.E(0, -1.9, 2.25 + p.f, 1.35 + p.f, "#7a4410"); p.E(0, -1.9, 2.2, 1.3, "#c8782a"); p.E(-0.6, -2.4, 1.1, 0.55, "#e8a250");
   for (var i = 0; i < 18; i++) { var a = r() * 6.283, d = Math.sqrt(r()) * 0.85; p.R(Math.cos(a) * 1.9 * d, -2.25 + Math.sin(a) * 0.75 * d, p.f * 2, p.f * 1.4, "#fbf0d0"); } } });
 // ---------- حلويات ----------
-function igChocBar(p, id, s, D) { var c = D.c, f = p.f, x = -3.0, w = 6.0, d = 2.6, n = Math.max(1, Math.ceil(12 * igFill(id))), melt = s.melt || 0;
-  p.E(0.3, -0.3, 3.1, 0.55, "rgba(0,0,0,0.18)");
-  if (!s.open) { var b = kaBox(p, w, d, 0.55, khS(D.c2, 0.1), D.c2); p.R(x + 0.5, b.yT + 0.45, w - 1.0, 1.6, c); p.R(x + 0.9, b.yT + 0.8, w - 1.8, 0.4, "#fbf4e4"); p.R(x + 1.3, b.yT + 1.45, w - 2.6, f * 2, "#e8c858"); p.R(x, b.yT, 0.35, d + 0.55, "#d8dce4"); p.R(x + w - 0.35, b.yT, 0.35, d + 0.55, "#d8dce4"); for (var k = 0; k < 6; k++) { p.R(x, b.yT + k * 0.52, 0.35, f, "#9aa0a8"); p.R(x + w - 0.35, b.yT + k * 0.52, 0.35, f, "#9aa0a8"); } return; }
-  if (melt > 0.4) { p.E(0, -0.9, 3.0, 1.1, khS(c, -0.25)); p.E(0, -1.0, 2.8, 0.95, c); p.E(-0.8, -1.3, 1.0, 0.3, khS(c, 0.35)); return; }
-  for (var i = 0; i < n; i++) { var cx = x + (i % 4) * 1.5, cy = -0.5 - d + Math.floor(i / 4) * (d / 3); p.R(cx, cy, 1.45, d / 3 - f, khS(c, -0.35)); p.R(cx + f, cy + f, 1.45 - f * 3, d / 3 - f * 3, c); p.R(cx + f, cy + f, 1.45 - f * 3, f, khS(c, 0.32)); p.R(cx + f, cy + f, f, d / 3 - f * 3, khS(c, 0.2)); }
-  for (var j = 0; j < 4; j++) { var has = (8 + j) < n; if (has) p.R(x + j * 1.5, -0.5, 1.45, 0.45, khS(c, -0.3)); }
-  khPoly(p, [[x - 0.6, -0.15], [x - 0.3, -1.3], [x + 0.35, -0.3]], "#d8dce4"); }
 ["ig_mchoc", "ig_dchoc", "ig_wchoc"].forEach(function (k) { var D = IG[k]; igK(k, function (id, s) { return s.cut ? kaCutBox(s, 1.1, 0.8, 4) : [6.8, 4, 3.4]; }, function (id, s) { return s.cut ? kaCutDims(s, 1.1, 0.8, 4) : [6, 2.6]; },
-  function (p, id, s) { if (s.cut) { kaCutP(p, id, s, { skin: khS(D.c, -0.3), flesh: D.c, hr: 1.1, sr: 0.8, sn: 4, face: function (pp, cx, cy, rx, ry) { pp.R(cx - rx, cy - ry, rx * 2, ry * 2, khS(D.c, -0.35)); pp.R(cx - rx + pp.f, cy - ry + pp.f, rx * 2 - pp.f * 3, ry * 2 - pp.f * 3, D.c); pp.R(cx - rx + pp.f, cy - ry + pp.f, rx * 2 - pp.f * 3, pp.f, khS(D.c, 0.3)); }, cube: function (pp, x, y, w, h) { pp.R(x, y, w, pp.f, khS(D.c, 0.35)); } }); return; } igChocBar(p, id, s, D); }, { rot: igRotDry }); });
-igProd("ig_minicake", [5.2, 4, 2.6], [4.4, 2.4], function (p, id, s) { p.E(0.3, -0.3, 2.2, 0.55, "rgba(0,0,0,0.2)");
-  khPoly(p, [[-1.8, -0.1], [-2.1, -1.5], [2.1, -1.5], [1.8, -0.1]], "#8a3a2a"); for (var i = 0; i < 9; i++) p.L(-1.75 + i * 0.44, -0.15, -2.0 + i * 0.5, -1.45, "#c86a4a", p.f);
-  p.E(0, -1.75, 2.2, 0.95, "#8a5418"); p.E(0, -2.0, 2.05, 0.95, "#d89a44"); p.E(0, -2.2, 1.6, 0.75, "#6a3414"); p.E(-0.4, -2.4, 0.7, 0.3, "#9a5a2a"); [[-0.8, -2.2], [0.5, -2.5], [0.9, -2.0], [-0.1, -1.9]].forEach(function (q, k) { p.R(q[0], q[1], p.f * 2, p.f * 2, ["#f8e040", "#e8406a", "#4ac8e8", "#fbfbf4"][k]); });
-  if (!s.open) { p.E(0, -1.75, 2.55, 2.0, "rgba(226,240,250,0.28)"); p.L(-2.0, -2.6, -1.0, -3.55, "rgba(255,255,255,0.85)", p.f * 2); khPoly(p, [[2.4, -1.6], [3.0, -2.1], [3.0, -1.1]], "rgba(216,42,72,0.85)"); khPoly(p, [[-2.4, -1.6], [-3.0, -2.1], [-3.0, -1.1]], "rgba(216,42,72,0.85)"); p.R(-1.6, -0.9, 3.2, 0.55, "#d82a48"); p.R(-1.0, -0.7, 2.0, p.f * 2, "#ffffff"); } },
-  { skin: "#8a5418", flesh: "#e8b860", hr: 1.3, sr: 0.95, sn: 3, c: "#c88a3a", face: function (p, cx, cy, rx, ry, rng) { p.E(cx, cy, rx + p.f, ry + p.f, "#5a3408"); p.E(cx, cy, rx, ry, "#e8b860"); p.R(cx - rx * 0.8, cy - ry * 0.75, rx * 1.6, ry * 0.4, "#6a3414"); p.R(cx - rx * 0.6, cy + ry * 0.05, rx * 1.2, p.f * 2, "#fbf4e4"); for (var i = 0; i < 5; i++) p.R(cx - rx * 0.6 + rng() * rx * 1.2, cy - ry * 0.2 + rng() * ry * 0.9, p.f, p.f, "#c89038"); } }, { rot: igRotBread });
-function igDonutBody(p, id, glaze) { var r = igH(id, 5), f = p.f; p.E(0.3, -0.3, 2.3, 0.6, "rgba(0,0,0,0.2)");
-  p.E(0, -1.15, 2.4 + f, 1.35 + f, "#6a3808"); p.E(0, -1.15, 2.4, 1.35, "#c88a3a"); p.E(0, -1.55, 2.4, 1.35, "#d89c4a"); p.E(0, -1.6, 2.15, 1.15, glaze); p.E(-0.6, -2.15, 0.9, 0.35, khS(glaze, 0.3));
-  for (var k = 0; k < 6; k++) p.E(-1.8 + k * 0.72, -1.05 + (k % 2) * 0.12, 0.22, 0.3, glaze);
-  p.E(0, -1.65, 0.72, 0.42, "#8a5418"); p.E(0, -1.58, 0.62, 0.34, "#3a1c04"); p.E(0, -1.5, 0.5, 0.22, "#6a4a20");
-  var cols = ["#f8e040", "#4ac8e8", "#fbfbf4", "#6ac84a", "#8a4ad8"]; for (var i = 0; i < 26; i++) { var a = r() * 6.283, d = 0.45 + r() * 0.45, x = Math.cos(a) * 2.1 * d, y = -1.65 + Math.sin(a) * 1.05 * d; p.L(x, y, x + 0.22 * Math.cos(a + 1), y + 0.18 * Math.sin(a + 1), cols[i % 5], f); } }
-igProd("ig_donut", [5.4, 3.4, 2.7], [4.8, 2.7], function (p, id) { igDonutBody(p, id, ["#e86a9a", "#6a3414", "#f8f0d8"][hs(id) % 3]); },
-  { skin: "#c88a3a", flesh: "#f4dc9a", hr: 1.3, sr: 0.95, sn: 4, c: "#d8944a", face: function (p, cx, cy, rx, ry, rng) { p.E(cx, cy, rx + p.f, ry + p.f, "#6a3808"); p.E(cx, cy, rx, ry, "#f4dc9a"); p.R(cx - rx * 0.85, cy - ry * 0.95, rx * 1.7, ry * 0.45, "#e86a9a"); for (var i = 0; i < 6; i++) p.R(cx - rx * 0.6 + rng() * rx * 1.2, cy - ry * 0.2 + rng() * ry, p.f, p.f, "#d8b868"); } }, { rot: igRotBread });
+  null, { rot: igRotDry }); });
+igProd("ig_minicake", [5.2, 4, 2.6], [4.4, 2.4], null,
+  { skin: "#8a5418", flesh: "#e8b860", hr: 1.3, sr: 0.95, sn: 3, c: "#c88a3a" }, { rot: igRotBread });
+igProd("ig_donut", [5.4, 3.4, 2.7], [4.8, 2.7], null,
+  { skin: "#c88a3a", flesh: "#f4dc9a", hr: 1.3, sr: 0.95, sn: 4, c: "#d8944a" }, { rot: igRotBread });
 // ---- قلم التصغير (الصواني): يكمل ناقصه (منحنى ونقطة) ----
 kaScl = (function (prev) { return function (p, cx, cy, sc) {
   var q = prev(p, cx, cy, sc);
@@ -40510,37 +38549,13 @@ kh("sjscale", [13.0, 9.6, 6.5], [11.4, 5.0], function (p, id) {
   p.R(-1.6, -5.3, 3.2, 0.6, "#70767e"); khRR(p, -5.9, -7.3, 11.8, 2.4, 0.6, "#848c94"); khRR(p, -5.7, -7.2, 11.4, 1.9, 0.5, "#c6ced6"); p.R(-4.9, -6.8, 9.8, f, "#f2f6f8"); p.R(-4.6, -6.1, 9.2, f, "#a8b0b8"); p.R(-3.0, -6.6, 1.6, f, "#ffffff");
 });
 A_SIG.sjscale = function (id) { var on = sjPow("sjscale") && sjOnDesk(id); return on ? "n" + sjPanG() : "o"; };
-kh("sjlamp", [9.6, 11.0, 4.8], [6.0, 3.0], function (p, id) {
-  var c = fuCol(id), h = khC2(id), f = p.f, on = sjLitK("sjLc") && sjOnDesk(id); khShR(p, 6.0, 0.5);
-  p.E(0, -0.9, 3.0, 1.1, khS(h, -0.4)); p.E(0, -1.15, 2.8, 1.0, h); p.E(-0.8, -1.4, 1.0, 0.25, khS(h, 0.45));
-  p.R(-0.3, -7.0, 0.6, 5.9, khS(h, -0.2)); p.R(-0.3, -7.0, f, 5.9, khS(h, 0.4)); p.E(0, -3.4, 0.55, 0.35, h); p.R(0.9, -1.7, 0.5, 0.5, "#26262c");
-  if (on) { p.E(0, -6.5, 3.9, 1.0, "rgba(255,236,160,0.45)"); p.E(0, -6.8, 3.4, 0.7, "#fff4c0"); }
-  khRR(p, -4.3, -9.6, 8.6, 2.9, 1.3, khS(c, -0.45)); khRR(p, -4.1, -9.5, 8.2, 2.5, 1.2, c); p.R(-3.2, -9.2, 5.0, f, khS(c, 0.45)); p.R(-3.6, -8.7, 1.4, f, khS(c, 0.25)); p.R(-4.1, -7.2, 8.2, f * 2, h);
-});
+kh("sjlamp", [9.6, 11.0, 4.8], [6.0, 3.0], null);
 A_SIG.sjlamp = function (id) { return sjLitK("sjLc") && sjOnDesk(id) ? 1 : 0; };
-kh("sjbell", [5.0, 5.0, 2.5], [4.0, 2.4], function (p, id) {
-  var c = fuCol(id), h = khC2(id), f = p.f; khShR(p, 4.0, 0.45);
-  p.E(0, -0.7, 2.2, 0.8, h); p.E(0, -0.9, 2.1, 0.7, khS(h, 0.25)); p.E(0, -1.9, 1.85, 1.35, khS(c, -0.35)); p.E(0, -2.05, 1.7, 1.25, c); p.E(-0.55, -2.55, 0.55, 0.4, "#ffffff"); p.R(-1.6, -1.35, 3.2, f, khS(c, -0.45));
-  p.R(-0.18, -3.7, 0.36, 0.55, khS(c, -0.3)); p.E(0, -3.85, 0.55, 0.32, "#26262c"); p.R(-0.3, -4.05, 0.4, f, "rgba(255,255,255,0.6)");
-});
-kh("sjspike", [5.2, 9.4, 2.6], [4.0, 2.4], function (p, id) {
-  var c = fuCol(id), f = p.f; khShR(p, 4.0, 0.45); p.E(0, -0.8, 2.0, 0.85, khS(c, -0.35)); p.E(0, -1.05, 1.9, 0.75, c); p.E(-0.5, -1.2, 0.7, 0.2, khS(c, 0.4));
-  [[-1.5, -2.5, "#f6f4ee"], [-1.2, -3.0, "#ece8dc"], [-1.6, -3.5, "#fbf9f2"]].forEach(function (q, i) { p.R(q[0], q[1], 3.0, 0.75, q[2]); p.R(q[0], q[1] + 0.75 - f, 3.0, f, "#b8b2a2"); p.R(q[0] + 0.4, q[1] + 0.25, 1.6 - i * 0.3, f, "#7a7a86"); });
-  p.R(-0.12, -8.4, 0.24, 4.9, "#9aa0a8"); p.R(-0.12, -8.4, f, 4.9, "#eef2f4"); p.R(-f / 2, -8.7, f, 0.35, "#c8ccd4");
-});
-kh("sjcandy", [6.4, 9.4, 3.2], [5.0, 3.0], function (p, id) {
-  var f = p.f, n = typeof WT != "undefined" ? WT.candy : 0, cap = khC2(id), i; khShR(p, 5.0, 0.55);
-  p.E(0, -0.9, 2.6, 0.9, "rgba(150,190,205,0.9)"); p.R(-2.6, -5.9, 5.2, 5.0, "rgba(205,232,240,0.55)"); p.R(-2.6, -5.9, f, 5.0, "#8fb4c2"); p.R(2.6 - f, -5.9, f, 5.0, "#8fb4c2");
-  for (i = 0; i < Math.min(30, n); i++) { var r = Math.floor(i / 6), k = i % 6; p.E(-1.9 + k * 0.76 + (r % 2) * 0.25, -1.1 - r * 0.8, 0.42, 0.36, ["#f2d22e", "#e8542e", "#4a9a5a", "#f6a0b8", "#4a7ac8"][(i * 7) % 5]); }
-  p.R(-1.9, -5.4, f, 4.0, "rgba(255,255,255,0.75)"); p.E(0, -5.9, 2.6, 0.8, "rgba(230,246,250,0.6)"); p.R(-2.2, -7.2, 4.4, 1.3, khS(cap, -0.15)); p.E(0, -7.2, 2.2, 0.7, cap); p.E(0, -7.9, 0.7, 0.45, khS(cap, 0.3)); p.R(-1.6, -6.7, 3.2, f, khS(cap, 0.45));
-});
+kh("sjbell", [5.0, 5.0, 2.5], [4.0, 2.4], null);
+kh("sjspike", [5.2, 9.4, 2.6], [4.0, 2.4], null);
+kh("sjcandy", [6.4, 9.4, 3.2], [5.0, 3.0], null);
 A_SIG.sjcandy = function () { return typeof WT != "undefined" ? WT.candy : 0; };
-kh("sjcash", [16.0, 10.2, 8.0], [14.6, 5.4], function (p, id) {
-  var c = fuCol(id), h = khC2(id), f = p.f; khShR(p, 14.6, 0.6);
-  khBox(p, -7.2, -0.3, 14.4, 4.0, 4.2, khS(c, 0.14), c); p.R(-7.2, -4.5, 14.4, 0.6, khS(c, -0.3)); p.R(-7.2, -4.5, 14.4, f, khS(c, 0.35)); p.R(-6.6, -8.2, 13.2, f, khS(c, 0.45)); p.R(-6.6, -5.0, 13.2, f, khS(c, -0.25)); p.R(-6.6, -8.2, f, 3.2, khS(c, 0.3)); p.R(6.4, -8.2, f, 3.2, khS(c, -0.25));
-  p.R(-2.6, -7.3, 0.5, 0.9, khS(h, -0.3)); p.R(2.1, -7.3, 0.5, 0.9, khS(h, -0.3)); p.R(-2.6, -7.5, 5.2, 0.55, h); p.R(-2.6, -7.5, 5.2, f, khS(h, 0.45));
-  p.E(0, -2.2, 1.05, 1.05, khS(h, -0.4)); p.E(0, -2.3, 0.9, 0.9, h); p.R(-f, -2.6, f * 2, 0.7, "#26200f"); p.R(-6.4, -0.9, 12.8, f, khS(c, -0.35)); p.R(-5.8, -3.3, 2.4, f, khS(c, 0.3)); p.R(3.2, -1.5, 1.8, f, khS(c, -0.3));
-});
+kh("sjcash", [16.0, 10.2, 8.0], [14.6, 5.4], null);
 
 // ---- أين الغرض، وما عليه ----
 function sjOnDesk(id) { return sjS("sjdesk").indexOf(id) >= 0; }
@@ -41277,7 +39292,7 @@ SJ_TC.wat = function (o) { sjOpen(o, "S", { text: function () { var w = SJ.w; re
 // ------------------------- 7) الممسحة: غرض في اليد، ودلو يتعكّر، وبقع حقيقية على الأرض -------------------------
 PK.sj_mopi = { name: "ممسحة", info: "ممسحة قطن بمقبض خشبي من مخزن «سلة الجيران». تُغمس في الدلو وتُعصر، ثم تُمسح بها البقع.", fu: { k: "sjmop", c: "#e6e0cc", c2: "#c89a5c" }, cloth: null, kind: "sjmop" };
 FUVOL.sjmop = 5;
-KA.sjmop = { box: function () { return [4.6, 9.4, 1.2]; }, d: function () { return [4, 1.2]; }, mush: false, draw: function (p, id) { var f = p.f, wet = (FUST[id] || {}).mw > 0, c = wet ? "#b8b49e" : "#e6e0cc", i; p.L(-0.1, -2.6, 1.4, -9.2, "#8a6432", f * 3); p.L(-0.2, -2.6, 1.3, -9.2, "#d8a868", f * 1.6); p.R(1.0, -9.5, 0.8, 0.8, "#3a62a8"); p.R(-1.5, -2.9, 2.8, 0.7, "#8a929a"); p.R(-1.5, -2.9, 2.8, 0.2, "#d0d8dc"); for (i = 0; i < 7; i++) p.R(-1.9 + i * 0.5, -2.2, 0.42, 1.7 + (i * 3) % 4 * 0.12, i % 2 ? c : igMix(c, "#5a5444", 0.22)); } };
+KA.sjmop = { box: function () { return [4.6, 9.4, 1.2]; }, d: function () { return [4, 1.2]; }, mush: false };
 KT_PENK.sjmop = 1; KH_NEW.sjmop = 1; A_SIG.sjmop = function (id) { return (FUST[id] || {}).mw > 0 ? "w" : "d"; };
 function mzSpot() { // زبون بحذاء موحل، أو كأس انسكبت، أو غبار من الصناديق
   var b = BID.g1, Z = SJ.mz, wet = wlRaining(), t; if (Z.sp.length >= 8) return; for (t = 0; t < 30; t++) { var st = Math.random() < 0.22, c = 1 + wtRnd(st ? 9 : 16), r = st ? 15 : 1 + wtRnd(12); if (b.maps[0][r].charAt(c) != "." || fuCellBlocked(b, 0, c, r) || !st && r > 9 && c < 7) continue; Z.sp.push([c * CS + 2 + wtRnd(6), r * CS + 3 + wtRnd(5), st ? 2 : wet || Math.random() < 0.6 ? 0 : 1, 1, wtRnd(4)]); return; }
@@ -41326,13 +39341,7 @@ mzTwin("lv_teapot#2", "lv_teapot#1"); ["7", "8", "9", "10"].forEach(function (n)
 function mzTeaK(id) { return !!PKDEF[id] && PKDEF[id].item == "kt_teabox"; }
 var MZ_TEA = "kt_teabox#2", MZ_POT = "lv_teapot#2", MZ_KET = "sj_ketl#1", MZ_KB = [22, 57];
 var MZ_HM = { "lv_teapot#2": ["tt", 78, 40], "lv_istk#7": ["tt", 66, 67], "lv_istk#8": ["tt", 84, 67], "lv_istk#9": ["tt", 102, 67], "lv_istk#10": ["tl", 30, 120], "kt_teabox#2": ["tt", 113, 44], "sj_ketl#1": ["tt", 22, 57], "gb_bar#2": ["sr", 75, 30], "kt_atape#2": ["st", 16, 44], "sheet#51": ["st", 58, 58], "sheet#52": ["st", 56, 38] }; // ما يخص ديميتري وموضعه
-kh("sjketl", [8.8, 8.8, 4.4], [5.4, 3.2], function (p, id) {
-  var c = fuCol(id), k = khC2(id), f = p.f, lv = Math.min(1, ((FUST[id] || {}).fill || 0) / 1200), y; khSh(p, 2.9, 0.6);
-  p.E(0, -0.8, 2.75, 0.8, khS(c, -0.4)); for (y = 0; y < 5.4; y += f) { var w = 2.7 - y * 0.05; p.R(-w, -0.9 - y, w * 2, f, c); p.R(-w, -0.9 - y, 0.7, f, khS(c, -0.2)); p.R(-w + 0.9, -0.9 - y, 0.9, f, "#f6fafb"); p.R(w - 1.0, -0.9 - y, 1.0, f, khS(c, -0.34)); }
-  p.E(0, -6.3, 2.5, 0.85, khS(c, 0.3)); p.E(0, -6.45, 1.95, 0.6, k); p.R(-0.45, -7.5, 0.9, 1.0, "#16181c"); p.R(-0.45, -7.5, 0.9, f, "#4a4e56");
-  p.R(-3.5, -6.1, 1.1, 0.8, khS(c, -0.1)); p.R(-3.9, -6.5, 0.8, 0.6, khS(c, 0.25)); p.R(2.5, -6.1, 1.5, 0.75, k); p.R(3.35, -6.1, 0.75, 4.6, k); p.R(2.6, -2.2, 1.4, 0.75, k); p.R(3.35, -6.1, f, 4.6, khS(k, 0.3));
-  p.R(0.5, -5.2, 0.6, 3.6, "#dff0f6"); if (lv > 0.01) p.R(0.5, -1.6 - 3.6 * lv, 0.6, 3.6 * lv, "#6ab4d8");
-});
+kh("sjketl", [8.8, 8.8, 4.4], [5.4, 3.2], null);
 A_SIG.sjketl = function (id) { return Math.round(((FUST[id] || {}).fill || 0) / 60); };
 kh("sjpbag", [5.4, 6.8, 2.7], [4.2, 2.4], function (p, id) {
   var c = fuCol(id), f = p.f, q = Math.min(1, igMxVol(id) / 1.6), m = igMx(id), cc = m && m[0] ? { kt_flour: "#f4ece0", kt_rice: "#efe6cc", kt_sugar: "#fbfbf8" }[m[0].k] || "#d8c8a0" : null, h = 2.6 + q * 2.4, i; khSh(p, 2.2, 0.5);
@@ -41340,15 +39349,9 @@ kh("sjpbag", [5.4, 6.8, 2.7], [4.2, 2.4], function (p, id) {
   for (i = -2.1; i < 2.0; i += 0.7) p.R(i, -0.9 - h, 0.4, 0.6, khS(c, 0.1)); p.R(-1.2, -0.4 - h * 0.6, 1.9, f, khS(c, -0.3)); p.R(-0.9, -0.4 - h * 0.45, 1.3, f, khS(c, -0.3));
 });
 A_SIG.sjpbag = function (id) { return Math.round(igMxG(id) / 40); };
-kh("sjbrm", [5.6, 9.6, 2.4], [4, 1.2], function (p, id) {
-  var c = fuCol(id), k = khC2(id), f = p.f, n = (FUST[id] || {}).pan || 0, i; p.L(-0.9, -2.7, 1.0, -9.2, khS(c, -0.4), f * 3); p.L(-1.0, -2.7, 0.9, -9.2, c, f * 1.6); p.R(0.6, -9.5, 0.8, 0.8, k); p.R(-2.3, -3.0, 2.9, 0.9, "#8a4a24"); p.R(-2.3, -3.0, 2.9, f, "#b8703c"); for (i = 0; i < 8; i++) p.R(-2.4 + i * 0.38, -2.2, 0.32, 1.9 + (i * 3) % 4 * 0.1, i % 2 ? "#e0c070" : "#b8903c");
-  p.R(1.0, -2.6, 2.4, 2.2, khS(k, -0.3)); p.R(1.0, -2.6, 2.4, 0.4, k); p.R(1.2, -2.1, 2.0, 1.4, khS(k, -0.5)); p.R(1.0, -0.6, 2.4, 0.4, khS(k, 0.2)); p.R(2.0, -4.6, 0.5, 2.1, k); if (n > 0) p.R(1.3, -0.9 - Math.min(1.1, n * 0.2), 1.8, Math.min(1.1, n * 0.2) + 0.2, "#8a7a66");
-});
+kh("sjbrm", [5.6, 9.6, 2.4], [4, 1.2], null);
 A_SIG.sjbrm = function (id) { return (FUST[id] || {}).pan || 0; };
-kh("sjbkt", [7.4, 7.6, 3.7], [5.4, 3.2], function (p, id) {
-  var c = fuCol(id), f = p.f, lv = SJ && SJ.mz ? SJ.mz.wl / 8 : 0, y; khSh(p, 2.8, 0.6); p.E(0, -0.7, 2.3, 0.75, khS(c, -0.4)); for (y = 0; y < 4.4; y += f) { var w = 2.3 + y * 0.18; p.R(-w, -0.7 - y, w * 2, f, c); p.R(-w, -0.7 - y, 0.6, f, khS(c, 0.35)); p.R(w - 0.8, -0.7 - y, 0.8, f, khS(c, -0.3)); }
-  p.E(0, -5.1, 3.1, 0.95, khS(c, 0.3)); p.E(0, -5.05, 2.7, 0.7, "#5a430a"); if (lv > 0.05) p.E(0, -4.9, 2.6, 0.62, mzWatC()); p.L(-3.0, -5.2, -1.6, -7.2, "#8a929a", f * 1.5); p.L(3.0, -5.2, 1.6, -7.2, "#8a929a", f * 1.5); p.R(-1.6, -7.5, 3.2, 0.5, "#22262a");
-});
+kh("sjbkt", [7.4, 7.6, 3.7], [5.4, 3.2], null);
 A_SIG.sjbkt = function () { return Math.round(SJ.mz.wl) + "," + Math.round(SJ.mz.dt * 5); };
 ["sjketl", "sjpbag", "sjbrm", "sjbkt"].forEach(function (k) { KT_PENK[k] = 1; });
 igCap = (function (prev) { return function (id) { return fuIK(id) == "sjpbag" ? 1.6 : prev(id); }; })(igCap); IG_CNAME.sjpbag = "كيس الورق";
@@ -42149,11 +40152,7 @@ fuIt("ko_shD", "shoe", "حذاء ديميتري الجلدي البني", "#5e3d
 fuIt("ko_shL", "sneaker", "حذاء لوكا الرياضي القديم", "#2f3036", 1, { c2: "#e4e0d2", info: "نعله مهترئ عند الكعب، ورباطه الأيسر مقطوع ومعقود." }); fuIt("ko_slD", "sandal", "خفّ ديميتري المنزلي", "#7a5a40", 1, {}); fuIt("ko_slE", "sandal", "خفّ إيلينا المنزلي", "#a04a58", 1, {});
 // اللبّيسة: لسان معدني طويل يُدخل الكعب في الحذاء دون أن ينثني
 fuIt("ko_horn", "ko_horn", "لبّيسة أحذية معدنية", "#b9c0c6", 1, { c2: "#7a4a2a", info: "لبّيسة طويلة بمقبض خشبي وحلقة جلد. تحفظ كعب الحذاء من الانثناء." });
-kh("ko_horn", [1.6, 6.6, 0.8], [1.2, 5.4], function (p, id) {
-  var c = fuCol(id), f = p.f; khSh(p, 0.7, 0.3);
-  p.R(-0.42, -4.2, 0.84, 3.4, khS(c, -0.4)); p.R(-0.34, -4.2, 0.68, 3.4, c); p.E(0, -0.9, 0.62, 0.62, khS(c, -0.4)); p.E(0, -0.9, 0.52, 0.52, c); p.R(-0.2, -4.0, f, 3.4, khS(c, 0.55)); p.E(0.08, -0.85, 0.26, 0.34, khS(c, -0.18));
-  p.R(-0.4, -5.9, 0.8, 1.8, "#4a2c18"); p.R(-0.3, -5.9, 0.6, 1.75, "#7a4a2a"); p.R(-0.18, -5.8, f, 1.5, "#a87848"); p.E(0, -6.1, 0.3, 0.3, "#3a2416"); p.E(0, -6.1, 0.12, 0.12, "#d8c8a8");
-});
+kh("ko_horn", [1.6, 6.6, 0.8], [1.2, 5.4], null);
 FUVOL.ko_horn = 0.4; KT_PENK.ko_horn = 1;
 
 // ------------------------- 2) الحمّام: القطع في أماكنها على الجدار الشمالي -------------------------
@@ -42544,11 +40543,7 @@ fuIt("ko_bk_poem", "book", "ديوان شعر من البلد القديم", "#6
 fuIt("ko_save", "ko_save", "صندوق مدّخرات العائلة (علبة بسكويت معدنية)", "#2f5a7a", 1, { c2: "#d8b45a", info: "علبة بسكويت معدنية قديمة. فيها ما ادّخرته العائلة منذ وصولها. ديميتري يعدّها أول كل شهر." }); FUVOL.ko_save = 6; KT_PENK.ko_save = 1;
 var KO_CASH = [["usd50", 9], ["usd20", 14], ["usd10", 8], ["usd5", 6], ["usd1", 12], ["c25", 7]];
 FUICT.ko_save = { scene: "kosave", cap: 5, def: [] };
-kh("ko_save", [11, 7.6, 5.5], [10, 5.6], function (p, id) {
-  var c = fuCol(id), h = khC2(id), f = p.f, W = 9.6, x = -4.8, H = 3.6, D = 2.8, i; khShR(p, W, 0.55); khBox(p, x, 0, W, D, H, khS(c, 0.16), c, khS(c, -0.25)); p.R(x - 0.15, -H - 0.1, W + 0.3, 1.1, khS(c, 0.05)); p.R(x - 0.15, -H - 0.1, W + 0.3, f, khS(c, 0.45)); p.R(x - 0.15, -H + 0.95, W + 0.3, f, khS(c, -0.45));
-  for (i = 0; i < 9; i++) { p.R(x + 0.5 + i * 1, -H + 0.25, 0.5, f, h); p.R(x + 0.7 + i * 1, -H + 0.45, f, f, h); } khRR(p, -2.6, -2.2, 5.2, 1.7, 0.4, h); p.R(-2.1, -1.8, 4.2, f, khS(c, -0.3)); p.R(-1.5, -1.4, 3, f, khS(c, -0.3)); p.R(-2.1, -1, 3.6, f, khS(c, -0.3));
-  khRR(p, x + 0.7, -H - D + 0.4, W - 1.4, D - 0.8, 0.5, khS(c, 0.05)); p.E(0, -H - D / 2, 2.1, 0.85, h); p.E(0, -H - D / 2, 1.7, 0.6, khS(c, -0.1)); p.R(-0.9, -H - D / 2 - 0.1, 1.8, f, h); p.R(x + 0.2, -1.2, 0.9, 0.7, "#8a5a34"); p.R(x + W - 1.4, -0.7, 1, 0.5, "#8a5a34"); p.R(x + 0.35, -3.2, f, 2, khS(c, 0.5));
-});
+kh("ko_save", [11, 7.6, 5.5], [10, 5.6], null);
 function koDrawSave(g, C, sec, si, q) { // العلبة مفتوحة من فوق: رزم الورق مربوطة، والعملات في علبة صغيرة
   var c = "#2f5a7a", r = mul(71), ct = C.id, i; prRR(g, 14, 12, 252, 164, 8, "#16303f"); prRR(g, 16, 14, 248, 160, 8, hdS(c, 0.1)); for (i = 24; i < 258; i += 12) { fR(g, i, 17, 6, 1, "#d8b45a"); fR(g, i, 170, 6, 1, "#d8b45a"); } prRR(g, 24, 22, 232, 144, 5, "#8a949a"); fR(g, 26, 24, 228, 140, "#6e787e"); fR(g, 26, 24, 228, 7, "#474f54"); fR(g, 26, 24, 5, 140, "#535b60"); for (i = 0; i < 60; i++) fP(g, 30 + r() * 220, 34 + r() * 126, r() < 0.3 ? "#9a6a40" : "#808a90");
   var G = prBillGroups(sec); G.forEach(function (gq, k) { var x = 36 + (k % 3) * 72, y = 38 + Math.floor(k / 3) * 44; fR(g, x + 2, y + 3, 64, 30, "rgba(0,0,0,0.3)"); prBillStack(g, gq, x, y, 64, 28, ct, si, y + 28); if (gq.ids.length > 2) { fR(g, x + 28, y - 3, 6, 32, "#c8a878"); fR(g, x + 28, y - 3, 1, 32, "#e0c8a0"); } });
@@ -42690,29 +40685,19 @@ fuIt("ko_l_nb3", "notebook", "كراسة أغانٍ زرقاء (لوكا)", "#2f
 fuIt("ko_ptin", "tin", "علبة ريش الغيتار المعدنية", "#8a98a0", 1, { c2: "#c8443a", info: "كانت علبة حلوى ليمون من متجر أبيه. ترنّ حين تُهزّ." });
 [["a", "#c8443a", "حمراء"], ["b", "#e8b83a", "صفراء"], ["c", "#3a6a9a", "زرقاء"], ["d", "#2a2a2e", "سوداء"], ["e", "#5a8a5a", "خضراء"]].forEach(function (q) { fuIt("ko_pick" + q[0], "ko_pick", "ريشة غيتار " + q[2], q[1], 1, { c2: "#f4f0e4" }); });
 FUVOL.ko_pick = 0.1; KT_PENK.ko_pick = 1; FUICT.ko_ptin = { scene: "box", cap: 1.5, def: ["ko_picka#1", "ko_pickb#1", "ko_pickc#1", "ko_pickd#1", "ko_picke#1"] };
-kh("ko_pick", [3, 3, 1.5], [2.4, 2], function (p, id) { var c = fuCol(id), f = p.f; p.R(-0.9, -0.2, 2, 0.4, "rgba(20,16,12,0.3)"); khPoly(p, [[-1.2, -2.3], [1.2, -2.3], [1.2, -1.5], [0.2, -0.1], [-0.2, -0.1], [-1.2, -1.5]], khS(c, -0.4)); khPoly(p, [[-0.95, -2.1], [0.95, -2.1], [0.9, -1.5], [0.05, -0.4], [-0.9, -1.5]], c); p.R(-0.8, -2.05, 1.5, f, khS(c, 0.45)); p.R(-0.35, -1.6, 0.7, f, khC2(id)); p.R(-0.2, -1.35, 0.4, f, khC2(id)); });
+kh("ko_pick", [3, 3, 1.5], [2.4, 2], null);
 fuIt("ko_str", "ko_str", "طقم أوتار غيتار", "#e8dcc0", 1, { c2: "#2f5a6a", info: "أوتار فولاذ ملفوفة في ظرف ورقي. تركيب الوتر يحتاج شدًّا ثم ضبطًا." }); HM_AMT.ko_str = [6, 4, "وتر"]; FUVOL.ko_str = 0.4; KT_PENK.ko_str = 1;
-kh("ko_str", [5.4, 5.6, 2.7], [4.6, 1.6], function (p, id) { var c = fuCol(id), h = khC2(id), f = p.f, i; p.R(-2.1, -0.3, 4.6, 0.6, "rgba(20,16,12,0.3)"); khOR(p, -2.3, -4.8, 4.6, 4.6, c); p.R(-2.3, -4.8, 4.6, 1.1, h); p.R(-2.3, -4.8, 4.6, f, khS(h, 0.4)); for (i = 0; i < 3; i++) { p.E(0, -1.9, 1.5 - i * 0.35, 1.3 - i * 0.3, i % 2 ? c : "#8a9098"); } p.E(0, -1.9, 0.5, 0.42, c); p.R(-1.6, -4.4, 3.2, f, "#f4f0e4"); p.R(1.3, -0.9, 0.8, f, khS(c, -0.3)); });
+kh("ko_str", [5.4, 5.6, 2.7], [4.6, 1.6], null);
 fuIt("ko_l_box", "shoebox", "صندوق أحذية قديم (لوكا)", "#6a7480", 1, { info: "على غطائه بقلم عريض: «كتب المدرسة». لا كتب فيه." }); FUICT.ko_l_box = { scene: "box", cap: 10, def: [] };
 fuIt("ko_hp", "ko_hp", "سماعات رأس بسلك (لوكا)", "#2c2e34", 1, { c2: "#c8443a", info: "سلكها ملفوف بشريط لاصق عند القابس. تعمل إذا وُصلت بمشغّل الأقراص." }); FUVOL.ko_hp = FUVOL.phones || 1.6; KT_PENK.ko_hp = 1;
-(function () { var A = KA.phones; kh("ko_hp", A.box, A.d, function (p, id) { A.draw(p, id); p.Q([[3.0, -0.4], [3.6, 0], [2.2, 0.2], [0.4, 0], [-1.2, 0.2]], "#1a1a1e", 0.25); p.R(-1.9, 0, 0.8, 0.35, "#c8a850"); }); })();
+(function () { var A = KA.phones; kh("ko_hp", A.box, A.d, null); })();
 fuIt("ko_daisy", "ko_daisy", "أقحوانة بيضاء مجففة في كوب زجاجي", "#f4f0e2", 1, { c2: "#d8a83a", info: "جفّفها لوكا بعناية، ولم يقل لأحد من أين جاءت. لا ماء في الكوب: الزهرة المجففة تتلف إن ابتلّت." }); FUVOL.ko_daisy = 0.8; KT_PENK.ko_daisy = 1;
-kh("ko_daisy", [5.4, 9.4, 2.7], [3.4, 2.4], function (p, id) {
-  var f = p.f, i, a; khShR(p, 3, 0.5); p.R(-1.4, -4, 2.8, 3.8, "rgba(200,222,226,0.5)"); p.R(-1.4, -4, f, 3.8, "#eef8fa"); p.R(1.2, -4, f, 3.8, "#8aa4ac"); p.E(0, -0.3, 1.3, 0.4, "#b8ccd2"); p.Q([[0.2, -0.7], [0, -3], [0.5, -6.2]], "#7a7a4a", 0.35); p.L(0.1, -3.6, 1.1, -4.6, "#8a8a58", 0.35); p.E(0, -4, 1.4, 0.4, "rgba(230,244,246,0.6)"); p.R(-0.9, -3.6, f, 2.6, "#ffffff");
-  for (i = 0; i < 10; i++) { a = i * 0.628; p.L(0.5, -6.8, 0.5 + Math.cos(a) * 1.8, -6.8 + Math.sin(a) * 1.5 + 0.2, i % 3 ? "#f4f0e2" : "#dcd2b4", 0.45); } p.E(0.5, -6.8, 0.7, 0.6, "#a87a24"); p.E(0.4, -6.95, 0.45, 0.35, "#d8a83a"); p.R(-0.6, -0.8, 0.6, f, "#e8e0c4");
-});
+kh("ko_daisy", [5.4, 9.4, 2.7], [3.4, 2.4], null);
 // الأقراص: علبة شفافة وغلاف مطبوع. كل قرص عشر أغانٍ
 var KO_CDS = { tin: ["قرص «حدائق الصفيح»", "#3f7a68", "#e8c040", ["علب فارغة", "سطح تموز", "ماء في راحة اليد", "شارع بلا لافتة"], "العلبة مشقوقة من كثرة ما فُتحت."], rail: ["قرص «أطفال المحطة»", "#d8743a", "#2a1a24", ["الرصيف الثاني", "تذكرة ذهاب", "صفّارة"], "تسجيل محلي، وغلافه منسوخ على ورق عادي."],
   gear: ["قرص «المحرّك الصامت»", "#1a1a1e", "#c8303a", ["ترس", "زيت محروق", "الوردية الليلية"], "صاخب من أول ثانية. لا يصلح إلا بالسماعات."], sea: ["قرص «أغاني الميناء القديم»", "#2f4a7a", "#e8dcc0", ["شبكة", "ملح", "عودة القوارب"], "أغانٍ من البلد القديم بترتيب جديد. اشتراه لأبيه، ثم خجل أن يعطيه إياه."] };
 Object.keys(KO_CDS).forEach(function (k) { var q = KO_CDS[k]; fuIt("ko_cd_" + k, "ko_cd", q[0], q[1], 1, { c2: q[2], info: q[4] }); }); FUVOL.ko_cd = 0.5; KT_PENK.ko_cd = 1;
-kh("ko_cd", [6.2, 5.6, 3.1], [5.4, 1.4], function (p, id) {
-  var c = fuCol(id), h = khC2(id), f = p.f, k = khIt(id).slice(6), i; p.R(-2.4, -0.3, 5.2, 0.6, "rgba(20,16,12,0.3)"); khOR(p, -2.6, -5, 5.2, 4.8, "#c4ced4", "#4a5258"); p.R(-2.6, -5, 0.55, 4.8, "#2a2e34"); p.R(-1.9, -4.8, 4.3, 4.4, c); p.R(-1.9, -4.8, 4.3, f, khS(c, 0.35));
-  if (k == "tin") { p.R(-1.9, -2, 4.3, 1.6, "#8a949a"); for (i = 0; i < 6; i++) p.R(-1.8 + i * 0.7, -2, f, 1.6, "#5a6468"); [[-1.2, "#e8484a"], [0.2, h], [1.4, "#f4f0ea"]].forEach(function (q) { p.R(q[0], -3, f, 1, "#2f5a2a"); p.E(q[0] + 0.1, -3.3, 0.5, 0.45, q[1]); }); }
-  else if (k == "rail") { p.E(-0.6, -3.1, 0.9, 0.8, "#f8e098"); p.R(-1.9, -1.9, 4.3, f, h); [[-1.2], [0], [1.2]].forEach(function (q) { p.R(q[0], -2.9, 0.6, 1.1, h); }); }
-  else if (k == "gear") { p.E(0.2, -2.6, 1.3, 1.2, h); p.E(0.2, -2.6, 0.5, 0.45, c); p.L(0.9, -4.4, -0.4, -1, "#f4e8a0", 0.3); }
-  else { p.R(-1.9, -2, 4.3, 1.6, khS(c, -0.3)); p.L(-0.8, -2.2, 1.2, -2.2, h, 0.5); p.R(0.1, -4.2, f, 2, h); khPoly(p, [[0.3, -4.1], [1.4, -2.6], [0.3, -2.6]], "#f4f0e4"); }
-  p.R(-1.6, -0.9, 2.4, f, "#f4f0e4"); p.L(-1.5, -1, 1.2, -4.6, "rgba(255,255,255,0.35)", 0.3); if (k == "tin") { p.L(1.4, -4.9, 2.5, -3.2, "rgba(255,255,255,0.8)", f); p.L(2, -4, 1.4, -3.4, "rgba(255,255,255,0.6)", f); }
-});
+kh("ko_cd", [6.2, 5.6, 3.1], [5.4, 1.4], null);
 // ------------------------- 5) الغيتار الكهربائي: ستة أوتار، لكل وتر شدّه واهتراؤه -------------------------
 fuIt("ko_gtr", "ko_gtr", "غيتار لوكا الكهربائي", "#8e1f2a", 1, { c2: "#efe6d0", info: "مستعمل، اشتراه من مدّخراته بلا مكبّر. بلا مكبّر يكاد لا يُسمع خارج الغرفة، وهذا بالضبط ما يناسبه." }); FUVOL.ko_gtr = 16; KT_PENK.ko_gtr = 1;
 kh("ko_gtr", [36, 12.4, 18], [34, 10], function (p, id) {
@@ -42773,11 +40758,7 @@ fuCt("koCdp", "داخل مشغّل الأقراص", [["مكان القرص", "ko
 function koCdS() { return fuSt("ko_cdp#k1"); }
 function koCdN(i) { return FUC.koCdp.s[i].slots.filter(function (z) { return z; }); }
 A_SIG.ko_cdp = function () { return koCdN(0).join() + koCdN(2).length + (koCdS().lid ? 1 : 0); };
-kh("ko_cdp", [7.2, 6.4, 3.6], [6, 2.6], function (p, id) {
-  var c = fuCol(id), h = khC2(id), f = p.f, d = koCdN(0)[0]; khShR(p, 6, 0.6); p.E(0, -2.2, 2.95, 2.3, khS(c, -0.5)); p.E(0, -2.6, 2.95, 2.3, c); p.E(0, -2.8, 2.7, 2.05, h); p.E(-0.4, -3.1, 2, 1.3, khS(h, 0.25)); p.E(0, -2.8, 1.5, 1.1, khS(h, -0.12)); p.E(0, -2.8, 1.15, 0.8, d ? khC2(d) : khS(h, -0.45)); p.E(0, -2.8, 0.35, 0.28, "#2a2e34");
-  p.R(-1.2, -0.75, 2.4, 0.4, "#1e2a26"); p.R(-1, -0.7, 1, f, "#8ac8a0"); [1.5, 2.1].forEach(function (x) { p.R(x, -1, 0.35, 0.35, "#2a2e34"); }); p.L(-1.8, -4.2, 0.6, -2.4, "rgba(255,255,255,0.45)", f); p.R(-2.6, -3.6, 0.9, 0.5, "#d8c890");
-  if (koCdN(2).length) p.Q([[2.7, -1.6], [3.4, -0.8], [3, 0], [1.8, 0.2]], "#1a1a1e", 0.25);
-});
+kh("ko_cdp", [7.2, 6.4, 3.6], [6, 2.6], null);
 function koCdWhy() { var b = koCdN(1); return koCdS().lid ? "الغطاء مفتوح" : !koCdN(0).length ? "لا قرص فيه" : b.length < 2 ? "تنقصه بطارية" : b.some(hm8BatDead) ? "البطارية فارغة" : ""; }
 function koCdDrain(m) { koCdN(1).forEach(function (z) { var s = fuSt(z); hm8BatUse(z); s.use += m * 192; }); fuIcoSoft(); } // خمس عشرة ساعة تشغيل للبطاريتين
 function koCdStop(t) { var s = koCdS(); if (!s.play) return; s.play = 0; if (t) log(t); }
@@ -44392,11 +42373,7 @@ fuLoad = (function (prev) { return function (d) { var r = prev.apply(this, argum
 prChgOn = (function (prev) { return function (pid) { return koDo(0, prev, null, [pid]) || koDo(1, prev, null, [pid]); }; })(prChgOn);
 
 // ------------------------- 2) الشكل في اليد وعلى الأسطح -------------------------
-KA.phone.draw = (function (prev) { return function (p, id) {
-  var w = id && id.indexOf("pr_phone") == 0 ? prPhWho(id) : "", f = p.f, i, j; if (w != "D" && w != "E") { prev(p, id); if (w == "U") { p.L(-1.2, -2.7, 0.4, -0.7, "rgba(255,255,255,0.75)", f); p.L(0.1, -1.1, 1.4, -2.2, "rgba(255,255,255,0.6)", f); p.R(1.3, -0.9, 0.5, 0.4, "#d8322a"); } return; }
-  if (w == "D") { khRR(p, -2.4, -3.1, 4.8, 3, 0.6, "#0e2450"); khRR(p, -2.25, -3, 4.5, 2.7, 0.5, "#2f68d0"); p.R(-2, -2.9, 4, f, "#8ab4ff"); p.R(-3, -2.9, 0.8, 0.7, "#16181c"); p.R(-1.9, -2.6, 1.7, 1.8, "#16181c"); p.R(-1.75, -2.45, 1.4, 1.5, "#b8d468"); p.R(-1.5, -2.2, 0.9, f, "#3a4a18"); p.R(-1.5, -1.7, 0.6, f, "#3a4a18"); for (i = 0; i < 3; i++) for (j = 0; j < 3; j++) p.R(0.15 + i * 0.62, -2.6 + j * 0.65, 0.42, 0.4, "#e8eef8"); return; }
-  khRR(p, -2.1, -3, 4.2, 2.8, 0.7, "#4a0a1c"); khRR(p, -1.95, -2.9, 3.9, 2.5, 0.6, "#b8264c"); p.R(-1.5, -2.8, 3, f, "#f08aa4"); p.R(-1.95, -0.75, 3.9, f, "#5a0e22"); p.R(-1.5, -2.45, 1.5, 0.9, "#16181c"); p.R(-1.35, -2.3, 1.2, 0.6, "#9ad4f0"); [[1.05, -2.1], [0.65, -1.7], [1.45, -1.7], [0.8, -1.3], [1.3, -1.3]].forEach(function (q) { p.E(q[0], q[1], 0.32, 0.32, "#fff0f4"); }); p.E(1.05, -1.7, 0.28, 0.28, "#f0c040");
-}; })(KA.phone.draw);
+
 
 // ------------------------- 3) شاشة هاتفَي الأزرار -------------------------
 var KPH = null, KPH_FACE = { D: [36, 44, 108, 100], E: [32, 16, 116, 116] };
@@ -44552,26 +42529,7 @@ function shBskLay(id) {
   return L.map(function (q, i) { var r = Math.floor(i / per), k = i % per, m = Math.min(per, n - r * per); return { q: q, x: -7 + (k + 0.5) * 14 / m + (r % 2 ? 0.7 : 0), v: rows[r] }; });
 }
 KA.sjbskt = {
-  box: function (id) { var top = 19; shBskLay(id).forEach(function (e) { top = Math.max(top, e.q.h - e.v + 0.5); }); return [20, Math.ceil(top), 10]; }, d: function () { return [18, 12]; }, mush: false,
-  draw: function (p, id) {
-    var a = "#2f8a50", d = "#1c5a32", dd = "#123d22", l = "#5cc080", f = p.f, up = shHeld(id), i, y, w;
-    var lay = shBskLay(id);
-    if (!up) p.E(0, -0.2, 9.6, 1.3, "rgba(0,0,0,0.24)");
-    // باطن السلة من فوق: قاع غامق وجدار خلفي مشبّك
-    for (y = -12; y < -5; y += f) { w = 8.3 + (y + 12) * 0.1; p.R(-w, y, w * 2, f, y < -10.4 ? d : dd); }
-    for (i = -7; i <= 7; i += 2) { p.R(i - 0.3, -11.6, 0.6, 1.2, dd); p.L(i * 0.95, -10.2, i * 1.05, -5.2, "#0e3019", f); }
-    p.R(-8.6, -12.6, 17.2, 0.8, l); p.R(-8.6, -11.8, 17.2, f, d);
-    lay.forEach(function (e) { shBlit(p, e.q, e.x, e.v); });
-    // الجانبان والواجهة
-    p.L(-8.4, -12.2, -9.2, -5.2, l, 0.8); p.L(8.4, -12.2, 9.2, -5.2, a, 0.8);
-    for (y = -5; y < -0.2; y += f) { w = 9.4 - (y + 5) * 0.26; p.R(-w, y, w * 2, f, a); p.R(-w, y, 0.9, f, d); p.R(w - 0.9, y, 0.9, f, d); }
-    p.R(-9.6, -5.6, 19.2, 0.9, l); p.R(-9.6, -4.7, 19.2, f, d); p.R(-8.2, -0.8, 16.4, 0.6, d);
-    for (i = 0; i < 13; i++) { var x = -7.4 + i * 1.2; if (x > -3.6 && x < 2.6) continue; p.R(x, -4.0, 0.55, 2.8, dd); p.R(x + 0.55, -4.0, f, 2.8, l); }
-    p.R(-3.2, -3.9, 6.4, 2.6, "#f4f1e8"); p.R(-3.2, -3.9, 6.4, 0.45, d); p.R(-2.4, -2.9, 1.3, 1.1, "#d8442e"); p.R(-0.6, -2.9, 1.3, 1.1, "#e8c040"); p.R(1.2, -2.9, 1.3, 1.1, "#3a7a2a");
-    // المقبضان: مرفوعان حين يحملها، ومطويّان على الحافة حين توضع
-    if (up) { [[-6.6, -2.6], [6.6, 2.6]].forEach(function (q) { p.L(q[0], -10.6, q[1], -18, "#2c3338", 0.6); }); p.L(-2.6, -18, 2.6, -18, "#4a545c", 1.1); }
-    else { p.L(-9.0, -7.0, -10.0, -12.4, "#2c3338", 0.6); p.L(-10.0, -12.4, -7.6, -14.0, "#2c3338", 0.6); p.L(-7.6, -14.0, -5.0, -12.6, "#4a545c", 0.6); p.L(9.0, -7.0, 10.0, -12.4, "#2c3338", 0.6); p.L(10.0, -12.4, 7.6, -14.0, "#2c3338", 0.6); p.L(7.6, -14.0, 5.0, -12.6, "#4a545c", 0.6); }
-  }
+  box: function (id) { var top = 19; shBskLay(id).forEach(function (e) { top = Math.max(top, e.q.h - e.v + 0.5); }); return [20, Math.ceil(top), 10]; }, d: function () { return [18, 12]; }, mush: false
 };
 // ---- الكيس: الثقيل في قاعه لا يُرى، وما علا على حافته يطلّ منه ----
 function shUp(q) { // الرغيف الطويل يقف في الكيس ولا ينام
@@ -46228,30 +44186,9 @@ koStage("v120", function () { // مرة واحدة: الحقائب إلى رفو
   var pay = function (w, L) { var C = fuItemCt(w); C.s[0].slots = []; L.forEach(function (q) { for (var i = 0; i < q[1]; i++) C.s[0].slots.push(fuDynNew(q[0])); }); }; pay("pl_wal#1", [["usd1", 2], ["c25", 3]]); pay("nd_wal#1", [["usd1", 2], ["c25", 2], ["c10", 3]]); pay("ko_e_wal#k1", [["usd10", 1], ["usd5", 2], ["usd1", 4], ["c25", 2]]);
 });
 // ---- الرسم: كل حقيبة بشكلها هي ----
-kh("sbag", function (id) { var i = khIt(id); return i == "ko_e_bag" ? [13.6, 14, 6.8] : i == "nd_sbag" ? [9.4, 12.6, 4.7] : [11.8, 12.8, 5.9]; }, function (id) { var i = khIt(id); return i == "ko_e_bag" ? [11.6, 5] : i == "nd_sbag" ? [7.6, 3.4] : [10, 4]; }, function (p, id) {
-  var it = khIt(id), c = fuCol(id), h = khC2(id), f = p.f, i, H, T; khSh(p, it == "nd_sbag" ? 3.9 : 5.4, 0.7);
-  if (it == "ko_e_bag") { H = 7.8;
-    p.Q([[-4.6, -H + 0.6], [-3.9, -H - 3.6], [-1.6, -H - 5.6], [1.6, -H - 5.6], [3.9, -H - 3.6], [4.6, -H + 0.6]], khS(c, -0.5), 1.1); p.Q([[-4.6, -H + 0.6], [-3.9, -H - 3.6], [-1.6, -H - 5.6], [1.6, -H - 5.6], [3.9, -H - 3.6], [4.6, -H + 0.6]], khS(c, 0.05), 0.65); for (i = -3; i <= 3; i++) p.R(i * 0.8, -H - 5.75 + Math.abs(i) * 0.12, 0.35, f, h);
-    khPoly(p, [[-5.4, -H], [5.4, -H], [6.3, -3], [5.3, 0], [-5.3, 0], [-6.3, -3]], khS(c, -0.5)); khPoly(p, [[-5.1, -H + 0.25], [5.1, -H + 0.25], [6, -3], [5.1, -0.25], [-5.1, -0.25], [-6, -3]], c); khPoly(p, [[3.4, -H + 0.25], [5.1, -H + 0.25], [6, -3], [5.1, -0.25], [3.7, -0.25], [4.5, -3]], khS(c, -0.2));
-    p.E(0, -H + 0.35, 4.7, 0.55, khS(c, -0.6)); [-5.7, -4.6, -2.6].forEach(function (y, j) { for (var x = -5.2; x < 5; x += 1.05) { p.R(x + (j % 2) * 0.5, y, 0.6, 0.3, j == 1 ? "#d8624a" : h); p.R(x + 0.15 + (j % 2) * 0.5, y + 0.3, 0.3, f, khS(h, -0.25)); } });
-    for (i = -4.8; i < 4.9; i += 0.7) p.R(i, -0.55, 0.3, 0.75, h); p.R(-0.5, -H + 1, 1, 0.9, "#8a5a30"); p.R(-0.5, -H + 1, 1, f, "#c08a50");
-    [0, 1, 2, 3, 4, 5].forEach(function (k) { p.E(3.2 + Math.cos(k * 1.047) * 0.75, -3.9 + Math.sin(k * 1.047) * 0.7, 0.5, 0.45, "#fbfaf4"); }); p.E(3.2, -3.9, 0.42, 0.4, "#f0b428"); khGrain(p, -4.8, -H + 0.8, 9.6, H - 1.6, c, 46, 9, 0.09); return;
-  }
-  if (it == "nd_sbag") { H = 7.4;
-    p.Q([[-2.7, -H + 0.9], [-2.4, -H - 3.2], [-0.9, -H - 4.8], [0.9, -H - 4.8], [2.4, -H - 3.2], [2.7, -H + 0.9]], khS(h, -0.45), 0.62); p.Q([[-2.7, -H + 0.9], [-2.4, -H - 3.2], [-0.9, -H - 4.8], [0.9, -H - 4.8], [2.4, -H - 3.2], [2.7, -H + 0.9]], h, 0.34);
-    p.E(0, -H / 2, 4, H / 2 + 0.1, khS(c, -0.5)); p.E(0, -H / 2, 3.75, H / 2 - 0.15, c); p.E(0.5, -H / 2 + 0.4, 3.1, H / 2 - 0.8, khS(c, -0.1)); p.E(-0.2, -H / 2 - 0.1, 3, H / 2 - 0.9, khS(c, 0.12));
-    p.Q([[-3.1, -H * 0.62], [-1.8, -H * 0.86], [0, -H * 0.93], [1.8, -H * 0.86], [3.1, -H * 0.62]], h, 0.4); p.Q([[-3.1, -H * 0.62], [-1.8, -H * 0.86], [0, -H * 0.93], [1.8, -H * 0.86], [3.1, -H * 0.62]], "#fff0b0", f); p.R(2.7, -H * 0.66, 0.4, 0.9, "#c8ccd4");
-    khPoly(p, [[0, -4.9], [0.55, -3.7], [1.8, -3.6], [0.85, -2.8], [1.15, -1.6], [0, -2.3], [-1.15, -1.6], [-0.85, -2.8], [-1.8, -3.6], [-0.55, -3.7]], h); p.R(-0.4, -3.7, 0.5, f, "#fff6c8"); p.L(3, -H * 0.55, 3.5, -2.4, "#c8ccd4", f); p.E(3.5, -1.9, 0.7, 0.65, "#ffffff"); p.E(3.4, -2.05, 0.4, 0.3, "#ffe0ec"); return;
-  }
-  H = 7;
-  p.Q([[-4.2, -H + 0.8], [-3.7, -H - 3.2], [-1.5, -H - 5], [1.5, -H - 5], [3.7, -H - 3.2], [4.2, -H + 0.8]], khS(c, -0.5), 0.72); p.Q([[-4.2, -H + 0.8], [-3.7, -H - 3.2], [-1.5, -H - 5], [1.5, -H - 5], [3.7, -H - 3.2], [4.2, -H + 0.8]], khS(c, 0.12), 0.4); [-4.2, 4.2].forEach(function (x) { p.E(x, -H + 0.9, 0.45, 0.45, h); p.E(x, -H + 0.9, 0.2, 0.2, khS(c, -0.5)); });
-  khRR(p, -5 - f, -H - f, 10 + f * 2, H + f, 1, khS(c, -0.5)); khRR(p, -5, -H, 10, H - 0.1, 0.9, c); p.R(-5, -1, 10, 0.75, khS(c, -0.22)); p.R(4.2, -H + 1, 0.7, H - 2, khS(c, -0.2));
-  khPoly(p, [[-5, -H], [5, -H], [5, -3.8], [3.2, -2.5], [0, -2.05], [-3.2, -2.5], [-5, -3.8]], khS(c, -0.42)); khPoly(p, [[-4.85, -H + 0.1], [4.85, -H + 0.1], [4.85, -3.95], [3.1, -2.75], [0, -2.35], [-3.1, -2.75], [-4.85, -3.95]], khS(c, 0.14)); p.R(-4.6, -H + 0.3, 9.2, f, khS(c, 0.4));
-  p.Q([[-4.4, -4.3], [-2.9, -3.2], [0, -2.8], [2.9, -3.2], [4.4, -4.3]], h, f); p.Q([[-3.6, -5.6], [-1.8, -5], [0, -5.3], [1.8, -4.9], [3.5, -5.6]], h, 0.28); [-2.9, -1.4, 0.5, 2].forEach(function (x, j) { p.E(x, j % 2 ? -5.75 : -4.55, 0.42, 0.3, h); p.R(x, j % 2 ? -5.75 : -4.55, f, f, "#fff2c0"); }); p.E(3.3, -5.9, 0.4, 0.38, "#f08098");
-  p.E(0, -2.5, 0.85, 0.75, khS(h, -0.3)); p.E(0, -2.6, 0.65, 0.55, h); p.R(-0.3, -2.95, 0.45, f, "#fff6d0"); khGrain(p, -4.8, -H + 0.3, 9.6, H - 1.2, c, 40, 5, 0.07);
-});
-kh("pmir", [3.6, 4.4, 1.8], [3, 1.4], function (p, id) { var c = fuCol(id), h = khC2(id), f = p.f; p.E(0.2, -0.2, 1.6, 0.4, "rgba(20,16,12,0.3)"); p.E(0, -2.1, 1.75, 1.95, khS(c, -0.5)); p.E(0, -2.1, 1.55, 1.75, c); p.E(0, -2.1, 1.2, 1.4, "#a8d4e4"); p.E(0.2, -1.8, 0.95, 1.05, "#c8e8f2"); p.L(-0.7, -1.5, 0.2, -2.9, "#ffffff", 0.3); p.R(-0.5, -0.42, 1, 0.32, h); p.R(-0.5, -0.42, 1, f, khS(h, 0.4)); });
-kh("ptis", [4.4, 3.2, 2.2], [3.8, 1.6], function (p, id) { var c = fuCol(id), h = khC2(id), f = p.f; p.R(-1.8, -0.3, 4, 0.5, "rgba(20,16,12,0.3)"); khOR(p, -2, -2.6, 4, 2.4, c); p.R(-2, -2.6, 4, 0.7, h); p.R(-2, -2.6, 4, f, khS(h, 0.4)); p.R(-1.2, -1.5, 2.4, 0.5, khS(c, -0.35)); if ((hmAmt(id) || 0) >= 1) { khPoly(p, [[-0.9, -1.3], [-0.6, -2.3], [0, -1.9], [0.6, -2.4], [0.9, -1.3]], "#ffffff"); p.R(-0.2, -1.9, f, 0.5, "#d8e0e4"); } p.R(1.1, -0.8, 0.6, f, h); });
+kh("sbag", function (id) { var i = khIt(id); return i == "ko_e_bag" ? [13.6, 14, 6.8] : i == "nd_sbag" ? [9.4, 12.6, 4.7] : [11.8, 12.8, 5.9]; }, function (id) { var i = khIt(id); return i == "ko_e_bag" ? [11.6, 5] : i == "nd_sbag" ? [7.6, 3.4] : [10, 4]; }, null);
+kh("pmir", [3.6, 4.4, 1.8], [3, 1.4], null);
+kh("ptis", [4.4, 3.2, 2.2], [3.8, 1.6], null);
 // داخلها مفتوحة: بطانة وجيب
 function nbSbBg(g, S, C, rng) {
   var it = PKDEF[C.item].item, c = fuCol(C.item), h = khC2(C.item), n = it == "nd_sbag", e = it == "ko_e_bag", W = S.W, i, li = n ? "#fff0c8" : e ? "#e8dcc0" : "#e8c0b0"; fWood(g, 0, 0, W, S.H, "#7a4e30", rng); fEl(g, W / 2, S.H - 14, 104, 14, "rgba(20,12,8,0.4)");
@@ -46540,10 +44477,7 @@ kh("schess", function (id) { return (FUST[id] || {}).op ? [13.2, 11.6, 6.6] : [1
     if (z == "q") { p.R(x - 0.42, y - 0.5, 0.84, 0.5, "#c8302a"); p.R(x - 0.42, y - 0.5, 0.84, f, "#f09080"); continue; } p.R(x - 0.38, y - f, 0.76, f, d); p.R(x - 0.2, y - H, 0.42, H, a); p.R(x + 0.2, y - H + f, f, H - f, d); if (k == "r") p.R(x - 0.36, y - H, 0.72, f, a); if (k == "n") p.R(x - 0.4, y - H + f, 0.3, f, a); if (k == "q" || k == "k") p.R(x - 0.36, y - H + f, 0.72, f, a); if (k == "k") p.R(x - f / 2, y - H - f, f, f, w ? "#c8a040" : "#8a7a60"); }
 });
 A_SIG.schess = function (id) { var s = FUST[id] || {}; return s.op ? "o" + (s.g || 0) + "." + (s.n || 0) : "c"; };
-kh("fsand", [6.4, 7.4, 3.2], [5, 2.4], function (p, id) {
-  var n = hmAmt(id) == null ? 4 : hmAmt(id), f = p.f, t = -6.6 + (4 - n) * 0.9, i; khSh(p, 2.6, 0.5); khPoly(p, [[-2.5, -4.4], [2.5, -4.4], [1.7, 0], [-1.7, 0]], "#8a8474"); khPoly(p, [[-2.3, -4.3], [2.3, -4.3], [1.5, -0.2], [-1.5, -0.2]], fuCol(id) == "#d8b070" ? "#f4efe2" : khC2(id));
-  p.E(0, t + 1.6, 2.5, 1.7, "#a8783c"); p.E(0, t + 1.6, 2.25, 1.45, "#e2bc7c"); p.R(-2.2, t + 1.6, 4.4, -4.3 - t - 1.6, "#e2bc7c"); [[-1.2, 0.2], [0.3, 0], [1.4, 0.4]].forEach(function (q, i) { p.E(q[0], t + 1.1 + q[1], 0.85, 0.75, "#5a3618"); p.E(q[0] - 0.1, t + 0.95 + q[1], 0.6, 0.5, "#8a5a28"); p.R(q[0] - 0.2, t + 0.9 + q[1], f, f, "#4a8a34"); });
-  p.R(-1.9, t + 1.9, 1.3, 0.35, "#4c9a3a"); p.R(0.6, t + 1.9, 1.2, 0.35, "#d8442e"); p.R(-0.5, t + 1.7, 0.9, 0.45, "#f4ead0"); for (i = 0; i < 4; i++) p.R(-1.6 + i * 0.95, -3.4 + (i % 2) * 1.3, 0.55, 0.3, "#c8583a"); khPoly(p, [[-2.5, -4.6], [2.5, -4.6], [2.3, -4], [-2.3, -4]], "#fffdf6"); p.R(-2.4, -4.1, 4.8, f, "#c8c0ac"); });
+kh("fsand", [6.4, 7.4, 3.2], [5, 2.4], null);
 A_SIG.fsand = function (id) { return "s" + Math.ceil(hmAmt(id) == null ? 4 : hmAmt(id)); };
 plActions = (function (prev) { return function () { // الشطيرة تؤكل باليد لقمة لقمة
   var a = prev.apply(this, arguments), s = ktHand(function (id) { return PKDEF[id] && PKDEF[id].item == "kar_sand"; }); if (!s || player.pose == "toilet" || player.pose == "shower") return a;
@@ -55700,14 +53634,9 @@ uxWorld = (function (prev) { return function (g, o, x0, y0, w, h, k, skip, W, H)
 var HSC = [], HSC_K = ["g8", "g10", "g11", "g12"], HSC_X = { g8: 90, g10: 250, g11: 10, g12: 170 }, HSC_N = { g8: "الثامن", g10: "العاشر", g11: "الحادي عشر", g12: "الثاني عشر" }, HSC_W = { g8: "#b2692a", g10: "#8c4822", g11: "#a26e2e", g12: "#78351e" }, HSC_CC = ["", "#eef0ea", "#f0dc74", "#f0a0b8", "#94c4ec", "#5d8472"];
 var HSC_BW = 180, HSC_BH = 92, HSC_B = {}, HSC_SW = null;
 // ---------- أدوات جديدة ----------
-kh("hscchk", [3.4, 1.3, 1.7], [2.8, 0.7], function (p, id) { // الطباشيرة تقصر بالكتابة
-  var c = fuCol(id), f = p.f, s = FUST[id] || {}, L = 0.7 + 2.1 * (s.len == null ? 100 : s.len) / 100, x = -L / 2; p.R(x + 0.1, -0.35, L, 0.35, "rgba(0,0,0,0.2)"); p.R(x - f, -0.95, L + 2 * f, 0.8, khS(c, -0.4)); p.R(x, -0.85, L, 0.6, c); p.R(x, -0.85, L, f, "#ffffff"); p.R(x, -0.4, L, f, khS(c, -0.18)); p.R(x + L - 0.25, -0.85, 0.25, 0.6, khS(c, -0.12));
-});
+kh("hscchk", [3.4, 1.3, 1.7], [2.8, 0.7], null);
 A_SIG.hscchk = function (id) { var s = FUST[id] || {}; return Math.ceil((s.len == null ? 100 : s.len) / 10); };
-kh("hscdst", [5.4, 2.6, 2.7], [4.8, 1.8], function (p, id) { // مساحة: ظهر خشب ولبّاد يبيضّ بالغبار
-  var c = fuCol(id), f = p.f, d = (FUST[id] || {}).dirt || 0, i; p.R(-2.3, -0.35, 4.9, 0.4, "rgba(0,0,0,0.2)"); p.R(-2.4 - f, -1.0, 4.8 + 2 * f, 0.95, "#22262a"); p.R(-2.4, -0.9, 4.8, 0.75, "#4a5058"); for (i = 0; i < 12; i++) p.R(-2.4 + i * 0.4, -0.9, f, 0.75, "#383e46"); if (d > 0.1) p.R(-2.4, -0.15 - 0.75 * Math.min(1, d), 4.8, 0.75 * Math.min(1, d), "#c9ccc6");
-  p.R(-2.4 - f, -2.2 - f, 4.8 + 2 * f, 1.3 + f, khS(c, -0.5)); p.R(-2.4, -2.2, 4.8, 0.95, c); p.R(-2.4, -2.2, 4.8, f, khS(c, 0.4)); p.R(-2.4, -1.25, 4.8, 0.3, khS(c, -0.25)); p.R(-1.6, -1.8, 2.4, f, khS(c, -0.16));
-});
+kh("hscdst", [5.4, 2.6, 2.7], [4.8, 1.8], null);
 A_SIG.hscdst = function (id) { return Math.round(((FUST[id] || {}).dirt || 0) * 5); };
 ["hscchk", "hscdst"].forEach(function (k) { KT_PENK[k] = 1; }); Object.assign(FUVOL, { hscchk: 0.1, hscdst: 0.5 });
 var HSC_IT = { w: fuIt("hsc_chw", "hscchk", "طباشيرة بيضاء", "#f2f2ec", 16, { info: "طباشيرة تكتب بها على السبورة. تقصر كلما كتبت حتى تنتهي، ويضع الحارس غيرها صباح يوم الدراسة." }), dst: fuIt("hsc_dst", "hscdst", "مساحة السبورة", "#b07a44", 4, { info: "مساحة بلبّاد. يعلق بها غبار الطباشير، فإذا امتلأت لطّخت السبورة. تُنفض فوق سلة المهملات." }),
@@ -56098,7 +54027,7 @@ function hamCol(q, i) { return q.A[i] ? q.pl[q.A[i]] : (i % HAM_CW + Math.floor(
 // ---------- الأغراض بعدّة خامات v189: كل بكسل درجة من سلّم لونه ----------
 function hamPx(p, x, y, w, h, c, fn) { var f = p.f, W = Math.max(1, Math.round(w / f)), H = Math.max(1, Math.round(h / f)), R = hofRamp(c), i, j, t, q; for (j = 0; j < H; j++) for (i = 0; i < W; i++) { t = fn((i + 0.5) / W, (j + 0.5) / H, i, j, W, H); if (t == null) continue; q = R[t < 0 ? 0 : t > 7 ? 7 : Math.round(t)]; p.R(x + i * f, y + j * f, f, f, "rgb(" + q.join() + ")"); } }
 function hamEl(p, x, y, a, b, c, fn) { hamPx(p, x - a, y - b, 2 * a, 2 * b, c, function (u, v, i, j) { var X = u * 2 - 1, Y = v * 2 - 1, e = Math.hypot(X, Y); return e > 1.02 ? null : fn(X, Y, e, i, j); }); }
-function hamRod(p, x, y, w, h, c, hz) { hamPx(p, x, y, w, h, c, function (u, v, i, j, W, H) { var n = hz ? H : W, k = hz ? j : i, z = (k + 0.5) / n; return n < 3 ? (k ? 2 : 5.4) : z < 0.2 ? 3 : z < 0.45 ? 6.4 : z < 0.75 ? 4 : 1.6; }); } // عود مستدير
+ // عود مستدير
 function hamBuf(k, w, h, fn) { var b = HAM_BUF[k]; if (b) return b; if (Object.keys(HAM_BUF).length > 40) HAM_BUF = {}; b = mk(w, h); var P = kwPen(b.getContext("2d"), 1, 0, 0); P.ox = P.oy = 0; fn(P); return (HAM_BUF[k] = b); }
 function hamBlt(g, b, x, y, z) { g.imageSmoothingEnabled = false; g.drawImage(b, x, y, b.width * (z || 2), b.height * (z || 2)); }
 // ---------- الأغراض ----------
@@ -56132,22 +54061,11 @@ function hamGuit(p, c, h, f) { // قائم: صندوقه تحت ورأسه فو�
   for (i = 0; i < 4; i++) p.R(-0.55 + i * 0.35, -24, f * 0.6, 19.7, i < 2 ? "#e2c27c" : "#f4f0e2"); p.R(-1, -24.4, 2, 0.4, "#f8f4e6");
 }
 kh("ham_gtr", [11, 29, 5.5], [10, 1.6], function (p, id) { hamGuit(p, fuCol(id), khC2(id), p.f); }); A_SIG.ham_gtr = function (id) { return (FUST[id] && FUST[id].br || []).join(""); };
-kh("ham_vln", [6.4, 18, 3.2], [5.6, 1.2], function (p, id) { // كمان: قيقب متموّج، وفتحتا f، وفرس، ورأس حلزوني
-  var c = fuCol(id), h = khC2(id), f = p.f, i; p.E(0.2, -0.4, 2.7, 0.5, "rgba(0,0,0,0.24)"); hamBox(p, [0.3, 3, 2.85, 5.2, 1.55, 7.4, 2.35, 9.7], c, 5, 1); [[-1, -4.2, 2.5], [1, -4.2, 2.5], [-1, -6.3, 2.05], [1, -6.3, 2.05]].forEach(function (q) { p.R(q[0] * q[2] - 0.2, q[1] - 0.15, 0.4, 0.3, khS(c, -0.6)); });
-  [-1, 1].forEach(function (s) { p.R(s * 1.15 - f / 2, -6, f, 1.8, "#140806"); p.R(s * (1.15 - f), -6.15, f * 1.6, f * 1.6, "#140806"); p.R(s * (1.15 + f) - f, -4.4, f * 1.6, f * 1.6, "#140806"); }); hamPx(p, -0.9, -4.8, 1.8, 0.45, "#dcae62", function (u, v, i, j) { return j == 0 ? 6.8 : 2.6; }); hamPx(p, -0.6, -3.3, 1.2, 2.8, h, function (u, v, i, j) { var x = Math.abs(u - 0.5) * 2; return x > 1 - v * 0.45 ? null : j == 0 ? 6 : u < 0.4 ? 5 : 2; }); p.E(-1.2, -1.3, 0.75, 0.5, "#1a1012"); p.R(-1.6, -1.6, 0.5, f, "#6a585c");
-  hamPx(p, -0.5, -14.7, 1, 9.1, h, function (u, v, i, j, W) { return i == 0 ? 6.4 : i == W - 1 ? 0.6 : 3; }); hamPx(p, -0.6, -16.4, 1.2, 1.9, c, function (u) { return u < 0.3 ? 5.6 : u > 0.75 ? 1.4 : 3.6; }); hamEl(p, 0, -16.8, 0.85, 0.8, c, function (u, v, e) { return e > 0.9 ? 0.6 : e > 0.55 ? 5 - (u + v) * 1.4 : e > 0.35 ? 1.2 : 5.6; });
-  for (i = 0; i < 2; i++) { hamRod(p, -1.35, -16 + i * 0.8, 2.7, f * 2, h, 1); p.R(-1.5, -16 + i * 0.8, 0.35, 0.4, khS(h, 0.25)); p.R(1.2, -16 + i * 0.8, 0.35, 0.4, khS(h, 0.1)); } p.R(-0.28, -14.6, f * 0.6, 11.4, "#f4eee0"); p.R(0.15, -14.6, f * 0.6, 11.4, "#d8b870");
-});
-kh("ham_bow", [2.2, 20.4, 1.1], [2, 0.6], function (p, id) { var c = fuCol(id), h = khC2(id), f = p.f; hamRod(p, -0.6, -19.8, 0.6, 19.4, c); p.R(0.3, -19, f * 2, 16.6, h); p.R(0.3 + f, -19, f, 16.6, khS(h, -0.22)); p.R(-0.5, -20.1, 1.2, 1.2, khS(c, -0.45)); p.R(-0.4, -20, 0.9, 0.9, khS(c, 0.05)); p.R(0.3, -19.4, 0.4, 0.5, "#f8f4e8"); p.R(-0.6, -4.4, 0.7, 1.4, "#b8c2cc"); for (var i = 0; i < 4; i++) p.R(-0.6, -4.4 + i * 0.36, 0.7, f, "#5e6a76"); p.R(-0.35, -3, 1.2, 1.8, "#120c0c"); p.R(-0.35, -3, 1.2, f, "#5e5054"); p.E(0.3, -2.1, 0.36, 0.36, "#8ab8b0"); p.E(0.22, -2.2, 0.18, 0.18, "#f0fbf4"); p.R(-0.65, -1, 0.75, 0.8, "#7a5418"); p.R(-0.65, -1, 0.75, 0.55, "#d8a83c"); p.R(-0.65, -1, f, 0.55, "#fff0b8"); });
-kh("ham_tmb", [8.4, 7.8, 4.2], [7.6, 1.4], function (p, id) { // دف: إطار خشب فيه نوافذ الصنوج، وجلد مشدود بمسامير
-  var c = fuCol(id), h = khC2(id), i, f = p.f; p.E(0.2, -0.5, 3.5, 0.6, "rgba(0,0,0,0.24)"); hamEl(p, 0, -3.9, 3.95, 3.75, h, function (u, v, e, i, j) { return e > 0.96 ? 0.4 : e > 0.9 ? (u + v < 0 ? 6.4 : 2) : 4.2 - (u + v) * 1.2 + (txH(i >> 2, j, 4) > 0.7 ? -0.6 : 0); });
-  for (i = 0; i < 6; i++) { var a = i * 1.047 - 1.57, x = Math.cos(a) * 3.36, y = -3.9 + Math.sin(a) * 3.18; p.E(x, y, 0.78, 0.6, "#2a1008"); [0.14, -0.1].forEach(function (d) { hamEl(p, x + d, y + d, 0.56, 0.44, "#dca830", function (u, v, e) { return e > 0.86 ? 1.4 : 5 - (u + v) * 2; }); }); }
-  hamEl(p, 0, -3.9, 2.95, 2.8, c, function (u, v, e, i, j) { return e > 0.97 ? 1 : e > 0.9 ? 6.4 : 5 - (u + v) * 0.9 - (e < 0.35 ? 0.7 : 0); }); for (i = 0; i < 12; i++) { var b = i * 0.5236 + 0.26; p.R(Math.cos(b) * 2.8 - f / 2, -3.9 + Math.sin(b) * 2.65 - f / 2, f, f, "#8a5418"); }
-});
-kh("ham_rec", [10, 1.8, 5], [9.4, 1], function (p, id) { // مزمار: ثلاث قطع بحلقات خشب، وثقوب مشطوفة
-  var c = fuCol(id), h = khC2(id), f = p.f, i; p.R(-4.4, -0.35, 9, 0.35, "rgba(0,0,0,0.24)"); khPoly(p, [[-4.8, -1.15], [-3.4, -1.55], [-3.4, -0.35], [-4.8, -0.6]], khS(h, -0.15)); p.R(-4.2, -1.3, 0.9, f, khS(h, 0.45)); hamRod(p, -3.4, -1.55, 7.8, 1.2, c, 1); p.R(-3, -1.3, 0.65, 0.5, "#2c1a10"); p.R(-3, -1.3, 0.65, f, khS(c, 0.8)); [-2.1, 2.7].forEach(function (x) { hamPx(p, x, -1.7, 0.6, 1.5, h, function (u, v) { return v < 0.12 || v > 0.88 ? 0.6 : v < 0.4 ? 6 : v < 0.7 ? 4 : 2; }); }); for (i = 0; i < 7; i++) { p.R(-1.2 + i * 0.58, -1.2, f * 2, f * 2, "#2c1a10"); p.R(-1.2 + i * 0.58, -1.2 + f * 2, f * 2, f, khS(c, 0.7)); } hamPx(p, 4.1, -1.75, 0.75, 1.6, h, function (u, v) { return v < 0.1 || v > 0.9 ? 0.6 : v < 0.4 ? 6 : v < 0.7 ? 4 : 2; });
-});
-kh("ham_stk", [11.4, 2.6, 5.7], [11, 1.6], function (p, id) { var c = fuCol(id); p.R(-5, -0.3, 10, 0.35, "rgba(0,0,0,0.22)"); [[-2, 0.2], [-0.85, -0.4]].forEach(function (q) { hamRod(p, -5.2 + q[1], q[0], 9.4, 0.62, c, 1); p.R(-5.2 + q[1], q[0], 2.6, 0.62, "rgba(150,40,30,0.55)"); p.R(-2.7 + q[1], q[0], p.f, 0.62, "#f8e8c0"); hamRod(p, 4.2 + q[1], q[0] + 0.12, 0.6, 0.38, c, 1); hamEl(p, 5.1 + q[1], q[0] + 0.3, 0.52, 0.38, c, function (u, v, e) { return e > 0.88 ? 1.4 : 5.4 - (u + v) * 1.6; }); }); });
+kh("ham_vln", [6.4, 18, 3.2], [5.6, 1.2], null);
+kh("ham_bow", [2.2, 20.4, 1.1], [2, 0.6], null);
+kh("ham_tmb", [8.4, 7.8, 4.2], [7.6, 1.4], null);
+kh("ham_rec", [10, 1.8, 5], [9.4, 1], null);
+kh("ham_stk", [11.4, 2.6, 5.7], [11, 1.6], null);
 // ---------- القطع ----------
 var HAM_X = 70, HAM_G = { x: 94, y: 203 };
 function hamAdd(o) { var F = hscAdd(o); GW_OCCK[o.kind] = 1; return F; }
@@ -56656,8 +54574,8 @@ function hlbNo(c, i) { var n = HLB_CT[c][1] + Math.floor(i * 9.3); return ("00" 
 fuBookCat = (function (prev) { return function (n) { return HLB_BT[n] || prev(n); }; })(fuBookCat);
 var HLB_IT = { st: fuIt("hlb_stamp", "hlbstp", "ختم التاريخ", "#7a4a2a", 1, { info: "ختم بمقبض خشبي وأشرطة تدور فيها الأرقام. يطبع تاريخ الإرجاع." }), pd: fuIt("hlb_pad", "hlbpad", "محبرة الختم", "#2a3a8a", 1, { info: "لبّاد مشبع بحبر أزرق في علبة معدنية. يكفي نحو 80 ختمًا." }), gl: fuIt("hlb_globe", "globe", "كرة أرضية", "#3a7ac8", 1, { c2: "#6aa84a" }), nb: fuIt("hlb_reg", "notebook", "سجل الإعارة", "#7a2a2a", 1, { c2: "#f6f0e0" }), pn: fuIt("hlb_pen", "pen", "قلم المنضدة", "#2a4ad8", 1), cr: fuIt("hlb_cr", "crumple", "ورقة مجعّدة", "#f2efe4", 8) };
 ["hlbstp", "hlbpad"].forEach(function (k) { KT_PENK[k] = 1; }); HM_AMT.hlb_pad = [80, 62, "ختمة"]; Object.assign(FUVOL, { hlbstp: 0.6, hlbpad: 0.5 });
-kh("hlbstp", [5, 8, 2.5], [4, 4], function (p, id) { var f = p.f, c = fuCol(id); p.R(-2, -0.8, 4.4, 1, "rgba(20,14,10,0.25)"); p.R(-2, -1.6, 4, 1.6, "#2a2c30"); p.R(-2 + f, -1.6 + f, 4 - 2 * f, f, "#6a6e76"); p.R(-1.6, -3.2, 3.2, 1.7, "#7a8088"); p.R(-1.6, -3.2, 3.2, f, "#c8ced4"); for (var i = 0; i < 5; i++) p.R(-1.3 + i * 0.55, -2.8, 0.35, 1, "#e8e2d0"); p.R(-0.5, -4.6, 1, 1.5, khS(c, -0.3)); p.E(0, -5.8, 1.4, 1.6, khS(c, -0.45)); p.E(0, -5.9, 1.2, 1.4, c); p.E(-0.4, -6.4, 0.4, 0.5, khS(c, 0.5)); });
-kh("hlbpad", [7.4, 5.2, 3.7], [7, 5], function (p, id) { var f = p.f, a = hmAmt(id), k = a > 0 ? "#2a3a8a" : "#8a8ea8"; p.R(-3.2, -3.6, 6.8, 3.9, "rgba(20,14,10,0.25)"); p.R(-3.4, -3.9, 6.8, 3.8, "#4a5058"); p.R(-3.4 + f, -3.9 + f, 6.8 - 2 * f, 3.8 - 2 * f, "#98a0a8"); p.R(-2.9, -3.4, 5.8, 2.6, khS(k, -0.4)); p.R(-2.7, -3.2, 5.4, 2.3, k); for (var i = 0; i < 9; i++) p.R(-2.5 + txH(i, 1, 5) * 4.8, -3 + txH(i, 2, 5) * 1.8, 0.4, f, khS(k, i % 2 ? 0.25 : -0.25)); });
+kh("hlbstp", [5, 8, 2.5], [4, 4], null);
+kh("hlbpad", [7.4, 5.2, 3.7], [7, 5], null);
 // ---------- الأثاث: الحواسيب في الزاوية الشمالية الغربية، والخزائن ملاصقة للجدار الشرقي (v190) ----------
 function hlbAdd(o) { var F = hscAdd(o); F.f = 0; F.hlb = F.hlb || "x"; GW_OCCK[F.kind] = 1; return F; }
 function hlbCase(id, n, x, y, w, d, H, sh, items, col) { hscCase(id, n, x, y, w, d, H, sh, col || "#74401f", "", [items[0] || []].concat(items.slice(1))); var F = FUID[id]; F.f = 0; F.hlb = "b"; F.col = col || "#74401f"; FUC[id].s.slice(1).forEach(function (s, i) { s.n = "الرف " + ["الأول", "الثاني", "الثالث", "الرابع"][i]; }); return F; }
@@ -56950,10 +54868,10 @@ function hofLeg(P, x, y0, y1, c) { var h = y1 - y0; hofPx(P, x - 0.95, y0, 1.9, 
 // رخام بعروق متفرعة
 // ---------- أغراض جديدة ----------
 var HOF_PAPER = "#f6f1de";
-kh("hoflet", [4.6, 4.2, 0.5], [4.4, 3.8], function (p, id) { var f = p.f, k = PKDEF[id].item, s = k.length * 7 + k.charCodeAt(k.length - 1), i, r = PR_TXT[k] && PR_TXT[k].ink || "#3a3a5a"; p.R(-1.9, -3.5, 4.2, 3.5, "rgba(20,10,8,0.3)"); p.R(-2.1, -3.8, 4.2, 3.6, "#bdb498"); p.R(-2.1, -3.8, 4.2 - f, 3.6 - f, "#f8f2de"); p.R(-2.1, -3.8, 4.2, f, "#fffdf4"); p.R(-1.6, -3.35, 1.7, f * 2, r); for (i = 0; i < 5; i++) p.R(-1.6, -2.8 + i * 0.42, 1.7 + txH(i, 1, s) * 1.4, f, i == 4 ? r : "#9c968e"); p.R(1.4, -3.8, 0.7, f, "#c8bea0"); p.R(1.4, -3.8, f, 0.7, "#c8bea0"); p.R(1.4 + f, -3.8 + f, 0.6, 0.6, "#e4dabc"); if (s % 3 == 0) { p.R(-0.2, -4, 0.3, 0.7, "#8a949c"); p.R(-0.2, -4, f, 0.7, "#eef2f4"); } if (s % 3 == 1) { p.E(1.3, -0.95, 0.45, 0.45, "#a02a24"); p.R(1.1, -1.15, f, f, "#f09080"); } });
+kh("hoflet", [4.6, 4.2, 0.5], [4.4, 3.8], null);
 KT_PENK.hoflet = 1; FUVOL.hoflet = 0.05;
-kh("hoffolder", [5.6, 4.2, 1.4], [5.4, 2], function (p, id) { var f = p.f, c = fuCol(id), b = khC2(id); p.R(-2.5, -0.4, 5.4, 0.4, "rgba(20,14,10,0.25)"); p.R(-2.6, -3.5, 5.2, 3.2, hdS(c, -0.3)); p.R(-2.6, -3.9, 2.2, 0.5, c); p.R(-2.4, -3.45, 4.8, f, "#fbfbf4"); p.R(-2.6, -3.1, 5.2, 2.8, c); p.R(-2.6, -3.1, 5.2, f, hdS(c, 0.45)); p.R(-2.6, -0.55, 5.2, 0.25, hdS(c, -0.35)); p.R(-1.5, -2.5, 3, 1.1, "#f8f6ec"); p.R(-1.2, -2.15, 2.4, f, "#3a3a44"); p.R(-1.2, -1.75, 1.6, f, "#8a8a92"); p.R(1.7, -3.1, 0.6, 2.8, b); });
-kh("hofslip", [3.8, 2.8, 0.6], [3.8, 2.4], function (p, id) { var f = p.f; p.R(-1.6, -0.3, 3.6, 0.3, "rgba(20,14,10,0.25)"); p.R(-1.8, -2.5, 3.6, 2.2, "#fbf2b8"); p.R(1.1, -2.5, 0.7, 0.7, "#d8c878"); p.R(-1.4, -2.0, 2.3, f, "#7a1c1c"); p.R(-1.4, -1.5, 2.8, f, "#7a1c1c"); p.R(-1.4, -1.0, 1.7, f, "#7a1c1c"); });
+kh("hoffolder", [5.6, 4.2, 1.4], [5.4, 2], null);
+kh("hofslip", [3.8, 2.8, 0.6], [3.8, 2.4], null);
 KT_PENK.hoffolder = 1; KT_PENK.hofslip = 1; FUVOL.hoffolder = 0.6; FUVOL.hofslip = 0.05;
 function hofSheet(key, name, lines, o) { PR_TXT[key] = { bg: "lined", ink: (o && o.ink) || "#25406a", hand: (o && o.hand) || 0, p: lines }; return fuIt(key, (o && o.k) || "hoflet", name, (o && o.c) || HOF_PAPER, (o && o.n) || 1, { c2: "#8a96b8", info: (o && o.info) || "ورقة من المدرسة." })[0]; }
 var HOF_N = [
@@ -56992,22 +54910,15 @@ var HOF_IT = {
   exam: hofSheet("hof_exam", "أسئلة الامتحان النهائي", [["سرّي — الصف الثاني عشر", "1) اشرح سبب سقوط الأجسام في الفراغ بسرعة واحدة.", "2) حلّل بيت شعر من اختيارك.", "3) لماذا تغلي المياه على الجبل أسرع؟"]], { info: "ورقة الامتحان مختومة بالأحمر. لا يراها الطلاب قبل موعدها." })
 };
 HM_AMT.hof_tea = [40, 34, "مج"]; HM_AMT.hof_cof = [30, 22, "مج"]; HM_AMT.hof_dates = [8, 8, "كعكة"];
-kh("hofketl", [8.8, 8.8, 4.4], [5.4, 3.2], function (p, id) { KA.sjketl.draw(p, id); }); A_SIG.hofketl = A_SIG.sjketl; WL_CONT.hofketl = ["الغلاية", 1200];
-kh("hofdates", [7.6, 4.4, 3.8], [7.2, 4], function (p, id) { var f = p.f, n = Math.max(0, Math.min(8, Math.round(hmAmt(id) == null ? 8 : hmAmt(id)))), i; p.R(-3.4, -1.2, 7, 1.1, "rgba(20,14,10,0.22)"); p.E(0, -1.9, 3.7, 1.9, "#b8b6ac"); p.E(0, -2.1, 3.6, 1.8, "#eceae2"); p.E(0, -2.1, 2.8, 1.35, "#d8d6cc"); p.E(0, -2.2, 2.6, 1.25, "#f4f2ea"); var Q = [[-1.9, -2.6], [-0.6, -3], [0.7, -2.95], [1.95, -2.5], [-1.2, -1.7], [0.1, -1.95], [1.35, -1.65], [0, -2.7]]; for (i = 0; i < n; i++) { var q = Q[i]; p.E(q[0], q[1] + 0.2, 0.85, 0.55, "#7a4a20"); p.E(q[0], q[1], 0.85, 0.55, "#d89a48"); p.E(q[0], q[1] - 0.1, 0.6, 0.35, "#ecbc70"); p.R(q[0] - 0.35, q[1] - 0.15, 0.7, f, "#5a2a14"); p.R(q[0] - 0.1, q[1] - 0.35, f, 0.45, "#5a2a14"); } if (!n) { p.R(-1, -2.2, f, f, "#c8a060"); p.R(0.8, -1.8, f, f, "#c8a060"); p.R(0.2, -2.6, f, f, "#c8a060"); } });
+kh("hofketl", [8.8, 8.8, 4.4], [5.4, 3.2], null); A_SIG.hofketl = A_SIG.sjketl; WL_CONT.hofketl = ["الغلاية", 1200];
+kh("hofdates", [7.6, 4.4, 3.8], [7.2, 4], null);
 A_SIG.hofdates = function (id) { return Math.round(hmAmt(id) || 0); };
-kh("hoftrophy", [5.4, 7.4, 2.6], [5, 2.6], function (p, id) { var f = p.f, c = fuCol(id), b = khC2(id), k = PKDEF[id].item.slice(-1), y, x; p.R(-1.8, -0.7, 4.3, 0.8, "rgba(10,6,4,0.4)"); p.R(-2, -1.9, 4, 1.8, hdS(b, -0.5)); p.R(-2 + f, -1.9 + f, 4 - 2 * f, 1.5, b); p.R(-2, -1.9, 4, f, hdS(b, 0.45)); p.R(-1.7, -2.3, 3.4, 0.45, hdS(b, -0.1)); p.R(-1.7, -2.3, 3.4, f, hdS(b, 0.5)); p.R(-1.2, -1.45, 2.4, 0.85, "#8a6420"); p.R(-1.2, -1.45, 2.4 - f, 0.85 - f, "#f0cc6a"); p.R(-0.9, -1.2, 1.7, f, "#5a3a10"); p.R(-0.7, -0.95, 1.2, f, "#5a3a10");
-  function T(u) { return u < -0.82 || u > 0.86 ? hdS(c, -0.55) : u < -0.55 ? hdS(c, -0.12) : u < -0.25 ? hdS(c, 0.62) : u < 0.15 ? hdS(c, 0.12) : u < 0.5 ? hdS(c, -0.16) : hdS(c, -0.36); }
-  function col(y0, h, rf) { for (var y = 0; y < h; y += f) { var r = rf(y / h); for (var x = -r; x < r; x += f) p.R(x, y0 + y, f, f, T(x / r)); } }
-  if (k == "b") { for (y = 0; y < 4.6; y += f) { var r = y < 2 ? 1.9 : 1.9 * Math.sqrt(Math.max(0, 1 - Math.pow((y - 2) / 2.65, 2))); for (x = -r; x < r; x += f) p.R(x, -6.9 + y, f, f, r - Math.abs(x) < 0.2 || y < 0.15 ? hdS(c, -0.5) : r - Math.abs(x) < 0.4 || y < 0.4 ? hdS(c, 0.5) : hdS(b, x < 0 ? 0.16 : -0.06)); } p.E(-0.55, -5.4, 0.62, 0.72, "#f4ecd2"); p.R(-0.85, -5.6, f, f, "#1a0e0a"); p.R(-0.45, -5.6, f, f, "#1a0e0a"); p.R(-0.8, -5.1, 0.5, f, "#1a0e0a"); p.E(0.6, -4.8, 0.62, 0.72, hdS(c, 0.2)); p.R(0.3, -5, f, f, "#1a0e0a"); p.R(0.7, -5, f, f, "#1a0e0a"); p.R(0.35, -4.4, 0.5, f, "#1a0e0a"); return; }
-  if (k == "e") { p.L(-1.3, -6.9, -0.1, -4.8, 0.5, "#b8302c"); p.L(1.3, -6.9, 0.1, -4.8, 0.5, "#2a5aa0"); p.L(-1.4, -6.9, -0.2, -4.8, f, "#f08078"); p.L(1.2, -6.9, 0, -4.8, f, "#7aa8e8"); p.E(0, -3.9, 1.5, 1.5, hdS(c, -0.5)); p.E(0, -3.95, 1.32, 1.32, c); p.E(-0.15, -4.1, 1, 1, hdS(c, 0.3)); p.E(0, -3.95, 0.85, 0.85, hdS(c, -0.08)); p.L(-0.5, -4.1, 0.5, -4.1, f, hdS(c, 0.7)); p.L(-0.5, -3.7, 0.5, -3.7, f, hdS(c, -0.45)); return; }
-  if (k == "f") { col(-3, 0.75, function (t) { return 0.5 + t * 0.7; }); for (y = -1.95; y < 1.95; y += f) for (x = -1.95; x < 1.95; x += f) { var e = Math.hypot(x, y) / 1.95; if (e > 1) continue; var s = Math.abs(Math.sin(x * 2.6 + y * 1.1)) < 0.2 || Math.abs(Math.sin(y * 2.6 - x * 1.1)) < 0.2; p.R(x, -4.9 + y, f, f, e > 0.88 ? hdS(c, -0.55) : Math.hypot(x + 0.65, y + 0.7) < 0.4 ? "#fffbe0" : s ? hdS(c, -0.38) : hdS(c, 0.25 - (x + y) * 0.17)); } return; }
-  col(-2.8, 0.55, function (t) { return 0.7 + t * 0.6; }); col(-3.7, 0.95, function (t) { return 0.32 + 0.24 * Math.exp(-Math.pow((t - 0.45) / 0.2, 2)); }); [-1, 1].forEach(function (s) { p.L(s * 1.7, -6.3, s * 2.4, -5.9, 0.32, hdS(c, -0.5)); p.L(s * 2.4, -5.9, s * 2.15, -4.9, 0.32, hdS(c, -0.3)); p.L(s * 2.15, -4.9, s * 1.1, -4.35, 0.32, hdS(c, -0.45)); p.L(s * 1.7, -6.4, s * 2.3, -6, f, hdS(c, 0.5)); }); col(-6.9, 3.3, function (t) { return 1.85 - Math.pow(t, 2.4) * 1.45; }); p.R(-1.65, -5.5, 3.3, f, hdS(c, -0.35)); p.R(-1.6, -5.35, 3.2, f, hdS(c, 0.5)); p.E(0, -6.9, 1.9, 0.48, hdS(c, 0.45)); p.E(0, -6.87, 1.55, 0.32, hdS(c, -0.55)); });
-kh("hofphoto", [6, 6, 1.4], [6, 2], function (p, id) { var f = p.f, c = fuCol(id), i; p.R(-2.9, -0.5, 6.2, 0.5, "rgba(20,14,10,0.25)"); p.R(-3, -5.6, 6, 5.4, c); p.R(-3, -5.6, 6, f, hdS(c, 0.4)); p.R(-2.6, -5.2, 5.2, 4.6, "#e8e0cc"); p.R(-2.35, -4.95, 4.7, 4.1, khC2(id)); p.R(-2.35, -2.2, 4.7, 1.35, "#8a7a5a"); for (i = 0; i < 9; i++) { var x = -2.1 + (i % 5) * 0.95 + (i > 4 ? 0.45 : 0), y = i > 4 ? -2.4 : -3.4; p.E(x, y, 0.35, 0.4, "#c89870"); p.R(x - 0.35, y - 0.45, 0.7, f * 2, "#3a2a1a"); p.R(x - 0.4, y + 0.35, 0.8, 0.9, i % 2 ? "#2a3a5a" : "#5a2a2a"); } p.L(-2.2, -5.0, -1.4, -4.0, f, "rgba(255,255,255,0.55)"); });
-kh("hofname", [8.6, 3.4, 2], [8, 2.6], function (p, id) { var f = p.f, c = fuCol(id), i; p.R(-4, -0.5, 8.4, 0.5, "rgba(20,14,10,0.25)"); p.R(-4.2, -2.9, 8.4, 2.5, c); p.R(-4.2, -2.9, 8.4, f, hdS(c, 0.4)); p.R(-4.2, -0.7, 8.4, 0.3, hdS(c, -0.45)); p.R(-3.7, -2.5, 7.4, 1.6, khC2(id)); p.R(-3.7, -2.5, 7.4, f, "#fff0b0"); for (i = 0; i < 13; i++) p.R(-3.2 + i * 0.5, -1.95 + (i % 3 == 0 ? -0.2 : 0), 0.28, i % 4 == 0 ? 0.55 : 0.35, "#5a3a10"); });
-kh("hoflamp", [7.6, 9.6, 3], [7, 3], function (p, id) { var f = p.f, c = fuCol(id), b = khC2(id), on = hsuHx(hxOn, null, ["hsu_of_lp"]) && FUS.hofLamp; p.R(-2.3, -0.6, 4.8, 0.6, "rgba(20,14,10,0.25)"); p.E(0, -0.9, 2.3, 0.8, hdS(b, -0.45)); p.E(0, -1.15, 2.2, 0.7, b); p.E(-0.6, -1.3, 0.7, 0.2, hdS(b, 0.5)); p.R(-0.35, -6.4, 0.7, 5.2, b); p.R(-0.35, -6.4, f * 2, 5.2, hdS(b, 0.45)); p.R(-0.55, -4.2, 1.1, 0.35, hdS(b, -0.3)); if (on) p.E(0, -5.9, 3.5, 1.6, "rgba(255,226,140,0.45)");
-  for (var y = 0; y < 2.3; y += f) { var w = 1.5 + y * 0.95; p.R(-w, -8.9 + y, w * 2, f, c); p.R(-w, -8.9 + y, w * 0.45, f, hdS(c, 0.35)); p.R(w * 0.55, -8.9 + y, w * 0.45, f, hdS(c, -0.28)); } p.R(-3.7, -6.75, 7.4, 0.35, b); p.E(0, -8.9, 1.5, 0.35, hdS(c, 0.45)); p.R(-1.8, -6.4, 3.6, 0.45, on ? "#fff4c0" : "#6a6a5a"); p.L(1.6, -6.4, 1.6, -5.1, f, "#d8b860"); p.E(1.6, -5.0, 0.22, 0.22, "#e8c868"); });
+kh("hoftrophy", [5.4, 7.4, 2.6], [5, 2.6], null);
+kh("hofphoto", [6, 6, 1.4], [6, 2], null);
+kh("hofname", [8.6, 3.4, 2], [8, 2.6], null);
+kh("hoflamp", [7.6, 9.6, 3], [7, 3], null);
 A_SIG.hoflamp = function () { return (hsuHx(hxOn, null, ["hsu_of_lp"]) && FUS.hofLamp) ? 1 : 0; };
-kh("hofmoney", [6.4, 4.2, 2], [6.4, 3.2], function (p, id) { var f = p.f, c = fuCol(id); p.R(-3, -0.6, 6.4, 0.6, "rgba(20,14,10,0.25)"); p.R(-3.1, -3.6, 6.2, 3.2, c); p.R(-3.1, -3.6, 6.2, f, hdS(c, 0.35)); p.L(-3.1, -3.6, 0, -1.7, 0.18, hdS(c, -0.3)); p.L(0, -1.7, 3.1, -3.6, 0.18, hdS(c, -0.3)); p.E(0, -1.7, 0.6, 0.6, "#a83028"); p.E(-0.12, -1.85, 0.22, 0.22, "#e86058"); p.R(1.3, -1.1, 1.5, 0.5, khC2(id)); });
+kh("hofmoney", [6.4, 4.2, 2], [6.4, 3.2], null);
 ["hofketl", "hoflet", "hofdates", "hoftrophy", "hofphoto", "hofname", "hoflamp", "hofmoney"].forEach(function (k) { KT_PENK[k] = 1; }); Object.assign(FUVOL, { hofketl: 3, hofdates: 0.9, hoftrophy: 1.2, hofphoto: 0.8, hofname: 0.6, hoflamp: 2.4, hofmoney: 0.2 });
 // ---------- رسوم القطع ----------
 var HOF_P = {}, HOF_W = /^(pg|tc|wc|mt|cp|sd|tr|safe|fc|dk|cr)$/; // ما يتغير عدّاده باستمرار (برّاد الماء وآلة التصوير) يبقى بالكود، والباقي صور
@@ -57849,7 +55760,7 @@ const PAGE_HTML = `<div id="joy"><div id="knob"></div></div><button id="stbtn"><
 <div id="pst"></div><div id="acts"></div>`;
 
 function patch(html) {
-  if (html.indexOf("function pxsDraw(") < 0) throw new Error("لم يكتمل تنزيل النسخة الجديدة من GitHub. شغّل اللعبة مرة أخرى."); // صور الأثاث تحتاج النسختين معًا
+  if (html.indexOf("function ixSheet(") < 0) throw new Error("لم يكتمل تنزيل النسخة الجديدة من GitHub. شغّل اللعبة مرة أخرى."); // صور الأثاث تحتاج النسختين معًا
   const reps = [
     ["</style></head>", PAGE_CSS + "\n</style></head>"],
     ['<div id="ov"><div id="card">', PAGE_HTML + '\n<div id="ov"><div id="card">'],

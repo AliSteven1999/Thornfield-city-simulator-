@@ -2034,6 +2034,42 @@ function pxsDraw(g, id, key, ox, oy, w, h) {
   var im = m && PXS_IM[m[0]]; if (im && im.naturalWidth) { g.imageSmoothingEnabled = false; g.drawImage(im, Math.round(ox) + m[1], Math.round(oy) + m[2]); return true; }
   dgBad("pxi" + id, "صورة ناقصة: " + (m ? PXS.files[m[0]] : id)); g.fillStyle = "rgba(70,58,50,0.55)"; g.fillRect(w * 0.15, h * 0.3, w * 0.7, h * 0.65); return false;
 }
+// ---- صور الأغراض من ملفات Thornfield/items (v202): ملف لكل غرض فيه كل حالاته، يُفك عند أول ظهور له ----
+var IXI = __IXI__, IXP = __IXP__, IX_CV = {}, IX_N = 0;
+// فك ضغط deflate وملف PNG مباشرة (بلا انتظار تحميل): 8 بت، ألوان مفهرسة أو RGB أو RGBA أو رمادي، بلا تشابك
+function ixInflate(b, p, out) {
+  var LB = [3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258], LX = [0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0], DB = [1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193,257,385,513,769,1025,1537,2049,3073,4097,6145,8193,12289,16385,24577], DX_ = [0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13], CO = [16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15];
+  var bit = 0, n = 0, o = 0, end, type, i;
+  function bits(k) { while (n < k) { bit |= b[p++] << n; n += 8; } var v = bit & (1 << k) - 1; bit >>>= k; n -= k; return v; }
+  function tree(L) { var c = new Uint16Array(16), of = new Uint16Array(16), s = new Uint16Array(L.length), j; for (j = 0; j < L.length; j++) c[L[j]]++; c[0] = 0; for (j = 1; j < 16; j++) of[j] = of[j - 1] + c[j - 1]; for (j = 0; j < L.length; j++) if (L[j]) s[of[L[j]]++] = j; return [c, s]; }
+  function sym(t) { var code = 0, first = 0, ix = 0; for (var l = 1; l < 16; l++) { if (!n) { bit = b[p++]; n = 8; } code |= bit & 1; bit >>>= 1; n--; var c = t[0][l]; if (code - c < first) return t[1][ix + code - first]; ix += c; first = first + c << 1; code <<= 1; } throw new Error("png"); }
+  do {
+    end = bits(1); type = bits(2);
+    if (!type) { bit = 0; n = 0; var len = b[p] | b[p + 1] << 8; p += 4; out.set(b.subarray(p, p + len), o); p += len; o += len; continue; }
+    var lt, dt, L = [];
+    if (type == 1) { for (i = 0; i < 288; i++) L.push(i < 144 ? 8 : i < 256 ? 9 : i < 280 ? 7 : 8); lt = tree(L); L = []; for (i = 0; i < 30; i++) L.push(5); dt = tree(L); }
+    else { var hl = bits(5) + 257, hd = bits(5) + 1, hc = bits(4) + 4, cl = []; for (i = 0; i < 19; i++) cl.push(0); for (i = 0; i < hc; i++) cl[CO[i]] = bits(3); var ct = tree(cl);
+      while (L.length < hl + hd) { var s = sym(ct), r, v = 0; if (s < 16) { L.push(s); continue; } if (s == 16) { v = L[L.length - 1]; r = 3 + bits(2); } else r = s == 17 ? 3 + bits(3) : 11 + bits(7); while (r--) L.push(v); }
+      lt = tree(L.slice(0, hl)); dt = tree(L.slice(hl)); }
+    for (;;) { var q = sym(lt); if (q < 256) out[o++] = q; else if (q == 256) break; else { q -= 257; var ln = LB[q] + bits(LX[q]), d = sym(dt), ds = DB[d] + bits(DX_[d]); while (ln--) { out[o] = out[o - ds]; o++; } } }
+  } while (!end && o < out.length);
+}
+function ixPng(b64) {
+  var t = atob(b64), b = new Uint8Array(t.length), i, p = 8, W, H, dep, ty, pal, tr, parts = [], tot = 0; for (i = 0; i < t.length; i++) b[i] = t.charCodeAt(i);
+  function u32(q) { return b[q] * 16777216 + (b[q + 1] << 16 | b[q + 2] << 8 | b[q + 3]); }
+  while (p < b.length) { var ln = u32(p), nm = String.fromCharCode(b[p + 4], b[p + 5], b[p + 6], b[p + 7]), q = p + 8; if (nm == "IHDR") { W = u32(q); H = u32(q + 4); dep = b[q + 8]; ty = b[q + 9]; if (dep != 8 || b[q + 12]) return null; } else if (nm == "PLTE") pal = b.subarray(q, q + ln); else if (nm == "tRNS") tr = b.subarray(q, q + ln); else if (nm == "IDAT") { parts.push(b.subarray(q, q + ln)); tot += ln; } else if (nm == "IEND") break; p = q + ln + 4; }
+  var z = new Uint8Array(tot), k = 0; parts.forEach(function (a) { z.set(a, k); k += a.length; });
+  var ch = { 0: 1, 2: 3, 3: 1, 4: 2, 6: 4 }[ty], S = W * ch, raw = new Uint8Array((S + 1) * H), im = new ImageData(W, H), D = im.data, x, y; ixInflate(z, 2, raw);
+  for (y = 0; y < H; y++) { var r = y * (S + 1), f = raw[r++], u = r - S - 1;
+    if (f) for (x = 0; x < S; x++) { var A = x >= ch ? raw[r + x - ch] : 0, B = y ? raw[u + x] : 0, C = y && x >= ch ? raw[u + x - ch] : 0, pr = A; if (f == 2) pr = B; else if (f == 3) pr = A + B >> 1; else if (f == 4) { var pp = A + B - C, pa = Math.abs(pp - A), pb = Math.abs(pp - B), pc = Math.abs(pp - C); pr = pa <= pb && pa <= pc ? A : pb <= pc ? B : C; } raw[r + x] = raw[r + x] + pr & 255; }
+    for (x = 0; x < W; x++) { var j = (y * W + x) * 4, v = r + x * ch; if (ty == 3) { var c = raw[v]; D[j] = pal[c * 3]; D[j + 1] = pal[c * 3 + 1]; D[j + 2] = pal[c * 3 + 2]; D[j + 3] = tr && c < tr.length ? tr[c] : 255; } else if (ch > 2) { D[j] = raw[v]; D[j + 1] = raw[v + 1]; D[j + 2] = raw[v + 2]; D[j + 3] = ch == 4 ? raw[v + 3] : 255; } else { D[j] = D[j + 1] = D[j + 2] = raw[v]; D[j + 3] = ch == 2 ? raw[v + 1] : 255; } } }
+  return im;
+}
+// ملف الغرض مفكوكًا. تبقى آخر 60 صورة فقط، والباقي يُفك من جديد عند الحاجة
+function ixSheet(f) {
+  var c = IX_CV[f]; if (c) return c; if (++IX_N > 60) { IX_CV = {}; IX_N = 1; } var im = null; try { im = IXP && IXP[f] && ixPng(IXP[f]); } catch (e) { im = null; }
+  if (!im) { dgBad("ix" + f, "صورة غرض لا تُقرأ: " + f); im = new ImageData(1, 1); } c = mk(im.width, im.height); c.getContext("2d").putImageData(im, 0, 0); return (IX_CV[f] = c);
+}
 function loadImgs(done) {
   var jobs = [], seen = {}, cnt = 0;
   TCFG.files.forEach(function (fn) { jobs.push([TCFG.dir + fn, function (im) { TATL[fn.replace(".png", "")] = im; }]); });
@@ -8210,6 +8246,21 @@ const PXS_DIR = "furniture/school/"; let PXS = null;
   } else console.log("ملف صور الأثاث sprites.json غير موجود: شغّل اللعبة مرة أخرى ليكتمل التنزيل");
 }
 
+// صور الأغراض (v202): من النسخة المجمّعة pack.json، والملف المنفرد يغلبها إن عُدّل على GitHub بعد تجميعها (بصمته في سجل المشغّل تختلف)
+let IXI = null, IXP = null;
+{
+  const dir = "items/", txt = async n => { const u = await readImage(dir + n); if (!u) return null; try { return JSON.parse(Data.fromBase64String(u.slice(u.indexOf(",") + 1)).toRawString()); } catch (e) { return null; } };
+  IXI = await txt("items.json");
+  if (IXI) {
+    const pk = await txt("pack.json") || {}, sha = {}; let n = 0, own = 0; IXP = {};
+    try { const l = FileManager.local(), m = JSON.parse(l.readString(l.joinPath(l.joinPath(l.libraryDirectory(), "thornfield_repo"), ".manifest.json"))).files; Object.keys(m).forEach(p => { const i = p.indexOf("/" + dir); if (i > 0) sha[p.slice(i + 1 + dir.length)] = m[p]; }); } catch (e) {}
+    await Promise.all(IXI.files.map(async f => { const q = pk[f]; if (q && (!sha[f] || sha[f] === q[0])) { IXP[f] = q[1]; return; } const d = await readImage(dir + f); if (d) { IXP[f] = d.slice(d.indexOf(",") + 1); own++; } else if (q) IXP[f] = q[1]; else n++; }));
+    if (own) console.log("صور الأغراض: " + own + " من ملفاتها المنفردة"); if (n) console.log("صور الأغراض: ناقص " + n + ". شغّل اللعبة مرة أخرى ليكتمل التنزيل");
+    if (n > 50) IXI = null;
+  }
+  if (!IXI) throw new Error("لم يكتمل تنزيل صور الأغراض من GitHub. شغّل اللعبة مرة أخرى."); // لا كود رسم يعوّضها
+}
+
 // ملفات الأصوات (اختيارية)
 const SOUND_DATA = {};
 await Promise.all(Object.keys(SOUNDS).filter(k => SOUNDS[k]).map(async k => { const d = await readImage(SOUNDS[k]); if (d) SOUND_DATA[k] = d; else MISSING.push(SOUNDS[k]); }));
@@ -8264,7 +8315,7 @@ try {
 
 const HTML_T = html;
 const subs = {
-  "__IMAGES__": jsonForHtml(IMAGES), "__PXS__": jsonForHtml(PXS), "__TREES__": jsonForHtml(TREES), "__TILES__": jsonForHtml(TILES),
+  "__IMAGES__": jsonForHtml(IMAGES), "__PXS__": jsonForHtml(PXS), "__IXI__": jsonForHtml(IXI), "__IXP__": jsonForHtml(IXP), "__TREES__": jsonForHtml(TREES), "__TILES__": jsonForHtml(TILES),
   "__PLACED__": jsonForHtml(PLACED), "__INTERIOR__": jsonForHtml(INTERIOR), "__OUTDOOR__": jsonForHtml(OUTDOOR), "__MISSING__": jsonForHtml(MISSING), "__SOUNDS__": jsonForHtml(SOUND_DATA), "__SAVED__": savedJSON, "__SETSAVED__": setJSON, "__NPCSAVED__": npcJSON, "__RESETFX__": "false", "__DGPREV__": dgOld && !dgOld.clean && dgOld.lines.length ? dgPrev("quit", dgOld.lines) : "null"
 };
 for (const k in subs) html = html.replace(k, () => subs[k]);

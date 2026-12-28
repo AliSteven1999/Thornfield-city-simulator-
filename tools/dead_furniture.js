@@ -1,0 +1,12 @@
+// بعد تصدير قطع الأثاث إلى صور: يحذف رسّاماتها من ThornfieldBehavior.js، ثم كل ما لم يعد أحد يذكره.
+//   node tools/dead_furniture.js probe <out.js>                 نسخة تسجّل أي موضع رسم تمرّ به كل قطعة
+//   node tools/dead_furniture.js cut <converted.json> <sites.json>    converted: أرقام القطع المحوّلة، sites: { رقم الموضع: [القطع] }، وkinds الأنواع المحوّلة كلها
+const D = require("./dead.js"), { fs, walk } = D, L = D.load(), t = D.parse(L.code), mode = process.argv[2], S = [];
+walk(t, n => { if (n.type == "CallExpression" && /^(fuSprite|ktSprite)$/.test(n.callee.name || "") && n.arguments[2] && /Function/.test(n.arguments[2].type)) S.push(n); });
+if (mode == "probe") { fs.writeFileSync(process.argv[3], L.src.slice(0, L.i0) + D.cut(L.code, S.flatMap((n, i) => [[n.arguments[0].start, n.arguments[0].start, "__st(" + i + ","], [n.arguments[0].end, n.arguments[0].end, ")"]])) + L.src.slice(L.j0)); console.log("مواضع", S.length); process.exit(); }
+const conv = new Set(JSON.parse(fs.readFileSync(process.argv[3]))), Q = JSON.parse(fs.readFileSync(process.argv[4])), E = []; let c = 0;
+const ov = D.overridden(t); ov.forEach(([n, s]) => E.push([s.start, s.end + (L.code[s.end] == "\n" ? 1 : 0)])); console.log("تعريفات متجاوَزة", ov.length, ov.reduce((a, q) => a + q[1].end - q[1].start, 0));
+S.forEach((n, i) => { const q = Q.sites[i]; if (q && q.length && q.every(x => conv.has(x)) && !E.some(e => e[0] <= n.start && n.end <= e[1])) { E.push([n.arguments[2].start, n.arguments[2].end, "null"]); c++; } }); console.log("مواضع صارت صورًا", c, "من", S.length);
+const kinds = new Set(Q.kinds), gone = []; t.body.forEach(st => { const e = st.type == "ExpressionStatement" && st.expression; if (!e || e.type != "AssignmentExpression" || e.left.type != "MemberExpression" || e.left.computed || E.some(z => z[0] == st.start)) return; const T = e.left.object.name, k = e.left.property.name;
+  if (T == "HDP" && kinds.has(k) || /^KO_[PH]$/.test(T) && conv.has("kf_" + k) || /^RK_[PH]$/.test(T) && (conv.has("rk_" + k) || conv.has(k) && k.indexOf("rh") == 0)) { E.push([st.start, st.end + (L.code[st.end] == "\n" ? 1 : 0)]); gone.push(T + "." + k); } });
+console.log("رسّامات", gone.length, gone.join(" ")); let code = D.cut(L.code, E); const pre = new Set(D.sweep(L, L.code).names), w = D.sweep(L, code, pre); code = w.code; console.log("دوال لم يعد أحد يذكرها", w.names.length, w.tot, w.names.join(" ").slice(0, 1500)); console.log("قبل", L.code.length, "بعد", code.length); D.parse(code); L.save(code);

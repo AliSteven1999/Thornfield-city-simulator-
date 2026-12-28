@@ -2035,7 +2035,7 @@ function pxsDraw(g, id, key, ox, oy, w, h) {
   dgBad("pxi" + id, "صورة ناقصة: " + (m ? PXS.files[m[0]] : id)); g.fillStyle = "rgba(70,58,50,0.55)"; g.fillRect(w * 0.15, h * 0.3, w * 0.7, h * 0.65); return false;
 }
 // ---- صور الأغراض من ملفات Thornfield/items (v202): ملف لكل غرض فيه كل حالاته، يُفك عند أول ظهور له ----
-var IXI = __IXI__, IXP = __IXP__, IX_CV = {}, IX_N = 0;
+var FGI = __FGI__, IXI = __IXI__, IXP = __IXP__, IX_CV = {}, IX_N = 0;
 // فك ضغط deflate وملف PNG مباشرة (بلا انتظار تحميل): 8 بت، ألوان مفهرسة أو RGB أو RGBA أو رمادي، بلا تشابك
 function ixInflate(b, p, out) {
   var LB = [3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258], LX = [0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0], DB = [1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193,257,385,513,769,1025,1537,2049,3073,4097,6145,8193,12289,16385,24577], DX_ = [0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13], CO = [16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15];
@@ -8246,20 +8246,20 @@ const PXS_DIR = "furniture/school/"; let PXS = null;
   } else console.log("ملف صور الأثاث sprites.json غير موجود: شغّل اللعبة مرة أخرى ليكتمل التنزيل");
 }
 
-// صور الأغراض (v202): من النسخة المجمّعة pack.json، والملف المنفرد يغلبها إن عُدّل على GitHub بعد تجميعها (بصمته في سجل المشغّل تختلف)
-let IXI = null, IXP = null;
-{
-  const dir = "items/", txt = async n => { const u = await readImage(dir + n); if (!u) return null; try { return JSON.parse(Data.fromBase64String(u.slice(u.indexOf(",") + 1)).toRawString()); } catch (e) { return null; } };
-  IXI = await txt("items.json");
-  if (IXI) {
-    const pk = await txt("pack.json") || {}, sha = {}; let n = 0, own = 0; IXP = {};
+// صور الأغراض (v202) والأثاث (v203): من النسخة المجمّعة pack.json لكل مجلد، والملف المنفرد يغلبها إن عُدّل على GitHub بعد تجميعها (بصمته في سجل المشغّل تختلف)
+const IXP = {}, loadPix = async (dir, index) => {
+  const txt = async n => { const u = await readImage(dir + n); if (!u) return null; try { return JSON.parse(Data.fromBase64String(u.slice(u.indexOf(",") + 1)).toRawString()); } catch (e) { return null; } };
+  const I = await txt(index); let n = 0, own = 0;
+  if (I) {
+    const pk = await txt("pack.json") || {}, sha = {};
     try { const l = FileManager.local(), m = JSON.parse(l.readString(l.joinPath(l.joinPath(l.libraryDirectory(), "thornfield_repo"), ".manifest.json"))).files; Object.keys(m).forEach(p => { const i = p.indexOf("/" + dir); if (i > 0) sha[p.slice(i + 1 + dir.length)] = m[p]; }); } catch (e) {}
-    await Promise.all(IXI.files.map(async f => { const q = pk[f]; if (q && (!sha[f] || sha[f] === q[0])) { IXP[f] = q[1]; return; } const d = await readImage(dir + f); if (d) { IXP[f] = d.slice(d.indexOf(",") + 1); own++; } else if (q) IXP[f] = q[1]; else n++; }));
-    if (own) console.log("صور الأغراض: " + own + " من ملفاتها المنفردة"); if (n) console.log("صور الأغراض: ناقص " + n + ". شغّل اللعبة مرة أخرى ليكتمل التنزيل");
-    if (n > 50) IXI = null;
+    await Promise.all(I.files.map(async f => { const q = pk[f]; if (q && (!sha[f] || sha[f] === q[0])) { IXP[f] = q[1]; return; } const d = await readImage(dir + f); if (d) { IXP[f] = d.slice(d.indexOf(",") + 1); own++; } else if (q) IXP[f] = q[1]; else n++; }));
+    if (own) console.log("صور " + dir + ": " + own + " من ملفاتها المنفردة"); if (n) console.log("صور " + dir + ": ناقص " + n + ". شغّل اللعبة مرة أخرى ليكتمل التنزيل");
   }
-  if (!IXI) throw new Error("لم يكتمل تنزيل صور الأغراض من GitHub. شغّل اللعبة مرة أخرى."); // لا كود رسم يعوّضها
-}
+  if (!I || n > 50) throw new Error("لم يكتمل تنزيل الصور من GitHub (" + dir + "). شغّل اللعبة مرة أخرى."); // لا كود رسم يعوّضها
+  return I;
+};
+const IXI = await loadPix("items/", "items.json"), FGI = await loadPix("furniture/homes/", "homes.json");
 
 // ملفات الأصوات (اختيارية)
 const SOUND_DATA = {};
@@ -8315,7 +8315,7 @@ try {
 
 const HTML_T = html;
 const subs = {
-  "__IMAGES__": jsonForHtml(IMAGES), "__PXS__": jsonForHtml(PXS), "__IXI__": jsonForHtml(IXI), "__IXP__": jsonForHtml(IXP), "__TREES__": jsonForHtml(TREES), "__TILES__": jsonForHtml(TILES),
+  "__IMAGES__": jsonForHtml(IMAGES), "__PXS__": jsonForHtml(PXS), "__FGI__": jsonForHtml(FGI), "__IXI__": jsonForHtml(IXI), "__IXP__": jsonForHtml(IXP), "__TREES__": jsonForHtml(TREES), "__TILES__": jsonForHtml(TILES),
   "__PLACED__": jsonForHtml(PLACED), "__INTERIOR__": jsonForHtml(INTERIOR), "__OUTDOOR__": jsonForHtml(OUTDOOR), "__MISSING__": jsonForHtml(MISSING), "__SOUNDS__": jsonForHtml(SOUND_DATA), "__SAVED__": savedJSON, "__SETSAVED__": setJSON, "__NPCSAVED__": npcJSON, "__RESETFX__": "false", "__DGPREV__": dgOld && !dgOld.clean && dgOld.lines.length ? dgPrev("quit", dgOld.lines) : "null"
 };
 for (const k in subs) html = html.replace(k, () => subs[k]);

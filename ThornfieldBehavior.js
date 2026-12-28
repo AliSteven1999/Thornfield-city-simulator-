@@ -2426,7 +2426,7 @@ function fuHangPaint(g, x, y, id) {
   if (k == "jacket" || k == "coat" || k == "hoodie") fR(g, x + 7, y + 8, 1, len - 9, shade(c, -0.35));
   PXB(g, "fuHangPaint", "1|" + (k == "blazer" ? 1 : 0), x, y);
   if (k == "hoodie") fR(g, x + 3, y + 6, 9, 4, d);
-  PXB(g, "fuHangPaint~3", "0|" + y + "|" + len + "|" + x + "|" + (k == "coat" ? 1 : 0));
+  if (k == "coat") PXB(g, "fuCoatIm", "0", x, y);
 }
 // ---- الخلفيات ----
 function fuBgDrawer(g, S, C, rng) {
@@ -5895,12 +5895,7 @@ function prQuranPage(g, P, rng) {
   g.textAlign = "center"; g.font = "7px serif"; g.fillStyle = "#5a4a2a"; g.fillText(prArNum(P.n), W / 2, H - 12);
   PXB(g, "prQuranPage", "2"); // شريطة الحفظ
 }
-function prAlbumPhoto(g, k, x, y, w, h, rng) {
-  PXB(g, "prAlbumPhoto", "0|" + k);
-  
-  mulJ(rng, PXB(g, "prAlbumPhoto", "2|" + rng.a + "|" + (k == "sea" ? 1 : 0) + "|" + (k == "cart" ? 1 : 0) + "|" + (k == "kids3" ? 1 : 0) + "|" + (k == "eid" ? 1 : 0) + "|" + (k == "school" ? 1 : 0), 0, y));
-  g.save(); g.globalAlpha = 0.12; fR(g, x, y, w, h, "#c8a050"); g.restore(); // لون الصور القديمة
-}
+function prAlbumPhoto(g, k, x, y) { PXB(g, "prPhotoIm", k, x - 4, y - 4); } // صور العائلة القديمة
 var _fuPaperBgR3 = fuPaperBg;
 fuPaperBg = function (g, id, p) {
   var d = PKDEF[id], T = d && PR_TXT[d.item]; if (!T) { _fuPaperBgR3(g, id, p); return; }
@@ -5920,7 +5915,7 @@ fuPaperBg = function (g, id, p) {
   fR(g, 0, 0, W, H, base2); for (i = 0; i < 160; i++) fP(g, rng() * W, rng() * H, shade(base2, alb ? 0.05 : -0.03));
   if (p == 0) { g.textAlign = "center"; g.fillStyle = alb ? "#e8d8b0" : "#3a3024"; g.font = "bold 12px -apple-system,sans-serif"; prWrap2(g, T.t, W / 2, 80, W - 30, 15); if (T.a) { g.font = "8px -apple-system,sans-serif"; g.fillText(T.a, W / 2, 112); } PXB(g, "fuPaperBg~3", "1|" + (alb ? 1 : 0)); return; }
   var q = T.p[p - 1]; if (!q) return;
-  if (alb) { q.forEach(function (ph, j) { var x = 22, y = 16 + j * 98, w = W - 44, h = 66; prAlbumPhoto(g, ph[0], x, y, w, h, rng); g.textAlign = "center"; g.font = "italic 7.5px -apple-system,sans-serif"; g.fillStyle = "#e8e0c8"; g.fillText(ph[1], W / 2, y + h + 13); }); return; }
+  if (alb) { q.forEach(function (ph, j) { var x = 22, y = 16 + j * 98, h = 66; prAlbumPhoto(g, ph[0], x, y); g.textAlign = "center"; g.font = "italic 7.5px -apple-system,sans-serif"; g.fillStyle = "#e8e0c8"; g.fillText(ph[1], W / 2, y + h + 13); }); return; }
   if (mag) { fR(g, 0, 0, W, 14, "#c84a7a"); g.textAlign = "center"; g.font = "bold 7px -apple-system,sans-serif"; g.fillStyle = "#fff"; g.fillText(T.t, W / 2, 10); if (p == 1) { g.strokeStyle = "#3a3a48"; g.lineWidth = 1; g.beginPath(); g.moveTo(60, 120); g.lineTo(52, 196); g.lineTo(98, 196); g.lineTo(90, 120); g.lineTo(84, 112); g.lineTo(66, 112); g.closePath(); g.stroke(); g.setLineDash([2, 2]); g.beginPath(); g.moveTo(75, 112); g.lineTo(75, 196); g.stroke(); g.setLineDash([]); } }
   g.textAlign = "right"; g.fillStyle = "#3a3024"; var y2 = mag ? 30 : 24;
   q.forEach(function (t, j) { g.font = j == 0 ? "bold 9px -apple-system,sans-serif" : "8px -apple-system,sans-serif"; y2 = prWrap(g, t, W - 14, y2, W - 28, 11); if (j == 0) y2 += 3; });
@@ -10908,26 +10903,7 @@ function lvCushLay(sec, r, cz) {
   return L.map(function (p, i) { p.i = i; return p; }).sort(function (a, b) { return a.lay - b.lay || a.i - b.i; });
 }
 // وسادة مربعة أحلى: منفوخة (الأطراف أغمق والنص فاتح)، حاشية مطرزة، معيّن بالنص، شراريب بالزوايا، وطية خفيفة
-function lvCushion4(g, x, y, sz, c, c2, sh) {
-  var s = Math.max(1, Math.round(sz / 12)), m = Math.max(1, Math.round(sz / 8));
-  if (sh) fR(g, x + s, y + sz - s, sz, 2 * s, "rgba(0,0,0,0.22)"); // ظل على اللي وراها
-  // الشكل: الأطراف مقعرة شوي (الوسادة منفوخة)
-  fR(g, x + s, y, sz - 2 * s, sz, c); fR(g, x, y + s, sz, sz - 2 * s, c);
-  fR(g, x + m, y + m, sz - 2 * m, sz - 2 * m, lvSh(c, 0.1)); fR(g, x + 2 * m, y + 2 * m, sz - 4 * m, sz - 4 * m, lvSh(c, 0.16));
-  fR(g, x + s, y, sz - 2 * s, s, lvSh(c, 0.32)); fR(g, x + s, y + sz - s, sz - 2 * s, s, lvSh(c, -0.35)); fR(g, x + sz - s, y + s, s, sz - 2 * s, lvSh(c, -0.22)); fR(g, x, y + s, s, sz - 2 * s, lvSh(c, 0.05));
-  // الحاشية المطرزة
-  var b = m + s; fR(g, x + b, y + b, sz - 2 * b, s, c2); fR(g, x + b, y + sz - b - s, sz - 2 * b, s, c2); fR(g, x + b, y + b, s, sz - 2 * b, c2); fR(g, x + sz - b - s, y + b, s, sz - 2 * b, c2);
-  if (sz >= 20) for (var k = x + b + 2 * s; k < x + sz - b - 2 * s; k += 3 * s) { fR(g, k, y + b + 2 * s, s, s, c2); fR(g, k, y + sz - b - 3 * s, s, s, c2); }
-  // المعيّن بالنص
-  var cx = x + Math.floor(sz / 2), cy = y + Math.floor(sz / 2), r = Math.max(1, Math.floor(sz / 6));
-  for (var q = -r; q <= r; q++) { var hh = r - Math.abs(q); fR(g, cx + q, cy - hh, 1, 2 * hh + 1, c2); }
-  if (r > 2) for (var q2 = -r + 2; q2 <= r - 2; q2++) { var h2 = r - 2 - Math.abs(q2); fR(g, cx + q2, cy - h2, 1, 2 * h2 + 1, lvSh(c, -0.12)); }
-  fP(g, cx, cy, c2);
-  // الطية (خط غامق مايل صغير)
-  fR(g, x + m + s, y + sz - m - 2 * s, Math.max(1, Math.round(sz / 5)), s, lvSh(c, -0.18));
-  // الشراريب بالزوايا
-  [[x - s, y - s], [x + sz - s, y - s], [x - s, y + sz - s], [x + sz - s, y + sz - s]].forEach(function (p) { fR(g, p[0], p[1], 2 * s, 2 * s, c2); fR(g, p[0] + s, p[1] + s, s, s, lvSh(c2, -0.25)); });
-}
+function lvCushion4(g, x, y, sz, c, c2, sh) { PXB(g, "lvCushIm", sz + "|" + c + "|" + c2 + "|" + (sh ? 1 : 0), x - 4, y - 4); } // وسادة منفوخة بحاشية مطرزة
 lvCushion = function (g, x, y, sz, c, c2) { lvCushion4(g, x, y, sz, c, c2, false); };
 // الرسم بالصورة: ترتيب "cush" (بدون ×عدد)، وترتيب "rest" بدون ×عدد كمان (الأغراض فوق بعض تبان)
 var _fuDrawSecL4 = fuDrawSec;
@@ -12713,7 +12689,7 @@ function ktBlP(p, id, u, v) {
 // ---- معلّق على خطاف (y = طرف الخطاف تحت) ----
 function ktHangP(p, id, x, y) {
   var k = fuIK(id), c = fuCol(id), c2 = fuCol2(id);
-  if (k == "pan") { PXB(p.g, "ktHangP", "0|" + x + "|" + y + "|" + c2 + "|" + p?.k, p?.ox, p?.oy); return; }
+  if (k == "pan") { PXB(p.g, "ktPanIm", c2, p.ox + x * p.k - 100, p.oy + y * p.k - 100); return; }
   if (k == "pot") { p.L(x - 3.4, y + 3.2, x, y + 0.2, shade(c, -0.25), 0.45); p.L(x, y + 0.2, x + 3.4, y + 3.2, shade(c, -0.25), 0.45);
     ktCyl(p, x, y + 9.2, 3.9, 2.4, 5.4, c); p.E(x, y + 3.8, 3.9, 2.4, shade(c, 0.32)); p.E(x, y + 4, 3.4, 1.9, "#5a3418"); return; }
   if (k == "ladle") { p.R(x - 0.3, y, 0.6, 7.2, c); p.R(x - 0.3, y, 0.2, 7.2, shade(c, 0.3)); p.E(x, y + 8.6, 1.9, 1.5, c); p.E(x, y + 8.3, 1.4, 1, shade(c, -0.3)); return; }
@@ -12879,7 +12855,7 @@ function ktCordsP(p, ct, L) {
       p.R(sx - 0.2 + 0.35, top, 0.45, KT_P - top + 0.8, "rgba(60,40,20,0.18)"); p.R(sx - 0.2, top, 0.45, KT_P - top + 0.8, K[1]);
       var pts = ktBez(mid, [sx + (bx - sx) * 0.15, by + 1.2], [bx, by], 14); p.Q(pts.map(function (z) { return [z[0] + 0.3, z[1] + 0.35]; }), "rgba(0,0,0,0.16)", 0.45); p.Q(pts, K[1], 0.45);
     } else {
-      var cx = bx + 3.2, cy = by + 2.2; PXB(p.g, "ktCordsP", "0|" + cx + "|" + cy + "|" + bx + "|" + by + "|" + p?.k, p?.ox, p?.oy);
+      var cx = bx + 3.2, cy = by + 2.2; PXB(p.g, "ktCordIm", K[3], p.ox + bx * p.k - 100, p.oy + by * p.k - 100);
       if (p.ui) ktRegMin(p, [cx - 1.8, cy - 1.8, 5, 3.4], { act: "plug:" + k });
     }
   });
@@ -14153,17 +14129,11 @@ function frClamp(d, u, v) {
   return [Math.max(5 + FR_PW / 2, Math.min(G.W - 1.6 - FR_PW / 2, u)), Math.max(y0 + 0.6, Math.min(y0 + h - 0.8 - FR_PH, v))];
 }
 var FR_STK = { nd_stk_star: ["s", "#f0c030"], nd_stk_heart: ["h", "#e84a7a"], nd_stk_anim: ["a", "#b8845a"] };
-function frStkP(p, x, y, sk) {
-  var q = FR_STK[sk] || ["s", "#f0c030"], c = q[1];
-  PXB(p.g, "frStkP", "0|" + x + "|" + y + "|" + c + "|" + p?.k + "|" + (q?.[0] == "s" ? 1 : 0) + "|" + (q?.[0] == "h" ? 1 : 0), p?.ox, p?.oy);
-}
-function frTapeP(p, x, y, used) {
-  PXB(p.g, "frTapeP", "0|" + x + "|" + y + "|" + p?.k, p?.ox, p?.oy); // ألياف ورق انقلعت معها
-}
+function frIm(p, k, x, y) { PXB(p.g, "frNoteIm", k, p.ox + x * p.k - 100, p.oy + y * p.k - 100); } // ورقة الثلاجة وشريطها وملصقها في مكانها
+function frStkP(p, x, y, sk) { frIm(p, FR_STK[sk] ? sk : "nd_stk_star", x, y); }
+function frTapeP(p, x, y, used) { frIm(p, used ? "t1" : "t0", x, y); }
 // الورقة الملصوقة: تكستشر واحد (ورقة بيضا بحافة وظل خفيف)
-function frPaperP(p, u, v) {
-  PXB(p.g, "frPaperP", "0|" + u + "|" + v + "|" + p?.k, p?.ox, p?.oy);
-}
+function frPaperP(p, u, v) { frIm(p, "p", u, v); }
 function frNoteIds(d) { return FUC.frNote.s[d].slots.filter(function (z) { return z && frPos(z); }); }
 function frDrawNotes(p) {
   [0, 1].forEach(function (d) {
@@ -16745,7 +16715,7 @@ function wdHook(g, hx, ry, kid) {
 }
 // تعليقة بعارضة (للبنطلون والكرافتة والشال): خطاف + ذراعين + عارضة
 function wdBarHanger(g, x, ry, w, kid) {
-  PXB(g, "wdBarHanger", "0|" + w + "|" + kid + "|" + (kid ? 1 : 0), x, ry);
+  PXB(g, "wdBarIm", w + "|" + (kid ? 1 : 0), x - 20, ry - 10);
 }
 // تجاعيد خفيفة واستعمال: خطوط قصيرة مايلة، وبقع باهتة، ووبر على الغامق
 function wdWrinkles(g, x, y, w, h, P, r, n) {
@@ -17276,7 +17246,7 @@ function bsTopItems(o, L) {
 function bsSpine(g, x, base, w, h, bc, b2, j, nb) {
   if (nb) { // دفتر: غلاف رفيع، سلك حلزوني على الكعب، وملصق صغير
     fR(g, x, base - h, w, h, bc); fR(g, x, base - h, 1, h, hdS(bc, 0.2)); fR(g, x + w - 1, base - h, 1, h, hdS(bc, -0.32)); fR(g, x, base - h, w, 1, hdS(bc, 0.3));
-    for (var yy = base - h + 2; yy < base - 1; yy += 3) { PXB(g, "bsSpine", "0|" + w, x, yy); }
+    for (var yy = base - h + 2; yy < base - 1; yy += 3) { PXB(g, "bsWireIm", "" + w, x, yy); }
     fR(g, x + 1, base - Math.round(h * 0.4), w - 2, 3, "#f4f0e4"); return;
   }
   hdBook(g, x, base, w, h, bc, b2, j % 3 == 0);
@@ -19210,7 +19180,7 @@ function hxPaintExt(g) {
   var S = HX.strip.lvExt, on = !S.tripped, W = 15;
   PXB(g, "hxPaintExt", "0");
   for (var s = 0; s < 3; s++) { var fx = 1 + s * 4; PXB(g, "hxPaintExt", "1", fx); var pid = S.plugs[s];
-    if (pid) { PXB(g, "hxPaintExt~2", "0|" + PXJ(HX_PLC?.[pid]) + "|" + fx); } }
+    if (pid) { PXB(g, "hxPlugIm", (HX_PLC[pid] || ["#2a2a30", "#121214"]).join("|"), fx, 2); } }
   PXB(g, "hxPaintExt", "2|" + (on ? 1 : 0) + "|" + (S.tripped ? 1 : 0)); // زر القاطع الحراري
   if (S.heat > 0.3) fR(g, 0, 0, W, 1, "rgba(255,110,40," + Math.min(0.6, S.heat * 0.6) + ")");
 }
@@ -30430,7 +30400,7 @@ var SJ_II = {};
 function sjItemIco(id) { var im = fuIco(id); if (!im) return null; var k = sjKeyOf(id) + "|" + fuSig(id); if (!SJ_II[k]) { if (Object.keys(SJ_II).length > 120) SJ_II = {}; SJ_II[k] = sjCrop(im); } return SJ_II[k]; }
 // بطاقات الأسعار على حافة الرف: أرقام بكسل حقيقية تطابق السعر
 function sjTag(g, cx, y, cents) {
-  var s = (cents / 100).toFixed(2), w = s.length * 4 - 1, x = Math.round(cx - w / 2) - 2; PXB(g, "sjTag", "0|" + y + "|" + w, x);
+  var s = (cents / 100).toFixed(2), w = s.length * 4 - 1, x = Math.round(cx - w / 2) - 2; PXB(g, "sjTagIm", "" + w, x, y);
   var px = x + 2; s.split("").forEach(function (ch) { if (ch == ".") { fP(g, px, y + 6, "#22201c"); px += 2; } else { pxNum(g, px, y + 2, ch, "#22201c"); px += 4; } });
 }
 
@@ -30445,99 +30415,31 @@ function sjScrew(g, x, y) { PXB(g, "sjScrew", "0", x, y); }
 function sjShLv(o) { return (o.fcs || []).filter(function (f) { return SJ_FC[f].side != "N"; }).map(function (f) { return sjLay(f); })[0]; }
 var SJ_PB = {};                 // رسم القاعدة (قبل البضاعة)
 var SJ_PO = {};                 // رسم الطبقة العليا (زجاج، حواف، مقابض)
-SJ_PB.gond = function (g, W, D, H, o, r) {
-  var T = D + H, G = sjShLv(o);
-  // السطح العلوي من فوق: لوحان وفاصل ظهري، ولافتة القسم الملوّنة على الحافتين
-  mulJ(r, PXB(g, "SJ_PB.gond", "0|" + W + "|" + D + "|" + H + "|" + T + "|" + o?.hdr));
-  if (G) G.lv.forEach(function (L) { sjShelfBack(g, L, W, "#8f8b7d"); });
-  mulJ(r, PXB(g, "SJ_PB.gond", "1|" + T + "|" + W + "|" + r.a)); // آثار الأحذية على القاعدة
-};
-function sjShelfBack(g, L, W, c) { // ظل عمق الرف خلف البضاعة
-  PXB(g, "sjShelfBack", "0|" + L?.y + "|" + L?.h + "|" + W);
-}
 function sjLip(g, G, W, c, x0) { // حافة الرف الأمامية ومجرى بطاقات الأسعار
   G.lv.forEach(function (L) { var y = Math.round(L.y / 2); x0 = x0 || 3; fR(g, x0, y, W - 2 * x0, 5, c); fR(g, x0, y, W - 2 * x0, 1, hdS(c, 0.4)); fR(g, x0, y + 4, W - 2 * x0, 1, hdS(c, -0.35)); fR(g, x0, y + 5, W - 2 * x0, 2, "rgba(20,16,10,0.28)"); });
 }
 SJ_PO.gond = function (g, W, D, H, o) { var G = sjShLv(o); if (G) sjLip(g, G, W, "#c4c0b2"); };
-SJ_PB.fridge = function (g, W, D, H, o, r) {
-  var T = D + H, G = sjShLv(o), on = sjPow(o.dev), j;
-  mulJ(r, PXB(g, "SJ_PB.fridge~2", "0|" + W + "|" + D + "|" + H + "|" + (on ? 1 : 0)));
-  if (G) G.lv.forEach(function (L) { var y = Math.round(L.y / 2); PXB(g, "SJ_PB.fridge~2", "1|" + W + "|" + (on ? 1 : 0), 0, y); for (j = 7; j < W - 7; j += 3) PXB(g, "SJ_PB.fridge", "0|" + (on ? 1 : 0), j, y); });
-  PXB(g, "SJ_PB.fridge~2", "2|" + T + "|" + W + "|" + (on ? 1 : 0));
-};
 SJ_PO.fridge = function (g, W, D, H, o) {
   var G = sjShLv(o), n = o.doors || 2, dw = (W - 6) / n, op = SJ.dopen == o.id;
   if (G) G.lv.forEach(function (L) { PXB(g, "SJ_PO.fridge", "0|" + L?.y + "|" + W); });
   PXB(g, "SJ_PO.fridge", "1|" + n + "|" + dw + "|" + D + "|" + H + "|" + (op ? 1 : 0));
 };
-SJ_PB.cooler = function (g, W, D, H, o, r) {
-  var T = D + H, G = sjShLv(o), on = sjPow(o.dev);
-  PXB(g, "SJ_PB.cooler~2", "0|" + W + "|" + D + "|" + H + "|" + PXJ(G?.lv) + "|" + T + "|" + (on ? 1 : 0) + "|" + (G ? 1 : 0));
-};
 SJ_PO.cooler = function (g, W, D, H, o) { var G = sjShLv(o); if (G) sjLip(g, G, W, "#e4eaed"); fR(g, 3, D + 5, W - 6, 1, "rgba(255,255,255,0.35)"); };
-SJ_PB.bread = function (g, W, D, H, o, r) {
-  var T = D + H, G = sjShLv(o), i;
-  sjWood(g, 0, 0, W, D, SJ_WLT, r); fR(g, 0, 0, W, 1, "#ecc894"); fR(g, 0, D - 1, W, 1, SJ_WDK);
-  sjWood(g, 0, D, W, H, "#8a5e36", r, 1); for (i = 10; i < W; i += 12) fR(g, i, D, 1, H, "#6b4526"); // ألواح الظهر
-  if (G) G.lv.forEach(function (L) { sjShelfBack(g, L, W, "#a9794a"); });
-  sjWood(g, 0, D, 4, H, SJ_WD, r, 1); sjWood(g, W - 4, D, 4, H, SJ_WD, r, 1); fR(g, 0, D, 1, H, "#d9ab74"); fR(g, W - 1, D, 1, H, SJ_WDK);
-  fR(g, 0, D, W, 4, SJ_WLT); fR(g, 0, D + 3, W, 1, SJ_WDK); fR(g, 0, T - 5, W, 5, SJ_WDK); fR(g, 0, T - 5, W, 1, SJ_WD); sjScrew(g, 1, D + 1); sjScrew(g, W - 3, D + 1);
-};
 SJ_PO.bread = function (g, W, D, H, o) { // سلال خوص أمام كل رف
   var G = sjShLv(o), i; if (!G) return; sjLip(g, G, W, "#b98650");
   G.lv.forEach(function (L) { var y = Math.round(L.y / 2) - 3; for (i = 4; i < W - 4; i += 2) { PXB(g, "SJ_PO.bread", "0|" + (i % 4 ? 1 : 0), i, y); } });
 };
-SJ_PB.wine = function (g, W, D, H, o, r) {
-  var T = D + H, G = sjShLv(o), c = "#5a3420";
-  sjWood(g, 0, 0, W, D, "#7a4a2c", r); PXB(g, "SJ_PB.wine", "0|" + W + "|" + D);
-  sjWood(g, 0, D, W, H, "#3e2415", r, 1); if (G) G.lv.forEach(function (L) { sjShelfBack(g, L, W, "#6a4028"); });
-  sjWood(g, 0, D, 4, H, c, r, 1); sjWood(g, W - 4, D, 4, H, c, r, 1); PXB(g, "SJ_PB.wine", "1|" + D + "|" + H + "|" + W);
-  sjWood(g, 0, D, W, 8, "#6a3e26", r); PXB(g, "SJ_PB.wine", "2|" + D + "|" + W);
-  if (o.face) { fR(g, 0, T - 5, W, 5, "#2e180c"); fR(g, 0, T - 5, W, 1, "#6a4028"); return; } // ظهر الرف للشاي والقهوة، فلا لوحة للبالغين عليه
-  // لوحة «للبالغين»: دائرة حمراء فيها 18
-  PXB(g, "SJ_PB.wine", "4|" + W + "|" + D + "|" + T);
-};
 SJ_PO.wine = function (g, W, D, H, o) { var G = sjShLv(o); if (!G) return; sjLip(g, G, W, "#7a4a2c"); if (o.face) return; G.lv.forEach(function (L) { fR(g, 4, Math.round(L.y / 2) - 6, W - 8, 1, "#c8a24a"); }); }; // قضيب نحاس يمنع سقوط القوارير
-SJ_PB.back = function (g, W, D, H, o, r) {
-  var G = sjShLv(o); sjWood(g, 0, 0, W, D, SJ_WLT, r); fR(g, 0, 0, W, 1, "#ecc894"); sjWood(g, 0, D, W, H, "#7a5232", r); fR(g, 0, D, W, 3, SJ_WD); if (G) G.lv.forEach(function (L) { sjShelfBack(g, L, W, "#a9794a"); });
-  fR(g, 0, D, 3, H, SJ_WD); fR(g, W - 3, D, 3, H, SJ_WDK);
-};
 SJ_PO.back = function (g, W, D, H, o) { var G = sjShLv(o); if (G) sjLip(g, G, W, SJ_WD); };
-SJ_PB.stand = function (g, W, D, H, o, r) {
-  var T = D + H, G = sjShLv(o), i; if (!G) return;
-  PXB(g, "SJ_PB.stand", "0|" + W + "|" + T);
-  G.gs.forEach(function (q) { // صندوق خشب لكل صنف: حافة خلفية، قاع مظلل، وورق أخضر تحت الفاكهة
-    var b = q.bx, x = Math.round(b[0] / 2) - 1, y = Math.round(b[1] / 2) - 1, w = Math.round(b[2] / 2) + 2, h = Math.round(b[3] / 2) + 2;
-    PXB(g, "SJ_PB.stand", "1|" + w + "|" + h, x, y);
-    for (i = 0; i < 9; i++) fR(g, x + 2 + r() * (w - 5), y + 4 + r() * (h - 6), 2, 1, ["#4a7a3a", "#5c8f46", "#3d6630"][i % 3]);
-  });
-  fR(g, 0, T - 11, W, 11, "#7a5430"); for (i = 0; i < 2; i++) { sjWood(g, 1, T - 11 + i * 5, W - 2, 4, i ? "#94683c" : "#a97a48", r); fR(g, 1, T - 11 + i * 5, W - 2, 1, "#cfa06a"); }
-  for (i = 5; i < W; i += Math.round(W / 4) - 2) { fR(g, i, T - 11, 3, 11, "#80562f"); sjScrew(g, i + 1, T - 9); sjScrew(g, i + 1, T - 4); }
-  fR(g, 0, T - 1, W, 1, "#3a2412");
-};
 SJ_PO.stand = function (g, W, D, H, o, r) {
   var G = sjShLv(o); if (!G) return;
   G.gs.forEach(function (q) { PXB(g, "SJ_PO.stand", "0|" + PXJ(q?.bx)); });
 };
-SJ_PB.chest = function (g, W, D, H, o, r) {
-  var T = D + H, on = sjPow(o.dev), G = sjShLv(o), fz = on ? 1 : 0;
-  mulJ(r, PXB(g, "SJ_PB.chest", "0|" + W + "|" + D + "|" + (on ? 1 : 0) + "|" + (fz ? 1 : 0))); // صقيع على الجوانب
-  if (G) G.gs.forEach(function (q) { PXB(g, "SJ_PB.chest", "1|" + PXJ(q?.bx)); }); // فواصل سلك
-  PXB(g, "SJ_PB.chest", "2|" + D + "|" + W + "|" + H + "|" + T + "|" + (on ? 1 : 0));
-};
-SJ_PO.chest = function (g, W, D, H, o) { // غطاء زجاج منزلق: نصفه مغلق ونصفه مفتوح
-  var op = SJ.dopen == o.id, h = Math.round((D - 6) / 2), y = op ? 3 : 3 + h; PXB(g, "SJ_PO.chest", "0|" + h + "|" + W + "|" + y + "|" + (op ? 1 : 0));
-};
-SJ_PB.counter = function (g, W, D, H, o, r) {
-  mulJ(r, PXB(g, "SJ_PB.counter", "0|" + D + "|" + H + "|" + W));
-};
-SJ_PB.baskets = function (g, W, D, H, o, r) {
-  var T = D + H, n = SJ.bsk; PXB(g, "SJ_PB.baskets", "0|" + T + "|" + W + "|" + n);
-};
+SJ_PO.chest = function (g, W, D, H, o) { PXB(g, "sjChestIm", W + "|" + D + "|" + (SJ.dopen == o.id ? 1 : 0)); }; // غطاء زجاج منزلق: مغلق أو مفتوح
 function sjSign(g, W, y, sg, blank) { // لافتة بارزة على حاملين، وحروفها بكسلات بلا تنعيم
   var px = 15, t = exText(sg[0], px), i, j; if (t.w > W - 12) { px = Math.max(8, Math.floor(px * (W - 12) / t.w)); t = exText(sg[0], px); }
   var w = t.w + 10, h = Math.max(18, t.h + 6), x = Math.round(W / 2 - w / 2), c = sg[1], ty = y + Math.floor((h - t.h) / 2);
-  PXB(g, "sjSign", "0|" + x + "|" + y + "|" + h + "|" + w + "|" + c);
+  PXB(g, "sjSignIm", w + "|" + h + "|" + c, x - 1, y - 1);
   if (blank) return; // ظهر اللافتة: اللوح وحده بلا كتابة
   for (j = 0; j < t.h; j++) for (i = 0; i < t.w; i++) if (t.m[j * t.w + i]) fR(g, x + 6 + i, ty + j + 1, 1, 1, hdS(c, -0.55));
   for (j = 0; j < t.h; j++) for (i = 0; i < t.w; i++) if (t.m[j * t.w + i]) fR(g, x + 5 + i, ty + j, 1, 1, "#fffaea");
@@ -30556,12 +30458,13 @@ var SJ_VER = {};                // رقم نسخة كل قطعة، يزيد حي
 function sjBump(oid) { SJ_VER[oid] = (SJ_VER[oid] || 0) + 1; }
 function sjBumpF(f) { if (SJ_FC[f]) sjBump(SJ_FC[f].o); }
 function sjBumpAll() { Object.keys(SJ_PF).forEach(sjBump); }
+var SJ_ST = { gond: 1, fridge: 1, cooler: 1, bread: 1, wine: 1, back: 1, stand: 1, chest: 1, counter: 1, baskets: 1 }; // أثاث صورته كاملة، وبضاعته وحدها تُركّب فوقه
 function sjComp(o) {
   var sig = (SJ_VER[o.id] || 0) + "|" + (o.dev ? sjPow(o.dev) : 0) + "|" + (SJ.dopen == o.id ? 1 : 0) + (o.sig ? o.sig() : ""), c = SJ_CC[o.id];
   if (c && c.sig == sig) return c.cv;
-  var q = o.hd ? 1 : 2, U = SJ_K / q, P2 = SJ_PAD / q, W = Math.round(o.w * U), D = Math.round(o.d * U), H = Math.round(o.H * U), ph = o.ph ? Math.round(o.ph * U) : 0, f1 = mk(W + 2 * P2, D + H + ph + 2 * P2), g1 = f1.getContext("2d"), cv = c ? c.cv : mk((W + 2 * P2) * q, (D + H + ph + 2 * P2) * q), g = cv.getContext("2d"), fid = o.face ? o.fcs[0] : (o.fcs || []).filter(function (f) { return SJ_FC[f].side != "N"; })[0];
+  var q = o.hd ? 1 : 2, U = SJ_K / q, P2 = SJ_PAD / q, W = Math.round(o.w * U), D = Math.round(o.d * U), H = Math.round(o.H * U), ph = o.ph ? Math.round(o.ph * U) : 0, f1 = SJ_ST[o.st] && PXF("sjF1", o.id + (o.dev ? sjPow(o.dev) ? "|1" : "|0" : "") + (o.st == "baskets" ? "|" + Math.min(14, SJ.bsk) : "")), g1, cv = c ? c.cv : mk((W + 2 * P2) * q, (D + H + ph + 2 * P2) * q), g = cv.getContext("2d"), fid = o.face ? o.fcs[0] : (o.fcs || []).filter(function (f) { return SJ_FC[f].side != "N"; })[0];
   g.imageSmoothingEnabled = false; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height);
-  g1.translate(P2, P2 + ph); if (SJ_PB[o.st]) SJ_PB[o.st](g1, W, D, H, o, mul(hs(o.id) + 7)); g1.setTransform(1, 0, 0, 1, 0, 0); if (!o.clean) fuGrit(f1, mul(hs(o.id) + 77), 0.7); f1 = fuOutline(f1);
+  if (!f1) { f1 = mk(W + 2 * P2, D + H + ph + 2 * P2); g1 = f1.getContext("2d"); g1.translate(P2, P2 + ph); if (SJ_PB[o.st]) SJ_PB[o.st](g1, W, D, H, o, mul(hs(o.id) + 7)); g1.setTransform(1, 0, 0, 1, 0, 0); if (!o.clean) fuGrit(f1, mul(hs(o.id) + 77), 0.7); f1 = fuOutline(f1); }
   g.drawImage(f1, 0, 0, cv.width, cv.height);
   g.save(); g.translate(SJ_PAD, SJ_PAD + ph * q); if (fid) sjPaintGoods(g, fid); g.restore();
   if (SJ_PO[o.st]) { var f2 = mk(W + 4, D + H + ph + 4), g2 = f2.getContext("2d"); g2.translate(2, 2 + ph); SJ_PO[o.st](g2, W, D, H, o, mul(hs(o.id) + 9)); g.drawImage(f2, 0, 0, cv.width, cv.height); }
@@ -31754,7 +31657,7 @@ SJ_PB.bin = function (g, W, D, H, o) {
 };
 SJ_PB.sack = function (g, W, D, H, o, r) { // ثلاثة أعمدة: طحين، أرز، سكر. الأعلى مفتوح ومغرفته فيه، ويهبط كلما أُخذ منه
   var T = D + H, h = [], cw = W / 3; mzPlank(g, W, D, T, r); MZ_SK.forEach(function (S, i) {
-    var kg = SJ.sk[i], x = Math.round(i * cw + 3), w = Math.round(cw - 6), yb = T - 11; h.push([x - 2, 0, w + 4, T, i]); if (kg <= 0.05) return; mulJ(r, PXB(g, "SJ_PB.sack~2", "0|" + kg + "|" + yb + "|" + x + "|" + w + "|" + (kg > MZ_KG ? 1 : 0)));
+    var kg = SJ.sk[i], x = Math.round(i * cw + 3), w = Math.round(cw - 6); h.push([x - 2, 0, w + 4, T, i]); if (kg <= 0.05) return; var full = kg > MZ_KG ? 1 : 0; PXB(g, "sjSackIm", i + "|" + full + "|" + (5 + Math.max(0, Math.min(17, Math.round(17 * (kg - full * MZ_KG) / MZ_KG)))));
   }); o._h = h;
 };
 function mzNewN() { return Object.keys(SJ.box).reduce(function (a, k) { return a + SJ.box[k]; }, 0); }
@@ -32003,11 +31906,11 @@ function mzNz(id) { return fuIK(id) == "drawing" ? [18, 13] : [20, 24]; }
 function mzNotes(oid) { return sjS("sjnote").filter(function (id) { var q = SJ.nt && SJ.nt[id]; return q && MZ_DR[q[0]] && MZ_DR[q[0]].o == oid; }); }
 function mzAdhP(g, x, y, t, sk, old) { // شريط شفاف أو ملصق
   if (t == "t") { PXB(g, "mzAdhP", "0|" + (old ? 1 : 0), x, y); return; }
-  var q = FR_STK[sk] || ["s", "#f0c030"], c = q[1]; PXB(g, "mzAdhP~2", "0|" + x + "|" + y + "|" + c + "|" + (q?.[0] == "h" ? 1 : 0) + "|" + (q?.[0] == "s" ? 1 : 0));
+  PXB(g, "mzAdhIm", FR_STK[sk] ? sk : "nd_stk_star", x - 12, y - 12);
 }
 function mzPapP(g, id, x, y) { // الورقة كما تُرى على الباب: رأسها عند ص
   var z = mzNz(id), w = z[0], h = z[1], c = fuCol(id), x0 = Math.round(x - w / 2), i, r = mul(hs(id) + 3); fR(g, x0 + 1, y + 1, w, h, "rgba(30,40,44,0.22)"); fR(g, x0, y, w, h, c); fR(g, x0, y, w, 1, khS(c, 0.4)); fR(g, x0 + w - 1, y, 1, h, khS(c, -0.14)); fR(g, x0, y + h - 1, w, 1, khS(c, -0.18));
-  if (id == "sj_card#1") { PXB(g, "mzPapP~2", "0|" + x0 + "|" + y + "|" + w); return; }
+  if (id == "sj_card#1") { PXB(g, "mzCardIm", "" + w, x0, y); return; }
   var T = PR_TXT[PKDEF[id].item], s = FUST[id] || {}, ink = T ? T.ink : id == "kt_list#1" ? "#2a4a9a" : s.pg || s.ink ? "#3a4a7a" : null; if (fuIK(id) == "drawing" || id == "kt_ndraw#1") { pxDisc(g, x0 + 5, y + 6, 2, "#f0c030"); fR(g, x0 + 1, y + h - 4, w - 2, 3, "#4aa84a"); return; } if (ink) for (i = 0; i < 4; i++) { var L = w - 7 - (r() * 6 | 0); fR(g, x0 + w - 3 - L, y + 7 + i * 4, L, 1, ink); }
 }
 function mzPapers(g, o) { (SJ.nl || []).forEach(function (L) { if (MZ_DR[L[0]].o == o.id && !SJ.dr[L[0]]) mzAdhP(g, L[1], L[2], L[3], L[4], 1); }); mzNotes(o.id).forEach(function (id) { var q = SJ.nt[id]; if (SJ.dr[q[0]]) return; mzPapP(g, id, q[1], q[2]); mzAdhP(g, q[1], q[2] + 1, q[3], q[4]); }); }
@@ -32926,7 +32829,7 @@ function koTrayP(p, c, W, D, T) {
   PXB(p.g, "koTrayP", "0|" + c + "|" + p?.k + "|" + p?.ox + "|" + p?.oy);
 }
 function koTgP(p, cx, by, id) { // كأس الشاي في حامله المعدني
-  var s = fuSt(id), f = p.f, m = s.mx || (s.fill > 0 ? 1 : 0), col = s.mx ? igGlassCol(s.mx) : "#a8d0e0"; PXB(p.g, "koTgP", "0|" + col + "|" + f + "|" + p?.k + "|" + p?.oy + "|" + (m ? 1 : 0), p?.ox + cx * p?.k);
+  var s = fuSt(id), f = p.f, m = s.mx || (s.fill > 0 ? 1 : 0), col = s.mx ? igGlassCol(s.mx) : "#a8d0e0"; PXB(p.g, "koTgIm", "" + f, p.ox + cx * p.k - 100, p.oy + by * p.k - 100); if (m) { p.R(cx - 0.65, by - 1.9, 1.3, 0.5, col); p.E(cx, by - 2.45, 0.6, 0.18, col); p.R(cx - 0.6, by - 1.9, f, 0.5, "rgba(255,255,255,0.8)"); } // لون الشاي وحده يتغير
 }
 kh("ko_tray", [13.6, 7.6, 6.8], [12, 6], function (p, id) {
   koTrayP(p, fuCol(id), 11.4, 6, -6.3); khCt(id).slice(0, 4).forEach(function (z, i) { if (/^(tglass|teag|fcup)$/.test(fuIK(z))) koTgP(p, -3.4 + (i % 3) * 3.2 + (i > 2 ? 1.6 : 0), i > 2 ? -1.4 : -2.6, z); else p.E(-3.4 + i * 3, -2.8, 0.9, 0.7, fuCol(z)); });
@@ -33378,13 +33281,7 @@ function kaCord(g, x, y, w, h, c, r) { // قماش مضلّع أخضر: خطوط
   x = Math.round(x); y = Math.round(y); w = Math.round(w); h = Math.round(h); LYR(g, "L93"); var n = Math.round(w * h / 60); while (n--) fP(g, x + r() * w, y + r() * h, hdS(c, r() < 0.5 ? 0.16 : -0.14));
   LYR(g, "L94");
 }
-function kaPillow(g, x, y, s, id, c) { // ثلاث وسائد لا تشبه إحداها الأخرى: تطريز وردة، وكروشيه مربعات، ومخمل بزر
-  var k = /cu2/.test(id) ? 1 : /cu3/.test(id) ? 2 : /cu1/.test(id) ? 0 : 3, i, j, m = s / 24; function sh(col) { for (j = 0; j < s; j++) { var q = Math.min(j, s - 1 - j), ins = q < 2 * m ? 2 - Math.floor(q / m) : (q > s * 0.3 ? 1 : 0); fR(g, x + ins, y + j, s - 2 * ins, 1, col); } fR(g, x + 2, y, s - 4, 1, hdS(col, 0.3)); fR(g, x + 1, y + s - 1, s - 2, 1, hdS(col, -0.42)); fR(g, x + s - 2, y + 2, 1, s - 4, hdS(col, -0.3)); }
-  fR(g, x + 2, y + s, s - 2, 2, "rgba(20,30,20,0.3)");
-  if (k == 0) { sh("#26222a"); PXB(g, "kaPillow", "0|" + x + "|" + y + "|" + s + "|" + m); }
-  else if (k == 1) { sh("#7a1f2a"); var P = ["#c8402e", "#d8a834", "#4a7ab0", "#5a8a4c"], z = (s - 4) / 2; for (i = 0; i < 2; i++) for (j = 0; j < 2; j++) { var qx = x + 2 + i * z, qy = y + 2 + j * z, a = P[(i + j * 2) % 4], b = P[(i + j * 2 + 1) % 4]; fR(g, qx + 0.5, qy + 0.5, z - 1, z - 1, a); fR(g, qx + 0.5 + 2 * m, qy + 0.5 + 2 * m, z - 1 - 4 * m, z - 1 - 4 * m, "#f6eed8"); fR(g, qx + z / 2 - m, qy + z / 2 - m, 2 * m, 2 * m, b); for (var n = 0; n < z - 2; n += 2) { fP(g, qx + 1 + n, qy + 1, hdS(a, -0.35)); fP(g, qx + 1 + n, qy + z - 2, hdS(a, -0.35)); } } }
-  else { var v = k == 2 ? "#3a5a94" : c || "#8a3a34"; sh(v); PXB(g, "kaPillow", "1|" + x + "|" + s + "|" + y + "|" + v + "|" + m); }
-}
+function kaPillow(g, x, y, s, id, c) { var k = /cu2/.test(id) ? 1 : /cu3/.test(id) ? 2 : /cu1/.test(id) ? 0 : 3; PXB(g, "kaPillowIm", k + "|" + s + "|" + (k > 2 ? c : ""), x - 10, y - 10); } // ثلاث وسائد لا تشبه إحداها الأخرى: تطريز وردة، وكروشيه مربعات، ومخمل بزر
 function kaThrow(g, x, y, w, h, s, hem) { // شرشف كتّان أبيض: طيّات ناعمة، وشريط مطرّز بالأحمر، وحاشية دانتيل
   PXB(g, "kaThrow", "0|" + w + "|" + (w % 8 ? 1 : 0));
 }
@@ -33584,9 +33481,7 @@ function kaQuilt(g, x0, y0, w, h, z, sd) { // لحاف مرقّع: كل رقعة
 function kaKnit(g, x, y, w, h, c, c2) { // بطانية محبوكة بخطوط متعرجة
   fR(g, x, y, w, h, c); for (var j = 0; j < h; j += 2) for (var i = 0; i < w; i += 4) { fP(g, x + i + (j % 4 ? 1 : 0), y + j, hdS(c, 0.2)); fP(g, x + i + 2 + (j % 4 ? 1 : 0), y + j, hdS(c, -0.2)); } for (i = 0; i < w; i++) { var z = Math.abs((i % 12) - 6); if (h > 14) { fR(g, x + i, y + 4 + (z >> 1), 1, 2, c2); fR(g, x + i, y + h - 10 + (z >> 1), 1, 2, c2); } } fR(g, x, y, w, 1, hdS(c, 0.35)); fR(g, x, y + h - 1, w, 1, hdS(c, -0.4));
 }
-function kaPil(g, x, y, w, h, c) { // وسادة كتّان بحاشية دانتيل وشريط مطرّز
-  PXB(g, "kaPil", "0|" + x + "|" + y + "|" + w + "|" + c);
-}
+function kaPil(g, x, y, w, h, c) { PXB(g, "kaPilIm", w + "|" + h + "|" + c, x - 10, y - 10); } // وسادة كتّان بحاشية دانتيل وشريط مطرّز
 function kaDuvet(g, id, x, y, w, h, z) { if (/ko_quilt/.test(id)) { kaQuilt(g, x, y, w, h, z, 61); return; } var c = fuCol(id), c2 = fuCol2(id), i, j; fR(g, x, y, w, h, c); for (j = 0; j < h; j += z) { fR(g, x, y + j, w, 1, hdS(c, -0.18)); fR(g, x, y + j + 1, w, 1, hdS(c, 0.14)); for (i = (j / z) % 2 ? 0 : z / 2; i < w; i += z) { fEl(g, x + i, y + j + z / 2, z * 0.34, z * 0.26, hdS(c, 0.08)); fP(g, x + i, y + j, c2); } } }
 function kaHead(g, W, P, wd, rng) { // لوح الرأس: قوس بثلاثة فصوص، وثلاث حشوات خضراء مرسومة، وعمودان بكوز
   for (var x = 0; x < W; x++) { var u = (x - W / 2) / (W / 2), y = Math.round(9 - 9 * Math.exp(-Math.pow(u / 0.3, 2)) - 3 * Math.exp(-Math.pow((Math.abs(u) - 0.62) / 0.16, 2))) + 2; fR(g, x, y, 1, P + 6 - y, x % 9 == 4 ? hdS(wd, -0.08) : wd); fP(g, x, y, hdS(wd, 0.5)); fP(g, x, y + 1, hdS(wd, 0.24)); if (x % 3 == 0) fP(g, x, y + 4, "#e8c078"); }
@@ -34239,7 +34134,7 @@ function kwPipeH(P, x0, x1, y, c) { P.R(x0, y - 0.55, x1 - x0, 1.1, hdS(c, -0.45
 function kwPipeV(P, x, y0, y1, c) { P.R(x - 0.55, y0, 1.1, y1 - y0, hdS(c, -0.45)); P.R(x - 0.5, y0, 0.9, y1 - y0, c); P.R(x - 0.35, y0, 0.25, y1 - y0, hdS(c, 0.45)); }
 // صمام بعجلة: كلما فُتح طلع ساقه من العنق، فتُعرف حاله بالنظر
 function kwValve(P, x, y, c, pos, ang) {
-  var u = 2.5 + pos * 0.42, i, a; PXB(P.g, "kwValve", "0|" + u + "|" + P?.k, P?.ox + x * P?.k, P?.oy + y * P?.k); // الساق
+  var u = 2.5 + pos * 0.42, i, a; PXB(P.g, "kwValveIm", "" + P.k, P.ox + x * P.k - 100, P.oy + y * P.k - 100); P.R(x - 0.22, y - u, 0.44, u - 1.6, "#b8c0c8"); P.R(x - 0.22, y - u, 0.15, u - 1.6, "#f2f6fa"); // الساق
   var cy = y - u - 0.4; P.O(x, cy + 0.12, 1.75, 0.62, hdS(c, -0.55)); P.O(x, cy, 1.75, 0.48, c); P.O(x, cy - 0.05, 1.82, 0.16, hdS(c, 0.5), 3.4, 5.9); for (i = 0; i < 3; i++) { a = ang + i * 2.094; P.L(x, cy, x + Math.cos(a) * 1.6, cy + Math.sin(a) * 1.6, 0.36, hdS(c, i ? -0.12 : 0.16)); } PXB(P.g, "kwValve", "1|" + P?.k, P?.ox + x * P?.k, P?.oy + cy * P?.k);
 }
 var KW_PC = "#8d98a4"; // أنابيب مجلفنة
@@ -34263,7 +34158,7 @@ function kwTankP(P) {
 }
 // الماطور: محرّك أحمر يدير دولاب المضخة الأخضر بسير جلد
 function kwPumpP(P, ro) {
-  var w = KW(), i, a, c = w.pB ? "#5a3a34" : "#d8452a", gr = "#2f7a48"; PXB(P.g, "kwPumpP", "0|" + c + "|" + P?.k + "|" + P?.ox + "|" + P?.oy); // جسم المضخة ورأسها النحاسي
+  var w = KW(), i, a, gr = "#2f7a48"; PXB(P.g, "kwPumpIm", w.pB ? "1" : "0", P.ox - 100, P.oy - 100); // جسم المضخة ورأسها النحاسي
   var cx = 3.2, cy = -4.7, sl = w.belt >= 1 ? 0.7 : 0; P.O(cx, cy, 2.75, 0.75, "#12301c"); P.O(cx, cy, 2.7, 0.5, hdS(gr, 0.22)); P.O(cx, cy, 2.95, 0.15, hdS(gr, 0.7), 3.3, 5.6); for (i = 0; i < 5; i++) { a = ro + i * 1.2566; P.L(cx, cy, cx + Math.cos(a) * 2.5, cy + Math.sin(a) * 2.5, 0.42, hdS(gr, i ? 0.08 : 0.45)); } P.E(cx, cy, 0.75, 0.75, "#2c3036"); P.E(cx - 0.1, cy - 0.1, 0.4, 0.4, "#c8ced4"); // الدولاب
   P.E(-1.2, -4.3, 1, 1, "#2c3036"); P.E(-1.25, -4.4, 0.65, 0.65, "#8a949e"); if (!w.pB) { P.L(-1.2, -5.3, cx - 0.2, cy - 3, 0.42, "#6a4020"); P.L(-1.2, -5.4, cx - 0.2, cy - 3.1, 0.14, "#c08a54"); P.L(-1.2, -3.3, cx - 1, -2.7 + sl, 0.42, "#4e2e16"); P.L(cx - 1, -2.7 + sl, cx, cy + 3, 0.42, "#4e2e16"); } else { P.L(-1, -2.2, 3.4, -1.7, 0.42, "#2a1a10"); P.L(3.4, -1.7, 4.6, -2.4, 0.42, "#2a1a10"); } // السير، أو بقاياه
   kwPipeH(P, -10.4, -6, -1.2, KW_PC); if (w.pH > 0.3 && !w.pB) P.R(-6.4, -6.5, 5.2, 4.4, "rgba(255,190,60," + ((w.pH - 0.25) * 0.5).toFixed(2) + ")");
@@ -39287,30 +39182,6 @@ function rzSlotDraw(g, o, i, X, Y) { // X وY: منتصف قاعدة الخان�
   im = s.k == "spry" ? RZ_IC.spry || (RZ_IC.spry = rzSpryIm()) : rzToolIm(s.k); for (j = 0; j < n; j++) { var c = s.dx ? j - (s.n - 1) / 2 : 0; rzPut(g, i, im, X - im.width / 2 + c * s.dx, Y - im.height + 1 + j * s.dy); }
 }
 function rzSpryIm() { var im = sjCrop(rzTrueIm("rz_t_spry")), q = Math.min(1, 40 / im.height), c = mk(Math.round(im.width * q), Math.round(im.height * q)), g = c.getContext("2d"); g.imageSmoothingEnabled = q < 1; g.drawImage(im, 0, 0, c.width, c.height); return c; }
-var RZ_WD = "#b98246", RZ_WD2 = "#8d5c2e", RZ_WD3 = "#5f3b1e";
-function rzBase(R, o, rng, g, U, T) { // R بوحدات القطعة: (x، خط الشاشة، عرض، ارتفاع)
-  function wood(x, y, w, h, c, v) { sjWood(g, (x + RZ_PX) * U, (y + T) * U, w * U, h * U, c, rng, v); }
-  var w = o.w, d = o.d, H = o.H, i, st = o.st; if (o.base) { o.base(R, wood, w, d, H); return; }
-  if (st == "fl" || st == "pt" || st == "cr" || st == "bq") { // مدرّج خشبي بدرجتين
-    wood(0, -H, w, 3.8, RZ_WD); wood(0, 3.8 - H, w, H, RZ_WD2); for (i = 0; i < w; i += 4.3) R(i, 3.8 - H, 0.3, H, RZ_WD3); R(0, 3.8 - H, w, 0.3, "#d6a468"); wood(0, 3.8, w, d - 3.8 - 0.6, "#a06f3a"); wood(0, d - 0.6, w, 0.6, RZ_WD3); R(0, 3.8, w, 0.45, "rgba(30,16,8,0.45)");
-  } else if (st == "f1") { wood(0, -H, w, d, RZ_WD); wood(0, d - H, w, H, RZ_WD3); R(0, d - H, w, 0.2, "#d6a468");
-  } else if (st == "sh") {
-    var yT = d - H - RZ_TB, L, k; wood(0, yT, w, RZ_TB, RZ_WD); R(0, yT, w, 0.22, "#8a5a2c"); R(0, yT + RZ_TB * 0.5, w, 0.12, "rgba(70,38,14,0.5)"); R(0, d - H - 0.35, w, 0.35, "#e8bc82"); wood(0, d - H, w, H, RZ_WD2, 1);
-    for (i = 0; i < o.Ps.length; i++) { L = rzLv(o, i); wood(0.8, L.y0 + 0.1, w - 1.6, L.b0 - L.y0, o.peg && !i ? "#8f6a40" : "#4a3322", !(o.peg && !i)); if (o.peg && !i) { for (k = 1.6; k < w - 1.4; k += 1.15) for (var kk = L.y0 + 1; kk < L.b0 - 0.4; kk += 1.15) R(k, kk, 0.2, 0.2, "#4a3018"); } else for (k = 2.6; k < w - 1; k += 2.6) R(k, L.y0 + 0.1, 0.14, L.b0 - L.y0, "#2c1d12");
-      for (k = 0; k < 6; k++) R(0.8, L.y0 + 0.1 + k * 0.24, w - 1.6, 0.26, "rgba(12,6,2," + (0.6 - k * 0.1).toFixed(2) + ")"); // ظل السقف على الظهر
-      wood(0.8, L.b0, w - 1.6, RZ_BD, "#c08a4e"); R(0.8, L.b0, w - 1.6, 0.3, "rgba(20,10,4,0.5)"); R(0.8, L.b0 + 0.3, w - 1.6, 0.35, "rgba(20,10,4,0.22)"); R(0.8, L.b0 + RZ_BD * 0.55, w - 1.6, 0.11, "rgba(70,38,14,0.5)");
-      for (k = 0; k < 5; k++) { R(0.8 + k * 0.2, L.y0 + 0.1, 0.22, L.b1 - L.y0, "rgba(14,7,2," + (0.4 - k * 0.08).toFixed(2) + ")"); R(w - 1.02 - k * 0.2, L.y0 + 0.1, 0.22, L.b1 - L.y0, "rgba(14,7,2," + (0.4 - k * 0.08).toFixed(2) + ")"); }
-      wood(0, L.b1, w, 0.6, RZ_WD); R(0, L.b1, w, 0.18, "#eec38a"); R(0, L.b1 + 0.5, w, 0.12, "#5f3b1e"); }
-    wood(0, d - H, 0.8, H, RZ_WD, 1); R(0, d - H, 0.15, H, "#e0b074"); wood(w - 0.8, d - H, 0.8, H, "#a06f3a", 1); wood(0, d - 0.6, w, 0.6, RZ_WD3);
-  } else if (st == "sk") { // منصة خشب واطئة
-    for (i = 0; i < d; i += 2) { wood(0, i - H, w, 1.6, "#a87844"); R(0, i - H, w, 0.2, "#d2a068"); R(0, i + 1.6 - H, w, 0.4, "#2c1c10"); } wood(0, d - H, w, H, "#6e4826"); R(0.6, d - H + 0.3, 2, H - 0.3, "#24170c"); R(w - 2.6, d - H + 0.3, 2, H - 0.3, "#24170c");
-  } else if (st == "am") { wood(0, -H, w, d, "#7a4c28", 1); R(0, -H, 0.2, d, "#b07a48"); wood(0, d - H, w, H, RZ_WD3);
-  } else if (st == "cut" || st == "cnt") {
-    wood(0, -H, w, d, st == "cut" ? "#c99456" : "#a8703a"); R(0, -H, w, 0.25, "#e8bc82"); for (i = 1; i < 4; i++) R(0, -H + d * i / 4, w, 0.15, "rgba(70,38,14,0.55)"); R(0, d - H, w, 0.6, "#dca868"); wood(0, d - H + 0.6, w, H - 0.6, st == "cut" ? "#7a4e28" : "#31403a", 1); 
-    if (st == "cnt") { for (i = 0.7; i < w - 5; i += 6.2) { R(i, d - H + 1.3, 5.6, H - 2.2, "#24302b"); R(i + 0.3, d - H + 1.6, 5, H - 2.8, "#3d5148"); R(i + 0.3, d - H + 1.6, 5, 0.2, "#5c7468"); } R(0, d - 0.5, w, 0.5, "#1a211e"); }
-    else { R(1, d - H + 1.2, w - 2, H - 1.8, "#24160c"); wood(1, d - 1.1, w - 2, 0.5, RZ_WD); for (i = 8.95; i < 26; i += 8.3) R(i, d - H + 1.2, 0.5, H - 1.8, RZ_WD3); R(0, d - H + 0.6, 0.9, H - 0.6, RZ_WD2); R(w - 0.9, d - H + 0.6, 0.9, H - 0.6, RZ_WD3); }
-  } else if (st == "hg") { wood(0, -0.4, w, 0.9, "#6e4826"); R(0, -0.4, w, 0.2, "#a87844"); R(0, 0.4, w, 0.15, "#2c1a0c"); for (i = 6; i < w; i += 20) { R(i, -0.7, 0.8, 1.5, "#2c3036"); R(i, -0.7, 0.8, 0.2, "#7a828c"); } }
-}
 var RZ_BOT = { hg: 7.2, cut: 5.2, sc: 5.2 }; function rzTb(o) { return o.st == "cnt" || o.st == "cut" || o.st == "wt"; } // الطاولات ذات السطح الحر
 function rzTillIm() { // صندوق النقد: مثبّت بالطاولة، وشاشته تجمع غير المدفوع
   var s = rzPrc(rzSum(rzHeld())), c = mk(72, 68), g = c.getContext("2d"), x = 3, y = 57; PXB(g, "rzTillIm", "0"); var px = x + 53 - s.length * 4; s.split("").forEach(function (q) { if (q == ".") { fP(g, px, y - 42, "#8af0a0"); px += 2; } else { pxNum(g, px, y - 46, q, "#8af0a0"); px += 4; } });
@@ -39322,9 +39193,9 @@ function rzTopArt(g, o, K, T) { // ما على الطاولتين أغراض ح�
 }
 function rzComp(o) {
   var sig = (RZ_VER[o.id] || 0) + (rzTb(o) ? rzDkSig(o.st) : "") + (o.sg ? "|" + o.sg() : ""), c = RZ_CC[o.id]; if (c && c.sig == sig) return c.cv;
-  var T = o.top, B = RZ_BOT[o.st] || 0, U = RZ_K / 2, Wp = Math.round((o.w + 2 * RZ_PX) * U), Hp = Math.round((T + (o.st == "hg" ? B : o.d + B) + 0.6) * U), f1 = c && c.f1, g1, cv = c ? c.cv : mk(Wp * 2, Hp * 2), g = cv.getContext("2d");
-  if (!f1) { f1 = mk(Wp, Hp); g1 = f1.getContext("2d"); rzBase(function (x, y, w, h, col) { fR(g1, Math.round((x + RZ_PX) * U), Math.round((y + T) * U), Math.max(1, Math.round(w * U)), Math.max(1, Math.round(h * U)), col); }, o, mul(hs(o.id) + 3), g1, U, T); fuGrit(f1, mul(hs(o.id) + 9), 0.7); f1 = fuOutline(f1); }
-  g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false; g.clearRect(0, 0, cv.width, cv.height); g.drawImage(f1, 0, 0, cv.width, cv.height);
+  var T = o.top, B = RZ_BOT[o.st] || 0, U = RZ_K / 2, Wp = Math.round((o.w + 2 * RZ_PX) * U), Hp = Math.round((T + (o.st == "hg" ? B : o.d + B) + 0.6) * U), f1 = c && c.f1, cv = c ? c.cv : mk(Wp * 2, Hp * 2), g = cv.getContext("2d");
+  if (!f1 && o.st != "floor" && o.st != "bl") f1 = PXF("rzF1", o.id);
+  g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false; g.clearRect(0, 0, cv.width, cv.height); if (f1) g.drawImage(f1, 0, 0, cv.width, cv.height);
   RZ_HT = []; var sh = o.st == "sh"; if (o.st == "hg") for (var z = 0; z < o.sl.length; z += 2) rzSlotDraw(g, o, z, Math.round((o.sl[z].x + RZ_PX) * RZ_K), Math.round((o.sl[z].sy + T) * RZ_K));
   if (!o.cs) o.sl.forEach(function (s, i) { if (o.st == "hg" && i % 2 == 0) return; var X = Math.round((s.x + RZ_PX) * RZ_K), Y = Math.round((s.sy + T) * RZ_K); PXB(g, "rzComp", "0|" + Y + "|" + s?.n + "|" + (o?.st != "hg" && !(sh && s?.t == "t" && s?.sy < rzLv(o, 0)?.b0) && (RZ?.s?.[o?.id]?.[i] || s?.t == "b" || s?.t == "q") ? 1 : 0) + "|" + (s?.t == "b" ? 1 : 0) + "|" + (s?.t == "t" ? 1 : 0) + "|" + (sh ? 1 : 0) + "|" + (s?.t == "g" ? 1 : 0), X); rzSlotDraw(g, o, i, X, Y); if (s.t == "g") { if (!RZ_IC.crt) { var c2 = RZ_IC.crt = mk(34, 17), h = c2.getContext("2d"); PXB(h, "rzComp", "1"); } rzPut(g, i, RZ_IC.crt, X - 17, Y - 15); sjTag(g, X, Y - 11, rzPrice("g", s.k)); } });
   if (sh || o.st == "sk") o.sl.forEach(function (s, i) { if (s.tg == null) return; sjTag(g, Math.round((s.x + s.tg + RZ_PX) * RZ_K), Math.round(((o.st == "sk" ? s.sy : s.sy < rzLv(o, 0).b0 ? s.sy + 0.3 : s.t == "t" && s.sy < rzLv(o, 0).b1 - 0.5 ? rzLv(o, 0).b1 : rzLvOf(o, s.sy)) + T) * RZ_K) - (o.st == "sk" ? 6 : 1), rzPrice(s.t, s.k)); });
@@ -39761,11 +39632,6 @@ function rzAcDay() { RZ.ac = season == 1 ? 1 : season == 3 ? 2 : 0; RZ.ts = seas
 var RZ_FR = rzAdd("rz_fr", "fr", "ثلاجة الزهور", 107.6, 10.6, 10, 4.6, 16.2, 14.6), RZ_FZ = { st: "fz", id: "rz_fr", fz: 1, w: 8.6, d: 1.9, H: 0, y0: -5.9, x0: 0.7 };
 rzRow(RZ_FR, "b", [["tulip", 2], ["lily", 0]], 2.75, 4.5, 3, 14);
 RZ_FR.sg = function () { return [RZ_FO, rzHOn("wr_frg") ? 1 : 0, Math.round(RZ.ft)].join() + rzDkSig("fz"); };
-RZ_FR.base = function (R, wood, w, d, H) {
-  var y = d - H, i; R(0, y - 2.3, w, 2.3, "#cfd6da"); R(0, y - 2.3, w, 0.2, "#f6f9fa"); for (i = 1; i < w - 1; i += 0.7) R(i, y - 1.8, 0.35, 1.3, "#8f999f"); R(0, y, w, H, "#e4e9ec"); R(0, y, 0.2, H, "#ffffff"); R(w - 0.25, y, 0.25, H, "#98a3aa");
-  R(0.7, y + 1.5, w - 1.4, H - 2.7, "#c6d6dc"); for (i = 0.9; i < w - 1; i += 1.1) R(i, y + 1.5, 0.12, H - 2.7, "#aebfc7"); R(0.7, -5.9, w - 1.4, 1.9, "#eaf1f4"); for (i = 0.9; i < w - 1; i += 0.55) R(i, -5.7, 0.18, 1.6, "#9fb0b8"); R(0.7, -4, w - 1.4, 0.5, "#fbfdfe"); R(0.7, -3.5, w - 1.4, 0.9, "rgba(40,60,70,0.28)"); R(0.7, 1.7, w - 1.4, 1.7, "#dbe5e9"); R(0.7, 1.7, w - 1.4, 0.3, "#93a4ac");
-  R(0, d - 1.2, w, 1.2, "#56626a"); R(0, d - 1.2, w, 0.15, "#8a98a2"); for (i = 0.5; i < w - 2.4; i += 0.65) R(i, d - 0.85, 0.4, 0.45, "#2c353b");
-};
 RZ_FR.art = function (g, K, T) {
   function X(x) { return Math.round((x + RZ_PX) * K); } function Y(y) { return Math.round((y + T) * K); } var on = rzHOn("wr_frg"), y = RZ_FR.d - RZ_FR.H, w = RZ_FR.w;
   rzDkL("fz").forEach(function (id) { var q = RZ.dk[id], im = rzDkIm(id); if (!im) return; fEl(g, X(q[0] + 0.7), Y(q[1] - 5.9), im.width * 0.4, 3, "rgba(40,60,70,0.3)"); rzPut(g, id, im, X(q[0] + 0.7) - im.width / 2, Y(q[1] - 5.9) - im.height + 1); });
@@ -39782,7 +39648,7 @@ RZ_FR.tap = function (q, lx, ly, V) {
 };
 // المكيف على الجدار الشمالي فوق مفتاح غرفة التنسيق
 var RZ_AC = rzAdd("rz_ac", "ac", "مكيف المحل", 70.6, -3.4, 9, 3.5, 0, 1, { wall: "N", sy: 10.1, near: [70, 10, 14, 12] });
-RZ_AC.sg = function () { return [RZ.ac, RZ.ts, rzHOn("wr_ac") ? 1 : 0, Math.round(rzRoomT())].join(); }; RZ_AC.base = function (R, wood, w, d) { R(0, 0, w, d, "#eef0ec"); R(0, 0, w, 0.25, "#ffffff"); R(0, d - 0.3, w, 0.3, "#b8bcb6"); R(0.2, 0.35, w - 0.4, 0.12, "#cfd3cc"); for (var i = 0.5; i < w - 0.5; i += 0.4) R(i, 0.6, 0.18, 0.35, "#c2c7c0"); };
+RZ_AC.sg = function () { return [RZ.ac, RZ.ts, rzHOn("wr_ac") ? 1 : 0, Math.round(rzRoomT())].join(); }; 
 RZ_AC.art = function (g, K, T) {
   var x = Math.round(RZ_PX * K), y = Math.round(T * K), on = rzHOn("wr_ac"), a = on && RZ.ac; PXB(g, "RZ_AC.art", "0|" + (a ? 1 : 0) + "|" + (on ? 1 : 0), x, y); if (on) { pxNum(g, x + 8, y + 12, RZ.ac ? RZ.ts : Math.round(Math.max(0, rzRoomT())), a == 2 ? "#ffa860" : a ? "#7ad8ff" : "#8a9a94"); PXB(g, "RZ_AC.art", "1|" + (a == 2 ? 1 : 0) + "|" + (a ? 1 : 0), x, y); }
   [["pw", "#d8483a"], ["md", "#5a8ad0"], ["dn", "#8a949c"], ["up", "#8a949c"]].forEach(function (q, j) { var c = mk(10, 9), h = c.getContext("2d"); PXB(h, "RZ_AC.art~2", "0|" + j); rzPut(g, q[0], c, x + 31 + j * 12, y + 10); });
@@ -39798,14 +39664,14 @@ PK.rz_bskt = { name: "سلة تسوق المحل", info: "سلة تحمل فيه
 function rzBskH() { return ["R", "L"].filter(function (h) { return PS.hands[h] && PS.hands[h].key == "rz_bskt"; })[0] || null; }
 rzGive = (function (prev) { return function (id) { var h = rzBskH(), k = PKDEF[id].item; if (h && k != "rz_bskt" && !rzArms(k)) { var C = fuItemCt(PS.hands[h].id); if (fuUsed(C) + fuVol(id) <= C.cap) { var a = C.s[0].slots, i = a.indexOf(null); if (i < 0) a.push(id); else a[i] = id; sjDirty(); return ""; } } return prev(id); }; })(rzGive);
 var RZ_BST = rzAdd("rz_bst", "bs", "سلال التسوق", 161.9, 70.4, 7.6, 4.4, 1, 10);
-RZ_BST.sg = function () { return RZ.bsk; }; RZ_BST.base = function (R, wood, w, d, H) { wood(0, -H, w, d, "#8d5c2e"); R(0, -H, w, 0.2, "#c08c50"); wood(0, d - H, w, H, "#5f3b1e"); };
+RZ_BST.sg = function () { return RZ.bsk; }; 
 RZ_BST.art = function (g, K, T) { var id = "rz_bskt#rzim"; fuDynMake(id, "rz_bskt"); var i0 = sjCrop(sjItemIco(id)), im = RZ_IC.bskt; if (!im) { im = RZ_IC.bskt = mk(Math.round(i0.width * RZ_K / SJ_K), Math.round(i0.height * RZ_K / SJ_K)); var h = im.getContext("2d"); h.imageSmoothingQuality = "high"; h.drawImage(i0, 0, 0, im.width, im.height); } delete PKDEF[id]; delete PKDROP[id]; delete FUST[id]; var x = Math.round((3.8 + RZ_PX) * K - im.width / 2), y = Math.round((2.9 + T) * K); fEl(g, x + im.width / 2, y, im.width * 0.46, 4, "rgba(20,10,4,0.4)"); for (var i = 0; i < RZ.bsk; i++) rzPut(g, "bk", im, x, y - im.height + 2 - i * 6); };
 RZ_BST.tap = function (q, lx, ly, V) {
   var h = rzBskH(), id, f; V.sel = null; if (h) { id = PS.hands[h].id; if (rzCtIn(id).length) return "السلة ليست فارغة. أفرغها أولًا."; PS.hands[h] = null; if (RZ.tk[id]) RZ.owe = Math.max(0, RZ.owe - RZ.tk[id]); delete RZ.tk[id]; delete RZ.own[id]; rzKill(id); RZ.bsk++; sjDirty(); fuSnd("click"); return "أعاد ستيفن السلة إلى كومتها."; }
   if (!RZ.bsk) return "لا سلال هنا الآن."; f = plFreeHand(); if (!f) return "يدا ستيفن ممتلئتان. أفرغ إحداهما."; id = fuDynNew("rz_bskt"); fuSt(id).open = 1; fuItemCt(id); RZ.own[id] = 600; PS.hands[f] = { key: "rz_bskt", id: id }; RZ.bsk--; sjDirty(); plAdvance(0.1); fuSnd("click"); return "أخذ ستيفن سلة. ما تأخذه من الرفوف يدخلها ما دامت في يدك.";
 };
 var RZ_BGS = rzAdd("rz_bgs", "bg", "حامل الأكياس الورقية", 156.6, 74.6, 4, 2.6, 6, 6);
-RZ_BGS.sg = function () { return RZ.bags; }; RZ_BGS.base = function (R, wood, w, d, H) { R(0, d - H - 1.6, 0.35, H + 1.6, "#3a4048"); R(w - 0.35, d - H - 1.6, 0.35, H + 1.6, "#262b32"); R(0, d - H - 1.6, w, 0.3, "#7a848e"); [0.6, 3.1].forEach(function (y) { R(0.35, d - y, w - 0.7, 0.35, "#59636d"); }); R(-0.3, d - 0.3, 1, 0.3, "#1c2026"); R(w - 0.7, d - 0.3, 1, 0.3, "#1c2026"); };
+RZ_BGS.sg = function () { return RZ.bags; }; 
 RZ_BGS.art = function (g, K, T) { var x = Math.round((0.45 + RZ_PX) * K), i, n = Math.min(12, Math.ceil(RZ.bags / 3.4)), c, h; if (!n) return; c = mk(29, 30 + n * 2); h = c.getContext("2d"); for (i = 0; i < n; i++) { var y = (n - 1 - i) * 2; fR(h, 1 + i % 2, y, 26, 28, i % 2 ? "#b4824a" : "#c8965a"); fR(h, 1 + i % 2, y, 26, 1, "#ecc490"); fR(h, 1 + i % 2, y + 5, 26, 1, "#96683a"); fR(h, 26 + i % 2, y, 1, 28, "#8a5a2a"); } PXB(h, "RZ_BGS.art", "1"); rzPut(g, "bg", c, x, Math.round((RZ_BGS.d - 0.7 + T) * K) - c.height); };
 RZ_BGS.tap = function (q, lx, ly, V) {
   var id = V.sel, f, free; if (id && PKDEF[id].item == "ig_bagf") { V.sel = null; if (RZ.np[id] == null && RZ.bgf !== id) return "هذا كيس ستيفن، فليحتفظ به."; if (nvIsTrash(id) || (FUST[id] || {}).wr > 0.2) return "لم يعد جديدًا."; sjUnhand(id); rzKill(id); if (RZ.bgf === id) { RZ.bgd = -1; RZ.bgf = null; } RZ.bags++; sjDirty(); fuSnd("paper"); return "أعاد ستيفن الكيس إلى الحامل."; }
@@ -39816,7 +39682,7 @@ var RZ_SSN = [["tulip", "hyd", "lily"], ["sunf", "grose", "lav"], ["mum", "amar"
 function rzDeal() { return RZ_SSN[season][dayN % 3]; }
 rzPrice = (function (prev) { return function (t, k) { var p = prev(t, k); return t == "b" && k == rzDeal() ? Math.round(p * 0.08) * 10 : p; }; })(rzPrice);
 var RZ_BRD = rzAdd("rz_bd", "bd", "سبورة العرض", 104.6, 81.4, 7.6, 2, 9.4, 9);
-RZ_BRD.sg = function () { return dayN + "," + season; }; RZ_BRD.base = function (R, wood, w, d, H) { R(1, d - 1.4, 0.7, 1, "#4a2c14"); R(w - 1.7, d - 1.4, 0.7, 1, "#3a220f"); wood(0, d - H, 0.8, H, RZ_WD, 1); wood(w - 0.8, d - H, 0.8, H, "#a06f3a", 1); wood(0, d - H, w, 0.8, RZ_WD); wood(0, d - 2, w, 0.7, RZ_WD2); R(0.8, d - H + 0.8, w - 1.6, H - 2.8, "#242b2a"); R(0.8, d - H + 0.8, w - 1.6, 0.25, "#121615"); };
+RZ_BRD.sg = function () { return dayN + "," + season; }; 
 RZ_BRD.art = function (g, K, T) {
   var x = Math.round((0.8 + RZ_PX) * K), y = Math.round((RZ_BRD.d - RZ_BRD.H + 0.8 + T) * K), w = 53, k = rzDeal(), i, c = mk(w, 58), h = c.getContext("2d"), im = flIconRaw(k, 0, 0, 0), s, j; for (i = 0; i < 130; i++) fP(h, wrH(i, 1, 430) * w, wrH(i, 2, 430) * 58, "rgba(236,234,222,0.12)");
   h.drawImage(im, 0, 0, im.width, Math.min(34, im.height), 13 - im._bx, 5, im.width, Math.min(34, im.height)); function num(t, X, Y, z, col) { String(t).split("").forEach(function (ch) { if (ch == ".") { fR(h, X, Y + 4 * z, z, z, col); X += 2 * z; return; } var m = PX_DIG[+ch]; for (j = 0; j < 15; j++) if (m.charAt(j) == "1") fR(h, X + (j % 3) * z, Y + Math.floor(j / 3) * z, z, z, col); X += 4 * z; }); }
@@ -39827,7 +39693,6 @@ RZ_BRD.tap = function () { var k = rzDeal(); return "عرض اليوم: " + RZ_S
 // ------------------------- 25) صناديق متراصة في الركن: أصص احتياطية تُباع -------------------------
 var RZ_CRS = rzAdd("rz_cr", "cr", "صناديق الأصص الاحتياطية", 160.4, 27.6, 9.2, 8.6, 4.2, 9);
 [["potl", 3, 2.35, 0.2, -3], ["potm", 4, 6.85, 0.2, -4], ["pots", 6, 2.35, 8, -4], ["trow", 3, 6.85, 8, 0]].forEach(function (q) { RZ_CRS.sl.push({ t: "t", k: q[0], v: 0, x: q[2], sy: q[3], n: q[1], dx: q[0] == "trow" ? 8 : 0, dy: q[4], nh: 1 }); });
-RZ_CRS.base = function (R, wood, w, d, H) { wood(0.1, -H, w - 0.2, 4.4, "#54361c"); R(0.1, -H, w - 0.2, 0.3, "#c89458"); wood(0.1, 0.2, w - 0.2, 4.2, "#7a5028"); wood(0.1, 4.2, w - 0.2, 4.4, "#54361c"); R(w / 2 - 0.15, -H, 0.3, d + H, "#3a220f"); };
 RZ_CRS.art = function (g, K, T) { RZ_CRS.sl.forEach(function (s, i) { var x = Math.round((s.x - 2.2 + RZ_PX) * K), y = Math.round((s.sy + 0.6 + T) * K) - 25; rzPut(g, i, rzCrateF(39, i), x, y); if (i < 2) fR(g, x, y + 25, 39, 8, "rgba(20,10,4,0.45)"); sjTag(g, x + 19, y + 15, rzPrice("t", s.k)); }); };
 // ------------------------- 26) المدخل: سجادة تمسح النعل، وممر إلى طاولة الحساب، وآثار الطين والمطر -------------------------
 //   RZ.mat وسخ السجادة 0..1 · RZ.pr آثار [س، ص، طين؟، الوقت] · RZ.ws بلل النعل
@@ -39882,9 +39747,6 @@ function rzDwIm(j) { // واجهة الدرج: خشب جوز، وبطاقة في
   return (RZ_IB[k] = c);
 }
 RZ_SC.sg = function () { return RZ_SO + rzDkSig("tp"); };
-RZ_SC.base = function (R, wood, w, d, H) {
-  var i; wood(0, -H, w, d, "#8a5230"); R(0, -H, w, 0.25, "#d69a62"); for (i = 1; i < 3; i++) R(0, -H + i * d / 3, w, 0.12, "rgba(50,22,8,0.5)"); R(0.3, -H + 0.3, w - 0.6, 0.12, "rgba(255,214,160,0.3)"); R(0, d - H - 0.2, w, 0.4, "#c08652"); R(0, d - H + 0.2, w, 0.2, "#3a1c0c"); wood(0, d - H + 0.3, w, H - 0.3, "#5c3018", 1); R(0, d - H, 0.4, H, "#a4683e"); R(w - 0.4, d - H, 0.4, H, "#3a1c0c"); R(0, 1.15, w, 0.18, "#a4683e"); R(0, d - 0.45, w, 0.45, "#2c150a");
-};
 RZ_SC.art = function (g, K, T) {
   var q = rzXY(K, T), X = q[0], Y = q[1], S = RZ.s.rz_sc, H = RZ_SC.H, pi = RZ_SC.sl.length - 1, j, i, im, L, R, x, y, w, h;
   im = rzMIm("paper"); if (S[pi]) fEl(g, X(4.8), Y(-H + 3.6), 36, 4, "rgba(30,12,4,0.4)"); for (j = 0; j < S[pi]; j++) rzPut(g, pi, im, X(4.8) - im.width / 2 + (j % 2 ? 3 : -1), Y(-H + 3.8) - im.height - j * 7);
@@ -39914,36 +39776,28 @@ RZ_SC.tap = function (q, lx, ly, V) {
 var RZ_SB = rzShelf("rz_sb2", "رفوف المخزن", 38.4, 140.4, 24, 4.6, [5.2, 5.3, 6.5], { bk: 1, dry: 1 });
 (function () { var L = [0, 1, 2].map(function (j) { return rzLv(RZ_SB, j); }); Object.keys(RZ_JAR).forEach(function (k, i) { RZ_SB.sl.push({ t: "j", k: k, v: 0, x: 2.3 + i * 2.76, sy: L[0].b1 - 0.3, n: 4, c: 1 }); }); Object.keys(RZ_VAS).forEach(function (k, i) { RZ_SB.sl.push({ t: "v", k: k, v: 0, x: 2.7 + i * 3.2, sy: L[1].b1 - 0.4, n: 3, c: 1 }); }); RZ_SB.sl.push({ t: "m", k: "bag", v: 0, x: 21.4, sy: L[1].b1 - 0.4, n: 80 });
   [["potl", 3.5, 3, -4], ["potm", 7.9, 4, -5], ["pots", 11, 5, -4], ["jug", 14.4, 3, -4], ["bask", 19.8, 3, -4]].forEach(function (q) { RZ_SB.sl.push({ t: "t", k: q[0], v: 0, x: q[1], sy: L[2].b1 - 0.3, n: q[2], dx: 0, dy: q[3] }); }); })();
-RZ_SB.base = function (R, wood, w, d, H) { // قوائم حديد زرقاء مثقّبة، وألواح خشب
-  var yT = d - H - RZ_TB, i, k, L; wood(0, yT, w, RZ_TB, "#9c7248"); R(0, yT, w, 0.2, "#caa074"); for (k = 3; k < w; k += 6) { R(k, yT, 0.15, RZ_TB, "rgba(40,20,8,0.4)"); } R(0, d - H - 0.3, w, 0.5, "#5c7888"); R(0, d - H - 0.3, w, 0.12, "#a4c0cc"); R(0.5, d - H + 0.2, w - 1, H - 0.5, "#b69a74"); for (k = 0; k < 26; k++) R(0.6 + wrH(k, 1, 510) * (w - 2), d - H + 0.4 + wrH(k, 2, 510) * (H - 2), 0.5, 0.12, "rgba(110,84,52,0.35)");
-  for (i = 0; i < 3; i++) { L = rzLv(RZ_SB, i); for (k = 0; k < 6; k++) R(0.5, L.y0 + 0.1 + k * 0.24, w - 1, 0.26, "rgba(30,20,12," + (0.5 - k * 0.08).toFixed(2) + ")"); wood(0.5, L.b0, w - 1, RZ_BD, "#a87c4e"); R(0.5, L.b0, w - 1, 0.3, "rgba(20,10,4,0.45)"); for (k = 3; k < w; k += 6) R(k, L.b0, 0.12, RZ_BD, "rgba(40,20,8,0.45)"); R(0, L.b1, w, 0.6, "#5c7888"); R(0, L.b1, w, 0.15, "#a4c0cc"); R(0, L.b1 + 0.45, w, 0.15, "#30444e"); }
-  [0, w - 0.75].forEach(function (x) { R(x, d - H, 0.75, H, "#587484"); R(x, d - H, 0.18, H, "#a4c0cc"); R(x + 0.6, d - H, 0.15, H, "#30444e"); for (k = d - H + 0.7; k < d - 0.5; k += 1) R(x + 0.32, k, 0.18, 0.42, "#22323a"); }); R(6, d - H + 0.2, 0.01, 0.01, "#fff");
-};
 (function () { var s = FUID.wr_seed_sw; s.x = 65.4; s.near = [60, 140, 11, 11]; })(); // المفتاح بجانب الباب، والرفوف مكانه
 // ------------------------- 29) عارضة الحزم المجففة على الجدار، وبرميل الأدوات الطويلة، ومنصة الأكياس -------------------------
 var RZ_DB = rzAdd("rz_db", "db", "عارضة الحزم المجففة", 10.4, 127.4, 16, 6.6, 0, 1.4, { wall: "N", sy: 140.1, near: [10, 140, 17, 9], bk: 1, dry: 1, cs: 1 });
 Object.keys(RZ_DRY).forEach(function (k, i) { RZ_DB.sl.push({ t: "h", k: k, v: 0, x: 1.7 + i * 1.4, sy: i % 2 ? 2.1 : 0.4, n: 6, c: 1 }); });
-RZ_DB.base = function (R, wood, w) { wood(0, -0.2, w, 0.7, "#6e4826"); R(0, -0.2, w, 0.16, "#b07a48"); R(0, 0.45, w, 0.15, "#2c1a0c"); [0.8, w - 1.4].forEach(function (x) { R(x, -0.7, 0.6, 1.6, "#4a5058"); R(x, -0.7, 0.6, 0.2, "#98a2ac"); }); };
 RZ_DB.art = function (g, K, T) { var q = rzXY(K, T), S = RZ.s.rz_db; [0, 1].forEach(function (p) { RZ_DB.sl.forEach(function (s, i) { if (i % 2 != p) return; var im = rzBunch(s.k, 0), X = q[0](s.x), Y = q[1](s.sy), j; fR(g, X, q[1](0), 1, Y - q[1](0) + 8, "#c8a878"); for (j = Math.ceil(S[i] / 2) - 1; j >= 0; j--) rzPut(g, i, im, X - 29 + [0, -4, 4][j], Y - [0, 3, 3][j]); }); }); };
 var RZ_SL = rzAdd("rz_sl", "bl", "برميل الأدوات الطويلة", 10.6, 160.6, 6, 4.8, 5.4, 13, { bk: 1, dry: 1, cs: 1 });
 [["hoe", 1.4, 2], ["rake", 2.8, 2], ["axe", 4.2, 2], ["stak", 4.5, 3]].forEach(function (q) { RZ_SL.sl.push({ t: "t", k: q[0], v: 0, x: q[1], sy: -3, n: q[2] }); });
-RZ_SL.base = function () {}; function rzBarIm() { return RZ_IB.bar || (RZ_IB.bar = gpxCv(54, 60, function (P) { for (var y = 0; y < 52; y++) { var r = 24 + Math.sin(y / 52 * 3.14) * 2.6; for (var x = -Math.floor(r); x <= r; x++) { var e = Math.sqrt(Math.max(0, 1 - x * x / (r * r + 1))) * 7, u = x / r, c = icMix([142, 90, 50], u < -0.3 ? [214, 154, 96] : [54, 28, 14], u < -0.3 ? 0.36 : Math.max(0, u) * 0.6); if ((x + 60) % 8 == 0) c = icMix(c, [40, 20, 10], 0.6); if (wrN(x, y * 0.3, 3, 512) < 0.4) c = icMix(c, [70, 40, 20], 0.3); if (y % 20 > 7 && y % 20 < 12) c = y % 20 == 8 ? [186, 194, 202] : u < -0.3 ? [136, 146, 156] : [82, 90, 100]; if (y < 2) c = [220, 168, 112]; P(27 + x, y + e, c); } } })); }
+function rzBarIm() { return RZ_IB.bar || (RZ_IB.bar = gpxCv(54, 60, function (P) { for (var y = 0; y < 52; y++) { var r = 24 + Math.sin(y / 52 * 3.14) * 2.6; for (var x = -Math.floor(r); x <= r; x++) { var e = Math.sqrt(Math.max(0, 1 - x * x / (r * r + 1))) * 7, u = x / r, c = icMix([142, 90, 50], u < -0.3 ? [214, 154, 96] : [54, 28, 14], u < -0.3 ? 0.36 : Math.max(0, u) * 0.6); if ((x + 60) % 8 == 0) c = icMix(c, [40, 20, 10], 0.6); if (wrN(x, y * 0.3, 3, 512) < 0.4) c = icMix(c, [70, 40, 20], 0.3); if (y % 20 > 7 && y % 20 < 12) c = y % 20 == 8 ? [186, 194, 202] : u < -0.3 ? [136, 146, 156] : [82, 90, 100]; if (y < 2) c = [220, 168, 112]; P(27 + x, y + e, c); } } })); }
 RZ_SL.art = function (g, K, T) { var q = rzXY(K, T), S = RZ.s.rz_sl, X = q[0](3), Y = q[1](-RZ_SL.H + 2.4); fEl(g, X + 2, q[1](3.5), 28, 6, "rgba(20,10,4,0.4)"); PXB(g, "RZ_SL.art", "0", X, Y); RZ_SL.sl.forEach(function (s, i) { var im = rzToolIm(s.k), j; for (j = 0; j < S[i]; j++) rzPut(g, i, im, q[0](s.x - 0.2) - im.width / 2 + j * 4 - 2, Y + 14 - im.height + j * 2); }); rzPut(g, "bar", rzBarIm(), X - 27, Y); };
 RZ_SL.tap = function (q, lx, ly, V) { var k = q ? q[0] : "", i; if (typeof k == "number") return rzCsTap(RZ_SL, k, V); if (V.sel) { i = RZ_SL.sl.findIndex(function (s) { return rzKeyS(s) == PKDEF[V.sel].item; }); return i < 0 ? "البرميل للأدوات الطويلة وحدها." : rzCsTap(RZ_SL, i, V); } return "برميل بلوط قديم فيه " + RZ_SL.sl.map(function (s, i) { return RZ_TL[s.k][0] + " (" + RZ.s.rz_sl[i] + ")"; }).join("، ") + "."; };
 var RZ_SS = rzAdd("rz_ss", "sk", "منصة الأكياس الاحتياطية", 51.4, 167.4, 18, 6.2, 1.1, 7, { bk: 1, dry: 1 });
 [["soil", 6], ["acid", 3], ["fert", 4]].forEach(function (q, i) { RZ_SS.sl.push({ t: "t", k: q[0], v: 0, x: 3.2 + i * 5.8, sy: 4.2, n: q[1], dx: 0, dy: -6 }); });
-RZ_SS.base = function (R, wood, w, d, H) { var i; R(0, -H, w, d, "#2a1a0e"); for (i = 0; i < w; i += 2.6) { wood(i, -H, 2.1, d, "#a4835a", 1); R(i, -H, 0.15, d, "#d6b688"); } R(0, d - H, w, 0.35, "#c09a6c"); R(0, d - H + 0.35, w, H - 0.35, "#1a0f08"); [0, w / 2 - 1.2, w - 2.4].forEach(function (x) { wood(x, d - H + 0.35, 2.4, H - 0.35, "#7c5c3a"); }); };
 // ------------------------- 30) مزيل الرطوبة: يحفظ البذور، ويجمع ماءً يصلح للسقي -------------------------
 //   RZ.hu رطوبة المخزن · RZ.dt ماء خزانه (مل) · RZ.dh مفتاحه · RZ.hs ضرر البذور المتراكم
 hxDev("wr_dh", { n: "مزيل الرطوبة", b: "g2", f: 0, at: function () { return [14.4, 149]; }, hAt: 0.2, cordLen: 2.6, home: ["wr_o_sd", 0], motor: 1, w: function () { return RZ.dh ? RZ.dt < 4000 && RZ.hu > 45.5 ? 260 : 4 : 0; } }); HX.dev.wr_dh.plug = { in: 1, tgt: "wr_o_sd", slot: 0 }; HX_DEF.dev.wr_dh = JSON.parse(JSON.stringify(hxSave().dev.wr_dh)); HX.dirty = 1;
 function rzHuB() { return Math.max(20, Math.min(92, humOut() * 0.6 + 24)); } function rzDhOn() { return RZ.dh && RZ.dt < 4000 && rzHOn("wr_dh"); }
 var RZ_DH = rzAdd("rz_dh", "dh", "مزيل الرطوبة", 11.4, 146.4, 6, 3.8, 5.6, 7);
 RZ_DH.sg = function () { return [RZ.dh, rzHOn("wr_dh") ? 1 : 0, Math.ceil(RZ.dt / 400), Math.round(RZ.hu)].join(); };
-RZ_DH.base = function (R, wood, w, d, H) { var i, y = d - H; R(0, -H, w, d, "#dfe3e0"); R(0, -H, w, 0.2, "#ffffff"); for (i = 0.7; i < w - 0.8; i += 0.6) R(i, -H + 0.7, 0.3, 1.7, "#7e8a8c"); R(0, y, w, H, "#c4cccb"); R(0, y, 0.2, H, "#f6faf8"); R(w - 0.25, y, 0.25, H, "#828e90"); R(0, y, w, 0.15, "#8a9698"); R(0.3, d - 0.3, 1, 0.3, "#22282a"); R(w - 1.3, d - 0.3, 1, 0.3, "#22282a"); };
 RZ_DH.art = function (g, K, T) {
-  var q = rzXY(K, T), X = q[0], Y = q[1], y = RZ_DH.d - RZ_DH.H, on = rzHOn("wr_dh") && RZ.dh, c = mk(12, 10), h = c.getContext("2d"), f = Math.min(1, RZ.dt / 4000), t = mk(44, 22), u = t.getContext("2d"), p; fR(g, X(0.5), Y(y + 0.45), 20, 11, "#12181a"); if (rzHOn("wr_dh")) pxNum(g, X(0.5) + 3, Y(y + 0.45) + 3, Math.round(RZ.hu), RZ.hu > 65 ? "#ff7a50" : "#7af0c8"); fP(g, X(0.5) + 13, Y(y + 0.45) + 3, "#7a8a88"); fP(g, X(0.5) + 15, Y(y + 0.45) + 7, "#7a8a88"); fP(g, X(0.5) + 14, Y(y + 0.45) + 5, "#7a8a88");
+  var q = rzXY(K, T), X = q[0], Y = q[1], y = RZ_DH.d - RZ_DH.H, on = rzHOn("wr_dh") && RZ.dh, c = mk(12, 10), h = c.getContext("2d"), f = Math.min(1, RZ.dt / 4000), t = PXF("rzTankIm", "" + Math.round(f * 16)); fR(g, X(0.5), Y(y + 0.45), 20, 11, "#12181a"); if (rzHOn("wr_dh")) pxNum(g, X(0.5) + 3, Y(y + 0.45) + 3, Math.round(RZ.hu), RZ.hu > 65 ? "#ff7a50" : "#7af0c8"); fP(g, X(0.5) + 13, Y(y + 0.45) + 3, "#7a8a88"); fP(g, X(0.5) + 15, Y(y + 0.45) + 7, "#7a8a88"); fP(g, X(0.5) + 14, Y(y + 0.45) + 5, "#7a8a88");
   PXB(h, "RZ_DH.art", "0|" + (on ? 1 : 0)); rzPut(g, "pw", c, X(3.6), Y(y + 0.45)); if (RZ.dt >= 4000) fR(g, X(5.2), Y(y + 0.7), 4, 4, "#ff5030");
-  PXB(u, "RZ_DH.art", "1"); p = Math.round(f * 16); PXB(u, "RZ_DH.art", "2|" + p + "|" + (p ? 1 : 0)); rzPut(g, "tk", t, X(0.55), Y(y + 2.4));
+  rzPut(g, "tk", t, X(0.55), Y(y + 2.4));
 };
 function rzPour(C, v) { var q = fuSt(C.id); if (C.id.indexOf("cup_water") == 0) { FUS.cup = Math.min(1, FUS.cup + v / 250); fuClearCache("dresser"); } else if (C.amt) { q.amt = C.cur + v; q.liq = "water"; } else { q.fill = C.cur + v; q.liq = "water"; } FUICO2 = {}; }
 RZ_DH.tap = function (q) {
@@ -39980,12 +39834,6 @@ hxDev("wr_cool", { n: "خزانة تبريد غرفة التنسيق", b: "g2", 
 var RZ_CL = rzAdd("rz_cl", "cl", "خزانة التبريد", 10.8, 39.4, 25, 5.6, 18, 16, { bk: 1, lv: 1, cs: 1, tall: 1 }), RZ_CS = { st: "cs", id: "rz_cl", wn: "على الرف البارد", x0: 0.6, w: 23.8, d: 1.9, H: 0, y0: -9.3 };
 rzGrp(RZ_CL, [["grose", [0, 1, 2]], ["grose", [3, 4]], ["tulip", [0, 1, 2]], ["hyd", [0, 1, 2]]], -1.4, 3.6, 5.95, 8); rzGrp(RZ_CL, [["lily", [0, 1]], ["delph", [0, 1]], ["sunf", [0]], ["carn", [0, 1, 2]]], 4.5, 3.6, 5.95, 8);
 RZ_CL.sg = function () { return [RZ_CO, rzHOn("wr_cool") ? 1 : 0, Math.round(RZ.ct), RZ.wq.c > 2880 ? 1 : 0].join() + rzDkSig("cs"); };
-RZ_CL.base = function (R, wood, w, d, H) {
-  var y = d - H, i, G = "#3f6a58"; wood(0, y - 2.3, w, 2.3, "#a87848"); R(0, y - 2.3, w, 0.2, "#dcae78"); R(0, y - 1.2, w, 0.12, "rgba(60,30,10,0.4)"); R(0, y, w, H, G); R(0, y, w, 0.3, "#7aa890"); R(0, y, 0.25, H, "#78a68e"); R(w - 0.3, y, 0.3, H, "#22403a"); R(0, y + 1.15, w, 0.15, "#274a3e");
-  R(0.6, -11.25, w - 1.2, 16.05, "#cfdcda"); for (i = 1; i < w - 1; i += 1.2) R(i, -11.25, 0.12, 16.05, "#b4c6c4"); for (i = 0; i < 4; i++) R(0.6, -11.25 + i * 0.3, w - 1.2, 0.3, "rgba(30,56,54," + (0.4 - i * 0.09).toFixed(2) + ")");
-  [[-9.3, 1.9], [-3.2, 2], [2.8, 2]].forEach(function (q) { R(0.6, q[0], w - 1.2, q[1], "#eaf1f0"); for (i = 0.9; i < w - 1; i += 0.6) R(i, q[0] + 0.15, 0.16, q[1] - 0.3, "#a4b6b6"); R(0.6, q[0], w - 1.2, 0.2, "rgba(30,56,54,0.35)"); R(0.6, q[0] + q[1], w - 1.2, 0.35, "#fbfdfd"); R(0.6, q[0] + q[1] + 0.35, w - 1.2, 0.5, "rgba(30,56,54,0.3)"); });
-  R(0, 4.8, w, 0.8, "#22403a"); for (i = 0.7; i < w - 0.8; i += 0.7) R(i, 5, 0.4, 0.35, "#122420");
-};
 RZ_CL.art = function (g, K, T) {
   var q = rzXY(K, T), X = q[0], Y = q[1], on = rzHOn("wr_cool"), i, c, h, W, HH, G = rzGrpI(RZ_CL); rzDkL("cs").forEach(function (id) { var z = RZ.dk[id], m = rzDkIm(id); if (!m) return; fEl(g, X(z[0] + 0.6), Y(z[1] - 9.3), m.width * 0.4, 3, "rgba(40,60,70,0.3)"); rzPut(g, id, m, X(z[0] + 0.6) - m.width / 2, Y(z[1] - 9.3) - m.height + 1); });
   G.forEach(function (L) { var s = RZ_CL.sl[L[0]]; fEl(g, X(s.x), Y(s.sy), 21, 3, "rgba(30,50,50,0.4)"); rzBkG(g, RZ_CL, L, X(s.x), Y(s.sy), 1); });
@@ -40006,17 +39854,14 @@ frWarmOf = (function (prev) { return function (loc) { return RZ_FL0 && loc == "f
 // ------------------------- 33) مدرّج الدلاء: ما يحتمل حرارة الغرفة -------------------------
 var RZ_CN = rzAdd("rz_cn", "cn", "دلاء الاحتياطي عند النافذة", 10.6, 10.7, 30.6, 5, 1, 9, { bk: 1, lv: 1, cs: 1 });
 rzGrp(RZ_CN, [["mum", [0, 1, 2], 8], ["euc", [0], 18], ["gyp", [0], 16, "stat"], ["lav", [0], 14], ["gomph", [0], 12, "amar"], ["wheat", [0], 14]], 3.6, 2.8, 5);
-RZ_CN.base = function (R, wood, w, d, H) { var i; for (i = 0; i < 4; i++) { wood(0, -H + i * 1.25, w, 1.1, "#a9bfa8"); R(0, -H + i * 1.25, w, 0.14, "#d4e4d0"); R(0, -H + i * 1.25 + 1.1, w, 0.15, "#3f5846"); } wood(0, d - H, w, H, "#6f8f78"); R(0, d - H, w, 0.16, "#c4dcc4"); };
 RZ_CN.sg = function () { return RZ.wq.n > 2880 ? 1 : 0; }; RZ_CN.art = function (g, K, T) { var q = rzXY(K, T); rzGrpI(RZ_CN).forEach(function (L) { var s = RZ_CN.sl[L[0]]; fEl(g, q[0](s.x), q[1](s.sy), 22, 4, "rgba(20,24,16,0.4)"); rzBkG(g, RZ_CN, L, q[0](s.x), q[1](s.sy)); }); };
 RZ_CN.tap = function (q, lx, ly, V) { var k = q ? q[0] : ""; return typeof k == "number" ? rzCsTap(RZ_CN, k, V) : /^bk/.test(k) ? rzBkTap(RZ_CN, +k.slice(2), V) : "دلاء تشرب فيها السيقان قبل أن تنزل إلى المحل. آخر تغيير للماء " + rzDy(Math.floor(RZ.wq.n / 1440)) + "."; };
 // ------------------------- 34) أصص الاحتياطي في ضوء النافذة، وصندوق الرمل الرطب للشتلات والدرنات -------------------------
 var RZ_WP = rzAdd("rz_wp", "wp", "أصص الاحتياطي", 36.6, 40, 19, 5, 1.6, 8, { bk: 1, lv: 1 });
 [["fern", "lavp", "basil", "begon", "cact", "succ"], ["begon", "cact", "succ", "fern", "lavp", "basil"]].forEach(function (L, r) { L.forEach(function (k, i) { RZ_WP.sl.push({ t: "p", k: k, v: 0, x: 1.7 + i * 2.95 + r * 0.8, sy: r ? 3 : 0.4, n: 1 }); }); });
-RZ_WP.base = function (R, wood, w, d, H) { for (var i = 0; i < 4; i++) { wood(0, -H + i * 1.25, w, 1.1, "#e2dcc8"); R(0, -H + i * 1.25, w, 0.15, "#fbf6e6"); R(0, -H + i * 1.25 + 1.1, w, 0.15, "#6e6a58"); } wood(0, d - H, w, H, "#b8b29a"); R(0, d - H, w, 0.18, "#f2ecd8"); R(1, d - H + 0.6, w / 2 - 1.6, H - 0.6, "#4a4638"); R(w / 2 + 0.6, d - H + 0.6, w / 2 - 1.6, H - 0.6, "#4a4638"); };
 var RZ_WB = rzAdd("rz_wb", "wb", "صندوق الرمل للشتلات والدرنات", 41.6, 10.7, 17.9, 5, 2.2, 8, { bk: 1, lv: 1, cs: 1 }); pl5Add("rz_wb", { key: "rzW4", nm: "رمل الشتلات", days: 4, ml: 1500 });
 ["straw", "rasp", "blkb", "grap", "blub", "garl", "pota", "spot"].forEach(function (k, i) { RZ_WB.sl.push({ t: "g", k: k, v: 0, x: 2.55 + (i % 4) * 4.36, sy: i < 4 ? 0.1 : 2.4, n: 6 }); });
 RZ_WB.sg = function () { return Math.round(pl5W("rz_wb") * 8); };
-RZ_WB.base = function (R, wood, w, d, H) { wood(0, -H, w, d, "#9a6a3c"); R(0, -H, w, 0.2, "#d09c64"); wood(0, d - H, w, H, "#7c5028"); R(0, d - H, w, 0.2, "#c08c54"); R(0, d - H + 1.05, w, 0.14, "#3c220e"); for (var i = 0; i < 5; i++) R(Math.min(w - 0.4, i * 4.45), d - H, 0.4, H, "#5a3616"); };
 RZ_WB.art = function (g, K, T) {
   var q = rzXY(K, T), X = q[0], Y = q[1], S = RZ.s.rz_wb, w = pl5W("rz_wb"), so = wrRgbOf(pl5SoilCol(w)), n, r, c; for (r = 0; r < 2; r++) for (n = 0; n < 4; n++) { c = mk(35, 17); var h = c.getContext("2d"), st = r && n; for (var y = 0; y < 17; y++) for (var x = 0; x < 35; x++) { var z = wrH(x + n * 40, y + r * 20, 530), m = st ? (z < 0.5 ? [226, 192, 112] : z < 0.8 ? [196, 156, 78] : [150, 112, 52]) : icMix(icMix(so, [214, 180, 126], 0.45), z < 0.3 ? [60, 36, 20] : [250, 226, 180], z < 0.3 ? 0.3 : z * 0.2); if (y < 3) m = icMix(m, [20, 10, 4], 0.5); fP(h, x, y, "rgb(" + m.map(Math.round).join() + ")"); } g.drawImage(c, X(0.45 + n * 4.36), Y(-2 + r * 2.35)); }
   RZ_WB.sl.forEach(function (s, i) { var im = rzBulbK(s.k), v = Math.min(3, Math.ceil(S[i] / 2)), j, tb = s.k == "garl" || s.k == "pota" || s.k == "spot"; if (!S[i]) return; fEl(g, X(s.x), Y(s.sy), 13, 3, "rgba(20,10,4,0.4)"); for (j = v - 1; j >= 0; j--) rzPut(g, i, im, X(s.x) - 16 + [0, -5, 5][j], Y(s.sy) - im.height + (tb ? 6 : 5) - [0, 3, 3][j]); });
@@ -40025,8 +39870,6 @@ RZ_WB.tap = function (q, lx, ly, V) { var w = pl5W("rz_wb"); return q ? rzCsTap(
 FUID.wr_o_wk.near = [48, 34, 12, 14]; // يُمدّ الذراع إلى المقبس من فوق طرف منصة الأصص
 // ------------------------- 35) طاولة التنسيق: سطح زنك تُحضّر عليه طلبات اليوم -------------------------
 var RZ_WT = rzAdd("rz_wt", "wt", "طاولة التنسيق", 36, 25.6, 23, 7.4, 5.2, 13);
-RZ_WT.base = function (R, wood, w, d, H) { var i; R(0, -H, w, d, "#a9b6ba"); for (i = 0; i < 90; i++) R(wrH(i, 1, 540) * (w - 1.6), -H + wrH(i, 2, 540) * (d - 0.4), 0.4 + wrH(i, 3, 540) * 1.4, 0.12, i % 3 ? "rgba(224,234,236,0.5)" : "rgba(92,106,112,0.35)"); [[5, 3.4], [15.5, 5], [20, 2.2]].forEach(function (q) { R(q[0], -H + q[1], 1.6, 0.12, "rgba(70,100,96,0.4)"); R(q[0], -H + q[1] + 1.2, 1.6, 0.12, "rgba(70,100,96,0.4)"); R(q[0] - 0.12, -H + q[1], 0.12, 1.3, "rgba(70,100,96,0.4)"); R(q[0] + 1.6, -H + q[1], 0.12, 1.3, "rgba(70,100,96,0.4)"); }); R(0, -H, w, 0.25, "#e6eeef"); R(0, d - H - 0.1, w, 0.55, "#d4dfe1"); R(0, d - H + 0.35, w, 0.15, "#5a686e"); for (i = 0.8; i < w; i += 2.4) R(i, d - H + 0.05, 0.2, 0.2, "#6a787e");
-  wood(0, d - H + 0.5, w, 1.5, "#4f7d6a"); R(0, d - H + 0.5, w, 0.15, "#8ab8a2"); R(0.6, d - H + 2, w - 1.2, H - 2, "#1d1a14"); [0, w - 1.3].forEach(function (x) { wood(x, d - H + 2, 1.3, H - 2, "#3f6a58", 1); R(x, d - H + 2, 0.2, H - 2, "#8ab8a2"); }); wood(1.3, d - 1.3, w - 2.6, 0.6, "#3f6a58"); };
 RZ_DK0.push(["wt", "rz_t_jug", 2.8, 3.2, 900], ["wt", "rz_o_paper", 5.4, 6.7, 1400], ["wt", "rz_t_prun", 11.6, 6.4, 1900], ["wt", "rz_o_rib", 14.4, 6.6, 300, 2], ["wt", "rz_o_list", 18, 6.5, 50]); RZ_TKS.rz_t_jug = "هذه لسقي الشتلات. أعدها ممتلئة إن استطعت."; RZ_TKS.rz_o_list = "القائمة؟ أحفظها، لكن أعدها قبل الواحدة.";
 PK.rz_o_list = { name: "قائمة تجهيز اليوم", info: "ما على روزاليند تجهيزه من باقات، ومتى يأتي أصحابها.", fu: { k: "sheet", c: "#f4ecd4", c2: null }, cloth: null, kind: "sheet" }; PR_TXT.rz_o_list = { bg: "lined", t: "قائمة اليوم", hand: 1, ink: "#1e4a3a", p: [[""]] };
 // طلبات اليوم الثلاثة نفسها التي في الدفتر: تُلفّ صباحًا من سيقان الاحتياطي، ويأخذها أصحابها في مواعيدها
@@ -40048,15 +39891,13 @@ fuPaperBg = (function (prev) { return function (g, id, p) { var k = PKDEF[id] &&
 // ------------------------- 36) حوض الدلاء، وبرميل السماد -------------------------
 var RZ_SN = rzAdd("rz_sn", "sn", "حوض غسل الدلاء", 10.6, 20, 12.4, 5.4, 4.4, 9.5);
 RZ_SN.sg = function () { return [RZ.snk, wrHouse() > 0 ? 1 : 0].join(); };
-RZ_SN.base = function (R, wood, w, d, H) {  wood(0, -H, w, d, "#a87c4c"); R(0, -H, w, 0.2, "#dcb07a"); R(1.4, -H + 1.1, w - 2.8, d - 1.5, "#f2f1ea"); R(1.4, -H + 1.1, w - 2.8, 0.2, "#ffffff"); R(1.9, -H + 1.55, w - 3.8, d - 2.4, "#cdd4d2"); R(1.9, -H + 1.55, w - 3.8, 0.7, "#98a4a4"); R(1.9, -H + 1.55, 0.35, d - 2.4, "#aab6b6"); R(2.3, -H + d - 1.2, w - 4.6, 0.25, "#e6ebe8"); R(w / 2 - 0.4, -H + 3.2, 0.8, 0.4, "#4a5456"); R(1.2, d - H, w - 2.4, 2, "#f6f5ee"); R(1.2, d - H + 1.8, w - 2.4, 0.3, "#b8bcb2"); R(1.6, d - H + 0.2, 0.25, 1.5, "#ffffff"); wood(0, d - H, 1.2, H, "#8a6034", 1); wood(w - 1.2, d - H, 1.2, H, "#74502a", 1); R(1.2, d - H + 2.1, w - 2.4, H - 2.1, "#1c1610"); R(w / 2 - 0.3, d - H + 2.1, 0.6, H - 2.1, "#8f9aa0"); R(w / 2 - 0.3, d - H + 2.1, 0.15, H - 2.1, "#dfe6ea"); };
 RZ_SN.art = function (g, K, T) { var q = rzXY(K, T), x = q[0](6.2), y = q[1](-4.4 + 1), on = RZ.snk && wrHouse() > 0, c = gpxCv(44, 44, function (P) { var a, i, u; function B(u) { return u < 0.25 ? [252, 232, 160] : u < 0.55 ? [216, 170, 84] : u < 0.8 ? [168, 120, 50] : [98, 64, 24]; } for (a = 8; a < 42; a++) for (i = 0; i < 6; i++) P(19 + i, a, B(i / 5)); for (a = 0; a <= 3.15; a += 0.03) for (i = 0; i < 6; i++) P(22 + 7 - Math.cos(a) * (10 - i), 10 - Math.sin(a) * (10 - i), B(i / 5)); for (a = 10; a < 20; a++) for (i = 0; i < 6; i++) P(33 + i, a, a > 17 ? [90, 60, 24] : B(i / 5)); for (a = 16; a < 28; a++) for (i = 38; i < 44; i++) P(i, a, [0, 0, 0], 0); [[8, [60, 130, 220]], [32, [214, 62, 48]]].forEach(function (z, n) { if (n) return; for (u = -7; u < 8; u++) for (i = -2; i < 3; i++) { P(9 + u, 34 + i, B((i + 2) / 4)); P(9 + i, 34 + u, B((i + 2) / 4)); } P(9, 34, z[1]); P(10, 34, z[1]); P(9, 35, z[1]); }); }); if (on) { fR(g, q[0](2.2), q[1](-1.6), 72, 8, "rgba(120,180,214,0.6)"); fR(g, q[0](2.6), q[1](-1.5), 60, 1, "#e0f4fc"); fR(g, x + 9, y - 22, 5, q[1](-1.4) - y + 22, "#9cd0f0"); fR(g, x + 10, y - 22, 2, q[1](-1.4) - y + 22, "#eaf8ff"); } rzPut(g, "tp", c, x - 24, y - 42); };
 RZ_SN.live = function (bx, by) { if (!RZ.snk || !(wrHouse() > 0)) return; var x = bx + 18, y = by + 14.8, t = performance.now(), i; fR2(x, y, 0.55, 4.4, "#9cd0f0"); fR2(x + 0.12, y, 0.18, 4.4, "#f0faff"); for (i = 0; i < 6; i++) { var a = (t / 280 + i * 0.4) % 1; fR2(x + 0.2 + (i - 2.5) * a * 0.9, y + 4.4 - Math.sin(a * 3.14) * 0.7, 0.24, 0.24, "#dff4ff"); } };
 RZ_SN.tap = function (q, lx, ly, V) {  if (!q) return "حوض خزفيّ عميق تُغسل فيه الدلاء وتُملأ. المس الصنبور لتفتحه."; RZ.snk = RZ.snk ? 0 : 1; RZ.skt = absMin(); fuSnd(RZ.snk && wrHouse() > 0 ? "pour" : "click"); plAdvance(0.05); return !RZ.snk ? "أغلق ستيفن الصنبور." : wrHouse() > 0 ? "انساب الماء البارد في الحوض. لا تنسَ إغلاقه، فالخزان ليس بلا قاع." : "دار المقبض ولم ينزل شيء: لا ماء في البيت."; };
 function rzTapN() { return hmNear("wr_tap", 8) || hmNear("rz_sn", 6.5); }
 var RZ_CP = rzAdd("rz_cmp", "cp", "برميل السماد", 25, 21, 5, 4.2, 4.6, 7);
 RZ_CP.sg = function () { return Math.min(12, Math.floor(RZ.cp / 600)); };
-RZ_CP.base = function (R, wood, w, d, H) { var i; wood(0, -H, w, d, "#7a5a34"); R(0, -H, w, 0.2, "#b48c58"); R(0.5, -H + 0.5, w - 1, d - 1, "#1a120a"); for (i = 0; i < 4; i++) { wood(0, d - H + i * 1.12, w, 0.95, i % 2 ? "#8a6a40" : "#9a7848"); R(0, d - H + i * 1.12, w, 0.14, "#c8a068"); R(0, d - H + i * 1.12 + 0.95, w, 0.17, "#1a120a"); } R(0, d - H, 0.5, H, "#6a4a26"); R(w - 0.5, d - H, 0.5, H, "#4e3418"); };
-RZ_CP.art = function (g, K, T) { var q = rzXY(K, T), n = Math.min(12, Math.floor(RZ.cp / 600)), c = mk(36, 28), h = c.getContext("2d"), y = 24 - n * 1.1; PXB(h, "RZ_CP.art", "0|" + y); g.drawImage(c, 0, 0, 36, 28, q[0](0.5), q[1](-4.1), 36, 28); };
+RZ_CP.art = function (g, K, T) { var q = rzXY(K, T), n = Math.min(12, Math.floor(RZ.cp / 600)); g.drawImage(PXF("rzCompostIm", "" + n), 0, 0, 36, 28, q[0](0.5), q[1](-4.1), 36, 28); };
 RZ_CP.tap = function (q, lx, ly, V) {
   var id = rzHand1(V), k, L; if (id && V.sel || id && ly < 0.5) { k = fuIK(id); if (RZ.np[id] != null) return "لم يُدفع ثمنه بعد، فلا يُرمى."; if (RZ.own[id] != null) return "هذا لروزاليند، وليس للرمي."; if (k == "flower" || k == "rzbq" || FR_LIFE[PKDEF[id].item] && /^(veg|leaf|fruit|tomato|cucumber|onion|potato|garlic|lemon)$/.test(k) || /^(ig_|kt_)/.test(PKDEF[id].item) && kaRot(id) > 0.2) { L = k == "flower" && !V.sel ? [id].concat(fuStk(id)) : [id]; L.forEach(function (z) { if (RZ.np[z] != null) return; RZ.cp = Math.min(20000, RZ.cp + (sjGrams(z) || 20)); sjUnhand(z); if (FUDYN[z]) rzKill(z); else { frRemove(z); FUGONE[z] = 1; } }); V.sel = null; sjDirty(); plAdvance(0.1); fuSnd("cloth"); return "ألقى ستيفن ما في يده فوق السيقان. يصير ترابًا بعد أسابيع."; } return "البرميل للنبات وحده: سيقان وأوراق وثمر فاسد."; }
   return "في البرميل نحو " + (RZ.cp / 1000).toFixed(1) + " كغ من السيقان والأوراق. كلما بلغ 6 كغ عبّأت منه روزاليند كيس سماد يوم الاثنين.";
@@ -40539,16 +40380,13 @@ RK_P.lvSofaS = function (o, g, key, r, W, H) {
   var C = FUC.lvSofaS, D = 80, A = 26, c = RK_LIN, th = C.s[2].slots.filter(Boolean)[0], bl = C.s[1].slots.filter(Boolean)[0], used = fuOcc(o).some(function (q) { return q.cov; }), i, j, w2 = (W - 2 * A) / 2; g._post.push(function (q) { fR(q, 4, H - 4, W - 6, 5, "rgba(20,14,8,0.34)"); });
   for (i = 0; i < 2; i++) { rkLinen(g, A + i * w2, 0, w2 - 1, 47, hdS(c, 0.05), r); rkCushSh(g, A + i * w2, 0, w2 - 1, 47, c); } fR(g, A, 46, W - 2 * A, 3, hdS(c, -0.42)); // وسادتا المقعد من فوق
   for (i = 0; i < 2; i++) { rkLinen(g, A + i * w2, 49, w2 - 1, 20, c, r); rkCushSh(g, A + i * w2, 49, w2 - 1, 20, c); }
-  if (th) { var tc = fuCol(th), t2 = fuCol2(th) || "#fff"; hdFab(g, A + 8, 1, W - 2 * A - 16, 43, tc, 2); for (i = 0; i < 6; i++) fR(g, A + 8, 5 + i * 7, W - 2 * A - 16, 1, i % 2 ? t2 : hdS(tc, -0.18)); }
+  if (th) PXB(g, "rkSofaIm", "t|" + fuCol(th) + "|" + fuCol2(th));
   lvCushLay(C.s[0], [44, 40, 192, 84], 40).forEach(function (p) { rkPillow(g, Math.round(A + 4 + p.t * (W - 2 * A - 34) + p.lay * 4), 17 + p.lay * 7, 27, p.id); });
   for (j = 0; j < 14; j++) { var s = Math.sin(j / 13 * Math.PI); fR(g, 2, D - 14 + j, W - 4, 1, hdS(c, -0.24 + s * 0.3 - j * 0.012)); } LYR(g, "L132");
-  if (bl && !used) { var bc = fuCol(bl), b2 = fuCol2(bl); hdFab(g, W - A - 4, 14, A + 7, 42, bc, 2); for (i = 0; i < 5; i++) fR(g, W - A - 4, 19 + i * 8, A + 7, 2, i % 2 ? b2 : hdS(bc, -0.2)); kaFringe(g, W - A - 4, 56, A + 7, 5, b2); }
-  rkLinen(g, 0, D, W, H - D - 22, hdS(c, -0.08), r); LYR(g, "L133"); PXB(g, "RK_P.lvSofaS", "0|" + W + "|" + H + "|" + (fuCol(th)) + "|" + (fuCol2(th)) + "|" + (th ? 1 : 0));
+  if (bl && !used) PXB(g, "rkSofaIm", "b|" + fuCol(bl) + "|" + fuCol2(bl));
+  rkLinen(g, 0, D, W, H - D - 22, hdS(c, -0.08), r); LYR(g, "L133"); PXB(g, "rkSofaIm", "s||"); if (th) PXB(g, "rkSofaIm", "f|" + fuCol(th) + "|" + fuCol2(th));
 };
-function rkPillow(g, x, y, s, id) { // وسائد مطرّزة: زهرة برّية واحدة على كل وسادة
-  var c = fuCol(id), k = Math.abs(hs(id)) % 4, j; fR(g, x + 2, y + s, s - 2, 2, "rgba(50,40,20,0.3)"); for (j = 0; j < s; j++) { var q = Math.min(j, s - 1 - j), n = q < 2 ? 2 - q : q > s * 0.3 ? 1 : 0; fR(g, x + n, y + j, s - 2 * n, 1, hdS(c, 0.06 - j / s * 0.12)); } fR(g, x + 2, y, s - 4, 1, hdS(c, 0.36)); fR(g, x + 2, y + s - 1, s - 4, 1, hdS(c, -0.4)); fR(g, x + s - 2, y + 2, 1, s - 4, hdS(c, -0.28)); for (j = 3; j < s - 3; j += 2) { fP(g, x + j, y + 2, "rgba(255,255,255,0.5)"); fP(g, x + j, y + s - 3, "rgba(255,255,255,0.35)"); }
-  var X = x + s / 2, Y = y + s / 2 - 1; PXB(g, "rkPillow", "0|" + X + "|" + Y + "|" + y + "|" + k);
-}
+function rkPillow(g, x, y, s, id) { PXB(g, "rkPillowIm", Math.abs(hs(id)) % 4 + "|" + fuCol(id), x - 10, y - 10); } // وسائد مطرّزة: زهرة برّية واحدة على كل وسادة
 // ---- طاولة القهوة: لوح جذع بلحائه على أرجل من البتولا ----
 RK_P.lvTable = function (o, g, key, r, W, H) {
   var D = 96, wd = "#b98a58", bk = "#5d4632", x, i, tc = lvTCOf("lvTable"); g._post.push(function (q) { fEl(q, W / 2 + 2, H - 8, W / 2 - 14, 5, "rgba(14,20,14,0.34)"); });
@@ -40581,19 +40419,14 @@ function rkBig(id, pl, n, x, y, H, days, ml) { rkAdd({ id: id, kind: "rz", st: "
 rkBig("rhMon", "monst", "نبتة المونستيرا", 11, 112, 20, 8, 600);
 fuOpaqueAt = (function (prev) { return function (o, x, y, r) { if (!o || !o.rk || o.kind != "rz") return prev(o, x, y, r); var b = BID.g2, lx = x - b.x - o.x, ly = y - b.y - o.y; return lx > -1 && lx < o.w + 1 && ly < o.d + 0.3 && ly > -14; }; })(fuOpaqueAt);
 // ------------------------- 10) غرفة روزاليند (بنفسجية)، وغرفة بيب (خضراء فاتحة)، والحمام، وبهو الدرج -------------------------
-var RK_IRN = "#efe8da", RK_LIL = "#8f7fb8";
-function rkSprig(g, x, y, c) { PXB(g, "rkSprig", "0", x, y); fR(g, x - 1, y, 3, 1, c); fP(g, x, y - 1, hdS(c, 0.2)); fP(g, x, y + 1, c); }
-function rkQuilt(g, x, y, w, h, c, c2, r) { // لحاف مطرّز بأغصان الخزامى، وغرزته معيّنات
-  PXB(g, "rkQuilt", "0|" + y + "|" + w + "|" + h + "|" + c + "|" + c2);
-}
-function rkPil(g, x, y, w, h, c) { fR(g, x + 2, y + h, w - 2, 3, "rgba(40,24,50,0.24)"); fR(g, x, y + 1, w, h - 2, c); fR(g, x + 1, y, w - 2, h, c); fEl(g, x + w / 2, y + h / 2 - 1, w * 0.4, h * 0.32, hdS(c, 0.1)); fR(g, x + 2, y, w - 4, 1, hdS(c, 0.3)); fR(g, x + 1, y + h - 2, w - 2, 2, hdS(c, -0.17)); fR(g, x + w - 2, y + 2, 2, h - 4, hdS(c, -0.12)); [[4, 4], [w - 8, 4], [4, h - 9], [w - 8, h - 9]].forEach(function (q) { rkSprig(g, x + q[0] + 1, y + q[1], RK_LIL); }); fLine(g, x + w * 0.3, y + h - 5, x + w * 0.44, y + h - 9, hdS(c, -0.12)); }
+function rkPil(g, x, y, w, h, c) { PXB(g, "rkPilIm", w + "|" + h + "|" + c, x - 10, y - 10); } // وسادة بأغصان خزامى في أركانها
 // ---- سرير الحديد: قضبان كريمية ملتوية كأغصان، وكرات نحاس ----
 RK_H.prBed = function (o, g, key, rng) {
   var mode = key.charAt(1) == "o" ? "over" : "base", W = o.w * 8, D = o.d * 8, P = o.pad[2] * 8, c = FUC[o.ct], sheet = "#f4efe6", i, x, pil = c.s[0].slots.filter(Boolean), duv = c.s[1].slots[0], foot = c.s[2].slots[0], occ = fuOcc(o), cov = occ.some(function (q) { return q.cov; }), DT = P + 52;
   function bar(x0, y0, x1, y1, w) { w = w || 3; var n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)), v = Math.abs(y1 - y0) > Math.abs(x1 - x0); for (var i = 0; i <= n; i++) { var a = x0 + (x1 - x0) * i / n, b = y0 + (y1 - y0) * i / n; PXB(g, "RK_H.prBed", "0|" + w + "|" + (v ? 1 : 0), a, b); } }
   
   
-  function duvet() { if (!duv) return; var dc = fuCol(duv), d2 = fuCol2(duv) || RK_LIL; PXB(g, "RK_H.prBed", "3|" + DT + "|" + W + "|" + P + "|" + D + "|" + dc + "|" + d2); for (x = 5; x < W; x += 11) rkSprig(g, x, DT + 4, d2); for (x = 0; x < W; x++) { var z = Math.round(Math.abs(Math.sin(x * 0.36)) * 3); fR(g, x, DT + 13, 1, z, "#faf6ee"); fP(g, x, DT + 13 + z, "rgba(60,40,80,0.35)"); } rkQuilt(g, 0, P + D, W, 14, hdS(dc, -0.12), d2); fR(g, 0, P + D, W, 1, hdS(dc, 0.3)); fR(g, 0, P + D + 12, W, 2, hdS(d2, -0.1)); }
+  function duvet() { if (duv) PXB(g, "rkDuvetIm", fuCol(duv) + "|" + fuCol2(duv)); }
   if (mode == "over") { duvet(); var n = occ.filter(function (q) { return q.cov; }).length, R = lvRng5(o.id + "H"); occ.forEach(function (q) { if (!q.cov) return; var cx = Math.round(prSpotX(o, q, occ.length) * FR * 2); g.globalAlpha = 0.5; lvBlkBody(g, function (u, v) { return [cx + v, u]; }, DT + 22, P + D - 6, n > 1 ? 16 : 20, -cx + 2, W - cx - 4, R); g.globalAlpha = 1; }); return; }
   // لوح الرأس
   for (x = 4; x < W - 4; x++) { var u = (x - W / 2) / (W / 2 - 4), y = Math.round(3 + u * u * 10); PXB(g, "RK_H.prBed", "4", x, y); } bar(4, 28, W - 5, 28); [0.17, 0.33, 0.5, 0.67, 0.83].forEach(function (t) { x = Math.round(W * t); var yy = 5 + Math.pow((x - W / 2) / (W / 2 - 4), 2) * 10; bar(x, yy, x, P + 4, 2); }); LYR(g, "L136"); for (i = 0; i < 26; i++) { x = 10 + rng() * (W - 40); y = P + 8 + rng() * (D - 16); fR(g, x, y, 8 + rng() * 14, 1, hdS(sheet, -0.05)); } LYR(g, "L137");
@@ -40634,7 +40467,7 @@ WD.ndWard = (function (prev) { return function (C) {
 RK_ALT.kmdesk = Object.assign({}, KM.ndDesk, { hd: function (o, g) {
   PXB(g, "RK_ALT.kmdesk~2", "0|" + o?.w + "|" + (o?.pad?.[2]) + "|" + o?.d + "|" + o?.H);
 }, stand: function (o) { return [{ cv: rkMush(fuLit("ndLamp")), cvUI: rkMush(fuLit("ndLamp")), k: 2, u: o.w * FR - 8.5, v: o.pad[2] * FR + 11.5 }]; },
-  ui: function (o, g, G) { var lg = "#7fa87c", M = { "#c99a64": lg, "#b4844f": lg, "#e4bc88": hdS(lg, 0.4), "#a47646": hdS(lg, -0.36), "#8a5e36": hdS(lg, -0.5), "#9a6c3e": hdS(lg, -0.34), "#7a5230": hdS(lg, -0.4), "#5a3a1e": "#3c4a34", "#c99860": "#c6b38c", "#eed09e": "#f0dfb8", "#946a3e": "#7b6d50" }; koTint(function (c) { return M[c] || c; }, function () { uxNdUI(o, g, G); }); PXB(g, "RK_ALT.kmdesk~2", "1|" + G?.k + "|" + o?.w + "|" + o?.d + "|" + G?.x0, 0, G?.yF); } });
+  ui: function (o, g, G) { var lg = "#7fa87c", M = { "#c99a64": lg, "#b4844f": lg, "#e4bc88": hdS(lg, 0.4), "#a47646": hdS(lg, -0.36), "#8a5e36": hdS(lg, -0.5), "#9a6c3e": hdS(lg, -0.34), "#7a5230": hdS(lg, -0.4), "#5a3a1e": "#3c4a34", "#4f3119": "#373d2a", "#c99860": "#c6b38c", "#eed09e": "#f0dfb8", "#946a3e": "#7b6d50" }; koTint(function (c) { return M[c] || c; }, function () { uxNdUI(o, g, G); }); PXB(g, "RK_ALT.kmdesk~2", "1|" + G?.k + "|" + o?.w + "|" + o?.d + "|" + G?.x0, 0, G?.yF); } });
 var RK_MSH = {};
 function rkMush(on) { // مصباح على شكل فطر
   var k = on ? 1 : 0; if (RK_MSH[k]) return RK_MSH[k];
@@ -40784,15 +40617,7 @@ rhPc("rhCork", { n: "لوح الفلّين فوق سرير بيب", x: 10.8, y: 
 // رسوم بيب: كل ورقة زهرة رآها في يومها
 var RK_ART = { bell: "جرس المحل وزهرة جريس", carn: "قرنفلة روزاليند", mon: "ورقة المونستيرا", cat: "قطة نائمة بين الأصص", hand: "يد تقطف أقحوانة" }, fuIcoRkA = {};
 Object.keys(RK_ART).forEach(function (k) { fuIt("rk_ar_" + k, "rkart", "رسمة «" + RK_ART[k] + "»", "#f4eedd", 1, { info: "رسمها بيب بقلم رصاص وألوان مائية على ورقة من دفتره، وكتب تاريخها في الزاوية." }); }); FUVOL.rkart = 0.1; FUVOL.rkcrown = 1;
-function rkArtP(p, x, y, w, h, k) {
-  PXB(p.g, "rkArtP", "0|" + p?.k, p?.ox + x * p?.k, p?.oy + y * p?.k); var cx = x + w / 2, cy = y + h / 2, i, a, s = w / 11.6; function E(a, b, c, d, e) { p.E(cx + a * s, cy + b * s, c * s, d * s, e); } function L(a, b, c, d, e, f) { p.L(cx + a * s, cy + b * s, cx + c * s, cy + d * s, e, f || 0.35); }
-  if (k == "bell") { PXB(p.g, "rkArtP", "1|" + p?.k, p?.ox, p?.oy); }
-  else if (k == "carn") { PXB(p.g, "rkArtP", "2|" + p?.k, p?.ox, p?.oy); for (i = 0; i < 12; i++) { a = i * 0.52; E(Math.cos(a) * 3, -2.6 + Math.sin(a) * 2.4, 0.8, 0.7, i % 2 ? "#e47a7c" : "#c03e48"); } E(0, -2.8, 1.4, 1.1, "#a83440"); }
-  else if (k == "mon") { PXB(p.g, "rkArtP", "3|" + p?.k + "|" + p?.ox + "|" + p?.oy); }
-  else if (k == "cat") { PXB(p.g, "rkArtP", "4|" + p?.k, p?.ox, p?.oy); }
-  else { PXB(p.g, "rkArtP", "5|" + p?.k + "|" + p?.ox + "|" + p?.oy); for (i = 0; i < 8; i++) { a = i * 0.785; PXB(p.g, "rkArtP", "6|" + a + "|" + p?.k + "|" + p?.ox + "|" + p?.oy); } E(1.2, -3.4, 0.9, 0.8, "#eec65a"); }
-  L(-4.6, 6.8, -2.6, 6.8, "#9a9484", 0.3);
-}
+function rkArtP(p, x, y, w, h, k) { PXB(p.g, "rkArtIm", k + "|" + p.k, p.ox + x * p.k - 50, p.oy + y * p.k - 50); } // بطاقة مرسومة تُعلّق على لوح الفلين
 fuIco = (function (prev) { return function (id) { if (fuIK(id) != "rkart") return prev.apply(this, arguments); var k = PKDEF[id].item.slice(6); if (fuIcoRkA[k]) return fuIcoRkA[k]; var c = mk(46, 46), g = c.getContext("2d"); rkArtP(ktPen(g, 2, 0, 0, mul(3)), 4, 1.5, 15, 20, k); fuOutline(c); return (fuIcoRkA[k] = c); }; })(fuIco);
 // ---- منشر الغسيل في الحمام: قضبان خشب، وما عليه يجفّ ضعف سرعته ----
 rhPc("rhAir", { n: "منشر الغسيل", x: 71, y: 166, w: 18, d: 5.6, H: 8, up: 2, secs: [["على القضبان", 24, function (id) { return !!(PK[PKDEF[id].item] || {}).cloth || /towel|socks|undies|bath|sheet|cloth|vest|tee|shirt|under|pants|dress|sweater|pajama|blanket|scarf|apron/.test(fuIK(id)) || !!(typeof fuSlotOfKind == "function" && fuSlotOfKind(fuIK(id))); }]],
@@ -45728,23 +45553,9 @@ fuBookCat = (function (prev) { return function (n) { return /ألحان/.test(n)
 function hamNew() { return { A: new Uint8Array(HAM_CW * HAM_CH), pl: [""], v: 0 }; }
 function hamIdx(q, c) { var i = q.pl.indexOf(c), a, b, d, m = 1e9; if (i > 0) return i; if (q.pl.length < 61) { q.pl.push(c); return q.pl.length - 1; } a = khRgb(c); q.pl.forEach(function (z, k) { if (!k) return; b = khRgb(z); d = Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]); if (d < m) { m = d; i = k; } }); return i; }
 function hamHex(r) { return "#" + r.map(function (v) { return ("0" + Math.max(0, Math.min(255, Math.round(v / 6) * 6)).toString(16)).slice(-2); }).join(""); }
-function hamGen(q, n, part) { // لوحات الطلاب بضربات فرشاة: النهر والصفصافة، وزهور في إناء، والبلدة ليلًا، وقارب عند الغروب
-  var W = HAM_CW, H = HAM_CH, x, y, i, a, k; function S(u, v, c) { u = Math.round(u); v = Math.round(v); if (u >= 0 && v >= 0 && u < W && v < H && v < part) q.A[v * W + u] = hamIdx(q, c); } function B(u, v, w, h, c) { for (var j = 0; j < h; j++) for (var k = 0; k < w; k++) S(u + k, v + j, c); }
-  function M(L, v, s) { var z = v * (L.length - 1), b = Math.floor(z); return L[Math.min(L.length - 1, b + (z - b > txH(s, b, 3) * 0.7 + 0.15 ? 1 : 0))]; } // ضربات متداخلة بين لونين
-  function sky(L, h) { for (y = 0; y < h; y++) for (x = 0; x < W; x++) S(x, y, M(L, y / h, (x >> 2) + y * 41)); }
-  function leafy(u, v, r, L, e) { for (var j = -r; j <= r; j++) for (var k = -r; k <= r; k++) if (Math.hypot(j, k) <= r - 0.7 + txH(u + k, v + j, e)) S(u + k, v + j, L[k + j < -r * 0.5 ? 2 : k + j > r * 0.55 ? 0 : txH(u + k, v + j, e + 1) > 0.7 ? 2 : 1]); }
-  if (n == 0) { sky(["#5ea6dc", "#8ec6ea", "#c6e2ec", "#f4e2b4"], 15); [[34, 4, "#f8d040"], [34, 4, "#fff0a0"]].forEach(function (z, k) { for (y = -3; y <= 3; y++) for (x = -3; x <= 3; x++) if (Math.hypot(x, y) < 3.2 - k * 1.6) S(z[0] + x, z[1] + y, z[2]); }); [[22, 4, 7], [24, 3, 4], [2, 3, 5]].forEach(function (z) { B(z[0], z[1], z[2], 1, "#ffffff"); B(z[0] - 1, z[1] + 1, z[2] + 1, 1, "#e6f0f4"); });
-    for (x = 0; x < W; x++) { a = 12 - Math.sin(x / 7 + 1) * 2.4; for (y = Math.round(a); y < 18; y++) S(x, y, y < a + 1.2 ? "#8ab878" : "#5e9468"); } for (y = 16; y < H; y++) for (x = 0; x < W; x++) S(x, y, M(["#a8c850", "#78ae44", "#4e8a38"], (y - 16) / 14, (x >> 1) + y * 23)); for (x = 0; x < W; x++) for (a = 21 + Math.sin(x / 8) * 1.4, y = Math.round(a); y < a + 5; y++) S(x, y, txH(x >> 2, y, 5) > 0.72 ? "#cfe8f4" : y < a + 1 ? "#2c6ea8" : "#4a94cc");
-    B(27, 12, 8, 6, "#d8603c"); B(33, 12, 2, 6, "#a8402c"); for (i = 0; i < 4; i++) B(26 + i, 11 - i, 10 - 2 * i, 1, i % 2 ? "#8e3428" : "#6e241e"); B(29, 14, 2, 4, "#4a241a"); B(32, 13, 2, 2, "#f8dc78"); B(33, 6, 1, 3, "#7a4a3a"); for (i = 0; i < 13; i++) { B(11 + (i > 9 ? -1 : 0), 9 + i, i > 9 ? 5 : 3, 1, "#6e4424"); S(11, 9 + i, "#a06c3c"); } leafy(12, 6, 5, ["#2f6e34", "#4e9640", "#8cc850"], 3); for (i = 0; i < 12; i++) { k = 6 + (i % 4) * 2 + i % 3; for (y = 0; y < k; y++) S(4 + i * 1.5, 7 + y + (i > 3 && i < 8 ? -2 : 0), ["#3a7e38", "#5aa444", "#92cc54"][(i + (y >> 2)) % 3]); } for (i = 0; i < 9; i++) S(txH(i, 1, 6) * W, 27 + txH(i, 2, 6) * 3, ["#f4e04c", "#f0f0f4", "#e8587a"][i % 3]); }
-  if (n == 3) { sky(["#4a3a7a", "#a84a7c", "#ec7a4c", "#f8c060"], 16); for (y = -3; y <= 0; y++) for (x = -5; x <= 5; x++) if (Math.hypot(x, y * 1.5) < 5) S(29 + x, 15 + y, "#fff0a0"); for (x = 0; x < W; x++) { a = 13 - Math.sin(x / 5) * 1.6 - (x < 12 ? 2 : 0); for (y = Math.round(a); y < 16; y++) S(x, y, "#4a3058"); } for (y = 16; y < H; y++) for (x = 0; x < W; x++) S(x, y, M(["#d8705c", "#8a4a7c", "#3c3a74", "#28305e"], (y - 16) / 14, (x >> 2) + y * 17)); for (i = 0; i < 22; i++) B(25 + txH(i, 1, 5) * 8 - (i > 11 ? 2 : 0), 16 + i * 0.6, 2 + txH(i, 2, 5) * 3, 1, i % 2 ? "#f8d070" : "#f4a058");
-    B(17, 4, 1, 17, "#4a2818"); for (i = 0; i < 13; i++) { B(18, 6 + i, 1 + i * 0.75, 1, i % 4 == 3 ? "#d8c8a8" : "#fbf2dc"); if (i > 1) B(16 - i * 0.55, 6 + i, i * 0.55, 1, i % 4 == 3 ? "#a83028" : "#dc4c3c"); } B(8, 20, 22, 1, "#e09a50"); for (i = 0; i < 4; i++) B(9 + i, 21 + i, 20 - 2 * i, 1, ["#a85428", "#8a3e1e", "#6e2e18", "#4a1e14"][i]); for (i = 0; i < 7; i++) B(10 + i * 2.4, 25 + i % 3, 2, 1, "#5e3050"); }
-  if (n == 1) { for (y = 0; y < H; y++) for (x = 0; x < W; x++) S(x, y, y < 21 ? M(["#5a8a8e", "#74a6a0", "#9cc0ac"], x / W * 0.6 + y / 52, (x >> 1) + (y >> 1) * 31) : y == 21 ? "#f0c890" : (x + y * 2) % 9 == 0 ? "#a85a34" : txH(x >> 2, y, 4) > 0.6 ? "#c87c48" : "#b86c3e"); for (x = 0; x < 16; x++) S(24 + x, 24 + (x >> 3), "#8a4a2c");
-    [[12, 9, 0], [28, 9, 1], [20, 5, 1], [16, 13, 1], [24, 13, 0], [31, 14, 2], [9, 14, 2]].forEach(function (p, k) { hscLn2(p[0], p[1], 20, 19); }); [[10, 17], [30, 18], [25, 17], [14, 16]].forEach(function (p) { B(p[0], p[1], 4, 1, "#4e8e3a"); B(p[0] + 1, p[1] - 1, 3, 1, "#7cb84c"); });
-    [[12, 8, 0], [28, 8, 1], [20, 5, 2], [16, 12, 1], [24, 12, 0], [32, 13, 2], [8, 13, 2]].forEach(function (p) { var C = [["#a81e34", "#e8405a", "#ff94a0"], ["#d08a14", "#f8c430", "#fff094"], ["#6a3a96", "#a068cc", "#dcb4f0"]][p[2]]; leafy(p[0], p[1], 3, C, p[0]); B(p[0], p[1], 2, 1, "#5a2c14"); S(p[0], p[1] - 1, "#f8d850"); });
-    for (y = 0; y < 10; y++) { a = 3.4 + Math.sin(y / 2.9) * 2.4; for (x = -Math.round(a); x <= a; x++) S(20 + x, 18 + y, x < -a * 0.5 ? "#9cd0ec" : x > a * 0.45 ? "#1c4a86" : y == 4 || y == 5 ? (x % 2 ? "#f6f0dc" : "#f8c430") : "#3a7ec0"); } B(16, 17, 9, 1, "#d8ecf4"); B(17, 28, 10, 1, "#7a3e24"); B(29, 25, 3, 2, "#e8405a"); S(29, 25, "#ff94a0"); }
-  if (n == 2) { sky(["#141a44", "#22306c", "#34509a", "#5a6cb4"], 24); for (i = 0; i < 3; i++) for (a = 0; a < 26; a++) { k = a / 26 * 6.28 * 1.4 + i; S(24 + Math.cos(k) * (1 + a * 0.24), 7 + Math.sin(k) * (0.8 + a * 0.13), i ? "#8ab0e4" : "#d8e4f8"); } for (i = 0; i < 16; i++) { x = txH(i, 1, 9) * W; y = txH(i, 2, 9) * 12; S(x, y, "#fff4b8"); if (i % 3 == 0) { S(x + 1, y, "#f0c84c"); S(x - 1, y, "#f0c84c"); S(x, y + 1, "#f0c84c"); S(x, y - 1, "#f0c84c"); } } for (y = -3; y <= 3; y++) for (x = -3; x <= 3; x++) if (Math.hypot(x, y) < 3.4) S(7 + x, 5 + y, Math.hypot(x - 1.6, y + 0.8) < 2.6 ? "#e8b83c" : "#fff4b8");
-    [[0, 7, 15, 0], [7, 6, 18, 1], [13, 8, 13, 2], [21, 5, 17, 0], [26, 8, 14, 1], [34, 6, 17, 2]].forEach(function (p) { var c = ["#3a2450", "#28305e", "#4a2c4c"][p[3]]; B(p[0], p[2], p[1], 26 - p[2], c); B(p[0], p[2], 1, 26 - p[2], "#6e5a8e"); for (i = 0; i < (p[1] >> 1); i++) B(p[0] - 0 + i, p[2] - 1 - i, p[1] - 2 * i, 1, i ? "#8a3a3c" : "#5e2430"); for (y = p[2] + 2; y < 25; y += 3) for (x = p[0] + 2; x < p[0] + p[1] - 1; x += 2) if (txH(x, y, 3) > 0.35) { S(x, y, "#ffd45c"); S(x, y + 1, "#e89a34"); } }); for (y = 26; y < H; y++) for (x = 0; x < W; x++) S(x, y, txH(x >> 1, y, 8) > 0.75 ? "#f0a83c" : y == 26 ? "#6a5a8a" : (x + y) % 3 ? "#2c2850" : "#3c3a6e"); }
-  function hscLn2(x0, y0, x1, y1) { var m = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)); for (var i = 0; i <= m; i++) S(x0 + (x1 - x0) * i / m, y0 + (y1 - y0) * i / m, i % 3 ? "#3a7834" : "#5a9a44"); }
+function hamGen(q, n, part) { // لوحات الطلاب صور، وما لم يكتمل منها تظهر أسطره الأولى وحدها
+  var c = PXF("hamGen", "" + n), D = c.getContext("2d").getImageData(0, 0, HAM_CW, part).data, i;
+  for (i = 0; i < HAM_CW * part; i++) if (D[i * 4 + 3]) q.A[i] = hamIdx(q, "#" + ((1 << 24) + (D[i * 4] << 16) + (D[i * 4 + 1] << 8) + D[i * 4 + 2]).toString(16).slice(1));
 }
 var HAM_GN = { "ham_cnv#2": [0, 19], "ham_cnv#3": [1, 30], "ham_cnv#4": [2, 30] };
 function hamCv(id) {
@@ -46347,7 +46158,7 @@ hsdFree = (function (prev) { return function (o, id, u, v, q) {
 }; })(hsdFree);
 fuDrawRaw0 = (function (prev) { return function (o) { // رفوف الكتب لوحة واحدة محفوظة، فلا تُبطئ مئة كتاب الرسم
   if (!o || (o.hlb != "b" && !o.bks && !o.clb) || KM_CAP) return prev.apply(this, arguments); var k = FUC[o.ct].s.map(function (s) { return s.slots.map(function (z) { return z ? z + (FUPOS[z] || "") : ""; }).join(","); }).join("|") + (o.sl ? FUS[o.sl + "L"] : ""), X = fuBX(o) + o.c[0], Y = fuBY(o) + o.c[1];
-  if (o._k != k || !o._cv) { o._k = k; o._cv = hofK(o.id, "b" + (o._n = (o._n || 0) + 1), o.w + 3, o.d + o.H + 8, o.w / 2 + 1.5, o.d + o.H + 6, function (P) { var g = P.g; pxsDraw(g, o.id, "1", (o.w / 2 + 1.5) * KW_S, (o.d + o.H + 6) * KW_S, 1, 1); g.save(); g.setTransform(1, 0, 0, 1, 0, 0); KM[o.id].secs.forEach(function (q) { if (!kmShown(q)) return; var L = kmPos(o, q).map(function (z) { return [z, Math.round((1.5 + (z.u - z.w / 2) / 4) * KW_S), Math.round((6 + (z.v - z.h / 2) / 4) * KW_S), z.w / 4 * KW_S, z.h / 4 * KW_S]; }); L.forEach(function (a) { PXB(g, "fuDrawRaw0", "0|" + (a?.[4]) + "|" + (a?.[3]) + "|" + (a?.[0]?.ic?._nw ? 1 : 0), a?.[1], a?.[2]); }); L.forEach(function (a) { g.imageSmoothingEnabled = !a[0].ic._nw; g.drawImage(a[0].ic, a[1], a[2], a[3], a[4]); }); }); g.restore(); }); } kwPut(o._cv, X, Y); if (o.sl) kwPut(hscSlSpr(o), X, Y);
+  if (o._k != k || !o._cv) { o._k = k; o._cv = hofK(o.id, "b" + (o._n = (o._n || 0) + 1), o.w + 3, o.d + o.H + 8, o.w / 2 + 1.5, o.d + o.H + 6, function (P) { var g = P.g; pxsDraw(g, o.id, "1", (o.w / 2 + 1.5) * KW_S, (o.d + o.H + 6) * KW_S, 1, 1); g.save(); g.setTransform(1, 0, 0, 1, 0, 0); KM[o.id].secs.forEach(function (q) { if (!kmShown(q)) return; var L = kmPos(o, q).map(function (z) { return [z, Math.round((1.5 + (z.u - z.w / 2) / 4) * KW_S), Math.round((6 + (z.v - z.h / 2) / 4) * KW_S), z.w / 4 * KW_S, z.h / 4 * KW_S]; }); L.forEach(function (a) { if (a[0].ic._nw) { fR(g, a[1] + 1, a[2] + a[4], a[3] + 1, 1, "rgba(14,4,8,0.5)"); fR(g, a[1] + a[3], a[2] + 7, 2, a[4] - 6, "rgba(14,4,8,0.35)"); } }); L.forEach(function (a) { g.imageSmoothingEnabled = !a[0].ic._nw; g.drawImage(a[0].ic, a[1], a[2], a[3], a[4]); }); }); g.restore(); }); } kwPut(o._cv, X, Y); if (o.sl) kwPut(hscSlSpr(o), X, Y);
 }; })(fuDrawRaw0);
 // ---------- الكهرباء: وصلتان على المقبس تحت النافذة، في كل منهما شاشتان وصندوقان ----------
 var HLB_Q = [0.06, 0.09, 0.18, 0.11], HLB_AP = { cat: "فهرس المكتبة", net: "الشبكة", mine: "حقل الألغام", inf: "حال الجهاز" };

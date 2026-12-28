@@ -51390,28 +51390,8 @@ fuLoad = (function (prev) { return function (d) { var r = prev.apply(this, argum
 //   الكلفة: مربعان في الدفعة نفسها لكل لوح ظاهر. المشاهد تُبنى بالتدريج (GZ.MS في الإطار)، وتُفرَّغ ألواح المباني البعيدة،
 //   وعند التبعيد (أقل من GZ.Z0) لا يُرسم شيء فيعود زجاج الواجهة المخبوز.
 var GZ = { K: 4, bs: {}, MS: 3, Z0: 2.6, Z1: 3.3, on: 1, S: {}, I: {}, vis: [], job: [], lt: {}, fade: 0, tR: 0, tc: null, pp: null };
-var _gzWin = exWin, _gzShop = exShopWin, _gzBake = exBake, GZ_RC = null;
-exWin = function (B, E, x, y, w, h, f, j) { if (GZ_RC && B.ox == EXPX) GZ_RC.push({ E: gzE(E), a: [x, y, w, h, f, j], g: [x + 2, y + 2, w - 4, h - 4], f: f, r: E.dRow }); return _gzWin.apply(this, arguments); };
-exShopWin = function (B, E, x, y, w, h, j) { if (GZ_RC && B.ox == EXPX) GZ_RC.push({ E: gzE(E), a: [x, y, w, h, j], g: [x, y, w, h], f: 0, r: E.dRow, sh: 1 }); return _gzShop.apply(this, arguments); };
-function gzE(E) { var o = {}; for (var k in E) o[k] = E[k]; if (E.wRun) o.wRun = E.wRun.slice(); return o; }
-exBake = function (b) { GZ_RC = []; try { _gzBake(b); b.glz = GZ_RC; } finally { GZ_RC = null; } };
-EX_GLZ = function (b, B) { // بكسلات الواجهة النهائية في موضع كل زجاج (قد غطّته لافتة أو مظلة أو ظل إفريز)
-  (GZ_RC || []).forEach(function (q) { var g = q.g, o = new Uint8ClampedArray(g[2] * g[3] * 4), y, i; for (y = 0; y < g[3]; y++) { i = B.i(g[0], g[1] + y); if (i >= 0) o.set(B.d.subarray(i, i + g[2] * 4), y * g[2] * 4); } q.px = o; });
-};
-// لوح الزجاج وحده بشفافيته: تُرسم النافذة نفسها مرة وما خلفها أسود ومرة أبيض، والفرق بينهما هو ما يمر من الضوء
-function gzMatte(q, bare) {
-  var g = q.g, n = g[2] * g[3], E1 = q.E, cv = mk(g[2], g[3]), c = cv.getContext("2d"), im = c.createImageData(g[2], g[3]), O = im.data, op = 0, i, k;
-  if (bare && q.sh) { E1 = gzE(q.E); E1.disp = null; } // متجر مؤثث: بضاعته الحقيقية ترى، لا المرسومة
-  function ren(inn, E) { var B = new XB(g[2], g[3], -g[0], -g[1]); EX_IN = inn; try { (q.sh ? _gzShop : _gzWin).apply(null, [B, E].concat(q.a)); } finally { EX_IN = null; } return B.d; }
-  var N = ren(null, q.E), K = ren([0, 0, 0], E1), W = ren([255, 255, 255], E1), P = q.px;
-  for (k = 0; k < n; k++) {
-    i = k * 4; var a = 1 - ((W[i] - K[i]) + (W[i + 1] - K[i + 1]) + (W[i + 2] - K[i + 2])) / 765, ln = N[i] + N[i + 1] + N[i + 2] + 3, m = (P[i] + P[i + 1] + P[i + 2] + 3) / ln, df = 0, j;
-    a = Math.max(0, Math.min(1, a)); if (m > 1) m = 1; for (j = 0; j < 3; j++) df = Math.max(df, Math.abs(P[i + j] - N[i + j] * m));
-    if (df > 16 || m < 0.45) { O[i] = P[i]; O[i + 1] = P[i + 1]; O[i + 2] = P[i + 2]; O[i + 3] = 255; op++; continue; } // شيء فوق الزجاج
-    var a2 = 1 - m * (1 - a); if (a2 < 0.004) continue; for (j = 0; j < 3; j++) O[i + j] = K[i + j] * m / a2; O[i + 3] = a2 * 255; if (a2 > 0.97) op++;
-  }
-  c.putImageData(im, 0, 0); cv.op = op / n; return cv;
-}
+// لوح الزجاج وحده بشفافيته، من glass.png للمبنى. bare: متجر مؤثث، بضاعته الحقيقية ترى لا المرسومة
+function gzMatte(q, bare) { return PXF("gzMatte", q.k + (bare && q.sh ? "b" : "")); }
 // ---------- الأبواب ذات الزجاج: مستطيلات الزجاج ببكسلات رسمة الضلفة ----------
 function gzDoorRects(sty, W, H) {
   var s = Math.max(5, Math.round(W * 0.13)), f = Math.max(4, Math.round(s * 0.8)), r = Math.round;

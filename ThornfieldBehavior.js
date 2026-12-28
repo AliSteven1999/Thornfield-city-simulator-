@@ -829,6 +829,12 @@ function plHandHtml(h) {
   return '<span class="hd">' + PXI(h == "R" ? "handR" : "handL") + (im ? '<img class="hi" src="' + plCrop(im).url + '">' : '<i>فارغة</i>') + '</span>';
 }
 function pCol(v) { return v > 60 ? "#7fcf8f" : (v > 30 ? "#e8c45a" : "#e8645a"); }
+// تُبنى اللوحة خارج الصفحة، ولا تُوضع فيها إلا إن تغيّر نصها: كل كتابة في الصفحة تعيد ترتيبها ورسمها فوق العالم (v198)
+var PST_H = "", PST_T = document.createElement("div");
+function plHudQ() {
+  var real = pstB; pstB = PST_T; try { plHud(); } finally { pstB = real; }
+  var h = PST_T.innerHTML; if (h !== PST_H || !real.firstChild) { PST_H = h; real.innerHTML = h; }
+}
 function plHud() {
   var h = "";
   PBARS.forEach(function (b) {
@@ -924,7 +930,7 @@ draw = function () {
   if (b && (m > 0 || onOpenRoof(b))) {
     var txt = b.n.split("«")[0].trim() + "<br>الدور " + flName(b, Math.min(player.floor, b.fl - 1)) + " · x" + zoom.toFixed(1);
     if (flEl.innerHTML != txt) flEl.innerHTML = txt;
-    lastZs = zoom.toFixed(1) + "|" + m; plFlOn = true;
+    lastZs = zoom.toFixed(1) + "|" + m + "|" + forcedFl(); plFlOn = true; // بصيغة zs نفسها في draw، وإلا كُتب النص مرتين كل إطار
   } else if (plFlOn) { plFlOn = false; lastZs = ""; }
 };
 
@@ -1227,7 +1233,7 @@ update = function (dt) {
   var b = bAt(player.x, player.y);
   if (b && b !== plLastB && moved && zoom < ZT[2]) setZoom(ZT[2] + 1);
   plLastB = b;
-  plHudT -= dt; if (plHudT <= 0) { plHudT = 0.25; plHud(); }
+  plHudT -= dt; if (plHudT <= 0) { plHudT = 0.25; plHudQ(); }
   plActT -= dt; if (plActT <= 0) { plActT = 0.2; plActBtns(); }
 };
 
@@ -9261,7 +9267,7 @@ reset = function () {
     player.x = st0.x; player.y = st0.y; player.dir = st0.face; player.pose = "sit"; player.ft = 0;
   }
   if (!saved || typeof saved.cx != "number") { cam.x = player.x; cam.y = player.y; setZoom(ZT[2] + 1); }
-  plRunBtn(); plHud();
+  plRunBtn(); PST_H = ""; plHudQ();
 };
 /* ===== أجسام الشخصيات بطبقات: جسد ستيفن (256 للمراية، 72x69 للعالم)، الشعر، الحواجب، السيروم، الماسك، المراية ===== */
 /* --- sb_front --- */
@@ -23272,8 +23278,9 @@ function elCond(p, toward) {
 }
 function elWire(a, b, sag, col, th) {
   var x0 = a[0], y0 = a[1] - a[2], x1 = b[0], y1 = b[1] - b[2], L = Math.hypot(x1 - x0, y1 - y0), n = Math.max(2, Math.ceil(L * EL_S / 1.2));
-  ctx.fillStyle = col; var u = 1 / EL_S, w = th || 1.6 * u;
-  for (var i = 0; i <= n; i++) { var t = i / n, x = x0 + (x1 - x0) * t, y = y0 + (y1 - y0) * t + sag * 4 * t * (1 - t); ctx.fillRect(Math.round(x * EL_S) / EL_S, Math.round(y * EL_S) / EL_S, w, w); }
+  ctx.fillStyle = col; var u = 1 / EL_S, w = th || 1.6 * u, z = scale(), hw = VW / 2 / z + 2, hh = VH / 2 / z + 2, vx0 = cam.x - hw, vx1 = cam.x + hw, vy0 = cam.y - hh, vy1 = cam.y + hh, all = !ctx.isGL;
+  if (!all && (Math.max(x0, x1) < vx0 || Math.min(x0, x1) > vx1 || Math.max(y0, y1) + sag < vy0 || Math.min(y0, y1) > vy1)) return; // خارج الشاشة
+  for (var i = 0; i <= n; i++) { var t = i / n, x = x0 + (x1 - x0) * t, y = y0 + (y1 - y0) * t + sag * 4 * t * (1 - t); if (!all && (x < vx0 || x > vx1 || y < vy0 || y > vy1)) continue; ctx.fillRect(Math.round(x * EL_S) / EL_S, Math.round(y * EL_S) / EL_S, w, w); }
 }
 function elSpark(x, y, n) { // شرار بكسلي
   var t = performance.now(); ctx.fillStyle = "#fff6c0";
@@ -24277,15 +24284,21 @@ function hxPath(T) {
   var mid = HX.out[T.conn[0]] && tg.wall == "S" ? [st[0] + (e[0] - st[0]) * 0.15, st[1] - 3] : [(st[0] + e[0]) / 2 + 0.6, (st[1] + e[1]) / 2 + 0.4];
   return [st, mid, [e[0], e[1]]];
 }
-function hxDrawPath(bx, by, pts, col, cut, at) {
-  if (!pts) return; var P = 1 / FR, cells = [], seen = {}, L = 0, i;
+var HX_CELL = new Map(); // خانات السلك محفوظة: لا تُحسب من جديد إلا إن تغيّر مساره
+function hxCells(pts) {
+  var K = "", i; for (i = 0; i < pts.length; i++) K += pts[i][0] + "," + pts[i][1] + ";"; var R = HX_CELL.get(K); if (R) return R;
+  var cells = [], seen = {}, L = 0, acc = 0, B = [1e9, 1e9, -1e9, -1e9];
   for (i = 1; i < pts.length; i++) L += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
-  var acc = 0;
   for (i = 1; i < pts.length; i++) {
     var a = pts[i - 1], b = pts[i], d = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.ceil(d * FR));
-    for (var k = 0; k <= n; k++) { var x = a[0] + (b[0] - a[0]) * k / n, y = a[1] + (b[1] - a[1]) * k / n, fr = (acc + d * k / n) / (L || 1), cx = Math.round(x * FR), cy = Math.round(y * FR), key = cx + "," + cy; if (seen[key]) continue; seen[key] = 1; cells.push([cx, cy, fr]); }
+    for (var k = 0; k <= n; k++) { var x = a[0] + (b[0] - a[0]) * k / n, y = a[1] + (b[1] - a[1]) * k / n, fr = (acc + d * k / n) / (L || 1), cx = Math.round(x * FR), cy = Math.round(y * FR), key = cx + "," + cy; if (seen[key]) continue; seen[key] = 1; cells.push([cx, cy, fr]); B[0] = Math.min(B[0], cx); B[1] = Math.min(B[1], cy); B[2] = Math.max(B[2], cx); B[3] = Math.max(B[3], cy); }
     acc += d;
   }
+  if (HX_CELL.size > 300) HX_CELL.clear(); R = { c: cells, L: L, b: B }; HX_CELL.set(K, R); return R;
+}
+function hxDrawPath(bx, by, pts, col, cut, at) {
+  if (!pts) return; var P = 1 / FR, R = hxCells(pts), cells = R.c, L = R.L;
+  if (ctx.isGL && !KM_CAP) { var z = scale(), hw = VW / 2 / z + 1, hh = VH / 2 / z + 1, q = R.b; if (bx + q[2] * P < cam.x - hw || bx + q[0] * P > cam.x + hw || by + q[3] * P < cam.y - hh || by + q[1] * P > cam.y + hh) return; }
   var gap = cut ? 0.6 / (L || 1) : 0;
   cells.forEach(function (c) { if (cut && Math.abs(c[2] - at) < gap) return; ctx.fillStyle = "rgba(40,30,20,0.25)"; ctx.fillRect(bx + (c[0] + 1) * P, by + (c[1] + 1) * P, P, P); });
   cells.forEach(function (c, j) { if (cut && Math.abs(c[2] - at) < gap) return; var edge = cut && Math.abs(c[2] - at) < gap + 0.6 / (L || 1); ctx.fillStyle = edge ? "#d08a40" : (j % 4 == 0 ? shade(col, -0.08) : col); ctx.fillRect(bx + c[0] * P, by + c[1] * P, P, P); });
@@ -44718,7 +44731,7 @@ function shFoam(m) {
   } else if (FUS.soapR > 0.25 && absMin() - FUS.soapT > 70) { FUS.soapT = absMin(); log("يحكّ ستيفن ذراعه: بقايا الصابون الجافة على جلده."); }
 }
 plHud = (function (prev) { return function () { prev.apply(this, arguments); if (pstMin || !(FUS.soapR > 0.25 || FUS.bFoam > 0.05 || FUS.hFoam > 0.05)) return;
-  var w = FUS.bFoam > 0.05 || FUS.hFoam > 0.05 ? " · عليه رغوة" : " · عليه صابون جاف"; Array.prototype.slice.call(document.querySelectorAll(".px")).some(function (d) { if (d.textContent.indexOf("النظافة:") < 0 || d.textContent.indexOf(w) >= 0) return false; d.appendChild(document.createTextNode(w)); return true; }); }; })(plHud);
+  var w = FUS.bFoam > 0.05 || FUS.hFoam > 0.05 ? " · عليه رغوة" : " · عليه صابون جاف"; Array.prototype.slice.call(pstB.querySelectorAll(".px")).some(function (d) { if (d.textContent.indexOf("النظافة:") < 0 || d.textContent.indexOf(w) >= 0) return false; d.appendChild(document.createTextNode(w)); return true; }); }; })(plHud);
 
 // ------------------------- 2) كيس الورق -------------------------
 //   s.wr البلى من 0 إلى 1، و s.torn ممزّق، و s.wet بلل القاع. الوزن يشدّ الورق ما دام فيه، والحمل يشدّه أكثر من الوقوف على سطح، والبلل يضعفه.

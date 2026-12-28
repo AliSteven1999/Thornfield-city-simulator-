@@ -1974,6 +1974,21 @@ function pxfCv(E, R) {
   var c = E[10] ? pxfCv(R[E[10]], R) : mk(E[7], E[8]), g = c.getContext("2d"), k; if (E[3]) { g.imageSmoothingEnabled = false; var f = PCI.files[E[0]], q = ixSheet(f); g.drawImage(q, E[1], E[2], E[3], E[4], E[5], E[6], E[3], E[4]); g.imageSmoothingEnabled = true; if (E[3] * E[4] > q.width * q.height * 0.8 && IX_CV[f]) { IX_N -= q.width * q.height; delete IX_CV[f]; } } // ملف بصورة واحدة لا تبقى منه نسختان
   if (E[9]) for (k in E[9]) c[k] = E[9][k]; return c;
 }
+// يضع صورة جاهزة من pics.json على لوحة رسم في موضعها (تصدّرها tools/bake_runs.js)
+// PXA: القيمة نفسها إن كان لها رسم، وإلا "*"
+function PXA(v, L) { return L.split("|").indexOf(v) >= 0 ? v : "*"; }
+function PXB(g, f, k, x, y) {
+  var R = PCI && PCI.fn[f] || {}, E = R[k]; if (typeof E == "string") E = R[E];
+  if (E == null) { dgBad("pd" + f + k, "لا صورة للكتلة " + f + " " + k); return; } if (!E[3]) return;
+  var s = ixSheet(PCI.files[E[0]]), a = g.imageSmoothingEnabled, sx = E[1], sy = E[2]; if (typeof KO_TR != "undefined" && KO_TR && KO_TM) { s = pxdTint(s, E, KO_TM); sx = sy = 0; }
+  g.imageSmoothingEnabled = false; g.drawImage(s, sx, sy, E[3], E[4], E[5] + Math.round(x || 0), E[6] + Math.round(y || 0), E[3], E[4]); g.imageSmoothingEnabled = a;
+}
+// نسخة ملوّنة من الصورة: كل لون يمر بالدالة نفسها التي تلوّن قطع البيوت الأخرى
+function pxdTint(s, E, m) {
+  var c = mk(E[3], E[4]), g = c.getContext("2d"), im, D, i, M = {}, k, v; g.drawImage(s, E[1], E[2], E[3], E[4], 0, 0, E[3], E[4]); im = g.getImageData(0, 0, E[3], E[4]); D = im.data;
+  for (i = 0; i < D.length; i += 4) if (D[i + 3]) { k = D[i] << 16 | D[i + 1] << 8 | D[i + 2]; v = M[k]; if (!v) { g.fillStyle = m("#" + (k + 16777216).toString(16).slice(1)); v = g.fillStyle; v = M[k] = [parseInt(v.slice(1, 3), 16), parseInt(v.slice(3, 5), 16), parseInt(v.slice(5, 7), 16)]; } D[i] = v[0]; D[i + 1] = v[1]; D[i + 2] = v[2]; }
+  g.putImageData(im, 0, 0); return c;
+}
 function loadImgs(done) {
   var jobs = [], seen = {}, cnt = 0;
   TCFG.files.forEach(function (fn) { jobs.push([TCFG.dir + fn, function (im) { TATL[fn.replace(".png", "")] = im; }]); });

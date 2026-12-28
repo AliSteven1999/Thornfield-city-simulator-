@@ -22,4 +22,10 @@ const gitSha = b => crypto.createHash("sha1").update("blob " + b.length + "\0").
 // يصفّ الإطارات [w, h, Buffer RGBA] في صفوف داخل صورة واحدة بفاصل بكسل، ويرجع الصورة ومكان كل إطار
 function sheet(fr, max) { let x = 0, y = 0, rh = 0, W = 0; max = Math.max(max || 512, ...fr.map(f => f[0])); const pos = fr.map(f => { if (x && x + f[0] > max) { x = 0; y += rh + 1; rh = 0; } const p = [x, y]; x += f[0] + 1; rh = Math.max(rh, f[1]); W = Math.max(W, x - 1); return p; }), H = y + rh, o = Buffer.alloc(W * H * 4);
   fr.forEach((f, i) => { for (let r = 0; r < f[1]; r++) f[2].copy(o, ((pos[i][1] + r) * W + pos[i][0]) * 4, r * f[0] * 4, (r + 1) * f[0] * 4); }); return { png: encode(W, H, o), pos, W, H }; }
-module.exports = { encode, sheet, gitSha };
+// يفك PNG بثمانية بتات للقناة (ما تكتبه encode) إلى [عرض، ارتفاع، RGBA]
+function decode(b) { let p = 8, w, h, t, pal, tr; const id = []; while (p < b.length) { const n = b.readUInt32BE(p), k = b.toString("latin1", p + 4, p + 8), d = b.subarray(p + 8, p + 8 + n); if (k == "IHDR") { w = d.readUInt32BE(0); h = d.readUInt32BE(4); t = d[9]; if (d[8] != 8 || d[12] || ![2, 3, 6].includes(t)) throw new Error("صيغة PNG غير مدعومة"); } else if (k == "PLTE") pal = d; else if (k == "tRNS") tr = d; else if (k == "IDAT") id.push(d); p += n + 12; }
+  const c = t == 6 ? 4 : t == 2 ? 3 : 1, S = w * c, z = zlib.inflateSync(Buffer.concat(id)), o = Buffer.alloc(w * h * 4); let prev = Buffer.alloc(S);
+  for (let y = 0; y < h; y++) { const f = z[y * (S + 1)], r = Buffer.from(z.subarray(y * (S + 1) + 1, (y + 1) * (S + 1))); if (f) for (let x = 0; x < S; x++) { const A = x >= c ? r[x - c] : 0, B = prev[x], C = x >= c ? prev[x - c] : 0; let q = 0; if (f == 1) q = A; else if (f == 2) q = B; else if (f == 3) q = A + B >> 1; else { const v = A + B - C, i = Math.abs(v - A), j = Math.abs(v - B), e = Math.abs(v - C); q = i <= j && i <= e ? A : j <= e ? B : C; } r[x] = r[x] + q & 255; } prev = r;
+    for (let x = 0; x < w; x++) { const i = (y * w + x) * 4; if (t == 3) { const v = r[x]; o[i] = pal[v * 3]; o[i + 1] = pal[v * 3 + 1]; o[i + 2] = pal[v * 3 + 2]; o[i + 3] = tr && v < tr.length ? tr[v] : 255; } else { o[i] = r[x * c]; o[i + 1] = r[x * c + 1]; o[i + 2] = r[x * c + 2]; o[i + 3] = c == 4 ? r[x * c + 3] : 255; } } }
+  return [w, h, o]; }
+module.exports = { encode, decode, sheet, gitSha };

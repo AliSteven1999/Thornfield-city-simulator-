@@ -1,6 +1,6 @@
 // أدوات مشتركة لحذف الكود الميت من نص الصفحة داخل ThornfieldBehavior.js (تستعملها dead_*.js وbake_layers.js)
 const fs = require("fs"), path = require("path"), A = require("acorn"), R = path.join(__dirname, ".."), F = process.env.BJS || path.join(R, "ThornfieldBehavior.js"), O = { ecmaVersion: 2022 };
-const walk = (n, f, up) => { if (!n || typeof n.type != "string") return; if (f(n, up) === false) return; for (const k in n) { const v = n[k]; if (Array.isArray(v)) v.forEach(x => x && walk(x, f, n)); else if (v && typeof v.type == "string") walk(v, f, n); } };
+const walk = (n, f, up) => { if (!n || typeof n.type != "string") return; if (f(n, up) === false) return; for (const k in n) { if (k[0] == "_") continue; const v = n[k]; if (Array.isArray(v)) v.forEach(x => x && walk(x, f, n)); else if (v && typeof v.type == "string") walk(v, f, n); } };
 const page = s => { const i = s.indexOf("const PAGE_JS = `") + 17; let j = i; for (; j < s.length; j++) { if (s[j] == "\\") { j++; continue; } if (s[j] == "`") break; } return [i, j]; };
 const load = () => { const src = fs.readFileSync(F, "utf8"), [i0, j0] = page(src), code = src.slice(i0, j0); if (/\$\{/.test(code)) throw new Error("قالب فيه تعبير"); return { src, i0, j0, code, save: c => fs.writeFileSync(F, src.slice(0, i0) + c + src.slice(j0)) }; };
 const norm = s => s.replace(/\\\\/g, " \\").replace(/\\`/g, " `"), parse = (s, o) => A.parse(norm(s), Object.assign({}, O, o)); // تهريب القالب: يُحلَّل النص الخام بعد تبديل المهرَّب بطول ثابت

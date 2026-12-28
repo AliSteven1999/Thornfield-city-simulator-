@@ -521,7 +521,7 @@ function treeShadowKey(st) { return treeBare(st) ? "shadow_bare" : (st == "autum
 // full: ظل التاج الكامل بلا موسم (لتوزيع النباتات)
 var TSHD = { shadow_leaf: 1, shadow_half: 0.45, shadow_bare: 0.06 };
 function treeShadeAt(x, y, full) {
-  var best = 0, lit = 1;
+  var lit = 1;
   for (var i = 0; i < TREEL.length; i++) {
     var t = TREEL[i]; if (t.ex == "بيت شجرة" || t.sh == null) continue;
     var s = TSH[t.sh].s, rx = s.w * TPX * 0.46, ry = s.h * TPX * 0.46;
@@ -591,15 +591,16 @@ var PEOPLE = [
 ];
 
 function mul(seed) {
-  var a = seed >>> 0;
-  return function () {
-    a = (a + 0x6D2B79F5) >>> 0;
-    var t = a;
+  var f = function () { // حالته في f.a حتى تتقدم بعدد سحباتٍ دفعة واحدة (mulJ)
+    var t = f.a = (f.a + 0x6D2B79F5) >>> 0;
     t = Math.imul(t ^ (t >>> 15), t | 1);
     t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
+  f.a = seed >>> 0; return f;
 }
+// كتلة رسم صارت صورة كانت تسحب n مرة من العشوائي: يتقدم مثلها فلا يتغير ما بعدها
+function mulJ(r, n) { r.a = (r.a + Math.imul(n || 0, 0x6D2B79F5)) >>> 0; }
 function hs(s) {
   var h = 2166136261 >>> 0;
   for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
@@ -1913,7 +1914,6 @@ function objHit(wx, wy) {
 var YS = { crates: [22, 10], flowers: [20, 9], bench: [18, 7], chairs: [16, 8], mint: [10, 8], laundry: [29, 10], table: [18, 12], birdcage: [12, 12],
   roses: [12, 12], gravel: [24, 14], cart: [18, 15], posters: [18, 11], hoop: [12, 12], swing: [22, 14],
   barrels: [20, 12], basil: [21, 9], bike: [17, 10], coal: [17, 10], lamp: [8, 11], fence: [20, 7] };
-// (YD القديم منخفض الدقة استُبدل بـ YD2 بدقة أعلى — انظر "أثاث الساحات بدقة بكسل أعلى")
 
 // ---- الصور: أطالس الصفصاف (TATL) والأرضيات والأثاث ----
 var GIMG = [], PIMG = {}, IIMG = {};
@@ -1978,11 +1978,17 @@ function pxfCv(E, R) {
 // PXA: القيمة نفسها إن كان لها رسم، وإلا "*"
 function PXA(v, L) { return L.split("|").indexOf(v) >= 0 ? v : "*"; }
 function PXB(g, f, k, x, y) {
-  var R = PCI && PCI.fn[f] || {}, E = R[k]; if (typeof E == "string") E = R[E];
-  if (E == null) { dgBad("pd" + f + k, "لا صورة للكتلة " + f + " " + k); return; } if (!E[3]) return;
+  var R = PCI && PCI.fn[f] || {}, E = R[k], n; if (typeof E == "string") E = R[E];
+  if (E == null) { dgBad("pd" + f + k, "لا صورة للكتلة " + f + " " + k); E = pxNear(R, k); if (!E) return 0; } n = E[9] && E[9].n || 0; if (!E[3]) return n;
   var s = ixSheet(PCI.files[E[0]]), a = g.imageSmoothingEnabled, sx = E[1], sy = E[2]; if (typeof KO_TR != "undefined" && KO_TR && KO_TM) { s = pxdTint(s, E, KO_TM); sx = sy = 0; }
-  g.imageSmoothingEnabled = false; g.drawImage(s, sx, sy, E[3], E[4], E[5] + Math.round(x || 0), E[6] + Math.round(y || 0), E[3], E[4]); g.imageSmoothingEnabled = a;
+  g.imageSmoothingEnabled = false; g.drawImage(s, sx, sy, E[3], E[4], E[5] + Math.round(x || 0), E[6] + Math.round(y || 0), E[3], E[4]); g.imageSmoothingEnabled = a; return n;
 }
+// مفتاح بلا صورة: أقرب مفاتيح الكتلة نفسها إليه
+function pxNear(R, k) {
+  var q = String(k).split("|"), b = null, m = -1, i, j, t, p, a; for (i in R) { p = i.split("|"); if (p[0] != q[0] || p.length != q.length) continue; for (t = 0, j = 1; j < p.length; j++) if (p[j] === q[j]) t += 1; else { a = Math.abs(p[j] - q[j]); if (a >= 0) t += 0.9 / (1 + a); } if (t > m) { m = t; b = i; } }
+  b = b == null ? null : R[b]; return typeof b == "string" ? R[b] : b;
+}
+function PXJ(v) { return typeof v == "object" && v ? JSON.stringify(v) : v; } // قائمة صغيرة داخل المفتاح
 // نسخة ملوّنة من الصورة: كل لون يمر بالدالة نفسها التي تلوّن قطع البيوت الأخرى
 function pxdTint(s, E, m) {
   var c = mk(E[3], E[4]), g = c.getContext("2d"), im, D, i, M = {}, k, v; g.drawImage(s, E[1], E[2], E[3], E[4], 0, 0, E[3], E[4]); im = g.getImageData(0, 0, E[3], E[4]); D = im.data;
@@ -2274,7 +2280,7 @@ function bakeFloor(b, f) {
     if (inC(c + dx, r - dy) && dx) return innerAt(c + dx, r - dy);
     return innerC;
   }
-  var innerC = INTR.inner || "#efdcb8", wood = "#7a4a22", rngW = mul(hs(b.id) + 11);
+  var innerC = INTR.inner || "#efdcb8";
   var defP = mkPat(g, INTR.floor && INTR.floor["default"]), floorP = {};
   var wiP = mkPat(g, INTR.wallInner), woP = mkPat(g, INTR.wallOuter);
   function ch(c2, r2) { return (c2 < 0 || r2 < 0 || c2 >= b.w || r2 >= b.h) ? " " : rows[r2].charAt(c2); }
@@ -2363,7 +2369,7 @@ function bakeFloor(b, f) {
       // السطح العلوي بطبقتين: طبقة خارجية بلون المنزل + طبقة داخلية بلون الغرفة (مثل المخطط المرسوم)
       // الجدار الفاصل بين غرفتين: طبقة داخلية فقط مع خط رفيع في الوسط
       var hWin = k2 == "w" && (isW(ch(c - 1, r)) || isW(ch(c + 1, r)));
-      var vWin = k2 == "w" && !hWin;
+      
       var outerC = capC, IL = 2; // النافذة العادية فوقها جدار: سطح الجدار يبقى جدار، والزجاج خط رفيع داخل السماكة (تحت)
       if (anyOut) {
         rr(g, x2, cy0, AP, AP, outerC);
@@ -2413,7 +2419,7 @@ function getWalls(b, f) {
 // قطع الجدران: كل جدار لحاله (الأفقي قطعة، والعمودي عمود كامل) عشان يختفي الجدار المعيّن بس
 function wallPieces(b, f) {
   if (!b.wpc) b.wpc = {}; if (b.wpc[f]) return b.wpc[f];
-  var rows = b.maps[f], P = [], G = {}, gid = 0, vg = {};
+  var rows = b.maps[f], P = [], gid = 0, vg = {};
   function isW2(r, c) { if (r < 0 || r >= b.h || c < 0 || c >= b.w) return false; var x = rows[r].charAt(c); return x == "#" || x == "w"; }
   for (var r = 0; r < b.h; r++) for (var c = 0; c < b.w;) {
     if (!isW2(r, c)) { c++; continue; }
@@ -2518,7 +2524,7 @@ function bakeGround() {
   PXB(g, "bakeGround", "0|" + (!hasObjImg("bell") ? 1 : 0));
   // بوابة الصدأ (v82: صارت غرضًا بدقة البيوت: rustgate) — نستهلك نفس الأرقام العشوائية كي يبقى الباقي كما هو
   for (i = 0; i < 34; i++) { rng(); rng(); }
-  // أثاث الساحات صار بدقة أعلى داخل طبقة الشوارع (YD2 / propPaint)
+  // أثاث الساحات صار بدقة أعلى داخل طبقة الشوارع (propCanvas / propPaint)
   return cvs;
 }
 var OVER = bakeGround();
@@ -3424,195 +3430,31 @@ function px1(g, x, y, c) { g.fillStyle = c; g.fillRect(x, y, 1, 1); }
 function hl(g, x0, x1, y, c) { rr(g, x0, y, x1 - x0 + 1, 1, c); }
 function vl(g, x, y0, y1, c) { rr(g, x, y0, 1, y1 - y0 + 1, c); }
 // لوح خشب أفقي بعروق
-function plank(g, x, y, w, h, c, rng) {
-  rr(g, x, y, w, h, c); hl(g, x, x + w - 1, y, shade(c, 0.18)); hl(g, x, x + w - 1, y + h - 1, shade(c, -0.25));
-  for (var i = 0; i < w / 5; i++) { var gx = x + 1 + Math.floor(rng() * (w - 3)); if (h > 2) px1(g, gx, y + 1 + Math.floor(rng() * (h - 2)), shade(c, -0.15)); }
+function yardWash(g) { // حبل غسيل: 6 أماكن، الملابس حسب LNDRY (فاضي افتراضيًا)
+  PXB(g, "yardLine", "0"); // العمودان والحبل
+  (LNDRY || []).forEach(function (it, i) {
+    if (!it) return;
+    var x = 5 + Math.round(i * 8.4), col = it.col || "#d84a5a", d = shade(col, -0.25), ty = 3;
+    PXB(g, "YD2", "4", x, ty); // ملاقط
+    ty++;
+    if (it.type == "pants") { rr(g, x, ty, 7, 3, col); rr(g, x, ty + 3, 3, 8, col); rr(g, x + 4, ty + 3, 3, 8, col); vl(g, x + 2, ty + 3, ty + 10, d); vl(g, x + 6, ty + 3, ty + 10, d); }
+    else if (it.type == "towel") { rr(g, x, ty, 7, 10, col); hl(g, x, x + 6, ty + 8, d); hl(g, x, x + 6, ty + 9, "#ffffff"); vl(g, x + 6, ty, ty + 9, d); }
+    else if (it.type == "sock") { rr(g, x + 2, ty, 2, 6, col); rr(g, x + 2, ty + 5, 4, 2, col); px1(g, x + 2, ty, d); }
+    else if (it.type == "under") { rr(g, x, ty, 7, 2, col); rr(g, x, ty + 2, 3, 3, col); rr(g, x + 4, ty + 2, 3, 3, col); hl(g, x, x + 6, ty, d); }
+    else if (it.type == "scarf") { rr(g, x + 2, ty, 3, 12, col); hl(g, x + 2, x + 4, ty + 3, d); hl(g, x + 2, x + 4, ty + 7, d); px1(g, x + 2, ty + 12, d); px1(g, x + 4, ty + 12, d); }
+    else if (it.type == "dress") { rr(g, x + 1, ty, 5, 4, col); rr(g, x, ty + 4, 7, 4, col); rr(g, x - 1, ty + 8, 9, 4, col); vl(g, x + 6, ty + 4, ty + 11, d); }
+    else { rr(g, x - 1, ty, 9, 3, col); rr(g, x + 1, ty + 2, 5, 8, col); vl(g, x + 5, ty + 2, ty + 9, d); hl(g, x + 1, x + 5, ty + 9, d); px1(g, x + 3, ty, d); }
+  });
 }
-function leafBlob(g, cx, cy, r, cols, rng, n) { // كتلة أوراق بكسلية
-  for (var i = 0; i < (n || r * r * 3); i++) {
-    var a = rng() * 6.283, d = Math.sqrt(rng()) * r, x = Math.round(cx + Math.cos(a) * d), y = Math.round(cy + Math.sin(a) * d * 0.85);
-    var t = (y - cy) / r; px1(g, x, y, t < -0.3 ? cols[2] : (t < 0.35 ? cols[1] : cols[0]));
-  }
-}
-var YD2 = {
-  crates: function (g, w, h, sea, rng) {
-    for (var i = 0; i < 2; i++) {
-      var x = 2 + i * 21, y = 7, c = i ? "#b08a52" : "#a27c48";
-      for (var k = 0; k < 3; k++) plank(g, x, y + k * 4, 19, 4, k == 1 ? shade(c, -0.06) : c, rng);
-      vl(g, x, y, y + 11, shade(c, -0.3)); vl(g, x + 18, y, y + 11, shade(c, -0.3)); vl(g, x + 9, y, y + 11, shade(c, -0.2));
-      px1(g, x + 1, y + 1, "#5a5048"); px1(g, x + 17, y + 1, "#5a5048"); px1(g, x + 1, y + 9, "#5a5048"); px1(g, x + 17, y + 9, "#5a5048");
-      if (sea == 3) continue;
-      var fr = i ? ["#e8a53a", "#c97a22", "#f4c45a"] : ["#c9443a", "#8a2a24", "#e8705a"]; if (sea == 2 && i) fr = ["#d8b84a", "#a88a2a", "#f0d878"];
-      for (var j = 0; j < 7; j++) { var fx = x + 1 + j * 2.6 | 0, fy = y - 3 - (j % 2); disc(g, fx + 1.5, fy + 1.5, 1.6, fr[0]); px1(g, fx + 1, fy + 2, fr[1]); px1(g, fx + 1, fy + 1, fr[2]); }
-      if (!i) for (var q = 0; q < 3; q++) px1(g, x + 4 + q * 5, y - 5, "#4a7a2a");
-    }
-  },
-  flowers: function (g, w, h, sea, rng) {
-    var by = h - 8; plank(g, 1, by, w - 2, 7, "#6a4a30", rng); rr(g, 2, by - 1, w - 4, 2, "#4a3424");
-    var cols = sea == 2 ? ["#c46a2a", "#a8542a", "#d8a040", "#8a6a3a"] : ["#e8506a", "#f4d03a", "#e87aa0", "#ffffff", "#9a6ad8", "#f08a3a"];
-    for (var i = 0; i < 13; i++) {
-      var x = 3 + i * 3, top = by - 4 - Math.floor(rng() * 6);
-      if (sea == 3) { if (i % 3 == 0) { vl(g, x, by - 3 - (i % 2) * 2, by - 1, "#6a5a42"); px1(g, x + 1, by - 4, "#6a5a42"); } continue; }
-      vl(g, x, top + 2, by - 1, sea == 2 ? "#7a7a3a" : "#3f8a3f"); px1(g, x - 1, top + 4 + (i % 2), sea == 2 ? "#8a8040" : "#5aa85a");
-      var c = cols[i % cols.length];
-      if (sea == 2 && rng() < 0.4) { px1(g, x, top + 1, "#7a5a32"); continue; }
-      px1(g, x, top, c); px1(g, x - 1, top + 1, c); px1(g, x + 1, top + 1, c); px1(g, x, top + 2, c); PXB(g, "YD2", "1|" + (sea == 2 ? 1 : 0), x, top);
-    }
-  },
-  bench: function (g, w, h, sea, rng) {
-    var C = "#8a6236";
-    plank(g, 1, 1, w - 2, 3, C, rng); plank(g, 1, 5, w - 2, 3, shade(C, -0.05), rng);
-    vl(g, 4, 1, 12, "#3a3430"); vl(g, w - 5, 1, 12, "#3a3430");
-    plank(g, 0, 9, w, 3, shade(C, 0.08), rng); rr(g, 0, 12, w, 1, shade(C, -0.35));
-    rr(g, 3, 13, 3, h - 13, "#2e2a28"); rr(g, w - 6, 13, 3, h - 13, "#2e2a28"); px1(g, 3, 13, "#5a5450"); px1(g, w - 6, 13, "#5a5450");
-  },
-  chairs: function (g, w, h, sea, rng) {
-    for (var i = 0; i < 2; i++) {
-      var x = 1 + i * 17, W = "#ecebe4", S = "#c9c6ba";
-      PXB(g, "YD2", "2", x);
-      vl(g, x, 12, h - 1, S); vl(g, x + 12, 12, h - 1, S); vl(g, x + 3, 12, h - 2, "#b0ada0"); vl(g, x + 9, 12, h - 2, "#b0ada0");
-    }
-  },
-  mint: function (g, w, h, sea, rng) {
-    var py = h - 8; PXB(g, "YD2", "3", 0, py);
-    if (sea == 3) { for (var s2 = 0; s2 < 4; s2++) vl(g, 6 + s2 * 3, py - 3 - (s2 % 2), py - 1, "#6a5a42"); return; }
-    var L = sea == 2 ? ["#6a6a2a", "#8a8a3a", "#a8a24a"] : ["#2f7a3a", "#4aa84a", "#7ad06a"];
-    leafBlob(g, 10, py - 4, 6, L, rng, 70);
-  },
-  laundry: function (g, w, h, sea, rng) { // حبل غسيل: 6 أماكن، الملابس حسب LNDRY (فاضي افتراضيًا)
-    vl(g, 1, 0, h - 1, "#4a3a2a"); vl(g, 2, 0, h - 1, "#6a5240"); vl(g, w - 3, 0, h - 1, "#4a3a2a"); vl(g, w - 2, 0, h - 1, "#6a5240");
-    hl(g, 0, 3, 1, "#3a2a1a"); hl(g, w - 4, w - 1, 1, "#3a2a1a");
-    for (var x0 = 3; x0 < w - 3; x0++) px1(g, x0, 2 + (Math.abs(x0 - w / 2) < w / 2 - 8 ? 1 : 0), "#d8d8d0"); // الحبل يرتخي بالنص
-    (LNDRY || []).forEach(function (it, i) {
-      if (!it) return;
-      var x = 5 + Math.round(i * 8.4), col = it.col || "#d84a5a", d = shade(col, -0.25), ty = 3;
-      PXB(g, "YD2", "4", x, ty); // ملاقط
-      ty++;
-      if (it.type == "pants") { rr(g, x, ty, 7, 3, col); rr(g, x, ty + 3, 3, 8, col); rr(g, x + 4, ty + 3, 3, 8, col); vl(g, x + 2, ty + 3, ty + 10, d); vl(g, x + 6, ty + 3, ty + 10, d); }
-      else if (it.type == "towel") { rr(g, x, ty, 7, 10, col); hl(g, x, x + 6, ty + 8, d); hl(g, x, x + 6, ty + 9, "#ffffff"); vl(g, x + 6, ty, ty + 9, d); }
-      else if (it.type == "sock") { rr(g, x + 2, ty, 2, 6, col); rr(g, x + 2, ty + 5, 4, 2, col); px1(g, x + 2, ty, d); }
-      else if (it.type == "under") { rr(g, x, ty, 7, 2, col); rr(g, x, ty + 2, 3, 3, col); rr(g, x + 4, ty + 2, 3, 3, col); hl(g, x, x + 6, ty, d); }
-      else if (it.type == "scarf") { rr(g, x + 2, ty, 3, 12, col); hl(g, x + 2, x + 4, ty + 3, d); hl(g, x + 2, x + 4, ty + 7, d); px1(g, x + 2, ty + 12, d); px1(g, x + 4, ty + 12, d); }
-      else if (it.type == "dress") { rr(g, x + 1, ty, 5, 4, col); rr(g, x, ty + 4, 7, 4, col); rr(g, x - 1, ty + 8, 9, 4, col); vl(g, x + 6, ty + 4, ty + 11, d); }
-      else { rr(g, x - 1, ty, 9, 3, col); rr(g, x + 1, ty + 2, 5, 8, col); vl(g, x + 5, ty + 2, ty + 9, d); hl(g, x + 1, x + 5, ty + 9, d); px1(g, x + 3, ty, d); }
-    });
-  },
-  table: function (g, w, h, sea, rng) {
-    // طاولة مقهى مستديرة وكرسيين
-    disc(g, w / 2, 9, 8.5, "#7a6a5a"); disc(g, w / 2, 8, 8.5, "#f2efe6"); disc(g, w / 2 - 2, 6, 3, "#ffffff");
-    rr(g, w / 2 - 1, 16, 2, h - 18, "#4a4440"); rr(g, w / 2 - 4, h - 2, 8, 2, "#3a3430");
-    if (sea != 3) { rr(g, w / 2 + 1, 5, 4, 3, "#ffffff"); rr(g, w / 2 + 2, 5, 2, 1, "#6a3a20"); px1(g, w / 2 + 5, 6, "#ffffff"); }
-    [1, w - 8].forEach(function (x) { PXB(g, "YD2", "5", x); vl(g, x + 1, 15, h - 2, "#8a8478"); vl(g, x + 5, 15, h - 2, "#8a8478"); });
-  },
-  birdcage: function (g, w, h, sea, rng) {
-    var G = "#d8b84a", Gd = "#9a7a2a";
-    vl(g, w / 2, 0, 2, Gd); disc(g, w / 2, 9, 9, G); disc(g, w / 2, 9, 8, "rgba(0,0,0,0)");
-    g.clearRect(3, 9, w - 6, h - 12);
-    rr(g, 3, 9, w - 6, h - 12, "rgba(120,160,200,0.35)");
-    for (var x = 3; x < w - 3; x += 3) { vl(g, x, 5 + Math.abs(x - w / 2) * 0.35 | 0, h - 4, x < w / 2 ? G : Gd); }
-    hl(g, 2, w - 3, 9, G); rr(g, 2, h - 4, w - 4, 3, Gd); hl(g, 2, w - 3, h - 4, G);
-    hl(g, 6, w - 7, h - 9, "#8a6a3a"); // عصا الجلوس (القفص فارغ)
-  },
-  roses: function (g, w, h, sea, rng) {
-    var L = sea == 3 ? null : (sea == 2 ? ["#3a4a24", "#5a6a2a", "#7a7a34"] : ["#1f5a2a", "#2f7a34", "#4a9a44"]);
-    if (!L) { // شجيرة عارية بأشواك
-      for (var i = 0; i < 7; i++) {
-        var a = -0.95 + i * 0.32, x = w / 2, y = h - 1, len = 8 + (i % 3) * 2;
-        for (var k = 0; k < len; k++) { x += Math.sin(a) * 1.05; y -= Math.cos(a) * 1.05; a += (rng() - 0.5) * 0.25; px1(g, Math.round(x), Math.round(y), k < 3 ? "#4a3424" : "#5a4030"); if (k % 3 == 2) px1(g, Math.round(x) + (a > 0 ? 1 : -1), Math.round(y) - 1, "#7a5a40"); }
-      }
-      return;
-    }
-    leafBlob(g, w / 2, h / 2 + 1, w / 2 - 1, L, rng, 360);
-    var n = sea == 2 ? 3 : 9;
-    for (var r = 0; r < n; r++) { var rx = 4 + Math.floor(rng() * (w - 8)), ry = 3 + Math.floor(rng() * (h - 9)); rr(g, rx, ry, 3, 3, "#c8283a"); px1(g, rx + 1, ry + 1, "#8a1a2a"); px1(g, rx, ry, "#f05a6a"); }
-  },
-  gravel: function (g, w, h, sea, rng) {
-    for (var y = 2; y < h - 1; y++) for (var x = 1; x < w - 1; x++) {
-      var e = Math.min(x, y - 2, w - 1 - x, h - 1 - y) + rng() * 2; if (e < 1) continue;
-      var r = rng(); px1(g, x, y, r < 0.2 ? "#a89c84" : (r < 0.5 ? "#c9c0a8" : (r < 0.8 ? "#b8ae96" : "#dcd4c0")));
-    }
-    for (var i = 0; i < 9; i++) { var sx = 3 + Math.floor(rng() * (w - 8)), sy = 5 + Math.floor(rng() * (h - 9)); rr(g, sx, sy, 3, 2, "#8a8476"); px1(g, sx, sy, "#b4ae9e"); }
-  },
-  cart: function (g, w, h, sea, rng) {
-    // عربة سوق بمظلة مخططة
-    vl(g, 3, 6, h - 9, "#6a4a2a"); vl(g, w - 4, 6, h - 9, "#6a4a2a");
-    for (var x = 0; x < w; x++) { PXB(g, "YD2", "6|" + (Math.floor(x / 5) % 2 ? 1 : 0) + "|" + (x % 5 == 2 ? 1 : 0), x); }
-    hl(g, 0, w - 1, 0, "#8a2a24");
-    plank(g, 1, h - 14, w - 2, 4, "#c9a25a", rng); plank(g, 1, h - 10, w - 2, 4, "#b08a48", rng);
-    PXB(g, "YD2", "7|" + (sea != 3 ? 1 : 0), 0, h);
-    [5, w - 8].forEach(function (cx) { PXB(g, "YD2", "8", cx, h); });
-  },
-  posters: function (g, w, h, sea, rng) {
-    rr(g, 0, 0, w, h - 3, "#4a3a2a"); vl(g, 2, h - 3, h - 1, "#3a2a1a"); vl(g, w - 3, h - 3, h - 1, "#3a2a1a");
-    var P = [["#d94a8a", "#f4d03a"], ["#2f6a8a", "#e8e0c8"], ["#e8c04a", "#3a2f4a"]];
-    for (var i = 0; i < 3; i++) {
-      var x = 2 + i * 11, c = P[i]; rr(g, x, 2, 10, h - 7, c[0]); rr(g, x + 2, 4, 6, 4, c[1]); hl(g, x + 2, x + 7, 10, c[1]); hl(g, x + 2, x + 5, 12, c[1]);
-      if (rng() < 0.6) { PXB(g, "YD2", "9", x); } // زاوية ممزقة
-    }
-  },
-  hoop: function (g, w, h, sea, rng) {
-    rr(g, w / 2 - 1, 7, 3, h - 7, "#5a5a60"); vl(g, w / 2 - 1, 7, h - 1, "#7a7a80");
-    rr(g, 1, 0, w - 2, 8, "#f0f0ec"); rr(g, 2, 1, w - 4, 6, "#ffffff"); rr(g, w / 2 - 4, 2, 8, 4, "#d93a3a"); rr(g, w / 2 - 3, 3, 6, 2, "#ffffff");
-    hl(g, w / 2 - 5, w / 2 + 4, 8, "#e8732a"); hl(g, w / 2 - 4, w / 2 + 3, 9, "#b85a1a");
-    for (var y = 10; y < 15; y++) for (var x = w / 2 - 4 + (y - 10) / 2; x <= w / 2 + 3 - (y - 10) / 2; x += 2) px1(g, Math.round(x + (y % 2)), y, "#e8e8e0");
-  },
-  swing: function (g, w, h, sea, rng) {
-    var W2 = "#8a6a3a", Wd = "#5a4428";
-    for (var y = 0; y < h; y++) { px1(g, 3 - (y / 6 | 0), y, W2); px1(g, 4 - (y / 6 | 0), y, Wd); px1(g, w - 4 + (y / 6 | 0), y, W2); px1(g, w - 5 + (y / 6 | 0), y, Wd); }
-    plank(g, 1, 0, w - 2, 3, W2, rng);
-    [[10, "#d94a4a"], [w - 16, "#4a8ad8"]].forEach(function (s) { vl(g, s[0], 3, h - 7, "#a8a8a0"); vl(g, s[0] + 6, 3, h - 7, "#a8a8a0"); rr(g, s[0] - 1, h - 7, 9, 3, s[1]); hl(g, s[0] - 1, s[0] + 7, h - 7, shade(s[1], 0.25)); hl(g, s[0] - 1, s[0] + 7, h - 5, shade(s[1], -0.3)); });
-    if (sea != 3) { rr(g, 9, h - 2, 9, 2, "#8a7058"); rr(g, w - 17, h - 2, 9, 2, "#8a7058"); } // تراب محفور تحت الأرجوحة
-  },
-  barrels: function (g, w, h, sea, rng) {
-    for (var i = 0; i < 2; i++) {
-      var x = 1 + i * 20, C = "#7a5230";
-      rr(g, x + 2, 1, 14, h - 2, C); rr(g, x + 1, 3, 16, h - 6, C); rr(g, x, 5, 18, h - 10, C);
-      for (var k = 0; k < 5; k++) vl(g, x + 3 + k * 3, 2, h - 3, shade(C, k % 2 ? -0.12 : 0.1));
-      vl(g, x + 1, 4, h - 5, shade(C, 0.25));
-      [4, h / 2 | 0, h - 5].forEach(function (y) { PXB(g, "YD2", "10", x, y); });
-      PXB(g, "YD2", "11", x);
-    }
-  },
-  basil: function (g, w, h, sea, rng) {
-    for (var i = 0; i < 3; i++) {
-      var x = 1 + i * 14, py = h - 7; PXB(g, "YD2", "12", x, py);
-      if (sea == 3) { vl(g, x + 6, py - 3, py - 1, "#6a5a42"); continue; }
-      leafBlob(g, x + 6.5, py - 4, 5, sea == 2 ? ["#5a6a2a", "#7a8a3a", "#9aa24a"] : ["#2a8a3a", "#4ab84a", "#8ae06a"], rng, 60);
-    }
-  },
-  bike: function (g, w, h, sea, rng) {
-    // دراجة قديمة صدئة (من اللوربوك)
-    function wheel(cx) { PXB(g, "YD2", "13", cx, h); }
-    wheel(7); wheel(w - 8);
-    var F = "#a8402a", R = "#7a5a3a";
-    for (var t = 0; t <= 1; t += 0.06) { px1(g, Math.round(7 + t * 9), Math.round(h - 7 - t * 6), F); px1(g, Math.round(16 + t * 9), Math.round(h - 13 + t * 0), F); px1(g, Math.round(16 + t * 4), Math.round(h - 13 + t * 6), F); px1(g, Math.round(w - 8 - t * 5), Math.round(h - 7 - t * 7), F); }
-    PXB(g, "YD2", "14", 0, h); PXB(g, "YD2~2", "1", w, h);
-  },
-  coal: function (g, w, h, sea, rng) {
-    for (var i = 0; i < 2; i++) {
-      var x = 1 + i * 17; rr(g, x + 1, 4, 14, h - 5, "#8a7a5a"); rr(g, x, 6, 16, h - 8, "#8a7a5a"); hl(g, x + 2, x + 13, 5, "#a8986e"); vl(g, x + 14, 6, h - 3, "#6a5a40");
-      for (var k = 0; k < 14; k++) { var cx = x + 2 + Math.floor(rng() * 12), cy = 1 + Math.floor(rng() * 5); PXB(g, "YD2", "15", cx, cy); }
-    }
-  },
-  lamp: function (g, w, h, sea, rng) {
-    // فانوس حديقة صغير (يضيء في الليل)
-    rr(g, w / 2 - 1, 8, 3, h - 10, "#2e2e34"); vl(g, w / 2 - 1, 8, h - 3, "#4a4a52"); rr(g, w / 2 - 3, h - 2, 7, 2, "#2a2a30");
-    rr(g, w / 2 - 4, 1, 9, 7, "#2e2e34"); rr(g, w / 2 - 3, 2, 7, 5, "#ffe08a"); rr(g, w / 2 - 3, 2, 3, 2, "#fff6c8"); vl(g, w / 2, 2, 6, "#2e2e34");
-    hl(g, w / 2 - 5, w / 2 + 5, 0, "#3a3a42"); px1(g, w / 2, -1, "#3a3a42");
-  },
-  fence: function (g, w, h, sea, rng) {
-    rr(g, 0, 5, w, 2, "#d8d2c2"); rr(g, 0, 10, w, 2, "#d8d2c2"); hl(g, 0, w - 1, 6, "#b4ae9e"); hl(g, 0, w - 1, 11, "#b4ae9e");
-    for (var x = 0; x <= w - 3; x += 5) { rr(g, x, 2, 3, h - 2, "#f2eee2"); px1(g, x + 1, 1, "#f2eee2"); vl(g, x + 2, 2, h - 1, "#c4beae"); if (rng() < 0.25) px1(g, x + 1, 4 + Math.floor(rng() * 6), "#a8a294"); }
-  }
-};
 var PSPR = {}, LNDRY = null; // LNDRY: ملابس حبل الغسيل وقت رسمه
 // صورة العنصر لفصل معيّن: رسم + ثلج على الأسطح (الشتاء) + حدود بكسلية داكنة
 function propSprite(name, sea, L) {
   var key = name + ":" + sea + ":" + (L || 0);
   if (PSPR[key]) return PSPR[key];
-  var sz = YS[name], w = (name == "fence" ? (L || 20) : sz[0]) * 2, h = sz[1] * 2, P = 1;
+  if (name != "laundry") { var c0 = propCanvas(name, sea, L); return (PSPR[key] = { w: c0.width, h: c0.height, d: c0.getContext("2d").getImageData(0, 0, c0.width, c0.height).data }); }
+  var sz = YS[name], w = sz[0] * 2, h = sz[1] * 2, P = 1; // حبل الغسيل: ملابسه تتغير، فيُحدَّد ويُثلَّج هنا
   var cv = mk(w + 2 * P, h + 2 * P), g = cv.getContext("2d");
-  g.translate(P, P); YD2[name](g, w, h, sea, mul(hs(name) + (typeof L == "number" ? L : 0))); g.setTransform(1, 0, 0, 1, 0, 0);
+  g.translate(P, P); yardWash(g); g.setTransform(1, 0, 0, 1, 0, 0);
   var W = cv.width, H = cv.height, im = g.getImageData(0, 0, W, H), D = im.data, x, y, p;
   for (p = 3; p < D.length; p += 4) D[p] = D[p] > 40 ? 255 : 0;  // بدون شفافية جزئية: بكسلات حادة
   function A(x, y) { return x >= 0 && y >= 0 && x < W && y < H && D[(y * W + x) * 4 + 3] > 0; }
@@ -3643,11 +3485,8 @@ var PFOOT = { crates: 8, flowers: 6, bench: 7, chairs: 8, mint: 5, laundry: 3, t
 var PSEAT = { bench: [[9, "S"], [18, "S"], [27, "S"]], chairs: [[7.5, "S"], [24.5, "S"]], table: [[4.5, "E"], [31.5, "W"]], swing: [[13.5, "S"], [32, "S"]] };
 var PROPS = [], PCAN = {};
 function propCanvas(name, sea, L) {
-  var key = name + ":" + sea + ":" + (L || 0);
-  if (PCAN[key]) return PCAN[key];
-  var sp = propSprite(name, sea, L), c = mk(sp.w, sp.h);
-  c.getContext("2d").putImageData(new ImageData(sp.d, sp.w, sp.h), 0, 0);
-  return (PCAN[key] = c);
+  var key = name + ":" + sea + ":" + (L || 0), sp, c; if (PCAN[key]) return PCAN[key]; if (!YS[name]) return null; if (name != "laundry") return (PCAN[key] = PXF("propCanvas", key));
+  sp = propSprite(name, sea, L); c = mk(sp.w, sp.h); c.getContext("2d").putImageData(new ImageData(sp.d, sp.w, sp.h), 0, 0); return (PCAN[key] = c);
 }
 // حبل الغسيل يُرسم حسب الملابس المعلّقة عليه (pr.slots)
 function laundryCanvas(pr) {
@@ -3706,7 +3545,7 @@ var YLAMPS = [], PBLK = new Uint8Array(N); // PBLK: خانات تحت الأثا
 (function () { // تسجيل أثاث الساحات
   BD.forEach(function (b) {
     (b.yd || []).forEach(function (d) {
-      if (!YD2[d[0]]) return;
+      if (!YS[d[0]]) return;
       var nm = d[0], p = null, tries = [0, 1, -1, 2, -2, 3, -3, 4, -4], k, nn;
       for (nn = d[2]; nn <= d[2] + 1 && !p; nn++) for (k = 0; k < tries.length && !p; k++) {
         var q = propPosW(b, nm, d[1] + tries[k] * 0.6, nn, d[3]);
@@ -3920,7 +3759,7 @@ function genForest() {
 }
 function bakeBack(s) {
   if (!FOREST) FOREST = genForest();
-  var cvs = mk(BW, BH), g = cvs.getContext("2d"), pat = null, i, x;
+  var cvs = mk(BW, BH), g = cvs.getContext("2d"), i, x;
   function AX(x) { return (x + MX) / AR; }
   function AY(y) { return (y + MYT) / AR; }
   function RW(x, y, w, h, c) { g.fillStyle = c; g.fillRect(Math.round(AX(x)), Math.round(AY(y)), Math.max(1, Math.round(w / AR)), Math.max(1, Math.round(h / AR))); }
@@ -3948,8 +3787,7 @@ function bakeBack(s) {
   var r2 = mul(5151);
   [[-MX, -8], [WW, WW + MX]].forEach(function (seg) {
     for (x = seg[0]; x < seg[1]; x += 14 + Math.floor(r2() * 24)) {
-      var far = seg[0] < 0 ? -x / MX : (x - WW) / MX, th2 = Math.round((16 + Math.floor(r2() * 56)) * (1 - far * 0.45)), tw2 = 14 + Math.floor(r2() * 22);
-      tower(x, th2, tw2, r2() < 0.5 ? "#7f9bb3" : "#97afc3", r2);
+      mulJ(r2, PXB(g, "bakeBack", "0|" + x + "|" + WW + "|" + (seg?.[0] < 0 ? 1 : 0)));
     }
   });
   // النهر الشمالي والجنوبي يمتدون على عرض الخلفية كلها
@@ -4607,7 +4445,7 @@ function drawWeather(s, vb, vx0, vy0, vx1, vy1) {
   }
   // ---- الجزيئات بإحداثيات الشاشة ----
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  var L = WXP.list, want = 0, px = Math.max(1, Math.round(s * 0.5));
+  var L = WXP.list, want = 0;
   if (id == "drizzle") want = 110; else if (id == "thunder") want = 380; else if (id == "hail") want = 170; else if (id == "snow") want = 140;
   else if (id == "breeze") want = 26; else if (id == "gale") want = 110; else if (id == "blizzard" || id == "dust") want = 420;
   want = Math.round(want * I);
@@ -5247,7 +5085,7 @@ function GL2D(canvas) {
     if (!(TG = mkTgt())) { FBON = false; if (RB) gl.deleteRenderbuffer(RB); RB = null; gl.bindFramebuffer(gl.FRAMEBUFFER, null); }
   }
   function present() { // عرض اللوحة على الشاشة
-    if (!INT || !TG || !dirty) return; flush(); var w = canvas.width, h = canvas.height, m0 = S.m;
+    if (!INT || !TG || !dirty) return; flush(); var w = canvas.width, h = canvas.height;
     R("bindFramebuffer", gl.FRAMEBUFFER, null); R("disable", gl.SCISSOR_TEST); bKey = null; R("disable", gl.BLEND); prog(0); R("activeTexture", gl.TEXTURE0); R("bindTexture", gl.TEXTURE_2D, TG.t);
     if (nq >= MAXQ - 4) submit(); quad(0, 0, w, 0, w, h, 0, h, 0, 1, 1, 0, 1, 1, 1, 1); flush(); R("enable", gl.BLEND); R("bindTexture", gl.TEXTURE_2D, WHITE); bTex = null; onScr = true; submit(); dirty = false;
   }
@@ -5311,7 +5149,7 @@ function GL2D(canvas) {
       if (nx) { TG = nx; R("bindFramebuffer", gl.FRAMEBUFFER, nx.f); R("activeTexture", gl.TEXTURE1); R("bindTexture", gl.TEXTURE_2D, od.t); R("activeTexture", gl.TEXTURE0); }
       else {
       R("activeTexture", gl.TEXTURE1); R("bindTexture", gl.TEXTURE_2D, BACK);
-      if (BW !== w || BH !== h) { var bf = gl.RGB; backTex(w, h); BW = w; BH = h; }
+      if (BW !== w || BH !== h) {  backTex(w, h); BW = w; BH = h; }
       R("copyTexSubImage2D", gl.TEXTURE_2D, 0, 0, 0, 0, 0, w, h);
       R("activeTexture", gl.TEXTURE0); }
       var c = col(typeof style == "string" ? style : "#000") || [0, 0, 0, 1];
@@ -5393,7 +5231,7 @@ function GL2D(canvas) {
       frameStart(); flush();
       var w = canvas.width, h = canvas.height;
       R("activeTexture", gl.TEXTURE1); R("bindTexture", gl.TEXTURE_2D, BACK);
-      if (BW !== w || BH !== h) { var bf = gl.RGB; backTex(w, h); BW = w; BH = h; }
+      if (BW !== w || BH !== h) {  backTex(w, h); BW = w; BH = h; }
       R("copyTexSubImage2D", gl.TEXTURE_2D, 0, 0, 0, 0, 0, w, h); R("activeTexture", gl.TEXTURE0);
       var bt = { t: BACK, e: null }; prep(bt, false);
       rectQ(dx, dy, dw, dh, sx / w, 1 - sy / h, (sx + sw) / w, 1 - (sy + sh) / h, a, a, a, a); flush(); bTex = null; return;
@@ -5410,7 +5248,7 @@ function GL2D(canvas) {
     frameStart(); flush();
     var w = canvas.width, h = canvas.height;
     R("activeTexture", gl.TEXTURE1); R("bindTexture", gl.TEXTURE_2D, BACK);
-    if (BW !== w || BH !== h) { var bf = gl.RGB; backTex(w, h); BW = w; BH = h; }
+    if (BW !== w || BH !== h) {  backTex(w, h); BW = w; BH = h; }
     R("copyTexSubImage2D", gl.TEXTURE_2D, 0, 0, 0, 0, 0, w, h); R("activeTexture", gl.TEXTURE0);
     var bt = { t: BACK, e: null }, a = S.a;
     for (var i = 0; i < L.length; i += 2) { var sh = Math.min(st, h - L[i]); prep(bt, false); rectQ(L[i + 1], L[i], w, sh, 0, 1 - L[i] / h, 1, 1 - (L[i] + sh) / h, a, a, a, a); }
@@ -6460,7 +6298,7 @@ function fovRevRect(x0, y0, x1, y1, smp) {
   for (var j = r0; j <= r1; j++) for (var i = c0; i <= c1; i++) if (!R[j * W + i] && (!smp || smp((i + FOV.tx0 + 0.5) * T, (j + FOV.ty0 + 0.5) * T))) R[j * W + i] = 1;
 }
 function fovReveals() {
-  var T = FOV.T, ex = FOV.x, ey = FOV.y, RR = FOV.r1 + 30, B = FOV.B, f = FOV.f, WH2 = WALLH * AR, c, r;
+  var T = FOV.T, ex = FOV.x, ey = FOV.y, RR = FOV.r1 + 30, B = FOV.B, WH2 = WALLH * AR, c, r;
   var X0 = Math.max(FOV.tx0 * T, ex - RR), X1 = Math.min((FOV.tx0 + FOV.W) * T, ex + RR), Y0 = Math.max(FOV.ty0 * T, ey - RR), Y1 = Math.min((FOV.ty0 + FOV.H) * T + 40, ey + RR + 40);
   FOV.hitB = {};
   // جدران البيت المفتوح ونوافذه وأبوابه: الخلية تظهر (بوجهها المرتفع) إن رُئيت الأرض حولها
@@ -6672,7 +6510,7 @@ function draw() {
   var ve = ents.filter(function (e) { return visible(e, m); });
   outCam(function () { drawGroundObjs(vt, vx0, vy0, vx1, vy1); });
   var vo = OBJS.filter(function (o) { return o.x > vx0 - 100 && o.x < vx1 + 100 && o.y > vy0 - 10 && o.y < vy1 + 60; });
-  var IB = viewB();
+  
   var dl = [], shCol = "rgba(0,0,0," + (0.28 * (1 - 0.75 * wxOC()) * (1 - 0.6 * wxIs("fog"))).toFixed(3) + ")";
   // البيت من برا: كل مجموعة أعمدة (جزء من شكل البيت) لها عمقها الخاص، عشان اللي واقف بزاوية فاضية من مستطيل البيت
   // يبان قدام الجزء اللي وراه بدل ما يختفي البيت كله
@@ -6752,7 +6590,7 @@ function draw() {
   function item(d) {
     if (d.u) { if (fovShow(d.u)) FU_DRAW(d.u); return; }
     if (d.wr) {
-      var q = d.wr, wb = q[0], wim = getWalls(wb, q[1]), IRr = wim.width / (wb.w * AP), nC = q[4] - q[3] + 1;
+      var q = d.wr, wb = q[0], wim = getWalls(wb, q[1]), IRr = wim.width / (wb.w * AP);
       if (q[5] < 0.005) return;
       ctx.globalAlpha = q[5];
       if (q[7] && q[7].V) { doorCapV(wb, wim, IRr, q[7]); ctx.globalAlpha = 1; return; }

@@ -1,0 +1,16 @@
+// يضم صور القطعة الواحدة الموزعة على ملفات مرقّمة (sofa.png وsofa_2.png وsofa_3.png) في ملف واحد باسمها، ما دام حجمه معقولًا
+//   node tools/pics_merge.js [-n للعرض فقط]
+const fs = require("fs"), path = require("path"), P = require("./png.js"), R = path.join(__dirname, "..", "Thornfield"), F = path.join(R, "pics.json"), I = JSON.parse(fs.readFileSync(F)), dry = process.argv[2] == "-n", MAX = 6e5;
+const each = f => { const seen = new Set(); for (const n in I.fn) for (const k in I.fn[n]) (function w(e) { if (Array.isArray(e)) { if (e[3] && !seen.has(e)) { seen.add(e); f(e); } } else if (e && e.o) Object.values(e.o).forEach(w); })(I.fn[n][k]); };
+const at = {}; each(e => { (at[e[0]] = at[e[0]] || []).push(e); });
+const NUM = /power_pole|mailboxes|wish_wall|rose_bushes/; // أرقام لها معنى
+const base = f => f.replace(/(?:_\d+)+\.png$/, ".png"), gr = {}; I.files.forEach((f, i) => { const b = NUM.test(f) ? f : base(f); if (b == f || I.files.includes(b) || !fs.existsSync(path.join(R, b))) (gr[b] = gr[b] || []).push(i); });
+let n = 0; const gone = new Set();
+for (const b in gr) { const L = gr[b].sort((x, y) => I.files[x].length - I.files[y].length || (I.files[x] < I.files[y] ? -1 : 1)); if (L.length < 2) { if (I.files[L[0]] != b && !dry) { fs.renameSync(path.join(R, I.files[L[0]]), path.join(R, b)); I.files[L[0]] = b; } continue; }
+  const rc = new Map(); L.forEach(i => { const im = P.decode(fs.readFileSync(path.join(R, I.files[i]))); at[i].forEach(e => { const k = i + ":" + e.slice(1, 5).join(); if (!rc.has(k)) { const [, sx, sy, w, h] = e, d = Buffer.alloc(w * h * 4); for (let y = 0; y < h; y++) im[2].copy(d, y * w * 4, ((sy + y) * im[0] + sx) * 4, ((sy + y) * im[0] + sx + w) * 4); rc.set(k, { w, h, d, i, E: [] }); } rc.get(k).E.push(e); }); });
+  // المتطابق يُحفظ مرة
+  const u = new Map(); rc.forEach(q => { const k = q.w + "x" + q.h + P.gitSha(q.d); if (u.has(k)) u.get(k).E.push(...q.E); else u.set(k, q); }); const Q = [...u.values()].sort((x, y) => y.h - x.h || y.w - x.w); let px = 0; Q.forEach(q => { px += q.w * q.h; }); if (px > MAX) { console.log("كبير", b, px); continue; }
+  const Wm = Math.max(...Q.map(q => q.w), Math.ceil(Math.sqrt(px * 1.15))); let x = 0, y = 0, h = 0, W = 0; Q.forEach(q => { if (x && x + q.w > Wm) { x = 0; y += h; h = 0; } q.x = x; q.y = y; x += q.w; h = Math.max(h, q.h); W = Math.max(W, x); }); const H = y + h, o = Buffer.alloc(W * H * 4); Q.forEach(q => { for (let r = 0; r < q.h; r++) q.d.copy(o, ((q.y + r) * W + q.x) * 4, r * q.w * 4, (r + 1) * q.w * 4); });
+  let t = I.files.indexOf(b); n++; console.log(b, "←", L.length, "ملفات"); if (dry) continue; if (t < 0) { t = L[0]; fs.unlinkSync(path.join(R, I.files[t])); I.files[t] = b; } Q.forEach(q => q.E.forEach(e => { e[0] = t; e[1] = q.x; e[2] = q.y; })); fs.writeFileSync(path.join(R, b), P.encode(W, H, o)); L.forEach(i => { if (i != t) { gone.add(i); fs.unlinkSync(path.join(R, I.files[i])); } }); }
+if (!dry) { const map = []; let j = 0; I.files.forEach((f, i) => { map[i] = gone.has(i) ? -1 : j++; }); each(e => { e[0] = map[e[0]]; }); I.files = I.files.filter((f, i) => !gone.has(i)); fs.writeFileSync(F, "{\"files\":" + JSON.stringify(I.files) + ",\n\"fn\":{\n" + Object.keys(I.fn).map(k => JSON.stringify(k) + ":" + JSON.stringify(I.fn[k])).join(",\n") + "\n}}"); }
+console.log("ضُم", n, "ملفات", I.files.length);

@@ -2035,7 +2035,7 @@ function pxsDraw(g, id, key, ox, oy, w, h) {
   dgBad("pxi" + id, "صورة ناقصة: " + (m ? PXS.files[m[0]] : id)); g.fillStyle = "rgba(70,58,50,0.55)"; g.fillRect(w * 0.15, h * 0.3, w * 0.7, h * 0.65); return false;
 }
 // ---- صور الأغراض من ملفات Thornfield/items (v202): ملف لكل غرض فيه كل حالاته، يُفك عند أول ظهور له ----
-var FGI = __FGI__, IXI = __IXI__, IXP = __IXP__, IX_CV = {}, IX_N = 0;
+var FGI = __FGI__, LYI = __LYI__, IXI = __IXI__, IXP = __IXP__, IX_CV = {}, IX_N = 0;
 // فك ضغط deflate وملف PNG مباشرة (بلا انتظار تحميل): 8 بت، ألوان مفهرسة أو RGB أو RGBA أو رمادي، بلا تشابك
 function ixInflate(b, p, out) {
   var LB = [3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258], LX = [0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0], DB = [1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193,257,385,513,769,1025,1537,2049,3073,4097,6145,8193,12289,16385,24577], DX_ = [0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13], CO = [16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15];
@@ -8259,7 +8259,7 @@ const IXP = {}, loadPix = async (dir, index) => {
   if (!I || n > 50) throw new Error("لم يكتمل تنزيل الصور من GitHub (" + dir + "). شغّل اللعبة مرة أخرى."); // لا كود رسم يعوّضها
   return I;
 };
-const IXI = await loadPix("items/", "items.json"), FGI = await loadPix("furniture/homes/", "homes.json");
+const IXI = await loadPix("items/", "items.json"), FGI = await loadPix("furniture/homes/", "homes.json"), LYI = await loadPix("parts/", "parts.json");
 
 // ملفات الأصوات (اختيارية)
 const SOUND_DATA = {};
@@ -8315,7 +8315,7 @@ try {
 
 const HTML_T = html;
 const subs = {
-  "__IMAGES__": jsonForHtml(IMAGES), "__PXS__": jsonForHtml(PXS), "__FGI__": jsonForHtml(FGI), "__IXI__": jsonForHtml(IXI), "__IXP__": jsonForHtml(IXP), "__TREES__": jsonForHtml(TREES), "__TILES__": jsonForHtml(TILES),
+  "__IMAGES__": jsonForHtml(IMAGES), "__PXS__": jsonForHtml(PXS), "__FGI__": jsonForHtml(FGI), "__LYI__": jsonForHtml(LYI), "__IXI__": jsonForHtml(IXI), "__IXP__": jsonForHtml(IXP), "__TREES__": jsonForHtml(TREES), "__TILES__": jsonForHtml(TILES),
   "__PLACED__": jsonForHtml(PLACED), "__INTERIOR__": jsonForHtml(INTERIOR), "__OUTDOOR__": jsonForHtml(OUTDOOR), "__MISSING__": jsonForHtml(MISSING), "__SOUNDS__": jsonForHtml(SOUND_DATA), "__SAVED__": savedJSON, "__SETSAVED__": setJSON, "__NPCSAVED__": npcJSON, "__RESETFX__": "false", "__DGPREV__": dgOld && !dgOld.clean && dgOld.lines.length ? dgPrev("quit", dgOld.lines) : "null"
 };
 for (const k in subs) html = html.replace(k, () => subs[k]);

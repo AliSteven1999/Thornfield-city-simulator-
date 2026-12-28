@@ -1,0 +1,12 @@
+// يضع LYR(...) مكان المقاطع، ويكتب صور الطبقات في Thornfield/parts وفهرسها (تستدعيه bake_layers.js apply)
+//   node tools/bake_layers.js apply <runs.json> <layers.json> <store.json>
+const B = require("./bake_layers.js"), { D, L } = B, { fs, path } = D, P = require("./png.js"); const runs = JSON.parse(fs.readFileSync(process.argv[3])), cap = JSON.parse(fs.readFileSync(process.argv[4])), SF = process.argv[5], OUT = path.join(D.R, "Thornfield", "parts");
+const ST = fs.existsSync(SF) ? JSON.parse(fs.readFileSync(SF)) : { seq: 0, fr: [], h: {}, own: {}, run: {} }; // fr: [w,h,dx,dy,b64,owner]
+const bad = {}; cap.forEach(c => { for (const i in c.bad) bad[i] = c.k + " " + c.bad[i]; }); const got = {}; cap.forEach(c => { got[c.k] = c; }); runs.forEach((r, i) => { for (const k in r.own) if (!got[k]) bad[i] = "بلا تصوير " + k; });
+const E = []; let n = 0, ch = 0; runs.forEach((r, i) => { if (bad[i]) return; const id = "L" + ++ST.seq, R = {}; let any = false;
+  for (const k in r.own) { const e = r.own[k]; if (e.z) { R[k] = 0; continue; } const c = got[k], G = c.res[i] || {}; let m = 1; e.a.forEach(a => m *= a[1].length); const F = [], Q = []; let rn = false; for (let z = 1; z <= e.n; z++) { const f = [], q = []; for (let t = 0; t < m; t++) { const v = G[z + ":" + t]; if (v == null) { f.push(-1); q.push(0); continue; } const [a, b] = v.split(",").map(Number); if (b) rn = true; q.push(b); if (!a) { f.push(0); continue; } const x = c.fr[a - 1], h = x.join("|"); let j = ST.h[h]; if (j == null) { j = ST.h[h] = ST.fr.length; ST.fr.push([x[0], x[1], x[2], x[3], x[4], k]); } f.push(j + 1); any = true; } F.push(f); Q.push(q); } R[k] = { a: e.a, f: F }; if (rn) R[k].r = Q; }
+  // أصحاب متطابقون يشتركون في السجل
+  const seen = {}; for (const k in R) { if (!R[k]) continue; const s = JSON.stringify(R[k]); if (seen[s]) R[k] = seen[s]; else seen[s] = k; }
+  ST.run[id] = R; n++; ch += r.p[1] - r.p[0]; const pre = r.v.length ? "var " + r.v.join(", ") + "; " : "", gl = "LYR(" + r.pen + ', "' + id + '"' + (r.rng ? ", " + r.rng : "") + ");"; let s = pre + gl + (r.keep.length ? " " + r.keep.join(" ") : ""); if (r.wrap && (pre || r.keep.length)) s = "{ " + s + " }"; E.push([r.p[0], r.p[1], s]); });
+let out = D.cut(L.code, E); L.save(out); fs.writeFileSync(SF, JSON.stringify(ST)); console.log("مقاطع صارت صورًا", n, "حروف", ch, "→", L.code.length - out.length, "مستبعدة", Object.keys(bad).length, Object.entries(bad).slice(0, 12).map(e => runs[e[0]].fn + ": " + e[1]).join(" | "));
+require("./bake_write.js")(ST);

@@ -201,6 +201,8 @@ const HTML = `<!DOCTYPE html>
  #clk.fz{color:#ff9a9a}
  #sv{position:fixed;left:12px;top:calc(env(safe-area-inset-top,0px) + 62px);z-index:11;padding:8px 14px;border:0;border-radius:12px;background:#A9D6B4;color:#111;font-size:13px;font-weight:bold}
  #sv.play{background:#e7d9a8}
+ #dgLog{position:fixed;left:12px;width:58%;bottom:calc(env(safe-area-inset-bottom,0px) + 200px);font-size:11px;color:#9fe8ff;line-height:1.45;pointer-events:none;text-shadow:0 1px 2px #000,0 0 3px #000;z-index:9;direction:rtl;text-align:right}
+ #dgLog .bad{color:#ff9a8a}
  #log{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 106px);font-size:12px;color:#e7d9a8;line-height:1.5;pointer-events:none;text-shadow:0 1px 3px #000;z-index:9}
  #info{display:none;position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 78px);background:rgba(28,31,43,.95);border-radius:16px;padding:12px 14px;font-size:13px;line-height:1.7;z-index:12;max-height:40%;overflow:auto}
  #info b{color:#A9D6B4;font-size:15px}
@@ -250,6 +252,92 @@ const HTML = `<!DOCTYPE html>
 <div id="bar"><button id="open">القائمة</button><button class="sq" id="zo">-</button><div id="fl"></div><button class="sq" id="zi">+</button></div>
 <div id="ov"><div id="card"><h3 id="ctitle">ثورنفيلد</h3><div id="items"></div></div></div>
 
+<script>
+// ---- سجل الفحص (v194): أين تذهب الذاكرة، ومتى تعلق اللعبة، وماذا سبق الشاشة السوداء ----
+//   المتصفح لا يكشف الرام الحرة في الجهاز. المحسوب هنا حجم الصور التي تصنعها اللعبة (العرض × الارتفاع × 4) ونسخها في معالج الرسوم.
+//   يُحمَّل قبل كل شيء ليعدّ كل لوحة من لحظة إنشائها.
+var DG = { L: [], out: [], cv: [], nul: 0, made: 0, big: "", bigN: 0, fr: 0, frMs: 0, frMax: 0, t0: performance.now(), tick: 0, bad: {}, blankN: 0, stall: 0, ram: 3072, peak: 0, prev: __DGPREV__ };
+function dgOn() { return !(typeof SET != "undefined" && SET && SET.dg === false); }
+function dgWho() { // اسم الدالة التي طلبت اللوحة: يقرأ صيغة Safari (name@) وصيغة Chrome (at name)
+  var a = String(new Error().stack || "").split("\\n");
+  for (var i = 0; i < a.length; i++) { var m = a[i].match(/^\\s*at (?:new )?([\\w$.]+) \\(/) || a[i].match(/^([\\w$.]+)@/), n = m && m[1].split(".").pop();
+    if (n && !/^(dgWho|createElement|mk|mk2|forEach|map|patch|global code|eval|anonymous)$/.test(n)) return n; }
+  return "?";
+}
+(function () {
+  if (typeof WeakRef == "undefined") return;
+  var ce = document.createElement;
+  document.createElement = function (t) { var e = ce.apply(document, arguments); if (String(t).toLowerCase() == "canvas") { DG.made++; DG.cv.push([new WeakRef(e), dgWho()]); } return e; };
+  var gc = HTMLCanvasElement.prototype.getContext;
+  HTMLCanvasElement.prototype.getContext = function () { var c = gc.apply(this, arguments); if (!c && this.id != "c") { DG.nul++; dgBad("nul", "رفض الجهاز لوحة رسم مقاسها " + this.width + "×" + this.height); } return c; };
+})();
+function dgEsc(t) { return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;"); }
+function dgSay(t, bad) {
+  var d = new Date(), c = [d.getHours(), d.getMinutes(), d.getSeconds()].map(function (n) { return (n < 10 ? "0" : "") + n; }).join(":");
+  DG.out.push(c + (bad ? " !! " : " ") + t); if (DG.out.length > 200) DG.out.shift();
+  DG.L.push([c + " " + t, bad]); if (DG.L.length > 11) DG.L.shift(); dgShow();
+}
+function dgShow() { var e = document.getElementById("dgLog"); if (e) e.innerHTML = dgOn() ? DG.L.map(function (l) { return "<div" + (l[1] ? " class=bad" : "") + ">" + dgEsc(l[0]) + "</div>"; }).join("") : ""; }
+// المشكلة نفسها لا تتكرر أكثر من مرة كل عشر ثوانٍ، ويُكتب كم مرة وقعت
+function dgBad(k, t) { var n = performance.now(), q = DG.bad[k] || (DG.bad[k] = { t: -1e9, n: 0 }); q.n++; if (n - q.t < 10000) return; dgSay(t + (q.n > 1 ? " (المرة " + q.n + ")" : ""), 1); q.t = n; }
+function dgPull() { var o = DG.out; DG.out = []; return JSON.stringify(o); } // يأخذها Scriptable كل خمس ثوانٍ ويكتبها على الجهاز
+function dgMem() {
+  var B = {}, sum = 0, K = [], g = 0;
+  DG.cv.forEach(function (q) { var c = q[0].deref(); if (!c) return; K.push(q); var z = c.width * c.height * 4; sum += z; B[q[1]] = (B[q[1]] || 0) + z; });
+  DG.cv = K; try { if (ctx.stats) g = ctx.stats().mb; } catch (e) {}
+  return { mb: Math.round(sum / 1e6), n: K.length, gl: g, top: Object.keys(B).sort(function (a, b) { return B[b] - B[a]; }).slice(0, 5).map(function (k) { return k + " " + Math.round(B[k] / 1e6); }) };
+}
+// هل اللوحة فارغة فعلًا؟ تُصغَّر إلى 32×32 وتُقرأ. بكسل الزاوية علامة أن أداة الفحص نفسها تعمل
+var DG_T = null;
+function dgBlank(c) {
+  if (!c || c.width < 2) return false;
+  if (!DG_T) { DG_T = document.createElement("canvas"); DG_T.width = 33; DG_T.height = 32; }
+  var g = DG_T.getContext("2d", { willReadFrequently: true }); if (!g) return null;
+  g.clearRect(0, 0, 33, 32); g.drawImage(c, 0, 0, 32, 32); g.fillStyle = "#fff"; g.fillRect(32, 0, 1, 1);
+  var d = g.getImageData(0, 0, 33, 32).data, i; if (d[32 * 4 + 3] != 255) return null;
+  for (i = 0; i < d.length; i += 4) if (d[i + 3] && i != 128) return false; return true;
+}
+function dgScan() { // ما يراه اللاعب الآن: الأرضيات والجدران والواجهات والأرض
+  if (typeof BD == "undefined" || typeof player == "undefined" || !player) return;
+  function T(c, n) { if (!c) return; var r = dgBlank(c); if (r === null) dgBad("probe", "أداة فحص اللوحات نفسها لا ترسم: ذاكرة الرسم ممتلئة على الأرجح"); else if (r) { DG.blankN++; dgBad("bl" + n, "صورة فارغة: " + n + " (" + c.width + "×" + c.height + ")"); } }
+  var m = mode(); BD.forEach(function (b) {
+    if (Math.abs(b.x + b.pw / 2 - cam.x) > b.pw / 2 + VW / 2 / zoom || Math.abs(b.y + b.h * CS / 2 - cam.y) > b.h * CS / 2 + VH / 2 / zoom) return;
+    if (inView(b)) { var f = shownFloor(b, m); T(b.img && b.img[f], "أرضية " + b.n + " الدور " + f); T(b.wimg && b.wimg[f], "جدران " + b.n + " الدور " + f); } else T(b.ext, "واجهة " + b.n); });
+  if (typeof BACK != "undefined" && BACK.cv) T(BACK.cv, "أرض المدينة");
+}
+function dgProbe() { // هل يعطي الجهاز لوحة كبيرة جديدة (4 ميجابايت) في هذه اللحظة؟ تُحرَّر فورًا
+  var c = document.createElement("canvas"), ok = false; DG.cv.pop(); DG.made--;
+  try { c.width = c.height = 1024; var g = c.getContext("2d"); g.fillRect(1000, 1000, 4, 4); ok = g.getImageData(1001, 1001, 1, 1).data[3] == 255; } catch (e) {}
+  c.width = c.height = 1; return ok;
+}
+function dgFrame(gap, uMs, dMs, xMs) { // يُستدعى كل إطار
+  var now = performance.now(), w = uMs + dMs + xMs;
+  if (document.hidden || DG.skip) { DG.skip = 0; DG.fr = 0; DG.frMs = 0; DG.made = 0; return; }
+  DG.fr++; DG.frMs += gap; if (gap > DG.frMax) DG.frMax = gap;
+  if (Math.max(gap, w) > 250 && now - DG.t0 > 1500) { DG.stall++;
+    if (now - (DG.stT || -1e9) > 1500) { DG.stT = now; var q = DG.cv[DG.cv.length - 1]; dgSay("تعليق " + Math.round(Math.max(gap, w)) + "ms (حساب " + Math.round(uMs) + "، رسم " + Math.round(dMs) + "، تجهيز واجهات وتفريغ " + Math.round(xMs) + ")" + (DG.made ? "، وصُنعت " + DG.made + " صورة آخرها " + (q ? q[1] : "?") : ""), 1); } }
+  DG.made = 0;
+  if (now - DG.tick < 3000) return; DG.tick = now; DG.n = (DG.n || 0) + 1;
+  if (!dgOn()) { DG.fr = DG.frMs = DG.frMax = 0; return; }
+  var M = dgMem(), all = M.mb + M.gl, st = ctx.stats ? ctx.stats() : {}; DG.peak = Math.max(DG.peak, all);
+  dgSay("صور " + M.mb + "MB (" + M.n + ") + رسوم " + M.gl + "MB = " + all + " من رام " + DG.ram + " · الأعلى " + DG.peak + " · " + Math.round(DG.fr * 1000 / (DG.frMs || 1)) + " إطار/ث · أطول إطار " + Math.round(DG.frMax) + "ms");
+  DG.fr = DG.frMs = DG.frMax = 0;
+  if (st.err) dgBad("gl", "خطأ في معالج الرسوم رقم " + st.err + (st.err == 1285 ? ": نفدت ذاكرته" : ""));
+  if (DG.n % 3 == 1) { dgSay("الأثقل: " + M.top.join("، ")); if (!dgProbe()) dgBad("probe2", "الجهاز يرفض لوحة جديدة بحجم 4MB: ذاكرة الرسم ممتلئة"); }
+  if (DG.n % 3 == 2) try { dgScan(); } catch (e) { dgBad("scan", "تعذّر الفحص: " + e.message); }
+  if (DG.n % 10 == 0) dgSay("المجموع: تعليق " + DG.stall + " · صور فارغة " + DG.blankN + " · لوحات مرفوضة " + DG.nul + " · سحب الرسم " + (ctx.losts || 0) + " · الموضع " + (viewB() ? viewB().n : "الخارج") + " · التكبير " + zoom.toFixed(1));
+}
+function dgStart() {
+  var e = document.createElement("div"); e.id = "dgLog"; document.body.appendChild(e);
+  dgSay("بدأ الفحص · الشاشة " + cv.width + "×" + cv.height + " · الرسم " + (ctx.isGL ? "WebGL" : "Canvas 2D") + " · التحميل " + Math.round((performance.now() - DG.t0) / 100) / 10 + "ث");
+  if (DG.prev) dgSay((DG.prev.why == "dead" ? "اسودّت الشاشة: أغلق الجهاز الصفحة فأُعيد بناؤها. آخر ما سُجّل قبلها: " : DG.prev.why == "gl" ? "أُعيد بناء الصفحة لأن الجهاز سحب الرسم ولم يُعده. آخر ما سُجّل قبلها: " : "انتهى التشغيل السابق فجأة بلا إغلاق عادي. آخر ما سُجّل فيه: ") + DG.prev.last, 1);
+  cv.addEventListener("webglcontextlost", function () { dgSay("سحب الجهاز الرسم: الشاشة سوداء الآن", 1); });
+  cv.addEventListener("webglcontextrestored", function () { dgSay("عاد الرسم"); });
+}
+window.addEventListener("error", function (e) { dgBad("e" + e.message, "خطأ: " + e.message + " سطر " + e.lineno); });
+window.addEventListener("unhandledrejection", function (e) { dgBad("r", "خطأ غير معالج: " + (e.reason && e.reason.message || e.reason)); });
+document.addEventListener("visibilitychange", function () { DG.skip = 1; dgSay(document.hidden ? "خرجت من اللعبة" : "عدت إلى اللعبة"); });
+</script>
 <script>
 window.onerror = function (m, s, l) {
   document.getElementById("log").textContent = "خطأ في الصفحة: " + m + " (سطر " + l + ")";
@@ -6531,7 +6619,7 @@ function GL2D(canvas) {
   C.createImageData = function (w, h) { return new ImageData(w, h); };
   C.setLineDash = function () {}; C.getLineDash = function () { return []; };
   C.flush = flush;
-  C.stats = function () { return { tex: TEXM.size, mb: Math.round(TBYTES / 1e6) }; };
+  C.stats = function () { return { tex: TEXM.size, mb: Math.round(TBYTES / 1e6), get err() { return gl.getError(); } }; };
   C.drop = function (c) { texDrop(c); }; // لوحة كبيرة انتهت الحاجة إليها
   // سحب الجهاز سياق الرسم (ذاكرة ضيقة): تُبنى موارد المعالج في مكانها حين يعود، واللعبة لا تخسر شيئًا.
   // لا يُستعمل location.reload: الصفحة محمّلة من نص، فإعادة تحميلها تعطي صفحة سوداء فارغة
@@ -6772,6 +6860,8 @@ function buildMenu(page) {
       SET.viewFl = ff == null ? 0 : (ff >= 2 ? null : ff + 1); saveSettings(); buildMenu("settings");
     });
     addItem("مجال الرؤية (ما خلف الجدران وبعيدًا مظلم): " + (SET.fov === false ? "متوقف" : "يعمل"), function () { SET.fov = SET.fov === false; saveSettings(); buildMenu("settings"); });
+    addItem("سجل الفحص (الذاكرة والتعليق): " + (dgOn() ? "ظاهر" : "مخفي"), function () { SET.dg = !dgOn(); saveSettings(); dgShow(); buildMenu("settings"); });
+    addItem("انسخ تقرير الفحص", function () { try { window.location.href = "thorndiag://copy"; } catch (e) {} });
     var glOn = SET.gl !== false;
     addItem("الرسم: " + (glOn ? "معالج الرسوم (WebGL)" : "Canvas 2D") + (glOn !== !!ctx.isGL ? " — يُطبّق عند التشغيل القادم" : ""), function () { SET.gl = !glOn; saveSettings(); buildMenu("settings"); });
     if (typeof SETTINGS_EXTRA == "function") SETTINGS_EXTRA();
@@ -7821,7 +7911,7 @@ function asDone(ok) {
 }
 // خطأ في إطار واحد لا يوقف اللعبة: يُكتب مرة، ويكمل الإطار التالي بحالة رسم نظيفة
 var FRERR = {};
-function frSafe(fn, dt) { try { fn(dt); } catch (e) { var k = String(e && e.message); if (!FRERR[k]) { FRERR[k] = 1; try { console.error(e); } catch (e2) {} } else FRERR[k]++; if (ctx.clean) ctx.clean(); } }
+function frSafe(fn, dt) { try { fn(dt); } catch (e) { var k = String(e && e.message); if (!FRERR[k]) { FRERR[k] = 1; dgBad("f" + k, "خطأ في الإطار: " + k); try { console.error(e); } catch (e2) {} } else FRERR[k]++; if (ctx.clean) ctx.clean(); } }
 function glWait() { // السياق مسحوب: العالم واقف. إن لم يعد خلال ست ثوانٍ تُبنى الصفحة من جديد من Scriptable على اللحظة نفسها
   if (GLW || performance.now() - ctx.lost < 6000) return; GLW = 1;
   try { window.location.href = "thornreload://"; } catch (e) {}
@@ -7838,17 +7928,18 @@ function memSweep() {
   for (var i = 0; i < L.length && sum > MEMS.max; i++) { var b = L[i][1], f = L[i][2]; cvFree(b.img[f]); if (b.wimg) { cvFree(b.wimg[f]); b.wimg[f] = null; } b.img[f] = null; sum -= L[i][3]; }
 }
 function frame(ts) {
-  var dt = Math.min(0.05, (ts - last) / 1000 || 0.016);
+  var dt = Math.min(0.05, (ts - last) / 1000 || 0.016), gap = last ? ts - last : 16, p0 = performance.now(), p1, p2;
   last = ts;
   if (ctx.lost) { glWait(); requestAnimationFrame(frame); return; }
   if (!paused) frSafe(update, dt);
-  frSafe(draw); frSafe(exIdle); frSafe(memSweep);
+  p1 = performance.now(); frSafe(draw); p2 = performance.now(); frSafe(exIdle); frSafe(memSweep);
+  try { dgFrame(gap, p1 - p0, p2 - p1, performance.now() - p2); } catch (e) {}
   requestAnimationFrame(frame);
 }
 window.addEventListener("resize", resize);
 resize();
 reset();
-loadImgs(function () { grassWarm(); requestAnimationFrame(frame); rsBoot(); });
+loadImgs(function () { dgStart(); grassWarm(); requestAnimationFrame(frame); rsBoot(); });
 </script>
 </body></html>`;
 
@@ -7955,6 +8046,18 @@ try { if (fm.fileExists(SET_PATH)) { const s = fm.readString(SET_PATH); JSON.par
 let npcJSON = "null";
 try { const s = getSave(NPC_PATH); if (s) npcJSON = jsonForHtml(JSON.parse(s)); } catch (e) { npcJSON = "null"; }
 
+// سجل الفحص (v194): يبقى على الجهاز ولو ماتت الصفحة أو أُغلق التطبيق. آخر 400 سطر من هذا التشغيل والذي قبله
+const DIAG_PATH = fm.joinPath(fm.documentsDirectory(), "thornfield_diag.json");
+let dgOld = null, dgLines = [], dgEnd = null; // dgEnd: كيف أُغلقت اللعبة، فلا تغيّره كتابة متأخرة
+try { if (fm.fileExists(DIAG_PATH)) dgOld = JSON.parse(fm.readString(DIAG_PATH)); } catch (e) { dgOld = null; }
+if (!dgOld || !Array.isArray(dgOld.lines)) dgOld = null;
+const dgLast = a => a.filter(l => l.indexOf("MB (") > 0).slice(-1)[0] || a.slice(-1)[0] || "لا شيء";
+const dgPrev = (why, a) => jsonForHtml({ why: why, last: dgLast(a) });
+function dgWrite(clean) { try { fm.writeString(DIAG_PATH, JSON.stringify({ clean: dgEnd === null ? !!clean : dgEnd, lines: dgLines, old: dgOld ? dgOld.lines : [] })); } catch (e) {} }
+function dgAdd(v) { try { const a = JSON.parse(v); if (!a.length) return; dgLines = dgLines.concat(a).slice(-400); dgWrite(false); } catch (e) {} }
+function dgHost(t) { const d = new Date(); dgAdd(JSON.stringify([[d.getHours(), d.getMinutes(), d.getSeconds()].map(n => String(n).padStart(2, "0")).join(":") + " !! " + t])); }
+function dgReport() { return "تقرير فحص ثورنفيلد\n" + Device.model() + " · " + Device.systemName() + " " + Device.systemVersion() + "\n\n== هذا التشغيل ==\n" + dgLines.join("\n") + "\n\n== التشغيل السابق" + (dgOld && !dgOld.clean ? " (انتهى فجأة)" : "") + " ==\n" + (dgOld ? dgOld.lines.join("\n") : "لا يوجد"); }
+
 let html = HTML;
 // وحدة التصرفات والحوارات (اختيارية): إن لم تكن موجودة تعمل المدينة بدونها
 try {
@@ -7975,7 +8078,7 @@ try {
 const HTML_T = html;
 const subs = {
   "__IMAGES__": jsonForHtml(IMAGES), "__TREES__": jsonForHtml(TREES), "__TILES__": jsonForHtml(TILES),
-  "__PLACED__": jsonForHtml(PLACED), "__INTERIOR__": jsonForHtml(INTERIOR), "__OUTDOOR__": jsonForHtml(OUTDOOR), "__MISSING__": jsonForHtml(MISSING), "__SOUNDS__": jsonForHtml(SOUND_DATA), "__SAVED__": savedJSON, "__SETSAVED__": setJSON, "__NPCSAVED__": npcJSON, "__RESETFX__": "false"
+  "__PLACED__": jsonForHtml(PLACED), "__INTERIOR__": jsonForHtml(INTERIOR), "__OUTDOOR__": jsonForHtml(OUTDOOR), "__MISSING__": jsonForHtml(MISSING), "__SOUNDS__": jsonForHtml(SOUND_DATA), "__SAVED__": savedJSON, "__SETSAVED__": setJSON, "__NPCSAVED__": npcJSON, "__RESETFX__": "false", "__DGPREV__": dgOld && !dgOld.clean && dgOld.lines.length ? dgPrev("quit", dgOld.lines) : "null"
 };
 for (const k in subs) html = html.replace(k, () => subs[k]);
 
@@ -7986,13 +8089,13 @@ let resetting = false;
 function freshHTML() {
   let sj = "null";
   try { if (fm.fileExists(SET_PATH)) { const s = fm.readString(SET_PATH); JSON.parse(s); sj = s; } } catch (e) { sj = "null"; }
-  const o = Object.assign({}, subs, { "__SAVED__": "null", "__NPCSAVED__": "null", "__SETSAVED__": sj, "__RESETFX__": "true" });
+  const o = Object.assign({}, subs, { "__SAVED__": "null", "__NPCSAVED__": "null", "__SETSAVED__": sj, "__RESETFX__": "true", "__DGPREV__": "null" });
   let h = HTML_T; for (const k in o) h = h.replace(k, () => o[k]); return h;
 }
 // الصفحة نفسها بآخر لقطة، وإلا فبآخر حفظ على الجهاز
-function savedHTML() {
+function savedHTML(why) {
   const rd = p => { try { if (fm.fileExists(p)) { const s = fm.readString(p); JSON.parse(s); return s; } } catch (e) {} return null; };
-  const s = snap ? snap[0] : getSave(SAVE_PATH), n = snap && snap[1] ? snap[1] : getSave(NPC_PATH), t = rd(SET_PATH), o = Object.assign({}, subs, { "__SAVED__": s ? jsonForHtml(JSON.parse(s)) : "null", "__SETSAVED__": t || "null", "__NPCSAVED__": n ? jsonForHtml(JSON.parse(n)) : "null" });
+  const s = snap ? snap[0] : getSave(SAVE_PATH), n = snap && snap[1] ? snap[1] : getSave(NPC_PATH), t = rd(SET_PATH), o = Object.assign({}, subs, { "__SAVED__": s ? jsonForHtml(JSON.parse(s)) : "null", "__SETSAVED__": t || "null", "__NPCSAVED__": n ? jsonForHtml(JSON.parse(n)) : "null", "__DGPREV__": dgPrev(why, dgLines) });
   let h = HTML_T; for (const k in o) h = h.replace(k, () => o[k]); return h;
 }
 let reviving = false, revived = 0, alive = false, dead = 0, snap = null, snapT = 0, saveN = 0;
@@ -8008,7 +8111,7 @@ function autoSave(v, n) {
 }
 function revive(live) { // ثلاث مرات على الأكثر في التشغيل الواحد. live: الصفحة ما زالت تجيب، فتؤخذ منها لقطة هذه اللحظة
   if (reviving || resetting || revived >= 3) return; reviving = true; revived++; alive = false; dead = 0;
-  const go = () => wv.loadHTML(savedHTML()).then(() => { reviving = false; }).catch(() => { reviving = false; });
+  const go = () => wv.loadHTML(savedHTML(live ? "gl" : "dead")).then(() => { reviving = false; }).catch(() => { reviving = false; });
   if (live) wv.evaluateJavaScript("snapOut()").then(v => { takeSnap(v); return go(); }).catch(go); else go();
 }
 wv.shouldAllowRequest = function (req) {
@@ -8021,6 +8124,10 @@ wv.shouldAllowRequest = function (req) {
       if (typeof Timer !== "undefined") Timer.schedule(60, false, go); else go();
     }
     return false;
+  }
+  if (u.startsWith("thorndiag://")) {
+    const cp = v => { if (v) dgAdd(v); let ok = 1; try { Pasteboard.copyString(dgReport()); } catch (e) { ok = 0; } wv.evaluateJavaScript("dgSay(" + (ok ? "'نُسخ التقرير، الصقه في المحادثة'" : "'تعذّر نسخ التقرير', 1") + "); 1").catch(() => {}); };
+    wv.evaluateJavaScript("dgPull()").then(cp).catch(() => cp("")); return false;
   }
   if (u.startsWith("thornreload://")) { revive(true); return false; } // تعذّر استرجاع الرسم: الصفحة من جديد من آخر حفظ
   // حفظ متأخر من الصفحة القديمة أثناء إعادة البدء لا يُكتب
@@ -8051,10 +8158,11 @@ if (typeof Timer !== "undefined") {
   guard = new Timer(); guard.timeInterval = 5000; guard.repeats = true;
   guard.schedule(() => {
     if (asking || reviving || resetting) return; asking = true;
-    const got = v => { asking = false; if (v === "object") { alive = true; dead = 0; if (Date.now() - snapT >= AUTOSAVE_MS) { const n = saveN; snapT = Date.now(); wv.evaluateJavaScript("snapOut()").then(v => autoSave(v, n)).catch(() => {}); } } else if (alive && ++dead >= 2) revive(); };
+    const got = v => { asking = false; if (v === "object") { alive = true; dead = 0; wv.evaluateJavaScript("dgPull()").then(dgAdd).catch(() => {}); if (Date.now() - snapT >= AUTOSAVE_MS) { const n = saveN; snapT = Date.now(); wv.evaluateJavaScript("snapOut()").then(v => autoSave(v, n)).catch(() => {}); } } else if (alive && ++dead >= 2) { if (dead == 2) dgHost("ماتت الصفحة: الشاشة سوداء" + (revived >= 3 ? " ولن تُبنى من جديد (ثلاث مرات)" : "")); revive(); } };
     try { wv.evaluateJavaScript("typeof player").then(got).catch(() => got("")); } catch (e) { got(""); }
   });
 }
 await wv.present(true);
 if (guard) guard.invalidate();
+dgEnd = !(alive && dead); dgWrite(); // إغلاق عادي، إلا إن أُغلقت والصفحة لا تجيب
 Script.complete();

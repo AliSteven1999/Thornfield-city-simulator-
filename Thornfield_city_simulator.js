@@ -252,7 +252,15 @@ const HTML = `<!DOCTYPE html>
 <div id="bar"><button id="open">القائمة</button><button class="sq" id="zo">-</button><div id="fl"></div><button class="sq" id="zi">+</button></div>
 <div id="ov"><div id="card"><h3 id="ctitle">ثورنفيلد</h3><div id="items"></div></div></div>
 
+<script type="text/plain" id="dtI">__IMAGES__</script>
+<script type="text/plain" id="dtX">__IXP__</script>
 <script>
+// ---- بيانات الصور (v206): كتلتا نص بأسماء الملفات ونصوصها، سطر للاسم وسطر للصورة. خارج الكود تأخذ بايتًا للحرف بدل اثنين ----
+function dtMap(id) {
+  var e = document.getElementById(id), t = e ? e.textContent : "", o = { _t: t }, p = 0, a, b;
+  while ((a = t.indexOf("\\n", p)) >= 0) { b = t.indexOf("\\n", a + 1); if (b < 0) b = t.length; o[t.slice(p, a)] = [a + 1, b]; p = b + 1; }
+  if (e) e.remove(); return o;
+}
 // ---- سجل الفحص (v194): أين تذهب الذاكرة، ومتى تعلق اللعبة، وماذا سبق الشاشة السوداء ----
 //   المتصفح لا يكشف الرام الحرة في الجهاز. المحسوب هنا حجم الصور التي تصنعها اللعبة (العرض × الارتفاع × 4) ونسخها في معالج الرسوم.
 //   يُحمَّل قبل كل شيء ليعدّ كل لوحة من لحظة إنشائها.
@@ -391,7 +399,7 @@ window.onerror = function (m, s, l) {
 var SAVED = __SAVED__;
 var PXS = __PXS__; // صور الأثاث من الملفات (v197): files، وmap["المعرّف|الحالة"] = [رقم الملف، إزاحة س، إزاحة ص] من أصل القطعة
 var SETSAVED = __SETSAVED__;
-var IMAGES = __IMAGES__;
+var IMAGES = dtMap("dtI"); // الاسم ← [بداية، نهاية] في كتلة النص
 var TCFG = __TREES__;
 var TILES = __TILES__;
 var PLACED = __PLACED__;
@@ -1930,7 +1938,7 @@ function pxsDraw(g, id, key, ox, oy, w, h) {
   dgBad("pxi" + id, "صورة ناقصة: " + (m ? PXS.files[m[0]] : id)); g.fillStyle = "rgba(70,58,50,0.55)"; g.fillRect(w * 0.15, h * 0.3, w * 0.7, h * 0.65); return false;
 }
 // ---- صور الأغراض من ملفات Thornfield/items (v202): ملف لكل غرض فيه كل حالاته، يُفك عند أول ظهور له ----
-var FGI = __FGI__, LYI = __LYI__, PCI = __PCI__, IXI = __IXI__, IXP = __IXP__, IX_CV = {}, IX_N = 0;
+var FGI = __FGI__, LYI = __LYI__, PCI = __PCI__, IXI = __IXI__, IXP = dtMap("dtX"), IX_CV = {}, IX_N = 0;
 // فك ضغط deflate وملف PNG مباشرة (بلا انتظار تحميل): 8 بت، ألوان مفهرسة أو RGB أو RGBA أو رمادي، بلا تشابك
 function ixInflate(b, p, out) {
   var LB = [3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258], LX = [0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0], DB = [1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193,257,385,513,769,1025,1537,2049,3073,4097,6145,8193,12289,16385,24577], DX_ = [0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13], CO = [16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15];
@@ -1962,7 +1970,7 @@ function ixPng(b64) {
 }
 // ملف الغرض مفكوكًا. تبقى آخر 60 صورة فقط، والباقي يُفك من جديد عند الحاجة
 function ixSheet(f) {
-  var c = IX_CV[f]; if (c) return c; var im = null; try { im = IXP && IXP[f] && ixPng(IXP[f]); } catch (e) { im = null; }
+  var c = IX_CV[f]; if (c) return c; var im = null; try { im = IXP && IXP[f] && ixPng(IXP._t.slice(IXP[f][0], IXP[f][1])); } catch (e) { im = null; }
   if (!im) { dgBad("ix" + f, "صورة غرض لا تُقرأ: " + f); im = new ImageData(1, 1); } IX_N += im.width * im.height; if (IX_N > 5e6) { IX_CV = {}; IX_N = im.width * im.height; } // سقف 20MB للأوراق المفكوكة
   c = mk(im.width, im.height); c.getContext("2d").putImageData(im, 0, 0); return (IX_CV[f] = c);
 }
@@ -1991,10 +1999,10 @@ function loadImgs(done) {
   iFiles.forEach(function (fn) { if (!seen["i:" + fn]) { seen["i:" + fn] = 1; jobs.push([fn, function (im) { IIMG[fn] = im; }]); } });
   if (PXS) PXS.files.forEach(function (f, i) { jobs.push(["@" + f, function (im) { PXS_IM[i] = im; }]); });
   if (MISSING.length) log("صور ناقصة في مجلد الصور: " + MISSING.join("، "));
-  function ok() { cnt++; if (cnt >= jobs.length) done(); }
+  function ok() { cnt++; if (cnt >= jobs.length) { IMAGES._t = ""; done(); } } // فُكّت كلها، فلا حاجة لنصّها
   if (!jobs.length) { done(); return; }
   jobs.forEach(function (j) {
-    var im = new Image(), data = IMAGES[j[0]];
+    var im = new Image(), q = IMAGES[j[0]], data = q && IMAGES._t.slice(q[0], q[1]);
     j[1](im);
     im.onload = ok; im.onerror = ok;
     if (data) im.src = data; else ok();
@@ -7981,6 +7989,10 @@ async function readImage(name) {
   }
   return null;
 }
+// كتلة نص للصور: سطر للاسم وسطر للصورة (dtMap في الصفحة يقرؤها)
+function dataText(o) { return Object.keys(o).filter(k => !/[\n<]/.test(k)).map(k => k + "\n" + o[k]).join("\n"); }
+// يملأ خانات القالب __X__ بمرور واحد، فلا تُنسخ الصفحة كاملة مع كل خانة
+function fillT(h, o) { const seen = {}; return h.replace(/__[A-Z]+__/g, m => m in o && !seen[m] ? (seen[m] = 1, o[m]) : m); }
 function jsonForHtml(v) {
   return JSON.stringify(v).replace(/</g, "\\u003c").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
 }
@@ -8086,10 +8098,10 @@ try {
 
 const HTML_T = html;
 const subs = {
-  "__IMAGES__": jsonForHtml(IMAGES), "__PXS__": jsonForHtml(PXS), "__FGI__": jsonForHtml(FGI), "__LYI__": jsonForHtml(LYI), "__PCI__": jsonForHtml(PCI), "__IXI__": jsonForHtml(IXI), "__IXP__": jsonForHtml(IXP), "__TREES__": jsonForHtml(TREES), "__TILES__": jsonForHtml(TILES),
+  "__IMAGES__": dataText(IMAGES), "__PXS__": jsonForHtml(PXS), "__FGI__": jsonForHtml(FGI), "__LYI__": jsonForHtml(LYI), "__PCI__": jsonForHtml(PCI), "__IXI__": jsonForHtml(IXI), "__IXP__": dataText(IXP), "__TREES__": jsonForHtml(TREES), "__TILES__": jsonForHtml(TILES),
   "__PLACED__": jsonForHtml(PLACED), "__INTERIOR__": jsonForHtml(INTERIOR), "__OUTDOOR__": jsonForHtml(OUTDOOR), "__MISSING__": jsonForHtml(MISSING), "__SOUNDS__": jsonForHtml(SOUND_DATA), "__SAVED__": savedJSON, "__SETSAVED__": setJSON, "__NPCSAVED__": npcJSON, "__RESETFX__": "false", "__DGPREV__": dgOld && !dgOld.clean && dgOld.lines.length ? dgPrev("quit", dgOld.lines) : "null"
 };
-for (const k in subs) html = html.replace(k, () => subs[k]);
+html = fillT(html, subs);
 
 const wv = new WebView();
 const AUTOSAVE_MS = 59000; // الحارس يسأل كل خمس ثوانٍ، فيقع الحفظ عند تمام الدقيقة
@@ -8099,13 +8111,13 @@ function freshHTML() {
   let sj = "null";
   try { if (fm.fileExists(SET_PATH)) { const s = fm.readString(SET_PATH); JSON.parse(s); sj = s; } } catch (e) { sj = "null"; }
   const o = Object.assign({}, subs, { "__SAVED__": "null", "__NPCSAVED__": "null", "__SETSAVED__": sj, "__RESETFX__": "true", "__DGPREV__": "null" });
-  let h = HTML_T; for (const k in o) h = h.replace(k, () => o[k]); return h;
+  return fillT(HTML_T, o);
 }
 // الصفحة نفسها بآخر لقطة، وإلا فبآخر حفظ على الجهاز
 function savedHTML(why) {
   const rd = p => { try { if (fm.fileExists(p)) { const s = fm.readString(p); JSON.parse(s); return s; } } catch (e) {} return null; };
   const s = snap ? snap[0] : getSave(SAVE_PATH), n = snap && snap[1] ? snap[1] : getSave(NPC_PATH), t = rd(SET_PATH), o = Object.assign({}, subs, { "__SAVED__": s ? jsonForHtml(JSON.parse(s)) : "null", "__SETSAVED__": t || "null", "__NPCSAVED__": n ? jsonForHtml(JSON.parse(n)) : "null", "__DGPREV__": dgPrev(why, dgLines) });
-  let h = HTML_T; for (const k in o) h = h.replace(k, () => o[k]); return h;
+  return fillT(HTML_T, o);
 }
 let reviving = false, revived = 0, alive = false, dead = 0, snap = null, snapT = 0, saveN = 0;
 function takeSnap(v) { try { const a = JSON.parse(v); JSON.parse(a[0]); if (a[1]) JSON.parse(a[1]); snap = a; return a; } catch (e) { return null; } }

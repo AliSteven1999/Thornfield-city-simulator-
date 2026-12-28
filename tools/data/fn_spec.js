@@ -2,6 +2,9 @@
 // key: مفتاح الصورة من مدخلات الدالة إن لم يكن لها مخزن بمفتاح، body: جسم الدالة الجديد كاملًا إن احتاج مخزنًا
 const SEA = ["spring", "summer", "autumn", "winter"], sea = k => SEA[+k.match(/(\d)\|/)[1]] + "_snow" + Math.round(+k.split("|")[1] * 3);
 const RUG = require("./parts_names.json");
+const BN = { g1: "neighbors_basket_market", g2: "flower_shop", g3: "hill_home", g4: "dawn_cup_cafe", g5: "helga_home", s1: "mercy_hospital", s2: "warmth_bakery", s3: "dalton_home", s4: "najim_home", s5: "tape_memory_shop", yam: "yamamoto_home", ade: "adebayo_home", hs: "willow_high_school", jul: "julian_hannah_home", nei: "neighbors_hall", ele: "little_bee_school", del: "delaney_home", hut: "scrap_hut", tav: "one_eyed_crow_tavern", sta: "old_station", r1: "priya_home", r2: "oswald_home", r3: "marie_claire_home", r4: "peter_home", r5: "lucas_thomas_home", sut: "sutter_home", dot: "dot_home", hor: "horton_home" };
+// واجهة المبنى بكود الرسم القديم وكل ستائرها مفتوحة إلا نافذة واحدة (رقمها i في b.glz)
+const EXDEF = 'if(!window.EXC0){window.EXI=-1;window.EXU=null;window.EXC0=EX_CURH;window.EXN=0;EX_CURH=function(b,u){var v=EXC0(b,u);if(!v)return v;if(EXU)EXU.push(u.slice());var sh=window.EXW?EXW[0]==u[0]&&EXW[1]==u[1]&&EXW[2]==u[2]:EXI>=0&&EXS&&EXS[0]==u[0]&&EXS[1]==u[1]&&EXS[2]==u[2];return{st:sh?"shut":"open",c:v.c}};window.EXS=null;window.exAll=function(b,i){EXI=-1;EXS=null;b.ext=null;exBake(b);if(i>=0){EXS=b.glz[i].E.wRun.slice();EXI=i;exBake(b)}};window.exDiff=function(a,b){var w=a.width,h=a.height,A=a.getContext("2d").getImageData(0,0,w,h),B=b.getContext("2d").getImageData(0,0,w,h),x=new Uint32Array(A.data.buffer),y=new Uint32Array(B.data.buffer);for(var i=0;i<x.length;i++)if(x[i]==y[i])y[i]=0;var c=mk(w,h);c.getContext("2d").putImageData(B,0,0);return c};}';
 module.exports = [
   // ---- الشارع ----
   { f: "gtGateImg", dir: "street/gates", name: k => "rust_gate_" + sea(k), run: 'var o=ob("rustgate"),q0=bkSnowQ;SN.forEach(q=>{bkSnowQ=()=>q;S4.forEach(s=>{season=s;call(o)})});bkSnowQ=q0' },
@@ -48,4 +51,19 @@ module.exports = [
   { f: "rzBucket", dir: "items/flower_shop", name: () => "flower_bucket", key: '"1"', body: 'return RZ_IC.bk || (RZ_IC.bk = PXF("rzBucket", "1"));', run: 'RZ_IC={};call()' },
   { f: "rzTapIm", dir: "furniture/flower_shop", name: () => "sink_tap", key: '"1"', body: 'return RZ_TPI || (RZ_TPI = PXF("rzTapIm", "1"));', run: 'RZ_TPI=null;call()' },
   { f: "rkBigIm", dir: "furniture/flower_shop", name: k => "big_plant_" + k.slice(3).replace(/[\d.]+$/, ""), run: 'var w0=pl5W;FU.concat(Object.values(RZ_O)).forEach(o=>{if(!o.pl||!o.rk)return;for(var i=0;i<=8;i++){pl5W=()=>i/6;call(o)}});pl5W=w0' },
+  // ---- واجهات المباني (من صفحة v205) ----
+  { f: "exExtCv", add: 1, pr: ["b"], dir: "buildings", name: k => BN[k.split("|")[0]] + "/outside" + (/w$/.test(k) ? "_winter" : ""), key: 'b.id + "|" + (season == 3 ? "w" : "")', base: k => /w$/.test(k) ? k.slice(0, -1) : null,
+    def: EXDEF + 'window.exExtCv=function(b){exAll(b,-1);return b.ext}', run: 'BD.forEach(b=>[0,3].forEach(s=>{season=s;call(b)}))' },
+  { f: "exMeta", add: 1, pr: ["b"], dir: "buildings", name: k => BN[k.split("|")[0]] + "/outside_parts", key: 'b.id + "|" + (season == 3 ? "w" : "")',
+    def: EXDEF + 'window.exMeta=function(b){exAll(b,-1);return{hut:b.hutCv,neon:b.neon,dr:b.extDR.map(q=>q.slice()),glz:b.glz.map(q=>{var o={g:q.g,f:q.f,r:q.r};if(q.sh)o.sh=1;if(q.E.wRun&&EXC0(b,q.E.wRun))o.u=q.E.wRun.slice();return o})}}', run: 'BD.forEach(b=>[0,3].forEach(s=>{season=s;call(b)}))' },
+  { f: "exShut", add: 1, pr: ["b", "i"], dir: "buildings", name: k => BN[k.split("|")[0]] + "/outside_curtains", key: 'b.id + "|" + (season == 3 ? "w" : "") + "|" + i',
+    def: EXDEF + 'window.exShut=function(b,i){exAll(b,-1);var a=b.ext;exAll(b,i);return exDiff(a,b.ext)}', run: '["s4","g2"].forEach(d=>[0,3].forEach(s=>{season=s;var b=BID[d];exAll(b,-1);b.glz.map((q,i)=>q.E.wRun&&EXC0(b,q.E.wRun)?i:-1).filter(i=>i>=0).forEach(i=>call(b,i))}))' },
+  { f: "gzMatte", dir: "buildings", name: k => BN[k.split("|")[0]] + "/glass", key: 'q.k + (bare && q.sh ? "b" : "")',
+    def: EXDEF, run: 'BD.forEach(b=>[0,3].forEach(s=>{season=s;exAll(b,-1);b.glz.forEach((q,i)=>{q.k=b.id+"|"+(s==3?"w":"")+"|"+i;call(q,false);if(q.sh)call(q,true)});b.glz.map((q,i)=>q.E.wRun&&EXC0(b,q.E.wRun)?i:-1).filter(i=>i>=0).forEach(i=>{exAll(b,i);EXI=i;var q=b.glz[i];q.k=b.id+"|"+(s==3?"w":"")+"|"+i+"s";call(q,false);EXI=-1})}))' },
+  { f: "exFaceStrip", in: "T", dir: "buildings", name: k => { const q = k.split("|"); return BN[q[0]] + "/walls_floor" + q[1]; }, key: '[b.id, f, r, season == 3 ? "w" : ""].join("|")', base: k => /w$/.test(k) ? k.slice(0, -1) : null,
+    body: 'var k = [b.id, f, r, season == 3 ? "w" : ""].join("|"), c = PXF("exFaceStrip", k); exShutL(b).forEach(function (u) { if (u[0] == f && u[1] == r) c.getContext("2d").drawImage(PXF("exFaceShut", k + "|" + u[2]), 0, 0); }); return c;',
+    def: EXDEF, run: 'EXI=-1;var w=window.__w;BD.forEach(b=>[0,3].forEach(s=>{season=s;for(var f=0;f<b.fl;f++){b.img=[];b.wimg={};try{bakeFloor(b,f)}catch(e){}(b.img[f]||{}).width=0;((b.wimg||{})[f]||{}).width=0;b.img=[];b.wimg={}}}))' },
+  { f: "exFaceShut", add: 1, pr: ["b", "f", "r", "u", "fo"], dir: "buildings", name: k => BN[k.split("|")[0]] + "/walls_curtains", key: '[b.id, f, r, season == 3 ? "w" : "", u[2]].join("|")',
+    def: EXDEF + 'window.EXW=null;window.exFaceShut=function(b,f,r,u,fo){EXW=null;var a=EXF0(b,f,r,fo);EXW=u;var c=EXF0(b,f,r,fo);EXW=null;return exDiff(a,c)};window.EXF0=window.EXF0||exFaceStrip;',
+    run: 'var F=[];exFaceStrip=function(b,f,r,fo){if(b.id=="s4"||b.id=="g2")F.push([b,f,r,fo]);return EXF0(b,f,r,fo)};["s4","g2"].forEach(d=>{var b=BID[d];for(var f=0;f<b.fl;f++){b.img=[];b.wimg={};bakeFloor(b,f)}b.img=[];b.wimg={}});[0,3].forEach(s=>{season=s;F.forEach(q=>{var L=[];EXU=L;EXF0(q[0],q[1],q[2],q[3]);EXU=null;L.forEach(u=>call(q[0],q[1],q[2],u,q[3]))})});exFaceStrip=EXF0' },
 ];

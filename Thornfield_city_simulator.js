@@ -375,6 +375,7 @@ window.onerror = function (m, s, l) {
   document.getElementById("log").textContent = "خطأ في الصفحة: " + m + " (سطر " + l + ")";
 };
 var SAVED = __SAVED__;
+var PXS = __PXS__; // صور الأثاث من الملفات (v197): files، وmap["المعرّف|الحالة"] = [رقم الملف، إزاحة س، إزاحة ص] من أصل القطعة
 var SETSAVED = __SETSAVED__;
 var IMAGES = __IMAGES__;
 var TCFG = __TREES__;
@@ -2010,6 +2011,15 @@ var YS = { crates: [22, 10], flowers: [20, 9], bench: [18, 7], chairs: [16, 8], 
 
 // ---- الصور: أطالس الصفصاف (TATL) والأرضيات والأثاث ----
 var GIMG = [], PIMG = {}, IIMG = {};
+// ---- صور الأثاث من ملفات Thornfield/furniture (v197) ----
+var PXS_IM = [], PXS_ID = null;
+// يرسم صورة القطعة في لوحتها. (ox, oy) أصل القطعة بالبكسل. حالة بلا صورة تأخذ أول صورة للقطعة، وصورة ناقصة تظهر ظلًّا
+function pxsDraw(g, id, key, ox, oy, w, h) {
+  if (!PXS_ID) { PXS_ID = {}; if (PXS) Object.keys(PXS.map).forEach(function (k) { var i = k.slice(0, k.indexOf("|")); if (!PXS_ID[i]) PXS_ID[i] = PXS.map[k]; }); }
+  var m = PXS && PXS.map[id + "|" + key]; if (!m) { m = PXS_ID[id]; dgBad("pxs" + id, "لا صورة لحالة " + id + " " + key); }
+  var im = m && PXS_IM[m[0]]; if (im && im.naturalWidth) { g.imageSmoothingEnabled = false; g.drawImage(im, Math.round(ox) + m[1], Math.round(oy) + m[2]); return true; }
+  dgBad("pxi" + id, "صورة ناقصة: " + (m ? PXS.files[m[0]] : id)); g.fillStyle = "rgba(70,58,50,0.55)"; g.fillRect(w * 0.15, h * 0.3, w * 0.7, h * 0.65); return false;
+}
 function loadImgs(done) {
   var jobs = [], seen = {}, cnt = 0;
   TCFG.files.forEach(function (fn) { jobs.push([TCFG.dir + fn, function (im) { TATL[fn.replace(".png", "")] = im; }]); });
@@ -2022,6 +2032,7 @@ function loadImgs(done) {
   function addSet(o) { if (o) for (var sk in o) if (o[sk]) iFiles.push(o[sk]); }
   if (OUTD) { addSet(OUTD.treeShadow); if (OUTD.ground) addSet(OUTD.ground.files); (OUTD.items || []).forEach(function (it) { addSet(it.img); addSet(it.shadow); }); }
   iFiles.forEach(function (fn) { if (!seen["i:" + fn]) { seen["i:" + fn] = 1; jobs.push([fn, function (im) { IIMG[fn] = im; }]); } });
+  if (PXS) PXS.files.forEach(function (f, i) { jobs.push(["@" + f, function (im) { PXS_IM[i] = im; }]); });
   if (MISSING.length) log("صور ناقصة في مجلد الصور: " + MISSING.join("، "));
   function ok() { cnt++; if (cnt >= jobs.length) done(); }
   if (!jobs.length) { done(); return; }
@@ -8057,6 +8068,18 @@ const uniq = a => a.filter((f, i) => f && a.indexOf(f) === i);
 await Promise.all(uniq(optionalImgs).map(async f => { const d = await readImage(f); if (d) IMAGES[f] = d; }));
 await Promise.all(uniq(wanted).filter(f => !IMAGES[f]).map(async f => { const d = await readImage(f); if (d) IMAGES[f] = d; else MISSING.push(f); }));
 
+// صور الأثاث: الملف المنفرد أولًا، وإن لم يُنزَّل فمن النسخة المجمّعة pack.json
+const PXS_DIR = "furniture/school/"; let PXS = null;
+{
+  const txt = async n => { const u = await readImage(PXS_DIR + n); if (!u) return null; try { return JSON.parse(Data.fromBase64String(u.slice(u.indexOf(",") + 1)).toRawString()); } catch (e) { return null; } };
+  PXS = await txt("sprites.json");
+  if (PXS) {
+    await Promise.all(PXS.files.map(async f => { const d = await readImage(PXS_DIR + f); if (d) IMAGES["@" + f] = d; }));
+    const lost = PXS.files.filter(f => !IMAGES["@" + f]);
+    if (lost.length) { const pk = await txt("pack.json") || {}; let n = 0; lost.forEach(f => { if (pk[f]) IMAGES["@" + f] = "data:image/png;base64," + pk[f]; else n++; }); console.log("صور الأثاث: " + lost.length + " من النسخة المجمّعة" + (n ? "، وناقص " + n : "")); }
+  } else console.log("ملف صور الأثاث sprites.json غير موجود: شغّل اللعبة مرة أخرى ليكتمل التنزيل");
+}
+
 // ملفات الأصوات (اختيارية)
 const SOUND_DATA = {};
 await Promise.all(Object.keys(SOUNDS).filter(k => SOUNDS[k]).map(async k => { const d = await readImage(SOUNDS[k]); if (d) SOUND_DATA[k] = d; else MISSING.push(SOUNDS[k]); }));
@@ -8111,7 +8134,7 @@ try {
 
 const HTML_T = html;
 const subs = {
-  "__IMAGES__": jsonForHtml(IMAGES), "__TREES__": jsonForHtml(TREES), "__TILES__": jsonForHtml(TILES),
+  "__IMAGES__": jsonForHtml(IMAGES), "__PXS__": jsonForHtml(PXS), "__TREES__": jsonForHtml(TREES), "__TILES__": jsonForHtml(TILES),
   "__PLACED__": jsonForHtml(PLACED), "__INTERIOR__": jsonForHtml(INTERIOR), "__OUTDOOR__": jsonForHtml(OUTDOOR), "__MISSING__": jsonForHtml(MISSING), "__SOUNDS__": jsonForHtml(SOUND_DATA), "__SAVED__": savedJSON, "__SETSAVED__": setJSON, "__NPCSAVED__": npcJSON, "__RESETFX__": "false", "__DGPREV__": dgOld && !dgOld.clean && dgOld.lines.length ? dgPrev("quit", dgOld.lines) : "null"
 };
 for (const k in subs) html = html.replace(k, () => subs[k]);

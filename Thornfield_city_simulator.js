@@ -2075,36 +2075,6 @@ var EXST = {
   hor: { rs: "fl", rm: "sg", age: 0.2, ant: 1 }
 };
 // لوح بكسلات (RGBA) بإزاحة: الإحداثيات بوحدات المبنى، والهامش يدخل بالسالب
-function XB(w, h, ox, oy) { this.w = w; this.h = h; this.ox = ox || 0; this.oy = oy || 0; this.d = new Uint8ClampedArray(w * h * 4); }
-XB.prototype.i = function (x, y) { x = Math.floor(x) + this.ox; y = Math.floor(y) + this.oy; return (x < 0 || y < 0 || x >= this.w || y >= this.h) ? -1 : (y * this.w + x) * 4; };
-XB.prototype.p = function (x, y, c, a) {
-  var i = this.i(x, y); if (i < 0) return;
-  var d = this.d;
-  if (a == null || a >= 1) { d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = 255; return; }
-  if (a <= 0) return;
-  var A = d[i + 3] / 255, o = a + A * (1 - a), k = A * (1 - a);
-  d[i] = (c[0] * a + d[i] * k) / o; d[i + 1] = (c[1] * a + d[i + 1] * k) / o; d[i + 2] = (c[2] * a + d[i + 2] * k) / o; d[i + 3] = o * 255;
-};
-XB.prototype.r = function (x, y, w, h, c, a) { for (var j = 0; j < h; j++) for (var k = 0; k < w; k++) this.p(x + k, y + j, c, a); };
-XB.prototype.on = function (x, y) { var i = this.i(x, y); return i >= 0 && this.d[i + 3] > 0; };
-XB.prototype.k = function (x, y, t) { // يغمّق (t سالب) أو يفتّح البكسل الموجود فقط
-  var i = this.i(x, y); if (i < 0 || !this.d[i + 3]) return;
-  var d = this.d;
-  if (t < 0) { var m = 1 + t; d[i] *= m; d[i + 1] *= m; d[i + 2] *= m; }
-  else { d[i] += (255 - d[i]) * t; d[i + 1] += (255 - d[i + 1]) * t; d[i + 2] += (255 - d[i + 2]) * t; }
-};
-XB.prototype.t = function (x, y, c, a) { if (this.on(x, y)) this.p(x, y, c, a); };
-XB.prototype.poly = function (pts, fn) {
-  var y0 = 1e9, y1 = -1e9, i, y, x, n = pts.length;
-  for (i = 0; i < n; i++) { y0 = Math.min(y0, pts[i][1]); y1 = Math.max(y1, pts[i][1]); }
-  for (y = Math.floor(y0); y < y1; y++) {
-    var yy = y + 0.5, xs0 = [];
-    for (i = 0; i < n; i++) { var a = pts[i], b = pts[(i + 1) % n]; if ((a[1] <= yy && b[1] > yy) || (b[1] <= yy && a[1] > yy)) xs0.push(a[0] + (yy - a[1]) * (b[0] - a[0]) / (b[1] - a[1])); }
-    xs0.sort(function (p, q) { return p - q; });
-    for (i = 0; i + 1 < xs0.length; i += 2) for (x = Math.round(xs0[i]); x < Math.round(xs0[i + 1]); x++) fn(x, y);
-  }
-};
-XB.prototype.out = function () { var c = mk(this.w, this.h), g = c.getContext("2d"), im = g.createImageData(this.w, this.h); im.data.set(this.d); g.putImageData(im, 0, 0); return c; };
 function XC(h) { return hexRGB(h); }
 function xs(c, a) { var t = a < 0 ? 0 : 255, p = Math.min(1, Math.abs(a)); return [c[0] + (t - c[0]) * p, c[1] + (t - c[1]) * p, c[2] + (t - c[2]) * p]; }
 function xm(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }

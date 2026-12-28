@@ -2515,7 +2515,7 @@ function bakeGround() {
   // (v81: صار الحائط غرضًا بدقة عالية مرسومًا بالكود: wishwall) — نستهلك نفس الأرقام العشوائية كي يبقى الباقي كما هو
   for (i = 0; i < 34; i++) { rng(); rng(); rng(); }
   // الجرس
-  if (!hasObjImg("bell")) { RW(1029, 884, 12, 12, "#8a867a"); RW(1033, 872, 4, 14, "#4a3a2a"); disc(g, 517, 433, 5, "#d9a63b"); rr(g, 512, 434, 11, 2, "#d9a63b"); rr(g, 516, 437, 2, 2, "#8a6a1a"); }
+  PXB(g, "bakeGround", "0|" + (!hasObjImg("bell") ? 1 : 0));
   // بوابة الصدأ (v82: صارت غرضًا بدقة البيوت: rustgate) — نستهلك نفس الأرقام العشوائية كي يبقى الباقي كما هو
   for (i = 0; i < 34; i++) { rng(); rng(); }
   // أثاث الساحات صار بدقة أعلى داخل طبقة الشوارع (YD2 / propPaint)
@@ -3456,7 +3456,7 @@ var YD2 = {
       vl(g, x, top + 2, by - 1, sea == 2 ? "#7a7a3a" : "#3f8a3f"); px1(g, x - 1, top + 4 + (i % 2), sea == 2 ? "#8a8040" : "#5aa85a");
       var c = cols[i % cols.length];
       if (sea == 2 && rng() < 0.4) { px1(g, x, top + 1, "#7a5a32"); continue; }
-      px1(g, x, top, c); px1(g, x - 1, top + 1, c); px1(g, x + 1, top + 1, c); px1(g, x, top + 2, c); px1(g, x, top + 1, sea == 2 ? "#5a3a20" : "#f4e48a");
+      px1(g, x, top, c); px1(g, x - 1, top + 1, c); px1(g, x + 1, top + 1, c); px1(g, x, top + 2, c); PXB(g, "YD2", "1|" + (sea == 2 ? 1 : 0), x, top);
     }
   },
   bench: function (g, w, h, sea, rng) {
@@ -3469,14 +3469,12 @@ var YD2 = {
   chairs: function (g, w, h, sea, rng) {
     for (var i = 0; i < 2; i++) {
       var x = 1 + i * 17, W = "#ecebe4", S = "#c9c6ba";
-      rr(g, x, 1, 13, 7, W); hl(g, x, x + 12, 1, "#ffffff"); for (var k = 0; k < 3; k++) rr(g, x + 2 + k * 4, 3, 2, 4, S);
-      rr(g, x - 1, 8, 15, 4, W); hl(g, x - 1, x + 13, 11, S); hl(g, x - 1, x + 13, 8, "#ffffff");
+      PXB(g, "YD2", "2", x);
       vl(g, x, 12, h - 1, S); vl(g, x + 12, 12, h - 1, S); vl(g, x + 3, 12, h - 2, "#b0ada0"); vl(g, x + 9, 12, h - 2, "#b0ada0");
     }
   },
   mint: function (g, w, h, sea, rng) {
-    var py = h - 8; rr(g, 3, py, 14, 8, "#a8543a"); rr(g, 2, py, 16, 2, "#c46a48"); hl(g, 3, 16, py + 7, "#7a3a28"); vl(g, 4, py + 2, py + 6, "#c4705a");
-    rr(g, 4, py, 12, 1, "#4a3424");
+    var py = h - 8; PXB(g, "YD2", "3", 0, py);
     if (sea == 3) { for (var s2 = 0; s2 < 4; s2++) vl(g, 6 + s2 * 3, py - 3 - (s2 % 2), py - 1, "#6a5a42"); return; }
     var L = sea == 2 ? ["#6a6a2a", "#8a8a3a", "#a8a24a"] : ["#2f7a3a", "#4aa84a", "#7ad06a"];
     leafBlob(g, 10, py - 4, 6, L, rng, 70);
@@ -3488,7 +3486,7 @@ var YD2 = {
     (LNDRY || []).forEach(function (it, i) {
       if (!it) return;
       var x = 5 + Math.round(i * 8.4), col = it.col || "#d84a5a", d = shade(col, -0.25), ty = 3;
-      px1(g, x + 1, ty, "#e8e0c8"); px1(g, x + 5, ty, "#e8e0c8"); // ملاقط
+      PXB(g, "YD2", "4", x, ty); // ملاقط
       ty++;
       if (it.type == "pants") { rr(g, x, ty, 7, 3, col); rr(g, x, ty + 3, 3, 8, col); rr(g, x + 4, ty + 3, 3, 8, col); vl(g, x + 2, ty + 3, ty + 10, d); vl(g, x + 6, ty + 3, ty + 10, d); }
       else if (it.type == "towel") { rr(g, x, ty, 7, 10, col); hl(g, x, x + 6, ty + 8, d); hl(g, x, x + 6, ty + 9, "#ffffff"); vl(g, x + 6, ty, ty + 9, d); }
@@ -3504,7 +3502,7 @@ var YD2 = {
     disc(g, w / 2, 9, 8.5, "#7a6a5a"); disc(g, w / 2, 8, 8.5, "#f2efe6"); disc(g, w / 2 - 2, 6, 3, "#ffffff");
     rr(g, w / 2 - 1, 16, 2, h - 18, "#4a4440"); rr(g, w / 2 - 4, h - 2, 8, 2, "#3a3430");
     if (sea != 3) { rr(g, w / 2 + 1, 5, 4, 3, "#ffffff"); rr(g, w / 2 + 2, 5, 2, 1, "#6a3a20"); px1(g, w / 2 + 5, 6, "#ffffff"); }
-    [1, w - 8].forEach(function (x) { rr(g, x, 7, 7, 3, "#c9c4b4"); rr(g, x, 10, 7, 5, "#e6e2d6"); hl(g, x, x + 6, 14, "#a8a496"); vl(g, x + 1, 15, h - 2, "#8a8478"); vl(g, x + 5, 15, h - 2, "#8a8478"); });
+    [1, w - 8].forEach(function (x) { PXB(g, "YD2", "5", x); vl(g, x + 1, 15, h - 2, "#8a8478"); vl(g, x + 5, 15, h - 2, "#8a8478"); });
   },
   birdcage: function (g, w, h, sea, rng) {
     var G = "#d8b84a", Gd = "#9a7a2a";
@@ -3538,18 +3536,18 @@ var YD2 = {
   cart: function (g, w, h, sea, rng) {
     // عربة سوق بمظلة مخططة
     vl(g, 3, 6, h - 9, "#6a4a2a"); vl(g, w - 4, 6, h - 9, "#6a4a2a");
-    for (var x = 0; x < w; x++) { var c = Math.floor(x / 5) % 2 ? "#f4f1e8" : "#d9534f"; vl(g, x, 1, 6, c); px1(g, x, 7, x % 5 == 2 ? c : "rgba(0,0,0,0)"); }
+    for (var x = 0; x < w; x++) { PXB(g, "YD2", "6|" + (Math.floor(x / 5) % 2 ? 1 : 0) + "|" + (x % 5 == 2 ? 1 : 0), x); }
     hl(g, 0, w - 1, 0, "#8a2a24");
     plank(g, 1, h - 14, w - 2, 4, "#c9a25a", rng); plank(g, 1, h - 10, w - 2, 4, "#b08a48", rng);
-    if (sea != 3) for (var i = 0; i < 8; i++) disc(g, 4 + i * 4, h - 15, 1.6, ["#e8a53a", "#c9443a", "#7ab84a"][i % 3]);
-    [5, w - 8].forEach(function (cx) { disc(g, cx + 1.5, h - 4, 3.5, "#2a2624"); disc(g, cx + 1.5, h - 4, 1.5, "#8a8078"); });
+    PXB(g, "YD2", "7|" + (sea != 3 ? 1 : 0), 0, h);
+    [5, w - 8].forEach(function (cx) { PXB(g, "YD2", "8", cx, h); });
   },
   posters: function (g, w, h, sea, rng) {
     rr(g, 0, 0, w, h - 3, "#4a3a2a"); vl(g, 2, h - 3, h - 1, "#3a2a1a"); vl(g, w - 3, h - 3, h - 1, "#3a2a1a");
     var P = [["#d94a8a", "#f4d03a"], ["#2f6a8a", "#e8e0c8"], ["#e8c04a", "#3a2f4a"]];
     for (var i = 0; i < 3; i++) {
       var x = 2 + i * 11, c = P[i]; rr(g, x, 2, 10, h - 7, c[0]); rr(g, x + 2, 4, 6, 4, c[1]); hl(g, x + 2, x + 7, 10, c[1]); hl(g, x + 2, x + 5, 12, c[1]);
-      if (rng() < 0.6) { px1(g, x + 9, 2, "#e8e0c8"); px1(g, x + 8, 2, "#e8e0c8"); } // زاوية ممزقة
+      if (rng() < 0.6) { PXB(g, "YD2", "9", x); } // زاوية ممزقة
     }
   },
   hoop: function (g, w, h, sea, rng) {
@@ -3571,30 +3569,29 @@ var YD2 = {
       rr(g, x + 2, 1, 14, h - 2, C); rr(g, x + 1, 3, 16, h - 6, C); rr(g, x, 5, 18, h - 10, C);
       for (var k = 0; k < 5; k++) vl(g, x + 3 + k * 3, 2, h - 3, shade(C, k % 2 ? -0.12 : 0.1));
       vl(g, x + 1, 4, h - 5, shade(C, 0.25));
-      [4, h / 2 | 0, h - 5].forEach(function (y) { hl(g, x, x + 17, y, "#3a3434"); hl(g, x + 1, x + 16, y - 1, "#5a5250"); });
-      rr(g, x + 3, 0, 12, 2, "#5a3a22"); hl(g, x + 4, x + 13, 0, "#9a6a40");
+      [4, h / 2 | 0, h - 5].forEach(function (y) { PXB(g, "YD2", "10", x, y); });
+      PXB(g, "YD2", "11", x);
     }
   },
   basil: function (g, w, h, sea, rng) {
     for (var i = 0; i < 3; i++) {
-      var x = 1 + i * 14, py = h - 7; rr(g, x + 1, py, 11, 7, "#b05a3a"); rr(g, x, py, 13, 2, "#c86e4a"); hl(g, x + 1, x + 11, py + 6, "#7a3a24");
+      var x = 1 + i * 14, py = h - 7; PXB(g, "YD2", "12", x, py);
       if (sea == 3) { vl(g, x + 6, py - 3, py - 1, "#6a5a42"); continue; }
       leafBlob(g, x + 6.5, py - 4, 5, sea == 2 ? ["#5a6a2a", "#7a8a3a", "#9aa24a"] : ["#2a8a3a", "#4ab84a", "#8ae06a"], rng, 60);
     }
   },
   bike: function (g, w, h, sea, rng) {
     // دراجة قديمة صدئة (من اللوربوك)
-    function wheel(cx) { for (var a = 0; a < 6.283; a += 0.2) px1(g, Math.round(cx + Math.cos(a) * 6), Math.round(h - 7 + Math.sin(a) * 6), "#2a2624"); for (var s2 = 0; s2 < 4; s2++) { var an = s2 * 0.785; for (var d = 1; d < 6; d++) px1(g, Math.round(cx + Math.cos(an) * d), Math.round(h - 7 + Math.sin(an) * d), "#9a948c"); } px1(g, cx, h - 7, "#5a5450"); }
+    function wheel(cx) { PXB(g, "YD2", "13", cx, h); }
     wheel(7); wheel(w - 8);
     var F = "#a8402a", R = "#7a5a3a";
     for (var t = 0; t <= 1; t += 0.06) { px1(g, Math.round(7 + t * 9), Math.round(h - 7 - t * 6), F); px1(g, Math.round(16 + t * 9), Math.round(h - 13 + t * 0), F); px1(g, Math.round(16 + t * 4), Math.round(h - 13 + t * 6), F); px1(g, Math.round(w - 8 - t * 5), Math.round(h - 7 - t * 7), F); }
-    px1(g, 13, h - 10, R); px1(g, 20, h - 12, R);
-    rr(g, 13, h - 15, 5, 2, "#2a2420"); vl(g, 15, h - 13, h - 12, "#555"); hl(g, w - 14, w - 10, h - 15, "#555"); px1(g, w - 14, h - 16, "#2a2420");
+    PXB(g, "YD2", "14", 0, h); PXB(g, "YD2~2", "1", w, h);
   },
   coal: function (g, w, h, sea, rng) {
     for (var i = 0; i < 2; i++) {
       var x = 1 + i * 17; rr(g, x + 1, 4, 14, h - 5, "#8a7a5a"); rr(g, x, 6, 16, h - 8, "#8a7a5a"); hl(g, x + 2, x + 13, 5, "#a8986e"); vl(g, x + 14, 6, h - 3, "#6a5a40");
-      for (var k = 0; k < 14; k++) { var cx = x + 2 + Math.floor(rng() * 12), cy = 1 + Math.floor(rng() * 5); rr(g, cx, cy, 2, 2, "#22222a"); px1(g, cx, cy, "#4a4a56"); }
+      for (var k = 0; k < 14; k++) { var cx = x + 2 + Math.floor(rng() * 12), cy = 1 + Math.floor(rng() * 5); PXB(g, "YD2", "15", cx, cy); }
     }
   },
   lamp: function (g, w, h, sea, rng) {

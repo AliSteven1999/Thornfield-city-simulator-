@@ -12562,7 +12562,7 @@ bhStepTo = function (e, x, y) {
   }
   return _stStepTo(e, x, y);
 };
-function stSnap() { try { if (!ST_SNAP) ST_SNAP = document.createElement("canvas"); ST_SNAP.width = cv.width; ST_SNAP.height = cv.height; ST_SNAP.getContext("2d").drawImage(cv, 0, 0); ST_FADE = 1; } catch (e2) { ST_FADE = 0; } }
+function stSnap() { try { if (ctx.snap) { ST_SNAP = ctx.snap(); ST_FADE = ST_SNAP ? 1 : 0; return; } if (!ST_SNAP) ST_SNAP = document.createElement("canvas"); ST_SNAP.width = cv.width; ST_SNAP.height = cv.height; ST_SNAP.getContext("2d").drawImage(cv, 0, 0); ST_FADE = 1; } catch (e2) { ST_FADE = 0; } }
 // نهاية الدرج: انتقال سريع بين الدورين
 function stCheck() {
   var b = BID.s4, p = player; if (!b || p.seat || bAt(p.x, p.y) !== b) return;
@@ -27469,14 +27469,16 @@ function hsFace(g, x, y, w, h, k, hWin, rng) {
   g.restore();
 }
 // ---------- فوق الأرضية: المسبح، وملعب الصالة، وآثار الاستعمال ----------
-function hsFloorArt(b, f, F) {
+function hsFloorArt(b, f, F, only) { // only: غرفة واحدة برقمها، والأخير العتبات. يرجع عدد الخطوات
   var g = F.getContext("2d"), rows = b.maps[f], Q = 80, T = WALLH * 16, rooms = {}, order = [], r, c;
   for (r = 0; r < b.h; r++) for (c = 0; c < b.w; c++) {
     if (rows[r].charAt(c) != ".") continue; var li = b.ri[f][r * b.w + c]; if (li < 0) continue;
     if (!rooms[li]) { rooms[li] = []; order.push(li); } rooms[li].push([c, r]);
   }
+  if (only != null && only > order.length) return order.length + 1;
   g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false;
-  order.forEach(function (li) {
+  order.forEach(function (li, oi) {
+    if (only != null && oi != only) return;
     var l = b.lv[f][li], k = l.k || l.t, cells = rooms[li], rng = mul(hs("hsFloor:" + f + ":" + li)), i;
     var x0 = 1e9, y0 = 1e9, x1 = 0, y1 = 0;
     cells.forEach(function (p) { x0 = Math.min(x0, p[0] * Q); y0 = Math.min(y0, T + p[1] * Q); x1 = Math.max(x1, (p[0] + 1) * Q); y1 = Math.max(y1, T + (p[1] + 1) * Q); });
@@ -27506,12 +27508,12 @@ function hsFloorArt(b, f, F) {
   });
   // عتبات الأبواب في الجدران الأفقية: باب جدار الممر الشمالي عتبته خشب، وباب جداره الجنوبي عتبته أرضية الممر
   function rk(c, r) { var li = b.ri[f][r * b.w + c], l = li >= 0 ? b.lv[f][li] : null; return l ? l.k || l.t : ""; }
-  for (r = 1; r < b.h - 1; r++) for (c = 0; c < b.w; c++) {
+  if (only == null || only == order.length) for (r = 1; r < b.h - 1; r++) for (c = 0; c < b.w; c++) {
     if (rows[r].charAt(c) != "d" || rows[r - 1].charAt(c) != "." || rows[r + 1].charAt(c) != ".") continue;
     var up = rk(c, r - 1), dn = rk(c, r + 1), sk = dn == "corridor" && up != "corridor" ? (HS_MAT[up] && HS_MAT[up].kind == "wood" ? up : "g8") : up == "corridor" && dn != "corridor" ? "corridor" : "", m = sk && INTR.rooms["hs/" + sk];
     if (m) { g.fillStyle = g.createPattern(TX_MAT[m.floor], "repeat"); g.fillRect(c * Q, T + r * Q, Q, Q); }
   }
-  g.restore();
+  g.restore(); return order.length + 1;
 }
 function hsPool(g, x, y, w, h) {
   var i, j, rng = mul(5150), cop = 10, wx = x + cop, wy = y + cop, ww = w - 2 * cop, wh = h - 2 * cop;
@@ -27540,19 +27542,19 @@ function hsCourt(g, x, y, w, h) {
   arc(cx, Y + kh, 58, 0, Math.PI); arc(cx, Y + H - kh, 58, Math.PI, 2 * Math.PI);
   arc(cx, Y + 4, W / 2 - 14, 0, Math.PI); arc(cx, Y + H - 4, W / 2 - 14, Math.PI, 2 * Math.PI);
 }
-function hsOverlay(b, f) {
+function hsOverlay(b, f, only) { // only: صف جدران واحد بلا أرضيات
   var F = b.img[f], Wc = b.wimg && b.wimg[f]; if (!F || !Wc) return;
   var T = WALLH, I = 16, gW = Wc.getContext("2d"), rows = b.maps[f];
   function ch(c, r) { return (c < 0 || r < 0 || c >= b.w || r >= b.h) ? " " : rows[r].charAt(c); }
   function isW(x) { return x == "#" || x == "w"; }
-  for (var r = 0; r < b.h; r++) for (var c = 0; c < b.w; c++) {
+  for (var r = 0; r < b.h; r++) if (only == null || only == r) for (var c = 0; c < b.w; c++) {
     var k = ch(c, r); if (!isW(k) || isW(ch(c, r + 1))) continue;
     var below = ch(c, r + 1); if (below != "." && below != "d" && below != "S") continue;
     var li = b.ri[f][(r + 1) * b.w + c], l = li >= 0 ? b.lv[f][li] : null, rk = l ? l.k || l.t : "corridor"; if (!HSW[rk]) rk = "corridor";
     var hWin = k == "w" && (isW(ch(c - 1, r)) || isW(ch(c + 1, r)));
     hsFace(gW, c * AP * I, (r + 1) * AP * I, AP * I, T * I, rk, hWin, mul(hs("hsFace:" + f + ":" + c + ":" + r)));
   }
-  hsFloorArt(b, f, F);
+  if (only == null) hsFloorArt(b, f, F);
 }
 bakeFloor = (function (prev) { return function (b, f) {
   if (!b || b.id != "hs" || f > 1) return prev(b, f);
@@ -27561,14 +27563,33 @@ bakeFloor = (function (prev) { return function (b, f) {
   (b.lv[f] || []).forEach(function (l) { if (!l.k && HSF[l.t]) { l.k = l.t; named.push(l); } }); // الغرف بلا مفتاح تأخذ مادتها من نوعها، أثناء الخبز فقط
   INTR.res = 16;
   try { prev(b, f); } finally { INTR.res = r0; named.forEach(function (l) { l.k = ""; }); }
+  if (HSJ.on) { HSJ.on = 0; HSJ.j = { f: f, F: b.img[f], i: 0 }; return; } // تجهيز مسبق: الباقي على خطوات
   try { hsOverlay(b, f); } catch (e2) { console.log("HS " + e2); }
 }; })(bakeFloor);
+nearStair = (function (prev) { return function () { // درج المدرسة قلبتان لهما مناطق (hssZone) لا خانات درج
+  var b = BID.hs, p = player; if (b && p && bAt(p.x, p.y) === b) { var f = p.floor || 0; for (var i = -1; i < 2; i++) for (var j = -1; j < 2; j++) { var z = hssZone(f, p.x - b.x + i * 8, p.y - b.y + j * 8); if (z && z != "F" && z != "X") return true; } return false; }
+  return prev();
+}; })(nearStair);
+// ---------- الطابق الآخر يُجهَّز ونحن في المدرسة، خطوة صغيرة في كل مرة (v199). إن وصلنا إليه قبل أن يكتمل أُكمل فورًا ----------
+var HSJ = { on: 0, j: null, t: 0 };
+function hsJStep() { // صف جدران، ثم غرفة غرفة
+  var J = HSJ.j, b = BID.hs; if (!J) return; if (b.img[J.f] !== J.F || J.F.width < 2) { HSJ.j = null; return; }
+  try { if (J.i < b.h) hsOverlay(b, J.f, J.i); else if (J.i - b.h + 1 >= hsFloorArt(b, J.f, J.F, J.i - b.h)) HSJ.j = null; } catch (e) { console.log("HSJ " + e); HSJ.j = null; } J.i++;
+}
+FLOOR_FIN = function (b, f) { while (HSJ.j && b.id == "hs" && HSJ.j.f == f) hsJStep(); };
+if (typeof getWalls == "function") getWalls = (function (prev) { return function (b, f) { FLOOR_FIN(b, f); return prev.apply(this, arguments); }; })(getWalls);
+exIdle = (function (prev) { return function () {
+  prev.apply(this, arguments); var b = BID.hs, now = performance.now(), t; if (!b || !player || bAt(player.x, player.y) !== b) { HSJ.in = 0; return; } if (!HSJ.in) HSJ.in = now;
+  if (HSJ.j) { if (now - HSJ.t < 60) return; for (t = now; HSJ.j && performance.now() - t < 5;) hsJStep(); HSJ.t = performance.now(); return; }
+  var f = player.floor || 0, o = f == 0 ? 1 : 0; if (now - HSJ.in < 2500 || !b.img[f] && f < 2 || b.img[o]) return;
+  HSJ.on = 1; try { bakeFloor(b, o); } finally { HSJ.on = 0; } HSJ.t = performance.now();
+}; })(exIdle);
 (function () { var b = BID.hs; if (b) { b.img = []; b.wimg = {}; b.wpc = null; } })();
-// تفريغ لوحات الطوابق غير المستعملة (كل لوحة نحو 22 ميجابايت)
+// تفريغ لوحات الطوابق بعد مغادرة المدرسة. وهو فيها يبقى الطابقان: كان الآخر يُحذف فيُرسم من جديد في كل صعود ونزول (v199) (كل لوحة نحو 22 ميجابايت)
 setInterval(function () {
   var b = BID.hs; if (!b || !player) return;
   var inB = bAt(player.x, player.y) === b;
-  for (var f = 0; f < 2; f++) if (b.img[f] && (!inB || (player.floor || 0) != f)) { cvFree(b.img[f]); b.img[f] = null; if (b.wimg) { cvFree(b.wimg[f]); b.wimg[f] = null; } }
+  for (var f = 0; f < 2; f++) if (b.img[f] && !inB) { cvFree(b.img[f]); b.img[f] = null; if (b.wimg) { cvFree(b.wimg[f]); b.wimg[f] = null; } }
 }, 4000);
 // ======================================================================
 // ---- الأزهار البرية في بيئة الصفصاف (محاكاة: موطن، دورة نمو، إجهاد، قطف، ذبول) ----

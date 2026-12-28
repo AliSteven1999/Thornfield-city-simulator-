@@ -256,6 +256,7 @@ const HTML = `<!DOCTYPE html>
 // ---- سجل الفحص (v194): أين تذهب الذاكرة، ومتى تعلق اللعبة، وماذا سبق الشاشة السوداء ----
 //   المتصفح لا يكشف الرام الحرة في الجهاز. المحسوب هنا حجم الصور التي تصنعها اللعبة (العرض × الارتفاع × 4) ونسخها في معالج الرسوم.
 //   يُحمَّل قبل كل شيء ليعدّ كل لوحة من لحظة إنشائها.
+Error.stackTraceLimit = 8; // dgWho يقرأ أول الأسماء وحدها
 var DG = { L: [], out: [], cv: [], nul: 0, made: 0, big: "", bigN: 0, fr: 0, frMs: 0, frMax: 0, t0: performance.now(), tick: 0, bad: {}, blankN: 0, stall: 0, ram: 3072, peak: 0, prev: __DGPREV__ };
 function dgOn() { return !(typeof SET != "undefined" && SET && SET.dg === false); }
 function dgWho() { // اسم الدالة التي طلبت اللوحة: يقرأ صيغة Safari (name@) وصيغة Chrome (at name)
@@ -323,14 +324,15 @@ function dgProbe() { // هل يعطي الجهاز لوحة كبيرة جديد�
   try { c.width = c.height = 1024; var g = c.getContext("2d"); g.fillRect(1000, 1000, 4, 4); ok = g.getImageData(1001, 1001, 1, 1).data[3] == 255; } catch (e) {}
   c.width = c.height = 1; return ok;
 }
-// أين يذهب وقت الإطار (v198): كود اللعبة، ثم إرسال الأوامر، ثم ما يحتاجه معالج الرسوم. آخرها يُقاس بإطار واحد كل 12 ثانية (القراءة منه تنتظر حتى يفرغ)
+// أين يذهب وقت الإطار (v198): كود اللعبة، ثم إرسال الأوامر، ثم ما يحتاجه معالج الرسوم. آخرها يُقاس مرحلة مرحلة (dgMark) بإطار واحد كل 12 ثانية
 function dgSplit(st) {
   var n = DG.nS || 1, t = st.t || {}, f = t.fr || 1, F = function (v) { return (v / n).toFixed(1); };
-  dgSay("وقت الإطار: حساب " + F(DG.uS) + "، رسم " + F(DG.dS) + "، تجهيز " + F(DG.xS) + (t.fr ? "، إرسال " + (t.ms / f).toFixed(1) : "") + (DG.gpu != null ? "، معالج الرسوم " + DG.gpu.toFixed(1) : "") + "ms" + (t.fr ? " · دفعات " + Math.round(t.dr / f) + " · مستطيلات " + Math.round(t.q / f) + " · رفع " + (t.up * 4 / f / 1024).toFixed(0) + "KB" : ""));
+  dgSay("وقت الإطار: حساب " + F(DG.uS) + "، رسم " + F(DG.dS) + "، تجهيز " + F(DG.xS) + (t.fr ? "، إرسال " + (t.ms / f).toFixed(1) : "") + (DG.gpu != null ? "، معالج الرسوم " + DG.gpu.toFixed(1) + " (" + DG.gpuL.join("، ") + "، انتظار ما قبله " + DG.gpuA.toFixed(1) + ")" : "") + "ms" + (t.fr ? " · دفعات " + Math.round(t.dr / f) + " · مستطيلات " + Math.round(t.q / f) + " · رفع " + (t.up * 4 / f / 1024).toFixed(0) + "KB" : ""));
   DG.uS = DG.dS = DG.xS = DG.nS = 0; if (t.fr) t.fr = t.dr = t.q = t.up = t.ms = t.cul = 0; if (DG.n % 4 == 2) DG.gpuW = 1;
 }
-function dgGpu() { // بعد رسم الإطار مباشرة
-  if (!DG.gpuW || !ctx.isGL || ctx.lost) return; DG.gpuW = 0; var g = ctx.gl, a, d = new Uint8Array(4); ctx.flush(); a = performance.now(); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, d); DG.gpu = performance.now() - a;
+function dgMark(n) { // مراحل رسم الإطار داخل معالج الرسوم. n فارغ: بداية الإطار (انتظار ما قبله)
+  if (n == null) { DG.gpuS = 0; if (!DG.gpuW || !ctx.gpuWait || ctx.lost) return; DG.gpuW = 0; DG.gpuS = 1; DG.gpuA = ctx.gpuWait(); DG.gpuL = []; DG.gpu = 0; return; }
+  if (!DG.gpuS) return; var v = ctx.gpuWait(); DG.gpu += v; DG.gpuL.push(n + " " + v.toFixed(1));
 }
 function dgFrame(gap, uMs, dMs, xMs) { // يُستدعى كل إطار
   var now = performance.now(), w = uMs + dMs + xMs;
@@ -3471,7 +3473,8 @@ var EXQ = 0;
 function exIdle() {
   for (var n = 0; n < BD.length; n++) { var b = BD[(EXQ + n) % BD.length]; if (!b.ext || b.exSea !== season) { bakeExt(b); EXQ = (EXQ + n + 1) % BD.length; return; } }
 }
-function getFloor(b, f) { if (!b.img[f]) bakeFloor(b, f); return b.img[f]; }
+var FLOOR_FIN = null; // تكمل أرضية جُهّز بعضها مسبقًا (HSJ)
+function getFloor(b, f) { if (!b.img[f]) bakeFloor(b, f); else if (FLOOR_FIN) FLOOR_FIN(b, f); return b.img[f]; }
 
 // ---- طبقة المدينة الثابتة (بكسلية، شفافة: بدون عشب — العشب طبقة منفصلة حسب الفصل) ----
 function bakeGround() {
@@ -6264,7 +6267,7 @@ function GL2D(canvas) {
   // ---- أوامر الإطار (v198): تُجمع كلها ثم تُنفَّذ مرة واحدة في آخره ----
   //   كانت كل دفعة تكتب على مخزن الرؤوس نفسه ومعالج الرسوم لم يفرغ منه بعد (نحو 300 مرة في الإطار)، فينسخ الآيباد المخزن كاملًا كل مرة.
   //   الآن تُرفع رؤوس الإطار كلها برفعة واحدة. كل أمر رسم يمر بـ R، ولا يُنادى gl مباشرة إلا لرفع الصور (قبل التنفيذ).
-  var CQ = [], SUB = 1, qs = 0, bPr = -1, STT = { dr: 0, q: 0, up: 0, fr: 0, ms: 0, cul: 0 };
+  var FBON = true, WANT = false, INT = false, TG = null, SPR = [], SNP = null, RB = null, onScr = false, dirty = false, CQ = [], SUB = 1, qs = 0, bPr = -1, STT = { dr: 0, q: 0, up: 0, fr: 0, ms: 0, cul: 0 };
   function R(f, a, b, c, d, e, h, i, j) { CQ.push(f, arguments.length - 1, a, b, c, d, e, h, i, j); }
   function submit() {
     flush();
@@ -6290,7 +6293,7 @@ function GL2D(canvas) {
   gl.useProgram(pr);
   ["T", "B", "M", "md", "R", "iv", "g1", "g2", "sc", "st", "ns", "pt", "ps", "pf", "bl", "mk", "fc", "mch", "mm", "mw"].forEach(function (k) { U[k] = gl.getUniformLocation(pr, k); });
   gl.uniform1i(U.T, 0); gl.uniform1i(U.B, 1); gl.uniform1i(U.M, 2);
-  vbo = gl.createBuffer(); ibo = gl.createBuffer(); bPr = -1;
+  vbo = gl.createBuffer(); ibo = gl.createBuffer(); bPr = -1; FBON = true; INT = false; TG = SNP = RB = null; SPR = []; onScr = dirty = false; // موارد سياق ضاع لا تُحذف
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, IB, gl.STATIC_DRAW);
   gl.bindBuffer(gl.ARRAY_BUFFER, vbo); gl.bufferData(gl.ARRAY_BUFFER, VB.byteLength, gl.DYNAMIC_DRAW);
   gl.enableVertexAttribArray(aP); gl.enableVertexAttribArray(aT); gl.enableVertexAttribArray(aC);
@@ -6428,14 +6431,40 @@ function GL2D(canvas) {
     var x0 = Math.max(0, Math.floor(cl[0])), y0 = Math.max(0, Math.floor(cl[1])), x1 = Math.min(canvas.width, Math.ceil(cl[2])), y1 = Math.min(canvas.height, Math.ceil(cl[3]));
     R("scissor", x0, canvas.height - Math.max(y0, y1), Math.max(0, x1 - x0), Math.max(0, y1 - y0));
   }
+  // ---- لوحة المشهد (v199): قرب الدرج فقط (C.tgt) يُرسم الإطار في لوحة داخل معالج الرسوم ثم يُعرض ----
+  //   صورة التلاشي عند تغيير الطابق هي لوحة آخر إطار نفسها، بلا نقلها إلى الذاكرة العادية.
+  //   وبعيدًا عن الدرج يُرسم على الشاشة مباشرة: خطوة العرض الإضافية تكلّف كل إطار بلا فائدة.
+  var CW = 0, CH = 0;
+  function mkTgt() {
+    if (SPR.length) return SPR.pop();
+    var w = CW, h = CH, t = mkTex(), f = gl.createFramebuffer(); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    if (!RB) { RB = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, RB); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_STENCIL, w, h); }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_STENCIL_ATTACHMENT, gl.RENDERBUFFER, RB);
+    var ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) == gl.FRAMEBUFFER_COMPLETE; gl.bindTexture(gl.TEXTURE_2D, WHITE); gl.bindFramebuffer(gl.FRAMEBUFFER, TG ? TG.f : null);
+    if (!ok) { gl.deleteFramebuffer(f); gl.deleteTexture(t); return null; }
+    return { t: t, f: f, w: w, h: h };
+  }
+  function delTgt(q) { if (q) { gl.deleteFramebuffer(q.f); gl.deleteTexture(q.t); } }
+  function sizeTgt() { // أول إطار، أو تغيّر مقاس الشاشة
+    if (TG && CW == canvas.width && CH == canvas.height) return;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); [TG, SNP].concat(SPR).forEach(delTgt); TG = SNP = null; SPR = []; if (RB) gl.deleteRenderbuffer(RB); RB = null; CW = canvas.width; CH = canvas.height;
+    if (!(TG = mkTgt())) { FBON = false; if (RB) gl.deleteRenderbuffer(RB); RB = null; gl.bindFramebuffer(gl.FRAMEBUFFER, null); }
+  }
+  function present() { // عرض اللوحة على الشاشة
+    if (!INT || !TG || !dirty) return; flush(); var w = canvas.width, h = canvas.height, m0 = S.m;
+    R("bindFramebuffer", gl.FRAMEBUFFER, null); R("disable", gl.SCISSOR_TEST); bKey = null; R("disable", gl.BLEND); prog(0); R("activeTexture", gl.TEXTURE0); R("bindTexture", gl.TEXTURE_2D, TG.t);
+    if (nq >= MAXQ - 4) submit(); quad(0, 0, w, 0, w, h, 0, h, 0, 1, 1, 0, 1, 1, 1, 1); flush(); R("enable", gl.BLEND); R("bindTexture", gl.TEXTURE_2D, WHITE); bTex = null; onScr = true; submit(); dirty = false;
+  }
   function frameStart() {
-    if (sched) return; sched = true;
+    dirty = true; if (sched) { if (onScr) { R("bindFramebuffer", gl.FRAMEBUFFER, TG.f); onScr = false; } return; } sched = true;
+    INT = false; if (FBON && WANT) { sizeTgt(); if (FBON) { INT = true; gl.bindFramebuffer(gl.FRAMEBUFFER, TG.f); onScr = false; gl.disable(gl.SCISSOR_TEST); bKey = null; gl.colorMask(true, true, true, true); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.STENCIL_BUFFER_BIT); gl.colorMask(true, true, true, false); } }
+    gl.colorMask(true, true, true, !INT);
     FRN++;
     STT.fr++; gl.viewport(0, 0, canvas.width, canvas.height);
     gl.useProgram(pr); gl.uniform2f(U.R, canvas.width, canvas.height); gl.useProgram(pq); gl.uniform2f(UQ, canvas.width, canvas.height); bPr = 0;
     Promise.resolve().then(endFrame);
   }
-  function endFrame() { submit(); sched = false; evict(); }
+  function endFrame() { submit(); present(); sched = false; evict(); }
   function flush() {
     if (nq == qs) return;
     R("drawElements", gl.TRIANGLES, (nq - qs) * 6, gl.UNSIGNED_SHORT, qs * 12); STT.dr++;
@@ -6473,15 +6502,18 @@ function GL2D(canvas) {
   var WT = { t: WHITE, e: null };
   // تعبئة شكل بنمط خاص (تدرج، نقش، مزج يحتاج قراءة الشاشة): ترسم المثلثات/المستطيل المعطى بهذا النمط
   function invM(m) { var d = m[0] * m[3] - m[1] * m[2]; if (!d) return IDM; var a = m[3] / d, b = -m[1] / d, c = -m[2] / d, e = m[0] / d; return new Float32Array([a, b, 0, c, e, 0, -(a * m[4] + c * m[5]), -(b * m[4] + e * m[5]), 1]); }
-  function special(style, drawGeom) {
+  function special(style, drawGeom, full) {
     frameStart(); flush(); if (nq >= MAXQ - 4) submit(); prog(1);
     var fb = FBM[S.op];
     if (fb) {
       var w = canvas.width, h = canvas.height;
+      var nx = full && INT ? mkTgt() : null, od = TG;
+      if (nx) { TG = nx; R("bindFramebuffer", gl.FRAMEBUFFER, nx.f); R("activeTexture", gl.TEXTURE1); R("bindTexture", gl.TEXTURE_2D, od.t); R("activeTexture", gl.TEXTURE0); }
+      else {
       R("activeTexture", gl.TEXTURE1); R("bindTexture", gl.TEXTURE_2D, BACK);
       if (BW !== w || BH !== h) { var bf = gl.RGB; backTex(w, h); BW = w; BH = h; }
       R("copyTexSubImage2D", gl.TEXTURE_2D, 0, 0, 0, 0, 0, w, h);
-      R("activeTexture", gl.TEXTURE0);
+      R("activeTexture", gl.TEXTURE0); }
       var c = col(typeof style == "string" ? style : "#000") || [0, 0, 0, 1];
       R("uniform1i", U.md, 5); R("uniform1i", U.bl, fb); R("uniform4f", U.fc, c[0], c[1], c[2], c[3] * S.a);
       R("blendFunc", gl.ONE, gl.ZERO); bOp = "";
@@ -6515,6 +6547,7 @@ function GL2D(canvas) {
     setCl();
     drawGeom(S.a);
     flush();
+    if (nx) { R("activeTexture", gl.TEXTURE1); R("bindTexture", gl.TEXTURE_2D, BACK); R("activeTexture", gl.TEXTURE0); SPR.push(od); }
   }
   function fillCol(style) { var c = col(style); return c ? [c[0] * c[3] * S.a, c[1] * c[3] * S.a, c[2] * c[3] * S.a, c[3] * S.a] : null; }
   C.fillRect = function (x, y, w, h) {
@@ -6522,11 +6555,13 @@ function GL2D(canvas) {
     var st = S.fs;
     if (typeof st == "string" && !FBM[S.op]) { var c = fillCol(st); if (!c || (c[3] <= 0 && S.op == "source-over")) return; if (off(x, y, w, h)) { STT.cul++; return; } if (!bTex || nq >= MAXQ - 4 || S.op !== bOp || !sameCl(S.cl, bKey)) prep(WT, false); else frameStart(); rectQ(x, y, w, h, -1, -1, -1, -1, c[0], c[1], c[2], c[3]); return; }
     if (off(x, y, w, h)) return;
-    special(st, function (a) { rectQ(x, y, w, h, 0, 0, 1, 1, a, a, a, a); });
+    var m = S.m, c0 = S.cl, W = canvas.width, H = canvas.height, full = !m[1] && !m[2] && Math.min(m[0] * x + m[4], m[0] * (x + w) + m[4]) <= 0 && Math.max(m[0] * x + m[4], m[0] * (x + w) + m[4]) >= W && Math.min(m[3] * y + m[5], m[3] * (y + h) + m[5]) <= 0 && Math.max(m[3] * y + m[5], m[3] * (y + h) + m[5]) >= H && (!c0 || c0[0] <= 0 && c0[1] <= 0 && c0[2] >= W && c0[3] >= H);
+    special(st, function (a) { rectQ(x, y, w, h, 0, 0, 1, 1, a, a, a, a); }, full);
   };
   C.clearRect = function (x, y, w, h) { var o = S.op, f = S.fs, a = S.a; S.op = "copy"; S.fs = "rgba(0,0,0,0)"; S.a = 1; C.fillRect(x, y, w, h); S.op = o; S.fs = f; S.a = a; };
   C.drawImage = function (img, a1, a2, a3, a4, a5, a6, a7, a8) {
     if (!img) return;
+    if (img.__snap) { if (img.__snap !== SNP || S.a <= 0) return; prep({ t: SNP.t, e: null }, false); rectQ(a1, a2, canvas.width, canvas.height, 0, 1, 1, 0, S.a, S.a, S.a, S.a); flush(); R("bindTexture", gl.TEXTURE_2D, WHITE); bTex = null; return; }
     var sx, sy, sw, sh, dx, dy, dw, dh, n = arguments.length, self = img === canvas;
     var iw = self ? canvas.width : (img.naturalWidth || img.width), ih = self ? canvas.height : (img.naturalHeight || img.height);
     if (!iw || !ih) return;
@@ -6612,7 +6647,7 @@ function GL2D(canvas) {
     else { R("stencilOpSeparate", gl.FRONT, gl.KEEP, gl.KEEP, gl.INCR_WRAP); R("stencilOpSeparate", gl.BACK, gl.KEEP, gl.KEEP, gl.DECR_WRAP); }
     for (var k = 0, o = 0; k < nTri; k++, o += 6) quad(tris[o], tris[o + 1], tris[o + 2], tris[o + 3], tris[o + 4], tris[o + 5], tris[o + 4], tris[o + 5], -1, -1, -1, -1, 1, 1, 1, 1);
     flush();
-    R("colorMask", true, true, true, true);
+    R("colorMask", true, true, true, !INT);
     R("stencilFunc", gl.NOTEQUAL, 0, evenodd ? 1 : 0xff); R("stencilOp", gl.ZERO, gl.ZERO, gl.ZERO);
     var m0 = S.m; S.m = ID;
     if (typeof style == "string" && !FBM[S.op]) { var c = fillCol(style); if (c) { bTex = null; prep(WT, false); rectQ(bb[0], bb[1], bb[2] - bb[0], bb[3] - bb[1], 0, 0, 1, 1, c[0], c[1], c[2], c[3]); flush(); } }
@@ -6705,7 +6740,15 @@ function GL2D(canvas) {
   C.putImageData = function () {};
   C.createImageData = function (w, h) { return new ImageData(w, h); };
   C.setLineDash = function () {}; C.getLineDash = function () { return []; };
-  C.flush = submit;
+  C.flush = function () { submit(); present(); };
+  // وقت ما رُسم حتى هنا في معالج الرسوم (للفحص وحده: ينتظر حتى يفرغ)
+  C.gpuWait = function () { frameStart(); submit(); var a = performance.now(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); return performance.now() - a; };
+  // آخر إطار كامل كصورة تبقى في معالج الرسوم (تلاشي الدرج). null: غير متاح
+  C.tgt = function (on) { WANT = !!on; };
+  C.snap = function () {
+    if (!INT || !TG || C.lost || sched || CW != canvas.width || CH != canvas.height) return null; var n = SNP ? SNP : mkTgt(); if (!n) return null;
+    SNP = TG; TG = n; return { __snap: SNP, width: CW, height: CH };
+  };
   C.stats = function () { return { tex: TEXM.size, mb: Math.round(TBYTES / 1e6), t: STT, get err() { return gl.getError(); } }; };
   C.drop = function (c) { texDrop(c); }; // لوحة كبيرة انتهت الحاجة إليها
   // سحب الجهاز سياق الرسم (ذاكرة ضيقة): تُبنى موارد المعالج في مكانها حين يعود، واللعبة لا تخسر شيئًا.
@@ -7769,20 +7812,26 @@ function fovDraw(s) {
 // عناصر FU_DL التي مكانها خارج البيت (أعمدة وأسلاك، إنارة، سخان وخزان الفناء، حاوية القمامة، صحون الأسطح، حبل الغسيل)
 function outItem(u) { return !!(u.out || u.elP || u.elS || u.elD || u.slamp || u.whT || u.wt || u.v9d || u.sjDmp || (u.wtBag && outIs(u.wtBag.x, u.wtBag.y)) || (u.sjCar && outIs(u.sjCar.x, u.sjCar.y))); }
 // هل تغطي أرضية الدور الذي نراه الشاشة كلها؟ (المستطيل المعتم داخل لوح الأرضية يُحسب مرة لكل لوح)
+// تُفحص على دفعات صغيرة، وإلى أن ينتهي الفحص تُرسم الأرض تحتها كالمعتاد
 function floorSolid(F) {
-  var v = F.__glv | 0; if (F.solid && F.solidV === v) return F.solid;
-  var W = F.width, H = F.height, k = 64, B = null, x, y, d, ok, bad = [];
-  for (y = 0; y < H; y += k) { var h = Math.min(k, H - y); d = F.getContext("2d").getImageData(0, y, W, h).data; for (x = 0; x < W; x += k) { ok = 1; for (var j = 0; j < h && ok; j++) for (var i = x, e = Math.min(W, x + k), o = (j * W + x) * 4 + 3; i < e; i++, o += 4) if (d[o] != 255) { ok = 0; break; } if (!ok) bad.push([x, y]); } }
-  F.solidV = v; return (F.solid = bad);
+  var v = F.__glv | 0, J = F.solidJ; if (F.solid && F.solidV === v) return F.solid;
+  if (!J || J.v !== v) J = F.solidJ = { v: v, y: 0, bad: [] };
+  var W = F.width, H = F.height, k = 64, x, t0 = performance.now(), g = F.getContext("2d");
+  while (J.y < H && performance.now() - t0 < 3) { var y = J.y, h = Math.min(k, H - y), d = g.getImageData(0, y, W, h).data; J.y += k; for (x = 0; x < W; x += k) { var ok = 1; for (var j = 0; j < h && ok; j++) for (var i = x, e = Math.min(W, x + k), o = (j * W + x) * 4 + 3; i < e; i++, o += 4) if (d[o] != 255) { ok = 0; break; } if (!ok) J.bad.push([x, y]); } }
+  if (J.y < H) return null; F.solidV = v; F.solidJ = null; return (F.solid = J.bad);
 }
 function inCover(s, m) {
   var b = viewB(), F; if (!b || !inView(b) || showReds || !ctx.isGL) return false; F = getFloor(b, shownFloor(b, m)); if (!F || F.width < 2) return false;
   var x0 = b.x, y0 = b.y - WALLH * AR, w = b.pw, h = b.ph + WALLH * AR, hw = VW / 2 / s + 1, hh = VH / 2 / s + 1, kx = F.width / w, ky = F.height / h, a = (cam.x - hw - x0) * kx, c = (cam.y - hh - y0) * ky, e = (cam.x + hw - x0) * kx, f = (cam.y + hh - y0) * ky;
   if (a < 0 || c < 0 || e > F.width || f > F.height) return false;
-  return !floorSolid(F).some(function (q) { return q[0] < e && q[0] + 64 > a && q[1] < f && q[1] + 64 > c; });
+  var B = floorSolid(F); return !!B && !B.some(function (q) { return q[0] < e && q[0] + 64 > a && q[1] < f && q[1] + 64 > c; });
+}
+function nearStair() { // خانة درج على بعد ثلاث خانات من اللاعب
+  var b = player && bAt(player.x, player.y), R = b && b.maps && b.maps[player.floor || 0]; if (!R) return false; var c = Math.floor((player.x - b.x) / CS), r = Math.floor((player.y - b.y) / CS);
+  for (var j = r - 3; j <= r + 3; j++) if (R[j] && R[j].slice(Math.max(0, c - 3), Math.max(0, c + 4)).indexOf("S") >= 0) return true; return false;
 }
 function draw() {
-  var m = mode(), s = scale();
+  if (ctx.tgt) ctx.tgt(nearStair()); dgMark(); var m = mode(), s = scale();
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.fillStyle = "#1d2a22"; ctx.fillRect(0, 0, VW, VH);
   ctx.setTransform(dpr * s, 0, 0, dpr * s, dpr * (VW / 2 - cam.x * s), dpr * (VH / 2 - cam.y * s));
@@ -7805,6 +7854,7 @@ function draw() {
     layer(OVER, 0, 0);
     drawWxGround(s, vx0, vy0, vx1, vy1);
   });
+  dgMark("الأرض");
   var vb = BD.filter(function (b) { return b.x < vx1 && b.x + b.pw > vx0 && b.y - EXUW < vy1 && b.y + b.ph > vy0; });
   var vt = TREEL.filter(function (t) { return t.x > vx0 - 100 && t.x < vx1 + 100 && t.y > vy0 - 10 && t.y < vy1 + 160; });
   var ve = ents.filter(function (e) { return visible(e, m); });
@@ -7955,7 +8005,7 @@ function draw() {
       if (fade) ctx.globalAlpha = 0.3; drawTree(d.t); ctx.globalAlpha = 1;
     }
   }
-  drawPlaced(m);
+  drawPlaced(m); dgMark("الأثاث والجدران");
   outCam(function () { dryClip(vb, vx0, vy0, vx1, vy1, function () { drawAtmos(s, vb, vx0, vy0, vx1, vy1); }); });
   if (zoom >= 7 && (typeof SET == "undefined" || SET.names !== false)) ve.forEach(function (e) {
     if (e.fuBed || (e !== player && !fovSee(e.x, e.y - 2, 1))) return; // اللي نايم بالسرير ما نغطيه باسمه، ولا اسم لمن لا يُرى
@@ -7964,9 +8014,9 @@ function draw() {
   });
   outCam(function () { dryClip(vb, vx0, vy0, vx1, vy1, function () { drawWeather(s, vb, vx0, vy0, vx1, vy1); }); });
   outCam(function () { drawSky(s); });
-  outCam(function () { drawNight(s); });
+  dgMark("الطقس"); outCam(function () { drawNight(s); }); dgMark("الليل والشروق");
   outCam(function () { drawFlash(); });
-  fovDraw(s);
+  fovDraw(s); dgMark("مجال الرؤية");
   // نصوص فوق الشاشة (واضحة)
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   if (showLabels) {
@@ -8022,7 +8072,7 @@ function cvFree(c) { if (!c || !c.getContext) return; if (ctx.drop) ctx.drop(c);
 function memSweep() {
   var now = performance.now(), L = [], sum = 0; if (now - MEMS.t < 2000) return; MEMS.t = now;
   BD.forEach(function (b) { for (var f = 0; f < (b.img || []).length; f++) { var F = b.img[f], W = b.wimg && b.wimg[f], n; if (!F) continue;
-    if (inView(b) && shownFloor(b, mode()) == f || onOpenRoof(b) && f == b.fl - 1) { F.seenT = now; continue; }
+    if (inView(b) && shownFloor(b, mode()) == f || onOpenRoof(b) && f == b.fl - 1 || viewB() === b) { F.seenT = now; continue; } // طوابق المبنى الذي نحن فيه تبقى: الصعود والنزول لا يعيد رسمها
     if (!F.seenT) F.seenT = now; n = (F.width * F.height + (W ? W.width * W.height : 0)) * 4; sum += n; if (now - F.seenT > 3000) L.push([F.seenT, b, f, n]); } });
   L.sort(function (a, c) { return a[0] - c[0]; });
   for (var i = 0; i < L.length && sum > MEMS.max; i++) { var b = L[i][1], f = L[i][2]; cvFree(b.img[f]); if (b.wimg) { cvFree(b.wimg[f]); b.wimg[f] = null; } b.img[f] = null; sum -= L[i][3]; }
@@ -8032,7 +8082,7 @@ function frame(ts) {
   last = ts;
   if (ctx.lost) { glWait(); requestAnimationFrame(frame); return; }
   fbFrame(); if (!paused) frSafe(update, dt);
-  p1 = performance.now(); frSafe(draw); p2 = performance.now(); try { dgGpu(); } catch (e) {} var p3 = performance.now(); frSafe(exIdle); frSafe(memSweep);
+  p1 = performance.now(); frSafe(draw); p2 = performance.now(); var p3 = performance.now(); frSafe(exIdle); frSafe(memSweep);
   try { dgFrame(gap, p1 - p0, p2 - p1, performance.now() - p3); } catch (e) {}
   requestAnimationFrame(frame);
 }

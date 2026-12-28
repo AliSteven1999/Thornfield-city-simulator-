@@ -286,7 +286,7 @@ function dgSay(t, bad) {
 function dgShow() { var e = document.getElementById("dgLog"); if (e) e.innerHTML = dgOn() ? DG.L.map(function (l) { return "<div" + (l[1] ? " class=bad" : "") + ">" + dgEsc(l[0]) + "</div>"; }).join("") : ""; }
 // المشكلة نفسها لا تتكرر أكثر من مرة كل عشر ثوانٍ، ويُكتب كم مرة وقعت
 function dgBad(k, t) { var n = performance.now(), q = DG.bad[k] || (DG.bad[k] = { t: -1e9, n: 0 }); q.n++; if (n - q.t < 10000) return; dgSay(t + (q.n > 1 ? " (المرة " + q.n + ")" : ""), 1); q.t = n; }
-function dgPull() { var o = DG.out; DG.out = []; return JSON.stringify(o); } // يأخذها Scriptable كل ثانيتين، فيطبعها في سجله (Console) ويكتبها على الجهاز
+function dgPull() { var o = DG.out; DG.out = []; DG.pul = performance.now(); if (DG.snW) { DG.snW = 0; o.push("@snap"); } return JSON.stringify(o); } // يأخذها Scriptable كل ثانيتين، فيطبعها في سجله (Console) ويكتبها على الجهاز
 function dgMem() {
   var B = {}, sum = 0, K = [], g = 0;
   DG.cv.forEach(function (q) { var c = q[0].deref(); if (!c) return; K.push(q); var z = c.width * c.height * 4; sum += z; B[q[1]] = (B[q[1]] || 0) + z; });
@@ -353,7 +353,9 @@ function dgFrame(gap, uMs, dMs, xMs) { // يُستدعى كل إطار
   if (DG.n % 10 == 0) dgSay("المجموع: تعليق " + DG.stall + " · صور فارغة " + DG.blankN + " · لوحات مرفوضة " + DG.nul + " · سحب الرسم " + (ctx.losts || 0) + " · الموضع " + (viewB() ? viewB().n : "الخارج") + " · التكبير " + zoom.toFixed(1));
 }
 // لقطة حفظ فورية: عند سحب الرسم (قد تموت الصفحة بعده بثوانٍ)، وعند الانتقال بين الطوابق والمباني
-function dgSnap(now) { var t = performance.now(); if (!now && t - (DG.snT || 0) < 10000) return; DG.snT = t; try { window.location.href = "thornsnap://"; } catch (e) {} }
+function dgSnap(now) { var t = performance.now(); if (!now && t - (DG.snT || 0) < 10000) return; DG.snT = t;
+  if (!now && DG.pul && t - DG.pul < 6000) { DG.snW = 1; return; } // Scriptable يسأل كل ثانيتين (dgPull): يأخذ الطلب معه. فتح الرابط وسط الإطار يوقف اللعبة (v201)
+  try { window.location.href = "thornsnap://"; } catch (e) {} }
 // ---- دفعات الرسم (v196): أول ظهور لقطعة أثاث يصنع صورها، وهو ثقيل. لكل إطار حصة وقت، وما زاد عنها يظهر ظلًّا بسيطًا مكانه ويكتمل في الإطارات التالية ----
 var FB = { ms: 0, max: 24, wait: 0, deep: 0, pl: "" };
 function fbInit() {
@@ -6267,7 +6269,7 @@ function GL2D(canvas) {
   // ---- أوامر الإطار (v198): تُجمع كلها ثم تُنفَّذ مرة واحدة في آخره ----
   //   كانت كل دفعة تكتب على مخزن الرؤوس نفسه ومعالج الرسوم لم يفرغ منه بعد (نحو 300 مرة في الإطار)، فينسخ الآيباد المخزن كاملًا كل مرة.
   //   الآن تُرفع رؤوس الإطار كلها برفعة واحدة. كل أمر رسم يمر بـ R، ولا يُنادى gl مباشرة إلا لرفع الصور (قبل التنفيذ).
-  var FBON = true, WANT = false, INT = false, TG = null, SPR = [], SNP = null, RB = null, onScr = false, dirty = false, CQ = [], SUB = 1, qs = 0, bPr = -1, STT = { dr: 0, q: 0, up: 0, fr: 0, ms: 0, cul: 0 };
+  var FBON = true, WANT = false, INT = false, GRD = false, SPN = 0, SPP = 0, TG = null, SPR = [], SNP = null, RB = null, onScr = false, dirty = false, CQ = [], SUB = 1, qs = 0, bPr = -1, STT = { dr: 0, q: 0, up: 0, fr: 0, ms: 0, cul: 0 };
   function R(f, a, b, c, d, e, h, i, j) { CQ.push(f, arguments.length - 1, a, b, c, d, e, h, i, j); }
   function submit() {
     flush();
@@ -6434,6 +6436,8 @@ function GL2D(canvas) {
   // ---- لوحة المشهد (v199): قرب الدرج فقط (C.tgt) يُرسم الإطار في لوحة داخل معالج الرسوم ثم يُعرض ----
   //   صورة التلاشي عند تغيير الطابق هي لوحة آخر إطار نفسها، بلا نقلها إلى الذاكرة العادية.
   //   وبعيدًا عن الدرج يُرسم على الشاشة مباشرة: خطوة العرض الإضافية تكلّف كل إطار بلا فائدة.
+  //   إلا إن كان في الإطار السابق مزج يقرأ الشاشة كلها (الغيم، والشروق): يُرسم المشهد في اللوحة، وكل مزج يقرأ من لوحة إلى أخرى،
+  //   والأخير (SPP) يكتب على الشاشة نفسها. فلا تُنسخ الشاشة ولا تُعرض اللوحة بخطوة إضافية (GRD، v201).
   var CW = 0, CH = 0;
   function mkTgt() {
     if (SPR.length) return SPR.pop();
@@ -6458,14 +6462,15 @@ function GL2D(canvas) {
   function frameStart() {
     dirty = true; if (sched) { if (onScr && INT) { R("bindFramebuffer", gl.FRAMEBUFFER, TG.f); onScr = false; } return; } sched = true;
     INT = onScr = false; gl.bindFramebuffer(gl.FRAMEBUFFER, null); // إطار الشاشة المباشر لا يرث لوحة الدرج: بلا هذا يُرسم فيها ولا يُعرض (v200)
-    if (FBON && WANT) { sizeTgt(); if (FBON) { INT = true; gl.bindFramebuffer(gl.FRAMEBUFFER, TG.f); onScr = false; gl.disable(gl.SCISSOR_TEST); bKey = null; gl.colorMask(true, true, true, true); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.STENCIL_BUFFER_BIT); gl.colorMask(true, true, true, false); } }
+    GRD = !WANT && SPP > 0; SPN = 0;
+    if (FBON && (WANT || GRD)) { sizeTgt(); if (FBON) { INT = true; gl.bindFramebuffer(gl.FRAMEBUFFER, TG.f); onScr = false; gl.disable(gl.SCISSOR_TEST); bKey = null; gl.colorMask(true, true, true, true); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.STENCIL_BUFFER_BIT); gl.colorMask(true, true, true, false); } }
     gl.colorMask(true, true, true, !INT);
     FRN++;
     STT.fr++; gl.viewport(0, 0, canvas.width, canvas.height);
     gl.useProgram(pr); gl.uniform2f(U.R, canvas.width, canvas.height); gl.useProgram(pq); gl.uniform2f(UQ, canvas.width, canvas.height); bPr = 0;
     Promise.resolve().then(endFrame);
   }
-  function endFrame() { submit(); present(); sched = false; evict(); }
+  function endFrame() { submit(); present(); SPP = SPN; sched = false; evict(); }
   function flush() {
     if (nq == qs) return;
     R("drawElements", gl.TRIANGLES, (nq - qs) * 6, gl.UNSIGNED_SHORT, qs * 12); STT.dr++;
@@ -6508,7 +6513,9 @@ function GL2D(canvas) {
     var fb = FBM[S.op];
     if (fb) {
       var w = canvas.width, h = canvas.height;
-      var nx = full && INT ? mkTgt() : null, od = TG;
+      if (full) SPN++;
+      var last = full && INT && GRD && SPN == SPP, nx = full && INT && !last ? mkTgt() : null, od = TG;
+      if (last) { INT = false; R("bindFramebuffer", gl.FRAMEBUFFER, null); R("colorMask", true, true, true, true); R("activeTexture", gl.TEXTURE1); R("bindTexture", gl.TEXTURE_2D, od.t); R("activeTexture", gl.TEXTURE0); } else
       if (nx) { TG = nx; R("bindFramebuffer", gl.FRAMEBUFFER, nx.f); R("activeTexture", gl.TEXTURE1); R("bindTexture", gl.TEXTURE_2D, od.t); R("activeTexture", gl.TEXTURE0); }
       else {
       R("activeTexture", gl.TEXTURE1); R("bindTexture", gl.TEXTURE_2D, BACK);
@@ -6548,9 +6555,23 @@ function GL2D(canvas) {
     setCl();
     drawGeom(S.a);
     flush();
-    if (nx) { R("activeTexture", gl.TEXTURE1); R("bindTexture", gl.TEXTURE_2D, BACK); R("activeTexture", gl.TEXTURE0); SPR.push(od); }
+    if (nx || last) { R("activeTexture", gl.TEXTURE1); R("bindTexture", gl.TEXTURE_2D, BACK); R("activeTexture", gl.TEXTURE0); if (nx) SPR.push(od); }
   }
   function fillCol(style) { var c = col(style); return c ? [c[0] * c[3] * S.a, c[1] * c[3] * S.a, c[2] * c[3] * S.a, c[3] * S.a] : null; }
+  // نقاط مربعة كثيرة بلون واحد (أسلاك الأعمدة): P = [س، ص، ...] وضلعها w. كأنها fillRect لكل نقطة،
+  //   لكن النقطة التي لا تصيب مركز أي بكسل لا أثر لها في الصورة فلا تُرسل (أغلبها حين تصغر الخريطة، v201)
+  C.dots = function (P, w) {
+    var c = fillCol(S.fs), m = S.m, W = canvas.width, H = canvas.height, k = S.cl, X0 = 0, Y0 = 0, X1 = W, Y1 = H, e = 0.07, sx = m[0], sy = m[3], pw = sx * w, ph = sy * w, i, X, Y; if (!c || c[3] <= 0) return;
+    if (m[1] || m[2] || sx <= 0 || sy <= 0) { for (i = 0; i < P.length; i += 2) C.fillRect(P[i], P[i + 1], w, w); return; }
+    if (k) { X0 = Math.max(X0, k[0]); Y0 = Math.max(Y0, k[1]); X1 = Math.min(X1, k[2]); Y1 = Math.min(Y1, k[3]); }
+    var go = false;
+    for (i = 0; i < P.length; i += 2) {
+      X = sx * P[i] + m[4]; if (X >= X1 || X + pw <= X0 || Math.ceil(X - 0.5 - e) >= X + pw - 0.5 + e) continue;
+      Y = sy * P[i + 1] + m[5]; if (Y >= Y1 || Y + ph <= Y0 || Math.ceil(Y - 0.5 - e) >= Y + ph - 0.5 + e) continue;
+      if (!go || nq >= MAXQ - 4) { if (!bTex || nq >= MAXQ - 4 || S.op !== bOp || !sameCl(S.cl, bKey)) prep(WT, false); else frameStart(); go = true; }
+      quad(X, Y, X + pw, Y, X + pw, Y + ph, X, Y + ph, -1, -1, -1, -1, c[0], c[1], c[2], c[3]);
+    }
+  };
   C.fillRect = function (x, y, w, h) {
     if (!(w && h)) return;
     var st = S.fs;
@@ -8049,7 +8070,8 @@ function draw() {
 var last = 0, GLW = 0, saveStr = null;
 // لقطة كل دقيقة يأخذها Scriptable: للاسترجاع إن ماتت الصفحة، وللحفظ التلقائي (v187).
 //   الخانة الثالثة: 1 تُكتب على الجهاز، 0 العالم متجمد فلا جديد يُحفظ، 2 ستيفن يغمض عينيه لينام فيُعاد السؤال بعد قليل
-function snapOut() {
+function snapOut() { var t = performance.now(), v = snapOut0(); t = performance.now() - t; if (t > 60) dgSay("لقطة الحفظ أخذت " + Math.round(t) + "ms"); return v; }
+function snapOut0() {
   var n = ""; try { if (typeof nvSaveObj == "function") n = JSON.stringify(ctx0(nvSaveObj)); } catch (e) { n = ""; }
   try { return JSON.stringify([saveStr(), n, frozen || window.__TF_RESET ? 0 : typeof PL_SEQ != "undefined" && PL_SEQ ? 2 : 1]); } catch (e) { return ""; }
 }
@@ -8219,7 +8241,7 @@ const dgPrev = (why, a) => jsonForHtml({ why: why, last: dgLast(a) });
 function dgWrite(clean) { try { fm.writeString(DIAG_PATH, JSON.stringify({ clean: dgEnd === null ? !!clean : dgEnd, lines: dgLines, old: dgOld ? dgOld.lines : [] })); } catch (e) {} }
 // الطباعة في سجل Scriptable: المشكلة بالأحمر (error)، والباقي عادي
 function dgPrint(l) { try { if (l.indexOf(" !! ") > 0) console.error(l); else console.log(l); } catch (e) {} }
-function dgAdd(v) { try { const a = JSON.parse(v); if (!a.length) return; a.forEach(dgPrint); dgLines = dgLines.concat(a).slice(-400); dgWrite(false); } catch (e) {} }
+function dgAdd(v) { try { const w = JSON.parse(v), a = w.filter(l => l !== "@snap"); if (a.length < w.length) snapNow(); if (!a.length) return; a.forEach(dgPrint); dgLines = dgLines.concat(a).slice(-400); dgWrite(false); } catch (e) {} }
 function dgHost(t, ok) { const d = new Date(); dgAdd(JSON.stringify([[d.getHours(), d.getMinutes(), d.getSeconds()].map(n => String(n).padStart(2, "0")).join(":") + (ok ? " " : " !! ") + t])); }
 function dgReport() { return "تقرير فحص ثورنفيلد\n" + Device.model() + " · " + Device.systemName() + " " + Device.systemVersion() + "\n\n== هذا التشغيل ==\n" + dgLines.join("\n") + "\n\n== التشغيل السابق" + (dgOld && !dgOld.clean ? " (انتهى فجأة)" : "") + " ==\n" + (dgOld ? dgOld.lines.join("\n") : "لا يوجد"); }
 
@@ -8275,6 +8297,7 @@ function autoSave(v, n) {
   dgHost(ok ? "حفظ تلقائي" : "تعذّر الحفظ التلقائي", ok);
   wv.evaluateJavaScript("asDone(" + (ok ? 1 : 0) + "); 1").catch(() => {});
 }
+function snapNow() { if (reviving || resetting) return; const n = saveN; snapT = Date.now(); wv.evaluateJavaScript("snapOut()").then(v => autoSave(v, n)).catch(() => {}); }
 function revive(live) { // ثلاث مرات على الأكثر في التشغيل الواحد. live: الصفحة ما زالت تجيب، فتؤخذ منها لقطة هذه اللحظة
   if (reviving || resetting || revived >= 3) return; reviving = true; revived++; alive = false; dead = 0;
   const go = () => wv.loadHTML(savedHTML(live ? "gl" : "dead")).then(() => { reviving = false; dgHost("أُعيد بناء الصفحة (المرة " + revived + " من 3)", 1); }).catch(() => { reviving = false; dgHost("تعذّرت إعادة بناء الصفحة"); });
@@ -8292,8 +8315,7 @@ wv.shouldAllowRequest = function (req) {
     return false;
   }
   if (u.startsWith("thornsnap://")) { // لقطة فورية تطلبها الصفحة
-    if (reviving || resetting) return false; const n = saveN; snapT = Date.now();
-    wv.evaluateJavaScript("snapOut()").then(v => autoSave(v, n)).catch(() => {}); return false;
+    snapNow(); return false;
   }
   if (u.startsWith("thorndiag://")) {
     const cp = v => { if (v) dgAdd(v); let ok = 1; try { Pasteboard.copyString(dgReport()); } catch (e) { ok = 0; } wv.evaluateJavaScript("dgSay(" + (ok ? "'نُسخ التقرير، الصقه في المحادثة'" : "'تعذّر نسخ التقرير', 1") + "); 1").catch(() => {}); };

@@ -23276,10 +23276,15 @@ function elCond(p, toward) {
   else { var lvl = (vert ? p.arm == "v" : p.arm == "h") ? 0 : 2.75; R = !vert ? [[-4.25, 0, EL_HC - lvl], [0, 0, EL_HC + 1.6], [4.25, 0, EL_HC - lvl]] : [[0.6, -4, EL_HC - lvl], [0, 0, EL_HC + 1.6], [0.6, 4, EL_HC - lvl]]; }
   return R.map(function (q) { return [p.x + q[0] * K, p.y + q[1] * K, q[2] * K]; });
 }
+var EL_WP = new Map();
 function elWire(a, b, sag, col, th) {
   var x0 = a[0], y0 = a[1] - a[2], x1 = b[0], y1 = b[1] - b[2], L = Math.hypot(x1 - x0, y1 - y0), n = Math.max(2, Math.ceil(L * EL_S / 1.2));
   ctx.fillStyle = col; var u = 1 / EL_S, w = th || 1.6 * u, z = scale(), hw = VW / 2 / z + 2, hh = VH / 2 / z + 2, vx0 = cam.x - hw, vx1 = cam.x + hw, vy0 = cam.y - hh, vy1 = cam.y + hh, all = !ctx.isGL;
   if (!all && (Math.max(x0, x1) < vx0 || Math.min(x0, x1) > vx1 || Math.max(y0, y1) + sag < vy0 || Math.min(y0, y1) > vy1)) return; // خارج الشاشة
+  if (!all && ctx.dots) { // مواضع النقاط لا تتغير: تُحسب مرة لكل سلك
+    var K = x0 + "," + y0 + "," + x1 + "," + y1 + "," + sag, D = EL_WP.get(K); if (!D) { D = new Float64Array(n * 2 + 2); for (var j = 0; j <= n; j++) { var v = j / n; D[j * 2] = Math.round((x0 + (x1 - x0) * v) * EL_S) / EL_S; D[j * 2 + 1] = Math.round((y0 + (y1 - y0) * v + sag * 4 * v * (1 - v)) * EL_S) / EL_S; } if (EL_WP.size > 1500) EL_WP.clear(); EL_WP.set(K, D); }
+    ctx.dots(D, w); return;
+  }
   for (var i = 0; i <= n; i++) { var t = i / n, x = x0 + (x1 - x0) * t, y = y0 + (y1 - y0) * t + sag * 4 * t * (1 - t); if (!all && (x < vx0 || x > vx1 || y < vy0 || y > vy1)) continue; ctx.fillRect(Math.round(x * EL_S) / EL_S, Math.round(y * EL_S) / EL_S, w, w); }
 }
 function elSpark(x, y, n) { // شرار بكسلي
@@ -57645,6 +57650,13 @@ function dyCalc(b, f, IL) {
   if (IL) { G.cv = G.cv || mk(W, G.h * 2); G.cf = G.cf || mk(W, G.h * 2); var g = G.cv.getContext("2d"), im = g.createImageData(W, G.h * 2); for (i = 0; i < G.L.length; i++) im.data[i * 4 + 3] = Math.max(0, G.L[i]) * 255; g.putImageData(im, 0, 0); G.R.forEach(function (R) { R.cl.forEach(function (i) { im.data[i * 4 + 3] = dyEye(G.N[i]) * day * 255; }); }); G.cf.getContext("2d").putImageData(im, 0, 0); }
   DYL.ms = performance.now() - t0; return G;
 }
+// ما تراه كل نافذة وباب من غرفتها لا يتغير، وحسابه أطول ما في dyCalc: يُجهَّز لكل طوابق المبنى الذي نحن فيه أو بقربه، فتحة بعد فتحة (v201)
+exIdle = (function (prev) { return function () {
+  prev.apply(this, arguments); var p = player, now = performance.now(), b, t, f, i, G; if (!p || !DYL.on || now - (DYL.wT || 0) < 50) return; DYL.wT = now;
+  b = bAt(p.x, p.y) || BD.filter(function (q) { return !q._dyW && p.x > q.x - 70 && p.x < q.x + q.pw + 70 && p.y > q.y - 70 && p.y < q.y + q.ph + 70; })[0]; if (!b || b._dyW) return;
+  for (t = performance.now(), f = 0; f < b.fl; f++) { if (!b.maps[f]) continue; if (!b._dy || !b._dy[f]) { dyGeo(b, f); return; } G = b._dy[f]; for (i = G.wi | 0; i < G.O.length; i++) { if (!G.O[i].F) dyForm(G, G.O[i]); G.wi = i + 1; if (performance.now() - t > 4) return; } }
+  b._dyW = 1;
+}; })(exIdle);
 function dyEye(e) { return Math.min(1, Math.pow(e / DYL.E1, DYL.G)); }
 function dyRoom(b, f, x, y) { // ضوء النهار في الغرفة التي فيها هذا الموضع: 0 ظلام، 1 نهار كامل. يُراجع كل بضع ثوانٍ
   if (!DYL.on || !b || !b.maps[f]) return 1; var G = dyGeo(b, f), now = performance.now(), i = G.id[Math.floor((y - b.y) / CS) * b.w + Math.floor((x - b.x) / CS)]; if (!(i >= 0)) return 1;

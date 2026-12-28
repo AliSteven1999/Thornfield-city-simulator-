@@ -269,7 +269,9 @@ function dgWho() { // اسم الدالة التي طلبت اللوحة: يقر
   var ce = document.createElement;
   document.createElement = function (t) { var e = ce.apply(document, arguments); if (String(t).toLowerCase() == "canvas") { DG.made++; DG.cv.push([new WeakRef(e), dgWho()]); } return e; };
   var gc = HTMLCanvasElement.prototype.getContext;
-  HTMLCanvasElement.prototype.getContext = function () { var c = gc.apply(this, arguments); if (!c && this.id != "c") { DG.nul++; dgBad("nul", "رفض الجهاز لوحة رسم مقاسها " + this.width + "×" + this.height); } return c; };
+  // v196: كل لوحة غير الشاشة تُحفظ في الرام العادية لا في معالج الرسوم. كان الآيباد يضع آلاف الصور الصغيرة عنده فيمتلئ ويسقط (أرضيات فارغة ثم سواد)،
+  //   والشاشة تُرسم بـ WebGL، فالصورة تُرفع إليه مرة واحدة عند الحاجة، بلا قراءة راجعة منه
+  HTMLCanvasElement.prototype.getContext = function (t, o) { var c = t == "2d" && this.id != "c" ? gc.call(this, t, Object.assign({ willReadFrequently: typeof ctx == "undefined" || !ctx || !!ctx.isGL }, o || {})) : gc.apply(this, arguments); if (!c && this.id != "c") { DG.nul++; dgBad("nul", "رفض الجهاز لوحة رسم مقاسها " + this.width + "×" + this.height); } return c; };
 })();
 function dgEsc(t) { return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;"); }
 function dgClk() { var d = new Date(); return [d.getHours(), d.getMinutes(), d.getSeconds()].map(function (n) { return (n < 10 ? "0" : "") + n; }).join(":"); }
@@ -300,13 +302,21 @@ function dgBlank(c) {
   var d = g.getImageData(0, 0, 33, 32).data, i; if (d[32 * 4 + 3] != 255) return null;
   for (i = 0; i < d.length; i += 4) if (d[i + 3] && i != 128) return false; return true;
 }
+// صورة كبيرة ضاع محتواها تُحذف فتُرسم من جديد بدل أن تبقى سوداء
+function dgHeal() {
+  if (typeof BD == "undefined") return; var n = 0, B = function (c) { return c && c.width > 1 && dgBlank(c) === true; };
+  BD.forEach(function (b) { (b.img || []).forEach(function (F, f) { if (B(F)) { cvFree(F); if (b.wimg) { cvFree(b.wimg[f]); b.wimg[f] = null; } b.img[f] = null; n++; } }); if (B(b.ext)) { b.ext = null; n++; } });
+  if (typeof BACK != "undefined" && B(BACK.cv)) { BACK.s = null; n++; }
+  if (n) dgSay("أُعيد رسم " + n + " صورة كبيرة ضاع محتواها");
+}
 function dgScan() { // ما يراه اللاعب الآن: الأرضيات والجدران والواجهات والأرض
   if (typeof BD == "undefined" || typeof player == "undefined" || !player) return;
   function T(c, n) { if (!c) return; var r = dgBlank(c); if (r === null) dgBad("probe", "أداة فحص اللوحات نفسها لا ترسم: ذاكرة الرسم ممتلئة على الأرجح"); else if (r) { DG.blankN++; dgBad("bl" + n, "صورة فارغة: " + n + " (" + c.width + "×" + c.height + ")"); } }
-  var m = mode(); BD.forEach(function (b) {
+  var bl0 = DG.blankN, m = mode(); BD.forEach(function (b) {
     if (Math.abs(b.x + b.pw / 2 - cam.x) > b.pw / 2 + VW / 2 / zoom || Math.abs(b.y + b.h * CS / 2 - cam.y) > b.h * CS / 2 + VH / 2 / zoom) return;
     if (inView(b)) { var f = shownFloor(b, m); T(b.img && b.img[f], "أرضية " + b.n + " الدور " + f); T(b.wimg && b.wimg[f], "جدران " + b.n + " الدور " + f); } else T(b.ext, "واجهة " + b.n); });
   if (typeof BACK != "undefined" && BACK.cv) T(BACK.cv, "أرض المدينة");
+  if (DG.blankN > bl0) dgHeal();
 }
 function dgProbe() { // هل يعطي الجهاز لوحة كبيرة جديدة (4 ميجابايت) في هذه اللحظة؟ تُحرَّر فورًا
   var c = document.createElement("canvas"), ok = false; DG.cv.pop(); DG.made--;
@@ -325,17 +335,36 @@ function dgFrame(gap, uMs, dMs, xMs) { // يُستدعى كل إطار
   var M = dgMem(), all = M.mb + M.gl, st = ctx.stats ? ctx.stats() : {}; DG.peak = Math.max(DG.peak, all);
   dgSay("صور " + M.mb + "MB (" + M.n + ") + رسوم " + M.gl + "MB = " + all + " من رام " + DG.ram + " · الأعلى " + DG.peak + " · " + Math.round(DG.fr * 1000 / (DG.frMs || 1)) + " إطار/ث · أطول إطار " + Math.round(DG.frMax) + "ms");
   DG.fr = DG.frMs = DG.frMax = 0;
-  if (st.err) dgBad("gl", "خطأ في معالج الرسوم رقم " + st.err + (st.err == 1285 ? ": نفدت ذاكرته" : ""));
+  var ge = st.err; if (ge) dgBad("gl", "خطأ في معالج الرسوم رقم " + ge + (ge == 1285 ? ": نفدت ذاكرته" : ""));
   if (DG.n % 3 == 1) { dgSay("الأثقل: " + M.top.join("، ")); if (!dgProbe()) dgBad("probe2", "الجهاز يرفض لوحة جديدة بحجم 4MB: ذاكرة الرسم ممتلئة"); }
   if (DG.n % 3 == 2) try { dgScan(); } catch (e) { dgBad("scan", "تعذّر الفحص: " + e.message); }
   if (DG.n % 10 == 0) dgSay("المجموع: تعليق " + DG.stall + " · صور فارغة " + DG.blankN + " · لوحات مرفوضة " + DG.nul + " · سحب الرسم " + (ctx.losts || 0) + " · الموضع " + (viewB() ? viewB().n : "الخارج") + " · التكبير " + zoom.toFixed(1));
+}
+// لقطة حفظ فورية: عند سحب الرسم (قد تموت الصفحة بعده بثوانٍ)، وعند الانتقال بين الطوابق والمباني
+function dgSnap(now) { var t = performance.now(); if (!now && t - (DG.snT || 0) < 10000) return; DG.snT = t; try { window.location.href = "thornsnap://"; } catch (e) {} }
+// ---- دفعات الرسم (v196): أول ظهور لقطعة أثاث يصنع صورها، وهو ثقيل. لكل إطار حصة وقت، وما زاد عنها يظهر ظلًّا بسيطًا مكانه ويكتمل في الإطارات التالية ----
+var FB = { ms: 0, max: 24, wait: 0, deep: 0, pl: "" };
+function fbInit() {
+  if (typeof FU_DRAW != "function") return; var P = FU_DRAW;
+  FU_DRAW = function (o) {
+    if (!o || o._fbOk || FB.deep || ctx !== FB.ctx) return P.apply(this, arguments); // جاهزة، أو تُرسم داخل صورة أخرى
+    if (FB.ms > FB.max) { FB.wait++; if (!o._sp) o._sp = []; fbGhost(o); return; }
+    var t = performance.now(); FB.deep = 1; try { return P.apply(this, arguments); } finally { FB.deep = 0; o._fbOk = 1; FB.ms += performance.now() - t; }
+  };
+  FB.ctx = ctx;
+}
+function fbGhost(o) { try { if (!(o.w > 0 && o.d > 0) || typeof fuBX != "function") return; var h = o.flat ? 0 : o.H || 0; ctx.fillStyle = "rgba(70,58,50,0.55)"; ctx.fillRect(fuBX(o) + o.x, fuBY(o) + o.y - h, o.w, o.d + h); } catch (e) {} }
+function fbFrame() { // بداية كل إطار
+  FB.ms = 0; FB.wait = 0; var p = typeof player != "undefined" && player, v = p && viewB(), k = p ? (v ? v.id + ":" + p.floor : "out") : "";
+  if (k != FB.pl) { if (FB.pl && k) dgSnap(); FB.pl = k; }
 }
 function dgStart() {
   var e = document.createElement("div"); e.id = "dgLog"; document.body.appendChild(e);
   dgSay("بدأ الفحص · الشاشة " + cv.width + "×" + cv.height + " · الرسم " + (ctx.isGL ? "WebGL" : "Canvas 2D") + " · التحميل " + Math.round((performance.now() - DG.t0) / 100) / 10 + "ث");
   if (DG.prev) dgSay((DG.prev.why == "dead" ? "اسودّت الشاشة: أغلق الجهاز الصفحة فأُعيد بناؤها. آخر ما سُجّل قبلها: " : DG.prev.why == "gl" ? "أُعيد بناء الصفحة لأن الجهاز سحب الرسم ولم يُعده. آخر ما سُجّل قبلها: " : "انتهى التشغيل السابق فجأة بلا إغلاق عادي. آخر ما سُجّل فيه: ") + DG.prev.last, 1);
-  cv.addEventListener("webglcontextlost", function () { dgSay("سحب الجهاز الرسم: الشاشة سوداء الآن", 1); });
-  cv.addEventListener("webglcontextrestored", function () { dgSay("عاد الرسم"); });
+  cv.addEventListener("webglcontextlost", function () { dgSay("سحب الجهاز الرسم: الشاشة سوداء الآن", 1); dgSnap(1); });
+  cv.addEventListener("webglcontextrestored", function () { dgSay("عاد الرسم"); setTimeout(function () { try { dgHeal(); } catch (e) {} }, 300); });
+  fbInit();
 }
 window.addEventListener("error", function (e) { dgBad("e" + e.message, "خطأ: " + e.message + " سطر " + e.lineno); });
 window.addEventListener("unhandledrejection", function (e) { dgBad("r", "خطأ غير معالج: " + (e.reason && e.reason.message || e.reason)); });
@@ -7934,7 +7963,7 @@ function frame(ts) {
   var dt = Math.min(0.05, (ts - last) / 1000 || 0.016), gap = last ? ts - last : 16, p0 = performance.now(), p1, p2;
   last = ts;
   if (ctx.lost) { glWait(); requestAnimationFrame(frame); return; }
-  if (!paused) frSafe(update, dt);
+  fbFrame(); if (!paused) frSafe(update, dt);
   p1 = performance.now(); frSafe(draw); p2 = performance.now(); frSafe(exIdle); frSafe(memSweep);
   try { dgFrame(gap, p1 - p0, p2 - p1, performance.now() - p2); } catch (e) {}
   requestAnimationFrame(frame);
@@ -8130,6 +8159,10 @@ wv.shouldAllowRequest = function (req) {
       if (typeof Timer !== "undefined") Timer.schedule(60, false, go); else go();
     }
     return false;
+  }
+  if (u.startsWith("thornsnap://")) { // لقطة فورية تطلبها الصفحة
+    if (reviving || resetting) return false; const n = saveN; snapT = Date.now();
+    wv.evaluateJavaScript("snapOut()").then(v => autoSave(v, n)).catch(() => {}); return false;
   }
   if (u.startsWith("thorndiag://")) {
     const cp = v => { if (v) dgAdd(v); let ok = 1; try { Pasteboard.copyString(dgReport()); } catch (e) { ok = 0; } wv.evaluateJavaScript("dgSay(" + (ok ? "'نُسخ التقرير، الصقه في المحادثة'" : "'تعذّر نسخ التقرير', 1") + "); 1").catch(() => {}); };

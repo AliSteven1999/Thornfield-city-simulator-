@@ -272,15 +272,18 @@ function dgWho() { // اسم الدالة التي طلبت اللوحة: يقر
   HTMLCanvasElement.prototype.getContext = function () { var c = gc.apply(this, arguments); if (!c && this.id != "c") { DG.nul++; dgBad("nul", "رفض الجهاز لوحة رسم مقاسها " + this.width + "×" + this.height); } return c; };
 })();
 function dgEsc(t) { return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;"); }
+function dgClk() { var d = new Date(); return [d.getHours(), d.getMinutes(), d.getSeconds()].map(function (n) { return (n < 10 ? "0" : "") + n; }).join(":"); }
+// أحداث اللعبة نفسها (ما يفعله ستيفن) تُكتب في سجل Scriptable وحده، ليُعرف ما سبق المشكلة
+function dgGame(m) { try { DG.out.push(dgClk() + " [لعبة] " + String(m).replace(/<[^>]*>/g, "").slice(0, 200)); if (DG.out.length > 200) DG.out.shift(); } catch (e) {} }
 function dgSay(t, bad) {
-  var d = new Date(), c = [d.getHours(), d.getMinutes(), d.getSeconds()].map(function (n) { return (n < 10 ? "0" : "") + n; }).join(":");
+  var c = dgClk();
   DG.out.push(c + (bad ? " !! " : " ") + t); if (DG.out.length > 200) DG.out.shift();
   DG.L.push([c + " " + t, bad]); if (DG.L.length > 11) DG.L.shift(); dgShow();
 }
 function dgShow() { var e = document.getElementById("dgLog"); if (e) e.innerHTML = dgOn() ? DG.L.map(function (l) { return "<div" + (l[1] ? " class=bad" : "") + ">" + dgEsc(l[0]) + "</div>"; }).join("") : ""; }
 // المشكلة نفسها لا تتكرر أكثر من مرة كل عشر ثوانٍ، ويُكتب كم مرة وقعت
 function dgBad(k, t) { var n = performance.now(), q = DG.bad[k] || (DG.bad[k] = { t: -1e9, n: 0 }); q.n++; if (n - q.t < 10000) return; dgSay(t + (q.n > 1 ? " (المرة " + q.n + ")" : ""), 1); q.t = n; }
-function dgPull() { var o = DG.out; DG.out = []; return JSON.stringify(o); } // يأخذها Scriptable كل خمس ثوانٍ ويكتبها على الجهاز
+function dgPull() { var o = DG.out; DG.out = []; return JSON.stringify(o); } // يأخذها Scriptable كل ثانيتين، فيطبعها في سجله (Console) ويكتبها على الجهاز
 function dgMem() {
   var B = {}, sum = 0, K = [], g = 0;
   DG.cv.forEach(function (q) { var c = q[0].deref(); if (!c) return; K.push(q); var z = c.width * c.height * 4; sum += z; B[q[1]] = (B[q[1]] || 0) + z; });
@@ -6652,7 +6655,7 @@ var zoom = 2, cam = { x: 1035, y: 700 };
 var showReds = false, showLabels = true, paused = false;
 var clockMin = 0, frozen = false, dayN = 0, season = 0;
 
-function log(msg) { logs.push(msg); if (logs.length > 2) logs.shift(); logEl.innerHTML = logs.join("<br>"); }
+function log(msg) { dgGame(msg); logs.push(msg); if (logs.length > 2) logs.shift(); logEl.innerHTML = logs.join("<br>"); }
 // العرض حسب مكان ستيفن (مو حسب التكبير): بالخارج نشوف أسطح كل البيوت، وداخل بيت نشوف دوره الحالي فقط
 function viewB() { var p = (typeof player != "undefined" && player) || null; return p ? bAt(p.x, p.y) : null; }
 function forcedFl() { return (typeof SET != "undefined" && SET.viewFl != null) ? SET.viewFl : null; }
@@ -8054,8 +8057,10 @@ if (!dgOld || !Array.isArray(dgOld.lines)) dgOld = null;
 const dgLast = a => a.filter(l => l.indexOf("MB (") > 0).slice(-1)[0] || a.slice(-1)[0] || "لا شيء";
 const dgPrev = (why, a) => jsonForHtml({ why: why, last: dgLast(a) });
 function dgWrite(clean) { try { fm.writeString(DIAG_PATH, JSON.stringify({ clean: dgEnd === null ? !!clean : dgEnd, lines: dgLines, old: dgOld ? dgOld.lines : [] })); } catch (e) {} }
-function dgAdd(v) { try { const a = JSON.parse(v); if (!a.length) return; dgLines = dgLines.concat(a).slice(-400); dgWrite(false); } catch (e) {} }
-function dgHost(t) { const d = new Date(); dgAdd(JSON.stringify([[d.getHours(), d.getMinutes(), d.getSeconds()].map(n => String(n).padStart(2, "0")).join(":") + " !! " + t])); }
+// الطباعة في سجل Scriptable: المشكلة بالأحمر (error)، والباقي عادي
+function dgPrint(l) { try { if (l.indexOf(" !! ") > 0) console.error(l); else console.log(l); } catch (e) {} }
+function dgAdd(v) { try { const a = JSON.parse(v); if (!a.length) return; a.forEach(dgPrint); dgLines = dgLines.concat(a).slice(-400); dgWrite(false); } catch (e) {} }
+function dgHost(t, ok) { const d = new Date(); dgAdd(JSON.stringify([[d.getHours(), d.getMinutes(), d.getSeconds()].map(n => String(n).padStart(2, "0")).join(":") + (ok ? " " : " !! ") + t])); }
 function dgReport() { return "تقرير فحص ثورنفيلد\n" + Device.model() + " · " + Device.systemName() + " " + Device.systemVersion() + "\n\n== هذا التشغيل ==\n" + dgLines.join("\n") + "\n\n== التشغيل السابق" + (dgOld && !dgOld.clean ? " (انتهى فجأة)" : "") + " ==\n" + (dgOld ? dgOld.lines.join("\n") : "لا يوجد"); }
 
 let html = HTML;
@@ -8107,11 +8112,12 @@ function autoSave(v, n) {
   if (a && a[2] === 2) { snapT = Date.now() - AUTOSAVE_MS; return; }
   let ok = false;
   if (a) try { putSave(SAVE_PATH, a[0]); if (a[1]) putSave(NPC_PATH, a[1]); ok = true; } catch (e) {}
+  dgHost(ok ? "حفظ تلقائي" : "تعذّر الحفظ التلقائي", ok);
   wv.evaluateJavaScript("asDone(" + (ok ? 1 : 0) + "); 1").catch(() => {});
 }
 function revive(live) { // ثلاث مرات على الأكثر في التشغيل الواحد. live: الصفحة ما زالت تجيب، فتؤخذ منها لقطة هذه اللحظة
   if (reviving || resetting || revived >= 3) return; reviving = true; revived++; alive = false; dead = 0;
-  const go = () => wv.loadHTML(savedHTML(live ? "gl" : "dead")).then(() => { reviving = false; }).catch(() => { reviving = false; });
+  const go = () => wv.loadHTML(savedHTML(live ? "gl" : "dead")).then(() => { reviving = false; dgHost("أُعيد بناء الصفحة (المرة " + revived + " من 3)", 1); }).catch(() => { reviving = false; dgHost("تعذّرت إعادة بناء الصفحة"); });
   if (live) wv.evaluateJavaScript("snapOut()").then(v => { takeSnap(v); return go(); }).catch(go); else go();
 }
 wv.shouldAllowRequest = function (req) {
@@ -8151,18 +8157,24 @@ wv.shouldAllowRequest = function (req) {
   }
   return true;
 };
+dgHost("تشغيل ثورنفيلد · " + Device.model() + " · " + Device.systemName() + " " + Device.systemVersion() + " · حجم الصفحة " + (html.length / 1e6).toFixed(1) + " مليون حرف", 1);
 await wv.loadHTML(html);
+dgHost("حُمّلت الصفحة", 1);
 // حارس: إن أغلق الآيباد عملية الصفحة لضيق الذاكرة بقيت سوداء بلا خبر. يُسأل عنها كل خمس ثوانٍ، وإن غابت مرتين متتاليتين بعد أن كانت حية تُبنى من آخر لقطة (كل دقيقة، وهي نفسها الحفظ التلقائي)
-let guard = null, asking = false;
+let guard = null, asking = false, dgTimer = null;
 if (typeof Timer !== "undefined") {
+  dgTimer = new Timer(); dgTimer.timeInterval = 2000; dgTimer.repeats = true;
+  dgTimer.schedule(() => { if (reviving || resetting) return; try { wv.evaluateJavaScript("dgPull()").then(dgAdd).catch(() => {}); } catch (e) {} });
   guard = new Timer(); guard.timeInterval = 5000; guard.repeats = true;
   guard.schedule(() => {
     if (asking || reviving || resetting) return; asking = true;
-    const got = v => { asking = false; if (v === "object") { alive = true; dead = 0; wv.evaluateJavaScript("dgPull()").then(dgAdd).catch(() => {}); if (Date.now() - snapT >= AUTOSAVE_MS) { const n = saveN; snapT = Date.now(); wv.evaluateJavaScript("snapOut()").then(v => autoSave(v, n)).catch(() => {}); } } else if (alive && ++dead >= 2) { if (dead == 2) dgHost("ماتت الصفحة: الشاشة سوداء" + (revived >= 3 ? " ولن تُبنى من جديد (ثلاث مرات)" : "")); revive(); } };
+    const got = v => { asking = false; if (v === "object") { alive = true; dead = 0; if (Date.now() - snapT >= AUTOSAVE_MS) { const n = saveN; snapT = Date.now(); wv.evaluateJavaScript("snapOut()").then(v => autoSave(v, n)).catch(() => {}); } } else if (alive && ++dead >= 2) { if (dead == 2) dgHost("ماتت الصفحة: الشاشة سوداء" + (revived >= 3 ? " ولن تُبنى من جديد (ثلاث مرات)" : "")); revive(); } };
     try { wv.evaluateJavaScript("typeof player").then(got).catch(() => got("")); } catch (e) { got(""); }
   });
 }
 await wv.present(true);
 if (guard) guard.invalidate();
+if (dgTimer) dgTimer.invalidate();
+dgHost("أُغلقت اللعبة", 1);
 dgEnd = !(alive && dead); dgWrite(); // إغلاق عادي، إلا إن أُغلقت والصفحة لا تجيب
 Script.complete();

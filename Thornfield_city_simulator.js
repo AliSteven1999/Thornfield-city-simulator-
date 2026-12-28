@@ -6456,8 +6456,9 @@ function GL2D(canvas) {
     if (nq >= MAXQ - 4) submit(); quad(0, 0, w, 0, w, h, 0, h, 0, 1, 1, 0, 1, 1, 1, 1); flush(); R("enable", gl.BLEND); R("bindTexture", gl.TEXTURE_2D, WHITE); bTex = null; onScr = true; submit(); dirty = false;
   }
   function frameStart() {
-    dirty = true; if (sched) { if (onScr) { R("bindFramebuffer", gl.FRAMEBUFFER, TG.f); onScr = false; } return; } sched = true;
-    INT = false; if (FBON && WANT) { sizeTgt(); if (FBON) { INT = true; gl.bindFramebuffer(gl.FRAMEBUFFER, TG.f); onScr = false; gl.disable(gl.SCISSOR_TEST); bKey = null; gl.colorMask(true, true, true, true); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.STENCIL_BUFFER_BIT); gl.colorMask(true, true, true, false); } }
+    dirty = true; if (sched) { if (onScr && INT) { R("bindFramebuffer", gl.FRAMEBUFFER, TG.f); onScr = false; } return; } sched = true;
+    INT = onScr = false; gl.bindFramebuffer(gl.FRAMEBUFFER, null); // إطار الشاشة المباشر لا يرث لوحة الدرج: بلا هذا يُرسم فيها ولا يُعرض (v200)
+    if (FBON && WANT) { sizeTgt(); if (FBON) { INT = true; gl.bindFramebuffer(gl.FRAMEBUFFER, TG.f); onScr = false; gl.disable(gl.SCISSOR_TEST); bKey = null; gl.colorMask(true, true, true, true); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.STENCIL_BUFFER_BIT); gl.colorMask(true, true, true, false); } }
     gl.colorMask(true, true, true, !INT);
     FRN++;
     STT.fr++; gl.viewport(0, 0, canvas.width, canvas.height);

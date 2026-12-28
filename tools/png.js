@@ -9,8 +9,14 @@ function encode(w, h, d) { // d: RGBA
   const hd = Buffer.alloc(13); hd.writeUInt32BE(w, 0); hd.writeUInt32BE(h, 4); hd[8] = 8; hd[9] = ok ? 3 : 6;
   const parts = [Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", hd)]; let raw;
   if (ok) { const p = Buffer.alloc(pal.size * 3), a = Buffer.alloc(pal.size); [...pal.keys()].forEach((v, i) => { p[i * 3] = v >>> 24; p[i * 3 + 1] = v >>> 16 & 255; p[i * 3 + 2] = v >>> 8 & 255; a[i] = v & 255; }); parts.push(chunk("PLTE", p), chunk("tRNS", a)); raw = Buffer.alloc((w + 1) * h); for (let y = 0; y < h; y++) ix.copy(raw, y * (w + 1) + 1, y * w, y * w + w); }
-  else { const S = w * 4; raw = Buffer.alloc((S + 1) * h); for (let y = 0; y < h; y++) { raw[y * (S + 1)] = 1; for (let x = 0; x < S; x++) raw[y * (S + 1) + 1 + x] = d[y * S + x] - (x > 3 ? d[y * S + x - 4] : 0) & 255; } }
-  parts.push(chunk("IDAT", zlib.deflateSync(raw, { level: 9 })), chunk("IEND", Buffer.alloc(0))); return Buffer.concat(parts);
+  else { // ألوان كاملة: يجرّب كل مرشّح وحده ومزيج أفضل مرشّح لكل صف، ويأخذ الأصغر. بلا شفافية تكفي ثلاث قنوات
+    let c = 3; for (let i = 3; i < w * h * 4; i += 4) if (d[i] < 255) { c = 4; break; } hd[9] = c == 4 ? 6 : 2;
+    const S = w * c, px = c == 4 ? Buffer.from(d.subarray(0, w * h * 4)) : Buffer.alloc(S * h); if (c == 4) { for (let i = 0; i < px.length; i += 4) if (!px[i + 3]) px[i] = px[i + 1] = px[i + 2] = 0; } else for (let i = 0; i < w * h; i++) d.copy(px, i * 3, i * 4, i * 4 + 3);
+    const row = (f, y) => { const o = Buffer.alloc(S + 1); o[0] = f; for (let x = 0; x < S; x++) { const A = x >= c ? px[y * S + x - c] : 0, B = y ? px[(y - 1) * S + x] : 0, C = y && x >= c ? px[(y - 1) * S + x - c] : 0; let q = 0; if (f == 1) q = A; else if (f == 2) q = B; else if (f == 3) q = A + B >> 1; else if (f == 4) { const p = A + B - C, a = Math.abs(p - A), b = Math.abs(p - B), e = Math.abs(p - C); q = a <= b && a <= e ? A : b <= e ? B : C; } o[x + 1] = px[y * S + x] - q & 255; } return o; };
+    const F = [0, 1, 2, 3, 4].map(f => Array.from({ length: h }, (_, y) => row(f, y))), sum = b => { let s = 0; for (let i = 1; i < b.length; i++) s += b[i] < 128 ? b[i] : 256 - b[i]; return s; };
+    F.push(Array.from({ length: h }, (_, y) => F.slice(0, 5).map(L => L[y]).reduce((m, b) => { const s = sum(b); return !m || s < m[0] ? [s, b] : m; }, null)[1]));
+    parts[1] = chunk("IHDR", hd); let best = null; F.forEach(L => { const z = zlib.deflateSync(Buffer.concat(L), { level: 9, memLevel: 9 }); if (!best || z.length < best.length) best = z; }); parts.push(chunk("IDAT", best), chunk("IEND", Buffer.alloc(0))); return Buffer.concat(parts); }
+  parts.push(chunk("IDAT", zlib.deflateSync(raw, { level: 9, memLevel: 9 })), chunk("IEND", Buffer.alloc(0))); return Buffer.concat(parts);
 }
 const gitSha = b => crypto.createHash("sha1").update("blob " + b.length + "\0").update(b).digest("hex");
 // يصفّ الإطارات [w, h, Buffer RGBA] في صفوف داخل صورة واحدة بفاصل بكسل، ويرجع الصورة ومكان كل إطار

@@ -1520,112 +1520,7 @@ function doorStyle(d) {
   return (d.sty = s);
 }
 // ---- رسم الوجه (المفصلة يسار، المقبض يمين) ----
-function doorPaint(sty, W, H, col, lk) {
-  var cv = mk(W, H), g = cv.getContext("2d"), rng = mul(hs(sty) + W * 7 + H), i, x, y;
-  function P(x2, y2, w, h, c) { g.fillStyle = c; g.fillRect(Math.round(x2), Math.round(y2), Math.max(1, Math.round(w)), Math.max(1, Math.round(h))); }
-  function grain(x0, y0, w, h, base, amt) { // عروق الخشب الطولية
-    P(x0, y0, w, h, base);
-    for (var xx = 0; xx < w; xx++) { var t = rng(); if (t < 0.35) P(x0 + xx, y0, 1, h, shade(base, -amt * (0.5 + rng()))); else if (t > 0.85) P(x0 + xx, y0, 1, h, shade(base, amt * 0.7)); }
-    for (var q = 0; q < w * h / 40; q++) P(x0 + rng() * w, y0 + rng() * h, 1, 2 + rng() * 5, shade(base, (rng() - 0.5) * amt * 2));
-  }
-  function bevel(x0, y0, w, h, base, sunk) { // حشوة بارزة أو غاطسة
-    var hi = shade(base, 0.22), lo = shade(base, -0.3);
-    P(x0, y0, w, 1, sunk ? lo : hi); P(x0, y0, 1, h, sunk ? lo : hi); P(x0, y0 + h - 1, w, 1, sunk ? hi : lo); P(x0 + w - 1, y0, 1, h, sunk ? hi : lo);
-  }
-  function hinges(c) { [0.12, 0.5, 0.86].forEach(function (f) { var yy = H * f; P(0, yy, 2, 7, c); P(0, yy, 1, 7, shade(c, 0.35)); P(0, yy + 6, 2, 1, shade(c, -0.4)); P(1, yy + 1, 1, 1, shade(c, -0.5)); P(1, yy + 5, 1, 1, shade(c, -0.5)); }); }
-  function lever(c, hiC, loC, yy) { // مقبض بقاعدة ومفتاح
-    var hx = W - 9; P(hx, yy - 6, 4, 15, loC); P(hx, yy - 6, 3, 14, c); P(hx, yy - 6, 1, 14, hiC);
-    P(hx - 7, yy - 2, 9, 3, loC); P(hx - 7, yy - 2, 9, 2, c); P(hx - 7, yy - 2, 9, 1, hiC); P(hx - 8, yy - 2, 2, 4, c);
-    P(hx + 1, yy + 4, 1, 3, "#1a1410"); P(hx + 1, yy + 4, 2, 1, "#1a1410");
-  }
-  function glassPane(x0, y0, w, h, tint, a) {
-    for (var yy = 0; yy < h; yy++) { var t = yy / h; P(x0, y0 + yy, w, 1, "rgba(" + Math.round(tint[0] + 30 * t) + "," + Math.round(tint[1] + 20 * t) + "," + Math.round(tint[2] + 10 * t) + "," + a + ")"); }
-    for (var k = 0; k < 2; k++) for (var yy2 = 0; yy2 < Math.min(h, w) * 0.8; yy2++) P(x0 + 2 + k * 4 + yy2 * 0.6, y0 + 2 + yy2, 1 + k, 1, "rgba(255,255,255," + (k ? 0.35 : 0.6) + ")");
-    P(x0, y0, w, 1, "rgba(255,255,255,0.7)"); P(x0, y0, 1, h, "rgba(255,255,255,0.5)");
-  }
-  var s = Math.max(5, Math.round(W * 0.13)); // عرض إطار الضلفة
-  if (sty == "room" || sty == "main") {
-    var base = sty == "main" ? (col || "#2f7a45") : "#7a4a26";
-    grain(0, 0, W, H, base, sty == "main" ? 0.06 : 0.12);
-    var mx = W / 2 - s * 0.35, rails = sty == "main" ? [0.06, 0.34, 0.62] : [0.06, 0.5], rh = sty == "main" ? 0.24 : 0.4;
-    rails.forEach(function (fy, ri) {
-      var y0 = H * fy + 1, hh = H * (ri == rails.length - 1 ? 0.94 - fy : rh);
-      [[s, mx - s], [mx + s * 0.7, W - s - (mx + s * 0.7)]].forEach(function (pw) {
-        P(pw[0], y0, pw[1], hh, shade(base, -0.1)); bevel(pw[0], y0, pw[1], hh, base, true);
-        P(pw[0] + 3, y0 + 3, pw[1] - 6, hh - 6, shade(base, 0.04)); bevel(pw[0] + 3, y0 + 3, pw[1] - 6, hh - 6, base, false);
-      });
-    });
-    P(0, 0, W, 2, shade(base, 0.25)); P(0, H - 5, W, 5, shade(base, -0.28)); P(W - 1, 0, 1, H, shade(base, -0.35));
-    hinges("#3a3632");
-    lever("#c8a050", "#f0d890", "#8a6a2a", H * 0.52);
-    if (sty == "main") { // عين سحرية + مطرقة نحاس + فتحة بريد
-      P(W / 2 - 2, H * 0.2, 4, 4, "#c8a050"); P(W / 2 - 1, H * 0.2 + 1, 2, 2, "#2a2420");
-      P(W / 2 - 10, H * 0.62, 20, 4, "#8a6a2a"); P(W / 2 - 9, H * 0.62 + 1, 18, 2, "#1a1410"); P(W / 2 - 10, H * 0.62, 20, 1, "#f0d890");
-      g.strokeStyle = "#c8a050"; g.lineWidth = 2; g.beginPath(); g.arc(W / 2, H * 0.34, 5, 0, Math.PI); g.stroke(); P(W / 2 - 2, H * 0.3, 4, 3, "#c8a050");
-    }
-  } else if (sty == "bath") {
-    var bc = "#eeebe2"; P(0, 0, W, H, bc); for (i = 0; i < W * H / 30; i++) P(rng() * W, rng() * H, 1, 1, shade(bc, (rng() - 0.5) * 0.06));
-    bevel(s, H * 0.06, W - 2 * s, H * 0.88, bc, true);
-    var gx = W * 0.32, gw = W * 0.36, gy = H * 0.1, gh = H * 0.42;
-    P(gx - 2, gy - 2, gw + 4, gh + 4, "#b8bcc0"); glassPane(gx, gy, gw, gh, [200, 222, 232], 0.9);
-    for (i = 0; i < gw * gh / 5; i++) P(gx + rng() * gw, gy + rng() * gh, 1, 1, rng() < 0.5 ? "rgba(255,255,255,0.7)" : "rgba(150,180,195,0.5)"); // زجاج مصنفر
-    for (y = H * 0.7; y < H * 0.88; y += 3) { P(W * 0.25, y, W * 0.5, 1, shade(bc, -0.3)); P(W * 0.25, y + 1, W * 0.5, 1, "#ffffff"); } // فتحات تهوية
-    P(0, 0, W, 2, "#ffffff"); P(0, H - 4, W, 4, shade(bc, -0.2)); P(W - 1, 0, 1, H, shade(bc, -0.25));
-    hinges("#9aa0a6"); lever("#c8ccd4", "#ffffff", "#7a8088", H * 0.52);
-    P(W - 9, H * 0.4, 4, 4, "#7a8088"); P(W - 8, H * 0.4 + 1, 2, 2, lk ? "#d83a2a" : "#3ab85a"); // مؤشر مشغول/فاضي
-  } else if (sty == "kitchen") {
-    var kc = "#b47e48"; grain(0, 0, W, H, kc, 0.1);
-    var gx2 = s, gw2 = W - 2 * s, gy2 = H * 0.07, gh2 = H * 0.46, cw = gw2 / 2, chh = gh2 / 3;
-    P(gx2 - 1, gy2 - 1, gw2 + 2, gh2 + 2, shade(kc, -0.35));
-    for (var cx = 0; cx < 2; cx++) for (var cy = 0; cy < 3; cy++) glassPane(gx2 + cx * cw + 1, gy2 + cy * chh + 1, cw - 2, chh - 2, [188, 214, 226], 0.75);
-    P(gx2 + cw - 1, gy2, 2, gh2, shade(kc, 0.05)); for (cy = 1; cy < 3; cy++) P(gx2, gy2 + cy * chh - 1, gw2, 2, shade(kc, 0.05));
-    P(s, H * 0.58, W - 2 * s, H * 0.34, shade(kc, -0.08)); bevel(s, H * 0.58, W - 2 * s, H * 0.34, kc, true); bevel(s + 3, H * 0.58 + 3, W - 2 * s - 6, H * 0.34 - 6, kc, false);
-    P(0, 0, W, 2, shade(kc, 0.3)); P(0, H - 4, W, 4, shade(kc, -0.3)); hinges("#2a2624"); lever("#2a2624", "#5a5450", "#121010", H * 0.55);
-  } else if (sty == "antique") {
-    var pw2 = W / 5;
-    for (i = 0; i < 5; i++) { var pc = shade("#6a4a30", (rng() - 0.5) * 0.18); grain(i * pw2, 0, pw2, H, pc, 0.16); P(i * pw2, 0, 1, H, "#2a1a10"); P(i * pw2 + 1, 0, 1, H, shade(pc, 0.15)); }
-    for (i = 0; i < 6; i++) { var kx = rng() * W, ky = rng() * H; P(kx - 1, ky - 2, 3, 5, "#3a2414"); P(kx, ky - 1, 1, 3, "#1e120a"); } // عقد الخشب
-    for (i = 0; i < 5; i++) { var crx = rng() * W, cry = rng() * H; for (var j = 0; j < 8; j++) P(crx + Math.round(Math.sin(j) * 1), cry + j, 1, 1, "#24160c"); } // شقوق
-    [0.13, 0.5, 0.86].forEach(function (f) {
-      var yy = H * f - 3; P(0, yy, W, 6, "#2e2a28"); P(0, yy, W, 1, "#6a6460"); P(0, yy + 5, W, 1, "#141212");
-      for (var xx = 4; xx < W; xx += 9) { P(xx, yy + 2, 2, 2, "#8a8480"); P(xx, yy + 2, 1, 1, "#c8c0b8"); }
-      for (var q = 0; q < 6; q++) P(rng() * W, yy + rng() * 6, 2, 1, "rgba(150,70,30,0.8)"); // صدا
-    });
-    g.strokeStyle = "#3a3634"; g.lineWidth = 2; g.beginPath(); g.arc(W - 11, H * 0.6, 5, 0, Math.PI * 2); g.stroke(); // حلقة حديد
-    g.strokeStyle = "#8a8480"; g.lineWidth = 1; g.beginPath(); g.arc(W - 11, H * 0.6, 5, Math.PI * 1.1, Math.PI * 1.6); g.stroke();
-    P(W - 13, H * 0.6 - 9, 5, 5, "#2e2a28"); P(W - 12, H * 0.6 + 8, 3, 6, "#2e2a28"); P(W - 11, H * 0.6 + 9, 1, 3, "#0a0808");
-    P(0, H - 3, W, 3, "#24160c");
-  } else if (sty == "glass") {
-    var fc = "#b8c2cc", fs = Math.max(4, Math.round(s * 0.8));
-    P(0, 0, W, H, fc); for (y = 0; y < H; y++) P(0, y, W, 1, shade(fc, Math.sin(y * 0.3) * 0.04));
-    glassPane(fs, fs, W - 2 * fs, H - fs * 3, [150, 205, 228], 0.42);
-    P(fs, H - fs * 2, W - 2 * fs, fs, fc); // عارضة سفلية
-    P(0, 0, W, 1, "#ffffff"); P(0, 0, 1, H, "#eef2f6"); P(W - 1, 0, 1, H, "#6a747e"); P(0, H - 1, W, 1, "#6a747e");
-    P(fs - 1, fs - 1, W - 2 * fs + 2, 1, "#6a747e"); P(fs - 1, fs - 1, 1, H - fs * 3 + 2, "#6a747e");
-    P(W - fs - 7, H * 0.3, 3, H * 0.4, "#e8eef2"); P(W - fs - 7, H * 0.3, 1, H * 0.4, "#ffffff"); P(W - fs - 5, H * 0.3, 1, H * 0.4, "#7a848e"); // مقبض سحب طويل
-    P(W - fs - 8, H * 0.3, 5, 2, "#8a949e"); P(W - fs - 8, H * 0.7 - 2, 5, 2, "#8a949e");
-    P(fs + 3, H * 0.55, 8, 8, "rgba(240,200,80,0.85)"); P(fs + 5, H * 0.55 + 2, 4, 4, "rgba(255,255,255,0.8)"); // ملصق المحل
-  } else if (sty == "hosp") {
-    var hc = "#f4f6f4"; P(0, 0, W, H, hc); for (i = 0; i < W * H / 40; i++) P(rng() * W, rng() * H, 1, 1, shade(hc, -(rng() * 0.05)));
-    var hx2 = W * 0.28, hw2 = W * 0.44, hy2 = H * 0.1, hh2 = H * 0.36;
-    P(hx2 - 2, hy2 - 2, hw2 + 4, hh2 + 4, "#a8b0b4"); glassPane(hx2, hy2, hw2, hh2, [176, 214, 226], 0.8);
-    for (x = hx2 + 3; x < hx2 + hw2; x += 4) P(x, hy2, 1, hh2, "rgba(120,130,135,0.35)"); for (y = hy2 + 3; y < hy2 + hh2; y += 4) P(hx2, y, hw2, 1, "rgba(120,130,135,0.35)"); // سلك أمان
-    P(0, H * 0.84, W, H * 0.13, "#c8ced2"); P(0, H * 0.84, W, 1, "#ffffff"); for (x = 3; x < W; x += 8) P(x, H * 0.84 + 3, 1, 1, "#8a9298");
-    P(0, H * 0.56, W, 2, "#5ab88a"); // خط أخضر
-    P(W - 10, H * 0.42, 6, 12, "#c8ced2"); P(W - 10, H * 0.42, 6, 1, "#ffffff"); lever("#c8ccd4", "#ffffff", "#7a8088", H * 0.62);
-    P(0, 0, W, 2, "#ffffff"); P(W - 1, 0, 1, H, "#b8bcbc"); hinges("#9aa0a6");
-  } else { // school
-    var sc = "#3d7f8f"; P(0, 0, W, H, sc); for (i = 0; i < W * H / 30; i++) P(rng() * W, rng() * H, 1, 2, shade(sc, (rng() - 0.5) * 0.08));
-    bevel(s, H * 0.06, W - 2 * s, H * 0.86, sc, true);
-    var sx2 = W * 0.3, sw2 = W * 0.4, sy2 = H * 0.12, sh2 = H * 0.24;
-    P(sx2 - 2, sy2 - 2, sw2 + 4, sh2 + 4, shade(sc, -0.35)); glassPane(sx2, sy2, sw2, sh2, [184, 212, 222], 0.8);
-    P(sx2 + sw2 / 2 - 1, sy2, 2, sh2, shade(sc, -0.2)); P(sx2, sy2 + sh2 / 2 - 1, sw2, 2, shade(sc, -0.2));
-    P(W / 2 - 6, H * 0.42, 12, 6, "#f4f2ea"); P(W / 2 - 4, H * 0.42 + 2, 2, 2, "#2a2a30"); P(W / 2, H * 0.42 + 2, 2, 2, "#2a2a30"); // رقم الفصل
-    P(0, H * 0.86, W, H * 0.11, "#b8bcc0"); P(0, H * 0.86, W, 1, "#e8ecee");
-    P(0, 0, W, 2, shade(sc, 0.25)); P(W - 1, 0, 1, H, shade(sc, -0.35)); hinges("#5a5e62"); lever("#c8ccd4", "#ffffff", "#7a8088", H * 0.55);
-  }
-  return cv;
-}
+function doorPaint(sty, W, H, col, lk) { return PXF("doorPaint", [sty, W, H, col || "", sty == "bath" && lk ? 1 : 0].join("|")); }
 function doorSprite(sty, L, col, lk) {
   var W = Math.max(16, Math.round(L * DOOR_SPX)), H = Math.round(DOORH * AR * DOOR_SPX), key = sty + ":" + W + ":" + (col || "") + ":" + (sty == "bath" ? (lk ? 1 : 0) : "");
   return DOOR_SPR[key] || (DOOR_SPR[key] = doorPaint(sty, W, H, col, lk));
@@ -2035,7 +1930,7 @@ function pxsDraw(g, id, key, ox, oy, w, h) {
   dgBad("pxi" + id, "صورة ناقصة: " + (m ? PXS.files[m[0]] : id)); g.fillStyle = "rgba(70,58,50,0.55)"; g.fillRect(w * 0.15, h * 0.3, w * 0.7, h * 0.65); return false;
 }
 // ---- صور الأغراض من ملفات Thornfield/items (v202): ملف لكل غرض فيه كل حالاته، يُفك عند أول ظهور له ----
-var FGI = __FGI__, LYI = __LYI__, IXI = __IXI__, IXP = __IXP__, IX_CV = {}, IX_N = 0;
+var FGI = __FGI__, LYI = __LYI__, PCI = __PCI__, IXI = __IXI__, IXP = __IXP__, IX_CV = {}, IX_N = 0;
 // فك ضغط deflate وملف PNG مباشرة (بلا انتظار تحميل): 8 بت، ألوان مفهرسة أو RGB أو RGBA أو رمادي، بلا تشابك
 function ixInflate(b, p, out) {
   var LB = [3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258], LX = [0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0], DB = [1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193,257,385,513,769,1025,1537,2049,3073,4097,6145,8193,12289,16385,24577], DX_ = [0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13], CO = [16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15];
@@ -2067,8 +1962,20 @@ function ixPng(b64) {
 }
 // ملف الغرض مفكوكًا. تبقى آخر 60 صورة فقط، والباقي يُفك من جديد عند الحاجة
 function ixSheet(f) {
-  var c = IX_CV[f]; if (c) return c; if (++IX_N > 60) { IX_CV = {}; IX_N = 1; } var im = null; try { im = IXP && IXP[f] && ixPng(IXP[f]); } catch (e) { im = null; }
-  if (!im) { dgBad("ix" + f, "صورة غرض لا تُقرأ: " + f); im = new ImageData(1, 1); } c = mk(im.width, im.height); c.getContext("2d").putImageData(im, 0, 0); return (IX_CV[f] = c);
+  var c = IX_CV[f]; if (c) return c; var im = null; try { im = IXP && IXP[f] && ixPng(IXP[f]); } catch (e) { im = null; }
+  if (!im) { dgBad("ix" + f, "صورة غرض لا تُقرأ: " + f); im = new ImageData(1, 1); } IX_N += im.width * im.height; if (IX_N > 5e6) { IX_CV = {}; IX_N = im.width * im.height; } // سقف 20MB للأوراق المفكوكة
+  c = mk(im.width, im.height); c.getContext("2d").putImageData(im, 0, 0); return (IX_CV[f] = c);
+}
+// صورة دالة رسم من Thornfield/pics.json (تصدّرها tools/bake_fn.js): لوحة جديدة بخصائصها، أو كائن فيه لوحات. المفتاح الذي لا صورة له يأخذ أقرب مفتاح
+function PXF(f, k) {
+  var R = PCI && PCI.fn[f] || {}, E = R[k]; if (typeof E == "string") E = R[E];
+  if (E == null) { dgBad("px" + f + k, "لا صورة للرسمة " + f + " " + k); var q, n, b = -1; k = String(k); for (q in R) { for (n = 0; n < q.length && q.charAt(n) == k.charAt(n); n++); if (n > b && q.charAt(0) != "~") { b = n; E = R[q]; } } if (typeof E == "string") E = R[E]; if (E == null) return mk(1, 1); }
+  return pxfCv(E, R);
+}
+function pxfCv(E, R) {
+  if (!Array.isArray(E)) { if (!E || !E.o) return E ? E.v : null; var r = E.a ? [] : {}, q; for (q in E.o) r[q] = pxfCv(E.o[q], R); return r; }
+  var c = E[10] ? pxfCv(R[E[10]], R) : mk(E[7], E[8]), g = c.getContext("2d"), k; if (E[3]) { g.imageSmoothingEnabled = false; g.drawImage(ixSheet(PCI.files[E[0]]), E[1], E[2], E[3], E[4], E[5], E[6], E[3], E[4]); g.imageSmoothingEnabled = true; }
+  if (E[9]) for (k in E[9]) c[k] = E[9][k]; return c;
 }
 function loadImgs(done) {
   var jobs = [], seen = {}, cnt = 0;
@@ -4913,143 +4820,7 @@ function benchPx(B, fx, fy) {
 // ---- شجرة الجوز وبيت الشجرة الخشبي (صورة عالية الدقة لكل فصل) ----
 // ======================================================================
 var WALN = { s: -1, cv: null, ax: 0, ay: 0 };
-function bakeWalnut(sea) {
-  var W = 260, H = 270, AX = 130, AY = 256, D = new Uint8ClampedArray(W * H * 4), rng = mul(4040 + sea * 0), i, x, y;
-  function set(x, y, c, a) {
-    x |= 0; y |= 0; if (x < 0 || y < 0 || x >= W || y >= H) return;
-    var p = (y * W + x) * 4; a = a == null ? 255 : a;
-    if (a >= 255 || !D[p + 3]) { D[p] = c[0]; D[p + 1] = c[1]; D[p + 2] = c[2]; D[p + 3] = a; return; }
-    var t = a / 255; D[p] = D[p] * (1 - t) + c[0] * t; D[p + 1] = D[p + 1] * (1 - t) + c[1] * t; D[p + 2] = D[p + 2] * (1 - t) + c[2] * t; D[p + 3] = Math.max(D[p + 3], a);
-  }
-  function filled(x, y) { return x >= 0 && y >= 0 && x < W && y < H && D[((y | 0) * W + (x | 0)) * 4 + 3] > 200; }
-  var BARK = [[46, 34, 34], [70, 52, 46], [98, 76, 62], [128, 104, 84]];
-  var LV = [
-    [[48, 80, 46], [74, 112, 56], [108, 150, 70], [152, 186, 98], [196, 214, 140]],
-    [[30, 58, 40], [46, 86, 48], [70, 118, 58], [104, 152, 74], [150, 184, 104]],
-    [[110, 64, 30], [160, 104, 36], [204, 150, 52], [232, 192, 92], [248, 226, 150]],
-    null][sea];
-  var SNOW = [[214, 222, 238], [240, 244, 250]];
-  // ظل الشجرة على الأرض (بيضاوي مائل لليسار: الشمس من اليمين)
-  if (sea != 3) for (y = -22; y <= 22; y++) for (x = -70; x <= 70; x++) {
-    var ex = (x + 14) / 66, ey = y / 20; if (ex * ex + ey * ey > 1 - vn(x / 8, y / 8, 401) * 0.25) continue;
-    set(AX + x - 10, AY - 6 + y * 0.8, [20, 14, 28], 70);
-  }
-  // ---- الجذع والأغصان ----
-  var tips = [];
-  function limb(x0, y0, ang, len, th, depth) {
-    var x1 = x0 + Math.cos(ang) * len, y1 = y0 + Math.sin(ang) * len, steps = Math.ceil(len * 2), nx = -Math.sin(ang), ny = Math.cos(ang);
-    for (var k = 0; k <= steps; k++) {
-      var t = k / steps, cx = x0 + (x1 - x0) * t + Math.sin(t * 3 + depth) * len * 0.04, cy = y0 + (y1 - y0) * t, r = (th * (1 - t * 0.35)) / 2;
-      for (var oy = -Math.ceil(r); oy <= Math.ceil(r); oy++) for (var ox = -Math.ceil(r); ox <= Math.ceil(r); ox++) {
-        if (ox * ox + oy * oy > r * r + 0.3) continue;
-        var side = (ox * nx + oy * ny) / Math.max(r, 0.5), tone = side < -0.45 ? 3 : (side < 0.1 ? 2 : (side < 0.6 ? 1 : 0));
-        var px = Math.round(cx + ox), py = Math.round(cy + oy);
-        if (h2(px, Math.floor(py / 3), 402) < 0.18 && tone > 0) tone--; // تشققات اللحاء
-        set(px, py, BARK[tone]);
-      }
-    }
-    if (depth >= 4 || len < 5) { tips.push([x1, y1, depth]); return; }
-    var n = depth == 0 ? 3 : 2 + (rng() < 0.35 ? 1 : 0);
-    for (var c = 0; c < n; c++) {
-      var spread = depth == 0 ? [-0.95, 0.05, 0.9][c] : (c - (n - 1) / 2) * 0.75;
-      limb(x1, y1, ang + spread + (rng() - 0.5) * 0.35, len * (0.62 + rng() * 0.16), th * 0.62, depth + 1);
-    }
-  }
-  // جذور ظاهرة
-  [[-1, 0.25], [1, 0.3], [-1, 0.12], [1, 0.1]].forEach(function (rt, j) {
-    for (var k = 0; k < 14 - j * 2; k++) { var yy = AY - 3 + k * rt[1]; set(AX + rt[0] * (6 + k), yy, BARK[k < 4 ? 1 : 0]); set(AX + rt[0] * (6 + k), yy - 1, BARK[rt[0] < 0 ? 3 : 1]); }
-  });
-  limb(AX, AY, -Math.PI / 2, 66, 15, 0);
-  // تجويف في الجذع
-  for (y = 0; y < 7; y++) for (x = 0; x < 4; x++) if (!((y == 0 || y == 6) && (x == 0 || x == 3))) set(AX - 3 + x, AY - 34 + y, y < 2 ? [24, 16, 18] : [34, 24, 26]);
-  // ---- أوراق الشجرة: عناقيد مظللة (الضوء من أعلى اليسار) ----
-  var clumps = [];
-  if (LV) {
-    tips.forEach(function (t) { clumps.push([t[0], t[1], 12 + rng() * 6]); });
-    for (i = 0; i < 26; i++) { var a = rng() * Math.PI * 2, rd = Math.sqrt(rng()); clumps.push([AX + Math.cos(a) * 64 * rd, AY - 118 + Math.sin(a) * 40 * rd, 11 + rng() * 7]); }
-    clumps.sort(function (a, b) { return a[1] - b[1]; });
-  }
-  var HX = AX, HY = AY - 112; // مركز بيت الشجرة (وسط التاج، منظر من الأعلى)
-  function inHouse(x, y) { return x > HX - 37 && x < HX + 37 && y > HY - 29 && y < HY + 29; } // المنصة بعد هامش بكسل واحد للأوراق
-  function clump(c, front) {
-    var cx = c[0], cy = c[1], R = c[2];
-    for (var yy = -R - 3; yy <= R + 3; yy++) for (var xx = -R - 3; xx <= R + 3; xx++) {
-      var px = Math.round(cx + xx), py = Math.round(cy + yy);
-      var d = Math.sqrt(xx * xx + yy * yy * 1.15) / R, edge = 1 + (vn(px / 3, py / 3, 403) - 0.5) * 0.45;
-      if (d > edge) continue;
-      if (front && inHouse(px, py)) continue;
-      var nx = xx / R, ny = yy / R, l = 0.55 - 0.42 * (nx * 0.6 + ny * 0.8) - d * 0.2 + (h2(px >> 1, py >> 1, 404) - 0.5) * 0.35;
-      var tone = l > 0.78 ? 4 : (l > 0.56 ? 3 : (l > 0.36 ? 2 : (l > 0.16 ? 1 : 0)));
-      if (d > edge - 0.12 && ny > 0.1) tone = 0; // حافة سفلية داكنة
-      set(px, py, LV[tone]);
-    }
-  }
-  var back = [], frontC = [];
-  clumps.forEach(function (c) { (Math.abs(c[0] - HX) > 30 || c[1] < HY - 56 ? back : frontC).push(c); });
-  back.forEach(function (c) { clump(c, false); });
-  frontC.forEach(function (c) { clump(c, false); });
-  // ثمار الجوز: خضراء صيفًا
-  if (sea == 1) for (i = 0; i < 40; i++) { x = AX - 60 + rng() * 120; y = AY - 160 + rng() * 80; if (filled(x, y) && !inHouse(x, y)) { set(x, y, [150, 176, 78]); set(x + 1, y, [126, 154, 64]); set(x, y + 1, [104, 128, 52]); set(x + 1, y + 1, [104, 128, 52]); } }
-  // ---- بيت الشجرة الخشبي: منظر من الأعلى (Top-down) داخل التاج ----
-  var PL = [[78, 48, 34], [112, 72, 46], [142, 96, 60], [172, 126, 80]], RF = [[74, 40, 38], [104, 56, 46], [136, 76, 56], [164, 100, 70]];
-  var DX0 = HX - 38, DX1 = HX + 38, DY0 = HY - 30, DY1 = HY + 30; // المنصة الخشبية
-  // ظل المنصة على الأوراق تحتها (يمين وأسفل: الضوء من أعلى اليسار)
-  for (y = DY0 + 5; y <= DY1 + 5; y++) for (x = DX0 + 5; x <= DX1 + 5; x++) if (!(x >= DX0 && x <= DX1 && y >= DY0 && y <= DY1)) set(x, y, [16, 22, 14], 80);
-  // أرضية المنصة: ألواح أفقية بفواصل وعقد وتفاوت لون
-  for (y = DY0; y <= DY1; y++) for (x = DX0; x <= DX1; x++) {
-    var pr = Math.floor((y - DY0) / 4), ly = (y - DY0) % 4, tn = ly == 3 ? 0 : (ly == 0 ? 3 : 2);
-    if (h2(pr, 0, 410) < 0.35 && tn > 1) tn = 1;
-    if (md(x + pr * 13, 29) == 0) tn = 0; // نهايات الألواح
-    if (h2(x, y, 411) < 0.04) tn = 0;      // عقد وشقوق
-    if (x == DX0 || x == DX1 || y == DY0 || y == DY1) tn = 0;
-    set(x, y, PL[tn]);
-  }
-  // درابزين: أعمدة بالزوايا وعارضتان، وفتحة بالجدار الجنوبي للسلّم
-  for (x = DX0; x <= DX1; x++) { if (x < HX - 30 || x > HX - 20) { set(x, DY1 - 1, PL[3]); set(x, DY1, PL[1]); } set(x, DY0 + 1, PL[3]); set(x, DY0, PL[1]); }
-  for (y = DY0; y <= DY1; y++) { set(DX0 + 1, y, PL[3]); set(DX0, y, PL[1]); set(DX1 - 1, y, PL[3]); set(DX1, y, PL[1]); }
-  [[DX0, DY0], [DX1 - 2, DY0], [DX0, DY1 - 2], [DX1 - 2, DY1 - 2], [HX - 30, DY1 - 2], [HX - 20, DY1 - 2]].forEach(function (p) { for (var a = 0; a < 3; a++) for (var b = 0; b < 3; b++) set(p[0] + a, p[1] + b, a + b == 0 ? PL[3] : (a + b == 4 ? PL[0] : PL[2])); });
-  // سلّم الحبل: حبلان مع درجات يتدلّيان من الفتحة فوق الأوراق
-  for (y = DY1 - 2; y < DY1 + 14; y++) { var sw = Math.round(Math.sin((y - DY1) / 5) * 0.6); set(HX - 28 + sw, y, [180, 150, 102]); set(HX - 22 + sw, y, [180, 150, 102]); if ((y - DY1) % 4 == 1) for (x = HX - 27; x < HX - 22; x++) { set(x + sw, y, [132, 92, 56]); set(x + sw, y + 1, [88, 60, 40]); } }
-  // الكوخ: سقف جملوني من الأعلى (الحدبة أفقية، المنحدر الشمالي أفتح)
-  var RX0 = HX - 29, RX1 = HX + 29, RY0 = HY - 22, RY1 = HY + 20, RR = HY - 1; // RR خط الحدبة
-  for (y = RY0 + 4; y <= RY1 + 3; y++) for (x = RX0 + 3; x <= RX1 + 3; x++) if (!(x >= RX0 && x <= RX1 && y >= RY0 && y <= RY1)) set(x, y, [20, 12, 10], 120); // ظل السقف على المنصة
-  for (y = RY0; y <= RY1; y++) for (x = RX0; x <= RX1; x++) {
-    var north = y < RR, row = north ? Math.floor((RR - y) / 3) : Math.floor((y - RR) / 3), ry = north ? (RR - y) % 3 : (y - RR) % 3;
-    var t2 = north ? (ry == 2 ? 2 : 3) : (ry == 2 ? 0 : 2);
-    if (md(x + row * 3, 6) == 0) t2 = Math.max(0, t2 - 2);                 // فواصل القرميد المتبادلة
-    if (h2(x >> 1, row + (north ? 0 : 50), 412) < 0.14) t2 = Math.max(0, t2 - 1); // ألواح باهتة
-    if (x == RX0 || x == RX1 || y == RY0 || y == RY1) t2 = 0;               // حافة السقف
-     else if (x == RX0 + 1 || y == RY0 + 1) t2 = Math.min(3, t2 + 1);
-    set(x, y, RF[t2]);
-  }
-  for (x = RX0 - 1; x <= RX1 + 1; x++) { set(x, RR - 1, RF[3]); set(x, RR, [196, 132, 92]); set(x, RR + 1, RF[0]); } // عارضة الحدبة
-  // مدخنة صغيرة بقاعدة وغطاء
-  for (y = 0; y < 8; y++) for (x = 0; x < 8; x++) set(HX + 14 + x, HY - 17 + y, (x == 0 || y == 0 || x == 7 || y == 7) ? [58, 52, 52] : (x < 2 || y < 2 ? [150, 138, 130] : [98, 88, 84]));
-  for (y = 2; y < 6; y++) for (x = 2; x < 6; x++) set(HX + 14 + x, HY - 17 + y, [24, 20, 22]);
-  // كوّة سقفية بزجاج دافئ في المنحدر الجنوبي
-  for (y = 0; y < 7; y++) for (x = 0; x < 11; x++) { var fr2 = x == 0 || y == 0 || x == 10 || y == 6 || x == 5; set(HX - 19 + x, HY + 7 + y, fr2 ? PL[0] : (y < 3 ? [252, 224, 150] : [236, 184, 104])); }
-  // علم أحمر صغير على زاوية الدرابزين: سارية ورقعة قماش
-  for (y = 0; y < 3; y++) for (x = 0; x < 3; x++) set(DX1 - 2 + x, DY0 + y, x + y == 0 ? [120, 92, 64] : [70, 52, 40]);
-  for (y = 0; y < 4; y++) for (x = 1; x <= 9 - y * 2; x++) set(DX1 + x - 1, DY0 - 3 + y - Math.round(Math.sin(x / 2) * 0.7), y < 2 ? [214, 72, 60] : [176, 50, 44]);
-  // أوراق أمامية تعتلي حافة المنصة قليلًا فتدمج البيت بالتاج
-  if (LV) frontC.concat(back.filter(function (c) { return Math.abs(c[0] - HX) > 46 || Math.abs(c[1] - HY) > 40; })).forEach(function (c) { clump(c, true); });
-  // ---- لمسات الفصول ----
-  if (sea == 2) { // أوراق وجوز متساقط حول الجذع
-    for (i = 0; i < 9; i++) { x = AX - 30 + rng() * 60; y = AY - 6 + rng() * 14; set(x, y, [110, 76, 46]); set(x + 1, y, [92, 62, 38]); set(x, y - 1, [140, 104, 66]); }
-  }
-  if (sea == 3) { // ثلج فوق الأغصان والسقف والمنصة
-    for (y = RY0 + 1; y < RY1; y++) for (x = RX0 + 1; x < RX1; x++) if (h2(x >> 1, y >> 1, 413) < 0.82 - Math.abs(y - RR) / 90) set(x, y, h2(x, y, 414) < 0.3 ? SNOW[0] : SNOW[1]); // غطاء ثلج على السقف
-    for (x = DX0; x <= DX1; x++) { if (h2(x, 2, 415) < 0.6) set(x, DY1 + 0, SNOW[0]); if (h2(x, 3, 415) < 0.6) set(x, DY0, SNOW[1]); }
-    for (y = 1; y < H; y++) for (x = 0; x < W; x++) {
-      if (!filled(x, y) || filled(x, y - 1)) continue;
-      set(x, y, SNOW[1]); if (filled(x, y + 1) && h2(x, y, 407) < 0.6) set(x, y + 1, SNOW[0]);
-    }
-    for (x = -60; x <= 60; x++) if (h2(x, 0, 408) < 0.7) set(AX + x, AY + 1 + (h2(x, 1, 409) < 0.5 ? 1 : 0), SNOW[0], 200);
-  }
-  var cv = mk(W, H), g = cv.getContext("2d"), im = g.createImageData(W, H);
-  im.data.set(D); g.putImageData(im, 0, 0);
-  return { cv: cv, ax: AX, ay: AY };
-}
+function bakeWalnut(sea) { return PXF("bakeWalnut", "" + sea); }
 function drawWalnut(t) {
   if (WALN.s !== season) { var w = bakeWalnut(season); WALN.cv = w.cv; WALN.ax = w.ax; WALN.ay = w.ay; WALN.s = season; }
   var sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = (scale() * dpr / SR) < 0.95;
@@ -8259,7 +8030,7 @@ const IXP = {}, loadPix = async (dir, index) => {
   if (!I || n > 50) throw new Error("لم يكتمل تنزيل الصور من GitHub (" + dir + "). شغّل اللعبة مرة أخرى."); // لا كود رسم يعوّضها
   return I;
 };
-const IXI = await loadPix("items/", "items.json"), FGI = await loadPix("furniture/homes/", "homes.json"), LYI = await loadPix("parts/", "parts.json");
+const IXI = await loadPix("items/", "items.json"), FGI = await loadPix("furniture/homes/", "homes.json"), LYI = await loadPix("parts/", "parts.json"), PCI = await loadPix("", "pics.json");
 
 // ملفات الأصوات (اختيارية)
 const SOUND_DATA = {};
@@ -8315,7 +8086,7 @@ try {
 
 const HTML_T = html;
 const subs = {
-  "__IMAGES__": jsonForHtml(IMAGES), "__PXS__": jsonForHtml(PXS), "__FGI__": jsonForHtml(FGI), "__LYI__": jsonForHtml(LYI), "__IXI__": jsonForHtml(IXI), "__IXP__": jsonForHtml(IXP), "__TREES__": jsonForHtml(TREES), "__TILES__": jsonForHtml(TILES),
+  "__IMAGES__": jsonForHtml(IMAGES), "__PXS__": jsonForHtml(PXS), "__FGI__": jsonForHtml(FGI), "__LYI__": jsonForHtml(LYI), "__PCI__": jsonForHtml(PCI), "__IXI__": jsonForHtml(IXI), "__IXP__": jsonForHtml(IXP), "__TREES__": jsonForHtml(TREES), "__TILES__": jsonForHtml(TILES),
   "__PLACED__": jsonForHtml(PLACED), "__INTERIOR__": jsonForHtml(INTERIOR), "__OUTDOOR__": jsonForHtml(OUTDOOR), "__MISSING__": jsonForHtml(MISSING), "__SOUNDS__": jsonForHtml(SOUND_DATA), "__SAVED__": savedJSON, "__SETSAVED__": setJSON, "__NPCSAVED__": npcJSON, "__RESETFX__": "false", "__DGPREV__": dgOld && !dgOld.clean && dgOld.lines.length ? dgPrev("quit", dgOld.lines) : "null"
 };
 for (const k in subs) html = html.replace(k, () => subs[k]);

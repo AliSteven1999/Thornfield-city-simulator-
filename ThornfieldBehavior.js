@@ -21583,11 +21583,6 @@ function icEll(P, A, cx, cy, rx, ry, R, o) {
     P(x, y, R[Math.max(0, Math.min(n - 1, i))]);
   }
 }
-function icLine(P, x0, y0, x1, y1, c) {
-  x0 = Math.round(x0); y0 = Math.round(y0); x1 = Math.round(x1); y1 = Math.round(y1);
-  var dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1, e = dx + dy;
-  for (var k = 0; k < 200; k++) { P(x0, y0, c); if (x0 == x1 && y0 == y1) break; var e2 = 2 * e; if (e2 >= dy) { e += dy; x0 += sx; } if (e2 <= dx) { e += dx; y0 += sy; } }
-}
 // ورقة نبات: من القاعدة (x0,y0) بزاوية a وطول L وعرض أقصى w، وجهها المواجه للضوء أفتح، وعرق أوسط بدرجة أدكن
 // ---- الزهور المقطوفة ----
 var FLICO2 = {};
@@ -36920,84 +36915,19 @@ bakeFloor = (function (prev) { return function (b, f) {
 // ---------- 5) الدرج اللولبي: هندسته ----------
 function wrPol(wx, wy) { var dx = wx - WR.cx, dy = (wy - WR.cy) / WR.sq, a = Math.atan2(dy, dx) * 180 / Math.PI; return { r: Math.hypot(dx, dy), t: (a - WR.a0 + 720) % 360 }; }
 function wrXY(t, r) { var a = (WR.a0 + t) * Math.PI / 180; return [WR.cx + Math.cos(a) * r, WR.cy + Math.sin(a) * r * WR.sq]; }
-function wrTread(t, r, i, p) { // لون سطح الدرجة i عند (t, r): خشب بحافة أمامية فاتحة وسجادة وردية هادئة
-  var along = (t - i * WR.da) * r * Math.PI / 180, k = (wrN(t * 0.35, r * 2.6, 2.2, 401 + i) - 0.5) * 0.2 + (wrH(Math.floor(r * 4), Math.floor(t * 2), 402) - 0.5) * 0.05 + (i % 2 ? -0.03 : 0.025), col = "#bd8c5c";
-  if (r > 6.2 && r < 13.8) { col = (r < 7 || r > 13) ? "#e9ddc4" : "#a8626c"; k = (wrH(Math.floor(r * 4), Math.floor(t * 1.6), 403) - 0.5) * 0.12 + (i % 2 ? -0.03 : 0.02); }
-  else if (r > 17.2) { col = "#7d5434"; k *= 0.5; }
-  if (along < 1) k += 0.22; else if (along < 1.4) k -= 0.05; if (((i + 1) * WR.da - t) * r * Math.PI / 180 < 0.55) k -= 0.28;
-  return { c: wrC(col), k: k };
-}
-function wrCv() { var c = mk(WR.w * WR.K, WR.h * WR.K), g = c.getContext("2d"); return { c: c, g: g, im: g.createImageData(c.width, c.height) }; }
-function wrDone(S) { S.g.putImageData(S.im, 0, 0); return S.c; }
-function wrLine(S, ax, ay, bx, by, rad, col, edge) { // خط بكسلي سميك بإحداثيات العالم، بحافة داكنة وجانب مظلل
-  var K = WR.K, D = S.im.data, W = S.c.width, H = S.c.height, C = wrC(col), E = wrC(edge), x, y;
-  var x0 = Math.max(0, Math.floor((Math.min(ax, bx) - rad - 0.6 - WR.x0) * K)), x1 = Math.min(W - 1, Math.ceil((Math.max(ax, bx) + rad + 0.6 - WR.x0) * K));
-  var y0 = Math.max(0, Math.floor((Math.min(ay, by) - rad - 0.6 - WR.y0) * K)), y1 = Math.min(H - 1, Math.ceil((Math.max(ay, by) + rad + 0.6 - WR.y0) * K));
-  var vx = bx - ax, vy = by - ay, L = vx * vx + vy * vy || 1;
-  for (y = y0; y <= y1; y++) for (x = x0; x <= x1; x++) {
-    var wx = WR.x0 + (x + 0.5) / K, wy = WR.y0 + (y + 0.5) / K, q = Math.max(0, Math.min(1, ((wx - ax) * vx + (wy - ay) * vy) / L)), dx = wx - ax - vx * q, dy = wy - ay - vy * q, d = Math.hypot(dx, dy), i = (y * W + x) * 4;
-    if (d <= rad) wrPut(D, i, C, (dx > rad * 0.3 || dy > rad * 0.3) ? -0.18 : (dx < -rad * 0.3 || dy < -rad * 0.3 ? 0.04 : 0)); else if (d <= rad + 0.28 && !D[i + 3]) wrPut(D, i, E, 0);
-  }
-}
-function wrPost(S, bx, by, top) { wrLine(S, bx, by, bx, top, 0.55, "#f1f4f5", "#6a7a83"); wrLine(S, bx, top - 0.2, bx, top - 0.4, 0.95, "#ffffff", "#6a7a83"); }
-function wrArt() {
+function wrArt() { // الدرج الحلزوني: درجاته ودرابزينه صور، وترتيبها في العمق هنا
   if (WR.art) return WR.art;
-  var K = WR.K, A = { steps: [], posts: [], up: [], upStair: [] }, i, x, y, k;
-  for (i = 0; i < WR.n; i++) { // درجات الأرضي: كل درجة مرفوعة بقدر رقمها، ولها وجه سميك تحتها
-    var S = wrCv(), D = S.im.data, h = (i + 1) * WR.hm / WR.n, t0 = i * WR.da, t1 = t0 + WR.da;
-    var bx0 = 1e9, bx1 = -1e9, by0 = 1e9, by1 = -1e9; // مستطيل الدرجة وحدها، ليبقى الرسم الأول سريعًا على الآيباد
-    for (k = 0; k <= 6; k++) [WR.ri, WR.ro].forEach(function (rr2) { var q0 = wrXY(t0 + WR.da * k / 6, rr2); bx0 = Math.min(bx0, q0[0]); bx1 = Math.max(bx1, q0[0]); by0 = Math.min(by0, q0[1]); by1 = Math.max(by1, q0[1]); });
-    var ix0 = Math.max(0, Math.floor((bx0 - 1 - WR.x0) * K)), ix1 = Math.min(S.c.width, Math.ceil((bx1 + 1 - WR.x0) * K)), iy0 = Math.max(0, Math.floor((by0 - h - 1 - WR.y0) * K)), iy1 = Math.min(S.c.height, Math.ceil((by1 - h + 4 - WR.y0) * K));
-    for (y = iy0; y < iy1; y++) for (x = ix0; x < ix1; x++) {
-      var wx = WR.x0 + (x + 0.5) / K, wy = WR.y0 + (y + 0.5) / K, p = wrPol(wx, wy + h), at = (y * S.c.width + x) * 4;
-      if (p.r <= WR.ro && p.r >= WR.ri && p.t >= t0 && p.t < t1) { var q = wrTread(p.t, p.r, i, p); wrPut(D, at, q.c, q.k); continue; }
-      for (k = 0.25; k <= 2.6; k += 0.25) { var s = wrPol(wx, wy + h - k); if (s.r <= WR.ro && s.r >= WR.ri && s.t >= t0 && s.t < t1) { wrPut(D, at, wrC("#6d472b"), (k < 0.6 ? 0.2 : (k > 2.2 ? -0.35 : 0)) + (wrN(wx * 2, wy * 6, 2, 404) - 0.5) * 0.18); break; } }
-    }
-    A.steps.push(wrDone(S));
-  }
-  var P = [];
-  for (i = 0; i < WR.n; i++) { var m = wrXY(i * WR.da + WR.da / 2, WR.ro - 0.9), hh = (i + 1) * WR.hm / WR.n; P.push({ x: m[0], y: m[1], b: m[1] - hh, t: m[1] - hh - 8 }); }
-  for (i = 0; i < WR.n; i++) { var S2 = wrCv(); wrPost(S2, P[i].x, P[i].b, P[i].t); if (i < WR.n - 1) wrLine(S2, P[i].x, P[i].t, P[i + 1].x, P[i + 1].t, 0.62, "#f6f8f8", "#6a7a83"); A.posts.push({ c: wrDone(S2), y: P[i].y, mid: i * WR.da + WR.da / 2 }); }
-  var S3 = wrCv(); wrLine(S3, WR.cx, WR.cy, WR.cx, WR.cy - WR.hm - 9, 1.25, "#e6eaec", "#5f7079"); wrLine(S3, WR.cx - 0.45, WR.cy - 0.5, WR.cx - 0.45, WR.cy - WR.hm - 9, 0.3, "#ffffff", "#ffffff"); wrLine(S3, WR.cx, WR.cy - WR.hm - 10, WR.cx, WR.cy - WR.hm - 10.2, 1.8, "#ffffff", "#5f7079"); wrLine(S3, WR.cx - 1.4, WR.cy + 0.3, WR.cx + 1.4, WR.cy + 0.3, 1, "#cfd6da", "#5f7079"); A.pole = wrDone(S3);
-  // الطابق الأول: درابزين حول الفتحة (عدا مدخلها الجنوبي) وحاجز شعاعي يمنع السقوط جهة أسفل الدرج
-  function upPost(a, b) { var S4 = wrCv(); wrPost(S4, a[0], a[1], a[1] - 8); if (b) wrLine(S4, a[0], a[1] - 8, b[0], b[1] - 8, 0.62, "#f6f8f8", "#6a7a83"); A.up.push({ c: wrDone(S4), y: b ? Math.max(a[1], (a[1] + b[1]) / 2) : a[1] }); }
-  for (i = 0; i <= 12; i++) upPost(wrXY(i * 26.25, WR.ro + 0.7), i < 12 ? wrXY((i + 1) * 26.25, WR.ro + 0.7) : null);
-  upPost(wrXY(0, 6.5), wrXY(0, 12.8)); upPost(wrXY(0, 12.8), wrXY(0, WR.ro + 0.7));
-  // درابزين الدرج نفسه في الطابق الأول: ينزل مع الدرجات داخل الفتحة، وما صار منه تحت الأرضية لا يُرى إلا من الفتحة
-  var U = [];
-  for (i = 0; i < WR.n; i++) { var um = wrXY(i * WR.da + WR.da / 2, WR.ro - 0.9), ud = (WR.n - 1 - i) * 0.73; U.push({ x: um[0], y: um[1], b: um[1] + ud, t: um[1] + ud - 8 }); }
-  for (i = 0; i < WR.n; i++) {
-    var S6 = wrCv(), D6, gmin = i < WR.n - 1 ? Math.min(U[i].y, U[i + 1].y) : U[i].y, dk = 1 - (WR.n - 1 - i) * 0.022; D6 = S6.im.data;
-    wrPost(S6, U[i].x, U[i].b, U[i].t); if (i < WR.n - 1) wrLine(S6, U[i].x, U[i].t, U[i + 1].x, U[i + 1].t, 0.62, "#f6f8f8", "#6a7a83");
-    for (y = 0; y < S6.c.height; y++) for (x = 0; x < S6.c.width; x++) {
-      var at6 = (y * S6.c.width + x) * 4; if (!D6[at6 + 3]) continue;
-      var ux = WR.x0 + (x + 0.5) / K, uy = WR.y0 + (y + 0.5) / K, up = wrPol(ux, uy);
-      if (uy > gmin && (up.r > WR.ro || up.t >= 315)) D6[at6 + 3] = 0; else { D6[at6] *= dk; D6[at6 + 1] *= dk; D6[at6 + 2] *= dk; }
-    }
-    A.upStair.push({ c: wrDone(S6), y: U[i].y });
-  }
-  var S5 = wrCv(); wrLine(S5, WR.cx, WR.cy + 1, WR.cx, WR.cy - 10, 1.25, "#e6eaec", "#5f7079"); wrLine(S5, WR.cx, WR.cy - 11, WR.cx, WR.cy - 11.2, 1.8, "#ffffff", "#5f7079"); A.upPole = wrDone(S5);
+  var A = { steps: [], posts: [], up: [], upStair: [] }, i, m, U = [];
+  function P(k) { return PXF("wrStair", k); }
+  for (i = 0; i < WR.n; i++) { m = wrXY(i * WR.da + WR.da / 2, WR.ro - 0.9); U.push(m); A.steps.push(P("s" + i)); A.posts.push({ c: P("p" + i), y: m[1], mid: i * WR.da + WR.da / 2 }); A.upStair.push({ c: P("v" + i), y: m[1] }); }
+  A.pole = P("o"); A.upPole = P("q");
+  function up(a, b) { A.up.push({ c: P("u" + A.up.length), y: b ? Math.max(a[1], (a[1] + b[1]) / 2) : a[1] }); }
+  for (i = 0; i <= 12; i++) up(wrXY(i * 26.25, WR.ro + 0.7), i < 12 ? wrXY((i + 1) * 26.25, WR.ro + 0.7) : null);
+  up(wrXY(0, 6.5), wrXY(0, 12.8)); up(wrXY(0, 12.8), wrXY(0, WR.ro + 0.7));
   WR.art = A; return A;
 }
 function wrStairFloor(b, f, g, I) { // ظل الدرج في الأرضي، وفتحته ودرجاته النازلة في الأول
-  var K = WR.K, gx = WR.x0 * K, gy = WALLH * I + WR.y0 * K, W = WR.w * K, H = WR.h * K, x, y, i;
-  var im = g.getImageData(gx, gy, W, H), D = im.data;
-  for (y = 0; y < H; y++) for (x = 0; x < W; x++) {
-    var wx = WR.x0 + (x + 0.5) / K, wy = WR.y0 + (y + 0.5) / K, at = (y * W + x) * 4, p = wrPol(wx, wy);
-    if (f == 0) { var s = wrPol(wx - 1.6, wy - 1.6); if (s.r < WR.ro + 1) { var a = s.r < WR.ro - 2 ? 0.24 : 0.12; D[at] *= 1 - a; D[at + 1] *= 1 - a; D[at + 2] *= 1 - a; } continue; }
-    if (p.r > WR.ro + 1.5) continue;
-    if (p.t >= 315) { // مدخل الدرج من الأعلى: خشب الأرضية متصل حتى حافة أعلى درجة، وعلى حافته المطلّة على الأسفل عتبة
-      if (p.r <= WR.ro && (360 - p.t) * p.r * Math.PI / 180 < 1.1) wrPut(D, at, WR_C["#8a6440"], (360 - p.t) * p.r * Math.PI / 180 < 0.35 ? -0.3 : 0.12);
-      continue;
-    }
-    if (p.r > WR.ro) { wrPut(D, at, WR_C["#8a6440"], (p.r < WR.ro + 0.35 ? -0.35 : (p.r > WR.ro + 1.1 ? 0.2 : (wrN(p.t * 0.3, p.r * 3, 2, 405) - 0.5) * 0.2))); continue; }
-    wrPut(D, at, wrC("#2c1e14"), (wrH(x, y, 406) - 0.5) * 0.08 + (wy - WR.cy) * 0.004);
-    for (i = 0; i < WR.n; i++) { // الأعلى يغطي الأدنى
-      var d = (WR.n - 1 - i) * 0.73, q = wrPol(wx, wy - d); if (q.r > WR.ro || q.r < WR.ri || q.t < i * WR.da || q.t >= (i + 1) * WR.da) continue;
-      var c = wrTread(q.t, q.r, i, q), dk = 1 - (WR.n - 1 - i) * 0.047 - (p.r > WR.ro - 2.2 && wy < WR.cy ? 0.14 : 0); wrPut(D, at, [c.c[0] * dk, c.c[1] * dk, c.c[2] * dk], c.k);
-    }
-  }
-  g.putImageData(im, gx, gy);
+  PXB(g, "wrStairFl", f ? "1" : "0", Math.trunc(WR.x0 * WR.K), Math.trunc(WALLH * I + WR.y0 * WR.K));
 }
 STAIR_OWN = (function (prev) { return function (b) { return b.id == "g2" || (prev ? prev(b) : false); }; })(STAIR_OWN);
 // ---------- 6) المشي على الدرج (يمشيه اللاعب بنفسه) ----------
@@ -37330,17 +37260,16 @@ function wrShare(f) { // يرسم ويقرأ بأدوات خزان كوفاك ن
 var WR_Y = { vM: [-76, 184], met: [-66, 184], pump: [-52, 184], box: [-40, 184], tank: [-30, 156], vH: [-24, 180], vW: [-17, 191], wh: [-6, 187], yard: [-64, 160], dish: [-72, 142], emet: [-8, 116] };
 var WR_VN = { vM: ["محبس خط المدينة", "#d8322a", "قبل العدّاد والمضخة"], vH: ["محبس البيت", "#2f7ae0", "بين الخزان والبيت"], vW: ["محبس السخّان", "#f08a24", "ماء بارد يدخل السخان"] };
 function wrPipesP(P) { // مسار الأنابيب على الأرض، والأصل (-80، 190)
-  function h(x0, x1, y, c) { kwPipeH(P, x0 + 80, x1 + 80, y - 190, c || KW_PC); }
-  function v(x, y0, y1, c) { kwPipeV(P, x + 80, y0 - 190, y1 - 190, c || KW_PC); }
-  P.E(1, -5.4, 2.2, 1.5, "#2c3036"); P.E(1, -5.8, 1.7, 1.1, "#6a727c"); h(-79, -52, 184); h(-52, -46, 183); v(-46, 160, 183); h(-46, -33, 160); v(-30, 158, 172); h(-30, -24, 172); v(-24, 172, 181); h(-24, 0, 180, "#4f7fc0"); v(-17, 180, 191); h(-17, -8, 191, "#c8803c"); h(-64, -30, 164, "#4f7fc0"); v(-64, 160, 164, "#4f7fc0");
+  
+  
+  PXB(P.g, "wrPip", P.k, P.ox, P.oy);
 }
 function wrTapP(x, y, open) { // حنفية الفناء على قائم
-  fR2(x - 0.5, y - 8, 1, 8, "#6a727c"); fR2(x - 0.3, y - 8, 0.3, 8, "#c0c8d0"); fR2(x - 0.5, y - 8.6, 3, 1.2, "#c8963c"); fR2(x + 1.6, y - 7.6, 0.9, 1.4, "#c8963c"); fR2(x - 0.6, y - 10, 1.8, 0.8, "#2f7ae0"); fR2(x, y - 9.4, 0.5, 0.9, "#8a949e");
-  fR2(x - 2, y - 0.4, 6, 1.2, "#8a8e86"); if (open) for (var i = 0; i < 5; i++) fR2(x + 1.9, y - 6.2 + ((performance.now() / 60 + i * 2) % 6), 0.4, 1.1, i % 2 ? "#a8d8f8" : "#e4f6ff");
+  kwPut(kwSpr("wrtap", "0", 8, 13, 3, 11, function (P) { PXB(P.g, "wrSml", "yard_tap|" + P.k, P.ox, P.oy); }), x, y); if (open) for (var i = 0; i < 5; i++) fR2(x + 1.9, y - 6.2 + ((performance.now() / 60 + i * 2) % 6), 0.4, 1.1, i % 2 ? "#a8d8f8" : "#e4f6ff");
 }
 function fR2(x, y, w, h, c) { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); }
 function wrEMeterP(x, y) { // صندوق عدّاد الكهرباء على قائم
-  fR2(x - 0.6, y - 6, 1.2, 6, "#4a545e"); fR2(x - 3.6, y - 14, 7.2, 8.4, "#3a4048"); fR2(x - 3.3, y - 13.7, 6.6, 7.8, "#c4c8cc"); fR2(x - 3.3, y - 13.7, 6.6, 0.5, "#eef0f2"); fR2(x - 2.5, y - 12.6, 5, 2.4, "#16181c");
+  kwPut(kwSpr("wremet", "0", 9, 17, 4.5, 15, function (P) { PXB(P.g, "wrSml", "electric_meter|" + P.k, P.ox, P.oy); }), x, y);
   var s = Math.floor(wrKwh() * 10); for (var i = 0; i < 5; i++) fR2(x - 2.2 + i * 0.95, y - 12, 0.55, 1.2, (s >> i) & 1 ? "#f4f4f0" : "#c8ccd0"); fR2(x - 0.6, y - 8.6, 1.2, 1.2, HX.svc.g2.wNow > 5 && Math.floor(performance.now() / Math.max(90, 60000 / HX.svc.g2.wNow)) % 2 ? "#ff4030" : "#5a2a26");
 }
 FU_DL = (function (prev) { return function (dl) {
@@ -37378,14 +37307,13 @@ var WR_TAPO = fuAdd({ id: "wr_tap", kind: "wrtap", n: "حنفية المحل (ب
 fuDrawRaw0 = (function (prev) { return function (o) {
   if (!o || !o.wr) return prev.apply(this, arguments); var b = BID.g2, x = b.x + o.x, y = b.y + o.y, w = WRW, i;
   if (o.kind == "wrpanel") return wrHx(function () { fuBlit(fuSprite(o, "p" + hxSig() + (HX.panelOpen ? 1 : 0), function (g) { hxPaintPanel(g); }, o.w, o.d), x, y); });
-  if (o.kind == "wrcoax") { fR2(x, y, 2.2, 2.4, "#8a867c"); fR2(x + 0.25, y + 0.25, 1.7, 1.9, "#e8e4d8"); fR2(x + 0.7, y + 0.8, 0.8, 0.8, "#6a6e74"); fR2(x + 0.95, y + 1.05, 0.3, 0.3, "#d8a848"); fR2(x + 0.9, y + 2.4, 0.4, 1.4, "#26262c"); return; }
+  if (o.kind == "wrcoax") { kwPut(kwSpr("wrcoax", "0", 4, 5, 1, 0.5, function (P) { PXB(P.g, "wrSml", "dish_socket|" + P.k, P.ox, P.oy); }), x, y); return; }
   if (o.kind == "wrtap") { // لوح معدني، ومحبسان، وفم واحد، ومصرف في الأرض
-    fR2(x + 0.5, y + 1, 8, 5, "#b9c4cc"); fR2(x + 0.5, y + 1, 8, 0.5, "#eef4fa"); fR2(x + 1.5, y + 2, 1.8, 1.8, "#2f7ae0"); fR2(x + 5.7, y + 2, 1.8, 1.8, "#d8322a"); fR2(x + 3.9, y + 3, 1.2, 2.6, "#e8eef2"); fR2(x + 3.9, y + 5, 1.2, 1.6, "#8a949e");
-    fR2(x + 2, y + 9.8, 5, 2.4, "#4a5258"); for (i = 0; i < 4; i++) fR2(x + 2.5 + i * 1.2, y + 10.2, 0.5, 1.6, "#1c2024");
+    kwPut(kwSpr("wrwall", "0", 10, 14, 0.5, 0.5, function (P) { PXB(P.g, "wrSml", "shop_tap|" + P.k, P.ox, P.oy); }), x, y);
     if ((w.tc || w.th) && wrHouse() > 0) { for (i = 0; i < 7; i++) fR2(x + 4.2, y + 6.6 + ((performance.now() / 50 + i * 1.3) % 4), 0.6, 1, i % 2 ? "#a8d8f8" : "#e4f6ff"); if (w.th && w.T > 45) fR2(x + 3 + Math.sin(performance.now() / 300), y + 5 - (performance.now() / 200) % 4, 2, 1, "rgba(255,255,255,0.35)"); }
     return;
   }
-  if (o.kind == "wrstub") { [["#2f7ae0", 1], ["#d8322a", 5]].forEach(function (q) { fR2(x + q[1], y + 3, 2, 2, "#9aa4ac"); fR2(x + q[1] + 0.5, y + 3.5, 1, 1, "#5a646c"); fR2(x + q[1] + 0.2, y + 1.6, 1.6, 0.8, q[0]); fR2(x + q[1] + 0.8, y + 2.2, 0.4, 0.8, "#8a949e"); }); return; }
+  if (o.kind == "wrstub") { kwPut(kwSpr("wrstub", "0", 9, 6, 0.5, 0.5, function (P) { PXB(P.g, "wrSml", "pipe_stubs|" + P.k, P.ox, P.oy); }), x, y); return; }
   return prev.apply(this, arguments);
 }; })(fuDrawRaw0);
 fuTouch = (function (prev) { return function (o) {
@@ -37419,7 +37347,7 @@ function wrPic(k) {
   else if (k == "pump" || k == "box") { o = { near: near, W: 260, H: 190, paint: function (g) { wrShare(function () { kwBg(g, 260, 190, 26); var fr = wrRun() ? Math.floor(performance.now() / 45) % 8 : 0; kwPumpP(kwPen(g, 13, 98, 174), fr * 0.157); kwBoxP(kwPen(g, 16, 222, 116), 0, 0); }); return [[196, 40, 52, 46, "on"], [196, 88, 52, 40, "off"]]; }, tap: function (a) { wrSwitch(a == "on"); }, btns: function () { return [["شغّل المضخة", function () { wrSwitch(1); }, !!w.sw], ["أوقفها", function () { wrSwitch(0); }, !w.sw]].concat(w.pB || w.belt >= 1 ? [["أصلح المضخة", wrFix]] : []); }, text: function () { return "مضخة بسير جلد (370 واطًا): " + (w.pB ? "معطوبة." : wrRun() ? (wrDry() ? "تدور بلا ماء: " + wrDry() + "." : "تضخّ الآن.") : "واقفة."); } }; }
   else if (k == "wh") {  o = { near: near, W: 128, H: 96, paint: function (g) { return whPaint(g, { T: w.T, tset: w.tset, heat: !!w.on && hxOn("wr_wheater"), iso: w.iso }); }, tap: function (h) { if (h == "knob") { var L = [40, 50, 60, 70]; w.tset = L[(L.indexOf(w.tset) + 1) % 4]; fuSnd("click"); log("أدار ستيفن منظّم السخان إلى " + w.tset + " درجة."); } if (h == "iso") { w.iso = w.iso ? 0 : 1; fuSnd("click"); log(w.iso ? "أوقف ستيفن مفتاح عزل السخان." : "أعاد ستيفن مفتاح عزل السخان."); } }, text: function () { return "سخان ماء 80 لترًا: الحرارة نحو " + Math.round(w.T) + "°، والمنظّم على " + w.tset + "°." + (w.iso ? " مفتاح العزل مطفأ." : w.on && hxOn("wr_wheater") ? " يسخّن الآن." : ""); } }; }
   else if (k == "dish") { o = { near: near, W: 230, H: 330, paint: function (g) { kwBg(g, 230, 330, 20); fR(g, 0, 0, 230, 96, "#7ec4f0"); kdMastP(kwPen(g, 5, 105, 318), FUS.wr_daz, FUS.wr_dsn, 0); return [[0, 90, 104, 240, "l"], [104, 90, 126, 240, "r"]]; }, tap: function (a) { wrDishTurn(a == "r" ? 1 : -1); }, text: function () { return "صحن على سارية، موجّه نحو " + KD_AZN[FUS.wr_daz] + ". الإشارة " + wrSig() + "%." + (FUS.wr_dsn > 0.3 ? " الثلج يغطي وجهه." : "") + " المس يمين السارية أو يسارها لتديرها."; } }; }
-  else if (k == "emet") { o.paint = function (g) { PXB(g, "wrPic", "0"); var s = ("000000" + Math.floor(wrKwh() * 10)).slice(-6); fR(g, 138, 60, 14, 26, "#7a1410"); pxNum(g, 98, 70, s.slice(0, 5), "#f4f4f0"); pxNum(g, 143, 70, s.slice(5), "#ffffff"); fEl(g, 110, 125, 10, 10, "#2c3036"); fEl(g, 110, 125, 7, 7, HX.svc.g2.wNow > 5 && Math.floor(performance.now() / 300) % 2 ? "#ff4030" : "#5a2a26"); return []; }; o.text = function () { return "عدّاد كهرباء المبنى: " + wrKwh().toFixed(1) + " كيلوواط ساعة، والحمل الآن " + Math.round(HX.svc.g2.wNow) + " واط."; }; }
+  else if (k == "emet") { o.paint = function (g) { PXB(g, "wrPic", "0"); var s = ("000000" + Math.floor(wrKwh() * 10)).slice(-6); PXB(g, "wrEmP", "r", 0, 0); pxNum(g, 98, 70, s.slice(0, 5), "#f4f4f0"); pxNum(g, 143, 70, s.slice(5), "#ffffff"); PXB(g, "wrEmP", HX.svc.g2.wNow > 5 && Math.floor(performance.now() / 300) % 2 ? "1" : "0", 0, 0); return []; }; o.text = function () { return "عدّاد كهرباء المبنى: " + wrKwh().toFixed(1) + " كيلوواط ساعة، والحمل الآن " + Math.round(HX.svc.g2.wNow) + " واط."; }; }
   else if (k == "yard") { w.yard = w.yard ? 0 : 1; fuSnd("click"); log(!w.yard ? "أغلق ستيفن حنفية الفناء." : wrHouse() > 0 ? "انساب الماء من حنفية الفناء." : "فتح ستيفن حنفية الفناء فلم ينزل شيء."); return; }
   else return;
   kwPop(o); if (HXP) { clearInterval(HXP.t); HXP.t = setInterval(function () { if (!HXP || !document.getElementById("hxPic") || !HXP.o.near()) { hxPicClose(); return; } hxPicDraw(); }, 90); }
@@ -37488,7 +37416,6 @@ Object.keys(RZ_POT).forEach(function (k) { var q = RZ_POT[k]; rzItem("rz_p_" + k
 PK.rz_p_cact.info = PK.rz_p_succ.info = "نبتة حيّة في أصيص فخار، تخزّن الماء في ورقها. تُسقى مرة كل بضعة أسابيع، وكثرة الماء تعفّن جذورها.";
 Object.assign(FUVOL, { rzjar: 2, rzvase: 3, rzpot: 4, rzdry: 2.5 }); ["rzjar", "rzvase", "rzpot", "rzdry"].forEach(function (k) { KT_PENK[k] = 0; });
 Object.keys(RZ_DRY).forEach(function (k) { var q = RZ_DRY[k]; rzItem("rz_d_" + k, "rzdry", "حزمة " + q[2], "#c0602e", q[3], "حزمة مربوطة بخيط قنّب، جُفّفت معلّقة ورؤوسها إلى الأسفل. لا تحتاج إلى ماء ولا تذبل."); });
-function rzRgb(h) { return wrC(h); }
 var RZ_IC = {};
 function rzJarIm(k, amt, op) {
   var lv = Math.ceil(amt / 80 * 8), key = "j" + k + lv + (op ? "o" : ""); if (RZ_IC[key]) return RZ_IC[key];
@@ -37496,11 +37423,9 @@ function rzJarIm(k, amt, op) {
 }
 function rzVaseIm(k, fill, ids) { // ids: ما في المزهرية [النوع، الحال، اللون]
   var lv = Math.ceil((fill || 0) / 700 * 6), key = "v" + k + lv + "|" + (ids || []).map(function (q) { return q.join(""); }).join(); if (RZ_IC[key]) return RZ_IC[key]; if (Object.keys(RZ_IC).length > 260) RZ_IC = {};
-  var q = RZ_VAS[k], sh = q[3], c = rzRgb(q[2]), n = (ids || []).length, W = 64, H = n ? 72 : 40, base = H - 2, cv = mk(W, H), g = cv.getContext("2d"); g.imageSmoothingEnabled = false;
-  var rad = sh == 1 ? function (t) { return t < 0.62 ? 9 : t < 0.78 ? 9 - (t - 0.62) * 31 : 4; } : sh == 2 ? function (t) { return 6 + Math.sin(Math.min(1, t * 1.15) * 2.7) * 5.4; } : function (t) { return 7.4 + t * t * 3.6; }, hh = sh == 1 ? 33 : 31;
-  function body(back) { return gpxCv(W, H, function (P) { for (var j = 0; j < hh; j++) { var t = j / hh, r = rad(t), y = base - j; for (var x = -Math.ceil(r); x <= Math.ceil(r); x++) { var u = (x + 0.5) / r; if (Math.abs(u) > 1) continue; var ed = Math.abs(u) > 1 - 1.4 / r || j < 1, wat = lv && t > 0.06 && t < lv / 6 * 0.72, l = u < -0.55 ? 0.28 : u < -0.2 ? 0.12 : u > 0.55 ? -0.28 : 0;
-    var col = icMix(c, l > 0 ? [255, 255, 250] : [16, 20, 28], Math.abs(l) * 1.3); if (sh == 2) { P(W / 2 + x, y, col); if (j == 11 || j == 13) P(W / 2 + x, y, icMix(col, k == "cer" ? [60, 96, 160] : [240, 220, 150], 0.75)); continue; }
-    if (wat) col = icMix(col, [96, 156, 196], 0.35); P(W / 2 + x, y, ed ? icMix(col, [30, 40, 46], 0.42) : col, ed ? 255 : back ? 200 : wat ? 170 : u < -0.5 && u > -0.75 ? 230 : 120); } if (j == hh - 1) for (x = -Math.floor(r); x <= Math.floor(r); x++) P(W / 2 + x, y, icMix(c, [255, 255, 255], 0.5)); } }); }
+  var q = RZ_VAS[k], sh = q[3], n = (ids || []).length, W = 64, H = n ? 72 : 40, base = H - 2, cv = mk(W, H), g = cv.getContext("2d"); g.imageSmoothingEnabled = false;
+  
+  function body(back) { return PXF("rzVsB", k + "|" + lv + "|" + back + "|" + H); }
   if (!n) g.drawImage(body(1), 0, 0); else { ids.forEach(function (z, i) { var s = n == 1 ? 0 : i / (n - 1) * 2 - 1, r = flIconRaw(z[0], z[1], z[2], Math.round(s * Math.min(11, 3 + n))); if (z[3]) { var B = rzBunch(z[3], 1); g.drawImage(B, W / 2 - B.width / 2, base - 5 - B.height - 12); return; } g.drawImage(r, Math.round(W / 2 + s * 2 - r._bx), Math.round(base - 6 - r.height + Math.abs(s) * 5 + (i % 3) * 2 - (sh == 1 ? 5 : 0))); }); g.drawImage(body(0), 0, 0); }
   return (RZ_IC[key] = cv);
 }
@@ -37540,13 +37465,7 @@ Object.assign(FUVOL, { rzseed: 0.25, rzbulb: 1.6, rzloose: 0.1 }); KT_PENK.rzsee
 rzItem("rz_loose", "rzloose", "بذور متناثرة", "#c8a868", 0, "بذور انسكبت من كيسها. تُجمع باليد وتعود إلى كيس من نوعها.");
 var RZ_PV = { pots: 0.5, potm: 3, potl: 10 }; // سعة الأصيص لترًا
 var RZ_MET = [[52, 58, 66], [98, 106, 116], [150, 160, 170], [214, 222, 228]], RZ_WOO = [[84, 50, 24], [134, 86, 44], [178, 122, 68], [216, 168, 108]], RZ_CLY = [[112, 50, 28], [156, 76, 44], [190, 100, 60], [226, 148, 100]];
-function rzThyme() { return gpxCv(28, 28, function (P, A) { var G = [[44, 74, 48], [70, 108, 62], [104, 144, 84], [156, 186, 120]]; for (var i = -2; i <= 2; i++) { icLine(P, 14, 27, 14 + i * 5, 5 + Math.abs(i) * 2, G[0]); for (var t = 0.15; t < 1; t += 0.13) { var x = 14 + i * 5 * t, y = 27 - (22 - Math.abs(i) * 2) * t; icEll(P, A, x - 2, y, 1.6, 1.2, G); icEll(P, A, x + 2, y - 1, 1.6, 1.2, G); } P(14 + i * 5, 4 + Math.abs(i) * 2, [206, 150, 214]); P(15 + i * 5, 5 + Math.abs(i) * 2, [176, 116, 190]); } }); }
 function rzTrueIm(key) { var id = key + "#rzim", im; fuDynMake(id, key); try { im = fuIco(id); } finally { delete PKDEF[id]; delete PKDROP[id]; delete FUST[id]; } return im || mk(8, 8); } // الأيقونة الأصلية للغرض لا الرمز العام
-function rzCropIm(src, w, h) { // صورة الثمرة نفسها كما في السوق، مصغّرة على الكيس
-  var k = src + w, im, c, g, D, i; if (RZ_IC["cr" + k]) return RZ_IC["cr" + k]; if (src == "#thyme") im = rzThyme(); else if (src.charAt(0) == "#") { im = flIconRaw(src.slice(1), 0, 0, 0); var q = mk(28, 30); q.getContext("2d").drawImage(im, -((im._bx || im.width / 2) - 14), -2); im = q; } else im = rzTrueIm(src);
-  im = sjCrop(im); var s = Math.min(w / im.width, h / im.height), W = Math.max(1, Math.round(im.width * s)), H = Math.max(1, Math.round(im.height * s)); c = mk(W, H); g = c.getContext("2d"); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high"; g.drawImage(im, 0, 0, W, H); D = g.getImageData(0, 0, W, H); for (i = 3; i < D.data.length; i += 4) D.data[i] = D.data[i] > 100 ? 255 : 0; g.putImageData(D, 0, 0); return (RZ_IC["cr" + k] = c);
-}
-var RZ_PKC = { sh: ["#2f7d6e", "#e6efd8"], su: ["#d9772a", "#fbeecb"], po: ["#7a4fa0", "#efe4f4"] };
 function rzSeedIm(k, o) { // o: [مفتوح، مطوي، مشقوق، بلل 0-2، مرقّع]
   o = o || {}; var key = "s" + k + [o.op, o.fo, o.tr, o.wt, o.tp].map(function (v) { return v || 0; }).join(""); if (RZ_IC[key]) return RZ_IC[key];
   return (RZ_IC[key] = PXF("rzSeedIm", key));
@@ -37603,7 +37522,7 @@ var RZ_LIFE = { grose: 7, carn: 14, mum: 14, tulip: 6, sunf: 8, lily: 9, lav: 10
 function rzBqIm(f, fr) { // [النوع، اللون]… بورق بني حول السيقان
   var key = "q" + fr + f.map(function (q) { return q[0] + q[1]; }).join(""); if (RZ_IC[key]) return RZ_IC[key]; if (Object.keys(RZ_IC).length > 260) RZ_IC = {};
   var W = 64, H = 66, cv = mk(W, H), g = cv.getContext("2d"), n = f.length, I = []; g.imageSmoothingEnabled = false;
-  function wrap(back) { return gpxCv(W, H, function (P) { for (var y = 24; y < 63; y++) { var t = (y - 24) / 39, r = t < 0.62 ? 15 - t * 17 : 4.5 + (t - 0.62) * 7, x0 = Math.round(32 - r), x1 = Math.round(32 + r); for (var x = x0; x <= x1; x++) { var e = back ? -4 : 5 - Math.abs(x - 32) * 0.36; if (y < 24 + e) continue; var u = (x - 32) / r, c = back ? [150, 104, 60] : u < -0.5 ? [222, 178, 122] : u < 0.1 ? [204, 158, 102] : u < 0.6 ? [184, 136, 84] : [156, 110, 64]; if (!back && (x == 32 + Math.round((y - 24) * -0.16) || wrH(x, y, 61) < 0.07)) c = icMix(c, [80, 50, 26], 0.3); if (!back && y < 26 + e) c = [236, 198, 146]; P(x, y, c); } } if (!back) for (x = 27; x < 38; x++) { P(x, 47, [176, 40, 52]); P(x, 48, [214, 66, 72]); P(x, 49, [130, 26, 40]); } if (!back) [[26, 50], [25, 51], [25, 52], [37, 50], [38, 51], [38, 52], [31, 50], [30, 51], [33, 50], [34, 51], [30, 52], [35, 52]].forEach(function (q) { P(q[0], q[1], [190, 48, 60]); }); }); }
+  function wrap(back) { return PXF("rzBqW", back); }
   g.drawImage(wrap(1), 0, 0); f.forEach(function (q, i) { var s = n == 1 ? 0 : i / (n - 1) * 2 - 1; I.push([q, s, Math.round(Math.abs(s) * 5 + (i * 5 % 3) * 2)]); }); I.sort(function (a, b) { return a[2] == b[2] ? 0 : b[2] % 3 - a[2] % 3 || Math.abs(b[1]) - Math.abs(a[1]); });
   I.forEach(function (q) { var r = flIconRaw(q[0][0], fr, q[0][1], Math.round(q[1] * 11)); g.drawImage(r, Math.round(32 + q[1] * 2 - r._bx), 58 - r.height + q[2]); }); g.clearRect(0, 58, 64, 8); g.drawImage(wrap(0), 0, 0); return (RZ_IC[key] = cv);
 }
@@ -37727,7 +37646,7 @@ function rzPick(o, px, py) { // الغرض الذي تحت الإصبع تمام
   var L = o.hits || [], i, q, r, a, best = null; for (i = L.length - 1; i >= 0; i--) { q = L[i]; if (rzOpq(q[1], px - q[2], py - q[3])) return q; }
   for (r = 2; r <= 14; r += 2) for (a = 0; a < 16; a++) { var x = px + Math.cos(a * 0.3927) * r, y = py + Math.sin(a * 0.3927) * r; for (i = L.length - 1; i >= 0; i--) { q = L[i]; if (rzOpq(q[1], x - q[2], y - q[3])) return q; } } return best;
 }
-function rzAmber() { return RZ_IC.amb || (RZ_IC.amb = gpxCv(38, 48, function (P) { for (var y = 0; y < 47; y++) { var r = y < 12 ? 11 - Math.max(0, 3 - y) * -0.6 : y < 20 ? 11 + (y - 12) * 0.9 : 18 - Math.max(0, y - 40) * 0.7; for (var x = -Math.floor(r); x <= r; x++) { var u = x / r, e = Math.abs(u) > 0.9, c = y < 3 ? [240, 180, 96] : u < -0.7 ? [122, 58, 14] : u < -0.45 ? [244, 176, 88] : u < 0.3 ? [178, 92, 26] : u < 0.75 ? [142, 68, 18] : [92, 42, 12]; if (y > 22 && !e) c = icMix(c, [70, 40, 20], 0.3); if (y == 22) c = [232, 168, 92]; P(19 + x, y, c, e || y < 3 ? 255 : 226); } } for (y = 20; y < 34; y++) P(8, y, [255, 230, 180]); })); }
+function rzAmber() { return RZ_IC.amb || (RZ_IC.amb = PXF("rzAmb", 0)); }
 function rzHook(g, x, y) { PXB(g, "rzHook", "0", x, y); }
 function rzSlotDraw(g, o, i, X, Y) { // X وY: منتصف قاعدة الخانة بالبكسل
   var s = o.sl[i], n = (RZ.s[o.id] || [])[i] || 0, f = rzSlF(o, i), im, j;
@@ -37782,7 +37701,7 @@ function rzDraw(o) {
   if (o.hang) rzBulbs(o, bx, by); if (o.live) o.live(bx, by); ctx.globalAlpha = al; ctx.imageSmoothingEnabled = sm; ctx.imageSmoothingQuality = q;
 }
 var RZ_BI = {};
-function rzBulbIm(on) { return RZ_BI[on] || (RZ_BI[on] = gpxCv(22, 34, function (P, A) { var x, y; for (y = 0; y < 9; y++) for (x = 0; x < 9; x++) P(7 + x, y, y < 2 ? [196, 150, 74] : x < 3 ? [214, 170, 92] : x < 6 ? [156, 112, 48] : [104, 70, 28]); for (y = 9; y < 32; y++) { var t = (y - 9) / 23, r = t < 0.62 ? 4 + Math.sin(t * 2.5) * 5 : Math.sqrt(Math.max(0, 1 - Math.pow((t - 0.62) / 0.38, 2))) * 9; for (x = -Math.floor(r); x <= Math.floor(r); x++) { var e = Math.abs(x) > r - 1.4; P(11 + x, y, on ? e ? [255, 176, 72] : [255, 222, 140] : e ? [168, 150, 120] : [120, 108, 92], on ? 235 : e ? 230 : 120); } } for (y = 12; y < 27; y++) { P(9 + (y % 3), y, on ? [255, 255, 236] : [190, 120, 50]); P(13 - (y % 3), y, on ? [255, 250, 210] : [150, 90, 40]); } P(6, 18, [255, 255, 255]); P(6, 19, [255, 255, 255]); })); }
+function rzBulbIm(on) { return RZ_BI[on] || (RZ_BI[on] = PXF("rzBlb", on)); }
 var RZ_GL = null;
 function rzGlow() { if (RZ_GL) return RZ_GL; var c = mk(40, 40), g = c.getContext("2d"), x, y; for (y = 0; y < 40; y++) for (x = 0; x < 40; x++) { var d = Math.hypot(x - 19.5, y - 19.5) / 20; if (d < 1) { var a = Math.floor((1 - d) * (1 - d) * 9 + wrH(x, y, 93) * 0.8) / 9; fP(g, x, y, "rgba(255,170,74," + (a * 0.5).toFixed(3) + ")"); } } return (RZ_GL = c); }
 function rzBulbs(o, bx, by) {
@@ -38131,21 +38050,21 @@ fuIcon = (function (prev) { return function (key) { return key == "rz_o_food" ? 
 RZ_DK0.push(["b2", "rz_o_rib", 1.7, 3.4, 300, 0], ["b2", "rz_o_rib", 3.8, 1.5, 300, 1], ["b2", "rz_o_rib", 5.8, 3.4, 300, 2]);
 var RZ_CRT = {};
 function rzCrateF(w, i) { // واجهة صندوق خشب: لوحان ومقبض محفور ورسم ما فيه
-  var k = "cf" + w + i; return RZ_CRT[k] || (RZ_CRT[k] = gpxCv(w, 25, function (P) { var C = [[170, 122, 72], [148, 102, 58], [162, 112, 64]][i % 3], x, y; for (y = 0; y < 25; y++) for (x = 0; x < w; x++) { var c = icMix(C, y % 12 == 0 ? [240, 204, 150] : y % 12 == 11 ? [34, 20, 10] : wrH(Math.floor(x / 5), y, 400 + i) < 0.3 ? [80, 50, 26] : C, y % 12 == 0 ? 0.55 : y % 12 == 11 ? 0.75 : 0.22); if (x < 4 || x > w - 5) c = icMix(c, x == 0 ? [240, 204, 150] : [60, 36, 18], x == 0 ? 0.4 : x == 3 || x == w - 5 ? 0.6 : 0.24); P(x, y, c); } for (x = -7; x < 8; x++) for (y = 3; y < 8; y++) if (Math.abs(x) + (y == 3 || y == 7 ? 2 : 0) < 8) P(Math.floor(w / 2) + x, y, y == 7 ? [196, 150, 94] : [26, 15, 8]); [[2, 5], [2, 18], [w - 3, 5], [w - 3, 18]].forEach(function (q) { P(q[0], q[1], [206, 212, 218]); P(q[0], q[1] + 1, [60, 60, 66]); }); }));
+  var k = "cf" + w + i; return RZ_CRT[k] || (RZ_CRT[k] = PXF("rzCrF", w + "|" + i));
 }
 function rzBinIm(o) { // دلو حديد رمادي: الجسم وحده، والحافة تُرسم خلف ما فيه
-  var k = "bn" + o; return RZ_CRT[k] || (RZ_CRT[k] = gpxCv(50, 44, function (P) { var h = o ? 40 : 24, x, y; for (y = 0; y < h; y++) { var r = 23 - y * 0.1; for (x = -Math.floor(r); x <= Math.floor(r); x++) { var dy = Math.round(Math.sqrt(1 - x * x / (r * r + 2)) * 4), u = x / r, c = u < -0.8 ? [84, 92, 100] : u < -0.5 ? [196, 204, 212] : u < -0.2 ? [160, 168, 178] : u < 0.4 ? [132, 140, 150] : u < 0.75 ? [104, 112, 122] : [70, 76, 86]; if (y < 2) c = [226, 232, 238]; else if (y == 2) c = [70, 76, 84]; if (y % 9 == 6) c = icMix(c, [40, 44, 52], 0.35); if (y % 9 == 7) c = icMix(c, [255, 255, 255], 0.25); if (wrH(x, y, 409) < 0.04) c = icMix(c, [150, 92, 50], 0.4); P(25 + x, y + dy, c); } } })); }
+  var k = "bn" + o; return RZ_CRT[k] || (RZ_CRT[k] = PXF("rzBnI", o)); }
 function rzBinWaste(g, x, y, n, r) { for (var i = 0; i < n; i++) { PXB(g, "rzBinWaste", "0|" + i + "|" + x + "|" + y + "|" + (i % 3 == 0 ? 1 : 0) + "|" + (i % 3 == 1 ? 1 : 0) + "|" + (i % 8 == 3 ? 1 : 0)); } }
 function rzBxArt(g, K, T) {
   function X(x) { return Math.round((x + RZ_PX) * K); } function Y(y) { return Math.round((y + T) * K); }
   RZ_BXO.forEach(function (B, i) {
-    var w = Math.round(B.w * K), x = X(B.x0), L = rzDkL(B.st); if (i == 3) { if (RZ_BO != 3) { fEl(g, X(29.5), Y(3.9), 22, 4, "#1a1d20"); rzBinWaste(g, X(29.5), Y(4), Math.min(16, 3 + Math.round(RZ.scr / 60)), 17); rzPut(g, "bx3", rzBinIm(0), X(29.5) - 25, Y(3.9) - 1); } return; }
-    if (i != RZ_BO) { fR(g, x + 2, Y(3.5), w - 4, 9, "#160d06"); if (i == 0) for (var j = 0; j < Math.min(6, RZ.fd); j++) g.drawImage(rzFoodIm(), 0, 0, 15, 8, x + 8 + j * 8, Y(3.75) + j % 2, 15, 8); if (i == 1) for (j = 0; j < Math.min(5, RZ.cd); j++) g.drawImage(rzCardIm(), 0, 0, 26, 6, x + 9 + j * 8, Y(3.85) + j % 2, 26, 6); if (i == 2) L.forEach(function (id, n) { var im = rzDkIm(id); g.drawImage(im, 0, 0, im.width, 9, x + 6 + n * 19, Y(3.6), im.width, 9); }); rzPut(g, "bx" + i, rzCrateF(w, i), x, Y(4.5) - 5); }
+    var w = Math.round(B.w * K), x = X(B.x0), L = rzDkL(B.st); if (i == 3) { if (RZ_BO != 3) { PXB(g, "rzBxA", "e", X(29.5), Y(3.9)); rzBinWaste(g, X(29.5), Y(4), Math.min(16, 3 + Math.round(RZ.scr / 60)), 17); rzPut(g, "bx3", rzBinIm(0), X(29.5) - 25, Y(3.9) - 1); } return; }
+    if (i != RZ_BO) { PXB(g, "rzBxA", "s|" + w, x, Y(3.5)); if (i == 0) for (var j = 0; j < Math.min(6, RZ.fd); j++) g.drawImage(rzFoodIm(), 0, 0, 15, 8, x + 8 + j * 8, Y(3.75) + j % 2, 15, 8); if (i == 1) for (j = 0; j < Math.min(5, RZ.cd); j++) g.drawImage(rzCardIm(), 0, 0, 26, 6, x + 9 + j * 8, Y(3.85) + j % 2, 26, 6); if (i == 2) L.forEach(function (id, n) { var im = rzDkIm(id); g.drawImage(im, 0, 0, im.width, 9, x + 6 + n * 19, Y(3.6), im.width, 9); }); rzPut(g, "bx" + i, rzCrateF(w, i), x, Y(4.5) - 5); }
   });
   if (RZ_BO < 0) return; var B = RZ_BXO[RZ_BO], x = X(B.x0), w = Math.round(B.w * K), y0 = Y(RZ_BY), h = Math.round(B.d * K), i;
-  fR(g, x - 5, y0 + 8, w + 12, h + 24, "rgba(20,10,4,0.34)");
+  PXB(g, "rzBxA", "h|" + w + "|" + h, x, y0);
   if (RZ_BO == 3) { var cx = X(29.5), cy = Y(7.7); PXB(g, "rzBxArt", "0", cx, cy); rzBinWaste(g, cx, cy + 2, Math.min(60, 4 + Math.round(RZ.scr / 40)), 18); }
-  else { fR(g, x, y0 - 4, w, h + 8, "#6a4422"); for (i = 0; i < h; i++) { var c = wrH(1, Math.floor(i / 9), 405) * 0.2; fR(g, x + 5, y0 + i, w - 10, 1, i % 9 == 0 ? "#5c3a1c" : shade("#a87848", c - 0.12)); } fR(g, x, y0 - 4, 5, h + 8, "#b98246"); fR(g, x + w - 5, y0 - 4, 5, h + 8, "#8d5c2e"); fR(g, x, y0 - 4, w, 5, "#c89458"); fR(g, x + 5, y0 + 1, w - 10, 6, "rgba(20,10,4,0.5)"); fR(g, x + 5, y0 + 1, 5, h, "rgba(20,10,4,0.36)"); }
+  else { PXB(g, "rzBxA", "o|" + w + "|" + h, x, y0); }
   var n = RZ_BO == 0 ? RZ.fd : RZ.cd, im = RZ_BO == 0 ? rzFoodIm() : rzCardIm(); if (RZ_BO < 2) { var c2 = mk(30, 42), q = c2.getContext("2d"), m = Math.min(11, Math.ceil(n / 3)); for (i = 0; i < m; i++) q.drawImage(im, 1 + (i % 2) * 2, 41 - im.height - i * 2); if (m) rzPut(g, "bst", c2, x + 6, y0 + h - 42); }
   rzDkL(B.st).forEach(function (id) { var z = RZ.dk[id], m2 = rzDkIm(id); if (!m2) return; fEl(g, x + z[0] * K, y0 + z[1] * K - 1, m2.width * 0.4, 3, "rgba(20,10,4,0.35)"); rzPut(g, id, m2, x + z[0] * K - m2.width / 2, y0 + z[1] * K - m2.height + (RZ_BO == 3 ? 4 : 1)); });
   if (RZ_BO == 3) rzPut(g, "bx3", rzBinIm(1), X(29.5) - 25, Y(7.7)); else rzPut(g, "bx" + RZ_BO, rzCrateF(w, RZ_BO), x, y0 + h - 1);
@@ -38206,7 +38125,7 @@ RZ_FR.art = function (g, K, T) {
   rzDkL("fz").forEach(function (id) { var q = RZ.dk[id], im = rzDkIm(id); if (!im) return; fEl(g, X(q[0] + 0.7), Y(q[1] - 5.9), im.width * 0.4, 3, "rgba(40,60,70,0.3)"); rzPut(g, id, im, X(q[0] + 0.7) - im.width / 2, Y(q[1] - 5.9) - im.height + 1); });
   PXB(g, "RZ_FR.art", "0|" + K + "|" + y + "|" + T + "|" + w + "|" + (on ? 1 : 0)); if (on || RZ.ft < 9) pxNum(g, X(w - 1.95) + (RZ.ft > 9.5 ? 2 : 5), Y(y + 0.3) + 2, Math.max(0, Math.round(RZ.ft)), on ? "#6af0b0" : "#3a4a42"); if (on && !RZ_FO) { g.fillStyle = "rgba(226,248,255,0.16)"; g.fillRect(X(0.7), Y(y + 1.5), X(w - 0.7) - X(0.7), Y(3.4) - Y(y + 1.5)); }
   var x0 = X(0.2), x1 = X(w - 0.2), y0 = Y(y + 1.4), y1 = Y(3.5), c = mk(x1 - x0, y1 - y0), h = c.getContext("2d"), W = c.width, HH = c.height;
-  if (RZ_FO) { fR(g, x0, y0, 5, HH, "#b8c4ca"); fR(g, x0 + 5, y0, 1, HH, "#55626a"); c = mk(9, HH); h = c.getContext("2d"); fR(h, 0, 0, 9, HH, "#d8e0e4"); fR(h, 0, 0, 1, HH, "#ffffff"); fR(h, 3, Math.round(HH * 0.38), 3, Math.round(HH * 0.26), "#5f6b73"); fR(h, 8, 0, 1, HH, "#7a868e"); rzPut(g, "dr", c, x1 - 8, y0); return; }
+  if (RZ_FO) { PXB(g, "rzFrD", "e|" + HH, x0, y0); c = mk(9, HH); h = c.getContext("2d"); PXB(h, "rzFrD", "d|" + HH, 0, 0); rzPut(g, "dr", c, x1 - 8, y0); return; }
   PXB(h, "RZ_FR.art", "3|" + W + "|" + HH); g.drawImage(c, x0, y0); var hit = mk(W, HH); fR(hit.getContext("2d"), 0, 0, W, HH, "#fff"); if (RZ_HT) RZ_HT.push(["dr", hit, x0, y0]);
 };
 RZ_FR.tap = function (q, lx, ly, V) {
@@ -38241,7 +38160,7 @@ RZ_BST.tap = function (q, lx, ly, V) {
 };
 var RZ_BGS = rzAdd("rz_bgs", "bg", "حامل الأكياس الورقية", 156.6, 74.6, 4, 2.6, 6, 6);
 RZ_BGS.sg = function () { return RZ.bags; }; 
-RZ_BGS.art = function (g, K, T) { var x = Math.round((0.45 + RZ_PX) * K), i, n = Math.min(12, Math.ceil(RZ.bags / 3.4)), c, h; if (!n) return; c = mk(29, 30 + n * 2); h = c.getContext("2d"); for (i = 0; i < n; i++) { var y = (n - 1 - i) * 2; fR(h, 1 + i % 2, y, 26, 28, i % 2 ? "#b4824a" : "#c8965a"); fR(h, 1 + i % 2, y, 26, 1, "#ecc490"); fR(h, 1 + i % 2, y + 5, 26, 1, "#96683a"); fR(h, 26 + i % 2, y, 1, 28, "#8a5a2a"); } PXB(h, "RZ_BGS.art", "1"); rzPut(g, "bg", c, x, Math.round((RZ_BGS.d - 0.7 + T) * K) - c.height); };
+RZ_BGS.art = function (g, K, T) { var x = Math.round((0.45 + RZ_PX) * K), n = Math.min(12, Math.ceil(RZ.bags / 3.4)), c, h; if (!n) return; c = mk(29, 30 + n * 2); h = c.getContext("2d"); PXB(h, "rzBgS", n, 0, 0); rzPut(g, "bg", c, x, Math.round((RZ_BGS.d - 0.7 + T) * K) - c.height); };
 RZ_BGS.tap = function (q, lx, ly, V) {
   var id = V.sel, f, free; if (id && PKDEF[id].item == "ig_bagf") { V.sel = null; if (RZ.np[id] == null && RZ.bgf !== id) return "هذا كيس ستيفن، فليحتفظ به."; if (nvIsTrash(id) || (FUST[id] || {}).wr > 0.2) return "لم يعد جديدًا."; sjUnhand(id); rzKill(id); if (RZ.bgf === id) { RZ.bgd = -1; RZ.bgf = null; } RZ.bags++; sjDirty(); fuSnd("paper"); return "أعاد ستيفن الكيس إلى الحامل."; }
   if (!(RZ.bags > 0)) return "نفدت الأكياس. تشتري روزاليند غيرها يوم الجمعة."; f = plFreeHand(); if (!f) return "يدا ستيفن ممتلئتان. أفرغ إحداهما."; free = RZ.bgd !== dayN && (RZ.bgp === dayN || rzHeld().length > 0); id = fuDynNew("ig_bagf"); PS.hands[f] = { key: "ig_bagf", id: id }; RZ.bags--; if (free) { RZ.bgd = dayN; RZ.bgf = id; } else RZ.np[id] = 10; sjDirty(); plAdvance(0.1); fuSnd("paper"); return "أخذ ستيفن كيسًا مطويًا" + (free ? "، وهو هدية مع الشراء." : " · " + prFmt(10) + ".") + " بقي " + RZ.bags + ".";
@@ -38253,10 +38172,10 @@ rzPrice = (function (prev) { return function (t, k) { var p = prev(t, k); return
 var RZ_BRD = rzAdd("rz_bd", "bd", "سبورة العرض", 104.6, 81.4, 7.6, 2, 9.4, 9);
 RZ_BRD.sg = function () { return dayN + "," + season; }; 
 RZ_BRD.art = function (g, K, T) {
-  var x = Math.round((0.8 + RZ_PX) * K), y = Math.round((RZ_BRD.d - RZ_BRD.H + 0.8 + T) * K), w = 53, k = rzDeal(), i, c = mk(w, 58), h = c.getContext("2d"), im = flIconRaw(k, 0, 0, 0), s, j; for (i = 0; i < 130; i++) fP(h, wrH(i, 1, 430) * w, wrH(i, 2, 430) * 58, "rgba(236,234,222,0.12)");
+  var x = Math.round((0.8 + RZ_PX) * K), y = Math.round((RZ_BRD.d - RZ_BRD.H + 0.8 + T) * K), w = 53, k = rzDeal(), c = mk(w, 58), h = c.getContext("2d"), im = flIconRaw(k, 0, 0, 0), s, j; PXB(h, "rzChk", "d", 0, 0);
   h.drawImage(im, 0, 0, im.width, Math.min(34, im.height), 13 - im._bx, 5, im.width, Math.min(34, im.height)); function num(t, X, Y, z, col) { String(t).split("").forEach(function (ch) { if (ch == ".") { fR(h, X, Y + 4 * z, z, z, col); X += 2 * z; return; } var m = PX_DIG[+ch]; for (j = 0; j < 15; j++) if (m.charAt(j) == "1") fR(h, X + (j % 3) * z, Y + Math.floor(j / 3) * z, z, z, col); X += 4 * z; }); }
-  s = RZ_SP[k].price; num(rzPrc(s), 31, 7, 1, "#b8b4a4"); fR(h, 29, 9, 19, 1, "#e06a5a"); num(rzPrc(rzPrice("b", k)), 24, 16, 2, "#fbe48a"); PXB(h, "RZ_BRD.art", "0");
-  RZ_SSN[season].forEach(function (z, n) { var q = flIconRaw(z, 0, 0, 0); h.imageSmoothingEnabled = false; h.drawImage(q, 0, 0, q.width, Math.min(30, q.height), 9 + n * 17 - q._bx / 2, 41, q.width / 2, Math.min(30, q.height) / 2); }); rzPut(g, "bd", c, x, y); if (!RZ_IC.chs) RZ_IC.chs = gpxCv(16, 3, function (P) { for (var a = 0; a < 16; a++) for (var b = 0; b < 3; b++) if (a != 7 && a != 8) P(a, b, a < 7 ? (b ? [214, 210, 198] : [255, 255, 250]) : b ? [206, 110, 140] : [250, 170, 190]); }); g.drawImage(RZ_IC.chs, x + 30, y + 57);
+  s = RZ_SP[k].price; num(rzPrc(s), 31, 7, 1, "#b8b4a4"); PXB(h, "rzChk", "x", 0, 0); num(rzPrc(rzPrice("b", k)), 24, 16, 2, "#fbe48a"); PXB(h, "RZ_BRD.art", "0");
+  RZ_SSN[season].forEach(function (z, n) { var q = flIconRaw(z, 0, 0, 0); h.imageSmoothingEnabled = false; h.drawImage(q, 0, 0, q.width, Math.min(30, q.height), 9 + n * 17 - q._bx / 2, 41, q.width / 2, Math.min(30, q.height) / 2); }); rzPut(g, "bd", c, x, y); if (!RZ_IC.chs) RZ_IC.chs = PXF("rzChk", "c"); g.drawImage(RZ_IC.chs, x + 30, y + 57);
 };
 RZ_BRD.tap = function () { var k = rzDeal(); return "عرض اليوم: " + RZ_SP[k].c[0].p + " بـ" + prFmt(rzPrice("b", k)) + " للساق بدل " + prFmt(RZ_SP[k].price) + ". وزهور " + RZ_SEA[season] + ": " + RZ_SSN[season].map(function (z) { return RZ_SP[z].c[0].p.split(" ")[0]; }).join(" و") + "."; };
 // ------------------------- 25) صناديق متراصة في الركن: أصص احتياطية تُباع -------------------------
@@ -38297,7 +38216,7 @@ function rzNewMorn() { // ما تفعله روزاليند قبل الفتح ف�
 // ======================================================================
 function rzXY(K, T) { return [function (x) { return Math.round((x + RZ_PX) * K); }, function (y) { return Math.round((y + T) * K); }]; }
 function rzMIm(k, v) { return k == "rib" ? rzRollIm("rz_o_rib", v || 0) : k == "paper" ? RZ_IC.papc || (RZ_IC.papc = sjCrop(rzRollIm("rz_o_paper", 0))) : k == "food" ? rzFoodIm() : rzCardIm(); }
-function rzBagIm(n) { n = Math.min(10, Math.ceil(n / 8)); var k = "bagp" + n; return RZ_IC[k] || (RZ_IC[k] = (function () { var c = mk(29, 24 + n * 2), h = c.getContext("2d"), i, y; for (i = 0; i < n; i++) { y = (n - 1 - i) * 2; fR(h, 1 + i % 2, y, 26, 24, i % 2 ? "#b4824a" : "#c8965a"); fR(h, 1 + i % 2, y, 26, 1, "#ecc490"); fR(h, 1 + i % 2, y + 5, 26, 1, "#96683a"); fR(h, 26 + i % 2, y, 1, 24, "#8a5a2a"); } PXB(h, "rzBagIm", "1"); return c; })()); }
+function rzBagIm(n) { n = Math.min(10, Math.ceil(n / 8)); var k = "bagp" + n; return RZ_IC[k] || (RZ_IC[k] = PXF("rzBgP", n)); }
 function rzCsTap(o, i, V) { if (V.sel) { rzBackV(o, i, V); return V.msg; } return rzTake(o, i); } // لمس خانة: أخذ، أو إعادة لما هو محدد
 function rzHand1(V) { return V.sel || ["R", "L"].map(function (h) { return PS.hands[h] && PS.hands[h].id; }).filter(Boolean)[0] || null; }
 function rzHelp() { if (RZ.hlp === dayN || !rzAtC(rzRos())) return; RZ.hlp = dayN; rtEv("help"); rzSay("ملأت الرف بدلًا مني؟ وفّرت على ركبتيّ مشوارًا إلى المخزن. شكرًا لك.", 400); }
@@ -38310,18 +38229,15 @@ RZ_SC.sl.push({ t: "m", k: "paper", v: 0, x: 4.8, sy: -11.6, n: 4 });
 var RZ_DWN = ["المجارف والشوك", "المقصات والقفازات", "الرشاشات", "الشرائط", "التغذية والبطاقات"];
 function rzDwR(j) { return j < 35 ? [0.6 + (j % 7) * 4.4, -10.3 + Math.floor(j / 7) * 2.3, 4.3, 2.2, 3.4] : [0.6 + (j - 35) * RZ_SCW, 1.35, RZ_SCW - 0.12, 2.7, 4.5]; } // س، ص، عرض، ارتفاع الواجهة، عمق الفتح
 function rzDwIm(j) { // واجهة الدرج: خشب جوز، وبطاقة في إطار نحاس عليها صورة ما فيه، ومقبض
-  var k = "dwf" + j; if (RZ_IB[k]) return RZ_IB[k]; var R = rzDwR(j), W = Math.round(R[2] * RZ_K), H = Math.round(R[3] * RZ_K), c = gpxCv(W, H, function (P) { for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) { var g = wrN(x * 0.35 + j * 17, y, 3, 500), q = icMix([124, 72, 40], g < 0.42 ? [70, 36, 20] : [178, 112, 66], Math.abs(g - 0.42) * 0.9); if (y == 0 || x == 0) q = [206, 146, 92]; if (y == H - 1 || x == W - 1) q = [48, 24, 14]; P(x, y, q); } }), g = c.getContext("2d"), im, col, cx = j < 35 ? 15 : Math.round(W / 2);
-  if (j < 35) { var s = RZ_SC.sl[j]; im = rzCropIm(RZ_SD[s.k][6], 17, 13); col = RZ_PKC[RZ_SD[s.k][5]][0]; PXB(g, "rzDwIm", "0"); fR(g, 4, 15, 20, 2, col); g.drawImage(im, Math.round(14 - im.width / 2), Math.round(9 - im.height / 2)); PXB(g, "rzDwIm", "1"); }
-  else { PXB(g, "rzDwIm", "2", cx); [[4, 4], [W - 6, 4], [4, H - 6], [W - 6, H - 6]].forEach(function (q) { fR(g, q[0], q[1], 2, 2, "#c89c48"); }); }
-  return (RZ_IB[k] = c);
+  var k = "dwf" + j; if (RZ_IB[k]) return RZ_IB[k]; return (RZ_IB[k] = PXF("rzDwF", j));
 }
 RZ_SC.sg = function () { return RZ_SO + rzDkSig("tp"); };
 RZ_SC.art = function (g, K, T) {
   var q = rzXY(K, T), X = q[0], Y = q[1], S = RZ.s.rz_sc, H = RZ_SC.H, pi = RZ_SC.sl.length - 1, j, i, im, L, R, x, y, w, h;
   im = rzMIm("paper"); if (S[pi]) fEl(g, X(4.8), Y(-H + 3.6), 36, 4, "rgba(30,12,4,0.4)"); for (j = 0; j < S[pi]; j++) rzPut(g, pi, im, X(4.8) - im.width / 2 + (j % 2 ? 3 : -1), Y(-H + 3.8) - im.height - j * 7);
   rzDkL("tp").forEach(function (id) { var z = RZ.dk[id], m = rzDkIm(id); if (!m) return; fEl(g, X(RZ_TP.x0 + z[0]), Y(-H + z[1]) - 1, m.width * 0.42, 3, "rgba(30,12,4,0.36)"); rzPut(g, id, m, X(RZ_TP.x0 + z[0]) - m.width / 2, Y(-H + z[1]) - m.height + 1); });
-  for (j = 0; j < 40; j++) if (j != RZ_SO) { R = rzDwR(j); rzPut(g, "dw" + j, rzDwIm(j), X(R[0]), Y(R[1])); if (j >= 35) rzDwPic(g, j, X(R[0]), Y(R[1]), Math.round(R[2] * K)); else if (!S[j]) fR(g, X(R[0]) + 28, Y(R[1]) + 14, 6, 2, "#d8402e"); }
-  if (RZ_SO < 0) return; j = RZ_SO; R = rzDwR(j); x = X(R[0]); y = Y(R[1]); w = Math.round(R[2] * K); h = Math.round(R[4] * K); fR(g, x - 4, y + 6, w + 10, h + Math.round(R[3] * K) + 2, "rgba(14,6,2,0.42)"); fR(g, x, y, w, h + 4, "#6a3c20"); for (i = 0; i < h; i++) fR(g, x + 4, y + i, w - 8, 1, i % 8 == 0 ? "#6e4426" : i < 7 ? "#3a2010" : "#9a6840"); fR(g, x, y, 4, h, "#b47848"); fR(g, x + w - 4, y, 4, h, "#7e4c2a"); fR(g, x + 4, y, 3, h, "rgba(20,8,2,0.4)");
+  for (j = 0; j < 40; j++) if (j != RZ_SO) { R = rzDwR(j); rzPut(g, "dw" + j, rzDwIm(j), X(R[0]), Y(R[1])); if (j >= 35) rzDwPic(g, j, X(R[0]), Y(R[1]), Math.round(R[2] * K)); else if (!S[j]) PXB(g, "rzDwO", "r", X(R[0]), Y(R[1])); }
+  if (RZ_SO < 0) return; j = RZ_SO; R = rzDwR(j); x = X(R[0]); y = Y(R[1]); w = Math.round(R[2] * K); h = Math.round(R[4] * K); PXB(g, "rzDwO", "o|" + w + "|" + h + "|" + R[3], x, y);
   L = RZ_SC.sl.map(function (s, n) { return n; }).filter(function (n) { return j < 35 ? n == j : RZ_SC.sl[n].dw == j; });
   if (j < 35) { im = rzSeedIm(RZ_SC.sl[j].k); w = Math.min(7, Math.ceil(S[j] * 0.6)); for (i = 0; i < w; i++) rzPut(g, j, im, x + 8 + i % 2, y + 18 - (w - i) * 2.6); }
   else L.forEach(function (n, a) { var s = RZ_SC.sl[n], c = S[n], t, m = s.t == "m" ? rzMIm(s.k, s.v) : s.k == "spry" ? RZ_IC.spry || (RZ_IC.spry = rzSpryIm()) : rzToolIm(s.k), cx = s.k == "rib" ? [14, 33, 24][a] : L.length == 2 ? (a ? w - 6 - m.width / 2 - 4 : 7 + m.width / 2) : w / 2, by = s.k == "rib" ? [25, 25, 39][a] : s.k == "food" || s.k == "card" ? 33 : s.k == "glov" ? 38 : 42, v = s.k == "food" || s.k == "card" ? Math.ceil(c / 8) : c; for (t = v - 1; t >= 0; t--) rzPut(g, n, m, x + cx - m.width / 2 + (t % 2), y + by - m.height - t * 2 + (s.t == "t" ? 2 : 0)); });
@@ -38352,7 +38268,7 @@ Object.keys(RZ_DRY).forEach(function (k, i) { RZ_DB.sl.push({ t: "h", k: k, v: 0
 RZ_DB.art = function (g, K, T) { var q = rzXY(K, T), S = RZ.s.rz_db; [0, 1].forEach(function (p) { RZ_DB.sl.forEach(function (s, i) { if (i % 2 != p) return; var im = rzBunch(s.k, 0), X = q[0](s.x), Y = q[1](s.sy), j; fR(g, X, q[1](0), 1, Y - q[1](0) + 8, "#c8a878"); for (j = Math.ceil(S[i] / 2) - 1; j >= 0; j--) rzPut(g, i, im, X - 29 + [0, -4, 4][j], Y - [0, 3, 3][j]); }); }); };
 var RZ_SL = rzAdd("rz_sl", "bl", "برميل الأدوات الطويلة", 10.6, 160.6, 6, 4.8, 5.4, 13, { bk: 1, dry: 1, cs: 1 });
 [["hoe", 1.4, 2], ["rake", 2.8, 2], ["axe", 4.2, 2], ["stak", 4.5, 3]].forEach(function (q) { RZ_SL.sl.push({ t: "t", k: q[0], v: 0, x: q[1], sy: -3, n: q[2] }); });
-function rzBarIm() { return RZ_IB.bar || (RZ_IB.bar = gpxCv(54, 60, function (P) { for (var y = 0; y < 52; y++) { var r = 24 + Math.sin(y / 52 * 3.14) * 2.6; for (var x = -Math.floor(r); x <= r; x++) { var e = Math.sqrt(Math.max(0, 1 - x * x / (r * r + 1))) * 7, u = x / r, c = icMix([142, 90, 50], u < -0.3 ? [214, 154, 96] : [54, 28, 14], u < -0.3 ? 0.36 : Math.max(0, u) * 0.6); if ((x + 60) % 8 == 0) c = icMix(c, [40, 20, 10], 0.6); if (wrN(x, y * 0.3, 3, 512) < 0.4) c = icMix(c, [70, 40, 20], 0.3); if (y % 20 > 7 && y % 20 < 12) c = y % 20 == 8 ? [186, 194, 202] : u < -0.3 ? [136, 146, 156] : [82, 90, 100]; if (y < 2) c = [220, 168, 112]; P(27 + x, y + e, c); } } })); }
+function rzBarIm() { return RZ_IB.bar || (RZ_IB.bar = PXF("rzBar", 0)); }
 RZ_SL.art = function (g, K, T) { var q = rzXY(K, T), S = RZ.s.rz_sl, X = q[0](3), Y = q[1](-RZ_SL.H + 2.4); fEl(g, X + 2, q[1](3.5), 28, 6, "rgba(20,10,4,0.4)"); PXB(g, "RZ_SL.art", "0", X, Y); RZ_SL.sl.forEach(function (s, i) { var im = rzToolIm(s.k), j; for (j = 0; j < S[i]; j++) rzPut(g, i, im, q[0](s.x - 0.2) - im.width / 2 + j * 4 - 2, Y + 14 - im.height + j * 2); }); rzPut(g, "bar", rzBarIm(), X - 27, Y); };
 RZ_SL.tap = function (q, lx, ly, V) { var k = q ? q[0] : "", i; if (typeof k == "number") return rzCsTap(RZ_SL, k, V); if (V.sel) { i = RZ_SL.sl.findIndex(function (s) { return rzKeyS(s) == PKDEF[V.sel].item; }); return i < 0 ? "البرميل للأدوات الطويلة وحدها." : rzCsTap(RZ_SL, i, V); } return "برميل بلوط قديم فيه " + RZ_SL.sl.map(function (s, i) { return RZ_TL[s.k][0] + " (" + RZ.s.rz_sl[i] + ")"; }).join("، ") + "."; };
 var RZ_SS = rzAdd("rz_ss", "sk", "منصة الأكياس الاحتياطية", 51.4, 167.4, 18, 6.2, 1.1, 7, { bk: 1, dry: 1 });
@@ -38364,8 +38280,8 @@ function rzHuB() { return Math.max(20, Math.min(92, humOut() * 0.6 + 24)); } fun
 var RZ_DH = rzAdd("rz_dh", "dh", "مزيل الرطوبة", 11.4, 146.4, 6, 3.8, 5.6, 7);
 RZ_DH.sg = function () { return [RZ.dh, rzHOn("wr_dh") ? 1 : 0, Math.ceil(RZ.dt / 400), Math.round(RZ.hu)].join(); };
 RZ_DH.art = function (g, K, T) {
-  var q = rzXY(K, T), X = q[0], Y = q[1], y = RZ_DH.d - RZ_DH.H, on = rzHOn("wr_dh") && RZ.dh, c = mk(12, 10), h = c.getContext("2d"), f = Math.min(1, RZ.dt / 4000), t = PXF("rzTankIm", "" + Math.round(f * 16)); fR(g, X(0.5), Y(y + 0.45), 20, 11, "#12181a"); if (rzHOn("wr_dh")) pxNum(g, X(0.5) + 3, Y(y + 0.45) + 3, Math.round(RZ.hu), RZ.hu > 65 ? "#ff7a50" : "#7af0c8"); fP(g, X(0.5) + 13, Y(y + 0.45) + 3, "#7a8a88"); fP(g, X(0.5) + 15, Y(y + 0.45) + 7, "#7a8a88"); fP(g, X(0.5) + 14, Y(y + 0.45) + 5, "#7a8a88");
-  PXB(h, "RZ_DH.art", "0|" + (on ? 1 : 0)); rzPut(g, "pw", c, X(3.6), Y(y + 0.45)); if (RZ.dt >= 4000) fR(g, X(5.2), Y(y + 0.7), 4, 4, "#ff5030");
+  var q = rzXY(K, T), X = q[0], Y = q[1], y = RZ_DH.d - RZ_DH.H, on = rzHOn("wr_dh") && RZ.dh, c = mk(12, 10), h = c.getContext("2d"), f = Math.min(1, RZ.dt / 4000), t = PXF("rzTankIm", "" + Math.round(f * 16)); PXB(g, "rzDhP", "b", X(0.5), Y(y + 0.45)); if (rzHOn("wr_dh")) pxNum(g, X(0.5) + 3, Y(y + 0.45) + 3, Math.round(RZ.hu), RZ.hu > 65 ? "#ff7a50" : "#7af0c8"); PXB(g, "rzDhP", "d", X(0.5), Y(y + 0.45));
+  PXB(h, "RZ_DH.art", "0|" + (on ? 1 : 0)); rzPut(g, "pw", c, X(3.6), Y(y + 0.45)); if (RZ.dt >= 4000) PXB(g, "rzDhP", "f", X(5.2), Y(y + 0.7));
   rzPut(g, "tk", t, X(0.55), Y(y + 2.4));
 };
 function rzPour(C, v) { var q = fuSt(C.id); if (C.id.indexOf("cup_water") == 0) { FUS.cup = Math.min(1, FUS.cup + v / 250); fuClearCache("dresser"); } else if (C.amt) { q.amt = C.cur + v; q.liq = "water"; } else { q.fill = C.cur + v; q.liq = "water"; } FUICO2 = {}; }
@@ -38387,7 +38303,7 @@ var RZ_CO = 0;
 function rzGrp(o, L, y, x0, dx, n) { L.forEach(function (q, i) { q[1].forEach(function (v) { o.sl.push({ t: "b", k: q[0], v: v, x: x0 + i * dx, sy: y, n: n || q[2], g: o.sl.gn || 0 }); if (q[3]) o.sl.push({ t: "b", k: q[3], v: 0, x: x0 + i * dx, sy: y, n: q[2], g: o.sl.gn || 0 }); }); o.sl.gn = (o.sl.gn || 0) + 1; }); }
 function rzGrpI(o) { var G = []; o.sl.forEach(function (s, i) { (G[s.g] = G[s.g] || []).push(i); }); return G; }
 var RZ_TIN = {};
-function rzTin(m) { return RZ_TIN[m] || (RZ_TIN[m] = gpxCv(46, 34, function (P) { for (var y = 0; y < 31; y++) { var r = 21 - y * 0.16; for (var x = -Math.floor(r); x <= r; x++) { var u = x / r, c = u < -0.82 ? [92, 102, 108] : u < -0.5 ? [214, 222, 226] : u < -0.25 ? [176, 186, 192] : u < 0.4 ? [146, 156, 164] : u < 0.78 ? [116, 126, 134] : [78, 86, 94]; if (y < 2) c = [236, 242, 244]; if (y == 2 || y == 11 || y == 24) c = icMix(c, [40, 46, 54], 0.45); if (y == 12 || y == 25) c = icMix(c, [255, 255, 255], 0.35); if (wrH(x, y, 520) < 0.05) c = icMix(c, [90, 110, 104], 0.4); if (m && y > 13 && y < 23) c = u < -0.3 ? [120, 170, 146] : u < 0.5 ? [92, 142, 118] : [62, 102, 86]; P(23 + x, y + Math.round(Math.sqrt(Math.max(0, 1 - u * u)) * 3), c); } } })); } // دلاء صاج مجلفنة: احتياطي روزاليند، ودلاء البيع سوداء
+function rzTin(m) { return RZ_TIN[m] || (RZ_TIN[m] = PXF("rzTn", m)); } // دلاء صاج مجلفنة: احتياطي روزاليند، ودلاء البيع سوداء
 function rzCutIm(im, h) { if (h >= im.height) return im; var C = im._cut = im._cut || {}, c = C[h]; if (!c) { c = C[h] = mk(im.width, Math.max(1, h)); c.getContext("2d").drawImage(im, 0, 0); } return c; } // ما تحت الحافة داخل الدلو فلا يُرسم
 function rzBkG(g, o, L, X, Y, sm) { // السيقان كلها ثم الدلو
   var S = RZ.s[o.id], A = [], j, a, r, N = L.reduce(function (z, i) { return z + S[i]; }, 0), old = RZ.wq[o.id == "rz_cl" ? "c" : "n"] > 2880, c = 0; PXB(g, "rzBkG", "0|" + (old ? 1 : 0), X, Y);
@@ -38406,7 +38322,7 @@ RZ_CL.sg = function () { return [RZ_CO, rzHOn("wr_cool") ? 1 : 0, Math.round(RZ.
 RZ_CL.art = function (g, K, T) {
   var q = rzXY(K, T), X = q[0], Y = q[1], on = rzHOn("wr_cool"), i, c, h, W, HH, G = rzGrpI(RZ_CL); rzDkL("cs").forEach(function (id) { var z = RZ.dk[id], m = rzDkIm(id); if (!m) return; fEl(g, X(z[0] + 0.6), Y(z[1] - 9.3), m.width * 0.4, 3, "rgba(40,60,70,0.3)"); rzPut(g, id, m, X(z[0] + 0.6) - m.width / 2, Y(z[1] - 9.3) - m.height + 1); });
   G.forEach(function (L) { var s = RZ_CL.sl[L[0]]; fEl(g, X(s.x), Y(s.sy), 21, 3, "rgba(30,50,50,0.4)"); rzBkG(g, RZ_CL, L, X(s.x), Y(s.sy), 1); });
-  fR(g, X(0), Y(-12.4), X(25) - X(0), Y(-11.25) - Y(-12.4), "#3f6a58"); fR(g, X(0), Y(-12.4), X(25) - X(0), 2, "#7aa890"); fR(g, X(10.9), Y(-12.2), 28, 8, "#0e1614"); if (on || RZ.ct < 12) { var t = Math.max(0, Math.round(RZ.ct)); pxNum(g, X(10.9) + (t > 9 ? 8 : 12), Y(-12.2) + 2, t, on ? "#8af0ff" : "#3a4e4c"); } fR(g, X(14.6), Y(-11.95), 3, 3, on ? "#5af08a" : "#6a3a30"); for (i = 0; i < 5; i++) { fEl(g, X(2 + i * 1.6), Y(-11.8), 2.4, 2.4, ["#e8a0b4", "#f0d070", "#f4efe2"][i % 3]); fEl(g, X(17.5 + i * 1.6), Y(-11.8), 2.4, 2.4, ["#f4efe2", "#e8a0b4", "#f0d070"][i % 3]); }
+  PXB(g, "rzClH", (on ? "1|" : "0|") + K, X(0), Y(-12.4)); if (on || RZ.ct < 12) { var t = Math.max(0, Math.round(RZ.ct)); pxNum(g, X(10.9) + (t > 9 ? 8 : 12), Y(-12.2) + 2, t, on ? "#8af0ff" : "#3a4e4c"); }
   if (on) { g.fillStyle = "rgba(226,246,255,0.13)"; g.fillRect(X(0.6), Y(-11.25), X(24.4) - X(0.6), Y(4.8) - Y(-11.25)); }
   W = X(12.7) - X(0.4); HH = Y(4.8) - Y(-11.25); [1, 2].forEach(function (n) { if (RZ_CO == n) return; var x = n == 1 ? X(0.4) : X(24.6) - W, two = RZ_CO; c = mk(W, HH); h = c.getContext("2d"); PXB(h, "RZ_CL.art", "0|" + W + "|" + HH + "|" + (two ? 1 : 0)); for (i = 0; i < 60; i++) { PXB(h, "RZ_CL.art", "1|" + i); } i = n == 1 ? W - 15 : 9; PXB(h, "RZ_CL.art", "2|" + HH, i); g.drawImage(c, x, Y(-11.25)); c = mk(W, HH); fR(c.getContext("2d"), 0, 0, W, HH, "#fff"); if (RZ_HT) RZ_HT.push(["d" + n, c, x, Y(-11.25)]); });
 };
@@ -38460,7 +38376,7 @@ fuPaperBg = (function (prev) { return function (g, id, p) { var k = PKDEF[id] &&
 // ------------------------- 36) حوض الدلاء، وبرميل السماد -------------------------
 var RZ_SN = rzAdd("rz_sn", "sn", "حوض غسل الدلاء", 10.6, 20, 12.4, 5.4, 4.4, 9.5);
 RZ_SN.sg = function () { return [RZ.snk, wrHouse() > 0 ? 1 : 0].join(); };
-RZ_SN.art = function (g, K, T) { var q = rzXY(K, T), x = q[0](6.2), y = q[1](-4.4 + 1), on = RZ.snk && wrHouse() > 0, c = gpxCv(44, 44, function (P) { var a, i, u; function B(u) { return u < 0.25 ? [252, 232, 160] : u < 0.55 ? [216, 170, 84] : u < 0.8 ? [168, 120, 50] : [98, 64, 24]; } for (a = 8; a < 42; a++) for (i = 0; i < 6; i++) P(19 + i, a, B(i / 5)); for (a = 0; a <= 3.15; a += 0.03) for (i = 0; i < 6; i++) P(22 + 7 - Math.cos(a) * (10 - i), 10 - Math.sin(a) * (10 - i), B(i / 5)); for (a = 10; a < 20; a++) for (i = 0; i < 6; i++) P(33 + i, a, a > 17 ? [90, 60, 24] : B(i / 5)); for (a = 16; a < 28; a++) for (i = 38; i < 44; i++) P(i, a, [0, 0, 0], 0); [[8, [60, 130, 220]], [32, [214, 62, 48]]].forEach(function (z, n) { if (n) return; for (u = -7; u < 8; u++) for (i = -2; i < 3; i++) { P(9 + u, 34 + i, B((i + 2) / 4)); P(9 + i, 34 + u, B((i + 2) / 4)); } P(9, 34, z[1]); P(10, 34, z[1]); P(9, 35, z[1]); }); }); if (on) { fR(g, q[0](2.2), q[1](-1.6), 72, 8, "rgba(120,180,214,0.6)"); fR(g, q[0](2.6), q[1](-1.5), 60, 1, "#e0f4fc"); fR(g, x + 9, y - 22, 5, q[1](-1.4) - y + 22, "#9cd0f0"); fR(g, x + 10, y - 22, 2, q[1](-1.4) - y + 22, "#eaf8ff"); } rzPut(g, "tp", c, x - 24, y - 42); };
+RZ_SN.art = function (g, K, T) { var q = rzXY(K, T), x = q[0](6.2), y = q[1](-4.4 + 1), on = RZ.snk && wrHouse() > 0, c = PXF("rzTap", 0); if (on) { fR(g, q[0](2.2), q[1](-1.6), 72, 8, "rgba(120,180,214,0.6)"); fR(g, q[0](2.6), q[1](-1.5), 60, 1, "#e0f4fc"); fR(g, x + 9, y - 22, 5, q[1](-1.4) - y + 22, "#9cd0f0"); fR(g, x + 10, y - 22, 2, q[1](-1.4) - y + 22, "#eaf8ff"); } rzPut(g, "tp", c, x - 24, y - 42); };
 RZ_SN.live = function (bx, by) { if (!RZ.snk || !(wrHouse() > 0)) return; var x = bx + 18, y = by + 14.8, t = performance.now(), i; fR2(x, y, 0.55, 4.4, "#9cd0f0"); fR2(x + 0.12, y, 0.18, 4.4, "#f0faff"); for (i = 0; i < 6; i++) { var a = (t / 280 + i * 0.4) % 1; fR2(x + 0.2 + (i - 2.5) * a * 0.9, y + 4.4 - Math.sin(a * 3.14) * 0.7, 0.24, 0.24, "#dff4ff"); } };
 RZ_SN.tap = function (q, lx, ly, V) {  if (!q) return "حوض خزفيّ عميق تُغسل فيه الدلاء وتُملأ. المس الصنبور لتفتحه."; RZ.snk = RZ.snk ? 0 : 1; RZ.skt = absMin(); fuSnd(RZ.snk && wrHouse() > 0 ? "pour" : "click"); plAdvance(0.05); return !RZ.snk ? "أغلق ستيفن الصنبور." : wrHouse() > 0 ? "انساب الماء البارد في الحوض. لا تنسَ إغلاقه، فالخزان ليس بلا قاع." : "دار المقبض ولم ينزل شيء: لا ماء في البيت."; };
 function rzTapN() { return hmNear("wr_tap", 8) || hmNear("rz_sn", 6.5); }

@@ -42741,19 +42741,20 @@ hsuStep = (function (prev) { return function (dm, now) {
 // @@HSCL_END
 // @@HSWC_BEGIN
 // ======================================================================
-// ---------- v219: دورتا مياه الأولاد والبنات في المدرسة (v183، وأُعيد ترتيبهما ورسمهما) ----------
-//   المقصورات على الجدار الأيسر، الواحدة جنوب الأخرى، والمرحاض يواجه الشرق: مقصورتان للأولاد وثلاث للبنات، ومغسلة بحوضين في كل منهما.
-//   مرآة بعرض واحد (HWC_MW) على الجدار الشمالي فوق المقصورة الأولى والمغسلة، وتنتهي قبل لوحة باب الأولاد. ومجفف يدين وسلة ولوحة.
-//   الحاجز الجنوبي يغطي ما خلفه، فيشف بدنه ويبقى إطاره حين يقترب ستيفن من الدورة (hwcCut).
+// ---------- v220: دورتا مياه الأولاد والبنات في المدرسة (v183، وأُعيد ترتيبهما ورسمهما) ----------
+//   المقصورات على الجدار الأيسر حتى آخر الغرفة جنوبًا (ما خلف الجدار الجنوبي منها أيضًا)، والمرحاض يواجه الشرق: اثنتان للأولاد وثلاث للبنات.
+//   y0 أول المقصورات وpt طول الواحدة. شمال كل مقصورة حاجز، وشرقها لوح ثابت ثم باب، وجنوب آخرها جدار الغرفة. الحواجز صلبة ولا تشف إلا لمن خلفها.
+//   كل شيء باللمس في العالم بلا أزرار ولا صورة: المقعد للجلوس والقيام، والصمام للماء، والورق للأخذ، والباب للقفل.
+//   مرآة بعرض واحد (HWC_MW) على الجدار الشمالي تنتهي قبل لوحة باب الأولاد. وطاولة مستلزمات ملاصقة للجدار الجنوبي، ومجفف وسلة ولوحة.
 //   المرآة تعكس ستيفن وحده: لا أثاث فيها ولا أحد غيره. الماء كله من خزان المدرسة، والمجففان على قاطع مقابس الطابق الأرضي.
 //   الرسم: (س، عمق شمالًا، ارتفاع) => ص = -(العمق + الارتفاع)، والأصل وسط الحافة الجنوبية للقطعة على الأرض.
 // ======================================================================
 var HWC = [], HWC_R = {
-  b: { n: "دورة مياه الأولاد", x: 10, st: 2, sx: 32.1, mx: 12, c: "#3f7596", tap: "hsu_t_boy", dy: 183, bin: [54, 193], px: 45.6 },
-  g: { n: "دورة مياه البنات", x: 70, st: 3, sx: 96.6, mx: 76.5, c: "#a8697f", tap: "hsu_t_gir", dy: 190.5, bin: [114, 197], px: 71.2 }
-}, HWC_T = [], HWC_PT = 10, HWC_LN = 15.6, HWC_MW = 33, HWC_BX = 3.9, HWC_DR = {}, HWC_ST = { u: -1, c: -1 };
+  b: { n: "دورة مياه الأولاد", x: 10, st: 2, y0: 186, pt: 22, sx: 32.1, mx: 12, c: "#3f7596", tap: "hsu_t_boy", dy: 183, bin: [54, 224], px: 45.6 },
+  g: { n: "دورة مياه البنات", x: 70, st: 3, y0: 176, pt: 18, sx: 96.6, mx: 76.5, c: "#a8697f", tap: "hsu_t_gir", dy: 190.5, bin: [114, 224], px: 71.2 }
+}, HWC_T = [], HWC_LN = 15.6, HWC_MW = 33, HWC_BX = 3.9, HWC_DR = {}, HWC_ST = { u: -1, c: -1 };
 FUS.hwcWet = -999;
-var HWC_RL = fuIt("hwc_roll", "troll", "لفة ورق حمام", "#fbfbf8", 12, { info: "لفة من 200 ورقة. لتركيبها: أمسكها والمس حامل الورق في صورة المرحاض." }), HWC_SO = fuIt("hwc_soap", "lsoap", "صابون سائل لليدين", "#e6f2ec", 6, { c2: "#7ac0a0", info: "عبوة بمضخة 300 مل. كل غسلة يدين تأخذ ضغطة (2 مل)، ويملؤها الحارس بعد الدوام." }), HWC_TI = fuIt("hwc_tis", "tissue", "منديل مستعمل", "#f4f4f0", 10);
+var HWC_RL = fuIt("hwc_roll", "troll", "لفة ورق حمام", "#fbfbf8", 12, { info: "لفة من 200 ورقة. لتركيبها: أمسكها والمس حامل الورق بجانب المرحاض." }), HWC_SO = fuIt("hwc_soap", "lsoap", "صابون سائل لليدين", "#e6f2ec", 6, { c2: "#7ac0a0", info: "عبوة بمضخة 300 مل. كل غسلة يدين تأخذ ضغطة (2 مل)، ويملؤها الحارس بعد الدوام." }), HWC_TI = fuIt("hwc_tis", "tissue", "منديل مستعمل", "#f4f4f0", 10);
 HM_AMT.hwc_roll = [200, 170, "ورقة"]; HM_AMT.hwc_soap = [300, 240, "مل"];
 HSC_P.wash = ["غسل اليدين", "افتح الماء، ثم الصابون، وافرك عشرين ثانية، ثم اشطف وجفّف وأغلق الصنبور.", 36, 50, 0, 1];
 // ---------- القطع ----------
@@ -42761,11 +42762,12 @@ function hwcAdd(o) { o.b = "hs"; o.f = 0; o.c = o.c || [o.x + o.w / 2, o.y + o.d
 function hwcTk(r, k) { return k ? "hwc_t_" + r + "2" : HWC_R[r].tap; }
 Object.keys(HWC_R).forEach(function (r, ri) {
   var R = HWC_R[r], i, x, n, T, o, X = R.x + 50;
-  for (i = 1; i <= R.st; i++) hwcAdd({ id: "hwc_p" + r + i, kind: "hwcpart", hwc: "p", rm: r, deco: 1, n: "حاجز المقصورة", x: R.x, y: 169.4 + i * HWC_PT, w: HWC_LN, d: 0.8, H: 18, c: [R.x, 170 + i * HWC_PT], hit: true });
   for (i = 0; i < R.st; i++) {
-    n = HWC_T.length; x = R.x; var y = 170 + i * HWC_PT; FUS["hwcD" + n] = 0; FUS["hwcF" + n] = 0; fuCt("hwc_h" + n, "حامل الورق", [["على الحامل", function (z) { return gbIsRoll(z); }, [HWC_RL[n]], 1]]);
-    T = { r: r, i: n, x: x, y: y, o: hwcAdd({ id: "hwc_w" + n, kind: "hwctoi", hwc: "w", n: "مرحاض", t: n, x: x + 0.4, y: y + 2.9, w: 8.4, d: 5.4, H: 4.2, c: [x + 5.1, y + 8.3], near: [x + 9, y + 1, 7, 8] }) };
-    T.d = hwcAdd({ id: "hwc_d" + n, kind: "hwcdoor", hwc: "d", rm: r, n: "باب المقصورة", t: n, x: x + HWC_LN, y: y + 0.6, w: 0.9, d: 8.8, H: 17, c: [x + HWC_LN + 0.45, y + 9.4], near: [x + 10, y + 1, 11, 8] }); HWC_T.push(T);
+    n = HWC_T.length; x = R.x; var y = R.y0 + i * R.pt, fd = R.pt - 9.4; FUS["hwcD" + n] = 0; FUS["hwcF" + n] = 0; fuCt("hwc_h" + n, "حامل الورق", [["على الحامل", function (z) { return gbIsRoll(z); }, [HWC_RL[n]], 1]]);
+    T = { r: r, i: n, x: x, y: y, o: hwcAdd({ id: "hwc_w" + n, kind: "hwctoi", hwc: "w", n: "مرحاض", t: n, x: x + 0.4, y: y + 2.9, w: 8.4, d: 5.4, H: 4.2, c: [x + 5.1, y + 8.3], near: [x + 9, y + 1, 7, R.pt - 2] }) };
+    hwcAdd({ id: "hwc_p" + r + i, kind: "hwcpart", hwc: "p", rm: r, n: "حاجز المقصورة", x: x, y: y - 0.6, w: HWC_LN, d: 0.8, H: 14.6, c: [x, y], hit: true });
+    hwcAdd({ id: "hwc_f" + r + i, kind: "hwcfront", hwc: "f", rm: r, n: "حاجز المقصورة", x: x + HWC_LN - 0.1, y: y + 0.2, w: 1.1, d: fd - 0.2, H: 14.6, c: [x + HWC_LN + 0.45, y + fd], hit: true });
+    T.d = hwcAdd({ id: "hwc_d" + n, kind: "hwcdoor", hwc: "d", rm: r, n: "باب المقصورة", t: n, x: x + HWC_LN, y: y + fd, w: 0.9, d: 8.8, H: 13.6, c: [x + HWC_LN + 0.45, y + fd + 8.8], near: [x + 9.5, y + 1, 11, R.pt - 2] }); HWC_T.push(T);
   }
   o = hwcAdd({ id: "hwc_s" + r, kind: "hwcsink", hwc: "s", hsq: 1, rm: r, n: "مغسلة " + R.n, x: R.sx, y: 170, w: 12.4, d: 7, H: 8, ct: "hwc_s" + r });
   hscKm(o.id, "المغسلة", [["ما بين الحوضين", null, [HWC_SO[ri]], 0]], [{ si: 0, r: [18, 3, 13.6, 23] }], [0, 1].reduce(function (a, k) { var u = (6.2 + (k ? 1 : -1) * HWC_BX) * 4; return a.concat([{ r: [u - 8.6, 0, 6.2, 9], act: "hwcT" + k + "1" }, { r: [u + 2.4, 0, 6.2, 9], act: "hwcT" + k + "2" }]); }, []));
@@ -42774,7 +42776,8 @@ Object.keys(HWC_R).forEach(function (r, ri) {
   hwcAdd({ id: "hwc_l" + r, kind: "hscpost", hsq: 1, sd: 3, n: "لوحة غسل اليدين", x: R.px, y: 146.6, w: 4.5, d: 6.25, H: 0, wall: "N", sy: 170.05, near: [R.px - 6, 170, 16, 22], art: "wash" });
   hwcAdd({ id: "hwc_e" + r, kind: "hwcdry", hwc: "e", rm: r, n: "مجفف اليدين", x: X - 3, y: R.dy - 2, w: 3, d: 2, H: 9, hit: false, near: [X - 7, R.dy - 4, 7, 8], c: [X, R.dy] });
   hwcAdd({ id: "hwc_n" + r, kind: "hscbin", hsq: 1, sd: 71 + ri * 3, n: "سلة مهملات " + R.n, x: R.bin[0], y: R.bin[1], w: 5.4, d: 3.4, H: 5, ct: "hwc_n" + r }); fuCt("hwc_n" + r, "سلة المهملات", [["داخل السلة", function (z) { return hscTrash(z); }, HWC_TI.slice(ri * 5, ri * 5 + 2), 0]]);
-  hwcAdd({ id: "hwc_g" + r, kind: "hwcdrain", hwc: "g", n: "مصرف الأرضية", flat: 1, deco: 1, x: R.x + 27.6, y: 189, w: 3.4, d: 2.6, H: 0 });
+  hwcAdd({ id: "hwc_g" + r, kind: "hwcdrain", hwc: "g", n: "مصرف الأرضية", flat: 1, deco: 1, x: R.x + 29, y: 194, w: 3.4, d: 2.6, H: 0 });
+  o = hwcAdd({ id: "hwc_c" + r, kind: "hsctable", hsq: 1, sd: 77, n: "طاولة مستلزمات", x: R.x + 26, y: 223, w: 14, d: 6, H: 7, ct: "hwc_c" + r }); hscKm(o.id, "طاولة المستلزمات", [["سطح الطاولة", null, HWC_RL.slice(5 + ri * 3, 8 + ri * 3).concat([HWC_SO[2 + ri]]), 0]], [hscTopSec(14, 6)]);
   hsuNode("hsu_n_dr" + r, "hsu_c_o0", 0, X, R.dy); hxDev("hsu_dry_" + r, { n: "مجفف اليدين (1800 واط)", b: "hs", f: 0, hard: "hsu_n_dr" + r, w: function (V) { return performance.now() < (HWC_DR[r] || 0) ? 1800 * Math.pow(V / 230, 2) : 0; } });
 });
 (function () { var n = JSON.parse(JSON.stringify(hxSave())); ["brk", "out", "dev"].forEach(function (k) { Object.keys(n[k]).forEach(function (id) { if (/^hsu_/.test(id) && !HX_DEF[k][id]) HX_DEF[k][id] = n[k][id]; }); }); })();
@@ -42783,17 +42786,15 @@ kmOid = (function (prev) { return function (ct) { return /^hwc_/.test(ct) ? KM[c
 function hwcRoll(i) { return FUC["hwc_h" + i].s[0].slots.filter(function (z) { return z && PKDEF[z]; })[0] || null; }
 function hwcSync() { HWC_T.forEach(function (T) { T.d.hit = !!FUS["hwcD" + T.i]; }); } hwcSync();
 function hwcRm() { if (!hsuIn() || player.floor != 0) return ""; var x = player.x - BID.hs.x, y = player.y - BID.hs.y; return y < 170 || y > 230 ? "" : x > 10 && x < 60 ? "b" : x > 70 && x < 120 ? "g" : ""; }
-function hwcStall() { var r = hwcRm(), x, y; if (!r) return null; x = player.x - BID.hs.x; y = player.y - BID.hs.y; return HWC_T.filter(function (T) { return T.r == r && x < T.x + HWC_LN + 0.2 && y > T.y - 0.5 && y < T.y + HWC_PT - 0.5; })[0] || null; }
+function hwcStall() { var r = hwcRm(), x, y; if (!r) return null; x = player.x - BID.hs.x; y = player.y - BID.hs.y; return HWC_T.filter(function (T) { return T.r == r && x < T.x + HWC_LN + 0.2 && y > T.y && y < T.y + HWC_R[r].pt + 0.5; })[0] || null; }
 // ---------- الصورة في العالم ----------
 function hwcSpr(o) {
   var k = o.hwc, T = o.t, z; if (k == "w") { z = hwcRoll(T); return kwSpr(o.id, "f" + FUS["hwcF" + T] + (z ? Math.ceil(hmAmt(z) / 8) : "n"), 15, 22, 7, 20); }
-  if (k == "p") return kwSpr(o.id, hwcCut() ? "c" : "1", 18, 21, 1, 19); if (k == "d") return FUS["hwcD" + T] ? kwSpr(o.id, "s1", 4, 29, 2, 27.5) : kwSpr(o.id, "s0" + (hwcCut() ? "c" : ""), 11, 20, 9.5, 18.5);
+  if (k == "p") return kwSpr(o.id, "1", 18, 18, 1, 16); if (k == "f") return kwSpr(o.id, "1", 4, 30, 2, 28.5); if (k == "d") return FUS["hwcD" + T] ? kwSpr(o.id, "s1", 4, 26, 2, 24.5) : kwSpr(o.id, "s0", 11, 17, 9.5, 15.5);
   if (k == "s") return kwSpr(o.id, "t" + [0, 1].map(function (q) { return HSUW.tp[hwcTk(o.rm, q)] || 0; }).join(""), 15, 19, 7.5, 17.5);
   if (k == "e") return kwSpr(o.id, hwcBlow(o.rm) ? "1" : "0", 5, 17, 4, 16.5);
   if (k == "g") return kwSpr(o.id, "1", 5, 4, 2.5, 3.5); return kwSpr(o.id, "g", 35, 16, 17.5, 15);
 }
-// يقترب ستيفن من الدورة (داخلها أو أمام بابها) فتنكشف المقصورات
-function hwcCut() { if (KM_CAP || !hsuIn() || player.floor != 0) return !!KM_CAP; var x = player.x - BID.hs.x, y = player.y - BID.hs.y; return x > -4 && x < 134 && y > 148 && y < 244; }
 function hwcBlow(r) { return performance.now() < (HWC_DR[r] || 0) && hxOn("hsu_dry_" + r); }
 var HWC_FL = {}, HWC_MIR = 0;
 function hwcRefl(o, X, Y) { // انعكاس ستيفن وحده، يصغر كلما ابتعد عن المرآة، ويمينه فيها على يمينه
@@ -42815,23 +42816,27 @@ fuDrawRaw0 = (function (prev) { return function (o) {
 }; })(fuDrawRaw0);
 fuOpaqueAt = (function (prev) { return function (o, x, y, r) {
   if (!o || !o.hwc) return prev.apply(this, arguments); if (o.hwc == "x" || o.hwc == "g") return false; var lx = x - BID.hs.x - o.c[0], ly = y - BID.hs.y - o.c[1], S = o.hwc == "d" && hwcStall();
-  if (o.hwc == "p") return false; // الحاجز لا يأخذ لمسة: ما خلفه أولى بها
-  if (o.hwc == "d") { if (FUS["hwcD" + o.t]) return Math.abs(lx) < 1.7 && ly > -26 && ly < 0.5 && !((!S || S.i != o.t) && HWC_T[o.t + 1] && HWC_T[o.t + 1].r == o.rm && FUS["hwcD" + (o.t + 1)] && ly > -15); return !!S && S.i == o.t && lx > -8.2 && lx < 0.6 && ly > -17.5 && ly < 0; }
+  if ((o.hwc == "p" || o.hwc == "f") && SEE_F["u" + o.id] < 0.9) return false; // الشفاف لا يأخذ لمسة، والصلب يحجب ما خلفه
+  if (o.hwc == "f" && (S = hwcStall()) && FUS["hwcD" + S.i] && y - BID.hs.y - S.d.c[1] < 0.5 && y - BID.hs.y - S.d.c[1] > -23.4) return false; // باب المقصورة التي فيها ستيفن أولى من لوح التي تليها
+  if (o.hwc == "w" && (S = hwcStall()) && S.i != o.t) return false; // في المقصورة لا يُلمس إلا مرحاضها
+  if (o.hwc == "w" && lx > 3.9 && lx < 7.6 && ly > -14.6 && ly < -8.8) return true; // حامل الورق ولو كان فارغًا
+  if (o.hwc == "d") { if (FUS["hwcD" + o.t]) return Math.abs(lx) < 1.7 && ly > -23.4 && ly < 0.5; return !!S && S.i == o.t && lx > -8.2 && lx < 0.6 && ly > -14 && ly < 0; }
   var c = hwcSpr(o), z = KW_S, px = Math.floor((lx + c._o[0]) * z), py = Math.floor((ly + c._o[1]) * z); if (!c._px) c._px = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; return px >= 0 && py >= 0 && px < c.width && py < c.height && c._px[(py * c.width + px) * 4 + 3] > 60;
 }; })(fuOpaqueAt);
 // ---------- الباب والمرحاض ----------
 function hwcDoor(i) {
   var T = HWC_T[i], S = hwcStall(), k = "hwcD" + i; if (FUS[k] && S !== T) { gameLog("الباب مقفل من الداخل."); return; }
   if (player.pose == "toilet") { gameLog("قُم عن المرحاض أولًا."); return; } if (!FUS[k] && S !== T) { gameLog("الباب مفتوح. يقفله ستيفن من داخل المقصورة."); return; }
-  FUS[k] = FUS[k] ? 0 : 1; if (FUS[k]) { player.x = Math.min(player.x, BID.hs.x + T.x + 13); player.y = Math.max(BID.hs.y + T.y + 3, Math.min(player.y, BID.hs.y + T.y + 7.6)); } hwcSync(); fuSnd("ward"); plAdvance(0.05); gameLog(FUS[k] ? "أغلق ستيفن باب المقصورة وأدار المزلاج، فصارت علامته حمراء." : "فتح ستيفن المزلاج، وانفتح الباب إلى الداخل.");
+  FUS[k] = FUS[k] ? 0 : 1; if (FUS[k]) { player.x = Math.min(player.x, BID.hs.x + T.x + 13); player.y = Math.max(BID.hs.y + T.y + 3, Math.min(player.y, BID.hs.y + T.y + HWC_R[T.r].pt - 2)); } hwcSync(); fuSnd("ward"); plAdvance(0.05); gameLog(FUS[k] ? "أغلق ستيفن باب المقصورة وأدار المزلاج، فصارت علامته حمراء." : "فتح ستيفن المزلاج، وانفتح الباب إلى الداخل.");
 }
 function hwcSit(i) {
   var T = HWC_T[i], b = BID.hs; if (hwcStall() !== T) { gameLog("ادخل المقصورة أولًا."); return; } if (!FUS["hwcD" + i]) { gameLog("باب المقصورة مفتوح. أغلقه أولًا."); return; }
   if (player.seat) plStandQuiet(); player.preSit = { x: player.x, y: player.y }; player.x = b.x + T.x + 6.6; player.y = b.y + T.y + 8.6; player.pose = "toilet"; player.dir = "E"; FUS.hwcUse = 0; plActT = 0; plHudT = 0; fuSnd("cloth"); gameLog("أنزل ستيفن سرواله وجلس على المرحاض.");
+  setTimeout(function () { if (hwcOn() && hwcStall() === T && PS.bladder <= 92) hwcPee(T.o); }, 1600); // بلا زر: يقضي حاجته بعد أن يستقر
 }
 function hwcOn() { return player.pose == "toilet" && hsuIn() && !!hwcStall(); }
 plStand = (function (prev) { return function () {
-  if (player.pose != "toilet" || !hsuIn()) return prev.apply(this, arguments); var S = hwcStall(), p = player.preSit; if (p) { player.x = p.x; player.y = p.y; } else if (S) { player.x = BID.hs.x + S.x + 12.6; player.y = BID.hs.y + S.y + 6; } player.preSit = null; player.pose = null; player.act = "idle"; plActT = 0; plHudT = 0; fuSnd("cloth");
+  if (player.pose != "toilet" || !hsuIn()) return prev.apply(this, arguments); var S = hwcStall(), p = player.preSit; if (p) { player.x = p.x; player.y = p.y; } else if (S) { player.x = BID.hs.x + S.x + 12.6; player.y = BID.hs.y + S.y + 11; } player.preSit = null; player.pose = null; player.act = "idle"; plActT = 0; plHudT = 0; fuSnd("cloth");
   if (FUS.hwcUse) FUS.hDirty = 1; gameLog("قام ستيفن ورفع سرواله." + (S && FUS["hwcF" + S.i] ? " لم يدفع الماء بعد!" : "")); FUS.hwcUse = 0;
 }; })(plStand);
 function hwcFlush(o) { // الصمام يأخذ ماءه من الأنبوب مباشرة: ستة لترات
@@ -42851,15 +42856,25 @@ function hwcHold(i) { // اللفة في اليد تُركّب، واليد ال
 // الصورة: القطعة نفسها وما حولها كما في العالم، مكبّرة
 function hwcView(o, x0, y0, w, h, hits, tap, btns, text) {
   var k = 16, W = Math.round(w * k), H = Math.round(h * k), bg = null; hsuLive({ W: W, H: H, near: function () { return fuHere(o) && fuDist(o, player.x, player.y) < 14; }, paint: function (g) {
-    if (!bg) { bg = mk(W, H); uxWorld(bg.getContext("2d"), o, x0, y0, w, h, k, function (z) { return z.hwc == "d" || z.hwc == "p" && z.y > o.y; }); } g.imageSmoothingEnabled = false; g.drawImage(bg, 0, 0);
+    if (!bg) { bg = mk(W, H); uxWorld(bg.getContext("2d"), o, x0, y0, w, h, k, function (z) { return z.hwc == "d"; }); } g.imageSmoothingEnabled = false; g.drawImage(bg, 0, 0);
     var old = ctx, b = BID.hs; g.save(); g.setTransform(k, 0, 0, k, -(b.x + x0) * k, -(b.y + y0) * k); ctx = g; KM_CAP = 1; try { fuDrawRaw0(o); } finally { ctx = old; KM_CAP = 0; g.restore(); }
     return hits.map(function (q) { return [(o.c[0] + q[0] - x0) * k, (o.c[1] + q[1] - y0) * k, q[2] * k, q[3] * k, q[4]]; }); }, tap: tap, btns: btns, text: text });
 }
-function hwcToiPic(o) {
-  var i = o.t, T = HWC_T[i]; hwcView(o, T.x - 2.6, T.y - 11.6, 24, 22, [[-5, -18, 5.4, 4, "f"], [3.9, -15, 3.6, 5.4, "h"], [-4.4, -11, 9, 11, "s"]], function (a) { if (a == "f") hwcFlush(o); else if (a == "h") hwcHold(i); else if (hwcOn()) plStand(); else hwcSit(i); },
-    function () { return (hwcOn() ? [["قُم", function () { plStand(); }]] : [["اجلس", function () { hwcSit(i); }]]).concat([["ادفع الماء", function () { hwcFlush(o); }], [["R", "L"].some(function (h) { return PS.hands[h] && gbIsRoll(PS.hands[h].id); }) ? "ركّب اللفة" : "انزع اللفة", function () { hwcHold(i); }]]); },
-    function () { var id = hwcRoll(i); return (FUS["hwcF" + i] ? "المرحاض مستعمل ولم يُدفع ماؤه. " : "المرحاض نظيف. ") + (!id ? "لا لفة على الحامل." : hmAmt(id) <= 0 ? "على الحامل كرتونة فارغة." : "في اللفة " + Math.round(hmAmt(id)) + " ورقة.") + (hsuCold() ? "" : " لا ماء: " + hsuNone(0) + "."); });
+// لمس المرحاض في العالم: الصمام، ثم الورق وحامله، ثم المقعد
+function hwcToiTap(o) {
+  var i = o.t, T = HWC_T[i], q = FU_TAPXY || [0, 0], x = q[0] - BID.hs.x - o.c[0], y = q[1] - BID.hs.y - o.c[1], z = hwcRoll(i), h, id, n;
+  if (hwcStall() !== T) { gameLog("ادخل المقصورة أولًا."); return; }
+  if (x < 1 && y < -10.6) return hwcFlush(o);
+  if (x > 3.4 && y < -8.6) {
+    if (!z || hmAmt(z) <= 0 || y < -13.3 && !hwcOn() || ["R", "L"].some(function (k) { return PS.hands[k] && gbIsRoll(PS.hands[k].id); })) return hwcHold(i); // المشبك العلوي يفك اللفة
+    if (hwcOn()) return hwcWipe(i); h = plFreeHand(); if (!h) { gameLog("يدا ستيفن مشغولتان."); return; }
+    n = Math.min(hmAmt(z), 3); fuSt(z).amt = hmAmt(z) - n; id = fuDynNew("tissue_n"); fuSt(id).hwp = 1; PS.hands[h] = { key: "tissue_n", id: id }; FUICO2 = {}; fuSnd("paper"); plHudT = 0; plActT = 0; gameLog("سحب ستيفن ورق حمام من اللفة وقطعه." + (hmAmt(z) > 0 ? "" : " انتهت اللفة.")); return;
+  }
+  if (hwcOn()) return plStand(); h = ["R", "L"].filter(function (k) { var it = PS.hands[k]; return it && FUST[it.id] && FUST[it.id].hwp && !fuStk(it.id).length; })[0];
+  if (h) { id = PS.hands[h].id; PS.hands[h] = null; if (FUDYN[id]) fuDynKill(id); else FUGONE[id] = 1; FUS["hwcF" + i] = 1; plHudT = 0; plActT = 0; fuSnd("paper"); gameLog("ألقى ستيفن الورق في المرحاض."); return; }
+  hwcSit(i);
 }
+fuItName = (function (prev) { return function (id) { var s = FUST[id]; return s && s.hwp ? "ورق حمام" + (s.used ? " مستعمل" : "") : prev.apply(this, arguments); }; })(fuItName);
 // ---------- المغسلة: الصابون والماء والتجفيف ----------
 function hwcSoap(r) { var L = FUC["hwc_s" + r].s[0].slots.filter(Boolean), z; ["R", "L"].forEach(function (h) { if (PS.hands[h]) L.push(PS.hands[h].id); }); z = L.filter(function (id) { return /^(lsoap|barsoap)$/.test(fuIK(id)) && (hmAmt(id) == null || hmAmt(id) >= 2); })[0]; return z || null; }
 function hwcWater(L) { if (hsuCold() && HSUW.tank >= L) { hsuDraw(L, 0); return true; } fuSnd("click"); gameLog("أدار ستيفن المقبض، فلم ينزل ماء: " + (hsuCold() ? "خزان السطح يكاد يفرغ" : hsuNone(0)) + "."); return false; }
@@ -42876,12 +42891,11 @@ sbWetHair = (function (prev) { return function (s) { if (s != "hwc") return prev
 fuSceneAct = (function (prev) { return function (C, a) { var o = FU_UI && FU_UI.o; if (!/^hwcT/.test(a) || !o || o.hwc != "s") return prev.apply(this, arguments); hsuTapSet(hwcTk(o.rm, +a.charAt(4)), +a.charAt(5)); buildMenu("fu"); }; })(fuSceneAct);
 fuTouch = (function (prev) { return function (o) {
   if (!o || !o.hwc || o.hwc == "s") return prev.apply(this, arguments); var k = o.hwc;
-  if (k == "d") return hwcDoor(o.t); if (k == "w") return hwcToiPic(o); if (k == "e") return hwcDry(o.rm); if (k == "m") { if (!hwcMirNear()) { gameLog("قف أمام المرآة لترى نفسك."); return; } return sbOpenMirror("look", null); }
+  if (k == "d") return hwcDoor(o.t); if (k == "w") return hwcToiTap(o); if (k == "p" || k == "f") return; if (k == "e") return hwcDry(o.rm); if (k == "m") { if (!hwcMirNear()) { gameLog("قف أمام المرآة لترى نفسك."); return; } return sbOpenMirror("look", null); }
 }; })(fuTouch);
 plActions = (function (prev) { return function () {
   var a = prev.apply(this, arguments), r = hwcRm(), S, o, c; if (!r) return a; function A(l, f, d, ic) { a.unshift([l, f, !!d, ic || "wash"]); }
-  S = hwcStall(); if (hwcOn()) { a = []; o = S.o; A("قُم عن المرحاض", function () { plStand(); }, false, "body"); A("ادفع الماء", function () { hwcFlush(o); }, false, "toilet"); A("امسح بورق الحمام", function () { hwcWipe(S.i); }, false, "toilet"); A("تبوّل", function () { hwcPee(o); }, PS.bladder > 92, "toilet"); return a; }
-  if (player.pose) return a; if (S) { if (FUS["hwcF" + S.i]) A("ادفع الماء", function () { hwcFlush(S.o); }, false, "toilet"); if (FUS["hwcD" + S.i]) A("اجلس على المرحاض", function () { hwcSit(S.i); }, false, "toilet"); A(FUS["hwcD" + S.i] ? "افتح باب المقصورة" : "أغلق باب المقصورة", function () { hwcDoor(S.i); }, false, "toilet"); return a; }
+  S = hwcStall(); if (hwcOn()) return []; a = a.filter(function (x) { return x[0] != "استخدم الحمام" && !(S && /المنديل/.test(x[0])); }); if (player.pose || S) return a; // في المقصورة كل شيء باللمس
   if (fuDist(FUID["hwc_e" + r], player.x, player.y) < 3 && hwcIsWet()) A("جفّف يديك", function () { hwcDry(r); });
   if (fuDist(FUID["hwc_s" + r], player.x, player.y) < 7) {
     a = a.filter(function (x) { return x[0] != "اغسل يديك بالماء"; }); A("اغسل وجهك", function () { if (!hwcWater(3)) return; FUS.bDirt = Math.max(0, FUS.bDirt - 0.03); FUS.bDust *= 0.6; FUS.face = absMin(); FUS.hwcWet = absMin(); plAdvance(1); fuSnd("tap"); gameLog("غسل ستيفن وجهه بالماء البارد."); });
@@ -42899,19 +42913,21 @@ hsuStep = (function (prev) { return function (dm, now) {
     ["b", "g"].forEach(function (r) { var S = FUC["hwc_s" + r].s[0], z = S.slots.filter(function (q) { return q && fuIK(q) == "lsoap"; })[0]; if (z) { if (hmAmt(z) < 120) fuSt(z).amt = HM_AMT[PKDEF[z].item][0]; } else S.slots = S.slots.filter(Boolean).concat([fresh(HWC_SO, "hwc_soap")]); FUC["hwc_n" + r].s[0].slots.forEach(function (q) { if (q) { if (FUDYN[q]) fuDynKill(q); else FUGONE[q] = 1; } }); FUC["hwc_n" + r].s[0].slots = []; }); hwcSync(); FUICO2 = {};
   }
 }; })(hsuStep);
-fuSave = (function (prev) { return function () { var s = prev.apply(this, arguments); s.hwc = { v: 2, u: HWC_ST.u, c: HWC_ST.c }; return s; }; })(fuSave);
-fuLoad = (function (prev) { return function (d) { var r = prev.apply(this, arguments); if (d) { HWC_ST = d.hwc ? { u: d.hwc.u, c: d.hwc.c } : { u: -1, c: -1 }; HWC_DR = {}; if (!d.hwc) { fuReconcile(); HWC_T.forEach(function (T) { FUS["hwcD" + T.i] = FUS["hwcF" + T.i] = 0; }); FUS.hwcWet = -999; } if (!d.hwc || d.hwc.v != 2) hwcMove(); hwcSync(); } return r; }; })(fuLoad);
-// حفظ من قبل v219: ما كان على الأرض تحت القطع الجديدة ينتقل إلى الممر، والمقصورات كلها مفتوحة
+fuSave = (function (prev) { return function () { var s = prev.apply(this, arguments); s.hwc = { v: 3, u: HWC_ST.u, c: HWC_ST.c }; return s; }; })(fuSave);
+fuLoad = (function (prev) { return function (d) { var r = prev.apply(this, arguments); if (d) { HWC_ST = d.hwc ? { u: d.hwc.u, c: d.hwc.c } : { u: -1, c: -1 }; HWC_DR = {}; if (!d.hwc) { fuReconcile(); HWC_T.forEach(function (T) { FUS["hwcD" + T.i] = FUS["hwcF" + T.i] = 0; }); FUS.hwcWet = -999; } if (!d.hwc || d.hwc.v != 3) { if (d.hwc) fuReconcile(); hwcMove(); } hwcSync(); } return r; }; })(fuLoad);
+// حفظ من قبل v220: ما كان على الأرض تحت القطع الجديدة ينتقل إلى الممر، والمقصورات كلها مفتوحة
 function hwcMove() {
   HWC_T.forEach(function (T) { FUS["hwcD" + T.i] = 0; }); delete FUS.hwcU0; delete FUS.hwcU1;
   OBJS.forEach(function (p, i) {
     if (!p.drop || p.b !== BID.hs || p.f) return; var x = p.x - BID.hs.x, y = p.y - BID.hs.y;
     ["b", "g"].forEach(function (r) {
-      var R = HWC_R[r], u = x - R.x; if (u < 0 || u > 50 || y < 168 || y > 206) return;
-      if (u < HWC_LN + 1.5 && y < 172 + R.st * HWC_PT || HWC.some(function (o) { return !o.wall && !o.flat && x > o.x - 1 && x < o.x + o.w + 1 && y > o.y - 1 && y < o.y + o.d + 1; })) { p.x = BID.hs.x + R.x + 20 + txH(i, Math.round(u * 9), 3) * 6; p.y = BID.hs.y + 182 + txH(Math.round(y * 9), i, 4) * 6; }
+      var R = HWC_R[r], u = x - R.x; if (u < 0 || u > 50 || y < 168 || y > 231) return;
+      if (u < HWC_LN + 1.5 && y > R.y0 - 2 || FU.some(function (o) { return /^hwc_/.test(o.id) && !o.wall && !o.flat && x > o.x - 1 && x < o.x + o.w + 1 && y > o.y - 1 && y < o.y + o.d + 1; })) { p.x = BID.hs.x + R.x + 20 + txH(i, Math.round(u * 9), 3) * 6; p.y = BID.hs.y + 182 + txH(Math.round(y * 9), i, 4) * 6; }
     });
   });
 }
+// ما خلف الجدار الجنوبي لا يُلمس ما لم يشفّ الجدار لوقوف ستيفن خلفه
+fuOpaqueAt = (function (prev) { return function (o, x, y) { return o && /^hwc_/.test(o.id) && y - BID.hs.y > 201 && player.y - BID.hs.y < 201 ? false : prev.apply(this, arguments); }; })(fuOpaqueAt);
 // @@HSWC_END
 // @@HSAM_BEGIN
 // ======================================================================

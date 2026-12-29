@@ -1992,6 +1992,21 @@ function pxNear(R, k) {
   var q = String(k).split("|"), b = null, m = -1, i, j, t, p, a; for (i in R) { p = i.split("|"); if (p[0] != q[0] || p.length != q.length) continue; for (t = 0, j = 1; j < p.length; j++) if (p[j] === q[j]) t += 1; else { a = Math.abs(p[j] - q[j]); if (a >= 0) t += 0.9 / (1 + a); } if (t > m) { m = t; b = i; } }
   b = b == null ? null : R[b]; return typeof b == "string" ? R[b] : b;
 }
+// PXT: صورة واحدة لكل الألوان. الرمادي فيها (128) درجات اللون الأول، والأحمر (128،0،0) درجات الثاني، وما عداهما ثابت
+var PXT_C = {}, PXT_N = 0;
+function pxtMap(c, c2) {
+  var A = khRgb(c), B = khRgb(c2 || c);
+  return function (h) { var r = parseInt(h.slice(1, 3), 16), q = parseInt(h.slice(3, 5), 16), b = parseInt(h.slice(5, 7), 16), T = r == q && q == b ? A : c2 && q == b && r > q ? B : 0, v; if (!T) return h; v = T == A ? r : q ? 128 + q * 127 / 255 : r;
+    return "rgb(" + T.map(function (x) { return Math.round(v > 128 ? x + (255 - x) * (v - 128) / 127 : x * v / 128); }).join(",") + ")"; };
+}
+function PXT(g, f, k, x, y, c, c2) {
+  var R = PCI && PCI.fn[f] || {}, E = R[k], m, s, K, a = g.imageSmoothingEnabled; if (typeof E == "string") E = R[E];
+  if (E == null) { dgBad("pd" + f + k, "لا صورة للكتلة " + f + " " + k); E = pxNear(R, k); if (!E) return 0; } if (!E[3]) return E[9] && E[9].n || 0;
+  if (typeof KO_TR != "undefined" && KO_TR && KO_TM) { m = pxtMap(c, c2); s = pxdTint(ixSheet(PCI.files[E[0]]), E, function (h) { return KO_TM(m(h)); }); }
+  else { K = [f, k, c, c2].join("~"); s = PXT_C[K]; if (!s) { if (++PXT_N > 400) { PXT_C = {}; PXT_N = 1; } s = PXT_C[K] = pxdTint(ixSheet(PCI.files[E[0]]), E, pxtMap(c, c2)); } }
+  g.imageSmoothingEnabled = false; g.drawImage(s, E[5] + Math.round(x || 0), E[6] + Math.round(y || 0)); g.imageSmoothingEnabled = a; return E[9] && E[9].n || 0;
+}
+// PXW: صورة على لوحة العالم في موضعها، 8 بكسلات لكل وحدة
 function PXJ(v) { return typeof v == "object" && v ? JSON.stringify(v) : v; } // قائمة صغيرة داخل المفتاح
 // نسخة ملوّنة من الصورة: كل لون يمر بالدالة نفسها التي تلوّن قطع البيوت الأخرى
 function pxdTint(s, E, m) {

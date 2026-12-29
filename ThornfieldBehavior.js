@@ -44407,7 +44407,7 @@ function LYR(p, id, rng) {
 }
 fuSprite = lyOwn(fuSprite); ktSprite = lyOwn(ktSprite);
 fuRenderScene = (function (prev) { return function (C) { // صاحب صورة الفتح: الحاوية في بيتها
-  var a = LYO, b = LYN, k = "c:" + (RK_ON ? "r" : KO_ON ? "k" : KB_ON ? "b" : "") + ":" + C.id; LYO = LYI && LYI.own && LYI.own[k] ? k : "c::" + C.id; LYN = null; try { return prev.apply(this, arguments); } finally { LYO = a; LYN = b; } }; })(fuRenderScene);
+  var a = LYO, b = LYN, k = "c:" + (RK_ON ? "r" : KO_ON ? "k" : KB_ON ? "b" : "") + ":", i = C.id == "gbShelf" || C.id == "gbUnder" ? "gbSink" : C.id; k += i; LYO = LYI && LYI.own && LYI.own[k] ? k : "c::" + i; LYN = null; try { return prev.apply(this, arguments); } finally { LYO = a; LYN = b; } }; })(fuRenderScene);
 fuSprite = (function (prev) { return function (o, key, paint, wU, hU) { return fgSpr(o, key) || prev.apply(this, arguments); }; })(fuSprite);
 ktSprite = (function (prev) { return function (o, key, paint, wU, hU) { return fgSpr(o, key) || prev.apply(this, arguments); }; })(ktSprite);
 `;

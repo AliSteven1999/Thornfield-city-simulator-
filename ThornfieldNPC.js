@@ -566,7 +566,16 @@ fuCt("nvAmCarry", "مع أمير", [["مع أمير", null, [], 4]]);   // ال�
 function nvCarry(S) { return FUC[NV_CTK[S.P.voice].c].s[0].slots; }
 function nvWornL(S) { return FUC[NV_CTK[S.P.voice].w].s[0].slots.filter(function (z) { return z && !FUGONE[z]; }); }
 function nvHas(S, id) { return nvCarry(S).indexOf(id) >= 0; }
-function nvFind(id) { var r = null; Object.keys(FUC).some(function (k) { return FUC[k].s.some(function (s, si) { var i = s.slots.indexOf(id); if (i >= 0) { r = { k: k, s: si, i: i }; return true; } return false; }); }); return r; }
+// أثناء اختيار الطبخة لا يتحرك غرض: يُبنى دليل المواضع مرة واحدة بدل مسح كل الحاويات لكل مكوّن في كل وصفة (كان يعلّق اللعبة نصف ثانية) (v218)
+var NV_SC = null;
+function nvScan(f) { return function () { if (NV_SC) return f.apply(this, arguments); NV_SC = { m: {}, k: null, n: {} }; try { return f.apply(this, arguments); } finally { NV_SC = null; } }; }
+function nvScCx() { return (KO_ON ? 1 : 0) + (KB_ON ? 2 : 0) + (RK_ON ? 4 : 0); }
+function nvScAt(id) {
+  var c = nvScCx(), M = NV_SC.m[c]; if (!M) { M = NV_SC.m[c] = new Map(); Object.keys(FUC).forEach(function (k) { FUC[k].s.forEach(function (s, si) { s.slots.forEach(function (z, i) { if (z && !M.has(z)) M.set(z, [k, si, i]); }); }); }); }
+  var q = M.get(id); return q ? { k: q[0], s: q[1], i: q[2] } : null;
+}
+function nvScKey(key) { var K = NV_SC.k; if (!K) { K = NV_SC.k = new Map(); Object.keys(PKDEF).forEach(function (i) { var t = PKDEF[i].item, L = K.get(t); if (L) L.push(i); else K.set(t, [i]); }); } return K.get(key) || []; }
+function nvFind(id) { if (NV_SC && id) return nvScAt(id); var r = null; Object.keys(FUC).some(function (k) { return FUC[k].s.some(function (s, si) { var i = s.slots.indexOf(id); if (i >= 0) { r = { k: k, s: si, i: i }; return true; } return false; }); }); return r; }
 function nvTake(id) { var w = nvFind(id); if (!w) return false; FUC[w.k].s[w.s].slots[w.i] = null; fuClearCache(w.k); try { fuAfter(w.k); } catch (er) {} fuIcoSoft(); return true; }
 function nvPut(id, ct, si) { var C = FUC[ct]; if (!C || !C.s[si || 0]) return false; var sl = C.s[si || 0].slots, i = sl.indexOf(null); if (i < 0) sl.push(id); else sl[i] = id; fuClearCache(ct); try { fuAfter(ct); } catch (er) {} fuIcoSoft(); return true; }
 function nvGrab(S, id) { if (!id) return false; if (nvHas(S, id)) return true; if (!nvTake(id)) return false; return nvPut(id, NV_CTK[S.P.voice].c, 0); }
@@ -586,7 +595,7 @@ function nvEatUp(id) { nvTake(id); FUGONE[id] = 1; delete FUST[id]; fuIcoSoft();
 function nvToTrash(id) { nvTake(id); if (!nvPut(id, "ktTrash", 0)) FUGONE[id] = 1; }
 // غرض حقيقي بمفتاحه (أول نسخة موجودة في البيت)، أو كل نسخه
 function nvItem(key) { var ids = Object.keys(PKDEF).filter(function (i) { return PKDEF[i].item == key && !FUGONE[i] && nvFind(i); }); return ids[0] || null; }
-function nvItems(key) { return Object.keys(PKDEF).filter(function (i) { return PKDEF[i].item == key && !FUGONE[i] && nvFind(i); }); }
+function nvItems(key) { if (NV_SC) { var c = key + "|" + nvScCx(); return (NV_SC.n[c] || (NV_SC.n[c] = nvScKey(key).filter(function (i) { return !FUGONE[i] && nvFind(i); }))).slice(); } return Object.keys(PKDEF).filter(function (i) { return PKDEF[i].item == key && !FUGONE[i] && nvFind(i); }); }
 function nvKeyOf(id) { var d = PKDEF[id]; return d ? d.item : ""; }
 function nvBaseName(id) { var d = PKDEF[id]; return d && PK[d.item] ? PK[d.item].name : fuItName(id); }
 function nvAmt(key) { var t = 0; nvItems(key).forEach(function (id) { var a = hmAmt(id); t += a == null ? 1 : a; }); return t; }
@@ -835,9 +844,9 @@ var NV_PHL = {};
 function nvPlayerHears(e, txt, c) {
   if (nvBubbleShown(e)) return;
   var S = NV[e.name], nm = S ? S.P.short : e.name, f = S ? S.P.sx == "f" : nvFem(null, e.name), rt = performance.now();
-  if (c >= NVD.hear.under) { log("صوت " + nm + " من " + nvPlaceOf(e) + ": «" + nvEsc(txt) + "»"); return; }
+  if (c >= NVD.hear.under) { gameLog("صوت " + nm + " من " + nvPlaceOf(e) + ": «" + nvEsc(txt) + "»"); return; }
   if (rt - (NV_PHL[e.name] || -1e9) < 45000) return; NV_PHL[e.name] = rt;
-  log("تسمع صوت " + nm + "، لكنك لا تتبين كلام" + (f ? "ها" : "ه") + ".");
+  gameLog("تسمع صوت " + nm + "، لكنك لا تتبين كلام" + (f ? "ها" : "ه") + ".");
 }
 
 
@@ -7287,8 +7296,8 @@ var NV_OBS = [
   [/حضن دبدوب نادين/, function (S, n, now, see) { if (see) nvObsSay(S, "odd_teddy", S.P.voice == "nadine" ? 0.9 : 0.45, 60); }],
   [/^ستيفن نام .*واستيقظ/, function (S, n, now, see, same) { var tm = nvTm(now); if ((see || same) && tm >= 600 && tm < 1140) nvObsSay(S, "odd_dayNap", 0.6, 360); }]
 ];
-var _logNV3 = log;
-log = function (t) { var r = _logNV3.apply(this, arguments), q; try { if (typeof t == "string" && !NV_SKIPPING && (q = nvObsT(t))) nvObserve(q); } catch (er) {} return r; };
+var _logNV3 = gameLog;
+gameLog = function (t) { var r = _logNV3.apply(this, arguments), q; try { if (typeof t == "string" && !NV_SKIPPING && (q = nvObsT(t))) nvObserve(q); } catch (er) {} return r; };
 var NV_OBV = { "اضاء": "شغل", "اطفا": "طفي" }; // أفعال الفصحى وما يقابلها في الأنماط
 function nvObsT(t) { // «أطفأ ستيفن النور» و«ستيفن طفّى النور» خبر واحد
   if (t.indexOf("ستيفن") < 0) return ""; if (t.indexOf("ستيفن") == 0) return t; var m = /^([^ ]+) ستيفن (.*)$/.exec(nvNorm(t.replace(/<[^>]*>/g, ""))); return m ? "ستيفن " + (NV_OBV[m[1]] || m[1]) + " " + m[2] : "";
@@ -7624,7 +7633,7 @@ function nvQSand(S) {
 function nvSandGive(S) {
   if (!player || player.asleep) return;
   PS.hunger = pClamp(PS.hunger + 30); PS.thirst = pClamp(PS.thirst - 3); plHudT = 0;
-  try { log("أعطاك كريم شطيرة فلافل ساخنة من العربة، بالطحينة والمخلل، فأكلتها. الشبع +30."); } catch (er) {}
+  try { gameLog("أعطاك كريم شطيرة فلافل ساخنة من العربة، بالطحينة والمخلل، فأكلتها. الشبع +30."); } catch (er) {}
   nvMem(S, "act", "أعطيتُ ستيفن شطيرة فلافل من العربة.", { who: NV_ST, s: 0.3 }); S.b.mood = nvC(S.b.mood + 4);
   var t = nvLine2(S, "q_sandGive"); nvSay(S, t, 0); S.lastSaid = t;
 }
@@ -11485,8 +11494,8 @@ function nvEl(tag, cls, txt, par) { var d = document.createElement(tag); if (cls
 function nvHdr(t, cls) { return nvEl("div", cls || "nvh", t); }
 function nvTalkOpen() {
   if (!player) return;
-  if (player.asleep || (typeof PL_SEQ != "undefined" && PL_SEQ)) { log("ستيفن نائم، لا يستطيع الكلام الآن."); return; }
-  if (frozen) { log("العالم متجمد. اضغط Play أولًا."); return; }
+  if (player.asleep || (typeof PL_SEQ != "undefined" && PL_SEQ)) { gameLog("ستيفن نائم، لا يستطيع الكلام الآن."); return; }
+  if (frozen) { gameLog("العالم متجمد. اضغط Play أولًا."); return; }
   NV_TALK = 1; paused = true; nvTalkMain(); ov.className = "show";
 }
 function nvTalkClose() { NV_TALK = 0; paused = false; ov.className = ""; }
@@ -12388,8 +12397,9 @@ nvSkip = function (t0, m) {
 };
 var _nvInitAR = nvInit;
 nvInit = function () { var r = _nvInitAR.apply(this, arguments); if (NV["ليلى نجيم"] && !(NV["ليلى نجيم"].job && NV["ليلى نجيم"].job.id == "cook")) arFinishPending(); return r; };
+arPlanDish = nvScan(arPlanDish);
 var _nvRecPickAR = nvRecPick;
-nvRecPick = function (S, d0) { arStore(S, d0); return _nvRecPickAR(S, d0); };
+nvRecPick = function (S, d0) { arStore(S, d0); return nvScan(_nvRecPickAR)(S, d0); };
 // العشاء: إن كانت بقايا الغداء في قدرها سُخّنت مكانها
 var _nvDinPotAR = nvJobDinnerPrep;
 nvJobDinnerPrep = function (S) {
@@ -12431,7 +12441,7 @@ NV_R.recipe = function (S, A) {
   nvMem(S, "told", "سألني ستيفن عن طريقة " + r.n + " فشرحتُها له.", { who: NV_ST, s: 0.3 });
   nvLater(5200, function () { nvSay(S, nvLine2(S, "food_tools", { x: tools }), 0); });
   nvLater(10400, function () { nvSay(S, nvLine2(S, "food_steps", { x: r.steps.join(" ") }), 0); });
-  log(S.P.short + " — " + r.n + ": المكوّنات: " + ing + ". الأدوات: " + tools + ". الطريقة: " + r.steps.join(" "));
+  gameLog(S.P.short + " — " + r.n + ": المكوّنات: " + ing + ". الأدوات: " + tools + ". الطريقة: " + r.steps.join(" "));
   return nvLine2(S, "food_recipe", { d: r.n, x: ing });
 };
 NV_R.cookFor = function (S, A) {

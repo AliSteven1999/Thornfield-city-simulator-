@@ -267,7 +267,8 @@ function dtMap(id) {
 Error.stackTraceLimit = 8; // dgWho يقرأ أول الأسماء وحدها
 // قاعدة هذا السجل (v216): لا يُبطئ ما يقيسه. لا قراءة راجعة من الصور ولا من معالج الرسوم أثناء اللعب، واسم الصانع للّوحات الكبيرة وحدها (كان يُسأل لكل صورة صغيرة)
 var DG = { L: [], out: [], cv: [], nul: 0, made: 0, big: "", bigN: 0, fr: 0, frMs: 0, frMax: 0, t0: performance.now(), tick: 0, bad: {}, bk: "", blankN: 0, stall: 0, ram: 3072, peak: 0, prev: __DGPREV__ };
-function dgOn() { return !(typeof SET != "undefined" && SET && SET.dg === false); }
+function dgOn() { return !(typeof SET != "undefined" && SET && SET.dg === false); } // ظاهر في شاشة اللعبة
+function dgOnS() { return !(typeof SET != "undefined" && SET && SET.dgs === false); } // مطبوع في سجل Scriptable
 function dgWho() { // اسم الدالة التي طلبت اللوحة: يقرأ صيغة Safari (name@) وصيغة Chrome (at name)
   var a = String(new Error().stack || "").split("\\n");
   for (var i = 0; i < a.length; i++) { var m = a[i].match(/^\\s*at (?:new )?([\\w$.]+) \\(/) || a[i].match(/^([\\w$.]+)@/), n = m && m[1].split(".").pop();
@@ -378,7 +379,7 @@ function dgFrame(gap, uMs, dMs, xMs) { // يُستدعى كل إطار
   DG.ot = DG.oM = 0; DG.bk = ""; DG.hv = null;
   DG.made = 0;
   if (now - DG.tick < 5000) return; DG.tick = now; DG.n = (DG.n || 0) + 1;
-  if (!dgOn()) { DG.fr = DG.frMs = DG.frMax = 0; return; }
+  if (!dgOn() && !dgOnS()) { DG.fr = DG.frMs = DG.frMax = 0; return; } // لا أحد يقرأ: لا قياس دوريًا
   var M = dgMem(), all = M.mb + M.gl, st = ctx.stats ? ctx.stats() : {}; DG.peak = Math.max(DG.peak, all);
   dgSay("صور " + M.mb + "MB (" + M.n + ") + رسوم " + M.gl + "MB = " + all + " من رام " + DG.ram + " · الأعلى " + DG.peak + " · " + Math.round(DG.fr * 1000 / (DG.frMs || 1)) + " إطار/ث · أطول إطار " + Math.round(DG.frMax) + "ms");
   if (DG.fr * 1000 / (DG.frMs || 1) < 30 && now - (DG.gpuT || 0) > 60000) { DG.gpuT = now; DG.gpuW = 1; }
@@ -2029,7 +2030,7 @@ function loadImgs(done) {
   if (OUTD) { addSet(OUTD.treeShadow); if (OUTD.ground) addSet(OUTD.ground.files); (OUTD.items || []).forEach(function (it) { addSet(it.img); addSet(it.shadow); }); }
   iFiles.forEach(function (fn) { if (!seen["i:" + fn]) { seen["i:" + fn] = 1; jobs.push([fn, function (im) { IIMG[fn] = im; }]); } });
   if (PXS) PXS.files.forEach(function (f, i) { jobs.push(["@" + f, function (im) { PXS_IM[i] = im; }]); });
-  if (MISSING.length) log("صور ناقصة في مجلد الصور: " + MISSING.join("، "));
+  if (MISSING.length) gameLog("صور ناقصة في مجلد الصور: " + MISSING.join("، "));
   function ok() { cnt++; if (cnt >= jobs.length) { IMAGES._t = ""; done(); } } // فُكّت كلها، فلا حاجة لنصّها
   if (!jobs.length) { done(); return; }
   jobs.forEach(function (j) {
@@ -4292,11 +4293,11 @@ function wxStart(id, dur, man) {
   var D = WXDEF[id]; if (!D) return;
   if (D.day && !man && nightAmt() > 0.3) { WX.next = absMin() + 45; return; }
   WX.ev = { id: id, t0: absMin(), dur: dur || D.d[0] + Math.random() * (D.d[1] - D.d[0]), y: 350 + Math.random() * 1700, dy: (Math.random() - 0.5) * 500, man: man ? 1 : 0 };
-  log("الطقس: " + D.n + (D.storm ? " قادمة من الشرق." : "."));
+  gameLog("الطقس: " + D.n + (D.storm ? " قادمة من الشرق." : "."));
 }
 function wxEnd(quiet, noRb) {
   var now = absMin(), ev = WX.ev;
-  if (ev && !quiet) log("انتهى الطقس: " + WXDEF[ev.id].n + ".");
+  if (ev && !quiet) gameLog("انتهى الطقس: " + WXDEF[ev.id].n + ".");
   WX.ev = null; WX.next = now + 90 + Math.random() * 420;
   if (!ev) return;
   if (WXDEF[ev.id].oc) WX.dry = now + 900 + Math.random() * 1800;
@@ -4308,7 +4309,7 @@ function wxEnd(quiet, noRb) {
 function wxCloud(id) {
   var now = absMin(), lead = 600 + Math.random() * 2280;
   WX.oc = { t0: now, t1: null }; WX.pend = { id: id, at: now + lead };
-  log(id == "snow" ? "بدأت الغيوم تتجمع. يبدو أن الثلج قريب." : "بدأت الغيوم تتجمع. يبدو أن المطر قادم خلال يوم أو يومين.");
+  gameLog(id == "snow" ? "بدأت الغيوم تتجمع. يبدو أن الثلج قريب." : "بدأت الغيوم تتجمع. يبدو أن المطر قادم خلال يوم أو يومين.");
 }
 // كمية الغيوم 0..1 (تتجمع بساعة ونص وتنقشع بساعتين)
 function wxOC() {
@@ -4323,9 +4324,9 @@ function wxSet(v) {
   if (WX.ev) wxEnd(true, 1);
   if (v == "clear") {
     if (WX.oc) WX.oc.t1 = Math.min(WX.oc.t1 == null ? now : WX.oc.t1, now - 50);
-    WX.next = now + 120 + Math.random() * 300; log("الطقس: صافٍ."); return;
+    WX.next = now + 120 + Math.random() * 300; gameLog("الطقس: صافٍ."); return;
   }
-  if (v == "overcast") { WX.oc = { t0: now - 40, t1: now + 1440 }; log("الطقس: غائم."); return; }
+  if (v == "overcast") { WX.oc = { t0: now - 40, t1: now + 1440 }; gameLog("الطقس: غائم."); return; }
   var D = WXDEF[v]; if (!D) return;
   if (D.oc) WX.oc = { t0: WX.oc && WX.oc.t1 == null ? Math.min(WX.oc.t0, now - 50) : now - 50, t1: null };
   else if (D.day && WX.oc) WX.oc.t1 = Math.min(WX.oc.t1 == null ? now : WX.oc.t1, now - 80);
@@ -5476,7 +5477,8 @@ var zoom = 2, cam = { x: 1035, y: 700 };
 var showReds = false, showLabels = true, paused = false;
 var clockMin = 0, frozen = false, dayN = 0, season = 0;
 
-function log(msg) { dgGame(msg); logs.push(msg); if (logs.length > 2) logs.shift(); logEl.innerHTML = logs.join("<br>"); }
+// الاسم ليس log: يضع Scriptable في الصفحة دالة بهذا الاسم مع أول طلب منه، فكانت رسائل الأحداث تذهب إليه ولا تظهر في اللعبة (v218)
+function gameLog(msg) { dgGame(msg); logs.push(msg); if (logs.length > 2) logs.shift(); logEl.innerHTML = logs.join("<br>"); }
 // العرض حسب مكان ستيفن (مو حسب التكبير): بالخارج نشوف أسطح كل البيوت، وداخل بيت نشوف دوره الحالي فقط
 function viewB() { var p = (typeof player != "undefined" && player) || null; return p ? bAt(p.x, p.y) : null; }
 function forcedFl() { return (typeof SET != "undefined" && SET.viewFl != null) ? SET.viewFl : null; }
@@ -5512,11 +5514,11 @@ function dateStr() { return dayName() + " " + SEASONS[season] + " " + (dayN % MD
 // عند دخول شهر جديد يتبدل الفصل: شكل الصفصاف + الأرضية
 function syncSeason(announce) {
   var m = Math.floor(dayN / MD);
-  if (m !== season) { season = m; if (announce) log(PXI(SEA_ICON[m]) + " دخلنا شهر " + SEASONS[m] + " — تغيّرت الأشجار والأرضية."); }
+  if (m !== season) { season = m; if (announce) gameLog(PXI(SEA_ICON[m]) + " دخلنا شهر " + SEASONS[m] + " — تغيّرت الأشجار والأرضية."); }
 }
 function setDate(m, d) {
   dayN = m * MD + d; syncSeason(true); updateClock(); hud();
-  log("تم ضبط التاريخ: " + dayName() + "، " + SEASONS[m] + " — يوم " + (d + 1)); closeMenu();
+  gameLog("تم ضبط التاريخ: " + dayName() + "، " + SEASONS[m] + " — يوم " + (d + 1)); closeMenu();
 }
 
 // ---------- السكان (52 من اللوربوك) ----------
@@ -5570,8 +5572,8 @@ function setBtn() {
   clk.className = frozen ? "fz" : "";
 }
 sv.onclick = function () {
-  if (!frozen) { frozen = true; saveState(); log("تم الحفظ عند " + fmtTime() + " — " + dateStr() + " — العالم متجمّد. اضغط Play للمتابعة."); }
-  else { frozen = false; log("استمر العالم من " + fmtTime()); }
+  if (!frozen) { frozen = true; saveState(); gameLog("تم الحفظ عند " + fmtTime() + " — " + dateStr() + " — العالم متجمّد. اضغط Play للمتابعة."); }
+  else { frozen = false; gameLog("استمر العالم من " + fmtTime()); }
   setBtn();
 };
 function setZoom(z) { zoom = Math.max(Z_MIN, Math.min(Z_MAX, z)); clampCam(); }
@@ -5587,8 +5589,8 @@ function reset() {
     if (typeof saved.w == "number") WKOFF = ((Math.floor(saved.w) % 7) + 7) % 7;
     if (saved.z) setZoom(saved.z);
     if (typeof saved.cx == "number") { cam.x = saved.cx; cam.y = saved.cy; }
-    log("تم تحميل آخر حفظ عند " + pad2(Math.floor(clockMin / 60)) + ":" + pad2(Math.floor(clockMin % 60)) + " — اضغط Play للمتابعة.");
-  } else log("ثورنفيلد: " + BD.length + " مبنى و" + ents.length + " ساكنًا. انقر على أي شيء لمعلوماته.");
+    gameLog("تم تحميل آخر حفظ عند " + pad2(Math.floor(clockMin / 60)) + ":" + pad2(Math.floor(clockMin % 60)) + " — اضغط Play للمتابعة.");
+  } else gameLog("ثورنفيلد: " + BD.length + " مبنى و" + ents.length + " ساكنًا. انقر على أي شيء لمعلوماته.");
   season = Math.floor(dayN / MD);
   setBtn(); updateClock(); hud();
 }
@@ -5621,7 +5623,7 @@ function buildTime() {
     var to = parseInt(selH.value, 10) * 60 + parseInt(selM.value, 10), d = to - Math.floor(clockMin);
     // تقديم الساعة يمرّر الوقت فعلًا على العالم كله (الزهور تذبل، الفطر ينمو، الملابس تنشف…)، والإرجاع يعدّل الساعة فقط
     if (d > 0 && typeof plAdvance == "function") plAdvance(to - clockMin); else clockMin = to;
-    updateClock(); onTimeChanged(); log("تم ضبط الوقت على " + fmtTime() + (d > 0 ? " (مرّت " + (d >= 60 ? arCount(Math.floor(d / 60), "ساعة", "ساعتان", "ساعات") + (d % 60 ? " و" + arCount(d % 60, "دقيقة", "دقيقتان", "دقائق") : "") : arCount(d, "دقيقة", "دقيقتان", "دقائق")) + ")" : "")); closeMenu();
+    updateClock(); onTimeChanged(); gameLog("تم ضبط الوقت على " + fmtTime() + (d > 0 ? " (مرّت " + (d >= 60 ? arCount(Math.floor(d / 60), "ساعة", "ساعتان", "ساعات") + (d % 60 ? " و" + arCount(d % 60, "دقيقة", "دقيقتان", "دقائق") : "") : arCount(d, "دقيقة", "دقيقتان", "دقائق")) + ")" : "")); closeMenu();
   });
   addItem("رجوع", function () { buildMenu(); }, false, "cancel");
 }
@@ -5683,7 +5685,8 @@ function buildMenu(page) {
       SET.viewFl = ff == null ? 0 : (ff >= 2 ? null : ff + 1); saveSettings(); buildMenu("settings");
     });
     addItem("مجال الرؤية (ما خلف الجدران وبعيدًا مظلم): " + (SET.fov === false ? "متوقف" : "يعمل"), function () { SET.fov = SET.fov === false; saveSettings(); buildMenu("settings"); });
-    addItem("سجل الفحص (الذاكرة والتعليق): " + (dgOn() ? "ظاهر" : "مخفي"), function () { SET.dg = !dgOn(); saveSettings(); dgShow(); buildMenu("settings"); });
+    addItem("سجل المشاكل والمعلومات في شاشة اللعبة: " + (dgOn() ? "ظاهر" : "مخفي"), function () { SET.dg = !dgOn(); saveSettings(); dgShow(); buildMenu("settings"); });
+    addItem("سجل المشاكل والمعلومات في Scriptable: " + (dgOnS() ? "ظاهر" : "مخفي"), function () { SET.dgs = !dgOnS(); saveSettings(); buildMenu("settings"); });
     addItem("انسخ تقرير الفحص", function () { try { window.location.href = "thorndiag://copy"; } catch (e) {} });
     var glOn = SET.gl !== false;
     addItem("الرسم: " + (glOn ? "معالج الرسوم (WebGL)" : "Canvas 2D") + (glOn !== !!ctx.isGL ? " — يُطبّق عند التشغيل القادم" : ""), function () { SET.gl = !glOn; saveSettings(); buildMenu("settings"); });
@@ -5784,7 +5787,7 @@ function rsBoot() {
         rsAnim(1100, function (k) { cv.style.opacity = String(1 - k * k); }, function () {
           o.className = ""; cv.style.display = "none"; cv.style.opacity = "1"; bar.style.opacity = "1";
           paused = false; RESETFX = false;
-          log("بدأ كل شيء من جديد. الساعة " + fmtTime() + " — " + dateStr() + ".");
+          gameLog("بدأ كل شيء من جديد. الساعة " + fmtTime() + " — " + dateStr() + ".");
         });
       });
     }, 180);
@@ -6763,7 +6766,7 @@ function snapOut0() {
 // خبر الحفظ التلقائي: كلمة قصيرة على زر الحفظ نفسه، والعالم يكمل بلا تجميد
 var AS_TM = 0, AS_BAD = 0;
 function asDone(ok) {
-  if (!ok) { if (!AS_BAD) log("تعذّر الحفظ التلقائي. اضغط زر الحفظ، وتأكد من المساحة الفارغة في الجهاز."); AS_BAD = 1; return; }
+  if (!ok) { if (!AS_BAD) gameLog("تعذّر الحفظ التلقائي. اضغط زر الحفظ، وتأكد من المساحة الفارغة في الجهاز."); AS_BAD = 1; return; }
   AS_BAD = 0; if (frozen) return;
   sv.innerHTML = PXI("save") + "Autosaved"; clearTimeout(AS_TM); AS_TM = setTimeout(setBtn, 1800);
 }
@@ -6952,7 +6955,9 @@ const dgLast = a => a.filter(l => l.indexOf("MB (") > 0).slice(-1)[0] || a.slice
 const dgPrev = (why, a) => jsonForHtml({ why: why, last: dgLast(a) });
 function dgWrite(clean) { try { fm.writeString(DIAG_PATH, JSON.stringify({ clean: dgEnd === null ? !!clean : dgEnd, lines: dgLines, old: dgOld ? dgOld.lines : [] })); } catch (e) {} }
 // الطباعة في سجل Scriptable: المشكلة بالأحمر (error)، والباقي عادي
-function dgPrint(l) { try { if (l.indexOf(" !! ") > 0) console.error(l); else console.log(l); } catch (e) {} }
+//   ويُسكته زر الإعدادات (SET.dgs)، ويبقى السجل محفوظًا على الجهاز لتقرير الفحص (v218)
+let dgMute = false; const dgMuteOf = s => { try { const j = JSON.parse(s); dgMute = !!j && j.dgs === false; } catch (e) {} };
+function dgPrint(l) { if (dgMute) return; try { if (l.indexOf(" !! ") > 0) console.error(l); else console.log(l); } catch (e) {} }
 function dgAdd(v) { if (!v) return; try { const w = JSON.parse(v), a = w.filter(l => l !== "@snap"); if (a.length < w.length) snapNow(); if (!a.length) return; a.forEach(dgPrint); dgLines = dgLines.concat(a).slice(-400); if (Date.now() - dgWT > 12000 || a.some(l => l.indexOf(" !! ") > 0 && l.indexOf("تعليق") < 0)) { dgWT = Date.now(); dgWrite(false); } } catch (e) {} }
 function dgHost(t, ok) { const d = new Date(); dgAdd(JSON.stringify([[d.getHours(), d.getMinutes(), d.getSeconds()].map(n => String(n).padStart(2, "0")).join(":") + (ok ? " " : " !! ") + t])); }
 function dgReport() { return "تقرير فحص ثورنفيلد\n" + Device.model() + " · " + Device.systemName() + " " + Device.systemVersion() + "\n\n== هذا التشغيل ==\n" + dgLines.join("\n") + "\n\n== التشغيل السابق" + (dgOld && !dgOld.clean ? " (انتهى فجأة)" : "") + " ==\n" + (dgOld ? dgOld.lines.join("\n") : "لا يوجد"); }
@@ -7065,12 +7070,12 @@ wv.shouldAllowRequest = function (req) {
     return false;
   }
   if (u.startsWith("thornset://")) {
-    try { const data = decodeURIComponent(u.slice("thornset://".length)); JSON.parse(data); fm.writeString(SET_PATH, data); } catch (e) {}
+    try { const data = decodeURIComponent(u.slice("thornset://".length)); JSON.parse(data); dgMuteOf(data); fm.writeString(SET_PATH, data); } catch (e) {}
     return false;
   }
   return true;
 };
-dgHost("تشغيل ثورنفيلد · " + Device.model() + " · " + Device.systemName() + " " + Device.systemVersion() + " · حجم الصفحة " + (html.length / 1e6).toFixed(1) + " مليون حرف", 1);
+dgMuteOf(setJSON); dgHost("تشغيل ثورنفيلد · " + Device.model() + " · " + Device.systemName() + " " + Device.systemVersion() + " · حجم الصفحة " + (html.length / 1e6).toFixed(1) + " مليون حرف", 1);
 await wv.loadHTML(html); html = null; // نسخة ثانية لا حاجة إليها بعد التحميل
 dgHost("حُمّلت الصفحة", 1);
 // حارس: إن أغلق الآيباد عملية الصفحة لضيق الذاكرة بقيت سوداء بلا خبر. يُسأل عنها كل خمس ثوانٍ، وإن غابت مرتين متتاليتين بعد أن كانت حية تُبنى من آخر لقطة (كل دقيقة، وهي نفسها الحفظ التلقائي)

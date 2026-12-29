@@ -20522,7 +20522,18 @@ var GPX_MOSS = [[36, 60, 34], [52, 86, 40], [80, 116, 50], [116, 146, 66]], GPX_
 // صخرة: قبة بأوجه مكسورة (كل وجه يميل باتجاه مختلف)، تضاء من اليمين والأعلى، وطحلب على جهة الظل العليا
 function gpxRockPaint(seed, wU, hk, opt, snow) { return PXF("gpxRockPaint", seed + "|" + (opt.facets > 5 ? 2 : 1) + "|" + (snow || 0)); }
 // حجر صغير وحصاة: أملس بلا أوجه، ثلاث درجات ولمعة صغيرة
-function gpxPebblePaint(seed, wU, palI) { return PXF("gpxPebblePaint", seed + "|" + palI); }
+// الحصى ينبت في أي مكان، فرقمه لا ينتهي: ما لا صورة باسمه يأخذ حصاة من الملف نفسه بلونه وعرضه، ثابتة لكل حصاة
+var GPXP = null;
+function gpxPebblePaint(seed, wU, palI) {
+  var R = PCI && PCI.fn.gpxPebblePaint || {}, k = seed + "|" + palI, W, i, L;
+  if (R[k] == null) {
+    if (!GPXP) { GPXP = {}; Object.keys(R).sort().forEach(function (q) { var E = typeof R[q] == "string" ? R[R[q]] : R[q], z = q.split("|")[1] + "|" + E[7]; (GPXP[z] = GPXP[z] || []).push(q); }); }
+    W = Math.max(2, Math.round(wU * 4)) + 3;
+    for (i = 0; i < 9 && !L; i++) L = GPXP[palI + "|" + (W - i)] || GPXP[palI + "|" + (W + i)];
+    if (L) k = L[seed % L.length];
+  }
+  return PXF("gpxPebblePaint", k);
+}
 // بركة صغيرة (بدقة العشب: بكسلان لكل وحدة): تنكمش وتجف في الأيام الجافة، وتتجمد شتاءً
 function gpxPuddlePaint(seed, lv, ice) { return PXF("gpxPuddlePaint", seed + "|" + Math.round(lv * 5) + (ice ? "i" : "")); }
 // آثار مخالب كلب يمشي بشكل مائل (4 بكسل لكل وحدة)

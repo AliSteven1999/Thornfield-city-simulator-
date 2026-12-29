@@ -294,6 +294,15 @@ function dgSay(t, bad) {
 function dgShow() { var e = document.getElementById("dgLog"); if (e) e.innerHTML = dgOn() ? DG.L.map(function (l) { return "<div" + (l[1] ? " class=bad" : "") + ">" + dgEsc(l[0]) + "</div>"; }).join("") : ""; }
 // المشكلة نفسها لا تتكرر أكثر من مرة كل عشر ثوانٍ، ويُكتب كم مرة وقعت
 function dgBad(k, t) { var n = performance.now(), q = DG.bad[k] || (DG.bad[k] = { t: -1e9, n: 0 }); q.n++; if (n - q.t < 10000) return; dgSay(t + (q.n > 1 ? " (المرة " + q.n + ")" : ""), 1); q.t = n; }
+// قبل أن تحل صفحة مكان هذه: تتوقف اللعبة وتُعاد ذاكرة الصور ومعالج الرسوم، وإلا اجتمعت الصفحتان في الذاكرة فأغلق الجهاز اللعبة (v214)
+function dgFree() {
+  window.requestAnimationFrame = function () { return 0; };
+  try { frame = function () {}; } catch (e) {}
+  try { if (ctx.isGL) { var g = cv.getContext("webgl"), x = g && g.getExtension("WEBGL_lose_context"); if (x) x.loseContext(); } } catch (e) {}
+  DG.cv.forEach(function (q) { var c = q[0].deref(); if (c) { c.width = 1; c.height = 1; } }); DG.cv = [];
+  try { cv.width = 1; cv.height = 1; IX_CV = {}; IXP = { _t: "" }; IMAGES = {}; } catch (e) {}
+  return 1;
+}
 function dgPull() { var o = DG.out; DG.out = []; DG.pul = performance.now(); if (DG.snW) { DG.snW = 0; o.push("@snap"); } return JSON.stringify(o); } // يأخذها Scriptable كل ثانيتين، فيطبعها في سجله (Console) ويكتبها على الجهاز
 function dgMem() {
   var B = {}, sum = 0, K = [], g = 0;
@@ -6921,6 +6930,18 @@ function savedHTML(why) {
   const s = snap ? snap[0] : getSave(SAVE_PATH), n = snap && snap[1] ? snap[1] : getSave(NPC_PATH), t = rd(SET_PATH), o = Object.assign({}, subs, { "__SAVED__": s ? jsonForHtml(JSON.parse(s)) : "null", "__SETSAVED__": t || "null", "__NPCSAVED__": n ? jsonForHtml(JSON.parse(n)) : "null", "__DGPREV__": dgPrev(why, dgLines) });
   return fillT(HTML_T, o);
 }
+// تبديل الصفحة (v214): تُفرَّغ القديمة، ثم صفحة سوداء صغيرة (فيها شريط إعادة البدء)، ثم الجديدة. فلا تجتمع صفحتان كبيرتان في ذاكرة الجهاز
+const nap = ms => new Promise(r => { if (typeof Timer !== "undefined") Timer.schedule(ms, false, r); else r(); });
+function gapHTML(bar) {
+  return '<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;height:100%;background:#000}#b{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;gap:5px;direction:ltr}#b i{display:block;width:13px;height:13px;background:rgba(255,255,255,.14)}#b i.f{background:#fff}</style></head><body>' +
+    (bar ? '<div id="b">' + [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13].map(i => '<i' + (i < 6 ? ' class="f"' : '') + '></i>').join("") + '</div><script>var n=0;setInterval(function(){document.getElementById("b").children[5].className=n++%2?"f":""},300)</' + 'script>' : "") + "</body></html>";
+}
+async function swapPage(build, bar) {
+  try { await Promise.race([wv.evaluateJavaScript("dgFree()"), nap(1500)]); } catch (e) {}
+  try { await Promise.race([wv.loadHTML(gapHTML(bar)), nap(4000)]); } catch (e) {}
+  await nap(2000); // مهلة ليستعيد الجهاز ذاكرة القديمة
+  await wv.loadHTML(build());
+}
 let reviving = false, revived = 0, alive = false, dead = 0, snap = null, snapT = 0, saveN = 0;
 function takeSnap(v) { try { const a = JSON.parse(v); JSON.parse(a[0]); if (a[1]) JSON.parse(a[1]); snap = a; return a; } catch (e) { return null; } }
 // الحفظ التلقائي (v187): اللقطة نفسها تُكتب على الجهاز كل دقيقة ما دام العالم يمشي. n: رقم آخر حفظ يدوي أو إعادة بدء وقت الطلب، فلا تُكتب لقطة أقدم منه
@@ -6936,7 +6957,7 @@ function autoSave(v, n) {
 function snapNow() { if (reviving || resetting) return; const n = saveN; snapT = Date.now(); wv.evaluateJavaScript("snapOut()").then(v => autoSave(v, n)).catch(() => {}); }
 function revive(live) { // ثلاث مرات على الأكثر في التشغيل الواحد. live: الصفحة ما زالت تجيب، فتؤخذ منها لقطة هذه اللحظة
   if (reviving || resetting || revived >= 3) return; reviving = true; revived++; alive = false; dead = 0;
-  const go = () => wv.loadHTML(savedHTML(live ? "gl" : "dead")).then(() => { reviving = false; dgHost("أُعيد بناء الصفحة (المرة " + revived + " من 3)", 1); }).catch(() => { reviving = false; dgHost("تعذّرت إعادة بناء الصفحة"); });
+  const go = () => swapPage(() => savedHTML(live ? "gl" : "dead"), false).then(() => { reviving = false; dgHost("أُعيد بناء الصفحة (المرة " + revived + " من 3)", 1); }).catch(() => { reviving = false; dgHost("تعذّرت إعادة بناء الصفحة"); });
   if (live) wv.evaluateJavaScript("snapOut()").then(v => { takeSnap(v); return go(); }).catch(go); else go();
 }
 wv.shouldAllowRequest = function (req) {
@@ -6945,7 +6966,7 @@ wv.shouldAllowRequest = function (req) {
     if (!resetting) {
       resetting = true; snap = null; saveN++;
       for (const p of [SAVE_PATH, NPC_PATH, bakOf(SAVE_PATH), bakOf(NPC_PATH)]) { try { if (fm.fileExists(p)) fm.remove(p); } catch (e) {} }
-      const go = () => wv.loadHTML(freshHTML()).then(() => { resetting = false; }).catch(() => { resetting = false; });
+      const go = () => swapPage(freshHTML, true).then(() => { resetting = false; }).catch(() => { resetting = false; });
       if (typeof Timer !== "undefined") Timer.schedule(60, false, go); else go();
     }
     return false;
@@ -6980,7 +7001,7 @@ wv.shouldAllowRequest = function (req) {
   return true;
 };
 dgHost("تشغيل ثورنفيلد · " + Device.model() + " · " + Device.systemName() + " " + Device.systemVersion() + " · حجم الصفحة " + (html.length / 1e6).toFixed(1) + " مليون حرف", 1);
-await wv.loadHTML(html);
+await wv.loadHTML(html); html = null; // نسخة ثانية لا حاجة إليها بعد التحميل
 dgHost("حُمّلت الصفحة", 1);
 // حارس: إن أغلق الآيباد عملية الصفحة لضيق الذاكرة بقيت سوداء بلا خبر. يُسأل عنها كل خمس ثوانٍ، وإن غابت مرتين متتاليتين بعد أن كانت حية تُبنى من آخر لقطة (كل دقيقة، وهي نفسها الحفظ التلقائي)
 let guard = null, asking = false, dgTimer = null;

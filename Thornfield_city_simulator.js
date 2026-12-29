@@ -2007,7 +2007,6 @@ function PXT(g, f, k, x, y, c, c2) {
   g.imageSmoothingEnabled = false; g.drawImage(s, E[5] + Math.round(x || 0), E[6] + Math.round(y || 0)); g.imageSmoothingEnabled = a; return E[9] && E[9].n || 0;
 }
 // PXW: صورة على لوحة العالم في موضعها، 8 بكسلات لكل وحدة
-// PXW: صورة على لوحة العالم في موضعها، 8 بكسلات لكل وحدة
 function PXW(f, k, x, y) {
   var R = PCI && PCI.fn[f] || {}, E = R[k], a = ctx.imageSmoothingEnabled; if (typeof E == "string") E = R[E];
   if (E == null) { dgBad("pw" + f + k, "لا صورة للكتلة " + f + " " + k); E = pxNear(R, k); if (!E) return; } if (!E[3]) return;

@@ -11959,7 +11959,8 @@ function ktGBowlP(p, id, u, v) {
   var C = fuItemCt(id), L = C ? C.s[0].slots.filter(function (z) { return z; }) : [], ty = v - 5.5, P = [[-2.4, 0.4], [1.8, -0.3], [3.4, 1.2], [-0.4, 1.6], [0.6, -1.4]];
   ktOb(p, "gbowl|0", u, v);
   L.slice(0, 5).map(function (z, i) { return [z, P[i]]; }).sort(function (a, b) { return a[1][1] - b[1][1]; }).forEach(function (e) { var id = e[0], h = hs(id), st = FUST[id] || {}, x = u + e[1][0], y = ty + e[1][1] + 0.75;
-    ktOb(p, "lemon|" + fuCol(id) + "|" + fuCol2(id) + "|" + (st.mush ? 1 : 0) + "|" + h % 2 + "|" + (h >> 2) % 3 + "|" + (h >> 6 & 1), x, y); ktLemFrost(p, x, y - 1.35, 1.7, 1.25, st, mul(h)); }); // اللي ورا أول
+    var w = h % 2 + "|" + (h >> 2) % 3 + "|" + (h >> 6 & 1); if (st.mush || fuIK(id) == "lemon") ktOb(p, "lemon|#f0d830|#8ab83a|" + (st.mush ? 1 : 0) + "|" + w, x, y); else PXT(p.g, "ktObL", w, p.ox + x * p.k, p.oy + y * p.k, fuCol(id), fuCol2(id)); // غير الليمون: الصورة نفسها بلونه
+    ktLemFrost(p, x, y - 1.35, 1.7, 1.25, st, mul(h)); }); // اللي ورا أول
   ktOb(p, "gbowl|1", u, v);
 }
 // ---- القدر النحاس ----
@@ -18692,16 +18693,12 @@ HM7.shelf = fsUIr(FS.gbShelf); HM7.rim = fsUIr(FS.gbSink); HM7.under = fsUIr(FS.
 function gbSinkCabIn2(P) {
   PXB(P.g, "gbSinkCabIn2", "0|" + GB_C0 + "|" + GB_C1 + "|" + GB_CF + "|" + GBS?.W + "|" + P?.k + "|" + P?.ox + "|" + P?.oy); // أثر حلقات علب قديمة
 }
-// الأبواب مفتوحة على الجنبين: نفس الرسّام بأي مقياس (الصورة 16، العالم 8)
-var gbSinkDoorsOpen = function (g, s, ox, oy) {
-  var P = gbSinkPen(g, s == null ? GBU.s : s, ox == null ? GBU.OX : ox, oy == null ? GBU.OY : oy), c0 = GB_C0, c1 = GB_C1;
-  [[-0.62, 0], [8.0, 1]].forEach(function (d) { P.R(d[0], c0 + 0.05, 0.62, c1 - c0, "#eef0ee"); P.R(d[0], c0 + 0.05, 0.62, 0.08, "#ffffff"); P.R(d[1] ? d[0] + 0.5 : d[0], c0 + 0.05, 0.12, c1 - c0, "#cfd3d1");
-    P.R(d[1] ? d[0] + 0.18 : d[0] + 0.3, c0 + 0.55, 0.14, 1.7, "#aab4bb"); });
-};
+// الأبواب مفتوحة على الجنبين: ui في الصورة القريبة، وw في العالم
+var gbSinkDoorsOpen = function (g, s) { PXB(g, "gbDrOp", s == null ? "ui" : "w", 0, 0); };
 var GB_DOORW = null;
 function gbDoorsWorld(o) {
   var s = FR * HD_Q, X0 = -0.75, Y0 = GB_C0 - 0.05;
-  if (!GB_DOORW) { GB_DOORW = mk(Math.ceil((GBS.W + 1.5) * s), Math.ceil((GB_C1 - Y0 + 0.2) * s)); var g = GB_DOORW.getContext("2d"); g.imageSmoothingEnabled = false; gbSinkDoorsOpen(g, s, -X0 * s, -Y0 * s); }
+  if (!GB_DOORW) { GB_DOORW = mk(Math.ceil((GBS.W + 1.5) * s), Math.ceil((GB_C1 - Y0 + 0.2) * s)); var g = GB_DOORW.getContext("2d"); g.imageSmoothingEnabled = false; gbSinkDoorsOpen(g, s); }
   var sx = fuBX(o) + o.x - o.pad[0], sy = fuBY(o) + o.y - o.H - o.pad[2], sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false;
   ctx.drawImage(GB_DOORW, sx + X0, sy + Y0, GB_DOORW.width / s, GB_DOORW.height / s); ctx.imageSmoothingEnabled = sm;
 }
@@ -32314,10 +32311,6 @@ function kdPic() {
 }
 
 // ------------------------- المستقبِل: صندوق فضيّ على مفرش التلفاز، بجانب الهوائي -------------------------
-function kdRcv(R, on) { // بوحدات التلفاز (48 عرضًا)
-  var p = kdPow(), q = kdQ(), i; if (FUS.kf_cx) { R(6, -13, 1, 12, "#1a1a1e"); R(5, -14, 3, 2, "#e8e0cc"); } else { R(6, -13, 1, 6, "#1a1a1e"); R(6, -7, 1, 1, "#d8a84c"); R(5, -14, 3, 2, "#e8e0cc"); }
-  R(2, -1, 19, 7, "#16181c"); R(3, 0, 17, 5, "#a9b4c2"); R(3, 0, 17, 1, "#eef4fa"); R(3, 4, 17, 1, "#6a7684"); R(4, 1, 7, 3, "#0c1210"); if (p) { R(5, 2, 1, 1, "#4aff8a"); R(7, 2, 1, 1, "#4aff8a"); R(9, 2, 1, 1, "#4aff8a"); } for (i = 0; i < 4; i++) R(12 + i, 2, 1, 1, p && FUS.kf_cx && q > 15 + i * 22 ? "#ffb02a" : "#5a6470"); R(17, 1, 2, 2, p ? "#ff5a3a" : "#8a2a1c"); R(4, 6, 2, 1, "#16181c"); R(17, 6, 2, 1, "#16181c");
-}
 function kdNear() { return koDo(1, function () { return koRoom() == "living" && fuDist(FUID.lvTV, player.x, player.y) < 11; }); }
 function kdRcvTog() { koDo(0, function () { if (!hxOn("kf_rcv")) { fuSnd("click"); log("ضغط ستيفن زر المستقبِل فلم يضئ: " + koDo(1, hxWhy, null, ["rcv"]) + "."); return; } FUS.kf_rcv = FUS.kf_rcv ? 0 : 1; HX.dirty = 1; fuSnd("click"); plAdvance(0.05); log(FUS.kf_rcv ? "أضاءت أرقام المستقبِل الخضراء. " + (FUS.kf_cx ? kdQ() < 30 ? "ولا إشارة من الصحن." : "الإشارة " + kdQ() + "%." : "والسلك مفصول عنه.") : "انطفأ المستقبِل، وبقي الهوائي وحده."); }); kdFx(); }
 function kdCoax() { FUS.kf_cx = FUS.kf_cx ? 0 : 1; fuSnd("click"); plAdvance(0.2); kdFx(); log(FUS.kf_cx ? "أدخل ستيفن السلك في وصلته ولفّ الصامولة حتى ثبتت." : "فكّ ستيفن صامولة سلك الصحن وسحبه من المستقبِل."); }

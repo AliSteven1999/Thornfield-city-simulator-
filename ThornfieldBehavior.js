@@ -47,7 +47,8 @@ function bhFindS(b, f, x, y) {
   return best;
 }
 function bhInLeg(b, f, x0, y0, x1, y1, pts) {
-  var p = bhBfs(b.w, b.h, function (x, y) { var ch = b.maps[f][y].charAt(x); return (ch == "." || ch == "d" || ch == "D" || ch == "S") && ((x == x0 && y == y0) || (x == x1 && y == y1) || !fuCellBlocked(b, f, x, y)); }, x0, y0, x1, y1);
+  var p, N0 = FU_NEAR; FU_NEAR = FU.filter(function (o) { return o.hit && o.b == b.id && o.f == (f || 0); });
+  try { p = bhBfs(b.w, b.h, function (x, y) { var ch = b.maps[f][y].charAt(x); return (ch == "." || ch == "d" || ch == "D" || ch == "S") && ((x == x0 && y == y0) || (x == x1 && y == y1) || !fuCellBlocked(b, f, x, y)); }, x0, y0, x1, y1); } finally { FU_NEAR = N0; }
   if (!p) return false;
   for (var i = 1; i < p.length; i++) pts.push({ x: bhWx(b, p[i][0]), y: bhWy(b, p[i][1]), f: f });
   return true;
@@ -4757,10 +4758,12 @@ fuDropKitchenCups(); FUC.ktSink.s[0].slots = ["st_milk#1", "am_tea#1"].concat(KT
 var KT_SHELL = fuIt("kt_shell", "shell", "قشر بيض", "#f0e0c4", 24, { c2: "#e8d0a8", info: "قشر بيضة مكسورة. مكانه سلة المهملات." });
 var KT_SHN = 0;
 function ktShell() { for (var i = 0; i < KT_SHELL.length; i++) { var id = KT_SHELL[(KT_SHN + i) % KT_SHELL.length]; if (!hmWhere(id)) { KT_SHN = (KT_SHN + i + 1) % KT_SHELL.length; return id; } } return null; }
+var HMW = {}; // الغرض ← آخر حاوية وقسم وُجد فيهما
 function hmWhere(id) {
   if (["R", "L"].some(function (h) { var it = PS.hands[h]; return it && (it.id == id || fuStk(it.id).indexOf(id) >= 0); })) return "hand";
-  if (fuWorn(id)) return "worn"; if (OBJS.some(function (o) { return o.it && o.it.id == id; })) return "ground";
-  var r = null; Object.keys(FUC).some(function (k) { return FUC[k].s.some(function (s) { if (s.slots.indexOf(id) >= 0) { r = k; return true; } return false; }); }); return r;
+  if (fuWorn(id)) return "worn"; var m = HMW[id], q = m && FUC[m[0]]; if (q && (q = q.s[m[1]]) && q.slots.indexOf(id) >= 0) return m[0]; // ما زال حيث وُجد آخر مرة
+  for (var j = 0; j < OBJS.length; j++) if (OBJS[j].it && OBJS[j].it.id == id) return "ground";
+  for (var k in FUC) { var S = FUC[k].s, i; for (i = 0; i < S.length; i++) if (S[i].slots.indexOf(id) >= 0) { HMW[id] = [k, i]; return k; } } return null;
 }
 function ktHand(fn) { var r = null; ["R", "L"].forEach(function (h) { var it = PS.hands[h]; if (!r && it && fn(it.id, fuIK(it.id))) r = { h: h, id: it.id }; }); return r; }
 function ktHandK(k) { return ktHand(function (id, kk) { return kk == k; }); }
@@ -9616,11 +9619,13 @@ function fuBox(o) {
   var x0 = o.x - 0.8, y0 = o.y - 0.3, x1 = o.x + o.w + 0.8, y1 = o.y + o.d + 0.8;
   if (o.kind == "hanger" || o.wall || o.flat || o.d < 0.5) return (o._bx = [x0, y0, x1, y1]);
   var b = BID[o.b], rows = b.maps[o.f || 0];
+  // جيران القطعة وحدهم يُسألون (v216): كان كل موضع يسأل أثاث المدينة كله، فيقف العالم نحو ثانية عند أول مشي داخل المدرسة
+  var NB = FU.filter(function (q) { return q !== o && q.hit && q.b == o.b && (q.f || 0) == (o.f || 0) && !q.wall && !q.flat && q.kind != "hanger" && q.d >= 0.5 && q.x - 0.8 < x1 + 7 && q.x + q.w + 0.8 > x0 - 7 && q.y - 0.3 < y1 + 7 && q.y + q.d + 0.8 > y0 - 7; });
   function solid(x, y) {
     var c = Math.floor(x / CS), r = Math.floor(y / CS); if (c < 0 || r < 0 || c >= b.w || r >= b.h) return true;
     var k = rows[r].charAt(c); if (!(k == "." || k == "d" || k == "D" || k == "S")) return true;
     if (k == "d" || k == "D") return false;
-    return FU.some(function (q) { return q !== o && q.hit && q.b == o.b && (q.f || 0) == (o.f || 0) && !q.wall && !q.flat && q.kind != "hanger" && q.d >= 0.5 && x > q.x - 0.8 && x < q.x + q.w + 0.8 && y > q.y - 0.3 && y < q.y + q.d + 0.8 && Math.hypot(x - o.x, y - o.y) < 60; }) ? 2 : false;
+    return NB.some(function (q) { return x > q.x - 0.8 && x < q.x + q.w + 0.8 && y > q.y - 0.3 && y < q.y + q.d + 0.8 && Math.hypot(x - o.x, y - o.y) < 60; }) ? 2 : false;
   }
   function gap(dx, dy) {
     for (var g = 0; g <= FU_GAPW; g += 0.25) {
@@ -9635,10 +9640,11 @@ function fuBox(o) {
   if (gN > 0) y0 -= gN + 0.05; if (gS > 0) y1 += gS + 0.05; if (gW > 0) x0 -= gW + 0.05; if (gE > 0) x1 += gE + 0.05;
   return (o._bx = [x0, y0, x1, y1]);
 }
+var FU_NEAR = null; // أثاث الطابق الذي يُبحث فيه عن طريق، أثناء البحث وحده (bhInLeg)
 var fuBlockAt = function (x, y, f) {
-  var b = bAt(x, y); if (!b) return null;
-  for (var i = 0; i < FU.length; i++) {
-    var o = FU[i]; if (!o.hit || o.b != b.id || o.f != (f || 0)) continue;
+  var b = bAt(x, y); if (!b) return null; var FL = FU_NEAR || FU;
+  for (var i = 0; i < FL.length; i++) {
+    var o = FL[i]; if (!o.hit || o.b != b.id || o.f != (f || 0)) continue;
     var lx = x - b.x, ly = y - b.y;
     if (o.kind == "hanger") { if (Math.abs(lx - o.x - o.w / 2) < 1.6 && Math.abs(ly - o.y - o.d / 2) < 1.6) return o; continue; }
     var B = fuBox(o); if (lx > B[0] && lx < B[2] && ly > B[1] && ly < B[3]) return o;
@@ -14892,6 +14898,7 @@ function gwLightCv(R, S) {
   var tr = gwTrans(R), oc = typeof wxOC == "function" ? wxOC() : 0, O = gwOcc(R.f);
   var key = R.id + ":" + Math.round(clockMin / 5) + ":" + tr.join(",") + ":" + Math.round(oc * 5) + ":" + season + ":" + O.sig.length + O.sig.charCodeAt(O.sig.length >> 1);
   if (GW_LC[R.id] && GW_LC[R.id].key == key && GW_LC[R.id].O == O) return GW_LC[R.id];
+  if (!DYL.B && GW_LC[R.id] && FB.gw > 4) return GW_LC[R.id]; var gt0 = performance.now(); // نوافذ كثيرة تغيّرت شمسها معًا (v216): بضع نوافذ في كل إطار، والباقي بشمسه السابقة إلى دوره
   var b = gwHB(), rows = b.maps[R.f], U = 2; // 2 بكسل لكل وحدة: ضوء بكسلي ناعم
   function at(c, r) { if (r < 0 || r >= b.h || c < 0 || c >= b.w) return " "; return rows[r].charAt(c); }
   function flo(c, r) { var k = at(c, r); return k == "." || k == "d" || k == "S" || k == "D"; }
@@ -14938,7 +14945,7 @@ function gwLightCv(R, S) {
   }
   g.putImageData(id, 0, 0);
   var res = { key: key, O: O, cv: cv, x: X0, y: Y0, U: U };
-  GW_LC[R.id] = res; return res;
+  GW_LC[R.id] = res; FB.gw += performance.now() - gt0; return res;
 }
 function gwDrawLight(R) {
   var S = gwSun(); if (!S) return;
@@ -17797,6 +17804,10 @@ function hxCells(pts) {
 function hxDrawPath(bx, by, pts, col, cut, at) {
   if (!pts) return; var P = 1 / FR, R = hxCells(pts), cells = R.c, L = R.L;
   if (ctx.isGL && !KM_CAP) { var z = scale(), hw = VW / 2 / z + 1, hh = VH / 2 / z + 1, q = R.b; if (bx + q[2] * P < cam.x - hw || bx + q[0] * P > cam.x + hw || by + q[3] * P < cam.y - hh || by + q[1] * P > cam.y + hh) return; }
+  if (ctx.dots && !KM_CAP && !cut) { // السلك السليم على الشاشة (v216): كل لون دفعة واحدة (كان أمرين لكل بكسل، نحو ألفي أمر في الإطار داخل المدرسة)
+    var ox = bx * FR, oy = by * FR; if (R.ox !== ox || R.oy !== oy) { var D = [[], [], []]; cells.forEach(function (c, j) { var X = bx + c[0] * P, Y = by + c[1] * P; D[0].push(bx + (c[0] + 1) * P, by + (c[1] + 1) * P); D[j % 4 == 0 ? 1 : 2].push(X, Y); }); R.D = D; R.ox = ox; R.oy = oy; }
+    ctx.fillStyle = "rgba(40,30,20,0.25)"; ctx.dots(R.D[0], P); ctx.fillStyle = shade(col, -0.08); ctx.dots(R.D[1], P); ctx.fillStyle = col; ctx.dots(R.D[2], P); return;
+  }
   var gap = cut ? 0.6 / (L || 1) : 0;
   cells.forEach(function (c) { if (cut && Math.abs(c[2] - at) < gap) return; ctx.fillStyle = "rgba(40,30,20,0.25)"; ctx.fillRect(bx + (c[0] + 1) * P, by + (c[1] + 1) * P, P, P); });
   cells.forEach(function (c, j) { if (cut && Math.abs(c[2] - at) < gap) return; var edge = cut && Math.abs(c[2] - at) < gap + 0.6 / (L || 1); ctx.fillStyle = edge ? "#d08a40" : (j % 4 == 0 ? shade(col, -0.08) : col); ctx.fillRect(bx + c[0] * P, by + c[1] * P, P, P); });
@@ -20204,7 +20215,9 @@ nearStair = (function (prev) { return function () { // درج المدرسة ق�
   return prev();
 }; })(nearStair);
 // ---------- الطابق الآخر يُجهَّز ونحن في المدرسة، خطوة صغيرة في كل مرة (v199). إن وصلنا إليه قبل أن يكتمل أُكمل فورًا ----------
+//   والطابق الأرضي يُجهَّز كذلك ونحن على بُعد خطوات من المدرسة (v216)، فلا يُرسم كله لحظة الدخول
 var HSJ = { on: 0, j: null, t: 0 };
+function hsNear(d) { var b = BID.hs, p = player; return !!b && !!p && p.x > b.x - d && p.x < b.x + b.pw + d && p.y > b.y - d && p.y < b.y + b.ph + d; }
 function hsJStep() { // صف جدران، ثم غرفة غرفة
   var J = HSJ.j, b = BID.hs; if (!J) return; if (b.img[J.f] !== J.F || J.F.width < 2) { HSJ.j = null; return; }
   try { if (J.i < b.h) hsOverlay(b, J.f, J.i); else if (J.i - b.h + 1 >= hsFloorArt(b, J.f, J.F, J.i - b.h)) HSJ.j = null; } catch (e) { console.log("HSJ " + e); HSJ.j = null; } J.i++;
@@ -20212,8 +20225,10 @@ function hsJStep() { // صف جدران، ثم غرفة غرفة
 FLOOR_FIN = function (b, f) { while (HSJ.j && b.id == "hs" && HSJ.j.f == f) hsJStep(); };
 if (typeof getWalls == "function") getWalls = (function (prev) { return function (b, f) { FLOOR_FIN(b, f); return prev.apply(this, arguments); }; })(getWalls);
 exIdle = (function (prev) { return function () {
-  prev.apply(this, arguments); var b = BID.hs, now = performance.now(), t; if (!b || !player || bAt(player.x, player.y) !== b) { HSJ.in = 0; return; } if (!HSJ.in) HSJ.in = now;
+  prev.apply(this, arguments); var b = BID.hs, now = performance.now(), t; if (!b || !player) return;
+  if (bAt(player.x, player.y) !== b) { HSJ.in = 0; if (!hsNear(60)) return; if (b.img[0]) { b.img[0].seenT = now; if (!HSJ.j) return; } } else if (!HSJ.in) HSJ.in = now;
   if (HSJ.j) { if (now - HSJ.t < 60) return; for (t = now; HSJ.j && performance.now() - t < 5;) hsJStep(); HSJ.t = performance.now(); return; }
+  if (!HSJ.in) { if (now - HSJ.t < 300) return; HSJ.on = 1; try { bakeFloor(b, 0); } finally { HSJ.on = 0; } HSJ.t = performance.now(); return; }
   var f = player.floor || 0, o = f == 0 ? 1 : 0; if (now - HSJ.in < 2500 || !b.img[f] && f < 2 || b.img[o]) return;
   HSJ.on = 1; try { bakeFloor(b, o); } finally { HSJ.on = 0; } HSJ.t = performance.now();
 }; })(exIdle);
@@ -20221,7 +20236,7 @@ exIdle = (function (prev) { return function () {
 // تفريغ لوحات الطوابق بعد مغادرة المدرسة. وهو فيها يبقى الطابقان: كان الآخر يُحذف فيُرسم من جديد في كل صعود ونزول (v199) (كل لوحة نحو 22 ميجابايت)
 setInterval(function () {
   var b = BID.hs; if (!b || !player) return;
-  var inB = bAt(player.x, player.y) === b;
+  var inB = hsNear(90);
   for (var f = 0; f < 2; f++) if (b.img[f] && !inB) { cvFree(b.img[f]); b.img[f] = null; if (b.wimg) { cvFree(b.wimg[f]); b.wimg[f] = null; } }
 }, 4000);
 // ======================================================================
@@ -42369,7 +42384,7 @@ var HSR = [], HSR_T = "#ab9068", HSR_C = "#4f6d74", HSR_M = "#6d655f";
 // خشب المنضدة البالي: عروق وخدوش وبقع حبر وزاوية مكسورة، وفوقها طبقة وسخ حتى تُمسح
 function hsrNz(x, y, s) { var a = Math.floor(x), b = Math.floor(y), u = x - a, v = y - b; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); return (txH(a, b, s) * (1 - u) + txH(a + 1, b, s) * u) * (1 - v) + (txH(a, b + 1, s) * (1 - u) + txH(a + 1, b + 1, s) * u) * v; } // تموّج ناعم
 // ---------- الأرضية والجدران (تُخبز مع الطابق) ----------
-function hsrBlot(g, cx, cy, rx, ry, col, sd, k) { for (var y = -ry; y <= ry; y++) for (var x = -rx; x <= rx; x++) { var r = Math.hypot(x / rx, y / ry) + (txH(x >> 2, y >> 2, sd) - 0.5) * 0.35; if (r < 1 && txH(x, y, sd + 1) < k * (1.25 - r)) fP(g, cx + x, cy + y, col); } }
+function hsrBlot(g, cx, cy, rx, ry, col, sd, k) { g.fillStyle = col; var X = Math.round(cx), Y = Math.round(cy); for (var y = -ry; y <= ry; y++) { var a = null; for (var x = -rx; x <= rx + 1; x++) { var on = false, r, e = y / ry, z = x / rx; if (x <= rx && z * z + e * e < 1.4) { r = Math.hypot(z, e) + (txH(x >> 2, y >> 2, sd) - 0.5) * 0.35; on = r < 1 && txH(x, y, sd + 1) < k * (1.25 - r); } if (on) { if (a == null) a = x; } else if (a != null) { g.fillRect(X + a, Y + y, x - a, 1); a = null; } } } }
 function hsrFloor(g, x0, y0, x1, y1, inf, rng) {
   var i, j, W = x1 - x0, H = y1 - y0, sd = x0 + 3, x, y, F = g.canvas; g.save(); g.beginPath(); g.rect(x0, y0, W, H); g.clip();
   function at() { return txWoodAt(inf, x0 + 12 + (rng() * (W - 24) | 0), y0 + 10 + (rng() * (H - 24) | 0)); }
@@ -44278,6 +44293,15 @@ exIdle = (function (prev) { return function () {
   b = bAt(p.x, p.y) || BD.filter(function (q) { return !q._dyW && p.x > q.x - 70 && p.x < q.x + q.pw + 70 && p.y > q.y - 70 && p.y < q.y + q.ph + 70; })[0]; if (!b || b._dyW) return;
   for (t = performance.now(), f = 0; f < b.fl; f++) { if (!b.maps[f]) continue; if (!b._dy || !b._dy[f]) { dyGeo(b, f); return; } G = b._dy[f]; for (i = G.wi | 0; i < G.O.length; i++) { if (!G.O[i].F) dyForm(G, G.O[i]); G.wi = i + 1; if (performance.now() - t > 4) return; } }
   b._dyW = 1;
+}; })(exIdle);
+// أيقونات ما على الرفوف والمناضد في المبنى الذي نقترب منه (v216): كانت تُصنع كلها في الإطار الذي تظهر فيه خزائن الصف (216 صورة، نحو نصف ثانية على الآيباد)
+var ICW = { b: null, L: null, i: 0, t: 0, on: {} };
+exIdle = (function (prev) { return function () {
+  prev.apply(this, arguments); var p = player, now = performance.now(), W = ICW, b, t = now; if (!p || now - W.t < 40) return; W.t = now;
+  if (!W.L) { b = bAt(p.x, p.y) || BD.filter(function (q) { return !W.on[q.id] && p.x > q.x - 70 && p.x < q.x + q.pw + 70 && p.y > q.y - 70 && p.y < q.y + q.ph + 70; })[0]; if (!b || W.on[b.id]) return; W.on[b.id] = 1; W.i = 0; W.L = [];
+    FU.forEach(function (o) { var C = o.b == b.id && KM[o.id] && FUC[o.ct]; if (C) C.s.forEach(function (s) { s.slots.forEach(function (z) { if (z) W.L.push(z); }); }); }); }
+  while (W.i < W.L.length && performance.now() - t < 3) try { kmIco(W.L[W.i++]); } catch (e) {}
+  if (W.i >= W.L.length) W.L = null;
 }; })(exIdle);
 function dyEye(e) { return Math.min(1, Math.pow(e / DYL.E1, DYL.G)); }
 function dyRoom(b, f, x, y) { // ضوء النهار في الغرفة التي فيها هذا الموضع: 0 ظلام، 1 نهار كامل. يُراجع كل بضع ثوانٍ

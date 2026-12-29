@@ -15319,7 +15319,7 @@ function kmGeoDesk(o) {
 function kmDeskUI(o, g, G) {
   
   // الرجول الورا (عند الطرفين، تبان من تحت الإطار)
-  PXB(g, "dkUi", G.W + "|" + Math.round(G.NW), 0, 0);
+  PXB(g, "dkUi", G.W + "|" + Math.round(G.NW) + "|" + (apOut("pc") ? 1 : 0), 0, 0);
   // المشترك والكابلات
   dkStripUI(g, G);
   LYR(g, "L48");

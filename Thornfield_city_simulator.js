@@ -1567,7 +1567,7 @@ function doorCapV(b, wim, k, q) {
   for (i = 0; i < n; i++) ctx.drawImage(wim, q.c0 * S, q.src * S, S, S, x, y0 + i * CS, CS, CS);
   if (q.end) { ctx.fillStyle = shade(INTR.cap || shade(b.st.wc, 0.1), -0.2); ctx.fillRect(x, y0 + n * CS, CS, (WALLH - DOORH) * AR); }
   ctx.fillStyle = "rgba(40,24,12,0.35)"; ctx.fillRect(x, y0, CS, 0.5); ctx.fillRect(x, y0 + n * CS - 0.5, CS, 0.5);
-  if (d.a < 0.98) { var ga = ctx.globalAlpha, c = sty == "main" ? shade(b.st.dc || "#2f7a45", -0.1) : DOOR_EDGE[sty] || "#5a3418"; ctx.globalAlpha = ga * (1 - d.a); ctx.fillStyle = "rgba(30,18,8,0.55)"; ctx.fillRect(x + 3.25, y0 + 0.5, 3.5, n * CS - 1); ctx.fillStyle = shade(c, 0.18); ctx.fillRect(x + 3.75, y0 + 1, 2.5, n * CS - 2); ctx.fillStyle = shade(c, 0.4); ctx.fillRect(x + 3.75, y0 + 1, 0.5, n * CS - 2); ctx.globalAlpha = ga; }
+  if (d.a < 0.98) { var ga = ctx.globalAlpha, c = sty == "main" ? shade(b.st.dc || "#2f7a45", -0.1) : DOOR_EDGE[sty] || "#5a3418"; ctx.globalAlpha = ga * (1 - d.a); PXW("dcap", c + "|" + n, x, y0); ctx.globalAlpha = ga; }
 }
 function doorLeaf(H, F, U1, th, sty, col, TH, d, flip) {
   var L = Math.hypot(F[0] - H[0], F[1] - H[1]), u0 = [(F[0] - H[0]) / L, (F[1] - H[1]) / L];
@@ -2007,6 +2007,12 @@ function PXT(g, f, k, x, y, c, c2) {
   g.imageSmoothingEnabled = false; g.drawImage(s, E[5] + Math.round(x || 0), E[6] + Math.round(y || 0)); g.imageSmoothingEnabled = a; return E[9] && E[9].n || 0;
 }
 // PXW: صورة على لوحة العالم في موضعها، 8 بكسلات لكل وحدة
+// PXW: صورة على لوحة العالم في موضعها، 8 بكسلات لكل وحدة
+function PXW(f, k, x, y) {
+  var R = PCI && PCI.fn[f] || {}, E = R[k], a = ctx.imageSmoothingEnabled; if (typeof E == "string") E = R[E];
+  if (E == null) { dgBad("pw" + f + k, "لا صورة للكتلة " + f + " " + k); E = pxNear(R, k); if (!E) return; } if (!E[3]) return;
+  ctx.imageSmoothingEnabled = false; ctx.drawImage(ixSheet(PCI.files[E[0]]), E[1], E[2], E[3], E[4], x + E[5] / 8, y + E[6] / 8, E[3] / 8, E[4] / 8); ctx.imageSmoothingEnabled = a;
+}
 function PXJ(v) { return typeof v == "object" && v ? JSON.stringify(v) : v; } // قائمة صغيرة داخل المفتاح
 // نسخة ملوّنة من الصورة: كل لون يمر بالدالة نفسها التي تلوّن قطع البيوت الأخرى
 function pxdTint(s, E, m) {

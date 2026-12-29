@@ -6482,20 +6482,15 @@ function prPaintSocket(o, g) {
   PXB(g, "prPaintSocket", "5|" + (live && !glow ? 1 : 0));
 }
 // مسار الواير بالبكسل (نفس إحداثيات السبرايت)
-var PR_CAB0 = [[6, 22], [6, 23], [6, 24], [6, 25], [6, 26], [7, 27], [8, 28], [9, 28], [10, 28], [11, 27], [11, 26], [10, 26], [9, 27]];
-var PR_CAB1 = [[6, 22], [6, 23], [6, 24], [7, 25], [8, 26], [9, 26], [10, 26], [11, 26], [12, 26], [13, 25], [14, 24], [15, 23], [16, 22], [16, 21], [17, 20], [17, 19], [17, 18], [17, 17], [17, 16], [17, 15], [17, 14], [17, 13], [17, 12], [16, 11]];
 function prDrawSocket(o) { var old = PR_SID; PR_SID = o.id; try { prDrawSocket1(o); } finally { PR_SID = old; } }
 function prDrawSocket1(o) {
   var bx = fuBX(o), by = fuBY(o), key = "s" + PR_SK[o.id];
   var X0 = bx + o.x, Y0 = by + o.y, c = prSockC();
   fuBlit(fuSprite(o, key, function (g) { prPaintSocket(o, g); }, 4.5, 7.6), X0, Y0);
   if (!c) return;
-  var P = 1 / FR, light = prPortOf(c) == "light", pts = prSockP() ? PR_CAB1 : PR_CAB0;
-  pts.forEach(function (q, i) {
-    ctx.fillStyle = "rgba(60,50,40,0.22)"; ctx.fillRect(X0 + (q[0] + 1) * P, Y0 + (q[1] + 1) * P, P, P); // ظل الواير على الجدار
-    ctx.fillStyle = light ? "#fbfbf9" : (i % 3 == 0 ? "#e2e0da" : "#f2f1ec"); ctx.fillRect(X0 + q[0] * P, Y0 + q[1] * P, P, P);
-  });
-  if (!prSockP()) { ctx.fillStyle = "#9a9892"; ctx.fillRect(X0 + 9 * P, Y0 + 27 * P, P, P); } // رأس الوصلة على الأرض
+  var light = prPortOf(c) == "light";
+  PXW("hxV", "a|" + (light ? 1 : 0) + "|" + (prSockP() ? 1 : 0), X0, Y0);
+  if (!prSockP()) { PXW("hxV", "e", X0, Y0); } // رأس الوصلة على الأرض
 }
 // نافذة اختيارات صغيرة تحت بالشاشة (مو UI PIC)
 (function () { var st = document.createElement("style"); st.textContent = "#prSheet{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 92px);z-index:30;background:#1c2030;border:2px solid #A9D6B4;border-radius:14px;padding:8px;width:min(92vw,380px);color:#fff;direction:rtl}#prSheet .t{font-size:13px;margin:2px 4px 8px;opacity:.9}#prSheet .r{display:flex;flex-wrap:wrap;gap:6px}#prSheet button{flex:1 1 45%;border:0;border-radius:11px;background:#A9D6B4;color:#111;font-weight:bold;font-size:14px;padding:10px 8px;touch-action:none;display:flex;align-items:center;justify-content:center;gap:6px}#prSheet button img{width:28px;height:28px;image-rendering:pixelated}#prSheet button.x{background:#3a3f55;color:#fff;flex-basis:100%}"; document.head.appendChild(st); })();
@@ -10516,8 +10511,8 @@ var _prDrawSocket1L4 = prDrawSocket1;
 prDrawSocket1 = function (o) {
   _prDrawSocket1L4(o);
   if (o.id != "lvSock" || !FUS.tvPlug || prSockC()) return;
-  var X0 = fuBX(o) + o.x, Y0 = fuBY(o) + o.y, P = 1 / FR;
-  LV4_CABP.forEach(function (q, i) { ctx.fillStyle = "rgba(40,30,20,0.25)"; ctx.fillRect(X0 + (q[0] + 1) * P, Y0 + (q[1] + 1) * P, P, P); ctx.fillStyle = i % 4 == 0 ? "#2a2a30" : "#16161a"; ctx.fillRect(X0 + q[0] * P, Y0 + q[1] * P, P, P); });
+  var X0 = fuBX(o) + o.x, Y0 = fuBY(o) + o.y;
+  PXW("hxV", "t", X0, Y0);
 };
 // الواير على الأرض لما تشلعه: طالع من ورا التلفاز، ملفوف شوي، والفيشة طايحة
 function lvPaintCab(o, g) {
@@ -16916,9 +16911,8 @@ function elDrawPole(p) {
 }
 function elDrawCrew(p, f) {
   var t = performance.now() / 1000;
-  [[-6, 3], [5, 4], [-1, 7]].forEach(function (q) { var x = p.x + q[0], y = p.y + q[1]; ctx.fillStyle = "#e86a1a"; ctx.fillRect(x - 0.5, y - 2.2, 1, 2.2); ctx.fillStyle = "#ffffff"; ctx.fillRect(x - 0.5, y - 1.5, 1, 0.4); ctx.fillStyle = "#2a2a2a"; ctx.fillRect(x - 0.9, y - 0.2, 1.8, 0.3); });
-  ctx.fillStyle = "#9aa0a8"; for (var i = 0; i < 24; i++) { ctx.fillRect(p.x - 3.2 + i * 0.12, p.y - i * 1.1, 0.25, 0.25); ctx.fillRect(p.x - 1.4 + i * 0.07, p.y - i * 1.1, 0.25, 0.25); if (i % 2 == 0) ctx.fillRect(p.x - 3.2 + i * 0.12, p.y - i * 1.1, 1.9 - i * 0.05, 0.2); } // السلم
-  var wy = p.y - 26 * EL_K + Math.sin(t * 0.7) * 0.4; ctx.fillStyle = "#f0d030"; ctx.fillRect(p.x - 2.4, wy - 3.4, 1.6, 0.9); ctx.fillStyle = "#e8682a"; ctx.fillRect(p.x - 2.6, wy - 2.4, 2, 2.6); ctx.fillStyle = "#d0d8a0"; ctx.fillRect(p.x - 2.6, wy - 1.6, 2, 0.35); ctx.fillStyle = "#2a3040"; ctx.fillRect(p.x - 2.5, wy + 0.2, 1.8, 2.4); ctx.fillStyle = "#c89070"; ctx.fillRect(p.x - 2.2, wy - 3.7, 1.2, 0.5); // عامل بخوذة وسترة
+  PXW("elW", "c", p.x, p.y); // السلم
+  var wy = p.y - 26 * EL_K + Math.sin(t * 0.7) * 0.4; PXW("elW", "w", p.x, wy); // عامل بخوذة وسترة
 }
 function elDrawSpan(e) {
   var P = EL.P[e.i], Q = EL.P[P.par], A = elCond(P, Q), B = elCond(Q, P), L = Math.hypot(P.x - Q.x, P.y - Q.y), sag = 0.032 * L + 0.8, f = EL.F.filter(function (q) { return q.p == P.i && (q.k == "span" || q.k == "tree"); })[0];
@@ -18122,29 +18116,26 @@ var elDrawDrop = function (e) {
   var q0 = EL.B[e.id]; if (q0 && typeof inView == "function" && inView(q0.b) && !q0._in) { var sh = q0.ah, sm = q0.mast; q0.ah = q0.back ? EXUW + OUTDN : Math.min(q0.ah, OUTDN + (q0.front ? EXFL - 3 : EXUW - 1)); q0.mast = 0; q0._in = 1; try { elDrawDrop(e); } finally { q0.ah = sh; q0.mast = sm; q0._in = 0; } return; }
   var q = EL.B[e.id], P = EL.P[q.p], side = q.ax < P.x ? -1 : 1, H = (q.ah == null ? EL_HA : q.ah) + (q.mast || 0), A = [P.x + side * 0.8 * EL_K, P.y, EL_HD * EL_K], B = [q.ax, q.ay, H + 0.6], L = Math.hypot(A[0] - B[0], A[1] - B[1]);
   if (q.ug) { // كابل مدفون: أنبوب على العمود وأنبوب على الجدار، ولا سلك في الهواء
-    ctx.fillStyle = "#3c4046"; ctx.fillRect(P.x + side * 0.9, P.y - EL_HD * EL_K + 1, 0.3, EL_HD * EL_K - 1); ctx.fillStyle = "#55595f"; ctx.fillRect(P.x + side * 0.9 - 0.15, P.y - 0.4, 0.6, 0.4);
-    ctx.fillStyle = "#3c4046"; ctx.fillRect(q.ax - 0.15, q.ay - q.ah, 0.3, q.ah); ctx.fillStyle = "#5e646a"; ctx.fillRect(q.ax - 0.8, q.ay - q.ah - 1.4, 1.6, 1.6); ctx.fillStyle = "#8a9096"; ctx.fillRect(q.ax - 0.7, q.ay - q.ah - 1.3, 1.4, 0.3);
+    PXW("elW", "u|" + side, P.x, P.y);
+    PXW("elW", "v|" + q.ah, q.ax, q.ay);
     if (e.id == "s4") elDrawMeter(q); return;
   }
   if (q.mast) { // صاري الخدمة على الحافة الخلفية للسقف، برأس مقوّس يمنع المطر
-    var mh = q.mast + 0.4; ctx.fillStyle = "#7a7e84"; ctx.fillRect(q.ax - 0.35, q.ay - H, 0.7, mh); ctx.fillStyle = "#a0a4aa"; ctx.fillRect(q.ax - 0.35, q.ay - H, 0.2, mh); ctx.fillStyle = "#3a3e44"; ctx.fillRect(q.ax - 0.6, q.ay - H - 0.7, 1.2, 0.7); ctx.fillRect(q.ax - 0.6 + side * 0.5, q.ay - H - 0.3, 0.6, 0.7); ctx.fillStyle = "#5a5e64"; ctx.fillRect(q.ax - 0.7, q.ay - q.ah - 0.4, 1.4, 0.4);
+    var mh = q.mast + 0.4; PXW("elW", ["m", side, mh, H, q.ah].join("|"), q.ax, q.ay);
   }
   var f = EL.F.filter(function (g) { return g.k == "drop" && g.b == e.id; })[0];
   if (f) { ctx.fillStyle = "rgba(24,22,22,0.9)"; for (var i = 0; i < 70; i++) { var t = i / 70; ctx.fillRect(A[0] + side * Math.sin(t * 3) * 1.6, P.y - EL_HD * EL_K + t * (EL_HD * EL_K - 0.5) + Math.sin(t * 20 + performance.now() / 500) * 0.15, 0.22, 0.22); } }
   else { elWire(A, B, 0.06 * L + 0.6, "rgba(22,20,20,0.9)", 0.2); elWire([A[0], A[1], A[2] - 0.25], [B[0], B[1], B[2] - 0.25], 0.06 * L + 0.6, "rgba(70,66,62,0.8)", 0.14); }
   var bx = q.ax, by = q.ay - H; // الحامل على الجدار
-  ctx.fillStyle = "#4a4e54"; ctx.fillRect(bx - 0.5, by - 0.9, 1, 0.35); ctx.fillRect(bx - 0.15, by - 0.9, 0.3, 1.1);
-  ctx.fillStyle = "#e8e4dc"; ctx.fillRect(bx - 0.3, by - 1.25, 0.6, 0.4); ctx.fillStyle = "#b8b4ac"; ctx.fillRect(bx - 0.3, by - 0.95, 0.6, 0.1);
+  PXW("elW", "b", bx, by);
   if (!f) { ctx.fillStyle = "rgba(22,20,20,0.9)"; for (var k = 0; k < 10; k++) { var a = k / 10 * 3.14; ctx.fillRect(bx + side * 0.15 + Math.cos(a) * 0.35 * side, by - 0.6 + Math.sin(a) * 0.6, 0.2, 0.2); } } // حلقة التقطير
   if (e.id == "s4") elDrawMeter(q);
 };
 // العداد تحت الحامل على الواجهة، والأنبوب نازل منه للأرض
 var elDrawMeter = function (q) {
   var H = q.ah == null ? 11 : Math.min(9, q.ah - 2), x = q.ax - 1.1, y = q.ay - H;
-  ctx.fillStyle = "#3a3e44"; ctx.fillRect(q.ax - 0.1, q.ay - (q.ah || 11) + 0.4, 0.2, (q.ah || 11) - H - 0.4); // الأنبوب من الحامل للعداد
-  ctx.fillStyle = "#5e646a"; ctx.fillRect(x, y, 2.2, 3); ctx.fillStyle = "#8a9096"; ctx.fillRect(x + 0.1, y + 0.1, 2, 0.3); ctx.fillStyle = "#c8dce4"; ctx.fillRect(x + 0.4, y + 0.6, 1.4, 1.2);
+  PXW("elW", ["t", q.ah || 11, H].join("|"), q.ax, q.ay);
   var w = elWatts(), ph = w > 0 ? (performance.now() / 1000 * w / 400) % 1 : 0.2; ctx.fillStyle = "#1a1a1a"; ctx.fillRect(x + 0.45 + ph * 1.2, y + 1.3, 0.2, 0.3);
-  ctx.fillStyle = "#3a3e44"; ctx.fillRect(x + 1, y + 3, 0.2, H - 3); // الأنبوب للأرض
 };
 // 2) أعمدة إنارة الشوارع: عمود فولاذي مجلفن بطول أعمدة الكهرباء العالية، ذراعه ممدود فوق الشارع ورأسه مصباح صوديوم.
 //    الكابل مدفون تحت الرصيف من أقرب محوّل (L.elp)، وخلية ضوئية فوق الرأس تشعله عند الغروب.
@@ -18246,14 +18237,14 @@ function elPoleText(p) {
   return t;
 }
 function elPolePaint(g, p) {
-  var W = 128, H = 96, n = nightAmt(), sky = n > 0.5 ? "#1a2236" : "#8fb8d8", f = elFAt("fuse", p.i), cv = elPoleCv(p, !!f), t = performance.now() / 1000;
-  fR(g, 0, 0, W, H, sky); PXB(g, "elPolePaint", "0|" + (n > 0.5 ? 1 : 0));
+  var n = nightAmt(), f = elFAt("fuse", p.i), cv = elPoleCv(p, !!f), t = performance.now() / 1000;
+  PXB(g, "elW", "s|" + (n > 0.5 ? 1 : 0), 0, 0);
   g.drawImage(cv, 0, 0, cv.width, cv.height, 6, 8, 24, 79); // العمود كاملًا
   // النظرة المقرّبة على رأس العمود (أعلى 18 وحدة من الرسمة)
   var sh = Math.round(cv.height * 18 / 46);
-  fR(g, 49, 3, 63, 80, "#d8dce0"); fR(g, 51, 5, 59, 76, sky); g.drawImage(cv, 0, 0, cv.width, sh, 51, 5, 59, 76);
+  PXB(g, "elW", "f|" + (n > 0.5 ? 1 : 0), 0, 0); g.drawImage(cv, 0, 0, cv.width, sh, 51, 5, 59, 76);
   PXB(g, "elPolePaint", "1");
-  if (p.tr && elPoleHum(p)) { var ph = Math.floor(t * 3) % 3; for (var k = 0; k <= ph; k++) { var x = 114 + k * 3; fR(g, x, 40 - k * 2, 1, 4 + k * 4, "rgba(255,240,190,0.8)"); } } // الطنين
+  if (p.tr && elPoleHum(p)) { var ph = Math.floor(t * 3) % 3; PXB(g, "elW", "h|" + ph, 0, 0); } // الطنين
   if (p.kind != "g") { PXB(g, "elPolePaint", "2"); pxNum(g, 95, 87, String(p.no).slice(-6), "#1a1a1a"); } // لوحة الرقم
   var cr = EL.F.filter(function (q) { return q.p == p.i && q.arr && q.k != "feed"; })[0];
   PXB(g, "elPolePaint", "3|" + (cr ? 1 : 0)); // عامل وسلّم
@@ -18304,25 +18295,10 @@ function whHeating() { return !!FUS.elWH && hxOn("wheater") && !FUS.whIso; }
 function whT() { return FUS.elTank == null ? 58 : FUS.elTank; }
 function whDraw(q) {
   var P = q || whPos(), x = P.x, y = P.y, TT = q ? q.T : whT(), HEAT = q ? q.heat : whHeating(), ISO = q ? q.iso : FUS.whIso, TS = q ? q.tset : whTset(), a = seeA(q ? q.key : "wheater", seeBehind(x - 3.5, y - 18, 10, 18, y), 0.35), ga = ctx.globalAlpha; ctx.globalAlpha = ga * a;
-  function r(X, Y, w, h, c) { ctx.fillStyle = c; ctx.fillRect(x + X, y + Y, w, h); }
-  r(-3.2, -0.5, 7.5, 0.7, "rgba(0,0,0,0.18)"); // ظل على الأرض
-  // الأنابيب: البارد (مجلفن) يدخل من الأسفل، والحار (نحاس) يخرج إلى الجدار، وأنبوب تصريف صمّام الأمان حتى الأرض
-  r(-1.3, -6.6, 0.45, 6.4, "#7a8a96"); r(-1.3, -0.6, 1.6, 0.45, "#7a8a96"); r(-1.0, -3.2, 0.9, 0.5, "#3a6aa8"); // البارد ومحبسه
-  r(1.0, -6.6, 0.45, 3.4, "#c07a40"); r(1.0, -3.4, 1.4, 0.45, "#c07a40"); r(1.1, -6.6, 0.15, 3.4, "#e0a070");
-  r(2.1, -12.4, 0.8, 0.6, "#c8a040"); r(2.4, -11.9, 0.3, 11.6, "#8a9096"); // صمّام الأمان وتصريفه
-  // دعامتا التثبيت
-  r(-2.3, -7.0, 0.35, 1.6, "#3a3e44"); r(1.95, -7.0, 0.35, 1.6, "#3a3e44"); r(-2.3, -5.6, 4.6, 0.3, "#3a3e44");
-  // الخزان: أسطوانة بيضاء بتظليل، وغطاء معدني للمطر فوقه
-  r(-2.0, -14.2, 4.0, 7.6, "#e2e0d8"); r(-2.0, -14.2, 0.9, 7.6, "#f6f4ee"); r(1.2, -14.2, 0.8, 7.6, "#b8b6ae"); r(-2.0, -6.9, 4.0, 0.35, "#a8a69e");
-  r(-2.5, -15.0, 5.0, 0.9, "#6a7078"); r(-2.5, -15.0, 5.0, 0.25, "#9aa0a6"); r(-2.5, -14.15, 5.0, 0.15, "#3a3e44");
-  r(-0.9, -12.9, 1.8, 0.9, "#2a5aa0"); r(-0.7, -12.7, 1.4, 0.15, "#e8e8f0"); r(-0.7, -12.4, 1.0, 0.15, "#e8e8f0"); // لوحة البيانات
-  r(-0.7, -11.3, 1.4, 1.4, "#f4f2ea"); r(-0.7, -11.3, 1.4, 0.15, "#5a5e64"); var an = -2.36 + Math.min(1, TT / 90) * 4.72; r(0 + Math.sin(an) * 0.45 - 0.08, -10.6 - Math.cos(an) * 0.45 - 0.08, 0.16, 0.16, "#c02020"); // مؤشر الحرارة
-  r(-0.2, -9.5, 0.4, 0.4, HEAT ? "#ff4030" : "#5a2a26"); if (HEAT) r(-0.4, -9.7, 0.8, 0.8, "rgba(255,80,50,0.25)"); // المصباح الأحمر
-  r(-0.45, -8.7, 0.9, 0.9, "#d8d6d0"); r(-0.05, -8.7, 0.1, 0.45, "#1a1a1a"); // مقبض المنظّم
-  // الكابل في أنبوب رمادي من أعلى الخزان إلى مفتاح العزل ثم إلى داخل الجدار
-  r(1.3, -16.2, 0.3, 1.4, "#3c4046"); r(1.3, -16.2, 2.6, 0.3, "#3c4046"); r(3.6, -16.2, 0.3, 5.0, "#3c4046");
-  r(3.0, -11.6, 1.6, 2.0, "#6a7078"); r(3.0, -11.6, 1.6, 0.25, "#9aa0a6"); r(3.3, -11.0, 1.0, 1.0, "#e0c030"); if (ISO) r(3.35, -10.6, 0.9, 0.25, "#c03028"); else r(3.7, -10.95, 0.25, 0.9, "#c03028"); // مفتاح العزل
-  if (HEAT && TT > TS - 0.8 && Math.floor(performance.now() / 700) % 4 == 0) r(2.45, -0.3, 0.2, 0.25, "#8ac4e8"); // قطرة من التصريف عند تمدّد الماء
+  
+  PXW("whW", "b", x, y); var ns = Math.round(Math.min(1, TT / 90) * 24); PXW("whW", "n|" + ns, x, y); // مؤشر الحرارة
+  PXW("whW", "s|" + (HEAT ? 1 : 0) + "|" + (ISO ? 1 : 0), x, y); // مفتاح العزل
+  if (HEAT && TT > TS - 0.8 && Math.floor(performance.now() / 700) % 4 == 0) PXW("whW", "d", x, y); // قطرة من التصريف عند تمدّد الماء
   ctx.globalAlpha = ga;
 }
 FU_DL = (function (prev) { return function (dl) { prev(dl); if (!BID.s4) return; var P = whPos(), s = scale(); if (Math.abs(P.x - cam.x) > VW / 2 / s + 20 || Math.abs(P.y - cam.y) > VH / 2 / s + 30) return; dl.push({ y: P.y, u: { whT: 1 } }); }; })(FU_DL);
@@ -18334,8 +18310,8 @@ propBlock = function (x, y) { var r = _propBlockWH(x, y); if (r) return r; if (!
 function whPaint(g, q) {
   var T = q ? q.T : whT(), ts = q ? q.tset : whTset(), heat = q ? q.heat : whHeating(), iso = q ? q.iso : FUS.whIso, t = performance.now() / 1000;
   PXB(g, "whPaint", "0");
-  var an = -2.36 + Math.min(1, Math.max(0, T / 90)) * 4.72; pxLine(g, 50, 34, 50 + Math.sin(an) * 6, 34 - Math.cos(an) * 6, "#c02020"); PXB(g, "whPaint", "1|" + (heat ? 1 : 0) + "|" + (Math.floor(t * 2) % 7 ? 1 : 0)); [40, 50, 60, 70].forEach(function (v) { PXB(g, "whPaint~2", "0|" + v + "|" + (v == ts ? 1 : 0)); });
-  var ka = (ts - 55) / 15 * 1.05; pxLine(g, 50, 62, 50 + Math.sin(ka) * 5, 62 - Math.cos(ka) * 5, "#1a1a1a");
+  var ns = Math.round(Math.min(1, Math.max(0, T / 90)) * 24); PXB(g, "whW", "m|" + ns, 0, 0); PXB(g, "whPaint", "1|" + (heat ? 1 : 0) + "|" + (Math.floor(t * 2) % 7 ? 1 : 0)); [40, 50, 60, 70].forEach(function (v) { PXB(g, "whPaint~2", "0|" + v + "|" + (v == ts ? 1 : 0)); });
+   PXB(g, "whW", "k|" + ts, 0, 0);
   // الكابل ومفتاح العزل
   PXB(g, "whPaint", "2|" + (iso ? 1 : 0) + "|" + (heat && T > ts - 0.8 && Math.floor(t * 1.5) % 3 == 0 ? 1 : 0));
   return [[42, 54, 16, 16, "knob"], [86, 38, 24, 28, "iso"]];
@@ -18408,14 +18384,11 @@ function hxDrawVisCord(o) {
 // مقبس على جدار شرقي/غربي: نراه من جانبه (لوحة رفيعة بارزة من الجدار) والفيشة بارزة منه
 function hxDrawVisOut(o) {
   var O = HX.out[o.id]; hxEnsure(); var b = BID[O.b], s = O.wall == "E" ? -1 : 1, x = b.x + O.x + (s < 0 ? -HX_WE : HX_WW), y = b.y + O.y - O.ry, P = 1 / FR;
-  ctx.fillStyle = "rgba(40,30,20,0.25)"; ctx.fillRect(x + s * 0.2 - (s < 0 ? 0.7 : 0), y - 1.1, 0.7, 2.6);
-  ctx.fillStyle = "#6a6458"; ctx.fillRect(x - (s < 0 ? 0.8 + P : 0), y - 1.5 - P, 0.8 + P, 3.0 + 2 * P); // حافة داكنة تفصل اللوحة عن الجدار الأبيض
-  ctx.fillStyle = O.state == "damaged" ? "#d8cbb4" : "#f4f2ea"; ctx.fillRect(x - (s < 0 ? 0.8 : 0) + (s < 0 ? 0 : 0), y - 1.5, 0.8 - P, 3.0); ctx.fillStyle = "#cfcbbf"; ctx.fillRect(x - (s < 0 ? 0.8 : 0), y + 1.3, 0.8, 0.2);
-  ctx.fillStyle = "#ffffff"; ctx.fillRect(x - (s < 0 ? 0.6 : 0), y - 1.3, 0.6, P);
+  PXW("hxV", "o|" + s + "|" + (O.state == "damaged" ? 1 : 0), x, y);
   for (var sl = 0; sl < O.slots; sl++) {
     var dy = O.slots > 1 ? (sl ? 0.6 : -0.6) : 0, pid = O.plugs[sl];
-    ctx.fillStyle = "#3a3630"; ctx.fillRect(x + s * 0.6 - (s < 0 ? P : 0), y + dy - 0.2, P, 0.4);
-    if (pid) { var c = HX_PLC[pid] || ["#2a2a30", "#121214"], T = hxThing(pid); ctx.fillStyle = c[0]; ctx.fillRect(x + (s < 0 ? -1.3 : 0.6), y + dy - 0.35, 0.7, 0.7); ctx.fillStyle = c[1]; ctx.fillRect(x + (s < 0 ? -1.3 : 0.6), y + dy + 0.2, 0.7, 0.15);
+    PXW("hxV", "s|" + s, x, y + dy);
+    if (pid) { var c = HX_PLC[pid] || ["#2a2a30", "#121214"], T = hxThing(pid); PXW("hxV", ["p", s, c.join()].join("|"), x, y + dy);
       if (T && T.draw && !T.cord.cut) { ctx.fillStyle = T.cord.col || c[0]; for (var yy = 0; yy < O.ry - 0.2; yy += P) ctx.fillRect(x + s * 1.0 - (s < 0 ? 0 : 0), y + dy + 0.35 + yy, P, P); } } // نزلة السلك على الجدار حتى الأرض
   }
 }
@@ -21967,9 +21940,8 @@ HDP.hxout = function (o, g) {
     if (dmg) { PXB(g, "HDP.hxout", "2", fx); }
     var pid = O.plugs[s], T = pid && hxThing(pid);
     if (T) { var c = HX_PLC[pid] || ["#2a2a30", "#121214"], cc = T.cord && T.cord.col || c[0];
-      fR(g, fx, y0 + 2, 12, 14, c[0]); fR(g, fx, y0 + 2, 12, 2, shade(c[0], 0.25)); fR(g, fx + 10, y0 + 2, 2, 14, c[1]); fR(g, fx + 1, y0 + 4, 1, 10, shade(c[0], 0.12));
-      fR(g, fx + 3, y0 + 8, 6, 1, shade(c[0], -0.18)); fR(g, fx + 3, y0 + 11, 6, 1, shade(c[0], -0.18)); fR(g, fx + 4, y0 + 16, 4, 2, c[1]);
-      for (var yy = y0 + 18; yy < 36; yy++) { fR(g, fx + 7, yy, 1, 1, "rgba(60,50,40,0.22)"); fR(g, fx + 4, yy, 3, 1, cc); fP(g, fx + 4, yy, shade(cc, 0.22)); } }
+      PXB(g, "hxV", "q|" + c.join(), fx, 0);
+      PXT(g, "hxV", "c", fx, 0, cc); }
   }
 };
 // (4) صحن المكسرات وعلبة البقلاوة على طاولة القهوة لهما تاريخ انتهاء: البقلاوة البيتية أسبوعان برّا (أبطأ بالثلاجة)، والمكسرات المحمصة المكشوفة شهر ونص ثم تزنخ
@@ -27864,13 +27836,10 @@ function wtW(q) { var b = BID.s4; return { x: b.x + q.x, y: b.y + q.y }; }
 function wtNear(q, d) { if (!BID.s4) return false; var P = wtW(q); return !bAt(player.x, player.y) && Math.hypot(player.x - P.x, player.y - P.y) < (d || 11); }
 function wtR(x, y, w, h, c) { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); }
 function wtDrawPipes() {
-  var b = BID.s4, X = b.x, Y = b.y, c = "#8a96a2", d = "#5a646e";
-  function H(x0, x1, y, col) { wtR(X + x0, Y + y, x1 - x0, 0.7, col); wtR(X + x0, Y + y + 0.5, x1 - x0, 0.25, "rgba(0,0,0,0.3)"); }
-  function V(y0, y1, x, col) { wtR(X + x, Y + y0, 0.7, y1 - y0, col); wtR(X + x + 0.5, Y + y0, 0.25, y1 - y0, "rgba(0,0,0,0.3)"); }
-  wtR(X + 63.2, Y + 66.6, 2.4, 2.2, "#3a4046"); wtR(X + 63.6, Y + 67, 1.6, 1.4, "#6a747e"); // فوهة التغذية من تحت الأرض
-  H(40, 64, 67.2, d); H(40, 64, 66.9, c);
-  V(68, 89.5, 35.6, c);                                   // من الخزان إلى السخان
-  V(68, 89.5, 43.4, c); H(36, 44, 71.6, c);               // من الخزان إلى البيت
+  var b = BID.s4, X = b.x, Y = b.y;
+  
+  
+  PXW("wtW", "p", X, Y);               // من الخزان إلى البيت
   if (WT.wet > 0.03) {
     var a = Math.min(0.75, WT.wet);
     fEl(ctx, X + 34, Y + 57, 13 * WT.wet + 3, 5 * WT.wet + 1.5, "rgba(70,96,110," + (a * 0.6) + ")");
@@ -27880,37 +27849,29 @@ function wtDrawPipes() {
 }
 function wtValveDraw(q, open, col) {
   var P = wtW(q), x = P.x, y = P.y;
-  wtR(x - 0.9, y - 1.4, 1.8, 1.8, "#c8a040"); wtR(x - 0.9, y - 1.4, 1.8, 0.4, "#e8c860");
-  if (open) wtR(x - 0.25, y - 4.2, 0.6, 3.0, col); else { wtR(x - 2.0, y - 2.2, 3.2, 0.7, col); wtR(x - 2.0, y - 2.2, 3.2, 0.2, "rgba(255,255,255,0.4)"); }
-  wtR(x - 0.4, y - 2.0, 0.9, 0.9, "#3a3e44");
+  PXW("wtW", "v|" + (open ? 1 : 0) + "|" + col, x, y);
 }
 function wtTankDraw() {
   var P = wtW(WT_TK), x = P.x, y = P.y, a = seeBehind(x - 6, y - 17, 12, 17, y) ? 0.4 : 1, ga = ctx.globalAlpha; ctx.globalAlpha = ga * a;
-  fEl(ctx, x - 0.8, y + 0.4, 6.4, 1.8, "rgba(0,0,0,0.2)");
-  wtR(x - 4.6, y - 2.0, 9.2, 2.0, "#8a8c90"); wtR(x - 4.6, y - 2.0, 9.2, 0.4, "#b4b6ba"); // قاعدة إسمنتية
-  wtR(x - 4.4, y - 12.6, 8.8, 10.6, "#eceae2"); wtR(x - 4.4, y - 12.6, 1.8, 10.6, "#fbfaf5"); wtR(x + 2.6, y - 12.6, 1.8, 10.6, "#c4c2ba");
-  for (var i = 0; i < 4; i++) { var ry = y - 11.2 + i * 2.5; wtR(x - 4.6, ry, 9.2, 0.45, "#b4b2aa"); wtR(x - 4.6, ry - 0.3, 9.2, 0.3, "#ffffff"); }
-  fEl(ctx, x, y - 12.6, 4.4, 1.6, "#f6f4ee"); fEl(ctx, x, y - 13.2, 3.4, 1.2, "#dcdad2"); fEl(ctx, x, y - 13.9, 1.4, 0.55, "#8a9096");
-  wtR(x + 4.4, y - 3.6, 1.2, 0.7, "#8a96a2");
-  if (WT.ice > 0.5) { wtR(x - 4.4, y - 2.4, 8.8, 0.4, "#dff2ff"); wtR(x - 3.0, y - 2.0, 0.4, 1.2, "#dff2ff"); wtR(x + 1.8, y - 2.0, 0.4, 0.8, "#dff2ff"); }
+  PXW("wtW", "t", x, y);
+  if (WT.ice > 0.5) { PXW("wtW", "i", x, y); }
   if (WT.ov > 0) { var t = performance.now() / 90; for (var k = 0; k < 6; k++) { var d = (t + k * 2.1) % 9; wtR(x - 4.9, y - 12 + d * 1.3, 0.5, 1.2, "rgba(150,205,245,0.9)"); wtR(x - 3.6, y - 12 + ((d + 4) % 9) * 1.3, 0.4, 1.0, "rgba(170,215,250,0.8)"); } }
   ctx.globalAlpha = ga;
 }
 function wtMeterDraw() {
   var P = wtW(WT_MT), x = P.x, y = P.y;
-  wtR(x - 0.3, y - 2.6, 0.7, 2.6, "#5a646e"); fEl(ctx, x, y - 3.6, 2.0, 2.0, "#2a5aa0"); fEl(ctx, x, y - 3.6, 1.4, 1.4, "#f4f2ea");
-  var an = WT.meter * 0.63, run = wtPumpRun() && wtPumpFed(); if (run) an = performance.now() / 120;
-  wtR(x - 0.15 + Math.sin(an) * 0.8, y - 3.75 - Math.cos(an) * 0.8, 0.35, 0.35, "#c02020"); wtR(x - 0.2, y - 3.8, 0.45, 0.45, "#1a1a1a");
+  PXW("wtW", "m", x, y);
+  var an = WT.meter * 0.63, run = wtPumpRun() && wtPumpFed(); if (run) an = performance.now() / 120; var ns = (Math.round(an / 0.2618) % 24 + 24) % 24; an = ns * 0.2618;
+  PXW("wtW", "n|" + ns, x, y);
 }
 function wtPumpDraw() {
   var P = wtW(WT_PM), run = wtPumpRun(), j = run ? Math.sin(performance.now() / (wtPumpFed() ? 40 : 22)) * (wtPumpFed() ? 0.12 : 0.35) : 0, x = P.x + j, y = P.y;
-  wtR(P.x - 3.2, y - 1.0, 6.4, 1.2, "#8a8c90"); wtR(P.x - 3.2, y - 1.0, 6.4, 0.3, "#b4b6ba");
-  var hot = WT.pH, body = WT.pB ? "#3a3a40" : "#2a6a5a";
-  wtR(x - 2.6, y - 4.6, 3.6, 3.6, body); wtR(x - 2.6, y - 4.6, 3.6, 0.6, WT.pB ? "#55555c" : "#4a9a84"); for (var i = 0; i < 3; i++) wtR(x - 2.2 + i * 1.1, y - 4.0, 0.4, 3.0, "#1c4a3e");
-  wtR(x + 1.0, y - 4.2, 1.9, 2.9, "#c8c6c0"); wtR(x + 1.0, y - 4.2, 1.9, 0.5, "#eceae2");
+  PXW("wtW", "b", P.x, y);
+  var hot = WT.pH;
+  PXW("wtW", "u|" + (WT.pB ? 1 : 0), x, y);
   if (hot > 0.3 && !WT.pB) wtR(x - 2.6, y - 4.6, 5.5, 3.6, "rgba(230,70,30," + (hot - 0.25) * 0.55 + ")");
   if (hot > 0.7 || (WT.pB && WT.pH > 0.2)) { var t = performance.now() / 260; for (var k = 0; k < 3; k++) { var h = (t + k * 1.7) % 5; wtR(x - 1.4 + k * 1.2 + Math.sin(h * 2) * 0.4, y - 5.4 - h, 0.6, 0.6, "rgba(190,190,190," + (0.6 - h * 0.1) + ")"); } }
-  wtR(x - 0.5, y - 5.4, 0.9, 0.9, run ? "#40e070" : "#5a2a26");
+  PXW("wtW", "l|" + (run ? 1 : 0), x, y);
 }
 FU_DL = (function (prev) { return function (dl) {
   prev(dl); if (!BID.s4) return; var b = BID.s4, s = scale(); if (Math.abs(b.x + 45 - cam.x) > VW / 2 / s + 60 || Math.abs(b.y + 68 - cam.y) > VH / 2 / s + 60) return;
@@ -27939,7 +27900,7 @@ function wtTankPaint(g) {
   pxNum(g, 8, 20, Math.round(L), "#1a2a3a"); PXB(g, "wtTankPaint", "1");
   var T = Math.round(WT.tT); PXB(g, "wtTankPaint", "2"); var th = Math.max(2, Math.min(32, Math.round((T + 10) / 60 * 32))); fR(g, 117, 64 - th, 3, th, "#c02020");
   if (WT.ov > 0) for (var k = 0; k < 14; k++) fR(g, 26 + (k % 2) * 3, 16 + ((performance.now() / 14 + k * 17) % 66), 2, 4, "#8ac4f0");
-  if (WT.ice > 0.5) for (var z = 0; z < 8; z++) fR(g, 34 + z * 8, 76, 3, 4 + (z % 3) * 2, "#dff2ff");
+  if (WT.ice > 0.5) PXB(g, "wtW", "z", 0, 0);
   return [];
 }
 function wtTankText() {
@@ -27948,10 +27909,10 @@ function wtTankText() {
 }
 function wtTankOpen() { wtPop({ W: 128, H: 96, paint: wtTankPaint, text: wtTankText, near: function () { return wtNear(WT_TK, 18); } }); }
 function wtMeterPaint(g) {
-  PXB(g, "wtMeterPaint", "0");
-  var n = ("000000" + Math.floor(WT.meter)).slice(-6); fR(g, 48, 26, 32, 11, "#1a1a1a"); for (var i = 0; i < 6; i++) pxNum(g, 51 + i * 5 - 1, 29, n.charAt(i), "#ffffff");
-  var an = (WT.meter % 1) * 6.283; if (wtPumpRun() && wtPumpFed()) an = performance.now() / 110;
-  PXB(g, "wtMeterPaint", "1"); pxLine(g, 64, 54, 64 + Math.sin(an) * 7, 54 - Math.cos(an) * 7, "#c02020"); fP(g, 64, 54, "#1a1a1a");
+  PXB(g, "wtW", "d", 0, 0);
+  var n = ("000000" + Math.floor(WT.meter)).slice(-6); for (var i = 0; i < 6; i++) pxNum(g, 51 + i * 5 - 1, 29, n.charAt(i), "#ffffff");
+  var an = (WT.meter % 1) * 6.283; if (wtPumpRun() && wtPumpFed()) an = performance.now() / 110; var ns = (Math.round(an / 0.1309) % 48 + 48) % 48; an = ns * 0.1309;
+  PXB(g, "wtMeterPaint", "1"); PXB(g, "wtW", "q|" + ns, 0, 0);
   return [];
 }
 function wtMeterOpen() {
@@ -28020,9 +27981,9 @@ function wtBillRead(id) {
   var red = q.red == id;
   wtPop({ W: 96, H: 104, near: function () { return true; },
     paint: function (g) {
-      PXB(g, "wtBillRead", "0|" + (red ? 1 : 0));
+      PXB(g, "wtBillRead", "0|" + (red ? 1 : 0)); PXB(g, "wtW", "f", 0, 0);
       pxNum(g, 40, 60, Math.round(q.L), "#1a1a1a");
-      var s = (q.amt / 100).toFixed(2).split("."); fR(g, 18, 70, 60, 16, "#dfe8f4"); pxNum(g, 30, 76, s[0], "#14305a"); var w = s[0].length * 4; fP(g, 30 + w, 80, "#14305a"); pxNum(g, 32 + w, 76, s[1], "#14305a");
+      var s = (q.amt / 100).toFixed(2).split("."); pxNum(g, 30, 76, s[0], "#14305a"); var w = s[0].length * 4; fP(g, 30 + w, 80, "#14305a"); pxNum(g, 32 + w, 76, s[1], "#14305a");
       PXB(g, "wtBillRead", "1|" + (q.paid ? 1 : 0));
       return [];
     },
@@ -31039,11 +31000,11 @@ HX_PLC.kf_lvLamp = HX_PLC.lvLamp; HX_PLC.kf_heater = HX_PLC.heater; koHxDef();
 
 // ------------------------- 4) التلفاز القديم: 21 بوصة، صندوق عميق وشاشة منتفخة، فوقه مفرش دانتيل وهوائي بذراعين -------------------------
 function koCrt(g, x, y, s) { // 48×38 وحدة رسم: مرسوم بقياس s (1 للعالم، 4 للصورة)
-  function R(a, b, c, d, col) { fR(g, x + a * s, y + b * s, c * s, d * s, col); } var on = FUS.tv && lvTVLive(), dr = v9Dir("g1");
-  PXB(g, "koCrt", "0|" + y); R(41 + (FUS.tvCh % 2), 11 + (FUS.tvCh % 3), 1, 2, "#2a2018"); PXB(g, "koCrt", "1|" + y); R(40 + Math.min(3, Math.floor(FUS.tvVol / 3)), 19, 1, 2, "#2a2018"); // قرصا القناة والصوت
+   var on = FUS.tv && lvTVLive(), dr = v9Dir("g1"), ch6 = FUS.tvCh % 6, vl = Math.min(3, Math.floor(FUS.tvVol / 3)), rl = kdPow() && FUS.kf_cx ? Math.max(0, Math.min(4, Math.ceil((kdQ() - 15) / 22))) : 0;
+  PXB(g, "koCrt", "0|" + y); PXB(g, "crtK", "c|" + ch6 + "|" + s, x, y); PXB(g, "koCrt", "1|" + y); PXB(g, "crtK", "v|" + vl + "|" + s, x, y); // قرصا القناة والصوت
   PXB(g, "koCrt", "2|" + y + "|" + (on ? 1 : 0)); // مفرش الدانتيل متدلٍّ على الحافة
-  var a = [[-9, -9, 9, -8], [-5, -11, 11, -4], [-10, -6, 10, -10], [-11, -4, 5, -11]][dr], c = "#b8bec4"; PXB(g, "koCrt", "3|" + y); kdRcv(R, on);
-  [[a[0], a[1]], [a[2], a[3]]].forEach(function (q) { for (var k = 0; k <= 22; k++) R(35 + q[0] * k / 22, 3.4 + q[1] * k / 22 * 0.7 + 0.2, 1, 1, k > 20 ? "#e8ecf0" : c); }); // الهوائي: ذراعاه بحسب اتجاهه
+   PXB(g, "koCrt", "3|" + y); PXB(g, "dish", ["r", FUS.kf_cx ? 1 : 0, kdPow() ? 1 : 0, rl, s].join("|"), x, y);
+  PXB(g, "crtK", "a|" + dr + "|" + s, x, y); // الهوائي: ذراعاه بحسب اتجاهه
 }
 var KO_CX = 30; // الجهاز في ركن الطاولة الأيمن، وباقي السطح للأغراض
 lvTVScr = (function (prev) { return function (o) { return KO_ON ? [KO_CX + 7, o.H * FR + o.d * FR - 30 + 4 - 38 + 12, 27, 20] : prev(o); }; })(lvTVScr);
@@ -31413,7 +31374,7 @@ function koCdPlay() {
 function koCdPic(id) {
   if (FU_UI) closeMenu(); hxPicOpen({ W: 300, H: 214, paint: function (g) {
     var s = koCdS(), h = [], cx = 150, cy = 92, d = koCdN(0)[0], B = koCdN(1), i, a; PXB(g, "cdPic", "b", 0, 0);
-    function disc(x, y, R) { var q = KO_CDS[koCdK()]; PXB(g, "cdPic", "d|" + koCdK() + "|" + R, x, y); for (a = 0; a < 6; a++) fR(g, x + Math.cos(a + (s.play ? KO_CDK : 0)) * R * 0.52 - 3, y + Math.sin(a + (s.play ? KO_CDK : 0)) * R * 0.48 - 2, 6, 4, q[2]); PXB(g, "cdPic", "l|" + R, x, y); if ((fuSt(d).scr || 0) > 0.2 || koCdK() == "tin") { PXB(g, "koCdPic~2", "1"); } }
+    function disc(x, y, R) { var q = KO_CDS[koCdK()]; PXB(g, "cdN", "d|" + koCdK() + "|" + R, x, y); for (a = 0; a < 6; a++) fR(g, x + Math.cos(a + (s.play ? KO_CDK : 0)) * R * 0.52 - 3, y + Math.sin(a + (s.play ? KO_CDK : 0)) * R * 0.48 - 2, 6, 4, q[2]); PXB(g, "cdPic", "l|" + R, x, y); if ((fuSt(d).scr || 0) > 0.2 || koCdK() == "tin") { PXB(g, "cdN", "s|" + R, x, y); } }
     if (s.lid) { PXB(g, "koCdPic", "1"); if (d) disc(cx, cy, 66); else { PXB(g, "koCdPic", "2"); } PXB(g, "koCdPic", "3"); PXB(g, "cdPic", "o", 0, 0); h.push([cx - 62, 0, 124, 14, "lid"], [cx - 66, cy - 60, 132, 122, "s0"]); }
     else { PXB(g, "cdPic", "c", 0, 0); if (d) disc(cx, cy, 34); PXB(g, "cdPic", "n", 0, 0); h.push([cx - 74, cy - 70, 148, 136, "lid"]); }
     PXB(g, "cdPic", "p" + (s.play ? 1 : 0), 0, 0); if (s.play) { pxNum(g, 114, 188, ("0" + (s.trk || 1)).slice(-2), "#1a2a20"); PXB(g, "koCdPic", "6"); }
@@ -32288,8 +32249,8 @@ function kwPipeH(P, x0, x1, y, c) { P.R(x0, y - 0.55, x1 - x0, 1.1, hdS(c, -0.45
 function kwPipeV(P, x, y0, y1, c) { P.R(x - 0.55, y0, 1.1, y1 - y0, hdS(c, -0.45)); P.R(x - 0.5, y0, 0.9, y1 - y0, c); P.R(x - 0.35, y0, 0.25, y1 - y0, hdS(c, 0.45)); }
 // صمام بعجلة: كلما فُتح طلع ساقه من العنق، فتُعرف حاله بالنظر
 function kwValve(P, x, y, c, pos, ang) {
-  var u = 2.5 + pos * 0.42, i, a; PXB(P.g, "kwValveIm", "" + P.k, P.ox + x * P.k - 100, P.oy + y * P.k - 100); P.R(x - 0.22, y - u, 0.44, u - 1.6, "#b8c0c8"); P.R(x - 0.22, y - u, 0.15, u - 1.6, "#f2f6fa"); // الساق
-  var cy = y - u - 0.4; P.O(x, cy + 0.12, 1.75, 0.62, hdS(c, -0.55)); P.O(x, cy, 1.75, 0.48, c); P.O(x, cy - 0.05, 1.82, 0.16, hdS(c, 0.5), 3.4, 5.9); for (i = 0; i < 3; i++) { a = ang + i * 2.094; P.L(x, cy, x + Math.cos(a) * 1.6, cy + Math.sin(a) * 1.6, 0.36, hdS(c, i ? -0.12 : 0.16)); } PXB(P.g, "kwValve", "1|" + P?.k, P?.ox + x * P?.k, P?.oy + cy * P?.k);
+  var u = Math.round((2.5 + pos * 0.42) * 4) / 4, ns = (Math.round(ang / 0.2618) % 24 + 24) % 24; ang = ns * 0.2618; PXB(P.g, "vlW", "s|" + pos + "|" + P.k, P.ox + x * P.k, P.oy + y * P.k); // الساق
+  var cy = y - u - 0.4; PXT(P.g, "vlW", "w|" + ns + "|" + P.k, P.ox + x * P.k, P.oy + cy * P.k, c);
 }
 var KW_PC = "#8d98a4"; // أنابيب مجلفنة
 function kwAng(k) { return (KW()[k] || 0) * 1.35 + (KW_AN[k] || 0); }
@@ -32300,23 +32261,24 @@ function kwPipesP(P) {
   ["vM", "vO", "vH"].forEach(function (k) { var v = KW_VS[k]; kwValve(P, v.x, -v.h, v.c, w[k], kwAng(k)); });
 }
 function kwMeterP(P, x, y, big) { // عدّاد نحاسي بغطاء مفصلي مرفوع
-  var m = Math.floor(KO_WM * 1000) % 100000, run = kwFlow() > 0; PXB(P.g, "kwMeterP", "0|" + P?.k, P?.ox, P?.oy); var a = run ? performance.now() / 160 : m * 0.63; P.L(x, y + 0.55, x + Math.sin(a) * 0.55, y + 0.55 - Math.cos(a) * 0.5, 0.16, "#d8322a"); PXB(P.g, "kwMeterP", "1|" + P?.k, P?.ox, P?.oy); return m;
+  var m = Math.floor(KO_WM * 1000) % 100000, run = kwFlow() > 0; PXB(P.g, "kwN", "m|" + (big ? 1 : 0) + "|" + P.k, P.ox + x * P.k, P.oy + y * P.k); var a = run ? performance.now() / 160 : m * 0.63, ns = (Math.round(a / 0.2618) % 24 + 24) % 24; a = ns * 0.2618; PXB(P.g, "kwN", "n|" + ns + "|" + P.k, P.ox + x * P.k, P.oy + y * P.k);
+  return m;
 }
 // الخزان: أسطوانة فولاذ زرقاء مضطجعة على برج من الزوايا. مؤشره عوّامة بحبل: ينزل السهم على اللوح كلما ارتفع الماء
 function kwTankP(P) {
-  var w = KW(), r = mul(77), y0 = -46.6, f = P.f; mulJ(r, PXB(P.g, "kwTankP", "0|" + f + "|" + P?.k + "|" + P?.ox + "|" + P?.oy)); // أنبوب الفائض إلى الأرض
+  var w = KW(); PXB(P.g, "kwN", "t" + "|" + P.k, P.ox, P.oy); // أنبوب الفائض إلى الأرض
   // لوح المؤشر على الساق اليمنى
-  var bx = 11.6, by = -28.6, bh = 20, py = by + 1 + (bh - 2.6) * Math.min(1, w.tank / KW_CAP); PXB(P.g, "kwTankP", "1|" + P?.k + "|" + P?.ox + "|" + P?.oy); PXB(P.g, "kwTk", "m|" + P.k, P.ox, P.oy);
-  P.L(bx + 3.4, y0 - 0.6, bx + 3.4, py, 0.16, "#e8dcc0"); PXB(P.g, "kwTankP", "2|" + P?.k + "|" + P?.ox + "|" + P?.oy); PXB(P.g, "kwTk", "p|" + P.k, P.ox, P.oy + Math.round(py * P.k));
-  if (w.ice > 0.5) PXB(P.g, "kwTk", "i|" + P.k, P.ox, P.oy);
+  var lv = Math.round(60 * Math.min(1, w.tank / KW_CAP)); PXB(P.g, "kwN", "v|" + lv + "|" + P.k, P.ox, P.oy);
+  if (w.ice > 0.5) PXB(P.g, "kwN", "i" + "|" + P.k, P.ox, P.oy);
 }
 // الماطور: محرّك أحمر يدير دولاب المضخة الأخضر بسير جلد
 function kwPumpP(P, ro) {
-  var w = KW(); PXB(P.g, "kwPumpIm", w.pB ? "1" : "0", P.ox - 100, P.oy - 100); // جسم المضخة ورأسها النحاسي
-  PXB(P.g, "kwPm", [Math.round((ro % 1.2566) / 0.157) % 8, w.pB ? 1 : 0, w.belt >= 1 ? 1 : 0, P.k, KW_PC].join("|"), P.ox, P.oy); if (w.pH > 0.3 && !w.pB) P.R(-6.4, -6.5, 5.2, 4.4, "rgba(255,190,60," + ((w.pH - 0.25) * 0.5).toFixed(2) + ")");
+  var w = KW(); PXB(P.g, "kwN", "p|" + (w.pB ? 1 : 0) + "|" + P.k, P.ox, P.oy); var ns = (Math.round(ro / 0.15708) % 40 + 40) % 40; ro = ns * 0.15708; var sl = w.belt >= 1 ? 0.7 : 0; PXB(P.g, "kwN", "w|" + ns + "|" + P.k, P.ox, P.oy); // الدولاب
+  PXB(P.g, "kwN", ["e", w.pB ? 1 : 0, sl, P.k].join("|"), P.ox, P.oy); // السير، أو بقاياه
+  if (w.pH > 0.3 && !w.pB) P.R(-6.4, -6.5, 5.2, 4.4, "rgba(255,190,60," + ((w.pH - 0.25) * 0.5).toFixed(2) + ")");
 }
 function kwBoxP(P, x, y) { // صندوق الزرين: أخضر يشغّل وأحمر يوقف، وفوقهما مصباح
-  var w = KW(), on = kwPow(), run = kwRun(); PXB(P.g, "kwBoxP", "0|" + P?.k + "|" + P?.ox + "|" + P?.oy + "|" + (!on ? 1 : 0) + "|" + (run ? 1 : 0) + "|" + (w?.sw ? 1 : 0));
+  var w = KW(), on = kwPow(), run = kwRun(); PXB(P.g, "kwN", ["b", !on ? 0 : run ? 2 : 1, w.sw ? 1 : 0, P.k].join("|"), P.ox + x * P.k, P.oy + y * P.k);
 }
 
 // ------------------------- 4) القطع في العالم -------------------------
@@ -32352,14 +32314,14 @@ update = (function (prev) { return function (dt) { prev(dt); if (frozen || !KO_R
 
 // ------------------------- 5) الصور: القطعة نفسها مكبّرة على جدار الطوب -------------------------
 function kwAt(x, d) { var b = BID.g1; return !!b && !bAt(player.x, player.y) && Math.hypot((player.x - b.x - x) * 0.9, player.y - b.y - 191) < (d || 15); }
-function kwBg(g, W, H, gd) { PXB(g, "kwBg", "0|" + W + "|" + H); }
+function kwBg(g, W, H, gd) { { PXB(g, "kwN", ["a", W, H, gd || 0].join("|"), 0, 0); } }
 function kwPop(o) { wtPop(o); var d = document.getElementById("hxPic"); if (d) d.classList.remove("wtbot"); }
 function kwTankPic() {
   kwPop({ W: 240, H: 324, near: function () { return kwAt(KW_TX, 26); }, paint: function (g) { kwBg(g, 240, 324, 22); var w = KW(), P = kwPen(g, 6, 126, 306); kwTankP(P); if (w.ov > 0) for (var i = 0; i < 12; i++) fR(g, 18 + (i % 2) * 3, 284 + ((performance.now() / 16 + i * 9) % 30), 2, 5, "#a8d8f8"); return []; },
     text: function () { var w = KW(), L = Math.round(w.tank), T = Math.round(w.tT); return "خزان عائلة كوفاك: " + L + " لترًا من " + KW_CAP + "، وحرارة الماء " + T + "°. السهم الأحمر معلّق بعوّامة في الداخل: ينزل حين يمتلئ الخزان ويصعد حين يفرغ." + (w.ov > 0 ? " الفائض يسيل على الأرض والمضخة ما زالت تضخ!" : "") + (w.ice >= 1 ? " الأنابيب تحته متجمّدة." : ""); } });
 }
 function kwMeterPic() {
-  kwPop({ W: 200, H: 170, near: function () { return kwAt(KW_MX, 17); }, paint: function (g) { kwBg(g, 200, 170); var P = kwPen(g, 26, 100, 98), m; kwPipeH(P, -4, 4, 0, KW_PC); m = kwMeterP(P, 0, 0, 1); var s = ("00000" + m).slice(-5); for (var i = 0; i < 5; i++) { fR(g, 75 + i * 10, 80, 9, 13, i > 1 ? "#8a1c14" : "#26282c"); var D = PX_DIG[+s.charAt(i)]; for (var k = 0; k < 15; k++) if (D.charAt(k) == "1") fR(g, 77 + i * 10 + (k % 3) * 2, 82 + Math.floor(k / 3) * 2, 2, 2, "#ffffff"); } return []; },
+  kwPop({ W: 200, H: 170, near: function () { return kwAt(KW_MX, 17); }, paint: function (g) { kwBg(g, 200, 170); var P = kwPen(g, 26, 100, 98), m; kwPipeH(P, -4, 4, 0, KW_PC); m = kwMeterP(P, 0, 0, 1); var s = ("00000" + m).slice(-5); PXB(g, "hsW", "e", 0, 0); for (var i = 0; i < 5; i++) { var D = PX_DIG[+s.charAt(i)]; for (var k = 0; k < 15; k++) if (D.charAt(k) == "1") fR(g, 77 + i * 10 + (k % 3) * 2, 82 + Math.floor(k / 3) * 2, 2, 2, "#ffffff"); } return []; },
     text: function () { var q = kwFlow(); return "العدّاد الفرعي للشقة: " + KO_WM.toFixed(3) + " م³. الأرقام الحمراء لترات. " + (q > 0 ? "العقرب يدور: يمرّ الآن " + q.toFixed(1) + " لترًا في الدقيقة إلى الخزان." : "العقرب ساكن."); } });
 }
 function kwValTurn(k, d) {
@@ -32376,7 +32338,7 @@ function kwSwitch(on) {
   if (!on) { log("ضغط ستيفن الزر الأحمر، فتباطأ الدولاب حتى وقف."); return; } log(w.pB ? "ضغط ستيفن الزر الأخضر. طنّ المحرّك ولم يتحرك الدولاب: السير مقطوع." : !kwPow() ? "ضغط ستيفن الزر الأخضر ولم يحدث شيء: " + koDo(1, hxWhy, null, ["wpump"]) + "." : kwDry() ? "دارت المضخة بزعيق حادّ: لا ماء يصلها. " + kwDry() + "." : "دار الدولاب الأخضر وبدأ الماء يصعد إلى الخزان."); if (w.pB) w.sw = 0;
 }
 function kwPumpPic() {
-  kwPop({ W: 260, H: 190, near: function () { return kwAt(54, 17); }, paint: function (g) { kwBg(g, 260, 190, 26); var P = kwPen(g, 13, 98, 174), Q = kwPen(g, 16, 222, 116); P.L(9.5, -7, 6.5, -1.4, 0.35, "#16181c"); P.L(6.5, -1.4, -5, -1, 0.35, "#16181c"); Q.R(-0.35, -9, 0.7, 3, "#22262c"); kwPumpP(P, kwRun() ? performance.now() / 90 : 0.3); kwBoxP(Q, 0, 0); return [[198, 42, 48, 38, "on"], [198, 80, 48, 38, "off"]]; },
+  kwPop({ W: 260, H: 190, near: function () { return kwAt(54, 17); }, paint: function (g) { kwBg(g, 260, 190, 26); var P = kwPen(g, 13, 98, 174), Q = kwPen(g, 16, 222, 116); PXB(g, "hsW", "c", 0, 0); kwPumpP(P, kwRun() ? performance.now() / 90 : 0.3); kwBoxP(Q, 0, 0); return [[198, 42, 48, 38, "on"], [198, 80, 48, 38, "off"]]; },
     tap: function (a) { kwSwitch(a == "on"); }, btns: function () { return KW().pB || KW().belt >= 1 ? [[KW().pB ? "أصلح المضخة" : "بدّل السير المرتخي", kwRepair]] : []; },
     text: function () { var w = KW(); return "مضخة بسير جلد (370 واطًا): " + (w.pB ? "معطوبة. السير مقطوع والجلدة محترقة." : kwRun() ? (kwDry() ? "تدور بلا ماء وجسمها يسخن! " + kwDry() + "." : "تضخ " + kwFlow().toFixed(1) + " لترًا في الدقيقة.") + (w.belt >= 1 ? " السير مرتخٍ وينزلق على الدولاب." : "") : w.sw ? "الزر مضغوط ولا كهرباء تصله: " + koDo(1, hxWhy, null, ["wpump"]) + "." : "متوقفة.") + " المس الزر الأخضر لتدور، والأحمر لتقف."; } });
   if (HXP) { clearInterval(HXP.t); HXP.t = setInterval(function () { if (!HXP || !document.getElementById("hxPic") || !HXP.o.near()) { hxPicClose(); return; } hxPicDraw(); }, 60); }
@@ -32454,23 +32416,18 @@ function kdFix(k) { var s = FUS.kd_sn > 0.3; if (FUS.kd_sl) { FUS.kd_az = FUS.kd
 
 // ------------------------- الرسم: صحن شبكيّ يُحسب من جهته، فيُرى وجهه وظهره وجانبه -------------------------
 function kdDishP(P, cx, cy, R, az, sn) {
-  var A = az * Math.PI / 4, dx = Math.sin(A), dz = -Math.cos(A), up = 0.5, nl = Math.sqrt(1 + up * up), N = [dx / nl, up / nl, dz / nl], U = [dz, 0, -dx], V = [N[1] * U[2] - N[2] * U[1], N[2] * U[0] - N[0] * U[2], N[0] * U[1] - N[1] * U[0]], fr = N[2] > 0.05, L = [], st = 1 / (R * P.s) * 0.8, a, b, px = P.f;
+  sn = Math.round(sn * 3) / 3; var A = az * Math.PI / 4, dx = Math.sin(A), dz = -Math.cos(A), up = 0.5, nl = Math.sqrt(1 + up * up), N = [dx / nl, up / nl, dz / nl], U = [dz, 0, -dx], V = [N[1] * U[2] - N[2] * U[1], N[2] * U[0] - N[0] * U[2], N[0] * U[1] - N[1] * U[0]];
   if (V[1] < 0) V = V.map(function (q) { return -q; });
   function at(u, v, d) { return [cx + R * (u * U[0] + v * V[0] + d * N[0]), cy - R * (u * U[1] + v * V[1] + d * N[1]), u * U[2] + v * V[2] + d * N[2]]; }
-  function bar(p, q, w, c) { P.L(p[0], p[1], q[0], q[1], w, c); }
+  
   var F = at(0, 0, 0.82), rim = [0, 1, 2].map(function (i) { var t = -1.57 + i * 2.094; return at(Math.cos(t) * 0.97, Math.sin(t) * 0.97, 0); });
-  function feed() { rim.forEach(function (q) { bar(q, F, 0.42, "#2c241e"); bar([q[0], q[1] - px], [F[0], F[1] - px], 0.16, "#9a8a7a"); }); P.E(F[0], F[1], 1.25, 1.1, "#5a4a30"); P.E(F[0], F[1], 1, 0.9, "#f2e2b0"); P.E(F[0] - 0.25, F[1] - 0.25, 0.4, 0.35, "#ffffff"); P.R(F[0] - 0.3, F[1] + 0.8, 0.6, 0.8, "#2a2a2e"); }
-  if (!fr) feed();
-  for (a = -1; a <= 1; a += st) for (b = -1; b <= 1; b += st) { var ro = Math.sqrt(a * a + b * b); if (ro > 1) continue; var q = at(a, b, (ro * ro - 1) * 0.3), th = Math.atan2(b, a), k = Math.abs(((th / 0.5236 + 60.5) % 1) - 0.5) * 0.5236 * ro, li = 0.1 + (fr ? -b * 0.12 + a * dx * 0.2 : -0.3 + b * 0.12), c = "#e07a34", m;
-    if (ro > 0.92) c = hdS("#ffb468", b > 0.1 ? 0.35 : -0.5); else if (k < 0.026 || Math.abs(ro - 0.36) < 0.026 || Math.abs(ro - 0.67) < 0.026) c = hdS("#8a3a14", li); else if (ro < 0.13) c = hdS("#5a3a2a", li); else { m = (a * 8 + 40) % 1 < 0.36 || (b * 8 + 40) % 1 < 0.36; c = m ? hdS("#f6a050", li + 0.06 - ro * 0.1) : hdS("#a8480e", li - 0.12); }
-    if (sn > 0.05 && fr && b < -0.85 + sn * 1.5 + Math.sin(a * 9) * 0.07 && ro < 0.95) c = hdS("#eef6ff", -0.12 + (a + 1) * 0.08); L.push([q[2], q[0], q[1], c]); }
-  L.sort(function (p, q) { return p[0] - q[0]; }); L.forEach(function (q) { P.R(q[1], q[2], px, px, q[3]); });
-  if (fr) feed(); else { PXB(P.g, "kdDishP", "0|" + P?.k + "|" + P?.ox + "|" + P?.oy); } if (sn > 0.25) { var tp = at(0, 1, 0); P.R(tp[0] - R * 0.5 * Math.abs(U[0]) - 0.5, tp[1] - 0.5, R * Math.abs(U[0]) + 1, 0.8, "#ffffff"); }
+  
+  PXB(P.g, "dish", ["d", az, Math.round(sn * 3), P.k].join("|"), P.ox, P.oy);
 }
 var KD_IV = 0, KD_TA = 0; // باقي الدورة أثناء تدوير الذراع
 function kdMastP(P, az, sn, cr) { // السارية من الأرض إلى فوق حافة السطح: مشبكان إلى الجدار، وصندوق تروس بذراع
-   PXB(P.g, "kdMastP", "0|" + P?.k + "|" + P?.ox + "|" + P?.oy); var a = az * 0.785 * 1.5 + cr; P.E(0, -10.4, 1, 1, "#1c2026"); var hx = Math.cos(a) * 3.2, hy = -10.4 + Math.sin(a) * 2.6; P.L(0, -10.4, hx, hy, 0.75, "#1c2026"); P.L(0, -10.5, hx, hy - 0.1, 0.4, "#aab4be"); P.E(hx, hy, 0.95, 0.95, "#7a1410"); P.E(hx - 0.1, hy - 0.15, 0.65, 0.65, "#e8362a"); P.E(hx - 0.25, hy - 0.35, 0.25, 0.25, "#ffb0a4");
-  kdDishP(P, 0, -55, 9, az + cr * 0.8, sn);
+   PXB(P.g, "dish", "m" + "|" + P.k, P.ox, P.oy); var z = ((Math.round((az + cr) * 4) / 4) % 8 + 8) % 8; PXB(P.g, "dish", "c|" + z + "|" + P.k, P.ox, P.oy);
+  kdDishP(P, 0, -55, 9, z, sn);
 }
 function kdDraw(o, X, Y) { var sn = Math.round(FUS.kd_sn * 6) / 6; kwPut(kwSpr("dish", FUS.kd_az + "|" + sn + "|" + Math.round(KD_TA * 6), 28, 72, 14, 68, function (P) { kdMastP(P, FUS.kd_az, sn, KD_TA); }), X + KW_DX, Y + 183); }
 function kdTurn(d) {
@@ -32480,7 +32437,7 @@ function kdTurn(d) {
 function kdPic() {
   kwPop({ W: 230, H: 330, near: function () { return kwAt(KW_DX, 17); }, paint: function (g) {
     PXB(g, "kdPic~2", "0"); var P = kwPen(g, 4.6, 108, 318); kdMastP(P, FUS.kd_az, FUS.kd_sn, KD_TA);
-    var cx = 196, cy = 40; PXB(g, "kdPic", "0"); var z = (FUS.kd_az + KD_TA) * 0.7854; fLine(g, cx, cy, cx + Math.sin(z) * 15, cy - Math.cos(z) * 15, "#c8322a"); fLine(g, cx + 1, cy, cx + 1 + Math.sin(z) * 15, cy - Math.cos(z) * 15, "#c8322a"); fEl(g, cx + Math.sin(z) * 15, cy - Math.cos(z) * 15, 3, 3, "#e8362a"); PXB(g, "kdPic", "1");
+     PXB(g, "kdPic", "0"); var z4 = ((Math.round((FUS.kd_az + KD_TA) * 4) / 4) % 8 + 8) % 8; PXB(g, "dish", "n|" + z4, 0, 0); PXB(g, "kdPic", "1");
     return [[0, 90, 104, 240, "l"], [104, 90, 126, 240, "r"]]; },
     tap: function (a) { kdTurn(a == "r" ? 1 : -1); }, text: function () { return "صحن شبكيّ على سارية، موجّه نحو " + KD_AZN[FUS.kd_az] + ". قوة الإشارة " + kdQ() + "%." + (FUS.kd_sn > 0.3 ? " الثلج يغطي وجهه، وكل دورة تهزّ السارية فيسقط بعضه." : "") + (FUS.kd_sl ? " الريح أزاحته عن موضعه." : "") + (FUS.kd_az % 2 ? " هو بين جهتين، فلا يصله إلا القنوات المشتركة." : "") + " المس يمين الذراع أو يسارها لتديره."; } });
 }
@@ -42538,18 +42495,18 @@ function hdSweep(S, x, y) { // المكنسة والممسحة: الرأس عل�
 }
 // ---- ما يحمله ديميتري في عمله: العربة، والصندوق بين يديه، وكيس القمامة والسلة من كفّه، وحقيبة الحساب من كتفه إلى خاصرته ----
 function hdCar(e, c) {
-  var P = hdPts(e), p = e.dir == "E" ? P.R : P.L, x = e.x, y = e.y, R = wtR, s = e.dir == "W" ? -1 : 1, X, q, sm = ctx.imageSmoothingEnabled, o = hdOff(e); ctx.save(); if (o) ctx.translate(0, o);
-  if (c == "cart") { X = x + s * 6; R(X - 4, y - 1.4, 8, 0.8, "#4a5058"); R(X - s * 4, y - 9, 0.7, 8, "#8a929a"); R(X - 3.2, y - 0.8, 1.4, 1.4, "#1c1c20"); R(X + 1.8, y - 0.8, 1.4, 1.4, "#1c1c20"); [[-3.4, -5.4, 3.4, 4, "#c08a52"], [0.2, -5, 3.2, 3.6, "#b07a44"], [-2.4, -8.8, 4.4, 3.4, "#cc9a62"]].forEach(function (q) { R(X + q[0], y + q[1], q[2], q[3], q[4]); R(X + q[0], y + q[1], q[2], 0.3, "#e4b880"); R(X + q[0] + q[2] * 0.42, y + q[1], 0.5, q[3], "#e8dcb0"); }); }
-  else if (c == "box") { X = x - 2.8 + P.f * 2; q = Math.min(P.R.y, P.L.y) - 3.6; R(X, q, 5.6, 4, "#b8864e"); R(X, q, 5.6, 0.5, "#dcae74"); R(X + 2.5, q, 0.6, 4, "#e8dcb0"); R(X, q + 3.6, 5.6, 0.4, "#7a5430"); }
-  else if (c == "trash") { R(p.x - 1.8, p.y + 0.6, 3.6, 4.8, "#26282c"); R(p.x - 0.9, p.y - 0.2, 1.8, 1, "#3a3e44"); R(p.x - 1.3, p.y + 1.4, 0.4, 3, "#4a4e56"); }
+  var P = hdPts(e), p = e.dir == "E" ? P.R : P.L, x = e.x, y = e.y, s = e.dir == "W" ? -1 : 1, X, q, sm = ctx.imageSmoothingEnabled, o = hdOff(e); ctx.save(); if (o) ctx.translate(0, o);
+  if (c == "cart") { X = x + s * 6; PXW("crtH", "c|" + s, X, y); }
+  else if (c == "box") { X = x - 2.8 + P.f * 2; q = Math.min(P.R.y, P.L.y) - 3.6; PXW("crtH", "b", X, q); }
+  else if (c == "trash") { PXW("crtH", "t", p.x, p.y); }
   else { q = c == "bsk" ? { c: sjIc("sj_bskt").a, k: "sjbskt", s: FU_WPX, g: HD_G.sjbskt, e: 0 } : PKDEF[c] ? c : null; ctx.imageSmoothingEnabled = false; if (q) hdOne(e, q, P, e.dir == "E" ? "R" : "L"); ctx.imageSmoothingEnabled = sm; }
   ctx.restore();
 }
 function hdSat(e) {
-  var P = hdPts(e), x = e.x, y = e.y + hdOff(e), t = P.sh - e.y, h = t * 0.55, f = e.dir == "N" ? -1 : 1, X = P.f ? x - 1.6 : x + f * 2.6 - 1.6, i, n = 26, a = P.f ? x : x - f * 1.7, b = X + 1.6;
-  if (P.f > 0) { for (i = 0; i < 10; i++) wtR(x - 0.2 + i * 0.13, y + t + i * 0.28, 0.45, 0.4, "#5a3a20"); return; } // من يمينه: الحزام على كتفه، والحقيبة وراء جنبه الأيسر
-  for (i = 0; i <= n; i++) wtR(a + (b - a) * i / n - 0.22, y + t + (h - t) * i / n, 0.45, 0.4, "#5a3a20");
-  wtR(X, y + h, 3.2, 3, "#8a5a30"); wtR(X, y + h, 3.2, 1.2, "#a8764a"); wtR(X + 1.2, y + h + 0.9, 0.8, 0.6, "#d8b860"); wtR(X + 0.6, y + h - 0.7, 1.6, 0.8, "#f4f2ea");
+  var P = hdPts(e), x = e.x, y = e.y + hdOff(e), t = P.sh - e.y, d2 = Math.round(t * 0.9) / 2, h = t - d2, f = e.dir == "N" ? -1 : 1, X = P.f ? x - 1.6 : x + f * 2.6 - 1.6;
+  if (P.f > 0) { PXW("crtH", "f", x, y + t); return; } // من يمينه: الحزام على كتفه، والحقيبة وراء جنبه الأيسر
+  PXW("crtH", ["k", P.f ? 1 : 0, f, d2].join("|"), x, y + t);
+  PXW("crtH", "s", X, y + h);
 }
 // ---- يدا ستيفن: مع جسده نفسه، فيحجبهما ما يحجبه ----
 function hdMine(e) { // ما يُرسم الآن في يديه، أو لا شيء: وهو نائم أو مختبئ أو وراء ظهر أريكة
@@ -42790,27 +42747,23 @@ function hsuShGround(P) { // الأصل (338، 206)
 }
 function hsuShA() { return 0.42 * (1 - 0.45 * wxOC()) * (1 - 0.6 * wxIs("fog")); }
 function hsuTankP(P) { // خزان بيت نجيم نفسه بمقاس أكبر، وعلى جنبه أنبوب زجاجي يُرى فيه الماء
-  var w = HSUW, i, x, f = P.f, y0 = -19, H = 16.4; PXB(P.g, "hsuTankP", "0|" + P?.k + "|" + P?.ox + "|" + P?.oy);
-  function col(x, c) { return hdS(c, x < -5.9 ? -0.42 : x < -4.4 ? -0.3 : x < -2.2 ? -0.18 : x < 0.8 ? -0.07 : x < 3 ? 0 : x < 5.4 ? 0.12 : -0.06); }
-  for (x = -6.6; x < 6.6; x += f) { var e = Math.sqrt(Math.max(0, 1 - x * x / 43.56)) * 0.9; P.R(x, y0, f, H - 0.9 + e, col(x, "#eceae2")); for (i = 0; i < 6; i++) { P.R(x, y0 + 1.6 + i * 2.5 + e, f, 0.55, col(x, "#b8b6ae")); P.R(x, y0 + 1.25 + i * 2.5 + e, f, 0.35, col(x, "#fdfcf8")); } }
-  for (x = -6.6; x < 6.6; x += f) { e = Math.sqrt(Math.max(0, 1 - x * x / 43.56)); P.R(x, y0 + e * 2, f, 0.9, "rgba(30,34,44,0.22)"); P.R(x, y0 + H - 2 + e * 0.9, f, 1.1, "rgba(30,34,44,0.28)"); } PXB(P.g, "hsuTankP", "1|" + P?.k + "|" + P?.ox + "|" + P?.oy); var h = 10 * Math.min(1, w.tank / HSU_CAP); if (h > 0.05) { P.R(3.45, -4.8 - h, 0.7, h, "#3a8ad8"); P.R(3.45, -4.8 - h, 0.7, 0.2, "#a8d4f8"); } PXB(P.g, "hsuTankP", "2|" + P?.k + "|" + P?.ox + "|" + P?.oy + "|" + (w?.ice > 0.5 ? 1 : 0));
+  var w = HSUW; PXB(P.g, "hsN", "f" + "|" + P.k, P.ox, P.oy); var lv = Math.round(50 * Math.min(1, w.tank / HSU_CAP)); if (lv) { PXB(P.g, "hsN", "l|" + lv + "|" + P.k, P.ox, P.oy); } PXB(P.g, "hsW", "t" + "|" + P.k, P.ox, P.oy);
+  if (w.ice > 0.5) PXB(P.g, "hsW", "i" + "|" + P.k, P.ox, P.oy);
 }
 function hsuValveP(P, c, op, vert) { // محبس بمقبض ربع لفّة: مع الأنبوب مفتوح، وعكسه مغلق
-  PXB(P.g, "hsuValveP", "0|" + op + "|" + c + "|" + P?.k + "|" + P?.ox + "|" + P?.oy + "|" + (vert ? 1 : 0));
+  PXT(P.g, "hsN", ["v", op ? 1 : 0, vert ? 1 : 0, P.k].join("|"), P.ox, P.oy, c);
 }
 function hsuPumpP(P, run) {
-  var w = HSUW, c = w.pB ? "#3a3a40" : "#2a6a5a"; PXB(P.g, "hsuPumpP", "0|" + c + "|" + P?.k + "|" + P?.ox + "|" + P?.oy + "|" + (run ? 1 : 0));
+  var w = HSUW; PXB(P.g, "hsN", ["p", w.pB ? 1 : 0, run ? 1 : 0, P.k].join("|"), P.ox, P.oy);
   if (w.pH > 0.3 && !w.pB) P.R(-3.6, -6.2, 7.4, 4.7, "rgba(230,70,30," + ((w.pH - 0.25) * 0.5).toFixed(2) + ")");
 }
-function hsuMetP(P, an) { PXB(P.g, "hsuMetP", "0|" + P?.k + "|" + P?.ox + "|" + P?.oy); P.L(0, -3.7, Math.sin(an) * 0.8, -3.7 - Math.cos(an) * 0.8, 0.2, "#c02020"); P.E(0, -3.7, 0.2, 0.2, "#1a1a1a"); }
+function hsuMetP(P, an) { PXB(P.g, "hsN", "m" + "|" + P.k, P.ox, P.oy); var ns = (Math.round(an / 0.2618) % 24 + 24) % 24; an = ns * 0.2618; PXB(P.g, "hsN", "n|" + ns + "|" + P.k, P.ox, P.oy); }
 function hsuBoxP(P) { // صندوق المضخة على قائم: مفتاح دوّار (يدوي يسارًا، إيقاف وسطًا، آلي يمينًا) ومصباحان
-  var w = HSUW, a = [0, -0.85, 0.85][w.kn], on = hsuPow() || hsuHx(function () { var D = HX.brk.hsu_c_pm; return D.on && !D.tripped && HX.svc.hs.vH > 150; });
-  PXB(P.g, "hsuBoxP", "0|" + P?.k + "|" + P?.ox + "|" + P?.oy); P.E(-1.2, -12.8, 0.4, 0.4, hsuRun() ? "#4aff7a" : "#1f4a2c"); PXB(P.g, "hsuBoxP", "1|" + P?.k + "|" + P?.ox + "|" + P?.oy + "|" + (on && (w?.lk > 0 || w?.pB) ? 1 : 0)); P.L(0, -10, Math.sin(a) * 1.35, -10 - Math.cos(a) * 1.35, 0.5, "#e8362a");
+  var w = HSUW, on = hsuPow() || hsuHx(function () { var D = HX.brk.hsu_c_pm; return D.on && !D.tripped && HX.svc.hs.vH > 150; });
+  PXB(P.g, "hsN", ["b", w.kn, hsuRun() ? 1 : 0, on && (w.lk > 0 || w.pB) ? 1 : 0, P.k].join("|"), P.ox, P.oy);
 }
 function hsuTapP(P, k, T) { // لوح معدني بمقبضين وفم واحد، ومصرف في الأرض. الأصل: خط أسفل الجدار
-  var s = HSUW.tp[k] || 0; PXB(P.g, "hsuTapP", "0|" + P?.k + "|" + P?.ox + "|" + P?.oy);
-  [[-2.4, "#2f7ae0", s & 1], [2.4, "#d8322a", s & 2]].forEach(function (q) { PXB(P.g, "hsuTapP", "1|" + (q?.[0]) + "|" + (q?.[1]) + "|" + P?.k + "|" + P?.ox + "|" + P?.oy + "|" + (q?.[2] ? 1 : 0)); });
-  PXB(P.g, "hsuTapP", "2|" + P?.k + "|" + P?.ox + "|" + P?.oy);
+  var s = HSUW.tp[k] || 0; PXB(P.g, "hsN", "t|" + (s & 3) + "|" + P.k, P.ox, P.oy);
 }
 function hsuTapRun(k) { var s = HSUW.tp[k] || 0; return !!(s & 1 && hsuCold() || s & 2 && hsuHot()); }
 function hsuGroundP(P) { // أنابيب الأرض: من فوهة خط كاليدور إلى أسفل الجدار. الأصل (338, 206)
@@ -42875,7 +42828,7 @@ FU_DRAW = (function (prev) { return function (o) {
 }; })(FU_DRAW);
 // ------------------------- 4) اللمس والصور -------------------------
 function hsuNear(k, d) { var b = BID.hs, q = HSU_P[k], r = q[0] == "r"; if (r ? !onOpenRoof(b) || inRoofHut(b) : bAt(player.x, player.y)) return false; return Math.hypot(player.x - b.x - q[1], player.y - b.y - q[2] - 4) < d; }
-function hsuBg(g, W, H, rf) { var x, y; if (!rf) { kwBg(g, W, H, 26); return; } fR(g, 0, 0, W, H, "#8fbfe2"); fR(g, 0, H - 58, W, 58, "#b3ac9b"); for (y = H - 58; y < H; y += 13) fR(g, 0, y, W, 1, "#8f8878"); for (x = 5; x < W; x += 16) fR(g, x, H - 58, 1, 58, "#8f8878"); fR(g, 0, H - 78, W, 20, "#8a3a30"); for (y = H - 78; y < H - 58; y += 5) { fR(g, 0, y, W, 1, "#b88a78"); for (x = ((y - H + 78) / 5 & 1) * 7; x < W; x += 14) fR(g, x, y, 1, 5, "#b88a78"); } fR(g, 0, H - 82, W, 5, "#d0ccc0"); fR(g, 0, H - 82, W, 1, "#f0eee6"); }
+function hsuBg(g, W, H, rf) {  if (!rf) { kwBg(g, W, H, 26); return; } { PXB(g, "hsW", "b|" + W + "|" + H, 0, 0); } }
 function hsuTurn(k, v) { var w = HSUW, N = HSU_VN[k][0]; if (!!w[k] == !!v) { log(N + (v ? " مفتوح أصلًا." : " مغلق أصلًا.")); return; } w[k] = v ? 1 : 0; HX.dirty = 1; fuSnd("click"); plAdvance(0.1); log("أدار ستيفن مقبض " + N + " ربع دورة، فصار " + (v ? "مع الأنبوب: مفتوح." : "عكس الأنبوب: مغلق.")); }
 function hsuKnob(n) { var w = HSUW; if (w.kn == n) return; w.kn = n; if (n != 2) w.lk = 0; HX.dirty = 1; hxSolve(0); fuSnd("click"); plAdvance(0.05); log(!n ? "أدار ستيفن المفتاح إلى «إيقاف»." : hsuRun() ? "أدار ستيفن المفتاح إلى «" + (n == 1 ? "يدوي" : "آلي") + "»، فدارت المضخة" + (hsuDry() ? " بصوت حادّ." : ".") : n == 1 ? "أدار ستيفن المفتاح إلى «يدوي»، ولم تدُر المضخة: " + (w.pB ? "محرّكها معطوب." : hsuHx(hxWhy, null, ["hsu_wpump"]) + ".") : "أدار ستيفن المفتاح إلى «آلي». المضخة ساكنة."); }
 function hsuFix() {
@@ -42890,13 +42843,13 @@ function hsuPic(k) {
   if (HSU_VN[k]) { o.paint = sc(16, 100, 110); o.hit = [[0, 0, 200, 180, "t"]]; o.tap = function () { hsuTurn(k, !w[k]); }; o.btns = function () { return [["افتحه", function () { hsuTurn(k, 1); }, !!w[k]], ["أغلقه", function () { hsuTurn(k, 0); }, !w[k]]]; }; o.text = function () { return HSU_VN[k][0] + " (" + HSU_VN[k][2] + "): " + (w[k] ? "مفتوح، ومقبضه مع اتجاه الأنبوب." : "مغلق، ومقبضه متعامد على الأنبوب."); }; }
   else if (k == "tank") { o.W = 220; o.H = 260; o.paint = function (g) { sc(10, 110, 240)(g); if (w.ov) for (var i = 0; i < 16; i++) fR(g, 40 + (i % 3) * 3, 50 + ((performance.now() / 9 + i * 23) % 180), 3, 9, i % 2 ? "#a8d8f8" : "#d8f0ff"); return []; }; o.text = function () { return "خزان مياه المدرسة، يسع " + HSU_CAP + " لتر. الماء في الأنبوب الزجاجي عند نحو " + Math.round(w.tank / 50) * 50 + " لتر، وحرارته نحو " + Math.round(w.tT) + "°." + (w.ov ? " يفيض من فمه!" : "") + (w.ice >= 1 ? " أنابيبه متجمّدة." : ""); }; }
   else if (k == "pump") { o.W = 230; o.paint = sc(17, 112, 158); o.btns = function () { return w.pB ? [["أصلح المضخة", hsuFix]] : []; }; o.text = function () { return "مضخة الماء (550 واط): " + (w.pB ? "معطوبة، ورائحة جلد محترق تفوح منها." : hsuRun() ? (hsuDry() ? "تدور بلا ماء وجسمها يسخن!" : "تدور وتدفع الماء إلى السطح.") : "ساكنة.") + " يشغّلها الصندوق المجاور."; }; }
-  else if (k == "met") { o.paint = function (g) { sc(26, 100, 206)(g); var s = ("00000" + Math.floor(w.m3)).slice(-5); fR(g, 65, 60, 70, 24, "#1a1a1a"); for (var i = 0; i < 5; i++) { var D = PX_DIG[+s.charAt(i)]; for (var z = 0; z < 15; z++) if (D.charAt(z) == "1") fR(g, 69 + i * 13 + (z % 3) * 3, 64 + Math.floor(z / 3) * 3, 3, 3, "#ffffff"); } return []; }; o.text = function () { return "عدّاد مياه المدرسة: " + w.m3.toFixed(2) + " م³" + (hsuFlow() > 0 ? "، والعقرب يدور." : "، والعقرب ساكن."); }; }
+  else if (k == "met") { o.paint = function (g) { sc(26, 100, 206)(g); var s = ("00000" + Math.floor(w.m3)).slice(-5); PXB(g, "hsW", "m", 0, 0); for (var i = 0; i < 5; i++) { var D = PX_DIG[+s.charAt(i)]; for (var z = 0; z < 15; z++) if (D.charAt(z) == "1") fR(g, 69 + i * 13 + (z % 3) * 3, 64 + Math.floor(z / 3) * 3, 3, 3, "#ffffff"); } return []; }; o.text = function () { return "عدّاد مياه المدرسة: " + w.m3.toFixed(2) + " م³" + (hsuFlow() > 0 ? "، والعقرب يدور." : "، والعقرب ساكن."); }; }
   else if (k == "box") { o.H = 200; o.paint = sc(20, 100, 312); o.hit = [[30, 80, 48, 60, "1"], [78, 60, 44, 90, "0"], [122, 80, 48, 60, "2"]]; o.tap = function (a) { hsuKnob(+a); }; o.btns = function () { return [["يدوي", function () { hsuKnob(1); }, w.kn == 1], ["إيقاف", function () { hsuKnob(0); }, !w.kn], ["آلي", function () { hsuKnob(2); }, w.kn == 2]]; }; o.text = function () { return "صندوق المضخة. يدوي: تدور حتى توقفها. آلي: تدور حين ينقص ماء خزان السطح وتقف حين يمتلئ." + (w.lk > 0 && w.kn == 2 ? " المصباح الأحمر مضاء: أوقفها الصندوق لأنها دارت بلا ماء، وسيجرّب ثانية بعد قليل." : ""); }; }
   else if (k == "wh") { o = { near: near, W: 128, H: 96, paint: function (g) { return whPaint(g, { T: w.T, tset: w.tset, heat: !!w.on && hxOn("hsu_wheater"), iso: w.iso }); }, tap: function (h) { var L = [40, 50, 60, 70]; if (h == "knob") { w.tset = L[(L.indexOf(w.tset) + 1) % 4]; fuSnd("click"); log("أدار ستيفن منظّم السخان إلى " + w.tset + " درجة."); } if (h == "iso") { w.iso = w.iso ? 0 : 1; fuSnd("click"); log(w.iso ? "أوقف ستيفن مفتاح عزل السخان." : "أعاد ستيفن مفتاح عزل السخان."); } HX.dirty = 1; }, text: function () { return "سخان ماء المدرسة (80 لترًا): الحرارة نحو " + Math.round(w.T) + "°، والمنظّم على " + w.tset + "°." + (w.iso ? " مفتاح العزل مطفأ." : w.on && hxOn("hsu_wheater") ? " يسخّن الآن." : !hxOn("hsu_wheater") ? " لا كهرباء فيه." : ""); } }; }
   hsuLive(o);
 }
 function hsuMetPic() {
-  hsuLive({ W: 220, H: 190, near: function () { var m = EL.B.hs; return !!m && !bAt(player.x, player.y) && Math.hypot(player.x - m.ax, player.y - m.ay) < 20; }, paint: function (g) { PXB(g, "hsuMetPic", "0"); var s = ("000000" + Math.floor(hsuKwh() * 10)).slice(-6); fR(g, 138, 60, 14, 26, "#7a1410"); pxNum(g, 98, 70, s.slice(0, 5), "#f4f4f0"); pxNum(g, 143, 70, s.slice(5), "#ffffff"); fEl(g, 110, 125, 10, 10, "#2c3036"); fEl(g, 110, 125, 7, 7, HX.svc.hs.wNow > 5 && Math.floor(performance.now() / 300) % 2 ? "#ff4030" : "#5a2a26"); return []; }, text: function () { return "عدّاد كهرباء المدرسة: " + hsuKwh().toFixed(1) + " كيلوواط ساعة، والحمل الآن " + Math.round(HX.svc.hs.wNow) + " واط."; } });
+  hsuLive({ W: 220, H: 190, near: function () { var m = EL.B.hs; return !!m && !bAt(player.x, player.y) && Math.hypot(player.x - m.ax, player.y - m.ay) < 20; }, paint: function (g) { PXB(g, "hsW", "d", 0, 0); var s = ("000000" + Math.floor(hsuKwh() * 10)).slice(-6); pxNum(g, 98, 70, s.slice(0, 5), "#f4f4f0"); pxNum(g, 143, 70, s.slice(5), "#ffffff"); var bl = HX.svc.hs.wNow > 5 && Math.floor(performance.now() / 300) % 2 ? 1 : 0; PXB(g, "hsW", "l|" + bl, 0, 0); return []; }, text: function () { return "عدّاد كهرباء المدرسة: " + hsuKwh().toFixed(1) + " كيلوواط ساعة، والحمل الآن " + Math.round(HX.svc.hs.wNow) + " واط."; } });
 }
 function hsuTapSet(id, m) { var s = HSUW.tp[id] || 0, on; s ^= m; HSUW.tp[id] = s; on = s & m; fuSnd("click"); plAdvance(0.05); var ok = m == 1 ? hsuCold() : hsuHot(); if (on && ok) fuSnd("pour"); log(!on ? "أغلق ستيفن المقبض." : !ok ? "أدار ستيفن المقبض، فخرجت شهقة هواء ولم ينزل ماء." : m == 1 ? "انساب الماء البارد." : "انساب ماء السخان، وحرارته نحو " + Math.round(HSUW.T) + " درجة."); }
 function hsuTapPic(o) {

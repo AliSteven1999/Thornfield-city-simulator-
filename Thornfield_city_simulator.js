@@ -1977,6 +1977,7 @@ function pxfCv(E, R) {
 // يضع صورة جاهزة من pics.json على لوحة رسم في موضعها (تصدّرها tools/bake_runs.js)
 // itK: صنف الغرض (الصور باسم الصنف). pxH: رمز البيت الذي يُرسم الآن
 function itK(id) { var d = PKDEF[id]; return d ? d.item : id; }
+function bkS(id) { var i = itK(id), h = i.slice(0, 3); return hs(i + (h == "rk_" ? "#r1" : h == "ko_" ? "#k1" : "#1")); } // بذرة شكل الكتاب: من نوعه، فكل نسخة منه بالمقاس نفسه
 function pxH() { return KO_ON ? "k" : RK_ON ? "r" : KB_ON ? "b" : ""; }
 // PXA: القيمة نفسها إن كان لها رسم، وإلا "*"
 function PXA(v, L) { return L.split("|").indexOf(v) >= 0 ? v : "*"; }

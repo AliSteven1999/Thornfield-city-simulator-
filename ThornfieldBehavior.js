@@ -11899,56 +11899,25 @@ function ktMarbleP(p, x0, y0, w, h, seed, noEdge) {
 }
 // باب خشب داكن بحشوة بارزة (شيكر) ومقبض نحاس طولي. knob = جهة المقبض ("L" أو "R")
 function ktDoorP(p, x, y, w, h, knob, ky) {
-  var c = KT_WOOD; ktWoodP(p, x, y, w, h, shade(c, 0.05), true);
-  p.R(x, y, w, 0.5, shade(c, 0.38)); p.R(x, y, 0.5, h, shade(c, 0.22)); p.R(x, y + h - 0.5, w, 0.5, shade(c, -0.45)); p.R(x + w - 0.5, y, 0.5, h, shade(c, -0.35));
-  var m = w > 14 ? 3 : 2.2;
-  if (w > 2 * m + 2 && h > 2 * m + 2) {
-    var ix = x + m, iy = y + m, iw = w - 2 * m, ih = h - 2 * m;
-    p.R(ix - 0.5, iy - 0.5, iw + 1, 0.5, shade(c, -0.42)); p.R(ix - 0.5, iy - 0.5, 0.5, ih + 1, shade(c, -0.34)); p.R(ix - 0.5, iy + ih, iw + 1, 0.5, shade(c, 0.3)); p.R(ix + iw, iy - 0.5, 0.5, ih + 1, shade(c, 0.2));
-    ktWoodP(p, ix, iy, iw, ih, shade(c, 0.1), true);
-    p.R(ix, iy, iw, 0.4, shade(c, 0.32)); p.R(ix, iy, 0.4, ih, shade(c, 0.24)); p.R(ix, iy + ih - 0.4, iw, 0.4, shade(c, -0.3)); p.R(ix + iw - 0.4, iy, 0.4, ih, shade(c, -0.24));
-  }
-  if (!knob) return;
-  PXB(p.g, "ktDoorP", "0|" + x + "|" + w + "|" + h + "|" + ky + "|" + y + "|" + KT_BRASS + "|" + p?.k + "|" + (knob == "L" ? 1 : 0) + "|" + (ky != null ? 1 : 0), p?.ox, p?.oy);
+  PXB(p.g, "ktDoor", pxH() + "|" + [x, y, w, h, knob || 0, ky == null ? "" : ky, KT_WOOD, KT_BRASS, p.k].join("|"), p.ox, p.oy);
 }
 // داخل خزانة مفتوحة: ظهر غامق، جوانب، أرضية، ورف (اختياري)
 function ktCabInP(p, x, y, w, h, shelves) {
-  p.R(x, y, w, h, "#2a190e"); p.R(x + 0.6, y + 0.6, w - 1.2, h - 1.2, "#3c2615");
-  for (var i = 0; i < w; i += 2.6) p.R(x + 0.8 + i, y + 0.8, 0.3, h - 1.6, "rgba(0,0,0,0.12)");
-  p.R(x + 0.6, y + 0.6, w - 1.2, 1.2, "rgba(0,0,0,0.35)"); p.R(x + 0.6, y + 0.6, 0.8, h - 1.2, "rgba(0,0,0,0.25)"); p.R(x + w - 1.4, y + 0.6, 0.8, h - 1.2, "rgba(0,0,0,0.25)");
-  // v53: الرفوف والأرضية من فوق (Top-down): سطح خشب بعمق يبان، غامق عند الظهر وفاتح عند الحافة، وبعدين الحافة القدامية بسماكتها
-  (shelves || []).forEach(function (sy) { ktShelfTD(p, x + 0.6, w - 1.2, sy, 3.6); });
-  ktShelfTD(p, x + 0.6, w - 1.2, y + h - 1.6, 3.6, 1);
+  PXB(p.g, "ktCab", [x, y, w, h, shelves || "", p.k].join("|"), p.ox, p.oy);
 }
 // رف زجاج من فوق (الثلاجة): سطح شفاف يبان من وراه الجدار، خط لمعة، وحافة قدامية بيضا مصقولة
 function ktGlassTD(p, x, w, sy, d) {
   PXB(p.g, "ktGlassTD", "0|" + sy + "|" + w + "|" + p?.k, p?.ox, p?.oy);
 }
 // سطح رف خشب من فوق: d = العمق الظاهر (ببكسل السبرايت) فوق خط الحافة sy، floor = أرضية الخزانة (حافتها أنحف)
-function ktShelfTD(p, x, w, sy, d, floor) {
-  var y0 = sy - d;
-  p.R(x, y0, w, d, "#6e482a"); // السطح
-  p.R(x, y0, w, d * 0.3, "#4e321c"); p.R(x, y0, w, 0.35, "#2a190e"); // الظل عند الظهر (الرف لاصق بالخلفية)
-  p.R(x, sy - d * 0.35, w, d * 0.35, "#7e5634"); // أفتح قرب الحافة (الضوء من قدام)
-  for (var gx = x + 1.5; gx < x + w - 2; gx += 5.3) p.R(gx, y0 + d * 0.45, Math.min(3.2, x + w - gx - 1), p.f, "rgba(40,24,12,0.22)"); // عروق
-  p.R(x, y0, 0.6, d, "rgba(0,0,0,0.3)"); p.R(x + w - 0.6, y0, 0.6, d, "rgba(0,0,0,0.3)"); // الجنبين
-  var e = floor ? 1 : 1.1; p.R(x, sy, w, e, "#8a5e3a"); p.R(x, sy, w, 0.3, "#b0804e"); p.R(x, sy + e, w, 0.5, "rgba(0,0,0,0.45)"); // الحافة القدامية
-}
 // ضلفة باب مفتوح (من جنبها، عند المفصلة)
 // واجهة درج (مسكّر أو مسحوب) بمقبض نحاس عرضي
 function ktDrawerFrontP(p, x, y, w, h) {
-  var c = KT_WOOD; ktWoodP(p, x, y, w, h, shade(c, 0.1));
-  p.R(x, y, w, 0.5, shade(c, 0.4)); p.R(x, y, 0.5, h, shade(c, 0.22)); p.R(x, y + h - 0.5, w, 0.5, shade(c, -0.45)); p.R(x + w - 0.5, y, 0.5, h, shade(c, -0.35));
-  p.R(x + 1.2, y + 1.2, w - 2.4, h - 2.4, "rgba(0,0,0,0.06)"); p.R(x + 1.2, y + h - 1.6, w - 2.4, 0.3, shade(c, 0.24));
-  var hw = Math.min(12, w * 0.42), hx = x + w / 2 - hw / 2, hy = y + h / 2 - 0.5;
-  PXB(p.g, "ktDrawerFrontP", "0|" + hx + "|" + hy + "|" + hw + "|" + KT_BRASS + "|" + p?.k, p?.ox, p?.oy);
+  PXB(p.g, "ktDrF", pxH() + "|" + [x, y, w, h, KT_WOOD, KT_BRASS, p.k].join("|"), p.ox, p.oy);
 }
 // صندوق الدرج المسحوب (من فوق): داخل خشب فاتح وجوانب
 function ktDrawerBoxP(p, x, y, w, d) {
-  p.R(x, y, w, d, "#6a4428"); p.R(x + 0.7, y + 0.5, w - 1.4, d - 0.5, "#b88a5a");
-  ktWoodP(p, x + 0.7, y + 0.5, w - 1.4, d - 0.5, "#b4865a");
-  p.R(x + 0.7, y + 0.5, w - 1.4, 1, "rgba(0,0,0,0.28)"); p.R(x + 0.7, y + 0.5, 0.6, d - 0.5, "rgba(0,0,0,0.2)"); p.R(x + w - 1.3, y + 0.5, 0.6, d - 0.5, "rgba(0,0,0,0.14)");
-  p.R(x, y, 0.7, d, shade(KT_WOOD, 0.2)); p.R(x + w - 0.7, y, 0.7, d, shade(KT_WOOD, -0.1));
+  PXB(p.g, "ktDrB", pxH() + "|" + [x, y, w, d, KT_WOOD, p.k].join("|"), p.ox, p.oy);
 }
 // قاعدة غاطسة تحت الخزائن
 function ktPlinthP(p, x, y, w, h) { PXB(p.g, "ktPlinthP", "0|" + y + "|" + w + "|" + p?.k, p?.ox, p?.oy); }
@@ -12467,11 +12436,7 @@ function ktRunP(p, ct) {
 // ======================================================================
 // لهب النار يطلع من تحت القدر/المقلاة على الطرف القدامي (كل ما علت النار طالت ألسنته)
 function ktFlameTips(p, cx, cy, rx, ry, lv) {
-  var n = 9 + lv * 2, L = Math.min(1.6, 0.45 + lv * 0.32);
-  for (var i = 0; i < n; i++) {
-    var a = (0.06 + 0.88 * i / (n - 1)) * Math.PI, x = cx + Math.cos(a) * (rx + 0.2), y = cy + Math.sin(a) * (ry + 0.15), l = L * (0.7 + 0.3 * Math.abs(Math.sin(i * 2.3 + lv)));
-    p.R(x - 0.26, y - l, 0.52, l, "rgba(60,100,255,0.85)"); p.R(x - 0.12, y - l * 0.62, 0.24, l * 0.62, "rgba(196,220,255,0.92)");
-  }
+  PXB(p.g, "ktStv", "t|" + rx + "|" + lv + "|" + p.k, p.X(cx), p.Y(cy));
 }
 // بالصورة: طرف الرخامتين اللي جنب الموقد (باهت)، عشان مقبض المقلاة يبان فوقها بدل ما ينقص
 var KT_STCX = 9;
@@ -12490,15 +12455,14 @@ function ktStoveP(p) {
   B.forEach(function (q, i) {
     var lv = FUS["b" + (i + 1)] || 0;
     LYR(p, "L30");
-    if (lv) for (var f = 0; f < 14; f++) { var a = f / 14 * 6.28, fr = 2.6 + lv * 0.25; p.E(q[0] + Math.cos(a) * fr, q[1] - 0.2 + Math.sin(a) * fr * 0.8, 0.45 + lv * 0.15, 0.4 + lv * 0.12, f % 2 ? "#4a7aff" : "#a8c8ff"); }
+    if (lv) PXB(p.g, "ktStv", "f|" + lv + "|" + p.k, p.X(q[0]), p.Y(q[1]));
     ktZoneReg(p, "ktStove", i); ktDrawZone(p, "ktStove", i);
     var on = FUC.ktStove.s[i].slots.filter(function (z) { return z; })[0], kk = on && fuIK(on);
     if (lv && (kk == "pan" || kk == "pot")) ktFlameTips(p, q[0], q[1], kk == "pan" ? 5.4 : 4.4, kk == "pan" ? 4.3 : 3.5, lv);
   });
   LYR(p, "L31");
   for (var k = 0; k < 5; k++) { var kx = 4 + k * (W - 8) / 4, lv2 = k < 4 ? FUS["b" + (k + 1)] || 0 : FUS.oven * 2, ky = F + 3.7;
-    p.E(kx, ky + 0.35, 2.1, 2.1, "#9aa0a6"); p.E(kx, ky, 2, 2, "#2a2c30"); p.E(kx - 0.3, ky - 0.3, 1.4, 1.4, "#3a3d42"); var a2 = lv2 * 0.9; p.L(kx, ky, kx + Math.sin(a2) * 1.6, ky - Math.cos(a2) * 1.6, "#f4f4f4", Math.max(p.f, 0.35));
-    if (lv2) p.R(kx - 0.3, F + 0.9, 0.6, 0.4, "#ff8a30");
+    PXB(p.g, "ktStv", "k|" + lv2 + "|" + p.k, p.X(kx), p.Y(ky));
     ktRegMin(p, [kx - 2.4, ky - 2.4, 4.8, 4.8], { act: k < 4 ? "b" + (k + 1) : "oven" }); }
   var oy = F + 8.2, oh = KT_H - 12.4;
   if (FUS.ktOvO) {
@@ -12523,14 +12487,14 @@ function ktFridgeP(p) {
   }
   function door(y0, h, hy, hh) { PXB(p.g, "ktFridgeP", "2|" + y0 + "|" + W + "|" + h + "|" + hy + "|" + p?.k + "|" + (p?.k > 1 ? 1 : 0), p?.ox, p?.oy); }
   function leaf(y0, h, shelves) { PXB(p.g, "ktFridgeP", "3|" + W + "|" + y0 + "|" + h + "|" + p?.k, p?.ox, p?.oy); }
-  if (FUS.frzO) { inside(D + 1, fz - 2, 1); if (p.k > 1) for (var f = 0; f < 46; f++) p.N(1.5 + p.rng() * (W - 3), D + 2 + p.rng() * (fz - 4), 1, 1, "#ffffff"); ktGlassTD(p, 0.8, W - 1.6, D + 11.3, 3.2);
-    leaf(D + 1, fz - 2, 0); ktZoneReg(p, "fridge", 0); ktDrawZone(p, "fridge", 0); p.R(0.8, D + fz - 2.4, W - 1.6, 1, "rgba(220,236,246,0.9)"); ktRegMin(p, [W, D, 12, fz], { act: "frzO" }); }
+  if (FUS.frzO) { inside(D + 1, fz - 2, 1); if (p.k > 1) mulJ(p.rng, PXB(p.g, "ktFrg", "s|" + W + "|" + D + "|" + p.k, p.ox, p.oy)); ktGlassTD(p, 0.8, W - 1.6, D + 11.3, 3.2);
+    leaf(D + 1, fz - 2, 0); ktZoneReg(p, "fridge", 0); ktDrawZone(p, "fridge", 0); PXB(p.g, "ktFrg", "e|" + W + "|" + D + "|" + p.k, p.ox, p.oy); ktRegMin(p, [W, D, 12, fz], { act: "frzO" }); }
   else { door(D, fz, D + fz - 9, 7); ktReg(p, [0, D, W, fz], { act: "frS:frzO" }); ktRegMin(p, [1.6, D + fz - 9.6, 2.4, 8.2], { act: "frzO" }); } // الباب ينفتح من مقبضه بس
-  p.R(0, D + fz, W, 1, "#a8acb0");
+  PXB(p.g, "ktFrg", "m|" + W + "|" + D + "|" + p.k, p.ox, p.oy);
   if (FUS.frO) {
     inside(y1, h1, 0);
     [13.6, 26.6].forEach(function (yy) { ktGlassTD(p, 1.2, W - 2.4, y1 + yy, 3.4); }); // v53: رف زجاج من فوق
-    p.R(3, y1 + 27.6, W - 6, h1 - 29, "rgba(150,170,180,0.25)");
+    PXB(p.g, "ktFrg", "v|" + W + "|" + D + "|" + h1 + "|" + p.k, p.ox, p.oy);
     ktZoneReg(p, "fridge", 1); ktZoneReg(p, "fridge", 2); ktZoneReg(p, "fridge", 3);
     ktDrawZone(p, "fridge", 1); ktDrawZone(p, "fridge", 2); ktDrawZone(p, "fridge", 3);
     PXB(p.g, "ktFridgeP", "4|" + y1 + "|" + W + "|" + h1 + "|" + p?.k, p?.ox, p?.oy); ktZoneReg(p, "fridge", 4); ktDrawZone(p, "fridge", 4);
@@ -15368,7 +15332,6 @@ function hdFab(g, x, y, w, h, c, rad) {
   }
 }
 // مقبض نحاس صغير (كرة) أو مقبض مستطيل
-function hdPull(g, x, y, w, c) { c = c || "#c8a050"; PXB(g, "hdPull", "0|" + c, x, y); }
 // لوح باب/درج بإطار بارز: حافة فاتحة فوق ويسار، غامقة تحت ويمين، وحفرة داخلية
 function hdPanel(g, x, y, w, h, c, inset) {
   fR(g, x, y, w, h, c); fR(g, x, y, w, 1, hdS(c, 0.22)); fR(g, x, y, 1, h, hdS(c, 0.14)); fR(g, x, y + h - 1, w, 1, hdS(c, -0.32)); fR(g, x + w - 1, y, 1, h, hdS(c, -0.25));
@@ -15472,11 +15435,6 @@ function hdBedN(o, g, rng, mode) {
   LYR(g, "L42", rng); // الرجل البصلية
 }
 // ---------- كتب على رف: كعب بلون الغلاف، شريط العنوان، وحافة فاتحة وظل ----------
-function hdBook(g, x, base, bw, bh, bc, b2, worn) {
-  fR(g, x, base - bh, bw, bh, bc); fR(g, x, base - bh, bw, 2, hdS(bc, 0.22)); fR(g, x, base - bh, 1, bh, hdS(bc, 0.16)); fR(g, x + bw - 1, base - bh, 1, bh, hdS(bc, -0.34));
-  fR(g, x + 1, base - bh + 4, bw - 2, 2, b2); fR(g, x + 1, base - 7, bw - 2, 1, b2); fR(g, x + 2, base - bh + 9, bw - 4, 1, hdS(bc, 0.3));
-  if (worn) { fR(g, x, base - bh + (bh >> 1), 1, 4, hdS(bc, 0.4)); fP(g, x + 1, base - bh + (bh >> 1) + 1, hdS(bc, 0.3)); }
-}
 // رجل قصيرة بقاعدة الأثاث (قبقاب)
 // ---------- مكتبة ستيفن: سطح، 3 رفوف بكتب، جوانب وقاعدة على رجول ----------
 // ---------- رف كتب الوالدين: جوز غامق، 3 رفوف ----------
@@ -15952,12 +15910,6 @@ fuDrawRaw0 = function (o) {
   ctx.drawImage(c, fuBX(o) + o.x, fuBY(o) + o.y, o.w, o.d); ctx.imageSmoothingEnabled = sm;
 };
 // ---------- v37: طقم الكمودينو مع سرير الوالدين (جوز غامق، وردة منحوتة، رجول مخروطة، مصباح بغطا مكسّر) ----------
-function nsRosette(g, cx, cy, wd) { // وردة صغيرة مثل وردة ظهر السرير
-  fEl(g, cx, cy, 4.6, 3.2, hdS(wd, -0.2)); fEl(g, cx, cy, 3.8, 2.6, hdS(wd, 0.12));
-  for (var a = 0; a < 6.28; a += 1.047) { var ex = Math.round(cx + Math.cos(a) * 3), ey = Math.round(cy + Math.sin(a) * 1.8); fP(g, ex, ey, hdS(wd, 0.34)); fP(g, ex + 1, ey + 1, hdS(wd, -0.08)); }
-  fR(g, Math.round(cx) - 1, Math.round(cy) - 1, 2, 2, hdS(wd, 0.5));
-}
-function nsChev(g, x, y, wd) { fLine(g, x, y + 3, x + 3, y, hdS(wd, 0.3)); fLine(g, x + 3, y, x + 6, y + 3, hdS(wd, 0.3)); fLine(g, x, y + 4, x + 3, y + 1, hdS(wd, -0.28)); fLine(g, x + 3, y + 1, x + 6, y + 4, hdS(wd, -0.28)); }
 function nsLamp(g, cx, by, on) { // نفس مصباح الصورة: قاعدة جوز مخروطة، عمود نحاس، غطا كريمي يوسع لتحت
   PXB(g, "nsLamp", "0|" + (on ? 1 : 0), cx, by);
 }
@@ -16125,49 +16077,24 @@ function wdFloor(g, y, W, H, c, rng) {
   for (var s = 0; s < W / 16; s++) fR(g, rng() * W, y + 2 + rng() * (H - y - 4), 3 + rng() * 6, 1, "rgba(255,255,255,0.06)"); // خدوش خفيفة من المشي
 }
 // رف من فوق: السطح يبان (Top-down) والحافة قدام، وظل تحته
-function wdGlass(g, x, y, w, h, flo) {
-  PXB(g, "wdGlass", "0|" + h + "|" + x + "|" + y + "|" + w + "|" + flo); // بصمات
-}
-function wdScuff(g, x, y, w, h, c, rng, n) { for (var i = 0; i < n; i++) { var sx = x + rng() * w, sy = y + rng() * h, L = 2 + rng() * 6; fR(g, sx, sy, L, 1, hdS(c, rng() < 0.5 ? -0.14 : 0.12)); } }
 // باب مسكّر حسب نوعه
 function wdDoorClosed(g, d, S) {
-  var c = d.c, x = d.x, y = d.y, w = d.w, h = d.h, rng = mul(hs(d.k) + 3);
-  fR(g, x - 1, y - 1, w + 2, h + 2, "rgba(0,0,0,0.38)"); // فراغ حول الباب
-  hdGrain(g, x, y, w, h, c, rng, 1); fR(g, x, y, w, 1, hdS(c, 0.22)); fR(g, x, y, 1, h, hdS(c, 0.14)); fR(g, x + w - 1, y, 1, h, hdS(c, -0.3)); fR(g, x, y + h - 1, w, 1, hdS(c, -0.35));
-  if (d.style == "mirror" || d.style == "cmirror") {
-    var m = d.style == "cmirror" ? 9 : 8; fR(g, x + m - 2, y + 10, w - m * 2 + 4, h - 20, hdS(c, -0.22)); fR(g, x + m - 1, y + 11, w - m * 2 + 2, h - 22, hdS(c, 0.1));
-    wdGlass(g, x + m, y + 12, w - m * 2, h - 24, S.flo);
-    PXB(g, "wdDoorClosed", "0|" + x + "|" + w + "|" + y + "|" + c + "|" + (d?.style == "cmirror" ? 1 : 0));
-  } else if (d.style == "panel" || d.style == "carved") {
-    var ph = Math.round(h * 0.6); hdPanel(g, x + 9, y + 11, w - 18, ph, hdS(c, -0.05), 1); hdPanel(g, x + 9, y + 21 + ph, w - 18, h - ph - 32, hdS(c, -0.05), 1);
-    if (d.style == "carved" && typeof nsRosette == "function") { nsRosette(g, x + Math.round(w / 2), y + 11 + Math.round(ph * 0.22), c); nsChev(g, x + Math.round(w / 2) - 6, y + 11 + ph - 14, c); nsRosette(g, x + Math.round(w / 2), y + 21 + ph + Math.round((h - ph - 32) / 2), c); }
-  } else if (d.style == "white") {
-    hdPanel(g, x + 7, y + 10, w - 14, h - 20, hdS(c, -0.03), 1);
-  }
-  if (d.style == "mirror" || d.style == "cmirror") wdScuff(g, x + 3, y + h - 11, w - 6, 8, c, rng, 4); else wdScuff(g, x + 3, y + h - 26, w - 6, 20, c, rng, 6); // خدوش تحت من الرجول
-  PXB(g, "wdDoorClosed", "1|" + d?.kc + "|" + PXJ(d?.stk) + "|" + (d?.hinge == "L" ? 1 : 0) + "|" + (d?.style == "carved" || d?.style == "cmirror" ? 1 : 0), d?.kx, d?.ky);
-  fuHit(x, y, w, h, { act: "wd:" + d.k });
+  PXB(g, "wdDoor", "closed|" + d.k + pxH() + "|" + d.c, 0, 0);
+  fuHit(d.x, d.y, d.w, d.h, { act: "wd:" + d.k });
 }
 // باب مفتوح: ورقته مفتوحة لبرا عند المفصّلة (يبان وجهه الداخلي بالمنظور)
 function wdDoorOpen(g, d) {
-  var sw = 13, L = d.hinge == "L", hx = L ? d.x : d.x + d.w, c = d.c, inn = hdS(c, -0.1);
-  for (var i = 0; i < sw; i++) { var t = i / (sw - 1), ext = Math.round(t * 8), xx = L ? hx - 2 - i : hx + 1 + i; fR(g, xx, d.y - ext, 1, d.h + ext * 2, hdS(inn, -0.2 + t * 0.18)); fP(g, xx, d.y - ext, hdS(inn, 0.1)); fP(g, xx, d.y + d.h + ext - 1, hdS(inn, -0.35)); }
-  var ex = L ? hx - sw - 4 : hx + sw + 1; fR(g, ex, d.y - 9, 3, d.h + 18, hdS(c, 0.12)); fR(g, L ? ex : ex + 2, d.y - 9, 1, d.h + 18, hdS(c, -0.3)); // سماكة الباب
-  if (d.style == "mirror" || d.style == "cmirror") fR(g, L ? ex + 3 : ex - 1, d.y + 12, 1, d.h - 24, "#9ab8ca"); // طرف المراية
-  [d.y + 24, d.y + d.h - 26].forEach(function (yy) { PXB(g, "wdDoorOpen", "0|" + (L ? 1 : 0), hx, yy); }); // المفصّلات
+  var sw = 13, L = d.hinge == "L", hx = L ? d.x : d.x + d.w;
+  PXB(g, "wdDoor", "open|" + d.k + pxH() + "|" + d.c, 0, 0);
   fuHit(L ? hx - sw - 5 : hx, d.y - 9, sw + 6, d.h + 18, { act: "wd:" + d.k });
 }
 // درج داخلي: مسكّر = وجهه بس، مفتوح = ينسحب لقدام وتشوف داخله من فوق
 function wdDrawerBox(g, dr, c, rng) {
-  if (!FUS[dr.k]) return; var x = dr.x, y = dr.y, w = dr.w, h = dr.ih;
-  fR(g, x, y, w, h, hdS(c, -0.32)); fR(g, x + 3, y + 3, w - 6, h - 3, hdS(c, 0.02)); hdGrain(g, x + 3, y + 3, w - 6, h - 3, hdS(c, 0.02), rng);
-  fR(g, x, y, 3, h, hdS(c, -0.12)); fR(g, x + w - 3, y, 3, h, hdS(c, -0.22)); fR(g, x, y, w, 3, hdS(c, -0.18)); fR(g, x + 3, y + 3, w - 6, 1, "rgba(0,0,0,0.2)");
+  if (!FUS[dr.k]) return; mulJ(rng, PXB(g, "wdDrw2", dr.k + pxH() + "|" + c, 0, 0));
 }
 function wdDrawerFront(g, dr, c) {
   var op = !!FUS[dr.k], x = op ? dr.x - 1 : dr.x, y = op ? dr.y + dr.ih : dr.y, w = op ? dr.w + 2 : dr.w, h = dr.h;
-  if (!op) { fR(g, dr.x - 1, dr.y - 1, dr.w + 2, dr.h + 2, "rgba(0,0,0,0.3)"); }
-  hdPanel(g, x, y, w, h, c, 0); fR(g, x, y + h, w, op ? 3 : 0, "rgba(0,0,0,0.25)");
-  hdPull(g, x + Math.round(w / 2) - 7, y + Math.round(h / 2) - 1, 14, dr.kc || "#c8a050");
+  PXB(g, "wdDrw2", dr.k + pxH() + "|" + (op ? 1 : 0) + "|" + c, 0, 0);
   fuHit(x, y, w, h, { act: "wd:" + dr.k });
 }
 // ---- الخزانات الثلاث: المقاسات، الأبواب، الأقسام ----
@@ -16305,7 +16232,7 @@ function bsIsBook(id) { var k = fuIK(id); return k == "book" || k == "notebook";
 function bsUnits(L, ih) {
   var U = [];
   L.forEach(function (id) {
-    var k = fuIK(id), j = hs(String(id)), last = U[U.length - 1];
+    var k = fuIK(id), j = bkS(id), last = U[U.length - 1];
     if (k == "book") { U.push({ t: "b", ids: [id], w: 8 + 2 * (j % 3), h: Math.max(12, ih - 2 * (j % 4)) }); return; }
     if (k == "notebook") { U.push({ t: "b", nb: 1, ids: [id], w: 5 + j % 2, h: Math.max(10, Math.round(ih * 0.74) - j % 3) }); return; }
     if (wdTextile(id)) {
@@ -16357,22 +16284,10 @@ function bsTopItems(o, L) {
   });
 }
 // ---- الرسم (نفس الدوال للعالم والصورة) ----
-function bsSpine(g, x, base, w, h, bc, b2, j, nb) {
-  if (nb) { // دفتر: غلاف رفيع، سلك حلزوني على الكعب، وملصق صغير
-    fR(g, x, base - h, w, h, bc); fR(g, x, base - h, 1, h, hdS(bc, 0.2)); fR(g, x + w - 1, base - h, 1, h, hdS(bc, -0.32)); fR(g, x, base - h, w, 1, hdS(bc, 0.3));
-    for (var yy = base - h + 2; yy < base - 1; yy += 3) { PXB(g, "bsWireIm", "" + w, x, yy); }
-    fR(g, x + 1, base - Math.round(h * 0.4), w - 2, 3, "#f4f0e4"); return;
-  }
-  hdBook(g, x, base, w, h, bc, b2, j % 3 == 0);
-  if (j % 4 == 1 && h > 16) { fR(g, x + 2, base - h + 12, w - 4, 4, hdS(bc, -0.25)); fR(g, x + 3, base - h + 13, w - 6, 1, b2); } // ملصق العنوان
-  if (j % 5 == 2) { fR(g, x + 1, base - h + 2, w - 2, 1, hdS(bc, -0.2)); fR(g, x + 1, base - 4, w - 2, 1, hdS(bc, -0.2)); } // خطوط التجليد
-  if (j % 7 == 3) fR(g, x + 1, base - 3, w - 2, 1, "rgba(255,255,255,0.2)"); // طرف متآكل من كثر ما انسحب
-  fR(g, x, base - h, w, 1, "rgba(255,255,255,0.06)"); // غبار خفيف فوق
-}
 function bsBook(g, u, base) {
-  var id = u.ids[0], j = hs(String(id));
-  if (!u.lean) { bsSpine(g, u.x, base, u.w, u.h, fuCol(id), fuCol2(id), j, u.nb); return; }
-  var c = mk(u.w, u.h), cg = c.getContext("2d"); if (!cg) return; bsSpine(cg, 0, u.h, u.w, u.h, fuCol(id), fuCol2(id), j, u.nb);
+  var id = u.ids[0], bk = itK(id) + "|" + u.w + "|" + u.h;
+  if (!u.lean) { PXB(g, "bsBk", bk, u.x, base); return; }
+  var c = mk(u.w, u.h), cg = c.getContext("2d"); if (!cg) return; PXB(cg, "bsBk", bk, 0, u.h);
   var R = bsRot(c, u.lean), blx = u.x + u.h * Math.sin(u.lean); c.width = 0; if (!R) return;
   fR(g, Math.round(blx), base, Math.round(u.w * Math.cos(u.lean)) + 1, 1, "rgba(0,0,0,0.25)");
   g.drawImage(R.cv, Math.round(blx - R.px), base - R.cv.height); R.cv.width = 0;
@@ -31238,8 +31153,7 @@ ktMarbleP = (function (prev) { return function (p, x0, y0, w, h, seed, noEdge) {
 }; })(ktMarbleP);
 // ---- الثلاجة البيضاء القديمة: اصفرّ دهانها، وعليها مغناطيسات كثيرة وورقة المشتريات ----
 ktFridgeP = (function (prev) { return function (p) {
-  prev(p); if (!KO_ON) return; var o = FUID.ktFridge, W = ktW("fridge"), D = Math.round(o.d * FR), H = Math.round(o.H * FR), f = p.f, y = D + 23; kaFridge(p, W, D, H);
-  p.R(0, 0, W, D + H - 4, "rgba(236,206,130,0.13)"); p.R(0, D + H - 7, 5, 3, "rgba(150,84,36,0.4)"); p.R(W - 4, D + H - 9, 4, 5, "rgba(150,84,36,0.32)");
+  prev(p); if (!KO_ON) return; var o = FUID.ktFridge, W = ktW("fridge"), D = Math.round(o.d * FR), H = Math.round(o.H * FR), f = p.f, y = D + 23; PXB(p.g, "ktFrg", "K|" + W + "|" + D + "|" + H + "|" + (FUS.frzO ? 1 : 0) + (FUS.frO ? 1 : 0) + "|" + p.k, p.ox, p.oy);
   
   PXB(p.g, "ktFridgeP~2", "1|" + D + "|" + f + "|" + p?.k + "|" + (!FUS?.frzO ? 1 : 0), p?.ox, p?.oy);
   if (!FUS.frO) {
@@ -32186,13 +32100,12 @@ function kaCkSing(n) {
   if (koIn() && SND.ctx && SND.on) try { var v = fuDist(KA_CKO, player.x, player.y) < 60 ? 0.075 : 0.026, t = SND.ctx.currentTime + 0.12; for (var i = 0; i < n; i++) { sNoise(t + i * 0.9, 0.03, "bandpass", 1800, 2, v * 0.5, 0.002); sTone(t + i * 0.9 + 0.04, 0.2, 700, 690, v, "sine", 0.02); sNoise(t + i * 0.9 + 0.04, 0.18, "bandpass", 700, 6, v * 0.5, 0.02); sTone(t + i * 0.9 + 0.32, 0.3, 556, 548, v, "sine", 0.02); sNoise(t + i * 0.9 + 0.32, 0.26, "bandpass", 550, 6, v * 0.5, 0.02); } } catch (e) {} return 1;
 }
 function kaCkP(g, W, H, t, q) { // q: {g, c, out, ph, st, mu}
-  var cx = 24, wd = "#6a3e20", hi = "#a86e3c", i, a, x, y; 
+  var cx = 24, i, a, x, y; 
   // السلسلتان والثقلان (كوزا صنوبر) والبندول
   [[17, q.g], [31, q.c]].forEach(function (z) { var yy = Math.round(76 - z[1] * 18); for (i = 50; i < yy; i += 2) { PXB(g, "kaCkP~2", "0", z?.[0], i); } for (i = 50; i < 60 + (1 - z[1]) * 0; i += 2) fP(g, z[0] + 4, i, "#c89a48"); fEl(g, z[0] + 4, 61, 1.6, 1.6, "#e0b85a");
     for (i = 0; i < 11; i++) { PXB(g, "kaCkP~2", "1|" + i + "|" + (i % 3 == 0 ? 1 : 0), z?.[0], yy); } });
   a = q.ph; for (i = 0; i < 20; i++) fP(g, cx + Math.sin(a) * i, 49 + i, "#b88a48"); x = cx + Math.sin(a) * 21; y = 69; PXB(g, "kaCkP~2", "2|" + x + "|" + y);
-  for (i = 0; i <= 22; i++) { [-1, 1].forEach(function (s) { var xx = cx + s * i, yy = 3 + i * 0.78; fR(g, xx, yy, 1, 6, i % 4 < 2 ? hi : hdS(hi, -0.16)); fP(g, xx, yy, hdS(hi, 0.4)); fP(g, xx, yy + 6, hdS(wd, -0.5)); if (i % 4 == 1) fR(g, xx, yy + 6, 1, 2, hi); }); }
-  for (i = 9; i < 20; i++) fR(g, cx - (i - 8) * 1.0, i, (i - 8) * 2 + 1, 1, hdS(wd, 0.05));
+  PXB(g, "kaCkG", "0", 0, 0);
   PXB(g, "kaCkP~2", "3|" + (q?.out ? 1 : 0) + "|" + (q?.out > 1 ? 1 : 0));
   // الميناء: خشب داكن وعلامات عاجية وعقربان من عظم
   var dy = 37; PXB(g, "kaCkP~2", "4"); for (i = 0; i < 12; i++) { a = i * 0.5236; PXB(g, "kaCkP~2", "5|" + i + "|" + a); }
@@ -32364,12 +32277,6 @@ ktStoveP = (function (prev) { return function (p) {
   LYR(g, "L119");
 }; })(ktStoveP);
 // ---- الثلاجة: بدن مدوّر الأكتاف، ومقبض كروم بلسان، وشارة. تُرسم على لوحة وحدها ثم تُقصّ زواياها ----
-function kaFridge(p, W, D, H) { // فوق الأبواب المغلقة وتحت المغناطيسات
-  var fz = 22, y1 = D + fz + 1, h1 = H - fz - 5;
-  
-  
-  PXB(p.g, "kaFridge", "2|" + D + "|" + W + "|" + y1 + "|" + h1 + "|" + p?.k + "|" + (!FUS?.frzO ? 1 : 0) + "|" + (!FUS?.frO ? 1 : 0), p?.ox, p?.oy);
-}
 ktFridgeP = (function (prev) { return function (p) {
   if (!KO_ON) return prev(p);
   var g0 = p.g, c = mk(g0.canvas.width, g0.canvas.height), g = c.getContext("2d"), o = FUID.ktFridge, W = ktW("fridge"), D = Math.round(o.d * FR), H = Math.round(o.H * FR), i, R = 3.4; g.imageSmoothingEnabled = false; if (g0.getTransform) g.setTransform(g0.getTransform());
@@ -32852,18 +32759,16 @@ function kwMeterP(P, x, y, big) { // عدّاد نحاسي بغطاء مفصلي
 }
 // الخزان: أسطوانة فولاذ زرقاء مضطجعة على برج من الزوايا. مؤشره عوّامة بحبل: ينزل السهم على اللوح كلما ارتفع الماء
 function kwTankP(P) {
-  var w = KW(), r = mul(77), i, y0 = -46.6, f = P.f; mulJ(r, PXB(P.g, "kwTankP", "0|" + f + "|" + P?.k + "|" + P?.ox + "|" + P?.oy)); // أنبوب الفائض إلى الأرض
+  var w = KW(), r = mul(77), y0 = -46.6, f = P.f; mulJ(r, PXB(P.g, "kwTankP", "0|" + f + "|" + P?.k + "|" + P?.ox + "|" + P?.oy)); // أنبوب الفائض إلى الأرض
   // لوح المؤشر على الساق اليمنى
-  var bx = 11.6, by = -28.6, bh = 20, py = by + 1 + (bh - 2.6) * Math.min(1, w.tank / KW_CAP); PXB(P.g, "kwTankP", "1|" + P?.k + "|" + P?.ox + "|" + P?.oy); for (i = 0; i <= 10; i++) P.R(bx + 0.4, by + 1.5 + i * 1.74, i % 5 ? 1 : 2, 0.2, "#2a2a2e");
-  P.L(bx + 3.4, y0 - 0.6, bx + 3.4, py, 0.16, "#e8dcc0"); PXB(P.g, "kwTankP", "2|" + P?.k + "|" + P?.ox + "|" + P?.oy); P.R(bx + 1.8, py - 0.1, 2.9, 0.9, "#7a1410"); P.R(bx + 1.9, py, 2.7, 0.6, "#e8362a"); P.R(bx + 1.2, py + 0.2, 0.8, 0.3, "#e8362a"); P.R(bx + 1.9, py, 2.7, 0.18, "#ff9a8a");
-  if (w.ice > 0.5) for (i = 0; i < 6; i++) P.R(-12 + i * 4.4, -29.7, 0.4, 1 + (i % 3) * 0.9, "#dff2ff");
+  var bx = 11.6, by = -28.6, bh = 20, py = by + 1 + (bh - 2.6) * Math.min(1, w.tank / KW_CAP); PXB(P.g, "kwTankP", "1|" + P?.k + "|" + P?.ox + "|" + P?.oy); PXB(P.g, "kwTk", "m|" + P.k, P.ox, P.oy);
+  P.L(bx + 3.4, y0 - 0.6, bx + 3.4, py, 0.16, "#e8dcc0"); PXB(P.g, "kwTankP", "2|" + P?.k + "|" + P?.ox + "|" + P?.oy); PXB(P.g, "kwTk", "p|" + P.k, P.ox, P.oy + Math.round(py * P.k));
+  if (w.ice > 0.5) PXB(P.g, "kwTk", "i|" + P.k, P.ox, P.oy);
 }
 // الماطور: محرّك أحمر يدير دولاب المضخة الأخضر بسير جلد
 function kwPumpP(P, ro) {
-  var w = KW(), i, a, gr = "#2f7a48"; PXB(P.g, "kwPumpIm", w.pB ? "1" : "0", P.ox - 100, P.oy - 100); // جسم المضخة ورأسها النحاسي
-  var cx = 3.2, cy = -4.7, sl = w.belt >= 1 ? 0.7 : 0; P.O(cx, cy, 2.75, 0.75, "#12301c"); P.O(cx, cy, 2.7, 0.5, hdS(gr, 0.22)); P.O(cx, cy, 2.95, 0.15, hdS(gr, 0.7), 3.3, 5.6); for (i = 0; i < 5; i++) { a = ro + i * 1.2566; P.L(cx, cy, cx + Math.cos(a) * 2.5, cy + Math.sin(a) * 2.5, 0.42, hdS(gr, i ? 0.08 : 0.45)); } P.E(cx, cy, 0.75, 0.75, "#2c3036"); P.E(cx - 0.1, cy - 0.1, 0.4, 0.4, "#c8ced4"); // الدولاب
-  P.E(-1.2, -4.3, 1, 1, "#2c3036"); P.E(-1.25, -4.4, 0.65, 0.65, "#8a949e"); if (!w.pB) { P.L(-1.2, -5.3, cx - 0.2, cy - 3, 0.42, "#6a4020"); P.L(-1.2, -5.4, cx - 0.2, cy - 3.1, 0.14, "#c08a54"); P.L(-1.2, -3.3, cx - 1, -2.7 + sl, 0.42, "#4e2e16"); P.L(cx - 1, -2.7 + sl, cx, cy + 3, 0.42, "#4e2e16"); } else { P.L(-1, -2.2, 3.4, -1.7, 0.42, "#2a1a10"); P.L(3.4, -1.7, 4.6, -2.4, 0.42, "#2a1a10"); } // السير، أو بقاياه
-  kwPipeH(P, -10.4, -6, -1.2, KW_PC); if (w.pH > 0.3 && !w.pB) P.R(-6.4, -6.5, 5.2, 4.4, "rgba(255,190,60," + ((w.pH - 0.25) * 0.5).toFixed(2) + ")");
+  var w = KW(); PXB(P.g, "kwPumpIm", w.pB ? "1" : "0", P.ox - 100, P.oy - 100); // جسم المضخة ورأسها النحاسي
+  PXB(P.g, "kwPm", [Math.round((ro % 1.2566) / 0.157) % 8, w.pB ? 1 : 0, w.belt >= 1 ? 1 : 0, P.k, KW_PC].join("|"), P.ox, P.oy); if (w.pH > 0.3 && !w.pB) P.R(-6.4, -6.5, 5.2, 4.4, "rgba(255,190,60," + ((w.pH - 0.25) * 0.5).toFixed(2) + ")");
 }
 function kwBoxP(P, x, y) { // صندوق الزرين: أخضر يشغّل وأحمر يوقف، وفوقهما مصباح
   var w = KW(), on = kwPow(), run = kwRun(); PXB(P.g, "kwBoxP", "0|" + P?.k + "|" + P?.ox + "|" + P?.oy + "|" + (!on ? 1 : 0) + "|" + (run ? 1 : 0) + "|" + (w?.sw ? 1 : 0));
@@ -38986,14 +38891,12 @@ fuAccept = (function (prev) { return function (sec, id) { if (sec && sec.a && ty
 function rhSp(ct, si) { var z = RHP[ct] && RHP[ct].zs[si]; return z && z.spine ? 1 : 0; }
 function rhSpW(f) { return function (a, b, c, d, e, g) { var ct = typeof a == "string" ? a : typeof b == "string" ? b : c, si = typeof a == "string" ? b : typeof b == "string" ? c : d, o = RH_SP; RH_SP = rhSp(ct, si); try { return f.apply(this, arguments); } finally { RH_SP = o; } }; }
 ktLay0 = rhSpW(ktLay0); ktPutSpot = rhSpW(ktPutSpot); ktDrawZone = rhSpW(ktDrawZone); ktFreeze = rhSpW(ktFreeze);
-function rhBk(id) { var j = Math.abs(hs(id)); return fuIK(id) == "notebook" ? [1.7, 8.4 + j % 2 * 0.8, 3.4] : [2.3 + j % 4 * 0.35, 8.8 + j % 5 * 0.5, 3.8]; }
+function rhBk(id) { var j = Math.abs(bkS(id)); return fuIK(id) == "notebook" ? [1.7, 8.4 + j % 2 * 0.8, 3.4] : [2.3 + j % 4 * 0.35, 8.8 + j % 5 * 0.5, 3.8]; }
 ktDims = (function (prev) { return function (id) { if (RH_SP && bsIsBook(id)) { var b = rhBk(id); return [b[0], b[2]]; } return prev(id); }; })(ktDims);
 ktObjBox = (function (prev) { return function (q) { if (RH_SP && q.hk == null && bsIsBook(q.id)) { var b = rhBk(q.id); return [q.u - b[0] / 2 - 0.4, q.v - b[1] - b[2] * 0.4, b[0] + 0.8, b[1] + b[2] * 0.4 + 0.4]; } return prev(q); }; })(ktObjBox);
 ktObjP = (function (prev) { return function (p, q, c2) {
-  if (!RH_SP || q.hk != null || !bsIsBook(q.id)) return prev(p, q, c2); var b = rhBk(q.id), c = fuCol(q.id), k = fuCol2(q.id) || "#efe0b4", x = q.u - b[0] / 2, y = q.v - b[1], j = Math.abs(hs(q.id)) % 4, dp = b[2] * 0.36;
-  p.R(x + 0.3, y - dp, b[0] - 0.4, dp + 0.1, "#efe4c6"); p.R(x, y - dp, 0.3, dp, hdS(c, 0.1)); p.R(x + b[0] - 0.3, y - dp, 0.3, dp, hdS(c, -0.3)); p.R(x + 0.4, y - dp * 0.5, b[0] - 0.7, p.f, "#cdbf98"); // حافة الصفحات من فوق
-  p.R(x, y, b[0], b[1], c); p.R(x, y, 0.4, b[1], hdS(c, 0.24)); p.R(x + b[0] - 0.45, y, 0.45, b[1], hdS(c, -0.36)); p.R(x, y, b[0], p.f, hdS(c, 0.4)); p.R(x, y + b[1] - 0.3, b[0], 0.3, hdS(c, -0.5));
-  if (fuIK(q.id) == "notebook") { p.R(x, y + 1.4, b[0], 1.6, "#f4eedc"); return; } p.R(x + 0.2, y + 1.1, b[0] - 0.4, 0.35, k); p.R(x + 0.2, y + b[1] - 1.9, b[0] - 0.4, 0.35, k); if (j) p.R(x + b[0] / 2 - 0.3, y + 2.4, 0.6, b[1] * 0.4, k); if (j == 2) p.R(x + 0.35, y + 2.2, b[0] - 0.7, 2.2, hdS(k, 0.05)); if (j == 3) p.E(x + b[0] / 2, y + b[1] - 3.2, 0.55, 0.55, k);
+  if (!RH_SP || q.hk != null || !bsIsBook(q.id)) return prev(p, q, c2); var b = rhBk(q.id), x = q.u - b[0] / 2, y = q.v - b[1];
+  PXB(p.g, "rhBkP", itK(q.id) + "|" + p.k, p.X(x), p.Y(y));
 }; })(ktObjP);
 // ---- أدوات الرسم المشتركة ----
 function rhPl(p, x, y, w, h, c, hz) { var n = Math.max(1, Math.round((hz ? h : w) / 5.4)), i, r = mul(hs("pl" + x + y + w)); for (i = 0; i < n; i++) { var a = i / n, z = 1 / n, cc = hdS(c, (r() - 0.5) * 0.09); if (hz) { rkWd(p, x, y + h * a, w, h * z, cc, r); p.R(x, y + h * a, w, p.f, hdS(cc, 0.2)); p.R(x, y + h * (a + z) - p.f, w, p.f, hdS(cc, -0.34)); } else { rkWd(p, x + w * a, y, w * z, h, cc, r, 1); p.R(x + w * a, y, p.f, h, hdS(cc, 0.2)); p.R(x + w * (a + z) - p.f, y, p.f, h, hdS(cc, -0.34)); } } }

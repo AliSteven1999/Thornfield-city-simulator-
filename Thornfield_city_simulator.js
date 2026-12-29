@@ -1975,6 +1975,9 @@ function pxfCv(E, R) {
   if (E[9]) for (k in E[9]) c[k] = E[9][k]; return c;
 }
 // يضع صورة جاهزة من pics.json على لوحة رسم في موضعها (تصدّرها tools/bake_runs.js)
+// itK: صنف الغرض (الصور باسم الصنف). pxH: رمز البيت الذي يُرسم الآن
+function itK(id) { var d = PKDEF[id]; return d ? d.item : id; }
+function pxH() { return KO_ON ? "k" : RK_ON ? "r" : KB_ON ? "b" : ""; }
 // PXA: القيمة نفسها إن كان لها رسم، وإلا "*"
 function PXA(v, L) { return L.split("|").indexOf(v) >= 0 ? v : "*"; }
 function PXB(g, f, k, x, y) {

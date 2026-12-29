@@ -10577,7 +10577,7 @@ function lvCushion4(g, x, y, sz, c, c2, sh) { PXB(g, "lvCushIm", sz + "|" + c + 
 // ======================================================================
 // ---------- الأرائك: رسمة جديدة مفصلة ----------
 // ======================================================================
-var LV4_FAB = "#8a2a24", LV4_FR = "#4e2c18", LV4_GOLD = "#c8a050", LV4_SC = ["#a8362c", "#962e27", "#3a0e0c", "#8a2a24", "#6e1e1a", "#7a2420"], LV4_SEAT = 0; // المقعد، الظهر، الدرز، اليد، لفّة المسند، الجنب
+var LV4_FAB = "#8a2a24", LV4_FR = "#4e2c18", LV4_GOLD = "#c8a050", LV4_SC = ["#a8362c", "#962e27", "#3a0e0c", "#8a2a24", "#6e1e1a", "#7a2420"]; // المقعد، الظهر، الدرز، اليد، لفّة المسند، الجنب
 function lvPaintSofa4(o, g, rng, used) {
   var W = o.w * FR, D = o.d * FR, C = FUC[o.ct];
   var bl = C.s[1].slots.filter(function (z) { return z; })[0], th = C.s[2].slots.filter(function (z) { return z; })[0];
@@ -10593,7 +10593,6 @@ function lvPaintSofa4(o, g, rng, used) {
   } else {
     var AW = 13, x0 = AW, x1 = W - AW;
     mulJ(rng, PXB(g, "sofaRed", "S0", 0, 0));
-    if (th && LV4_SEAT) { PXB(g, "sofaRed", "St|" + itK(th), 0, 0); } // شرشف يغطي المقعد والظهر معًا
     lvCushLay(sec, [44, 40, 192, 84], 40).forEach(function (p) { var xx = Math.round(x0 + 1 + p.t * (x1 - x0 - cz - 2) + p.lay * 2); lvCushion4(g, Math.max(x0, Math.min(x1 - cz, xx)), 12 + p.lay * 5, cz, fuCol(p.id), fuCol2(p.id), p.lay > 0); });
     if (bl && !used) { PXB(g, "sofaRed", "Sb|" + itK(bl), 0, 0); }
     // ظهر الكنبة (الجنوب): منجد بأزرار بشكل معيّنات، حواف ذهبية
@@ -15218,25 +15217,11 @@ function hdBedN(o, g, rng, mode) {
 // ---------- العلّاقة المعدنية: عمود أنبوب، تاج بخطاطيف، وقاعدة بأربع رجول ----------
 // ---------- العلّاقة خلف باب نادين: لوح خشب بثلاث خطاطيف نحاس ----------
 HDP.ndhook = function (o, g, key, rng) {
-  var W = o.w * FR * 2, sl = FUC.ndHook.s[0].slots;
   LYR(g, "L43", rng);
-  sl.forEach(function (id, i) {
-    if (!id) return; var k = fuIK(id), cc = fuCol(id), c2 = fuCol2(id), y = 4 + i * 12;
-    if (k == "backpack" || k == "bag") { PXT(g, "hgC", "n|b|" + W, 0, y, cc); }
-    else if (k == "teddy") {
-      PXT(g, "hgC", "n|t|" + W, 0, y, cc, c2);
-    } else g.drawImage(fuIcon(PKDEF[id].item), 0, y + 4, 16, 16);
-  });
 };
 // ---------- علّاقة المعاطف الواقفة: عمود مخروط، تاج، خطاطيف، و4 رجول مقوسة بدل القرص ----------
 HDP.coatst = function (o, g, key, rng) {
-  var W = o.w * FR * 2, cx = Math.round(W / 2), it = FUC.lvCoat.s[0].slots;
   LYR(g, "L44");
-  var pos = [[-14, 14, 0], [14, 14, 1], [-10, 20, 0], [10, 20, 1], [-14, 14, 0], [14, 14, 1]];
-  it.forEach(function (id, i) {
-    if (!id || i > 5) return; var p = pos[i], k = fuIK(id), c = fuCol(id), c2 = fuCol2(id), gk = /^(bag|backpack)$/.test(k) ? "bag" : /^(coat|jacket|scarf)$/.test(k) ? k : "top";
-    PXT(g, "hgC", "c|" + gk + "|" + p[2], cx + p[0], p[1], c, c2);
-  });
 };
 // ---------- سلة المهملات: صفيح بأضلاع، حافة ملفوفة، وقاعدة ----------
 // ---------- سلة الغسيل الخوص: جدل حقيقي بدقة مضاعفة، حافة ملفوفة، مسكات، وقاعدة ----------
@@ -30938,7 +30923,7 @@ Object.assign(KO_ALT, { fab: "#4c7a4e", frw: "#5a3a20", gold: "#8fb27e", lsc: ["
 KO_ALT.kmtv = Object.assign({}, KM.lvTV, { secs: [{ si: 0, r: [2, 63, 84, 8], rows: [70], avoid: [[28, 60, 52, 12]] }].concat(KM.lvTV.secs.slice(1).map(function (q) { return Object.assign({}, q, { r: [q.r[0], q.r[1] + 12, q.r[2], q.r[3]], rows: [q.rows[0] + 12] }); })),
   acts: [{ r: [30, 28, 38, 36], act: "lvTVp" }, { r: [68, 34, 9, 14], act: "koDial" }, { r: [55, 10, 28, 18], act: "koAnt" }, { r: [31, 15, 23, 12], act: "kdRcv" }].concat(KM.lvTV.acts.slice(1).map(function (q) { return Object.assign({}, q, { r: [q.r[0], q.r[1] + 12, q.r[2], q.r[3]], ro: [q.ro[0], q.ro[1] + 12, q.ro[2], q.ro[3]] }); })) });
 koSw = (function (prev) { return function () {
-  prev(); var A = KO_ALT, t; t = LV4_FAB; LV4_FAB = A.fab; A.fab = t; t = LV4_FR; LV4_FR = A.frw; A.frw = t; t = LV4_GOLD; LV4_GOLD = A.gold; A.gold = t; t = LV4_SC; LV4_SC = A.lsc; A.lsc = t; t = LV4_SEAT; LV4_SEAT = A.seat; A.seat = t; t = LV4_WD; LV4_WD = A.lwd; A.lwd = t; t = VT_BG; VT_BG = A.vtbg; A.vtbg = t; t = KM.lvTV; KM.lvTV = A.kmtv; A.kmtv = t;
+  prev(); var A = KO_ALT, t; t = LV4_FAB; LV4_FAB = A.fab; A.fab = t; t = LV4_FR; LV4_FR = A.frw; A.frw = t; t = LV4_GOLD; LV4_GOLD = A.gold; A.gold = t; t = LV4_SC; LV4_SC = A.lsc; A.lsc = t; t = LV4_WD; LV4_WD = A.lwd; A.lwd = t; t = VT_BG; VT_BG = A.vtbg; A.vtbg = t; t = KM.lvTV; KM.lvTV = A.kmtv; A.kmtv = t;
 }; })(koSw);
 // قماش الأريكة: قطيفة مضلّعة بخطوط طولية، بهتت حيث يجلسون
 
@@ -36792,19 +36777,12 @@ fuDrawRaw0 = (function (prev) { return function (o) {
   if (!o || !o.wr) return prev.apply(this, arguments); var b = BID.g2, x = b.x + o.x, y = b.y + o.y, w = WRW, i;
   if (o.kind == "wrpanel") return wrHx(function () { fuBlit(fuSprite(o, "p" + hxSig() + (HX.panelOpen ? 1 : 0), function (g) { hxPaintPanel(g); }, o.w, o.d), x, y); });
   if (o.kind == "wrcoax") { kwPut(kwSpr("wrcoax", "0", 4, 5, 1, 0.5, function (P) { PXB(P.g, "wrSml", "dish_socket|" + P.k, P.ox, P.oy); }), x, y); return; }
-  if (o.kind == "wrtap") { // لوح معدني، ومحبسان، وفم واحد، ومصرف في الأرض
-    kwPut(kwSpr("wrwall", "0", 10, 14, 0.5, 0.5, function (P) { PXB(P.g, "wrSml", "shop_tap|" + P.k, P.ox, P.oy); }), x, y);
-    if ((w.tc || w.th) && wrHouse() > 0) { for (i = 0; i < 7; i++) fR2(x + 4.2, y + 6.6 + ((performance.now() / 50 + i * 1.3) % 4), 0.6, 1, i % 2 ? "#a8d8f8" : "#e4f6ff"); if (w.th && w.T > 45) fR2(x + 3 + Math.sin(performance.now() / 300), y + 5 - (performance.now() / 200) % 4, 2, 1, "rgba(255,255,255,0.35)"); }
-    return;
-  }
-  if (o.kind == "wrstub") { kwPut(kwSpr("wrstub", "0", 9, 6, 0.5, 0.5, function (P) { PXB(P.g, "wrSml", "pipe_stubs|" + P.k, P.ox, P.oy); }), x, y); return; }
   return prev.apply(this, arguments);
 }; })(fuDrawRaw0);
 fuTouch = (function (prev) { return function (o) {
   if (!o || !o.wr) return prev.apply(this, arguments);
   if (o.kind == "wrpanel") { wrPanelOpen(); return; }
   if (o.kind == "wrtap") { wrTapPic(); return; }
-  if (o.kind == "wrstub") { log(wrHouse() > 0 ? "مخرجان مسدودان بسدّادتين، والماء واقف خلفهما. تُركَّب عليهما الأدوات حين تأتي." : "مخرجان مسدودان، ولا ماء خلفهما الآن."); return; }
   if (o.kind == "wrcoax") { log("طرف السلك القادم من الصحن: الإشارة " + wrSig() + "% نحو " + KD_AZN[FUS.wr_daz] + ". يحتاج إلى تلفاز ومستقبِل."); return; }
   var self = this, a = arguments; return wrHx(function () { return prev.apply(self, a); });
 }; })(fuTouch);
@@ -37912,7 +37890,7 @@ function rkTw(id, x, y, more) {
 function rkAdd(o) { o.b = "g2"; if (o.f == null) o.f = 1; o.rk = 1; return fuAdd(o); }
 // ---- ما يتبدّل مع السياق من ذاكرة الرسّامين وألوانهم ----
 var RK_ALT = { hs: "g2", fspr: {}, layc: {}, chc: {}, hd: {}, wc: {}, lit: {}, cab: {}, tap: {}, cup: {}, doorw: null, hold: {}, shfix: {}, gwr: null, occ: {}, lc: {}, sp: {}, st: null, skirt: "#8fb0b4", wood: "#f0dfae", marb: "#c48a4e", tid: "kt_toaster#r1", bid: "kt_blender#r1", blj: "igBlJarR", blt0: 0, frb: 0, lv: "", wt: null, bathd: null, zc: {},
-  fab: "#7f8f5a", frw: "#8a5a34", gold: "#c9b37a", lsc: LV4_SC.slice(), seat: LV4_SEAT, lwd: "#8a5a34", vtbg: { k: "", cv: null }, kmtv: null, kmdesk: null, wdtop: null };
+  fab: "#7f8f5a", frw: "#8a5a34", gold: "#c9b37a", lsc: LV4_SC.slice(), lwd: "#8a5a34", vtbg: { k: "", cv: null }, kmtv: null, kmdesk: null, wdtop: null };
 function rkSw() {
   var t, A = RK_ALT;
   t = FSPR; FSPR = A.fspr; A.fspr = t; t = KT_LAYC; KT_LAYC = A.layc; A.layc = t; t = KT_CHC; KT_CHC = A.chc; A.chc = t; t = KM_HD; KM_HD = A.hd; A.hd = t; t = KM_WC; KM_WC = A.wc; A.wc = t; t = HD_LITC; HD_LITC = A.lit; A.lit = t; t = KT_ZC; KT_ZC = A.zc; A.zc = t;
@@ -37920,7 +37898,7 @@ function rkSw() {
   t = GW_R; GW_R = A.gwr; A.gwr = t; t = GW_OCC; GW_OCC = A.occ; A.occ = t; t = GW_LC; GW_LC = A.lc; A.lc = t; t = GW_SP; GW_SP = A.sp; A.sp = t; t = GW_ST; GW_ST = A.st; A.st = t; t = GB_SKIRT; GB_SKIRT = A.skirt; A.skirt = t;
   t = HX_HS; HX_HS = A.hs; A.hs = t; t = KT_WOOD; KT_WOOD = A.wood; A.wood = t; t = KT_MARB; KT_MARB = A.marb; A.marb = t; t = KT_TID; KT_TID = A.tid; A.tid = t; t = KT_BID; KT_BID = A.bid; A.bid = t; t = IG_BLJ; IG_BLJ = A.blj; A.blj = t; t = KT_BLT0; KT_BLT0 = A.blt0; A.blt0 = t;
   t = KT_FRB; KT_FRB = A.frb; A.frb = t; t = HM8_LV; HM8_LV = A.lv; A.lv = t; t = WT; WT = A.wt; A.wt = t; t = PR_BATHD; PR_BATHD = A.bathd; A.bathd = t;
-  t = LV4_FAB; LV4_FAB = A.fab; A.fab = t; t = LV4_FR; LV4_FR = A.frw; A.frw = t; t = LV4_GOLD; LV4_GOLD = A.gold; A.gold = t; t = LV4_SC; LV4_SC = A.lsc; A.lsc = t; t = LV4_SEAT; LV4_SEAT = A.seat; A.seat = t; t = LV4_WD; LV4_WD = A.lwd; A.lwd = t; t = VT_BG; VT_BG = A.vtbg; A.vtbg = t;
+  t = LV4_FAB; LV4_FAB = A.fab; A.fab = t; t = LV4_FR; LV4_FR = A.frw; A.frw = t; t = LV4_GOLD; LV4_GOLD = A.gold; A.gold = t; t = LV4_SC; LV4_SC = A.lsc; A.lsc = t; t = LV4_WD; LV4_WD = A.lwd; A.lwd = t; t = VT_BG; VT_BG = A.vtbg; A.vtbg = t;
   if (A.kmtv) { t = KM.lvTV; KM.lvTV = A.kmtv; A.kmtv = t; } if (A.kmdesk) { t = KM.ndDesk; KM.ndDesk = A.kmdesk; A.kmdesk = t; } if (A.wdtop) Object.keys(A.wdtop).forEach(function (k) { t = WD_TOP[k]; WD_TOP[k] = A.wdtop[k]; A.wdtop[k] = t; });
   t = FUST["~frL"]; if (FUST["~frLr"]) FUST["~frL"] = FUST["~frLr"]; else delete FUST["~frL"]; if (t) FUST["~frLr"] = t; else delete FUST["~frLr"];
 }

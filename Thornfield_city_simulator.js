@@ -382,7 +382,7 @@ function fbFrame() { // بداية كل إطار
 }
 function dgStart() {
   var e = document.createElement("div"); e.id = "dgLog"; document.body.appendChild(e);
-  dgSay("بدأ الفحص · الشاشة " + cv.width + "×" + cv.height + " · الرسم " + (ctx.isGL ? "WebGL" : "Canvas 2D") + " · التحميل " + Math.round((performance.now() - DG.t0) / 100) / 10 + "ث");
+  dgSay("بدأ الفحص · الشاشة " + cv.width + "×" + cv.height + " · الرسم " + (ctx.isGL ? "WebGL" : "Canvas 2D" + (USE_GL ? " (لم يسمح الجهاز ببدء WebGL)" : " (WebGL مطفأ من الإعدادات)")) + " · التحميل " + Math.round((performance.now() - DG.t0) / 100) / 10 + "ث");
   if (DG.prev) dgSay((DG.prev.why == "dead" ? "اسودّت الشاشة: أغلق الجهاز الصفحة فأُعيد بناؤها. آخر ما سُجّل قبلها: " : DG.prev.why == "gl" ? "أُعيد بناء الصفحة لأن الجهاز سحب الرسم ولم يُعده. آخر ما سُجّل قبلها: " : "انتهى التشغيل السابق فجأة بلا إغلاق عادي. آخر ما سُجّل فيه: ") + DG.prev.last, 1);
   cv.addEventListener("webglcontextlost", function () { dgSay("سحب الجهاز الرسم: الشاشة سوداء الآن", 1); dgSnap(1); });
   cv.addEventListener("webglcontextrestored", function () { dgSay("عاد الرسم"); setTimeout(function () { try { dgHeal(); } catch (e) {} }, 300); });
@@ -4855,6 +4855,7 @@ function drawFlash() {
 function GL2D(canvas) {
   var gl = null;
   try { gl = canvas.getContext("webgl", { alpha: false, antialias: false, stencil: true, depth: false, premultipliedAlpha: true, preserveDrawingBuffer: false, powerPreference: "high-performance" }); } catch (e) { gl = null; }
+  if (!gl) { try { gl = canvas.getContext("webgl", { alpha: false, stencil: true, depth: false, antialias: false }); } catch (e) { gl = null; } } // الجهاز المشغول قد يرفض الطلب الأول
   if (!gl) return null;
   var VS = "attribute vec2 p;attribute vec2 t;attribute vec4 c;uniform vec2 R;varying vec2 vt;varying vec4 vc;" +
     "void main(){vt=t;vc=c;gl_Position=vec4(p.x/R.x*2.0-1.0,1.0-p.y/R.y*2.0,0.0,1.0);}";
@@ -6816,15 +6817,16 @@ const uniq = a => a.filter((f, i) => f && a.indexOf(f) === i);
 await Promise.all(uniq(optionalImgs).map(async f => { const d = await readImage(f); if (d) IMAGES[f] = d; }));
 await Promise.all(uniq(wanted).filter(f => !IMAGES[f]).map(async f => { const d = await readImage(f); if (d) IMAGES[f] = d; else MISSING.push(f); }));
 
-// صور الأثاث: الملف المنفرد أولًا، وإن لم يُنزَّل فمن النسخة المجمّعة pack.json
+// صور الأثاث: الملف المنفرد أولًا (لا يُنزَّل إلا إن عُدّل بعد التجميع)، والباقي من النسخة المجمّعة pack.json
 const PXS_DIR = "furniture/school/"; let PXS = null;
 {
   const txt = async n => { const u = await readImage(PXS_DIR + n); if (!u) return null; try { return JSON.parse(Data.fromBase64String(u.slice(u.indexOf(",") + 1)).toRawString()); } catch (e) { return null; } };
   PXS = await txt("sprites.json");
   if (PXS) {
-    await Promise.all(PXS.files.map(async f => { const d = await readImage(PXS_DIR + f); if (d) IMAGES["@" + f] = d; }));
+    const one = f => readRemote(PXS_DIR + f, "image/png");
+    await Promise.all(PXS.files.map(async f => { const d = await one(f); if (d) IMAGES["@" + f] = d; }));
     const lost = PXS.files.filter(f => !IMAGES["@" + f]);
-    if (lost.length) { const pk = await txt("pack.json") || {}; let n = 0; lost.forEach(f => { if (pk[f]) IMAGES["@" + f] = "data:image/png;base64," + pk[f]; else n++; }); console.log("صور الأثاث: " + lost.length + " من النسخة المجمّعة" + (n ? "، وناقص " + n : "")); }
+    if (lost.length) { const pk = await txt("pack.json") || {}; let n = 0; await Promise.all(lost.filter(f => !pk[f]).map(async f => { const d = await readImage(PXS_DIR + f); if (d) pk[f] = d.slice(d.indexOf(",") + 1); })); lost.forEach(f => { if (pk[f]) IMAGES["@" + f] = "data:image/png;base64," + pk[f]; else n++; }); if (n) console.log("صور الأثاث: ناقص " + n); }
   } else console.log("ملف صور الأثاث sprites.json غير موجود: شغّل اللعبة مرة أخرى ليكتمل التنزيل");
 }
 

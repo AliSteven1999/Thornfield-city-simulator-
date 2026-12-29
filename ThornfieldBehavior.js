@@ -3912,6 +3912,7 @@ function hmDustAt() { if (!hmOutside() || !WX.ev || WX.ev.id != "dust") return 0
 function hmInShower() { var o = FUID.gbShower; if (!o || !fuHere(o)) return false; var b = BID[o.b], lx = player.x - b.x, ly = player.y - b.y; return lx > o.x - 0.5 && lx < o.x + o.w + 0.5 && ly > o.y - 0.5 && ly < o.y + o.d + 1; }
 function hmShowerOnMe() { // الجسم واحد والحمّامات أكثر: ماء الدش الذي يقف تحته الآن، في بيته أو في شقة كوفاك
   if (typeof KO_READY == "undefined" || !KO_READY || !koIn()) return !!FUS.shw && hmInShower();
+  if (!koGet("shw")) return false; // تبديل البيت كله لا يلزم والماء مغلق (v217)
   return koDo(1, function () { return !!FUS.shw && hmInShower(); });
 }
 function hmShowerT() { return typeof KO_READY != "undefined" && KO_READY && koIn() ? koDo(1, hm8WaterT) : hm8WaterT(); }
@@ -7507,10 +7508,12 @@ function sbDown2(c) {
   var W = c.width, H = c.height, S = c.getContext("2d").getImageData(0, 0, W, H).data, w = W >> 1, h = H >> 1;
   var o = new ImageData(w, h), D = o.data, sol = new Uint8Array(w * h);
   for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) {
-    var cnt = {}, best = null, bn = 0, n = 0;
+    var K0 = -1, K1 = -1, K2 = -1, c0 = 0, c1 = 0, c2 = 0, best = -1, bl = 0, bn = 0, n = 0;
     for (var j = 0; j < 2; j++) for (var i = 0; i < 2; i++) { var p = ((y * 2 + j) * W + x * 2 + i) * 4; if (S[p + 3] < 128) continue; n++;
-      var k = S[p] + "," + S[p + 1] + "," + S[p + 2], wgt = sbLum(S[p], S[p + 1], S[p + 2]) < 70 ? 2.2 : 1; cnt[k] = (cnt[k] || 0) + wgt; if (cnt[k] > bn || (cnt[k] == bn && best && sbLum.apply(null, k.split(",").map(Number)) < sbLum.apply(null, best.split(",").map(Number)))) { bn = cnt[k]; best = k; } }
-    if (n < 2) continue; var q = (y * w + x) * 4, cc = best.split(",").map(Number); D[q] = cc[0]; D[q + 1] = cc[1]; D[q + 2] = cc[2]; D[q + 3] = 255; sol[y * w + x] = 1;
+      var k = S[p] << 16 | S[p + 1] << 8 | S[p + 2], l = sbLum(S[p], S[p + 1], S[p + 2]), wgt = l < 70 ? 2.2 : 1, v; // العدّ لكل لون من الأربعة، بلا نصوص ولا كائنات لكل بكسل (v217)
+      if (k === K0 || K0 < 0) { K0 = k; v = c0 += wgt; } else if (k === K1 || K1 < 0) { K1 = k; v = c1 += wgt; } else if (k === K2 || K2 < 0) { K2 = k; v = c2 += wgt; } else v = wgt;
+      if (v > bn || (v == bn && best >= 0 && l < bl)) { bn = v; best = k; bl = l; } }
+    if (n < 2) continue; var q = (y * w + x) * 4; D[q] = best >> 16; D[q + 1] = best >> 8 & 255; D[q + 2] = best & 255; D[q + 3] = 255; sol[y * w + x] = 1;
   }
   // حدود: أي بكسل على طرف الشكل يصير أغمق (نفس فكرة الحدود البنية الغامقة)
   var E = new Uint8ClampedArray(D);
@@ -16854,7 +16857,7 @@ var EL_WP = new Map();
 function elWire(a, b, sag, col, th) {
   var x0 = a[0], y0 = a[1] - a[2], x1 = b[0], y1 = b[1] - b[2], L = Math.hypot(x1 - x0, y1 - y0), n = Math.max(2, Math.ceil(L * EL_S / 1.2));
   ctx.fillStyle = col; var u = 1 / EL_S, w = th || 1.6 * u, z = scale(), hw = VW / 2 / z + 2, hh = VH / 2 / z + 2, vx0 = cam.x - hw, vx1 = cam.x + hw, vy0 = cam.y - hh, vy1 = cam.y + hh, all = !ctx.isGL;
-  if (!all && (Math.max(x0, x1) < vx0 || Math.min(x0, x1) > vx1 || Math.max(y0, y1) + sag < vy0 || Math.min(y0, y1) > vy1)) return; // خارج الشاشة
+  if (!all && (Math.max(x0, x1) < vx0 || Math.min(x0, x1) > vx1 || Math.max(y0, y1) + sag < vy0 || Math.min(y0, y1) > vy1)) { if (ctx.gap) ctx.gap(0); return; } // خارج الشاشة، وقد يدخلها بعد خطوة
   if (!all && ctx.dots) { // مواضع النقاط لا تتغير: تُحسب مرة لكل سلك
     var K = x0 + "," + y0 + "," + x1 + "," + y1 + "," + sag, D = EL_WP.get(K); if (!D) { D = new Float64Array(n * 2 + 2); for (var j = 0; j <= n; j++) { var v = j / n; D[j * 2] = Math.round((x0 + (x1 - x0) * v) * EL_S) / EL_S; D[j * 2 + 1] = Math.round((y0 + (y1 - y0) * v + sag * 4 * v * (1 - v)) * EL_S) / EL_S; } if (EL_WP.size > 1500) EL_WP.clear(); EL_WP.set(K, D); }
     ctx.dots(D, w); return;
@@ -17803,7 +17806,7 @@ function hxCells(pts) {
 }
 function hxDrawPath(bx, by, pts, col, cut, at) {
   if (!pts) return; var P = 1 / FR, R = hxCells(pts), cells = R.c, L = R.L;
-  if (ctx.isGL && !KM_CAP) { var z = scale(), hw = VW / 2 / z + 1, hh = VH / 2 / z + 1, q = R.b; if (bx + q[2] * P < cam.x - hw || bx + q[0] * P > cam.x + hw || by + q[3] * P < cam.y - hh || by + q[1] * P > cam.y + hh) return; }
+  if (ctx.isGL && !KM_CAP) { var z = scale(), hw = VW / 2 / z + 1, hh = VH / 2 / z + 1, q = R.b; if (bx + q[2] * P < cam.x - hw || bx + q[0] * P > cam.x + hw || by + q[3] * P < cam.y - hh || by + q[1] * P > cam.y + hh) { ctx.gone(bx + q[0] * P, by + q[1] * P, (q[2] - q[0]) * P, (q[3] - q[1]) * P) || ctx.gap(0); return; } }
   if (ctx.dots && !KM_CAP && !cut) { // السلك السليم على الشاشة (v216): كل لون دفعة واحدة (كان أمرين لكل بكسل، نحو ألفي أمر في الإطار داخل المدرسة)
     var ox = bx * FR, oy = by * FR; if (R.ox !== ox || R.oy !== oy) { var D = [[], [], []]; cells.forEach(function (c, j) { var X = bx + c[0] * P, Y = by + c[1] * P; D[0].push(bx + (c[0] + 1) * P, by + (c[1] + 1) * P); D[j % 4 == 0 ? 1 : 2].push(X, Y); }); R.D = D; R.ox = ox; R.oy = oy; }
     ctx.fillStyle = "rgba(40,30,20,0.25)"; ctx.dots(R.D[0], P); ctx.fillStyle = shade(col, -0.08); ctx.dots(R.D[1], P); ctx.fillStyle = col; ctx.dots(R.D[2], P); return;
@@ -28678,10 +28681,20 @@ SJ_PO.stand = function (g, W, D, H, o, r) {
   G.gs.forEach(function (q) { PXB(g, "SJ_PO.stand", "0|" + PXJ(q?.bx)); });
 };
 SJ_PO.chest = function (g, W, D, H, o) { PXB(g, "sjChestIm", W + "|" + D + "|" + (SJ.dopen == o.id ? 1 : 0)); }; // غطاء زجاج منزلق: مغلق أو مفتوح
+// عرض الكلمة يختلف بين خط الآيباد وخط الجهاز الذي صُدّرت عليه الصور: يؤخذ لوح اللون نفسه، ويُكرر وسطه (وهو بلون واحد) إلى المقاس المطلوب (v217)
+function sjSignBd(g, w, h, c, x, y) {
+  var R = PCI && PCI.fn.sjSignIm || {}, k = w + "|" + h + "|" + c, q, p, m, n, W0, H0, L, tp, sm;
+  if (!R[k]) { for (q in R) { p = q.split("|"); if (p[2] == c) { m = q; W0 = +p[0]; H0 = +p[1]; break; } } }
+  if (!m) { PXB(g, "sjSignIm", k, x, y); return; }
+  n = PXF("sjSignIm", m); L = 12; tp = 10; sm = g.imageSmoothingEnabled; g.imageSmoothingEnabled = false; var w2 = W0 + 2, bt = H0 + 5 - tp, dw = w + 2, mid = h - H0;
+  [[0, tp, 0, tp], [tp, 1, tp, mid], [tp, bt, tp + mid, bt]].forEach(function (r) { var sh = r[1], dh = r[3], sy = r[0], dy = r[2]; if (dh <= 0) return;
+    g.drawImage(n, 0, sy, L, sh, x, y + dy, L, dh); g.drawImage(n, L, sy, 1, sh, x + L, y + dy, dw - 2 * L, dh); g.drawImage(n, w2 - L, sy, L, sh, x + dw - L, y + dy, L, dh); });
+  g.imageSmoothingEnabled = sm;
+}
 function sjSign(g, W, y, sg, blank) { // لافتة بارزة على حاملين، وحروفها بكسلات بلا تنعيم
   var px = 15, t = exText(sg[0], px), i, j; if (t.w > W - 12) { px = Math.max(8, Math.floor(px * (W - 12) / t.w)); t = exText(sg[0], px); }
   var w = t.w + 10, h = Math.max(18, t.h + 6), x = Math.round(W / 2 - w / 2), c = sg[1], ty = y + Math.floor((h - t.h) / 2);
-  PXB(g, "sjSignIm", w + "|" + h + "|" + c, x - 1, y - 1);
+  sjSignBd(g, w, h, c, x - 1, y - 1);
   if (blank) return; // ظهر اللافتة: اللوح وحده بلا كتابة
   for (j = 0; j < t.h; j++) for (i = 0; i < t.w; i++) if (t.m[j * t.w + i]) fR(g, x + 6 + i, ty + j + 1, 1, 1, hdS(c, -0.55));
   for (j = 0; j < t.h; j++) for (i = 0; i < t.w; i++) if (t.m[j * t.w + i]) fR(g, x + 5 + i, ty + j, 1, 1, "#fffaea");
@@ -30488,7 +30501,7 @@ koFix("lvL", "fx_lvL", "kn_lvL", 200, "ثريا الصالة (5 مصابيح)");
 koNode("kn_ktFr", "kf_c_kt", null, 14.8, 10); koNode("kn_ktSk1", "kf_c_kt", "kn_ktFr", 64.9, 10); koNode("kn_ktSk2", "kf_c_kt", "kn_ktSk1", 68.6, 10);
 koOut("kf_o_ktFr", "kn_ktFr", { hid: 1, n: "مقبس خلف الثلاجة", slots: 1 }); KO_X.o_ktFr = "kf_o_ktFr";
 ["ktSk1", "ktSk2"].forEach(function (s, i) {
-  koOut("kf_" + s, "kn_" + s, { slots: 1, n: i ? "المقبس الأيمن (مطبخ كوفاك)" : "المقبس الأيسر (مطبخ كوفاك)", swGet: function () { return koDo(0, function () { return FUS["kf_sockOn_" + s]; }); }, legacy: 1 }); KO_X[s] = "kf_" + s;
+  koOut("kf_" + s, "kn_" + s, { slots: 1, n: i ? "المقبس الأيمن (مطبخ كوفاك)" : "المقبس الأيسر (مطبخ كوفاك)", swGet: function () { return koGet("sockOn_" + s); }, legacy: 1 }); KO_X[s] = "kf_" + s;
   koDev("chg_" + s, 0, { n: "شاحن هاتف", legacy: 1, cordLen: 1, at: function () { var O = HX.out["kf_" + s]; return [O.x, O.y]; },
     w: function () { var ph = FUC["kf_" + s].s[1].slots.filter(function (z) { return z; })[0]; if (!ph) return 0.3; var w = typeof prPhWho == "function" ? prPhWho(ph) : null; return w && FUS.bat && FUS.bat[w] && FUS.bat[w].b >= 99.5 ? 1 : 7; },
     bind: { get: function () { return FUC["kf_" + s].s[0].slots.some(function (z) { return z; }) && FUS.kf_ktPlgT != i + 1 && FUS.kf_ktPlgB != i + 1 ? ["kf_" + s, 0] : null; } } });
@@ -36669,7 +36682,8 @@ function wrEMeterP(x, y) { // صندوق عدّاد الكهرباء على قا
 }
 FU_DL = (function (prev) { return function (dl) {
   prev(dl); var b = BID.g2; if (!b || !KO_READY) return; var s = scale(); if (Math.abs(b.x - 30 - cam.x) > VW / 2 / s + 90 || Math.abs(b.y + 140 - cam.y) > VH / 2 / s + 90) return;
-  dl.push({ y: b.y + 146, u: { wry: "pipes", out: 1, b: "g2", x: -40 } }); Object.keys(WR_Y).forEach(function (k) { dl.push({ y: b.y + WR_Y[k][1] + 0.2, u: { wry: k, out: 1, b: "g2", x: WR_Y[k][0] } }); });
+  dl.push({ y: b.y + 146, u: { wry: "pipes", out: 1, b: "g2", x: -40 } }); var hw = VW / 2 / s + 45, hh = VH / 2 / s + 60 + OUTDN;
+  Object.keys(WR_Y).forEach(function (k) { if (k != "dish" /* كابل الصحن يمتد حتى جدار البيت */ && (Math.abs(b.x + WR_Y[k][0] - cam.x) > hw || Math.abs(b.y + WR_Y[k][1] - cam.y) > hh)) return; /* ما كان خارج الشاشة من الفناء لا يُرسم: كل قطعة منه تبدّل حالة البيت مرتين */ dl.push({ y: b.y + WR_Y[k][1] + 0.2, u: { wry: k, out: 1, b: "g2", x: WR_Y[k][0] } }); });
 }; })(FU_DL);
 FU_DRAW = (function (prev) { return function (o) {
   if (!o || !o.wry) return prev.apply(this, arguments); var b = BID.g2, k = o.wry, q = WR_Y[k], X = q && b.x + q[0], Y = q && b.y + q[1], w = WRW, i, sm = ctx.imageSmoothingEnabled;
@@ -37870,7 +37884,7 @@ hmTickSnd = (function (prev) { return function () {
   if (!RK_ON) return rkIn() ? undefined : prev(); HM_SNDT -= 0.5; if (HM_SNDT > 0) return; HM_SNDT = 1.5; if (!rkIn() || player.floor != 1) return;
   if (FUS.shw && fuDist(FUID.gbShower, player.x, player.y) < 40) fuSnd("shower"); else if (FUS.bTap && fuDist(FUID.gbSink, player.x, player.y) < 25) fuSnd("tap"); if (FUS.wEnd && hxOn("washer") && fuDist(FUID.washer, player.x, player.y) < 40) fuSnd("drum");
 }; })(hmTickSnd);
-hmShowerOnMe = (function (prev) { return function () { return rkIn() ? rkDo(1, function () { return !!FUS.shw && hmInShower(); }) : prev(); }; })(hmShowerOnMe);
+hmShowerOnMe = (function (prev) { return function () { return rkIn() ? !!rkGet("shw") && rkDo(1, function () { return !!FUS.shw && hmInShower(); }) : prev(); }; })(hmShowerOnMe);
 hmShowerT = (function (prev) { return function () { return rkIn() ? rkDo(1, hm8WaterT) : prev(); }; })(hmShowerT);
 gwHF = (function (prev) { return function () { return RK_ON ? 1 : prev(); }; })(gwHF);
 gwHB = (function (prev) { return function () { return RK_ON ? BID.g2 : prev(); }; })(gwHB);
@@ -44346,6 +44360,7 @@ IN_LIGHT = function (b, f, RC, IL, GQ, n) { // RC مستطيلات الداخل�
   return { dk: V.C[4], gl: V.col ? V.C[5] : null, x: V.x, y: V.y, w: V.w, h: V.h };
 };
 function dyComp(V, G, RC, D, OC, IL, GQ, SU, n) {
+  if (ctx.dirtyRect) [4, 5].forEach(function (i) { ctx.dirtyRect(V.C[i], (D[0] - V.x) * DYL.K, (D[1] - V.y) * DYL.K, (D[2] - D[0]) * DYL.K, (D[3] - D[1]) * DYL.K); });
   var b = V.b, K = DYL.K, X = V.x, Y = V.y, g = V.C.map(function (c, i) { if (!V.col && i % 2) return null; var g = c.getContext("2d"), k = i < 4 ? 1 : K; g.setTransform(1, 0, 0, 1, 0, 0); g.save(); g.scale(k, k); g.translate(-X, -Y); g.beginPath(); g.rect(D[0], D[1], D[2] - D[0], D[3] - D[1]); g.clip(); g.globalAlpha = 1; g.globalCompositeOperation = "source-over"; g.clearRect(D[0], D[1], D[2] - D[0], D[3] - D[1]); g.imageSmoothingEnabled = true; return g; });
   function hit(q) { return q[0] < D[2] && q[0] + q[2] > D[0] && q[1] < D[3] && q[1] + q[3] > D[1]; }
   function op(c, o) { c.globalCompositeOperation = o; }
@@ -44377,6 +44392,13 @@ function dyComp(V, G, RC, D, OC, IL, GQ, SU, n) {
 function dyIns(G, c, r) { if (c < 0 || c >= G.w || r < 0 || r >= G.h) return 0; if (G.id[r * G.w + c] >= 0) return 1; var k = G.b.maps[G.f][r].charAt(c); return k == "d" || k == "#" || k == "w" ? 1 : 0; }
 function dyPt(G, x, y) { var c = Math.floor((x - G.b.x) / 5), r = Math.floor((y - G.b.y) / 5); return c < 0 || r < 0 || c >= G.w * 2 || r >= G.h * 2 ? 0 : Math.max(0, G.L[r * G.w * 2 + c]); }
 // @@DYL_END
+// بصمات ما على الرفوف تُبنى من نص كل غرض، وكانت تُبنى لكل القطع كل إطار: أثناء رسم العالم تبقى صالحة عُشر ثانية، وبعد أي لمسة تُحسب من جديد (v217)
+var SGM = {}, SGM_T = -1e9; ["touchstart", "touchend", "click"].forEach(function (k) { window.addEventListener(k, function () { SGM_T = performance.now(); }, { capture: true, passive: true }); });
+function sgMemo(p, f) { return function (o) { if (!DRW || DRW - SGM_T < 700) return f.apply(this, arguments); var k = p + (KO_ON ? "k" : RK_ON ? "r" : "n") + (o && o.id || o), e = SGM[k]; if (e && e.t <= DRW && DRW - e.t < 100) return e.s; var s = f.apply(this, arguments); SGM[k] = { t: DRW, s: s }; return s; }; }
+ktItemsSig = sgMemo("i", ktItemsSig); kmSig = sgMemo("m", kmSig);
+gwOcc = (function (prev) { return function (f) { var E = GW_OCC[f], b = gwHB(); if (DRW && E && E.b === b && E.t <= DRW && DRW - E.t < 300) return E; E = prev(f); E.b = b; E.t = DRW; return E; }; })(gwOcc);
+// كل إطار يسأل عن الأثاث كله (قرابة 800 قطعة): ما كان في مبنى آخر أو دور آخر يُستبعد بسؤال واحد، قبل سلسلة الأسئلة (v217)
+fuShown = (function (prev) { return function (o) { if (!o.out && !o.hsu && o.kind != "psprd") { var b = BID[o.b]; if (!b || !inView(b) || shownFloor(b) != o.f) return false; } return prev(o); }; })(fuShown);
 // ======================================================================
 // ---------- v203: صور الأثاث من ملفات Thornfield/furniture ----------
 // ======================================================================

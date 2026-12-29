@@ -184,17 +184,6 @@ var NV_BARS = [
   ["g", "النفس"], ["mood", "المزاج", "mood"], ["stress", "التوتر", "stress", 1], ["social", "الأُنس", "social"], ["puzzle", "الحيرة", "puzzle", 1], ["faith", "السكينة", "star"]
 ];
 
-// أيقونات بكسلية جديدة (لا إيموجي)
-PXD.talk = [".kkkkkkk.", "kwwwwwwwk", "kwkwkwkwk", "kwwwwwwwk", ".kkwkkkk.", "..kwk....", "..kk....."];
-PXD.mood = [".kkkkk.", "kyyyyyk", "kykykyk", "kyyyyyk", "kkyyykk", "kykkkyk", ".kkkkk."];
-PXD.stress = [".kkkkk.", "krrwrrk", "krrwrrk", "krrwrrk", "krrrrrk", "krrwrrk", ".kkkkk."];
-PXD.social = [".kkk.kkk.", "ksssksssk", "ksssksssk", ".kkk.kkk.", "kbbbkGGGk", "kbbbkGGGk", "kkkkkkkkk"];
-PXD.puzzle = [".kkkkk.", "kkyyykk", "kykkkyk", "kkkkkyk", "kkkkykk", "kkkykkk", "kkkkkkk", "kkkykkk", ".kkkkk."];
-PXD.mem = ["kkkkkkk", "kwwkwwk", "kwgkwgk", "kwwkwwk", "kwgkwgk", "kwwkwwk", "kkkkkkk"];
-PXD.eye = ["..kkk..", ".kwwwk.", "kwwbwwk", "kwbkbwk", "kwwbwwk", ".kwwwk.", "..kkk.."];
-PXD.star = ["...k...", "..kyk..", "kkkykkk", "kyyyyyk", ".kyyyk.", "kykkkyk", "kk...kk"];
-PXD.annoy = ["kk...kk", "krk.krk", ".krkrk.", "..krk..", ".krkrk.", "krk.krk", "kk...kk"];
-PXD.hand = ["..kk...", ".kwwk..", ".kwwkkk", "kkwwwwk", "kwwwwwk", ".kwwwk.", "..kkk.."];
 
 // ---------------------------------------------------------------------
 // 3) أدوات عامة + التقويم + أوقات الصلاة من شروق الفصل وغروبه

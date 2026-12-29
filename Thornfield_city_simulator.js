@@ -411,52 +411,11 @@ var SOUNDS = __SOUNDS__;
 
 <script>
 // ---------- أيقونات بكسلية (بدل الإيموجي — كل شيء بكسلات) ----------
-//   PXI(اسم، مقياس) → <img> بكسلي حاد. الحروف: . شفاف، والباقي من لوحة الألوان PXC
-var PXC = { k: "#1c1a22", w: "#f4f2ea", g: "#b8b4aa", y: "#f6d04a", Y: "#fff0a0", o: "#e08a2a", b: "#4a9ae8", B: "#a8d8ff", r: "#d8343a", R: "#ff8a8a",
-  s: "#e8b48a", S: "#c48a62", n: "#c9883a", N: "#f0c070", d: "#8a5a2a", p: "#e8b890", P: "#f8dcc0", G: "#5ab84a", L: "#2f7a34", m: "#c8d0e8", M: "#8a94b8", z: "#6a6a78", c: "#3a3a48" };
-var PXD = {
-  energy: ["....kkk", "...kYyk", "..kYyk.", ".kYyykk", "kyyyyyk", "kkkyyk.", "..kyk..", ".kyk...", ".kk...."],
-  hunger: ["..kkkkk..", ".knNnNnk.", "knnnnnnnk", "knNnNnNnk", "knnnnnnnk", ".kdddddk.", "..kkkkk.."],
-  sleep: ["..kkk...", ".kYyk...", "kYyk....", "kyyk..kk", "kyyk..kY", "kyyyk.kk", ".kyyyykk", "..kkkkk."],
-  bladder: [".kkkk...", ".kwgk...", ".kwgkkkk", ".kwwwwgk", "kwwwwwwk", "kgwwwwgk", ".kgwwgk.", "..kwwk..", ".kkkkkk."],
-  thirst: ["...k...", "..kBk..", ".kbBbk.", ".kbbbk.", "kbBbbbk", "kbBbbbk", "kbbbbbk", ".kbbbk.", "..kkk.."],
-  blood: ["...k...", "..kRk..", ".krRrk.", ".krrrk.", "krRrrrk", "krRrrrk", "krrrrrk", ".krrrk.", "..kkk.."],
-  injury: [".kkkkkkk.", "kpppPpppk", "kpPpPpPpk", "kpppPpppk", ".kkkkkkk."],
-  heart: [".kk.kk.", "kRrkrrk", "kRrrrrk", "krrrrrk", ".krrrk.", "..krk..", "...k..."],
-  lungs: ["...k...", "..kmk..", ".kkmkk.", "kRrkrRk", "kRrkrrk", "krrkrrk", ".kk.kk."],
-  handR: ["..k.k.k..", ".kskskk..", ".kskskskk", ".kskskskk", "kkssssssk", "kSksssssk", "kSssssssk", ".kSssssk.", "..kSSSk..", "..kkkkk.."],
-  handL: ["..k.k.k..", "..kkskskk", "kkskskskk", "kkskskskk", "kssssssskk", "ksssssskSk", "kssssssSk", ".kssssSk.", "..kSSSk..", "..kkkkk.."],
-  stairs: ["......kkk", "......kwk", "....kkkwk", "....kwwgk", "..kkkwwgk", "..kwwwwgk", "kkkwwwwgk", "kwwwwwwgk", "kkkkkkkkk"],
-  toilet: [".kkkk...", ".kwgk...", ".kwgkkkk", ".kwwwwgk", "kwwwwwwk", "kgwwwwgk", ".kgwwgk.", "..kwwk..", ".kkkkkk."],
-  bed: ["k........", "kkkkkkkkk", "kwwkMMMMk", "kwwkMmMmk", "kkkkkkkkk", "k.......k"],
-  save: ["kkkkkkkk", "kmwwwwmk", "kmwwwwmk", "kmmmmmmk", "kmMkkMmk", "kmMkkMmk", "kkkkkkkk"],
-  play: ["kk.....", "kGkk...", "kGGGkk.", "kGGGGGk", "kGGGkk.", "kGkk...", "kk....."],
-  pause: ["kkk.kkk", "kwk.kwk", "kwk.kwk", "kwk.kwk", "kwk.kwk", "kkk.kkk"],
-  menu: ["kkkkkkk", "kwwwwwk", "kkkkkkk", "kwwwwwk", "kkkkkkk", "kwwwwwk", "kkkkkkk"],
-  plus: ["..kkk..", "..kwk..", "kkkwkkk", "kwwwwwk", "kkkwkkk", "..kwk..", "..kkk.."],
-  minus: ["kkkkkkk", "kwwwwwk", "kkkkkkk"],
-  flower: [".kk.kk.", "kRkkkRk", ".kkykk.", "kRkkkRk", ".kkGkk.", "..kGk..", "..kLk.."],
-  sun: ["k..k..k", ".kyyyk.", ".kyYyk.", "kyYYyyk", ".kyyyk.", ".kkkkk.", "k..k..k"],
-  leaf: ["....kkk", "..kkook", ".koonok", "konook.", "knook..", "kok....", "kk....."],
-  snow: ["k..k..k", ".k.k.k.", "..kBk..", "kkBBBkk", "..kBk..", ".k.k.k.", "k..k..k"],
-  bag: ["..kkkk..", ".kd..dk.", "kkkkkkkk", "knnnnnnk", "knNkkNnk", "knnkknnk", "knnnnnnk", "kkkkkkkk"],
-  temp: ["..kk...", ".kwwk..", ".kwgk..", ".krwk..", ".krgk..", ".krwk..", "krrrrk.", "krRrrk.", ".kkkk.."],
-  coat: [".kk.kk.", "kddkddk", "kdnnndk", "kdnknd.", "kdnnndk", "kdnknd.", "kdnnndk", "kkkkkkk"],
-  door: ["kkkkkkk", "kdnnndk", "kdnnndk", "kdnnndk", "kdnnnyk", "kdnnndk", "kdnnndk", "kkkkkkk"],
-  key: [".kkk......", "kyYyk.....", "ky.ykkkkkk", "kyYyyyyyyk", "kyyyk.kyk.", ".kkk...kk."],
-  bell: ["...kk...", "..kNnk..", ".kNnnnk.", ".knnnnk.", ".knnndk.", "kNnnnddk", "kkkkkkkk", "..kyyk.."],
-  knock: [".kkkk..", "kskskk.", "kssssk.", "kSsssk.", "kSssskk", ".kSSSk.", "..kkk.."],
-  body: ["..kkk..", ".kssk..", "..kkk..", ".kbbbk.", "kbbbbbk", "kskbksk", ".kbkbk.", ".kckck.", ".kk.kk."]
-};
+//   PXI(اسم، مقياس) → <img> بكسلي حاد من Thornfield/ui/icons
 var PXCACHE = {};
 function pxIconURL(name) {
-  if (PXCACHE[name]) return PXCACHE[name];
-  var rows = PXD[name]; if (!rows) return "";
-  var W = 0; rows.forEach(function (r) { W = Math.max(W, r.length); });
-  var c = document.createElement("canvas"); c.width = W; c.height = rows.length;
-  var g = c.getContext("2d");
-  rows.forEach(function (r, y) { for (var x = 0; x < r.length; x++) { var ch = r.charAt(x); if (ch != "." && PXC[ch]) { g.fillStyle = PXC[ch]; g.fillRect(x, y, 1, 1); } } });
-  return (PXCACHE[name] = { u: c.toDataURL(), w: W, h: rows.length });
+  if (PXCACHE[name]) return PXCACHE[name]; if (!PCI || !PCI.fn.pxiN || !PCI.fn.pxiN[name]) return "";
+  var c = PXF("pxiN", name); return (PXCACHE[name] = { u: c.toDataURL(), w: c.width, h: c.height });
 }
 function PXI(name, sc) {
   var d = pxIconURL(name); if (!d) return "";
@@ -1957,10 +1916,13 @@ function ixPng(b64) {
     for (x = 0; x < W; x++) { var j = (y * W + x) * 4, v = r + x * ch; if (ty == 3) { var c = raw[v]; D[j] = pal[c * 3]; D[j + 1] = pal[c * 3 + 1]; D[j + 2] = pal[c * 3 + 2]; D[j + 3] = tr && c < tr.length ? tr[c] : 255; } else if (ch > 2) { D[j] = raw[v]; D[j + 1] = raw[v + 1]; D[j + 2] = raw[v + 2]; D[j + 3] = ch == 4 ? raw[v + 3] : 255; } else { D[j] = D[j + 1] = D[j + 2] = raw[v]; D[j + 3] = ch == 2 ? raw[v + 1] : 255; } } }
   return im;
 }
+function ixImg(f) { // بكسلات الملف كما هي
+  var im = null; try { im = IXP && IXP[f] && ixPng(IXP._t.slice(IXP[f][0], IXP[f][1])); } catch (e) { im = null; }
+  if (!im) { dgBad("ix" + f, "صورة غرض لا تُقرأ: " + f); im = new ImageData(1, 1); } return im;
+}
 // ملف الغرض مفكوكًا. تبقى آخر 60 صورة فقط، والباقي يُفك من جديد عند الحاجة
 function ixSheet(f) {
-  var c = IX_CV[f]; if (c) return c; var im = null; try { im = IXP && IXP[f] && ixPng(IXP._t.slice(IXP[f][0], IXP[f][1])); } catch (e) { im = null; }
-  if (!im) { dgBad("ix" + f, "صورة غرض لا تُقرأ: " + f); im = new ImageData(1, 1); } IX_N += im.width * im.height; if (IX_N > 5e6) { IX_CV = {}; IX_N = im.width * im.height; } // سقف 20MB للأوراق المفكوكة
+  var c = IX_CV[f]; if (c) return c; var im = ixImg(f); IX_N += im.width * im.height; if (IX_N > 5e6) { IX_CV = {}; IX_N = im.width * im.height; } // سقف 20MB للأوراق المفكوكة
   c = mk(im.width, im.height); c.getContext("2d").putImageData(im, 0, 0); return (IX_CV[f] = c);
 }
 // صورة دالة رسم من Thornfield/pics.json (تصدّرها tools/bake_fn.js): لوحة جديدة بخصائصها، أو كائن فيه لوحات. المفتاح الذي لا صورة له يأخذ أقرب مفتاح

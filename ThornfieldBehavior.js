@@ -13528,14 +13528,9 @@ fuPaperUI = function () {
 };
 // محتوى الورقتين الأصليتين (خط ليلى ورسمة نادين) ينرسم مرة وحدة
 function frPaperPrep(id) {
-  var st = fuSt(id); if (st.pg || !(id in { "kt_list#1": 1, "kt_ndraw#1": 1 })) return;
-  var pc = mk(FUPW, FUPH), ink = mk(FUPW, FUPH), g = (id == "kt_list#1" ? ink : pc).getContext("2d");
-  if (id == "kt_list#1") {
-    PXB(g, "prpN", "l", 0, 0);
-  } else {
-    var gi = ink.getContext("2d"); PXB(gi, "prpN", "s", 0, 0);
-    PXB(g, "prpN", "t", 0, 0);
-  }
+  var st = fuSt(id); if (st.pg || id != "kt_ndraw#1") return;
+  var pc = mk(FUPW, FUPH), ink = mk(FUPW, FUPH);
+  PXB(ink.getContext("2d"), "prpN", "s", 0, 0); PXB(pc.getContext("2d"), "prpN", "t", 0, 0);
   st.pg = { 0: [pc.toDataURL(), ink.toDataURL()] };
 }
 // ======================================================================
@@ -19517,8 +19512,6 @@ KA.atape = { box: function () { return [2.4, 2.6, 1.2]; }, d: function () { retu
 KA.utape = { box: function () { return [2.0, 0.9, 1.0]; }, d: function () { return [1.8, 0.8]; }, mush: false };
 KA.ustk = { box: function () { return [1.8, 1.4, 0.9]; }, d: function () { return [1.6, 1.0]; }, mush: false };
 KA.pencil = { box: function () { return [7.6, 1.0, 3.8]; }, d: function () { return [7.4, 0.8]; }, mush: false };
-KA.sheet = { box: function () { return [5.4, 1.4, 2.7]; }, d: function () { return [5.2, 6.6]; }, mush: false,
-  draw: function (p, id) {  PXB(p.g, "cupN", "s|" + itK(id)+"|" + p.k, p.ox, p.oy); } };
 // ---- الكسور: زجاج مكسور شفاف حاد، وخزف مكسور بلون القطعة اللي انكسرت ----
 KA.shard = { box: function () { return [5.6, 1.8, 2.8]; }, d: function () { return [5.2, 2.6]; }, mush: false,
   draw: function (p, id) { var s = FUST[id] || {}, G = PKDEF[id].item == "kt_shardG", c = s.fc ? kaIntCol(s.fc) : fuCol(id), c2 = s.fc2 ? kaIntCol(s.fc2) : fuCol2(id), vs = hs(id) % 4;

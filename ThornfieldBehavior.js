@@ -44677,14 +44677,14 @@ kmEnv = (function (prev) { return function (o, g, G, q) { var s = HSN_F[o.id]; i
 // @@HSNF_END
 // @@HSPW_BEGIN
 // ======================================================================
-// ---------- v228: القفز، وماء المسبح ----------
+// ---------- v228 وv229: القفز، وماء المسبح ----------
 //   القفز: ارتفاع وجاذبية حقيقيان (الوحدة 10 سم). الجري يطيل القفزة، والتعب والحمل وإصابة الساق تقصرها. لا يُقفز إلا فوق ما هو أوطأ من القدمين.
-//   الماء: سطح من نوابض (خليتان لكل وحدة) تنعكس موجته عن الجدران، وتكسر ما تحتها، وتجمع الضوء على القاع. العمق 1.5 متر.
+//   الماء طبقتان: كتلة تجري حرة (القسم 3ب) فتعلو وتصطدم وتفيض على الرصيف وتعود، وفوقها تجاعيد دقيقة من نوابض. كلاهما يكسر ما تحته ويجمع الضوء على القاع. العمق 1.5 متر.
 //   العناصر: لكل نوع من الأغراض عنصر خفي (خشب، معدن، ورق...) له كثافة، ولكل سائل كثافة. ما كان أخف من السائل طفا، وما شرب منه ثقل. elRest(غرض، سائل، دقائق) يصلح لأي ماء.
 //   ستيفن في الماء: واقف ورأسه فوقه، أو سابح، أو غاطس. الأكسجين (PS.oxy) ينقص ورأسه تحت الماء، فإن فرغ أغمي عليه وأفاق في غرفة الممرضة.
 //   الرسوم في furniture/school/pool.
 // ======================================================================
-var PWS = { on: 0, m: "", d: 0, vz: 0, hx: 0, hy: 1, sp: 0, fr: 0, want: 0, t: 0, air: null, cl: null, sim: null, seen: 0, acc: 0, sh: 0, iv: 33, cost: 0, ms: 0, drops: [], bub: [], wet: null, wd: 1, wt: 0, foot: 0, chk: 0, last: null, cap: 0, say: 0, fnt: 0, load: null, edge: null, lt: 0, T: 0, bs: "" };
+var PWS = { on: 0, m: "", d: 0, vz: 0, hx: 0, hy: 1, sp: 0, fr: 0, want: 0, t: 0, air: null, cl: null, sim: null, seen: 0, acc: 0, sh: 0, iv: 33, cost: 0, ms: 0, bub: [], wet: null, wd: 1, wt: 0, foot: 0, chk: 0, last: null, cap: 0, say: 0, fnt: 0, load: null, edge: null, lt: 0, T: 0, bs: "" };
 var PW_X = 21.25, PW_Y = 21.25, PW_W = 87.5, PW_H = 67.5, PW_D = 14.2, PW_AP = 9 / 14.2, PW_K = 4, PW_CW = 350, PW_CH = 270, PW_NX = 175, PW_NY = 135, PW_SX = 177, PW_RY = 33.75, PW_LAD = [33.75, 92.25];
 PS.oxy = 100; PBARS.push(["oxy", "oxy", "النفَس"]); PWARN.push(["oxy", 45, "بدأ صدر ستيفن يضيق تحت الماء."], ["oxy", 18, "يحتاج ستيفن إلى الهواء الآن! اضغط زر الصعود."]);
 plUnit = (function (prev) { return function (k, v) { return k == "oxy" ? Math.round(v * 0.4) + " s" : prev(k, v); }; })(plUnit);
@@ -44751,7 +44751,7 @@ fuBlockAt = (function (prev) { return function (x, y, f) { var o = prev(x, y, f)
 
 // ------------------------- 3) الماء: السطح والانكسار والضوء -------------------------
 function pwInit() {
-  if (PWS.sim) return PWS.sim; var n = PW_SX * (PW_NY + 2), S = PWS.sim = { h: new Float32Array(n), v: new Float32Array(n), f: new Float32Array(n), l: new Float32Array(n), e: 0 }, i, x, y, g, c;
+  if (!WVS) wvInit(); if (PWS.sim) return PWS.sim; var n = PW_SX * (PW_NY + 2), S = PWS.sim = { h: new Float32Array(n), v: new Float32Array(n), f: new Float32Array(n), l: new Float32Array(n), e: 0 }, i, x, y, g, c;
   S.cv = mk(PW_CW, PW_CH); S.g = S.cv.getContext("2d"); S.im = S.g.createImageData(PW_CW, PW_CH); S.px = new Uint32Array(S.im.data.buffer); S.im.data.fill(255);
   c = document.createElement("canvas"); c.width = PW_CW; c.height = PW_CH; S.sc = c; S.sg = c.getContext("2d", { willReadFrequently: true }) || c.getContext("2d"); S.tc = mk(200, 200); S.tg = S.tc.getContext("2d");
   S.base = mk(PW_CW, PW_CH); pxsDraw(S.base.getContext("2d"), "hsw_pool", "base", 0, 0, PW_CW, PW_CH);
@@ -44777,20 +44777,20 @@ function pwBump(x, y, r, a, foam) { // إحداثيات الحوض بالوحد�
   var S = pwInit(), cx = x * 2, cy = y * 2, R = r * 2, m = Math.ceil(R * 2.2), i, j, d, q, k; S.e = 1;
   for (j = Math.max(0, Math.floor(cy - m)); j <= Math.min(PW_NY - 1, cy + m); j++) for (i = Math.max(0, Math.floor(cx - m)); i <= Math.min(PW_NX - 1, cx + m); i++) { d = ((i - cx) * (i - cx) + (j - cy) * (j - cy)) / (R * R); if (d > 4.8) continue; q = Math.exp(-d); k = (j + 1) * PW_SX + i + 1; S.h[k] += a * (1 - d) * q; if (foam && d < 1.6) S.f[k] = Math.min(1, S.f[k] + foam * q); }
 }
-function pwH(x, y) { var S = PWS.sim, i = Math.floor(x * 2), j = Math.floor(y * 2); return !S || i < 0 || j < 0 || i >= PW_NX || j >= PW_NY ? 0 : S.h[(j + 1) * PW_SX + i + 1]; }
+function pwH(x, y) { var S = PWS.sim, i = Math.floor(x * 2), j = Math.floor(y * 2); return !S || i < 0 || j < 0 || i >= PW_NX || j >= PW_NY ? 0 : S.h[(j + 1) * PW_SX + i + 1] + wvE(x, y); }
 function pwStep() { // نبضة 1/60 ثانية
   var S = PWS.sim, h = S.h, v = S.v, f = S.f, l = S.l, X = PW_SX, i, j, k, mx = 0, a; if (!S.e) return;
   for (j = 1; j <= PW_NY; j++) { k = j * X; h[k] = h[k + 1]; h[k + PW_NX + 1] = h[k + PW_NX]; } for (i = 0; i < X; i++) { h[i] = h[i + X]; h[(PW_NY + 1) * X + i] = h[PW_NY * X + i]; }
   for (j = 1; j <= PW_NY; j++) for (i = 1, k = j * X + 1; i <= PW_NX; i++, k++) { a = l[k] = h[k - 1] + h[k + 1] + h[k - X] + h[k + X] - 4 * h[k]; v[k] = (v[k] + a * 0.3) * 0.9945; }
   for (j = 1; j <= PW_NY; j++) for (i = 1, k = j * X + 1; i <= PW_NX; i++, k++) { a = h[k] = (h[k] + v[k] + l[k] * 0.045) * 0.9992; // لزوجة: تموت التجاعيد الدقيقة وتبقى الموجة
       if (a < 0) a = -a; if (a > mx) mx = a; if (f[k] > 0.004) f[k] *= 0.984; else f[k] = 0; }
-  if (mx < 0.006) { S.e = 0; h.fill(0); v.fill(0); f.fill(0); }
+  if (mx < 0.006) { h.fill(0); v.fill(0); if (!WVS || !WVS.on) { S.e = 0; f.fill(0); } }
   // حبل الحارتين: وتر مشدود يطفو
   var R = S.rope, V = S.rv; for (i = 1; i < 88; i++) V[i] = (V[i] + (R[i - 1] + R[i + 1] - 2 * R[i]) * 0.3 - R[i] * 0.006) * 0.94; for (i = 1; i < 88; i++) R[i] += V[i];
 }
 function pwLit() { var d = 1 - nightAmt(), l = 0; try { l = fuLit("hsu_pool") && elBOn("hs") > 0.1 ? 1 : 0; } catch (e) {} return [d, l]; }
 function pwShade() {
-  var S = PWS.sim, W = PW_CW, H = PW_CH, X = PW_SX, src = new Uint32Array(S.sg.getImageData(0, 0, W, H).data.buffer), out = S.px, h = S.h, F = S.f, sn = S.sin, no = S.no, rf = S.rf, rl = S.rl, T = PWS.T, lit = pwLit(), sky = Math.round(lit[0] * 256), lam = lit[1] ? 256 : 0, st = Math.max(0.12, lit[0] * 0.8, lit[1] * 0.75);
+  var S = PWS.sim, W = PW_CW, H = PW_CH, X = PW_SX, src = new Uint32Array(S.sg.getImageData(0, 0, W, H).data.buffer), out = S.px, h = wvZ(), F = S.f, sn = S.sin, no = S.no, rf = S.rf, rl = S.rl, T = PWS.T, lit = pwLit(), sky = Math.round(lit[0] * 256), lam = lit[1] ? 256 : 0, st = Math.max(0.12, lit[0] * 0.8, lit[1] * 0.75);
   var N = PW_CN, cn = S.can, fq = cn ? T * 7 : 0, A = cn ? S.ca[Math.floor(fq) % (cn < PW_CF ? 1 : PW_CF)] : null, B = cn ? S.ca[Math.floor(fq * 0.77 + 13) % (cn < PW_CF ? 1 : PW_CF)] : null, x, y, k, i, gx, gy, sx, sy, c, r, g, b, q, li, a;
   var p1 = Math.floor(T * 150), p2 = Math.floor(-T * 118), p3 = Math.floor(T * 205), o1 = Math.floor(T * 5), o2 = Math.floor(T * 3.4), CR = lam ? 176 : 210, CG = lam ? 212 : 238, CB = lam ? 232 : 256, cu = Math.round(250 * st), cf = Math.round(118 * st);
   var s = scale(), ox = BID.hs.x + PW_X, oy = BID.hs.y + PW_Y, X0 = Math.max(0, Math.floor((cam.x - VW / 2 / s - ox) * 4) - 4), X1 = Math.min(W, Math.ceil((cam.x + VW / 2 / s - ox) * 4) + 4), Y0 = Math.max(0, Math.floor((cam.y - VH / 2 / s - oy) * 4) - 4), Y1 = Math.min(H, Math.ceil((cam.y + VH / 2 / s - oy) * 4) + 4); // ما في الشاشة فقط
@@ -44798,22 +44798,171 @@ function pwShade() {
     i = ((y >> 1) + 1) * X + (x >> 1) + 1;
     gx = (x & 1 ? (h[i + 1] - h[i]) * 2 : h[i + 1] - h[i - 1]) + 0.05 * sn[(x * 11 + y * 5 + p1) & 1023] + 0.035 * sn[(x * 23 - y * 14 + p2) & 1023];
     gy = (y & 1 ? (h[i + X] - h[i]) * 2 : h[i + X] - h[i - X]) + 0.05 * sn[(y * 13 - x * 4 + p2) & 1023] + 0.035 * sn[(y * 26 + x * 9 + p3) & 1023];
-    sx = (x + gx * 9 + 0.5) | 0; sy = (y + gy * 9 + 0.5) | 0; if (sx < 0) sx = 0; else if (sx >= W) sx = W - 1; if (sy < 0) sy = 0; else if (sy >= H) sy = H - 1;
+    a = gx * 9; if (a > 11) a = 11; else if (a < -11) a = -11; sx = (x + a + 0.5) | 0; a = gy * 9; if (a > 11) a = 11; else if (a < -11) a = -11; sy = (y + a + 0.5) | 0; if (sx < 0) sx = 0; else if (sx >= W) sx = W - 1; if (sy < 0) sy = 0; else if (sy >= H) sy = H - 1;
     c = src[sy * W + sx]; r = c & 255; g = (c >> 8) & 255; b = (c >> 16) & 255; q = 0;
     if (A) { a = A[((sy + o2 & 127) << 7) + (sx + o1 & 127)]; c = B[(((sy * 5 >> 2) - o1 & 127) << 7) + ((sx * 5 >> 2) + 57 - o2 & 127)]; q = a * (110 + c) >> 8; q = q > 150 ? 3 : q > 88 ? 2 : q > 42 ? 1 : 0; }
     li = y > 35 ? i - 18 * X : i; a = h[li - 1] + h[li + 1] + h[li - X] + h[li + X] - 4 * h[li]; a = a * -26; // البؤرة تحت القمة، والظل تحت القاع
     q = q * cf / 3 + (a > 3 ? 3 : a < -2.4 ? -2.4 : a) * cu * 0.16; q = q < 0 ? Math.ceil(q / 12) * 12 : Math.floor(q / 14) * 14;
     r += r * q >> 8; g += g * q >> 8; b += b * q >> 9; r = r * CR >> 8; g = g * CG >> 8; b = b * CB >> 8;
     a = ((sy + (gy * 14 | 0)) | 0); a = a < 0 ? 0 : a >= H ? H - 1 : a; c = sx + (gx * 16 | 0); c = c < 0 ? 0 : c >= W ? W - 1 : c; a = a * W + c; c = (rf[a] * sky >> 8) + (rl[a] * lam >> 8); if (c) { r += (226 - r) * c >> 8; g += (243 - g) * c >> 8; b += (252 - b) * c >> 8; }
+    a = h[i]; if (a > 0.25) { a = Math.floor(a * 5) * 4; if (a > 40) a = 40; r += a >> 1; g += a; b += a >> 1; } else if (a < -0.25) { a = Math.ceil(a * 5) * 4; if (a < -36) a = -36; r += a; g += a; b += a >> 1; }
     a = gx * 0.55 - gy * 0.85; if (a > 0.15) { c = a > 0.34 ? 120 : a > 0.23 ? 64 : 28; c = c * st | 0; r += c; g += c; b += c; } else if (a < -0.2) { c = a < -0.42 ? 42 : 20; r -= c; g -= c; b -= c >> 1; }
-    c = F[i]; if (c > 0.03 && no[(x * 7 + y * 61 + (x * y & 63)) & 4095] < c * 250) { a = c > 0.4 ? 200 : 130; r += (242 - r) * a >> 8; g += (250 - g) * a >> 8; b += (252 - b) * a >> 8; }
+    c = F[i]; if (c > 0.05 && B && B[((y * 2 + o1 + (sn[(x * 9) & 1023] * 5 | 0) & 127) << 7) + (x * 2 + o2 + (sn[(y * 7) & 1023] * 6 | 0) & 127)] + (no[(x * 7 + y * 61) & 4095] >> 2) > 292 - c * 330) { a = c > 0.45 ? 190 : 120; r += (242 - r) * a >> 8; g += (250 - g) * a >> 8; b += (252 - b) * a >> 8; }
     out[k] = 0xff000000 | (b > 255 ? 255 : b < 0 ? 0 : b) << 16 | (g > 255 ? 255 : g < 0 ? 0 : g) << 8 | (r > 255 ? 255 : r < 0 ? 0 : r);
   }
-  pwRope(S, out); S.g.putImageData(S.im, 0, 0);
+  wvDraw(); wvPic(0); wvPic(1);
 }
-function pwRope(S, out) { // عوّامات الحبل، كل واحدة ترتفع مع الموجة تحتها
-  var C = [[0xff3c43d8, 0xff6f78ee, 0xff2a2f9c], [0xffe6f1f4, 0xffffffff, 0xffa9bcc4], [0xffb06a2b, 0xffd99a62, 0xff7c461a]], i, x, y, c, a, z; for (i = 0; i < 87; i++) { y = Math.round((PW_RY + S.rope[i] - pwH(i + 0.5, PW_RY) * 0.9) * 4) - 3; c = C[i < 8 || i > 78 ? 0 : i & 1 ? 1 : 2]; for (z = 0; z < 5; z++) for (a = 0; a < 4; a++) { x = i * 4 + a + 1; if (x < 0 || x >= PW_CW || y + z < 0 || y + z >= PW_CH) continue; out[(y + z) * PW_CW + x] = a == 3 ? 0xff5a4634 : z == 0 ? c[1] : z == 4 ? c[2] : c[0]; } }
+// ------------------------- 3ب) الماء الحر: كتلة تجري -------------------------
+//   شبكة من (10، 10) إلى (180، 100): المسبح ورصيفه وغرفة التبديل. في كل خلية ماء له ارتفاع وسرعة، فلا يُرسم موج من عندنا: الموج نتيجة.
+//   h سماكة الماء فوق الأرض z، وu وv سرعته على وجوه الخلايا. ما خرج من خلية دخل جارتها، وما طار رذاذًا أُخذ منها ويعود حيث يسقط. الوحدة 10 سم، فالوحدة المكعبة لتر.
+//   WV_E عمق الطبقة التي تتحرك مع الموج (لا عمق المسبح): موج بطول متر أو مترين يسير بسرعة مترين ونصف في الثانية، وهي سرعته في الواقع.
+var WV_D = 1.25, WV_X = 136, WV_Y = 72, WV_N = WV_X * WV_Y, WV_OX = 10, WV_OY = 10, WV_E = 6.5, WV_G = 98, WV_A = WV_D * WV_D, WV_I0 = 9, WV_I1 = 79, WV_J0 = 9, WV_J1 = 63, WV_PM = 1500;
+var WVS = null;
+function wvInit() {
+  if (WVS) return WVS; var W = WVS = { on: 0, t: 0, mu: 0, P: [], nw: [], out: 0, lost: 0, hit: 0, big: 0 }, F = function () { return new Float32Array(WV_N + WV_X + 1); }, i, j, k, x, y, d;
+  W.h = F(); W.z = F(); W.u = F(); W.v = F(); W.a = F(); W.b = F(); W.p = F(); W.q = F(); W.r = F(); W.w = F(); W.g = F(); W.su = new Uint8Array(WV_N + WV_X + 1); W.sv = new Uint8Array(WV_N + WV_X + 1); W.T = new Uint8Array(WV_N); // T: 0 جدار، 1 مسبح، 2 رصيف، 3 غرفة التبديل، 4 بالوعة
+  for (j = 0, k = 0; j < WV_Y; j++) for (i = 0; i < WV_X; i++, k++) {
+    x = WV_OX + (i + 0.5) * WV_D; y = WV_OY + (j + 0.5) * WV_D; W.r[k] = 1;
+    if (i >= WV_I0 && i < WV_I1 && j >= WV_J0 && j < WV_J1) { W.T[k] = 1; W.z[k] = -1 - WV_E; W.h[k] = WV_E; }
+    else if (i < 88) { W.T[k] = 2; d = Math.hypot(Math.max(WV_I0 - i, 0, i - WV_I1 + 1), Math.max(WV_J0 - j, 0, j - WV_J1 + 1)); W.z[k] = d < 1.5 ? 0.02 : 0.02 + (d - 1) * 0.022 + txH(i, j, 71) * 0.03; } // الرصيف يميل إلى المسبح، وفيه خشونة يبقى فيها القليل
+    else if (i < 96) { if (j >= 8 && j < 16) { W.T[k] = 2; W.z[k] = 0.24; } }
+    else { W.T[k] = 3; d = Math.min(Math.hypot(x - 135, y - 15), Math.hypot(x - 145, y - 15)); W.z[k] = 0.05 + Math.min(0.3, d * 0.012) + txH(i, j, 73) * 0.03; if (d < 1.3) W.T[k] = 4; }
+  }
+  for (j = 0, k = 0; j < WV_Y; j++) for (i = 0; i < WV_X; i++, k++) { W.su[k] = i && W.T[k] && W.T[k - 1] ? 1 : 0; W.sv[k] = j && W.T[k] && W.T[k - WV_X] ? 1 : 0; } W.V0 = wvVol(); if (PWS.lv0) { for (k = 0; k < WV_N; k++) if (W.T[k] == 1) W.h[k] += PWS.lv0; W.lv = PWS.lv0; } return W;
 }
+function wvVol() { var W = WVS, s = 0, i; for (i = 0; i < WV_N; i++) s += W.h[i]; s *= WV_A; W.P.forEach(function (p) { s += p.m; }); return s; } // لترات
+function wvStep(dt) { // خطوة واحدة: تدفق، ثم ارتفاع، ثم سرعة
+  var W = WVS, h = W.h, z = W.z, u = W.u, v = W.v, p = W.p, q = W.q, r = W.r, w = W.w, un = W.a, vn = W.b, su = W.su, sv = W.sv, X = WV_X, N = WV_N, c = dt / WV_D, k, a, b, zz, f, o, hb, e, qa, qb, ad, g, mu = 0;
+  for (k = 0; k < N; k++) {
+    if (su[k] && (a = u[k]) !== 0) { zz = z[k] > z[k - 1] ? z[k] : z[k - 1]; f = a > 0 ? h[k - 1] + z[k - 1] - zz : h[k] + z[k] - zz; e = a > 0 ? h[k - 1] : h[k]; if (f > e) f = e; p[k] = f > 0 ? f * a : 0; } else p[k] = 0;
+    if (sv[k] && (a = v[k]) !== 0) { zz = z[k] > z[k - X] ? z[k] : z[k - X]; f = a > 0 ? h[k - X] + z[k - X] - zz : h[k] + z[k] - zz; e = a > 0 ? h[k - X] : h[k]; if (f > e) f = e; q[k] = f > 0 ? f * a : 0; } else q[k] = 0;
+  }
+  for (k = 0; k < N; k++) { if (h[k] === 0) { r[k] = 1; continue; } a = p[k + 1]; o = a > 0 ? a : 0; a = p[k]; if (a < 0) o -= a; a = q[k + X]; if (a > 0) o += a; a = q[k]; if (a < 0) o -= a; o *= c; r[k] = o > h[k] ? h[k] / o : 1; } // لا يخرج من خلية أكثر مما فيها
+  for (k = 0; k < N; k++) { if (p[k] !== 0) p[k] *= p[k] > 0 ? r[k - 1] : r[k]; if (q[k] !== 0) q[k] *= q[k] > 0 ? r[k - X] : r[k]; }
+  for (k = 0; k < N; k++) { a = (p[k] - p[k + 1] + q[k] - q[k + X]) * c; if (a !== 0) { h[k] += a; if (h[k] < 1e-6) h[k] = 0; } w[k] = a / dt; }
+  g = WV_G * c;
+  for (k = 0; k < N; k++) {
+    if (su[k]) { a = h[k - 1]; b = h[k]; if (a < 0.004 && b < 0.004) un[k] = 0; else {
+      hb = (a + b) * 0.5; ad = 0; if (hb > 0.05) { qa = (p[k - 1] + p[k]) * 0.5; qb = (p[k] + p[k + 1]) * 0.5; ad = qb * (qb > 0 ? u[k] : u[k + 1]) - qa * (qa > 0 ? u[k - 1] : u[k]) - u[k] * (qb - qa); qa = (q[k - 1] + q[k]) * 0.5; qb = (q[k - 1 + X] + q[k + X]) * 0.5; ad += qb * (qb > 0 ? u[k] : u[k + X]) - qa * (qa > 0 ? (k >= X ? u[k - X] : 0) : u[k]) - u[k] * (qb - qa); ad *= c / hb; }
+      a += z[k - 1]; b += z[k]; if (a < z[k]) a = z[k]; if (b < z[k - 1]) b = z[k - 1]; e = u[k] - ad - g * (b - a); f = (a > b ? a : b) - (z[k] > z[k - 1] ? z[k] : z[k - 1]); if (f <= 0.002) e = 0; else { o = e < 0 ? -e : e; e /= 1 + dt * (f < 3 ? 0.03 * o / (f * Math.sqrt(f) + 0.004) + 0.02 / (f * f + 0.002) : 0.13); if (e > 46) e = 46; else if (e < -46) e = -46; } un[k] = e; if (e > mu) mu = e; else if (-e > mu) mu = -e; } } else un[k] = 0;
+    if (sv[k]) { a = h[k - X]; b = h[k]; if (a < 0.004 && b < 0.004) vn[k] = 0; else {
+      hb = (a + b) * 0.5; ad = 0; if (hb > 0.05) { qa = (q[k - X] + q[k]) * 0.5; qb = (q[k] + q[k + X]) * 0.5; ad = qb * (qb > 0 ? v[k] : v[k + X]) - qa * (qa > 0 ? v[k - X] : v[k]) - v[k] * (qb - qa); qa = (p[k - X] + p[k]) * 0.5; qb = (p[k - X + 1] + p[k + 1]) * 0.5; ad += qb * (qb > 0 ? v[k] : v[k + 1]) - qa * (qa > 0 ? v[k - 1] : v[k]) - v[k] * (qb - qa); ad *= c / hb; }
+      a += z[k - X]; b += z[k]; if (a < z[k]) a = z[k]; if (b < z[k - X]) b = z[k - X]; e = v[k] - ad - g * (b - a); f = (a > b ? a : b) - (z[k] > z[k - X] ? z[k] : z[k - X]); if (f <= 0.002) e = 0; else { o = e < 0 ? -e : e; e /= 1 + dt * (f < 3 ? 0.03 * o / (f * Math.sqrt(f) + 0.004) + 0.02 / (f * f + 0.002) : 0.13); if (e > 46) e = 46; else if (e < -46) e = -46; } vn[k] = e; if (e > mu) mu = e; else if (-e > mu) mu = -e; } } else vn[k] = 0;
+  }
+  W.a = u; W.u = un; W.b = v; W.v = vn; W.mu = mu;
+}
+function wvK(x, y) { var i = Math.floor((x - WV_OX) / WV_D), j = Math.floor((y - WV_OY) / WV_D); return i < 0 || j < 0 || i >= WV_X || j >= WV_Y ? -1 : j * WV_X + i; } // إحداثيات المبنى
+function wvE(x, y) { // ارتفاع سطح المسبح عن وضعه الساكن، بإحداثيات الحوض
+  var W = WVS, a, b, i, j, k, X = WV_X, e = 1 + 0; if (!W || !W.on && !W.lv) return 0; a = x / WV_D - 0.5; b = y / WV_D - 0.5; a = a < 0 ? 0 : a > 68.99 ? 68.99 : a; b = b < 0 ? 0 : b > 52.99 ? 52.99 : b; i = Math.floor(a); j = Math.floor(b); a -= i; b -= j; k = (j + WV_J0) * X + i + WV_I0;
+  return ((W.h[k] + W.z[k]) * (1 - a) + (W.h[k + 1] + W.z[k + 1]) * a) * (1 - b) + ((W.h[k + X] + W.z[k + X]) * (1 - a) + (W.h[k + X + 1] + W.z[k + X + 1]) * a) * b + e;
+}
+function wvFlow(x, y) { var k = wvK(x, y), W = WVS; return !W || !W.on || k < 0 || !W.T[k] ? [0, 0, 0] : [(W.u[k] + W.u[k + 1]) / 2, (W.v[k] + W.v[k + WV_X]) / 2, W.h[k]]; }
+function wvWake() { var W = wvInit(); if (!W.on) W.on = 1; W.q0 = 0; return W; }
+function wvPush(x, y, R, vx, vy, c, rad) { // يدفع الماء نحو سرعة، أو من المركز إلى الخارج بسرعة rad
+  var W = wvWake(), X = WV_X, i, j, k, n = Math.ceil(R * 2 / WV_D) + 1, ci = Math.floor((x - WV_OX) / WV_D), cj = Math.floor((y - WV_OY) / WV_D), dx, dy, q;
+  for (j = Math.max(0, cj - n); j <= Math.min(WV_Y - 1, cj + n); j++) for (i = Math.max(0, ci - n); i <= Math.min(WV_X - 1, ci + n); i++) { k = j * X + i;
+    if (W.su[k] && W.h[k] > 0.02 && W.h[k - 1] > 0.02 && (W.T[k] == W.T[k - 1])) { dx = (WV_OX + i * WV_D - x) / R; dy = (WV_OY + (j + 0.5) * WV_D - y) / R; q = Math.exp(-dx * dx - dy * dy); if (rad) W.u[k] += rad * dx * q * 1.6; if (c) W.u[k] += (vx - W.u[k]) * c * q; }
+    if (W.sv[k] && W.h[k] > 0.02 && W.h[k - X] > 0.02 && (W.T[k] == W.T[k - X])) { dx = (WV_OX + (i + 0.5) * WV_D - x) / R; dy = (WV_OY + j * WV_D - y) / R; q = Math.exp(-dx * dx - dy * dy); if (rad) W.v[k] += rad * dy * q * 1.6; if (c) W.v[k] += (vy - W.v[k]) * c * q; } }
+}
+function wvDrop(x, y, z, vx, vy, vz, m) { // قطرة حجمها m لترًا، تؤخذ من الخلية التي تحتها
+  var W = wvInit(), k = wvK(x, y), a; if (k < 0 || !W.T[k] || W.P.length >= WV_PM) return; a = m / WV_A; if (W.h[k] < a * 1.5) return; W.h[k] -= a; W.P.push({ x: x, y: y, z: z, vx: vx, vy: vy, vz: vz, m: m }); W.big += m; if (!W.on) wvWake();
+}
+function wvBurst(dt) { // أين ينكسر الماء ويطير: حيث يصعد السطح فجأة، أو تلتقي موجتان، أو تصدم الموجة الحافة
+  var W = WVS, h = W.h, z = W.z, w = W.w, u = W.u, v = W.v, X = WV_X, i, j, k, e, a, s, n, c, g, x, y, S = PWS.sim, q, R = Math.random;
+  for (j = WV_J0; j < WV_J1; j++) for (i = WV_I0, k = j * X + i; i < WV_I1; i++, k++) {
+    a = w[k]; e = h[k] + z[k] + 1; if (a > 12) { // نافورة
+      g = e - (h[k - 1] + z[k - 1] + h[k + 1] + z[k + 1] + h[k - X] + z[k - X] + h[k + X] + z[k + X]) / 4 - 1; if (a > 22 || g > 0.2) { s = Math.min(38, a); n = (s - 8) * WV_A * dt * 0.12; c = 0.06 + s * 0.009; x = n / c; n = Math.floor(x) + (R() < x % 1 ? 1 : 0); u[k] *= 0.93; u[k + 1] *= 0.93; v[k] *= 0.93; v[k + X] *= 0.93; while (n-- > 0) wvDrop(WV_OX + (i + R()) * WV_D, WV_OY + (j + R()) * WV_D, e, (u[k] + u[k + 1]) * 0.45 + (R() - 0.5) * s * 0.4, (v[k] + v[k + X]) * 0.45 + (R() - 0.5) * s * 0.32, s * (0.6 + R() * 1.1), c * (0.15 + R() * R() * 2.2)); q = (((j - WV_J0) * 2.5 + 1.5) | 0) * PW_SX + (((i - WV_I0) * 2.5 + 1.5) | 0); if (S) { S.e = 1; c = Math.min(0.5, s * 0.012); if (S.f[q] < c) S.f[q] = S.f[q + PW_SX + 1] = c; if (S.f[q + 1] < c) S.f[q + 1] = S.f[q + PW_SX] = c; } } }
+    // قمة تميل حتى تنكسر
+    a = (h[k + 1] + z[k + 1]) - (h[k - 1] + z[k - 1]); g = (h[k + X] + z[k + X]) - (h[k - X] + z[k - X]); if (W.T[k - 1] != 1 || W.T[k + 1] != 1) a = 0; if (W.T[k - X] != 1 || W.T[k + X] != 1) g = 0; s = a * a + g * g; if (s > 1.1 && S) { q = (((j - WV_J0) * 2.5 + 1.5) | 0) * PW_SX + (((i - WV_I0) * 2.5 + 1.5) | 0); c = Math.min(1, s * 0.3); S.e = 1; if (S.f[q] < c) S.f[q] = c; if (S.f[q + 1] < c) S.f[q + 1] = c; if (S.f[q + PW_SX] < c) S.f[q + PW_SX] = c; if (S.f[q + PW_SX + 1] < c) S.f[q + PW_SX + 1] = c; if (s > 2.6 && R() < s * 0.03) { s = Math.sqrt(s); wvDrop(WV_OX + (i + R()) * WV_D, WV_OY + (j + R()) * WV_D, e + 0.3, -a / s * (9 + R() * 10), -g / s * (9 + R() * 10), 6 + R() * 12, 0.02 + R() * 0.03); } }
+    // صدمة الحافة: السرعة الداخلة في الجدار تصير صعودًا
+    a = 0; x = 0; y = 0; if (i == WV_I0) { a = -u[k + 1]; x = -1; } else if (i == WV_I1 - 1) { a = u[k]; x = 1; } else if (j == WV_J0) { a = -v[k + X]; y = -1; } else if (j == WV_J1 - 1) { a = v[k]; y = 1; }
+    if (a > 4.5 && e > 0.1) { W.hit += a * dt; n = a * dt * 5; n = Math.floor(n) + (R() < n % 1 ? 1 : 0); while (n-- > 0) wvDrop(WV_OX + (i + (x < 0 ? 0.1 : x > 0 ? 0.9 : R())) * WV_D, WV_OY + (j + (y < 0 ? 0.1 : y > 0 ? 0.9 : R())) * WV_D, e, x * a * (R() * 1.1 - 0.3) + (R() - 0.5) * 6, y * a * (R() * 1.1 - 0.3) + (R() - 0.5) * 6, a * (1.6 + R() * 2.4), 0.02 + R() * 0.06 * Math.min(2, a / 7)); }
+  }
+}
+function wvFlyT(dt) { // الرذاذ في الهواء: يثقله الهواء، وتصده الجدران، ويعيد ماءه حيث يقع
+  var W = WVS, P = W.P, n = 0, i, p, k, k2, m, b = BID.hs, d, g, s; for (i = 0; i < P.length; i++) {
+    p = P[i]; p.vz -= WV_G * dt; d = 1 - dt * (p.m < 0.02 ? 1.6 : 0.5); p.vx *= d; p.vy *= d; k = wvK(p.x, p.y); p.x += p.vx * dt; k2 = wvK(p.x, p.y); if (k2 < 0 || !W.T[k2]) { p.x -= p.vx * dt; p.vx *= -0.22; } p.y += p.vy * dt; k2 = wvK(p.x, p.y); if (k2 < 0 || !W.T[k2]) { p.y -= p.vy * dt; p.vy *= -0.22; k2 = k; } k2 = wvK(p.x, p.y); p.z += p.vz * dt; g = W.T[k2] == 1 ? W.h[k2] + W.z[k2] : 0; if (p.z > g || p.vz > 0) { P[n++] = p; continue; }
+    // سقطت: حجمها وزخمها يعودان إلى الماء
+    m = p.m / WV_A; s = -p.vz; W.h[k2] += m; d = m / (W.h[k2] + 0.02); if (d > 1) d = 1; if (W.su[k2]) W.u[k2] += (p.vx - W.u[k2]) * d * 0.5; if (W.su[k2 + 1]) W.u[k2 + 1] += (p.vx - W.u[k2 + 1]) * d * 0.5; if (W.sv[k2]) W.v[k2] += (p.vy - W.v[k2]) * d * 0.5; if (W.sv[k2 + WV_X]) W.v[k2 + WV_X] += (p.vy - W.v[k2 + WV_X]) * d * 0.5;
+    if (W.T[k2] == 1) { if (p.m > 0.012 || Math.random() < 0.3) pwBump(p.x - PW_X, p.y - PW_Y, 0.5 + Math.min(0.6, p.m * 5), Math.min(0.4, p.m * 1.1 + s * 0.0006), p.m > 0.06 ? 0.16 : 0.03); }
+    else if (W.T[k2] > 1) { pwWetAt(p.x, p.y, Math.min(0.5, 0.06 + p.m * 3)); if (p.m > 0.03 && s > 14 && n < WV_PM - 4) for (k = 0; k < 3; k++) if (W.h[k2] * WV_A > p.m * 0.2) { W.h[k2] -= p.m * 0.12 / WV_A; W.nw.push({ x: p.x, y: p.y, z: 0.1, vx: p.vx * 0.3 + (Math.random() - 0.5) * s * 0.5, vy: p.vy * 0.3 + (Math.random() - 0.5) * s * 0.4, vz: s * (0.12 + Math.random() * 0.2), m: p.m * 0.12 }); } }
+  } P.length = n; for (i = 0; i < W.nw.length; i++) P.push(W.nw[i]); W.nw.length = 0;
+}
+function wvTick(dt) { // كل نبضة: خطوتان في كل جزء من ستين
+  var W = WVS, k, m, a, n, i, e, c, now; if (!W || !W.on) return; W.t = Math.min(0.09, W.t + dt); n = 0; while (W.t >= 1 / 60 && n < 5) { W.t -= 1 / 60; n++; wvStep(1 / 120); wvStep(1 / 120); wvBurst(1 / 60); wvFlyT(1 / 60); }
+  if (!n) return; now = performance.now(); for (k = 0; k < WV_N; k++) if (W.T[k] == 4 && W.h[k] > 0) { W.out += W.h[k] * WV_A; W.h[k] = 0; } // البالوعة
+  if ((W.wt = (W.wt || 0) - dt) <= 0) { W.wt = 0.2; for (k = 0; k < WV_N; k++) if (W.T[k] == 2 && W.h[k] > 0.004) pwWetAt(WV_OX + (k % WV_X + 0.5) * WV_D, WV_OY + (Math.floor(k / WV_X) + 0.5) * WV_D, 0.3); }
+  if (W.big > 0.35 && now - (W.st || 0) > 170) { W.st = now; pwSnd("splash", Math.min(1, W.big * 0.09)); W.big = 0; } else W.big *= 0.93; if (W.hit > 1.2 && now - (W.ht || 0) > 420) { W.ht = now; pwSnd("slap", Math.min(1, W.hit * 0.1)); W.hit = 0; } else W.hit *= 0.95;
+  if (W.mu < 0.45 && !W.P.length) { W.q0 = (W.q0 || 0) + dt; if (W.q0 > 1.5) wvRest(); } else W.q0 = 0;
+}
+function wvRest() { // سكن: يستوي السطح، ويبقى في الرصيف ما علق بخشونته
+  var W = WVS, s = 0, n = 0, k; W.P.forEach(function (p) { s += p.m / WV_A; }); W.P.length = 0; for (k = 0; k < WV_N; k++) if (W.T[k] == 1) { s += W.h[k]; n++; } s /= n; for (k = 0; k < WV_N; k++) if (W.T[k] == 1) W.h[k] = s; W.lv = Math.abs(s - WV_E) > 0.004 ? s - WV_E : 0; W.u.fill(0); W.v.fill(0); W.w.fill(0); W.on = 0; W.mu = 0; PWS.sh = 0;
+}
+function wvDry(min) { var W = WVS, k; if (W && !W.on) for (k = 0; k < WV_N; k++) if (W.T[k] > 1 && W.h[k] > 0) W.h[k] = Math.max(0, W.h[k] - min * 0.0016); } // البرك تجف ببطء
+function wvZ() { // سطح المسبح الناعم على شبكة التجاعيد: كتلة الماء + التجاعيد
+  var S = PWS.sim, W = WVS, Z = S.Z || (S.Z = new Float32Array(S.h.length)), h = S.h, X = PW_SX, i, j, k, a, c, w0, w1, w2, o, t, y; if (!W || !W.on && !W.lv) { Z.set(h); S.zm = 0; wvZe(Z); return Z; }
+  if (!S.zi) { S.zi = new Uint8Array(PW_NX * 3); S.zw = new Float32Array(PW_NX * 3); S.zt = new Float32Array(PW_NX * 54); for (i = 0; i < PW_NX; i++) { a = (i + 0.5) * 0.5 / WV_D - 0.5; c = Math.round(a); t = a - c; S.zw[i * 3] = 0.5 * (0.5 - t) * (0.5 - t); S.zw[i * 3 + 1] = 0.75 - t * t; S.zw[i * 3 + 2] = 0.5 * (0.5 + t) * (0.5 + t); for (o = 0; o < 3; o++) S.zi[i * 3 + o] = Math.max(0, Math.min(69, c - 1 + o)); } }
+  var zi = S.zi, zw = S.zw, T = S.zt, m = 0; for (j = 0; j < 54; j++) { o = (j + WV_J0) * WV_X + WV_I0; for (i = 0, k = 0, y = j * PW_NX; i < PW_NX; i++, k += 3) T[y + i] = (W.h[o + zi[k]] + W.z[o]) * zw[k] + (W.h[o + zi[k + 1]] + W.z[o]) * zw[k + 1] + (W.h[o + zi[k + 2]] + W.z[o]) * zw[k + 2] + 1; }
+  for (j = 0; j < PW_NY; j++) { k = j * 3; w0 = zw[k]; w1 = zw[k + 1]; w2 = zw[k + 2]; a = Math.min(53, zi[k]) * PW_NX; c = Math.min(53, zi[k + 1]) * PW_NX; o = Math.min(53, zi[k + 2]) * PW_NX; y = (j + 1) * X + 1; for (i = 0; i < PW_NX; i++) { t = T[a + i] * w0 + T[c + i] * w1 + T[o + i] * w2; if (t > m) m = t; else if (-t > m) m = -t; Z[y + i] = t + h[y + i]; } } S.zm = m; wvZe(Z); return Z;
+}
+function wvZe(Z) { var X = PW_SX, i, j, k; for (j = 1; j <= PW_NY; j++) { k = j * X; Z[k] = Z[k + 1]; Z[k + PW_NX + 1] = Z[k + PW_NX]; } for (i = 0; i < X; i++) { Z[i] = Z[i + X]; Z[(PW_NY + 1) * X + i] = Z[PW_NY * X + i]; } }
+// ---- رسم الماء مرتفعًا: كل نقطة من السطح تُرسم بقدر علوها، فتستر الموجة ما خلفها ----
+var WV_CW = 680, WV_CH = 360, WV_SH = 440;
+function wvCv() { var S = PWS.sim; if (S.oc) return S; S.oc = mk(WV_CW, WV_CH); S.og = S.oc.getContext("2d"); S.oi = S.og.createImageData(WV_CW, WV_CH); S.op = new Uint32Array(S.oi.data.buffer); S.gy = new Int16Array(WV_CW * WV_CH); S.tp = new Int16Array(PW_CW); S.hp = new Int16Array(PW_CW); S.bp = new Uint32Array(S.base.getContext("2d").getImageData(0, 0, PW_CW, PW_CH).data.buffer); S.fc = mk(76, 100); S.fg = S.fc.getContext("2d"); S.fi = S.fg.createImageData(76, 100); S.fp = new Uint32Array(S.fi.data.buffer); return S; }
+function wvMix(c, r, g, b, a) { return 0xff000000 | ((c >> 16 & 255) * (256 - a) + b * a >> 8) << 16 | ((c >> 8 & 255) * (256 - a) + g * a >> 8) << 8 | ((c & 255) * (256 - a) + r * a >> 8); }
+function wvView(x0, y0, w, h, H) { var s = scale(), b = BID.hs, X = b.x + x0, Y = b.y + y0; return [Math.max(0, Math.floor((cam.x - VW / 2 / s - X) * 4) - 4), Math.min(w, Math.ceil((cam.x + VW / 2 / s - X) * 4) + 4), Math.max(0, Math.floor((cam.y - VH / 2 / s - Y) * 4) - 4), Math.min(h, Math.ceil((cam.y + VH / 2 / s - Y) * 4) + 4 + (H || 0))]; }
+function wvDraw() {
+  var S = wvCv(), W = WVS, out = S.op, gy = S.gy, px = S.px, Z = S.Z, V = wvView(WV_OX, WV_OY, WV_CW, WV_CH), x, y, k, i, j, H, t, c, o, a, ys, X = PW_SX, tp = S.tp, OW = WV_CW, x0, x1, y0, y1, n, hp = S.hp, hs, f; if (V[1] <= V[0] || V[3] <= V[2]) return;
+  for (y = V[2]; y < V[3]; y++) { out.fill(0, y * OW + V[0], y * OW + V[1]); gy.fill(0, y * OW + V[0], y * OW + V[1]); }
+  if (W) wvFilm(V);
+  x0 = Math.max(0, V[0] - 45); x1 = Math.min(PW_CW, V[1] - 45); y0 = Math.max(0, V[2] - 45 - 4); y1 = Math.min(PW_CH, V[3] - 45 + 28); if (x1 <= x0 || y1 <= y0) { S.og.putImageData(S.oi, 0, 0, V[0], V[2], V[1] - V[0], V[3] - V[2]); return; }
+  hs = S.zm > 0.1 || S.e; for (x = x0; x < x1; x++) tp[x] = y1;
+  for (y = y1 - 1; y >= y0; y--) { k = ((y >> 1) + 1) * X + 1; o = (y + 45) * OW + 45; j = y * PW_CW;
+    if (!hs) { for (x = x0; x < x1; x++) { out[o + x] = px[j + x]; } continue; }
+    f = y & 1 ? X : 0; for (x = x0; x < x1; x++) { i = k + (x >> 1); t = x & 1 ? (Z[i] + Z[i + 1]) : Z[i] * 2; if (f) t = (t + (x & 1 ? Z[i + X] + Z[i + X + 1] : Z[i + X] * 2)) * 0.5; H = Math.round(t * 2); ys = y - H; if (ys >= tp[x]) continue; if (ys < -44) ys = -44; c = px[j + x]; n = tp[x] - ys;
+      if (n == 1) { a = o + x - H * OW; out[a] = c; gy[a] = y + 45; } else for (t = 0; t < n; t++) { a = (ys + t + 45) * OW + 45 + x; out[a] = t ? wvMix(c, 34, 128, 160, Math.min(150, 40 + t * 16)) : n > 3 ? wvMix(c, 214, 246, 252, 120) : c; gy[a] = y + 45; } tp[x] = ys; } }
+  if (hs && y0 == 0) for (x = x0; x < x1; x++) for (y = 0; y < tp[x] && y < 40; y++) out[(y + 45) * OW + 45 + x] = wvMix(S.bp[(y % 12) * PW_CW + x], 30, 70, 100, 70); // هبط السطح فبان جدار الحوض
+  wvRope(out, Z); if (W) W.P.forEach(function (p) { if (p.z < 1.2 || p.m < 0.008) return; var u = Math.floor((p.x - WV_OX) * 4), v = Math.floor((p.y - WV_OY) * 4 + 3), q; if (u < V[0] || v < V[2] || u >= V[1] - 2 || v >= V[3]) return; q = v * OW + u; for (v = 0; v < 2; v++) if (out[q + v]) out[q + v] = wvMix(out[q + v], 14, 58, 88, 70); }); // ظل الرذاذ
+  S.og.putImageData(S.oi, 0, 0, V[0], V[2], V[1] - V[0], V[3] - V[2]);
+}
+function wvRope(out, Z) { // عوّامات الحبل، كل واحدة ترتفع مع الموجة تحتها
+  var S = PWS.sim, C = [[0xff3c43d8, 0xff6f78ee, 0xff2a2f9c], [0xffe6f1f4, 0xffffffff, 0xffa9bcc4], [0xffb06a2b, 0xffd99a62, 0xff7c461a]], i, x, y, c, a, z, H; for (i = 0; i < 87; i++) { a = PW_RY + S.rope[i]; H = Z[(Math.floor(a * 2) + 1) * PW_SX + i * 2 + 2]; y = Math.round((a - H) * 4) - 3 + 45; c = C[i < 8 || i > 78 ? 0 : i & 1 ? 1 : 2]; for (z = 0; z < 5; z++) for (a = 0; a < 4; a++) { x = i * 4 + a + 46; if (y + z < 0 || y + z >= WV_CH || S.gy[(y + z) * WV_CW + x] > (PW_RY + S.rope[i]) * 4 + 45 + 10) continue; out[(y + z) * WV_CW + x] = a == 3 ? 0xff5a4634 : z == 0 ? c[1] : z == 4 ? c[2] : c[0]; } }
+}
+function wvFilm(V) { // الماء الجاري على الأرض: طبقة شفافة لها حد لامع، تزداد زرقة كلما سمكت
+  var W = WVS, S = PWS.sim, h = W.h, T = W.T, X = WV_X, out = S.op, no = S.no, i, j, k, a, b, c, d, x, y, t, H, q, u, v, gx, gy, i0 = Math.max(0, Math.floor(V[0] / 5)), i1 = Math.min(X - 1, Math.ceil(V[1] / 5)), j0 = Math.max(0, Math.floor(V[2] / 5)), j1 = Math.min(WV_Y - 1, Math.ceil(V[3] / 5)), lit = pwLit(), L = Math.max(0.2, lit[0], lit[1] * 0.85), T0 = Math.floor(PWS.T * 6), A = S.can ? S.ca[Math.floor(PWS.T * 7) % (S.can < PW_CF ? 1 : PW_CF)] : null, B9 = S.can < PW_CF ? null : S.ca[Math.floor(PWS.T * 9 + 11) % PW_CF], al, r, g, bl, p, fx, fy, q0;
+  function C(m, n) { var s = 0, w = 0, k, z; for (z = 0; z < 4; z++) { k = (n - (z >> 1)) * X + m - (z & 1); if (m - (z & 1) < 0 || n < (z >> 1) || m - (z & 1) >= X || n - (z >> 1) >= WV_Y || T[k] < 2) continue; s += h[k]; w++; } return w ? s / w : 0; }
+  for (j = j0; j <= j1; j++) for (i = i0; i <= i1; i++) { k = j * X + i; if (T[k] < 2) continue; a = C(i, j); b = C(i + 1, j); c = C(i, j + 1); d = C(i + 1, j + 1); if (a + b + c + d < 0.02) continue; fx = (W.u[k] + W.u[k + 1]) / 2; fy = (W.v[k] + W.v[k + X]) / 2; q = Math.min(1, Math.hypot(fx, fy) / 14);
+    gx = (b + d - a - c) / 2; gy = (c + d - a - b) / 2; for (y = 0; y < 5; y++) for (x = 0; x < 5; x++) { u = (x + 0.5) / 5; v = (y + 0.5) / 5; t = (a * (1 - u) + b * u) * (1 - v) + (c * (1 - u) + d * u) * v; p = no[((i * 5 + x) * 7 + (j * 5 + y) * 61) & 4095]; t -= p * 0.00004; if (t < 0.011) continue; var PX = i * 5 + x, PY = j * 5 + y; H = Math.round(t * 4);
+      if (t < 0.02) { r = 226; g = 240; bl = 246; al = 84; } else { al = Math.min(214, 40 + t * 190); r = 58 - Math.min(20, t * 12); g = 128; bl = 160; t = gx * -0.9 - gy * 1.3; if (t > 0.05) { r += 90; g += 90; bl += 80; al += 24; } else if (t < -0.07) { r -= 18; g -= 34; bl -= 30; al += 16; } if (A && A[((PY * 2 + T0 & 127) << 7) + (PX * 2 + T0 & 127)] > 246 - q * 90 - Math.min(20, al * 0.1)) { r = 214; g = 240; bl = 250; al = Math.max(al, 120 + q * 70); } if (q > 0.55 && B9 && B9[((PY * 3 - T0 & 127) << 7) + (PX * 3 + T0 * 2 & 127)] > 250 - (q - 0.5) * 170) { r = 240; g = 250; bl = 252; al = 196; } }
+      r = r * L; g = g * L; bl = bl * L; al = Math.min(235, al); q0 = (al << 24 | (bl > 255 ? 255 : bl) << 16 | (g > 255 ? 255 : g) << 8 | (r > 255 ? 255 : r)) >>> 0; for (var z = PY - H < 0 ? 0 : PY - H; z <= PY; z++) if (z < WV_CH && PX < WV_CW) out[z * WV_CW + PX] = q0; } }
+}
+function wvPic(front) { // الرذاذ: قطرات تتلاصق فتصير ألسنة ماء. طبقة خلف ستيفن وطبقة أمامه
+  var S = PWS.sim, W = WVS, id = front ? "s1" : "s0", L = S[id], P = W.P, py = player ? player.y - BID.hs.y + (PWS.on ? 0.6 : 0) : 0, V, D, O, i, p, x, y, r, k, a, b, n = 0, X0 = 1e9, X1 = -1, Y0 = 1e9, Y1 = -1, K, q, c, d, gx, lit, Lm, cw = WV_CW, rr, m; if (!L) { L = S[id] = { cv: mk(cw, WV_SH), on: 0 }; L.g = L.cv.getContext("2d"); L.im = L.g.createImageData(cw, WV_SH); L.px = new Uint32Array(L.im.data.buffer); L.D = new Uint16Array(cw * WV_SH); }
+  if (!S.kr) { S.kr = []; for (r = 1; r < 8; r++) { K = []; for (y = -r; y <= r; y++) for (x = -r; x <= r; x++) { d = 1 - (x * x + y * y) / ((r + 0.4) * (r + 0.4)); if (d > 0) K.push(y * cw + x, Math.round(d * d * 235)); } S.kr[r] = K; } }
+  if (L.on) { V = L.on; for (y = V[2]; y <= V[3]; y++) { L.px.fill(0, y * cw + V[0], y * cw + V[1] + 1); L.D.fill(0, y * cw + V[0], y * cw + V[1] + 1); } } V = wvView(WV_OX, WV_OY - 20, cw, WV_SH); D = L.D; O = L.px;
+  for (i = 0; i < P.length; i++) { p = P[i]; if ((p.y > py) !== !!front) continue; m = p.m; r = m < 0.012 ? 1 : m < 0.04 ? 2 : m < 0.1 ? 3 : m < 0.2 ? 4 : 5; for (c = 0; c < 2; c++) { x = Math.round((p.x - p.vx * 0.011 * c - WV_OX) * 4); y = Math.round((p.y - p.z - (p.vy - p.vz) * 0.011 * c - WV_OY + 20) * 4); if (c && r > 2) r--; if (x < V[0] + 8 || y < V[2] + 8 || x > V[1] - 9 || y > V[3] - 9 || x < 8 || x > cw - 9 || y < 8 || y > WV_SH - 9) continue; K = S.kr[r]; q = y * cw + x; for (k = 0; k < K.length; k += 2) D[q + K[k]] += K[k + 1]; if (x - r < X0) X0 = x - r; if (x + r > X1) X1 = x + r; if (y - r < Y0) Y0 = y - r; if (y + r > Y1) Y1 = y + r; n++; } }
+  if (!n) { if (L.on) { L.on = 0; L.g.clearRect(0, 0, cw, WV_SH); } L.n = 0; return; } lit = pwLit(); Lm = Math.max(0.3, lit[0], lit[1] * 0.88);
+  function RG(r, g, b, a) { return (a << 24 | (b * Lm | 0) << 16 | (g * Lm | 0) << 8 | (r * Lm | 0)) >>> 0; } var cW = RG(238, 251, 255, 225), cL = RG(190, 230, 244, 150), cM = RG(120, 196, 222, 104), cD = RG(58, 138, 178, 140), cF = RG(226, 246, 252, 205);
+  for (y = Y0; y <= Y1; y++) for (x = X0, k = y * cw + X0; x <= X1; x++, k++) { d = D[k]; if (d < 96) continue; gx = (D[k + 1] - D[k - 1]) + (D[k + cw] - D[k - cw]) * 1.3; a = D[k - cw] < 96 || D[k - 1] < 96; b = D[k + cw] < 96 || D[k + 1] < 96; O[k] = a ? cW : b ? cD : gx > 210 ? cW : gx > 90 ? cL : gx < -190 ? cD : d > 1100 && S.no[(x * 7 + y * 61) & 4095] < Math.min(170, (d - 1100) * 0.12) ? cF : cM; }
+  a = L.on; L.on = [X0, X1, Y0, Y1]; L.n = n; if (a) { X0 = Math.min(X0, a[0]); X1 = Math.max(X1, a[1]); Y0 = Math.min(Y0, a[2]); Y1 = Math.max(Y1, a[3]); } L.g.putImageData(L.im, 0, 0, X0, Y0, X1 - X0 + 1, Y1 - Y0 + 1);
+}
+function wvFront() { // موجة أعلى من ستيفن وأقرب منا تستره
+  var S = PWS.sim, W = WVS, p = player, b = BID.hs, x0, y0, r, x, y, k, a, n = 0; if (!S || !S.oc || !W || !W.on || S.zm < 0.5) return; x0 = Math.round((p.x - b.x - WV_OX) * 4) - 38; y0 = Math.round((p.y - b.y - WV_OY) * 4) - 72; r = Math.round((p.y - b.y - WV_OY) * 4) + 5; S.fp.fill(0);
+  for (y = 0; y < 100; y++) { if (y0 + y < 0 || y0 + y >= WV_CH) continue; for (x = 0; x < 76; x++) { a = x0 + x; if (a < 0 || a >= WV_CW) continue; k = (y0 + y) * WV_CW + a; if (S.gy[k] > r && S.gy[k] - y0 - y > 2 && y0 + y < r + 2) { S.fp[y * 76 + x] = S.op[k]; n++; } } } if (!n) return; S.fg.putImageData(S.fi, 0, 0); ctx.drawImage(S.fc, b.x + WV_OX + x0 / 4, b.y + WV_OY + y0 / 4, 19, 25);
+}
+// ---- يد ستيفن: اسحب إصبعك على الماء القريب منه فيدفعه كما تدفعه اليد ----
+var WV_F = null;
+function wvReach(x, y) { if (!pwRoom() || PWS.fnt || PWS.air || !pwInR(x, y) || PL_SEQ || paused) return false; var d = Math.hypot(x - player.x, (y - player.y) * 1.1); if (PWS.on) return (PWS.m == "stand" || PWS.m == "swim") && d < 13; return pwEdgeD() < 6 && d < 15; }
+function wvHand(x, y, vx, vy) { // إحداثيات العالم
+  var b = BID.hs, s = Math.hypot(vx, vy), f = Math.min(1, 34 / (s || 1)), X = x - b.x, Y = y - b.y, n, i, a; vx *= f; vy *= f; s *= f; wvPush(X, Y, 2.6, vx * 1.15, vy * 1.15, 0.5, 0); pwBump(X - PW_X, Y - PW_Y, 1.2, -0.05 - s * 0.006, s > 14 ? 0.5 : 0); PS.energy = Math.max(0, PS.energy - s * 0.0009); FUS.hwcWet = absMin();
+  if (s > 13) { n = Math.min(9, s * 0.2); for (i = 0; i < n; i++) { a = 0.7 + Math.random() * 0.8; wvDrop(X + vx / s * 1.6 + (Math.random() - 0.5) * 2, Y + vy / s * 1.6 + (Math.random() - 0.5) * 1.6, 0.3, vx * a + (Math.random() - 0.5) * 7, vy * a + (Math.random() - 0.5) * 6, 8 + s * 0.75 * Math.random(), 0.015 + Math.random() * Math.random() * 0.12); } }
+}
+(function () {
+  function on(t, f) { document.addEventListener(t, f, { capture: true, passive: false }); } function at(t) { updRect(); var a = P(t); return [a, toWorld(a.x, a.y)]; }
+  on("touchstart", function (ev) { if (ev.target !== cv) return; WV_F = null; if (ev.targetTouches.length != 1) return; var q = at(ev.targetTouches[0]); if (wvReach(q[1].x, q[1].y) && (PS.hands.R == null || PS.hands.L == null)) WV_F = { s: q[0], x: q[1].x, y: q[1].y, t: performance.now(), on: 0 }; });
+  on("touchmove", function (ev) { var F = WV_F, q, t, d, s; if (!F || ev.target !== cv) return; if (ev.targetTouches.length != 1) { WV_F = null; return; } q = at(ev.targetTouches[0]); if (!F.on) { if (Math.hypot(q[0].x - F.s.x, q[0].y - F.s.y) < 9) return; F.on = 1; tap.ok = false; } ev.preventDefault(); ev.stopPropagation(); t = performance.now(); d = Math.max(0.008, (t - F.t) / 1000); s = q[1]; if (!frozen && wvReach(s.x, s.y)) wvHand((s.x + F.x) / 2, (s.y + F.y) / 2, (s.x - F.x) / d, (s.y - F.y) / d); F.x = s.x; F.y = s.y; F.t = t; });
+  on("touchend", function (ev) { WV_F = null; }); on("touchcancel", function () { WV_F = null; });
+})();
 // ما تحت السطح: يُرسم في لوحة صغيرة، ثم تكسره الموجة مع القاع
 sbScrPx = (function (prev) { return function (u) { return PWS.cap ? u * PWS.cap : prev(u); }; })(sbScrPx);
 function pwCap(g, k, fn) { var c = ctx, p = PWS.cap; ctx = g; PWS.cap = k; try { fn(); } catch (e) { DG.bad.pw = String(e); } finally { ctx = c; PWS.cap = p; } }
@@ -44867,41 +45016,44 @@ chDraw = function (e) {
     k = Math.max(0.35, 1 - a.z * 0.07); ctx.fillStyle = "rgba(0,0,0," + (0.25 * k).toFixed(3) + ")"; ctx.beginPath(); ctx.ellipse(e.x - 1.3 * k, e.y - 0.1 + (pwInR(e.x, e.y) ? 1 : 0), 3 * k, 1.1 * k, 0, 0, 6.3); ctx.fill();
     var act = e.act, d0 = e.dist; e.act = a.run ? "run" : a.mv ? "walk" : "idle"; if (a.mv) e.dist = a.vz > 0 ? 1.7 : 8.1; ctx.save(); ctx.translate(0, -a.z); e.nosh = 1; try { PW_CHD(e); } finally { e.nosh = 0; ctx.restore(); e.act = act; e.dist = d0; } return;
   }
-  if (PWS.m == "under") return; PWS.bob = (PWS.bob || 0) * 0.8 + 0.2 * Math.max(-0.7, Math.min(0.7, pwH(e.x - b.x - PW_X, e.y - b.y - PW_Y) * 0.8)); y = e.y + 1 - PWS.bob;
+  if (PWS.m == "under") return; PWS.bob = (PWS.bob || 0) * 0.6 + 0.4 * Math.max(-3, Math.min(4.5, pwH(e.x - b.x - PW_X, e.y - b.y - PW_Y))); y = e.y + 1 - PWS.bob;
   if (PWS.m == "swim") { c = pwTopF(pwFrame()); pwBody(ctx, c, e.x, y - 0.5); return; }
   ctx.save(); ctx.beginPath(); ctx.rect(e.x - 40, e.y - 70, 80, (PWS.cl && PWS.cl.s ? PWS.cl.s - 0 : y) - e.y + 70); ctx.clip(); ctx.translate(0, pwOff()); e.nosh = 1; try { PW_CHD(e); } finally { e.nosh = 0; ctx.restore(); }
   if (!PWS.cl || !PWS.cl.dry) { ctx.fillStyle = "rgba(236,250,255,0.75)"; k = Math.floor(PWS.T * 5); for (var i = -4; i <= 4; i++) if ((i * 7 + k) % 3) ctx.fillRect(e.x + i * 0.5 - 0.25, y - 0.25 + ((i + k) & 1) * 0.25, 0.5, 0.25); }
 };
 // ------------------------- 5) الرسم في المشهد -------------------------
+FU_DL = (function (prev) { return function (dl) { prev.apply(this, arguments); if (!PWS.sim || !player || performance.now() - PWS.seen > 400) return; dl.push({ y: player.y - 0.03, u: { hswv: 1 } }); dl.push({ y: player.y + 0.03, u: { hswv: 2 } }); }; })(FU_DL); // الرذاذ خلفه، ثم أمامه
 FU_DRAW = (function (prev) { return function (o) {
+  if (o && o.hswv) { var S0 = PWS.sim, L0 = S0 && S0[o.hswv == 2 ? "s1" : "s0"], m0 = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false; if (o.hswv == 2) wvFront(); if (L0 && L0.n) ctx.drawImage(L0.cv, BID.hs.x + WV_OX, BID.hs.y + WV_OY - 20, 170, 110); ctx.imageSmoothingEnabled = m0; return; }
   if (!o || o.kind != "hsw") return prev.apply(this, arguments); var b = BID.hs, sm = ctx.imageSmoothingEnabled, S; ctx.imageSmoothingEnabled = false;
   if (o.hsw == "l") kwPut(kwSpr("hsw_l", "a", 7, 10, 3.5, 6.75), b.x + o.x + o.w / 2, b.y + PW_Y - 1);
-  else { PWS.seen = performance.now(); S = pwInit(); if (!PWS.sh) { PWS.sh = 1; pwUnder(); pwShade(); } if (PWS.wetC) ctx.drawImage(PWS.wetC, b.x + 10, b.y + 10, 110, 90); ctx.drawImage(S.cv, b.x + PW_X, b.y + PW_Y, PW_W, PW_H); }
+  else { PWS.seen = performance.now(); S = pwInit(); if (!PWS.sh) { PWS.sh = 1; pwUnder(); pwShade(); } if (PWS.wetC) ctx.drawImage(PWS.wetC, b.x + 10, b.y + 10, 110, 90); if (S.oc) ctx.drawImage(S.oc, b.x + WV_OX, b.y + WV_OY, 170, 90); }
   ctx.imageSmoothingEnabled = sm;
 }; })(FU_DRAW);
 drawObj = (function (prev) { return function (o) {
   if (o && o.pf) { var im = plObjImg(o), r, k = o.pf; if (!im) return; r = plObjRect(o, im); ctx.fillStyle = "rgba(0,0,0,0.18)"; ctx.fillRect(o.x - r.w * 0.3, o.y - 0.3, r.w * 0.6, 0.6); ctx.save(); ctx.translate(o.x, o.y - k.z - r.h / 2); ctx.rotate(k.a); ctx.drawImage(im, r.q.x, r.q.y, r.q.w, r.q.h, -r.w / 2, -r.h / 2, r.w, r.h); ctx.restore(); return; }
   if (!o || !o.pw) return prev.apply(this, arguments); var w = o.pw, i2, q, up, H; if (w.z > 0.7 || !(i2 = plObjImg(o))) return; q = plObjRect(o, i2); up = Math.max(0.12, Math.min(0.85, 1 - w.dn)); if (w.a && Math.abs(w.a) > 0.5) up = Math.min(1, up + 0.1);
-  H = pwH(o.x - BID.hs.x - PW_X, o.y - BID.hs.y - PW_Y) * 0.8; ctx.save(); ctx.translate(o.x, o.y + 1 - H - q.h / 2); ctx.rotate(w.a || 0); ctx.drawImage(i2, q.q.x, q.q.y, q.q.w, q.q.h * (0.35 + 0.65 * up), -q.w / 2, -q.h / 2, q.w, q.h * (0.35 + 0.65 * up)); ctx.restore();
+  H = pwH(o.x - BID.hs.x - PW_X, o.y - BID.hs.y - PW_Y); ctx.save(); ctx.translate(o.x, o.y + 1 - H - q.h / 2); ctx.rotate(w.a || 0); ctx.drawImage(i2, q.q.x, q.q.y, q.q.w, q.q.h * (0.35 + 0.65 * up), -q.w / 2, -q.h / 2, q.w, q.h * (0.35 + 0.65 * up)); ctx.restore();
 }; })(drawObj);
 var PW_OV = plOverlay;
-plOverlay = function () { // قطرات الرشاش، ثم لون الماء على العين والصدر الذي يضيق
-  if (PWS.drops.length) { var s = scale(); ctx.setTransform(dpr * s, 0, 0, dpr * s, dpr * (VW / 2 - cam.x * s), dpr * (VH / 2 - cam.y * s)); PWS.drops.forEach(function (q) { ctx.fillStyle = q.c; ctx.fillRect(Math.round(q.x * 4) / 4, Math.round((q.y - q.z) * 4) / 4, q.s, q.s * (q.vz < -14 ? 1.6 : 1)); }); }
+plOverlay = function () { // لون الماء على العين والصدر الذي يضيق
   PW_OV.apply(this, arguments); var hd = pwHeadUnder(), o = PS.oxy; PWS.ov = (PWS.ov || 0) + ((hd ? 1 : 0) - (PWS.ov || 0)) * 0.12; if (PWS.ov < 0.02 && o > 40) return;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0); if (PWS.ov > 0.02) { ctx.fillStyle = "rgba(24,96,140," + (0.13 * PWS.ov).toFixed(3) + ")"; ctx.fillRect(0, 0, VW, VH); }
   var a = o < 45 ? (45 - o) / 45 * 0.85 : 0; if (a > 0.02) { a *= 0.88 + 0.12 * Math.sin(performance.now() / (120 + o * 5)); var R = Math.max(VW, VH), g = ctx.createRadialGradient(VW / 2, VH / 2, R * (0.42 - 0.3 * a), VW / 2, VH / 2, R * 0.74); g.addColorStop(0, "rgba(4,14,30,0)"); g.addColorStop(1, "rgba(4,14,30," + Math.min(0.96, a * 1.15).toFixed(3) + ")"); ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH); }
 };
 // ------------------------- 6) الرشاش والأرض المبللة -------------------------
-function pwDrop(x, y, z, vx, vy, vz, s, c) { if (PWS.drops.length < 170) PWS.drops.push({ x: x, y: y, z: z, vx: vx, vy: vy, vz: vz, s: s, c: c }); }
-function pwSplash(x, y, p, vx, vy) { // إحداثيات العالم، وp القوة: 1 شخص يقفز، 0.05 قطعة نقد
-  var b = BID.hs, lx = x - b.x - PW_X, ly = y - b.y - PW_Y, n = Math.round(Math.min(90, 8 + p * 62)), i, a, v, r = 0.7 + Math.min(1.4, p) * 2; pwBump(lx, ly, r, -0.5 - p * 1.5, Math.min(1, 0.3 + p)); PWS.last = { x: lx, y: ly, r: r, a: p * 1.3, t: 0.14 }; // الحفرة أولًا، ثم يرتد العمود
-  for (i = 0; i < n; i++) { a = Math.random() * 6.283; v = (5 + Math.random() * 17) * Math.sqrt(Math.min(1.5, p + 0.05)); pwDrop(x + Math.cos(a) * r * 0.8, y + Math.sin(a) * r * 0.6, 0, Math.cos(a) * v + (vx || 0) * 0.3, Math.sin(a) * v * 0.75 + (vy || 0) * 0.3, (14 + Math.random() * 36) * Math.sqrt(Math.min(1.4, p + 0.05)), p > 0.4 && Math.random() < 0.4 ? 0.5 : 0.25, Math.random() < 0.5 ? "#eefaff" : Math.random() < 0.5 ? "#bfe8f6" : "#8fd2ea"); }
+function pwDrop(x, y, z, vx, vy, vz, s) { wvDrop(x - BID.hs.x, y - BID.hs.y, z, vx, vy, vz, s > 0.4 ? 0.05 : 0.015); }
+function pwSplash(x, y, p, vx, vy) { // إحداثيات العالم، وp القوة: 1 شخص يقفز، 0.05 قطعة نقد. الجسم يشق الماء حوله فينفتح تجويف، ثم ينطبق فيصعد عمود الوسط وحده
+  var b = BID.hs, X = x - b.x, Y = y - b.y, q = Math.sqrt(Math.min(1.4, p)), r = 0.7 + q * 2.3, n = Math.round(6 + p * 130), i, a, v, c; pwBump(X - PW_X, Y - PW_Y, 0.7 + Math.min(1.4, p) * 1.2, -0.3 - p * 0.5, Math.min(1, 0.3 + p)); vx = (vx || 0) * 0.3; vy = (vy || 0) * 0.3;
+  if (p > 0.09) { wvPush(X, Y, 1.9 + q * 2.1, 0, 0, 0, 40 * q); wvPush(X, Y, 2.4, vx * 1.4, vy * 1.4, 0.3, 0); }
+  if (p > 0.09) { n = Math.round(7 + p * 15); for (i = 0; i < n; i++) { a = (i + Math.random() * 0.8) / n * 6.283; v = 0.65 + Math.random() * 0.6; for (c = 0; c < 7; c++) { var t = (c + Math.random()) / 7, j = (Math.random() - 0.5) * 0.16, o = (5 + 15 * t) * v * q; wvDrop(X + Math.cos(a + j) * r, Y + Math.sin(a + j) * r * 0.85, 0.2, Math.cos(a + j) * o + vx, Math.sin(a + j) * o * 0.9 + vy, (7 + 33 * t) * v * q, (0.02 + 0.15 * (1 - t) * (1 - t)) * (0.3 + 0.7 * p)); } } } // التاج: ألسنة يغلظ أصلها ويدق طرفها
+  else for (i = 0; i < n; i++) { a = Math.random() * 6.283; v = (6 + Math.random() * 14) * q; wvDrop(X + Math.cos(a) * r, Y + Math.sin(a) * r * 0.85, 0.2, Math.cos(a) * v + vx, Math.sin(a) * v * 0.9 + vy, (12 + Math.random() * 40) * q, 0.004 + Math.random() * 0.12 * p); }
   pwSnd("splash", p);
 }
 function pwSnd(k, p) {
   if (!SND.ctx || !SND.on) return; var t = SND.ctx.currentTime + 0.01, v = Math.min(1, 0.25 + (p || 0)), i; try {
     if (k == "splash") { sNoise(t, 0.12 + 0.2 * v, "lowpass", 500 + 500 * v, 0.7, 0.5 * v, 0.004); sNoise(t + 0.03, 0.35 + 0.6 * v, "bandpass", 1900, 0.6, 0.3 * v, 0.03); if (v > 0.6) sNoise(t + 0.25, 0.9, "highpass", 3200, 0.5, 0.1 * v, 0.1); for (i = 0; i < 3; i++) sTone(t + 0.3 + i * 0.09, 0.07, 420 + i * 130, 900 + i * 160, 0.03 * v, "sine", 0.01); }
-    else if (k == "stroke") { sNoise(t, 0.28, "bandpass", 900 + Math.random() * 500, 0.8, 0.09, 0.08); } else if (k == "bub") { for (i = 0; i < 3; i++) sTone(t + i * 0.07, 0.06, 260 + Math.random() * 200, 620, 0.03, "sine", 0.01); }
+    else if (k == "slap") { sNoise(t, 0.22 + 0.2 * v, "lowpass", 340 + 200 * v, 0.8, 0.42 * v, 0.006); sNoise(t + 0.05, 0.5, "bandpass", 1300, 0.6, 0.12 * v, 0.05); } else if (k == "stroke") { sNoise(t, 0.28, "bandpass", 900 + Math.random() * 500, 0.8, 0.09, 0.08); } else if (k == "bub") { for (i = 0; i < 3; i++) sTone(t + i * 0.07, 0.06, 260 + Math.random() * 200, 620, 0.03, "sine", 0.01); }
     else if (k == "gasp") { sNoise(t, 0.45, "bandpass", 1500, 1.2, 0.2, 0.16); sNoise(t + 0.6, 0.35, "bandpass", 1100, 1.2, 0.1, 0.1); } else if (k == "land") { sNoise(t, 0.09, "lowpass", 260, 1, 0.4 * v, 0.002); sNoise(t + 0.02, 0.06, "bandpass", 900, 1, 0.12 * v, 0.002); } else if (k == "hop") sNoise(t, 0.1, "bandpass", 700, 0.8, 0.09, 0.03); else if (k == "lap") sNoise(t, 0.7, "bandpass", 480 + Math.random() * 260, 1.1, 0.035, 0.25);
   } catch (e) {}
 }
@@ -44921,16 +45073,20 @@ function pwAdd(o, fresh, vz) { var s = fuSt(o.it.id), now = absMin(); if (fresh 
 function pwItems(dt) {
   var b = BID.hs, now = absMin(), T = PWS.T; PWS.chk -= dt; var sc = PWS.chk <= 0; if (sc) PWS.chk = 0.4;
   OBJS.forEach(function (o) {
-    var w = o.pw, s, x, y, h, gx, gy, tz, d, m; if (o.pf) return pwFly(o, dt); if (!w) { if (sc && o.drop && o.b === b && (o.f || 0) == 0 && o.it && o.it.item && pwInR(o.x, o.y)) { if (PWS.on && Math.hypot(o.x - player.x, o.y - player.y) < 9) { pwAdd(o, 1, 0); o.pw.z = PWS.m == "under" ? PWS.d : 0; } else pwAdd(o, 0); } return; }
+    var w = o.pw, s, x, y, h, gx, gy, tz, d, m; if (o.pf) return pwFly(o, dt); if (!w) { if (o.drop && WVS && WVS.on && o.b === b && (o.f || 0) == 0 && o.it) wvCarry(o, dt); if (sc && o.drop && o.b === b && (o.f || 0) == 0 && o.it && o.it.item && pwInR(o.x, o.y)) { if (PWS.on && Math.hypot(o.x - player.x, o.y - player.y) < 9) { pwAdd(o, 1, 0); o.pw.z = PWS.m == "under" ? PWS.d : 0; } else pwAdd(o, 0); } return; }
     x = o.x - b.x - PW_X; y = o.y - b.y - PW_Y; w.t -= dt; if (w.t <= 0) { w.t = 0.8; s = fuSt(o.it.id); if (s.pwt == null) s.pwt = now; m = now - s.pwt; d = elDen(o.it.id, m); if (w.dn < 1 && d >= 1) { pwBubs(o.x, o.y, 0.5, 4); } w.dn = d; elSoak(o.it.id, m); }
     if (w.dn < 1) { tz = 0; w.vz += ((tz - w.z) * 26 * (1.2 - w.dn) - w.vz * 4.2) * dt; w.z += w.vz * dt; if (w.z < -0.25) { w.z = -0.25; w.vz *= -0.3; } } // يطفو
     else { d = Math.min(15, 2.4 + Math.sqrt(w.dn - 1) * 6.4); w.vz += (d - w.vz) * Math.min(1, dt * 4); w.z += w.vz * dt; if (w.dn < 1.4 && w.z < PW_D - 1) { w.vx += Math.cos(T * 2.6 + w.ph) * 5 * dt; w.a = Math.sin(T * 2.6 + w.ph) * 0.5; } if (w.z >= PW_D - 0.4) { if (w.vz > 9) fuSnd("click"); w.z = PW_D - 0.4; w.vz = 0; w.vx *= 0.8; w.vy *= 0.8; w.a *= 0.9; } }
-    if (w.z < 1.5) { gx = pwH(x + 0.5, y) - pwH(x - 0.5, y); gy = pwH(x, y + 0.5) - pwH(x, y - 0.5); w.vx -= gx * 60 * dt; w.vy -= gy * 60 * dt; w.vx += (0.35 * Math.sin((y / PW_H) * 6.28 + 0.6) - w.vx) * 0.5 * dt; w.vy += (0.22 * Math.sin((x / PW_W) * 6.28) - w.vy) * 0.5 * dt; w.va += (gx * 22 - w.a * 5 - w.va * 2.2) * dt; w.a += w.va * dt; }
+    if (w.z < 1.5) { gx = pwH(x + 0.5, y) - pwH(x - 0.5, y); gy = pwH(x, y + 0.5) - pwH(x, y - 0.5); w.vx -= gx * 60 * dt; w.vy -= gy * 60 * dt; m = wvFlow(o.x - b.x, o.y - b.y); w.vx += (m[0] - w.vx) * Math.min(1, 3 * dt); w.vy += (m[1] - w.vy) * Math.min(1, 3 * dt); w.vx += (0.35 * Math.sin((y / PW_H) * 6.28 + 0.6) - w.vx) * 0.5 * dt; w.vy += (0.22 * Math.sin((x / PW_W) * 6.28) - w.vy) * 0.5 * dt; w.va += (Math.max(-1, Math.min(1, gx)) * 22 - w.a * 5 - w.va * 2.2) * dt; w.a += w.va * dt; }
     else { w.vx *= 1 - 1.2 * dt; w.vy *= 1 - 1.2 * dt; }
     if (PWS.on && (PWS.m != "under" || Math.abs(PWS.d - w.z) < 3)) { gx = o.x - player.x; gy = o.y - player.y; d = Math.hypot(gx, gy); if (d < 3 && d > 0.01) { w.vx += gx / d * 14 * dt; w.vy += gy / d * 14 * dt; } }
-    d = Math.hypot(w.vx, w.vy); if (d > 9) { w.vx *= 9 / d; w.vy *= 9 / d; } o.x += w.vx * dt; o.y += w.vy * dt; x = o.x - b.x - PW_X; y = o.y - b.y - PW_Y; h = 1.4; if (x < h) { o.x += h - x; w.vx = Math.abs(w.vx) * 0.4; } if (x > PW_W - h) { o.x -= x - PW_W + h; w.vx = -Math.abs(w.vx) * 0.4; } if (y < h + 0.4) { o.y += h + 0.4 - y; w.vy = Math.abs(w.vy) * 0.4; } if (y > PW_H - h) { o.y -= y - PW_H + h; w.vy = -Math.abs(w.vy) * 0.4; }
+    d = Math.hypot(w.vx, w.vy); if (d > 24) { w.vx *= 24 / d; w.vy *= 24 / d; } o.x += w.vx * dt; o.y += w.vy * dt; x = o.x - b.x - PW_X; y = o.y - b.y - PW_Y; h = 1.4; if (w.z < 1 && w.dn < 1 && (x < h && w.vx < -2 || x > PW_W - h && w.vx > 2 || y < h + 0.4 && w.vy < -2 || y > PW_H - h && w.vy > 2) && pwH(Math.max(0.6, Math.min(PW_W - 0.6, x)), Math.max(0.6, Math.min(PW_H - 0.6, y))) > 1.15) { o.x += x < h ? -h - 1.6 : x > PW_W - h ? h + 1.6 : 0; o.y += y < h + 0.4 ? -h - 2 : y > PW_H - h ? h + 2.4 : 0; delete o.pw; o.wvx = w.vx; o.wvy = w.vy; gameLog("قذفت الموجة " + fuItName(o.it.id).split(" · ")[0] + " إلى الرصيف."); return; } if (x < h) { o.x += h - x; w.vx = Math.abs(w.vx) * 0.4; } if (x > PW_W - h) { o.x -= x - PW_W + h; w.vx = -Math.abs(w.vx) * 0.4; } if (y < h + 0.4) { o.y += h + 0.4 - y; w.vy = Math.abs(w.vy) * 0.4; } if (y > PW_H - h) { o.y -= y - PW_H + h; w.vy = -Math.abs(w.vy) * 0.4; }
     if (w.z < 1 && Math.abs(y - PW_RY) < 1.1) { w.vy += (y < PW_RY ? -6 : 6) * dt; }
   });
+}
+function wvCarry(o, dt) { // الماء الجاري على الأرض يحمل الخفيف
+  var b = BID.hs, m = wvFlow(o.x - b.x, o.y - b.y), k, x, y, T; if (m[2] < 0.12 && !o.wvx && !o.wvy) return; k = m[2] < 0.12 ? 0 : Math.min(1, m[2] * 3) * (o.wvl == null ? (o.wvl = elDen(o.it.id, 0) < 1 ? 0.8 : 0.12) : o.wvl); o.wvx = (o.wvx || 0) + (m[0] * k - (o.wvx || 0)) * Math.min(1, 6 * dt); o.wvy = (o.wvy || 0) + (m[1] * k - (o.wvy || 0)) * Math.min(1, 6 * dt); if (Math.hypot(o.wvx, o.wvy) < 0.4) { delete o.wvx; delete o.wvy; return; }
+  x = o.x + o.wvx * dt; y = o.y + o.wvy * dt; T = wvK(x - b.x, y - b.y); if (T < 0 || !WVS.T[T] || fuBlockAt(x, y, 0) && !pwInR(x, y)) { o.wvx = o.wvy = 0; return; } o.x = x; o.y = y;
 }
 function pwKg(id) { var g = 100; try { g = sjGrams(id) || 100; } catch (e) {} return Math.max(0.003, g / 1000); }
 function pwFly(o, dt) { // في الهواء بعد الرمية
@@ -44995,9 +45151,9 @@ function pwSwim(dt) {
   if (m != "plunge" && mg > 0.15) { a = 1 - Math.exp(-dt * 7); PWS.hx += (jx / mg - PWS.hx) * a; PWS.hy += (jy / mg - PWS.hy) * a; if (Math.hypot(PWS.hx, PWS.hy) < 0.05) PWS.hx = jx; }
   v *= lf * (tired ? 0.45 : 1); a = Math.min(1, dt * (m == "plunge" ? 1.6 : v ? 4.5 : 1.7)); PWS.vx = (PWS.vx || 0) + ((mg > 0.15 && m != "plunge" ? jx / mg * v : 0) - (PWS.vx || 0)) * a; PWS.vy = (PWS.vy || 0) + ((mg > 0.15 && m != "plunge" ? jy / mg * v : 0) - (PWS.vy || 0)) * a; PWS.sp = Math.hypot(PWS.vx, PWS.vy);
   k = 1; x = p.x - b.x - PW_X; y = p.y - b.y - PW_Y; if (!(m == "under" && PWS.d > 2)) { i = Math.max(1, Math.min(87, Math.round(x))); q = PWS.sim ? PWS.sim.rope : null; if (q) { a = y - (PW_RY + q[i]); if (Math.abs(a) < 1.7 && performance.now() > (PWS.rp || 0) && a * PWS.vy < 0) { k = 0.5; for (var z = -2; z <= 2; z++) if (q[i + z] != null && i + z > 0 && i + z < 88) q[i + z] += PWS.vy * dt * (1 - Math.abs(z) * 0.2); if (Math.abs(q[i]) > 2.4) { PWS.rp = performance.now() + 900; pwSnd("stroke"); } } } } // الحبل يصدّه حتى ينزلق من تحته
-  p.x += PWS.vx * dt; p.y += PWS.vy * k * dt; pwKeep(); cam.x = p.x; cam.y = p.y; clampCam(); if (m == "stand" && mg > 0.15) p.dir = Math.abs(jx) > Math.abs(jy) * 0.8 ? jx > 0 ? "E" : "W" : jy > 0 ? "S" : "N"; else p.dir = Math.abs(PWS.hx) > Math.abs(PWS.hy) ? PWS.hx > 0 ? "E" : "W" : PWS.hy > 0 ? "S" : "N";
+  q = wvFlow(p.x - b.x, p.y - b.y); a = m == "swim" ? 0.7 : m == "stand" ? Math.min(0.55, Math.max(0, Math.hypot(q[0], q[1]) - 2) * 0.08) : m == "under" ? Math.max(0, 0.5 - PWS.d * 0.05) : 0.4; p.x += (PWS.vx + q[0] * a) * dt; p.y += (PWS.vy * k + q[1] * a) * dt; pwKeep(); cam.x = p.x; cam.y = p.y; clampCam(); if (m == "stand" && mg > 0.15) p.dir = Math.abs(jx) > Math.abs(jy) * 0.8 ? jx > 0 ? "E" : "W" : jy > 0 ? "S" : "N"; else p.dir = Math.abs(PWS.hx) > Math.abs(PWS.hy) ? PWS.hx > 0 ? "E" : "W" : PWS.hy > 0 ? "S" : "N";
   // الموج الذي يصنعه جسمه
-  x = p.x - b.x - PW_X; y = p.y - b.y - PW_Y; var l = Math.hypot(PWS.hx, PWS.hy) || 1, fx = PWS.hx / l, fy = PWS.hy / l, f0 = PWS.fr; PWS.fr += dt * (m == "swim" ? 5 + PWS.sp * 0.62 : m == "under" ? PWS.sp > 0.5 ? 4 + PWS.sp * 0.45 : 2.2 : 0); if (PWS.fr > 8000) PWS.fr -= 8000; k = m == "under" ? Math.max(0, 1 - PWS.d / 6) : 1; if (PWS.sp > 0.8 && k > 0) { pwBump(x + fx * 5.4, y + fy * 4.8, 1.3, PWS.sp * 0.2 * dt * k, 0); pwBump(x - fx * 6, y - fy * 5.4, 1.5, -PWS.sp * 0.16 * dt * k, 0); }
+  x = p.x - b.x - PW_X; y = p.y - b.y - PW_Y; var l = Math.hypot(PWS.hx, PWS.hy) || 1, fx = PWS.hx / l, fy = PWS.hy / l, f0 = PWS.fr; PWS.fr += dt * (m == "swim" ? 5 + PWS.sp * 0.62 : m == "under" ? PWS.sp > 0.5 ? 4 + PWS.sp * 0.45 : 2.2 : 0); if (PWS.fr > 8000) PWS.fr -= 8000; k = m == "under" ? Math.max(0, 1 - PWS.d / 6) : 1; if (PWS.sp > 0.8 && k > 0 && m != "plunge") { a = 1 - Math.exp(-dt * (m == "stand" ? 7 : 9) * k); q = PWS.sp / (Math.hypot(PWS.vx, PWS.vy) || 1); wvPush(p.x - b.x, p.y - b.y, m == "stand" ? 2.6 : 2.2, PWS.vx * q * 1.15, PWS.vy * q * 1.15, a, 0); if (m != "stand") wvPush(p.x - b.x + fx * 3.4, p.y - b.y + fy * 3.2, 1.9, PWS.vx * q * 1.2, PWS.vy * q * 1.2, a, 0); pwBump(x + fx * 5.4, y + fy * 4.8, 1.3, PWS.sp * 0.2 * dt * k, 0); pwBump(x - fx * 6, y - fy * 5.4, 1.5, -PWS.sp * 0.16 * dt * k, 0); }
   if (m == "swim" && Math.floor(f0 / 4) != Math.floor(PWS.fr / 4)) { i = Math.floor(PWS.fr / 4) & 1 ? 1 : -1; pwBump(x + fx * 5 - fy * i * 1.6, y + (fy * 5 + fx * i * 1.6) * 0.88, 0.8, -0.3, 0.75); pwSnd("stroke"); for (q = 0; q < (fast ? 7 : 3); q++) pwDrop(p.x + fx * 5 - fy * i * 1.6, p.y + fy * 4.4 + fx * i * 1.4, 0.4, (Math.random() - 0.5) * 9, (Math.random() - 0.5) * 6, 8 + Math.random() * 12, 0.25, "#e6f8ff"); }
   if (m == "swim" && PWS.sp > 2 && Math.random() < dt * (fast ? 34 : 18)) { pwBump(x - fx * 5.6 + (Math.random() - 0.5) * 1.6, y - fy * 5 + (Math.random() - 0.5) * 1.2, 0.5, 0.16, 0.8); if (fast) pwDrop(p.x - fx * 5.6, p.y - fy * 5, 0.3, (Math.random() - 0.5) * 8, (Math.random() - 0.5) * 6, 9 + Math.random() * 14, 0.25, "#e6f8ff"); }
   if (m == "stand" && Math.random() < dt * 2.2) pwBump(x + (Math.random() - 0.5) * 2, y + 0.4, 1.3, 0.07, 0); if (pwHeadUnder() && Math.random() < dt * (PS.oxy < 30 ? 9 : 2.4)) { pwBubs(p.x + fx * 5, p.y + fy * 4, m == "under" ? PWS.d - 0.6 : 3, 1 + Math.floor(Math.random() * 3)); if (Math.random() < 0.3) pwSnd("bub"); }
@@ -45035,12 +45191,19 @@ function pwTap(x, y) {
   var p = player, b = BID.hs, o = pwItAt(x, y), lx = x - b.x, ly = y - b.y, i, L, d, r; if (o) { pwTake(o); return null; } if (!PWS.on && (o = plGroundAt(x, y)) && !o.pw && !o.pf) return undefined;
   for (i = 0; i < 2; i++) if (Math.abs(lx - PW_LAD[i]) < 3.8 && ly > 11 && ly < 28) { d = Math.hypot(p.x - b.x - PW_LAD[i], p.y - b.y - PW_Y); if (PWS.on) { if (PWS.m == "climb" || PWS.m == "plunge") return null; if (d > 11 || PWS.m == "under") { gameLog("اقترب من السلم على سطح الماء."); return null; } p.y = Math.min(p.y, b.y + PW_Y + 3); pwClimb({ x: 0, y: -1, l: i }); return null; } if (d > 12) return { t: "سلم المسبح", l: ["اقترب منه ثم المسه للنزول إلى الماء."], x: x, y: y, r: 5 }; pwDown(i); return null; }
   if (!pwInR(x, y)) return undefined; d = Math.hypot(x - p.x, y - p.y); L = pwHandsIt();
-  if (PWS.on) { if (PWS.m == "under" || PWS.m == "climb" || PWS.m == "plunge") return null; if (L.length && d > 9) { pwAsk(L, x, y); return null; } r = Math.min(d, 9) / (d || 1); for (i = 0; i < 12; i++) pwDrop(p.x + (x - p.x) * r * 0.4, p.y + (y - p.y) * r * 0.4, 0.5, (x - p.x) / (d || 1) * (10 + Math.random() * 22), (y - p.y) / (d || 1) * (8 + Math.random() * 18), 10 + Math.random() * 20, Math.random() < 0.3 ? 0.5 : 0.25, "#dff5ff"); pwBump(p.x + (x - p.x) * r - b.x - PW_X, p.y + (y - p.y) * r - b.y - PW_Y, 1.6, 0.8, 0.7); pwSnd("splash", 0.12); return null; }
+  if (PWS.on) { if (PWS.m == "under" || PWS.m == "climb" || PWS.m == "plunge") return null; if (L.length && d > 9) { pwAsk(L, x, y); return null; } r = Math.min(d, 7) / (d || 1); d = d || 1; for (i = 0; i < 4; i++) wvHand(p.x + (x - p.x) * r * (0.5 + i * 0.16), p.y + (y - p.y) * r * (0.5 + i * 0.16), (x - p.x) / d * 34, (y - p.y) / d * 34); pwSnd("splash", 0.2); return null; }
   if (L.length) { pwAsk(L, x, y); return null; } d = pwEdgeD(); if (d < 5) { pwDip(x, y); return null; } return pwInfo(x, y);
 }
 function pwEdgeD() { var b = BID.hs, x = player.x - b.x, y = player.y - b.y, dx = Math.max(PW_X - x, 0, x - PW_X - PW_W), dy = Math.max(PW_Y - y, 0, y - PW_Y - PW_H); return Math.hypot(dx, dy); }
 function pwDip(x, y) { var b = BID.hs, px = Math.max(PW_X + 1, Math.min(PW_X + PW_W - 1, player.x - b.x)) - PW_X, py = Math.max(PW_Y + 1, Math.min(PW_Y + PW_H - 1, player.y - b.y)) - PW_Y; pwBump(px, py, 1.2, -0.5, 0.2); FUS.hwcWet = absMin(); FUS.hDirty = Math.max(0, FUS.hDirty - 0.15); pwSnd("splash", 0.02); if (performance.now() - PWS.say > 6000) { PWS.say = performance.now(); gameLog("غمس ستيفن يده في الماء. حرارته " + EL_LIQ.pool.t + "°."); } }
-function pwAsk(L, x, y) { var O = L.map(function (h) { var it = PS.hands[h]; return ["ارمِ " + fuItName(it.id).split(" · ")[0], function () { pwThrow(h, x, y); }, it.id]; }); if (!PWS.on && pwEdgeD() < 5) O.push(["المس الماء بيدك", function () { pwDip(x, y); }]); prSheet("إلى الماء", O); }
+function pwAsk(L, x, y) { var O = L.map(function (h) { var it = PS.hands[h]; return ["ارمِ " + fuItName(it.id).split(" · ")[0], function () { pwThrow(h, x, y); }, it.id]; }); if (!PWS.on && pwEdgeD() < 5) O.push(["المس الماء بيدك", function () { pwDip(x, y); }]); if (PWS.on || pwEdgeD() < 5) wlHands().forEach(function (c) { if (c.water && c.cur > 1) O.push(["رشّ ما في " + c.lb, function () { wvToss(c, x, y); }, c.id]); if (c.cur < c.cap - 1) O.push(["املأ " + c.lb + " من المسبح", function () { wvScoop(c, x, y); }, c.id]); }); prSheet("إلى الماء", O); }
+// ماء المسبح في الأوعية: يُغرف فينقص من الحوض، ويُرشّ فيعود إليه حيث يقع
+function wvScoop(c, x, y) { var w = wlBlock(c), W = wvInit(), b = BID.hs, d, r, X, Y, k, v = (c.cap - c.cur) / 1000; if (w) { gameLog(w); return; } if (PWS.on) { d = Math.hypot(x - player.x, y - player.y) || 1; r = Math.min(1, 5 / d); X = player.x + (x - player.x) * r - b.x; Y = player.y + (y - player.y) * r - b.y; } else { X = player.x - b.x; Y = player.y - b.y; } X = Math.max(PW_X + 1, Math.min(PW_X + PW_W - 1, X)); Y = Math.max(PW_Y + 1, Math.min(PW_Y + PW_H - 1, Y)); k = wvK(X, Y); W.h[k] -= v / WV_A; wvWake(); pwBump(X - PW_X, Y - PW_Y, 1.3, -0.5, 0.3); wlAdd(c); fuSt(c.id).pool = 1; FUS.hwcWet = absMin(); fuSnd("pour"); FUICO2 = {}; gameLog("غرف ستيفن " + wlVol(c.cap - c.cur) + " من ماء المسبح في " + c.nm + "."); }
+function wvToss(c, x, y) { var W = wvInit(), b = BID.hs, p = player, v = c.cur / 1000, n = Math.round(10 + Math.min(40, v * 30)), i, d = Math.hypot(x - p.x, y - p.y) || 1, s = Math.min(d, 26) / 0.62, q; if ((fuSt(c.id).frz || 0) >= 0.5) { gameLog("الماء متجمّد في " + c.nm + "."); return; } wvWake(); for (i = 0; i < n; i++) { q = 0.6 + Math.random() * 0.5; W.P.push({ x: p.x - b.x + (Math.random() - 0.5) * 2, y: p.y - b.y + 0.3, z: 11, vx: (x - p.x) / d * s * q + (Math.random() - 0.5) * 5, vy: (y - p.y) / d * s * q + (Math.random() - 0.5) * 4, vz: 10 + Math.random() * 14, m: v / n }); } wlEmpty(c); delete fuSt(c.id).pool; pwSnd("splash", 0.1); gameLog("رشّ ستيفن ما في " + c.nm + "."); }
+wlAdd = (function (prev) { return function (c) { var s = FUST[c.id]; if (s) delete s.pool; return prev.apply(this, arguments); }; })(wlAdd);
+wlEmpty = (function (prev) { return function (c) { var s = FUST[c.id]; if (s) delete s.pool; return prev.apply(this, arguments); }; })(wlEmpty);
+wlSip = (function (prev) { return function (c) { var s = FUST[c.id], r, z = s && s.pool; r = prev.apply(this, arguments); if (z) { gameLog("ماء المسبح مرّ من الكلور، فلم يبلع ستيفن إلا قليلًا منه."); PS.thirst = pClamp(PS.thirst - 2); if (!(s.fill > 0) && !(s.amt > 0)) delete s.pool; } return r; }; })(wlSip);
+fuItName = (function (prev) { return function (id) { var n = prev.apply(this, arguments), s = FUST[id]; return s && s.pool ? n.replace(" · ماء ", " · ماء مسبح ").replace(" · فيه ماء", " · فيه ماء مسبح") : n; }; })(fuItName);
 hitTest = (function (prev) { return function (x, y) { if (pwRoom() && !PWS.fnt && !tapEntTight(x, y)) { var r = pwTap(x, y); if (r !== undefined) return r; } return prev.apply(this, arguments); }; })(hitTest);
 // ------------------------- 11) النبضة -------------------------
 bhJoyMove = (function (prev) { return function (dt) { if (PWS.on || PWS.air || PWS.fnt) return; return prev.apply(this, arguments); }; })(bhJoyMove);
@@ -45053,25 +45216,25 @@ plSetPose = (function (prev) { return function (k) { if (k && (PWS.on || PWS.air
 plTick = (function (prev) { return function (dt, moved) { var e0 = PS.energy, r; r = prev.apply(this, arguments); if (PWS.on || PS.oxy < 100) pwVital(dt, e0); if (moved && PS.run && !PWS.on && !PWS.air) pwSlip(dt * 0.5); return r; }; })(plTick);
 tempAt = (function (prev) { return function (x, y) { return PWS.on && player && x === player.x && y === player.y ? EL_LIQ.pool.t - 3 : prev(x, y); }; })(tempAt);
 plHud = (function (prev) { return function () { if (!PWS.on && !PWS.air) return prev.apply(this, arguments); var o = POSES[""]; POSES[""] = Object.assign({}, o, { n: PWS.air ? "يقفز" : PWS.m == "under" ? "يغوص" : PWS.m == "swim" ? "يسبح" : PWS.m == "climb" ? "على الحافة" : "واقف في الماء" }); try { return prev.apply(this, arguments); } finally { POSES[""] = o; } }; })(plHud);
-function pwReset() { PWS.on = 0; PWS.m = ""; PWS.d = 0; PWS.air = null; PWS.cl = null; PWS.gs = 0; PWS.gulp = 0; PWS.bub = []; PWS.drops = []; }
+function pwReset() { PWS.on = 0; PWS.m = ""; PWS.d = 0; PWS.air = null; PWS.cl = null; PWS.gs = 0; PWS.gulp = 0; PWS.bub = []; if (WVS && WVS.P.length) wvRest(); }
 function pwTick(dt) {
   var p = player, b = BID.hs, S, i, q, now = performance.now(), L; if (!p || !b) return; dt = Math.min(0.05, dt);
   if (PWS.load) { L = PWS.load; PWS.load = null; pwReset(); if (bAt(p.x, p.y) === b && (p.floor || 0) == 0 && pwInR(p.x, p.y)) { if (L.on) { PWS.on = 1; PWS.m = "stand"; PWS.d = PW_D; pwKeep(); } else { p.y = b.y + 17; p.path = null; } } }
   if (PWS.air) { pwAir(dt); if (PWS.air && (p.fuBed || p.seat)) PWS.air = null; } else if (PWS.on && !PWS.fnt) { if (p.fuBed || p.seat || (p.floor || 0) != 0 || !PWS.cl && !pwInR(p.x, p.y, -1)) pwReset(); else if (PWS.cl) pwClimbT(dt); else pwSwim(dt); }
   pwMuf(pwHeadUnder()); pwBtn(dt);
-  if (PWS.drops.length) { PWS.drops = PWS.drops.filter(function (o) { o.vz -= 98 * dt; o.z += o.vz * dt; o.x += o.vx * dt; o.y += o.vy * dt; var w = pwInR(o.x, o.y); if (o.z > (w ? -1 : 0)) return true; if (w) { if (Math.random() < 0.5) pwBump(o.x - b.x - PW_X, o.y - b.y - PW_Y, 0.5, o.s * 0.3, 0); } else if (bAt(o.x, o.y) === b) pwWetAt(o.x - b.x, o.y - b.y, o.s * 0.5); return false; }); }
-  if (!hsuIn() || (p.floor || 0) != 0) { if (PWS.wet && PWS.wt < now) { PWS.wt = now + 2000; pwDry(2 * GAME_MPS); } return; }
+  if (!hsuIn() || (p.floor || 0) != 0) { if (WVS && WVS.on) wvRest(); if (PWS.wet && PWS.wt < now) { PWS.wt = now + 2000; pwDry(2 * GAME_MPS); } return; }
   if (PWS.foot > 0 && !PWS.on && !PWS.air) { q = PWS.lp ? Math.hypot(p.x - PWS.lp[0], p.y - PWS.lp[1]) : 9; if (q > 1.8) { PWS.lp = [p.x, p.y]; pwWetAt(p.x - b.x, p.y - b.y, 0.08 + PWS.foot * 0.008); PWS.foot -= 1; } }
-  if (PWS.wet && PWS.wt < now) { PWS.wt = now + 300; pwDry(0.3 * GAME_MPS); if (PWS.wd) pwWetDraw(); }
+  if (WVS && !PWS.on && !PWS.air) wvWade(p, b, dt);
+  if (PWS.wet && PWS.wt < now) { PWS.wt = now + 300; pwDry(0.3 * GAME_MPS); wvDry(0.3 * GAME_MPS); if (PWS.wd) pwWetDraw(); }
   if (now - PWS.seen > 400) { pwItems(dt); return; } S = pwInit(); PWS.T += dt; pwItems(dt); PWS.bub = PWS.bub.filter(function (o) { o.z -= o.v * dt; o.x += Math.sin(PWS.T * 9 + o.v * 7) * 1.2 * dt; if (o.z > 0) return true; pwBump(o.x - b.x - PW_X, o.y - b.y - PW_Y, 0.5, 0.07, 0.25); return false; });
-  if (PWS.last) { PWS.last.t -= dt; if (PWS.last.t <= 0) { q = PWS.last; PWS.last = null; pwBump(q.x, q.y, q.r * 0.7, q.a, 0.9); } }
-  PWS.acc = Math.min(0.1, PWS.acc + dt); var t0 = performance.now(), n = 0; while (PWS.acc >= 1 / 60 && n < 5) { PWS.acc -= 1 / 60; n++; pwStep(); } if (S.e && n) pwOver(S);
+    PWS.acc = Math.min(0.1, PWS.acc + dt); var t0 = performance.now(), n = 0; while (PWS.acc >= 1 / 60 && n < 5) { PWS.acc -= 1 / 60; n++; pwStep(); } wvTick(dt);
   if (now - PWS.lt >= PWS.iv - 4) { PWS.lt = now; if (S.can < PW_CF) pwCaust(S); pwUnder(); pwShade(); PWS.sh = 1; }
   PWS.ms += (performance.now() - t0 - PWS.ms) * 0.04; if ((PWS.ad = (PWS.ad || 0) + dt) > 3 && S.can >= PW_CF) { PWS.ad = 0; PWS.iv = PWS.ms > 9 ? Math.min(100, PWS.iv + 17) : PWS.ms < 4 ? 33 : PWS.iv; } // جهاز بطيء: تحديثات أقل
   if (now - (PWS.lap || 0) > 3800 + Math.random() * 3000) { PWS.lap = now; if (pwRoom()) pwSnd("lap"); }
 }
-function pwOver(S) { // ما علا الحافة فاض على الرصيف
-  var X = PW_SX, i, k; function T(k, x, y) { if (S.h[k] > 0.62 && Math.random() < 0.25) pwWetAt(x, y, Math.min(0.3, S.h[k] * 0.16)); } for (i = 0; i < PW_NX; i += 3) { T(X + i + 1, PW_X + i / 2, PW_Y - 1.6); T(PW_NY * X + i + 1, PW_X + i / 2, PW_Y + PW_H + 1.6); } for (i = 0; i < PW_NY; i += 3) { T((i + 1) * X + 1, PW_X - 1.6, PW_Y + i / 2); T((i + 1) * X + PW_NX, PW_X + PW_W + 1.6, PW_Y + i / 2); }
+function wvWade(p, b, dt) { // يخوض في ما فاض على الأرض، وتدفعه الموجة القوية
+  var m = wvFlow(p.x - b.x, p.y - b.y), k = wvK(p.x - b.x, p.y - b.y), q = PWS.wl ? Math.hypot(p.x - PWS.wl[0], p.y - PWS.wl[1]) : 9, vx, vy, i, s; if (k < 0) return; if (q > 1.8 && q < 9 && WVS.h[k] > 0.05) { vx = p.x - PWS.wl[0]; vy = p.y - PWS.wl[1]; s = PS.isRunning ? 26 : 12; vx *= s / q; vy *= s / q; wvPush(p.x - b.x, p.y - b.y, 1.8, vx * 0.7, vy * 0.7, 0.5, 0); for (i = 0; i < (PS.isRunning ? 12 : 5); i++) wvDrop(p.x - b.x + (Math.random() - 0.5) * 2, p.y - b.y + Math.random() - 0.5, 0.1, vx * (0.3 + Math.random() * 0.7) + (Math.random() - 0.5) * s * 0.9, vy * (0.3 + Math.random() * 0.7) + (Math.random() - 0.5) * s * 0.7, s * (0.3 + Math.random() * 0.6), Math.min(0.03, WVS.h[k] * 0.08)); if (WVS.h[k] > 0.15) pwSnd("splash", 0.03); } if (q > 1.8) PWS.wl = [p.x, p.y];
+  if (!WVS.on || m[2] < 0.5) return; s = Math.hypot(m[0], m[1]); if (m[2] > 0.9 && s > 9) pwSlip(dt * 1.5); if (m[2] > 1.2 && performance.now() - (PWS.sk || 0) > 9000) { PWS.sk = performance.now(); fuEqAll().forEach(function (id) { if (/shoe|sock|pant|hch_s/.test(fuIK(id) || "")) fuSt(id).wet = 1; }); FUICO2 = {}; gameLog("غمرت الموجة قدمي ستيفن على الرصيف."); }
 }
 function pwDry(min) { var w = PWS.wet, i, any = 0; if (!w) return; for (i = 0; i < w.length; i++) if (w[i] > 0) { w[i] = Math.max(0, w[i] - min / 75); any = 1; } if (any) PWS.wd = 1; else { PWS.wet = null; PWS.wetC = null; } }
 update = (function (prev) { return function (dt) { prev.apply(this, arguments); if (!frozen) pwTick(dt); }; })(update);
@@ -45089,8 +45252,8 @@ function pwBtn(dt) {
   if (PWS.bb !== bt) { PWS.bb = bt; j.style.bottom = bt === "" ? "" : "calc(env(safe-area-inset-bottom,0px) + " + bt + "px)"; } i = bt === "" ? "" : "calc(env(safe-area-inset-bottom,0px) + " + (bt + 84) + "px)"; if (A.style.bottom !== i) A.style.bottom = i;
 }
 // ------------------------- 13) الحفظ -------------------------
-fuSave = (function (prev) { return function () { var s = prev.apply(this, arguments), w = "", i; if (PWS.wet) for (i = 0; i < PWS.wet.length; i++) w += Math.round(PWS.wet[i] * 9); s.hpw = { on: PWS.on && !(PWS.cl && PWS.cl.dry) || PWS.air && pwInR(player.x, player.y) ? 1 : 0, oxy: Math.round(PS.oxy), w: w }; return s; }; })(fuSave);
-fuLoad = (function (prev) { return function (d) { var r = prev.apply(this, arguments), q = d && d.hpw || {}, i; PWS.load = q; PS.oxy = q.oxy == null ? 100 : q.oxy; PWS.wet = null; PWS.wetC = null; if (q.w) { PWS.wet = new Float32Array(PW_GX * PW_GY); for (i = 0; i < PWS.wet.length; i++) PWS.wet[i] = (+q.w.charAt(i) || 0) / 9; PWS.wd = 1; } return r; }; })(fuLoad);
+fuSave = (function (prev) { return function () { var s = prev.apply(this, arguments), w = "", i; if (PWS.wet) for (i = 0; i < PWS.wet.length; i++) w += Math.round(PWS.wet[i] * 9); s.hpw = { on: PWS.on && !(PWS.cl && PWS.cl.dry) || PWS.air && pwInR(player.x, player.y) ? 1 : 0, oxy: Math.round(PS.oxy), w: w, lv: WVS ? Math.round((wvVol() - WVS.V0) / (PW_W * PW_H) * 1000) / 1000 : PWS.lv0 || 0 }; return s; }; })(fuSave);
+fuLoad = (function (prev) { return function (d) { var r = prev.apply(this, arguments), q = d && d.hpw || {}, i; PWS.load = q; PWS.lv0 = +q.lv || 0; WVS = null; PS.oxy = q.oxy == null ? 100 : q.oxy; PWS.wet = null; PWS.wetC = null; if (q.w) { PWS.wet = new Float32Array(PW_GX * PW_GY); for (i = 0; i < PWS.wet.length; i++) PWS.wet[i] = (+q.w.charAt(i) || 0) / 9; PWS.wd = 1; } return r; }; })(fuLoad);
 // @@HSPW_END
 // @@WL29_END
 // @@GLZ_BEGIN ---- الزجاج الشفاف (v176): الزجاج فتحة تُظهر حرفيًا ما خلفه في الموضع نفسه، بمنظور اللعبة من الأعلى ----

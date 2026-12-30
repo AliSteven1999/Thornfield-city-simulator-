@@ -40167,7 +40167,7 @@ function hdTapH(e) { return e.fuBed || hdPose(e)[0] != "idle" ? 15 : chInfo(e.na
 // @@V236_BEGIN
 // ======================================================================
 // ---------- v236: ستيفن ولوكا يدًا بيد (أول ما يستعمل العظام) ----------
-//   يسرى ستيفن في يمنى لوكا. الكفّان نقطة واحدة تتدلى تحت الكتفين، ومن مكانها تُحسب الكتفان والمرفقان (rgFrame).
+//   من نافذة Talk («هل نتشابك الأيدي؟»). يسرى ستيفن في يمنى لوكا. الكفّان نقطة واحدة تتدلى تحت الكتفين، ومن مكانها تُحسب الكتفان والمرفقان (rgFrame).
 //   في المشي المستقيم يمشي لوكا إلى يسار ستيفن. وإن دار ستيفن حوله بقي في مكانه واستدار معه. وإن ابتعد شدّته يده.
 //   في الباب والممر الضيق يمشي على أثر ستيفن. وتنفلت اليد عند الجلوس والنوم والسباحة، أو حين يحول بينهما شيء.
 // ======================================================================
@@ -40231,7 +40231,10 @@ function hhTick(dt) {
 }
 update = (function (prev) { return function (dt) { prev(dt); if (frozen || !player || dt <= 0) return; try { hhTick(Math.min(0.05, dt)); } catch (er) { console.error(er); hhEnd(""); } }; })(update);
 hdPts = (function (prev) { return function (e) { var P = prev.apply(this, arguments), G = e.rg, h = G && G.h, u = HD_K / CHP.S; if (h && G.A[h] && G.d == P.d && P.a == "idle") { P[h] = { x: e.x + G.A[h].x * u, y: e.y + G.A[h].y * u }; P.front[h] = G.A[h].back ? 0 : 1; } return P; }; })(hdPts); // ما في الكف يتبعها
-plActions = (function (prev) { return function () { var a = prev.apply(this, arguments); if (HH) a.push(["اترك يد لوكا", function () { hhEnd("ترك ستيفن يد لوكا."); }, false, "hand"]); else if (!NB_ESC && !player.fuBed && hhNear()) a.push(["تشابك الأيدي مع لوكا", hhStart, false, "hand"]); return a; }; })(plActions);
+// من نافذة Talk فقط: «هل نتشابك الأيدي؟» تظهر قرب لوكا، و«لنترك الأيدي الآن.» ما دامت متشابكة
+KV_OPT.hhOn = { s: "هل نتشابك الأيدي؟", dis: function () { return PS.hands.L ? "يدك اليسرى مشغولة" : ""; }, a: function () { if (HH || !hhNear()) return; kvSay("L", "حسنًا. تعال، أمسك يدي."); hhStart(); } };
+KV_OPT.hhOff = { s: "لنترك الأيدي الآن.", a: function () { if (HH) { kvSay("L", "حسنًا."); hhEnd("ترك ستيفن يد لوكا."); } } };
+KV_SUG.unshift(function (K, add) { if (K.indexOf("L") < 0 || KV_TO && KV_TO != "L") return; if (HH) add("hhOff", "L"); else if (hhNear() && !nbLkSt() && !NB_ESC && !player.fuBed && !player.pose) add("hhOn", "L"); });
 fuLoad = (function (prev) { return function () { HH = null; ents.forEach(function (e) { e.rg = null; }); return prev.apply(this, arguments); }; })(fuLoad);
 // @@V236_END
 // @@WL29 ارتفاع الجدار 29 وحدة: المعلّقات في موضعها من الجدار الجديد (المفتاح 1.2 م، والصور والساعات فوق مستوى العين، والتهوية قرب السقف).

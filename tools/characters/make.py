@@ -124,14 +124,10 @@ def largest(a):
     return a
 
 
-CLOTH = (112, 122, 138)                      # السروال السادة لمن له عظام، إلى أن تُرسم الملابس
-
-
-def save(a, skin, f, cloth=None):
+def save(a, skin, f):
     im = np.zeros(a.shape + (4,), np.uint8); light = np.array(PAL[0], float)
     for i, c in enumerate(PAL):
         im[a == i, :3] = np.clip(np.round(np.array(SKIN[skin]) * (np.array(c) / light)), 0, 255); im[a == i, 3] = 255
-        if cloth is not None and i < 6: im[(a == i) & cloth, :3] = np.round(np.array(CLOTH) * (np.array(c) / light))
     p = OUT / f; p.parent.mkdir(parents=True, exist_ok=True); Image.fromarray(im, "RGBA").save(p, optimize=True)
 
 
@@ -148,10 +144,8 @@ def main():
         # handW: الكف القريبة في west.png (ومعكوسها في east.png)، ومركزها عند (63.5، 135) في side.py
         index[q["name"]] = {"f": f, "fw": fw, "fe": fe, "fn": fn, "cm": q["cm"], "h": T, "hand": hand(a, T), "handW": [round(0.5 + 3 * sw), T - min(range(T), key=lambda i: abs(rows[i] - (135 - TOP)))]}
         if q.get("bones"):
-            def put(d, s, c, body, bc):
-                n = {"S": "south", "W": "west", "N": "north"}[d] + ".png"; save(body, q["skin"], q["dir"] + "/" + n, bc); save(s, q["skin"], q["dir"] + "/bones/" + n, c)
-                if d == "W": save(np.roll(body[:, ::-1], 1, 1), q["skin"], fe, np.roll(bc[:, ::-1], 1, 1))
-                return q["dir"] + "/bones/" + n
+            def put(d, s, body):
+                n = {"S": "south", "W": "west", "N": "north"}[d] + ".png"; save(s, q["skin"], q["dir"] + "/bones/" + n); return q["dir"] + "/bones/" + n
             v = bones.make({"S": a, "W": west, "N": north}, lay[q["body"]], rows, sw, lambda z: narrow(take_rows(z, rows), sw, top), put)
             v["c"] = [[int(x) for x in np.clip(np.round(np.array(SKIN[q["skin"]]) * np.array(PAL[i]) / np.array(PAL[0], float)), 0, 255)] for i in (6, 4)]; index[q["name"]]["b"] = v
     js = lambda o: json.dumps(o, ensure_ascii=False, separators=(",", ":"))

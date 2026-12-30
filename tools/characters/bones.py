@@ -103,40 +103,23 @@ def check(P, img, order):
     m = o >= 0; o[m & ~ndi.binary_erosion(m, structure=C4, border_value=0)] = 6; return o
 
 
-def dress(P, B, side):
-    """سروال قصير سادة من الخصر إلى نصف الفخذ: يعيد بكسلاته في كل جزء. تُمحى خطوط الجلد تحته، ويبقى الفاصل بين الساقين."""
-    y0, y1 = B.y(113), B.y(161); C = {}
-    for n in P:
-        c = (P[n] >= 0) & (YY >= y0) & (YY <= y1) if n == "torso" or "thigh" in n else np.zeros((H, W), bool); C[n] = c
-        if not c.any(): continue
-        v = P[n]; seam = (np.abs(XX - CX) < 2) & (YY > B.y(135)) if not side else (n != "torso") & (v >= 4)
-        v = np.where(c & ~seam, np.minimum(v, 1), v); v = np.where(c & ~seam & (YY == y0), 2, v); P[n] = np.where(c & ~seam & (YY == y1), 3, v)
-    return C
-
-
-def cloth(P, C, order):
-    o = np.zeros((H, W), bool)
-    for n in order: o = np.where(P[n] >= 0, C[n], o)
-    return o
-
-
-def sheet(P, C, order):
+def sheet(P, order):
     """ورقة الأجزاء، وموضع كل جزء: [x, y في الورقة, العرض, الارتفاع, x, y في لوحة الجسد]."""
-    R, x, y, row, WM = {}, 1, 1, 0, 200; out = np.full((400, WM), -1); cl = np.zeros((400, WM), bool)
+    R, x, y, row, WM = {}, 1, 1, 0, 200; out = np.full((400, WM), -1)
     for n in sorted(order, key=lambda n: -int((P[n] >= 0).any(1).sum())):
         ys, xs = np.where(P[n] >= 0)
         if not len(ys): continue
         y0, x0, h, w = ys.min(), xs.min(), ys.max() - ys.min() + 1, xs.max() - xs.min() + 1
         if x + w + 1 > WM: x, y, row = 1, y + row + 2, 0
-        out[y:y + h, x:x + w] = P[n][y0:y0 + h, x0:x0 + w]; cl[y:y + h, x:x + w] = C[n][y0:y0 + h, x0:x0 + w]; R[n] = [int(v) for v in (x, y, w, h, x0, y0)]; x += w + 2; row = max(row, h)
-    m = out >= 0; z = np.s_[:np.where(m.any(1))[0].max() + 2, :np.where(m.any(0))[0].max() + 2]; return out[z], cl[z], R
+        out[y:y + h, x:x + w] = P[n][y0:y0 + h, x0:x0 + w]; R[n] = [int(v) for v in (x, y, w, h, x0, y0)]; x += w + 2; row = max(row, h)
+    m = out >= 0; return out[:np.where(m.any(1))[0].max() + 2, :np.where(m.any(0))[0].max() + 2], R
 
 
 def make(imgs, lay, rows, sw, fit, put):
-    """imgs: الصور الثلاث الجاهزة {S, W, N}. fit ينقل الطبقة إلى طول الشخص وعرضه، وput(الجهة، الورقة، قماشها، الجسد، قماشه) يحفظهما ويعيد اسم ملف الورقة. يعيد ما يُكتب في characters.json."""
+    """imgs: الصور الثلاث الجاهزة {S, W, N}. fit ينقل الطبقة إلى طول الشخص وعرضه، وput(الجهة، الورقة، الجسد) يحفظهما ويعيد اسم ملف الورقة. يعيد ما يُكتب في characters.json."""
     B = Body(rows, sw); L = {k: fit((np.where(v, 0, -1) if v.dtype == bool else v).astype(np.int8)) for k, v in lay.items()}; out = {}
     for d, img in imgs.items():
         P, J = west(img, B, L) if d == "W" else front(img, B, d == "N"); order = ORDER["side" if d == "W" else "front"]
         assert (check(P, img, order) == img).all(), "تركيب الأجزاء لا يعيد الصورة " + d
-        C = dress(P, B, d == "W"); s, c, R = sheet(P, C, order); out[d] = {"f": put(d, s, c, check(P, img, order), cloth(P, C, order)), "o": [n for n in order if n in R], "p": R, "j": {k: [[round(float(x), 1) for x in q] for q in v] for k, v in J.items()}}
+        s, R = sheet(P, order); out[d] = {"f": put(d, s, check(P, img, order)), "o": [n for n in order if n in R], "p": R, "j": {k: [[round(float(x), 1) for x in q] for q in v] for k, v in J.items()}}
     return out

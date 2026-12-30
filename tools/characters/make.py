@@ -5,13 +5,14 @@
 
 people.json: لكل شخص الاسم كما في PEOPLE، ومجلده (العائلة/الشخص)، والطول بالسنتيمتر، والعمر، ورقم الجسد الأساسي، والبشرة.
 لكل شخص south.png من bases، وwest.png (إلى يسار الشاشة) من side.py، وeast.png معكوسها، وnorth.png (الظهر) من back.py. كلها على الصفوف نفسها، فتبقى الركبة والورك واليد على ارتفاع واحد في كل اتجاه.
+من له "bones": 1 تُقطّع صوره أجزاءً ومفاصل في مجلده bones (انظر bones.py).
 الرأس واحد عند الجميع: الطول يُؤخذ من الجذع والساقين وحدهما. 180 سم = 215 بكسلًا.
 """
 import json, pathlib
 import numpy as np
 from PIL import Image
 from scipy import ndimage as ndi
-import back, side
+import back, bones, side
 
 HERE = pathlib.Path(__file__).parent
 OUT = HERE.parent.parent / "Thornfield" / "characters"
@@ -123,16 +124,20 @@ def largest(a):
     return a
 
 
-def save(a, skin, f):
-    im = np.zeros((H, W, 4), np.uint8); light = np.array(PAL[0], float)
+CLOTH = (112, 122, 138)                      # السروال السادة لمن له عظام، إلى أن تُرسم الملابس
+
+
+def save(a, skin, f, cloth=None):
+    im = np.zeros(a.shape + (4,), np.uint8); light = np.array(PAL[0], float)
     for i, c in enumerate(PAL):
         im[a == i, :3] = np.clip(np.round(np.array(SKIN[skin]) * (np.array(c) / light)), 0, 255); im[a == i, 3] = 255
+        if cloth is not None and i < 6: im[(a == i) & cloth, :3] = np.round(np.array(CLOTH) * (np.array(c) / light))
     p = OUT / f; p.parent.mkdir(parents=True, exist_ok=True); Image.fromarray(im, "RGBA").save(p, optimize=True)
 
 
 def main():
     base = {int(p.name.split("_")[0]): load(p) for p in (HERE / "bases").glob("*.png")}
-    sides = {k: side.make(k) for k in side.B}; backs = {k: back.make(k, base[k]) for k in base}; index = {}
+    lay = {k: {} for k in side.B}; sides = {k: side.make(k, lay[k]) for k in side.B}; backs = {k: back.make(k, base[k]) for k in base}; index = {}
     for q in json.loads((HERE / "people.json").read_text("utf8")):
         T = round(q["cm"] * PX_CM); rows = pick_rows(base[q["body"]], T, q["age"]); top = BOT + 1 - T
         sw = (T * 1.0 / 215) ** 0.85 * (0.97 if q["age"] <= 13 else 1)
@@ -142,8 +147,15 @@ def main():
         save(west, q["skin"], fw); save(np.roll(west[:, ::-1], 1, 1), q["skin"], fe); save(north, q["skin"], fn)
         # handW: الكف القريبة في west.png (ومعكوسها في east.png)، ومركزها عند (63.5، 135) في side.py
         index[q["name"]] = {"f": f, "fw": fw, "fe": fe, "fn": fn, "cm": q["cm"], "h": T, "hand": hand(a, T), "handW": [round(0.5 + 3 * sw), T - min(range(T), key=lambda i: abs(rows[i] - (135 - TOP)))]}
+        if q.get("bones"):
+            def put(d, s, c, body, bc):
+                n = {"S": "south", "W": "west", "N": "north"}[d] + ".png"; save(body, q["skin"], q["dir"] + "/" + n, bc); save(s, q["skin"], q["dir"] + "/bones/" + n, c)
+                if d == "W": save(np.roll(body[:, ::-1], 1, 1), q["skin"], fe, np.roll(bc[:, ::-1], 1, 1))
+                return q["dir"] + "/bones/" + n
+            v = bones.make({"S": a, "W": west, "N": north}, lay[q["body"]], rows, sw, lambda z: narrow(take_rows(z, rows), sw, top), put)
+            v["c"] = [[int(x) for x in np.clip(np.round(np.array(SKIN[q["skin"]]) * np.array(PAL[i]) / np.array(PAL[0], float)), 0, 255)] for i in (6, 4)]; index[q["name"]]["b"] = v
     js = lambda o: json.dumps(o, ensure_ascii=False, separators=(",", ":"))
-    text = '{"files":' + js(sorted(v[k] for v in index.values() for k in ("f", "fw", "fe", "fn"))) + ',\n"w":%d,"hh":%d,"ax":67,"ay":%d,"k":%.4f,\n"who":{\n' % (W, H, BOT + 1, PX_CM)
+    text = '{"files":' + js(sorted([v[k] for v in index.values() for k in ("f", "fw", "fe", "fn")] + [v["b"][d]["f"] for v in index.values() if "b" in v for d in "SWN"])) + ',\n"w":%d,"hh":%d,"ax":67,"ay":%d,"k":%.4f,\n"who":{\n' % (W, H, BOT + 1, PX_CM)
     (OUT / "characters.json").write_text(text + ",\n".join(js(k) + ":" + js(v) for k, v in index.items()) + "\n}}\n", "utf8")
     print(len(index), "شخصية")
 

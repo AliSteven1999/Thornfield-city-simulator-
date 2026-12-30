@@ -49,7 +49,8 @@ def tone(m,back=2,line=1):
 def foot(dx,lift):
     p=[(-5.5,221),(-8.5,225),(-14,228),(-19,230),(-20.5,232),(-19,233.4),(-8,233.4),(0,233.2),(5,233.4),(7.6,232),(7.6,228.5),(5.4,223),(0,220)]
     return blob([(x+dx,y-lift) for x,y in p])
-def make(k):
+def make(k,lay=None):
+    """lay: قاموس يُملأ بالطبقات (البعيدة، والجسد بلا ذراع، والذراع، والرأس) لتقطيعها في bones.py"""
     q=B[k];fr=np.array([r[1] for r in BODY],float);bk=np.array([r[2] for r in BODY],float)
     yy=np.arange(42,228.);F=PC(Y,fr)(yy);K=PC(Y,bk)(yy)
     for t in q['f']:F-=bump(yy,*t)
@@ -123,6 +124,7 @@ def make(k):
     for j,r in enumerate(ear):
         for i,c in enumerate(r):
             if c!='.':out[34+j,int(AX)+1+i]=int(c)
+    if lay is not None:lay.update(bare=out.copy(),far=fa,near=near,head=head,arm=arm)
     # الذراع
     t=tone(arm,2,0);t[(t>=0)&(np.arange(H)[:,None]>=0)&~sh(arm,-1,0)]=2
     e=edges(arm);out[arm]=t[arm];lin=e&(np.arange(H)[:,None]>=69)&near;out[lin]=4

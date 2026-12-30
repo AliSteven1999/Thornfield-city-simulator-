@@ -31400,7 +31400,7 @@ bhJoyMove = (function (prev) { return function (dt) { if (NB_ESC) { var t = perf
 plActions = (function (prev) { return function () { return NB_ESC ? [] : prev.apply(this, arguments); }; })(plActions);
 // ما في أيديهم يُرى: من حاوية اليدين، والمفتاح لحظة استعماله
 koHook = (function (prev) { return function () { prev.apply(this, arguments);
-  chDraw = (function (p) { return function (e) { var k = e && e !== player && nbKo(e), V, H; if (!k || e.fuBed || e.asleep || e.away) return p(e); H = hdAdd(nbHands(k), k); if (e.nbShow && e.nbShowT > performance.now()) H = H.concat([e.nbShow]); if (!H.length && !e.nbBag && !hdSh(k)) return p(e); V = { R: H[0] || null, L: H[1] || null, pile: null, sh: e.nbBag || hdSh(k) }; if (V.sh && V.R && !V.L) { V.L = V.R; V.R = null; } nvDrawHeld(e, V, false); p(e); nvDrawHeld(e, V, true); }; })(chDraw);
+  chDraw = (function (p) { return function (e) { var k = e && e !== player && nbKo(e), V, H; if (!k || e.fuBed || e.asleep || e.away) return p(e); H = hdAdd(nbHands(k), k); if (e.nbShow && e.nbShowT > performance.now()) H = H.concat([e.nbShow]); if (!H.length && !e.nbBag && !hdSh(k)) return p(e); V = { R: H[0] || null, L: H[1] || null, pile: null, sh: e.nbBag || hdSh(k) }; if ((V.sh || HH && HH.e === e) && V.R && !V.L) { V.L = V.R; V.R = null; } nvDrawHeld(e, V, false); p(e); nvDrawHeld(e, V, true); }; })(chDraw);
   nvPath = (function (p) { return function (e, T) { return BID.g1 && (bAt(e.x, e.y) === BID.g1 || T.b === BID.g1) ? nbPath(e, T) : p(e, T); }; })(nvPath);
   Object.assign(NV_DOORN, NB_DN);
 }; })(koHook);
@@ -40164,6 +40164,76 @@ koHook = (function (prev) { return function () { prev.apply(this, arguments);
 // ---- اللمس على الجسد كما يُرى: قمة رأس البالغ كانت لا تُلمس، والطفل والجالس يأخذان لمسة ما فوقهما ----
 function hdTapH(e) { return e.fuBed || hdPose(e)[0] != "idle" ? 15 : chInfo(e.name).cm * HD_K + 0.6; }
 // @@V160_END
+// @@V236_BEGIN
+// ======================================================================
+// ---------- v236: ستيفن ولوكا يدًا بيد (أول ما يستعمل العظام) ----------
+//   يسرى ستيفن في يمنى لوكا. الكفّان نقطة واحدة تتدلى تحت الكتفين، ومن مكانها تُحسب الكتفان والمرفقان (rgFrame).
+//   في المشي المستقيم يمشي لوكا إلى يسار ستيفن. وإن دار ستيفن حوله بقي في مكانه واستدار معه. وإن ابتعد شدّته يده.
+//   في الباب والممر الضيق يمشي على أثر ستيفن. وتنفلت اليد عند الجلوس والنوم والسباحة، أو حين يحول بينهما شيء.
+// ======================================================================
+var HH = null, HH_N = "لوكا كوفاك", HH_MX = 7, HH_MY = 5, HH_DV = { S: [0, 1], N: [0, -1], E: [1, 0], W: [-1, 0] };
+function hhLuka() { return ents.filter(function (e) { return e.name == HH_N; })[0]; }
+function hhNear() { var e = hhLuka(); return !!e && !e.away && !e.asleep && bhSame(e, player) && bhDist(e, player) < 26 ? e : null; }
+function hhStart() {
+  var e = hhNear(), J; if (!e || HH) return; if (PS.hands.L) { gameLog("يد ستيفن اليسرى مشغولة. ضع ما فيها أولًا."); return; } if (player.pose || player.fuBed) plStand();
+  J = nbJob("L", "hold", [nbF(function () { return false; })], { lab: "يمسك يد ستيفن", end: function () { hhEnd(""); } }); if (!J) return;
+  HH = { e: e, J: J, t: 0, out: 0, x: player.x, y: player.y, vx: 0, vy: 0, sp: 0, tr: [], bad: 0, dl: e.dir }; gameLog("شبك ستيفن أصابعه بأصابع لوكا."); fuSnd("cloth"); plActT = 0;
+}
+function hhEnd(why) { // تعود الذراعان إلى جنبيهما ثم يُمحى أثر العظام
+  var H = HH; if (!H) return; HH = null; if (NB_J.L === H.J) nbStop("L"); [player, H.e].forEach(function (e) { if (e.rg) e.rg.off = 1; }); if (why) gameLog(why); plActT = 0;
+}
+function hhGo(e, x, y) { // يخطو إن كان الطريق سالكًا
+  var o = { x: e.x, y: e.y, floor: e.floor || 0 }, d = Math.hypot(x - e.x, y - e.y), n = Math.max(1, Math.ceil(d / 1.5)), i, f, X, Y; for (i = 1; i <= n; i++) { X = e.x + (x - e.x) * i / n; Y = e.y + (y - e.y) * i / n; f = bhStepTo(o, X, Y); if (f < 0) return false; o.x = X; o.y = Y; o.floor = f; } e.x = x; e.y = y; e.floor = o.floor; return true;
+}
+function hhMove(H, dt) {
+  var P = player, e = H.e, dx = P.x - H.x, dy = P.y - H.y, v = Math.hypot(dx, dy) / dt, k = 1 - Math.exp(-dt / 0.5), vm, gx, gy, L, d, sp, q, i, ox = e.x, oy = e.y, w;
+  H.x = P.x; H.y = P.y; H.vx += (dx / dt - H.vx) * k; H.vy += (dy / dt - H.vy) * k; H.sp += (v - H.sp) * k; vm = Math.hypot(H.vx, H.vy);
+  L = H.tr[H.tr.length - 1]; if (!L || Math.hypot(P.x - L.x, P.y - L.y) > 0.8) { H.tr.push({ x: P.x, y: P.y }); if (H.tr.length > 40) H.tr.shift(); }
+  H.lead = v > 2 && vm > H.sp * (H.lead ? 0.82 : 0.9); gx = e.x; gy = e.y;
+  if (H.lead || H.t < 1 && v < 2) { w = H.lead ? [H.vx / vm, H.vy / vm] : HH_DV[P.dir] || [0, 1]; gx = P.x + w[1] * 4.8 - w[0] * 3; gy = P.y - w[0] * 3.2; if (!H.lead) H.dir = P.dir; } // يسار ستيفن. ومن الجانب يتأخر قليلًا، فلا يحجب أحدهما الآخر
+  dx = gx - P.x; dy = gy - P.y; d = Math.hypot(dx / HH_MX, dy / HH_MY); if (d > 1) { gx = P.x + dx / d; gy = P.y + dy / d; } d = Math.hypot(dx / 4.2, dy / 2.9); if (d < 1) { if (d < 0.05) { gx = P.x + 4.2; gy = P.y; } else { gx = P.x + dx / d; gy = P.y + dy / d; } }
+  dx = gx - e.x; dy = gy - e.y; d = Math.hypot(dx, dy); sp = Math.max(H.t < 1 ? 16 : SPEED, v * 1.4 + 3) * dt; q = Math.min(d, sp, d * 14 * dt + 0.02); e.path = null;
+  if (d > 0.04 && !hhGo(e, e.x + dx / d * q, e.y + dy / d * q)) { hhGo(e, e.x + dx / d * q, e.y); hhGo(e, e.x, e.y + dy / d * q); }
+  d = Math.hypot((e.x - P.x) / HH_MX, (e.y - P.y) / HH_MY); // ما زال بعيدًا: حاجز بينهما، فيمشي على أثر ستيفن
+  if (d > 1.02 && H.t > 0.5) { for (i = H.tr.length - 1; i >= 0; i--) { q = H.tr[i]; if (Math.hypot((q.x - P.x) / HH_MX, (q.y - P.y) / HH_MY) > 0.75) break; } q = H.tr[Math.max(0, i)]; for (i = H.tr.length - 1; i >= 0; i--) if (Math.hypot(H.tr[i].x - e.x, H.tr[i].y - e.y) < 2.5) break; if (i >= 0 && H.tr[i + 1]) q = H.tr[i + 1]; dx = q.x - e.x; dy = q.y - e.y; w = Math.hypot(dx, dy); if (w > 0.05) hhGo(e, e.x + dx / w * Math.min(w, sp * 1.3), e.y + dy / w * Math.min(w, sp * 1.3)); }
+  H.bad = d > 1.35 && H.t > 0.5 ? H.bad + dt : 0; d = Math.hypot(e.x - ox, e.y - oy) / dt; e.lx = e.x; e.ly = e.y; e.dist = (e.dist || 0) + d * dt; e.act = d > 20 ? "run" : d > 1 ? "walk" : "idle"; if (d > 1) e.still = 0;
+  hhFace(H, dt);
+}
+function hhFace(H, dt) { // يمشيان في جهة واحدة، وإلا أبقى لوكا ستيفن عن يمينه أو أمامه
+  var e = H.e, dx = player.x - e.x, dy = (player.y - e.y) * 1.4, r = Math.hypot(dx, dy) || 1, best = H.dl, bs, f = function (d) { var v = HH_DV[d]; return Math.max((-v[1] * dx + v[0] * dy) / r, (v[0] * dx + v[1] * dy) / r * 0.85); };
+  if (H.lead) best = Math.hypot(H.vx, H.vy) > 2 ? player.dir : best; else if (H.dir) { best = H.dir; H.dir = ""; } else if (f(best) < 0.45) { bs = -9; ["S", "E", "N", "W"].forEach(function (d) { var s = f(d); if (s > bs) { bs = s; best = d; } }); } e.dir = H.dl = best;
+}
+function hhMeet(A, ra, B, rb) { // بين الكتفين، وفي أخفض موضع تبلغه الكفّان معًا
+  var dx = B.x - A.x, dy = B.y - A.y, x = A.x + dx / 2, y = Math.min(A.y + Math.sqrt(Math.max(0, ra * ra - dx * dx / 4)), B.y + Math.sqrt(Math.max(0, rb * rb - dx * dx / 4))); return Math.hypot(dx, dy) >= ra + rb ? { x: x, y: A.y + dy / 2 } : { x: x, y: y };
+}
+function hhArms(H, dt) {
+  var u = HD_K / CHP.S, P = player, e = H.e, A = rgArm(P.name, chSide(P), "L"), B = rgArm(e.name, chSide(e), "R"), a, b, m, k, ra = (A.a + A.b) * 0.985, rb = (B.a + B.b) * 0.985, w, z, oa = hdOff(P), ob = hdOff(e);
+  a = { x: P.x / u + A.s.x, y: (P.y + oa) / u + A.s.y }; b = { x: e.x / u + B.s.x, y: (e.y + ob) / u + B.s.y }; m = hhMeet(a, ra, b, rb); k = 1 - Math.exp(-dt / 0.07); z = { x: (P.x + e.x) / 2 / u, y: (P.y + e.y) / 2 / u };
+  if (!H.m) H.m = { x: m.x - z.x, y: m.y - z.y }; H.m.x += (m.x - z.x - H.m.x) * k; H.m.y += (m.y - z.y - H.m.y) * k; m = { x: H.m.x + z.x, y: H.m.y + z.y }; // نحو الموضع بلا قفز، ثم داخل مدى الذراعين
+  [P, e].forEach(function (q) { var o = q === P ? oa : ob, dx = Math.abs(m.x - q.x / u), up = (q.y + o) / u - 134, s = chSide(q), n = s == "E" || s == "W" ? 16 : 20; if (dx < n + 8) m.y = Math.min(m.y, up + Math.max(0, dx - n) * 9); }); // لا تمر الكف أمام الحوض: ترتفع إلى الخصر حين تكون أمام أحدهما
+  for (w = 0; w < 4; w++) [[a, ra], [b, rb]].forEach(function (q) { var x = m.x - q[0].x, y = m.y - q[0].y, d = Math.hypot(x, y); if (d > q[1]) { m.x = q[0].x + x * q[1] / d; m.y = q[0].y + y * q[1] / d; } });
+  if (Math.hypot((e.x - P.x) / HH_MX, (e.y - P.y) / HH_MY) < 1.15) H.t = Math.min(1, H.t + dt / 0.35); w = H.t * H.t * (3 - 2 * H.t);
+  hhSet(P, "L", A, m.x - P.x / u, m.y - (P.y + oa) / u, w, e); hhSet(e, "R", B, m.x - e.x / u, m.y - (e.y + ob) / u, w, P);
+}
+function hhSet(e, h, A, x, y, w, o) {
+  var d = chSide(e), dx = o.x - e.x, dy = o.y - e.y, G = e.rg || (e.rg = { A: {} }), s = h == "L" ? 1 : -1; G.d = d; G.off = 0; G.h = h; x = A.p.x + (x - A.p.x) * w; y = A.p.y + (y - A.p.y) * w;
+  G.A[h] = { x: x, y: y, back: d == "E" ? h == "L" : d == "W" ? h == "R" : d == "S" ? dy < -Math.abs(dx) * 0.9 : x * s > 4 && dy < 1 || dy < -Math.abs(dx) * 0.9 };
+}
+function hhRest(e, dt) { // بعد الإفلات
+  var G = e.rg, a = G && G.A[G.h], A = a && rgArm(e.name, chSide(e), G.h), k = 1 - Math.exp(-dt / 0.09); if (!A) { e.rg = null; return; } if (G.d != chSide(e)) { e.rg = null; return; } a.x += (A.p.x - a.x) * k; a.y += (A.p.y - a.y) * k; if (Math.hypot(A.p.x - a.x, A.p.y - a.y) < 1.5) e.rg = null;
+}
+function hhTick(dt) {
+  var H = HH, P = player, e = H && H.e; if (!H) { ents.forEach(function (e) { if (e.rg && e.rg.off) hhRest(e, dt); }); return; }
+  if (NB_J.L !== H.J || e.away || e.asleep || ents.indexOf(e) < 0 || !BID) return hhEnd(""); if (P.pose || P.seat || P.fuBed || P.asleep || PWS.on || PWS.air || NB_ESC || PS.hands.L) return hhEnd("أفلت ستيفن يد لوكا.");
+  if (!bhSame(e, P) || bhDist(e, P) > 26) { if (bAt(e.x, e.y) !== bAt(P.x, P.y) && bhDist(e, P) < 14) { hhMove(H, dt); } else { var ok = 0; [[4.8, 0], [-4.8, 0], [0, 3.4], [0, -3.4], [2.5, 2], [-2.5, 2], [0, 0]].some(function (z) { var o = { x: P.x, y: P.y, floor: P.floor || 0 }; if (hhGo(o, P.x + z[0], P.y + z[1])) { e.x = o.x; e.y = o.y; e.floor = o.floor; e.lx = e.x; e.ly = e.y; H.tr = []; H.x = P.x; H.y = P.y; ok = 1; } return ok; }); if (!ok) return hhEnd("انفلتت يد لوكا من يد ستيفن."); hhFace(H, dt); } } // الدرج: يصعد معه
+  else hhMove(H, dt);
+  if (H.bad > 1.2) return hhEnd("حال بينهما شيء، فانفلتت يد لوكا من يد ستيفن."); hhArms(H, dt);
+}
+update = (function (prev) { return function (dt) { prev(dt); if (frozen || !player || dt <= 0) return; try { hhTick(Math.min(0.05, dt)); } catch (er) { console.error(er); hhEnd(""); } }; })(update);
+hdPts = (function (prev) { return function (e) { var P = prev.apply(this, arguments), G = e.rg, h = G && G.h, u = HD_K / CHP.S; if (h && G.A[h] && G.d == P.d && P.a == "idle") { P[h] = { x: e.x + G.A[h].x * u, y: e.y + G.A[h].y * u }; P.front[h] = G.A[h].back ? 0 : 1; } return P; }; })(hdPts); // ما في الكف يتبعها
+plActions = (function (prev) { return function () { var a = prev.apply(this, arguments); if (HH) a.push(["اترك يد لوكا", function () { hhEnd("ترك ستيفن يد لوكا."); }, false, "hand"]); else if (!NB_ESC && !player.fuBed && hhNear()) a.push(["تشابك الأيدي مع لوكا", hhStart, false, "hand"]); return a; }; })(plActions);
+fuLoad = (function (prev) { return function () { HH = null; ents.forEach(function (e) { e.rg = null; }); return prev.apply(this, arguments); }; })(fuLoad);
+// @@V236_END
 // @@WL29 ارتفاع الجدار 29 وحدة: المعلّقات في موضعها من الجدار الجديد (المفتاح 1.2 م، والصور والساعات فوق مستوى العين، والتهوية قرب السقف).
 // يتحرك الرسم وحده. أما الوصول إليها فيبقى من الموضع نفسه على الأرض (near)
 (function () {

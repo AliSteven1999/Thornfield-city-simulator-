@@ -5977,6 +5977,49 @@ function chFrame(pal, act, d) { // لوحة الشخص: واقفًا نحو d (S
   else { var im = ixImg(chInfo(pal.n)[CHF[d] || "f"]), q = mk(im.width, im.height); q.getContext("2d").putImageData(im, 0, 0); g.drawImage(q, CHP.AX - CHI.ax, CHP.AY - CHI.ay); }
   return (CHC[key] = c);
 }
+// ---------- العظام: الجسد مقطّع أجزاءً حول مفاصله (tools/characters/bones.py)، لمن له b في characters.json ----------
+//   e.rg = { d: الجهة, A: { R أو L: { x, y, back } } }. x, y موضع الكف ببكسلات الجسد: يمين القدمين، وتحتهما (سالب: فوقهما). back: الذراع خلف الجسد.
+//   نحدد مكان الكف، فتُحسب زاويتا الكتف والمرفق. ثم تُركّب الأجزاء بكسلًا بكسلًا، ويُرسم الحد الخارجي حول الناتج سطرًا واحدًا.
+var RGP = {}, RG_X = CHP.AX - CHI.ax, RG_Y = CHP.AY - CHI.ay;
+function rgSide(n, d) { // أجزاء جهة ومفاصلها في لوحة CHP. أسماء الأطراف R وL لصاحب الجسد، والشرق معكوس الغرب
+  var B = chInfo(n).b, k = n + "|" + d, o = RGP[k], V, im, px, W; if (!B) return null; if (o) return o; V = B[d == "E" ? "W" : d]; im = ixImg(V.f); px = new Uint32Array(im.data.buffer, im.data.byteOffset, im.width * im.height); W = d == "E" ? { N: "R", F: "L" } : d == "W" ? { N: "L", F: "R" } : null;
+  function nm(q) { return W && /^[NF]/.test(q) && q != "neck" ? W[q.charAt(0)] + q.slice(1) : q; }
+  o = RGP[k] = { o: V.o.map(nm), p: {}, j: {}, c: B.c.map(function (c) { return (255 << 24 | c[2] << 16 | c[1] << 8 | c[0]) >>> 0; }) };
+  V.o.forEach(function (q) { var r = V.p[q], a = new Uint32Array(r[2] * r[3]), x, y; for (y = 0; y < r[3]; y++) for (x = 0; x < r[2]; x++) a[y * r[2] + (d == "E" ? r[2] - 1 - x : x)] = px[(r[1] + y) * im.width + r[0] + x]; o.p[nm(q)] = { w: r[2], h: r[3], x: RG_X + (d == "E" ? 133 - (r[4] + r[2] - 1) : r[4]), y: RG_Y + r[5], a: a }; });
+  Object.keys(V.j).forEach(function (q) { o.j[nm(q)] = V.j[q].map(function (z) { return { x: RG_X + (d == "E" ? 133 - z[0] : z[0]), y: RG_Y + z[1], r: z[2] }; }); });
+  return o;
+}
+function rgArm(n, d, h) { // الكتف والكف في الراحة، ببكسلات الجسد من القدمين، وطولا العضد والساعد مع الكف
+  var S = rgSide(n, d), j = S && S.j[h + "arm"]; if (!j) return null;
+  return { s: { x: j[0].x + 0.5 - CHP.AX, y: j[0].y + 0.5 - CHP.AY }, p: { x: j[3].x + 0.5 - CHP.AX, y: j[3].y + 0.5 - CHP.AY }, a: Math.hypot(j[1].x - j[0].x, j[1].y - j[0].y), b: Math.hypot(j[3].x - j[1].x, j[3].y - j[1].y) };
+}
+function rgBend(j, T, d) { // المرفق والرسغ حين تكون الكف عند T. القريبة تقصر قبل أن تنثني: ذراع تتجه نحو الناظر أو بعيدًا عنه
+  var S = j[0], La = Math.hypot(j[1].x - S.x, j[1].y - S.y), Lb = Math.hypot(j[3].x - j[1].x, j[3].y - j[1].y), dx = T.x - S.x, dy = T.y - S.y, D = Math.hypot(dx, dy) || 0.01, k = Math.min(1, Math.max(0.6, D / (0.86 * (La + Lb)))), a = La * k, b = Lb * k, ux = dx / D, uy = dy / D, q, h, E, G, f, s;
+  D = Math.min((a + b) * 0.9995, Math.max(Math.abs(a - b) + 0.5, D)); q = (a * a - b * b + D * D) / (2 * D); h = Math.sqrt(Math.max(0, a * a - q * q)); s = S.x < CHP.AX ? -1 : 1;
+  E = { x: S.x + ux * q - uy * h, y: S.y + uy * q + ux * h }; G = { x: S.x + ux * q + uy * h, y: S.y + uy * q - ux * h };
+  f = function (z) { return d == "W" ? z.x : d == "E" ? -z.x : z.x * s + z.y * 0.6; }; if (f(G) > f(E)) E = G; // المرفق إلى الخلف من الجانب، وإلى الخارج من الأمام
+  T = { x: S.x + ux * D, y: S.y + uy * D }; q = Math.hypot(j[3].x - j[2].x, j[3].y - j[2].y) * k; h = Math.hypot(T.x - E.x, T.y - E.y) || 1; return { E: E, W: { x: T.x - (T.x - E.x) / h * q, y: T.y - (T.y - E.y) / h * q }, T: T };
+}
+var RGB_ = null;
+function rgPut(U, I, p, A, B, S, E, id) { // جزء عظمه من A إلى B يوضع من S إلى E: يدور حول مفصله، ويقصر على طوله
+  var la = Math.hypot(B.x - A.x, B.y - A.y) || 1, lb = Math.hypot(E.x - S.x, E.y - S.y) || 0.01, ax = (B.x - A.x) / la, ay = (B.y - A.y) / la, bx = (E.x - S.x) / lb, by = (E.y - S.y) / lb, k = la / lb, x, y, X, Y, u, v, i, j, c, x0 = 1e9, y0 = 1e9, x1 = 0, y1 = 0;
+  [[p.x, p.y], [p.x + p.w, p.y], [p.x, p.y + p.h], [p.x + p.w, p.y + p.h]].forEach(function (z) { u = ((z[0] - A.x) * ax + (z[1] - A.y) * ay) / k; v = (z[1] - A.y) * ax - (z[0] - A.x) * ay; X = S.x + bx * u - by * v; Y = S.y + by * u + bx * v; x0 = Math.min(x0, X); x1 = Math.max(x1, X); y0 = Math.min(y0, Y); y1 = Math.max(y1, Y); });
+  x0 = Math.max(1, Math.floor(x0) - 1); y0 = Math.max(1, Math.floor(y0) - 1); x1 = Math.min(CHP.W - 2, Math.ceil(x1) + 1); y1 = Math.min(CHP.H - 2, Math.ceil(y1) + 1);
+  for (y = y0; y <= y1; y++) for (x = x0; x <= x1; x++) { u = ((x - S.x) * bx + (y - S.y) * by) * k; v = (y - S.y) * bx - (x - S.x) * by; i = Math.floor(A.x + ax * u - ay * v + 0.5) - p.x; j = Math.floor(A.y + ay * u + ax * v + 0.5) - p.y; if (i < 0 || j < 0 || i >= p.w || j >= p.h) continue; c = p.a[j * p.w + i]; if (c) { U[y * CHP.W + x] = c; I[y * CHP.W + x] = id; } }
+}
+function rgFrame(e) { // لوحة الجسد بمفاصله، أو لا شيء إن كان في راحته
+  var R = e.rg, d = chSide(e), S, key = "", Q, c, U, I, W = CHP.W, H = CHP.H, n = 0, x, y, i, q, a; if (!R || R.d != d || !(S = rgSide(e.name, d))) return null;
+  ["R", "L"].forEach(function (h) { var a = R.A[h]; if (a) key += h + Math.round(a.x) + "," + Math.round(a.y) + (a.back ? "b" : ""); }); if (!key) return null; key = d + key; Q = R.cv; if (Q && Q._rk == key) return Q;
+  if (!Q) { Q = R.cv = mk(W, H); Q._im = Q.getContext("2d").createImageData(W, H); Q._u = new Uint32Array(Q._im.data.buffer); } U = Q._u; U.fill(0); if (!RGB_) RGB_ = new Uint8Array(W * H); I = RGB_; I.fill(0);
+  function body(z) { var p = S.p[z], x, y, c; for (y = 0; y < p.h; y++) for (x = 0; x < p.w; x++) if ((c = p.a[y * p.w + x])) { i = (p.y + y) * W + p.x + x; U[i] = c; I[i] = 1; } }
+  function limb(h) { var a = R.A[h], j = S.j[h + "arm"], b = rgBend(j, { x: CHP.AX - 0.5 + Math.round(a.x), y: CHP.AY - 0.5 + Math.round(a.y) }, d), id = h == "R" ? 2 : 3; rgPut(U, I, S.p[h + "upper"], j[0], j[1], j[0], b.E, id); rgPut(U, I, S.p[h + "fore"], j[1], j[2], b.E, b.W, id); rgPut(U, I, S.p[h + "hand"], j[2], j[3], b.W, b.T, id); }
+  ["R", "L"].forEach(function (h) { if (R.A[h] && R.A[h].back) limb(h); });
+  S.o.forEach(function (z) { var h = z.charAt(0), a = (h == "R" || h == "L") && R.A[h], m = a && /upper|fore|hand|shade/.test(z); if (!m) body(z); else if (/upper/.test(z) && !a.back) limb(h); });
+  for (y = 1; y < H - 1; y++) for (x = 1; x < W - 1; x++) { i = y * W + x; q = (U[i - 1] ? 1 : 0) + (U[i + 1] ? 1 : 0) + (U[i - W] ? 1 : 0) + (U[i + W] ? 1 : 0); if (!U[i] && q > 2) { q = U[i - 1] ? i - 1 : i + 1; U[i] = U[q]; I[i] = I[q]; } else if (I[i] > 1 && q < 2) { U[i] = 0; I[i] = 0; } }
+  for (y = 1; y < H - 1; y++) for (x = 1; x < W - 1; x++) { i = y * W + x; a = I[i]; if (!a) continue; if (!I[i - 1] || !I[i + 1] || !I[i - W] || !I[i + W]) { U[i] = S.c[0]; continue; }
+    if (a > 1 && (I[i - 1] == 1 || I[i + 1] == 1 || I[i - W] == 1 || I[i + W] == 1)) { q = S.j[(a == 2 ? "R" : "L") + "arm"][0]; if (Math.hypot(x - q.x, y - q.y) > q.r + 1.2) U[i] = S.c[1]; } } // خط بين الذراع والجسد، إلا عند الكتف
+  Q.getContext("2d").putImageData(Q._im, 0, 0); Q._rk = key; for (c = Q; c._half; c = c._half) { a = c._half.getContext("2d"); a.clearRect(0, 0, c._half.width, c._half.height); a.imageSmoothingEnabled = true; a.drawImage(c, 0, 0, c._half.width, c._half.height); } return Q;
+}
 // نصف الصورة ثم ربعها حين تصغر على الشاشة، فلا تتقطع خطوطها. px: ارتفاعها المطلوب ببكسلات الشاشة
 function chMip(c, px) {
   while (px > 0 && c.height / 2 >= px && c.height > 40) { if (!c._half) { var h = mk(Math.round(c.width / 2), Math.round(c.height / 2)), g = h.getContext("2d"); g.imageSmoothingEnabled = true; g.drawImage(c, 0, 0, h.width, h.height); c._half = h; } c = c._half; }
@@ -5995,7 +6038,7 @@ function chAnim(e, dt) {
 }
 function chDraw(e) {
   if (!e.pal) e.pal = chPal(e.name);
-  var act = e.act || "idle", lying = act == "lie" || act == "bed", px = sbScrPx(CHH * PPX), c = chMip(chFrame(e.pal, act, chSide(e)), px);
+  var act = e.act || "idle", lying = act == "lie" || act == "bed", px = sbScrPx(CHH * PPX), c = chMip(!lying && rgFrame(e) || chFrame(e.pal, act, chSide(e)), px);
   if (!e.nosh) { // في الهواء والماء يرسم الظلَّ من يرسم الجسم
     ctx.fillStyle = "rgba(0,0,0,0.25)"; ctx.beginPath();
     if (lying) ctx.ellipse(e.x, e.y - 1.5, 5.5, 2.2, 0, 0, 6.3); else ctx.ellipse(e.x - 1.3, e.y - 0.1, 3, 1.1, 0, 0, 6.3);

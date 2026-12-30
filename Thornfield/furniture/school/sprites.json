@@ -569,7 +569,10 @@
  "changing_room/puddle3.png",
  "changing_room/shoe_shelf.png",
  "changing_room/equipment_cabinet.png",
- "changing_room/equipment_cabinet_back.png"
+ "changing_room/equipment_cabinet_back.png",
+ "laboratory/reagent_cabinet_back.png",
+ "laboratory/glassware_cabinet_back.png",
+ "art_music/cabinet_back.png"
 ],
 "map":{
 "hsd_d0|1":[0,-53,-160],
@@ -1553,5 +1556,8 @@
 "hch_w1|3":[567,-42,-9],
 "hch_sh|1":[568,-43,-116],
 "hch_cb|1":[569,-61,-168],
-"hch_cb|b":[570,-61,-168]
+"hch_cb|b":[570,-61,-168],
+"hlt_cb|b":[571,-93,-152],
+"hlt_cs|b":[572,-77,-152],
+"ham_cb|b":[573,-79,-136]
 }}

@@ -44670,6 +44670,17 @@ hsuStep = (function (prev) { return function (dm, now) {
 fuSave = (function (prev) { return function () { var s = prev.apply(this, arguments); s.hch = JSON.parse(JSON.stringify(HCH_ST)); return s; }; })(fuSave);
 fuLoad = (function (prev) { return function (d) { var r = prev.apply(this, arguments), i; if (d) { HCH_ST = Object.assign(JSON.parse(HCH_ST0), JSON.parse(JSON.stringify(d.hch || {}))); HCH_DR = 0; if (!d.hch) { FUS.hchP = 0; FUS.hchSo = 0; FUS.hchC0 = 1; FUS.hchC1 = 0; for (i = 0; i < 10; i++) FUS["hchL" + i] = 0; fuReconcile(); HCH_FIX = 1; } HX.dirty = 1; FUICO2 = {}; } return r; }; })(fuLoad);
 // @@HSCH_END
+// @@HSNF_BEGIN
+// ---------- v227: خزائن الجدار الجنوبي في الطابق الأول وجهها إلى الشمال: يُرى ظهرها وسطحها، وصورتها من أمامها ----------
+//   لكل خزانة: قياس صورة الظهر، ثم موضع على الجدار الشمالي من غرفتها تُنسخ منه خلفية صورتها.
+var HSN_F = { hlt_cb: [25, 27, 12.5, 25, 14, 170.2], hlt_cs: [21, 27, 10.5, 25, 14, 170.2], ham_cb: [21.6, 25, 10.8, 23, 70.6, 170.2, 89, 77] }; // الأخيران: ما بعد 89 فتحة باب، فيُنسخ فوقها الجدار بدءًا من 77
+hscSpr = (function (prev) { return function (o) { var q = !KM_CAP && HSN_F[o.id]; return q ? hofK(o.id, "b", q[0], q[1], q[2], q[3]) : prev(o); }; })(hscSpr);
+fuDrawRaw0 = (function (prev) { return function (o) {
+  if (!o || KM_CAP || !HSN_F[o.id]) return prev.apply(this, arguments); var sm = ctx.imageSmoothingEnabled, p, W = o.w * 4; kwPut(hscSpr(o), fuBX(o) + o.c[0], fuBY(o) + o.c[1]);
+  if (FUC[o.ct].s[0].slots.some(Boolean)) { ctx.imageSmoothingEnabled = false; p = kmXY(o); kkScan(); kmPos(o, KM[o.id].secs[0]).forEach(function (it) { ctx.drawImage(it.ic, p[0] + (W - it.u - it.w / 2) / FR, p[1] + (it.v - it.h / 2) / FR, it.w / FR, it.h / FR); }); ctx.imageSmoothingEnabled = sm; }
+}; })(fuDrawRaw0);
+kmEnv = (function (prev) { return function (o, g, G, q) { var s = HSN_F[o.id]; if (!s) return prev.apply(this, arguments); HNR_PX = 1; try { prev(Object.assign({}, o, { x: s[4], y: s[5], c: [s[4] + o.w / 2, s[5] + o.d] }), g, G, q); if (s[6]) { var k = FR * q, a = Math.round((s[6] - s[4]) * k + G.M * q), b = Math.round((s[7] - s[4]) * k + G.M * q), W = g.canvas.width - a, h = g.canvas.height; if (W > 0) { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false; g.drawImage(g.canvas, b, 0, W, h, a, 0, W, h); g.restore(); } } } finally { HNR_PX = 0; } }; })(kmEnv);
+// @@HSNF_END
 // @@WL29_END
 // @@GLZ_BEGIN ---- الزجاج الشفاف (v176): الزجاج فتحة تُظهر حرفيًا ما خلفه في الموضع نفسه، بمنظور اللعبة من الأعلى ----
 //   لكل زجاج (لوح) صورتان صغيرتان في لوح واحد للمبنى (4 بكسل للوحدة): "المشهد"، و"الزجاج" فوقه

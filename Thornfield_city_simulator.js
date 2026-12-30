@@ -5978,6 +5978,7 @@ function chFrame(pal, act, d) { // لوحة الشخص: واقفًا نحو d (S
   return (CHC[key] = c);
 }
 // ---------- العظام: الجسد مقطّع أجزاءً حول مفاصله (tools/characters/bones.py)، لمن له b في characters.json ----------
+//   يُرسم الماشي بعظامه أيضًا (rgWalk وrgLegs)، لا من يمسك يدًا فقط.
 //   e.rg = { d: الجهة, A: { R أو L: { x, y, back } } }. x, y موضع الكف ببكسلات الجسد: يمين القدمين، وتحتهما (سالب: فوقهما). back: الذراع خلف الجسد.
 //   نحدد مكان الكف، فتُحسب زاويتا الكتف والمرفق. ثم تُركّب الأجزاء بكسلًا بكسلًا، ويُرسم الحد الخارجي حول الناتج سطرًا واحدًا.
 var RGP = {}, RG_X = CHP.AX - CHI.ax, RG_Y = CHP.AY - CHI.ay;
@@ -6007,17 +6008,45 @@ function rgPut(U, I, p, A, B, S, E, id) { // جزء عظمه من A إلى B ي�
   x0 = Math.max(1, Math.floor(x0) - 1); y0 = Math.max(1, Math.floor(y0) - 1); x1 = Math.min(CHP.W - 2, Math.ceil(x1) + 1); y1 = Math.min(CHP.H - 2, Math.ceil(y1) + 1);
   for (y = y0; y <= y1; y++) for (x = x0; x <= x1; x++) { u = ((x - S.x) * bx + (y - S.y) * by) * k; v = (y - S.y) * bx - (x - S.x) * by; i = Math.floor(A.x + ax * u - ay * v + 0.5) - p.x; j = Math.floor(A.y + ay * u + ax * v + 0.5) - p.y; if (i < 0 || j < 0 || i >= p.w || j >= p.h) continue; c = p.a[j * p.w + i]; if (c) { U[y * CHP.W + x] = c; I[y * CHP.W + x] = id; } }
 }
+// ---- المشي: الساقان تدوران حول الورك والركبة والكاحل، والذراعان تتأرجحان عكسهما. نموذج واحد لكل الجهات يُسقَط على الشاشة ----
+//   t طور الدورة (16 خطوة). الورك يهبط حيث تنفرج الساقان فتبقى القدم الأدنى على الأرض. الأمام والخلف يرى الخطوة قصيرة ومرتفعة، والجنب يراها بطولها.
+var RG_B = [0.1, 0.26, 0.12, 0.3, 0.62, 1.0, 0.85, 0.35], RG_P = [0.3, 0, -0.05, -0.25, -0.6, -0.3, 0.1, 0.35]; // ثنية الركبة وميل القدم (للأعلى موجب) في ثمانية مواضع من الدورة، أولها لمس الكعب
+var RG_F = { S: [0, 0.3], N: [0, -0.3], W: [-1, 0], E: [1, 0] }, RG_AF = { S: [0, 0.04], N: [0, -0.04], W: [-1, 0], E: [1, 0] }, RG_CV = {};
+function rgTab(T, t) { t = (t % 1 + 1) % 1 * 8; var i = Math.floor(t), a = t - i; return T[i % 8] * (1 - a) + T[(i + 1) % 8] * a; }
+function rgBusy(e, h) { // في يده شيء: تبقى ذراعه حيث يمسكه
+  if (e === player) return !!PS.hands[h]; try { var k = typeof nbKo == "function" ? nbKo(e) : ""; if (!k) return false; return !!(hdAdd(nbHands(k), k).length || e.nbBag || hdSh(k) || e.nbShow && e.nbShowT > performance.now()); } catch (er) { return false; }
+}
+function rgWalk(e, d, S) { // طور المشي وزواياه، أو لا شيء إن لم يكن يمشي
+  var run = e.act == "run", j = S.j.Rleg, A, Ll, u, cyc, q, t; if (!run && e.act != "walk" || !j || e.pose) return null;
+  u = typeof HD_K == "number" ? HD_K / CHP.S : 0.0797; A = run ? 0.5 : 0.25; Ll = Math.hypot(j[1].x - j[0].x, j[1].y - j[0].y) + Math.hypot(j[2].x - j[1].x, j[2].y - j[1].y);
+  cyc = 4 * Ll * Math.sin(A) * u; q = Math.floor((((e.dist || 0) / cyc) % 1 + 1) % 1 * 16); t = q / 16; return { q: q, t: t, run: run, A: A, B: run ? 1.6 : 1, Sa: run ? 26 : 14, lift: run ? 8 : 0 };
+}
+function rgLegs(S, d, w) { // مفاصل الساقين في هذا الطور: { R, L } لكل منهما الركبة والكاحل وشعاع القدم، وoy نزول الجسد
+  var f = RG_F[d], out = {}, low = -1e9, rest = 0, o = {};
+  ["R", "L"].forEach(function (h) {
+    var j = S.j[h + "leg"], tp = w.t + (h == "L" ? 0.5 : 0), al = w.A * Math.cos(2 * Math.PI * tp), be = w.B * rgTab(RG_B, tp), pi = rgTab(RG_P, tp) * (w.run ? 1.2 : 1), th = al - be, L1 = Math.hypot(j[1].x - j[0].x, j[1].y - j[0].y), L2 = Math.hypot(j[2].x - j[1].x, j[2].y - j[1].y), side = !f[1], r = { x: j[3].x - j[2].x, y: j[3].y - j[2].y }, K, Aa, fv, f3, d3, sole, hb, dh;
+    K = { x: j[0].x + (j[1].x - j[0].x) + L1 * Math.sin(al) * f[0], y: j[0].y + L1 * Math.cos(al) + L1 * Math.sin(al) * f[1] };
+    Aa = { x: K.x + (j[2].x - j[1].x) + L2 * Math.sin(th) * f[0], y: K.y + L2 * Math.cos(th) + L2 * Math.sin(th) * f[1] };
+    if (side) { f3 = r.x * f[0]; d3 = r.y; fv = { x: (f3 * Math.cos(pi) + d3 * Math.sin(pi)) * f[0], y: d3 * Math.cos(pi) - f3 * Math.sin(pi) }; hb = -5; dh = d3 * Math.cos(pi) - hb * Math.sin(pi); sole = Aa.y + Math.max(fv.y, dh); }
+    else { fv = { x: r.x, y: r.y * Math.cos(pi) }; sole = Aa.y + fv.y; }
+    out[h] = { K: K, A: Aa, F: fv }; low = Math.max(low, sole); rest = j[3].y;
+  });
+  out.oy = Math.round(rest - low); return out;
+}
 function rgFrame(e) { // لوحة الجسد بمفاصله، أو لا شيء إن كان في راحته
-  var R = e.rg, d = chSide(e), S, key = "", Q, c, U, I, W = CHP.W, H = CHP.H, n = 0, x, y, i, q, a; if (!R || R.d != d || !(S = rgSide(e.name, d))) return null;
-  ["R", "L"].forEach(function (h) { var a = R.A[h]; if (a) key += h + Math.round(a.x) + "," + Math.round(a.y) + (a.back ? "b" : ""); }); if (!key) return null; key = d + key; Q = R.cv; if (Q && Q._rk == key) return Q;
-  if (!Q) { Q = R.cv = mk(W, H); Q._im = Q.getContext("2d").createImageData(W, H); Q._u = new Uint32Array(Q._im.data.buffer); } U = Q._u; U.fill(0); if (!RGB_) RGB_ = new Uint8Array(W * H); I = RGB_; I.fill(0);
-  function body(z) { var p = S.p[z], x, y, c; for (y = 0; y < p.h; y++) for (x = 0; x < p.w; x++) if ((c = p.a[y * p.w + x])) { i = (p.y + y) * W + p.x + x; U[i] = c; I[i] = 1; } }
-  function limb(h) { var a = R.A[h], j = S.j[h + "arm"], b = rgBend(j, { x: CHP.AX - 0.5 + Math.round(a.x), y: CHP.AY - 0.5 + Math.round(a.y) }, d), id = h == "R" ? 2 : 3; rgPut(U, I, S.p[h + "upper"], j[0], j[1], j[0], b.E, id); rgPut(U, I, S.p[h + "fore"], j[1], j[2], b.E, b.W, id); rgPut(U, I, S.p[h + "hand"], j[2], j[3], b.W, b.T, id); }
-  ["R", "L"].forEach(function (h) { if (R.A[h] && R.A[h].back) limb(h); });
-  S.o.forEach(function (z) { var h = z.charAt(0), a = (h == "R" || h == "L") && R.A[h], m = a && /upper|fore|hand|shade/.test(z); if (!m) body(z); else if (/upper/.test(z) && !a.back) limb(h); });
+  var R = e.rg, d = chSide(e), S = rgSide(e.name, d), w, G, Aa = {}, key = "", Q, c, U, I, W = CHP.W, H = CHP.H, x, y, i, q, a, oy = 0; if (!S) return null;
+  if (R && R.d == d) ["R", "L"].forEach(function (h) { var a = R.A[h]; if (a) { Aa[h] = a; key += h + Math.round(a.x) + "," + Math.round(a.y) + (a.back ? "b" : ""); } });
+  w = rgWalk(e, d, S); if (w) { ["R", "L"].forEach(function (h) { var p, s, k; if (Aa[h] || rgBusy(e, h)) return; p = rgArm(e.name, d, h).p; s = (h == "R" ? -1 : 1) * w.Sa * Math.cos(2 * Math.PI * w.t); k = RG_AF[d]; Aa[h] = { x: p.x + s * k[0], y: p.y + s * k[1] - w.lift * Math.max(0, s) / w.Sa }; }); key += "w" + w.q + (w.run ? "r" : "") + (Aa.R && !(R && R.A.R) ? "a" : "") + (Aa.L && !(R && R.A.L) ? "a" : ""); G = rgLegs(S, d, w); oy = G.oy; }
+  if (!key) return null; key = d + key; Q = RG_CV[e.name]; if (Q && Q._rk == key) return Q;
+  if (!Q) { Q = RG_CV[e.name] = mk(W, H); Q._im = Q.getContext("2d").createImageData(W, H); Q._u = new Uint32Array(Q._im.data.buffer); } U = Q._u; U.fill(0); if (!RGB_) RGB_ = new Uint8Array(W * H); I = RGB_; I.fill(0);
+  function body(z) { var p = S.p[z], x, y, c; for (y = 0; y < p.h; y++) for (x = 0; x < p.w; x++) if ((c = p.a[y * p.w + x])) { i = (p.y + y + oy) * W + p.x + x; if (i >= 0 && i < W * H) { U[i] = c; I[i] = 1; } } }
+  function leg(z) { var h = z.charAt(0), j = S.j[h + "leg"], g = G[h], n = z.slice(1), H0 = { x: j[0].x, y: j[0].y + oy }, K = { x: g.K.x, y: g.K.y + oy }, Ak = { x: g.A.x, y: g.A.y + oy }; if (n == "thigh") rgPut(U, I, S.p[z], j[0], j[1], H0, K, 1); else if (n == "shin") rgPut(U, I, S.p[z], j[1], j[2], K, Ak, 1); else rgPut(U, I, S.p[z], j[2], j[3], Ak, { x: Ak.x + g.F.x, y: Ak.y + g.F.y }, 1); }
+  function limb(h) { var a = Aa[h], j = S.j[h + "arm"], jj = j.map(function (z) { return { x: z.x, y: z.y + oy, r: z.r }; }), b = rgBend(jj, { x: CHP.AX - 0.5 + Math.round(a.x), y: CHP.AY - 0.5 + Math.round(a.y) }, d), id = h == "R" ? 2 : 3; rgPut(U, I, S.p[h + "upper"], j[0], j[1], jj[0], b.E, id); rgPut(U, I, S.p[h + "fore"], j[1], j[2], b.E, b.W, id); rgPut(U, I, S.p[h + "hand"], j[2], j[3], b.W, b.T, id); }
+  ["R", "L"].forEach(function (h) { if (Aa[h] && Aa[h].back) limb(h); });
+  S.o.forEach(function (z) { var h = z.charAt(0), a = (h == "R" || h == "L") && Aa[h], m = a && /upper|fore|hand|shade/.test(z); if (G && (h == "R" || h == "L") && /thigh|shin|foot/.test(z)) leg(z); else if (!m) body(z); else if (/upper/.test(z) && !a.back) limb(h); });
   for (y = 1; y < H - 1; y++) for (x = 1; x < W - 1; x++) { i = y * W + x; q = (U[i - 1] ? 1 : 0) + (U[i + 1] ? 1 : 0) + (U[i - W] ? 1 : 0) + (U[i + W] ? 1 : 0); if (!U[i] && q > 2) { q = U[i - 1] ? i - 1 : i + 1; U[i] = U[q]; I[i] = I[q]; } else if (I[i] > 1 && q < 2) { U[i] = 0; I[i] = 0; } }
   for (y = 1; y < H - 1; y++) for (x = 1; x < W - 1; x++) { i = y * W + x; a = I[i]; if (!a) continue; if (!I[i - 1] || !I[i + 1] || !I[i - W] || !I[i + W]) { U[i] = S.c[0]; continue; }
-    if (a > 1 && (I[i - 1] == 1 || I[i + 1] == 1 || I[i - W] == 1 || I[i + W] == 1)) { q = S.j[(a == 2 ? "R" : "L") + "arm"][0]; if (Math.hypot(x - q.x, y - q.y) > q.r + 1.2) U[i] = S.c[1]; } } // خط بين الذراع والجسد، إلا عند الكتف
+    if (a > 1 && (I[i - 1] == 1 || I[i + 1] == 1 || I[i - W] == 1 || I[i + W] == 1)) { q = S.j[(a == 2 ? "R" : "L") + "arm"][0]; if (Math.hypot(x - q.x, y - q.y - oy) > q.r + 1.2) U[i] = S.c[1]; } } // خط بين الذراع والجسد، إلا عند الكتف
   Q.getContext("2d").putImageData(Q._im, 0, 0); Q._rk = key; for (c = Q; c._half; c = c._half) { a = c._half.getContext("2d"); a.clearRect(0, 0, c._half.width, c._half.height); a.imageSmoothingEnabled = true; a.drawImage(c, 0, 0, c._half.width, c._half.height); } return Q;
 }
 // نصف الصورة ثم ربعها حين تصغر على الشاشة، فلا تتقطع خطوطها. px: ارتفاعها المطلوب ببكسلات الشاشة

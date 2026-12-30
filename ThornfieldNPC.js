@@ -705,13 +705,7 @@ function nvLookSync(S) {
   } else if (Lk.hr && Lk.hr.st == "hijab") { var hj2 = by.hijab || by.scarf; if (hj2) Lk.hr.hij = nvCol(hj2, Lk.hr.hij); }
   var sig = JSON.stringify(o) + "|" + (Lk.hr ? JSON.stringify(Lk.hr) : "");
   if (S.lookSig == sig) return; S.lookSig = sig;
-  Lk.o = o; nvLookPurge(S.name);
-}
-function nvLookPurge(name) {
-  var p = name + "|";
-  [NPC_C, NPB, NPWC].forEach(function (C) { Object.keys(C).forEach(function (k) { if (k.indexOf(p) == 0 || k.indexOf("slp|" + p) == 0) delete C[k]; }); });
-  for (var i = NPBN.length - 1; i >= 0; i--) if (NPBN[i].indexOf(p) == 0) NPBN.splice(i, 1);
-  var e = fuNPC(name); if (e) e.pal = null;
+  Lk.o = o;
 }
 function nvHomeE(e) { return !e.away && bAt(e.x, e.y) === BID.s4; }
 // الدفء الحقيقي مما يلبسه (نفس جدول ستيفن)
@@ -8847,21 +8841,7 @@ function nvHomeRoom(id) { var h = nvHome(id); return h ? nvFuRoom(nvCtFu(h[0])) 
 // ---------------------------------------------------------------------
 // الرسم: الغرض في اليد بحجمه الحقيقي (مقياس أسطح الأثاث نفسه: 0.05 وحدة لكل بكسل أيقونة)
 // ---------------------------------------------------------------------
-var NV_BB = {};
-function nvFrameBB(name, dir, act) {
-  var key = name + "|" + dir + "|" + act; if (NV_BB[key]) return NV_BB[key];
-  var c = null; try { c = npWorldFrame(name, dir, act, 0); } catch (er) { c = null; }
-  var r = { x0: 70, y0: 40, x1: 92, y1: 142, W: 162 };
-  if (c && c.width) {
-    try {
-      var D = c.getContext("2d").getImageData(0, 0, c.width, c.height).data, x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1;
-      for (var y = 0; y < c.height; y += 1) for (var x = 0; x < c.width; x += 1) if (D[(y * c.width + x) * 4 + 3] > 20) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
-      if (x1 > 0) r = { x0: x0, y0: y0, x1: x1, y1: y1, W: c.width };
-    } catch (er2) {}
-  }
-  return (NV_BB[key] = r);
-}
-// موضع الكف من هيكل الجسم، والغرض بمقاسه ومقبضه: hdNpc في v160، وهي نفسها ليدي ستيفن وكل من في المدينة
+// موضع الكف من صورة الجسد، والغرض بمقاسه ومقبضه: hdNpc في v160، وهي نفسها ليدي ستيفن وكل من في المدينة
 function nvDrawHeld(e, V, front) { hdNpc(e, V, front); }
 var _chDrawNVH = chDraw;
 chDraw = function (e) {
@@ -10345,21 +10325,8 @@ nvLookSync = function (S) {
   if (S.hr0 && S.hr0.st == "hijab") Lk.hr = { st: "bun", c: S.hr0.c || "black" };
   var sig = "bare|" + JSON.stringify(o) + "|" + (Lk.hr ? JSON.stringify(Lk.hr) : "");
   if (S.lookSig == sig) return; S.lookSig = sig;
-  Lk.o = o; nvLookPurge(S.name);
+  Lk.o = o;
 };
-var _npDressUse = npDress;
-npDress = function (L, G, R, P) {
-  var O = P && P.o; if (!O || !O.bare) return _npDressUse.apply(this, arguments);
-  NPGID = 30; L.soft = L.soft || {};
-  if (O.towel) {   // المنشفة: حول الخصر للرجل، ومن الصدر إلى الركبة للمرأة والبنت
-    if (G.f) npUnder(L, G, R, O.towel);
-    npBottom(L, G, R, { k: "skirt", c: O.towel, len: "knee" }, P);
-    return;
-  }
-  if (O.bare == "under") npUnder(L, G, R, O.uc || (G.f ? "#e8e2d8" : "#d8dce4"));
-  if (O.bot) npBottom(L, G, R, O.bot, P);
-};
-
 // =====================================================================
 // 66) الحديث العائلي: في أغلب الأحاديث يتوقف المتحاوران عن المشي وينظر كل منهما إلى الآخر حتى ينتهيا،
 //     وأحيانًا يكملان طريقهما وهما يتكلمان (ليس شرطًا). ومن يسمع ينظر إلى من يتكلم.

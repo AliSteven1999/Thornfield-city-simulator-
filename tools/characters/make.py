@@ -1,0 +1,112 @@
+#!/usr/bin/env python3
+"""يصنع جسد كل شخصية من الأجساد الأساسية (bases) بطولها ولون بشرتها، ويكتب Thornfield/characters.
+
+  python3 tools/characters/make.py      ثم  node tools/pack_sprites.js     (يحتاج numpy وPillow وscipy)
+
+people.json: لكل شخص الاسم كما في PEOPLE، ومجلده (العائلة/الشخص)، والطول بالسنتيمتر، والعمر، ورقم الجسد الأساسي، والبشرة.
+الرأس واحد عند الجميع: الطول يُؤخذ من الجذع والساقين وحدهما. 180 سم = 215 بكسلًا.
+"""
+import json, pathlib
+import numpy as np
+from PIL import Image
+from scipy import ndimage as ndi
+
+HERE = pathlib.Path(__file__).parent
+OUT = HERE.parent.parent / "Thornfield" / "characters"
+W, H, TOP, BOT = 133, 237, 19, 233          # لوحة الجسد، وأول صف وآخر صف في جسد طوله 180 سم
+PX_CM = 215 / 180
+C4, C8 = ndi.generate_binary_structure(2, 1), np.ones((3, 3))
+PAL = [(250, 203, 175), (239, 185, 163), (224, 166, 148), (192, 146, 139), (167, 115, 110), (107, 65, 59), (138, 78, 80)]
+SKIN = {"pale": (253, 225, 208), "white": (251, 214, 190), "ruddy": (248, 200, 178), "yellowish": (246, 212, 166),
+        "light_yellow": (240, 206, 150), "olive": (225, 185, 140), "wheat_light": (233, 185, 145), "wheat": (222, 170, 125),
+        "bronze": (196, 140, 96), "light_brown": (198, 146, 106), "warm_brown": (170, 115, 80), "dark_brown": (130, 85, 58), "black": (96, 62, 46)}
+
+
+def load(path):
+    a = np.array(Image.open(path).convert("RGBA")); idx = np.full(a.shape[:2], -1, np.int8)
+    for i, c in enumerate(PAL): idx[(a[:, :, :3] == c).all(2) & (a[:, :, 3] > 0)] = i
+    return idx
+
+
+def resize_rows(idx, T, age):
+    """يحذف صفوفًا أو يكررها تحت الرأس، حيث يقل الفرق بين الصف وجاره. عند الأطفال يأتي أكثر القِصر من الساقين."""
+    fig = idx[TOP:BOT + 1]; delta = T - fig.shape[0]
+    if not delta: return idx
+    lo, mid, hi, n = 58 - TOP, 125 - TOP, 206 - TOP, abs(delta)
+    diff = np.array([(fig[y] != fig[y - 1]).sum() if y else 99 for y in range(fig.shape[0])])
+    legs = round(n * 0.62)
+    groups = [(lo, mid, n - legs), (mid, hi, legs)] if age <= 13 and delta < 0 else [(lo, hi, n)]
+    picks = set()
+    for a, b, k in groups:
+        edges = np.linspace(a, b, k + 1).astype(int)
+        for i in range(k): picks.add(min(range(edges[i], max(edges[i + 1], edges[i] + 1)), key=lambda y: diff[y]))
+    rows = [y for y in range(fig.shape[0]) for _ in range((y not in picks) if delta < 0 else 1 + (y in picks))]
+    new = fig[rows]; out = np.full_like(idx, -1); out[BOT + 1 - len(new):BOT + 1] = new
+    return out
+
+
+def width_scale(idx, sw, top):
+    """يضيّق ما تحت الرأس. من البكسلات المتزاحمة يبقى الأغمق، فلا تنقطع الخطوط."""
+    out = np.full_like(idx, -1); cx = 66.5
+    for y in range(H):
+        sc = 1 + (sw - 1) * np.clip((y - (top + 31)) / 12, 0, 1)
+        if y < top + 31 or abs(sc - 1) < 1e-6: out[y] = idx[y]; continue
+        for x in range(W):
+            lo = int(np.floor(cx + (x - 0.5 - cx) / sc + 0.5)); hi = max(lo, int(np.ceil(cx + (x + 0.5 - cx) / sc - 0.5)) - 1) if sc < 1 else lo
+            cand = [idx[y][i] for i in range(lo, hi + 1) if 0 <= i < W]; fg = [c for c in cand if c >= 0]
+            if cand and len(fg) * 2 >= len(cand): out[y, x] = max(fg)
+    return out
+
+
+def clean(a):
+    """يزيل بكسلات الظل المفردة داخل الجسد، عدا السرة."""
+    a = a.copy(); m = a >= 0
+    lab, n = ndi.label((a >= 1) & (a <= 4) & ndi.binary_erosion(m, structure=C4, iterations=2), structure=C8)
+    for i in range(1, n + 1):
+        ys, xs = np.where(lab == i)
+        if len(ys) <= 1 and not (abs(xs[0] - 66) <= 4 and 95 <= ys[0] <= 130): a[lab == i] = 0
+    return a
+
+
+def outline(idx):
+    """يزيل النتوءات والثقوب، ثم يرسم الحد الخارجي بلون واحد."""
+    idx = idx.copy()
+    for _ in range(3):
+        m = idx >= 0; n4 = ndi.convolve(m.astype(int), np.array([[0, 1, 0], [1, 0, 1], [0, 1, 0]]), mode="constant")
+        fill = ~m & (n4 >= 3); up, dn, lf, rt = np.roll(m, 1, 0), np.roll(m, -1, 0), np.roll(m, 1, 1), np.roll(m, -1, 1)
+        bump = m & ((~lf & ~rt) | (~up & ~dn))
+        if fill.any():
+            iy, ix = ndi.distance_transform_edt(idx < 0, return_indices=True)[1]; idx[fill] = idx[iy[fill], ix[fill]]
+        idx[(m & (n4 <= 1)) | bump] = -1
+    m = ndi.binary_fill_holes(idx >= 0); lab, n = ndi.label(m, structure=C8)
+    if n > 1: m = lab == 1 + int(np.argmax(ndi.sum(m, lab, range(1, n + 1))))
+    idx[~m] = -1; m = idx >= 0
+    idx[m & ~ndi.binary_erosion(m, structure=C4, border_value=0)] = 6; idx[idx == 5] = 4
+    return idx
+
+
+def hand(a, T):
+    """مركز القبضة على يسار الصورة [يمين منتصف الجسد، فوق القدمين]: آخر صف قبل أن تقفز الحافة إلى الساق."""
+    left = [int(np.where(r >= 0)[0].min()) if (r >= 0).any() else W for r in a]
+    ys = range(BOT + 1 - int(T * 0.56), BOT + 1 - int(T * 0.3)); y = max(ys, key=lambda y: left[y + 1] - left[y])
+    x0 = min(left[y - 9:y + 1]); return [67 - (x0 + 5), BOT + 1 - (y - 7)]
+
+
+def main():
+    base = {int(p.name.split("_")[0]): load(p) for p in (HERE / "bases").glob("*.png")}
+    index = {}
+    for q in json.loads((HERE / "people.json").read_text("utf8")):
+        T = round(q["cm"] * PX_CM); a = resize_rows(base[q["body"]], T, q["age"])
+        a = outline(clean(width_scale(a, (T * 1.0 / 215) ** 0.85 * (0.97 if q["age"] <= 13 else 1), BOT + 1 - T)))
+        im = np.zeros((H, W, 4), np.uint8); light = np.array(PAL[0], float)
+        for i, c in enumerate(PAL):
+            im[a == i, :3] = np.clip(np.round(np.array(SKIN[q["skin"]]) * (np.array(c) / light)), 0, 255); im[a == i, 3] = 255
+        f = q["dir"] + "/south.png"; p = OUT / f; p.parent.mkdir(parents=True, exist_ok=True); Image.fromarray(im, "RGBA").save(p, optimize=True)
+        index[q["name"]] = {"f": f, "cm": q["cm"], "h": T, "hand": hand(a, T)}
+    js = lambda o: json.dumps(o, ensure_ascii=False, separators=(",", ":"))
+    text = '{"files":' + js(sorted(v["f"] for v in index.values())) + ',\n"w":%d,"hh":%d,"ax":67,"ay":%d,"k":%.4f,\n"who":{\n' % (W, H, BOT + 1, PX_CM)
+    (OUT / "characters.json").write_text(text + ",\n".join(js(k) + ":" + js(v) for k, v in index.items()) + "\n}}\n", "utf8")
+    print(len(index), "شخصية")
+
+
+if __name__ == "__main__": main()

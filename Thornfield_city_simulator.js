@@ -287,7 +287,7 @@ function dgWho() { // اسم الدالة التي طلبت اللوحة: يقر
 // ما يعمل خارج الإطار (v216): مؤقتات اللعبة، واللمس وما يفتحه، وما يطلبه Scriptable. بلا هذا كان نصف التعليق بلا سبب مكتوب
 function dgOut(n, t) { t = performance.now() - t; if (t < 8) return; DG.ot = (DG.ot || 0) + t; if (t > (DG.oM || 0)) { DG.oM = t; DG.oN = n; } }
 // أطول دالة في حساب الإطار: تُلف الدوال الثقيلة المعروفة، ولا يُحفظ إلا ما زاد على 25ms (v217)
-function dgWrap() { ["bhPath", "bhWalkIn", "bhInLeg", "hxSolve", "fuTick", "nvTick", "wtDimTick", "rkDay", "koDay", "onTimeChanged", "sjPrep", "plHud", "frIndex", "hsNear", "npWorldFrame", "updWx", "nvSay", "gwOcc", "dyCalc", "dyComp", "getFloor", "getWalls", "getBack", "getExt", "fuIco", "wtPathTo"].forEach(function (k) { var f = window[k]; if (typeof f != "function") return; window[k] = function () { var t = performance.now(), r = f.apply(this, arguments); t = performance.now() - t; if (t > 25) { DG.hv = DG.hv || {}; DG.hv[k] = (DG.hv[k] || 0) + t; } return r; }; }); }
+function dgWrap() { ["bhPath", "bhWalkIn", "bhInLeg", "hxSolve", "fuTick", "nvTick", "wtDimTick", "rkDay", "koDay", "onTimeChanged", "sjPrep", "plHud", "frIndex", "hsNear", "updWx", "nvSay", "gwOcc", "dyCalc", "dyComp", "getFloor", "getWalls", "getBack", "getExt", "fuIco", "wtPathTo"].forEach(function (k) { var f = window[k]; if (typeof f != "function") return; window[k] = function () { var t = performance.now(), r = f.apply(this, arguments); t = performance.now() - t; if (t > 25) { DG.hv = DG.hv || {}; DG.hv[k] = (DG.hv[k] || 0) + t; } return r; }; }); }
 function dgHv() { var h = DG.hv; if (!h) return ""; return "، أثقل ما فيه: " + Object.keys(h).sort(function (a, b) { return h[b] - h[a]; }).slice(0, 4).map(function (k) { return k + " " + Math.round(h[k]); }).join("، "); }
 function dgFn(f) { return f.name || String(f).replace(/\s+/g, " ").slice(0, 60); }
 ["setTimeout", "setInterval"].forEach(function (k) {
@@ -5959,145 +5959,28 @@ function update(dt) {
 }
 
 // ---------- الرسم ----------
-// ---------- الشخصيات: شخص بكسلي واحد بسيط لكل السكان (الألوان فقط تختلف) ----------
-//   البكسل = نصف وحدة عالم. الاتجاهات: S جنوب، N شمال، E شرق، W غرب (مرآة الشرق)
-//   الحركات: idle وقوف، walk مشي، run ركض. الوضعيات: sit جلوس على كرسي، sitf جلوس على الأرض،
-//   lie تمدد على الأرض، bed تمدد على السرير (ببطانية)، dance رقص.
-//   e.x, e.y = مكان القدمين على الأرض.
-var CHW = 24, CHH = 23, CHAX = 12, CHAY = 21; // حجم اللوحة ونقطة القدمين
-var CHPAL = {
-  skin: ["#f1c9a5", "#e0ac84", "#c68a5e", "#9a6440", "#6e4428", "#f6d8bc"],
-  hair: ["#2a1c14", "#4a2e1a", "#7a4a24", "#c8a050", "#e8d8a0", "#8a2e1a", "#1a1a20", "#9a9a98"],
-  shirt: ["#c84a4a", "#4a7ac8", "#4a9a5a", "#d8a83a", "#7a4ab0", "#e8e4d8", "#3a3a48", "#d87a3a", "#3a8a9a", "#b84a7a"],
-  pants: ["#2e3a5a", "#3a3a40", "#5a4a3a", "#4a5a3a", "#6a6a72", "#22283a"],
-  shoe: ["#2a2220", "#5a3a24", "#e8e8e0", "#3a3a48"]
-};
-function chPal(name) {
-  if (name == "ستيفن نجيم") return { s: "#e0ac84", h: "#2a1c14", t: "#3a8a6a", p: "#2e3a5a", o: "#2a2220", long: 0 };
-  var r = mul(hs(name) + 7), P = CHPAL;
-  function pick(a) { return a[Math.floor(r() * a.length)]; }
-  return { s: pick(P.skin), h: pick(P.hair), t: pick(P.shirt), p: pick(P.pants), o: pick(P.shoe), long: r() < 0.45 ? 1 : 0 };
-}
+// ---------- الشخصيات: لكل شخص صورة جسده من Thornfield/characters (tools/characters/make.py) ----------
+//   الآن الأجساد وحدها، واقفة ووجهها نحو الجنوب في كل جهة وكل وضعية. الاتجاهات والوضعيات والملابس والشعر تأتي بعدها.
+//   المستلقي هو الجسد نفسه مُدارًا. e.x, e.y = مكان القدمين على الأرض، وe.act وe.dir حالة في اللعبة لا تغيّر الرسم.
+var CHI = __CHI__;
+var CHW = 24, CHH = 23, CHAX = 12, CHAY = 21; // صندوق الشخص في العالم (× PPX) ونقطة القدمين
+var CHP = { W: 288, H: 276, AX: 144, AY: 252, S: CHI.k }; // لوحة الصندوق نفسه بالبكسل. S: بكسل لكل سنتيمتر
 var CHC = {};
-// يرسم إطارًا واحدًا: dir, act (idle/walk/run/sit/sitf/lie/bed/dance), fr = رقم الإطار
-function chFrame(pal, dir, act, fr) {
-  var key = [pal.s, pal.h, pal.t, pal.p, pal.o, pal.long, pal.sl, pal.hat, pal.ub, pal.sc, dir, act, fr].join("|");
-  if (CHC[key]) return CHC[key];
-  var c = mk(CHW, CHH), g = c.getContext("2d"), flip = dir == "W", d = flip ? "E" : dir;
-  var S = pal.s, Sd = shade(pal.s, -0.18), H = pal.h, Hh = shade(pal.h, 0.25), T = pal.t, Td = shade(pal.t, -0.25), Tl = shade(pal.t, 0.18), Pp = pal.p, Pd = shade(pal.p, -0.3), O = pal.o, EY = "#1a1418";
-  function R(x, y, w, h, col) { g.fillStyle = col; g.fillRect(x, y, w, h); }
-  function px(x, y, col) { R(x, y, 1, 1, col); }
-  // ---- أجزاء ----
-  function head(x, y, dd) { // x,y = أعلى يسار الرأس (6×6)
-    if (dd == "S") {
-      R(x, y, 6, 6, S); R(x, y + 5, 6, 1, Sd);
-      R(x, y - 1, 6, 2, H); R(x - 1, y, 1, 3 + pal.long * 3, H); R(x + 6, y, 1, 3 + pal.long * 3, H); px(x + 1, y - 1, Hh); px(x + 2, y - 1, Hh);
-      if (!pal.long) { px(x, y + 1, H); px(x + 5, y + 1, H); }
-      px(x + 1, y + 3, EY); px(x + 4, y + 3, EY);
-    } else if (dd == "N") {
-      R(x, y, 6, 6, S); R(x - 1, y - 1, 8, 6 + pal.long * 2, H); R(x, y - 1, 6, 1, H); px(x + 2, y, Hh); px(x + 3, y, Hh);
-      R(x, y + 5 + pal.long * 2, 6, 1 - pal.long, Sd);
-    } else { // E
-      R(x, y, 6, 6, S); R(x + 6, y + 2, 1, 2, S); R(x, y + 5, 6, 1, Sd);
-      R(x - 1, y - 1, 7, 2, H); R(x - 1, y, 3, 4 + pal.long * 3, H); px(x + 3, y - 1, Hh);
-      px(x + 4, y + 3, EY);
-    }
-  }
-  // طبقات اللبس (لستيفن): قبعة، وشاح، أكمام (0 بلا، 1 قصير، 2 طويل)، سروال داخلي لو ما في بنطال
-  var _head = head;
-  head = function (x, y, dd) {
-    _head(x, y, dd); if (!pal.hat) return;
-    var HT = pal.hat, HTd = shade(HT, -0.25);
-    if (dd == "E") { R(x - 1, y - 2, 7, 3, HT); R(x - 1, y, 7, 1, HTd); px(x + 1, y - 3, "#f2e8e0"); }
-    else { R(x - 1, y - 2, 8, 3, HT); R(x - 1, y, 8, 1, HTd); px(x + 2, y - 3, "#f2e8e0"); px(x + 3, y - 3, "#f2e8e0"); }
-  };
-  function torso(x, y, dd, h) { h = h || 6;
-    _torso(x, y, dd, h);
-    if (pal.sc) { if (dd == "E") R(x + 1, y, 5, 1, pal.sc); else { R(x, y, 6, 1, pal.sc); if (dd == "S") px(x + 1, y + 1, pal.sc); } }
-    if (pal.ub) { if (dd == "E") R(x + 1, y + h - 1, 4, 1, pal.ub); else R(x, y + h - 1, 6, 1, pal.ub); }
-  }
-  function _torso(x, y, dd, h) {
-    if (dd == "E") { R(x + 1, y, 4, h, T); R(x + 1, y, 1, h, Td); }
-    else { R(x, y, 6, h, T); R(x + 5, y, 1, h, Td); R(x, y, 6, 1, Tl); if (dd == "S") { px(x + 2, y, S); px(x + 3, y, S); } }
-  }
-  function arm(x, y, len, col) {
-    var sl = pal.sl == null ? 2 : pal.sl;
-    if (sl == 2) R(x, y, 1, len, col || T); else { R(x, y, 1, len, S); if (sl == 1) R(x, y, 1, 2, col || T); }
-    px(x, y + len, S);
-  }
-  function leg(x, y, len, col, toe) { R(x, y, 3 - (toe ? 1 : 0), len, col || Pp); if (pal.ub) R(x, y, 3 - (toe ? 1 : 0), 1, pal.ub); R(x, y + len, 3, 1, O); if (toe) px(x + 2, y + len, O); }
-  function legE(x, y, len, col) { R(x, y, 2, len, col || Pp); if (pal.ub) R(x, y, 2, 1, pal.ub); R(x, y + len, 3, 1, O); }
-  var X = 9; // يسار الجسم (عرض 6)
-  if (act == "idle" || act == "walk" || act == "run") {
-    var run = act == "run", step = act == "idle" ? 0 : [0, 1, 0, -1][fr % 4], bob = act == "idle" ? 0 : (fr % 2 ? -1 : 0);
-    var Y = 1 + bob + (run ? 1 : 0);
-    if (d == "S" || d == "N") {
-      var a = step * (run ? 2 : 1);
-      // الرجلين: وحدة ترتفع مع الخطوة
-      leg(X, 13 + Y - 1, 6 - Math.max(0, a), Pp); leg(X + 3, 13 + Y - 1, 6 - Math.max(0, -a), Pd);
-      torso(X, 7 + Y - 1, d);
-      if (d == "N") head(X, 1 + Y - 1, "N");
-      // الذراعين تتأرجح عكس الرجلين
-      if (run) { R(X - 1, 8 + Y - 1 - Math.max(0, -a), 1, 3, T); px(X - 1, 11 + Y - 1 - Math.max(0, -a), S); R(X + 6, 8 + Y - 1 - Math.max(0, a), 1, 3, Td); px(X + 6, 11 + Y - 1 - Math.max(0, a), S); }
-      else { arm(X - 1, 7 + Y - 1, 5 - Math.max(0, -a)); arm(X + 6, 7 + Y - 1, 5 - Math.max(0, a), Td); }
-      if (d == "S") head(X, 1 + Y - 1, "S");
-    } else { // E
-      var sp = step * (run ? 3 : 2), lean = run ? 1 : 0;
-      if (step == 0) { legE(X + 2, 13 + Y - 1, 6, Pd); legE(X + 2, 13 + Y - 1, 6, Pp); }
-      else { legE(X + 2 - sp, 13 + Y - 1, 6 - (run ? 1 : 0), Pd); legE(X + 2 + sp, 13 + Y - 1, 6 - (run ? 1 : 0), Pp); }
-      torso(X + lean, 7 + Y - 1, "E");
-      head(X + lean, 1 + Y - 1, "E");
-      // الذراع القريبة تتأرجح
-      if (run) { R(X + 2 + lean + step, 8 + Y - 1, 2, 2, Td); R(X + 3 + lean + step * 2, 9 + Y - 1, 1, 2, Td); px(X + 3 + lean + step * 2, 11 + Y - 1, S); }
-      else { R(X + 2 + step, 7 + Y - 1, 2, 4, Td); px(X + 2 + step * 2, 11 + Y - 1, S); px(X + 3 + step * 2, 11 + Y - 1, S); }
-    }
-  } else if (act == "sit") { // جلوس على كرسي (الوركين على ارتفاع الكرسي)
-    if (d == "S") {
-      R(X, 15, 6, 2, Pp); R(X, 15, 6, 1, shade(Pp, 0.15)); leg(X, 17, 3, Pp); leg(X + 3, 17, 3, Pd);
-      torso(X, 9, "S"); arm(X - 1, 9, 5); arm(X + 6, 9, 5, Td); head(X, 3, "S");
-    } else if (d == "N") {
-      R(X, 15, 6, 2, Pp); torso(X, 9, "N"); arm(X - 1, 9, 5); arm(X + 6, 9, 5, Td); head(X, 3, "N");
-    } else {
-      R(X + 1, 15, 6, 2, Pp); R(X + 1, 15, 6, 1, shade(Pp, 0.15)); legE(X + 5, 17, 3, Pp);
-      torso(X, 9, "E"); R(X + 2, 10, 2, 4, Td); R(X + 4, 13, 2, 1, Td); px(X + 6, 13, S); head(X, 3, "E");
-    }
-  } else if (act == "sitf") { // جلوس على الأرض (رجلين متربعة)
-    if (d == "E") {
-      R(X, 18, 8, 2, Pp); R(X + 7, 19, 2, 1, O); torso(X, 12, "E"); R(X + 2, 13, 2, 4, Td); px(X + 4, 17, S); head(X, 6, "E");
-    } else {
-      R(X - 2, 18, 10, 2, Pp); R(X - 2, 18, 10, 1, shade(Pp, 0.15)); px(X - 2, 19, O); px(X + 7, 19, O);
-      torso(X, 12, d); arm(X - 1, 12, 5); arm(X + 6, 12, 5, Td); head(X, 6, d);
-    }
-  } else if (act == "lie" || act == "bed") { // تمدد على الظهر (من فوق)، الرأس جهة الغرب
-    var by2 = 13;
-    R(2, by2 + 1, 6, 6, S); R(1, by2, 3, 8, H); R(1, by2 + 1, 2, 6, H); px(5, by2 + 2, EY); px(5, by2 + 5, EY);
-    R(8, by2, 7, 8, T); R(8, by2, 7, 1, Tl); R(8, by2 + 7, 7, 1, Td);
-    R(15, by2 + 1, 6, 3, Pp); R(15, by2 + 4, 6, 3, Pd); R(21, by2 + 1, 1, 3, O); R(21, by2 + 4, 1, 3, O);
-    if (pal.ub) R(15, by2 + 1, 2, 6, pal.ub);
-    if (pal.hat) R(1, by2, 3, 8, pal.hat);
-    if (act == "lie") { R(8, by2 - 1, 4, 1, T); px(12, by2 - 1, S); R(8, by2 + 8, 4, 1, Td); px(12, by2 + 8, S); }
-    else { var BL = "#6a8ac8"; R(9, by2 - 1, 14, 10, BL); R(9, by2 - 1, 14, 2, "#f2efe6"); R(9, by2 + 8, 14, 1, shade(BL, -0.3)); for (var q = 0; q < 3; q++) R(12 + q * 4, by2 + 2, 1, 6, shade(BL, -0.12)); }
-    if (dir == "E") { var c2 = mk(CHW, CHH), g2 = c2.getContext("2d"); g2.translate(CHW, 0); g2.scale(-1, 1); g2.drawImage(c, 0, 0); c = c2; g = g2; flip = false; }
-    else flip = false;
-  } else if (act == "dance") {
-    var f4 = fr % 4, hx = [0, 1, 0, -1][f4], up = f4 % 2 == 0;
-    if (f4 == 1) { leg(X + hx, 13, 6, Pp); R(X + 4, 14, 3, 3, Pd); R(X + 6, 16, 2, 1, O); }
-    else if (f4 == 3) { leg(X + 3 + hx, 13, 6, Pd); R(X - 1, 14, 3, 3, Pp); R(X - 2, 16, 2, 1, O); }
-    else { leg(X + hx, 13, 6, Pp); leg(X + 3 + hx, 13, 6, Pd); }
-    torso(X + hx, 7, "S");
-    if (up) { R(X - 1 + hx, 3, 1, 5, T); px(X - 1 + hx, 2, S); R(X + 6 + hx, 3, 1, 5, Td); px(X + 6 + hx, 2, S); }
-    else { R(X - 2 + hx, 8, 2, 1, T); px(X - 3 + hx, 7, S); R(X + 6 + hx, 8, 2, 1, Td); px(X + 8 + hx, 9, S); }
-    head(X + hx, 1, "S");
-  }
-  // حدود داكنة بكسلية حول الجسم
-  var im = g.getImageData(0, 0, CHW, CHH), D = im.data, out = new Uint8ClampedArray(D), x, y;
-  function A(x, y) { return x >= 0 && y >= 0 && x < CHW && y < CHH && D[(y * CHW + x) * 4 + 3] > 100; }
-  for (y = 0; y < CHH; y++) for (x = 0; x < CHW; x++) if (!A(x, y) && (A(x + 1, y) || A(x - 1, y) || A(x, y + 1) || A(x, y - 1))) { var o = (y * CHW + x) * 4; out[o] = 26; out[o + 1] = 20; out[o + 2] = 26; out[o + 3] = 255; }
-  var c3 = mk(CHW, CHH), g3 = c3.getContext("2d"); g3.putImageData(new ImageData(out, CHW, CHH), 0, 0);
-  if (flip) { var c4 = mk(CHW, CHH), g4 = c4.getContext("2d"); g4.translate(CHW, 0); g4.scale(-1, 1); g4.drawImage(c3, 0, 0); c3 = c4; }
-  return (CHC[key] = c3);
+function chPal(name) { return { n: name }; }
+function chInfo(name) { return CHI.who[name] || CHI.who["ستيفن نجيم"]; }
+function chFrame(pal, act) { // لوحة الشخص: واقفًا، أو مستلقيًا ورأسه إلى الغرب
+  var lie = act == "lie" || act == "bed", key = pal.n + (lie ? "|lie" : ""), c = CHC[key], g; if (c) return c;
+  c = mk(CHP.W, CHP.H); g = c.getContext("2d"); g.imageSmoothingEnabled = false;
+  if (lie) { g.translate(CHP.W / 2 - 16, CHP.AY - 48); g.rotate(-Math.PI / 2); g.drawImage(chFrame(pal), -CHP.AX, 120 - CHP.AY); }
+  else { var im = ixImg(chInfo(pal.n).f), q = mk(im.width, im.height); q.getContext("2d").putImageData(im, 0, 0); g.drawImage(q, CHP.AX - CHI.ax, CHP.AY - CHI.ay); }
+  return (CHC[key] = c);
 }
-// حالة الحركة لكل شخصية (تُحدّث كل إطار من فرق المكان)
+// نصف الصورة ثم ربعها حين تصغر على الشاشة، فلا تتقطع خطوطها. px: ارتفاعها المطلوب ببكسلات الشاشة
+function chMip(c, px) {
+  while (px > 0 && c.height / 2 >= px && c.height > 40) { if (!c._half) { var h = mk(Math.round(c.width / 2), Math.round(c.height / 2)), g = h.getContext("2d"); g.imageSmoothingEnabled = true; g.drawImage(c, 0, 0, h.width, h.height); c._half = h; } c = c._half; }
+  return c;
+}
+// حالة الحركة لكل شخصية من فرق المكان: تقرؤها الأصوات والطاقة وما يُحمل، ولا تغيّر الصورة
 function chAnim(e, dt) {
   var dx = e.x - (e.lx == null ? e.x : e.lx), dy = e.y - (e.ly == null ? e.y : e.ly), d = Math.hypot(dx, dy);
   e.lx = e.x; e.ly = e.y;
@@ -6110,19 +5993,14 @@ function chAnim(e, dt) {
 }
 function chDraw(e) {
   if (!e.pal) e.pal = chPal(e.name);
-  var act = e.act || "idle", fr = 0;
-  if (act == "walk") fr = Math.floor((e.dist || 0) / 2.2) % 4;
-  else if (act == "run") fr = Math.floor((e.dist || 0) / 3) % 4;
-  else if (act == "dance") fr = Math.floor((e.ft || 0) * 4) % 4;
-  var c = chFrame(e.pal, e.dir || "S", act, fr), lying = act == "lie" || act == "bed";
+  var act = e.act || "idle", lying = act == "lie" || act == "bed", px = sbScrPx(CHH * PPX), c = chMip(chFrame(e.pal, act), px);
   if (!e.nosh) { // في الهواء والماء يرسم الظلَّ من يرسم الجسم
     ctx.fillStyle = "rgba(0,0,0,0.25)"; ctx.beginPath();
-    if (lying) ctx.ellipse(e.x, e.y - 1.5, 5.5, 2.2, 0, 0, 6.3); else ctx.ellipse(e.x - 1.3, e.y - 0.1, act == "sitf" ? 4 : 3, 1.1, 0, 0, 6.3);
+    if (lying) ctx.ellipse(e.x, e.y - 1.5, 5.5, 2.2, 0, 0, 6.3); else ctx.ellipse(e.x - 1.3, e.y - 0.1, 3, 1.1, 0, 0, 6.3);
     ctx.fill();
   }
-  var sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false;
-  var jx = e.shiv > 0.05 ? (Math.floor(performance.now() / 45) % 2 ? 0.22 : -0.22) * Math.min(1, e.shiv * 1.5) : 0; // رجفة البرد
-  ctx.drawImage(c, e.x - CHAX * PPX + jx, e.y - CHAY * PPX, CHW * PPX, CHH * PPX);
+  var sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = px < c.height; // المصغّرة تُنعّم، والمكبّرة بكسلاتها حادة
+  ctx.drawImage(c, e.x - CHAX * PPX, e.y - CHAY * PPX, CHW * PPX, CHH * PPX);
   ctx.imageSmoothingEnabled = sm;
 }
 function shadow(x, y, rx, ry) { ctx.fillStyle = "rgba(0,0,0,0.25)"; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); ctx.fill(); }
@@ -6466,7 +6344,7 @@ function fovDraw(s) {
     if (e !== player && !fovSee(e.x, e.y - 2, 1)) return;
     var x0 = e.x - CHAX * PPX, y0 = e.y - CHAY * PPX, sm = null;
     // رسم الشخص نفسه لا مستطيله (فلا تنكشف الأرض المظلمة حوله)
-    try { var act = e.act || "idle", fr = act == "walk" ? Math.floor((e.dist || 0) / 2.2) % 4 : act == "run" ? Math.floor((e.dist || 0) / 3) % 4 : 0; if (!e.fuBed && act != "yoga" && e.pal) sm = fovImgSmp(chFrame(e.pal, e.dir || "S", act, fr), x0, y0, CHW * PPX, CHH * PPX); } catch (x) {}
+    try { if (!e.fuBed && e.pal) sm = fovImgSmp(chFrame(e.pal, e.act), x0, y0, CHW * PPX, CHH * PPX); } catch (x) {}
     L.push([x0, y0, x0 + CHW * PPX, y0 + CHH * PPX, sm]); dk += Math.round(x0 / T) + "," + Math.round(y0 / T) + (e.dir || "") + (e.act || "") + ";";
   });
   dk += FOV.key + FOV.t;
@@ -6919,7 +6797,7 @@ const IXP = {}, loadPix = async (dir, index) => {
   if (!I || n > 50) throw new Error("لم يكتمل تنزيل الصور من GitHub (" + dir + "). شغّل اللعبة مرة أخرى."); // لا كود رسم يعوّضها
   return I;
 };
-const IXI = await loadPix("items/", "items.json"), FGI = await loadPix("furniture/homes/", "homes.json"), LYI = await loadPix("parts/", "parts.json"), PCI = await loadPix("", "pics.json");
+const IXI = await loadPix("items/", "items.json"), FGI = await loadPix("furniture/homes/", "homes.json"), LYI = await loadPix("parts/", "parts.json"), PCI = await loadPix("", "pics.json"), CHI = await loadPix("characters/", "characters.json");
 
 // ملفات الأصوات (اختيارية)
 const SOUND_DATA = {};
@@ -6983,7 +6861,7 @@ try {
 
 const HTML_T = html;
 const subs = {
-  "__IMAGES__": dataText(IMAGES), "__PXS__": jsonForHtml(PXS), "__FGI__": jsonForHtml(FGI), "__LYI__": jsonForHtml(LYI), "__PCI__": jsonForHtml(PCI), "__IXI__": jsonForHtml(IXI), "__IXP__": dataText(IXP), "__TREES__": jsonForHtml(TREES), "__TILES__": jsonForHtml(TILES),
+  "__IMAGES__": dataText(IMAGES), "__PXS__": jsonForHtml(PXS), "__FGI__": jsonForHtml(FGI), "__LYI__": jsonForHtml(LYI), "__PCI__": jsonForHtml(PCI), "__IXI__": jsonForHtml(IXI), "__CHI__": jsonForHtml(CHI), "__IXP__": dataText(IXP), "__TREES__": jsonForHtml(TREES), "__TILES__": jsonForHtml(TILES),
   "__PLACED__": jsonForHtml(PLACED), "__INTERIOR__": jsonForHtml(INTERIOR), "__OUTDOOR__": jsonForHtml(OUTDOOR), "__MISSING__": jsonForHtml(MISSING), "__SOUNDS__": jsonForHtml(SOUND_DATA), "__SAVED__": savedJSON, "__SETSAVED__": setJSON, "__NPCSAVED__": npcJSON, "__RESETFX__": "false", "__DGPREV__": dgOld && !dgOld.clean && dgOld.lines.length ? dgPrev("quit", dgOld.lines) : "null"
 };
 html = fillT(html, subs);

@@ -45607,6 +45607,159 @@ fuSave = (function (prev) { return function () { var s = prev.apply(this, argume
 fuLoad = (function (prev) { return function (d) { var r = prev.apply(this, arguments), i, q; if (d) { q = d.hps ? JSON.parse(JSON.stringify(d.hps)) : {}; HPS = Object.assign(JSON.parse(HPS_0), q); for (i = 0; i < HPT.sd.length; i++) HPT.sd[i] = +(HPS.sd || "").charAt(i) || 0; HPS.sd = ""; hpsCnt(); HPT.blk = -1; HPT.lap = null; HPT.pf = null; HPT.hon = 0; HPT.now = null; EL_LIQ.pool.t = HPS.T; if (!d.hps) { fuReconcile(); HPS_FIX = 1; hpsLeaf(5); for (i = 0; i < 70; i++) hpsSed(Math.random() * PW_W, Math.random() * PW_H, 1 + Math.floor(Math.random() * 3)); } HX.dirty = 1; FUICO2 = {}; } return r; }; })(fuLoad);
 hpsLeaf(5); (function () { for (var i = 0; i < 70; i++) hpsSed(Math.random() * PW_W, Math.random() * PW_H, 1 + Math.floor(Math.random() * 3)); })(); hpsLook();
 // @@HSPS_END
+// @@HSGM_BEGIN
+// ======================================================================
+// ---------- v231: كرة القدم في الصالة الرياضية ----------
+//   غرض عادي يُحمل ويوضع، وجسم حيّ على الأرض: موضع وسرعة وارتفاع (o.fb)، واتجاه في الفراغ (o.fm).
+//   الصورة ليست إطارات محفوظة: fbPaint يرسم كرة من 32 رقعة بحسب o.fm، وo.fm يدور بقدر ما قطعت الكرة وباتجاهه، فيُقرأ من الرقع أين تسير وكم تسرع.
+//   الركل: سحب الإصبع من على الكرة، أو زر «اركل» قربها، أو المشي والجري إليها (مراوغة).
+// ======================================================================
+KT_PENK.hsgball = 1; FUVOL.hsgball = 5; ELM_K.hsgball = "foam"; kh("hsgball", [6, 6.8, 3], [5.6, 2], null, null);
+var FB_ID = fuIt("hsg_ball", "hsgball", "كرة قدم", "#ece8dc", 1, { info: "كرة المدرب بيتر، من 32 رقعة مخيطة. اسحب إصبعك من عليها لتركلها، والمسها لتحملها." })[0];
+sjGrams = (function (prev) { return function (id) { return PKDEF[id] && PKDEF[id].item == "hsg_ball" ? 430 : prev.apply(this, arguments); }; })(sjGrams);
+var FB_D = 38, FB_R = 0.95, FB_REACH = 8, FBT = { chk: 0, k: null, ch: 0, sw: null, dust: [], L: null, Lk: "", Lt: 0, btn: null, bs: "", bt: 0, say: 0, tap: 0 };
+// ------------------------- 1) رسم الكرة -------------------------
+var FB_F = (function () { // اتجاهات الرقع: 12 مخمسة سوداء و20 مسدسة بيضاء
+  var F = [], p = (1 + Math.sqrt(5)) / 2, s, t, a = Math.hypot(1, p), r = Math.sqrt(3), q = 1 / p; function add(x, y, z, n, d, k) { F.push([x / n / d, y / n / d, z / n / d, k]); }
+  for (s = -1; s < 2; s += 2) for (t = -1; t < 2; t += 2) { add(0, s, t * p, a, 2.3274, 1); add(s, t * p, 0, a, 2.3274, 1); add(t * p, 0, s, a, 2.3274, 1); add(s * q, 0, t * p, r, 2.2673, 0); add(t * p, s * q, 0, r, 2.2673, 0); add(0, t * p, s * q, r, 2.2673, 0); add(s, t, 1, r, 2.2673, 0); add(s, t, -1, r, 2.2673, 0); }
+  return F;
+})();
+var FB_C = [["#fffdf4", "#ebe7da", "#c6c3c2", "#9795a2"], ["#565b74", "#34384f", "#222538", "#171827"], ["#bdbab6", "#a19fa3", "#7d7c8c", "#5b5a6c"], ["#2a2935", "#201f2b"]].map(function (L) { return L.map(function (c) { var n = parseInt(c.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; }); });
+var FB_PX = (function () { // لكل بكسل: موضعه على سطح الكرة كما تراه العين، ودرجة ضوئه
+  var L = [], x, y, u, v, w, r, ct = Math.cos(0.62), st = Math.sin(0.62), l, h = FB_D / 2;
+  for (y = 0; y < FB_D; y++) for (x = 0; x < FB_D; x++) { u = (x + 0.5 - h) / h; v = (y + 0.5 - h) / h; r = u * u + v * v; if (r > 1) continue; w = Math.sqrt(1 - r); l = -u * 0.42 - v * 0.62 + w * 0.66; L.push([(y * FB_D + x) * 4, u, v * st + w * ct, -v * ct + w * st, r > 0.885 ? 4 + (l < 0.1 ? 1 : 0) : l > 0.74 ? 0 : l > 0.36 ? 1 : l > 0.02 ? 2 : 3]); }
+  return L;
+})();
+function fbPaint(D, M) { // M تحوّل من اتجاهات العالم إلى رقع الكرة (صفوفها محاور الكرة)
+  var i, j, p, a, b, c, s, t, m, n, k, C, F = FB_F, N = F.length; for (i = 0; i < FB_PX.length; i++) {
+    p = FB_PX[i]; if (p[4] > 3) C = FB_C[3][p[4] - 4]; else { a = M[0] * p[1] + M[1] * p[2] + M[2] * p[3]; b = M[3] * p[1] + M[4] * p[2] + M[5] * p[3]; c = M[6] * p[1] + M[7] * p[2] + M[8] * p[3]; m = n = -9; k = 0; for (j = 0; j < N; j++) { s = F[j]; t = s[0] * a + s[1] * b + s[2] * c; if (t > m) { n = m; m = t; k = s[3]; } else if (t > n) n = t; } C = FB_C[m - n < 0.011 && !k ? 2 : k][p[4]]; }
+    j = p[0]; D[j] = C[0]; D[j + 1] = C[1]; D[j + 2] = C[2]; D[j + 3] = 255; }
+}
+function fbSpin(M, vx, vy, a) { // تدحرج بزاوية a نحو (vx, vy): أعلى الكرة يتقدم مع الحركة
+  var l = Math.hypot(vx, vy), c = Math.cos(a), s = Math.sin(a), i, u, z; if (l < 1e-6) return; vx /= l; vy /= l; for (i = 0; i < 9; i += 3) { u = M[i] * vx + M[i + 1] * vy; z = M[i + 2]; l = u * c + z * s - u; M[i] += vx * l; M[i + 1] += vy * l; M[i + 2] = z * c - u * s; }
+}
+var FB_M0 = [0.8, 0.52, -0.3, -0.6, 0.69, -0.4, 0, 0.5, 0.866];
+(function () { var i, j, d; for (i = 0; i < 9; i += 3) { for (j = 0; j < i; j += 3) { d = FB_M0[i] * FB_M0[j] + FB_M0[i + 1] * FB_M0[j + 1] + FB_M0[i + 2] * FB_M0[j + 2]; FB_M0[i] -= d * FB_M0[j]; FB_M0[i + 1] -= d * FB_M0[j + 1]; FB_M0[i + 2] -= d * FB_M0[j + 2]; } d = Math.hypot(FB_M0[i], FB_M0[i + 1], FB_M0[i + 2]); FB_M0[i] /= d; FB_M0[i + 1] /= d; FB_M0[i + 2] /= d; } })();
+function fbIs(o) { return !!(o && o.it && o.it.item == "hsg_ball"); }
+function fbImg(o) { if (!o.fm) { o.fm = FB_M0.slice(); o.fd = 1; } if (!o.fc) { o.fc = mk(FB_D, FB_D); o.fi = new ImageData(FB_D, FB_D); o.fd = 1; } if (o.fd) { o.fd = 0; fbPaint(o.fi.data, o.fm); o.fc.getContext("2d").putImageData(o.fi, 0, 0); } return o.fc; }
+plObjImg = (function (prev) { return function (o) { return fbIs(o) ? fbImg(o) : prev.apply(this, arguments); }; })(plObjImg);
+plObjRect = (function (prev) { return function (o, im) { var r = prev.apply(this, arguments); if (o.fb && fbIs(o)) r.y -= o.fb.z; return r; }; })(plObjRect);
+drawObj = (function (prev) { return function (o) {
+  if (!fbIs(o) || o.pw || o.pf) return prev.apply(this, arguments); if (o.b && !plObjShown(o)) return; var B = o.fb, im = fbImg(o), z = B ? B.z : 0, g = B ? B.g || 0 : 0, h = z - g, k = Math.max(0.35, 1 - h * 0.035), w = FB_R * 2, sm = ctx.imageSmoothingEnabled, i, j, q, sx = 1, sy = 1, T, r, x = o.x, y = o.y - z;
+  ctx.imageSmoothingEnabled = false; ctx.fillStyle = "rgba(0,0,0," + (0.3 * k).toFixed(3) + ")"; for (j = -2; j <= 2; j++) { r = Math.round(Math.sqrt(1 - j * j / 6.5) * (1.05 + h * 0.012) * 8) / 8; ctx.fillRect(x - r + 0.12, o.y - g - 0.32 + j * 0.16, r * 2, 0.16); } // الظل يبقى على الأرض، ويخفّ كلما علت
+  for (i = 0; i < FBT.dust.length; i++) { q = FBT.dust[i]; if (q.o !== o) continue; ctx.globalAlpha = Math.max(0, 1 - q.t / q.l) * 0.8; ctx.fillStyle = q.c; ctx.fillRect(q.x, q.y - q.z, q.s, q.s); }
+  T = B && B.tr; if (T && B.sp > 17) for (i = 3; i > 0; i--) { q = T[T.length - 1 - i * 2]; if (!q) continue; ctx.globalAlpha = Math.min(1, (B.sp - 17) / 22) * [0, 0.34, 0.2, 0.1][i]; r = w * (1 - i * 0.09); ctx.drawImage(im, q[0] - r / 2, q[1] - q[2] - w / 2 - r / 2, r, r); } // أثر السرعة خلفها
+  ctx.globalAlpha = 1; if (B && B.sq > 0) { i = Math.min(0.24, B.sq * 2.6); sx = 1 + (B.sw ? -i : i) * 0.8; sy = 1 - (B.sw ? -i : i) * 0.8; } ctx.drawImage(im, x - w * sx / 2, y - w * sy, w * sx, w * sy); ctx.imageSmoothingEnabled = sm;
+}; })(drawObj);
+// ------------------------- 2) الأرض والجدران -------------------------
+var FB_S = { wood: [3, 0.3, 0.74, "#e8c690"], tile: [3, 0.28, 0.76, "#e6ebee"], stone: [4.5, 0.34, 0.7, "#b9b4aa"], grass: [13, 0.55, 0.5, "#7cb04a"], gravel: [17, 0.7, 0.4, "#b8a888"], snow: [26, 1.3, 0.15, "#f4faff"], slush: [21, 1, 0.22, "#c9d6de"], puddle: [21, 1, 0.24, "#a8d4e8"] }; // تباطؤ التدحرج، ومقاومته، والارتداد، والغبار
+function fbSurf(o) { var k; if (o.b) return o.b.id == "hs" && (o.f || 0) == 0 && o.x - o.b.x < 185 && o.y - o.b.y < 105 ? "tile" : "wood"; if (wxPuddleAt(o.x, o.y)) return "puddle"; k = clsAt(o.x, o.y); if (k == 4 || k == 5) return season == 3 ? "snow" : "gravel"; if (season == 3) return k == 2 ? "slush" : "snow"; return k == 1 || k == 2 || k == 3 ? "stone" : "grass"; }
+function fbNearFu(o) { var k = o.b ? o.b.id + "|" + (o.f || 0) : "", n = performance.now(); if (FBT.Lk !== k || n - FBT.Lt > 1000) { FBT.Lk = k; FBT.Lt = n; FBT.L = k ? FU.filter(function (q) { return q.hit && q.b == o.b.id && (q.f || 0) == (o.f || 0); }) : []; } return FBT.L; }
+function fbFu(o, x, y) { // أثاث تحت هذه النقطة. المسبح ليس حاجزًا
+  if (!o.b) return null; var a = PWS.air, w = PWS.on, n = FU_NEAR, r; PWS.air = null; PWS.on = 0; FU_NEAR = fbNearFu(o); try { r = fuBlockAt(x, y, o.f || 0); } finally { PWS.air = a; PWS.on = w; FU_NEAR = n; } return r && r.id == "hsw_pool" ? null : r;
+}
+function fbHit(o, x, y, z) { // ما يصدّ الكرة هنا، أو null
+  var b = bAt(x, y), f = o.f || 0, c, r, d, q; if (b) { if (o.b !== b) { if (o.b) return "wall"; f = 0; } c = nvCellCh(b, f, x, y); if (c == "d" || c == "D") { d = doorAt(b, f, Math.floor((x - b.x) / CS), Math.floor((y - b.y) / CS)); return d && !d.open ? "door" : null; } if (c != ".") return "wall"; if (o.b !== b) return null; q = fbFu(o, x, y); return q && (q.H || 0) > z + 0.15 ? "fu" : null; }
+  if (o.b && f > 0) return "wall"; if (z < 4 && propBlock(x, y)) return "fu"; if (treeHit(x, y) || gpxBlock(x, y)) return "fu"; c = Math.floor(x / CS); r = Math.floor(y / CS); if (!inB(c, r)) return "wall"; if (treeG[ix(c, r)]) return baseWalk(c, r) && !bgrid[ix(c, r)] ? null : "wall"; return bhOutOK(c, r) ? null : "wall";
+}
+function fbFree(o) { // حُبست داخل جدار أو أثاث (باب أُغلق عليها، أو حفظ قديم): إلى أقرب مكان خالٍ
+  var r, a, x, y; for (r = 1; r < 26; r += 1) for (a = 0; a < 16; a++) { x = o.x + Math.cos(a * 0.3927) * r; y = o.y + Math.sin(a * 0.3927) * r; if (bAt(x, y) === (o.b || null) && !fbHit(o, x, y, 0)) { o.x = x; o.y = y; return; } }
+}
+// ------------------------- 3) الصوت والغبار -------------------------
+function fbSnd(o, k, v) {
+  if (!SND.ctx || !SND.on || !player) return; var d = Math.hypot(o.x - player.x, o.y - player.y), t = SND.ctx.currentTime + 0.005; v *= Math.max(0, 1 - d / 150) * ((o.b || null) === (bAt(player.x, player.y) || null) && (!o.b || o.f === player.floor) ? 1 : 0.25); if (v < 0.02) return; v = Math.min(1, v);
+  try { if (k == "kick") { sTone(t, 0.13, 190, 62, 0.5 * v); sNoise(t, 0.05, "bandpass", 1100, 1, 0.3 * v, 0.001); } else if (k == "wall") { sTone(t, 0.12, 128, 60, 0.42 * v); sNoise(t, 0.06, "lowpass", 700, 1, 0.24 * v, 0.001); } else if (k == "grass" || k == "snow" || k == "slush" || k == "gravel") sNoise(t, 0.09, "lowpass", k == "gravel" ? 1500 : 520, 0.9, 0.34 * v, 0.002); else { sTone(t, 0.1, 236, 112, 0.36 * v); sNoise(t, 0.035, "bandpass", 1700, 1.4, 0.1 * v, 0.001); } } catch (e) {}
+}
+function fbDust(o, n, c, z) { var B = o.fb || {}, i; for (i = 0; i < n && FBT.dust.length < 40; i++) FBT.dust.push({ o: o, x: o.x + (Math.random() - 0.5) * 1.6, y: o.y + (Math.random() - 0.5) * 0.7, z: z || 0, vx: -(B.vx || 0) * 0.12 + (Math.random() - 0.5) * 9, vy: -(B.vy || 0) * 0.12 + (Math.random() - 0.5) * 5, vz: 4 + Math.random() * 8, t: 0, l: 0.25 + Math.random() * 0.3, s: Math.random() < 0.4 ? 0.25 : 0.125 * 1.5, c: c }); }
+// ------------------------- 4) الحركة -------------------------
+function fbGo(o, vx, vy, vz, z) { var B = o.fb || (o.fb = { z: 0, vz: 0, tr: [], g: 0, sq: 0, ig: 0, sp: 0 }); B.vx = vx; B.vy = vy; B.vz = vz || 0; if (z != null) B.z = z; delete o.wvx; delete o.wvy; return B; }
+function fbWall(o, ax, k) { var B = o.fb, v = Math.abs(B[ax]); B[ax] *= k == "fu" ? -0.5 : -0.66; B[ax == "vx" ? "vy" : "vx"] *= 0.9; if (v > 5) { fbSnd(o, "wall", v / 48); B.sq = Math.min(0.09, v * 0.002); B.sw = 1; if (v > 26) fbDust(o, 4, "#d8d2c4", B.z + 1); } }
+function fbStep(o, dt) {
+  var B = o.fb, n = Math.max(1, Math.ceil(Math.hypot(B.vx, B.vy, B.vz) * dt / 0.45)), h = dt / n, i, x, y, q, S, K, v, a, b, x0 = o.x, y0 = o.y, hs = BID.hs; if (fbHit(o, o.x, o.y, B.z)) fbFree(o); S = fbSurf(o); K = FB_S[S];
+  for (i = 0; i < n; i++) {
+    x = o.x + B.vx * h; q = fbHit(o, x + (B.vx > 0 ? 0.9 : -0.9), o.y, B.z); if (q) fbWall(o, "vx", q); else o.x = x;
+    y = o.y + B.vy * h; q = fbHit(o, o.x, y + (B.vy > 0 ? 0.55 : -0.55), B.z); if (q) fbWall(o, "vy", q); else o.y = y;
+    b = bAt(o.x, o.y) || null; if (b !== (o.b || null)) { o.b = b; o.f = 0; if (!b) o.sn = groundSnowAt(o.x, o.y); }
+    q = o.b && fbFu(o, o.x, o.y); B.g = q && (q.H || 0) <= B.z + 0.2 ? q.H || 0 : 0; o.dz = B.g ? -Math.max(0, o.b.y + q.y + q.d + 0.05 - o.y) : 0; B.vz -= 98 * h; B.z += B.vz * h; if (o.b && B.z > 27) { B.z = 27; if (B.vz > 0) { fbSnd(o, "wall", B.vz / 50); B.vz *= -0.5; } }
+    if (B.z <= B.g) {
+      if (o.b === hs && (o.f || 0) == 0 && !B.g && pwInR(o.x, o.y)) { if (pwDep() > 1.5) { v = Math.hypot(B.vx, B.vy); a = B.vz; delete o.fb; o.dz = 0; pwAdd(o, 1, Math.min(26, -a * 0.5)); o.pw.vx = B.vx * 0.3; o.pw.vy = B.vy * 0.3; pwSplash(o.x, o.y, Math.min(0.5, 0.06 + v * 0.005 - a * 0.004), B.vx, B.vy); elSoak(o.it.id, 0.05); return; } }
+      B.z = B.g; v = -B.vz; if (v > 7) { B.vz = v * K[2]; B.vx *= 0.9; B.vy *= 0.9; fbSnd(o, S, v / 42); B.sq = Math.min(0.09, v * 0.0022); B.sw = 0; if (v > 16) fbDust(o, Math.min(9, v / 5), K[3], B.g); } else B.vz = 0;
+      if (B.g && Math.hypot(B.vx, B.vy) < 7) { a = [[o.x - o.b.x - q.x, -1, 0], [q.x + q.w - o.x + o.b.x, 1, 0], [q.y + q.d - o.y + o.b.y, 0, 1]].sort(function (m, w) { return m[0] - w[0]; })[0]; B.vx += a[1] * 60 * h; B.vy += a[2] * 60 * h; } // لا تستقر على الأثاث: تتدحرج إلى أقرب حافة
+    }
+  }
+  v = Math.hypot(B.vx, B.vy); if (B.z <= B.g + 0.01 && !B.vz) { a = Math.max(0, v - (K[0] + K[1] * v) * dt); if (v > 0) { B.vx *= a / v; B.vy *= a / v; } v = a; } else { a = 1 - 0.12 * dt; B.vx *= a; B.vy *= a; }
+  B.sp = v; B.sq = Math.max(0, B.sq - dt); B.ig = Math.max(0, B.ig - dt); if (v < 0.7 && !B.vz && B.z <= 0.01) { delete o.fb; o.dz = 0; if (!o.b) o.sn = groundSnowAt(o.x, o.y); } else { B.tr.push([o.x, o.y, B.z]); if (B.tr.length > 9) B.tr.shift(); }
+}
+function fbBody(o, dt) { // الأجسام: من يمشي إليها يدفعها أمامه، ومن تصيبه ترتد عنه
+  var i, e, B, dx, dy, d, vx, vy, s, z, now = performance.now(); for (i = 0; i < ents.length; i++) {
+    e = ents[i]; dx = o.x - e.x; dy = (o.y - e.y) * 1.25; d = Math.hypot(dx, dy); if (d > 9) { e.fbx = null; continue; } if (e.fuBed || e.seat || e.pose || (bAt(e.x, e.y) || null) !== (o.b || null) || o.b && (e.floor || 0) != (o.f || 0) || e === player && (PWS.on || PWS.air && PWS.air.z > 1.5)) { e.fbx = null; continue; }
+    vx = e.fbx ? (e.x - e.fbx[0]) / dt : 0; vy = e.fbx ? (e.y - e.fbx[1]) / dt : 0; e.fbx = [e.x, e.y]; s = Math.hypot(vx, vy); if (s > 90) s = 0; if (d > 2.5 || d < 0.01) continue; B = o.fb; z = B ? B.z : 0; if (z > 13 || B && B.ig > 0 && e === player || FBT.k && e === player) continue; dx /= d; dy /= d;
+    if (s > 2 && z < 4 && (vx * dx + vy * dy) / s > 0.05) { d = s > 22 ? 1.5 : 1.32; vx = (vx / s * 0.82 + dx * 0.18) * s * d; vy = (vy / s * 0.82 + dy * 0.18) * s * d; if (B && B.vx * vx + B.vy * vy > 0 && B.sp > s * 1.2) continue; fbGo(o, vx, vy, s > 22 ? 6 : 0, z); if (now - FBT.tap > 170) { FBT.tap = now; fbSnd(o, "kick", s > 22 ? 0.5 : 0.22); } }
+    else if (B) { s = B.vx * dx + B.vy * dy; if (s < 0) { B.vx -= dx * s * 1.4; B.vy -= dy * s * 1.4; if (s < -12) { fbSnd(o, "wall", -s / 60); if (e !== player && s < -20 && now - FBT.say > 2500) { FBT.say = now; gameLog("أصابت الكرة " + e.name + "."); } } } }
+  }
+}
+function fbTick(dt) {
+  var k = FBT.k, i, q, c, o; dt = Math.min(0.05, dt); if (!player || !dt) return; if (!FBT.chk) { FBT.chk = 1; fbEnsure(); }
+  for (i = FBT.dust.length - 1; i >= 0; i--) { q = FBT.dust[i]; q.t += dt; if (q.t > q.l) { FBT.dust.splice(i, 1); continue; } q.x += q.vx * dt; q.y += q.vy * dt; q.z = Math.max(0, q.z + q.vz * dt); q.vz -= 60 * dt; }
+  if (k) { k.t += dt; if (k.t < 0.12 && k.lx) { c = Math.min(1, dt / 0.12); i = bhStepTo(player, player.x + k.lx * c, player.y + k.ly * c); if (i >= 0 && !fuBlockAt(player.x + k.lx * c, player.y + k.ly * c, player.floor)) { player.x += k.lx * c; player.y += k.ly * c; player.lx = player.x; player.ly = player.y; } } if (!k.done && k.t >= 0.12) { k.done = 1; fbLaunch(k); } if (k.t > 0.4) FBT.k = null; }
+  for (i = 0; i < OBJS.length; i++) { o = OBJS[i]; if (!o.it || o.it.item != "hsg_ball") continue; if (o.pf) { o.fv = [o.pf.vx, o.pf.vy]; delete o.fb; } else if (o.pw) { delete o.fb; o.fv = null; } else { if (o.fv) { fbGo(o, o.fv[0] * 0.55, o.fv[1] * 0.55, 13, 0); o.fv = null; } fbBody(o, dt); if (o.fb) fbStep(o, dt); }
+    if (o.px0 != null) { c = Math.hypot(o.x - o.px0, o.y - o.py0); if (c > 0.004 && c < 8) { fbSpin(o.fm || (o.fm = FB_M0.slice()), o.x - o.px0, o.y - o.py0, c / FB_R * (o.pw ? 0.5 : 1)); o.fd = 1; } } o.px0 = o.x; o.py0 = o.y; }
+  fbBtn(dt);
+}
+update = (function (prev) { return function (dt) { var r = prev.apply(this, arguments); if (!frozen && !paused) fbTick(dt); return r; }; })(update);
+// ------------------------- 5) الركلة -------------------------
+function fbCan() { return !(paused || pwBusy() || PWS.on || PWS.air || !player || player.pose || player.seat || player.fuBed); }
+function fbNear() { var b = null, m = FB_REACH, i, o, d; if (!fbCan()) return null; for (i = 0; i < OBJS.length; i++) { o = OBJS[i]; if (!fbIs(o) || o.pw || o.pf || o.fb && o.fb.z > 8 || (o.b || null) !== (bAt(player.x, player.y) || null) || o.b && o.f !== player.floor) continue; d = Math.hypot(o.x - player.x, o.y - player.y); if (d < m) { m = d; b = o; } } return b; }
+function fbKick(o, dx, dy, pw) { // dx, dy الاتجاه، وpw من 0 إلى 1
+  var p = player, l = Math.hypot(dx, dy) || 1, r, x, y, d; if (FBT.k || !fbCan()) return; if (plLegHurt() > 45) { gameLog("ساق ستيفن تؤلمه، ولا يستطيع الركل بها."); return; } if (PS.energy < 3) { gameLog("ستيفن منهك، ولا تقوى ساقه على الركل."); return; }
+  dx /= l; dy /= l; x = o.x - p.x; y = o.y - p.y; d = Math.hypot(x, y); r = d > 2.4 ? (d - 2.4) / d : 0; p.path = null; FBT.k = { o: o, t: 0, dx: dx, dy: dy, p: Math.max(0.12, Math.min(1, pw)), lx: x * r, ly: y * r, dir: Math.abs(dx) > Math.abs(dy) * 0.8 ? dx > 0 ? "E" : "W" : dy > 0 ? "S" : "N" }; p.dir = FBT.k.dir;
+}
+function fbLaunch(k) {
+  var o = k.o, w = k.p, a, s; if (OBJS.indexOf(o) < 0 || o.pw || Math.hypot(o.x - player.x, o.y - player.y) > 6.5) { gameLog("أخطأ ستيفن الكرة."); return; } a = (0.7 + 0.3 * PS.energy / 100) * (1 - plLegHurt() / 100 * 0.6) * (plSurfSoft(o) ? 0.8 : 1);
+  if (!PS.eq.shoes) { a *= 0.75; if (w > 0.45) { PS.pain = pClamp((PS.pain || 0) + 2); gameLog("ركل ستيفن الكرة بلا حذاء، فآلمته أصابع قدمه."); } }
+  s = (15 + 55 * w) * a; fbGo(o, k.dx * s, k.dy * s, w < 0.3 ? 0 : (w - 0.2) * 40 * a, o.fb ? o.fb.z : 0).ig = 0.4; o.fb.sq = 0.09; o.fb.sw = 1; PS.energy = Math.max(0, PS.energy - 0.3 - w * 0.7); fbSnd(o, "kick", 0.35 + w * 0.65); fbDust(o, 3 + w * 8, FB_S[fbSurf(o)][3], 0); plHudT = 0;
+}
+function plSurfSoft(o) { return /snow|slush|puddle/.test(fbSurf(o)); }
+// الساق تتراجع ثم تنطلق نحو الكرة: الجذع في مكانه، وساق الركل تدور حول الورك
+var FB_LK = 10; chDraw = (function (prev) { return function (e) {
+  var k = FBT.k, a, hip = 8.4, d, s, act, me = this; if (e !== player || !k || e.fuBed || PWS.on || PWS.air) return prev.apply(this, arguments); act = e.act; d = e.dir; e.act = "idle"; e.dir = k.dir; a = k.t < 0.08 ? -k.t / 0.08 : k.t < 0.17 ? -1 + (k.t - 0.08) / 0.09 * 2 : Math.max(0, 1 - Math.max(0, k.t - 0.23) / 0.17); a *= 0.55 + 0.45 * k.p;
+  // صورة ستيفن واقفًا تُلتقط مرة لكل ركلة، ثم تُرسم قطعًا: الظل والجذع وساق الارتكاز وساق الركل
+  try {
+    if (!k.im) { k.im = mk(240, 280); s = k.im.getContext("2d"); s.imageSmoothingEnabled = false; s.setTransform(FB_LK, 0, 0, FB_LK, (12 - e.x) * FB_LK, (26 - e.y) * FB_LK); e.nosh = 1; pwCap(s, FB_LK, function () { prev.call(me, e); }); }
+  } finally { e.nosh = 0; e.act = act; e.dir = d; }
+  var g = ctx, sm = g.imageSmoothingEnabled, H = Math.round((26 - hip) * FB_LK); function cut(x, y, w, h, X, Y) { g.drawImage(k.im, x, y, w, h, X, Y, w / FB_LK, h / FB_LK); } g.imageSmoothingEnabled = false; g.fillStyle = "rgba(0,0,0,0.25)"; g.beginPath(); g.ellipse(e.x - 1.3, e.y - 0.1, 3, 1.1, 0, 0, 6.3); g.fill();
+  if (k.dir == "E" || k.dir == "W") { s = k.dir == "E" ? 1 : -1; cut(0, H, 240, 280 - H, e.x - 12, e.y - hip); g.save(); g.translate(e.x, e.y - hip); g.rotate(-s * a * (a > 0 ? 1.05 : 0.7)); cut(0, H - 4, 240, 284 - H, -12, -0.4); g.restore(); }
+  else { s = k.dir == "S" ? 1 : -1; cut(0, H, 120, 280 - H, e.x - 12, e.y - hip); g.save(); g.translate(e.x, e.y - hip); g.scale(1, 1 + a * s * 0.24); g.translate(0.5 * Math.abs(a), 0); cut(120, H - 4, 120, 284 - H, 0, -0.4); g.restore(); }
+  cut(0, 0, 240, H, e.x - 12, e.y - 26); g.imageSmoothingEnabled = sm;
+}; })(chDraw);
+// ------------------------- 6) السحب من على الكرة -------------------------
+(function () {
+  function on(t, f) { document.addEventListener(t, f, { capture: true, passive: false }); } function at(t) { updRect(); var a = P(t); return [a, toWorld(a.x, a.y)]; }
+  on("touchstart", function (ev) { FBT.sw = null; if (ev.target !== cv || ev.targetTouches.length != 1 || frozen) return; var q = at(ev.targetTouches[0]), o = fbNear(); if (o && Math.hypot(q[1].x - o.x, q[1].y - o.y + FB_R + (o.fb ? o.fb.z : 0)) < Math.max(2.4, 26 / scale())) FBT.sw = { o: o, s: q[0], w: q[1], e: q[1], t: performance.now(), on: 0 }; });
+  on("touchmove", function (ev) { var F = FBT.sw, q; if (!F || ev.target !== cv) return; if (ev.targetTouches.length != 1) { FBT.sw = null; return; } q = at(ev.targetTouches[0]); if (!F.on && Math.hypot(q[0].x - F.s.x, q[0].y - F.s.y) < 9) return; F.on = 1; tap.ok = false; F.e = q[1]; F.q = q[0]; ev.preventDefault(); ev.stopPropagation(); });
+  on("touchend", function (ev) { var F = FBT.sw, d, s; if (!F) return; FBT.sw = null; if (!F.on) return; d = Math.hypot(F.q.x - F.s.x, F.q.y - F.s.y); s = d / Math.max(0.05, (performance.now() - F.t) / 1000); fbKick(F.o, F.e.x - F.w.x, F.e.y - F.w.y, 0.1 + d / 420 + s / 2600); }); on("touchcancel", function () { FBT.sw = null; });
+})();
+// ------------------------- 7) زر الركل: يظهر بجانب زر القفز قرب الكرة، وطول الضغط قوة الركلة -------------------------
+PXI = (function (prev) { return function (n) { if (n == "kick" && !PXCACHE[n]) { var m = PXS && PXS.map["hsw_ic|kick"], im = m && PXS_IM[m[0]], c; if (!im || !im.naturalWidth) return ""; c = mk(im.naturalWidth, im.naturalHeight); pxsDraw(c.getContext("2d"), "hsw_ic", n, 0, 0, c.width, c.height); PXCACHE[n] = { u: c.toDataURL(), w: c.width, h: c.height }; } return prev.apply(this, arguments); }; })(PXI);
+(function () {
+  var s = document.createElement("style"), j = document.createElement("button"); s.textContent = "#kickbtn{position:fixed;right:94px;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);width:74px;height:74px;z-index:15;border:2px solid rgba(255,255,255,.35);border-radius:18px;background:#343a50;color:#fff;font-size:14px;font-weight:bold;padding:5px 2px;display:none;flex-direction:column;align-items:center;justify-content:center;gap:4px;touch-action:none;-webkit-user-select:none;user-select:none}body.uxb #kickbtn{visibility:hidden}"; document.head.appendChild(s);
+  j.id = "kickbtn"; actsEl.parentNode.insertBefore(j, actsEl); FBT.btn = j; function dn(ev) { ev.preventDefault(); ev.stopPropagation(); if (paused) return; if (frozen) { frozen = false; setBtn(); } FBT.ch = performance.now(); }
+  function up(ev) { ev.preventDefault(); ev.stopPropagation(); var t = FBT.ch, o, d, m = Math.hypot(joyV.x, joyV.y); if (!t) return; FBT.ch = 0; j.style.background = ""; o = fbNear(); if (!o) return; d = fbAim(o); fbKick(o, d[0], d[1], 0.25 + Math.min(1, (performance.now() - t) / 750) * 0.75); }
+  j.addEventListener("touchstart", dn, { passive: false }); j.addEventListener("touchend", up, { passive: false }); j.addEventListener("touchcancel", function () { FBT.ch = 0; j.style.background = ""; }); j.addEventListener("mousedown", dn); j.addEventListener("mouseup", up);
+})();
+function fbAim(o) { var p = player, x = o.x - p.x, y = o.y - p.y; return Math.hypot(joyV.x, joyV.y) > 0.2 ? [joyV.x, joyV.y] : Math.hypot(x, y) > 0.8 ? [x, y] : p.dir == "E" ? [1, 0] : p.dir == "W" ? [-1, 0] : p.dir == "N" ? [0, -1] : [0, 1]; } // العصا تختار الجهة، وبلا عصا من ستيفن نحو الكرة
+function fbBtn(dt) {
+  var j = FBT.btn, k, c; if (!j) return; if (FBT.ch) { c = Math.round(Math.min(1, (performance.now() - FBT.ch) / 750) * 100); j.style.background = "linear-gradient(to top,#e8873a " + c + "%,#343a50 " + c + "%)"; } if ((FBT.bt -= dt) > 0) return; FBT.bt = 0.1; k = fbNear() ? "1" : ""; if (FBT.ch && !k && !fbCan()) FBT.ch = 0;
+  if (FBT.bs !== k || k && !j.firstChild) { FBT.bs = k; if (k) j.innerHTML = PXI("kick", 3) + "<span>اركل</span>"; else { FBT.ch = 0; j.style.background = ""; } j.style.display = k ? "flex" : "none"; } if (k) { j.style.visibility = PWS.btn.style.visibility; j.style.bottom = PWS.btn.style.bottom; }
+}
+// ------------------------- 8) اليد والحفظ -------------------------
+plDrop = (function (prev) { return function (h) { var n = OBJS.length, r = prev.apply(this, arguments); OBJS.slice(n).forEach(function (o) { if (fbIs(o)) fbGo(o, (Math.random() - 0.5) * 3, 1.5, 0, 7).ig = 0.8; }); return r; }; })(plDrop); // تسقط من يده فترتد
+plGroundNear = (function (prev) { return function (o) { return o && o.fb && o.fb.z > 14 ? false : prev.apply(this, arguments); }; })(plGroundNear);
+function fbEnsure() { // مكانها الأول وسط الصالة، في لعبة جديدة أو حفظ قديم
+  var b = BID.hs; OBJS.forEach(function (o) { if (fbIs(o) && !o.pw && fbHit(o, o.x, o.y, 0)) fbFree(o); }); if (!b || FUGONE[FB_ID] || hmWhere(FB_ID)) return; OBJS.push({ it: PKDROP[FB_ID], x: b.x + 300, y: b.y + 157.5, b: b, f: 1, drop: 1 });
+}
+fuLoad = (function (prev) { return function () { FBT.chk = 0; FBT.k = null; FBT.dust = []; return prev.apply(this, arguments); }; })(fuLoad);
+// @@HSGM_END
 // @@WL29_END
 // @@GLZ_BEGIN ---- الزجاج الشفاف (v176): الزجاج فتحة تُظهر حرفيًا ما خلفه في الموضع نفسه، بمنظور اللعبة من الأعلى ----
 //   لكل زجاج (لوح) صورتان صغيرتان في لوح واحد للمبنى (4 بكسل للوحدة): "المشهد"، و"الزجاج" فوقه

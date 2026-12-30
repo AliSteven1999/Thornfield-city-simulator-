@@ -636,7 +636,8 @@
  "pool/pool_basin_dry.png",
  "pool/pump_closed_shut.png",
  "pool/pump_open_shut.png",
- "pool/pump_no_basket_shut.png"
+ "pool/pump_no_basket_shut.png",
+ "gym/icon_kick.png"
 ],
 "map":{
 "hsd_d0|1":[0,-53,-160],
@@ -1703,5 +1704,6 @@
 "hsw_pool|dry":[634,0,0],
 "hps_p|c3":[635,-37,-110],
 "hps_p|o3":[636,-53,-110],
-"hps_p|e3":[637,-53,-110]
+"hps_p|e3":[637,-53,-110],
+"hsw_ic|kick":[638,0,0]
 }}

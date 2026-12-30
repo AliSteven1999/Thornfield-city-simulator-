@@ -4,12 +4,14 @@
   python3 tools/characters/make.py      ثم  node tools/pack_sprites.js     (يحتاج numpy وPillow وscipy)
 
 people.json: لكل شخص الاسم كما في PEOPLE، ومجلده (العائلة/الشخص)، والطول بالسنتيمتر، والعمر، ورقم الجسد الأساسي، والبشرة.
+لكل شخص south.png من bases، وwest.png (إلى يسار الشاشة) من side.py على الصفوف نفسها، فتبقى الركبة والورك واليد على ارتفاع واحد في الاتجاهين.
 الرأس واحد عند الجميع: الطول يُؤخذ من الجذع والساقين وحدهما. 180 سم = 215 بكسلًا.
 """
 import json, pathlib
 import numpy as np
 from PIL import Image
 from scipy import ndimage as ndi
+import side
 
 HERE = pathlib.Path(__file__).parent
 OUT = HERE.parent.parent / "Thornfield" / "characters"
@@ -28,10 +30,10 @@ def load(path):
     return idx
 
 
-def resize_rows(idx, T, age):
+def pick_rows(idx, T, age):
     """يحذف صفوفًا أو يكررها تحت الرأس، حيث يقل الفرق بين الصف وجاره. عند الأطفال يأتي أكثر القِصر من الساقين."""
     fig = idx[TOP:BOT + 1]; delta = T - fig.shape[0]
-    if not delta: return idx
+    if not delta: return list(range(T))
     lo, mid, hi, n = 58 - TOP, 125 - TOP, 206 - TOP, abs(delta)
     diff = np.array([(fig[y] != fig[y - 1]).sum() if y else 99 for y in range(fig.shape[0])])
     legs = round(n * 0.62)
@@ -40,8 +42,11 @@ def resize_rows(idx, T, age):
     for a, b, k in groups:
         edges = np.linspace(a, b, k + 1).astype(int)
         for i in range(k): picks.add(min(range(edges[i], max(edges[i + 1], edges[i] + 1)), key=lambda y: diff[y]))
-    rows = [y for y in range(fig.shape[0]) for _ in range((y not in picks) if delta < 0 else 1 + (y in picks))]
-    new = fig[rows]; out = np.full_like(idx, -1); out[BOT + 1 - len(new):BOT + 1] = new
+    return [y for y in range(fig.shape[0]) for _ in range((y not in picks) if delta < 0 else 1 + (y in picks))]
+
+
+def take_rows(idx, rows):
+    out = np.full_like(idx, -1); out[BOT + 1 - len(rows):BOT + 1] = idx[TOP:BOT + 1][rows]
     return out
 
 
@@ -56,6 +61,26 @@ def width_scale(idx, sw, top):
             cand = [idx[y][i] for i in range(lo, hi + 1) if 0 <= i < W]; fg = [c for c in cand if c >= 0]
             if cand and len(fg) * 2 >= len(cand): out[y, x] = max(fg)
     return out
+
+
+def narrow(a,sw,top):
+    """يضيّق الدرجات وحدها، ثم ينقل كل بكسل من الخطوط إلى موضعه الجديد، فلا ينقطع خط"""
+    L=(a==3)|(a==4);t=a.copy()
+    for y,x in zip(*np.where(L)):
+        c=[a[y,x+d] for d in(1,-1,2,-2) if 0<=a[y,x+d]<3];t[y,x]=min(c) if c else 1
+    o=width_scale(t,sw,top);cx=66.5
+    for y in range(H):
+        sc=1+(sw-1)*np.clip((y-(top+31))/12,0,1)
+        for x in np.where(L[y])[0]:
+            X=int(np.floor(cx+(x-cx)*sc+.5))
+            if o[y,X]>=0:o[y,X]=max(o[y,X],a[y,x])
+    # وصل الخط الرأسي حيث حُذفت صفوف
+    for y in range(top+45,H-14):
+        for x in np.where(o[y]==4)[0]:
+            if not (o[y+1,x-1:x+2]==4).any() and o[y+1,x]>=0:
+                for d in(2,-2):
+                    if o[y+1,x+d]==4:o[y+1,x+d//2]=4
+    return o
 
 
 def clean(a):
@@ -92,19 +117,31 @@ def hand(a, T):
     x0 = min(left[y - 9:y + 1]); return [67 - (x0 + 5), BOT + 1 - (y - 7)]
 
 
+def largest(a):
+    a = a.copy(); lab, n = ndi.label(a >= 0, structure=C8)
+    if n > 1: a[lab != 1 + int(np.argmax(ndi.sum(a >= 0, lab, range(1, n + 1))))] = -1
+    return a
+
+
+def save(a, skin, f):
+    im = np.zeros((H, W, 4), np.uint8); light = np.array(PAL[0], float)
+    for i, c in enumerate(PAL):
+        im[a == i, :3] = np.clip(np.round(np.array(SKIN[skin]) * (np.array(c) / light)), 0, 255); im[a == i, 3] = 255
+    p = OUT / f; p.parent.mkdir(parents=True, exist_ok=True); Image.fromarray(im, "RGBA").save(p, optimize=True)
+
+
 def main():
     base = {int(p.name.split("_")[0]): load(p) for p in (HERE / "bases").glob("*.png")}
-    index = {}
+    sides = {k: side.make(k) for k in side.B}; index = {}
     for q in json.loads((HERE / "people.json").read_text("utf8")):
-        T = round(q["cm"] * PX_CM); a = resize_rows(base[q["body"]], T, q["age"])
-        a = outline(clean(width_scale(a, (T * 1.0 / 215) ** 0.85 * (0.97 if q["age"] <= 13 else 1), BOT + 1 - T)))
-        im = np.zeros((H, W, 4), np.uint8); light = np.array(PAL[0], float)
-        for i, c in enumerate(PAL):
-            im[a == i, :3] = np.clip(np.round(np.array(SKIN[q["skin"]]) * (np.array(c) / light)), 0, 255); im[a == i, 3] = 255
-        f = q["dir"] + "/south.png"; p = OUT / f; p.parent.mkdir(parents=True, exist_ok=True); Image.fromarray(im, "RGBA").save(p, optimize=True)
-        index[q["name"]] = {"f": f, "cm": q["cm"], "h": T, "hand": hand(a, T)}
+        T = round(q["cm"] * PX_CM); rows = pick_rows(base[q["body"]], T, q["age"]); top = BOT + 1 - T
+        sw = (T * 1.0 / 215) ** 0.85 * (0.97 if q["age"] <= 13 else 1); f, fw = q["dir"] + "/south.png", q["dir"] + "/west.png"
+        a = outline(clean(width_scale(take_rows(base[q["body"]], rows), sw, top))); save(a, q["skin"], f)
+        save(outline(largest(narrow(take_rows(sides[q["body"]], rows), sw, top))), q["skin"], fw)
+        # handW: الكف القريبة في west.png، ومركزها عند (63.5، 135) في side.py
+        index[q["name"]] = {"f": f, "fw": fw, "cm": q["cm"], "h": T, "hand": hand(a, T), "handW": [round(0.5 + 3 * sw), T - min(range(T), key=lambda i: abs(rows[i] - (135 - TOP)))]}
     js = lambda o: json.dumps(o, ensure_ascii=False, separators=(",", ":"))
-    text = '{"files":' + js(sorted(v["f"] for v in index.values())) + ',\n"w":%d,"hh":%d,"ax":67,"ay":%d,"k":%.4f,\n"who":{\n' % (W, H, BOT + 1, PX_CM)
+    text = '{"files":' + js(sorted(v[k] for v in index.values() for k in ("f", "fw"))) + ',\n"w":%d,"hh":%d,"ax":67,"ay":%d,"k":%.4f,\n"who":{\n' % (W, H, BOT + 1, PX_CM)
     (OUT / "characters.json").write_text(text + ",\n".join(js(k) + ":" + js(v) for k, v in index.items()) + "\n}}\n", "utf8")
     print(len(index), "شخصية")
 

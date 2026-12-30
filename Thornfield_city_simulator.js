@@ -5960,19 +5960,20 @@ function update(dt) {
 
 // ---------- الرسم ----------
 // ---------- الشخصيات: لكل شخص صورة جسده من Thornfield/characters (tools/characters/make.py) ----------
-//   الآن الأجساد وحدها، واقفة ووجهها نحو الجنوب في كل جهة وكل وضعية. الاتجاهات والوضعيات والملابس والشعر تأتي بعدها.
-//   المستلقي هو الجسد نفسه مُدارًا. e.x, e.y = مكان القدمين على الأرض، وe.act وe.dir حالة في اللعبة لا تغيّر الرسم.
+//   الأجساد وحدها، واقفة في كل وضعية: وجهها نحو الغرب (يسار الشاشة) لمن اتجاهه W، ونحو الجنوب لغيره. بقية الاتجاهات والوضعيات والملابس والشعر تأتي بعدها.
+//   المستلقي هو الجسد نفسه مُدارًا. e.x, e.y = مكان القدمين على الأرض، وe.act حالة في اللعبة لا تغيّر الرسم، إلا الاستلقاء.
 var CHI = __CHI__;
 var CHW = 24, CHH = 23, CHAX = 12, CHAY = 21; // صندوق الشخص في العالم (× PPX) ونقطة القدمين
 var CHP = { W: 288, H: 276, AX: 144, AY: 252, S: CHI.k }; // لوحة الصندوق نفسه بالبكسل. S: بكسل لكل سنتيمتر
 var CHC = {};
 function chPal(name) { return { n: name }; }
 function chInfo(name) { return CHI.who[name] || CHI.who["ستيفن نجيم"]; }
-function chFrame(pal, act) { // لوحة الشخص: واقفًا، أو مستلقيًا ورأسه إلى الغرب
-  var lie = act == "lie" || act == "bed", key = pal.n + (lie ? "|lie" : ""), c = CHC[key], g; if (c) return c;
+function chSide(e) { return e.dir == "W" ? "W" : "S"; } // الجهة التي لها صورة
+function chFrame(pal, act, d) { // لوحة الشخص: واقفًا نحو d (S أو W)، أو مستلقيًا ورأسه إلى الغرب
+  var lie = act == "lie" || act == "bed", key = pal.n + (lie ? "|lie" : d == "W" ? "|W" : ""), c = CHC[key], g; if (c) return c;
   c = mk(CHP.W, CHP.H); g = c.getContext("2d"); g.imageSmoothingEnabled = false;
   if (lie) { g.translate(CHP.W / 2 - 16, CHP.AY - 48); g.rotate(-Math.PI / 2); g.drawImage(chFrame(pal), -CHP.AX, 120 - CHP.AY); }
-  else { var im = ixImg(chInfo(pal.n).f), q = mk(im.width, im.height); q.getContext("2d").putImageData(im, 0, 0); g.drawImage(q, CHP.AX - CHI.ax, CHP.AY - CHI.ay); }
+  else { var im = ixImg(chInfo(pal.n)[d == "W" ? "fw" : "f"]), q = mk(im.width, im.height); q.getContext("2d").putImageData(im, 0, 0); g.drawImage(q, CHP.AX - CHI.ax, CHP.AY - CHI.ay); }
   return (CHC[key] = c);
 }
 // نصف الصورة ثم ربعها حين تصغر على الشاشة، فلا تتقطع خطوطها. px: ارتفاعها المطلوب ببكسلات الشاشة
@@ -5993,7 +5994,7 @@ function chAnim(e, dt) {
 }
 function chDraw(e) {
   if (!e.pal) e.pal = chPal(e.name);
-  var act = e.act || "idle", lying = act == "lie" || act == "bed", px = sbScrPx(CHH * PPX), c = chMip(chFrame(e.pal, act), px);
+  var act = e.act || "idle", lying = act == "lie" || act == "bed", px = sbScrPx(CHH * PPX), c = chMip(chFrame(e.pal, act, chSide(e)), px);
   if (!e.nosh) { // في الهواء والماء يرسم الظلَّ من يرسم الجسم
     ctx.fillStyle = "rgba(0,0,0,0.25)"; ctx.beginPath();
     if (lying) ctx.ellipse(e.x, e.y - 1.5, 5.5, 2.2, 0, 0, 6.3); else ctx.ellipse(e.x - 1.3, e.y - 0.1, 3, 1.1, 0, 0, 6.3);

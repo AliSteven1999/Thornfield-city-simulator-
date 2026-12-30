@@ -32474,8 +32474,8 @@ function nbSbCv(id, H) { // لوحة صغيرة ببكسلات الشخصية ن
   return (NB_SBC[k] = cv);
 }
 function nbDrawSB(e, id, front) { // الحزام من الكتف، والحقيبة عند الورك
-  if (!front) return; var I = chInfo(e.name), u = 0.95 / 6.75, hg = I.cm * 0.675, cv = nbSbCv(id, Math.round(0.25 * hg)); // بكسل الحقيبة: 6.75 لكل عشرة سنتيمترات
-  ctx.drawImage(cv, e.x - I.hand[0] * HD_K / CHP.S + 0.3 - cv.width * u / 2, e.y - I.cm * HD_K * 0.765, cv.width * u, cv.height * u);
+  var W = chSide(e) == "W"; if (!!front == W) return; var I = chInfo(e.name), u = 0.95 / 6.75, hg = I.cm * 0.675, cv = nbSbCv(id, Math.round(0.25 * hg)); // بكسل الحقيبة: 6.75 لكل عشرة سنتيمترات
+  ctx.drawImage(cv, e.x - (W ? 0.6 : I.hand[0] * HD_K / CHP.S - 0.3) - cv.width * u / 2, e.y - I.cm * HD_K * 0.765, cv.width * u, cv.height * u);
 }
 // ما كان في الجيب يظهر في اليد لحظة استعماله: المحفظة، والمفتاح، والبطاقة، والهاتف
 function nbShowH(S, id, ms) { if (S && id && PKDEF[id]) S.shH = { id: id, t: performance.now() + (ms || 4000) }; }
@@ -40018,9 +40018,10 @@ fuItName = (function (prev) { return function (id) {
 var HD_K = CHW * PPX * SB_HK / CHP.W * CHP.S; // وحدة عالم لكل سنتيمتر من الجسد
 
 function hdOff(e) { return stOff(e) || 0; } // نزول القدمين أو ارتفاعهما على الدرج
-function hdPose(e) { var a = e.act; return a == "lie" || a == "bed" ? [a, "W"] : ["idle", "S"]; } // الوضعية والجهة كما تُرسمان: واقف نحو الجنوب، أو مستلقٍ
+function hdPose(e) { var a = e.act; return a == "lie" || a == "bed" ? [a, "W"] : ["idle", chSide(e)]; } // الوضعية والجهة كما تُرسمان: واقف نحو الجنوب أو الغرب، أو مستلقٍ
 function hdPts(e) { // الكفّان R وL في العالم من صورة الجسد (اليمنى على يسار الشاشة)، وأيّهما أمام الجسد، وارتفاع الكتف
   var Q = hdPose(e), I = chInfo(e.name), u = HD_K / CHP.S, x = I.hand[0] * u, y = e.y - I.hand[1] * u, h = I.cm * HD_K;
+  if (Q[1] == "W" && Q[0] == "idle") { x = e.x - I.handW[0] * u; y = e.y - I.handW[1] * u; return { a: "idle", d: "W", f: -1, mid: e.x, front: { R: 0, L: 1 }, h: h, R: { x: x - 4 * u, y: y }, L: { x: x, y: y }, sh: e.y - h * 0.8 }; } // من يساره: اليسرى أمام الجسد، واليمنى خلفه
   return { a: Q[0], d: Q[1], f: 0, mid: e.x, front: { R: 1, L: 1 }, h: h, R: { x: e.x - x, y: y }, L: { x: e.x + x, y: y }, sh: e.y - h * 0.8 };
 }
 // ---- موضع الإمساك من صورة الغرض [أفقيًا، رأسيًا]: ما له مقبض يُحمل منه، والزهرة من ساقها، والملعقة من ذيلها ----

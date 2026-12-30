@@ -5960,7 +5960,7 @@ function update(dt) {
 
 // ---------- الرسم ----------
 // ---------- الشخصيات: لكل شخص صورة جسده من Thornfield/characters (tools/characters/make.py) ----------
-//   الأجساد وحدها، واقفة في كل وضعية: وجهها نحو الغرب (يسار الشاشة) لمن اتجاهه W، ونحو الجنوب لغيره. بقية الاتجاهات والوضعيات والملابس والشعر تأتي بعدها.
+//   الأجساد وحدها، واقفة في كل وضعية، ولكل جهة صورتها. الوضعيات والملابس والشعر تأتي بعدها.
 //   المستلقي هو الجسد نفسه مُدارًا. e.x, e.y = مكان القدمين على الأرض، وe.act حالة في اللعبة لا تغيّر الرسم، إلا الاستلقاء.
 var CHI = __CHI__;
 var CHW = 24, CHH = 23, CHAX = 12, CHAY = 21; // صندوق الشخص في العالم (× PPX) ونقطة القدمين
@@ -5968,12 +5968,13 @@ var CHP = { W: 288, H: 276, AX: 144, AY: 252, S: CHI.k }; // لوحة الصند
 var CHC = {};
 function chPal(name) { return { n: name }; }
 function chInfo(name) { return CHI.who[name] || CHI.who["ستيفن نجيم"]; }
-function chSide(e) { return e.dir == "W" ? "W" : "S"; } // الجهة التي لها صورة
-function chFrame(pal, act, d) { // لوحة الشخص: واقفًا نحو d (S أو W)، أو مستلقيًا ورأسه إلى الغرب
-  var lie = act == "lie" || act == "bed", key = pal.n + (lie ? "|lie" : d == "W" ? "|W" : ""), c = CHC[key], g; if (c) return c;
+var CHF = { S: "f", W: "fw", E: "fe", N: "fn" }; // ملف كل جهة في characters.json
+function chSide(e) { return CHF[e.dir] ? e.dir : "S"; }
+function chFrame(pal, act, d) { // لوحة الشخص: واقفًا نحو d (S وW وE وN)، أو مستلقيًا ورأسه إلى الغرب
+  var lie = act == "lie" || act == "bed", key = pal.n + (lie ? "|lie" : d && d != "S" ? "|" + d : ""), c = CHC[key], g; if (c) return c;
   c = mk(CHP.W, CHP.H); g = c.getContext("2d"); g.imageSmoothingEnabled = false;
   if (lie) { g.translate(CHP.W / 2 - 16, CHP.AY - 48); g.rotate(-Math.PI / 2); g.drawImage(chFrame(pal), -CHP.AX, 120 - CHP.AY); }
-  else { var im = ixImg(chInfo(pal.n)[d == "W" ? "fw" : "f"]), q = mk(im.width, im.height); q.getContext("2d").putImageData(im, 0, 0); g.drawImage(q, CHP.AX - CHI.ax, CHP.AY - CHI.ay); }
+  else { var im = ixImg(chInfo(pal.n)[CHF[d] || "f"]), q = mk(im.width, im.height); q.getContext("2d").putImageData(im, 0, 0); g.drawImage(q, CHP.AX - CHI.ax, CHP.AY - CHI.ay); }
   return (CHC[key] = c);
 }
 // نصف الصورة ثم ربعها حين تصغر على الشاشة، فلا تتقطع خطوطها. px: ارتفاعها المطلوب ببكسلات الشاشة

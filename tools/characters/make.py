@@ -4,14 +4,14 @@
   python3 tools/characters/make.py      ثم  node tools/pack_sprites.js     (يحتاج numpy وPillow وscipy)
 
 people.json: لكل شخص الاسم كما في PEOPLE، ومجلده (العائلة/الشخص)، والطول بالسنتيمتر، والعمر، ورقم الجسد الأساسي، والبشرة.
-لكل شخص south.png من bases، وwest.png (إلى يسار الشاشة) من side.py على الصفوف نفسها، فتبقى الركبة والورك واليد على ارتفاع واحد في الاتجاهين.
+لكل شخص south.png من bases، وwest.png (إلى يسار الشاشة) من side.py، وeast.png معكوسها، وnorth.png (الظهر) من back.py. كلها على الصفوف نفسها، فتبقى الركبة والورك واليد على ارتفاع واحد في كل اتجاه.
 الرأس واحد عند الجميع: الطول يُؤخذ من الجذع والساقين وحدهما. 180 سم = 215 بكسلًا.
 """
 import json, pathlib
 import numpy as np
 from PIL import Image
 from scipy import ndimage as ndi
-import side
+import back, side
 
 HERE = pathlib.Path(__file__).parent
 OUT = HERE.parent.parent / "Thornfield" / "characters"
@@ -132,16 +132,18 @@ def save(a, skin, f):
 
 def main():
     base = {int(p.name.split("_")[0]): load(p) for p in (HERE / "bases").glob("*.png")}
-    sides = {k: side.make(k) for k in side.B}; index = {}
+    sides = {k: side.make(k) for k in side.B}; backs = {k: back.make(k, base[k]) for k in base}; index = {}
     for q in json.loads((HERE / "people.json").read_text("utf8")):
         T = round(q["cm"] * PX_CM); rows = pick_rows(base[q["body"]], T, q["age"]); top = BOT + 1 - T
-        sw = (T * 1.0 / 215) ** 0.85 * (0.97 if q["age"] <= 13 else 1); f, fw = q["dir"] + "/south.png", q["dir"] + "/west.png"
+        sw = (T * 1.0 / 215) ** 0.85 * (0.97 if q["age"] <= 13 else 1)
+        f, fw, fe, fn = (q["dir"] + "/" + n + ".png" for n in ("south", "west", "east", "north"))
         a = outline(clean(width_scale(take_rows(base[q["body"]], rows), sw, top))); save(a, q["skin"], f)
-        save(outline(largest(narrow(take_rows(sides[q["body"]], rows), sw, top))), q["skin"], fw)
-        # handW: الكف القريبة في west.png، ومركزها عند (63.5، 135) في side.py
-        index[q["name"]] = {"f": f, "fw": fw, "cm": q["cm"], "h": T, "hand": hand(a, T), "handW": [round(0.5 + 3 * sw), T - min(range(T), key=lambda i: abs(rows[i] - (135 - TOP)))]}
+        west, north = (outline(largest(narrow(take_rows(d[q["body"]], rows), sw, top))) for d in (sides, backs))
+        save(west, q["skin"], fw); save(np.roll(west[:, ::-1], 1, 1), q["skin"], fe); save(north, q["skin"], fn)
+        # handW: الكف القريبة في west.png (ومعكوسها في east.png)، ومركزها عند (63.5، 135) في side.py
+        index[q["name"]] = {"f": f, "fw": fw, "fe": fe, "fn": fn, "cm": q["cm"], "h": T, "hand": hand(a, T), "handW": [round(0.5 + 3 * sw), T - min(range(T), key=lambda i: abs(rows[i] - (135 - TOP)))]}
     js = lambda o: json.dumps(o, ensure_ascii=False, separators=(",", ":"))
-    text = '{"files":' + js(sorted(v[k] for v in index.values() for k in ("f", "fw"))) + ',\n"w":%d,"hh":%d,"ax":67,"ay":%d,"k":%.4f,\n"who":{\n' % (W, H, BOT + 1, PX_CM)
+    text = '{"files":' + js(sorted(v[k] for v in index.values() for k in ("f", "fw", "fe", "fn"))) + ',\n"w":%d,"hh":%d,"ax":67,"ay":%d,"k":%.4f,\n"who":{\n' % (W, H, BOT + 1, PX_CM)
     (OUT / "characters.json").write_text(text + ",\n".join(js(k) + ":" + js(v) for k, v in index.items()) + "\n}}\n", "utf8")
     print(len(index), "شخصية")
 

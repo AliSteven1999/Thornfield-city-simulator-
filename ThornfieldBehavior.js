@@ -20169,14 +20169,8 @@ function hsPool(g, x, y, w, h) {
   for (j = 0; j < h; j += 20) { fR(g, x, y + j, cop, 1, "#a9a392"); fR(g, x + w - cop, y + j, cop, 1, "#a9a392"); }
   fR(g, x, y, w, 2, "#fbf8ee"); fR(g, x, y + h - 2, w, 2, "#8d8776");
   fR(g, wx, wy, ww, wh, "#38a3d0");
-  for (i = 0; i < ww; i += 10) fR(g, wx + i, wy, 1, wh, "rgba(20,80,130,0.22)"); // فواصل بلاط القاع تحت الماء
-  for (j = 0; j < wh; j += 10) fR(g, wx, wy + j, ww, 1, "rgba(20,80,130,0.22)");
-  fR(g, wx, wy, ww, 14, "rgba(10,50,90,0.35)"); fR(g, wx, wy, 8, wh, "rgba(10,50,90,0.25)"); // ظل الجدارين
-  var LN = 3, lh = wh / LN;
-  for (i = 0; i < LN; i++) { var cy = Math.round(wy + lh * (i + 0.5)); fR(g, wx + 30, cy - 4, ww - 60, 8, "#173f73"); fR(g, wx + 30, cy - 20, 8, 40, "#173f73"); fR(g, wx + ww - 38, cy - 20, 8, 40, "#173f73"); }
-  for (i = 1; i < LN; i++) { var ly = Math.round(wy + lh * i); fR(g, wx, ly + 3, ww, 3, "rgba(10,50,90,0.3)"); for (j = 0; j < ww; j += 8) { var cc = (j < 48 || j > ww - 56) ? "#d8433c" : ((j / 8) & 1) ? "#f4f1e6" : "#2b6ab0"; fR(g, wx + j, ly - 3, 7, 6, cc); fR(g, wx + j, ly - 3, 7, 1, "rgba(255,255,255,0.6)"); } }
-  for (i = 0; i < ww * wh / 1400; i++) { var sx = wx + 4 + rng() * (ww - 30), sy = wy + 4 + rng() * (wh - 8), n = 4 + rng() * 14 | 0; fR(g, sx, sy, n, 1, "rgba(215,245,255,0.55)"); fR(g, sx + 2, sy + 1, n - 3, 1, "rgba(215,245,255,0.25)"); }
-  [wy + lh * 0.5 - 30, wy + lh * 2.5 - 30].forEach(function (ly2) { var lx = wx + ww - 16; fR(g, lx, ly2, 26, 4, "#c9d0d6"); fR(g, lx, ly2 + 24, 26, 4, "#c9d0d6"); fR(g, lx, ly2, 26, 1, "#f4f6f8"); fR(g, lx, ly2 + 24, 26, 1, "#f4f6f8"); for (var s = 0; s < 3; s++) fR(g, lx + s * 6, ly2 + 4, 3, 20, "rgba(200,212,220,0.8)"); }); // سلّما الخروج
+  // الماء والحبل والسلّمان في كتلة HSPW: تتحرك. هنا علامة العمق على الحافة بأرقام بكسلية
+  [[x + w * 0.5, y + 2], [x + w * 0.5, y + h - 8]].forEach(function (q) { fR(g, q[0] - 11, q[1] - 1, 24, 8, "#f7f4ea"); var D = [[0, "010110010010111"], [5, "000000000000010"], [9, "111100111001111"]]; D.forEach(function (d) { for (var k = 0; k < 15; k++) if (d[1].charAt(k) == "1") fR(g, q[0] - 9 + d[0] + k % 3, q[1] + Math.floor(k / 3) + 0, 1, 1, "#1d5fa0"); }); [0, 1, 2, 3, 4].forEach(function (k) { [0, 2, 4].forEach(function (c) { if (k || c != 2) fR(g, q[0] + 5 + c, q[1] + k, 1, 1, "#1d5fa0"); }); if (!k) fR(g, q[0] + 6, q[1], 3, 1, "#1d5fa0"); }); });
 }
 function hsCourt(g, x, y, w, h) {
   var m = 40, X = x + m, Y = y + m + 30, W = w - 2 * m, H = h - 2 * m - 30, cx = X + W / 2, cy = Y + H / 2, L = "#f6f1e2";
@@ -44597,7 +44591,7 @@ function hchDry() {
   var now = performance.now(); if (now < HCH_DR) { gameLog("المجفف يعمل."); return; } HCH_DR = now + 3400; HX.dirty = 1; hsuHx(hxSolve, null, [0]); fuSnd("click"); setTimeout(function () { HX.dirty = 1; }, 3500); if (!hchOn("hd")) { HCH_DR = 0; HX.dirty = 1; gameLog("ضغط ستيفن الزر، فلم يعمل المجفف: " + hchWhy("hd") + "."); return; }
   var w = Math.max(FUS.sbWet || 0, FUS.bWet || 0) > 0.15; if (FUS.hFoam > 0.05 || FUS.hShmp > 0.05) { gameLog("على شعر ستيفن رغوة. اشطفها أولًا."); HCH_DR = 0; HX.dirty = 1; return; } FUS.sbWet = 0; FUS.bWet = Math.max(0, FUS.bWet - 0.25); FUS.hwcWet = -999; plAdvance(w ? 3 : 0.5); fuSnd("shower"); gameLog(w ? "اندفع الهواء الساخن، فجفّ شعر ستيفن." : "اندفع الهواء الساخن، وشعر ستيفن جاف أصلًا.");
 }
-function hchRules() { prSheet("قواعد المسبح", [["استحم قبل النزول إلى الماء.", function () { gameLog("يزيل الدش العرق والغبار، فيبقى ماء المسبح نظيفًا."); }], ["لا تركض على البلاط المبلل.", function () { gameLog("النعل المطاطي في رف النعال لا ينزلق."); }], ["أعد المفتاح إلى قفل الخزانة قبل أن تخرج.", function () { gameLog("من ضاع مفتاحه فليبحث في صندوق المفقودات."); }]]); }
+function hchRules() { prSheet("قواعد المسبح", [["العمق متر ونصف في كل المسبح.", function () { gameLog("من يغوص يصعد قبل أن يفرغ نفَسه. شريط النفَس في معلومات الصحة."); }], ["استحم قبل النزول إلى الماء.", function () { gameLog("يزيل الدش العرق والغبار، فيبقى ماء المسبح نظيفًا."); }], ["لا تركض على البلاط المبلل.", function () { gameLog("النعل المطاطي في رف النعال لا ينزلق."); }], ["أعد المفتاح إلى قفل الخزانة قبل أن تخرج.", function () { gameLog("من ضاع مفتاحه فليبحث في صندوق المفقودات."); }]]); }
 fuTouch = (function (prev) { return function (o) {
   if (!o || !o.hch || player.fuBed) return prev.apply(this, arguments); var k = o.hch; if (k == "s") return hchTapS(o); if (k == "p") return; if (k == "a") return hchCart(); if (k == "h") return hchDry(); if (k == "g") return hchRules();
   if (k == "c") { FUS["hchC" + o.t] = FUS["hchC" + o.t] ? 0 : 1; fuSnd("cloth"); plAdvance(0.05); gameLog(FUS["hchC" + o.t] ? "أزاح ستيفن الستارة." : "أسدل ستيفن الستارة."); return; }
@@ -44681,6 +44675,423 @@ fuDrawRaw0 = (function (prev) { return function (o) {
 }; })(fuDrawRaw0);
 kmEnv = (function (prev) { return function (o, g, G, q) { var s = HSN_F[o.id]; if (!s) return prev.apply(this, arguments); HNR_PX = 1; try { prev(Object.assign({}, o, { x: s[4], y: s[5], c: [s[4] + o.w / 2, s[5] + o.d] }), g, G, q); if (s[6]) { var k = FR * q, a = Math.round((s[6] - s[4]) * k + G.M * q), b = Math.round((s[7] - s[4]) * k + G.M * q), W = g.canvas.width - a, h = g.canvas.height; if (W > 0) { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false; g.drawImage(g.canvas, b, 0, W, h, a, 0, W, h); g.restore(); } } } finally { HNR_PX = 0; } }; })(kmEnv);
 // @@HSNF_END
+// @@HSPW_BEGIN
+// ======================================================================
+// ---------- v228: القفز، وماء المسبح ----------
+//   القفز: ارتفاع وجاذبية حقيقيان (الوحدة 10 سم). الجري يطيل القفزة، والتعب والحمل وإصابة الساق تقصرها. لا يُقفز إلا فوق ما هو أوطأ من القدمين.
+//   الماء: سطح من نوابض (خليتان لكل وحدة) تنعكس موجته عن الجدران، وتكسر ما تحتها، وتجمع الضوء على القاع. العمق 1.5 متر.
+//   العناصر: لكل نوع من الأغراض عنصر خفي (خشب، معدن، ورق...) له كثافة، ولكل سائل كثافة. ما كان أخف من السائل طفا، وما شرب منه ثقل. elRest(غرض، سائل، دقائق) يصلح لأي ماء.
+//   ستيفن في الماء: واقف ورأسه فوقه، أو سابح، أو غاطس. الأكسجين (PS.oxy) ينقص ورأسه تحت الماء، فإن فرغ أغمي عليه وأفاق في غرفة الممرضة.
+//   الرسوم في furniture/school/pool.
+// ======================================================================
+var PWS = { on: 0, m: "", d: 0, vz: 0, hx: 0, hy: 1, sp: 0, fr: 0, want: 0, t: 0, air: null, cl: null, sim: null, seen: 0, acc: 0, sh: 0, iv: 33, cost: 0, ms: 0, drops: [], bub: [], wet: null, wd: 1, wt: 0, foot: 0, chk: 0, last: null, cap: 0, say: 0, fnt: 0, load: null, edge: null, lt: 0, T: 0, bs: "" };
+var PW_X = 21.25, PW_Y = 21.25, PW_W = 87.5, PW_H = 67.5, PW_D = 14.2, PW_AP = 9 / 14.2, PW_K = 4, PW_CW = 350, PW_CH = 270, PW_NX = 175, PW_NY = 135, PW_SX = 177, PW_RY = 33.75, PW_LAD = [33.75, 92.25];
+PS.oxy = 100; PBARS.push(["oxy", "oxy", "النفَس"]); PWARN.push(["oxy", 45, "بدأ صدر ستيفن يضيق تحت الماء."], ["oxy", 18, "يحتاج ستيفن إلى الهواء الآن! اضغط زر الصعود."]);
+plUnit = (function (prev) { return function (k, v) { return k == "oxy" ? Math.round(v * 0.4) + " s" : prev(k, v); }; })(plUnit);
+PXI = (function (prev) { return function (n) { if (!PXCACHE[n] && /^(jump|dive|rise|climb|oxy)$/.test(n)) { var m = PXS && PXS.map["hsw_ic|" + n], im = m && PXS_IM[m[0]], c; if (!im || !im.naturalWidth) return ""; c = mk(im.naturalWidth, im.naturalHeight); pxsDraw(c.getContext("2d"), "hsw_ic", n, 0, 0, c.width, c.height); PXCACHE[n] = { u: c.toDataURL(), w: c.width, h: c.height }; } return prev.apply(this, arguments); }; })(PXI); // أيقونات الزر والنفَس
+
+// ------------------------- 1) العناصر: خاصية خفية لكل غرض -------------------------
+//   d الكثافة نسبةً إلى الماء العذب · s دقائق يشربها حتى يتشبع · d2 كثافته بعدها · r ما يصيبه إن تشبع · x يتعطل فورًا
+var ELM = {
+  wood: { d: 0.62 }, bamboo: { d: 0.45 }, foam: { d: 0.12 }, sponge: { d: 0.3, s: 9, d2: 0.97 }, rubber: { d: 0.92 }, wax: { d: 0.9 }, ice: { d: 0.92 }, oil: { d: 0.91 }, plant: { d: 0.55, s: 900, d2: 1.02 }, fruit: { d: 0.88 }, root: { d: 1.08 },
+  paper: { d: 0.8, s: 2.5, d2: 1.12, r: "تجاعيد من البلل" }, book: { d: 0.88, s: 6, d2: 1.2, r: "تجاعيد من البلل" }, card: { d: 0.55, s: 8, d2: 1.1, r: "تجاعيد من البلل" }, bread: { d: 0.4, s: 4, d2: 1.06, r: "انتفاخ من الماء" }, meat: { d: 1.05 },
+  cloth: { d: 0.86, s: 2, d2: 1.2 }, wool: { d: 0.7, s: 5, d2: 1.15 }, down: { d: 0.25, s: 14, d2: 1.04 }, leather: { d: 0.86, s: 40, d2: 1.08 }, plastic: { d: 0.94 }, hard: { d: 1.14 }, soap: { d: 1.06 },
+  metal: { d: 7.8 }, glass: { d: 2.5 }, ceramic: { d: 2.3 }, stone: { d: 2.6 }, chalk: { d: 2.1 }, elec: { d: 1.7, x: 1, r: "عطل من الماء" }, match: { d: 0.5, s: 1, d2: 0.9, x: 1, r: "بلل في الأعواد" }, music: { d: 0.4, s: 30, d2: 0.9, r: "انتفاخ في خشبه" }
+};
+var EL_LIQ = { pool: { el: "water", d: 1, t: 27 } }; // مسطح الماء: عنصره، وكثافته، وحرارته. البحيرة والنهر يُضافان هنا لاحقًا
+// f = وعاء مغلق فيه هواء: كثافته من القشرة وما بقي فيه. [القشرة، الممتلئ]
+var EL_F = { pl: [0.12, 1.03], gl: [0.72, 1.45], tn: [0.32, 1.35], bx: [0.3, 1.02] };
+var ELM_K = {};
+(function (T) { Object.keys(T).forEach(function (e) { T[e].split(" ").forEach(function (k) { ELM_K[k] = e; }); }); })({
+  wood: "pencil penbox board browpen kohl comb frame ham_brs ham_pal ham_rec ham_stk ham_bow miswak peg rollpin ruler schess lchess sjbrm hlbstp hofname organizer hscdst spatula tasbih matchstick",
+  music: "ham_gtr ham_vln ham_tmb", foam: "yogamat", sponge: "sponge loofah cotton pins mask", rubber: "doll eraser hoflamp0 hch_sl sandal ko_pick", wax: "candle", ice: "icecube icetray", plant: "flower hip leaf rkcrown rkpf rose0 rzbq rzdry ko_daisy0 ig_dill ig_spinach ig_bay",
+  fruit: "tomato lemon cucumber onion garlic ig_apple ig_pear ig_banana ig_bellp ig_cabbage ig_egg_pl ig_zucch ig_strawb ig_raspb ig_mush_b mushroom", root: "potato ig_beet ig_carrot olive egg nuts hofdates ig_dchoc ig_hcandy baklava falafel cheese labneh butter ig_mozz ig_parm ig_crcheese",
+  paper: "bill crumple drawing envel hoffolder hoflet hofslip hofmoney hlbpad magz newsp paper photo hofphoto receipt rkart sheet stickers tissue tissuef troll ptis ustk utape wrapper xword sjpbag rzroll hscpaper", book: "book notebk notebook quran",
+  card: "box carton shoebox smallbox tissuebox ig_cereal ig_oats pasta sack detergent canister0 ig_freekeh ig_wrice pkt ig_psugar ig_cocoa", match: "matchbox", bread: "fbread fsand pita pitabag toastbag tslice ig_dbread ig_minicake", meat: "chicken peas ig_breast ig_sausage ig_shrimp ig_puff hnr_gel",
+  cloth: "abaya apron blazer btowel dress dtowel fabric ftowel hijab jacket pajama pants pinafore prayer rag ribbon rzrib scarf shirt socks tcloth tee thobe thread throw tie under vest tape tissuecloth ham_cnv lavbag sachet pegbag", wool: "coat sweater hoodie blanket hat hnr_cl", down: "apillow cushion pillow duvet teddy",
+  leather: "backpack bag sbag shoe sneaker wallet cpurse pcase", plastic: "binbag bclip cspray0 lbasket lipbalm lipstick mcup pills remote0 tbrush tupper zbag dropper idcard hchkey ko_cd tpaste tube sunscr fwash sjbkt rztjug hcf_tr", hard: "pen globe tasbih2 atape stapler hpins specs rkey0 sharpener canop0 rknail pmir0",
+  soap: "barsoap", metal: "aclock0 battery bknife cakepan bscis can coin colander fork foil grater ham_tng hcf_gn hlt_bal hlt_fil hlt_mag hlt_tng hoftrophy knife ko_horn ko_str ko_tray ladle needle pan peeler pot rkey rzcan rztprun scissors sharpener spoon tspoon tool tray tweezers whisk canop souv sjbell sjcash sjspike sjscale suitcase0 lighter0",
+  glass: "bowl0 cup fcup glass hlt_sl hlt_the hlt_vs pmir shard tglass teag gbowl rzvase", ceramic: "bowl mug plate platter teacup teapot rztpotm rztpots rzpot", chalk: "hscchk", stone: "rock pebble small_rock",
+  elec: "aclock apl blender cable calc hlt_mic hofketl hoflamp ko_cdp ko_gtr ko_hp phone phones radio remote sjketl sjlamp toaster lighter"
+});
+var EL_FK = {};
+(function (T) { Object.keys(T).forEach(function (e) { T[e].split(" ").forEach(function (k) { EL_FK[k] = e; }); }); })({ pl: "bwash cspray dsoap hchref hlt_bot lsoap milk shampoo spray spray2 wbottle yogurt ig_ketchup ig_wcream", gl: "jar jarL oil oilb olives oud perfume rose rzjar sjcandy ig_vanilla ig_vinegar ig_pbeet ig_pcab ig_pcuc ko_daisy hnr_it", tn: "spice tin ko_save ig_ctomat ig_ojuice canister", bx: "suitcase" });
+function elKind(id) { var k = ""; try { k = fuIK(id) || ""; } catch (e) {} return k || PKDEF[id] && PKDEF[id].item || ""; }
+function elOf(id) { // عنصر الغرض، ولا يُعرض في أي مكان
+  var d = PKDEF[id] || {}, k = d.item; if (ELM_K[k] && !EL_FK[k]) return ELM_K[k]; if (/rock|pebble|stone/.test(k || "")) return "stone"; if (/^wl_/.test(k || "")) return "plant";
+  k = elKind(id); return EL_FK[k] ? "f:" + EL_FK[k] : ELM_K[k] || (d.cloth ? "cloth" : "hard");
+}
+function elFill(id) { var a, f = 1; try { a = hmAmt(id); if (a != null && HM_AMT[PKDEF[id].item]) f = Math.max(0, Math.min(1, a / HM_AMT[PKDEF[id].item][0])); } catch (e) {} return f; }
+function elDen(id, min) { // الكثافة بعد min دقيقة في الماء
+  var e = elOf(id), E, F, u; if (e.charAt(1) == ":") { F = EL_F[e.slice(2)]; return F[0] + (F[1] - F[0]) * elFill(id); }
+  E = ELM[e] || ELM.hard; if (!E.s) return E.d; u = Math.min(1, Math.max(0, min || 0) / E.s); return E.d + (E.d2 - E.d) * u;
+}
+function elRest(id, liq, min) { return elDen(id, min) < (EL_LIQ[liq] || EL_LIQ.pool).d ? "float" : "sink"; }
+function elSoak(id, min) { // ما يفعله الماء بالغرض نفسه، وبما داخله
+  var L = [id], ch = 0; try { L = sjIdsIn(id); } catch (e) {}
+  L.forEach(function (z, i) {
+    if (!PKDEF[z]) return; var e = elOf(z), E = ELM[e], s, m = i && /leather|hard/.test(elOf(id)) ? min / 6 : min; if (!E && e.charAt(1) != ":") return; s = fuSt(z);
+    if (HM_WASH[fuIK(z)]) { if (!s.wet || s.dust) ch = 1; s.wet = Math.max(s.wet || 0, Math.min(1, 0.4 + m)); s.dust = 0; if (s.dirt) s.dirt = Math.max(0, s.dirt - 0.1); } if (E && E.r && !s.elr && (E.x ? m > 0.02 : m >= (E.s || 0))) { s.elr = E.r; ch = 1; }
+  }); if (ch) { FUICO2 = {}; plHudT = 0; }
+}
+fuItName = (function (prev) { return function (id) { var n = prev.apply(this, arguments), s = FUST[id]; return s && s.elr ? n + " · " + s.elr : n; }; })(fuItName);
+function elDead(id) { var s = id && FUST[id]; return !!(s && s.elr && (ELM[elOf(id)] || {}).x); }
+prOpenPhone = (function (prev) { return function (id) { if (elDead(id)) { gameLog("الشاشة سوداء. دخل الماء إلى الهاتف فتعطّل."); return; } return prev.apply(this, arguments); }; })(prOpenPhone);
+fuOpenPaper = (function (prev) { return function (h) { var it = PS.hands[h], s = it && FUST[it.id]; if (s && s.elr) { gameLog("سال الحبر والتصقت الأوراق، فلم يعد يُقرأ منها شيء."); return; } return prev.apply(this, arguments); }; })(fuOpenPaper);
+fuHandActs = (function (prev) { return function (h) { var it = PS.hands[h]; if (it && elDead(it.id)) return [["جرّب " + fuItName(it.id).split(" · ")[0], function () { fuSnd("click"); gameLog(elOf(it.id) == "match" ? "الأعواد مبللة ولا تشتعل." : "لا يستجيب. دخله الماء."); }]]; return prev.apply(this, arguments); }; })(fuHandActs);
+
+// ------------------------- 2) الحوض والسلّمان في الغرفة -------------------------
+fuAdd({ id: "hsw_pool", kind: "hsw", hsw: "p", n: "ماء المسبح", b: "hs", f: 0, x: 22, y: 21.6, w: 86, d: 66.4, H: 0, flat: 1, under: 1, hit: true, deco: 1, hsu: 1 });
+PW_LAD.forEach(function (x, i) { fuAdd({ id: "hsw_l" + i, kind: "hsw", hsw: "l", n: "سلم المسبح", b: "hs", f: 0, x: x - 3.4, y: 18.4, w: 6.8, d: 2, H: 7, hit: false, deco: 1, hsu: 1 }); });
+function pwB() { return BID.hs; }
+function pwRoom() { if (!player || !hsuIn() || (player.floor || 0) != 0) return false; var x = player.x - BID.hs.x, y = player.y - BID.hs.y; return x > 9 && x < 121 && y > 9 && y < 101; }
+function pwInR(x, y, m) { var b = BID.hs; if (!b) return false; m = m || 0; x -= b.x + PW_X; y -= b.y + PW_Y; return x > m && y > m && x < PW_W - m && y < PW_H - m; } // إحداثيات العالم
+fuBlockAt = (function (prev) { return function (x, y, f) { var o = prev(x, y, f), a = PWS.air; if (!o) return o; if ((a || PWS.on) && o.id == "hsw_pool") return null; return a && !o.wall && (o.H || 0) < a.z + 1.2 ? null : o; // يطوي ركبتيه فوق الحاجز
+  }; })(fuBlockAt);
+
+// ------------------------- 3) الماء: السطح والانكسار والضوء -------------------------
+function pwInit() {
+  if (PWS.sim) return PWS.sim; var n = PW_SX * (PW_NY + 2), S = PWS.sim = { h: new Float32Array(n), v: new Float32Array(n), f: new Float32Array(n), l: new Float32Array(n), e: 0 }, i, x, y, g, c;
+  S.cv = mk(PW_CW, PW_CH); S.g = S.cv.getContext("2d"); S.im = S.g.createImageData(PW_CW, PW_CH); S.px = new Uint32Array(S.im.data.buffer); S.im.data.fill(255);
+  c = document.createElement("canvas"); c.width = PW_CW; c.height = PW_CH; S.sc = c; S.sg = c.getContext("2d", { willReadFrequently: true }) || c.getContext("2d"); S.tc = mk(200, 200); S.tg = S.tc.getContext("2d");
+  S.base = mk(PW_CW, PW_CH); pxsDraw(S.base.getContext("2d"), "hsw_pool", "base", 0, 0, PW_CW, PW_CH);
+  S.sin = new Float32Array(1024); for (i = 0; i < 1024; i++) S.sin[i] = Math.sin(i / 1024 * Math.PI * 2); S.no = new Uint8Array(4096); for (i = 0; i < 4096; i++) S.no[i] = Math.floor(txH(i, 31, 7) * 255);
+  S.ca = []; S.can = 0; S.rope = new Float32Array(89); S.rv = new Float32Array(89);
+  // انعكاس النافذة الشمالية: ما كان ارتفاعه h على الجدار يظهر في الماء تحت قدم الجدار بالمقدار نفسه
+  S.rf = new Uint8Array(PW_CW * (PW_CH + 1)); for (y = 0; y < PW_CH; y++) for (x = 0; x < PW_CW; x++) { var ux = PW_X + x / 4, uy = PW_Y + y / 4, a = 0; if (uy < 33.5) { if (ux > 61 && ux < 79 && uy > 22 && uy < 32.5 && Math.abs(ux - 70) > 0.6 && Math.abs(uy - 27.4) > 0.5) a = 150; } if (uy > 53 && uy < 68 && ux < 30 && ux > 22) a = Math.max(a, Math.round(46 * (1 - Math.abs(uy - 60.5) / 7.5))); S.rf[y * PW_CW + x] = a; }
+  S.rl = new Uint8Array(PW_CW * (PW_CH + 1)); [[38, 50], [92, 50], [38, 80], [92, 80]].forEach(function (q) { for (y = 0; y < PW_CH; y++) for (x = 0; x < PW_CW; x++) { var ux = Math.abs(PW_X + x / 4 - q[0]), uy = Math.abs(PW_Y + y / 4 - q[1]); if (ux < 6 && uy < 0.6) S.rl[y * PW_CW + x] = 170; } });
+  return S;
+}
+// شبكة الضوء على القاع: إطارات تُحسب واحدًا كل نبضة، ثم تدور
+var PW_CN = 128, PW_CF = 40;
+function pwCaust(S) { // شبكة خيوط مضيئة حول خلايا تدور مراكزها دورة كاملة، فتتصل النهاية بالبداية. شريحة كل نبضة كي لا تتعثر اللعبة عند أول دخول
+  var k = S.can, N = PW_CN, C = 5, w = N / C, A, x, y, i, j, y0 = S.cy || 0, y1 = Math.min(N, y0 + 64), q = k / PW_CF * Math.PI * 2, P = S.cP; if (k >= PW_CF) return; A = S.cA || (S.cA = new Uint8Array(N * N));
+  if (!P || P.k != k) { P = S.cP = []; P.k = k; for (j = 0; j < C; j++) for (i = 0; i < C; i++) { var a = txH(i, j, 51) * 6.283, d = 0.16 + 0.2 * txH(i, j, 53), s = txH(i, j, 55) < 0.5 ? -1 : 1; P.push((i + 0.3 + 0.4 * txH(i, j, 57) + Math.cos(a + q * s) * d) * w, (j + 0.3 + 0.4 * txH(i, j, 59) + Math.sin(a + q * s) * d) * w); } }
+  for (y = y0; y < y1; y++) for (x = 0; x < N; x++) {
+    var u = x + 3.4 * Math.sin((y * 3 / N) * 6.283 + q) + 1.6 * Math.sin((y * 7 / N) * 6.283 - q), v = y + 3.4 * Math.sin((x * 3 / N) * 6.283 - q) + 1.6 * Math.cos((x * 6 / N) * 6.283 + q), ci = Math.floor(u / w), cj = Math.floor(v / w), f1 = 1e9, f2 = 1e9, dx, dy, d2, z, zi, zj;
+    for (j = -1; j < 2; j++) for (i = -1; i < 2; i++) { zi = ci + i; zj = cj + j; z = ((zj + C) % C * C + (zi + C) % C) * 2; dx = P[z] + Math.floor(zi / C) * N - u; dy = P[z + 1] + Math.floor(zj / C) * N - v; d2 = dx * dx + dy * dy; if (d2 < f1) { f2 = f1; f1 = d2; } else if (d2 < f2) f2 = d2; }
+    d2 = Math.sqrt(f2) - Math.sqrt(f1); z = 1 - d2 / 9; A[y * N + x] = z <= 0 ? 0 : z * z * 255; }
+  if (y1 >= N) { S.ca[k] = A; S.can = k + 1; S.cy = 0; S.cA = null; } else S.cy = y1;
+}
+function pwBump(x, y, r, a, foam) { // إحداثيات الحوض بالوحدات. حلقة لا تغيّر حجم الماء
+  var S = pwInit(), cx = x * 2, cy = y * 2, R = r * 2, m = Math.ceil(R * 2.2), i, j, d, q, k; S.e = 1;
+  for (j = Math.max(0, Math.floor(cy - m)); j <= Math.min(PW_NY - 1, cy + m); j++) for (i = Math.max(0, Math.floor(cx - m)); i <= Math.min(PW_NX - 1, cx + m); i++) { d = ((i - cx) * (i - cx) + (j - cy) * (j - cy)) / (R * R); if (d > 4.8) continue; q = Math.exp(-d); k = (j + 1) * PW_SX + i + 1; S.h[k] += a * (1 - d) * q; if (foam && d < 1.6) S.f[k] = Math.min(1, S.f[k] + foam * q); }
+}
+function pwH(x, y) { var S = PWS.sim, i = Math.floor(x * 2), j = Math.floor(y * 2); return !S || i < 0 || j < 0 || i >= PW_NX || j >= PW_NY ? 0 : S.h[(j + 1) * PW_SX + i + 1]; }
+function pwStep() { // نبضة 1/60 ثانية
+  var S = PWS.sim, h = S.h, v = S.v, f = S.f, l = S.l, X = PW_SX, i, j, k, mx = 0, a; if (!S.e) return;
+  for (j = 1; j <= PW_NY; j++) { k = j * X; h[k] = h[k + 1]; h[k + PW_NX + 1] = h[k + PW_NX]; } for (i = 0; i < X; i++) { h[i] = h[i + X]; h[(PW_NY + 1) * X + i] = h[PW_NY * X + i]; }
+  for (j = 1; j <= PW_NY; j++) for (i = 1, k = j * X + 1; i <= PW_NX; i++, k++) { a = l[k] = h[k - 1] + h[k + 1] + h[k - X] + h[k + X] - 4 * h[k]; v[k] = (v[k] + a * 0.3) * 0.9945; }
+  for (j = 1; j <= PW_NY; j++) for (i = 1, k = j * X + 1; i <= PW_NX; i++, k++) { a = h[k] = (h[k] + v[k] + l[k] * 0.045) * 0.9992; // لزوجة: تموت التجاعيد الدقيقة وتبقى الموجة
+      if (a < 0) a = -a; if (a > mx) mx = a; if (f[k] > 0.004) f[k] *= 0.984; else f[k] = 0; }
+  if (mx < 0.006) { S.e = 0; h.fill(0); v.fill(0); f.fill(0); }
+  // حبل الحارتين: وتر مشدود يطفو
+  var R = S.rope, V = S.rv; for (i = 1; i < 88; i++) V[i] = (V[i] + (R[i - 1] + R[i + 1] - 2 * R[i]) * 0.3 - R[i] * 0.006) * 0.94; for (i = 1; i < 88; i++) R[i] += V[i];
+}
+function pwLit() { var d = 1 - nightAmt(), l = 0; try { l = fuLit("hsu_pool") && elBOn("hs") > 0.1 ? 1 : 0; } catch (e) {} return [d, l]; }
+function pwShade() {
+  var S = PWS.sim, W = PW_CW, H = PW_CH, X = PW_SX, src = new Uint32Array(S.sg.getImageData(0, 0, W, H).data.buffer), out = S.px, h = S.h, F = S.f, sn = S.sin, no = S.no, rf = S.rf, rl = S.rl, T = PWS.T, lit = pwLit(), sky = Math.round(lit[0] * 256), lam = lit[1] ? 256 : 0, st = Math.max(0.12, lit[0] * 0.8, lit[1] * 0.75);
+  var N = PW_CN, cn = S.can, fq = cn ? T * 7 : 0, A = cn ? S.ca[Math.floor(fq) % (cn < PW_CF ? 1 : PW_CF)] : null, B = cn ? S.ca[Math.floor(fq * 0.77 + 13) % (cn < PW_CF ? 1 : PW_CF)] : null, x, y, k, i, gx, gy, sx, sy, c, r, g, b, q, li, a;
+  var p1 = Math.floor(T * 150), p2 = Math.floor(-T * 118), p3 = Math.floor(T * 205), o1 = Math.floor(T * 5), o2 = Math.floor(T * 3.4), CR = lam ? 176 : 210, CG = lam ? 212 : 238, CB = lam ? 232 : 256, cu = Math.round(250 * st), cf = Math.round(118 * st);
+  var s = scale(), ox = BID.hs.x + PW_X, oy = BID.hs.y + PW_Y, X0 = Math.max(0, Math.floor((cam.x - VW / 2 / s - ox) * 4) - 4), X1 = Math.min(W, Math.ceil((cam.x + VW / 2 / s - ox) * 4) + 4), Y0 = Math.max(0, Math.floor((cam.y - VH / 2 / s - oy) * 4) - 4), Y1 = Math.min(H, Math.ceil((cam.y + VH / 2 / s - oy) * 4) + 4); // ما في الشاشة فقط
+  for (y = Y0; y < Y1; y++) for (x = X0, k = y * W + X0; x < X1; x++, k++) {
+    i = ((y >> 1) + 1) * X + (x >> 1) + 1;
+    gx = (x & 1 ? (h[i + 1] - h[i]) * 2 : h[i + 1] - h[i - 1]) + 0.05 * sn[(x * 11 + y * 5 + p1) & 1023] + 0.035 * sn[(x * 23 - y * 14 + p2) & 1023];
+    gy = (y & 1 ? (h[i + X] - h[i]) * 2 : h[i + X] - h[i - X]) + 0.05 * sn[(y * 13 - x * 4 + p2) & 1023] + 0.035 * sn[(y * 26 + x * 9 + p3) & 1023];
+    sx = (x + gx * 9 + 0.5) | 0; sy = (y + gy * 9 + 0.5) | 0; if (sx < 0) sx = 0; else if (sx >= W) sx = W - 1; if (sy < 0) sy = 0; else if (sy >= H) sy = H - 1;
+    c = src[sy * W + sx]; r = c & 255; g = (c >> 8) & 255; b = (c >> 16) & 255; q = 0;
+    if (A) { a = A[((sy + o2 & 127) << 7) + (sx + o1 & 127)]; c = B[(((sy * 5 >> 2) - o1 & 127) << 7) + ((sx * 5 >> 2) + 57 - o2 & 127)]; q = a * (110 + c) >> 8; q = q > 150 ? 3 : q > 88 ? 2 : q > 42 ? 1 : 0; }
+    li = y > 35 ? i - 18 * X : i; a = h[li - 1] + h[li + 1] + h[li - X] + h[li + X] - 4 * h[li]; a = a * -26; // البؤرة تحت القمة، والظل تحت القاع
+    q = q * cf / 3 + (a > 3 ? 3 : a < -2.4 ? -2.4 : a) * cu * 0.16; q = q < 0 ? Math.ceil(q / 12) * 12 : Math.floor(q / 14) * 14;
+    r += r * q >> 8; g += g * q >> 8; b += b * q >> 9; r = r * CR >> 8; g = g * CG >> 8; b = b * CB >> 8;
+    a = ((sy + (gy * 14 | 0)) | 0); a = a < 0 ? 0 : a >= H ? H - 1 : a; c = sx + (gx * 16 | 0); c = c < 0 ? 0 : c >= W ? W - 1 : c; a = a * W + c; c = (rf[a] * sky >> 8) + (rl[a] * lam >> 8); if (c) { r += (226 - r) * c >> 8; g += (243 - g) * c >> 8; b += (252 - b) * c >> 8; }
+    a = gx * 0.55 - gy * 0.85; if (a > 0.15) { c = a > 0.34 ? 120 : a > 0.23 ? 64 : 28; c = c * st | 0; r += c; g += c; b += c; } else if (a < -0.2) { c = a < -0.42 ? 42 : 20; r -= c; g -= c; b -= c >> 1; }
+    c = F[i]; if (c > 0.03 && no[(x * 7 + y * 61 + (x * y & 63)) & 4095] < c * 250) { a = c > 0.4 ? 200 : 130; r += (242 - r) * a >> 8; g += (250 - g) * a >> 8; b += (252 - b) * a >> 8; }
+    out[k] = 0xff000000 | (b > 255 ? 255 : b < 0 ? 0 : b) << 16 | (g > 255 ? 255 : g < 0 ? 0 : g) << 8 | (r > 255 ? 255 : r < 0 ? 0 : r);
+  }
+  pwRope(S, out); S.g.putImageData(S.im, 0, 0);
+}
+function pwRope(S, out) { // عوّامات الحبل، كل واحدة ترتفع مع الموجة تحتها
+  var C = [[0xff3c43d8, 0xff6f78ee, 0xff2a2f9c], [0xffe6f1f4, 0xffffffff, 0xffa9bcc4], [0xffb06a2b, 0xffd99a62, 0xff7c461a]], i, x, y, c, a, z; for (i = 0; i < 87; i++) { y = Math.round((PW_RY + S.rope[i] - pwH(i + 0.5, PW_RY) * 0.9) * 4) - 3; c = C[i < 8 || i > 78 ? 0 : i & 1 ? 1 : 2]; for (z = 0; z < 5; z++) for (a = 0; a < 4; a++) { x = i * 4 + a + 1; if (x < 0 || x >= PW_CW || y + z < 0 || y + z >= PW_CH) continue; out[(y + z) * PW_CW + x] = a == 3 ? 0xff5a4634 : z == 0 ? c[1] : z == 4 ? c[2] : c[0]; } }
+}
+// ما تحت السطح: يُرسم في لوحة صغيرة، ثم تكسره الموجة مع القاع
+sbScrPx = (function (prev) { return function (u) { return PWS.cap ? u * PWS.cap : prev(u); }; })(sbScrPx);
+function pwCap(g, k, fn) { var c = ctx, p = PWS.cap; ctx = g; PWS.cap = k; try { fn(); } catch (e) { DG.bad.pw = String(e); } finally { ctx = c; PWS.cap = p; } }
+function pwBlob(g, x, y, rx, ry, a) { g.fillStyle = "rgba(16,66,98," + a.toFixed(3) + ")"; for (var j = -ry; j <= ry; j += 0.5) { var w = rx * Math.sqrt(Math.max(0, 1 - j * j / (ry * ry))); w = Math.round(w * 2) / 2; if (w > 0) g.fillRect(x - w, y + j, w * 2, 0.5); } }
+function pwUnder() {
+  var S = PWS.sim, g = S.sg, b = BID.hs, ox = b.x + PW_X, oy = b.y + PW_Y, i; g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.imageSmoothingEnabled = false; g.drawImage(S.base, 0, 0); g.setTransform(PW_K, 0, 0, PW_K, 0, 0);
+  g.fillStyle = "rgba(16,66,98,0.2)"; for (i = 0; i < 87; i++) g.fillRect(i + 0.25, PW_RY + 8.6 + S.rope[i], 0.75, 0.75);
+  var L = OBJS.filter(function (o) { return o.pw && !o.pf; }).sort(function (p, q) { return q.pw.z - p.pw.z; });
+  L.forEach(function (o) { var w = o.pw, im = plObjImg(o), r; if (!im) return; r = plObjRect(o, im); pwBlob(g, o.x - ox, o.y - oy + 9 - 0.4, Math.min(5, r.w * 0.55), Math.min(1.6, Math.max(0.6, r.h * 0.22)), 0.16 + 0.12 * w.z / PW_D); });
+  L.forEach(function (o) { pwItSub(g, o, ox, oy); });
+  if (PWS.on) pwMeSub(g, ox, oy);
+  PWS.bub.forEach(function (q) { var y = q.y - oy + q.z * PW_AP; g.fillStyle = "rgba(232,250,255,0.8)"; g.fillRect(q.x - ox, y, q.s, q.s); });
+}
+function pwItSub(g, o, ox, oy) {
+  var w = o.pw, im = plObjImg(o), r = plObjRect(o, im), T = PWS.sim.tc, t = PWS.sim.tg, iw = Math.max(1, Math.round(r.w * 8)), ih = Math.max(1, Math.round(r.h * 8)); if (iw > 200 || ih > 200) { var k = 200 / Math.max(iw, ih); iw = Math.floor(iw * k); ih = Math.floor(ih * k); }
+  t.globalCompositeOperation = "source-over"; t.clearRect(0, 0, 200, 200); t.imageSmoothingEnabled = false; t.drawImage(im, r.q.x, r.q.y, r.q.w, r.q.h, 0, 0, iw, ih); t.globalCompositeOperation = "source-atop"; t.fillStyle = "rgba(58,150,188," + (0.16 + 0.34 * w.z / PW_D).toFixed(2) + ")"; t.fillRect(0, 0, iw, ih); t.globalCompositeOperation = "source-over";
+  g.save(); g.translate(o.x - ox, o.y - oy + w.z * PW_AP - r.h / 2 + 1); g.rotate(w.a || 0); g.drawImage(T, 0, 0, iw, ih, -r.w / 2, -r.h / 2, r.w, r.h); g.restore();
+}
+// ------------------------- 4) جسم ستيفن في الماء -------------------------
+//   إطارات السباحة من رسّام الجسم نفسه بثيابه، ينظر إليها من فوق وتدور مع اتجاهه
+sbPose = (function (prev) { return function (dir, act, fr) {
+  if (act != "pwc" && act != "pwd" && act != "pwh") return prev.apply(this, arguments); var a = fr / 8 * Math.PI * 2, P = { side: false, dir: "N", hip: 90, sh: 143, headY: 165 }, k;
+  if (act == "pwc") { var arm = function (g, q) { var u = (Math.sin(q) + 1) / 2, o = 1 - Math.abs(2 * u - 1), y = 93 + u * 106; return [g * 17, 143, g * (20 + 9 * o), 143 + (y - 143) * 0.5, g * (11 + 7 * o), y]; }; P.arms = [arm(-1, a), arm(1, a + Math.PI)]; k = Math.sin(a * 2) * 7; P.legs = [[-8.5, 90, -8.5, 50 + k, -7, 9 + k], [8.5, 90, 8.5, 50 - k, 7, 9 - k]]; P.hx = Math.sin(a) * 1.5; P.headX = P.hx; }
+  else if (act == "pwd") { var u2 = (1 - Math.cos(a)) / 2, s2 = Math.sin(a) > 0 ? 1 : 0, w = 12 + 38 * Math.sin(u2 * Math.PI), y2 = 199 - 92 * u2; P.arms = [[-17, 143, -(17 + (w - 10) * 0.55), 143 + (y2 - 143) * 0.5, -w, y2], [17, 143, 17 + (w - 10) * 0.55, 143 + (y2 - 143) * 0.5, w, y2]]; k = s2 ? Math.sin(u2 * Math.PI) : 0; P.legs = [[-8.5, 90, -9 - 17 * k, 50 + 18 * k, -7 - 9 * k, 9 + 24 * k], [8.5, 90, 9 + 17 * k, 50 + 18 * k, 7 + 9 * k, 9 + 24 * k]]; }
+  else { k = Math.sin(a) * 4; P.arms = [[-17, 143, -33, 124 + k, -47, 138 - k], [17, 143, 33, 124 - k, 47, 138 + k]]; P.legs = [[-8.5, 90, -11, 52 + k, -9, 13 + k], [8.5, 90, 11, 52 - k, 9, 13 - k]]; }
+  return P;
+}; })(sbPose);
+function pwFrame() { var act = PWS.m == "swim" ? "pwc" : PWS.sp > 0.5 ? "pwd" : "pwh"; return _sbWorldFrameCap(sbLook(), "N", act, Math.floor(PWS.fr) % 8); }
+function pwTopF(c) { // ما يعلو السطح من السابح: الرأس والكتفان والذراع الممدودة
+  if (c._pwt) return c._pwt; var q = mk(c.width, c.height), g = q.getContext("2d"), I, x, y, u, S = SBW.S, y0 = SBW.AY - 134 * S, y1 = SBW.AY - 108 * S; g.drawImage(c, 0, 0); I = g.getImageData(0, 0, c.width, c.height);
+  for (y = Math.floor(y0); y < c.height; y++) for (x = 0; x < c.width; x++) { u = (y - y0) / (y1 - y0); if (u >= 1 || ((x * 5 + y * 3) & 7) / 8 < u || Math.abs(x - SBW.AX) > 15 * S) I.data[(y * c.width + x) * 4 + 3] = 0; } g.putImageData(I, 0, 0); return (c._pwt = q);
+}
+var PW_BU = 0.113; // وحدة لكل بكسل من جسم السابح
+function pwBody(g, c, x, y) { var a = Math.round(Math.atan2(PWS.hx, -PWS.hy) / (Math.PI / 12)) * Math.PI / 12, u = PW_BU; g.save(); g.translate(x, y); g.scale(1, 0.88); g.rotate(a); var sm = g.imageSmoothingEnabled; g.imageSmoothingEnabled = false; g.drawImage(c, 0, 0, SBW.W, SBW.H, -SBW.AX * u, -(SBW.AY - 92 * SBW.S) * u, SBW.W * u, SBW.H * u); g.imageSmoothingEnabled = sm; g.restore(); return a; }
+function pwHeldAt(i) { var s = i ? 2.2 : -2.2, l = Math.hypot(PWS.hx, PWS.hy) || 1, fx = PWS.hx / l, fy = PWS.hy / l; return [fx * 4.6 - fy * s, (fy * 4.6 + fx * s) * 0.88]; }
+function pwHeld(g, x, y) { ["R", "L"].forEach(function (h, i) { var it = PS.hands[h], im, q, r; if (!it) return; im = plItemImg(it.id) && (fuIco(it.id) || plItemImg(it.id)); if (!im) return; r = plCrop(im); q = pwHeldAt(i ? 0 : 1); var k = Math.min(FU_WPX, 5 / Math.max(r.w, r.h)); g.drawImage(im, r.x, r.y, r.w, r.h, x + q[0] - r.w * k / 2, y + q[1] - r.h * k / 2, r.w * k, r.h * k); }); }
+function pwMeSub(g, ox, oy) {
+  var p = player, lk = PWS.cl ? 0 : Math.min(0.05, PWS.iv / 2000), x = p.x + (PWS.vx || 0) * lk - ox, y = p.y + (PWS.vy || 0) * lk - oy, S = PWS.sim, t = S.tg, c, yw, d = PWS.d;
+  if (PWS.m == "swim" || PWS.m == "under") {
+    pwBlob(g, x, y + 9 + 0.4, 5.2 - d * 0.12, 2.2, 0.2 + 0.2 * d / PW_D); c = pwFrame(); t.setTransform(1, 0, 0, 1, 0, 0); t.globalCompositeOperation = "source-over"; t.clearRect(0, 0, 200, 200); t.drawImage(c, 0, 0); if (PWS.m == "swim") { t.globalCompositeOperation = "destination-out"; t.drawImage(pwTopF(c), 0, 0); } t.globalCompositeOperation = "source-atop"; t.fillStyle = "rgba(58,150,188," + (0.14 + 0.3 * d / PW_D).toFixed(2) + ")"; t.fillRect(0, 0, 200, 200); t.globalCompositeOperation = "source-over"; pwBody(g, S.tc, x, y + d * PW_AP); pwHeld(g, x, y + d * PW_AP); return;
+  }
+  // واقف: جسمه تحت السطح منضغط كما تراه العين من فوق
+  yw = p.y + 1; pwBlob(g, x + 0.3, y + 1 + 9, 3.6, 1.3, 0.3); g.save(); g.beginPath(); g.rect(-5, y + 1, PW_W + 10, 40); g.clip(); g.translate(-ox, -oy); g.translate(0, yw); g.scale(1, PW_AP); g.translate(0, -yw); g.translate(0, pwOff()); pwCap(g, PW_K, function () { p.nosh = 1; try { PW_CHD(p); } finally { p.nosh = 0; } }); g.restore();
+  g.save(); g.beginPath(); g.rect(x - 7, y + 1, 14, 9.6); g.clip(); g.fillStyle = "rgba(58,150,188,0.26)"; g.fillRect(x - 7, y + 1, 14, 9.6); g.restore();
+}
+function pwOff() { return PWS.cl ? PWS.cl.o : 1 + PWS.d; } // نزول القدمين عن الرصيف
+var PW_CHD = chDraw;
+chDraw = function (e) {
+  if (e !== player || !(PWS.air || PWS.on) || e.fuBed) return PW_CHD.apply(this, arguments); var a = PWS.air, b = BID.hs, y, c, k;
+  if (a) { // في الهواء: الظل على الأرض، والجسم فوقه
+    k = Math.max(0.35, 1 - a.z * 0.07); ctx.fillStyle = "rgba(0,0,0," + (0.25 * k).toFixed(3) + ")"; ctx.beginPath(); ctx.ellipse(e.x - 1.3 * k, e.y - 0.1 + (pwInR(e.x, e.y) ? 1 : 0), 3 * k, 1.1 * k, 0, 0, 6.3); ctx.fill();
+    var act = e.act, d0 = e.dist; e.act = a.run ? "run" : a.mv ? "walk" : "idle"; if (a.mv) e.dist = a.vz > 0 ? 1.7 : 8.1; ctx.save(); ctx.translate(0, -a.z); e.nosh = 1; try { PW_CHD(e); } finally { e.nosh = 0; ctx.restore(); e.act = act; e.dist = d0; } return;
+  }
+  if (PWS.m == "under") return; PWS.bob = (PWS.bob || 0) * 0.8 + 0.2 * Math.max(-0.7, Math.min(0.7, pwH(e.x - b.x - PW_X, e.y - b.y - PW_Y) * 0.8)); y = e.y + 1 - PWS.bob;
+  if (PWS.m == "swim") { c = pwTopF(pwFrame()); pwBody(ctx, c, e.x, y - 0.5); return; }
+  ctx.save(); ctx.beginPath(); ctx.rect(e.x - 40, e.y - 70, 80, (PWS.cl && PWS.cl.s ? PWS.cl.s - 0 : y) - e.y + 70); ctx.clip(); ctx.translate(0, pwOff()); e.nosh = 1; try { PW_CHD(e); } finally { e.nosh = 0; ctx.restore(); }
+  if (!PWS.cl || !PWS.cl.dry) { ctx.fillStyle = "rgba(236,250,255,0.75)"; k = Math.floor(PWS.T * 5); for (var i = -4; i <= 4; i++) if ((i * 7 + k) % 3) ctx.fillRect(e.x + i * 0.5 - 0.25, y - 0.25 + ((i + k) & 1) * 0.25, 0.5, 0.25); }
+};
+// ------------------------- 5) الرسم في المشهد -------------------------
+FU_DRAW = (function (prev) { return function (o) {
+  if (!o || o.kind != "hsw") return prev.apply(this, arguments); var b = BID.hs, sm = ctx.imageSmoothingEnabled, S; ctx.imageSmoothingEnabled = false;
+  if (o.hsw == "l") kwPut(kwSpr("hsw_l", "a", 7, 10, 3.5, 6.75), b.x + o.x + o.w / 2, b.y + PW_Y - 1);
+  else { PWS.seen = performance.now(); S = pwInit(); if (!PWS.sh) { PWS.sh = 1; pwUnder(); pwShade(); } if (PWS.wetC) ctx.drawImage(PWS.wetC, b.x + 10, b.y + 10, 110, 90); ctx.drawImage(S.cv, b.x + PW_X, b.y + PW_Y, PW_W, PW_H); }
+  ctx.imageSmoothingEnabled = sm;
+}; })(FU_DRAW);
+drawObj = (function (prev) { return function (o) {
+  if (o && o.pf) { var im = plObjImg(o), r, k = o.pf; if (!im) return; r = plObjRect(o, im); ctx.fillStyle = "rgba(0,0,0,0.18)"; ctx.fillRect(o.x - r.w * 0.3, o.y - 0.3, r.w * 0.6, 0.6); ctx.save(); ctx.translate(o.x, o.y - k.z - r.h / 2); ctx.rotate(k.a); ctx.drawImage(im, r.q.x, r.q.y, r.q.w, r.q.h, -r.w / 2, -r.h / 2, r.w, r.h); ctx.restore(); return; }
+  if (!o || !o.pw) return prev.apply(this, arguments); var w = o.pw, i2, q, up, H; if (w.z > 0.7 || !(i2 = plObjImg(o))) return; q = plObjRect(o, i2); up = Math.max(0.12, Math.min(0.85, 1 - w.dn)); if (w.a && Math.abs(w.a) > 0.5) up = Math.min(1, up + 0.1);
+  H = pwH(o.x - BID.hs.x - PW_X, o.y - BID.hs.y - PW_Y) * 0.8; ctx.save(); ctx.translate(o.x, o.y + 1 - H - q.h / 2); ctx.rotate(w.a || 0); ctx.drawImage(i2, q.q.x, q.q.y, q.q.w, q.q.h * (0.35 + 0.65 * up), -q.w / 2, -q.h / 2, q.w, q.h * (0.35 + 0.65 * up)); ctx.restore();
+}; })(drawObj);
+var PW_OV = plOverlay;
+plOverlay = function () { // قطرات الرشاش، ثم لون الماء على العين والصدر الذي يضيق
+  if (PWS.drops.length) { var s = scale(); ctx.setTransform(dpr * s, 0, 0, dpr * s, dpr * (VW / 2 - cam.x * s), dpr * (VH / 2 - cam.y * s)); PWS.drops.forEach(function (q) { ctx.fillStyle = q.c; ctx.fillRect(Math.round(q.x * 4) / 4, Math.round((q.y - q.z) * 4) / 4, q.s, q.s * (q.vz < -14 ? 1.6 : 1)); }); }
+  PW_OV.apply(this, arguments); var hd = pwHeadUnder(), o = PS.oxy; PWS.ov = (PWS.ov || 0) + ((hd ? 1 : 0) - (PWS.ov || 0)) * 0.12; if (PWS.ov < 0.02 && o > 40) return;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); if (PWS.ov > 0.02) { ctx.fillStyle = "rgba(24,96,140," + (0.13 * PWS.ov).toFixed(3) + ")"; ctx.fillRect(0, 0, VW, VH); }
+  var a = o < 45 ? (45 - o) / 45 * 0.85 : 0; if (a > 0.02) { a *= 0.88 + 0.12 * Math.sin(performance.now() / (120 + o * 5)); var R = Math.max(VW, VH), g = ctx.createRadialGradient(VW / 2, VH / 2, R * (0.42 - 0.3 * a), VW / 2, VH / 2, R * 0.74); g.addColorStop(0, "rgba(4,14,30,0)"); g.addColorStop(1, "rgba(4,14,30," + Math.min(0.96, a * 1.15).toFixed(3) + ")"); ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH); }
+};
+// ------------------------- 6) الرشاش والأرض المبللة -------------------------
+function pwDrop(x, y, z, vx, vy, vz, s, c) { if (PWS.drops.length < 170) PWS.drops.push({ x: x, y: y, z: z, vx: vx, vy: vy, vz: vz, s: s, c: c }); }
+function pwSplash(x, y, p, vx, vy) { // إحداثيات العالم، وp القوة: 1 شخص يقفز، 0.05 قطعة نقد
+  var b = BID.hs, lx = x - b.x - PW_X, ly = y - b.y - PW_Y, n = Math.round(Math.min(90, 8 + p * 62)), i, a, v, r = 0.7 + Math.min(1.4, p) * 2; pwBump(lx, ly, r, -0.5 - p * 1.5, Math.min(1, 0.3 + p)); PWS.last = { x: lx, y: ly, r: r, a: p * 1.3, t: 0.14 }; // الحفرة أولًا، ثم يرتد العمود
+  for (i = 0; i < n; i++) { a = Math.random() * 6.283; v = (5 + Math.random() * 17) * Math.sqrt(Math.min(1.5, p + 0.05)); pwDrop(x + Math.cos(a) * r * 0.8, y + Math.sin(a) * r * 0.6, 0, Math.cos(a) * v + (vx || 0) * 0.3, Math.sin(a) * v * 0.75 + (vy || 0) * 0.3, (14 + Math.random() * 36) * Math.sqrt(Math.min(1.4, p + 0.05)), p > 0.4 && Math.random() < 0.4 ? 0.5 : 0.25, Math.random() < 0.5 ? "#eefaff" : Math.random() < 0.5 ? "#bfe8f6" : "#8fd2ea"); }
+  pwSnd("splash", p);
+}
+function pwSnd(k, p) {
+  if (!SND.ctx || !SND.on) return; var t = SND.ctx.currentTime + 0.01, v = Math.min(1, 0.25 + (p || 0)), i; try {
+    if (k == "splash") { sNoise(t, 0.12 + 0.2 * v, "lowpass", 500 + 500 * v, 0.7, 0.5 * v, 0.004); sNoise(t + 0.03, 0.35 + 0.6 * v, "bandpass", 1900, 0.6, 0.3 * v, 0.03); if (v > 0.6) sNoise(t + 0.25, 0.9, "highpass", 3200, 0.5, 0.1 * v, 0.1); for (i = 0; i < 3; i++) sTone(t + 0.3 + i * 0.09, 0.07, 420 + i * 130, 900 + i * 160, 0.03 * v, "sine", 0.01); }
+    else if (k == "stroke") { sNoise(t, 0.28, "bandpass", 900 + Math.random() * 500, 0.8, 0.09, 0.08); } else if (k == "bub") { for (i = 0; i < 3; i++) sTone(t + i * 0.07, 0.06, 260 + Math.random() * 200, 620, 0.03, "sine", 0.01); }
+    else if (k == "gasp") { sNoise(t, 0.45, "bandpass", 1500, 1.2, 0.2, 0.16); sNoise(t + 0.6, 0.35, "bandpass", 1100, 1.2, 0.1, 0.1); } else if (k == "land") { sNoise(t, 0.09, "lowpass", 260, 1, 0.4 * v, 0.002); sNoise(t + 0.02, 0.06, "bandpass", 900, 1, 0.12 * v, 0.002); } else if (k == "hop") sNoise(t, 0.1, "bandpass", 700, 0.8, 0.09, 0.03); else if (k == "lap") sNoise(t, 0.7, "bandpass", 480 + Math.random() * 260, 1.1, 0.035, 0.25);
+  } catch (e) {}
+}
+function pwMuf(on) { if (!SND.ctx || !SND.out || !SND.master) return; try { if (!SND.pw) { if (!on) return; SND.pw = SND.ctx.createBiquadFilter(); SND.pw.type = "lowpass"; SND.pw.frequency.value = 18000; SND.out.disconnect(); SND.out.connect(SND.pw); SND.pw.connect(SND.master); } if (SND.pwOn !== on) { SND.pwOn = on; SND.pw.frequency.setTargetAtTime(on ? 420 : 18000, SND.ctx.currentTime, 0.08); } } catch (e) {} }
+var PW_GX = 55, PW_GY = 45; // خلايا الرصيف: وحدتان لكل خلية، من (10، 10)
+function pwDeckI(x, y) { var i = Math.floor((x - 10) / 2), j = Math.floor((y - 10) / 2); return i < 0 || j < 0 || i >= PW_GX || j >= PW_GY || x > PW_X - 1 && x < PW_X + PW_W + 1 && y > PW_Y - 1 && y < PW_Y + PW_H + 1 ? -1 : j * PW_GX + i; }
+function pwWetAt(x, y, a) { var i = pwDeckI(x, y); if (i < 0) return; if (!PWS.wet) PWS.wet = new Float32Array(PW_GX * PW_GY); PWS.wet[i] = Math.min(1, PWS.wet[i] + a); PWS.wd = 1; }
+function pwWetOf(x, y) { var i = PWS.wet ? pwDeckI(x, y) : -1; return i < 0 ? 0 : PWS.wet[i]; }
+function pwWetDraw() {
+  var W = 440, H = 360, w = PWS.wet, S = pwInit(), I, D, x, y, a, b, c, d, u, v, q, k, n, any = 0; PWS.wd = 0; for (k = 0; k < w.length; k++) if (w[k] > 0.03) { any = 1; break; } if (!any) { PWS.wetC = null; return; } if (!PWS.wetB) { PWS.wetB = mk(W, H); PWS.wetI = PWS.wetB.getContext("2d").createImageData(W, H); } I = PWS.wetI; D = new Uint32Array(I.data.buffer); D.fill(0); PWS.wetC = PWS.wetB;
+  function g(i, j) { return i < 0 || j < 0 || i >= PW_GX || j >= PW_GY ? 0 : w[j * PW_GX + i]; }
+  for (var j = 0; j <= PW_GY; j++) for (var i = 0; i <= PW_GX; i++) { a = g(i - 1, j - 1); b = g(i, j - 1); c = g(i - 1, j); d = g(i, j); if (a + b + c + d < 0.05) continue; for (y = 0; y < 8; y++) for (x = 0; x < 8; x++) { var X = i * 8 - 4 + x, Y = j * 8 - 4 + y; if (X < 0 || Y < 0 || X >= W || Y >= H) continue; u = (x + 0.5) / 8; v = (y + 0.5) / 8; q = (a * (1 - u) + b * u) * (1 - v) + (c * (1 - u) + d * u) * v; n = S.no[(X >> 1) * 7 + (Y >> 1) * 61 & 4095] / 255; k = q * 1.5 - 0.1 - n * 0.42; if (k <= 0) continue; D[Y * W + X] = k > 0.5 && (X + Y * 3) % 23 < 3 && n > 0.5 ? 0x8cffffff : k < 0.07 ? 0x30604830 : (k > 0.42 ? 0x5a6a5034 : 0x46604a34); } }
+  PWS.wetB.getContext("2d").putImageData(I, 0, 0);
+}
+// ------------------------- 7) الأغراض في الماء -------------------------
+function pwAdd(o, fresh, vz) { var s = fuSt(o.it.id), now = absMin(); if (fresh || s.pwt == null) s.pwt = now; o.pw = { z: 0, vz: vz || 0, vx: 0, vy: 0, a: fresh && o.pf0 ? o.pf0 : 0, va: 0, dn: elDen(o.it.id, now - s.pwt), ph: txH(o.it.id.length * 13 + o.it.id.charCodeAt(o.it.id.length - 1), 5, 3) * 6.28, t: 0 }; if (!fresh && o.pw.dn >= 1) o.pw.z = PW_D - 0.4; }
+function pwItems(dt) {
+  var b = BID.hs, now = absMin(), T = PWS.T; PWS.chk -= dt; var sc = PWS.chk <= 0; if (sc) PWS.chk = 0.4;
+  OBJS.forEach(function (o) {
+    var w = o.pw, s, x, y, h, gx, gy, tz, d, m; if (o.pf) return pwFly(o, dt); if (!w) { if (sc && o.drop && o.b === b && (o.f || 0) == 0 && o.it && o.it.item && pwInR(o.x, o.y)) { if (PWS.on && Math.hypot(o.x - player.x, o.y - player.y) < 9) { pwAdd(o, 1, 0); o.pw.z = PWS.m == "under" ? PWS.d : 0; } else pwAdd(o, 0); } return; }
+    x = o.x - b.x - PW_X; y = o.y - b.y - PW_Y; w.t -= dt; if (w.t <= 0) { w.t = 0.8; s = fuSt(o.it.id); if (s.pwt == null) s.pwt = now; m = now - s.pwt; d = elDen(o.it.id, m); if (w.dn < 1 && d >= 1) { pwBubs(o.x, o.y, 0.5, 4); } w.dn = d; elSoak(o.it.id, m); }
+    if (w.dn < 1) { tz = 0; w.vz += ((tz - w.z) * 26 * (1.2 - w.dn) - w.vz * 4.2) * dt; w.z += w.vz * dt; if (w.z < -0.25) { w.z = -0.25; w.vz *= -0.3; } } // يطفو
+    else { d = Math.min(15, 2.4 + Math.sqrt(w.dn - 1) * 6.4); w.vz += (d - w.vz) * Math.min(1, dt * 4); w.z += w.vz * dt; if (w.dn < 1.4 && w.z < PW_D - 1) { w.vx += Math.cos(T * 2.6 + w.ph) * 5 * dt; w.a = Math.sin(T * 2.6 + w.ph) * 0.5; } if (w.z >= PW_D - 0.4) { if (w.vz > 9) fuSnd("click"); w.z = PW_D - 0.4; w.vz = 0; w.vx *= 0.8; w.vy *= 0.8; w.a *= 0.9; } }
+    if (w.z < 1.5) { gx = pwH(x + 0.5, y) - pwH(x - 0.5, y); gy = pwH(x, y + 0.5) - pwH(x, y - 0.5); w.vx -= gx * 60 * dt; w.vy -= gy * 60 * dt; w.vx += (0.35 * Math.sin((y / PW_H) * 6.28 + 0.6) - w.vx) * 0.5 * dt; w.vy += (0.22 * Math.sin((x / PW_W) * 6.28) - w.vy) * 0.5 * dt; w.va += (gx * 22 - w.a * 5 - w.va * 2.2) * dt; w.a += w.va * dt; }
+    else { w.vx *= 1 - 1.2 * dt; w.vy *= 1 - 1.2 * dt; }
+    if (PWS.on && (PWS.m != "under" || Math.abs(PWS.d - w.z) < 3)) { gx = o.x - player.x; gy = o.y - player.y; d = Math.hypot(gx, gy); if (d < 3 && d > 0.01) { w.vx += gx / d * 14 * dt; w.vy += gy / d * 14 * dt; } }
+    d = Math.hypot(w.vx, w.vy); if (d > 9) { w.vx *= 9 / d; w.vy *= 9 / d; } o.x += w.vx * dt; o.y += w.vy * dt; x = o.x - b.x - PW_X; y = o.y - b.y - PW_Y; h = 1.4; if (x < h) { o.x += h - x; w.vx = Math.abs(w.vx) * 0.4; } if (x > PW_W - h) { o.x -= x - PW_W + h; w.vx = -Math.abs(w.vx) * 0.4; } if (y < h + 0.4) { o.y += h + 0.4 - y; w.vy = Math.abs(w.vy) * 0.4; } if (y > PW_H - h) { o.y -= y - PW_H + h; w.vy = -Math.abs(w.vy) * 0.4; }
+    if (w.z < 1 && Math.abs(y - PW_RY) < 1.1) { w.vy += (y < PW_RY ? -6 : 6) * dt; }
+  });
+}
+function pwKg(id) { var g = 100; try { g = sjGrams(id) || 100; } catch (e) {} return Math.max(0.003, g / 1000); }
+function pwFly(o, dt) { // في الهواء بعد الرمية
+  var f = o.pf, b = BID.hs; f.t += dt; f.z += f.vz * dt; f.vz -= 98 * dt; o.x += f.vx * dt; o.y += f.vy * dt; f.a += f.va * dt; var inw = pwInR(o.x, o.y, 0.6); if (f.z > (inw ? -1 : 0)) return; delete o.pf;
+  if (inw) { o.pf0 = f.a % 6.283; if (o.pf0 > 3.1416) o.pf0 -= 6.283; pwAdd(o, 1, Math.min(30, -f.vz * 0.5)); delete o.pf0; o.pw.vx = f.vx * 0.25; o.pw.vy = f.vy * 0.25; pwSplash(o.x, o.y, Math.min(0.75, 0.04 + Math.sqrt(pwKg(o.it.id)) * 0.3), f.vx, f.vy); if (o.pw.dn < 1.6 && fuVol(o.it.id) > 1) pwBubs(o.x, o.y, 1, 4); elSoak(o.it.id, 0.05); return; }
+  fuSnd("click"); var X = o.x, Y = o.y; o.x = Math.max(b.x + 12, Math.min(b.x + 118, X)); o.y = Math.max(b.y + 12, Math.min(b.y + 97, Y));
+}
+function pwThrow(h, x, y) {
+  var it = PS.hands[h], n = OBJS.length, gl = gameLog, p = player, nm, kg, d, R, L, vz = 26, T; if (!it) return; nm = fuItName(it.id).split(" · ")[0]; kg = pwKg(it.id); R = Math.min(52, 30 / Math.sqrt(kg + 0.15)) * (0.7 + 0.3 * PS.energy / 100); d = Math.hypot(x - p.x, y - p.y);
+  gameLog = function () {}; try { plDrop(h); } finally { gameLog = gl; } L = OBJS.slice(n); if (!L.length) return; if (d > R) { x = p.x + (x - p.x) * R / d; y = p.y + (y - p.y) * R / d; } T = (vz + Math.sqrt(vz * vz + 2 * 98 * 12)) / 98;
+  L.forEach(function (o, i) { o.x = p.x; o.y = p.y; o.pf = { t: 0, z: 11, vz: vz, vx: (x - p.x) / T + i * 2, vy: (y - p.y) / T, a: 0, va: (Math.random() < 0.5 ? -1 : 1) * (4 + Math.random() * 6) }; }); p.dir = Math.abs(x - p.x) > Math.abs(y - p.y) ? x > p.x ? "E" : "W" : y > p.y ? "S" : "N"; PS.energy = Math.max(0, PS.energy - 0.3 - kg * 0.4);
+  fuSnd("cloth"); gameLog("رمى ستيفن " + nm + " في الماء" + (d > R + 4 ? "، فوقع قبل الموضع الذي أراده لثقله." : ".")); plHudT = 0; plActT = 0;
+}
+function pwBubs(x, y, z, n) { for (var i = 0; i < n && PWS.bub.length < 60; i++) PWS.bub.push({ x: x + (Math.random() - 0.5) * 1.6, y: y + (Math.random() - 0.5), z: z - Math.random(), s: Math.random() < 0.3 ? 0.5 : 0.25, v: 5 + Math.random() * 4 }); }
+// ------------------------- 8) القفز -------------------------
+function pwLoad() { var kg = 0; ["R", "L"].forEach(function (h) { var it = PS.hands[h]; if (it) try { sjIdsIn(it.id).forEach(function (z) { kg += pwKg(z); }); } catch (e) { kg += pwKg(it.id); } }); return Math.min(25, kg); }
+function pwCloth() { var w = 0; fuEqAll().forEach(function (id) { var s = FUST[id]; w += (FUWARM[fuIK(id)] || 0) * (s ? s.wet || 0 : 0) * (/^hch_t[rg]$/.test(PKDEF[id].item) ? 0 : 1); }); return w; } // ثقل الثياب المبللة
+function pwBusy() { return !player || player.fuBed || PL_SEQ || PWS.fnt || typeof NB_ESC != "undefined" && NB_ESC || typeof NB_HID != "undefined" && NB_HID; }
+function pwJump() {
+  var p = player, mg = Math.min(1, Math.hypot(joyV.x, joyV.y)), f, v, ld; if (pwBusy() || PWS.air || PWS.on) return; if (p.pose || p.seat) { plStand(); return; }
+  if (plLegHurt() > 45) { gameLog("ساق ستيفن تؤلمه، ولا يستطيع القفز عليها."); return; } if (PS.energy < 4) { gameLog("ستيفن منهك، ولا تقوى ساقاه على القفز."); return; } if (typeof stOff == "function" && stOff(p)) { gameLog("القفز على الدرج خطر."); return; }
+  ld = pwLoad(); f = (0.74 + 0.26 * PS.energy / 100) * (1 - plLegHurt() / 100 * 0.6) * (1 - ld * 0.022) * (1 - Math.min(0.3, pwCloth() * 0.012)) * (PS.pant > 0.7 ? 0.88 : 1); v = mg > 0.2 ? plSpeed() * 0.95 : 0;
+  PWS.air = { z: 0.01, vz: 30 * f, vx: mg > 0.2 ? joyV.x / mg * v : 0, vy: mg > 0.2 ? joyV.y / mg * v : 0, run: PS.isRunning && mg > 0.5, mv: mg > 0.2, ok: [p.x, p.y, p.floor], v: v }; p.path = null; PS.energy = Math.max(0, PS.energy - 0.9 - ld * 0.05); PS.pant = Math.min(1, PS.pant + 0.03); pwSnd("hop"); plHudT = 0;
+}
+function pwAir(dt) {
+  var a = PWS.air, p = player, b = BID.hs, f, over, nx, ny; a.z += a.vz * dt; a.vz -= 98 * dt; nx = p.x + a.vx * dt; ny = p.y + a.vy * dt; if (a.z < 0.3) a.z = Math.max(a.z, -1.2);
+  f = bhStepTo(p, nx, p.y); if (f >= 0) { p.x = nx; p.floor = f; } f = bhStepTo(p, p.x, ny); if (f >= 0) { p.y = ny; p.floor = f; } cam.x = p.x; cam.y = p.y; clampCam();
+  over = b && bAt(p.x, p.y) === b && (p.floor || 0) == 0 && pwInR(p.x, p.y); PWS.air = null; f = fuBlockAt(p.x, p.y, p.floor); PWS.air = a; if (!f) a.ok = [p.x, p.y, p.floor];
+  if (a.vz > 0 || a.z > (over ? -1 : 0)) return; PWS.air = null; p.lx = p.x; p.ly = p.y;
+  if (over) { pwEnter(a); return; } if (f) { p.x = a.ok[0]; p.y = a.ok[1]; p.floor = a.ok[2]; cam.x = p.x; cam.y = p.y; clampCam(); } SND.stepD = 0; pwSnd("land", Math.min(0.8, -a.vz / 60)); try { sndStep(a.run); } catch (e) {} pwSlip(a.run ? 0.5 : 0.12);
+}
+function pwSlip(ch) { var t = performance.now(), p = player, b = BID.hs; if (!pwRoom() || PWS.on || pwWetOf(p.x - b.x, p.y - b.y) < 0.35 || t < HCH_T.f || PS.eq.shoes && PKDEF[PS.eq.shoes].item == "hch_sl" || Math.random() > ch) return; HCH_T.f = t + 20000; PS.run = false; plRunBtn(); p.path = null; plAddInjury("الركبة", "كشط", 9, 0); fuSnd("cloth"); plAdvance(0.3); gameLog("انزلق ستيفن على رصيف المسبح المبلل وسقط، فكُشطت ركبته."); }
+// ------------------------- 9) في الماء -------------------------
+function pwWetMe(all) { // يبتل كل ما عليه وما في يديه
+  FUS.bWet = 1; if (all) { FUS.sbWet = 1; FUS.hFoam = 0; FUS.hShmp = 0; } FUS.bDust = 0; FUS.bFoam = 0; FUS.bDirt = Math.max(0, FUS.bDirt - 0.05); FUS.hDirty = Math.max(0, FUS.hDirty - 0.3); fuEqAll().forEach(function (id) { if (id == PS.eq.hat && !all) return; elSoak(id, 1); if (fuIK(id)) fuSt(id).wet = 1; }); if (all) ["R", "L"].forEach(function (h) { var it = PS.hands[h], s; if (!it) return; s = fuSt(it.id); if (s.pwt == null) s.pwt = absMin(); elSoak(it.id, Math.max(0.1, absMin() - s.pwt)); }); FUICO2 = {}; plHudT = 0;
+}
+function pwEnter(a) {
+  var p = player, b = BID.hs, v = -a.vz, h = Math.hypot(a.vx, a.vy), pw = Math.min(1.25, 0.25 + v / 75 + h / 90 + pwLoad() * 0.01); PWS.on = 1; PWS.m = "plunge"; PWS.t = 0; PWS.cap = 0; PWS.d = 1; PWS.a0 = Math.min(1, v / 34); PWS.vx = a.vx * 0.35; PWS.vy = a.vy * 0.35; PWS.want = 0; PWS.vz = 0; if (h > 1) { PWS.hx = a.vx / h; PWS.hy = a.vy / h; }
+  pwKeep(); p.path = null; p.pose = null; pwSplash(p.x, p.y, pw, a.vx, a.vy); pwWetMe(1); pwBubs(p.x, p.y, 6, 14); if (a.fall) gameLog("لم يتوقف ستيفن عند الحافة، فسقط في الماء."); else gameLog(pwCloth() > 6 ? "قفز ستيفن في المسبح بثيابه، فابتلّت وثقلت عليه." : "قفز ستيفن في المسبح."); PWS.foot = 46;
+}
+function pwKeep() { var p = player, b = BID.hs, x = p.x - b.x - PW_X, y = p.y - b.y - PW_Y; p.x += Math.max(1.7, Math.min(PW_W - 1.7, x)) - x; p.y += Math.max(1.6, Math.min(PW_H - 0.6, y)) - y; }
+function pwHeadUnder() { return !!PWS.on && (PWS.m == "under" ? PWS.d > 1.5 : PWS.m == "plunge" ? PWS.d > 15.6 : false); }
+function pwEdge() { // أقرب حافة يصلها وهو على السطح
+  if (!PWS.on || PWS.m != "stand" && PWS.m != "swim") return null; var b = BID.hs, x = player.x - b.x, y = player.y - b.y, L = [[y - PW_Y, 0, -1], [PW_Y + PW_H - y, 0, 1], [x - PW_X, -1, 0], [PW_X + PW_W - x, 1, 0]].sort(function (p, q) { return p[0] - q[0]; })[0], l = -1; if (L[0] > 3.4) return null; if (L[2] < 0) PW_LAD.forEach(function (q, i) { if (Math.abs(x - q) < 4.2) l = i; }); return { x: L[1], y: L[2], l: l };
+}
+function pwClimb(e) {
+  var p = player, b = BID.hs, ld = pwLoad() + pwCloth() * 0.5, x1, y1; if (e.l < 0 && (PS.energy < 10 || ld > 9)) { gameLog(PS.energy < 10 ? "ذراعا ستيفن متعبتان، ولا ترفعانه إلى الحافة. ليخرج من السلم." : "الماء في ثيابه يشدّه إلى أسفل. الخروج من السلم أسهل."); return; } if (e.l >= 0) p.x = b.x + PW_LAD[e.l];
+  x1 = e.x ? b.x + (e.x < 0 ? PW_X - 3 : PW_X + PW_W + 3) : p.x; y1 = e.y ? b.y + (e.y < 0 ? PW_Y - 3.6 : PW_Y + PW_H + 4) : p.y; p.dir = e.x < 0 ? "W" : e.x > 0 ? "E" : e.y < 0 ? "N" : "S"; PWS.m = "climb"; PWS.cl = { t: 0, D: e.l >= 0 ? 1.5 : 1.05, x0: p.x, y0: p.y, x1: x1, y1: y1, o: 15.2, s: 0, out: 1, l: e.l, sd: e.y > 0 ? 1 : 0 }; PS.energy = Math.max(0, PS.energy - (e.l >= 0 ? 1.5 : 5) - ld * 0.2); pwSnd("stroke");
+}
+function pwDown(l) { var p = player, b = BID.hs; if (pwBusy() || PWS.on || PWS.air) return; if (p.pose) plStand(); p.path = null; p.x = b.x + PW_LAD[l]; p.y = b.y + PW_Y - 3.6; p.dir = "N"; PWS.on = 1; PWS.m = "climb"; PWS.d = PW_D; PWS.want = 0; PWS.vx = PWS.vy = 0; PWS.cl = { t: 0, D: 1.5, x0: p.x, y0: p.y, x1: p.x, y1: b.y + PW_Y + 2.2, o: 0, s: 1e9, out: 0, l: l, sd: 0 }; gameLog("نزل ستيفن السلم إلى الماء."); }
+function pwClimbT(dt) {
+  var c = PWS.cl, p = player, b = BID.hs, u, q; c.t += dt / c.D; u = Math.min(1, c.t); q = c.out ? u : 1 - u; var dk = c.out ? [c.x1, c.y1] : [c.x0, c.y0], wa = c.out ? [c.x0, c.y0] : [c.x1, c.y1], m = q < 0.62 ? 0 : (q - 0.62) / 0.38; // q=0 في الماء، و1 على الرصيف
+  p.x = wa[0] + (dk[0] - wa[0]) * m; p.y = wa[1] + (dk[1] - wa[1]) * m; c.o = 15.2 * (1 - Math.min(1, q / 0.72)) + (c.l >= 0 ? Math.sin(q * 25) * 0.25 : 0); c.dry = q > 0.62; c.s = c.sd && q < 0.8 ? b.y + PW_Y + PW_H : c.dry ? 1e9 : 0; PWS.d = Math.max(0, c.o - 1); if (!c.dry && Math.random() < dt * 14) pwBump(p.x - b.x - PW_X, p.y - b.y - PW_Y, 1.4, 0.14, 0.3); cam.x = p.x; cam.y = p.y; clampCam();
+  if (!c.out && !c.w && q < 0.5) { c.w = 1; pwWetMe(0); pwSplash(p.x, p.y, 0.12, 0, 0); } if (u < 1) return; PWS.cl = null; p.lx = p.x; p.ly = p.y; if (c.out) { PWS.on = 0; PWS.m = ""; PWS.d = 0; PWS.foot = 46; ["R", "L"].forEach(function (h) { var it = PS.hands[h]; if (it && FUST[it.id]) delete FUST[it.id].pwt; }); gameLog(c.l >= 0 ? "صعد ستيفن السلم والماء يقطر منه." : "رفع ستيفن نفسه إلى الحافة وخرج من الماء."); } else { PWS.m = "stand"; PWS.d = PW_D; } plActT = 0;
+}
+function pwSwim(dt) {
+  var p = player, b = BID.hs, jx = joyV.x, jy = joyV.y, mg = Math.min(1, Math.hypot(jx, jy)), m = PWS.m, v = 0, x, y, k, i, tired = PS.energy < 2, fast = PS.run && mg > 0.6 && !tired && PS.energy > 6, lf = 1 - Math.min(0.5, pwCloth() * 0.016 + pwLoad() * 0.02), a, q; PS.isRunning = false; PWS.t += dt; PWS.fast = 0;
+  if (m == "plunge") { a = 16.4 + 2 * PWS.a0; q = PWS.t / (0.6 + 0.55 * PWS.a0); PWS.d = q < 0.35 ? 1 + (a - 1) * Math.sin(q / 0.35 * 1.5708) : a + (PW_D - a) * Math.min(1, (q - 0.35) / 0.65); if (q >= 1) { PWS.m = m = "stand"; PWS.d = PW_D; PWS.t = 0; pwBump(p.x - b.x - PW_X, p.y - b.y - PW_Y, 1.6, 0.5, 0.6); pwSnd("gasp"); } }
+  else if (m == "stand") { PWS.d = PW_D; if (mg > 0.62) { PWS.m = m = "swim"; PWS.d = 0.8; PWS.t = 0; } else v = mg > 0.15 ? 5.5 : 0; }
+  if (m == "swim") { v = (fast ? 15 : 9.5) * mg; PWS.fast = fast; if (mg < 0.2) { v = 0; if (PWS.sp < 2.4) { PWS.m = m = "stand"; PWS.d = PW_D; PWS.t = 0; } } }
+  if (m == "under") { v = (fast ? 11 : 8) * mg; k = PWS.want ? 7.5 : -8.5; k += pwCloth() * 0.09; if (PWS.want && PWS.d > 12.4) k *= Math.max(0, (13.1 - PWS.d) / 0.7); PWS.vz += (k - PWS.vz) * Math.min(1, dt * 5); PWS.d = Math.min(13.1, PWS.d + PWS.vz * dt); if (!PWS.want && PWS.d <= 0.9) { PWS.m = m = mg > 0.62 ? "swim" : "stand"; PWS.d = m == "swim" ? 0.8 : PW_D; PWS.t = 0; pwSplash(p.x, p.y, 0.16, 0, 0); if (PS.oxy < 70) pwSnd("gasp"); if (PS.oxy < 30) gameLog("خرج رأس ستيفن من الماء، فأخذ نفسًا طويلًا."); } }
+  if (m != "plunge" && mg > 0.15) { a = 1 - Math.exp(-dt * 7); PWS.hx += (jx / mg - PWS.hx) * a; PWS.hy += (jy / mg - PWS.hy) * a; if (Math.hypot(PWS.hx, PWS.hy) < 0.05) PWS.hx = jx; }
+  v *= lf * (tired ? 0.45 : 1); a = Math.min(1, dt * (m == "plunge" ? 1.6 : v ? 4.5 : 1.7)); PWS.vx = (PWS.vx || 0) + ((mg > 0.15 && m != "plunge" ? jx / mg * v : 0) - (PWS.vx || 0)) * a; PWS.vy = (PWS.vy || 0) + ((mg > 0.15 && m != "plunge" ? jy / mg * v : 0) - (PWS.vy || 0)) * a; PWS.sp = Math.hypot(PWS.vx, PWS.vy);
+  k = 1; x = p.x - b.x - PW_X; y = p.y - b.y - PW_Y; if (!(m == "under" && PWS.d > 2)) { i = Math.max(1, Math.min(87, Math.round(x))); q = PWS.sim ? PWS.sim.rope : null; if (q) { a = y - (PW_RY + q[i]); if (Math.abs(a) < 1.7 && performance.now() > (PWS.rp || 0) && a * PWS.vy < 0) { k = 0.5; for (var z = -2; z <= 2; z++) if (q[i + z] != null && i + z > 0 && i + z < 88) q[i + z] += PWS.vy * dt * (1 - Math.abs(z) * 0.2); if (Math.abs(q[i]) > 2.4) { PWS.rp = performance.now() + 900; pwSnd("stroke"); } } } } // الحبل يصدّه حتى ينزلق من تحته
+  p.x += PWS.vx * dt; p.y += PWS.vy * k * dt; pwKeep(); cam.x = p.x; cam.y = p.y; clampCam(); if (m == "stand" && mg > 0.15) p.dir = Math.abs(jx) > Math.abs(jy) * 0.8 ? jx > 0 ? "E" : "W" : jy > 0 ? "S" : "N"; else p.dir = Math.abs(PWS.hx) > Math.abs(PWS.hy) ? PWS.hx > 0 ? "E" : "W" : PWS.hy > 0 ? "S" : "N";
+  // الموج الذي يصنعه جسمه
+  x = p.x - b.x - PW_X; y = p.y - b.y - PW_Y; var l = Math.hypot(PWS.hx, PWS.hy) || 1, fx = PWS.hx / l, fy = PWS.hy / l, f0 = PWS.fr; PWS.fr += dt * (m == "swim" ? 5 + PWS.sp * 0.62 : m == "under" ? PWS.sp > 0.5 ? 4 + PWS.sp * 0.45 : 2.2 : 0); if (PWS.fr > 8000) PWS.fr -= 8000; k = m == "under" ? Math.max(0, 1 - PWS.d / 6) : 1; if (PWS.sp > 0.8 && k > 0) { pwBump(x + fx * 5.4, y + fy * 4.8, 1.3, PWS.sp * 0.2 * dt * k, 0); pwBump(x - fx * 6, y - fy * 5.4, 1.5, -PWS.sp * 0.16 * dt * k, 0); }
+  if (m == "swim" && Math.floor(f0 / 4) != Math.floor(PWS.fr / 4)) { i = Math.floor(PWS.fr / 4) & 1 ? 1 : -1; pwBump(x + fx * 5 - fy * i * 1.6, y + (fy * 5 + fx * i * 1.6) * 0.88, 0.8, -0.3, 0.75); pwSnd("stroke"); for (q = 0; q < (fast ? 7 : 3); q++) pwDrop(p.x + fx * 5 - fy * i * 1.6, p.y + fy * 4.4 + fx * i * 1.4, 0.4, (Math.random() - 0.5) * 9, (Math.random() - 0.5) * 6, 8 + Math.random() * 12, 0.25, "#e6f8ff"); }
+  if (m == "swim" && PWS.sp > 2 && Math.random() < dt * (fast ? 34 : 18)) { pwBump(x - fx * 5.6 + (Math.random() - 0.5) * 1.6, y - fy * 5 + (Math.random() - 0.5) * 1.2, 0.5, 0.16, 0.8); if (fast) pwDrop(p.x - fx * 5.6, p.y - fy * 5, 0.3, (Math.random() - 0.5) * 8, (Math.random() - 0.5) * 6, 9 + Math.random() * 14, 0.25, "#e6f8ff"); }
+  if (m == "stand" && Math.random() < dt * 2.2) pwBump(x + (Math.random() - 0.5) * 2, y + 0.4, 1.3, 0.07, 0); if (pwHeadUnder() && Math.random() < dt * (PS.oxy < 30 ? 9 : 2.4)) { pwBubs(p.x + fx * 5, p.y + fy * 4, m == "under" ? PWS.d - 0.6 : 3, 1 + Math.floor(Math.random() * 3)); if (Math.random() < 0.3) pwSnd("bub"); }
+}
+function pwVital(dt, e0, t0) { // الطاقة والنفَس
+  var u = pwHeadUnder(), mg = Math.hypot(joyV.x, joyV.y), m = PWS.m, r, o0 = PS.oxy; if (PWS.on) { r = m == "under" ? -0.8 - mg * 0.6 : m == "swim" ? PWS.fast ? -2.1 : -0.75 : mg > 0.15 ? -0.1 : 0.7; r -= pwCloth() * 0.02; PS.energy = Math.max(0, Math.min(plEnergyCap(), e0 + r * dt)); PS.pant = Math.min(1, Math.max(PS.pant, PWS.fast ? Math.min(0.9, PS.pant + 0.26 * dt) : 0)); if (PS.energy <= 1 && PS.run) { PS.run = false; plRunBtn(); gameLog("خارت قوى ستيفن في الماء. ليقف على القاع ويسترح."); } }
+  if (u) PS.oxy = Math.max(0, PS.oxy - dt * (100 / 40) * (1 + mg * 0.35 + (PWS.fast || PS.run && mg > 0.6 ? 0.45 : 0) + PS.pant * 0.5)); else PS.oxy = Math.min(100, PS.oxy + dt * 15 * (1 - PS.pant * 0.4)); if (u && PS.oxy <= 0 && !PWS.fnt) { PWS.gulp = (PWS.gulp || 0) + dt; if (!PWS.gs) { PWS.gs = 1; pwBubs(player.x, player.y, PWS.d, 16); pwSnd("bub"); gameLog("نفد نفَس ستيفن وابتلع الماء. سيُغمى عليه إن لم يصعد!"); } if (PWS.gulp > 4.5) pwFaint(); } else if (!u && PWS.gs) { PWS.gs = 0; PWS.gulp = 0; PS.pain = pClamp((PS.pain || 0) + 8); PS.pant = 0.9; pwSnd("gasp"); gameLog("خرج ستيفن يسعل الماء من صدره."); }
+  if (Math.ceil(o0 / 25) != Math.ceil(PS.oxy / 25)) plHudT = 0;
+}
+function pwFaint() { // يُنقذ ويفيق في غرفة الممرضة
+  if (PWS.fnt) return; var t0 = performance.now(), done = 0, was = paused; PWS.fnt = 1; paused = true; joyV.x = 0; joyV.y = 0; PL_SEQ = PL_SEQ || { t0: t0, pw: 1 }; gameLog("اسودّ كل شيء أمام عيني ستيفن...");
+  function step() {
+    var e = (performance.now() - t0) / 1000, p = player, b = BID.hs, o; PS.sleepFx = e < 1.6 ? e / 1.6 : e < 3.4 ? 1 : Math.max(0, 1 - (e - 3.4) / 1.8);
+    if (e >= 1.6 && !done) {
+      done = 1; ["R", "L"].forEach(function (h) { if (!PS.hands[h]) return; var n = OBJS.length, gl = gameLog; gameLog = function () {}; try { plDrop(h); } finally { gameLog = gl; } OBJS.slice(n).forEach(function (q) { if (pwInR(q.x, q.y)) pwAdd(q, 1, 0); }); });
+      PWS.on = 0; PWS.m = ""; PWS.d = 0; PWS.cl = null; PWS.gs = 0; PWS.gulp = 0; PWS.bub = []; plAdvance(28); o = [FUID.hnr_b0, FUID.hnr_b1].filter(function (z) { return z && !fuOcc(z).length; })[0]; p.floor = 0; p.path = null; p.pose = null; p.preSit = null; p.x = b.x + 308; p.y = b.y + 141; if (o) fuBedLie(p, o, "back", false);
+      PS.oxy = 70; PS.energy = Math.min(PS.energy, 18); PS.pant = 0.5; PS.pain = pClamp((PS.pain || 0) + 12); PS.cold = Math.max(PS.cold, 0.35); PS.run = false; plRunBtn(); FUS.bWet = 0.5; fuEqAll().forEach(function (id) { if (FUST[id] && FUST[id].wet) FUST[id].wet = 0.6; }); plAddInjury("الصدر", "ابتلاع ماء", 16, 0); FUICO2 = {}; cam.x = p.x; cam.y = p.y; clampCam();
+      gameLog("أفاق ستيفن على سرير غرفة الممرضة وصدره يؤلمه. أُخرج من قاع المسبح في آخر لحظة."); plHudT = 0; plActT = 0;
+    }
+    if (e < 5.2) { requestAnimationFrame(step); return; } PS.sleepFx = 0; paused = was; PL_SEQ = null; PWS.fnt = 0;
+  }
+  step();
+}
+// ------------------------- 10) اللمس -------------------------
+function pwItAt(x, y) { var best = null, bd = 1e9; OBJS.forEach(function (o) { var w = o.pw, im, r, cy, d; if (!w || !(im = plObjImg(o))) return; r = plObjRect(o, im); cy = o.y + 1 + w.z * PW_AP - r.h / 2; if (Math.abs(x - o.x) > r.w / 2 + 1.6 || Math.abs(y - cy) > r.h / 2 + 1.6) return; d = Math.hypot(x - o.x, y - cy); if (d < bd) { bd = d; best = o; } }); return best; }
+function pwTake(o) {
+  var w = o.pw, p = player, d = Math.hypot(o.x - p.x, o.y - p.y), dry = "هذا يطفو بعيدًا عن يد ستيفن."; if (w.z > 3) { if (!PWS.on) { gameLog(fuItName(o.it.id).split(" · ")[0] + " في قاع المسبح. لا بد من الغوص إليه."); return; } if (PWS.m != "under" || PWS.d < w.z - 4) { gameLog("هو في القاع. اغطس إليه أولًا."); return; } } else if (PWS.on && PWS.m == "under" && PWS.d > 5) { gameLog("هو على سطح الماء فوق ستيفن."); return; }
+  if (d > (PWS.on ? 8 : 10)) { gameLog(w.z > 3 ? "اقترب منه أكثر على القاع." : PWS.on ? "اسبح إليه أولًا." : dry); return; } plTapPick(o);
+}
+plPick = (function (prev) { return function (o) { var w = o && o.pw, id = o && o.it && o.it.id, r = prev.apply(this, arguments); if (w && OBJS.indexOf(o) < 0) { elSoak(id, absMin() - (fuSt(id).pwt || absMin())); if (!PWS.on) delete FUST[id].pwt; pwBump(o.x - BID.hs.x - PW_X, o.y - BID.hs.y - PW_Y, 1.1, w.z < 2 ? 0.3 : 0.05, 0); FUS.hwcWet = absMin(); } return r; }; })(plPick);
+plGroundNear = (function (prev) { return function (o) { if (o && o.pf) return false; if (!o || !o.pw) return prev.apply(this, arguments); var d = Math.hypot(o.x - player.x, o.y - player.y); return (player.floor || 0) == 0 && (o.pw.z > 3 ? PWS.on && PWS.m == "under" && PWS.d > o.pw.z - 4 && d < 8 : d < (PWS.on ? 8 : 10)); }; })(plGroundNear);
+function pwInfo(x, y) { return { t: "المسبح", l: ["العمق متر ونصف، وحرارة الماء " + EL_LIQ.pool.t + "°.", "انزل من أحد السلّمين، أو اقفز من الحافة بزر القفز."], x: x, y: y, r: 6 }; }
+function pwHandsIt() { return ["R", "L"].filter(function (h) { return !!PS.hands[h]; }); }
+function pwTap(x, y) {
+  var p = player, b = BID.hs, o = pwItAt(x, y), lx = x - b.x, ly = y - b.y, i, L, d, r; if (o) { pwTake(o); return null; } if (!PWS.on && (o = plGroundAt(x, y)) && !o.pw && !o.pf) return undefined;
+  for (i = 0; i < 2; i++) if (Math.abs(lx - PW_LAD[i]) < 3.8 && ly > 11 && ly < 28) { d = Math.hypot(p.x - b.x - PW_LAD[i], p.y - b.y - PW_Y); if (PWS.on) { if (PWS.m == "climb" || PWS.m == "plunge") return null; if (d > 11 || PWS.m == "under") { gameLog("اقترب من السلم على سطح الماء."); return null; } p.y = Math.min(p.y, b.y + PW_Y + 3); pwClimb({ x: 0, y: -1, l: i }); return null; } if (d > 12) return { t: "سلم المسبح", l: ["اقترب منه ثم المسه للنزول إلى الماء."], x: x, y: y, r: 5 }; pwDown(i); return null; }
+  if (!pwInR(x, y)) return undefined; d = Math.hypot(x - p.x, y - p.y); L = pwHandsIt();
+  if (PWS.on) { if (PWS.m == "under" || PWS.m == "climb" || PWS.m == "plunge") return null; if (L.length && d > 9) { pwAsk(L, x, y); return null; } r = Math.min(d, 9) / (d || 1); for (i = 0; i < 12; i++) pwDrop(p.x + (x - p.x) * r * 0.4, p.y + (y - p.y) * r * 0.4, 0.5, (x - p.x) / (d || 1) * (10 + Math.random() * 22), (y - p.y) / (d || 1) * (8 + Math.random() * 18), 10 + Math.random() * 20, Math.random() < 0.3 ? 0.5 : 0.25, "#dff5ff"); pwBump(p.x + (x - p.x) * r - b.x - PW_X, p.y + (y - p.y) * r - b.y - PW_Y, 1.6, 0.8, 0.7); pwSnd("splash", 0.12); return null; }
+  if (L.length) { pwAsk(L, x, y); return null; } d = pwEdgeD(); if (d < 5) { pwDip(x, y); return null; } return pwInfo(x, y);
+}
+function pwEdgeD() { var b = BID.hs, x = player.x - b.x, y = player.y - b.y, dx = Math.max(PW_X - x, 0, x - PW_X - PW_W), dy = Math.max(PW_Y - y, 0, y - PW_Y - PW_H); return Math.hypot(dx, dy); }
+function pwDip(x, y) { var b = BID.hs, px = Math.max(PW_X + 1, Math.min(PW_X + PW_W - 1, player.x - b.x)) - PW_X, py = Math.max(PW_Y + 1, Math.min(PW_Y + PW_H - 1, player.y - b.y)) - PW_Y; pwBump(px, py, 1.2, -0.5, 0.2); FUS.hwcWet = absMin(); FUS.hDirty = Math.max(0, FUS.hDirty - 0.15); pwSnd("splash", 0.02); if (performance.now() - PWS.say > 6000) { PWS.say = performance.now(); gameLog("غمس ستيفن يده في الماء. حرارته " + EL_LIQ.pool.t + "°."); } }
+function pwAsk(L, x, y) { var O = L.map(function (h) { var it = PS.hands[h]; return ["ارمِ " + fuItName(it.id).split(" · ")[0], function () { pwThrow(h, x, y); }, it.id]; }); if (!PWS.on && pwEdgeD() < 5) O.push(["المس الماء بيدك", function () { pwDip(x, y); }]); prSheet("إلى الماء", O); }
+hitTest = (function (prev) { return function (x, y) { if (pwRoom() && !PWS.fnt && !tapEntTight(x, y)) { var r = pwTap(x, y); if (r !== undefined) return r; } return prev.apply(this, arguments); }; })(hitTest);
+// ------------------------- 11) النبضة -------------------------
+bhJoyMove = (function (prev) { return function (dt) { if (PWS.on || PWS.air || PWS.fnt) return; return prev.apply(this, arguments); }; })(bhJoyMove);
+bhStepTo = (function (prev) { return function (e, x, y) { // الجري نحو الحافة لا يقف عندها
+  var r = prev.apply(this, arguments), j; if (r >= 0 || e !== player || PWS.on || PWS.air || !pwInR(x, y) || (player.floor || 0) != 0 || pwInR(e.x, e.y)) return r; j = Math.abs(e.x - x) > Math.abs(e.y - y) ? Math.abs(joyV.x) : Math.abs(joyV.y);
+  if (PS.isRunning && j > 0.8) { PWS.air = { z: 0.4, vz: 7, vx: joyV.x * 30, vy: joyV.y * 30, run: 1, mv: 1, ok: [e.x, e.y, 0], fall: 1 }; } else if (performance.now() - (PWS.se || 0) > 25000) { PWS.se = performance.now(); gameLog("هذه حافة المسبح. زر القفز ينزلك إلى الماء، والسلمان على الحافة الشمالية."); } return r;
+}; })(bhStepTo);
+bhStartGo = (function (prev) { return function (e) { if (e === player && (PWS.on || PWS.air)) { gameLog("ستيفن في الماء. ليخرج أولًا."); return false; } return prev.apply(this, arguments); }; })(bhStartGo);
+plSetPose = (function (prev) { return function (k) { if (k && (PWS.on || PWS.air)) { gameLog("لا يصلح هذا في الماء."); return; } return prev.apply(this, arguments); }; })(plSetPose);
+plTick = (function (prev) { return function (dt, moved) { var e0 = PS.energy, r; r = prev.apply(this, arguments); if (PWS.on || PS.oxy < 100) pwVital(dt, e0); if (moved && PS.run && !PWS.on && !PWS.air) pwSlip(dt * 0.5); return r; }; })(plTick);
+tempAt = (function (prev) { return function (x, y) { return PWS.on && player && x === player.x && y === player.y ? EL_LIQ.pool.t - 3 : prev(x, y); }; })(tempAt);
+plHud = (function (prev) { return function () { if (!PWS.on && !PWS.air) return prev.apply(this, arguments); var o = POSES[""]; POSES[""] = Object.assign({}, o, { n: PWS.air ? "يقفز" : PWS.m == "under" ? "يغوص" : PWS.m == "swim" ? "يسبح" : PWS.m == "climb" ? "على الحافة" : "واقف في الماء" }); try { return prev.apply(this, arguments); } finally { POSES[""] = o; } }; })(plHud);
+function pwReset() { PWS.on = 0; PWS.m = ""; PWS.d = 0; PWS.air = null; PWS.cl = null; PWS.gs = 0; PWS.gulp = 0; PWS.bub = []; PWS.drops = []; }
+function pwTick(dt) {
+  var p = player, b = BID.hs, S, i, q, now = performance.now(), L; if (!p || !b) return; dt = Math.min(0.05, dt);
+  if (PWS.load) { L = PWS.load; PWS.load = null; pwReset(); if (bAt(p.x, p.y) === b && (p.floor || 0) == 0 && pwInR(p.x, p.y)) { if (L.on) { PWS.on = 1; PWS.m = "stand"; PWS.d = PW_D; pwKeep(); } else { p.y = b.y + 17; p.path = null; } } }
+  if (PWS.air) { pwAir(dt); if (PWS.air && (p.fuBed || p.seat)) PWS.air = null; } else if (PWS.on && !PWS.fnt) { if (p.fuBed || p.seat || (p.floor || 0) != 0 || !PWS.cl && !pwInR(p.x, p.y, -1)) pwReset(); else if (PWS.cl) pwClimbT(dt); else pwSwim(dt); }
+  pwMuf(pwHeadUnder()); pwBtn(dt);
+  if (PWS.drops.length) { PWS.drops = PWS.drops.filter(function (o) { o.vz -= 98 * dt; o.z += o.vz * dt; o.x += o.vx * dt; o.y += o.vy * dt; var w = pwInR(o.x, o.y); if (o.z > (w ? -1 : 0)) return true; if (w) { if (Math.random() < 0.5) pwBump(o.x - b.x - PW_X, o.y - b.y - PW_Y, 0.5, o.s * 0.3, 0); } else if (bAt(o.x, o.y) === b) pwWetAt(o.x - b.x, o.y - b.y, o.s * 0.5); return false; }); }
+  if (!hsuIn() || (p.floor || 0) != 0) { if (PWS.wet && PWS.wt < now) { PWS.wt = now + 2000; pwDry(2 * GAME_MPS); } return; }
+  if (PWS.foot > 0 && !PWS.on && !PWS.air) { q = PWS.lp ? Math.hypot(p.x - PWS.lp[0], p.y - PWS.lp[1]) : 9; if (q > 1.8) { PWS.lp = [p.x, p.y]; pwWetAt(p.x - b.x, p.y - b.y, 0.08 + PWS.foot * 0.008); PWS.foot -= 1; } }
+  if (PWS.wet && PWS.wt < now) { PWS.wt = now + 300; pwDry(0.3 * GAME_MPS); if (PWS.wd) pwWetDraw(); }
+  if (now - PWS.seen > 400) { pwItems(dt); return; } S = pwInit(); PWS.T += dt; pwItems(dt); PWS.bub = PWS.bub.filter(function (o) { o.z -= o.v * dt; o.x += Math.sin(PWS.T * 9 + o.v * 7) * 1.2 * dt; if (o.z > 0) return true; pwBump(o.x - b.x - PW_X, o.y - b.y - PW_Y, 0.5, 0.07, 0.25); return false; });
+  if (PWS.last) { PWS.last.t -= dt; if (PWS.last.t <= 0) { q = PWS.last; PWS.last = null; pwBump(q.x, q.y, q.r * 0.7, q.a, 0.9); } }
+  PWS.acc = Math.min(0.1, PWS.acc + dt); var t0 = performance.now(), n = 0; while (PWS.acc >= 1 / 60 && n < 5) { PWS.acc -= 1 / 60; n++; pwStep(); } if (S.e && n) pwOver(S);
+  if (now - PWS.lt >= PWS.iv - 4) { PWS.lt = now; if (S.can < PW_CF) pwCaust(S); pwUnder(); pwShade(); PWS.sh = 1; }
+  PWS.ms += (performance.now() - t0 - PWS.ms) * 0.04; if ((PWS.ad = (PWS.ad || 0) + dt) > 3 && S.can >= PW_CF) { PWS.ad = 0; PWS.iv = PWS.ms > 9 ? Math.min(100, PWS.iv + 17) : PWS.ms < 4 ? 33 : PWS.iv; } // جهاز بطيء: تحديثات أقل
+  if (now - (PWS.lap || 0) > 3800 + Math.random() * 3000) { PWS.lap = now; if (pwRoom()) pwSnd("lap"); }
+}
+function pwOver(S) { // ما علا الحافة فاض على الرصيف
+  var X = PW_SX, i, k; function T(k, x, y) { if (S.h[k] > 0.62 && Math.random() < 0.25) pwWetAt(x, y, Math.min(0.3, S.h[k] * 0.16)); } for (i = 0; i < PW_NX; i += 3) { T(X + i + 1, PW_X + i / 2, PW_Y - 1.6); T(PW_NY * X + i + 1, PW_X + i / 2, PW_Y + PW_H + 1.6); } for (i = 0; i < PW_NY; i += 3) { T((i + 1) * X + 1, PW_X - 1.6, PW_Y + i / 2); T((i + 1) * X + PW_NX, PW_X + PW_W + 1.6, PW_Y + i / 2); }
+}
+function pwDry(min) { var w = PWS.wet, i, any = 0; if (!w) return; for (i = 0; i < w.length; i++) if (w[i] > 0) { w[i] = Math.max(0, w[i] - min / 75); any = 1; } if (any) PWS.wd = 1; else { PWS.wet = null; PWS.wetC = null; } }
+update = (function (prev) { return function (dt) { prev.apply(this, arguments); if (!frozen) pwTick(dt); }; })(update);
+// ------------------------- 12) زر القفز: يمين الشاشة فوق الشريط السفلي، وأزرار الأفعال فوقه -------------------------
+(function () { var s = document.createElement("style"); s.textContent = "#jumpbtn{position:fixed;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);width:74px;height:74px;z-index:15;border:2px solid rgba(255,255,255,.35);border-radius:18px;background:#343a50;color:#fff;font-size:14px;font-weight:bold;padding:5px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;touch-action:none;-webkit-user-select:none;user-select:none}#jumpbtn.w{background:#1f6f96;border-color:#9fdcf2}#jumpbtn.u{background:#e8873a;border-color:#ffd2a8;color:#111}#jumpbtn.off{opacity:.45}#acts{bottom:calc(env(safe-area-inset-bottom,0px) + 168px)}body.uxb #jumpbtn{visibility:hidden}"; document.head.appendChild(s);
+  var j = document.createElement("button"); j.id = "jumpbtn"; actsEl.parentNode.insertBefore(j, actsEl); PWS.btn = j; function go(ev) { if (ev) { ev.preventDefault(); ev.stopPropagation(); } pwPress(); } j.addEventListener("touchstart", go, { passive: false }); j.onclick = go; pwBtn(9); })();
+function pwPress() {
+  if (paused || PWS.fnt || !player) return; if (frozen) { frozen = false; setBtn(); } if (PWS.air || PWS.cl || PWS.m == "plunge") return; if (!PWS.on) { pwJump(); pwBtn(9); return; } var e;
+  if (PWS.m == "under") { PWS.want = PWS.want ? 0 : 1; pwBtn(9); return; } e = pwEdge(); if (e) { pwClimb(e); pwBtn(9); return; }
+  if (PS.oxy < 35) { gameLog("ستيفن لم يلتقط أنفاسه بعد."); return; } PWS.m = "under"; PWS.want = 1; PWS.d = 1; PWS.vz = 3; PWS.t = 0; pwWetMe(1); pwBump(player.x - BID.hs.x - PW_X, player.y - BID.hs.y - PW_Y, 1.8, -0.7, 0.8); pwSnd("splash", 0.1); pwBubs(player.x, player.y, 2, 6); pwBtn(9);
+}
+function pwBtn(dt) {
+  PWS.bt = (PWS.bt || 0) - dt; var j = PWS.btn, k, c, A = actsEl, bt, i; if (!j || PWS.bt > 0 && dt < 5) return; PWS.bt = 0.12; k = PWS.on ? PWS.m == "under" ? PWS.want ? "rise|اصعد|u" : "dive|اغطس|w" : pwEdge() || PWS.cl ? "climb|اخرج|w" : "dive|اغطس|w" : "jump|اقفز|"; c = k + (pwBusy() ? "1" : ""); if (PWS.bs !== c) { PWS.bs = c; k = k.split("|"); j.className = k[2] + (pwBusy() ? " off" : ""); j.innerHTML = PXI(k[0], 3) + "<span>" + k[1] + "</span>"; }
+  if (j.style.visibility !== A.style.visibility) j.style.visibility = A.style.visibility; bt = ""; if (infoEl.style.display == "block") { i = infoEl.offsetHeight; bt = 78 + i + 8; } // لوحة المعلومات السفلية: يصعد الزر فوقها وتصعد الأزرار فوقه
+  if (PWS.bb !== bt) { PWS.bb = bt; j.style.bottom = bt === "" ? "" : "calc(env(safe-area-inset-bottom,0px) + " + bt + "px)"; } i = bt === "" ? "" : "calc(env(safe-area-inset-bottom,0px) + " + (bt + 84) + "px)"; if (A.style.bottom !== i) A.style.bottom = i;
+}
+// ------------------------- 13) الحفظ -------------------------
+fuSave = (function (prev) { return function () { var s = prev.apply(this, arguments), w = "", i; if (PWS.wet) for (i = 0; i < PWS.wet.length; i++) w += Math.round(PWS.wet[i] * 9); s.hpw = { on: PWS.on && !(PWS.cl && PWS.cl.dry) || PWS.air && pwInR(player.x, player.y) ? 1 : 0, oxy: Math.round(PS.oxy), w: w }; return s; }; })(fuSave);
+fuLoad = (function (prev) { return function (d) { var r = prev.apply(this, arguments), q = d && d.hpw || {}, i; PWS.load = q; PS.oxy = q.oxy == null ? 100 : q.oxy; PWS.wet = null; PWS.wetC = null; if (q.w) { PWS.wet = new Float32Array(PW_GX * PW_GY); for (i = 0; i < PWS.wet.length; i++) PWS.wet[i] = (+q.w.charAt(i) || 0) / 9; PWS.wd = 1; } return r; }; })(fuLoad);
+// @@HSPW_END
 // @@WL29_END
 // @@GLZ_BEGIN ---- الزجاج الشفاف (v176): الزجاج فتحة تُظهر حرفيًا ما خلفه في الموضع نفسه، بمنظور اللعبة من الأعلى ----
 //   لكل زجاج (لوح) صورتان صغيرتان في لوح واحد للمبنى (4 بكسل للوحدة): "المشهد"، و"الزجاج" فوقه

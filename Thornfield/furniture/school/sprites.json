@@ -572,7 +572,14 @@
  "changing_room/equipment_cabinet_back.png",
  "laboratory/reagent_cabinet_back.png",
  "laboratory/glassware_cabinet_back.png",
- "art_music/cabinet_back.png"
+ "art_music/cabinet_back.png",
+ "pool/pool_basin.png",
+ "pool/pool_ladder.png",
+ "pool/icon_jump.png",
+ "pool/icon_dive.png",
+ "pool/icon_rise.png",
+ "pool/icon_climb_out.png",
+ "pool/icon_breath.png"
 ],
 "map":{
 "hsd_d0|1":[0,-53,-160],
@@ -1559,5 +1566,12 @@
 "hch_cb|b":[570,-61,-168],
 "hlt_cb|b":[571,-93,-152],
 "hlt_cs|b":[572,-77,-152],
-"ham_cb|b":[573,-79,-136]
+"ham_cb|b":[573,-79,-136],
+"hsw_pool|base":[574,0,0],
+"hsw_l|a":[575,-28,-54],
+"hsw_ic|jump":[576,0,0],
+"hsw_ic|dive":[577,0,0],
+"hsw_ic|rise":[578,0,0],
+"hsw_ic|climb":[579,0,0],
+"hsw_ic|oxy":[580,0,0]
 }}

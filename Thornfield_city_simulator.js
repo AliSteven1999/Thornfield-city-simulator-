@@ -6115,9 +6115,11 @@ function chDraw(e) {
   else if (act == "run") fr = Math.floor((e.dist || 0) / 3) % 4;
   else if (act == "dance") fr = Math.floor((e.ft || 0) * 4) % 4;
   var c = chFrame(e.pal, e.dir || "S", act, fr), lying = act == "lie" || act == "bed";
-  ctx.fillStyle = "rgba(0,0,0,0.25)"; ctx.beginPath();
-  if (lying) ctx.ellipse(e.x, e.y - 1.5, 5.5, 2.2, 0, 0, 6.3); else ctx.ellipse(e.x - 1.3, e.y - 0.1, act == "sitf" ? 4 : 3, 1.1, 0, 0, 6.3);
-  ctx.fill();
+  if (!e.nosh) { // في الهواء والماء يرسم الظلَّ من يرسم الجسم
+    ctx.fillStyle = "rgba(0,0,0,0.25)"; ctx.beginPath();
+    if (lying) ctx.ellipse(e.x, e.y - 1.5, 5.5, 2.2, 0, 0, 6.3); else ctx.ellipse(e.x - 1.3, e.y - 0.1, act == "sitf" ? 4 : 3, 1.1, 0, 0, 6.3);
+    ctx.fill();
+  }
   var sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false;
   var jx = e.shiv > 0.05 ? (Math.floor(performance.now() / 45) % 2 ? 0.22 : -0.22) * Math.min(1, e.shiv * 1.5) : 0; // رجفة البرد
   ctx.drawImage(c, e.x - CHAX * PPX + jx, e.y - CHAY * PPX, CHW * PPX, CHH * PPX);

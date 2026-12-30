@@ -42772,7 +42772,7 @@ Object.keys(HWC_R).forEach(function (r, ri) {
   o = hwcAdd({ id: "hwc_s" + r, kind: "hwcsink", hwc: "s", hsq: 1, rm: r, n: "مغسلة " + R.n, x: R.sx, y: 170, w: 12.4, d: 7, H: 8, ct: "hwc_s" + r });
   hscKm(o.id, "المغسلة", [["ما بين الحوضين", null, [HWC_SO[ri]], 0]], [{ si: 0, r: [18, 3, 13.6, 23] }], [0, 1].reduce(function (a, k) { var u = (6.2 + (k ? 1 : -1) * HWC_BX) * 4; return a.concat([{ r: [u - 8.6, 0, 6.2, 9], act: "hwcT" + k + "1" }, { r: [u + 2.4, 0, 6.2, 9], act: "hwcT" + k + "2" }]); }, []));
   o = FUID[R.tap]; o.x = R.sx + 6.2 - 4.2; o.near = [R.sx, 170, 12.4, 12]; o.n = "حنفية " + R.n; o.deco = 1; o.hwc = "x"; // الحنفية القديمة صارت حنفيتي المغسلة: تبقى للشرب والملء
-  hwcAdd({ id: "hwc_m" + r, kind: "hwcmir", hwc: "m", n: "مرآة " + R.n, x: R.mx, y: 145, w: HWC_MW, d: 13.6, H: 0, wall: "N", sy: 170.05, near: [R.mx + 16, 170, HWC_MW - 16, 14] });
+  hwcAdd({ id: "hwc_m" + r, kind: "hwcmir", hwc: "m", n: "مرآة " + R.n, x: R.mx, y: 145, w: HWC_MW, d: 13.6, H: 0, wall: "N", sy: 170.05, near: [R.mx, 170, HWC_MW, 14] });
   hwcAdd({ id: "hwc_l" + r, kind: "hscpost", hsq: 1, sd: 3, n: "لوحة غسل اليدين", x: R.px, y: 146.6, w: 4.5, d: 6.25, H: 0, wall: "N", sy: 170.05, near: [R.px - 6, 170, 16, 22], art: "wash" });
   hwcAdd({ id: "hwc_e" + r, kind: "hwcdry", hwc: "e", rm: r, n: "مجفف اليدين", x: X - 3, y: R.dy - 2, w: 3, d: 2, H: 9, hit: false, near: [X - 7, R.dy - 4, 7, 8], c: [X, R.dy] });
   hwcAdd({ id: "hwc_n" + r, kind: "hscbin", hsq: 1, sd: 71 + ri * 3, n: "سلة مهملات " + R.n, x: R.bin[0], y: R.bin[1], w: 5.4, d: 3.4, H: 5, ct: "hwc_n" + r }); fuCt("hwc_n" + r, "سلة المهملات", [["داخل السلة", function (z) { return hscTrash(z); }, HWC_TI.slice(ri * 5, ri * 5 + 2), 0]]);
@@ -42798,8 +42798,9 @@ function hwcSpr(o) {
 function hwcBlow(r) { return performance.now() < (HWC_DR[r] || 0) && hxOn("hsu_dry_" + r); }
 var HWC_FL = {}, HWC_MIR = 0;
 function hwcRefl(o, X, Y) { // انعكاس ستيفن وحده، يصغر كلما ابتعد عن المرآة، ويمينه فيها على يمينه
-  var b = BID.hs, d = player.y - b.y - 177, s, e = player, dr, x, y; if (HWC_MIR || hwcRm() != o.id.slice(-1) || e.fuBed || e.pose == "toilet" || hwcStall() || d < -1 || Math.abs(e.x - X) > o.w / 2 + 4) return;
-  s = 1 / (1 + Math.max(0, d) * 0.021); dr = e.dir; x = e.x; y = e.y; HWC_MIR = 1; ctx.save(); ctx.beginPath(); ctx.rect(X - o.w / 2 + 0.55, Y - o.d + 0.55, o.w - 1.1, o.d - 1.1); ctx.clip();
+  var b = BID.hs, d = player.y - b.y - 177, s, e = player, dr, x, y, S = hwcStall(), cl = Y - 0.55; if (HWC_MIR || hwcRm() != o.id.slice(-1) || e.fuBed || e.pose == "toilet" || Math.abs(e.x - X) > o.w / 2 + 8) return;
+  s = 1 / (1 + Math.max(0, d) * 0.021); dr = e.dir; x = e.x; y = e.y; if (S) cl = Math.min(cl, b.y + 170 - 17 * (1 - s) - 15 * s); if (cl <= Y - o.d + 0.55) return;
+  HWC_MIR = 1; ctx.save(); /* في المقصورة يخفي الحاجز ما تحت كتفيه */ ctx.beginPath(); ctx.rect(X - o.w / 2 + 0.55, Y - o.d + 0.55, o.w - 1.1, cl - (Y - o.d + 0.55)); ctx.clip();
   try { ctx.translate(x, b.y + 170 - 17 * (1 - s)); ctx.scale(-s, s); ctx.translate(-x, -y); e.dir = { N: "S", S: "N", E: "W", W: "E" }[dr] || dr; chDraw(e); } finally { e.dir = dr; ctx.restore(); HWC_MIR = 0; }
 }
 fuDrawRaw0 = (function (prev) { return function (o) {
@@ -42830,10 +42831,16 @@ function hwcDoor(i) {
   FUS[k] = FUS[k] ? 0 : 1; if (FUS[k]) { player.x = Math.min(player.x, BID.hs.x + T.x + 13); player.y = Math.max(BID.hs.y + T.y + 3, Math.min(player.y, BID.hs.y + T.y + HWC_R[T.r].pt - 2)); } hwcSync(); fuSnd("ward"); plAdvance(0.05); gameLog(FUS[k] ? "أغلق ستيفن باب المقصورة وأدار المزلاج، فصارت علامته حمراء." : "فتح ستيفن المزلاج، وانفتح الباب إلى الداخل.");
 }
 function hwcSit(i) {
-  var T = HWC_T[i], b = BID.hs; if (hwcStall() !== T) { gameLog("ادخل المقصورة أولًا."); return; } if (!FUS["hwcD" + i]) { gameLog("باب المقصورة مفتوح. أغلقه أولًا."); return; }
+  var T = HWC_T[i], b = BID.hs; if (hwcStall() !== T) { gameLog("ادخل المقصورة أولًا."); return; } if (!FUS["hwcD" + i]) hwcDoor(i); // يقفل الباب ثم يجلس
   if (player.seat) plStandQuiet(); player.preSit = { x: player.x, y: player.y }; player.x = b.x + T.x + 6.6; player.y = b.y + T.y + 8.6; player.pose = "toilet"; player.dir = "E"; FUS.hwcUse = 0; plActT = 0; plHudT = 0; fuSnd("cloth"); gameLog("أنزل ستيفن سرواله وجلس على المرحاض.");
   setTimeout(function () { if (hwcOn() && hwcStall() === T && PS.bladder <= 92) hwcPee(T.o); }, 1600); // بلا زر: يقضي حاجته بعد أن يستقر
 }
+// صفحة الوضعيات: زر الجلوس كما في حمام البيت
+buildMenu = (function (prev) { return function (page) {
+  var r = prev.apply(this, arguments); if (page != "pose" || !hwcRm()) return r; var S = hwcStall(), on = hwcOn(), T = S || HWC_T.filter(function (q) { return fuHere(q.o) && fuDist(q.o, player.x, player.y) < 9; })[0], c, b; if (!T) return r;
+  if (on) { Array.prototype.forEach.call(items.querySelectorAll("button"), function (q) { if (q.textContent.indexOf("اجلس على المرحاض") >= 0) q.onclick = function () { closeMenu(); }; }); return r; } // زر حمام البيت ظاهر أثناء الجلوس: لا ينقله إلى البيت
+  b = document.createElement("button"); b.className = "it"; b.textContent = "اجلس على المرحاض" + (S ? "" : " (ادخل المقصورة أولًا)"); b.disabled = !S; b.onclick = function () { hwcSit(T.i); closeMenu(); }; c = items.querySelector(".cancel"); if (c) items.insertBefore(b, c); else items.appendChild(b); return r;
+}; })(buildMenu);
 function hwcOn() { return player.pose == "toilet" && hsuIn() && !!hwcStall(); }
 plStand = (function (prev) { return function () {
   if (player.pose != "toilet" || !hsuIn()) return prev.apply(this, arguments); var S = hwcStall(), p = player.preSit; if (p) { player.x = p.x; player.y = p.y; } else if (S) { player.x = BID.hs.x + S.x + 12.6; player.y = BID.hs.y + S.y + 11; } player.preSit = null; player.pose = null; player.act = "idle"; plActT = 0; plHudT = 0; fuSnd("cloth");

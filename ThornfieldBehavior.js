@@ -1260,10 +1260,11 @@ buildMenu = function (page) {
     items.innerHTML = ""; setTitle("وضعية ستيفن");
     var cur = player.pose || "", nb = plNearSeat();
     var pd = document.createElement("div"); pd.className = "body"; pd.style.fontSize = "12px"; pd.style.color = "#bbb";
-    pd.textContent = "الجلوس والتمدد يعيدان الطاقة ويهدّئان النَّفَس (والتمدد يجلب النعاس). الرقص يُتعب ويُعطش لكنه يطرد النعاس قليلًا."; items.appendChild(pd);
+    pd.textContent = "الجلوس والتمدد يعيدان الطاقة ويهدّئان النَّفَس (والتمدد يجلب النعاس). الرقص يُتعب ويُعطش لكنه يطرد النعاس قليلًا. والتمارين تأخذ من الطاقة وتزيد العطش والعرق."; items.appendChild(pd);
     [["", "وقوف"], ["sitf", "اجلس على الأرض"], ["lie", "تمدد على الأرض"], ["dance", "ارقص"], ["yoga", "يوغا"]].forEach(function (x) {
       addItem((cur == x[0] ? "◂ " : "") + x[1], function () { plSetPose(x[0]); closeMenu(); }, false, cur == x[0] ? "cur" : "");
     });
+    if (typeof gxAdd == "function") gxAdd(addItem, cur);
     if (nb || cur == "sit") addItem((cur == "sit" ? "◂ " : "") + "اجلس على " + (nb ? nb.pr.n : "الكرسي"), function () { var s2 = plNearSeat(); if (s2) plSit(s2); closeMenu(); }, !nb, cur == "sit" ? "cur" : "");
     var nbB = player.fuBed ? player.fuBed.o : null;
     if (!nbB) FU.forEach(function (o) { if ((o.kind == "bed" || (o.kind == "sofa" && FUC[o.ct] && FUC[o.ct].s[2])) && fuHere(o) && fuDist(o, player.x, player.y) < 5 && (!nbB || fuDist(o, player.x, player.y) < fuDist(nbB, player.x, player.y))) nbB = o; });
@@ -3920,7 +3921,7 @@ function hmSmell() { var m = FUS.bDirt; fuEqAll().forEach(function (id) { var s 
 function hmTickClean(mins) {
   if (mins <= 0) return;
   mins = Math.min(mins, 600);
-  var heat = PS.heat || 0, run = PS.run ? 1 : 0, sweat = 1 + heat * 1.6 + (player.pose == "dance" ? 1.2 : 0) + run * 0.8;
+  var heat = PS.heat || 0, run = PS.run ? 1 : 0, sweat = 1 + heat * 1.6 + (player.pose == "dance" ? 1.2 : POSES[player.pose || ""] && POSES[player.pose || ""].gx ? -POSES[player.pose].en : 0) + run * 0.8;
   var rain = hmRainAt(), dust = hmDustAt(), shw = hmShowerOnMe(), T = tempAt(player.x, player.y);
   // اللبس
   fuEqAll().forEach(function (id) {
@@ -45760,6 +45761,41 @@ function fbEnsure() { // مكانها الأول وسط الصالة، في لع
 }
 fuLoad = (function (prev) { return function () { FBT.chk = 0; FBT.k = null; FBT.dust = []; return prev.apply(this, arguments); }; })(fuLoad);
 // @@HSGM_END
+// @@HSGX_BEGIN
+// ---------- v232: تمارين رياضية من صفحة الوضعيات ----------
+//   تظهر في «وضعية ستيفن» في أي مكان ووقت. ولا رسم حركة لها بعد (يأتي مع الشخصيات): يبقى ستيفن واقفًا.
+//   أثرها من قيم الوضعية (en طاقة، th عطش، hr نبض، br تنفس) ومعها العرق والجوع. rep ثواني المرة الواحدة (0 = يُعدّ بالثواني).
+var GX = { k: "", n: 0, t: 0 }, GX_L = [
+  ["x_warm", "إحماء وإطالة", "يُحمّي جسمه", 3, "", { en: -0.15, th: 0.3, calm: 1.2, hr: 18, br: 4, hu: 0.5 }],
+  ["x_push", "تمرين الضغط", "يتمرّن الضغط", 2, "a", { en: -1.5, th: 1, calm: 0.5, hr: 42, br: 11, hu: 1.5 }],
+  ["x_abs", "تمرين البطن", "يتمرّن البطن", 2.4, "", { en: -1.2, th: 0.9, calm: 0.6, hr: 32, br: 9, hu: 1.3 }],
+  ["x_squat", "تمرين القرفصاء", "يتمرّن القرفصاء", 2.2, "l", { en: -1.3, th: 1, calm: 0.5, hr: 44, br: 11, hu: 1.5 }],
+  ["x_jack", "القفز المفتوح", "يقفز قفزًا مفتوحًا", 1, "l", { en: -1.8, th: 1.4, calm: 0.4, hr: 62, br: 15, hu: 2 }],
+  ["x_run", "الجري في المكان", "يجري في مكانه", 0, "l", { en: -1.4, th: 1.5, calm: 0.4, hr: 66, br: 16, hu: 2 }],
+  ["x_plank", "تمرين اللوح", "يثبت في وضع اللوح", 0, "a", { en: -1.3, th: 0.7, calm: 0.6, hr: 28, br: 7, hu: 1 }]
+];
+GX_L.forEach(function (q) { POSES[q[0]] = Object.assign({ n: q[2], sl: 0.9, wake: 0.1, gx: q }, q[5]); });
+function gxBad(q) { // ما يمنع هذا التمرين الآن
+  var arm = 0; PS.injuries.forEach(function (j) { if (/يد|ذراع|كتف|معصم|كف/.test(j.part)) arm += j.sev; });
+  return q[4] == "l" && plLegHurt() > 45 ? "ساقه تؤلمه" : q[4] == "a" && arm > 45 ? "ذراعه تؤلمه" : PS.energy < 8 ? "هو منهك" : "";
+}
+function gxAdd(addItem, cur) {
+  GX_L.forEach(function (q) { var bad = gxBad(q); addItem((cur == q[0] ? "◂ " : "") + q[1] + (bad && cur != q[0] ? " (" + bad + ")" : ""), function () { plSetPose(q[0]); closeMenu(); }, !!bad && cur != q[0], cur == q[0] ? "cur" : ""); });
+}
+function gxSum(k, n) { var q = POSES[k].gx; return q[1] + ". " + (q[3] ? "عدد المرات: " + n : "المدة بالثواني: " + Math.round(n)) + "."; }
+function gxTick(dt) {
+  var p = player.pose || "", P = POSES[p], min = dt * GAME_MPS, v, bad;
+  if (GX.k && GX.k != p) { if (GX.n >= 1) gameLog("أنهى ستيفن " + gxSum(GX.k, Math.floor(GX.n))); POSES[GX.k].n = POSES[GX.k].gx[2]; GX.k = ""; }
+  if (!P || !P.gx) return; if (!GX.k) { GX.k = p; GX.n = 0; GX.t = 0; }
+  bad = gxBad(P.gx); if (bad && (bad != "هو منهك" || PS.energy <= 1)) { gameLog("توقف ستيفن عن التمرين، ف" + bad + "."); if (PS.energy <= 1) PS.pant = 1; plStand(); return; }
+  PS.hunger = pClamp(PS.hunger - PRATE.hunger * min * P.hu);
+  PS.pant = Math.max(PS.pant, Math.min(P.hr / 80, PS.pant + 0.2 * dt));
+  v = GX.n; if (P.gx[3]) { GX.t += dt; if (GX.t >= P.gx[3]) { GX.t -= P.gx[3]; GX.n++; } } else GX.n += dt;
+  if (Math.floor(v) != Math.floor(GX.n)) { P.n = P.gx[2] + " · " + Math.floor(GX.n) + (P.gx[3] ? "" : " ث"); plHudT = 0; }
+}
+plTick = (function (prev) { return function (dt, moved) { var r = prev.apply(this, arguments); gxTick(dt); return r; }; })(plTick);
+chAnim = (function (prev) { return function (e, dt) { var r = prev.apply(this, arguments); if (e.pose && e.pose.charAt(0) == "x" && e.pose.charAt(1) == "_") e.act = "idle"; return r; }; })(chAnim);
+// @@HSGX_END
 // @@WL29_END
 // @@GLZ_BEGIN ---- الزجاج الشفاف (v176): الزجاج فتحة تُظهر حرفيًا ما خلفه في الموضع نفسه، بمنظور اللعبة من الأعلى ----
 //   لكل زجاج (لوح) صورتان صغيرتان في لوح واحد للمبنى (4 بكسل للوحدة): "المشهد"، و"الزجاج" فوقه

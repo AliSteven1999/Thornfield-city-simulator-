@@ -42069,7 +42069,8 @@ INDOOR_LIGHTS = (function (prev) { return function () {
   return o;
 }; })(INDOOR_LIGHTS);
 // ------------------------- 2) الماء -------------------------
-var HSU_CAP = 3000, HSU_QP = 25, HSU_TAPQ = 9, HSU_MEN = 24;
+var HSU_CAP = 3000, HSU_QP = 25, HSU_MEN = 24;
+function hsuTapQ(k) { return /_(caf|lab|art)$/.test(k) ? 8.3 : 1.9; } /* لتر/دقيقة: حوض مطبخ أو مختبر، وإلا مغسلة عامة بمهوّي */
 var HSUW = { vM: 1, vO: 1, vH: 1, kn: 2, fill: 0, tank: 2310, tT: 15, pB: 0, pD: 0, pH: 0, lk: 0, ov: 0, wet: 0, ice: 0, m3: 1846.2, T: 58, tset: 60, iso: 0, on: 0, ck: -1, of: -1, tp: {} }, HSUW0 = JSON.stringify(HSUW);
 function hsuOut() { var b = BID.hs; return tempOut(b.x + 360, b.y + 206); }
 function hsuDry() { return HSUW.ice >= 1 ? "الماء متجمّد في الأنابيب الخارجية" : !HSUW.vM ? "الصمام الرئيسي مغلق" : ""; }
@@ -42101,7 +42102,7 @@ function hsuStep(dm, now) {
   } else { w.pH = Math.max(0, w.pH - dm / 30); w.ov = 0; }
   if (!w.ov) w.wet = Math.max(0, w.wet - dm * (0.003 + Math.max(0, T) * 0.0001));
   if (t >= 480 && t < 645 && nvSchool(now) && hsuCold()) { q = HSU_MEN * 15 / 165 * dm; hsuDraw(q * 0.8, 0); if (hsuHot()) hsuDraw(q * 0.2, 1); } // 24 شخصًا، 15 لترًا للواحد
-  for (k in w.tp) { q = w.tp[k]; if (q & 1 && hsuCold()) hsuDraw(HSU_TAPQ * dm, 0); if (q & 2 && hsuHot()) hsuDraw(HSU_TAPQ * dm, 1); }
+  for (k in w.tp) { q = w.tp[k]; var c = q & 1 && hsuCold(), h = q & 2 && hsuHot(), f = hsuTapQ(k) * dm / (c && h ? 2 : 1); if (c) hsuDraw(f, 0); if (h) hsuDraw(f, 1); } /* الخلاط: فتح المقبضين لا يضاعف الخارج */
   k = hxOn("hsu_wheater") && hsuHeat() ? 1 : 0; if (k != w.on) { w.on = k; HX.dirty = 1; }
   if (k) w.T = Math.min(w.tset, w.T + dm * 2000 * 60 / (80 * 4186)); else w.T -= (w.T - T) * Math.min(1, dm / 1800);
   if (nvSchool(now) && !hsuNearB()) { // جولتا الحارس: قبل الدوام يعيد ما وجده معطلًا، وبعده يطفئ ما نُسي. لا يحدث شيء منها أمام ستيفن
@@ -42273,7 +42274,7 @@ plActions = (function (prev) { return function () {
     o = FU.filter(function (z) { return z.kind == "hsutap" && fuHere(z) && fuDist(z, player.x, player.y) < 7; })[0];
     if (o) {
       var none = function (L) { if (HSUW.tank >= L && hsuCold()) { hsuDraw(L, 0); return false; } fuSnd("click"); gameLog("أدار ستيفن المقبض، فلم ينزل ماء."); return true; };
-      if (FUS.hDirty) a.push(["اغسل يديك بالماء", function () { if (none(2)) return; FUS.hDirty = Math.min(FUS.hDirty, 0.5); plAdvance(1); fuSnd("pour"); gameLog("غسل ستيفن يديه بالماء وحده. لا تنظفان تمامًا بلا صابون."); }, false, "wash"]);
+      if (FUS.hDirty) a.push(["اغسل يديك بالماء", function () { if (none(0.5)) return; FUS.hDirty = Math.min(FUS.hDirty, 0.5); plAdvance(1); fuSnd("pour"); gameLog("غسل ستيفن يديه بالماء وحده. لا تنظفان تمامًا بلا صابون."); }, false, "wash"]);
       a.push(["اشرب من الحنفية", function () { if (none(0.2)) return; PS.thirst = pClamp(PS.thirst + 10); PS.bladder = pClamp(PS.bladder - 1.25); plAdvance(0.5); fuSnd("pour"); gameLog("شرب ستيفن بكفّه من الحنفية" + (HSUW.tT < 6 ? "، والماء قارس." : HSUW.tT > 32 ? "، والماء فاتر من شمس السطح." : ".")); }, PS.thirst > 95, "thirst"]);
       wlHands().forEach(function (C) { if (C.cap - C.cur < 5 || C.k == "rose") return; a.push(["املأ " + C.lb + " من الحنفية", function () { var why = wlBlock(C); if (why) { gameLog(why); return; } if (none((C.cap - C.cur) / 1000)) return; wlAdd(C); plAdvance(0.3); fuSnd("pour"); gameLog("ملأ ستيفن " + C.lb + " (" + wlVol(C.cap) + ")."); }, false, null]); });
     }
@@ -42894,7 +42895,7 @@ function hwcDry(r) {
 function hwcMirNear() { var r = hwcRm(), o = r && FUID["hwc_m" + r]; return o && !hwcStall() && fuDist(o, player.x, player.y) < 5 ? r : ""; }
 sbMirror = (function (prev) { return function () { return hwcMirNear() ? "hwc" : prev.apply(this, arguments); }; })(sbMirror);
 sbWaterSrc = (function (prev) { return function () { var r = hwcRm(); return r && fuDist(FUID["hwc_s" + r], player.x, player.y) < 7 ? "hwc" : prev.apply(this, arguments); }; })(sbWaterSrc);
-sbWetHair = (function (prev) { return function (s) { if (s != "hwc") return prev.apply(this, arguments); if (!hwcWater(3)) return; FUS.sbWet = 1; plAdvance(1); fuSnd("tap"); plHudT = 0; gameLog("أنزل ستيفن رأسه تحت الصنبور وبلّل شعره. يمكنه الآن أن يمشّطه."); }; })(sbWetHair);
+sbWetHair = (function (prev) { return function (s) { if (s != "hwc") return prev.apply(this, arguments); if (!hwcWater(1)) return; FUS.sbWet = 1; plAdvance(1); fuSnd("tap"); plHudT = 0; gameLog("أنزل ستيفن رأسه تحت الصنبور وبلّل شعره. يمكنه الآن أن يمشّطه."); }; })(sbWetHair);
 fuSceneAct = (function (prev) { return function (C, a) { var o = FU_UI && FU_UI.o; if (!/^hwcT/.test(a) || !o || o.hwc != "s") return prev.apply(this, arguments); hsuTapSet(hwcTk(o.rm, +a.charAt(4)), +a.charAt(5)); buildMenu("fu"); }; })(fuSceneAct);
 fuTouch = (function (prev) { return function (o) {
   if (!o || !o.hwc || o.hwc == "s") return prev.apply(this, arguments); var k = o.hwc;
@@ -42905,8 +42906,8 @@ plActions = (function (prev) { return function () {
   S = hwcStall(); if (hwcOn()) return []; a = a.filter(function (x) { return x[0] != "استخدم الحمام" && !(S && /المنديل/.test(x[0])); }); if (player.pose || S) return a; // في المقصورة كل شيء باللمس
   if (fuDist(FUID["hwc_e" + r], player.x, player.y) < 3 && hwcIsWet()) A("جفّف يديك", function () { hwcDry(r); });
   if (fuDist(FUID["hwc_s" + r], player.x, player.y) < 7) {
-    a = a.filter(function (x) { return x[0] != "اغسل يديك بالماء"; }); A("اغسل وجهك", function () { if (!hwcWater(3)) return; FUS.bDirt = Math.max(0, FUS.bDirt - 0.03); FUS.bDust *= 0.6; FUS.face = absMin(); FUS.hwcWet = absMin(); plAdvance(1); fuSnd("tap"); gameLog("غسل ستيفن وجهه بالماء البارد."); });
-    c = hwcSoap(r); A("اغسل يديك" + (c ? " بالصابون" : " (لا صابون)"), function () { if (!hwcWater(2)) return; var z = hwcSoap(r), ok = z && hmUse(z, fuIK(z) == "barsoap" ? 0.6 : 2); FUS.hDirty = ok ? 0 : Math.min(FUS.hDirty, 0.5); if (ok) FUS.hRaw = 0; FUS.hwcWet = absMin(); FUICO2 = {}; plAdvance(1); fuSnd("tap"); gameLog(ok ? "غسل ستيفن يديه بالصابون وشطفهما، والماء يقطر منهما. المجفف على الجدار الشرقي." : "غسل ستيفن يديه بالماء وحده، فلم تنظفا تمامًا."); });
+    a = a.filter(function (x) { return x[0] != "اغسل يديك بالماء"; }); A("اغسل وجهك", function () { if (!hwcWater(1)) return; FUS.bDirt = Math.max(0, FUS.bDirt - 0.03); FUS.bDust *= 0.6; FUS.face = absMin(); FUS.hwcWet = absMin(); plAdvance(1); fuSnd("tap"); gameLog("غسل ستيفن وجهه بالماء البارد."); });
+    c = hwcSoap(r); A("اغسل يديك" + (c ? " بالصابون" : " (لا صابون)"), function () { if (!hwcWater(0.5)) return; var z = hwcSoap(r), ok = z && hmUse(z, fuIK(z) == "barsoap" ? 0.6 : 2); FUS.hDirty = ok ? 0 : Math.min(FUS.hDirty, 0.5); if (ok) FUS.hRaw = 0; FUS.hwcWet = absMin(); FUICO2 = {}; plAdvance(1); fuSnd("tap"); gameLog(ok ? "غسل ستيفن يديه بالصابون وشطفهما، والماء يقطر منهما. المجفف على الجدار الشرقي." : "غسل ستيفن يديه بالماء وحده، فلم تنظفا تمامًا."); });
   }
   return a;
 }; })(plActions);

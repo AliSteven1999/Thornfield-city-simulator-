@@ -44304,6 +44304,17 @@ fuTapAt = (function (prev) { return function () { // من داخل الغرفة 
 fuTapAt = (function (prev) { return function () { // ما يلاصق الجدار الجنوبي مخفي خلفه حتى يقترب ستيفن
   if (player.y - BID.hs.y >= 130 || player.y - BID.hs.y < 60 || player.floor != 0) return prev.apply(this, arguments); var L = ["hnr_cb", "hnr_sf", "hnr_dk", "hnr_dc"].map(function (z) { return FUID[z]; }).filter(function (o) { return !o.deco; }); L.forEach(function (o) { o.deco = 1; }); try { return prev.apply(this, arguments); } finally { L.forEach(function (o) { delete o.deco; }); }
 }; })(fuTapAt);
+// ---------- خزانة اللوازم وجهها إلى الشمال: يُرى ظهرها وسطحها، وصورتها من أمامها كما يراها الواقف عندها ----------
+var HNR_PX = 0;
+hscSpr = (function (prev) { return function (o) { return o.id == "hnr_cb" && !KM_CAP ? hofK("hnr_cb", "b", 14, 30, 7, 28) : prev(o); }; })(hscSpr);
+fuDrawRaw0 = (function (prev) { return function (o) {
+  if (!o || o.id != "hnr_cb" || KM_CAP) return prev.apply(this, arguments); var sm = ctx.imageSmoothingEnabled, p = kmXY(o), W = o.w * 4; kwPut(hscSpr(o), fuBX(o) + o.c[0], fuBY(o) + o.c[1]); ctx.imageSmoothingEnabled = false;
+  if (FUC.hnr_cb.s[0].slots.some(Boolean)) { kkScan(); kmPos(o, KM.hnr_cb.secs[0]).forEach(function (it) { ctx.drawImage(it.ic, p[0] + (W - it.u - it.w / 2) / FR, p[1] + (it.v - it.h / 2) / FR, it.w / FR, it.h / FR); }); } ctx.imageSmoothingEnabled = sm;
+}; })(fuDrawRaw0);
+uxWorld = (function (prev) { return function (g, o, x0, y0, w, h, k, skip, W, H) { return prev(g, o, x0, y0, w, h, k, HNR_PX ? function () { return true; } : skip, W, H); }; })(uxWorld);
+kmEnv = (function (prev) { return function (o, g, G, q) { // خلفها في الصورة بلاط الجدار وأرض الغرفة
+  if (o.id != "hnr_cb") return prev.apply(this, arguments); HNR_PX = 1; try { return prev(Object.assign({}, o, { x: 299, y: 110.2, c: [304.5, 115.2] }), g, G, q); } finally { HNR_PX = 0; }
+}; })(kmEnv);
 // ---------- المواد: في اليد أو في قطعة قريبة ----------
 function hnrIn() { return hsuIn() && player.floor == 0 && player.x - BID.hs.x > 279 && player.x - BID.hs.x < 331 && player.y - BID.hs.y > 108 && player.y - BID.hs.y < 161; }
 function hnrGet(k, n) { var L = HNR_IT[k].filter(function (id) { return (n == null || hmAmt(id) >= n) && hltBy(id, 16); }); return L.sort(function (a, b) { return (hltHand(function (z) { return z == b; })[0] ? 1 : 0) - (hltHand(function (z) { return z == a; })[0] ? 1 : 0); })[0] || null; }

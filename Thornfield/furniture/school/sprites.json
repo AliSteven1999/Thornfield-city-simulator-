@@ -537,7 +537,8 @@
  "nurse_room/desk_chair_back.png",
  "nurse_room/waiting_sofa_back.png",
  "nurse_room/desk_chair_seat.png",
- "nurse_room/waiting_sofa_seat.png"
+ "nurse_room/waiting_sofa_seat.png",
+ "nurse_room/supply_cabinet_back.png"
 ],
 "map":{
 "hsd_d0|1":[0,-53,-160],
@@ -1481,5 +1482,6 @@
 "hnr_dc|b":[535,-28,-105],
 "hnr_sf|b":[536,-62,-70],
 "hnr_dc|s":[537,-28,-56],
-"hnr_sf|s":[538,-63,-106]
+"hnr_sf|s":[538,-63,-106],
+"hnr_cb|b":[539,-49,-176]
 }}

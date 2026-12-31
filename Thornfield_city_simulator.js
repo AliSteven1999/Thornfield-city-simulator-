@@ -6010,36 +6010,42 @@ function rgPut(U, I, p, A, B, S, E, id) { // جزء عظمه من A إلى B ي�
 }
 // ---- المشي: الساقان تدوران حول الورك والركبة والكاحل، والذراعان تتأرجحان عكسهما. نموذج واحد لكل الجهات يُسقَط على الشاشة ----
 //   t طور الدورة (16 خطوة). الورك يهبط حيث تنفرج الساقان فتبقى القدم الأدنى على الأرض. الأمام والخلف يرى الخطوة قصيرة ومرتفعة، والجنب يراها بطولها.
-var RG_B = [0.1, 0.26, 0.12, 0.3, 0.62, 1.0, 0.85, 0.35], RG_P = [0.3, 0, -0.05, -0.25, -0.6, -0.3, 0.1, 0.35]; // ثنية الركبة وميل القدم (للأعلى موجب) في ثمانية مواضع من الدورة، أولها لمس الكعب
 var RG_F = { S: [0, 0.3], N: [0, -0.3], W: [-1, 0], E: [1, 0] }, RG_AF = { S: [0, 0.04], N: [0, -0.04], W: [-1, 0], E: [1, 0] }, RG_CV = {};
-function rgTab(T, t) { t = (t % 1 + 1) % 1 * 8; var i = Math.floor(t), a = t - i; return T[i % 8] * (1 - a) + T[(i + 1) % 8] * a; }
+function rgSm(u) { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); }
+function rgX(t, sf) { t = (t % 1 + 1) % 1; return t < sf ? 1 - 2 * t / sf : -1 + 2 * rgSm((t - sf) / (1 - sf)); } // موضع القدم أمام الجسد (+1) أو خلفه (-1): تسير على الأرض بسرعة ثابتة طوال الارتكاز
 function rgBusy(e, h) { // في يده شيء: تبقى ذراعه حيث يمسكه
   if (e === player) return !!PS.hands[h]; try { var k = typeof nbKo == "function" ? nbKo(e) : ""; if (!k) return false; return !!(hdAdd(nbHands(k), k).length || e.nbBag || hdSh(k) || e.nbShow && e.nbShowT > performance.now()); } catch (er) { return false; }
 }
 function rgWalk(e, d, S) { // طور المشي وزواياه، أو لا شيء إن لم يكن يمشي
-  var run = e.act == "run", j = S.j.Rleg, A, Ll, u, cyc, q, t; if (!run && e.act != "walk" || !j || e.pose) return null;
-  u = typeof HD_K == "number" ? HD_K / CHP.S : 0.0797; A = run ? 0.5 : 0.25; Ll = Math.hypot(j[1].x - j[0].x, j[1].y - j[0].y) + Math.hypot(j[2].x - j[1].x, j[2].y - j[1].y);
-  cyc = 4 * Ll * Math.sin(A) * u; q = Math.floor((((e.dist || 0) / cyc) % 1 + 1) % 1 * 16); t = q / 16; return { q: q, t: t, run: run, A: A, B: run ? 1.6 : 1, Sa: run ? 26 : 14, lift: run ? 8 : 0 };
+  var run = e.act == "run", j = S.j.Rleg, A, Ll, u, sf, cyc, q, t; if (!run && e.act != "walk" || !j || e.pose) return null;
+  u = typeof HD_K == "number" ? HD_K / CHP.S : 0.0797; A = run ? 0.5 : 0.25; sf = run ? 0.4 : 0.6; Ll = Math.hypot(j[1].x - j[0].x, j[1].y - j[0].y) + Math.hypot(j[2].x - j[1].x, j[2].y - j[1].y);
+  cyc = 2 * Ll * Math.sin(A) * u / sf; q = Math.floor((((e.dist || 0) / cyc) % 1 + 1) % 1 * 16); t = q / 16; // الارتكاز sf من الدورة، فالجسد يقطع ضعف مدى الخطوة في زمنها
+  return { q: q, t: t, run: run, A: A, sf: sf, Bp: run ? 1.25 : 0.62, Bo: run ? 0.35 : 0.3, Bm: run ? 0.5 : 0, Sa: run ? 26 : 14 };
 }
-function rgLegs(S, d, w) { // مفاصل الساقين في هذا الطور: { R, L } لكل منهما الركبة والكاحل وشعاع القدم، وoy نزول الجسد
-  var f = RG_F[d], out = {}, low = -1e9, rest = 0, o = {};
-  ["R", "L"].forEach(function (h) {
-    var j = S.j[h + "leg"], tp = w.t + (h == "L" ? 0.5 : 0), al = w.A * Math.cos(2 * Math.PI * tp), be = w.B * rgTab(RG_B, tp), pi = rgTab(RG_P, tp) * (w.run ? 1.2 : 1), th = al - be, L1 = Math.hypot(j[1].x - j[0].x, j[1].y - j[0].y), L2 = Math.hypot(j[2].x - j[1].x, j[2].y - j[1].y), side = !f[1], r = { x: j[3].x - j[2].x, y: j[3].y - j[2].y }, K, Aa, fv, f3, d3, sole, hb, dh;
-    K = { x: j[0].x + (j[1].x - j[0].x) + L1 * Math.sin(al) * f[0], y: j[0].y + L1 * Math.cos(al) + L1 * Math.sin(al) * f[1] };
-    Aa = { x: K.x + (j[2].x - j[1].x) + L2 * Math.sin(th) * f[0], y: K.y + L2 * Math.cos(th) + L2 * Math.sin(th) * f[1] };
-    if (side) { f3 = r.x * f[0]; d3 = r.y; fv = { x: (f3 * Math.cos(pi) + d3 * Math.sin(pi)) * f[0], y: d3 * Math.cos(pi) - f3 * Math.sin(pi) }; hb = -5; dh = d3 * Math.cos(pi) - hb * Math.sin(pi); sole = Aa.y + Math.max(fv.y, dh); }
-    else { fv = { x: r.x, y: r.y * Math.cos(pi) }; sole = Aa.y + fv.y; }
-    out[h] = { K: K, A: Aa, F: fv }; low = Math.max(low, sole); rest = j[3].y;
-  });
-  out.oy = Math.round(rest - low); return out;
+function rgLeg(S, d, w, h, tt) { // ساق واحدة في الطور tt: الركبة والكاحل وشعاع القدم وموضع النعل
+  var f = RG_F[d], j = S.j[h + "leg"], tp = (tt + (h == "L" ? 0.5 : 0)) % 1, sf = w.sf, s = tp / sf, u = (tp - sf) / (1 - sf), al = w.A * rgX(tp, sf), be, pi, th, L1, L2, side = !f[1], r, K, Aa, fv, f3, d3, dh, z;
+  if (tp < sf) { be = 0.08 + 0.16 * Math.max(0, 1 - s * 5) + (w.Bo - 0.08) * Math.max(0, (s - 0.8) * 5) + w.Bm * Math.sin(Math.PI * s); pi = s < 0.25 ? 0.3 * (1 - s / 0.25) : s < 0.6 ? 0 : -0.55 * (s - 0.6) / 0.4; }
+  else { be = u < 0.35 ? w.Bo + (w.Bp - w.Bo) * rgSm(u / 0.35) : w.Bp + (0.1 - w.Bp) * rgSm((u - 0.35) / 0.65); pi = -0.55 + 0.85 * Math.min(1, u * 1.3); }
+  th = al - be; L1 = Math.hypot(j[1].x - j[0].x, j[1].y - j[0].y); L2 = Math.hypot(j[2].x - j[1].x, j[2].y - j[1].y); r = { x: j[3].x - j[2].x, y: j[3].y - j[2].y };
+  K = { x: j[0].x + (j[1].x - j[0].x) + L1 * Math.sin(al) * f[0], y: j[0].y + L1 * Math.cos(al) + L1 * Math.sin(al) * f[1] };
+  Aa = { x: K.x + (j[2].x - j[1].x) + L2 * Math.sin(th) * f[0], y: K.y + L2 * Math.cos(th) + L2 * Math.sin(th) * f[1] };
+  if (side) { f3 = r.x * f[0]; d3 = r.y; fv = { x: (f3 * Math.cos(pi) + d3 * Math.sin(pi)) * f[0], y: d3 * Math.cos(pi) - f3 * Math.sin(pi) }; dh = d3 * Math.cos(pi) + 5 * Math.sin(pi); z = L1 * Math.sin(al) + L2 * Math.sin(th); return { K: K, A: Aa, F: fv, sole: Aa.y + Math.max(fv.y, dh), v: Aa.y + Math.max(fv.y, dh) - f[1] * z, st: tp < sf }; }
+  z = L1 * Math.sin(al) + L2 * Math.sin(th); fv = { x: r.x, y: r.y * Math.cos(pi) }; return { K: K, A: Aa, F: fv, sole: Aa.y + fv.y, v: Aa.y + fv.y - f[1] * z, st: tp < sf };
 }
+function rgOy(S, d, w, tt) { // نزول الجسد: القدم المرتكزة على الأرض. وفي الركض يرتفع بين الارتكازين
+  var rest = S.j.Rleg[3].y, a = rgLeg(S, d, w, "R", tt), b = rgLeg(S, d, w, "L", tt), m = -1e9, e, n, k, z, y0, y1;
+  if (a.st) m = Math.max(m, a.v); if (b.st) m = Math.max(m, b.v); if (m > -1e9) return Math.max(-5, Math.min(7, rest - m)); // الأرض مائلة في الشاشة: ما بعُد عن الناظر يعلو، فلا يتبع الجسد ذلك
+  e = tt < 0.5 ? w.sf : 0.5 + w.sf; n = tt < 0.5 ? 0.5 : 1; k = (tt - e) / (n - e); y0 = rgOy(S, d, w, e - 0.001); y1 = rgOy(S, d, w, n % 1 + 0.001);
+  return y0 + (y1 - y0) * k - Math.sin(Math.PI * k) * (w.run ? 4 : 0);
+}
+function rgLegs(S, d, w) { var o = { R: rgLeg(S, d, w, "R", w.t), L: rgLeg(S, d, w, "L", w.t) }; o.oy = Math.round(w.run ? 4 * Math.cos(2 * Math.PI * ((w.t * 2) % 1 - 0.4)) : rgOy(S, d, w, w.t)); return o; } // الركض: أخفض ما يكون في منتصف الارتكاز وأعلاه في الطيران
 function rgLine(j, k) { // ذراع مستقيمة تقصر نحو الكتف دون أن تنثني: لما يتقدّم الذراع أو يتأخر وهو مواجه الناظر
   var S = j[0], f = function (z) { return { x: S.x + (z.x - S.x) * k, y: S.y + (z.y - S.y) * k }; }; return { E: f(j[1]), W: f(j[2]), T: f(j[3]) };
 }
 function rgFrame(e) { // لوحة الجسد بمفاصله، أو لا شيء إن كان في راحته
   var R = e.rg, d = chSide(e), S = rgSide(e.name, d), w, G, Aa = {}, key = "", Q, c, U, I, W = CHP.W, H = CHP.H, x, y, i, q, a, oy = 0; if (!S) return null;
   if (R && R.d == d) ["R", "L"].forEach(function (h) { var a = R.A[h]; if (a) { Aa[h] = a; key += h + Math.round(a.x) + "," + Math.round(a.y) + (a.back ? "b" : ""); } });
-  w = rgWalk(e, d, S); if (w) { G = rgLegs(S, d, w); oy = G.oy; ["R", "L"].forEach(function (h) { var q, A0, v, n, g, th, f, fl; if (Aa[h] || rgBusy(e, h)) return; A0 = rgArm(e.name, d, h); f = RG_F[d][0]; th = (h == "R" ? -1 : 1) * Math.cos(2 * Math.PI * w.t);
+  w = rgWalk(e, d, S); if (w) { G = rgLegs(S, d, w); oy = G.oy; ["R", "L"].forEach(function (h) { var q, A0, v, n, g, th, f, fl; if (Aa[h] || rgBusy(e, h)) return; A0 = rgArm(e.name, d, h); f = RG_F[d][0]; th = -Math.sin(Math.PI / 2 * rgX(w.t + (h == "L" ? 0.5 : 0), w.sf));
       if (!f) { Aa[h] = { x: A0.p.x, y: A0.p.y + oy, sc: 1 - (w.run ? 0.1 : 0.05) * (0.5 + 0.5 * th * (RG_F[d][1] > 0 ? 1 : -1)) }; return; } // أمامًا وخلفًا: تبقى مستقيمة وتقصر وتطول فقط
       v = { x: (A0.p.x - A0.s.x) * f, y: A0.p.y - A0.s.y }; n = Math.hypot(v.x, v.y); g = Math.atan2(v.x, v.y) + th * (w.run ? 0.62 : 0.38); fl = th > 0 ? 1 - (w.run ? 0.2 : 0.08) * th : 1; // تدور الذراع حول الكتف، ويتثنّى المرفق مع الأمام
       if (w.run) fl *= 0.88; Aa[h] = { x: A0.s.x + f * n * fl * Math.sin(g), y: A0.s.y + n * fl * Math.cos(g) + oy }; });

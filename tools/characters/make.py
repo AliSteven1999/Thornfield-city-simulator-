@@ -133,7 +133,7 @@ def save(a, skin, f):
 
 def main():
     base = {int(p.name.split("_")[0]): load(p) for p in (HERE / "bases").glob("*.png")}
-    lay = {k: {} for k in side.B}; sides = {k: side.make(k, lay[k]) for k in side.B}; backs = {k: back.make(k, base[k]) for k in base}; index = {}
+    lay = {k: {} for k in side.B}; sides = {k: side.make(k, lay[k]) for k in side.B}; backs = {k: back.make(k, base[k]) for k in base}; J = bones.joints(base, {k: v["near"] >= 0 for k, v in lay.items()}, backs); index = {}
     for q in json.loads((HERE / "people.json").read_text("utf8")):
         T = round(q["cm"] * PX_CM); rows = pick_rows(base[q["body"]], T, q["age"]); top = BOT + 1 - T
         sw = (T * 1.0 / 215) ** 0.85 * (0.97 if q["age"] <= 13 else 1)
@@ -146,7 +146,7 @@ def main():
         if q.get("bones"):
             def put(d, s, body):
                 n = {"S": "south", "W": "west", "N": "north"}[d] + ".png"; save(s, q["skin"], q["dir"] + "/bones/" + n); return q["dir"] + "/bones/" + n
-            v = bones.make({"S": a, "W": west, "N": north}, lay[q["body"]], rows, sw, lambda z: narrow(take_rows(z, rows), sw, top), put)
+            v = bones.make({"S": a, "W": west, "N": north}, lay[q["body"]], rows, sw, lambda z: narrow(take_rows(z, rows), sw, top), put, J[q["body"]])
             v["c"] = [[int(x) for x in np.clip(np.round(np.array(SKIN[q["skin"]]) * np.array(PAL[i]) / np.array(PAL[0], float)), 0, 255)] for i in (6, 4)]; index[q["name"]]["b"] = v
     js = lambda o: json.dumps(o, ensure_ascii=False, separators=(",", ":"))
     text = '{"files":' + js(sorted([v[k] for v in index.values() for k in ("f", "fw", "fe", "fn")] + [v["b"][d]["f"] for v in index.values() if "b" in v for d in "SWN"])) + ',\n"w":%d,"hh":%d,"ax":67,"ay":%d,"k":%.4f,\n"who":{\n' % (W, H, BOT + 1, PX_CM)

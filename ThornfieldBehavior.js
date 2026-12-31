@@ -6601,7 +6601,6 @@ function sbMix(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1])
 // درجات القماش من لون واحد: [حد، ظل2، ظل، أساس، لمعة]
 function sbRamp(col) { var b = sbHex(col), l = (b[0] * 0.3 + b[1] * 0.59 + b[2] * 0.11) / 255; return [sbSh(b, l > 0.75 ? -0.55 : -0.6), sbSh(b, l > 0.75 ? -0.2 : -0.32), sbSh(b, l > 0.75 ? -0.1 : -0.16), b, sbSh(b, l > 0.8 ? 0.35 : 0.14)]; }
 var SB_SK = { out: [132, 92, 66], sh2: [176, 134, 100], sh: [198, 158, 120], b: [219, 182, 144], hi: [234, 204, 170], gl: [248, 230, 208] };
-var SB_HR = { out: [10, 8, 12], b: [26, 22, 30], mid: [44, 40, 52], hi: [86, 88, 110], gl: [140, 146, 170] };
 var SB_EYE = { w: [242, 236, 228], s: [214, 204, 196], i: [178, 122, 54], d: [122, 78, 34], l: [214, 160, 80], p: [36, 22, 16] };
 var SB_LASH = [16, 12, 14], SB_BROW = [36, 26, 24], SB_BROWL = [62, 46, 40];
 var SB_LIP = { b: [186, 116, 104], d: [150, 86, 78], hi: [208, 146, 134] };
@@ -6719,80 +6718,16 @@ function sbFrontDetails(B, G, L) {
 
 // ---------- ملامح الوجه: شفايف، عيون، رموش، حواجب ----------
 /* --- sb_hair --- */
-// ---------- الشعر (نوعه ثابت: ناعم مستقيم أسود لامع). التسريحات تتغير بالمشط والشعر مبلول ----------
-//   s: 0 فرق جانبي رسمي، 1 مسرّح لورا، 2 غرة جانبية، 3 فرق بالنص
-//   len بالسنتي (الطبيعي 5)، messy 0..1 (منكوش)، wet 0..1
-var SB_STYLES = ["فرق جانبي رسمي", "مسرّح إلى الخلف", "غرة إلى الجانب", "فرق في الوسط"];
-function sbFrontHair(I, G, L) {
-  var CX = G.CX, W = 256, s = L.style || 0, len = L.hairL == null ? 5 : L.hairL, m = L.messy || 0, wet = L.wet || 0;
-  var lf = Math.max(-0.35, Math.min(2.2, (len - 5) / 10)), vol = (1 + lf * 0.35) * (1 - wet * 0.28);
-  var hm = new Uint8Array(W * 256), HR = wet > 0.3 ? { out: [6, 6, 10], b: [16, 15, 22], mid: [30, 29, 40], hi: [74, 86, 110], gl: [150, 170, 196] } : SB_HR;
-  function on(x, y) { if (x >= 0 && y >= 0 && x < W && y < 256) hm[y * W + x] = 1; }
-  function off(x, y) { if (x >= 0 && y >= 0 && x < W && y < 256) hm[y * W + x] = 0; }
-  function has(x, y) { return x >= 0 && y >= 0 && x < W && y < 256 && hm[y * W + x]; }
-  var PART = s == 0 ? CX - 6 : (s == 3 ? CX : null);
-  function topY(x) { var d = x + 0.5 - CX, t = 9.5 + Math.pow(d / 14, 2) * 6;
-    if (s == 0) t -= (d > -4 ? 1.6 : 0) * Math.max(0, 1 - Math.abs(d - 4) / 12);
-    if (s == 1) t -= 1.8 * Math.max(0, 1 - Math.abs(d) / 10);
-    if (s == 3) t -= 0.8 * Math.max(0, 1 - Math.abs(Math.abs(d) - 6) / 8);
-    return 18 - (18 - t) * vol; }
-  function hairline(x) { var d = x + 0.5 - CX, a = Math.abs(d);
-    if (s == 0) return 18.5 + a * 0.05 + (2.2 + lf * 3) * Math.max(0, 1 - Math.abs(d - 7) / 6);
-    if (s == 1) return 17.5 + Math.pow(a / 12, 2) * 1.5;
-    if (s == 2) { var i = (x - (CX - 13)) / 1; return 23.5 + lf * 6 - i * 0.32 + (i % 3 == 1 ? 2 : (i % 3 == 2 ? 1 : 0)); }
-    return 18 + Math.pow(a / 13, 1.6) * (6 + lf * 5); } // فرق بالنص: ستارتين على الجبهة
-  for (var x = CX - 17; x < CX + 17; x++) { var d = x + 0.5 - CX; if (Math.abs(d) > 15.5 + lf * 0.8) continue;
-    for (var y = Math.round(topY(x)); y < 46 + lf * 14; y++) if (y <= hairline(x)) on(x, y); }
-  // الجوانب: تنزل مع الطول (للأذن ← الفك ← الكتف)
-  var sideBot = 29 + Math.max(0, lf) * 11 - wet * 1.5;
-  for (var y2 = 17; y2 < sideBot + 4; y2++) { var fh = G.head[y2] || (y2 > 46 ? 4 : 12);
-    [-1, 1].forEach(function (side) {
-      var inner = fh - (y2 < 24 ? 2.4 : 1.2), outer = fh + (y2 < 23 ? 2.6 : 1.6 - (y2 - 23) * 0.15) + Math.max(0, lf) * 1.5;
-      if (y2 > 46) { inner = Math.max(4, fh + 1); outer = inner + 3 + lf * 2; }
-      for (var dd = Math.floor(inner); dd <= Math.round(outer); dd++) {
-        var tip = sideBot + ((dd * 3 + (side > 0 ? 1 : 0)) % 4) * (lf > 0.3 ? 1 : 0.4); if (y2 > tip) continue;
-        if (y2 > 27 && lf < 0.25 && dd < fh - 0.5) continue;
-        on(side > 0 ? CX + dd : CX - 1 - dd, y2); } }); }
-  // من ورا: الشعر يغطي الراس كله لين القفا (الأذنين تبين على الجنب)
-  if (L.back) { var nape = 41 + Math.max(0, lf) * 9 - wet * 1.5; for (var yb = 8; yb < nape; yb++) { var hwb = (G.head[yb] || 5) - (yb >= 27 && yb <= 37 ? 2.2 : 0.2) + Math.max(0, lf) * 1.2; for (var xb = Math.floor(CX - hwb); xb < CX + hwb; xb++) if (yb >= topY(xb) && !(yb > nape - 2 && ((xb * 3) % 4 == 0))) on(xb, yb); } }
-  // ما يغطي العيون إلا لو الغرة طويلة مرة
-  var eyeTop = s == 2 && lf > 0.9 ? 33 : 28;
-  if (!L.back) for (var y3 = eyeTop; y3 < 35; y3++) for (var x3 = CX - 11; x3 < CX + 11; x3++) off(x3, y3);
-  if (s != 2 && !L.back) for (var y4 = 24; y4 < 28; y4++) for (var x4 = CX - 11; x4 < CX + 11; x4++) if (y4 > hairline(x4)) off(x4, y4);
-  // منكوش: شعرات طايرة حول الحدود
-  var R = sbRnd(L.seed || 7), fly = [];
-  if (m > 0.05) for (var y5 = 4; y5 < 60; y5++) for (var x5 = CX - 22; x5 < CX + 22; x5++) {
-    if (!has(x5, y5)) continue; var up = !has(x5, y5 - 1), lt = !has(x5 - 1, y5), rt = !has(x5 + 1, y5);
-    if ((up || lt || rt) && R() < m * 0.28) { var dx = lt ? -1 : (rt ? 1 : (R() < 0.5 ? -1 : 1)), dy = up ? -1 : (R() < 0.5 ? 0 : 1), n = 1 + Math.floor(R() * (1 + m * 3));
-      for (var q = 1; q <= n; q++) fly.push([x5 + dx * q * (up ? (R() < 0.5 ? 0 : 1) : 1), y5 + dy * q]); } }
-  // الألوان: خصل من الفرق، وهالة لمعة صحية
-  
-  for (var y6 = 0; y6 < 80; y6++) for (var x6 = CX - 24; x6 < CX + 24; x6++) { if (!has(x6, y6)) continue;
-    var c = HR.b, k;
-    if (s == 1) k = x6 * 2 + Math.round((y6 - 9) * 0.3);
-    else if (PART != null && x6 >= PART) k = (x6 - PART) + Math.round((y6 - 9) * 1.6);
-    else if (PART != null) k = (PART - x6) + Math.round((y6 - 9) * 1.2);
-    else k = (x6 - (CX + 12)) + Math.round(y6 * 1.4);
-    if (((k % 6) + 6) % 6 < 2 && y6 > 10) c = HR.mid;
-    if (m > 0.3 && R() < m * 0.25) c = R() < 0.5 ? HR.mid : HR.b;
-    sbPut(I, x6, y6, c); }
-  // اللمعة
-  var g0 = PART != null ? PART + 1 : CX - 13, g1 = CX + 15;
-  for (var x7 = g0; x7 < g1; x7++) { var u = (x7 - g0) / (g1 - g0), yb = Math.round(topY(x7) + 2 + 1.0 * u + 3.5 * u * u * (s == 1 ? 0.3 : 1));
-    if (has(x7, yb) && !(m > 0.6 && (x7 % 3 == 0))) { sbPut(I, x7, yb, (u > 0.15 && u < 0.55) ? HR.gl : HR.hi); if (has(x7, yb + 1) && u < 0.75) sbPut(I, x7, yb + 1, HR.hi); } }
-  if (PART != null) for (var x8 = CX - 14; x8 < PART - 1; x8++) { var yb2 = 14 + Math.floor((PART - x8) / 4); if (has(x8, yb2)) sbPut(I, x8, yb2, HR.hi); }
-  if (s == 0) [[CX + 5, 18], [CX + 6, 18], [CX + 7, 19], [CX + 4, 17]].forEach(function (p) { if (has(p[0], p[1])) sbPut(I, p[0], p[1], HR.hi); });
-  // الفرق نفسه (خط واضح)، والمنكوش يخرّبه
-  if (PART != null && m < 0.5 && !L.back) for (var y9 = Math.round(topY(PART)) + 1; y9 < 17; y9++) { var xp = PART + (s == 0 && y9 > 13 ? 1 : 0); if (has(xp, y9)) { sbPut(I, xp, y9, HR.out); if (y9 < 14 && s == 0 && has(xp + 1, y9)) sbPut(I, xp + 1, y9, HR.hi); } }
-  // الحدود
-  for (var y10 = 1; y10 < 80; y10++) for (var x10 = CX - 26; x10 < CX + 26; x10++) if (has(x10, y10) && (!has(x10 + 1, y10) || !has(x10 - 1, y10) || !has(x10, y10 + 1) || !has(x10, y10 - 1))) sbPut(I, x10, y10, HR.out);
-  fly.forEach(function (p) { if (!has(p[0], p[1])) sbPut(I, p[0], p[1], R() < 0.6 ? HR.out : HR.mid); });
-  // مبلول: لمعة خطوط وقطرات تحت الأطراف
-  if (wet > 0.3) {
-    for (var x11 = CX - 14; x11 < CX + 14; x11 += 3) { var yy = Math.round(topY(x11)) + 4 + (x11 % 2); if (has(x11, yy)) sbPut(I, x11, yy, HR.gl); if (has(x11, yy + 1)) sbPut(I, x11, yy + 1, HR.hi); }
-    var drops = Math.round(wet * 6); for (var q2 = 0; q2 < drops; q2++) { var dx2 = [-15, 14, -13, 12, -9, 9][q2], yy2 = Math.round(sideBot) + 2 + (q2 % 3) * 2; sbPut(I, CX + dx2, yy2, [150, 200, 236]); sbPut(I, CX + dx2, yy2 + 1, [210, 236, 250]); }
-  }
+// ---------- الشعر (نوعه ثابت: أسود لامع، بين المستقيم والمموّج). التسريحات تتغير بالمشط والشعر مبلول ----------
+//   رسمه من صور tools/characters/hair.py نفسها التي على رأسه في العالم (hrEach). hrOf يعطي اللعبة حاله الآن
+var SB_STYLES = ["فرق جانبي رسمي", "مسرّح إلى الخلف", "غرة إلى الجانب", "فرق في الوسط"], SB_HX = 61, SB_HY = -10; // من لوحة الجسد إلى لوحة المرآة 256
+hrOf = (function (prev) { return function (n) { return n == "ستيفن نجيم" ? { L: FUS.sbHairL, st: FUS.sbStyle, messy: FUS.sbMessy >= 0.5, wet: Math.max(FUS.sbWet, FUS.bWet || 0) > 0.3 } : prev(n); }; })(hrOf);
+function sbHairOn(g, L) { // فوق شكل المرآة، بحجم بكسله. ما خلف الجسد يظهر حيث لا جسد، والقبعة تغطي أعلاه
+  var im = g.getImageData(0, 0, 256, 256), D = im.data, hat = L.eq && L.eq.hat;
+  hrEach("ستيفن نجيم", "S", function (x, y, c, f, on) { x += SB_HX; y += SB_HY; var i = (y * 256 + x) * 4; if (x < 0 || y < 0 || x > 255 || y > 255 || !f && D[i + 3] || on && !D[i + 3] || hat && y < 24) return; D[i] = c[0]; D[i + 1] = c[1]; D[i + 2] = c[2]; D[i + 3] = 255; });
+  g.putImageData(im, 0, 0);
 }
+function sbHairBot(cm) { var M = CHI.hair["ستيفن نجيم"], h = hrSt("ستيفن نجيم"), R = M.r[M.st[h.st] + "|S"][Math.max(0, Math.min(M.n - 1, Math.floor((cm - M.min) / M.cm + 0.02)))], b = 0; ["f", "b"].forEach(function (l) { if (R[l]) b = Math.max(b, R[l][5] + R[l][3]); }); return b + SB_HY; } // آخر صف للشعر في المرآة عند طول ما
 /* --- sb_clothes --- */
 // ---------- الملابس على الجسد (الرسم الأمامي الكبير) ----------
 //   كل قطعة = قناع بكسلات (جذع/أكمام/رجلين) + تظليل بنفس منطق الجسد + حدود + تفاصيل (ياقة، أزرار، جيوب، خياطة...)
@@ -7037,7 +6972,6 @@ function sbFront(L, noCache) {
   if (tie) sbDrawNeck(I, G, tie);
   if (eq.neck && fuIK(eq.neck) == "scarf") sbDrawNeck(I, G, eq.neck);
   sbFaceFx(I, L);
-  sbFrontHair(I, G, L);
   if (eq.hat) sbDrawHat(I, G, eq.hat);
   var c = sbCanvas(I); if (!noCache) { if (Object.keys(SBC).length > 40) SBC = {}; SBC[key] = c; } return c;
 }
@@ -7097,7 +7031,7 @@ function sbFront128(L, noCache) { // صورة قدام 128
 // للمراية: الـ128 مكبّرة ×2 على لوحة 256 (نفس الإحداثيات القديمة للنقر)
 function sbFrontPx(L, noCache) {
   var key = "fpx|" + sbFrontKey(L); if (!noCache && SBWC[key]) return SBWC[key];
-  var s = sbFront128(L, noCache), c = document.createElement("canvas"); c.width = 256; c.height = 256; var g = c.getContext("2d"); g.imageSmoothingEnabled = false; g.drawImage(s, 0, 0, 256, 256);
+  var s = sbFront128(L, noCache), c = document.createElement("canvas"); c.width = 256; c.height = 256; var g = c.getContext("2d"); g.imageSmoothingEnabled = false; g.drawImage(s, 0, 0, 256, 256); sbHairOn(g, L);
   if (!noCache) SBWC[key] = c; return c;
 }
 function sbFace128(g, L, ox, oy) {
@@ -7163,7 +7097,8 @@ fuTick = function (dt) {
   _fuTickSB(dt); if (fuTickT != 0.5) return;
   var now = sbMin(); if (FUS.sbT < -1e8 || now < FUS.sbT) FUS.sbT = now; var m = Math.min(60 * 24 * 3, now - FUS.sbT); FUS.sbT = now; if (m <= 0) return;
   var oldKey = sbWorldKey(sbLook());
-  FUS.sbHairL = Math.min(60, FUS.sbHairL + m * 1.25 / (30 * 1440)); // تقريبًا 1.25 سم بالشهر
+  var hi0 = hrSt("ستيفن نجيم"), hi1; FUS.sbHairL = Math.min(60, FUS.sbHairL + m * 1.25 / (30 * 1440)); hi1 = hrSt("ستيفن نجيم"); // 1.25 سم في الشهر، ولكل شهر صورته
+  if (hi0 && hi1.i > hi0.i) gameLog("طال شعر ستيفن. صار " + FUS.sbHairL.toFixed(1) + " سم.");
   if (FUS.sbBrR < 1) FUS.sbBrR = Math.min(1, FUS.sbBrR + m / (7 * 1440)); if (FUS.sbBrL < 1) FUS.sbBrL = Math.min(1, FUS.sbBrL + m / (7 * 1440));
   if (FUS.sbBrTidy && now - FUS.sbTidyT > 3 * 1440) FUS.sbBrTidy = 0;
   var out = !bAt(player.x, player.y), rain = out ? Math.max(wxIs("drizzle") * 0.6, wxIs("thunder"), wxIs("hail") * 0.5) : 0;
@@ -7226,7 +7161,7 @@ var SB_MIR = null;
 function sbMaskIdx(id) { var k = PKDEF[id] ? PKDEF[id].item : ""; for (var i = 0; i < SB_MASKS.length; i++) if (SB_MASKS[i][0] == k) return i; return 0; }
 // من نقطة على الصورة ← بكسل الرسم الأصلي (مع عكس المراية)
 function sbMirPt(ev, cv) { var M = SB_MIR, rc = cv.getBoundingClientRect(), X = (ev.clientX - rc.left) / rc.width * cv.width, Y = (ev.clientY - rc.top) / rc.height * cv.height; var mx = (X - M.fw) / M.sc, my = (Y - M.fw) / M.sc; return [M.crop[0] + (M.crop[2] - 1 - mx), M.crop[1] + my]; }
-function sbHairAt(x, y) { return y < 30 && !sbFaceZone(Math.round(x), Math.round(y)) || (y < 46 && (x < 115 || x > 140) && !sbFaceZone(Math.round(x), Math.round(y))); }
+function sbHairAt(x, y) { var r = false; hrEach("ستيفن نجيم", "S", function (X, Y, c, f, on) { if (!on && Math.abs(X + SB_HX - x) <= 1.5 && Math.abs(Y + SB_HY - y) <= 1.5) r = true; }); return r; }
 function sbMirTap(p) {
   var M = SB_MIR, z = sbFaceZone(Math.round(p[0]), Math.round(p[1])), x = p[0], y = p[1];
   // البرو حاجب يمين ستيفن = يسار الرسم الأصلي (brR)
@@ -7249,8 +7184,9 @@ function sbMirTap(p) {
   if (M.tool == "sciss") {
     if (!sbHairAt(x, y)) { gameLog("المس الشعر لتقص منه."); return; }
     if (FUS.sbHairL <= 1.05) { gameLog("الشعر قصير جدًا، ولا يمكن قصّه بالمقص أكثر."); return; }
-    FUS.sbHairL = Math.max(1, Math.round((FUS.sbHairL - 0.5) * 10) / 10); fuSnd("click"); M.taps++; if (M.taps % 2 == 0) plAdvance(1);
-    gameLog("قصّ ستيفن من شعره. طوله الآن " + FUS.sbHairL.toFixed(1) + " سم." + (FUS.sbHairL < 2 ? " صار قصيرًا جدًا!" : "")); return;
+    var h0 = FUS.sbHairL, h1 = h0; while (h1 > 1 && sbHairBot(h1) > y + 1) h1 -= 0.25; // يقص عند موضع اللمس: نصف سنتيمتر على الأقل، وثلاثة على الأكثر في القصّة الواحدة
+    FUS.sbHairL = Math.max(1, Math.round((h0 - Math.max(0.5, Math.min(3, h0 - h1))) * 10) / 10); fuSnd("click"); M.taps++; if (M.taps % 2 == 0) plAdvance(1);
+    gameLog("قصّ ستيفن " + (h0 - FUS.sbHairL).toFixed(1) + " سم من شعره. طوله الآن " + FUS.sbHairL.toFixed(1) + " سم." + (FUS.sbHairL < 2 ? " صار قصيرًا جدًا!" : "")); return;
   }
   if (M.tool == "balm") {
     if (z != "lip") { gameLog("المس الشفتين."); return; }
@@ -7287,8 +7223,8 @@ function sbMirUI() {
     var t = "";
     if (M.tool == "tweez") t = "المس الحاجب لتنتف منه (كل لمسة تجعله أرفع). إن أكثرتَ زال، ثم ينمو خلال أسبوع. الأيمن: " + Math.round(FUS.sbBrR * 100) + "% · الأيسر: " + Math.round(FUS.sbBrL * 100) + "%";
     if (M.tool == "bscis") t = "المس الحاجب لتقص الشعرات الطويلة وترتبه.";
-    if (M.tool == "comb") t = (FUS.sbWet > 0.3 ? "الشعر مبلول: تتغير التسريحة كلما مشّطته. الآن: " + SB_STYLES[FUS.sbStyle] + "." : "الشعر جاف: المشط يتعب الشعر فيتناثر. بلّله أولًا من صنبور أو تحت المرش.") + " النوع: ناعم مستقيم (لا يتغير).";
-    if (M.tool == "sciss") t = "المس الشعر لتقص نصف سنتيمتر. الطول: " + FUS.sbHairL.toFixed(1) + " سم.";
+    if (M.tool == "comb") t = (FUS.sbWet > 0.3 ? "الشعر مبلول: تتغير التسريحة كلما مشّطته. الآن: " + SB_STYLES[FUS.sbStyle] + "." : "الشعر جاف: المشط يتعب الشعر فيتناثر. بلّله أولًا من صنبور أو تحت المرش.") + " النوع: بين المستقيم والمموّج (لا يتغير).";
+    if (M.tool == "sciss") t = "المس الشعر حيث تريد أن ينتهي (3 سم على الأكثر في القصّة الواحدة). الطول: " + FUS.sbHairL.toFixed(1) + " سم.";
     if (M.tool == "balm") t = "المس الشفتين لتضع المرطب.";
     if (M.tool == "serum") t = "خذ " + (fuIK(M.id) == "dropper" ? "قطرة" : "قليلًا") + " ثم افرك بإصبعك على الوجه. المغطى: " + Math.round(sbFaceCov() * 100) + "% · باقي: " + hmAmtTxt(M.id);
     if (M.tool == "mask") t = "خذ من القناع وابسطه بإصبعك على الوجه (بعيدًا عن العينين والشفتين). المغطى: " + Math.round(sbFaceCov() * 100) + "% · باقي: " + hmAmtTxt(M.id);
@@ -7658,7 +7594,7 @@ function sbHandTools() { var r = []; ["R", "L"].forEach(function (h) { var it = 
 // المراية تقرّب حسب اللي بيدك (ستيفن يقرّب وجهه من المراية)
 function sbMirCrop() {
   var M = SB_MIR, t = sbHandTools(), face = M.tool || t.some(function (q) { return q.z != "hair"; }), hair = t.some(function (q) { return q.z == "hair"; });
-  if (hair) return M.van ? [86, 0, 84, 66] : [92, 0, 72, 60]; if (face) return M.van ? [92, 6, 72, 52] : [100, 12, 56, 40];
+  if (hair) { var hb = Math.min(140, Math.max(60, sbHairBot(FUS.sbHairL) + 8)); return M.van ? [86, 0, 84, Math.max(66, hb)] : [92, 0, 72, hb]; } // تتسع للشعر الطويل if (face) return M.van ? [92, 6, 72, 52] : [100, 12, 56, 40];
   return M.where == "bath" ? [80, 0, 96, 96] : (M.van ? [40, 0, 176, 256] : [0, 0, 256, 256]);
 }
 var sbOpenMirror = function (tool, id) {
@@ -7698,7 +7634,7 @@ function sbFaceUse(t, p, cv, upd) {
     sbMirPaint(cv); upd();
   }, t.id]; }), 1);
 }
-function sbZoneOf(p) { var z = sbFaceZone(Math.round(p[0]), Math.round(p[1])); if (z == "brR" || z == "brL") return "br"; if (z == "eye" || z == "lip" || z == "face") return z; if (sbHairAt(p[0], p[1])) return "hair"; var x = p[0], y = p[1]; if (y > 21 && y < 31 && x > 112 && x < 144) return "br"; return null; }
+function sbZoneOf(p) { if (sbHairAt(p[0], p[1]) && sbHandTools().some(function (q) { return q.z == "hair"; })) return "hair"; var z = sbFaceZone(Math.round(p[0]), Math.round(p[1])); if (z == "brR" || z == "brL") return "br"; if (z == "eye" || z == "lip" || z == "face") return z; if (sbHairAt(p[0], p[1])) return "hair"; var x = p[0], y = p[1]; if (y > 21 && y < 31 && x > 112 && x < 144) return "br"; return null; }
 function sbUseTool(t, p, cv, upd) {
   var M = SB_MIR, x = p[0], side = x < 128 ? 1 : 2, sn = side == 1 ? "الأيمن" : "الأيسر";
   if (t.k == "kohl") { if (!hmUse(t.id, 2)) { gameLog("نفد قلم الكحل."); return; } FUS.mkK = (FUS.mkK || 0) | side; FUS.mkT = absMin(); fuSnd("cloth"); gameLog("مرّر ستيفن قلم الكحل على جفن عينه " + (side == 1 ? "اليمنى" : "اليسرى") + (FUS.mkK == 3 ? ". صارت العينان مكحّلتين." : ".")); plAdvance(1); }
@@ -7767,6 +7703,7 @@ function sbMir2UI() {
     else if (t.length) s = "المس في المرآة الموضع: " + t.map(function (q) { return fuItName(q.id).split(" · ")[0] + " ← " + { hair: "الشعر", br: "الحاجب", eye: "جفن العين", lip: "الشفتان", face: "الوجه" }[q.z]; }).join(" · ") + ".";
     else s = M.van ? "المس أي غرض على طاولة الزينة لتأخذه، ثم المس في المرآة شعرك أو جفنك أو شفتيك. والمس مكانًا فارغًا على الطاولة لتعيده إليه. المقبض يفتح الدرج." : "ليس في يدك ما يُستعمل أمام المرآة. المس نفسك لترى شكلك.";
     if (FUS.sbWet > 0.3 && t.some(function (q) { return q.k == "comb"; })) s += " الشعر مبلول: كل تمشيطة تغيّر التسريحة.";
+    if (t.some(function (q) { return q.k == "scissors"; })) s += " المقص يقص الشعر حيث تلمسه، 3 سم على الأكثر كل مرة. الطول الآن " + FUS.sbHairL.toFixed(1) + " سم.";
     info.textContent = s; hands();
   }
   fuMkBtn(side, "رجوع", function () { sbMirDone(); }, "cancel");
@@ -16743,7 +16680,7 @@ function gbMirrorSrc(d, s, ui) {
   var c = mk(d, d), g = c.getContext("2d"); g.imageSmoothingEnabled = false;
   gbTex(g, GB_WL, 0, 0, d, d, s * 0.9, -17 * s, -40 * s, "#eef2f4");
   g.globalAlpha = 0.16; fR(g, 0, 0, d, d, "#7fb2d0"); g.globalAlpha = 1;
-  if (ui) { var L = sbLook(); L.seed = 7; var sp = sbFront128(L), cx = mk(128, 128), gx = cx.getContext("2d"); gx.imageSmoothingEnabled = false; gx.translate(128, 0); gx.scale(-1, 1); gx.drawImage(sp, 0, 0);
+  if (ui) { var L = sbLook(); L.seed = 7; var sp = sbFrontPx(L), cx = mk(128, 128), gx = cx.getContext("2d"); gx.imageSmoothingEnabled = false; gx.translate(128, 0); gx.scale(-1, 1); gx.drawImage(sp, 0, 0, 128, 128);
     g.drawImage(cx, Math.round(d / 2 - 64), -Math.round(d * 0.06)); g.globalAlpha = 0.1; fR(g, 0, 0, d, d, "#8fc0dc"); g.globalAlpha = 1; }
   LYR(g, "L85");
   if (FUS.bWet > 0.3) for (var w = 0; w < 8; w++) fR(g, d * (0.1 + w * 0.1), d * (0.2 + (w % 3) * 0.12), 1, Math.max(2, d / 30), "rgba(168,216,248,0.8)");

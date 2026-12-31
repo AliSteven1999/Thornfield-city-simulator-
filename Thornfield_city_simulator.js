@@ -5970,11 +5970,29 @@ function chPal(name) { return { n: name }; }
 function chInfo(name) { return CHI.who[name] || CHI.who["ستيفن نجيم"]; }
 var CHF = { S: "f", W: "fw", E: "fe", N: "fn" }; // ملف كل جهة في characters.json
 function chSide(e) { return CHF[e.dir] ? e.dir : "S"; }
+// ---------- الشعر: طبقتان فوق الجسد وخلفه، من tools/characters/hair.py ----------
+//   CHI.hair[الاسم]: لكل تسريحة وجهة ورقة فيها كل الأطوال، شهرًا بعد شهر. hrOf يعيد حال شعر الشخص الآن: { L سم, st رقم التسريحة, messy, wet }
+var HRC = {}, HR_LAST = {}, HR_WET = [[8, 8, 14], [18, 17, 26], [31, 30, 43], [74, 88, 114], [150, 172, 200]];
+function hrOf(n) { return null; }
+function hrSt(n) { var M = CHI.hair && CHI.hair[n], h = M && hrOf(n); return h ? { M: M, st: h.messy ? 4 : h.st, i: Math.max(0, Math.min(M.n - 1, Math.floor((h.L - M.min) / M.cm + 0.02))), wet: h.wet ? 1 : 0 } : null; }
+function hrKey(n) { // مفتاح الشعر في اللوحات المحفوظة. وإن تغيّر تُرمى اللوحات القديمة
+  var h = hrSt(n), k = h ? "h" + h.st + "_" + h.i + (h.wet ? "w" : "") : ""; if (h && HR_LAST[n] != k) { HR_LAST[n] = k; Object.keys(CHC).forEach(function (q) { if (q.split("|").indexOf(n) >= 0) delete CHC[q]; }); } return k;
+}
+function hrEach(n, d, fn) { // fn(x, y, اللون، فوق الجسد، على الجسد وحده) ببكسلات لوحة الجسد
+  var h = hrSt(n), f = h && h.M.f[h.M.st[h.st] + "|" + d], R = h && h.M.r[h.M.st[h.st] + "|" + d][h.i], C, im, i, a, P, top = {}; if (!f) return; C = HRC[f];
+  if (!C) { if (Object.keys(HRC).length > 7) HRC = {}; im = ixImg(f); a = new Uint8Array(im.width * im.height); for (i = 0; i < a.length; i++) if (im.data[i * 4 + 3]) a[i] = 1 + h.M.pal.findIndex(function (c) { return c[0] == im.data[i * 4]; }); C = HRC[f] = { w: im.width, a: a }; }
+  P = h.wet ? HR_WET : h.M.pal; ["b", "f"].forEach(function (l) { var r = R[l], x, y, c; if (r) { for (y = 0; y < r[3]; y++) for (x = 0; x < r[2]; x++) if ((c = C.a[(r[1] + y) * C.w + r[0] + x])) { fn(r[4] + x, r[5] + y, P[c - 1], l == "f"); if (l == "f" && r[5] + y < 45 && !(top[x] >= 0)) top[x] = r[5] + y; }
+    if (l == "f") for (x = 0; x < r[2]; x++) if (top[x] >= 0) for (y = 1; y < 4; y++) fn(r[4] + x, top[x] - y, P[0], true, true); } }); // حدّ الرأس فوق الشعر يأخذ لون حدّه
+}
+function hrDraw(U, W, H, n, d, oy, w) { // يضع الشعر على لوحة CHP. w: طور المشي، فيتمايل الطويل مع الخطوة ويتأخر عن الراكض
+  var I = chInfo(n), dy = CHI.ay - I.h - (CHI.hair && CHI.hair[n] ? CHI.hair[n].top : 0) + CHP.AY - CHI.ay + oy, dx = CHP.AX - CHI.ax, s = w ? Math.sin(2 * Math.PI * w.t * (d == "S" || d == "N" ? 1 : 2)) : 0, A = !w ? 0 : d == "S" || d == "N" ? s * (w.run ? 2.4 : 1.4) : (d == "W" ? 1 : -1) * (w.run ? 5 + s : 1.6 + 0.6 * s);
+  hrEach(n, d, function (x, y, c, f, on) { var X = x + dx + (y > 56 ? Math.round(A * Math.min(1, (y - 56) / 40)) : 0), i = (y + dy) * W + X; if (X >= 0 && X < W && i >= 0 && i < W * H && (on ? U[i] : f || !U[i])) U[i] = (255 << 24 | c[2] << 16 | c[1] << 8 | c[0]) >>> 0; });
+}
 function chFrame(pal, act, d) { // لوحة الشخص: واقفًا نحو d (S وW وE وN)، أو مستلقيًا ورأسه إلى الغرب
-  var lie = act == "lie" || act == "bed", key = pal.n + (lie ? "|lie" : d && d != "S" ? "|" + d : ""), c = CHC[key], g; if (c) return c;
+  var lie = act == "lie" || act == "bed", hk = hrKey(pal.n), key = pal.n + (lie ? "|lie" : d && d != "S" ? "|" + d : ""), c = CHC[key], g; if (c) return c;
   c = mk(CHP.W, CHP.H); g = c.getContext("2d"); g.imageSmoothingEnabled = false;
   if (lie) { g.translate(CHP.W / 2 - 16, CHP.AY - 48); g.rotate(-Math.PI / 2); g.drawImage(chFrame(pal), -CHP.AX, 120 - CHP.AY); }
-  else { var im = ixImg(chInfo(pal.n)[CHF[d] || "f"]), q = mk(im.width, im.height); q.getContext("2d").putImageData(im, 0, 0); g.drawImage(q, CHP.AX - CHI.ax, CHP.AY - CHI.ay); }
+  else { var im = ixImg(chInfo(pal.n)[CHF[d] || "f"]), q = mk(im.width, im.height); q.getContext("2d").putImageData(im, 0, 0); g.drawImage(q, CHP.AX - CHI.ax, CHP.AY - CHI.ay); if (hk) { im = g.getImageData(0, 0, CHP.W, CHP.H); hrDraw(new Uint32Array(im.data.buffer), CHP.W, CHP.H, pal.n, d || "S", 0); g.putImageData(im, 0, 0); } }
   return (CHC[key] = c);
 }
 // ---------- العظام: الجسد مقطّع أجزاءً حول مفاصله (tools/characters/bones.py)، لمن له b في characters.json ----------
@@ -6060,7 +6078,7 @@ function rgFrame(e) { // لوحة الجسد بمفاصله، أو لا شيء �
       v = { x: (A0.p.x - A0.s.x) * f, y: A0.p.y - A0.s.y }; n = Math.hypot(v.x, v.y); g = Math.atan2(v.x, v.y) + th * (w.run ? 0.62 : 0.38); fl = th > 0 ? 1 - (w.run ? 0.2 : 0.08) * th : 1; // تدور الذراع حول الكتف، ويتثنّى المرفق مع الأمام
       if (w.run) fl *= 0.88; Aa[h] = { x: A0.s.x + f * n * fl * Math.sin(g), y: A0.s.y + n * fl * Math.cos(g) + oy }; });
     key += "w" + w.q + (w.run ? "r" : ""); }
-  if (!key) return null; key = e.name + "|" + d + key; Q = RGK.get(key); if (Q) { RGK.delete(key); RGK.set(key, Q); return (e._rq = Q); }
+  if (!key) return null; key = e.name + "|" + d + key + hrKey(e.name); Q = RGK.get(key); if (Q) { RGK.delete(key); RGK.set(key, Q); return (e._rq = Q); }
   // في الزحام لا يُركّب في الإطار الواحد إلا RGK_NEW، ومن زاد يبقى على خطوته السابقة لحظة. ستيفن ومن يمسك يدًا لا ينتظران
   a = performance.now(); if (a - RGK_T > 12) { RGK_T = a; RGK_N = 0; } if (++RGK_N > RGK_NEW && !R && e.name != "ستيفن نجيم" && e._rq && e._rq._rk && e._rq._rk.indexOf(e.name + "|" + d) == 0) return e._rq;
   if (RGK.size >= RGK_MAX) { c = RGK.keys().next().value; Q = RGK.get(c); RGK.delete(c); } else Q = mk(W, H); // أقدم لوحة يُعاد استعمالها
@@ -6080,6 +6098,7 @@ function rgFrame(e) { // لوحة الجسد بمفاصله، أو لا شيء �
       q = U[i - 1] ? i - 1 : i + 1; U[i] = U[q]; I[i] = I[q]; } else if (I[i] > 1 && q < 2) { U[i] = 0; I[i] = 0; } }
   for (y = X.y0; y <= X.y1; y++) for (x = X.x0; x <= X.x1; x++) { i = y * W + x; a = I[i]; if (!a) continue; if (!I[i - 1] || !I[i + 1] || !I[i - W] || !I[i + W]) { U[i] = S.c[0]; continue; }
     if (a > 1) { q = [I[i - 1], I[i + 1], I[i - W], I[i + W]]; if (a < 4 ? !near(a, i, 1.2) && q.some(function (z) { return z != a; }) : a == (d == "E" ? 4 : 5) && !near(a, i, 5) && q.indexOf(9 - a) >= 0) U[i] = a < 4 && near(a, i, 20) ? S.c[1] : S.c[0]; } } // حد كل طرف ثابت، لمس غيره أو ابتعد عنه. وعند الكتف والورك لا خط
+  hrDraw(U, W, H, e.name, d, oy, w);
   Q.getContext("2d").putImageData(RGK_IM, 0, 0); for (c = Q; c._half; c = c._half) { a = c._half.getContext("2d"); a.clearRect(0, 0, c._half.width, c._half.height); a.imageSmoothingEnabled = true; a.drawImage(c, 0, 0, c._half.width, c._half.height); } return (e._rq = Q);
 }
 // نصف الصورة ثم ربعها حين تصغر على الشاشة، فلا تتقطع خطوطها. px: ارتفاعها المطلوب ببكسلات الشاشة

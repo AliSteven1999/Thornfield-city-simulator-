@@ -6036,7 +6036,11 @@ function rgLegs(S, d, w) { // مفاصل الساقين في هذا الطور: 
 function rgFrame(e) { // لوحة الجسد بمفاصله، أو لا شيء إن كان في راحته
   var R = e.rg, d = chSide(e), S = rgSide(e.name, d), w, G, Aa = {}, key = "", Q, c, U, I, W = CHP.W, H = CHP.H, x, y, i, q, a, oy = 0; if (!S) return null;
   if (R && R.d == d) ["R", "L"].forEach(function (h) { var a = R.A[h]; if (a) { Aa[h] = a; key += h + Math.round(a.x) + "," + Math.round(a.y) + (a.back ? "b" : ""); } });
-  w = rgWalk(e, d, S); if (w) { ["R", "L"].forEach(function (h) { var p, s, k; if (Aa[h] || rgBusy(e, h)) return; p = rgArm(e.name, d, h).p; s = (h == "R" ? -1 : 1) * w.Sa * Math.cos(2 * Math.PI * w.t); k = RG_AF[d]; Aa[h] = { x: p.x + s * k[0], y: p.y + s * k[1] - w.lift * Math.max(0, s) / w.Sa }; }); key += "w" + w.q + (w.run ? "r" : "") + (Aa.R && !(R && R.A.R) ? "a" : "") + (Aa.L && !(R && R.A.L) ? "a" : ""); G = rgLegs(S, d, w); oy = G.oy; }
+  w = rgWalk(e, d, S); if (w) { G = rgLegs(S, d, w); oy = G.oy; ["R", "L"].forEach(function (h) { var q, A0, v, n, g, th, f, fl; if (Aa[h] || rgBusy(e, h)) return; A0 = rgArm(e.name, d, h); f = RG_F[d][0]; th = (h == "R" ? -1 : 1) * Math.cos(2 * Math.PI * w.t);
+      if (!f) { Aa[h] = { x: A0.p.x, y: A0.p.y + oy - th * (RG_F[d][1] > 0 ? 1 : -1) * (w.run ? 4 : 1.5) }; return; } // أمامًا وخلفًا: الذراع تقصر وتطول فقط
+      v = { x: (A0.p.x - A0.s.x) * f, y: A0.p.y - A0.s.y }; n = Math.hypot(v.x, v.y); g = Math.atan2(v.x, v.y) + th * (w.run ? 0.62 : 0.38); fl = th > 0 ? 1 - (w.run ? 0.2 : 0.08) * th : 1; // تدور الذراع حول الكتف، ويتثنّى المرفق مع الأمام
+      if (w.run) fl *= 0.88; Aa[h] = { x: A0.s.x + f * n * fl * Math.sin(g), y: A0.s.y + n * fl * Math.cos(g) + oy }; });
+    key += "w" + w.q + (w.run ? "r" : ""); }
   if (!key) return null; key = d + key; Q = RG_CV[e.name]; if (Q && Q._rk == key) return Q;
   if (!Q) { Q = RG_CV[e.name] = mk(W, H); Q._im = Q.getContext("2d").createImageData(W, H); Q._u = new Uint32Array(Q._im.data.buffer); } U = Q._u; U.fill(0); if (!RGB_) RGB_ = new Uint8Array(W * H); I = RGB_; I.fill(0);
   function body(z) { var p = S.p[z], x, y, c; for (y = 0; y < p.h; y++) for (x = 0; x < p.w; x++) if ((c = p.a[y * p.w + x])) { i = (p.y + y + oy) * W + p.x + x; if (i >= 0 && i < W * H) { U[i] = c; I[i] = 1; } } }

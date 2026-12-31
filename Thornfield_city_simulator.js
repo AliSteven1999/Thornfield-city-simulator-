@@ -1941,20 +1941,25 @@ function ixInflate(b, p, out) {
     for (;;) { var q = sym(lt); if (q < 256) out[o++] = q; else if (q == 256) break; else { q -= 257; var ln = LB[q] + bits(LX[q]), d = sym(dt), ds = DB[d] + bits(DX_[d]); while (ln--) { out[o] = out[o - ds]; o++; } } }
   } while (!end && o < out.length);
 }
-function ixPng(b64) {
+function ixPng(b64, idx) { // idx: أرقام الألوان وجدولها بدل البكسلات (الصور المفهرسة)
   var t = atob(b64), b = new Uint8Array(t.length), i, p = 8, W, H, dep, ty, pal, tr, parts = [], tot = 0; for (i = 0; i < t.length; i++) b[i] = t.charCodeAt(i);
   function u32(q) { return b[q] * 16777216 + (b[q + 1] << 16 | b[q + 2] << 8 | b[q + 3]); }
   while (p < b.length) { var ln = u32(p), nm = String.fromCharCode(b[p + 4], b[p + 5], b[p + 6], b[p + 7]), q = p + 8; if (nm == "IHDR") { W = u32(q); H = u32(q + 4); dep = b[q + 8]; ty = b[q + 9]; if (dep != 8 || b[q + 12]) return null; } else if (nm == "PLTE") pal = b.subarray(q, q + ln); else if (nm == "tRNS") tr = b.subarray(q, q + ln); else if (nm == "IDAT") { parts.push(b.subarray(q, q + ln)); tot += ln; } else if (nm == "IEND") break; p = q + ln + 4; }
   var z = new Uint8Array(tot), k = 0; parts.forEach(function (a) { z.set(a, k); k += a.length; });
-  var ch = { 0: 1, 2: 3, 3: 1, 4: 2, 6: 4 }[ty], S = W * ch, raw = new Uint8Array((S + 1) * H), im = new ImageData(W, H), D = im.data, x, y; ixInflate(z, 2, raw);
+  var ch = { 0: 1, 2: 3, 3: 1, 4: 2, 6: 4 }[ty], S = W * ch, raw = new Uint8Array((S + 1) * H), im = idx ? { w: W, h: H, a: new Uint8Array(W * H), pal: pal } : new ImageData(W, H), D = im.data, x, y; if (idx && ty != 3) return null; ixInflate(z, 2, raw);
   for (y = 0; y < H; y++) { var r = y * (S + 1), f = raw[r++], u = r - S - 1;
     if (f) for (x = 0; x < S; x++) { var A = x >= ch ? raw[r + x - ch] : 0, B = y ? raw[u + x] : 0, C = y && x >= ch ? raw[u + x - ch] : 0, pr = A; if (f == 2) pr = B; else if (f == 3) pr = A + B >> 1; else if (f == 4) { var pp = A + B - C, pa = Math.abs(pp - A), pb = Math.abs(pp - B), pc = Math.abs(pp - C); pr = pa <= pb && pa <= pc ? A : pb <= pc ? B : C; } raw[r + x] = raw[r + x] + pr & 255; }
+    if (idx) { im.a.set(raw.subarray(r, r + W), y * W); continue; }
     for (x = 0; x < W; x++) { var j = (y * W + x) * 4, v = r + x * ch; if (ty == 3) { var c = raw[v]; D[j] = pal[c * 3]; D[j + 1] = pal[c * 3 + 1]; D[j + 2] = pal[c * 3 + 2]; D[j + 3] = tr && c < tr.length ? tr[c] : 255; } else if (ch > 2) { D[j] = raw[v]; D[j + 1] = raw[v + 1]; D[j + 2] = raw[v + 2]; D[j + 3] = ch == 4 ? raw[v + 3] : 255; } else { D[j] = D[j + 1] = D[j + 2] = raw[v]; D[j + 3] = ch == 2 ? raw[v + 1] : 255; } } }
   return im;
 }
 function ixImg(f) { // بكسلات الملف كما هي
   var im = null; try { im = IXP && IXP[f] && ixPng(IXP._t.slice(IXP[f][0], IXP[f][1])); } catch (e) { im = null; }
   if (!im) { dgBad("ix" + f, "صورة غرض لا تُقرأ: " + f); im = new ImageData(1, 1); } return im;
+}
+function ixRaw(f) { // الصورة المفهرسة: { w, h, a أرقام الألوان, pal }
+  var im = null; try { im = IXP && IXP[f] && ixPng(IXP._t.slice(IXP[f][0], IXP[f][1]), 1); } catch (e) { im = null; }
+  if (!im) { dgBad("ix" + f, "صورة غرض لا تُقرأ: " + f); im = { w: 1, h: 1, a: new Uint8Array(1), pal: new Uint8Array(768) }; } return im;
 }
 // ملف الغرض مفكوكًا. تبقى آخر 60 صورة فقط، والباقي يُفك من جديد عند الحاجة
 function ixSheet(f) {
@@ -5959,60 +5964,139 @@ function update(dt) {
 }
 
 // ---------- الرسم ----------
-// ---------- الشخصيات: لكل شخص صورة جسده من Thornfield/characters (tools/characters/make.py) ----------
-//   الأجساد وحدها، واقفة في كل وضعية، ولكل جهة صورتها. الوضعيات والملابس والشعر تأتي بعدها.
-//   المستلقي هو الجسد نفسه مُدارًا. e.x, e.y = مكان القدمين على الأرض، وe.act حالة في اللعبة لا تغيّر الرسم، إلا الاستلقاء.
+// ---------- الشخصيات (v248): الجسد والملابس والوجه والشعر طبقات تُركَّب على المفاصل ----------
+//   الصور من Thornfield/characters (tools/characters/make.py). البناء ثلاث مراحل:
+//     1) bdSet: ملابس الشخص الآن (woNow) تُلوَّن بألوان أغراضها وتُقطَّع مع جسده عند مفاصله، لكل جهة. الشرق معكوس الغرب.
+//     2) bdPose: أين كل مفصل الآن: واقف، أو ماشٍ (rgLegs)، أو في وضعية من BDP، أو يمسك يدًا (e.rg).
+//     3) bdBuild: توضع الأجزاء على مفاصلها، ثم يُرسم حول الناتج حد بلون القطعة نفسها، ثم الوجه والشعر وما على الرأس.
+//   الرمش والفم (bdFace) يبدّلان بكسلات العينين والفم وحدها في اللوحة المحفوظة.
+//   e.x, e.y = مكان القدمين على الأرض، وe.act حالة الحركة، وe.pose الوضعية، وe.pz وضعية للرسم وحده (الصلاة).
 var CHI = __CHI__;
 var CHW = 24, CHH = 23, CHAX = 12, CHAY = 21; // صندوق الشخص في العالم (× PPX) ونقطة القدمين
 var CHP = { W: 288, H: 276, AX: 144, AY: 252, S: CHI.k }; // لوحة الصندوق نفسه بالبكسل. S: بكسل لكل سنتيمتر
-var CHC = {};
 function chPal(name) { return { n: name }; }
+function bdWork(e) { return null; } // إيماءة عمله الآن، يعرّفها ThornfieldNPC.js
+function woNow(n) { return { k: "", L: [] }; } // ما يلبسه الآن. يعيده ThornfieldBehavior من القطع الملبوسة نفسها (WEAR)
 function chInfo(name) { return CHI.who[name] || CHI.who["ستيفن نجيم"]; }
-var CHF = { S: "f", W: "fw", E: "fe", N: "fn" }; // ملف كل جهة في characters.json
-function chSide(e) { return CHF[e.dir] ? e.dir : "S"; }
-// ---------- الشعر: طبقتان فوق الجسد وخلفه، من tools/characters/hair.py ----------
+function chSide(e) { var d = e.dir; return d == "N" || d == "W" || d == "E" ? d : "S"; }
+// ---------- شعر ستيفن: طبقتان فوق الجسد وخلفه، من tools/characters/hair.py. وشعر غيره ورقة واحدة لكل شخص (locks.py) ----------
 //   CHI.hair[الاسم]: لكل تسريحة وجهة ورقة فيها كل الأطوال، شهرًا بعد شهر. hrOf يعيد حال شعر الشخص الآن: { L سم, st رقم التسريحة, messy, wet }
-var HRC = {}, HR_LAST = {}, HR_WET = [[8, 8, 14], [18, 17, 26], [31, 30, 43], [74, 88, 114], [150, 172, 200], [52, 40, 42], [106, 82, 70]];
+var HRC = {}, HR_WET = [[8, 8, 14], [18, 17, 26], [31, 30, 43], [74, 88, 114], [150, 172, 200], [52, 40, 42], [106, 82, 70]];
 function hrOf(n) { return null; }
 function hrSt(n, o) { // o يبدّل بعض حاله (لمعاينة شعر آخر). القصّة لا تُرسم إلا في الأطوال التي هي فيها، وبعدها الشعر متساوٍ
   var M = CHI.hair && CHI.hair[n], h = M && hrOf(n), i, c, s; if (!h) return null; if (o) h = Object.assign({}, h, o); i = Math.max(0, Math.min(M.n - 1, Math.floor((h.L - M.min) / M.cm + 0.02))); c = h.cut || 0; s = M.span[c]; if (i < s[0] || i >= s[1]) { c = 0; s = M.span[0]; }
   return { M: M, c: c, i: i, j: i - s[0], k: M.cut[c] + "|" + M.st[h.messy ? M.st.length - 1 : h.st], st: h.messy ? "m" : h.st, wet: h.wet ? 1 : 0 };
 }
-function hrKey(n) { // مفتاح الشعر في اللوحات المحفوظة. وإن تغيّر تُرمى اللوحات القديمة
-  var h = hrSt(n), k = h ? "h" + h.c + "_" + h.st + "_" + h.i + (h.wet ? "w" : "") : ""; if (h && HR_LAST[n] != k) { HR_LAST[n] = k; Object.keys(CHC).forEach(function (q) { if (q.split("|").indexOf(n) >= 0) delete CHC[q]; }); } return k;
-}
+function hrKey(n) { var h = hrSt(n); return h ? "h" + h.c + "_" + h.st + "_" + h.i + (h.wet ? "w" : "") : ""; } // مفتاح الشعر في اللوحات المحفوظة
 function hrEach(n, d, fn, o) { // fn(x, y, اللون، فوق الجسد، على الجسد وحده) ببكسلات لوحة الجسد. لون فارغ: ظل الشعر على الجبين
   var h = hrSt(n, o), f = h && h.M.f[h.k + "|" + d], R = h && h.M.r[h.k + "|" + d][h.j], C, im, i, a, P, top = {}; if (!f) return; C = HRC[f];
   if (!C) { if (Object.keys(HRC).length > 7) HRC = {}; im = ixImg(f); a = new Uint8Array(im.width * im.height); for (i = 0; i < a.length; i++) if (im.data[i * 4 + 3]) a[i] = 1 + h.M.pal.findIndex(function (c) { return c[0] == im.data[i * 4]; }); C = HRC[f] = { w: im.width, a: a }; }
   P = h.wet ? HR_WET : h.M.pal; ["b", "f"].forEach(function (l) { var r = R[l], x, y, c; if (r) { for (y = 0; y < r[3]; y++) for (x = 0; x < r[2]; x++) if ((c = C.a[(r[1] + y) * C.w + r[0] + x])) { fn(r[4] + x, r[5] + y, P[c - 1], l == "f"); if (l == "f" && r[5] + y < 45 && !(top[x] >= 0)) top[x] = r[5] + y; }
     if (l == "f") for (x = 0; x < r[2]; x++) { if (top[x] >= 0) for (y = 1; y < 4; y++) fn(r[4] + x, top[x] - y, P[c0(x, top[x])], true, true); for (y = r[3] - 1; y >= 0; y--) if ((c = C.a[(r[1] + y) * C.w + r[0] + x]) && c < 6 && r[5] + y < 47 && (y == r[3] - 1 || !C.a[(r[1] + y + 1) * C.w + r[0] + x])) fn(r[4] + x, r[5] + y + 1, null, true, true); } } function c0(x, t) { return C.a[(r[1] + t - r[5]) * C.w + r[0] + x] > 5 ? 5 : 0; } }); // حدّ الرأس فوق الشعر يأخذ لون حدّه
 }
-function hrDraw(U, W, H, n, d, oy, w) { // يضع الشعر على لوحة CHP. w: طور المشي، فيتمايل الطويل مع الخطوة ويتأخر عن الراكض
-  var I = chInfo(n), dy = CHI.ay - I.h - (CHI.hair && CHI.hair[n] ? CHI.hair[n].top : 0) + CHP.AY - CHI.ay + oy, dx = CHP.AX - CHI.ax, s = w ? Math.sin(2 * Math.PI * w.t * (d == "S" || d == "N" ? 1 : 2)) : 0, A = !w ? 0 : d == "S" || d == "N" ? s * (w.run ? 2.4 : 1.4) : (d == "W" ? 1 : -1) * (w.run ? 5 + s : 1.6 + 0.6 * s);
-  hrEach(n, d, function (x, y, c, f, on) { var X = x + dx + (y > 56 ? Math.round(A * Math.min(1, (y - 56) / 40)) : 0), i = (y + dy) * W + X; if (X >= 0 && X < W && i >= 0 && i < W * H && (on ? U[i] : f || !U[i])) U[i] = !c ? (255 << 24 | (U[i] >> 16 & 255) * 0.8 << 16 | (U[i] >> 8 & 255) * 0.8 << 8 | (U[i] & 255) * 0.84) >>> 0 : (255 << 24 | c[2] << 16 | c[1] << 8 | c[0]) >>> 0; });
+// ---------- 1) الطقم: الجسد والملابس مقطّعة عند المفاصل ----------
+//   البكسل لون كامل (ألفا 255)، أو ظلّ على ما تحته (1)، أو لون يوضع حيث يوجد جسد فقط (254). n: لون حدّه في S.ln، و128 لبكسل منفرد في رسمته (نقشة) فلا يُنظَّف
+var RG_X = CHP.AX - CHI.ax, RG_Y = CHP.AY - CHI.ay, BD_N = 133 * 237, BD_LY = ["T", "F", "H", "O", "RA", "LA", "RL", "LL", "RS", "LS", "NA", "FA", "NL", "FL", "NS", "FS"], BD_ONE = { thobe: 1, coat: 1, tunic: 1, robe: 1 };
+var BD_T = new Uint32Array(BD_N), BD_TN = new Uint8Array(BD_N), BD_FXC = [[236, 228, 210], [70, 60, 62], [226, 184, 84], [150, 108, 44], [206, 212, 220], [120, 128, 142]].map(bdU), BD_RC = {}, BDF = new Map(), BDF_N = 0, BDS = new Map(), BDJ = {};
+function bdU(c) { return (255 << 24 | c[2] << 16 | c[1] << 8 | c[0]) >>> 0; }
+function bdDk(c) { return ((c & 0xff000000) | (c >>> 16 & 255) * 0.84 << 16 | (c >>> 8 & 255) * 0.78 << 8 | (c & 255) * 0.8) >>> 0; } // ظل قماش على ما تحته
+function bdRamp(h) { // ست درجات من لون الغرض: الفاتح يميل إلى الدفء والظل إلى البرودة. مثل ramp في tools/characters/cloth.py
+  if (BD_RC[h]) return BD_RC[h];
+  var q = [1, 3, 5].map(function (i) { var v = parseInt(h.substr(i, 2), 16) / 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }), l = Math.cbrt(0.4122214708 * q[0] + 0.5363325363 * q[1] + 0.0514459929 * q[2]), m = Math.cbrt(0.2119034982 * q[0] + 0.6806995451 * q[1] + 0.1073969566 * q[2]), s = Math.cbrt(0.0883024619 * q[0] + 0.2817188376 * q[1] + 0.6299787005 * q[2]);
+  var L = 0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, a = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s, b = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s, C = Math.hypot(a, b), H = Math.atan2(b, a), up = Math.min(0.1, (1 - L) * 0.55), dn = 0.07 + 0.085 * Math.min(1, L / 0.7), P2 = Math.PI * 2;
+  return (BD_RC[h] = [[up * 1.5, 1, 0.85], [up * 0.62, 0.5, 0.95], [0, 0, 1], [-dn * 0.72, -0.5, 1.02], [-dn * 1.42, -1, 1], [-dn * 2.55, -1.4, 0.9]].map(function (z) {
+    var y = Math.max(0.13, Math.min(0.985, L + z[0])), t = (z[1] < 0 ? 265 : 85) * Math.PI / 180, g = Math.abs(z[1]), d = (((t - H + Math.PI) % P2) + P2) % P2 - Math.PI, hh = H + Math.max(-0.22, Math.min(0.22, d)) * g * Math.min(1, C / 0.05) * 0.75, A = C * z[2] * Math.cos(hh) + 0.01 * g * Math.cos(t), B = C * z[2] * Math.sin(hh) + 0.01 * g * Math.sin(t);
+    var r = Math.pow(y + 0.3963377774 * A + 0.2158037573 * B, 3), e = Math.pow(y - 0.1055613458 * A - 0.0638541728 * B, 3), f = Math.pow(y - 0.0894841775 * A - 1.291485548 * B, 3);
+    return bdU([4.0767416621 * r - 3.3077115913 * e + 0.2309699292 * f, -1.2684380046 * r + 2.6097574011 * e - 0.3413193965 * f, -0.0041960863 * r - 0.7034186147 * e + 1.707614701 * f].map(function (v) { v = Math.max(0, Math.min(1, v)); return Math.round((v <= 0.0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.4) - 0.055) * 255); }));
+  }));
 }
-function chFrame(pal, act, d) { // لوحة الشخص: واقفًا نحو d (S وW وE وN)، أو مستلقيًا ورأسه إلى الغرب
-  var lie = act == "lie" || act == "bed", hk = hrKey(pal.n), key = pal.n + (lie ? "|lie" : d && d != "S" ? "|" + d : ""), c = CHC[key], g; if (c) return c;
-  c = mk(CHP.W, CHP.H); g = c.getContext("2d"); g.imageSmoothingEnabled = false;
-  if (lie) { g.translate(CHP.W / 2 - 16, CHP.AY - 48); g.rotate(-Math.PI / 2); g.drawImage(chFrame(pal), -CHP.AX, 120 - CHP.AY); }
-  else { var im = ixImg(chInfo(pal.n)[CHF[d] || "f"]), q = mk(im.width, im.height); q.getContext("2d").putImageData(im, 0, 0); g.drawImage(q, CHP.AX - CHI.ax, CHP.AY - CHI.ay); if (hk) { im = g.getImageData(0, 0, CHP.W, CHP.H); hrDraw(new Uint32Array(im.data.buffer), CHP.W, CHP.H, pal.n, d || "S", 0); g.putImageData(im, 0, 0); } }
-  return (CHC[key] = c);
+function bdSheet(f) { // ورقة بألوان مفهرسة، تبقى مفكوكة ما دامت تُستعمل
+  var s = BDF.get(f), k; if (s) { BDF.delete(f); BDF.set(f, s); return s; } s = ixRaw(f); BDF.set(f, s); BDF_N += s.a.length; while (BDF_N > 2.4e6 && BDF.size > 1) { k = BDF.keys().next().value; BDF_N -= BDF.get(k).a.length; BDF.delete(k); } return s;
 }
-// ---------- العظام: الجسد مقطّع أجزاءً حول مفاصله (tools/characters/bones.py)، لمن له b في characters.json ----------
-//   يُرسم الماشي بعظامه أيضًا (rgWalk وrgLegs)، لا من يمسك يدًا فقط.
-//   e.rg = { d: الجهة, A: { R أو L: { x, y, back } } }. x, y موضع الكف ببكسلات الجسد: يمين القدمين، وتحتهما (سالب: فوقهما). back: الذراع خلف الجسد.
-//   نحدد مكان الكف، فتُحسب زاويتا الكتف والمرفق. ثم تُركّب الأجزاء بكسلًا بكسلًا، ويُرسم الحد الخارجي حول الناتج سطرًا واحدًا.
-var RGP = {}, RG_X = CHP.AX - CHI.ax, RG_Y = CHP.AY - CHI.ay;
-function rgSide(n, d) { // أجزاء جهة ومفاصلها في لوحة CHP. أسماء الأطراف R وL لصاحب الجسد، والشرق معكوس الغرب
-  var B = chInfo(n).b, k = n + "|" + d, o = RGP[k], V, im, px, W; if (!B) return null; if (o) return o; V = B[d == "E" ? "W" : d]; im = ixImg(V.f); px = new Uint32Array(im.data.buffer, im.data.byteOffset, im.width * im.height); W = d == "E" ? { N: "R", F: "L" } : d == "W" ? { N: "L", F: "R" } : null;
-  function nm(q) { return W && /^[NF]/.test(q) && q != "neck" ? W[q.charAt(0)] + q.slice(1) : q; }
-  o = RGP[k] = { o: V.o.map(nm), p: {}, j: {}, c: B.c.map(function (c) { return (255 << 24 | c[2] << 16 | c[1] << 8 | c[0]) >>> 0; }) };
-  V.o.forEach(function (q) { var r = V.p[q], a = new Uint32Array(r[2] * r[3]), x, y; for (y = 0; y < r[3]; y++) for (x = 0; x < r[2]; x++) a[y * r[2] + (d == "E" ? r[2] - 1 - x : x)] = px[(r[1] + y) * im.width + r[0] + x]; o.p[nm(q)] = { w: r[2], h: r[3], x: RG_X + (d == "E" ? 133 - (r[4] + r[2] - 1) : r[4]), y: RG_Y + r[5], a: a }; });
-  Object.keys(V.j).forEach(function (q) { o.j[nm(q)] = V.j[q].map(function (z) { return { x: RG_X + (d == "E" ? 133 - z[0] : z[0]), y: RG_Y + z[1], r: z[2] }; }); });
-  return o;
+function bdTxt(t, i) { // طبقات جهة من النص: [رقم الطبقة، x، y، العرض، الارتفاع، X، Y] كل عدد حرفان في نظام 36
+  var s = (t || "").split("|")[i], L = [], k, j, r; if (s) for (k = 0; k < s.length; k += 14) { r = []; for (j = 0; j < 14; j += 2) r.push(parseInt(s.substr(k + j, 2), 36)); L.push(r); } return L;
 }
+function bdFit(I, g) { // ملف القطعة على هذا الجسد. قطعة لم تُفصَّل عليه تأخذ أقرب شكل من صنفها
+  var W = I.w || {}, k, b = null, bn = -1, q = g.f.split("_"), kin = { shirt: ["blouse", "polo", "tee"], blouse: ["shirt", "tee"], polo: ["tee", "shirt"], tee: ["polo", "shirt"], sweater: ["hoodie", "tee"], hoodie: ["sweater", "tee"], cardigan: ["jacket", "coat"], jacket: ["coat", "cardigan"], blazer: ["jacket", "coat"], skirt: ["trousers"], tights: ["trousers"], pjtop: ["shirt", "tee"], thobe: ["dress", "robe"], dress: ["thobe"], hat: ["beanie"], beanie: ["hat"] }[g.k] || [];
+  if (W[g.f]) return g.f; for (k in W) { var p = k.split("_"), n = p[0] == g.k ? 100 : kin.indexOf(p[0]) >= 0 ? 50 - kin.indexOf(p[0]) * 10 : -1; if (n < 0) continue; p.forEach(function (z) { n += q.indexOf(z) > 0 ? 2 : -1; }); if (n > bn) { bn = n; b = k; } } return b;
+}
+function bdJoints(n, d) { // مفاصل الشخص في لوحة CHP. أسماء الأطراف R وL لصاحب الجسد، وnear أقربها إلى الناظر من الجانب
+  var k = n + "|" + d, o = BDJ[k], V, e = d == "E"; if (o) return o; V = chInfo(n).b[e ? "W" : d]; o = BDJ[k] = { near: e ? "R" : d == "W" ? "L" : "" };
+  Object.keys(V.j).forEach(function (q) { o[/^[NF]/.test(q) ? (q.charAt(0) == "N" ? o.near : o.near == "R" ? "L" : "R") + q.slice(1) : q] = V.j[q].map(function (z) { return { x: RG_X + (e ? 133 - z[0] : z[0]), y: RG_Y + z[1], r: z[2] }; }); }); return o;
+}
+function bdSet(n, d) {
+  var w = woNow(n), k = n + "|" + d + "|" + w.k + hrKey(n), S = BDS.get(k), q; if (S) { BDS.delete(k); BDS.set(k, S); return S; }
+  S = d == "E" ? bdFlip(bdSet(n, "W"), n) : bdMake(n, d, w); S.k = k; BDS.set(k, S); while (BDS.size > 64) { q = BDS.keys().next().value; BDS.delete(q); } return S;
+}
+function bdHas(n, d) { return BDS.has(n + "|" + d + "|" + woNow(n).k + hrKey(n)); }
+function bdCut(b, solo) { // يقصّ ما رُسم في اللوح المؤقت، ويفرغه
+  var x0 = b[0], y0 = b[1], w = b[2] - x0 + 1, h = b[3] - y0 + 1, a, n, x, y, i, j, c, u, v, T = BD_T; if (w <= 0) return null; a = new Uint32Array(w * h); n = new Uint8Array(w * h);
+  for (y = 0; y < h; y++) for (x = 0; x < w; x++) { i = (y0 + y) * 133 + x0 + x; c = T[i]; if (!c) continue; j = y * w + x; a[j] = c; n[j] = BD_TN[i]; if (!solo) continue; i = 0; for (v = Math.max(0, y - 1); v <= y + 1 && v < h; v++) for (u = Math.max(0, x - 1); u <= x + 1 && u < w; u++) if (T[(y0 + v) * 133 + x0 + u] == c) i++; if (i < 2) n[j] |= 128; }
+  for (y = y0; y <= b[3]; y++) T.fill(0, y * 133 + x0, y * 133 + b[2] + 1); return { x: RG_X + x0, y: RG_Y + y0, w: w, h: h, a: a, n: n };
+}
+function bdMake(n, d, W) {
+  var I = chInfo(n), V = I.b[d], di = "SWN".indexOf(d), at = I.f.slice(0, I.f.lastIndexOf("/") + 1), im = ixImg(V.f), px = new Uint32Array(im.data.buffer, im.data.byteOffset, im.width * im.height), J = bdJoints(n, d), S = { n: n, d: d, j: J, near: J.near, ln: I.b.c.map(bdU), rp: [0, 0], arm: {}, leg: {}, tr: [] }, B, G = [], T = BD_T, TN = BD_TN, side = d == "W", dy = 234 - I.h - 23;
+  function box() { B = [999, 999, -1, -1]; } function grow(x, y) { if (x < B[0]) B[0] = x; if (x > B[2]) B[2] = x; if (y < B[1]) B[1] = y; if (y > B[3]) B[3] = y; } box();
+  function skin(q) { var r = V.p[q], x, y, c, i; if (!r) return; for (y = 0; y < r[3]; y++) for (x = 0; x < r[2]; x++) if ((c = px[(r[1] + y) * im.width + r[0] + x])) { i = (r[5] + y) * 133 + r[4] + x; T[i] = c; TN[i] = 0; grow(r[4] + x, r[5] + y); } }
+  function each(g, l, fn) { var r = g.L[l], s = g.s, x, y, t; if (r) for (y = 0; y < r[4]; y++) for (x = 0; x < r[3]; x++) if ((t = s.a[(r[2] + y) * s.w + r[1] + x])) fn(r[5] + x, r[6] + y, t - 1); }
+  function stamp(g, l, ok) { each(g, l, function (x, y, t) { if (ok && !ok(x, y)) return; var i = y * 133 + x; T[i] = g.c[t]; TN[i] = g.n + (t > 17 ? 0 : (t / 6) | 0); grow(x, y); }); }
+  function wide(g, l, q) { var a = 999, b = -1, Y = Math.round(q.y - RG_Y); each(g, l, function (x, y) { if (y == Y) { a = Math.min(a, x); b = Math.max(b, x); } }); return Math.max(q.r, b >= a ? (b - a + 1) / 2 + 0.4 : 0); } // نصف عرض القماش عند المفصل: قرص بحجمه، فلا فراغ عند الثني
+  W.L.forEach(function (g) { var f = bdFit(I, g), c, o; if (!f) return; c = [].concat(bdRamp(g.c[0]), bdRamp(g.c[1] || g.c[0]), bdRamp(g.c[2] || "#f2efe8"), BD_FXC); o = { k: g.k, z: g.z, s: bdSheet(at + "clothes/" + f + ".png"), c: c, L: {}, n: S.ln.length }; S.ln.push(c[5], c[11], c[17]); S.rp.push([c[3], c[4]], [c[9], c[10]], [c[15], c[16]]); bdTxt(I.w[f], di).forEach(function (r) { o.L[BD_LY[r[0]]] = r; }); G.push(o); });
+  ["R", "L"].forEach(function (h) {
+    var p = side ? (h == J.near ? "N" : "F") : h, a = J[h + "arm"].map(loc), l = J[h + "leg"].map(loc), b = mid(a), k = mid(l), nA = p + "A", nL = p + "L", nS = p + "S"; function loc(z) { return { x: z.x - RG_X, y: z.y - RG_Y, r: z.r }; }
+    function mid(j) { var x1 = j[1].x - j[0].x, y1 = j[1].y - j[0].y, x2 = j[2].x - j[1].x, y2 = j[2].y - j[1].y, m = Math.hypot(x1, y1), n = Math.hypot(x2, y2); return { x: x1 / m + x2 / n, y: y1 / m + y2 / n }; }
+    function up(j, v) { return function (x, y) { return (x - j[1].x) * v.x + (y - j[1].y) * v.y < 0; }; } function disc(q, r) { return function (x, y) { return (x - q.x) * (x - q.x) + (y - q.y) * (y - q.y) <= r * r; }; }
+    var U1 = up(a, b), U2 = up(l, k), P = [], A = [], C = [], D = [];
+    // الذراع: عضد، ثم كف، ثم ساعد فوقها فيغطيها الكم
+    skin(p + "upper"); G.forEach(function (g) { if (g.L[nA]) { var q = disc(a[1], (g.we = wide(g, nA, J[h + "arm"][1]))); stamp(g, nA, function (x, y) { return U1(x, y) || q(x, y); }); } }); P.push(bdCut(B, 1)); box();
+    skin(p + "fore"); G.forEach(function (g) { if (g.L[nA]) { var q = disc(a[1], g.we); stamp(g, nA, function (x, y) { return !U1(x, y) || q(x, y); }); } }); P.push(bdCut(B, 1)); box(); skin(p + "hand"); P.push(bdCut(B, 1)); box(); S.arm[h] = P;
+    // الساق: A الجلد والجورب والحذاء، ثم B البنطال فوقها (وما فوقه)، وC ما ينسدل عليها حين يجلس
+    ["thigh", "shin", "foot"].forEach(function (z, i) { skin(p + z); G.forEach(function (g) { if (!g.L[nL] || g.z >= 4) return; var q = disc(l[1], g.wk || (g.wk = wide(g, nL, J[h + "leg"][1]))), f = disc(l[2], wide(g, nL, J[h + "leg"][2])); stamp(g, nL, i == 0 ? function (x, y) { return U2(x, y) || q(x, y); } : i == 1 ? function (x, y) { return !U2(x, y) && y < l[2].y || q(x, y) || f(x, y); } : function (x, y) { return y >= l[2].y || f(x, y); }); }); A.push(bdCut(B, 1)); box(); });
+    ["thigh", "shin", "foot"].forEach(function (z, i) { G.forEach(function (g) { if (!g.L[nL] || g.z < 4) return; var sh = g.k == "shoe", q = disc(l[1], g.wk || (g.wk = wide(g, nL, J[h + "leg"][1]))), f = disc(l[2], wide(g, nL, J[h + "leg"][2])); if (i == 2 && !sh) return; stamp(g, nL, i == 0 ? function (x, y) { return U2(x, y) || q(x, y); } : i == 1 ? function (x, y) { return !U2(x, y) && (!sh || y < l[2].y) || q(x, y) || sh && f(x, y); } : function (x, y) { return y >= l[2].y || f(x, y); }); }); C.push(bdCut(B, 1)); box(); });
+    [0, 1].forEach(function (i) { G.forEach(function (g) { if (!g.L[nS]) return; var q = disc(l[1], g.ws || (g.ws = wide(g, nS, J[h + "leg"][1]))); stamp(g, nS, function (x, y) { return U2(x, y) != !!i || q(x, y); }); }); D.push(bdCut(B, 1)); box(); });
+    S.leg[h] = { a: A, b: C, c: D }; if (D[0]) S.lap = 1;
+  });
+  // الجذع: الجلد ثم كل قطعة بترتيبها. ما ينسدل تحت الخصر (F) جزء مستقل يتبع الساقين
+  var seen = 0, tor = {}, t0 = V.p.torso; for (var ty = 0; ty < t0[3]; ty++) for (var tx = 0; tx < t0[2]; tx++) if (px[(t0[1] + ty) * im.width + t0[0] + tx]) tor[(t0[5] + ty) * 133 + t0[4] + tx] = 1; hipR(); skin("torso"); skin("Rshade"); skin("Lshade");
+  G.forEach(function (g) {
+    var m, F = g.L.F, i, x, y, c, fy = 1e3; if (F) { c = bdCut(B); box(); if (c) S.tr.push({ p: c }); S.tr.push(bdHang(g, F)); S.tr[S.tr.length - 1].hip = hip(g, F); }
+    if (!g.L.T) return; if (seen || F) { m = {}; each(g, "T", function (x, y) { m[y * 133 + x] = 1; }); if (F && BD_ONE[g.k]) each(g, "F", function (x, y) { m[y * 133 + x] = 1; if (y < fy) fy = y; }); for (i in m) { i = +i; [133, 266, 134, 267].forEach(function (o) { var j = i + o; if (j >= BD_N || m[j] || j >= fy * 133) return; m[j] = 2; T[j] = T[j] ? bdDk(T[j]) : 0x01000000; grow(j % 133, (j / 133) | 0); }); } }
+    stamp(g, "T"); seen = 1;
+  });
+  c = bdCut(B); box(); if (c) S.tr.push({ p: c });
+  function hipR() { // نصفا عرض الورك وعمقه تحت مفصليه، ليُدوَّر أسفل الجذع حين يجلس
+    var A = J.Rleg[0], C = J.Lleg[0], x = (A.x + C.x) / 2 - RG_X, y = Math.round((A.y + C.y) / 2 - RG_Y), a = 0, b = 0, d = 0, k, u, v; for (k in tor) { k = +k; u = k % 133 - x; v = (k / 133 | 0) - y; if (v > d) d = v; if (Math.abs(v) < 4) { if (-u > a) a = -u; if (u > b) b = u; } } S.hw = [a, b, d]; S.sw = Math.abs(J.Rarm[0].x - J.Larm[0].x) / 2 + 5;
+  }
+  function hip(g, r) { // ما فوق الورك من القماش المنسدل: يدور مع الجذع حين ينحني أو يجلس، فيبقى مستورًا
+    var m = {}, k, x, y, n; each(g, "F", function (x, y, t) { m[y * 133 + x] = t + 1; }); for (k in tor) { k = +k; y = (k / 133) | 0; x = k % 133; if (y < r[6]) continue; n = m[k]; if (!n && /^(skirt|dress|thobe|tunic|robe)$/.test(g.k)) { for (n = 1; n < 40 && !m[k - n] && !m[k + n]; n++); n = m[k - n] || m[k + n] || 4; if ((n - 1) % 6 > 3 && n < 19) n -= 2; } if (n) { T[k] = g.c[n - 1]; TN[k] = g.n + (n > 18 ? 0 : (n - 1) / 6 | 0); grow(x, y); } }
+    var p = bdCut(B); box(); return p;
+  }
+  function bdHang(g, r) { var q = { x: RG_X + r[5], y: RG_Y + r[6], w: r[3], h: r[4], t: new Uint8Array(r[3] * r[4]), c: g.c, n: g.n, hang: 1, ap: g.k == "apron" }, x, y; for (y = 0; y < r[4]; y++) for (x = 0; x < r[3]; x++) q.t[y * r[3] + x] = g.s.a[(r[2] + y) * g.s.w + r[1] + x]; return q; }
+  skin("head"); var c; S.head = bdCut(B); box(); G.forEach(function (g) { stamp(g, "H"); }); S.hat = bdCut(B); box();
+  G.forEach(function (g) { if (!g.L.O) return; var m = {}; each(g, "O", function (x, y) { m[y * 133 + x] = 1; }); for (var i in m) { i = +i; [133, 266, 134, 267].forEach(function (o) { var j = i + o; if (j < BD_N && !m[j]) { m[j] = 2; T[j] = 0x01000000; grow(j % 133, (j / 133) | 0); } }); } stamp(g, "O"); }); S.over = bdCut(B); box();
+  // الشعر
+  if (CHI.hair && CHI.hair[n]) { var HB = [], HF = []; hrEach(n, d, function (x, y, c, f, on) { (f ? HF : HB).push([x, y + 234 - I.h - CHI.hair[n].top, !c ? 0x01000000 : on ? (bdU(c) & 0xffffff | 254 << 24) >>> 0 : bdU(c)]); }); S.hairB = lay(HB); S.hairF = lay(HF); }
+  else if (I.h != null && I.hr !== 0 && !W.hij) { var hs = bdSheet(at + "hair.png"); bdTxt(I.hs, di).forEach(function (r) { var L = [], x, y, t; for (y = 0; y < r[4]; y++) for (x = 0; x < r[3]; x++) if ((t = hs.a[(r[2] + y) * hs.w + r[1] + x])) L.push([r[5] + x, r[6] + y + dy, bdU([hs.pal[t * 3], hs.pal[t * 3 + 1], hs.pal[t * 3 + 2]])]); S[r[0] ? "hairF" : "hairB"] = lay(L); }); }
+  function lay(L) { L.forEach(function (q) { var i; if (q[0] < 0 || q[0] > 132 || q[1] < 0 || q[1] > 236) return; i = q[1] * 133 + q[0]; if (q[2] >>> 24 == 1 && T[i]) return; T[i] = q[2]; TN[i] = 0; grow(q[0], q[1]); }); var p = bdCut(B); box(); return p; }
+  S.neck = RG_Y + 234 - I.h + 33; if (d != "N") { S.face = bdFaceMk(I, at, di, dy); if (side && (I.fc || "").split("|").length > 2) S.faceE = bdFaceMk(I, at, 2, dy); } return S;
+}
+// الوجه: base ثابت، وفوقه بكسلات تتبدل: العين (مفتوحة، نصف، مغمضة) والفم (ساكن، نصف مفتوح، مفتوح، مبتسم). di: قائمة البكسلات المتبدلة، وs لونها في كل حال (0: ما تحتها)
+function bdFaceMk(I, at, i, dy) {
+  var L = {}, im = ixImg(at + "face.png"), px = new Uint32Array(im.data.buffer, im.data.byteOffset, im.width * im.height), b = [999, 999, -1, -1], F, n = 0, w, h; bdTxt(I.fc, i).forEach(function (r) { L[r[0]] = r; b[0] = Math.min(b[0], r[5]); b[1] = Math.min(b[1], r[6]); b[2] = Math.max(b[2], r[5] + r[3]); b[3] = Math.max(b[3], r[6] + r[4]); }); w = b[2] - b[0]; h = b[3] - b[1]; if (w <= 0) return null;
+  function put(k, fn) { var r = L[k], x, y, c; if (r) for (y = 0; y < r[4]; y++) for (x = 0; x < r[3]; x++) if ((c = px[(r[2] + y) * im.width + r[1] + x])) fn((r[6] + y - b[1]) * w + r[5] + x - b[0], c); }
+  F = { x: RG_X + b[0], y: RG_Y + b[1] + dy, w: w, h: h, a: new Uint32Array(w * h), di: new Uint16Array(w * h), s: [] }; put(0, function (j, c) { F.a[j] = c; }); if (I.k) put(8, function (j, c) { F.a[j] = c; }); [1, 2, 3, 4, 5, 6, 7].forEach(function (k) { put(k, function (j) { if (!F.di[j]) F.di[j] = ++n; }); });
+  [1, 2, 3, 4, 5, 6, 7].forEach(function (k) { var a = new Uint32Array(n + 1), j; for (j = 0; j < w * h; j++) if (F.di[j]) a[F.di[j]] = F.a[j]; put(k, function (j, c) { a[F.di[j]] = c; }); F.s.push(a); }); F.eye = new Uint8Array(n + 1); [1, 2, 3].forEach(function (k) { put(k, function (j) { F.eye[F.di[j]] = 1; }); }); return F;
+}
+function bdFlip(S, n) { // الشرق من الغرب
+  var X = 2 * RG_X + 133, o = { n: S.n, d: "E", j: bdJoints(n, "E"), near: "R", ln: S.ln, rp: S.rp, hw: [S.hw[1], S.hw[0], S.hw[2]], sw: S.sw, lap: S.lap, neck: S.neck, arm: {}, leg: {}, tr: S.tr.map(function (q) { return q.p ? { p: f(q.p) } : f(q); }) };
+  function f(p) { if (!p) return null; var q = {}, k; for (k in p) q[k] = p[k]; q.x = X - p.x - p.w + 1; ["a", "n", "t", "di"].forEach(function (k) { if (!p[k] || !p[k].length) return; var a = p[k], b = new a.constructor(a.length), x, y; for (y = 0; y < p.h; y++) for (x = 0; x < p.w; x++) b[y * p.w + x] = a[y * p.w + p.w - 1 - x]; q[k] = b; }); if (p.hip) q.hip = f(p.hip); return q; }
+  o.arm.R = S.arm.L.map(f); o.arm.L = S.arm.R.map(f); ["R", "L"].forEach(function (h) { var q = S.leg[h == "R" ? "L" : "R"]; o.leg[h] = { a: q.a.map(f), b: q.b.map(f), c: q.c.map(f) }; });
+  ["head", "hat", "over", "hairB", "hairF"].forEach(function (k) { o[k] = f(S[k]); }); o.face = f(S.faceE || S.face); return o;
+}
+// ---------- 2) الوضعية: أين كل مفصل ----------
+//   e.rg = { d: الجهة، A: { R أو L: { x, y, back } } }: كفّ يحدد مكانها غيره (تشابك الأيدي)، ببكسلات الجسد من القدمين.
 function rgArm(n, d, h) { // الكتف والكف في الراحة، ببكسلات الجسد من القدمين، وطولا العضد والساعد مع الكف
-  var S = rgSide(n, d), j = S && S.j[h + "arm"]; if (!j) return null;
+  var j = bdJoints(n, d)[h + "arm"];
   return { s: { x: j[0].x + 0.5 - CHP.AX, y: j[0].y + 0.5 - CHP.AY }, p: { x: j[3].x + 0.5 - CHP.AX, y: j[3].y + 0.5 - CHP.AY }, a: Math.hypot(j[1].x - j[0].x, j[1].y - j[0].y), b: Math.hypot(j[3].x - j[1].x, j[3].y - j[1].y) };
 }
 function rgBend(j, T, d) { // المرفق والرسغ حين تكون الكف عند T. القريبة تقصر قبل أن تنثني: ذراع تتجه نحو الناظر أو بعيدًا عنه
@@ -6020,31 +6104,26 @@ function rgBend(j, T, d) { // المرفق والرسغ حين تكون الكف
   D = Math.min((a + b) * 0.9995, Math.max(Math.abs(a - b) + 0.5, D)); q = (a * a - b * b + D * D) / (2 * D); h = Math.sqrt(Math.max(0, a * a - q * q)); s = S.x < CHP.AX ? -1 : 1;
   E = { x: S.x + ux * q - uy * h, y: S.y + uy * q + ux * h }; G = { x: S.x + ux * q + uy * h, y: S.y + uy * q - ux * h };
   f = function (z) { return d == "W" ? z.x : d == "E" ? -z.x : z.x * s + z.y * 0.6; }; if (f(G) > f(E)) E = G; // المرفق إلى الخلف من الجانب، وإلى الخارج من الأمام
-  T = { x: S.x + ux * D, y: S.y + uy * D }; q = Math.hypot(j[3].x - j[2].x, j[3].y - j[2].y) * k; h = Math.hypot(T.x - E.x, T.y - E.y) || 1; return { E: E, W: { x: T.x - (T.x - E.x) / h * q, y: T.y - (T.y - E.y) / h * q }, T: T };
-}
-var RGB_ = null;
-function rgPut(U, I, p, A, B, S, E, id) { // جزء عظمه من A إلى B يوضع من S إلى E: يدور حول مفصله، ويقصر على طوله
-  var la = Math.hypot(B.x - A.x, B.y - A.y) || 1, lb = Math.hypot(E.x - S.x, E.y - S.y) || 0.01, ax = (B.x - A.x) / la, ay = (B.y - A.y) / la, bx = (E.x - S.x) / lb, by = (E.y - S.y) / lb, k = la / lb, x, y, X, Y, u, v, i, j, c, x0 = 1e9, y0 = 1e9, x1 = 0, y1 = 0;
-  [[p.x, p.y], [p.x + p.w, p.y], [p.x, p.y + p.h], [p.x + p.w, p.y + p.h]].forEach(function (z) { u = ((z[0] - A.x) * ax + (z[1] - A.y) * ay) / k; v = (z[1] - A.y) * ax - (z[0] - A.x) * ay; X = S.x + bx * u - by * v; Y = S.y + by * u + bx * v; x0 = Math.min(x0, X); x1 = Math.max(x1, X); y0 = Math.min(y0, Y); y1 = Math.max(y1, Y); });
-  x0 = Math.max(1, Math.floor(x0) - 1); y0 = Math.max(1, Math.floor(y0) - 1); x1 = Math.min(CHP.W - 2, Math.ceil(x1) + 1); y1 = Math.min(CHP.H - 2, Math.ceil(y1) + 1);
-  for (y = y0; y <= y1; y++) for (x = x0; x <= x1; x++) { u = ((x - S.x) * bx + (y - S.y) * by) * k; v = (y - S.y) * bx - (x - S.x) * by; i = Math.floor(A.x + ax * u - ay * v + 0.5) - p.x; j = Math.floor(A.y + ay * u + ax * v + 0.5) - p.y; if (i < 0 || j < 0 || i >= p.w || j >= p.h) continue; c = p.a[j * p.w + i]; if (c) { U[y * CHP.W + x] = c; I[y * CHP.W + x] = id; } }
+  T = { x: S.x + ux * D, y: S.y + uy * D }; q = Math.hypot(j[3].x - j[2].x, j[3].y - j[2].y) * k; h = Math.hypot(T.x - E.x, T.y - E.y) || 1; return { S: S, E: E, W: { x: T.x - (T.x - E.x) / h * q, y: T.y - (T.y - E.y) / h * q }, T: T };
 }
 // ---- المشي: الساقان تدوران حول الورك والركبة والكاحل، والذراعان تتأرجحان عكسهما. نموذج واحد لكل الجهات يُسقَط على الشاشة ----
 //   t طور الدورة (16 خطوة). الورك يهبط حيث تنفرج الساقان فتبقى القدم الأدنى على الأرض. الأمام والخلف يرى الخطوة قصيرة ومرتفعة، والجنب يراها بطولها.
-var RG_F = { S: [0, 0.12], N: [0, -0.12], W: [-1, 0], E: [1, 0] }, RG_AF = { S: [0, 0.04], N: [0, -0.04], W: [-1, 0], E: [1, 0] }, RGK = new Map();
+var RG_F = { S: [0, 0.12], N: [0, -0.12], W: [-1, 0], E: [1, 0] };
 function rgSm(u) { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); }
 function rgX(t, sf) { t = (t % 1 + 1) % 1; return t < sf ? 1 - 2 * t / sf : -1 + 2 * rgSm((t - sf) / (1 - sf)); } // موضع القدم أمام الجسد (+1) أو خلفه (-1): تسير على الأرض بسرعة ثابتة طوال الارتكاز
 function rgBusy(e, h) { // في يده شيء: تبقى ذراعه حيث يمسكه
   if (e === player) return !!PS.hands[h]; try { var k = typeof nbKo == "function" ? nbKo(e) : ""; if (!k) return false; return !!(hdAdd(nbHands(k), k).length || e.nbBag || hdSh(k) || e.nbShow && e.nbShowT > performance.now()); } catch (er) { return false; }
 }
-function rgWalk(e, d, S) { // طور المشي وزواياه، أو لا شيء إن لم يكن يمشي
-  var run = e.act == "run", j = S.j.Rleg, A, Ll, u, sf, cyc, q, t; if (!run && e.act != "walk" || !j || e.pose) return null;
-  u = typeof HD_K == "number" ? HD_K / CHP.S : 0.0797; A = run ? 0.5 : 0.25; sf = run ? 0.4 : 0.6; Ll = Math.hypot(j[1].x - j[0].x, j[1].y - j[0].y) + Math.hypot(j[2].x - j[1].x, j[2].y - j[1].y);
-  cyc = 2 * Ll * Math.sin(A) * u / sf; q = Math.floor((((e.dist || 0) / cyc) % 1 + 1) % 1 * 16); t = q / 16; // الارتكاز sf من الدورة، فالجسد يقطع ضعف مدى الخطوة في زمنها
-  return { q: q, t: t, run: run, A: A, sf: sf, Bp: run ? 1.25 : 0.62, Bo: run ? 0.35 : 0.3, Bm: run ? 0.5 : 0, Sa: run ? 26 : 14 };
+function rgGait(j, t, run) { // زوايا الدورة عند الطور t
+  var A = run ? 0.5 : 0.25; return { q: 0, t: t, run: run, A: A, sf: run ? 0.4 : 0.6, Bp: run ? 1.25 : 0.62, Bo: run ? 0.35 : 0.3, Bm: run ? 0.5 : 0 };
 }
-function rgLeg(S, d, w, h, tt) { // ساق واحدة في الطور tt: الركبة والكاحل وشعاع القدم وموضع النعل
-  var f = RG_F[d], j = S.j[h + "leg"], tp = (tt + (h == "L" ? 0.5 : 0)) % 1, sf = w.sf, s = tp / sf, u = (tp - sf) / (1 - sf), side = !f[1], al = w.A * rgX(tp, sf) * (side ? 1 : 0.8), be, pi, th, L1, L2, r, K, Aa, fv, f3, d3, dh, z;
+function rgWalk(e, j) { // طور المشي، أو لا شيء إن لم يكن يمشي
+  var run = e.act == "run", l = j.Rleg, Ll, u, w, cyc; if (!run && e.act != "walk" || e.pose) return null; w = rgGait(j, 0, run);
+  u = typeof HD_K == "number" ? HD_K / CHP.S : 0.0797; Ll = Math.hypot(l[1].x - l[0].x, l[1].y - l[0].y) + Math.hypot(l[2].x - l[1].x, l[2].y - l[1].y);
+  cyc = 2 * Ll * Math.sin(w.A) * u / w.sf; w.q = Math.floor((((e.dist || 0) / cyc) % 1 + 1) % 1 * 16); w.t = w.q / 16; return w; // الارتكاز sf من الدورة، فالجسد يقطع ضعف مدى الخطوة في زمنها
+}
+function rgLeg(J, d, w, h, tt) { // ساق واحدة في الطور tt: الركبة والكاحل وشعاع القدم وموضع النعل
+  var f = RG_F[d], j = J[h + "leg"], tp = (tt + (h == "L" ? 0.5 : 0)) % 1, sf = w.sf, s = tp / sf, u = (tp - sf) / (1 - sf), side = !f[1], al = w.A * rgX(tp, sf) * (side ? 1 : 0.8), be, pi, th, L1, L2, r, K, Aa, fv, f3, d3, dh, z;
   if (tp < sf) { be = 0.08 + 0.16 * Math.max(0, 1 - s * 5) + (w.Bo - 0.08) * Math.max(0, (s - 0.8) * 5) + w.Bm * Math.sin(Math.PI * s); pi = s < 0.25 ? 0.3 * (1 - s / 0.25) : s < 0.6 ? 0 : -0.55 * (s - 0.6) / 0.4; }
   else { be = u < 0.35 ? w.Bo + (w.Bp - w.Bo) * rgSm(u / 0.35) : w.Bp + (0.1 - w.Bp) * rgSm((u - 0.35) / 0.65); pi = -0.55 + 0.85 * Math.min(1, u * 1.3); }
   if (!side) be *= w.run ? 0.7 : 0.85; th = al - be; L1 = Math.hypot(j[1].x - j[0].x, j[1].y - j[0].y); L2 = Math.hypot(j[2].x - j[1].x, j[2].y - j[1].y); r = { x: j[3].x - j[2].x, y: j[3].y - j[2].y };
@@ -6054,84 +6133,342 @@ function rgLeg(S, d, w, h, tt) { // ساق واحدة في الطور tt: الر
   if (side) { f3 = r.x * f[0]; d3 = r.y; fv = { x: (f3 * Math.cos(pi) + d3 * Math.sin(pi)) * f[0], y: d3 * Math.cos(pi) - f3 * Math.sin(pi) }; dh = d3 * Math.cos(pi) + 5 * Math.sin(pi); z = L1 * Math.sin(al) + L2 * Math.sin(th); return { K: K, A: Aa, F: fv, sole: Aa.y + Math.max(fv.y, dh), v: Aa.y + Math.max(fv.y, dh) - f[1] * z, st: tp < sf }; }
   z = L1 * Math.sin(al) + L2 * Math.sin(th); fv = { x: r.x, y: r.y * Math.cos(pi) }; return { K: K, A: Aa, F: fv, bk: d == "S" && th < -0.45, sole: Aa.y + fv.y, v: Aa.y + fv.y - f[1] * z, st: tp < sf };
 }
-function rgOy(S, d, w, tt) { // نزول الجسد: القدم المرتكزة على الأرض. وفي الركض يرتفع بين الارتكازين
-  var rest = S.j.Rleg[3].y, a = rgLeg(S, d, w, "R", tt), b = rgLeg(S, d, w, "L", tt), m = -1e9, e, n, k, z, y0, y1;
+function rgOy(J, d, w, tt) { // نزول الجسد: القدم المرتكزة على الأرض. وفي الركض يرتفع بين الارتكازين
+  var rest = J.Rleg[3].y, a = rgLeg(J, d, w, "R", tt), b = rgLeg(J, d, w, "L", tt), m = -1e9, e, n, k, y0, y1;
   if (a.st) m = Math.max(m, a.v); if (b.st) m = Math.max(m, b.v); if (m > -1e9) return Math.max(-5, Math.min(7, rest - m)); // الأرض مائلة في الشاشة: ما بعُد عن الناظر يعلو، فلا يتبع الجسد ذلك
-  e = tt < 0.5 ? w.sf : 0.5 + w.sf; n = tt < 0.5 ? 0.5 : 1; k = (tt - e) / (n - e); y0 = rgOy(S, d, w, e - 0.001); y1 = rgOy(S, d, w, n % 1 + 0.001);
+  e = tt < 0.5 ? w.sf : 0.5 + w.sf; n = tt < 0.5 ? 0.5 : 1; k = (tt - e) / (n - e); y0 = rgOy(J, d, w, e - 0.001); y1 = rgOy(J, d, w, n % 1 + 0.001);
   return y0 + (y1 - y0) * k - Math.sin(Math.PI * k) * (w.run ? 4 : 0);
 }
-function rgLegs(S, d, w) { var o = { R: rgLeg(S, d, w, "R", w.t), L: rgLeg(S, d, w, "L", w.t) }; o.oy = Math.round(w.run ? 4 * Math.cos(2 * Math.PI * ((w.t * 2) % 1 - 0.4)) : rgOy(S, d, w, w.t)); return o; } // الركض: أخفض ما يكون في منتصف الارتكاز وأعلاه في الطيران
 function rgArmF(j, d, th, run) { // ذراع المشي من الأمام والخلف: زاويتا العضد والساعد في العمق تُسقطان على الشاشة، والساعد المتقدّم يميل إلى الداخل
   var f = d == "S" ? 0.3 : -0.3, a = th * (run ? 0.55 : 0.4), b = a + (run ? 0.95 : 0.12 + 0.22 * Math.max(0, th)), s = j[0].x < CHP.AX ? 1 : -1, n = s * (run ? 9 : 4) * Math.max(0, Math.sin(b)), P = [{ x: j[0].x, y: j[0].y }];
   [[a, 0.6, 0], [b, 0.4, 0.7], [b, 0.7, 0.3]].forEach(function (q, i) { var vx = j[i + 1].x - j[i].x, vy = j[i + 1].y - j[i].y; P.push({ x: P[i].x + vx + n * q[2], y: P[i].y + vy * Math.max(q[1], Math.cos(q[0]) + f * Math.sin(q[0])) }); });
-  return { E: P[1], W: P[2], T: P[3], back: d == "N" && b > 0.45 }; // من الخلف: الساعد المتقدّم وراء الجسد
+  return { S: P[0], E: P[1], W: P[2], T: P[3], b: d == "N" && b > 0.45 ? 2 : 0 }; // من الخلف: الساعد المتقدّم وراء الجسد
 }
-var RGK_MAX = 96, RGK_NEW = 3, RGK_T = 0, RGK_N = 0, RGK_IM = null; // خطوات محفوظة في RGK (الأحدث آخرًا)، وسقفها
-function rgClean(U, I, W, X, same) { // قبل رسم الحد: لا نتوء ولا ثقب بعرض بكسل أو اثنين، ولا بكسل شارد على طرف دار
-  var x, y, i, k, n, q, c, m, D = [-1, 1, -W, W, -W - 1, -W + 1, W - 1, W + 1], C = [];
-  for (k = 0; k < 2; k++) { for (y = X.y0; y <= X.y1; y++) for (x = X.x0; x <= X.x1; x++) { i = y * W + x; if (I[i]) continue; n = I[i - 1] || I[i - 2]; if (n && same(n, I[i + 1] || I[i + 2], i) && same(n, I[i - W] || I[i - 2 * W], i) && same(n, I[i + W] || I[i + 2 * W], i)) { q = [i - 1, i + 1, i - W, i + W].filter(function (z) { return I[z]; })[0]; if (q) { U[i] = U[q]; I[i] = I[q]; } } }
-    C.length = 0; for (y = X.y0; y <= X.y1; y++) for (x = X.x0; x <= X.x1; x++) { i = y * W + x; if (!I[i]) continue; if ((I[i - 1] ? 1 : 0) + (I[i + 1] ? 1 : 0) + (I[i - W] ? 1 : 0) + (I[i + W] ? 1 : 0) < 2) C.push(i); } C.forEach(function (z) { U[z] = 0; I[z] = 0; }); }
-  C.length = 0; for (y = X.y0; y <= X.y1; y++) for (x = X.x0; x <= X.x1; x++) { i = y * W + x; if (I[i] < 2) continue; c = U[i]; n = 0; for (k = 0; k < 8; k++) if (U[i + D[k]] == c) n++; if (n) continue; m = 0; q = 0; for (k = 0; k < 4; k++) { if (!I[i + D[k]]) continue; n = 0; for (var h = 0; h < 4; h++) if (U[i + D[h]] == U[i + D[k]]) n++; if (n > m) { m = n; q = U[i + D[k]]; } } if (q) C.push([i, q]); } C.forEach(function (z) { U[z[0]] = z[1]; });
+function bdLow(j, oy) { return j.map(function (z) { return { x: z.x, y: z.y + oy, r: z.r }; }); }
+function bdGait(P, J, d, w, busy) { // المشي والركض: P.legs وP.arms وP.oy
+  var o = { R: rgLeg(J, d, w, "R", w.t), L: rgLeg(J, d, w, "L", w.t) }, f = RG_F[d][0], oy = P.oy = Math.round(w.run ? 4 * Math.cos(2 * Math.PI * ((w.t * 2) % 1 - 0.4)) : rgOy(J, d, w, w.t)); P.w = w; P.legs = {}; // الركض: أخفض ما يكون في منتصف الارتكاز وأعلاه في الطيران
+  ["R", "L"].forEach(function (h) {
+    var g = o[h], j = J[h + "arm"], A0, v, n, a, th, fl, jj = bdLow(j, oy); P.legs[h] = { H: { x: J[h + "leg"][0].x, y: J[h + "leg"][0].y + oy }, K: { x: g.K.x, y: g.K.y + oy }, A: { x: g.A.x, y: g.A.y + oy }, F: g.F, bk: g.bk };
+    if (busy && busy(h)) return; th = -Math.sin(Math.PI / 2 * rgX(w.t + (h == "L" ? 0.5 : 0), w.sf)); if (!f) { P.arms[h] = rgArmF(jj, d, th, w.run); return; }
+    v = { x: (j[3].x - j[0].x) * f, y: j[3].y - j[0].y }; n = Math.hypot(v.x, v.y); a = Math.atan2(v.x, v.y) + th * (w.run ? 0.62 : 0.38); fl = th > 0 ? 1 - (w.run ? 0.2 : 0.08) * th : 1; if (w.run) fl *= 0.88; // تدور الذراع حول الكتف، ويتثنّى المرفق مع الأمام
+    P.arms[h] = rgBend(jj, { x: j[0].x + f * n * fl * Math.sin(a), y: j[0].y + n * fl * Math.cos(a) + oy }, d);
+  });
 }
-function rgFrame(e) { // لوحة الجسد بمفاصله، أو لا شيء إن كان في راحته
-  var R = e.rg, d = chSide(e), S = rgSide(e.name, d), w, G, Aa = {}, key = "", Q, c, U, I, W = CHP.W, H = CHP.H, x, y, i, q, a, oy = 0; if (!S) return null;
-  if (R && R.d == d) ["R", "L"].forEach(function (h) { var a = R.A[h]; if (a) { Aa[h] = a; key += h + Math.round(a.x) + "," + Math.round(a.y) + (a.back ? "b" : ""); } });
-  w = rgWalk(e, d, S); if (w) { G = rgLegs(S, d, w); oy = G.oy; ["R", "L"].forEach(function (h) { var q, A0, v, n, g, th, f, fl; if (Aa[h] || rgBusy(e, h)) return; A0 = rgArm(e.name, d, h); f = RG_F[d][0]; th = -Math.sin(Math.PI / 2 * rgX(w.t + (h == "L" ? 0.5 : 0), w.sf));
-      if (!f) { Aa[h] = { x: A0.p.x, y: A0.p.y + oy, f3: th }; return; } // أمامًا وخلفًا
-      v = { x: (A0.p.x - A0.s.x) * f, y: A0.p.y - A0.s.y }; n = Math.hypot(v.x, v.y); g = Math.atan2(v.x, v.y) + th * (w.run ? 0.62 : 0.38); fl = th > 0 ? 1 - (w.run ? 0.2 : 0.08) * th : 1; // تدور الذراع حول الكتف، ويتثنّى المرفق مع الأمام
-      if (w.run) fl *= 0.88; Aa[h] = { x: A0.s.x + f * n * fl * Math.sin(g), y: A0.s.y + n * fl * Math.cos(g) + oy }; });
-    key += "w" + w.q + (w.run ? "r" : ""); }
-  if (!key) return null; key = e.name + "|" + d + key + hrKey(e.name); Q = RGK.get(key); if (Q) { RGK.delete(key); RGK.set(key, Q); return (e._rq = Q); }
-  // في الزحام لا يُركّب في الإطار الواحد إلا RGK_NEW، ومن زاد يبقى على خطوته السابقة لحظة. ستيفن ومن يمسك يدًا لا ينتظران
-  a = performance.now(); if (a - RGK_T > 12) { RGK_T = a; RGK_N = 0; } if (++RGK_N > RGK_NEW && !R && e.name != "ستيفن نجيم" && e._rq && e._rq._rk && e._rq._rk.indexOf(e.name + "|" + d) == 0) return e._rq;
-  if (RGK.size >= RGK_MAX) { c = RGK.keys().next().value; Q = RGK.get(c); RGK.delete(c); } else Q = mk(W, H); // أقدم لوحة يُعاد استعمالها
-  Q._rk = key; RGK.set(key, Q); if (!RGK_IM) { RGK_IM = Q.getContext("2d").createImageData(W, H); RGK_IM._u = new Uint32Array(RGK_IM.data.buffer); } U = RGK_IM._u; U.fill(0); if (!RGB_) RGB_ = new Uint8Array(W * H); I = RGB_; I.fill(0);
-  function body(z) { var p = S.p[z], x, y, c; for (y = 0; y < p.h; y++) for (x = 0; x < p.w; x++) if ((c = p.a[y * p.w + x])) { i = (p.y + y + oy) * W + p.x + x; if (i >= 0 && i < W * H) { U[i] = c; I[i] = 1; } } }
-  function leg(z) { var h = z.charAt(0), j = S.j[h + "leg"], g = G[h], n = z.slice(1), id = h == "R" ? 4 : 5, H0 = { x: j[0].x, y: j[0].y + oy }, K = { x: g.K.x, y: g.K.y + oy }, Ak = { x: g.A.x, y: g.A.y + oy }; if (n == "thigh") rgPut(U, I, S.p[z], j[0], j[1], H0, K, id); else if (n == "shin") rgPut(U, I, S.p[z], j[1], j[2], K, Ak, id); else rgPut(U, I, S.p[z], j[2], j[3], Ak, { x: Ak.x + g.F.x, y: Ak.y + g.F.y }, id); }
-  function limb(h, part) { var a = Aa[h], j = S.j[h + "arm"], jj = j.map(function (z) { return { x: z.x, y: z.y + oy, r: z.r }; }), b = a.f3 != null ? rgArmF(jj, d, a.f3, w.run) : rgBend(jj, { x: CHP.AX - 0.5 + Math.round(a.x), y: CHP.AY - 0.5 + Math.round(a.y) }, d), id = h == "R" ? 2 : 3; if (part == 1 && !b.back) return; if (part != 1) rgPut(U, I, S.p[h + "upper"], j[0], j[1], jj[0], b.E, id); if (part == 2 && b.back) return; rgPut(U, I, S.p[h + "fore"], j[1], j[2], b.E, b.W, id); rgPut(U, I, S.p[h + "hand"], j[2], j[3], b.W, b.T, id); }
-  // قطعتان مختلفتان لا يُملأ ما بينهما، وإلا التصقتا كالصمغ ثم انفصلتا. إلا عند مفصل الكتف والورك حيث هما جسد واحد
-  function near(a, i, m) { var q = S.j[a < 4 ? (a == 2 ? "R" : "L") + "arm" : (a == 4 ? "R" : "L") + "leg"][0]; return Math.hypot(i % W - q.x, Math.floor(i / W) - q.y - oy) <= q.r + m; }
-  function same(a, b, i) { return a == b || !!b && (a == 1 || b == 1) && near(a == 1 ? b : a, i, 3); }
-  ["R", "L"].forEach(function (h) { if (Aa[h] && Aa[h].back) limb(h); else if (Aa[h] && Aa[h].f3 != null) limb(h, 1); });
-  S.o.forEach(function (z) { var h = z.charAt(0), a = (h == "R" || h == "L") && Aa[h], m = a && (a.f3 != null ? /upper|fore|hand/ : /upper|fore|hand|shade/).test(z); if (G && (h == "R" || h == "L") && /thigh|shin|foot/.test(z)) { if (!G[h].bk) leg(z); else if (/thigh/.test(z)) { leg(h + "shin"); leg(h + "foot"); leg(z); } } else if (!m) body(z); else if (/upper/.test(z) && !a.back) limb(h, 2); });
-  var X = { x0: W, y0: H, x1: 0, y1: 0 }; for (i = 0, y = 0; y < H; y++) for (x = 0; x < W; x++, i++) if (I[i]) { if (x < X.x0) X.x0 = x; if (x > X.x1) X.x1 = x; if (y < X.y0) X.y0 = y; X.y1 = y; } // مستطيل الجسد وحده يُنظَّف ويُحدَّد
-  X.x0 = Math.max(3, X.x0 - 1); X.y0 = Math.max(3, X.y0 - 1); X.x1 = Math.min(W - 4, X.x1 + 1); X.y1 = Math.min(H - 4, X.y1 + 1);
-  rgClean(U, I, W, X, same);
-  for (y = X.y0; y <= X.y1; y++) for (x = X.x0; x <= X.x1; x++) { i = y * W + x; q = (U[i - 1] ? 1 : 0) + (U[i + 1] ? 1 : 0) + (U[i - W] ? 1 : 0) + (U[i + W] ? 1 : 0); if (!U[i] && q > 2 && [[i - 1, i + 1], [i - W, i + W]].every(function (z) { return !I[z[0]] || !I[z[1]] || same(I[z[0]], I[z[1]], i); }) && !((d == "S" || d == "N") && Math.abs(x - CHP.AX + 0.5) < 7 && y > S.j.Rleg[0].y + oy - 6)) { // الشق بين الفخذين ليس ثقبًا
-      q = U[i - 1] ? i - 1 : i + 1; U[i] = U[q]; I[i] = I[q]; } else if (I[i] > 1 && q < 2) { U[i] = 0; I[i] = 0; } }
-  for (y = X.y0; y <= X.y1; y++) for (x = X.x0; x <= X.x1; x++) { i = y * W + x; a = I[i]; if (!a) continue; if (!I[i - 1] || !I[i + 1] || !I[i - W] || !I[i + W]) { U[i] = S.c[0]; continue; }
-    if (a > 1) { q = [I[i - 1], I[i + 1], I[i - W], I[i + W]]; if (a < 4 ? !near(a, i, 1.2) && q.some(function (z) { return z != a; }) : a == (d == "E" ? 4 : 5) && !near(a, i, 5) && q.indexOf(9 - a) >= 0) U[i] = a < 4 && near(a, i, 20) ? S.c[1] : S.c[0]; } } // حد كل طرف ثابت، لمس غيره أو ابتعد عنه. وعند الكتف والورك لا خط
-  hrDraw(U, W, H, e.name, d, oy, w);
-  Q.getContext("2d").putImageData(RGK_IM, 0, 0); for (c = Q; c._half; c = c._half) { a = c._half.getContext("2d"); a.clearRect(0, 0, c._half.width, c._half.height); a.imageSmoothingEnabled = true; a.drawImage(c, 0, 0, c._half.width, c._half.height); } return (e._rq = Q);
+function bdPose(e, d) { // { key, oy, legs, arms: { R, L: { S, E, W, T, b } }, tr, head, lap }. لا legs: الساقان في الراحة. b: 1 الذراع خلف الجسد، 2 الساعد وحده، 3 أمام الوجه
+  var J = bdJoints(e.name, d), P = { key: "", oy: 0, legs: null, arms: {}, w: null }, R = e.rg, k = e.pz || e.pose, D = k && BDP[k], w;
+  if (D) return bdPoz(e, d, J, D, k, P);
+  w = rgWalk(e, J); if (w) { bdGait(P, J, d, w, function (h) { return rgBusy(e, h); }); P.key = "w" + w.q + (w.run ? "r" : "") + (P.arms.R ? "" : "R") + (P.arms.L ? "" : "L"); }
+  if (R && R.d == d) ["R", "L"].forEach(function (h) { var a = R.A[h]; if (!a) return; P.arms[h] = rgBend(bdLow(J[h + "arm"], P.oy), { x: CHP.AX - 0.5 + Math.round(a.x), y: CHP.AY - 0.5 + Math.round(a.y) }, d); P.arms[h].b = a.back ? 1 : 0; P.key += h + Math.round(a.x) + "," + Math.round(a.y) + (a.back ? "b" : ""); });
+  if (!R && (w = bdGez(e, BD_REST))) { P.key += "+" + w.k; k = J.neck[0]; P.head = bdHeadV(w.V.hd[0], w.V.hd[1], { x: k.x, y: k.y + P.oy }, d, J.near, 0.3); ["R", "L"].forEach(function (h) { var q = w.V["a" + h], j = J[h + "arm"][0]; if (q) P.arms[h] = bdArmV(J, h, { x: j.x, y: j.y + P.oy }, q, d, J.near, 0.3, k.y + P.oy); }); } // الإيماءة فوق الوقوف والمشي
+  return P;
 }
-// نصف الصورة ثم ربعها حين تصغر على الشاشة، فلا تتقطع خطوطها. px: ارتفاعها المطلوب ببكسلات الشاشة
-function chMip(c, px) {
-  while (px > 0 && c.height / 2 >= px && c.height > 40) { if (!c._half) { var h = mk(Math.round(c.width / 2), Math.round(c.height / 2)), g = h.getContext("2d"); g.imageSmoothingEnabled = true; g.drawImage(c, 0, 0, h.width, h.height); c._half = h; } c = c._half; }
-  return c;
+// ---- الوضعيات: هيكل واحد بأبعاده الثلاثة يُسقَط على كل جهة ----
+//   كل متجه [أمام، خارج، فوق]. h موضع الورك [أمام، فوق] ببكسلات ستيفن من موضع القدمين، وبلا «فوق» تستقر أخفض قدم على الأرض ويصير الثاني ارتفاع قفزة.
+//   b الجذع من الورك إلى الرقبة. hd الرأس [انحناؤه إلى الأمام، ميله]. a الذراعان: العضد ثم الساعد. l الساقان: الفخذ ثم الساق ثم ميل القدم (9: تتبع الساق). aR وaL وlR وlL لطرف وحده.
+//   T مدة الدورة بالثواني وn لوحاتها، وK لوحاتها المفتاحية [الموضع من الدورة، ما يتغير]. c كم يُرى العمق على الشاشة. eye: متى تُغمض العينان. d: جهة ثابتة.
+var BD_REST = { h: [0, 0, 1], b: [0, 0, 1], hd: [0, 0], a: [0, 0.09, -1, 0.02, 0.17, -0.98], l: [0, 0.01, -1, 0, 0.02, -1, 0] }, BD_KS = ["h", "b", "hd", "aR", "aL", "lR", "lL"]; BD_REST.aR = BD_REST.aL = BD_REST.a;
+function bdKey(o) { var q = {}; q.h = o.h ? [o.h[0], o.h[1] || 0, o.g ? 1 : 0] : BD_REST.h; if (o.h && o.h.length < 2) q.h = [o.h[0], o.up || 0, 1]; q.b = o.b || BD_REST.b; q.hd = o.hd || BD_REST.hd; q.aR = o.aR || o.a || BD_REST.a; q.aL = o.aL || o.a || BD_REST.a; q.lR = o.lR || o.l || BD_REST.l; q.lL = o.lL || o.l || BD_REST.l; return q; }
+var BDP = {
+  sit: { abs: 1, lap: 1, c: 0.36, K: [[0, { h: [0, 63], b: [-0.05, 0, 1], a: [0.34, 0.12, -0.93, 0.76, -0.16, -0.58], l: [0.97, 0.13, -0.1, 0.04, 0.03, -1, 0] }]] },
+  toilet: { abs: 1, lap: 1, c: 0.36, K: [[0, { h: [0, 60], b: [0.42, 0, 0.9], hd: [0.5, 0], a: [0.45, 0.15, -0.85, 0.62, -0.42, -0.2], l: [0.97, 0.2, -0.06, 0.06, 0, -1, 0] }]] },
+  sitf: { lap: 1, K: [[0, { h: [0, 13], b: [0.02, 0, 1], a: [0.3, 0.3, -0.9, 0.55, 0.2, -0.72], l: [0.6, 0.76, 0.14, -0.05, -0.97, -0.24, 0] }]] },
+  lie: { flat: 1, d: "S", K: [[0, { a: [0, 0.3, -0.95, 0, 0.32, -0.95], l: [0, 0.1, -1, 0, 0.08, -1, 9] }]] },
+  bed: { flat: 1, d: "S", K: [[0, { hd: [0, 0.12], aR: [0, 0.24, -0.95, 0.2, -0.62, -0.5], l: [0, 0.07, -1, 0, 0.05, -1, 9] }]] },
+  slS: { flat: 1, K: [[0, { b: [0.06, 0, 1], hd: [0.16, 0], a: [0.62, 0.05, -0.75, 0.62, 0, 0.55], lR: [0.42, 0, -0.9, -0.5, 0, -0.86, 9], lL: [0.3, 0, -0.95, -0.36, 0, -0.93, 9] }]] },
+  slB: { flat: 1, K: [[0, { hd: [0, 0.1], aR: [0, 0.62, 0.45, 0, -0.3, 0.95], aL: [0, 0.3, -0.95, 0, 0.1, -1], l: [0, 0.07, -1, 0, 0.05, -1, 9] }]] },
+  qiyam: { K: [[0, { hd: [0.28, 0], a: [0.12, 0.2, -0.96, 0.5, -0.86, 0.22], l: BD_REST.l }]] },
+  ruku: { c: 0.5, K: [[0, { h: [-14], b: [0.97, 0, 0.12], hd: [1.35, 0], a: [-0.7, 0.1, -0.7, -0.78, 0.04, -0.62], l: [0.05, 0.04, -1, 0.02, 0.02, -1, 0] }]] },
+  sujud: { lap: 1, c: 0.55, K: [[0, { h: [22, 30], b: [0.96, 0, -0.24], hd: [1.9, 0], a: [0.3, 0.45, -0.5, 0.86, -0.3, -0.12], l: [0.5, 0.14, -0.72, -0.98, 0, -0.04, 9] }]], Kf: [[0, { h: [10, 20], b: [0.97, 0, -0.16], hd: [1.9, 0], a: [0.5, 0.2, -0.5, 0.9, -0.12, -0.1], l: [0.84, 0.16, -0.5, -0.98, 0, -0.04, 9] }]] },
+  julus: { lap: 1, c: 0.34, K: [[0, { h: [14, 25], b: [0.06, 0, 1], hd: [0.3, 0], a: [0.32, 0.14, -0.92, 0.76, -0.12, -0.58], l: [0.97, 0.16, -0.16, -0.98, -0.05, -0.12, 9] }]] },
+  salamR: { lap: 1, c: 0.34, K: [[0, { h: [14, 25], b: [0.06, 0, 1], hd: [0.1, 0.16], a: [0.32, 0.14, -0.92, 0.76, -0.12, -0.58], l: [0.97, 0.16, -0.16, -0.98, -0.05, -0.12, 9] }]] },
+  salamL: { lap: 1, c: 0.34, K: [[0, { h: [14, 25], b: [0.06, 0, 1], hd: [0.1, -0.16], a: [0.32, 0.14, -0.92, 0.76, -0.12, -0.58], l: [0.97, 0.16, -0.16, -0.98, -0.05, -0.12, 9] }]] },
+  shower: { T: 2.4, n: 12, K: [[0, { hd: [0.12, 0], aR: [0.35, 0.72, 0.5, 0.05, -0.72, 0.72], aL: [0.3, 0.66, 0.62, 0.05, -0.8, 0.62] }], [0.25, { hd: [0.12, 0.05], aR: [0.35, 0.66, 0.62, 0.05, -0.8, 0.62], aL: [0.35, 0.72, 0.5, 0.05, -0.72, 0.72] }], [0.5, { hd: [0.2, 0], aR: [0.35, 0.72, 0.5, 0.05, -0.72, 0.72], aL: [0.3, 0.66, 0.62, 0.05, -0.8, 0.62] }], [0.75, { hd: [0.12, -0.05], aR: [0.35, 0.66, 0.62, 0.05, -0.8, 0.62], aL: [0.35, 0.72, 0.5, 0.05, -0.72, 0.72] }]], eye: [[0, 1]] },
+  dance: { d: "S", T: 2, n: 24, smile: 1, K: [
+    [0, { b: [0, 0.09, 1], hd: [0, 0.1], aR: [0.1, 0.72, 0.62, 0.1, -0.3, 0.95], aL: [0.1, 0.5, -0.85, 0.3, -0.7, 0.4], lR: [0.05, 0.16, -1, 0, 0.1, -1, 0], lL: [0.25, 0.26, -0.93, -0.3, 0.06, -0.95, -0.4] }],
+    [0.125, { up: 5, h: [0], b: [0, 0, 1], a: [0.15, 0.5, -0.8, 0.4, -0.35, 0.5], l: [0.2, 0.18, -0.96, -0.2, 0.06, -0.97, -0.3] }],
+    [0.25, { b: [0, -0.09, 1], hd: [0, -0.1], aL: [0.1, 0.72, 0.62, 0.1, -0.3, 0.95], aR: [0.1, 0.5, -0.85, 0.3, -0.7, 0.4], lL: [0.05, 0.16, -1, 0, 0.1, -1, 0], lR: [0.25, 0.26, -0.93, -0.3, 0.06, -0.95, -0.4] }],
+    [0.375, { up: 5, h: [0], b: [0, 0, 1], a: [0.15, 0.5, -0.8, 0.4, -0.35, 0.5], l: [0.2, 0.18, -0.96, -0.2, 0.06, -0.97, -0.3] }],
+    [0.5, { b: [0, 0.07, 1], hd: [0, 0.12], a: [0.05, 0.6, 0.75, 0.05, -0.2, 0.97], lR: [0.05, 0.12, -1, 0, 0.1, -1, 0], lL: [0.62, 0.22, -0.75, -0.6, 0.02, -0.8, -0.5] }],
+    [0.625, { up: 5, h: [0], b: [0, 0, 1], a: [0, 0.95, 0.2, 0, 0.5, 0.86], l: [0.2, 0.18, -0.96, -0.2, 0.06, -0.97, -0.3] }],
+    [0.75, { b: [0, -0.07, 1], hd: [0, -0.12], a: [0.05, 0.6, 0.75, 0.05, -0.2, 0.97], lL: [0.05, 0.12, -1, 0, 0.1, -1, 0], lR: [0.62, 0.22, -0.75, -0.6, 0.02, -0.8, -0.5] }],
+    [0.875, { up: 5, h: [0], b: [0, 0, 1], a: [0, 0.95, 0.2, 0, 0.5, 0.86], l: [0.2, 0.18, -0.96, -0.2, 0.06, -0.97, -0.3] }]] },
+  yoga: { d: "S", T: 48, n: 480, eye: [[0.02, 0.2], [0.8, 0.98]], K: [ // الجبل، الشجرة يمينًا ثم يسارًا، المحارب على الجهتين، ثم تحية وتنفّس
+    [0, { a: [0.1, 0.42, 0.95, 0, -0.32, 0.95] }], [0.14, { a: [0.1, 0.42, 0.95, 0, -0.32, 0.95] }],
+    [0.18, { b: [0, -0.02, 1], a: [0.1, 0.44, 0.92, 0, -0.42, 0.92], lL: [0, 0, -1, 0, 0, -1, 0], lR: [0.4, 0.82, -0.42, -0.12, -0.86, -0.5, 9] }], [0.3, { b: [0, 0.02, 1], a: [0.1, 0.44, 0.92, 0, -0.42, 0.92], lL: [0, 0, -1, 0, 0, -1, 0], lR: [0.4, 0.82, -0.42, -0.12, -0.86, -0.5, 9] }],
+    [0.34, { a: [0.3, 0.3, -0.9, 0.5, -0.82, 0.4] }],
+    [0.38, { b: [0, 0.02, 1], a: [0.1, 0.44, 0.92, 0, -0.42, 0.92], lR: [0, 0, -1, 0, 0, -1, 0], lL: [0.4, 0.82, -0.42, -0.12, -0.86, -0.5, 9] }], [0.48, { b: [0, -0.02, 1], a: [0.1, 0.44, 0.92, 0, -0.42, 0.92], lR: [0, 0, -1, 0, 0, -1, 0], lL: [0.4, 0.82, -0.42, -0.12, -0.86, -0.5, 9] }],
+    [0.53, { a: [0, 0.99, 0.02, 0, 1, 0.04], lR: [0, 0.8, -0.62, 0.02, 0.05, -1, 0], lL: [0, 0.6, -0.8, 0, 0.62, -0.78, 0], b: [0, -0.02, 1] }], [0.63, { a: [0, 0.99, 0.04, 0, 1, 0.02], lR: [0, 0.84, -0.56, 0.02, 0.05, -1, 0], lL: [0, 0.6, -0.8, 0, 0.62, -0.78, 0], b: [0, -0.02, 1] }],
+    [0.67, { a: [0, 0.99, 0.02, 0, 1, 0.04], lL: [0, 0.8, -0.62, 0.02, 0.05, -1, 0], lR: [0, 0.6, -0.8, 0, 0.62, -0.78, 0], b: [0, 0.02, 1] }], [0.76, { a: [0, 0.99, 0.04, 0, 1, 0.02], lL: [0, 0.84, -0.56, 0.02, 0.05, -1, 0], lR: [0, 0.6, -0.8, 0, 0.62, -0.78, 0], b: [0, 0.02, 1] }],
+    [0.81, { hd: [0.2, 0], a: [0.3, 0.34, -0.88, 0.45, -0.86, 0.36] }], [0.97, { hd: [0.2, 0], a: [0.3, 0.34, -0.88, 0.45, -0.86, 0.36] }]] },
+  x_warm: { T: 12, n: 144, K: [ // ميل إلى الجانبين والذراع فوق الرأس، ثم دوران الذراعين، ثم الركبة إلى الصدر
+    [0, {}], [0.07, { b: [0, 0.3, 0.95], hd: [0, 0.3], aR: [0, 0.4, 0.92, 0, -0.62, 0.8], aL: [0.1, 0.62, -0.7, 0.1, -0.86, -0.3], l: [0, 0.16, -1, 0, 0.14, -1, 0] }], [0.12, { b: [0, 0.32, 0.95], hd: [0, 0.32], aR: [0, 0.4, 0.92, 0, -0.62, 0.8], aL: [0.1, 0.62, -0.7, 0.1, -0.86, -0.3], l: [0, 0.16, -1, 0, 0.14, -1, 0] }],
+    [0.19, { b: [0, -0.3, 0.95], hd: [0, -0.3], aL: [0, 0.4, 0.92, 0, -0.62, 0.8], aR: [0.1, 0.62, -0.7, 0.1, -0.86, -0.3], l: [0, 0.16, -1, 0, 0.14, -1, 0] }], [0.24, { b: [0, -0.32, 0.95], hd: [0, -0.32], aL: [0, 0.4, 0.92, 0, -0.62, 0.8], aR: [0.1, 0.62, -0.7, 0.1, -0.86, -0.3], l: [0, 0.16, -1, 0, 0.14, -1, 0] }],
+    [0.3, { a: [0, 0.98, -0.1, 0, 1, 0] }], [0.35, { a: [0.1, 0.3, 0.95, 0, 0.1, 1] }], [0.4, { a: [0, 0.98, 0.1, 0, 1, 0] }], [0.45, { a: [0.1, 0.35, -0.94, 0.3, -0.6, -0.72] }], [0.5, { a: [0, 0.98, -0.1, 0, 1, 0] }], [0.55, { a: [0.1, 0.3, 0.95, 0, 0.1, 1] }], [0.6, { a: [0, 0.9, -0.4, 0, 0.95, -0.3] }],
+    [0.67, { b: [-0.03, 0, 1], a: [0.55, 0.1, -0.8, 0.6, -0.4, 0.1], lR: [0.96, 0.05, 0.24, -0.28, 0, -0.96, -0.3] }], [0.72, { b: [-0.03, 0, 1], a: [0.55, 0.1, -0.8, 0.6, -0.4, 0.1], lR: [0.96, 0.05, 0.28, -0.3, 0, -0.95, -0.3] }], [0.78, {}],
+    [0.84, { b: [-0.03, 0, 1], a: [0.55, 0.1, -0.8, 0.6, -0.4, 0.1], lL: [0.96, 0.05, 0.24, -0.28, 0, -0.96, -0.3] }], [0.89, { b: [-0.03, 0, 1], a: [0.55, 0.1, -0.8, 0.6, -0.4, 0.1], lL: [0.96, 0.05, 0.28, -0.3, 0, -0.95, -0.3] }], [0.95, {}]] },
+  x_push: { d: "side", T: 2, n: 16, K: [[0, { h: [0, 40], b: [0.935, 0, 0.35], hd: [1.05, 0], a: [0.02, 0.05, -1, 0.02, 0, -1], l: [-0.94, 0.02, -0.34, -0.94, 0, -0.34, 9] }], [0.42, { h: [2, 17], b: [0.99, 0, 0.07], hd: [1.35, 0], a: [-0.86, 0.35, 0.34, 0.34, 0, -0.94], l: [-0.99, 0.02, -0.08, -0.99, 0, -0.08, 9] }], [0.52, { h: [2, 17], b: [0.99, 0, 0.07], hd: [1.35, 0], a: [-0.86, 0.35, 0.34, 0.34, 0, -0.94], l: [-0.99, 0.02, -0.08, -0.99, 0, -0.08, 9] }]] },
+  x_plank: { d: "side", T: 1.2, n: 4, K: [[0, { h: [0, 27], b: [0.98, 0, 0.19], hd: [1.2, 0], a: [0, 0.05, -1, 1, 0, -0.06], l: [-0.98, 0.02, -0.19, -0.98, 0, -0.19, 9] }], [0.5, { h: [0, 28], b: [0.98, 0, 0.18], hd: [1.2, 0], a: [0, 0.05, -1, 1, 0, -0.06], l: [-0.98, 0.02, -0.2, -0.98, 0, -0.2, 9] }]] },
+  x_abs: { d: "side", T: 2.4, n: 16, K: [[0, { h: [0, 12], b: [-1, 0, 0.04], hd: [-1.45, 0], a: [-0.2, 0.5, 0.75, -0.75, -0.3, -0.5], l: [0.6, 0.06, 0.8, 0.42, 0, -0.91, 0] }], [0.45, { h: [0, 12], b: [-0.7, 0, 0.72], hd: [-0.45, 0], a: [0.3, 0.5, 0.6, -0.86, -0.3, 0.3], l: [0.6, 0.06, 0.8, 0.42, 0, -0.91, 0] }], [0.55, { h: [0, 12], b: [-0.7, 0, 0.72], hd: [-0.45, 0], a: [0.3, 0.5, 0.6, -0.86, -0.3, 0.3], l: [0.6, 0.06, 0.8, 0.42, 0, -0.91, 0] }]] },
+  x_squat: { T: 2.2, n: 16, K: [[0, { a: [0.25, 0.4, -0.85, 0.4, -0.8, 0.4], l: [0, 0.16, -1, 0, 0.1, -1, 0] }], [0.42, { h: [-20], b: [0.4, 0, 0.92], a: [0.35, 0.45, -0.75, 0.4, -0.8, 0.4], l: [0.8, 0.5, -0.22, -0.42, -0.1, -0.9, 0] }], [0.52, { h: [-20], b: [0.4, 0, 0.92], a: [0.35, 0.45, -0.75, 0.4, -0.8, 0.4], l: [0.8, 0.5, -0.22, -0.42, -0.1, -0.9, 0] }]] },
+  crawl: { d: "N", T: 8, n: 16, K: (function () { // السباحة على البطن: ذراع تمتد إلى الأمام والأخرى تشدّ الماء إلى الورك، ثم تعود فوقه بمرفق مثني. وساقان تضربان
+    var A = [[0.05, 0.16, 0.97, 0.05, 0.02, 0.99], [0.1, 0.5, 0.8, 0.2, 0.3, 0.9], [0.3, 0.86, 0.1, 0.4, -0.3, -0.6], [0.2, 0.62, -0.7, 0.3, -0.3, -0.85], [0, 0.26, -0.95, 0, 0.1, -0.98], [-0.2, 0.72, -0.5, -0.1, 0.3, -0.7], [-0.4, 0.9, 0.1, 0, 0.35, 0.3], [-0.2, 0.62, 0.7, 0, -0.1, 0.95]], K = [], i, k;
+    for (i = 0; i <= 8; i++) { k = i & 1 ? 1 : -1; K.push([i / 8, { h: [0], hd: [0, i == 5 || i == 6 ? 0.14 : i == 1 || i == 2 ? -0.14 : 0], b: [0, 0.05 * Math.cos(i * Math.PI / 4), 1], aR: A[i % 8], aL: A[(i + 4) % 8], lR: [0, 0.03 + 0.05 * k, -1, 0, 0.02, -1, 9], lL: [0, 0.03 - 0.05 * k, -1, 0, 0.02, -1, 9] }]); } return K; })() },
+  x_jack: { T: 1, n: 16, K: [[0, { a: [0, 0.14, -1, 0, 0.16, -1], l: [0, 0.02, -1, 0, 0.02, -1, 0] }], [0.25, { h: [0], up: 11, a: [0, 0.98, -0.1, 0, 0.98, 0.15], l: [0, 0.24, -0.97, 0, 0.24, -0.97, -0.3] }], [0.5, { a: [0, 0.6, 0.8, 0, 0.1, 1], l: [0, 0.42, -0.9, 0, 0.42, -0.9, 0] }], [0.75, { h: [0], up: 11, a: [0, 0.98, -0.1, 0, 0.98, 0.15], l: [0, 0.24, -0.97, 0, 0.24, -0.97, -0.3] }]] },
+  x_run: { T: 0.72, n: 16, run: 1, K: [[0, {}]] }
+};
+Object.keys(BDP).forEach(function (k) { ["K", "Kf"].forEach(function (z) { if (BDP[k][z]) BDP[k][z] = BDP[k][z].map(function (q) { return [q[0], bdKey(q[1])]; }); }); }); // Kf: كما تُرى من الأمام والخلف
+function bdMix(A, B, s) { var o = {}; BD_KS.forEach(function (k) { o[k] = A[k].map(function (v, i) { return v + (B[k][i] - v) * s; }); }); o.h[2] = A.h[2] && B.h[2] ? 1 : 0; o.f9 = [A.lR[6] == 9 || B.lR[6] == 9, A.lL[6] == 9 || B.lL[6] == 9]; return o; }
+function bdKeyAt(D, t, d) { var K = d != "W" && d != "E" && D.Kf || D.K, n = K.length, i, a, b, u; if (n < 2) return K[0][1]; for (i = n - 1; i > 0 && K[i][0] > t; i--); a = K[i]; b = K[(i + 1) % n]; u = (t - a[0]) / ((i + 1 < n ? b[0] : 1) - a[0]); return bdMix(a[1], b[1], rgSm(u)); }
+// ---- الإيماءات: الذراعان والرأس وحدهما فوق الوقوف والمشي والجلوس. aR وaL وhd كما في الوضعيات، وone: يد واحدة، وhold: تعمل ولو كان في اليد شيء ----
+function bdG4(a, b) { return [[0, a], [0.5, b]]; }
+var BDG = {
+  talk: { mv: 1, T: 3.2, n: 20, K: [[0, {}], [0.16, { aR: [0.25, 0.16, -0.94, 0.72, -0.1, 0.35] }], [0.3, { aR: [0.25, 0.2, -0.94, 0.7, 0.2, 0.2] }], [0.44, { aR: [0.22, 0.14, -0.95, 0.72, -0.15, 0.4] }], [0.56, { aR: [0.25, 0.16, -0.94, 0.75, 0.1, 0.15], aL: [0.2, 0.14, -0.95, 0.7, 0.1, 0.1] }], [0.72, { aL: [0.25, 0.16, -0.94, 0.72, -0.05, 0.3] }], [0.86, {}]] },
+  eat: { mv: 1, T: 4, n: 16, hold: 1, one: 1, K: [[0, { hd: [0.22, 0], aR: [0.4, 0.16, -0.9, 0.8, -0.2, -0.3], aL: 1 }], [0.24, { hd: [0.1, 0], aR: [0.8, 0.26, -0.3, 0.2, -0.82, 0.82], aL: 1 }], [0.36, { hd: [0.1, 0], aR: [0.8, 0.26, -0.3, 0.2, -0.82, 0.82], aL: 1 }], [0.6, { hd: [0.22, 0], aR: [0.4, 0.16, -0.9, 0.8, -0.2, -0.3], aL: 1 }]] },
+  drink: { mv: 1, T: 4.6, n: 16, hold: 1, one: 1, K: [[0, { aR: [0.3, 0.14, -0.94, 0.75, -0.2, 0.05], aL: 1 }], [0.26, { hd: [-0.12, 0], aR: [0.8, 0.3, -0.26, 0.18, -0.84, 0.84], aL: 1 }], [0.46, { hd: [-0.2, 0], aR: [0.8, 0.32, -0.18, 0.16, -0.86, 0.84], aL: 1 }], [0.7, { aR: [0.3, 0.14, -0.94, 0.75, -0.2, 0.05], aL: 1 }]] },
+  read: { T: 7, n: 14, hold: 1, K: [[0, { hd: [0.4, 0], a: [0.3, 0.1, -0.94, 0.8, -0.34, 0.2] }], [0.78, { hd: [0.4, 0.03], a: [0.3, 0.1, -0.94, 0.8, -0.34, 0.2] }], [0.86, { hd: [0.4, -0.03], aL: [0.3, 0.1, -0.94, 0.8, -0.34, 0.2], aR: [0.35, 0.2, -0.9, 0.75, -0.6, 0.3] }], [0.94, { hd: [0.4, 0], a: [0.3, 0.1, -0.94, 0.8, -0.34, 0.2] }]] },
+  write: { T: 1.6, n: 8, hold: 1, K: [[0, { hd: [0.48, 0.03], aR: [0.5, 0.14, -0.84, 0.72, -0.36, -0.36], aL: [0.45, 0.2, -0.86, 0.7, -0.4, -0.42] }], [0.3, { hd: [0.48, 0.03], aR: [0.5, 0.18, -0.84, 0.76, -0.26, -0.34], aL: [0.45, 0.2, -0.86, 0.7, -0.4, -0.42] }], [0.6, { hd: [0.48, 0.03], aR: [0.5, 0.22, -0.84, 0.74, -0.18, -0.38], aL: [0.45, 0.2, -0.86, 0.7, -0.4, -0.42] }]] },
+  cook: { T: 1.8, n: 12, hold: 1, K: [[0, { hd: [0.32, 0], aR: [0.46, 0.12, -0.88, 0.86, -0.3, 0.06], aL: [0.3, 0.2, -0.93, 0.84, -0.06, -0.12] }], [0.25, { hd: [0.32, 0], aR: [0.6, 0.16, -0.78, 0.86, -0.14, 0.02], aL: [0.3, 0.2, -0.93, 0.84, -0.06, -0.12] }], [0.5, { hd: [0.32, 0], aR: [0.46, 0.22, -0.88, 0.86, 0.04, 0.06], aL: [0.3, 0.2, -0.93, 0.84, -0.06, -0.12] }], [0.75, { hd: [0.32, 0], aR: [0.3, 0.16, -0.94, 0.84, -0.14, 0.12], aL: [0.3, 0.2, -0.93, 0.84, -0.06, -0.12] }]] },
+  wash: { T: 1.2, n: 10, hold: 1, K: bdG4({ hd: [0.4, 0], aR: [0.5, 0.12, -0.84, 0.8, -0.3, -0.24], aL: [0.36, 0.14, -0.9, 0.84, -0.3, -0.24] }, { hd: [0.4, 0], aR: [0.36, 0.14, -0.9, 0.84, -0.3, -0.24], aL: [0.5, 0.12, -0.84, 0.8, -0.3, -0.24] }) },
+  fold: { T: 2.8, n: 14, hold: 1, K: [[0, { hd: [0.32, 0], a: [0.35, 0.36, -0.86, 0.84, 0.05, 0] }], [0.35, { hd: [0.32, 0], a: [0.4, 0.12, -0.88, 0.8, -0.44, 0.1] }], [0.5, { hd: [0.36, 0], a: [0.4, 0.12, -0.88, 0.8, -0.44, -0.2] }], [0.75, { hd: [0.32, 0], a: [0.35, 0.3, -0.88, 0.84, 0, -0.1] }]] },
+  hang: { T: 3.4, n: 16, hold: 1, K: [[0, { hd: [0.25, 0], a: [0.4, 0.14, -0.88, 0.8, -0.3, 0.1] }], [0.3, { hd: [-0.18, 0], a: [0.5, 0.34, 0.72, 0.22, -0.16, 0.95] }], [0.6, { hd: [-0.18, 0], aR: [0.5, 0.26, 0.74, 0.22, -0.26, 0.95], aL: [0.5, 0.4, 0.7, 0.22, -0.1, 0.95] }], [0.85, { hd: [0.25, 0], a: [0.4, 0.14, -0.88, 0.8, -0.3, 0.1] }]] },
+  guitar: { T: 0.9, n: 8, hold: 1, K: bdG4({ hd: [0.28, 0.08], aR: [0.25, 0.42, -0.88, 0.62, -0.62, -0.18], aL: [0.42, 0.4, -0.8, 0.5, 0.16, 0.62] }, { hd: [0.28, 0.08], aR: [0.25, 0.42, -0.88, 0.62, -0.5, -0.42], aL: [0.42, 0.4, -0.8, 0.5, 0.16, 0.62] }) },
+  pour: { T: 3, n: 10, hold: 1, one: 1, K: [[0, { hd: [0.32, 0], aR: [0.5, 0.2, -0.84, 0.86, -0.1, 0.12], aL: 1 }], [0.4, { hd: [0.38, 0], aR: [0.62, 0.24, -0.72, 0.9, -0.16, -0.16], aL: 1 }], [0.75, { hd: [0.38, 0], aR: [0.62, 0.18, -0.74, 0.9, -0.24, -0.16], aL: 1 }]] },
+  sweep: { T: 1.7, n: 12, hold: 1, K: bdG4({ hd: [0.38, 0], aR: [0.42, 0.3, -0.86, 0.66, -0.2, -0.5], aL: [0.4, -0.05, -0.9, 0.72, -0.5, 0.02] }, { hd: [0.38, 0], aR: [0.42, -0.04, -0.9, 0.66, -0.5, -0.46], aL: [0.4, 0.26, -0.88, 0.72, -0.2, 0.02] }) },
+  phone: { mv: 1, T: 5, n: 10, hold: 1, one: 1, K: [[0, { hd: [0, 0.05], aR: [0.42, 0.56, -0.44, 0.06, -0.4, 0.94], aL: 1 }], [0.5, { hd: [0.05, 0.08], aR: [0.44, 0.54, -0.46, 0.06, -0.38, 0.94], aL: 1 }]] },
+  carry: { mv: 1, hold: 1, K: [[0, { a: [0.12, 0.14, -0.98, 0.9, -0.4, 0.02] }]] },
+  think: { T: 5, n: 10, K: [[0, { hd: [0.12, 0.06], aR: [0.55, 0.12, -0.72, 0.3, -0.42, 0.9], aL: [0.16, 0.08, -0.98, 0.36, -0.92, 0.06] }], [0.5, { hd: [0.16, 0.08], aR: [0.55, 0.12, -0.72, 0.3, -0.42, 0.88], aL: [0.16, 0.08, -0.98, 0.36, -0.92, 0.06] }]] },
+  cold: { mv: 1, T: 6, n: 12, K: [[0, { hd: [0.2, 0], a: [0.24, 0.12, -0.96, 0.4, -0.9, 0.24] }], [0.5, { hd: [0.24, 0], a: [0.26, 0.1, -0.96, 0.4, -0.88, 0.3] }], [0.7, { hd: [0.2, 0], a: [0.4, 0.1, -0.9, 0.5, -0.6, 0.55] }], [0.86, { hd: [0.2, 0], a: [0.4, 0.12, -0.9, 0.5, -0.56, 0.55] }]] },
+  wave: { mv: 1, T: 1, n: 10, one: 1, smile: 1, K: [[0, { aR: [0.6, 0.66, 0.3, 0.24, 0.28, 0.93], aL: 1 }], [0.5, { aR: [0.6, 0.66, 0.3, 0.12, -0.24, 0.96], aL: 1 }]] },
+  brush: { T: 0.7, n: 6, hold: 1, one: 1, K: bdG4({ aR: [0.76, 0.36, -0.3, 0.2, -0.84, 0.78], aL: 1 }, { aR: [0.76, 0.28, -0.34, 0.2, -0.9, 0.74], aL: 1 }) },
+  hot: { T: 3, n: 12, one: 1, K: [[0, { aR: [0.66, 0.5, 0.1, 0.12, -0.5, 0.9], hd: [0.05, 0.05], aL: 1 }], [0.4, { aR: [0.66, 0.6, 0.14, 0.12, -0.34, 0.94], hd: [0.05, -0.03], aL: 1 }], [0.7, {}]] }
+};
+Object.keys(BDG).forEach(function (k) { BDG[k].K = BDG[k].K.map(function (q) { var o = q[1]; return [q[0], { hd: o.hd || BD_REST.hd, aR: o.aR || o.a || null, aL: o.aL == 1 ? null : o.aL || o.a || null }]; }); });
+function bdGez(e, B) { // إيماءته الآن ممزوجة بذراعي وضعيته B، تدخل وتخرج في ثلث ثانية. تعيد { k, V }
+  var g = e.gz, n = performance.now(), D, t, i, K, a, b, u, w, q, o; if (e.gk != (g && !g.out ? g.k : undefined)) { if (e.gk && BDG[e.gk]) g = e.gz = { k: e.gk, t: n, w: n }; else if (g && !g.out) g.out = n; } if (!g) return null; D = BDG[g.k];
+  w = g.out ? 5 - Math.ceil((n - g.out) / 65) : Math.min(5, Math.floor((n - g.w) / 65) + 1); if (w < 1) { if (g.out) e.gz = null; return null; }
+  q = D.T ? Math.floor((n - g.t) / 1000 % D.T / D.T * D.n) : 0; t = D.T ? q / D.n : 0; K = D.K; for (i = K.length - 1; i > 0 && K[i][0] > t; i--); a = K[i][1]; b = K[(i + 1) % K.length]; u = K.length > 1 ? rgSm((t - K[i][0]) / ((i + 1 < K.length ? b[0] : 1) - K[i][0])) : 0; b = b[1]; o = { hd: null, aR: null, aL: null };
+  function mx(x, y, s) { return x.map(function (v, j) { return v + (y[j] - v) * s; }); }
+  o.hd = mx(B.hd, mx(a.hd, b.hd, u), w / 5); ["aR", "aL"].forEach(function (h) { var x = a[h], y = b[h]; if (!x && !y) return; o[e.gm ? h == "aR" ? "aL" : "aR" : h] = mx(B[h], mx(x || B[h], y || B[h], u), w / 5); }); if (e.gm) o.hd[1] = -o.hd[1];
+  if (!D.hold) ["R", "L"].forEach(function (h) { if (o["a" + h] && rgBusy(e, h)) o["a" + h] = null; }); return { k: g.k + q + "," + w + (e.gm ? "m" : ""), V: o };
 }
-// حالة الحركة لكل شخصية من فرق المكان: تقرؤها الأصوات والطاقة وما يُحمل، ولا تغيّر الصورة
+function bdPr(v, i, h, d, sd, c) { // متجه [أمام، خارج، فوق] إلى الشاشة. القريب والبعيد من الجانب يفترقان قليلًا
+  var f = v[i], o = v[i + 1], u = v[i + 2], n = Math.hypot(f, o, u) || 1, z = h == "R" ? -1 : 1; f /= n; o /= n; u /= n; return sd ? { x: d == "W" ? -f : f, y: -u + (h ? (h == sd ? 1 : -1) : 0) * 0.2 * o, f: f } : { x: (d == "S" ? z : -z) * (h ? o : z * o), y: -u + (d == "S" ? c : -c) * f, f: f };
+}
+function bdArmV(J, h, H, q, d, sd, c, ny) { // ذراع من متجهيها عند الكتف H، وترتيب رسمها: خلف الجسد أو أمام الوجه
+  var j = J[h + "arm"], a = bdPr(q, 0, h, d, sd, c), b = bdPr(q, 3, h, d, sd, c), la = Math.hypot(j[1].x - j[0].x, j[1].y - j[0].y), lf = Math.hypot(j[2].x - j[1].x, j[2].y - j[1].y), lh = Math.hypot(j[3].x - j[2].x, j[3].y - j[2].y), K = { x: H.x + a.x * la, y: H.y + a.y * la }, W = { x: K.x + b.x * lf, y: K.y + b.y * lf }, Z = { x: W.x + b.x * lh, y: W.y + b.y * lh }, f = a.f * la + b.f * lf, hi = Z.y < ny - 8, o = { S: H, E: K, W: W, T: Z, b: 0 };
+  if (!sd) o.b = (d == "S" ? 1 : -1) * f < -9 ? 1 : hi ? 3 : 0; else if (hi && h == sd) o.b = 3; return o;
+}
+function bdHeadV(p, T, N, d, sd, c) { var hv = sd ? { x: (d == "W" ? -1 : 1) * Math.sin(p), y: -Math.cos(p) } : { x: (d == "S" ? 1 : -1) * Math.sin(T), y: -Math.cos(T) }; N = { x: N.x, y: N.y }; if (!sd) N.y += 28 * (1 - Math.cos(p) + (d == "S" ? 1 : -1) * c * Math.sin(p)); return { S: N, E: { x: N.x + hv.x * 20, y: N.y + hv.y * 20 } }; }
+function bdPoz(e, d, J, D, k, P) {
+  var D1 = D.d == "side" ? d == "E" ? "E" : "W" : D.d || d, t = D.T ? ((e.ft || 0) % D.T) / D.T : 0, q = D.T ? Math.floor(t * D.n) : 0, V, sd, s, c, I = chInfo(e.name); P.k = k; P.t = t; if (D1 != d) { P.d = d = D1; J = bdJoints(e.name, d); } P.lap = D.lap; P.key = k + q; if (D.T) t = q / D.n;
+  if (D.run) { bdGait(P, J, d, Object.assign(rgGait(J, t, true), { A: 0.3, Bp: 1.35, q: q }), function (h) { return rgBusy(e, h); }); return P; }
+  V = bdKeyAt(D, t, d); if (e._pz && e._pz.k != k && e._pz.V && !D.flat) { e._pz = { k: k, V: null, from: e._pz.V, pk: e._pz.pk, t: performance.now() }; } if (!e._pz || e._pz.k != k) e._pz = { k: k };
+  if (e._pz.from) { s = Math.floor((performance.now() - e._pz.t) / 70) + 1; if (s > 5) e._pz.from = null; else { V = bdMix(e._pz.from, V, rgSm(s / 6)); P.key = "t" + e._pz.pk + ">" + k + s; } } if (!e._pz.from) { e._pz.V = V; e._pz.pk = k; } // من وضعية إلى أخرى بلا قفز
+  if (!D.flat && (q = bdGez(e, V))) { V = Object.assign({}, V, { hd: q.V.hd }); ["aR", "aL"].forEach(function (h) { if (q.V[h]) V[h] = q.V[h]; }); P.key += "+" + q.k; } sd = J.near; s = D.abs ? 1 : I.h / 211; c = D.c || 0.3; bdRig(P, V, J, d, sd, s, c); return P;
+}
+function bdRig(P, V, J, d, sd, s, c) { // من المتجهات إلى مواضع على الشاشة
+  function pr(v, i, h) { return bdPr(v, i, h, d, sd, c); }
+  function len(a, b) { return Math.hypot(b.x - a.x, b.y - a.y); } function to(p, v, l) { return { x: p.x + v.x * l, y: p.y + v.y * l }; }
+  var A = { x: (J.Rleg[0].x + J.Lleg[0].x) / 2, y: (J.Rleg[0].y + J.Lleg[0].y) / 2 }, B = J.neck[0], S, E, Lt = len(A, B), v = pr(V.b, 0, ""), g = V.h[2], gy = CHP.AY - 1, L = {}, sole = -1e9, off, sg = d == "S" ? 1 : -1; P.ord = { leg: {} };
+  S = { x: A.x + (sd ? (d == "W" ? -1 : 1) * V.h[0] * s : 0), y: g ? A.y : gy - V.h[1] * s + (sd ? 0 : sg * c * V.h[0] * s) };
+  ["R", "L"].forEach(function (h, n) {
+    var j = J[h + "leg"], q = V["l" + h], H = { x: S.x + j[0].x - A.x, y: S.y + j[0].y - A.y }, a = pr(q, 0, h), b = pr(q, 3, h), K = to(H, a, len(j[0], j[1])), Z = to(K, b, len(j[1], j[2])), r = { x: j[3].x - j[2].x, y: j[3].y - j[2].y }, F, w, f3, m = q[6];
+    if (m == 9 || V.f9 && V.f9[n]) { w = Math.atan2(b.y, b.x) - Math.atan2(j[2].y - j[1].y, j[2].x - j[1].x); if (!sd && Math.hypot(b.x, b.y) < 0.35) w = 0; F = { x: r.x * Math.cos(w) - r.y * Math.sin(w), y: r.x * Math.sin(w) + r.y * Math.cos(w) }; if (!sd) F = { x: F.x * 0.7, y: F.y * 0.7 }; }
+    else if (sd) { f3 = d == "W" ? -r.x : r.x; F = { x: (f3 * Math.cos(m) + r.y * Math.sin(m)) * (d == "W" ? -1 : 1), y: r.y * Math.cos(m) - f3 * Math.sin(m) }; } else F = { x: r.x, y: r.y * Math.cos(m) };
+    L[h] = { H: H, K: K, A: Z, F: F, e0: !sd && sg * a.f < 0, e1: !sd && sg * b.f < 0 }; sole = Math.max(sole, Z.y + Math.max(F.y, sd ? r.y * Math.cos(m == 9 ? 0 : m) : 0)); if (!sd && sg * a.f > 0.66) P.ord.leg[h] = 1;
+  });
+  if (g) { off = Math.round(J.Rleg[3].y - sole - V.h[1] * s); S.y += off; ["R", "L"].forEach(function (h) { ["H", "K", "A"].forEach(function (k) { L[h][k].y += off; }); }); }
+  E = to(S, v, Lt); P.legs = L; P.tr = { A: A, B: B, S: S, E: E }; P.oy = Math.round(S.y - A.y);
+  var ax = (B.x - A.x) / Lt, ay = (B.y - A.y) / Lt, lb = len(S, E) || 0.01, bx = (E.x - S.x) / lb, by = (E.y - S.y) / lb, N;
+  if (d == "N" && V.hd[0] > 0.8) P.ord.head = 1; P.head = bdHeadV(V.hd[0], V.hd[1], E, d, sd, c); N = P.head.S;
+  ["R", "L"].forEach(function (h) {
+    var j = J[h + "arm"], x = j[0].x - A.x, y = j[0].y - A.y, u = (x * ax + y * ay) * lb / Lt, w = y * ax - x * ay; P.arms[h] = bdArmV(J, h, { x: S.x + bx * u - by * w, y: S.y + by * u + bx * w }, V["a" + h], d, sd, c, N.y);
+  });
+}
+// ---------- 3) التركيب ----------
+var BD_IM = null, BD_U, BD_I = new Uint8Array(CHP.W * CHP.H), BD_L = new Uint8Array(CHP.W * CHP.H), BD_M = new Uint16Array(CHP.W * CHP.H), BD_K = new Uint8Array(CHP.W * CHP.H), BD_X = [0, 0, CHP.W - 1, CHP.H - 1];
+function bdAt(p, dx, dy, fn) { var W = CHP.W, H = CHP.H, x, y, X, Y; if (p) for (y = 0; y < p.h; y++) { Y = p.y + y + dy; if (Y < 2 || Y > H - 3) continue; for (x = 0; x < p.w; x++) { X = p.x + x + dx; if (X > 1 && X < W - 2) fn(Y * W + X, y * p.w + x); } } }
+function bdTurn(p, A, B, S, E, keep, fn, rd, far) { // جزء عظمه من A إلى B يوضع من S إلى E: يدور حول مفصله ويقصر على طوله. keep: لا يُضغط دونه، بل يُقصّ من أوله (طرف يتجه نحو الناظر)، أو من آخره مع far (طرف يبتعد عنه). rd: [نصف عرضه، استدارة طرفه المقصوص]
+  if (!p) return; var la = Math.hypot(B.x - A.x, B.y - A.y) || 1, lb = Math.hypot(E.x - S.x, E.y - S.y) || 0.01, W = CHP.W, H = CHP.H, ax, ay, bx, by, k, x, y, X, Y, u, v, i, j, x0 = 1e9, y0 = 1e9, x1 = 0, y1 = 0, s0 = 0;
+  if (Math.abs(B.x - A.x - E.x + S.x) < 0.05 && Math.abs(B.y - A.y - E.y + S.y) < 0.05) return bdAt(p, Math.round(S.x - A.x), Math.round(S.y - A.y), fn);
+  ax = (B.x - A.x) / la; ay = (B.y - A.y) / la; bx = (E.x - S.x) / lb; by = (E.y - S.y) / lb; k = la / lb; if (keep && 1 / k < keep) { k = 1 / keep; if (!far) s0 = la - lb * k; } else rd = null;
+  for (i = 0; i < 4; i++) { X = p.x + (i & 1 ? p.w : 0) - A.x; Y = p.y + (i & 2 ? p.h : 0) - A.y; u = (X * ax + Y * ay - s0) / k; v = Y * ax - X * ay; X = S.x + bx * u - by * v; Y = S.y + by * u + bx * v; x0 = Math.min(x0, X); x1 = Math.max(x1, X); y0 = Math.min(y0, Y); y1 = Math.max(y1, Y); }
+  x0 = Math.max(2, Math.floor(x0) - 1); y0 = Math.max(2, Math.floor(y0) - 1); x1 = Math.min(W - 3, Math.ceil(x1) + 1); y1 = Math.min(H - 3, Math.ceil(y1) + 1);
+  for (y = y0; y <= y1; y++) for (x = x0; x <= x1; x++) { u = ((x - S.x) * bx + (y - S.y) * by) * k + s0; if (s0 && u < s0 - 5) continue; v = (y - S.y) * bx - (x - S.x) * by; if (rd && (i = (far ? u / k - lb : (s0 - u) / k) - 4 + rd[1]) > 0 && (i > rd[1] || (j = Math.abs(v) - rd[0] + rd[1]) > 0 && i * i + j * j > rd[1] * rd[1])) continue; i = Math.floor(A.x + ax * u - ay * v + 0.5) - p.x; j = Math.floor(A.y + ay * u + ax * v + 0.5) - p.y; if (i >= 0 && j >= 0 && i < p.w && j < p.h) fn(y * W + x, j * p.w + i); }
+}
+function bdXat(L, y) { // موضع الساق أفقيًا عند صف
+  var i; if (y <= L[0].y) return L[0].x; for (i = 1; i < 3; i++) if (y <= L[i].y) return L[i - 1].x + (L[i].x - L[i - 1].x) * (y - L[i - 1].y) / Math.max(1, L[i].y - L[i - 1].y); return L[2].x;
+}
+function bdSeat(P) { // حدود الورك المائل: القماش ينسدل منها
+  var W = CHP.W, a = W, b = 0, x, y, y0 = Math.round(P.tr.S.y); for (y = y0 - 4; y < y0 + 5; y++) for (x = 2; x < W - 2; x++) if (BD_I[y * W + x] == 1 && Math.abs(x - P.tr.S.x) < 34) { if (x < a) a = x; if (x > b) b = x; } return b ? [a, b, y0] : null;
+}
+function bdLap(U, I, N, K, rp, X) { // ثوب الجالس بين ساقيه: قماش واحد مشدود بينهما بلون حافته
+  var W = CHP.W, x, y, i, a, b, c, d, e, r; for (y = 2; y < CHP.H - 2; y++) { a = c = W; b = d = -1; for (x = 2, i = y * W + 2; x < W - 2; x++, i++) if (K[i] == 4) { if (x < a) a = x; b = x; } else if (K[i] == 5) { if (x < c) c = x; d = x; } if (b < 0 || d < 0) continue; if (a > c) { e = a; a = c; c = e; e = b; b = d; d = e; }
+    for (x = b + 1; x < c; x++) { i = y * W + x; if (K[i] || I[i] && I[i] != 4 && I[i] != 5) continue; e = x - b < c - x ? b : c; r = rp[N[y * W + e] & 127]; if (!r) continue; U[i] = r[x - b < 3 || c - x < 3 ? 1 : 0]; I[i] = I[y * W + e]; N[i] = N[y * W + e]; BD_M[i] = 0; } }
+  K.fill(0);
+}
+function bdBum(U, I, N, S, P) { // مقعد الجالس من الجانب: يستدير من ظهره إلى فخذه بقماش الفخذ
+  var W = CHP.W, s = S.d == "W" ? 1 : -1, H = P.legs[S.near].H, x0 = Math.round(H.x), y0 = Math.round(H.y), R = S.j[S.near + "leg"][0].r + 2, w = 0, x, y, i, r, a; for (x = 0; x < 34 && U[(y0 - 2) * W + x0 + s * x]; x++) w = x; if (w < 6) return;
+  for (y = 0; y <= R; y++) { a = w * Math.sqrt(1 - y * y / (R * R)); for (x = 1; x <= a; x++) { i = (y0 + y) * W + x0 + s * x; if (U[i]) continue; r = S.rp[N[i - s] & 127]; if (!I[i - s]) continue; U[i] = r ? r[y > R - 5 || a - x < 3 ? 1 : 0] : U[i - s]; I[i] = 1; N[i] = N[i - s]; BD_M[i] = 0; } }
+}
+function bdHem(p, S, P) { // التنورة والعباءة: كل صف يتسع إلى حيث الساقان، والطيات تبقى خطوطًا بعرض بكسل
+  var W = CHP.W, K = BD_K, U = BD_U, w = P.w, bt = P.tr && bdSeat(P), side = !!S.near, x, y, a, b, na, nb, X, Y, sx, t, i, q, q0, dl = 0, dr = 0, o, L, y0 = S.j.Rleg[0].y - 8, len = Math.max(20, p.y + p.h - y0), P2 = 2 * Math.PI, out = [], R = [], G, z, st; if (P.legs) o = ["R", "L"].map(function (h) { var g = P.legs[h]; return [g.H, g.K, g.A]; });
+  if (o && side && !p.ap) { G = []; [S.j.Rleg, S.j.Lleg].forEach(function (j, n) { for (i = 0; i < 2; i++) for (t = 0; t <= 1; t += 0.05) G.push([o[n][i].x + (o[n][i + 1].x - o[n][i].x) * t, o[n][i].y + (o[n][i + 1].y - o[n][i].y) * t, j[i].r + (j[i + 1].r - j[i].r) * t + 1]); }); } // ما تشغله الساقان بسمكهما: القماش فوقهما لا تحتهما
+  for (y = 0; y < p.h; y++) {
+    for (a = 0; a < p.w && !p.t[y * p.w + a]; a++); if (a == p.w) continue; for (b = p.w - 1; !p.t[y * p.w + b]; b--); Y = p.y + y + P.oy; if (Y < 2 || Y > CHP.H - 3) continue; na = p.x + a; nb = p.x + b;
+    if (o && (side || !w)) { L = [bdXat(S.j.Rleg, Y - P.oy), bdXat(S.j.Lleg, Y - P.oy)]; dl = Math.min(Math.min(bdXat(o[0], Y), bdXat(o[1], Y)) - Math.min(L[0], L[1]), dl * 0.985); dr = Math.max(Math.max(bdXat(o[0], Y), bdXat(o[1], Y)) - Math.max(L[0], L[1]), dr * 0.985); t = Math.max(0, Math.min(1, (p.y + y - y0) / len)); q = w ? (S.d == "W" ? 1 : -1) * (w.run ? 5 : 1.5) * t * t : 0; na = Math.round(na + dl * 0.92 + q); nb = Math.round(nb + dr * 0.92 + q); if (p.ap) { if (S.d == "W") nb = p.x + b + Math.round(dr * 0.2); else na = p.x + a + Math.round(dl * 0.2); } if (bt && Y > bt[2]) { t = 1 - 0.7 * Math.pow((Y - bt[2]) / Math.max(1, p.y + p.h + P.oy - bt[2]), 1.3); if (bt[0] < na) na = Math.round(na + (bt[0] - na) * t); if (bt[1] > nb) nb = Math.round(nb + (bt[1] - nb) * t); }
+      if (G && y > 6) for (i = 0; i < G.length; i++) { z = G[i][2] * G[i][2] - (Y - G[i][1]) * (Y - G[i][1]); if (z > 0) { z = Math.sqrt(z); na = Math.min(na, Math.floor(G[i][0] - z)); nb = Math.max(nb, Math.ceil(G[i][0] + z)); } } } // القماش يتأخر عن الجسد قليلًا
+    else if (w) { t = Math.max(0, Math.min(1, (p.y + y - y0) / len)); q = Math.round((w.run ? 3.4 : 1.9) * Math.sin(P2 * w.t - t * 1.1) * Math.pow(t, 1.3)); na += q; nb += q; }
+    if (bt && side && Math.abs(P.tr.E.x - P.tr.S.x) > 30 && Y < P.tr.S.y) { t = (P.tr.S.y - Y) / (S.hw[0] + S.hw[1]) * 2; if (t >= 1) continue; t = Math.sqrt(1 - t * t); na = Math.max(na, Math.round(P.tr.S.x - (S.hw[0] + 2) * t)); nb = Math.min(nb, Math.round(P.tr.S.x + (S.hw[1] + 2) * t)); } // المنحني: ما فوق وركه من القماش يستدير معه
+    R.push([y, a, b, na, nb]);
+  }
+  if (G) for (i = R.length - 2; i >= 0; i--) { q = 1.1 + 1.6 * i / R.length; R[i][3] = Math.min(R[i][3], Math.round(R[i + 1][3] + q)); R[i][4] = Math.max(R[i][4], Math.round(R[i + 1][4] - q)); } // ينحدر من الورك إلى الساق المرفوعة، ولا ينكسر عندها
+  for (z = 0; z < R.length; z++) { // ويُمحى ما برز من حافة ساق لم يغطها القماش
+    y = R[z][0]; a = R[z][1]; b = R[z][2]; na = R[z][3]; nb = R[z][4]; Y = p.y + y + P.oy; if (G && y > 6) for (x = -1; x < 2; x += 2) { i = Y * W + (x < 0 ? na : nb) + x; for (t = 0; t < 7 && (BD_I[i + t * x] == 4 || BD_I[i + t * x] == 5); t++); if (t < 7) while (t--) U[i + t * x] = BD_I[i + t * x] = 0; } st = side && nb - na > (b - a) * 1.22; q0 = -1; for (X = na; X <= nb; X++) { if (X < 2 || X > W - 3) continue; sx = nb > na ? Math.round(a + (X - na) * (b - a) / (nb - na)) : a; t = p.t[y * p.w + sx]; if (!t) for (i = 1; i < 4 && !t; i++) t = p.t[y * p.w + sx - i] || p.t[y * p.w + sx + i] || 0; if ((sx == q0 || st) && t && t < 19 && (t - 1) % 6 > 3) { q = p.t[y * p.w + sx + 1]; if (q && (q - 1) % 6 < 4) t = q; else if (sx && (q = p.t[y * p.w + sx - 1]) && (q - 1) % 6 < 4) t = q; else t = ((t - 1) / 6 | 0) * 6 + 3; } q0 = sx; if (t) { i = Y * W + X; K[i] = 1; out.push(i, t - 1); } } // المشدود طيّاته مساحات لا خطوط
+  }
+  for (y = 0; y < out.length; y += 2) for (x = 0; x < 4; x++) { i = out[y] + (x == 0 ? W : x == 1 ? 2 * W : x == 2 ? W + 1 : 2 * W + 1); if (i < K.length && !K[i] && U[i]) { U[i] = bdDk(U[i]); K[i] = 2; } }
+  for (y = 0; y < out.length; y += 2) { i = out[y]; t = out[y + 1]; U[i] = p.c[t]; BD_I[i] = 1; BD_L[i] = p.n + (t > 17 ? 0 : t / 6 | 0); BD_M[i] = 0; } for (y = 0; y < K.length; y++) if (K[y]) K[y] = 0;
+}
+function bdBuild(S, P) { // اللوحة: S الطقم وP الوضعية. تعيد لوحة مقصوصة على الجسد، موضعها في لوحة CHP في _x و_y
+  var W = CHP.W, H = CHP.H, U, I = BD_I, N = BD_L, M = BD_M, J = S.j, d = S.d, oy = P.oy, x, y, i, k, X = BD_X, c, Q, turned = !!(P.legs || P.tr || P.arms.R || P.arms.L), V = P.ord || {};
+  if (!BD_IM) { BD_IM = mk(4, 4).getContext("2d").createImageData(W, H); BD_U = new Uint32Array(BD_IM.data.buffer); } U = BD_U; for (y = X[1]; y <= X[3]; y++) { i = y * W; U.fill(0, i + X[0], i + X[2] + 1); I.fill(0, i + X[0], i + X[2] + 1); M.fill(0, i + X[0], i + X[2] + 1); }
+  function pen(p, id, low) { // قلم جزء: low يوضع حيث لا شيء
+    return function (i, j) { var c = p.a[j], a = c >>> 24; if (!a) return; if (a == 1) { if (U[i] && !low) U[i] = bdDk(U[i]); return; } if (a == 254) { if (!U[i]) return; c = (c | 0xff000000) >>> 0; } if (low) { if (U[i]) return; } U[i] = c; if (id) I[i] = id; else if (!I[i]) I[i] = 9; N[i] = p.n[j]; M[i] = 0; };
+  }
+  function arm(h, part) { // part: 1 الساعد والكف وحدهما، 2 العضد وحده
+    var a = P.arms[h], j = J[h + "arm"], p = S.arm[h], id = h == "R" ? 2 : 3, m = 0.55; if (!a) { [0, 2, 1].forEach(function (k) { if (p[k]) bdAt(p[k], 0, oy, pen(p[k], id)); }); return; }
+    if (part != 1 && p[0]) bdTurn(p[0], j[0], j[1], a.S, a.E, m, pen(p[0], id)); if (part == 2) return; if (p[2]) bdTurn(p[2], j[2], j[3], a.W, a.T, m, pen(p[2], id)); if (p[1]) bdTurn(p[1], j[1], j[2], a.E, a.W, m, pen(p[1], id));
+  }
+  function leg(h) {
+    var g = P.legs && P.legs[h], j = J[h + "leg"], q = S.leg[h], id = h == "R" ? 4 : 5, T = [q.a, q.b]; if (P.lap && S.lap) T.push(q.c);
+    T.forEach(function (p, t) { (g && g.bk ? [1, 2, 0] : [0, 1, 2]).forEach(function (k) { if (!p[k] || k == 0 && !t && P.lap && q.c[0]) return; var f = pen(p[k], id); if (k == 0 && P.tr && g) f = cap(f, g.H, g.K, j[0].r + 2.5, sd && P.lap ? 16 : 0); if (t == 2) { var f0 = f; f = function (i, j) { if (p[k].a[j]) BD_K[i] = id; f0(i, j); }; } if (!g) bdAt(p[k], 0, oy, f); else if (k == 0) bdTurn(p[k], j[0], j[1], g.H, g.K, 0.6, f, [j[0].r + 3, j[0].r + 2], g.e0); else if (k == 1) bdTurn(p[k], j[1], j[2], g.K, g.A, 0.6, f, [j[1].r + 3, j[1].r + 1], g.e1); else bdTurn(p[k], j[2], j[3], g.A, { x: g.A.x + g.F.x, y: g.A.y + g.F.y }, 0.5, f); }); });
+  }
+  function head(p, id, low) { if (!p) return; var f = pen(p, id, low); if (P.head) bdTurn(p, J.neck[0], { x: J.neck[0].x, y: J.neck[0].y - 20 }, P.head.S, P.head.E, 0, f); else bdAt(p, 0, oy, f); }
+  function cap(f, A, B, r, m) { // يدوّر أول الطرف: ما قبل المفصل يبقى في دائرته. r عدد، أو نصفا العرض والعمق
+    var x = B.x - A.x, y = B.y - A.y, n = Math.hypot(x, y) || 1; if (n < 2) { x = 0; y = 1; n = 1; } x /= n; y /= n; return function (i, j) { var u = i % W - A.x, v = (i / W | 0) - A.y, a = u * x + v * y, b; if (a < 0) { b = u * -y + v * x; if (r.length) { b /= b < 0 ? r[0] + 1 : r[1] + 1; a /= r[2] + 2; if (a * a + b * b > 1) return; } else if (a * a + b * b > r * r) return; } else if (m && a < m && Math.abs(u * -y + v * x) > r) return; f(i, j); };
+  }
+  function trunk() { S.tr.forEach(function (q) { if (q.hang) { if (P.tr && q.hip) bdTurn(q.hip, P.tr.A, P.tr.B, P.tr.S, P.tr.E, 0.62, bum(pen(q.hip, 1)), [S.sw, 9], 1); if (!P.lap) bdHem(q, S, P); return; } if (P.tr) bdTurn(q.p, P.tr.A, P.tr.B, P.tr.S, P.tr.E, 0.62, bum(pen(q.p, 1)), [S.sw, 9], 1); else bdAt(q.p, 0, oy, pen(q.p, 1)); }); }
+  function bum(f) { return P.lap || sd && Math.abs(P.tr.E.x - P.tr.S.x) > 30 ? cap(f, P.tr.S, P.tr.E, S.hw) : f; }
+  function near(a, i, m) { var q = P.arms[a == 2 ? "R" : "L"], z, r; if (a < 4) { r = J[(a == 2 ? "R" : "L") + "arm"][0].r; z = q ? q.S : null; } else { q = P.legs && P.legs[a == 4 ? "R" : "L"]; r = J[(a == 4 ? "R" : "L") + "leg"][0].r; z = q ? q.H : null; } if (!z) { q = J[(a == 2 || a == 4 ? "R" : "L") + (a < 4 ? "arm" : "leg")][0]; z = { x: q.x, y: q.y + oy }; } return Math.hypot(i % W - z.x, Math.floor(i / W) - z.y) <= r + m; }
+  function same(a, b, i) { return a == b || !!b && (a == 1 || b == 1) && a < 6 && b < 6 && near(a == 1 ? b : a, i, 3); } // قطعتان مختلفتان لا يُملأ ما بينهما، إلا عند الكتف والورك حيث هما جسد واحد
+  var sd = S.near, far = sd == "R" ? "L" : "R", hs = sd ? [far, sd] : ["R", "L"], late = []; // الترتيب من البعيد إلى القريب
+  hs.forEach(function (h) { var a = P.arms[h], b = a && a.b; if (b == 1 || sd && h == far && b != 3) arm(h); else if (b == 2) arm(h, 1); });
+  hs.forEach(function (h) { if (!(V.leg && V.leg[h])) leg(h); }); if (V.head) { head(S.head, 7); head(S.hat, 7); hair(S.hairF, 0, 9); head(S.hat, 7); } trunk(); hs.forEach(function (h) { if (V.leg && V.leg[h]) leg(h); }); if (P.lap && S.lap) bdLap(U, I, N, BD_K, S.rp); if (P.lap && sd) bdBum(U, I, N, S, P); if (!V.head) { head(S.head, 1); head(S.hat, 1); }
+  hs.forEach(function (h) { var a = P.arms[h], b = a && a.b; if (b == 3) { late.push(h); return; } if (b == 1 || sd && h == far) return; arm(h, b == 2 ? 2 : 0); }); if (S.over) { if (P.tr) bdTurn(S.over, P.tr.A, P.tr.B, P.tr.S, P.tr.E, 0, pen(S.over, 1)); else bdAt(S.over, 0, oy, pen(S.over, 1)); }
+  bdBox(U, X); if (turned) bdClean(U, I, N, X, same); if (P.lap) bdSoft(U, I, N, X); bdEdge(U, I, N, S, X, near, 0);
+  // فوق الحد: الوجه، ثم الشعر يتمايل طويله مع الخطوة، ثم ما على الرأس
+  var F = S.face, w = P.w, s = w ? Math.sin(2 * Math.PI * w.t * (sd ? 2 : 1)) : 0, A = !w ? 0 : !sd ? s * (w.run ? 2.4 : 1.4) : (d == "W" ? 1 : -1) * (w.run ? 5 + s : 1.6 + 0.6 * s), un = null;
+  if (F) { un = new Uint32Array(F.s[0].length); head({ x: F.x, y: F.y, w: F.w, h: F.h, a: F.a, n: new Uint8Array(F.a.length) }, 0); var fd = function (i, j) { if (F.di[j]) M[i] = F.di[j]; }; if (P.head) bdTurn(F, J.neck[0], { x: J.neck[0].x, y: J.neck[0].y - 20 }, P.head.S, P.head.E, 0, fd); else bdAt(F, 0, oy, fd); }
+  function hair(p, low, id) { if (!p) return; if (P.head || !A) return head(p, id || 0, low); var f = pen(p, 0, low), x, y, g; for (y = 0; y < p.h; y++) { g = p.y + y > S.neck ? Math.round(A * Math.min(1, (p.y + y - S.neck) / 40)) : 0; for (x = 0; x < p.w; x++) { if (!p.a[y * p.w + x]) continue; k = p.x + x + g; i = p.y + y + oy; if (k > 1 && k < W - 2 && i > 1 && i < H - 2) f(i * W + k, y * p.w + x); } } }
+  if (!V.head) { hair(S.hairB, 1); hair(S.hairF); head(S.hat, 0); } if (late.length) { late.forEach(function (h) { arm(h); }); bdBox(U, X); bdEdge(U, I, N, S, X, near, 1); }
+  // القصّ: لوحة بقدر الجسد، على مضاعفات 8 فتبقى أنصافها على حدود البكسلات
+  bdBox(U, X); bdMend(U, X); var x0 = X[0] & ~7, y0 = X[1] & ~7, cw = ((X[2] + 8) & ~7) - x0, ch = ((X[3] + 8) & ~7) - y0; Q = mk(cw, ch); Q._x = x0; Q._y = y0; Q.getContext("2d").putImageData(BD_IM, -x0, -y0, x0, y0, cw, ch);
+  if (FOV.on && FOVA) { c = new Uint8Array(cw * ch); for (y = 0; y < ch; y++) for (x = 0; x < cw; x++) if (U[(y0 + y) * W + x0 + x]) c[y * cw + x] = 255; FOVA.set(Q, { w: cw, h: ch, a: c }); }
+  if (F) { var L = [], fx = [999, 999, -1, -1]; for (y = X[1]; y <= X[3]; y++) for (x = X[0]; x <= X[2]; x++) if (M[y * W + x]) { L.push(x, y, M[y * W + x], U[y * W + x]); fx[0] = Math.min(fx[0], x); fx[1] = Math.min(fx[1], y); fx[2] = Math.max(fx[2], x); fx[3] = Math.max(fx[3], y); }
+    if (L.length) { fx[0] &= ~7; fx[1] &= ~7; k = ((fx[2] + 8) & ~7) - fx[0]; i = ((fx[3] + 8) & ~7) - fx[1]; k = Math.min(k, x0 + cw - fx[0]); i = Math.min(i, y0 + ch - fx[1]); c = new ImageData(k, i); var z = new Uint32Array(c.data.buffer); for (y = 0; y < i; y++) for (x = 0; x < k; x++) z[y * k + x] = U[(fx[1] + y) * W + fx[0] + x]; for (x = 0; x < L.length; x += 4) L[x] = (L[x + 1] - fx[1]) * k + L[x] - fx[0]; Q._f = { x: fx[0] - x0, y: fx[1] - y0, im: c, px: z, L: L, F: F, k: -1 }; } }
+  Q._p = P; return Q;
+}
+function bdMend(U, X) { // آخر لمسة: ثقب ببكسل أو اثنين بين قطعتين يأخذ أغمق جيرانه فيبقى الخط بينهما متصلًا، والبكسل الشارد وحده يُحذف
+  var W = CHP.W, O = [-1, 1, -W, W], y, x, i, j, k, n, q, c, b; function dark(i) { var m = 1e9, r = 0; for (k = 0; k < 4; k++) if ((c = U[i + O[k]]) && (b = (c & 255) + (c >> 8 & 255) * 2 + (c >> 16 & 255)) < m) { m = b; r = c; } return r; }
+  for (y = X[1]; y <= X[3]; y++) for (x = X[0]; x <= X[2]; x++) {
+    i = y * W + x; n = 0; q = 0; for (k = 0; k < 4; k++) if (U[i + O[k]]) n++; else q = i + O[k];
+    if (!U[i]) { if (n < 3) continue; if (n == 4) { U[i] = dark(i); continue; } n = 0; for (k = 0; k < 4; k++) if (U[q + O[k]]) n++; if (n == 3) { j = dark(q); U[i] = dark(i); U[q] = j; } }
+    else if (n == 0 || n == 1 && !U[q]) { n = 0; for (k = 0; k < 9; k++) if (k != 4 && U[i + (k % 3 - 1) + ((k / 3 | 0) - 1) * W]) n++; if (n < 2) U[i] = 0; }
+  }
+}
+function bdBox(U, X) { // حدود ما رُسم
+  var W = CHP.W, H = CHP.H, x, y, i, a = W, b = H, c = -1, d = -1; for (y = 0; y < H; y++) { for (x = 0, i = y * W; x < W && !U[i + x]; x++); if (x == W) continue; if (x < a) a = x; for (x = W - 1; !U[i + x]; x--); if (x > c) c = x; if (y < b) b = y; d = y; } if (c < 0) { a = b = 0; c = d = 1; } X[0] = Math.max(0, a); X[1] = Math.max(0, b); X[2] = c; X[3] = d;
+}
+function bdClean(U, I, N, X, same) { // بعد الدوران وقبل الحد: لا نتوء ولا ثقب بعرض بكسل أو اثنين، ولا بكسل شارد. نقشة القماش (128) تبقى
+  var W = CHP.W, x, y, i, k, n, m, q, a, b, c, C = [], x0 = Math.max(3, X[0] - 1), y0 = Math.max(3, X[1] - 1), x1 = Math.min(W - 4, X[2] + 1), y1 = Math.min(CHP.H - 4, X[3] + 1), D = [-1, 1, -W, W, -W - 1, -W + 1, W - 1, W + 1];
+  for (k = 0; k < 2; k++) {
+    for (y = y0; y <= y1; y++) for (x = x0; x <= x1; x++) { i = y * W + x; if (I[i]) continue; n = I[i - 1] || I[i - 2]; if (!n) continue; a = I[i + 1] || I[i + 2]; if (!a) continue; b = I[i - W] || I[i - 2 * W]; if (!b) continue; c = I[i + W] || I[i + 2 * W]; if (!c || !same(n, a, i) || !same(n, b, i) || !same(n, c, i)) continue; q = I[i - 1] ? i - 1 : I[i + 1] ? i + 1 : I[i - W] ? i - W : I[i + W] ? i + W : 0; if (q) { U[i] = U[q]; I[i] = I[q]; N[i] = N[q]; } }
+    C.length = 0; for (y = y0; y <= y1; y++) for (x = x0; x <= x1; x++) { i = y * W + x; if (I[i] && (I[i - 1] ? 1 : 0) + (I[i + 1] ? 1 : 0) + (I[i - W] ? 1 : 0) + (I[i + W] ? 1 : 0) < 2) C.push(i); } for (i = 0; i < C.length; i++) U[C[i]] = I[C[i]] = 0;
+  }
+  C.length = 0; for (y = y0; y <= y1; y++) for (x = x0; x <= x1; x++) { i = y * W + x; if (!I[i] || N[i] & 128) continue; c = U[i]; for (k = 0; k < 8 && U[i + D[k]] != c; k++); if (k < 8) continue; m = 0; q = 0; for (k = 0; k < 4; k++) { if (!I[i + D[k]]) continue; n = 0; for (a = 0; a < 4; a++) if (U[i + D[a]] == U[i + D[k]]) n++; if (n > m) { m = n; q = U[i + D[k]]; } } if (q) C.push(i, q); } for (i = 0; i < C.length; i += 2) U[C[i]] = C[i + 1];
+}
+function bdSoft(U, I, N, X) { // حافة ثوب الجالس تنسدل ملساء: لا زوايا ولا أسنان في القماش
+  var W = CHP.W, k, x, y, i, q, n, C, D = [-1, 1, -W, W, -W - 1, -W + 1, W - 1, W + 1]; for (q = 0; q < 3; q++) { C = []; for (y = X[1]; y <= X[3]; y++) for (x = X[0]; x <= X[2]; x++) { i = y * W + x; for (n = k = 0; k < 8; k++) if (U[i + D[k]]) n++; if (U[i]) { if (n < 4 && (N[i] & 127) > 1) C.push(i, 0); } else if (n > 4) { for (k = 0; k < 4; k++) if (U[i + D[k]] && (N[i + D[k]] & 127) > 1) { C.push(i, i + D[k]); break; } } }
+    for (k = 0; k < C.length; k += 2) { i = C[k]; if (!C[k + 1]) U[i] = I[i] = 0; else { U[i] = U[C[k + 1]]; I[i] = I[C[k + 1]]; N[i] = N[C[k + 1]]; } } }
+}
+function bdEdge(U, I, N, S, X, near, late) { // حد كل طرف بلون قطعته، لمس غيره أو ابتعد عنه. وعند الكتف والورك لا خط
+  var W = CHP.W, x, y, i, a, l, r, u, b, x0 = Math.max(1, X[0]), y0 = Math.max(1, X[1]), x1 = Math.min(W - 2, X[2]), y1 = Math.min(CHP.H - 2, X[3]), top = S.near ? (S.near == "R" ? 4 : 5) : 5, C = [];
+  for (y = y0; y <= y1; y++) for (x = x0; x <= x1; x++) { i = y * W + x; a = I[i]; if (!a || a == 9 || late && a != 2 && a != 3) continue; l = I[i - 1]; r = I[i + 1]; u = I[i - W]; b = I[i + W];
+    if (!l || !r || !u || !b) { C.push(i, S.ln[N[i] & 127]); continue; }
+    if (a == 1 && (u == 7 || u == 9)) { C.push(i, S.ln[N[i] & 127]); continue; }
+    if (a > 1 && a < 4) { if ((l != a || r != a || u != a || b != a) && !near(a, i, 1.2)) C.push(i, !(N[i] & 127) && near(a, i, 20) ? S.ln[1] : S.ln[N[i] & 127]); }
+    else if (a > 3 && a == top && !near(a, i, 5) && (l == 9 - a || r == 9 - a || u == 9 - a || b == 9 - a)) C.push(i, S.ln[N[i] & 127]); }
+  for (i = 0; i < C.length; i += 2) { U[C[i]] = C[i + 1]; BD_M[C[i]] = 0; }
+}
+// ---------- اللوحات المحفوظة ----------
+var BDQ = new Map(), BDQ_N = 0, BDQ_MAX = 5.5e6, BD_T0 = 0, BD_T1 = 0, BD_MS = 5; // سقفها بالبكسل، والأقدم يُحذف
+function bdDrop(c) { var q = c._half; if (ctx && ctx.drop) ctx.drop(c); BDQ_N -= c.width * c.height; c.width = c.height = 0; if (q) { if (ctx && ctx.drop) ctx.drop(q); while (q) { c = q._half; q.width = q.height = 0; q = c; } } }
+function bdFrame(e, now) { // لوحة الشخص في وضعه الآن. في الزحام لا يُبنى في الإطار الواحد إلا ما يسعه BD_MS، ومن زاد يبقى على لوحته السابقة لحظة. now: لا ينتظر
+  var d = chSide(e), P = bdPose(e, d), D = P.d || d, k, Q, t, q; k = e.name + "|" + D + "|" + woNow(e.name).k + hrKey(e.name) + "|" + P.key; Q = BDQ.get(k); if (Q) { BDQ.delete(k); BDQ.set(k, Q); return (e._bf = Q); }
+  t = performance.now(); if (t - BD_T0 > 12) { BD_T0 = t; BD_T1 = 0; } if (!now && BD_T1 > BD_MS && e.name != "ستيفن نجيم" && !e.rg) return e._bf && e._bf.width && e._bf._n == e.name ? e._bf : null;
+  Q = bdBuild(bdSet(e.name, D), P); Q._k = k; Q._n = e.name; BDQ.set(k, Q); BDQ_N += Q.width * Q.height; while (BDQ_N > BDQ_MAX && BDQ.size > 8) { q = BDQ.keys().next().value; bdDrop(BDQ.get(q)); BDQ.delete(q); }
+  BD_T1 += performance.now() - t; return (e._bf = Q);
+}
+function bdFace(Q, eye, mo) { // العين 0 مفتوحة، 1 نصف، 2 مغمضة. والفم 0 ساكن، 1 نصف، 2 مفتوح، 3 مبتسم
+  var f = Q && Q._f, k = eye * 4 + mo, L, a, b, i, v, g, c, x, y, w, h; if (!f || f.k == k) return Q; f.k = k; L = f.L; a = f.F.s[eye]; b = f.F.s[3 + mo]; for (i = 0; i < L.length; i += 4) { v = (f.F.eye[L[i + 2]] ? a : b)[L[i + 2]]; f.px[L[i]] = v || L[i + 3]; }
+  w = f.im.width; h = f.im.height; x = f.x; y = f.y; if (ctx && ctx.dirtyRect) ctx.dirtyRect(Q, x, y, w, h); Q.getContext("2d").putImageData(f.im, x, y);
+  for (c = Q; c._half; c = c._half) { if (ctx && ctx.dirtyRect) ctx.dirtyRect(c._half, x / 2, y / 2, w / 2, h / 2); g = c._half.getContext("2d"); g.clearRect(x / 2, y / 2, w / 2, h / 2); g.imageSmoothingEnabled = true; g.drawImage(c, x, y, w, h, x / 2, y / 2, w / 2, h / 2); x /= 2; y /= 2; w /= 2; h /= 2; } return Q;
+}
+function chMip(c, k) { // نصف الصورة ثم ربعها حين تصغر على الشاشة، فلا تتقطع خطوطها. k: كم بكسل شاشة لكل بكسل منها
+  while (k > 0 && k <= 0.5 && c.height > 24) { if (!c._half) { var h = mk(c.width / 2, c.height / 2), g = h.getContext("2d"); g.imageSmoothingEnabled = true; g.drawImage(c, 0, 0, h.width, h.height); c._half = h; } c = c._half; k *= 2; } return c;
+}
+function chFrame(pal, act, d) { // لوحة CHP كاملة للشخص واقفًا نحو d، لمن يرسمها بنفسه (السباحة، والصورة الشخصية)
+  var e = { name: pal.n, dir: d || "S", act: "idle" }, Q = bdFrame(e, 1), k = Q._k, c = CHFC[k], q; bdFace(Q, 0, 0); if (c) return c; q = Object.keys(CHFC); if (q.length > 5) CHFC = {}; c = CHFC[k] = mk(CHP.W, CHP.H); c.getContext("2d").drawImage(Q, Q._x, Q._y); return c;
+}
+var CHFC = {};
+// حالة الحركة لكل شخصية من فرق المكان: تقرؤها الأصوات والطاقة وما يُحمل والرسم
 function chAnim(e, dt) {
   var dx = e.x - (e.lx == null ? e.x : e.lx), dy = e.y - (e.ly == null ? e.y : e.ly), d = Math.hypot(dx, dy);
-  e.lx = e.x; e.ly = e.y;
+  e.lx = e.x; e.ly = e.y; if (e !== player) e.pant = Math.max(0, Math.min(1, (e.pant || 0) + (e.act == "run" ? dt / 14 : -dt / 11))); if (e.pz && (e.pzL -= dt) < 0) e.pz = null;
   if (e.pose) { e.act = e.pose; e.ft = (e.ft || 0) + dt; return; }
   if (d > 0.01 && dt > 0) {
     if (Math.abs(dx) > Math.abs(dy) * 0.8) e.dir = dx > 0 ? "E" : "W"; else e.dir = dy > 0 ? "S" : "N";
     var sp = d / dt; e.act = sp > 20 ? "run" : "walk";
-    e.dist = (e.dist || 0) + d; e.still = 0;
+    e.dist = (e.dist || 0) + d; e.still = 0; e.pz = null;
   } else { e.still = (e.still || 0) + dt; if (e.still > 0.12) e.act = "idle"; }
 }
+// ---- الحياة في الوجه: رمشة سريعة كل ثلاث ثوانٍ تقريبًا، وفم يتبع حروف ما يُقال ----
+function bdSeed(e) { if (e._sd != null) return e._sd; var i, h = 7; for (i = 0; i < e.name.length; i++) h = (h * 31 + e.name.charCodeAt(i)) >>> 0; return (e._sd = h % 9973 / 9973); }
+function bdEye(e, P, t) {
+  var D = P && P.k && BDP[P.k], s = bdSeed(e), u, i, p; if (e.asleep || e.shut) return 2; if (D && D.eye && D.eye.some(function (z) { return P.t >= z[0] && P.t < z[1]; })) return 2;
+  u = t / 3100 + s * 7; i = Math.floor(u); p = (u - i) * 3100 - ((i * 7919 + s * 9973) % 13) * 95; if (p > 0 && p < 150) return p < 40 || p > 110 ? 1 : 2; if ((i + (s * 10 | 0)) % 6 == 0 && p > 300 && p < 450) return p < 340 || p > 410 ? 1 : 2; return e.sleepy && (i * 7 + (s * 100 | 0)) % 5 < 2 && p > 700 && p < 2300 ? p > 1400 && p < 1900 ? 2 : 1 : 0; // النعسان تثقل جفونه
+}
+function bdSay(e, txt, ms) { e.sy = { t: performance.now(), s: String(txt), d: ms || Math.min(9000, 300 + String(txt).length * 62) }; } // يتكلم الآن: يحرّك فمه حتى ينتهي الكلام
+function bdMouth(e, P, t) {
+  var y = e.sy, i, c, D = P && P.k && BDP[P.k]; if (y) { if (t - y.t > y.d) { e.sy = null; return bdMouth(e, P, t); } i = Math.floor((t - y.t) / y.d * y.s.length); c = y.s.charAt(i); if (/[\s.،؟!:«»"]/.test(c)) return 0; if (/[بمفوpbmfvw]/i.test(c)) return /[وw]/i.test(c) ? 1 : 0; if (/[اأآىةعحهaeo]/i.test(c)) return 2; if (/[يإسشزixsz]/i.test(c)) return 3; return i % 2 ? 1 : 2; }
+  return D && D.smile || e.glad || e.gz && BDG[e.gz.k].smile ? 3 : e.pant > 0.5 && Math.floor(t / 420 + bdSeed(e) * 5) % 2 ? 1 : 0;
+}
+function bdTalks(e) { return !!e.sy && performance.now() - e.sy.t < e.sy.d; }
+function bdDo(e, k, s) { e.gx = k; e.gxT = performance.now() + (s || 3) * 1000; } // إيماءة لمدة بالثواني: يأكل لقمة، يلوّح
+function bdNow(e) { // أي إيماءة الآن: ما طُلب له، ثم ما يحمله بذراعيه، ثم كلامه، ثم عمله، ثم الحر والبرد
+  var n = performance.now(), k = null, fr = !e.pz || e.pz == "sitf", mv = !e.pose && (e.act == "walk" || e.act == "run"), H = e === player ? PS.hands : null; if (e.gx) { if (n < e.gxT && fr && !(mv && !BDG[e.gx].mv)) k = e.gx; else e.gx = null; }
+  if (!e.asleep && !e.shut) { if (n - (e._gwT || 0) > 500) { e._gwT = n; e._gw = mv ? null : bdWork(e); } if (!k && fr) k = n - (e.crT || 0) < 300 ? "carry" : bdTalks(e) && e.sy.s.length > 14 ? "talk" : mv ? null : e._gw; } else k = null;
+  e.gk = k || undefined; if (!e.gz || e.gz.out) e.gm = H && H.R && !H.L ? 0 : H && H.L && !H.R || e.hnd == "L" ? 1 : e.hnd == "R" ? 0 : chSide(e) == "W" ? 1 : 0; // اليد التي فيها الشيء، وإلا فالقريبة من الناظر
+}
 function chDraw(e) {
-  if (!e.pal) e.pal = chPal(e.name);
-  var act = e.act || "idle", lying = act == "lie" || act == "bed", px = sbScrPx(CHH * PPX), c = chMip(!lying && rgFrame(e) || chFrame(e.pal, act, chSide(e)), px);
+  if (!e.pal) e.pal = chPal(e.name); bdNow(e);
+  var act = e.act || "idle", flat = act == "lie" || act == "bed", c = bdFrame(e), u = PPX * CHW / CHP.W, sm = ctx.imageSmoothingEnabled, t = performance.now(), k = sbScrPx(u), P, q, w, h, x, y, br, z; if (!c) return; P = c._p;
+  if (k > 0.45) bdFace(c, bdEye(e, P, t), bdMouth(e, P, t)); q = chMip(c, k); z = c.width / q.width;
   if (!e.nosh) { // في الهواء والماء يرسم الظلَّ من يرسم الجسم
     ctx.fillStyle = "rgba(0,0,0,0.25)"; ctx.beginPath();
-    if (lying) ctx.ellipse(e.x, e.y - 1.5, 5.5, 2.2, 0, 0, 6.3); else ctx.ellipse(e.x - 1.3, e.y - 0.1, 3, 1.1, 0, 0, 6.3);
+    if (flat) ctx.ellipse(e.x, e.y - 1.5, 5.5, 2.2, 0, 0, 6.3); else ctx.ellipse(e.x - 1.3, e.y - 0.1, 3, 1.1, 0, 0, 6.3);
     ctx.fill();
   }
-  var sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = px < c.height; // المصغّرة تُنعّم، والمكبّرة بكسلاتها حادة
-  ctx.drawImage(c, e.x - CHAX * PPX, e.y - CHAY * PPX, CHW * PPX, CHH * PPX);
+  ctx.imageSmoothingEnabled = k < 1; w = c.width * u; h = c.height * u; x = (c._x - CHP.AX) * u; y = (c._y - CHP.AY) * u; // المصغّرة تُنعّم، والمكبّرة بكسلاتها حادة
+  if (flat) { ctx.save(); ctx.translate(e.x, e.y - 1.6); ctx.rotate(e.dir == "E" ? Math.PI / 2 : -Math.PI / 2); ctx.translate(0, 105 * u); ctx.drawImage(q, x, y, w, h); ctx.restore(); ctx.imageSmoothingEnabled = sm; return; }
+  br = !P.w && !P.k ? bdBreath(e, t) : 0; // النفَس: يعلو ما فوق الخصر بكسلًا، ولا يتغير ما تحته
+  if (br) { z = 1 / z; h = Math.round((CHP.AY - 118 * chInfo(e.name).h / 211 - c._y) / 8) * 8; ctx.drawImage(q, 0, h * z, q.width, q.height - h * z, e.x + x, e.y + y + h * u, w, (c.height - h) * u); ctx.drawImage(q, 0, 0, q.width, h * z, e.x + x, e.y + y - br * u, w, (h + br) * u); }
+  else ctx.drawImage(q, e.x + x, e.y + y, w, h);
   ctx.imageSmoothingEnabled = sm;
 }
+function bdPz(e, k) { if (e.pz != k) { e.pz = k; e.ft = 0; } e.pzL = 1.5; } // وضعية للرسم وحده، تزول إن لم تتجدد
+function bdRak(el, tot, p) { return el >= tot ? el < tot + 0.55 ? "julus" : el < tot + 0.72 ? "salamR" : "salamL" : p < 0.45 ? "qiyam" : p < 0.58 ? "ruku" : p < 0.72 ? "sujud" : p < 0.84 ? "julus" : "sujud"; } // أين هو من ركعته: p موضعه فيها، وبعد tot التشهد فالتسليم عن اليمين ثم اليسار
+function bdBreath(e, t) { var p = e.pant || 0, T = p > 0.15 ? 1500 - 650 * Math.min(1, p) : 4200, u = (t / T + bdSeed(e)) % 1; return u < 0.42 ? 1 : 0; }
 function shadow(x, y, rx, ry) { ctx.fillStyle = "rgba(0,0,0,0.25)"; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); ctx.fill(); }
 function resize() {
   VW = window.innerWidth; VH = window.innerHeight;
@@ -6471,10 +6808,11 @@ function fovDraw(s) {
   var L = [], dk = "";
   ents.forEach(function (e) {
     if (e !== player && !fovSee(e.x, e.y - 2, 1)) return;
-    var x0 = e.x - CHAX * PPX, y0 = e.y - CHAY * PPX, sm = null;
+    var u = PPX * (e.hk || 1) * CHW / CHP.W, q = e._bf, fl = e.act == "lie" || e.act == "bed", x0, y0, x1, y1, sm = null;
+    if (!q || !q.width || fl) { x0 = e.x - CHAX * PPX; y0 = e.y - CHAY * PPX; x1 = x0 + CHW * PPX; y1 = y0 + CHH * PPX; } else { x0 = e.x + (q._x - CHP.AX) * u; y0 = e.y + (q._y - CHP.AY) * u; x1 = x0 + q.width * u; y1 = y0 + q.height * u; }
     // رسم الشخص نفسه لا مستطيله (فلا تنكشف الأرض المظلمة حوله)
-    try { if (!e.fuBed && e.pal) sm = fovImgSmp(chFrame(e.pal, e.act), x0, y0, CHW * PPX, CHH * PPX); } catch (x) {}
-    L.push([x0, y0, x0 + CHW * PPX, y0 + CHH * PPX, sm]); dk += Math.round(x0 / T) + "," + Math.round(y0 / T) + (e.dir || "") + (e.act || "") + ";";
+    try { if (!fl && q && q.width) sm = fovImgSmp(q, x0, y0, x1 - x0, y1 - y0); } catch (x) {}
+    L.push([x0, y0, x1, y1, sm]); dk += Math.round(x0 / T) + "," + Math.round(y0 / T) + (q && q._k || "") + ";";
   });
   dk += FOV.key + FOV.t;
   if (!FOV.cv) FOV.cv = mk(W, H);

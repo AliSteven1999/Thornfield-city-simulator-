@@ -145,8 +145,29 @@ def render(G, L, d, body, cut="even"):
         j = np.where(m)[0]; j = j[np.argsort(D[j], kind="stable")]; v = np.zeros((H * SS, W * SS)); w = np.full((H * SS, W * SS), -2); z = np.full((H * SS, W * SS), -99.); v[iy[j], ix[j]] = V[j]; w[iy[j], ix[j]] = I[j]; z[iy[j], ix[j]] = LL[j]; v, w, z = cells(v), cells(w), cells(z)
         c = (w[..., None] == w[:, :, None, :]).sum(3) * (w > -2); k = c.argmax(2)[..., None]; idm = np.take_along_axis(w, k, 2); same = w == idm; cnt = np.maximum(same.sum(2), 1); tone = (v * same).sum(2) / cnt; ln = (z * same).sum(2) / cnt; idm = idm[..., 0]; full = (w > -2).sum(2) >= SS * SS * 0.5
         q = np.where(full, np.digitize(tone - (0.12 if lay == "b" else 0), [0.10, 0.30, 0.50, 0.70]), -1)
-        q = np.where((q >= 0) & (ln < 1.25), np.where(ln < 0.85, 6, 5), q); res[lay] = tidy(q, SIL[d])  # المحلوق يظهر الجلد من تحته
+        q = np.where((q >= 0) & (ln < 1.25), np.where(ln < 0.85, 6, 5), q); res[lay] = fade(tidy(q, SIL[d]), d)  # المحلوق يظهر الجلد من تحته
     return res
+
+
+TEETH = [0, 1, 2, 1, 0, 0, 1, 1, 2, 3, 2, 1, 0, 1, 2, 2, 1, 0, 0, 1, 2, 1]  # أطراف الخصل فوق المحلوق، بأطوال غير متساوية
+
+
+def fade(q, d):
+    """حدّ المحلوق: تنزل عليه أطراف الخصل، ثم يخفّ على درجتين تتبعان استدارة الرأس، فلا يبدو شريطًا مستقيمًا."""
+    z = q >= 5; o = q.copy(); xs = np.where((z & np.roll((q >= 0) & (q < 5), 1, 0)).any(0))[0]
+    if len(xs) < 4: return q
+    a, b = xs.min(), xs.max(); mid, half = (a + b) / 2, max((b - a) / 2, 1)
+    for x in range(W):
+        ys = np.where(z[:, x])[0]
+        if not len(ys): continue
+        y0, y1 = ys[0], ys[-1] + 1; u = (x - mid) / half; hung = y0 > 0 and 0 <= q[y0 - 1, x] < 5; n = y1 - y0
+        k = min(TEETH[x % len(TEETH)] + (1 if d == "north" and abs(u) < 0.55 else 0), n - 2) if hung and a < x < b else 0
+        for i in range(max(k, 0)): o[y0 + i, x] = 0 if i == k - 1 and k > 1 else 1
+        dark = u > 0.62 if d in ("north", "south") else (u > 0.55 if d == "west" else u < -0.55)  # الجانب البعيد عن الضوء أغمق
+        m = y0 + max(k, 0) + n * (0.62 if dark else 0.30) + TEETH[(x * 3 + 5) % len(TEETH)] * 0.5
+        for y in range(y0 + max(k, 0), y1):
+            if z[y, x]: o[y, x] = 5 if y < m else 6
+    e = z & (ndi.convolve((q >= 0).astype(int), np.array([[0, 1, 0], [1, 0, 1], [0, 1, 0]]), mode="constant") < 4) & SIL[d]; o[e & (o >= 5)] = 5; return o
 
 
 def _sil(d):

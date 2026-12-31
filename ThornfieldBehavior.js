@@ -1725,9 +1725,10 @@ function fuClockDigits(g, ox, oy) { // يُرسم كل إطار بالوقت ا�
 var FU_HOW = ["back", "side", "sideN", "belly"], FU_HOWN = { back: "على ظهره", side: "على جنبه الأيمن", sideN: "على جنبه الأيسر", belly: "على بطنه" };
 var FU_HOWF = { back: "على ظهرها", side: "على جنبها الأيمن", sideN: "على جنبها الأيسر", belly: "على بطنها" };
 function fuFem(e) { return !!e && /^(نادين|ليلى|إيلينا|فيداليا|روث|ورين|فونمي|كيمي|شونا|ميف|أيكو|روزاليند|سميرة|د. إنغريد|هيلغا|ليا|هانا|لولا|بيرل|دوت|أوديت|بريا|ماري)/.test(e.name || ""); }
-function fuSleeper(pal, how, shut, flip) { // الجسد نفسه مستلقيًا في السرير، رأسه إلى اليسار (أو اليمين مع flip)، ومقاسه بالوحدات في uW وuH وموضعه في uX وuY
-  var I = chInfo(pal.n), key = "slp|" + pal.n + (flip ? "|e" : ""), c = CHC[key], W = I.h + 6, H = 112, u = SB_SLP_UNITS * I.cm / 177 / I.h, uw = W * u, uh = H * u, g, m;
-  if (!c) { c = CHC[key] = mk(W, H); g = c.getContext("2d"); g.imageSmoothingEnabled = false; if (flip) { g.translate(W, 0); g.scale(-1, 1); } g.translate(W - 3, H / 2); g.rotate(-Math.PI / 2); g.drawImage(chFrame(pal), -CHP.AX, -CHP.AY); }
+var FU_SLP = new Map();
+function fuSleeper(pal, how, shut, flip) { // الشخص نفسه مستلقيًا في السرير، رأسه إلى اليسار (أو اليمين مع flip)، ومقاسه بالوحدات في uW وuH وموضعه في uX وuY
+  var I = chInfo(pal.n), Q = bdFrame({ name: pal.n, dir: how == "side" ? "W" : how == "sideN" ? "E" : how == "belly" ? "N" : "S", pose: how == "side" || how == "sideN" ? "slS" : how == "belly" ? "slB" : "bed" }, 1), key = Q._k + (shut ? "|z" : "") + (flip ? "|e" : ""), c = FU_SLP.get(key), W = I.h + 6, H = 112, u = SB_SLP_UNITS * I.cm / 177 / I.h, uw = W * u, uh = H * u, g, m;
+  if (!c) { bdFace(Q, shut ? 2 : 0, 0); c = mk(W, H); FU_SLP.set(key, c); if (FU_SLP.size > 10) { m = FU_SLP.keys().next().value; g = FU_SLP.get(m); if (ctx.drop) ctx.drop(g); FU_SLP.delete(m); } g = c.getContext("2d"); g.imageSmoothingEnabled = false; if (flip) { g.translate(W, 0); g.scale(-1, 1); } g.translate(W - 3, H / 2); g.rotate(-Math.PI / 2); g.drawImage(Q, Q._x - CHP.AX, Q._y - CHP.AY); }
   m = sbMip(c, sbScrPx(uh)); m.uW = uw; m.uH = uh; m.uX = flip ? -(uw - 13) - 0.4 : 0.4; m.uY = -(uh - 7) / 2; return m;
 }
 function fuOcc(o) { return o.occ || (o.occ = []); }
@@ -7321,6 +7322,149 @@ var NPC_LOOK = {
     hr: { st: "curlyS", c: "brown" }, ey: { c: "green", k: "round" }, br: { w: 1, a: 1 }, no: "mid", lp: "full",
     o: { top: { k: "shirt", c: "#4a7a4a", plaid: "#2a4a2a", sl: "roll" }, under: "#f0ece0", bot: { k: "trousers", c: "#a8946a" }, sh: { k: "boot", c: "#5a3a22" } } }
 };
+// @@WEAR_BEGIN ---------- اللباس المرسوم (v248): من سجل المظهر أو من القطع الملبوسة إلى صور على الجسد ----------
+//   القطعة: { k الصنف, a شكلها, c ألوانها الثلاثة, f اسم ملفها في characters/<الشخص>/clothes, z ترتيبها من الجسد إلى الخارج }.
+//   الصور تفصّلها tools/characters/clothes.py على جسد كل شخص، وتأخذ قائمتها من هنا (woAll). اللون من الغرض نفسه، فالقطعة الواحدة بلون واحد أينما كانت.
+//   نص الطقم: "shirt#a83a32+plaid=#2a1a1a+sl=roll / jeans#3c4c6c". ما بعد + شكل القطعة، وما بعد = قيمته أو لونه الثاني.
+var WR_Z = { tank: 1, boxers: 1.2, tights: 1.5, socks: 1.6, shoe: 2, top: 5, trousers: 4, skirt: 4, belt: 4.5, rain: 4.6, braces: 5.3, tie: 5.4, vest: 6, sweater: 6, cardigan: 6.2, hoodie: 6, blazer: 7, jacket: 7, apron: 7.4, coat: 8, robe: 8, shawl: 8.2, steth: 8.4, tape: 8.4, neck: 8.4, scarf: 8.5, hijab: 8.6, specs: 9, beanie: 9.2, hat: 9.2 };
+var WR_TOP = { tee: 1, shirt: 1, polo: 1, blouse: 1, sweater: 1, hoodie: 1, scrubs: 1, track: 1, pjtop: 1, tunic: 1, dress: 1, thobe: 1, tank: 1 }, WR_FULL = { dress: 1, thobe: 1, robe: 1 };
+var WR_C2 = { plaid: 1, pat: 1, stripes: 1, stripe: 1, flor: 1, dots: 1, trim: 1, kente: 1 }; // معه اللون الثاني
+function woShade(h, k) { var n = parseInt(h.slice(1), 16), f = function (v) { return Math.max(0, Math.min(255, Math.round(k < 0 ? v * (1 + k) : v + (255 - v) * k))); }; return "#" + (0x1000000 + (f(n >> 16) << 16) + (f(n >> 8 & 255) << 8) + f(n & 255)).toString(16).slice(1); }
+function woHex(c, d) { if (!c) return d; if (c.charAt(0) == "#") return c.length > 4 ? c.slice(0, 7) : "#" + c.charAt(1) + c.charAt(1) + c.charAt(2) + c.charAt(2) + c.charAt(3) + c.charAt(3); var m = c.match(/\d+/g); return m && m.length > 2 ? "#" + (0x1000000 + (+m[0] << 16) + (+m[1] << 8) + +m[2]).toString(16).slice(1) : d; }
+function woKey(k, a) { return k + Object.keys(a).sort().map(function (q) { return a[q] ? "_" + (a[q] === 1 ? q : a[q]) : ""; }).join(""); }
+function woG(k, a, c, c2, c3, z) { var o = {}, q; for (q in a || {}) if (a[q]) o[q] = a[q]; return { k: k, a: o, c: [c, c2 || null, c3 || null], f: woKey(k, o), z: z || (k == "shoe" && o.k == "rain" ? WR_Z.rain : o.pina ? 5.5 : o.ab ? 6.5 : WR_Z[k] || WR_Z.top) }; }
+var WR_BOT = { trousers: 1, jeans: 1, joggers: 1, cargo: 1, pajama: 1, shorts: 1, leggings: 1 }, WR_SHOE = { shoe: 1, sneaker: 1, boot: 1, flat: 1, heel: 1, sandal: 1, slipper: 1, rain: 1 };
+// قطعة واحدة بصنفها وشكلها. p من سجل المظهر: قيمة الشكل قد تكون لونًا
+function woOne(p, tuck) {
+  var k = p.k, a = {}, c = woHex(p.c, "#888888"), c2 = p.c2 && woHex(p.c2), c3 = p.c3 && woHex(p.c3), L = [], q, z = 0;
+  for (q in p) { if (/^(k|c|c2|c3|under)$/.test(q) || !p[q]) continue; var v = p[q]; if (typeof v == "string" && v.charAt(0) == "#") { if (q == "col") c3 = v; else c2 = v; a[q] = q == "pat" ? "leaf" : 1; } else a[q] = v; }
+  if (k == "longskirt") { k = "skirt"; a.len = "ankle"; } if (k == "long") { k = "pjtop"; c2 = c2 || woShade(c, 0.55); }
+  if (WR_SHOE[k]) { if (k == "sneaker") { c2 = c2 || woShade(c, c > "#b" ? -0.45 : 0.6); c3 = c3 || "#f4f2ea"; } a.k = k; k = "shoe"; }
+  else if (k == "leggings") k = "tights";
+  else if (WR_BOT[k]) { if (k != "trousers") a.k = k; if (k == "jeans") c2 = c2 || (c < "#5" ? "#b88444" : "#d8a868"); if (k == "joggers" || k == "shorts") c3 = c3 || "#e8e4da"; k = "trousers"; }
+  else if (k == "labcoat") { k = "coat"; a.kind = "labcoat"; }
+  else if (k == "shirt") { if (a.epa) c2 = c2 || woShade(c, -0.45); if (tuck && !a.open && !a.big) { a.tuck = 1; z = 3; } if (a.sl == "long") delete a.sl; }
+  else if (k == "blouse") { if (!tuck) a.tuck = 0; else z = 3; if (a.sl == "long") delete a.sl; }
+  else if (k == "dress") { if (a.sl == "short") delete a.sl; if (a.flor) c3 = c3 || "#e8c860"; if (a.kente) c3 = c3 || "#b8322a"; }
+  else if (k == "jacket") c2 = c2 || (a.paint ? "#5a9ac0" : a.kind ? woShade(c, 0.5) : "#d0a060");
+  else if (/^(tee|sweater)$/.test(k) && a.pr) { c2 = c2 || "#f4f2ea"; c3 = c3 || woShade(c2, -0.35); }
+  if (p.under) L.push(woG("tee", { sl: "long" }, woHex(p.under), null, null, 4.9));
+  L.push(woG(k, a, c, c2, c3, z)); return L;
+}
+function woTxt(s) { return s.split(" / ").map(function (t) { var P = t.split("+"), h = P[0].split("#"), o = { k: h[0], c: "#" + h[1] }; P.slice(1).forEach(function (q) { var e = q.split("="); o[e[0]] = !e[1] ? 1 : /^\d+$/.test(e[1]) ? +e[1] : e[1]; }); return o; }); }
+// اللباس كله من وصف o (سجل المظهر NPC_LOOK أو طقم من NPC_WR أو قطع ملبوسة o.it)، مرتبًا من الداخل إلى الخارج
+function woOf(o, q) {
+  var L = [], f = q && q.sx == "f", add = function (p, t) { if (p) L = L.concat(woOne(p, t)); }, has = function (T) { return L.some(function (g) { return T[g.k]; }); }, t, skirt;
+  if (o.it) {
+    o.it.forEach(function (id, i) { var z = woTint(id); woItem(id).forEach(function (g) { g.z += i * 0.001; if (z) g.c = g.c.map(function (c) { return c && z(c); }); L.push(g); }); });
+    if (o.und && !has({ shirt: 1, blouse: 1, sweater: 1, hoodie: 1, pjtop: 1, dress: 1, thobe: 1 })) add({ k: "tee", c: o.und, sl: "long" }); if (o.bot && has(WR_TOP) && !has({ trousers: 1, skirt: 1, thobe: 1, dress: 1 })) add(o.bot); if (o.sh && !has({ shoe: 1 })) add(o.sh);
+  }
+  else if (o.d) { t = woTxt(o.d); skirt = t.some(function (p) { return /skirt/.test(p.k); }); t.forEach(function (p) { add(p, p.tuck || p.k == "blouse" && skirt || t.some(function (z) { return z.k == "tie"; })); }); }
+  else {
+    skirt = o.bot && /skirt/.test(o.bot.k); if (o.top) add(Object.assign(o.under && !o.top.under ? { under: o.under } : {}, o.top), skirt || o.tie || o.top.epa || o.top.badge || o.out && /blazer|labcoat|vest/.test(o.out.k));
+    if (o.out) { if (o.out.k == "sweater") add(Object.assign({}, o.out, { v: 0, vee: 1 })); else add(o.out); } add(o.bot);
+    if (o.sh && o.sh.c != "#c8a888" && o.sh.c != o.socks) add(o.sh);
+    ["socks", "tights", "tie", "scarf"].forEach(function (k) { if (o[k]) add({ k: k, c: o[k] }); }); if (o.steth) add({ k: "steth", c: "#3a3a40" }); if (o.tape) add({ k: "tape", c: "#e8c848" }); if (o.braces) add({ k: "braces", c: o.braces });
+    if (o.uc) L.push(woG("boxers", {}, woHex(o.uc), woShade(woHex(o.uc), 0.4)));
+  }
+  if (o.x) woTxt(o.x).forEach(function (p) { if (/^(coat|jacket)$/.test(p.k) ? !has({ coat: 1, jacket: 1, labcoat: 1 }) : /^(scarf|shawl)$/.test(p.k) ? !has({ scarf: 1, shawl: 1, hijab: 1 }) : !(q && q.hr && q.hr.hij) && !has({ hat: 1, beanie: 1, cap: 1, hijab: 1 })) add(p); }); // للبرد فوق ما يلبسه
+  if (q && q.hr && q.hr.st == "hijab" && !has({ hijab: 1 })) L.push(woG("hijab", {}, woHex(q.hr.hij, "#a8606e"), woShade(woHex(q.hr.hij, "#a8606e"), -0.35)));
+  if (!has(WR_TOP) && o.towel) L.push(woG("robe", {}, woHex(o.towel, "#e8d8bc"), woShade(woHex(o.towel, "#e8d8bc"), -0.22)));
+  t = has(WR_FULL); if (!has(WR_TOP) && !t) L.push(woG("tank", {}, "#ece8de")); if (!has({ trousers: 1, skirt: 1, boxers: 1, tights: 1 }) && !t) L.push(woG("boxers", {}, f ? "#b8a0a0" : "#8a92a4", f ? "#e4d8d4" : "#d4d8e0"));
+  if (L.some(function (g) { return g.a.tuck && g.z == 3; }) && has({ trousers: 1 }) && !has({ belt: 1, braces: 1 })) L.push(woG("belt", {}, "#3e2a1c"));
+  var open = L.some(function (g) { return g.a.open; }), top = L.filter(function (g) { return WR_TOP[g.k] && g.k != "tank"; }).length; // ما لا يظهر منه شيء لا يُرسم
+  L = L.filter(function (g) { return !(g.k == "tank" && top && !(open && top == 1)) && !(g.k == "boxers" && (has({ trousers: 1, skirt: 1, tights: 1 }) || t)); });
+  return L.sort(function (x, y) { return x.z - y.z; });
+}
+// كل غرض ملابس في اللعبة: صنفه المرسوم وشكله. اللون من الغرض نفسه (PK.fu.c وc2)
+var WR_IT = {
+  shirt: ["shirt"], sweater: ["sweater"], hoodie: ["hoodie"], jacket: ["jacket"], tee: ["tee"], pants: ["trousers"], blazer: ["blazer"], tie: ["tie"], scarf: ["scarf"], sneaker: ["sneaker"], shoe: ["shoe"], sandal: ["sandal"], socks: ["socks"], vest: ["tank"], under: ["boxers"], coat: ["coat"], dress: ["dress", { len: "calf" }], pinafore: ["dress", { pina: 1, len: "knee" }], abaya: ["thobe", { ab: 1 }], thobe: ["thobe"], hijab: ["hijab"], hat: ["beanie", { pom: 1 }], specs: ["specs"], apron: ["apron"], pajama: ["pj"],
+  st_cardigan: ["cardigan"], st_leather: ["jacket", { kind: "leather" }], am_uni: ["jacket", { kind: "bomber" }], lv_jackK: ["jacket", { kind: "leather" }], am_sweater: ["sweater", { vee: 1 }], nd_cardi: ["cardigan"], nd_sw_lilac: ["sweater", { pr: "heart" }], ko_e_card: ["cardigan"], ko_d_card: ["cardigan"], ko_l_sswt: ["sweater", { vee: 1 }], rk_p_w3: ["sweater", { vee: 1 }], rk_p_w1: ["sweater", { big: 1 }], rk_p_w2: ["sweater", { big: 1, stripes: 1 }],
+  pk_shirt: ["shirt", { pat: "pins" }], pk_wshirt: ["shirt", { sl: "roll" }], ko_d_shirt: ["shirt", { sl: "roll", pat: "pins" }], ko_d_shirtw: ["shirt", { sl: "roll" }], ko_d_shirtg: ["shirt", { sl: "roll" }], rk_r_s1: ["shirt", { sl: "roll" }], rk_r_s2: ["shirt", { sl: "roll" }], rk_r_s3: ["blouse"], rk_p_s2: ["blouse"], ko_e_blouse: ["blouse"], ko_l_flan: ["shirt", { plaid: 1, open: 1 }],
+  ko_l_teeT: ["tee", { pr: "band" }], ko_l_teeN: ["tee", { pr: "wave" }], ko_l_teeW: ["tee", { pr: "bolt" }], ko_l_teeG: ["tee", { pr: "sun" }], ko_l_strp: ["tee", { stripes: 1 }], nd_tee_pink: ["tee", { pr: "heart" }], nd_tee_yel: ["tee", { pr: "star" }], nd_tee_mint: ["tee", { pr: "sun" }], rk_p_t1: ["tee", { pr: "fly" }], st_sleeptee: ["tee", { big: 1 }],
+  st_jeans_blk: ["jeans"], st_jeans_blue: ["jeans"], am_jeans: ["jeans"], nd_jeans: ["jeans"], ko_l_jean: ["jeans", { worn: 1 }], ko_l_jeank: ["jeans"], rk_r_p2: ["jeans"], rk_p_p1: ["jeans", { wide: 1 }], st_pants_beige: ["trousers", { wide: 1 }], st_pants_brown: ["trousers", { wide: 1 }], ko_l_swp: ["joggers"], nd_leg: ["leggings"], rk_p_p3: ["skirt", { len: "ankle" }], ko_e_skirt: ["skirt", { len: "ankle" }], ko_e_skirtb: ["skirt", { len: "ankle" }],
+  rk_r_pj: ["gown"], rk_r_pj2: ["gown"], ko_e_pj: ["gown"], ko_e_pj2: ["gown"], nd_pj: ["pj", { pat: "heart" }], nd_pj2: ["pj", { pat: "dots" }], rk_p_pj2: ["pj", { pat: "dots" }], ko_d_pj2: ["pj", { pat: "pins" }], hch_tr: ["swim"], hch_tg: ["swim"], hch_sl: ["sandal"],
+  nd_dress_pink: ["dress", { len: "knee", col: 1 }], nd_dress_flow: ["dress", { len: "knee", flor: 1 }], nd_dress_yel: ["dress", { len: "knee", dots: 1 }], nd_dress_sky: ["dress", { len: "knee", col: 1 }], pl_dress_g: ["dress", { len: "ankle", sl: "long", trim: 1 }], pl_dress_b: ["dress", { len: "ankle", sl: "long", trim: 1 }], pl_hdress: ["thobe", { ab: 1 }], pr_isdal: ["isdal"], rk_r_d1: ["dress", { len: "calf" }], rk_r_d2: ["dress", { len: "calf", sl: "long" }], rk_r_d3: ["dress", { len: "calf", flor: 1 }], ko_e_dressb: ["dress", { len: "calf", dots: 1, sl: "half" }], ko_e_dressr: ["dress", { len: "calf", sl: "long", col: 1 }], ko_e_dressg: ["dress", { len: "calf", sl: "long", trim: 1 }], ko_e_apron: ["apron", { pat: "pins" }],
+  rk_r_hat: ["hat", { hk: "straw" }], lv_scarfL: ["shawl"], ko_scarfE: ["scarf", { pat: 1 }], pl_scarf: ["scarf", { pat: 1 }], rk_p_sc2: ["scarf", { pat: 1 }], am_tie_red: ["tie", { pat: 1 }], ko_l_stie: ["tie", { pat: 1 }], rk_r_boot: ["rain"], rk_r_sh: ["flat"], ko_shE: ["flat"], nd_shoe: ["flat"], nd_slip: ["slipper"], ko_slD: ["slipper"], ko_slE: ["slipper"], rk_r_sl: ["slipper"], rk_p_sl: ["slipper"], rk_p_so2: ["socks", { stripe: 1 }], rk_p_so: ["socks", { stripe: 1 }], ko_l_wsk: ["socks", { stripe: 1 }]
+};
+function woShape(k, a, c, c2, o) { // الأصناف المركّبة من قطعتين، ثم القطعة الواحدة
+  c2 = c2 || null; if (k == "pj") return [woG("pjtop", { pat: a.pat }, c, c2 || woShade(c, 0.5)), woG("trousers", { k: "pajama", pat: a.pat }, c, c2 || woShade(c, 0.5), "#e8e4da")];
+  if (k == "gown") return [woG("thobe", { gown: 1 }, c, c2 || woShade(c, 0.5))];
+  if (k == "swim") return [woG("tee", {}, c, c2), woG("trousers", { k: "shorts" }, c, c2, c2 || "#ece8d6")];
+  if (k == "isdal") return [woG("thobe", { ab: 1 }, c, c2 || woShade(c, -0.3)), woG("hijab", {}, c, woShade(c, -0.3))];
+  if (k == "boxers") return [woG("boxers", {}, c, woShade(c, 0.45))]; if (k == "hijab") return [woG(k, {}, c, woShade(c, -0.35))];
+  return woOne(Object.assign({ k: k, c: c, c2: c2, c3: a.pina || a.col ? c2 || "#f4f2ea" : null }, a), 0);
+}
+function woTint(id) { // القماش المبلول أغمق، والوسخ يكمد لونه
+  var s = typeof FUST != "undefined" && FUST[id], w = s && s.wet > 0.35, d = s && s.dirt > 0.6, m = s && s.mud > 0.3; return w || d || m ? function (c) { if (d || m) { var n = parseInt(c.slice(1), 16), q = m ? 0.3 : 0.14, f = function (v, t) { return Math.round(v + (t - v) * q); }; c = "#" + (0x1000000 + (f(n >> 16, 104) << 16) + (f(n >> 8 & 255, 84) << 8) + f(n & 255, 60)).toString(16).slice(1); } return w ? woShade(c, -0.22) : c; } : null;
+}
+function woSig(L) { var i, r = "", s; for (i = 0; i < L.length; i++) { s = FUST[L[i]]; r += L[i] + (s ? (s.wet > 0.35 ? "w" : "") + (s.dirt > 0.6 ? "d" : "") + (s.mud > 0.3 ? "m" : "") : "") + ","; } return r; }
+function woItem(id) { var d = PKDEF[id], key = d ? d.item : String(id).split("#")[0], p = PK[key], u = p && p.fu, T = u && (WR_IT[key] || WR_IT[u.k]); return T ? woShape(T[0], T[1] || {}, woHex(u.c, "#888888"), u.c2 ? woHex(u.c2) : null) : []; }
+// ---- أطقم بقية السكان: قصّة شعر واحدة لكل شخص، والملابس وحدها تتبدّل. h في البيت، n للنوم، s للرياضة، x للبرد: معطف ووشاح وقبعة ----
+//   طقم النهار (العمل أو المدرسة أو الشارع) هو لباسهم في NPC_LOOK. ومن له خزانة حقيقية في بيته (نجيم وكوفاك وروزاليند وبيب) يلبس منها هي.
+var NPC_WR = {
+  "اوليفر هيل": { h: "tee#8a8478 / joggers#4a4c44 / socks#d8d4c8", n: "tee#6a7468+big / pajama#4a5a6a+pat=plaid+c2=#8a9aa8", s: "tee#5a6a5a / joggers#3a3c40 / sneaker#6a6a68", x: "jacket#5e4a34 / beanie#4a5a3a+c2=#3a4a2e" },
+  "فيداليا هيل": { h: "dress#a8563e+len=calf+flor=#f0d8b0 / slipper#7a3a2e", n: "thobe#e8c8b0+gown+c2=#b86a4a", s: "tee#d8885a / leggings#3a3038 / sneaker#d8c8b8", x: "coat#7a3a34 / scarf#d8a850+pat+c2=#8a3a2e" },
+  "كيفن هيل": { h: "tee#3a5a8a+pr=num+c2=#f4f2ea / shorts#4a4c52 / socks#f0eee6+stripe=#c8463a", n: "tee#d8d4c8+big / pajama#8a3a34+pat=plaid+c2=#e0c8a8", s: "tee#f0eee6+stripe=#c8463a / shorts#2a3450 / sneaker#f0f0ea", x: "jacket#c8463a+kind=bomber+c2=#f0ece0 / beanie#2a3450+c2=#c8463a" },
+  "جون هيل": { h: "tee#e8b83a+pr=star+c2=#c84a3a / joggers#5a6a8a / socks#f0eee6", n: "pjtop#6a9ad0+pat=dots+c2=#f0e8c0 / pajama#6a9ad0+pat=dots+c2=#f0e8c0", s: "tee#3a6ab0 / shorts#2a2c34 / sneaker#e04a3a", x: "coat#3a5a3a / beanie#e8a03a+pom+c2=#f4f0e4" },
+  "روث دالتون": { h: "dress#7a6a8a+len=calf+sl=long+col=#ece4d4 / slipper#6a5a7a", n: "thobe#dcd4e4+gown+c2=#9a84b0", s: "sweater#b8a8c4 / joggers#5a5464 / sneaker#d8d4cc", x: "coat#5a4a5e / scarf#c8b0d0" },
+  "إلياس دالتون": { h: "sweater#8a7a4a+vee / trousers#5a5648+cord / slipper#4a3a2a", n: "pjtop#8aa0b4+pat=pins+c2=#dce6f0 / pajama#8aa0b4+pat=pins+c2=#dce6f0", s: "tee#a8b0a0 / joggers#4a4e48 / sneaker#8a8a86", x: "coat#4a3e34 / scarf#6a7a5a+pat+c2=#c8b88a" },
+  "ورين دالتون": { h: "sweater#7a9a7a+big / leggings#4a4038 / socks#e0d4b8", n: "thobe#e4ead8+gown+c2=#7a9a7a", s: "tee#a8c0a0 / joggers#4a5a4e / sneaker#e8e4d8", x: "coat#6a4a34 / scarf#c8903a / beanie#8a4a3a+c2=#6a3428" },
+  "تونده أديبايو": { h: "tunic#3a6a9a+trim=#e8c860 / trousers#2a3a5a / sandal#5a3a24", n: "tee#c8ccd4+big / pajama#2a3a5a+pat=pins+c2=#8a9ac0", s: "track#2a4a8a+stripe=#f4f2ea / joggers#262e48+stripe=#f4f2ea / sneaker#f0f0ea", x: "coat#262e48+long=164" },
+  "فونمي أديبايو": { h: "dress#c86a2a+len=calf+kente=#2a6a5a / sandal#6a4228", n: "thobe#e8a868+gown+c2=#a8482a", s: "tee#4a9a9a / leggings#2a2a30 / sneaker#f0f0ea", x: "coat#8a3a3e / scarf#e8b040+pat+c2=#a8482a" },
+  "كيمي أديبايو": { h: "hoodie#d85a7a / leggings#2a2830 / socks#f4f2ea", n: "pjtop#f0c860+pat=dots+c2=#ffffff / pajama#f0c860+pat=dots+c2=#ffffff", s: "tee#e8c030 / shorts#2a2a30 / sneaker#f4f4f0", x: "coat#b8483a / beanie#e8c030+c2=#b8901e" },
+  "ميك ديلاني": { h: "tee#4a6a4a+big / jeans#4a5a78+worn / socks#8a8a86", n: "tee#d8d0c0+big / pajama#3a5a44+pat=plaid+c2=#a83a32", s: "tee#3a6a4a / joggers#3a3a3e / sneaker#8a8a88", x: "jacket#4a3a2e+kind=leather / hat#5a5a4e+hk=flat" },
+  "شونا ديلاني": { h: "shirt#6a9a7a+plaid=#e8e0c8 / leggings#3a3038 / slipper#8a4a3a", n: "thobe#c8dccc+gown+c2=#3a6a4a", s: "tee#6a9a7a / joggers#3a3c3e / sneaker#e8e4da", x: "coat#2e4a3a / scarf#d86a3a+pat+c2=#f0e0c0" },
+  "ميف ديلاني": { h: "sweater#2e6a5a+big / jeans#4a5a7a / socks#f0ece0", n: "thobe#f0e4d4+gown+c2=#c87a5a", s: "tee#2e6a5a / shorts#22284a / sneaker#f0f0ea", x: "coat#22284a / scarf#2e6a5a+pat+c2=#e8d8b0 / beanie#f0e8d8+pom+c2=#c84a3a" },
+  "راي هورتون": { h: "tee#5a5e66 / jeans#3a4560 / socks#3a3a3e", n: "tee#8a8e96+big / joggers#4a4c54", s: "tee#3a3e4a / joggers#2a2c32 / sneaker#5a5a5e", x: "jacket#22242c+kind=bomber / beanie#1c1c22+c2=#2a2c34" },
+  "بيلي هورتون": { h: "tee#2a2430+big+pr=star+c2=#4a7ad0 / leggings#1e1c24 / socks#5a4a7a+stripe=#c8b0e0", n: "tee#3a3448+big / pajama#4a3a5a+pat=plaid+c2=#8a6aa8", s: "tee#4a3a5a / shorts#1e1e24 / sneaker#2a2a30", x: "coat#1e1c24 / beanie#4a5ab0+c2=#1e1c24" },
+  "غابي هورتون": { h: "hoodie#7a9a5a / joggers#5a5248 / socks#d8d4c8", n: "pjtop#8ab08a+pat=dots+c2=#f0ead0 / pajama#8ab08a+pat=dots+c2=#f0ead0", s: "tee#5a8a4a / shorts#4a4a4e / sneaker#9a9a9a", x: "coat#4a5a6a / beanie#c87a3a+pom+c2=#f0e4d0" },
+  "ريو ياماموتو": { h: "tee#26304a+pr=wave+c2=#e8e4da / joggers#6a6e78 / socks#f4f4f0", n: "pjtop#3a4a6a+pat=pins+c2=#a8b8d0 / pajama#3a4a6a+pat=pins+c2=#a8b8d0", s: "tee#f4f4f0+stripe=#26304a / shorts#26304a / sneaker#f4f4f0", x: "coat#3a3e4a / scarf#8a2a34" },
+  "أيكو ياماموتو": { h: "blouse#c8a0a8 / longskirt#4a4458 / slipper#a86a78", n: "thobe#f0dce0+gown+c2=#c88a98", s: "tee#e8b8c0 / leggings#3a3a4a / sneaker#f0ece8", x: "coat#5a4a5a / scarf#e8a0a8+pat+c2=#ffffff" },
+  "سميرة حداد": { h: "tunic#8a4a3a+trim=#e0b868 / trousers#3a3034 / slipper#6a3a2e", n: "thobe#e8d4c0+gown+c2=#a86a4a", s: "tee#a86a4a / leggings#2e2a30 / sneaker#ece4d8", x: "coat#4a2e2a / scarf#c8a050+pat+c2=#6a2a22" },
+  "يوسف حداد": { h: "thobe#e8e4d8 / slipper#5a3a28", n: "pjtop#b8c4cc+pat=pins+c2=#6a7a8a / pajama#b8c4cc+pat=pins+c2=#6a7a8a", s: "sweater#8a8a7e / joggers#4a4a48 / sneaker#8a8680", x: "coat#3a3634 / scarf#8a6a4a+pat+c2=#e0d0b0 / hat#4a4440+hk=flat" },
+  "د. إنغريد سولهايم": { h: "sweater#d8dce0+vee / trousers#6a6e78 / socks#c8ccd4", n: "pjtop#dce4ec+c2=#8aa4c0 / pajama#dce4ec+c2=#8aa4c0", s: "track#4a5a78+stripe=#e8ecf0 / joggers#3a4054 / sneaker#e8ecf0", x: "coat#c8c4bc / scarf#4a6a8a" },
+  "باو تران": { h: "tee#e8a04a+pr=wave+c2=#fff4e0 / shorts#4a5a4a / slipper#4a5a7a", n: "tee#a8c4e0+big / pajama#3a5a8a+pat=plaid+c2=#c8d8e8", s: "tee#3a6aa8 / joggers#2a2e3a / sneaker#f4f4f0", x: "jacket#2e4a6a+kind=bomber / beanie#e8a04a+c2=#c87a2a" },
+  "هيلغا براندت": { h: "dress#6a5a78+len=calf+sl=long+flor=#d8b0c8 / apron#d8d0e0 / slipper#5a4a68", n: "thobe#ece4ec+gown+c2=#a890b0", s: "dress#5a4a6a+len=calf+sl=long / shoe#2a2020", x: "coat#3a323e / scarf#a88aa8 / beanie#8a7a90+c2=#6a5a70" },
+  "أنسلم": { h: "sweater#b0a890+big / trousers#5a4a3a+cord / socks#8a5a3a", n: "tee#4a4a4e+big / pajama#6a6a5a+pat=plaid+c2=#c8c0a0", s: "tee#6a6a64 / joggers#3a3a3a / sneaker#9a968c", x: "coat#4a4238 / scarf#8a8a5a+pat+c2=#d8d0a8" },
+  'ديزموند "ديز" أوكافور': { h: "shirt#6a2a3a+pat=#e0a040+open+under=#e8dcc8 / joggers#2a2428 / sandal#5a3a22", n: "tee#e0d0b8+big / pajama#8a4a2a+pat=pins+c2=#e8c080", s: "tee#c8803a / shorts#2a2a2e / sneaker#f0f0ea", x: "coat#6a3a22+long=170 / hat#2a2220+c2=#c8803a" },
+  "ليا": { h: "sweater#e8c8a0+big / leggings#6a5a8a / socks#f4f2ea+stripe=#b8a0d8", n: "pjtop#c8b8e8+pat=heart+c2=#ffffff / pajama#c8b8e8+pat=heart+c2=#ffffff", s: "tee#a8d0c0 / shorts#4a5a7a / sneaker#f4f4f0", x: "coat#8a5a9a / scarf#f0d8a0 / beanie#b8a0d8+pom+c2=#f4f2ea" },
+  "جوليان كروس": { h: "shirt#d8d0c0+big+open+under=#2a2a2e / jeans#3a3a44+rip / socks#5a5a5e", n: "tee#3a3a40+big / pajama#5a3a4a+pat=pins+c2=#a88a98", s: "tee#a8582e / joggers#2a2a2e / sneaker#d8d4cc", x: "coat#2a262a+long=190 / scarf#a8582e" },
+  "هانا": { h: "tunic#c8b088+trim=#6a7a4a / leggings#3a3a34 / socks#8a6a4a", n: "pjtop#a8b490+c2=#f0ecd8 / pajama#a8b490+c2=#f0ecd8", s: "tee#8a9a6a / leggings#2e2e2c / sneaker#e8e4d4", x: "coat#5a6242 / scarf#d0a050+pat+c2=#5a4a2a" },
+  "فيك موريتي": { h: "polo#2a2a30 / trousers#5a4a3e / slipper#3a2420", n: "pjtop#4a1e2a+c2=#c8a868 / pajama#4a1e2a+c2=#c8a868", s: "track#1e1e24+stripe=#a82a34 / joggers#1e1e24+stripe=#a82a34 / sneaker#e8e8e4", x: "coat#1c1a1e / scarf#8a2a34 / hat#1e1a1a+c2=#6a2a32" },
+  "لولا كوين": { h: "sweater#a83a4a+big / leggings#1e1c22 / slipper#c85a6a", n: "thobe#3a1e2a+gown+c2=#c8506a", s: "tee#c83a4a / leggings#1e1e22 / sneaker#f0ece8", x: "coat#8a1e2e / scarf#1e1c22" },
+  'فولفغانغ "الأستاذ"': { h: "shirt#b8b09a+big / trousers#5a5244 / socks#6a5a4a", n: "pjtop#a8a08c+pat=pins+c2=#5a5244 / pajama#a8a08c+pat=pins+c2=#5a5244", s: "sweater#7a6a54 / trousers#4a4438 / boot#3a2a1e", x: "coat#6a5440 / scarf#7a3a32 / beanie#5a4a3a+c2=#4a3a2c" },
+  "بيرل أوسي": { h: "dress#2a7a5a+len=calf+flor=#f0c040 / sandal#5a3a22", n: "thobe#e8c880+gown+c2=#2a7a4a", s: "tee#d8782a / leggings#2e2a2a / sneaker#f0ece0", x: "coat#5a2a3a / scarf#d8782a+pat+c2=#2a7a4a / beanie#d8a030+c2=#8a4a1e" },
+  "دوت بروكتر": { h: "cardigan#e0b0b8 / blouse#f0ece4 / longskirt#6a7488 / slipper#8aa4c0", n: "thobe#dce8f0+gown+c2=#a8c4dc", s: "sweater#a8c4dc / joggers#5a6478 / sneaker#f0eee8", x: "coat#4a5a78 / scarf#e8d0d8 / beanie#a8c4dc+pom+c2=#ffffff" },
+  "برنارد سوتر": { h: "shirt#7a7a5a+plaid=#3a3a2a / cardigan#6a5a48 / trousers#4a4640 / slipper#4a3a2c", n: "pjtop#8a94a0+pat=pins+c2=#c8d0d8 / pajama#8a94a0+pat=pins+c2=#c8d0d8", s: "shirt#8a8264 / trousers#4a4640 / boot#2a2018", x: "coat#3e3a36 / scarf#6a4a3a / hat#4a4238+hk=flat" },
+  "أوديت برويت": { h: "sweater#c87a8a / jeans#4a5670 / socks#f0e8dc", n: "thobe#f0dcd4+gown+c2=#b86a7a", s: "tee#b8788a / leggings#3a3640 / sneaker#f0ece4", x: "coat#6a3a4e / scarf#e8d4b8" },
+  "كيت": { h: "tee#4a4e54+big / joggers#5a5a5e / socks#8a8a84", n: "tee#6a6c70+big / joggers#4a4c50", s: "tee#5a6a5a+big / joggers#3a3c40 / sneaker#8a8478", x: "coat#3e4430 / beanie#5a5a5e+c2=#3e4430" },
+  "بريا ناير": { h: "tunic#b84a6a+trim=#e8c060 / leggings#3a2a3a / sandal#6a4a30", n: "pjtop#e0a8b8+c2=#8a3a5a / pajama#e0a8b8+c2=#8a3a5a", s: "tee#2a8a8a / leggings#1e1e22 / sneaker#f0f0ea", x: "coat#3a4a5a / shawl#b84a6a+c2=#e8c060" },
+  "د. أوسوالد": { h: "sweater#5a5e6a+vee / trousers#3a3c42 / slipper#2e2a30", n: "pjtop#6a7084+pat=pins+c2=#b0b8c8 / pajama#6a7084+pat=pins+c2=#b0b8c8", s: "tee#7a7c84 / joggers#3a3c42 / sneaker#8a8a8e", x: "coat#2a2a30 / scarf#4a3a5a" },
+  "ماري-كلير ديبوا": { h: "cardigan#d8a088 / tee#f4f2ea / jeans#4a5a78 / socks#f0e8e0", n: "thobe#dce0ec+gown+c2=#4a5a8a", s: "tee#2a3a6a / leggings#2a2a30 / sneaker#f0ece8", x: "coat#b89a78 / scarf#a82a3a" },
+  "بيتر كوالسكي": { h: "tee#3a4a6a / joggers#5a5c62 / slipper#3a3a40", n: "tee#d0d0cc+big / shorts#4a4a5a", s: "tee#c83a3a / shorts#262e48 / sneaker#f4f4f0", x: "coat#3a3e4a / beanie#c83a3a+c2=#262e48" },
+  "لوكاس فان دير مير": { h: "polo#6a8ab0 / trousers#8a7a5a / slipper#4a3a2c", n: "pjtop#c0d0e0+pat=pins+c2=#4a6a9a / pajama#c0d0e0+pat=pins+c2=#4a6a9a", s: "tee#6a8ab0 / shorts#2a3450 / sneaker#f0f0ea", x: "coat#3a4256 / scarf#c8b48a+pat+c2=#2a3450" },
+  "توماس دي يونغ": { h: "hoodie#6a7a4a / jeans#4a5670 / socks#c8bca0", n: "tee#a8b490+big / pajama#4a6a4a+pat=plaid+c2=#d8d0a8", s: "tee#4a7a4a / shorts#5a5040 / sneaker#d8d4c4", x: "jacket#5a4a30 / beanie#8a5a2a+c2=#5a3a1a" }
+};
+// أصحاب الخزائن الحقيقية: بادئات أغراضهم، لتُفصَّل كلها عليهم
+var WR_OWN = { "كريم نجيم": /^(pk_|nv_k_|lv_(coatK|jackK|kshoe)$|ln_(k_vest|apron)$|am_tie|pr_kglass)/, "ليلى نجيم": /^(pl_|nv_l_|pr_isdal$|lv_(scarfL|lsand)$|ln_apron$|nd_slip$)/, "أمير نجيم": /^(am_|ln_a_sock$|st_(coat|scarf|hat|sandal)$)/, "نادين نجيم": /^(nd_|nv_n_|lv_nshoe$|ln_apron$)/, "لوكا كوفاك": /^(ko_l_|ko_(coatL|shL)$|hch_)/, "ديميتري كوفاك": /^(ko_d_|ko_(coatD|shD|slD|hatD|specsD)$)/, "إيلينا كوفاك": /^(ko_e_|ko_(coatE|shE|slE|scarf[EFW])$)/, "روزاليند بينهيل": /^rk_r_/, "بيب": /^(rk_p_|hch_)/, "ستيفن نجيم": /./ };
+// ---- ما يلبسه كل شخص الآن: { k بصمة الطقم, L القطع, hij شعره مغطى }. ستيفن من PS.eq، وغيره من NPC_LOOK (ومن له خزانة حقيقية تُكتب فيه أغراضه) ----
+var WR_NOW = {};
+function woSet(Lk, o) { var p = Lk.o; if (o === p || o.it && p.it && o.it.join() == p.it.join() && o.und == p.und && o.towel == p.towel && !o.sh == !p.sh) return; Lk.o = o; } // يبدّل الوصف متى تبدّل الملبوس
+woNow = function (n) {
+  var W = WR_NOW[n] || (WR_NOW[n] = {}), Lk = NPC_LOOK[n] || {}, st = n == "ستيفن نجيم", o, h = Lk.hr, E, k, t = performance.now(); if (W.w && t - W.t < 120 && W.o === Lk.o) return W.w; W.t = t;
+  if (st) { E = PS.eq; o = { it: [E.socks, E.shoes].concat(E.bot.slice().reverse(), E.top.slice().reverse(), [E.neck, E.eyes, E.hat]).filter(function (z) { return z && PKDEF[z]; }) }; } else o = Lk.o || {};
+  k = (o.it ? woSig(o.it) + (o.towel || "") + (o.und || "") + (o.sh ? "s" : "") : "") + (h ? h.st + (h.hij || "") : ""); if (W.w && W.o === Lk.o && W.sg === k) return W.w; W.o = Lk.o; W.sg = k; W.L = woOf(o, st ? null : Lk);
+  return (W.w = { k: W.L.map(function (g) { return g.f + g.c.join(""); }).join("+"), L: W.L, hij: W.L.some(function (g) { return g.k == "hijab"; }) });
+};
+function woAll(keys) { // للأدوات: كل ما قد يلبسه كل شخص. keys: أسماء أغراض الملابس مع أصنافها [الاسم، fu.k، c، c2]
+  var o = {}, put = function (n, L) { var R = o[n] = o[n] || {}; L.forEach(function (g) { R[g.f] = { k: g.k, a: g.a }; }); };
+  Object.keys(NPC_LOOK).forEach(function (n) { var P = NPC_LOOK[n], W = NPC_WR[n]; put(n, woOf(P.o, P)); put(n, woOf({}, { sx: P.sx })); if (W) { ["h", "n", "s"].forEach(function (q) { put(n, woOf({ d: W[q] }, P)); }); woTxt(W.x).forEach(function (p) { put(n, woOne(p)); }); } });
+  Object.keys(WR_OWN).forEach(function (n) { put(n, woOf({ towel: "#e8d8bc" }, {})); put(n, woOf({}, {})); keys.forEach(function (q) { if (!WR_OWN[n].test(q[0])) return; var T = WR_IT[q[0]] || WR_IT[q[1]]; if (T) put(n, woShape(T[0], T[1] || {}, "#888888", q[3] ? "#cccccc" : null)); }); });
+  ["ليلى نجيم", "كريم نجيم", "أمير نجيم", "نادين نجيم"].forEach(function (n) { put(n, [woG("hijab", {}, "#888888")].filter(function () { return n == "ليلى نجيم"; })); });
+  return o;
+}
+// @@WEAR_END
 // ================= الجولة 6: المنبه بالبطاريات وعقرب التنبيه، الأبواب والمفاتيح، المراية الموحدة وتسريحة ليلى =================
 // ======================================================================
 // ---------- 1) المنبه: بطاريتين، ساعة توقف لو انشالت، وعقرب أصفر للتنبيه (قرص 12 ساعة) ----------
@@ -29488,10 +29632,16 @@ wtDimTick = (function (prev) { return function () {
 }; })(wtDimTick);
 wtDimSkip = (function (prev) { return function (e) { if (e.koJ) { koEnd(e); e.koJ = null; } prev(e); var k = !e.away && !WT.back && !WT.route && dayN % 30 != 29 && KO_READY ? koPlanD(koT()) : null; if (k) { WT.sleep = 0; koAct(e, k, 1); } }; })(wtDimSkip);
 // ---- ما بين يدي لوكا يُرسم معه: الغيتار على فخذيه، والسماعات على رأسه ----
-var KO_HC = {};
-function koHeldCv(id) { var k = id + (A_SIG[fuIK(id)] ? A_SIG[fuIK(id)](id) : ""); if (KO_HC[k]) return KO_HC[k]; var c = mk(40, 18), g = c.getContext("2d"), p = ktPen(g, 1, 20, 14, mul(3)); KA[fuIK(id)].draw(p, id); return (KO_HC[k] = c); }
+function koGtOn(e) { return !e || e.pose != "sit" ? null : e === player ? koGHand() : e.koGt; } // الغيتار الذي يعزف عليه الآن جالسًا
+function koGtDr(e, id) { // جسم الغيتار عند كف الأوتار وعنقه عند الكف الأخرى، والذراعان فوقه
+  var c = sjItemIco(id), k = c && hdPic(id).s, P = hdPts(e), B = bdPose(e, chSide(e)), u = HD_K / CHP.S, R = P.R, L = P.L, sm = ctx.imageSmoothingEnabled, sx = P.f ? 0.62 : 1, a = Math.atan2(L.y - R.y, Math.abs(L.x - R.x) + 0.5), m = (P.f || (L.x < R.x ? -1 : 1)) < 0; a = Math.max(-0.8, Math.min(0.1, a)); if (!c || !c.width) return;
+  ctx.save(); ctx.beginPath(); ctx.rect(e.x - 20, e.y - 30, 40, 40);
+  if (P.d != "N") ["R", "L"].forEach(function (h) { var q = B.arms[h], X, Y, l, nx, ny, w = 2.6, i, V; if (!q || !q.E || P.f && !P.front[h]) return; X = q.T.x - q.E.x; Y = q.T.y - q.E.y; l = Math.hypot(X, Y) || 1; X /= l; Y /= l; nx = -Y * w; ny = X * w;
+    V = [[q.E.x + nx, q.E.y + ny], [q.T.x + X * 4 + nx, q.T.y + Y * 4 + ny], [q.T.x + X * 4 - nx, q.T.y + Y * 4 - ny], [q.E.x - nx, q.E.y - ny]]; for (i = 0; i < 4; i++) ctx[i ? "lineTo" : "moveTo"](e.x + (V[i][0] + 0.5 - CHP.AX) * u, e.y + (V[i][1] + 0.5 - CHP.AY) * u); ctx.closePath(); });
+  ctx.clip("evenodd"); ctx.imageSmoothingEnabled = false; ctx.translate(P.f ? e.x + P.f * 1.6 : R.x, R.y + 0.3); ctx.scale(m ? 1 : -1, 1); ctx.rotate(-a); ctx.drawImage(c, -c.width * k * sx * 0.8, -c.height * k / 2, c.width * k * sx, c.height * k); ctx.restore(); ctx.imageSmoothingEnabled = sm;
+}
 chDraw = (function (prev) { return function (e) {
-  var r = prev.apply(this, arguments); if (!e) return r; if (e.koGt && e.pose == "sit") { var c = koHeldCv(e.koGt), sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false; ctx.save(); ctx.translate(e.x, e.y - 6.2); ctx.rotate(-0.16); ctx.drawImage(c, -5.4, -2.2, 10, 4.5); ctx.restore(); ctx.imageSmoothingEnabled = sm; } return r;
+  var g = koGtOn(e), n = g && chSide(e) == "N", r; if (n) koGtDr(e, g); r = prev.apply(this, arguments); if (g && !n) koGtDr(e, g); return r;
 }; })(chDraw);
 update = (function (prev) { return function (dt) { prev(dt); if (frozen || !KO_READY) return; var s = FUST["ko_cdp#k1"]; if (!s || !s.play || !koCdN(2).length || !koHandK(function (z) { return z == "ko_cdp#k1"; })) return; KO_CDT -= dt; if (KO_CDT > 0) return; KO_CDT = 0.25; koCdBeat(); }; })(update);
 
@@ -30135,7 +30285,7 @@ function kvUp(dt) {
 update = (function (prev) { return function (dt) { prev(dt); if (frozen || paused || !KO_READY || !player) return; kvUp(dt); }; })(update);
 // نوتات صغيرة تطفو فوق من يعزف، والغيتار على فخذي ستيفن وهو جالس
 chDraw = (function (prev) { return function (e) {
-  var r = prev.apply(this, arguments); if (!e || e.away) return r; var mine = e === player && e.pose == "sit" && !e.koGt && koGHand(), pl = e.koGt && e.pose == "sit"; if (mine) { var c = koHeldCv(mine), sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false; ctx.save(); ctx.translate(e.x, e.y - 6.2); ctx.rotate(-0.16); ctx.drawImage(c, -5.4, -2.2, 10, 4.5); ctx.restore(); ctx.imageSmoothingEnabled = sm; }
+  var r = prev.apply(this, arguments); if (!e || e.away) return r; var mine = e === player && e.pose == "sit" && !e.koGt && koGHand(), pl = e.koGt && e.pose == "sit";
   if (pl || mine && KVL && KVL.st == "demo") for (var i = 0; i < 2; i++) { var u = (performance.now() / 2400 + i * 0.5) % 1, x = Math.round((e.x + 3.5 + Math.sin(u * 6 + i) * 1.2 + i * 1.5) * 4) / 4, y = Math.round((e.y - 15 - u * 6) * 4) / 4; ctx.globalAlpha = u > 0.75 ? (1 - u) * 4 : 1; ctx.fillStyle = "#1c1a22"; ctx.fillRect(x - 0.25, y - 0.25, 1.25, 1); ctx.fillRect(x + 0.5, y - 2.25, 0.75, 2.5); ctx.fillStyle = i ? "#ffd888" : "#f8f0dc"; ctx.fillRect(x, y, 0.75, 0.5); ctx.fillRect(x + 0.75, y - 2, 0.25, 2); if (i) { ctx.fillRect(x + 1, y - 2, 0.5, 0.25); ctx.fillRect(x + 1.25, y - 1.75, 0.25, 0.5); } ctx.globalAlpha = 1; } return r; }; })(chDraw);
 fuLoad = (function (prev) { return function (d) { KVL = null; KV_PF = null; KV_BUSY = 0; KV_ASK = null; KV_SH = 0; KL_R = null; KL_F = []; return prev.apply(this, arguments); }; })(fuLoad);
 // ======================================================================
@@ -30158,10 +30308,10 @@ function kvPray(o) {
   player.x = b.x + o.x + o.w / 2; player.y = b.y + o.y + o.d - 2; player.dir = "N"; player.act = "idle"; KV_PR = { t: absMin(), k: k, rk: k ? NV_RAK[k] : 2, x: player.x, y: player.y, sp: o.sp }; plActT = 0; plHudT = 0;
   gameLog("كبّر ستيفن وبدأ " + (k ? "صلاة " + kvPrName(k) + "، " + mzNum(KV_PR.rk, "ركعة واحدة", "ركعتين", "ركعات", "ركعة") : "ركعتين نافلة") + "."); }
 function kvPrUp() {
-  var Q = KV_PR, el, p, sit, tot; if (!Q) return; el = absMin() - Q.t; tot = Q.rk * NV_RAKM; if (Math.hypot(player.x - Q.x, player.y - Q.y) > 1.5 || !prSpItem(Q.sp) || player.pose && player.pose != "sitf" || el < 0) { KV_PR = null; if (player.pose == "sitf") player.pose = null; plActT = 0; gameLog("قطع ستيفن صلاته قبل أن يسلّم."); return; }
-  if (el >= tot + 0.9) { KV_PR = null; player.pose = null; plActT = 0; plHudT = 0; PS.energy = pClamp(PS.energy + 1); if (Q.k) FUS.plPr[Q.k] = 1; gameLog("سلّم ستيفن عن يمينه ثم عن يساره" + (Q.k ? "، وأتمّ صلاة " + kvPrName(Q.k) : "") + ". هدأ نَفَسه.");
+  var Q = KV_PR, el, p, sit, tot; if (!Q) return; el = absMin() - Q.t; tot = Q.rk * NV_RAKM; if (Math.hypot(player.x - Q.x, player.y - Q.y) > 1.5 || !prSpItem(Q.sp) || player.pose && player.pose != "sitf" || el < 0) { KV_PR = null; player.pz = null; if (player.pose == "sitf") player.pose = null; plActT = 0; gameLog("قطع ستيفن صلاته قبل أن يسلّم."); return; }
+  if (el >= tot + 0.9) { KV_PR = null; player.pose = player.pz = null; plActT = 0; plHudT = 0; PS.energy = pClamp(PS.energy + 1); if (Q.k) FUS.plPr[Q.k] = 1; gameLog("سلّم ستيفن عن يمينه ثم عن يساره" + (Q.k ? "، وأتمّ صلاة " + kvPrName(Q.k) : "") + ". هدأ نَفَسه.");
     if (Q.k && typeof NV != "undefined") Object.keys(NV).forEach(function (n) { var S = NV[n]; if (S && S.P && /karim|layla|amir|nadine/.test(S.P.voice) && !S.away && !S.e.asleep && nvSeesLoc(S, { x: player.x, y: player.y, b: bAt(player.x, player.y), f: player.floor })) { nvRelAdd(S, NV_ST, 1, 1, /karim|layla/.test(S.P.voice) ? 3 : 1, 0, ""); nvMem(S, "pl", "رأيتُ ستيفن يصلي " + kvPrName(Q.k) + ".", { who: NV_ST, s: 0.4 }); } }); return; }
-  p = (el % NV_RAKM) / NV_RAKM; sit = el >= tot || p >= 0.58; if (sit && player.pose != "sitf") { player.pose = "sitf"; player.ft = 0; plHudT = 0; } else if (!sit && player.pose) { player.pose = null; plHudT = 0; } player.dir = "N"; }
+  p = (el % NV_RAKM) / NV_RAKM; sit = el >= tot || p >= 0.58; bdPz(player, bdRak(el, tot, p)); if (sit && player.pose != "sitf") { player.pose = "sitf"; player.ft = 0; plHudT = 0; } else if (!sit && player.pose) { player.pose = null; plHudT = 0; } player.dir = "N"; }
 // ---- المسبحة: ثلاث وثلاثون حبة، كل لمسة حبة ----
 function kvTasb(id) {
   var W = 300, H = 190, S = fuSt(id); if (FU_UI) closeMenu(); hxPicOpen({ W: W, H: H, near: function () { return !!koHandK(function (z) { return z == id; }); },
@@ -33219,15 +33369,10 @@ function nbOutW(on) { // الحذاء والمعطف عند الباب
   if (on) { if (!sh && (z = nbClF("ko_shL", 1))) { nbToCt(z, "koWrL", 0); nbClr("kf_lvShoes"); } if (!co && (w.T < 9 || w.rain || w.snow || w.storm) && (z = nbClF("ko_coatL", 1))) { nbToCt(z, "koWrL", 0); nbClr("kf_lvCoat"); } }
   else { if (sh) { nbToCt(sh, "kf_lvShoes", 2); nbClr("kf_lvShoes"); } if (co) { nbToCt(co, "kf_lvCoat", 0); nbClr("kf_lvCoat"); } } nbLkSync();
 }
-var NB_LK0 = null, NB_LKS = "";
-function nbLkSync() { // الشكل من الملبوس
-  var Lk = NPC_LOOK[KO_L], by = {}, o = {}, e = kvE("L"), jn, u; if (!Lk) return; if (!NB_LK0) NB_LK0 = Lk.o; nbWr().forEach(function (z) { by[fuIK(z)] = z; }); if (!by.shirt && !by.tee && !by.pajama) { if (NB_LKS != "0") { NB_LKS = "0"; Lk.o = NB_LK0; } return; }
-  var top = by.pajama || by.shirt || by.tee, it = PKDEF[top].item, ou = by.coat || by.hoodie || by.sweater;
-  if (by.pajama) { o.top = { k: "long", c: fuCol(top) }; o.bot = { k: "joggers", c: fuCol(top) }; } else {
-    o.top = it == "ko_l_flan" ? { k: "shirt", c: fuCol(top), plaid: khC2(top), open: 1 } : by.shirt ? { k: "shirt", c: fuCol(top) } : { k: "tee", c: fuCol(top), stripe: it == "ko_l_strp" ? khC2(top) : undefined, stripes: it == "ko_l_strp" ? khC2(top) : undefined }; if (it == "ko_l_flan") o.under = "#2a2a30"; if (/teeT|teeN|teeW/.test(it) && nvWx().T < 20) o.top.under = "#7c7e86";
-    jn = by.pants; o.bot = jn ? { k: /jean/.test(jn) ? "jeans" : /swp/.test(jn) ? "joggers" : "trousers", c: fuCol(jn) } : NB_LK0.bot; }
-  if (ou) o.out = { k: fuIK(ou) == "coat" ? "coat" : fuIK(ou) == "hoodie" ? "jacket" : "sweater", c: fuCol(ou), v: PKDEF[ou].item == "ko_l_sswt" ? 1 : undefined }; if (by.tie) o.tie = fuCol(by.tie); if (by.socks) o.socks = fuCol(by.socks);
-  o.sh = by.sneaker ? { k: "sneaker", c: fuCol(by.sneaker) } : { k: "shoe", c: by.socks ? fuCol(by.socks) : "#c8a888" }; u = JSON.stringify(o); if (u == NB_LKS) return; NB_LKS = u; Lk.o = o; if (e) e.pal = null;
+var NB_LK0 = null;
+function nbLkSync() { // الشكل من الملبوس. بارد: قميص بكم طويل تحت التيشيرت
+  var Lk = NPC_LOOK[KO_L], W, tp; if (!Lk) return; if (!NB_LK0) NB_LK0 = Lk.o; W = nbWr(); tp = W.filter(function (z) { return /^(shirt|tee|pajama)$/.test(fuIK(z)); })[0];
+  woSet(Lk, tp ? { it: W, bot: NB_LK0.bot, und: W.some(function (z) { return /teeT|teeN|teeW/.test(PKDEF[z].item); }) && nvWx().T < 20 ? "#7c7e86" : "" } : NB_LK0);
 }
 function nbClMd(e) { var t = koT(), sc = koSchD(); return e.asleep || e.fuBed && (t >= 1365 || t < 420) || t >= 1372 || t < 300 ? "pj" : sc && t >= 300 && t < 712 ? "sch" : "hm"; }
 NB_TK.push(function (m, skip) { // يبدّل حين لا يراه أحد: غرفته بابها مغلق، أو يأخذ ثيابه إلى الحمام
@@ -37320,7 +37465,7 @@ function rtSug(K, k) {
 }
 
 // ------------------------- 10) النافذة -------------------------
-(function () { var s = document.createElement("style"); s.textContent = ".rtc{display:flex;gap:10px;align-items:center;margin:8px 0 2px;padding:9px;background:#1f2333;border-radius:12px;text-align:right}.rtc canvas{position:static;width:64px;height:64px;flex:none;border-radius:8px;image-rendering:pixelated}.rtc .x{flex:1;min-width:0;line-height:1.5}.rtc .nm{font-size:15px;font-weight:bold;color:#fff}.rtc .s{font-size:12px;color:#c8d8f0}.rtc button{flex:none;border:0;border-radius:10px;padding:9px 11px;background:#3d4663;color:#fff;font-size:13px}.rth{display:flex;flex-wrap:wrap;gap:3px;align-items:center;margin-top:3px;font-size:12px;color:#e7d9a8}.rth span.h{position:relative;display:inline-block;line-height:0}.rth span.h .g{opacity:.22;filter:grayscale(1)}.rth span.h .r{position:absolute;right:0;top:0;overflow:hidden}.rth span.h .r>*{float:right}.rtl{display:flex;align-items:center;gap:7px;margin:6px 2px;font-size:13px;color:#ddd}.rtl .i{width:16px;text-align:center;line-height:0}.rtl .n{width:62px}.rtl .b{flex:1;height:8px;border-radius:4px;background:rgba(255,255,255,.14);overflow:hidden}.rtl .b i{display:block;height:100%;border-radius:4px}.rtl .w{width:74px;color:#e7d9a8;font-size:12px}.rtf{margin:5px 2px;padding-right:12px;position:relative;font-size:13px;line-height:1.5;color:#e8e8ee;text-align:right}.rtf::before{content:'';position:absolute;right:1px;top:7px;width:5px;height:5px;background:#A9D6B4}.rtf.q{color:#8d93a8}.rtf.q::before{background:#4a5068}"; document.head.appendChild(s); })();
+(function () { var s = document.createElement("style"); s.textContent = ".rtc{display:flex;gap:10px;align-items:center;margin:8px 0 2px;padding:9px;background:#1f2333;border-radius:12px;text-align:right}.rtc canvas{position:static;width:63px;height:63px;flex:none;border-radius:8px;image-rendering:pixelated}.rtc .x{flex:1;min-width:0;line-height:1.5}.rtc .nm{font-size:15px;font-weight:bold;color:#fff}.rtc .s{font-size:12px;color:#c8d8f0}.rtc button{flex:none;border:0;border-radius:10px;padding:9px 11px;background:#3d4663;color:#fff;font-size:13px}.rth{display:flex;flex-wrap:wrap;gap:3px;align-items:center;margin-top:3px;font-size:12px;color:#e7d9a8}.rth span.h{position:relative;display:inline-block;line-height:0}.rth span.h .g{opacity:.22;filter:grayscale(1)}.rth span.h .r{position:absolute;right:0;top:0;overflow:hidden}.rth span.h .r>*{float:right}.rtl{display:flex;align-items:center;gap:7px;margin:6px 2px;font-size:13px;color:#ddd}.rtl .i{width:16px;text-align:center;line-height:0}.rtl .n{width:62px}.rtl .b{flex:1;height:8px;border-radius:4px;background:rgba(255,255,255,.14);overflow:hidden}.rtl .b i{display:block;height:100%;border-radius:4px}.rtl .w{width:74px;color:#e7d9a8;font-size:12px}.rtf{margin:5px 2px;padding-right:12px;position:relative;font-size:13px;line-height:1.5;color:#e8e8ee;text-align:right}.rtf::before{content:'';position:absolute;right:1px;top:7px;width:5px;height:5px;background:#A9D6B4}.rtf.q{color:#8d93a8}.rtf.q::before{background:#4a5068}"; document.head.appendChild(s); })();
 function rtForm(s, g, v, k) { return typeof s == "function" ? s(g, v || {}, k) : typeof s == "string" ? s : s[g] == null ? s[0] : s[g]; }
 function rtG(K, k) { return k ? RT_P[k].f : K.length == 1 ? RT_P[K[0]].f : 2; }
 function rtSend(id, k, K, v) { var o = RT_OPT[id], T = k ? [k] : o.w ? [o.w] : o.all ? K.slice() : [K[0]], t; if (o.run) { nvTalkClose(); if (RT_ASK && RT_ASK.k == o.w) RT_ASK = null; o.run(); return; } t = rtForm(o.s, rtG(T, T.length == 1 ? T[0] : ""), v, T[0]); if (T.length == 1 && (K.length > 1 || nvHearers().length || kvHear().length)) t = nvVocIns(t, RT_P[T[0]].call); nvTalkClose(); nvSpeak(player, t, 0); if (RT_ASK && T.indexOf(RT_ASK.k) >= 0) RT_ASK = null; T.forEach(function (z, i) { var f = function () { if (!rtGate(id, z)) o.a(z, v || {}); }; if (i) setTimeout(f, i * 1700); else f(); }); }
@@ -37371,7 +37516,7 @@ var CL_P = {
   P: { src: ["rk_ndWard", "rk_lvCoat", "rhShoe"], hp: ["rk_hamper"], sh: ["rhShoe", 1], work: "rk_p_sn", work2: "rk_p_sn2", slip: "rk_p_sl", und: ["rk_p_und"], sock: ["rk_p_so", "rk_p_so2"], coat: "rk_p_coat", scarf: "rk_p_sc1" },
   D: { src: ["kf_prWard", "kf_lvCoat", "kf_lvShoes"], hp: ["kf_prHamp", "kf_hamper"], sh: ["kf_lvShoes", 0], work: "ko_shD", slip: "ko_slD", und: ["ko_d_und"], sock: ["ko_d_sock2", "ko_d_sock"], coat: "ko_coatD", apron: "ko_d_apron" },
   E: { src: ["kf_prWard", "kf_lvCoat", "kf_lvShoes"], hp: ["kf_prHamp", "kf_hamper"], sh: ["kf_lvShoes", 0], work: "ko_shE", slip: "ko_slE", und: ["ko_e_und"], sock: ["ko_e_sock2", "ko_e_sock"], coat: "ko_coatE", scarf: "ko_scarfE", apron: "ko_e_apron" }
-}, CL_K = ["R", "P", "D", "E"], CL_LK0 = {}, CL_LKS = {}, CL_WT = {};
+}, CL_K = ["R", "P", "D", "E"], CL_LK0 = {}, CL_WT = {};
 var CL_NM = { R: "روزاليند بينهيل", P: "بيب", D: WT_DN, E: KO_E, L: KO_L };
 fuIt("ko_d_apron", "apron", "مئزر المحل الأخضر (ديميتري)", "#3e6e4a", 1, { c2: "#2a4c34", info: "مئزر «سلة الجيران». في جيبه قلم رصاص قصير، وشريط أسعار لم يعد أحد يذكر سعره." });
 fuIt("ko_d_pj2", "pajama", "بيجامة ديميتري المخطّطة", "#6f7a92", 1, { c2: "#c8ccd6", info: "للأسبوع الذي تكون فيه الأخرى في الغسيل." }); fuIt("ko_e_pj2", "pajama", "ثوب نوم إيلينا الأزرق الفاتح", "#a8bccc", 1, { c2: "#eef2f4", info: "قطن خفيف، وعلى ياقته غرز بيضاء من يد إيلينا." });
@@ -37441,16 +37586,7 @@ function clOut(k, e) {
 }
 // ---- الشكل المرسوم من الملبوس نفسه. وجوههم وأجسادهم كما هي ----
 function clSync(k) {
-  var n = CL_NM[k], Lk = NPC_LOOK[n], by = {}, o = {}, e = koWho(n), top, ou, it, u, J0; if (!Lk) return; if (!CL_LK0[k]) CL_LK0[k] = Lk.o; J0 = CL_LK0[k]; clWr(k).forEach(function (z) { by[clStyle(z)] = z; }); top = by.pajama || by.dress || by.shirt || by.tee || by.sweater;
-  if (!top) { if (CL_LKS[k] != "0") { CL_LKS[k] = "0"; Lk.o = J0; if (e) e.pal = null; } return; } it = PKDEF[top].item;
-  if (by.pajama) { if (k == "R" || k == "E") o.top = { k: "dress", c: fuCol(top), len: "calf", trim: khC2(top) }; else { o.top = { k: "long", c: fuCol(top) }; o.bot = { k: "joggers", c: fuCol(top) }; } }
-  else if (by.dress) { o.top = { k: "dress", c: fuCol(top), len: "calf", trim: it == "rk_r_d3" || it == "ko_e_dressb" ? undefined : khC2(top), flor: it == "rk_r_d3" || it == "ko_e_dressb" ? khC2(top) : undefined }; }
-  else { if (by.sweater && (k == "P" || by.apron || !by.shirt)) { o.top = { k: "sweater", c: fuCol(by.sweater), big: k == "P" && !/_w3$/.test(PKDEF[by.sweater].item) ? 1 : undefined, stripes: /_p_w2$/.test(PKDEF[by.sweater].item) ? khC2(by.sweater) : undefined, stripe: /_p_w2$/.test(PKDEF[by.sweater].item) ? khC2(by.sweater) : undefined }; }
-    else if (by.shirt) o.top = it == "ko_e_blouse" || it == "rk_r_s3" || it == "rk_p_s2" ? { k: "blouse", c: fuCol(top) } : { k: "shirt", c: fuCol(top), sl: k == "R" || k == "D" ? "roll" : undefined }; else o.top = { k: "tee", c: fuCol(top) };
-    if (by.skirt) o.bot = { k: "longskirt", c: fuCol(by.skirt) }; else if (by.pants) { u = PKDEF[by.pants].item; o.bot = u == "rk_p_p3" ? { k: "longskirt", c: fuCol(by.pants) } : { k: /_p_p1$|_r_p2$/.test(u) ? "jeans" : "trousers", c: fuCol(by.pants), wide: /_p_p1$/.test(u) ? 1 : undefined }; } else o.bot = J0.bot; }
-  ou = by.coat ? { k: "coat", c: fuCol(by.coat) } : by.apron || by.pinafore ? { k: "apron", c: fuCol(by.apron || by.pinafore) } : by.sweater && o.top.k != "sweater" ? { k: k == "D" ? "sweater" : "cardigan", c: fuCol(by.sweater), v: k == "D" ? 1 : undefined } : null; if (ou) o.out = ou; if (by.scarf) o.scarf = fuCol(by.scarf); if (by.socks) o.socks = fuCol(by.socks);
-  o.sh = by.sneaker ? { k: "sneaker", c: fuCol(by.sneaker) } : by.shoe ? { k: /_boot$/.test(PKDEF[by.shoe].item) ? "boot" : k == "E" || k == "R" ? "flat" : "shoe", c: fuCol(by.shoe) } : by.sandal ? { k: "flat", c: fuCol(by.sandal) } : { k: "flat", c: by.socks ? fuCol(by.socks) : "#c8a888" };
-  u = JSON.stringify(o); if (u == CL_LKS[k]) return; CL_LKS[k] = u; Lk.o = JSON.parse(u); if (e) e.pal = null;
+  var Lk = NPC_LOOK[CL_NM[k]], W; if (!Lk) return; if (!CL_LK0[k]) CL_LK0[k] = Lk.o; W = clWr(k); woSet(Lk, W.some(function (z) { return /^(pajama|dress|shirt|tee|sweater)$/.test(clStyle(z)); }) ? { it: W, bot: CL_LK0[k].bot } : CL_LK0[k]);
 }
 function clMd(k, e) { // لباس الساعة: نوم، أو مدرسة، أو سفر، أو يوم عادي
   var t = wtTm(), sc = rkSchD(), zz = e.asleep || k == "D" && WT.sleep; if (zz) return "pj"; if (k == "R") return t < 372 || t >= 1342 ? "pj" : clTrip() ? "trip" : "day"; if (k == "P") return t >= 1314 || t < (sc ? 412 : 552) ? "pj" : sc && t < 690 ? "sch" : "day"; return t < (k == "D" ? 392 : 374) || t >= 1348 ? "pj" : "day";
@@ -37493,10 +37629,9 @@ var CL_OT = 0;
 NB_TK.push(function (m, skip) {
   if (!RK_READY || !player || !RZ.on) return; clS(); CL_K.forEach(function (k) {
     var e = koWho(CL_NM[k]), S = clS(), D, md, W; if (!e || e === player) return; W = clWr(k); if (m > 0) W.forEach(function (z) { var kd = fuIK(z), s; if (!HM_WASH[kd]) return; s = fuSt(z); s.dirt = Math.min(1, (s.dirt || 0) + Math.min(m, 900) / 60 / (HM_DIRTH[kd] || 80) * (k == "R" && /^(shirt|pants|apron)$/.test(kd) && !e.asleep ? 1.4 : 1)); });
-    md = clMd(k, e); D = S.d[k]; if (!D || D.m != md || md != "pj" && D.d != dayN || !W.length) { if (!D || skip || !W.length || !clSeen(e) || D.m == "pj" && (e.floor || 0) == 0) clDress(k, md); } clOut(k, e); clHands(k, e, skip); if (CL_LKS[k] == null) clSync(k);
+    md = clMd(k, e); D = S.d[k]; if (!D || D.m != md || md != "pj" && D.d != dayN || !W.length) { if (!D || skip || !W.length || !clSeen(e) || D.m == "pj" && (e.floor || 0) == 0) clDress(k, md); } clOut(k, e); clHands(k, e, skip); clSync(k);
   }); var l = kvE("L"); if (l && l !== player) clHands("L", l, skip); if ((CL_OT = (CL_OT + 1) % 4) == 0) CL_K.concat(["L"]).forEach(function (k) { var e = koWho(CL_NM[k]); if (e && e !== player && !e.away && !e.asleep) clWonder(k, e); });
 });
-fuLoad = (function (prev) { return function (d) { var r = prev.apply(this, arguments); if (d) CL_LKS = {}; return r; }; })(fuLoad);
 kvCts = (function (prev) { return function () { return prev().concat(["D", "E", "L"].map(function (k) { return FUC["clHn" + k]; })); }; })(kvCts);
 KV_OPT.whereI.a = (function (prev) { return function (k, v) { var w = ["D", "E", "L"].filter(function (z) { return clHn(z).some(function (id) { return kvNm(id) == v.n; }); })[0]; if (!w) { prev(k, v); return; } kvSay(k, w == k ? { D: "في يدي. أين ظننتَه؟", E: "في يدي يا بنيّ. أنتهي منه وأعيده.", L: "معي. لحظة وأعيده." }[k] : "مع " + KV_P[w].ref + " الآن."); }; })(KV_OPT.whereI.a);
 // ======================================================================
@@ -37595,10 +37730,10 @@ function cdMem(k) {
 }
 
 // ------------------------- 3) البطاقة: كبيرة لمن تخاطبه، وصغيرة حين يسمعك أكثر من واحد -------------------------
-(function () { var s = document.createElement("style"); s.textContent = ".cdg{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0 2px}.cdg .rtc{margin:0;padding:7px;gap:8px;cursor:pointer}.cdg .rtc canvas{width:44px;height:44px}.cdg .rtc .nm{font-size:13px}.cdg .rtc .s{font-size:11px;line-height:1.4}.cdg .rth{font-size:11px;gap:2px}.cdg .rtc button{padding:6px 8px;font-size:11px}.cdl{display:flex;gap:7px;margin:5px 2px;font-size:13px;line-height:1.55;color:#e8e8ee;text-align:right}.cdl .i{width:18px;flex:none;text-align:center;line-height:1.55}.cdl .k{flex:none;width:74px;color:#e7d9a8}.cdl .v{flex:1;min-width:0}.cdl .o{color:#8d93a8}"; document.head.appendChild(s); })();
-function rtFace(k) { // الرأس من صورة الجسد نفسها، بضعف حجمه
-  var c = document.createElement("canvas"), g = c.getContext("2d"), n = cdN(k); c.width = c.height = 64; g.fillStyle = CD_BG[k]; g.fillRect(0, 0, 64, 64); g.imageSmoothingEnabled = false;
-  g.drawImage(chFrame(chPal(n)), CHP.AX - 16, CHP.AY - chInfo(n).h - 2, 32, 32, 0, 0, 64, 64); return c;
+(function () { var s = document.createElement("style"); s.textContent = ".cdg{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0 2px}.cdg .rtc{margin:0;padding:7px;gap:8px;cursor:pointer}.cdg .rtc canvas{width:42px;height:42px}.cdg .rtc .nm{font-size:13px}.cdg .rtc .s{font-size:11px;line-height:1.4}.cdg .rth{font-size:11px;gap:2px}.cdg .rtc button{padding:6px 8px;font-size:11px}.cdl{display:flex;gap:7px;margin:5px 2px;font-size:13px;line-height:1.55;color:#e8e8ee;text-align:right}.cdl .i{width:18px;flex:none;text-align:center;line-height:1.55}.cdl .k{flex:none;width:74px;color:#e7d9a8}.cdl .v{flex:1;min-width:0}.cdl .o{color:#8d93a8}"; document.head.appendChild(s); })();
+function rtFace(k) { // الرأس كله من صورة الجسد نفسها، من فوق الشعر إلى أسفل الذقن
+  var c = document.createElement("canvas"), g = c.getContext("2d"), n = cdN(k); c.width = c.height = 42; g.fillStyle = CD_BG[k]; g.fillRect(0, 0, 42, 42); g.imageSmoothingEnabled = false;
+  g.drawImage(chFrame(chPal(n)), CHP.AX - 21, Math.round(bdSet(n, "S").neck) - 36, 42, 42, 0, 0, 42, 42); return c;
 }
 function rtHearts(k, par, sm) { var c = cdRel(k).c, b = nvEl("div", "rth", null, par), h = PXI("heart", sm ? 1.4 : 2), i, p; b.title = "القرب"; for (i = 0; i < 5; i++) { p = Math.max(0, Math.min(1, c / 20 - i)); nvEl("span", "h", null, b).innerHTML = "<span class='g'>" + h + "</span><span class='r' style='width:" + Math.round(p * 100) + "%'>" + h + "</span>"; } if (!sm) nvEl("span", "", cdSt(k), b); }
 function rtCard(k, par, sm) { var c = nvEl("div", "rtc", null, par), x, a = String(cdDo(k)).replace(/[.]$/, ""), m = rtMood(k); c.appendChild(rtFace(k)); x = nvEl("div", "x", null, c); nvEl("div", "nm", sm ? cdRef(k) : cdN(k), x); nvEl("div", "s", a == m ? a : a + " · " + m, x); rtHearts(k, x, sm); return c; }
@@ -39833,14 +39968,16 @@ fuItName = (function (prev) { return function (id) {
 var HD_K = CHW * PPX * SB_HK / CHP.W * CHP.S; // وحدة عالم لكل سنتيمتر من الجسد
 
 function hdOff(e) { return stOff(e) || 0; } // نزول القدمين أو ارتفاعهما على الدرج
-function hdPose(e) { var a = e.act; return a == "lie" || a == "bed" ? [a, "W"] : ["idle", chSide(e)]; } // الوضعية والجهة كما تُرسمان: واقف نحو جهته، أو مستلقٍ
-function hdPts(e) { // الكفّان R وL في العالم من صورة الجسد (اليمنى على يسار الشاشة)، وأيّهما أمام الجسد، وارتفاع الكتف
-  var Q = hdPose(e), I = chInfo(e.name), u = HD_K / CHP.S, x = I.hand[0] * u, y = e.y - I.hand[1] * u, h = I.cm * HD_K;
-  if (Q[0] == "idle" && (Q[1] == "W" || Q[1] == "E")) { // من الجانب: الكف القريبة أمام الجسد، والبعيدة خلفه
-    var f = Q[1] == "E" ? 1 : -1, n = { x: e.x + f * I.handW[0] * u, y: e.y - I.handW[1] * u }, o = { x: n.x + f * 4 * u, y: n.y }; return { a: "idle", d: Q[1], f: f, mid: e.x, front: { R: f > 0 ? 1 : 0, L: f > 0 ? 0 : 1 }, h: h, R: f > 0 ? n : o, L: f > 0 ? o : n, sh: e.y - h * 0.8 };
-  }
-  if (Q[0] == "idle" && Q[1] == "N") return { a: "idle", d: "N", f: 0, mid: e.x, front: { R: 0, L: 0 }, h: h, R: { x: e.x + x, y: y }, L: { x: e.x - x, y: y }, sh: e.y - h * 0.8 }; // من الخلف: اليمنى على يمين الشاشة، وما فيهما وراء الجسد
-  return { a: Q[0], d: Q[1], f: 0, mid: e.x, front: { R: 1, L: 1 }, h: h, R: { x: e.x - x, y: y }, L: { x: e.x + x, y: y }, sh: e.y - h * 0.8 };
+function hdPose(e) { var a = e.act; return a == "lie" || a == "bed" ? [a, "W"] : [e.pose || "idle", chSide(e)]; } // الوضعية والجهة كما تُرسمان
+function hdPts(e) { // الكفّان R وL في العالم من مفاصل وضعيته الآن، وأيّهما أمام الجسد، وارتفاع الكتف
+  var Q = hdPose(e), P = bdPose(e, Q[1]), d = P.d || Q[1], J = bdJoints(e.name, d), u = HD_K / CHP.S, f = d == "E" ? 1 : d == "W" ? -1 : 0, o = { a: Q[0], d: d, f: f, mid: e.x, front: {}, h: chInfo(e.name).cm * HD_K, sh: 0 }, lie = Q[0] == "lie" || Q[0] == "bed";
+  function at(p) { return lie ? { x: e.x, y: e.y - 2 } : { x: e.x + (p.x + 0.5 - CHP.AX) * u, y: e.y + (p.y + 0.5 - CHP.AY) * u }; }
+  ["R", "L"].forEach(function (h) { var a = P.arms[h], j = J[h + "arm"], T = a ? a.T : { x: j[3].x, y: j[3].y + P.oy }, S = a ? a.S : { x: j[0].x, y: j[0].y + P.oy }; o[h] = at(T); o.sh += at(S).y / 2 - 0.12; o.front[h] = f ? h == J.near && !(a && a.b == 1) ? 1 : 0 : d == "N" ? 0 : a && a.b == 1 ? 0 : 1; }); // من الجانب: القريبة أمام الجسد والبعيدة خلفه، ومن الخلف كلتاهما وراءه
+  return o;
+}
+function hdHead(e) { // قمة الرأس في العالم من القدمين، واتجاهها، وأمام الوجه
+  var P = bdPose(e, chSide(e)), d = P.d || chSide(e), J = bdJoints(e.name, d), u = HD_K / CHP.S, n = J.neck[0], l = n.y - CHP.AY + chInfo(e.name).h, f = d == "E" ? 1 : d == "W" ? -1 : 0, H = P.head || { S: { x: n.x, y: n.y + P.oy }, E: { x: n.x, y: n.y + P.oy - 20 } }, x = (H.E.x - H.S.x) / 20, y = (H.E.y - H.S.y) / 20;
+  return { x: (H.S.x + x * l + 0.5 - CHP.AX) * u, y: (H.S.y + y * l + 0.5 - CHP.AY) * u, ux: x, uy: y, fx: -f * y, fy: f * x, d: d };
 }
 // ---- موضع الإمساك من صورة الغرض [أفقيًا، رأسيًا]: ما له مقبض يُحمل منه، والزهرة من ساقها، والملعقة من ذيلها ----
 var HD_G = { backpack: [0.5, 0.03], bag: [0.5, 0.03], sbag: [0.5, 0.02], igbag: [0.5, 0.04], pegbag: [0.5, 0.06], tbag: [0.5, 0.14], suitcase: [0.5, 0.01], sjbskt: [0.5, 0.07], rztbask: [0.5, 0.05], sjbkt: [0.5, 0.04], lbasket: [0.5, 0.1], igbagf: [0.5, 0.45],
@@ -39901,7 +40038,7 @@ function hdNpc(e, V, front) { // ما مع أحد السكان: على الكت�
   try {
     P = hdPts(e);
     if (V.sh && (P.d == "N") == !!front && (q = hdPic(V.sh)) && !q.D) { w = q.c.width * q.s; x = q.k == "backpack" ? e.x - P.f * (w * 0.3 + 0.5) : P.d == "N" ? e.x : (V.R && !V.L ? P.L : P.R).x; ctx.drawImage(q.c, x - w / 2, P.sh, w, q.c.height * q.s); }
-    if (V.pile) { if (!!front == (P.d != "N")) { y = P.a == "sit" || P.a == "sitf" ? P.R.y - 0.7 : e.y - P.h * 0.54; V.pile.slice(0, 3).forEach(function (id, i) { var z = hdPic(id), zw, zh; if (!z || z.D) return; zw = z.c.width * z.s; zh = z.c.height * z.s; ctx.drawImage(z.c, e.x + P.f * 1.5 + (i - 1) * 0.25 - zw / 2, y - i * 0.45 - zh / 2, zw, zh); }); } }
+    if (V.pile) { if (!!front == (P.d != "N")) { y = (P.R.y + P.L.y) / 2 + 0.3; e.crT = performance.now(); V.pile.slice(0, 3).forEach(function (id, i) { var z = hdPic(id), zw, zh; if (!z || z.D) return; zw = z.c.width * z.s; zh = z.c.height * z.s; ctx.drawImage(z.c, (P.R.x + P.L.x) / 2 + (i - 1) * 0.25 - zw / 2, y - i * 0.45 - zh / 2, zw, zh); }); } }
     else hdBoth(e, V, front, P);
   } catch (er) {} ctx.imageSmoothingEnabled = sm;
 }
@@ -39927,7 +40064,7 @@ function hdSweep(S, x, y) { // المكنسة والممسحة: الرأس عل�
 function hdCar(e, c) {
   var P = hdPts(e), p = e.dir == "E" ? P.R : P.L, x = e.x, y = e.y, s = e.dir == "W" ? -1 : 1, X, q, sm = ctx.imageSmoothingEnabled, o = hdOff(e); ctx.save(); if (o) ctx.translate(0, o);
   if (c == "cart") { X = x + s * 6; PXW("crtH", "c|" + s, X, y); }
-  else if (c == "box") { X = x - 2.8 + P.f * 2; q = Math.min(P.R.y, P.L.y) - 3.6; PXW("crtH", "b", X, q); }
+  else if (c == "box") { e.crT = performance.now(); X = (P.R.x + P.L.x) / 2 - 2.8; q = Math.min(P.R.y, P.L.y) - 3.6; PXW("crtH", "b", X, q); }
   else if (c == "trash") { PXW("crtH", "t", p.x, p.y); }
   else { q = c == "bsk" ? { c: sjIc("sj_bskt").a, k: "sjbskt", s: FU_WPX, g: HD_G.sjbskt, e: 0 } : PKDEF[c] ? c : null; ctx.imageSmoothingEnabled = false; if (q) hdOne(e, q, P, e.dir == "E" ? "R" : "L"); ctx.imageSmoothingEnabled = sm; }
   ctx.restore();
@@ -39945,12 +40082,11 @@ function hdMine(e) { // ما يُرسم الآن في يديه، أو لا شي�
 }
 function plHandPos(h) { var P = hdPts(player), p = P[h]; return { x: p.x, y: p.y + hdOff(player) }; } // مكان الكف في العالم
 function plHandTop(h) { var p = plHandPos(h), z = PS.hands[h], q = z && hdPic(z.id); return { x: p.x, y: p.y - (q && !q.D ? q.g[1] * q.c.height * q.s : 0) }; } // أعلى ما فيها: منه يصعد البخار
-// ---- ارتفاع الجسد كما يُرى (177 سم): قمة الرأس فوق القدمين، والفم ----
-function hdBody() { return [16.8, 15]; }
-function hdBox() { var a = hdPose(player); return a[0] == "lie" || a[0] == "bed" ? [7.2, 3.6] : [2.1, hdBody()[0]]; } // نصف عرض الجسد، وقمته
+// ---- الجسد كما يُرى الآن: قمة الرأس فوق القدمين، والفم، من مفاصل الوضعية ----
+function hdBox() { var a = hdPose(player); return a[0] == "lie" || a[0] == "bed" ? [7.2, 3.6] : [2.1, Math.max(4, -hdHead(player).y)]; } // نصف عرض الجسد، وقمته
 function plMouth() { // مكان الفم (للنفَس)
-  var P = hdPose(player), d = P[1], x = player.x, y = player.y + hdOff(player), m; if (P[0] == "lie" || P[0] == "bed") return { x: x + (d == "E" ? 6.8 : -6.8), y: y - 3.9, vx: 0, vy: -1 };
-  m = y - hdBody()[1]; return d == "E" ? { x: x + 1.25, y: m, vx: 1, vy: 0 } : d == "W" ? { x: x - 1.25, y: m, vx: -1, vy: 0 } : d == "S" ? { x: x, y: m + 0.2, vx: 0, vy: 0.5 } : { x: x, y: m - 1, vx: 0, vy: -0.6 };
+  var P = hdPose(player), d = P[1], x = player.x, y = player.y + hdOff(player), H; if (P[0] == "lie" || P[0] == "bed") return { x: x + (d == "E" ? 6.8 : -6.8), y: y - 3.9, vx: 0, vy: -1 };
+  H = hdHead(player); d = H.d; x += H.x - H.ux * 1.8; y += H.y - H.uy * 1.8; return d == "E" || d == "W" ? { x: x + H.fx * 1.25, y: y + H.fy * 1.25, vx: H.fx, vy: H.fy } : d == "S" ? { x: x, y: y + 0.2, vx: 0, vy: 0.5 } : { x: x, y: y - 1, vx: 0, vy: -0.6 };
 }
 // ---- على الأرض: الأداة الطويلة نائمة بطولها. وإن ضاق المكان بعرضه نامت من الشمال إلى الجنوب ----
 function hdClear(o, x, y) { var b = o.b || null; return b ? bAt(x, y) === b && nvCellCh(b, o.f || 0, x, y) == "." && !fuBlockAt(x, y, o.f || 0) : !bAt(x, y); }
@@ -39977,7 +40113,7 @@ koHook = (function (prev) { return function () { prev.apply(this, arguments);
   }; })(chDraw);
 }; })(koHook);
 // ---- اللمس على الجسد كما يُرى: قمة رأس البالغ كانت لا تُلمس، والطفل والجالس يأخذان لمسة ما فوقهما ----
-function hdTapH(e) { return e.fuBed || hdPose(e)[0] != "idle" ? 15 : chInfo(e.name).cm * HD_K + 0.6; }
+function hdTapH(e) { return e.fuBed || e.act == "lie" || e.act == "bed" ? 15 : Math.max(4, -hdHead(e).y) + 0.6; }
 // @@V160_END
 // @@V236_BEGIN
 // ======================================================================
@@ -40045,7 +40181,6 @@ function hhTick(dt) {
   if (H.bad > 1.2) return hhEnd("حال بينهما شيء، فانفلتت يد لوكا من يد ستيفن."); hhArms(H, dt);
 }
 update = (function (prev) { return function (dt) { prev(dt); if (frozen || !player || dt <= 0) return; try { hhTick(Math.min(0.05, dt)); } catch (er) { console.error(er); hhEnd(""); } }; })(update);
-hdPts = (function (prev) { return function (e) { var P = prev.apply(this, arguments), G = e.rg, h = G && G.h, u = HD_K / CHP.S; if (h && G.A[h] && G.d == P.d && P.a == "idle") { P[h] = { x: e.x + G.A[h].x * u, y: e.y + G.A[h].y * u }; P.front[h] = G.A[h].back ? 0 : 1; } return P; }; })(hdPts); // ما في الكف يتبعها
 // من نافذة Talk فقط: «هل نتشابك الأيدي؟» تظهر قرب لوكا، و«لنترك الأيدي الآن.» ما دامت متشابكة
 KV_OPT.hhOn = { s: "هل نتشابك الأيدي؟", dis: function () { return PS.hands.L ? "يدك اليسرى مشغولة" : ""; }, a: function () { if (HH || !hhNear()) return; kvSay("L", "حسنًا. تعال، أمسك يدي."); hhStart(); } };
 KV_OPT.hhOff = { s: "لنترك الأيدي الآن.", a: function () { if (HH) { kvSay("L", "حسنًا."); hhEnd("ترك ستيفن يد لوكا."); } } };
@@ -43102,10 +43237,12 @@ function pwItSub(g, o, ox, oy) {
 // ------------------------- 4) جسم ستيفن في الماء -------------------------
 //   صورة الجسد نفسها تدور مع اتجاه السباحة
 
-function pwFrame() { return chFrame(player.pal || (player.pal = chPal(player.name))); }
-function pwTopF(c) { // ما يعلو السطح من السابح: الرأس والرقبة وأعلى الكتفين
-  if (c._pwt) return c._pwt; var q = mk(c.width, c.height), h = Math.round(CHP.AY - 142 * CHP.S); q.getContext("2d").drawImage(c, 0, 0, c.width, h, 0, 0, c.width, h); return (c._pwt = q);
+var PW_FC = null; // لوحة السباح، ولوحة ما يعلو السطح منه. تُعادان حين يتبدل وضعه وحده
+function pwFrame() { // على بطنه: ظهره إلى أعلى، وذراعاه تتناوبان مع كل ضربة
+  var Q = bdFrame({ name: player.name, dir: "N", act: "idle", pose: "crawl", ft: PWS.fr % 8 }, 1), F = PW_FC || (PW_FC = { c: mk(CHP.W, CHP.H), t: mk(CHP.W, CHP.H) }), h = Math.round(CHP.AY - 142 * CHP.S), g; if (F.k == Q._k) return F.c;
+  F.k = Q._k; g = F.c.getContext("2d"); g.clearRect(0, 0, CHP.W, CHP.H); g.drawImage(Q, Q._x, Q._y); g = F.t.getContext("2d"); g.clearRect(0, 0, CHP.W, CHP.H); g.drawImage(F.c, 0, 0, CHP.W, h, 0, 0, CHP.W, h); return F.c;
 }
+function pwTopF() { return PW_FC.t; } // ما يعلو السطح من السابح: الرأس والرقبة وأعلى الكتفين والذراع الممتدة
 var PW_BU = 0.064; // وحدة لكل بكسل من جسم السابح
 function pwBody(g, c, x, y) { var a = Math.round(Math.atan2(PWS.hx, -PWS.hy) / (Math.PI / 12)) * Math.PI / 12, u = PW_BU; g.save(); g.translate(x, y); g.scale(1, 0.88); g.rotate(a); var sm = g.imageSmoothingEnabled; g.imageSmoothingEnabled = c === PWS.sim.tc || u * scale() * dpr < 1; g.imageSmoothingQuality = "high"; g.drawImage(c, 0, 0, CHP.W, CHP.H, -CHP.AX * u, -(CHP.AY - 92 * CHP.S) * u, CHP.W * u, CHP.H * u); g.imageSmoothingEnabled = sm; g.restore(); return a; }
 function pwHeldAt(i) { var s = i ? 2.2 : -2.2, l = Math.hypot(PWS.hx, PWS.hy) || 1, fx = PWS.hx / l, fy = PWS.hy / l; return [fx * 4.6 - fy * s, (fy * 4.6 + fx * s) * 0.88]; }
@@ -43269,7 +43406,7 @@ function pwSwim(dt) {
   q = pwCur(p.x - b.x, p.y - b.y); a = m == "swim" ? 0.7 : m == "stand" ? Math.min(0.55, Math.max(0, Math.hypot(q[0], q[1]) - 2) * 0.08) : m == "under" ? Math.max(0, 0.5 - PWS.d * 0.05) : 0.4; p.x += (PWS.vx + q[0] * a) * dt; p.y += (PWS.vy * k + q[1] * a) * dt; pwKeep(); cam.x = p.x; cam.y = p.y; clampCam(); if (m == "stand" && mg > 0.15) p.dir = Math.abs(jx) > Math.abs(jy) * 0.8 ? jx > 0 ? "E" : "W" : jy > 0 ? "S" : "N"; else p.dir = Math.abs(PWS.hx) > Math.abs(PWS.hy) ? PWS.hx > 0 ? "E" : "W" : PWS.hy > 0 ? "S" : "N";
   // الموج الذي يصنعه جسمه
   if (D < 0.6) return;
-  x = p.x - b.x - PW_X; y = p.y - b.y - PW_Y; var l = Math.hypot(PWS.hx, PWS.hy) || 1, fx = PWS.hx / l, fy = PWS.hy / l, f0 = PWS.fr; PWS.fr += dt * (m == "swim" ? 5 + PWS.sp * 0.62 : m == "under" ? PWS.sp > 0.5 ? 4 + PWS.sp * 0.45 : 2.2 : 0); if (PWS.fr > 8000) PWS.fr -= 8000; k = m == "under" ? Math.max(0, 1 - PWS.d / 6) : 1; if (PWS.sp > 0.8 && k > 0 && m != "plunge") { a = 1 - Math.exp(-dt * (m == "stand" ? 7 : 9) * k); q = PWS.sp / (Math.hypot(PWS.vx, PWS.vy) || 1); wvPush(p.x - b.x, p.y - b.y, m == "stand" ? 2.6 : 2.2, PWS.vx * q * 1.15, PWS.vy * q * 1.15, a, 0); if (m != "stand") wvPush(p.x - b.x + fx * 3.4, p.y - b.y + fy * 3.2, 1.9, PWS.vx * q * 1.2, PWS.vy * q * 1.2, a, 0); pwBump(x + fx * 5.4, y + fy * 4.8, 1.3, PWS.sp * 0.2 * dt * k, 0); pwBump(x - fx * 6, y - fy * 5.4, 1.5, -PWS.sp * 0.16 * dt * k, 0); }
+  x = p.x - b.x - PW_X; y = p.y - b.y - PW_Y; var l = Math.hypot(PWS.hx, PWS.hy) || 1, fx = PWS.hx / l, fy = PWS.hy / l, f0 = PWS.fr; PWS.fr += dt * (m == "swim" ? 2.6 + PWS.sp * 0.3 : m == "under" ? PWS.sp > 0.5 ? 4 + PWS.sp * 0.45 : 2.2 : 0); if (PWS.fr > 8000) PWS.fr -= 8000; k = m == "under" ? Math.max(0, 1 - PWS.d / 6) : 1; if (PWS.sp > 0.8 && k > 0 && m != "plunge") { a = 1 - Math.exp(-dt * (m == "stand" ? 7 : 9) * k); q = PWS.sp / (Math.hypot(PWS.vx, PWS.vy) || 1); wvPush(p.x - b.x, p.y - b.y, m == "stand" ? 2.6 : 2.2, PWS.vx * q * 1.15, PWS.vy * q * 1.15, a, 0); if (m != "stand") wvPush(p.x - b.x + fx * 3.4, p.y - b.y + fy * 3.2, 1.9, PWS.vx * q * 1.2, PWS.vy * q * 1.2, a, 0); pwBump(x + fx * 5.4, y + fy * 4.8, 1.3, PWS.sp * 0.2 * dt * k, 0); pwBump(x - fx * 6, y - fy * 5.4, 1.5, -PWS.sp * 0.16 * dt * k, 0); }
   if (m == "swim" && Math.floor(f0 / 4) != Math.floor(PWS.fr / 4)) { i = Math.floor(PWS.fr / 4) & 1 ? 1 : -1; pwBump(x + fx * 5 - fy * i * 1.6, y + (fy * 5 + fx * i * 1.6) * 0.88, 0.8, -0.3, 0.75); pwSnd("stroke"); for (q = 0; q < (fast ? 7 : 3); q++) pwDrop(p.x + fx * 5 - fy * i * 1.6, p.y + fy * 4.4 + fx * i * 1.4, 0.4, (Math.random() - 0.5) * 9, (Math.random() - 0.5) * 6, 8 + Math.random() * 12, 0.25, "#e6f8ff"); }
   if (m == "swim" && PWS.sp > 2 && Math.random() < dt * (fast ? 34 : 18)) { pwBump(x - fx * 5.6 + (Math.random() - 0.5) * 1.6, y - fy * 5 + (Math.random() - 0.5) * 1.2, 0.5, 0.16, 0.8); if (fast) pwDrop(p.x - fx * 5.6, p.y - fy * 5, 0.3, (Math.random() - 0.5) * 8, (Math.random() - 0.5) * 6, 9 + Math.random() * 14, 0.25, "#e6f8ff"); }
   if (m == "stand" && Math.random() < dt * 2.2) pwBump(x + (Math.random() - 0.5) * 2, y + 0.4, 1.3, 0.07, 0); if (pwHeadUnder() && Math.random() < dt * (PS.oxy < 30 ? 9 : 2.4)) { pwBubs(p.x + fx * 5, p.y + fy * 4, m == "under" ? PWS.d - 0.6 : 3, 1 + Math.floor(Math.random() * 3)); if (Math.random() < 0.3) pwSnd("bub"); }
@@ -43851,7 +43988,7 @@ fuLoad = (function (prev) { return function () { FBT.chk = 0; FBT.k = null; FBT.
 // @@HSGM_END
 // @@HSGX_BEGIN
 // ---------- v232: تمارين رياضية من صفحة الوضعيات ----------
-//   تظهر في «وضعية ستيفن» في أي مكان ووقت. ولا رسم حركة لها بعد (يأتي مع الشخصيات): يبقى ستيفن واقفًا.
+//   تظهر في «وضعية ستيفن» في أي مكان ووقت. وحركة كل تمرين في BDP، ومدتها كمدة المرة الواحدة هنا.
 //   أثرها من قيم الوضعية (en طاقة، th عطش، hr نبض، br تنفس) ومعها العرق والجوع. rep ثواني المرة الواحدة (0 = يُعدّ بالثواني).
 var GX = { k: "", n: 0, t: 0 }, GX_L = [
   ["x_warm", "إحماء وإطالة", "يُحمّي جسمه", 3, "", { en: -0.15, th: 0.3, calm: 1.2, hr: 18, br: 4, hu: 0.5 }],
@@ -43882,7 +44019,6 @@ function gxTick(dt) {
   if (Math.floor(v) != Math.floor(GX.n)) { P.n = P.gx[2] + " · " + Math.floor(GX.n) + (P.gx[3] ? "" : " ث"); plHudT = 0; }
 }
 plTick = (function (prev) { return function (dt, moved) { var r = prev.apply(this, arguments); gxTick(dt); return r; }; })(plTick);
-chAnim = (function (prev) { return function (e, dt) { var r = prev.apply(this, arguments); if (e.pose && e.pose.charAt(0) == "x" && e.pose.charAt(1) == "_") e.act = "idle"; return r; }; })(chAnim);
 // @@HSGX_END
 // @@WL29_END
 // @@GLZ_BEGIN ---- الزجاج الشفاف (v176): الزجاج فتحة تُظهر حرفيًا ما خلفه في الموضع نفسه، بمنظور اللعبة من الأعلى ----
@@ -44459,6 +44595,55 @@ fuRenderScene = (function (prev) { return function (C) { // صاحب صورة ا
   var a = LYO, b = LYN, k = "c:" + (RK_ON ? "r" : KO_ON ? "k" : KB_ON ? "b" : "") + ":", i = C.id == "gbShelf" || C.id == "gbUnder" ? "gbSink" : C.id; k += i; LYO = LYI && LYI.own && LYI.own[k] ? k : "c::" + i; LYN = null; try { return prev.apply(this, arguments); } finally { LYO = a; LYN = b; } }; })(fuRenderScene);
 fuSprite = (function (prev) { return function (o, key, paint, wU, hU) { return fgSpr(o, key) || prev.apply(this, arguments); }; })(fuSprite);
 ktSprite = (function (prev) { return function (o, key, paint, wU, hU) { return fgSpr(o, key) || prev.apply(this, arguments); }; })(ktSprite);
+// @@V248_BEGIN
+// ======================================================================
+// ---------- v248: الجسد يعمل ما يفعله صاحبه، والثياب تتبدّل وحدها ----------
+// ======================================================================
+//   BD_ACT: [الإيماءة، من سجل ستيفن (ماضٍ)، من لوحة «ماذا يفعل الآن» لغيره (مضارع)]. والإيماءات نفسها في BDG مع الجسد.
+var BD_ACT = [
+  ["drink", /(^|ستيفن )(شرب|رشف)/, /[يت]شرب/], ["eat", /(^|ستيفن )(أكل|لعق|غرف|قضم|مضغ)/, /[يت]أكل|لقمة|على الطاولة|على طاولة المطبخ/], ["brush", /(^|ستيفن )فرّش/, /[يت]فرّش/],
+  ["read", /(^|ستيفن )(قرأ|تصفّح)/, /[يت]قرأ|[يت]تصفّح|الجريدة/], ["write", /(^|ستيفن )(كتب|رسم|سجّل|وقّع|لوّن)/, /[يت]كتب|[يت]رسم|[يت]حلّ? واجب|[يت]درس|على مكتبه|دفترها|[يت]خيط/],
+  ["sweep", /(^|ستيفن )كنس/, /[يت]كنس|لكنس/], ["wash", /(^|ستيفن )(غسل|شطف|توضأ|فرك|نظّف|مسح|جلى)/, /[يت]غسل|[يت]جلي|[يت]توضأ|[يت]مسح|[يت]نظّ?ف/],
+  ["pour", /(^|ستيفن )(سقى|صبّ|ملأ|سكب|روى)/, /[يت]سقي|[يت]صبّ? |[يت]ملأ|[يت]سكب/], ["cook", /(^|ستيفن )(قلّب|طبخ|قطّع|حرّك|قشّر|عجن|خفق|خلط)/, /[يت]طبخ|الموقد|[يت]قطّع|[يت]قلي|[يت]حضّر|[يت]خلط|القلاية|[يت]سخّن/],
+  ["hang", /(^|ستيفن )(علّق|نشر)/, /[يت]نشر|[يت]علّق|بالمشابك|[يت]نزّل الغسيل|الرفوف/], ["fold", /(^|ستيفن )(طوى|رتّب|كوى)/, /[يت]طوي|[يت]رتّ?ب|[يت]فرز|عند الغسالة|[يت]جهّز/],
+  ["hot", /(^|ستيفن )(مشّط|سرّح)/, /[يت]مشط|أمام المرآة/], ["guitar", null, /يعزف/], ["phone", null, /[يت]تصل ب|على الهاتف/], ["think", null, /[يت]فكر|[يت]حاول أن [يت]تذكر/]
+], BD_ACTC = {};
+function bdLab(t) { var r = BD_ACTC[t], i; if (r !== undefined) return r; r = null; if (!/^(ذاهب|[يت]ذهب|[يت]ستعد|[يت]عود|[يت]نتظر)/.test(t)) for (i = 0; i < BD_ACT.length && !r; i++) if (BD_ACT[i][2].test(t)) r = BD_ACT[i][0]; return (BD_ACTC[t] = r); }
+bdWork = function (e) { // إيماءة هذا الشخص وهو واقف أو جالس، أو لا شيء
+  var n = performance.now() / 1000, s = bdSeed(e), k = null, c, t, T; if (e.away || e.fuBed || e.act == "lie" || e.act == "bed") return null; e.prp = null;
+  if (e === player) { if (e.pose == "sit" && typeof koGHand == "function" && koGHand()) return "guitar"; }
+  else if (e.koGt && e.pose == "sit") return "guitar"; else if (NPC_WR[e.name]) k = wlAct(e); else { c = cdKey(e.name); if (c) { t = cdDo(c); k = typeof t == "string" ? bdLab(t) : null; } }
+  if (k || e.pose || e.pz) return k; T = tempAt(e.x, e.y); if (T < 4 && !woWarm(e.name) && (n + s * 40) % 18 < 6) return "cold"; if (T > 33 && (n + s * 60) % 26 < 3) return "hot"; return null;
+};
+function woWarm(n) { return woNow(n).L.some(function (g) { return g.k == "coat" || g.k == "scarf" || g.k == "shawl"; }); }
+gameLog = (function (prev) { return function (m) { var i, q = player && !player.asleep && String(m || ""); if (q && q.indexOf("ستيفن") >= 0) for (i = 0; i < BD_ACT.length; i++) if (BD_ACT[i][1] && BD_ACT[i][1].test(q.slice(0, 24))) { bdDo(player, BD_ACT[i][0], BD_ACT[i][0] == "drink" ? 4.4 : 3.8); break; } return prev.apply(this, arguments); }; })(gameLog);
+// ---- من لا خزانة له في اللعبة: لباس لكل وقت (NPC_WR)، يبدّله وحده حين لا يراه ستيفن. وشعره قصّة واحدة لا تتغير ----
+var WL_D = {}, WL_T = 0, WL_1 = -1e9, WL_AGE = 62;
+function wlM(n) { return (clockMin % 1440 + (bdSeed({ name: n }) - 0.5) * 70 + 1440) % 1440; } // ساعته هو: لا يبدّلون كلهم في دقيقة واحدة
+function wlSlot(e) { // d النهار، h البيت، n النوم، s الرياضة
+  var m = wlM(e.name), w = (dayN + Math.floor(bdSeed(e) * 7)) % 7; if (!e.home || bAt(e.x, e.y) !== e.home) return "d"; if (m < 400 || m >= 1335) return "n"; if (w % 3 == 1 && m >= 1020 && m < 1110) return "s"; return m < 500 || m >= 1140 || !w ? "h" : "d";
+}
+function wlSeen(e) { return !e.away && visible(e, mode()) && fovSee(e.x, e.y - 4, 1) && Math.abs(e.x - cam.x) < VW / scale() / 2 + 8 && Math.abs(e.y - cam.y) < VH / scale() / 2 + 18; }
+function wlTick(now) {
+  ents.forEach(function (e) { var W = NPC_WR[e.name], Lk = NPC_LOOK[e.name], q, x, k; if (!W || !Lk) return; if (!WL_D[e.name]) WL_D[e.name] = Lk.o; q = wlSlot(e); x = q != "n" && q != "s" && tempAt(e.x, e.y) < 8 ? 1 : 0; k = q + x; if (e._wl === k || !now && wlSeen(e)) return; e._wl = k;
+    q = q == "d" ? WL_D[e.name] : { d: W[q] }; Lk.o = x ? Object.assign({}, q, { x: W.x }) : q; });
+}
+update = (function (prev) { return function (dt) { prev.apply(this, arguments); if (!player) return; player.pant = PS.pant; player.sleepy = PS.sleep < 14 ? 1 : 0; WL_T -= dt; if (WL_T > 0) return; WL_T = 1.5; var ab = absMin(); wlTick(Math.abs(ab - WL_1) > 15); WL_1 = ab; ents.forEach(function (e) { var S = NV[e.name]; e.glad = S && S.e === e ? S.b.mood > 74 && !e.asleep : NPC_WR[e.name] ? hs(e.name + dayN + Math.floor(clockMin / 45)) % 5 == 0 : 0; if (S && S.e === e) e.sleepy = S.b.energy < 12 ? 1 : 0; else if (NPC_WR[e.name]) e.sleepy = wlSlot(e) == "n" ? 1 : 0; }); }; })(update);
+var WL_PR = { read: ["old_book", "am_book1", "am_book2", "st_book_bed"], drink: ["kt_mug", "hof_mug"], phone: ["pr_phoneN", "pr_phoneL", "pr_phoneS"] }, WL_X = ["x_warm", "x_jack", "x_squat", "x_run", "yoga"];
+function wlPr(k, h) { var L = WL_PR[k].map(function (z) { return PKDEF[z + "#1"] ? z + "#1" : PKDEF[z] ? z : ""; }).filter(Boolean); return L.length ? L[h % L.length] : null; }
+function wlAct(e) { // يومه في بيته: يقرأ، يشرب شايه، يكلّم أحدًا في الهاتف، يجلس على الأرض، يتمرّن بثياب الرياضة. ويلتفت إلى من يقترب
+  if (e.path || e.pose || e.asleep || e.chatting || e.act == "walk") return null; var m = wlM(e.name), q = wlSlot(e), h = Math.abs(hs(e.name + "|" + dayN + "|" + Math.floor(m / 11))), old = (NPC_LOOK[e.name].age || 30) > WL_AGE, k, dx = player.x - e.x, dy = player.y - e.y, nr = Math.hypot(dx, dy) < 24 && bAt(e.x, e.y) === bAt(player.x, player.y) && (e.floor || 0) == (player.floor || 0);
+  if (e._wl && e._wl.charAt(0) == "s" && q == "s" && !bdTalks(e)) { bdPz(e, old ? h % 2 ? "x_warm" : "yoga" : WL_X[h % 5]); return null; }
+  if (nr) { e.dir = Math.abs(dx) > Math.abs(dy) ? dx > 0 ? "E" : "W" : dy > 0 ? "S" : "N"; if (e._hi != dayN) { e._hi = dayN; bdDo(e, "wave", 2.4); } return null; }
+  k = h % 12; e.dir = ["S", "S", "W", "E", "S"][(h >> 4) % 5]; if (q == "n") k = k < 3 ? 0 : 99; if (k == 5 && !old) { bdPz(e, "sitf"); e.prp = wlPr("read", h >> 3); return e.prp ? "read" : null; }
+  k = k < 2 ? "read" : k == 2 ? "phone" : k == 3 || k == 4 ? "drink" : k == 6 ? "think" : null; if (k && WL_PR[k]) { e.prp = wlPr(k, h >> 3); if (!e.prp) k = null; } return k;
+}
+koHook = (function (prev) { return function () { prev.apply(this, arguments); chDraw = (function (p) { return function (e) { // ما في يد من يقرأ أو يشرب
+  var g = e && e.prp && e.gz && !e.gz.out && e.gz.k, P, V, h, s; if (e && e !== player) e.hnd = null; if (!g || !WL_PR[g] || e.act == "walk") return p.apply(this, arguments);
+  P = hdPts(e); h = e.gm ? "L" : "R"; V = { R: null, L: null }; V[h] = e.prp; if (g == "read") P[h] = { x: (P.R.x + P.L.x) / 2, y: (P.R.y + P.L.y) / 2 }; function go(f) { s = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false; try { hdBoth(e, V, f, P); } catch (er) {} ctx.imageSmoothingEnabled = s; }
+  go(0); p.apply(this, arguments); go(1);
+}; })(chDraw); }; })(koHook);
+// @@V248_END
 `;
 
 const PAGE_CSS = `#joy{position:fixed;left:18px;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);width:104px;height:104px;border-radius:50%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.3);z-index:15;touch-action:none}

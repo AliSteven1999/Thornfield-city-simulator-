@@ -1,7 +1,7 @@
 // الفحص التلقائي للعبة: يشغّلها كما يشغّلها الآيباد، ويخرج برمز 1 إن وجد عطلًا.  نحو ثلاث دقائق
 //   node tools/smoke.js                  الفحص الكامل، وهو المطلوب قبل كل رفع
 //   node tools/smoke.js --quick          أثناء العمل فقط: 20 ثانية من الوقت بدل دقيقتين. لا يكفي للرفع
-//   node tools/smoke.js --only save,old  أقسام محددة: files time rooms1 rooms2 seasons windows save old
+//   node tools/smoke.js --only save,old  أقسام محددة: files time rooms1 rooms2 seasons windows people save old
 //   node tools/smoke.js --shots <مجلد>   لقطات من كل قسم
 //   node tools/smoke.js --root <مجلد>    نسخة أخرى من اللعبة
 //   node tools/smoke.js --seed 7         عشوائية أخرى (نفسها كل مرة ما لم تُغيَّر)
@@ -96,6 +96,12 @@ const JOBS = {
   async windows() {
     const g = await play("windows"), r = await g.page.evaluate(() => { SMK.hold(); clockMin = 720; SMK.step(200); return SMK.wins(); });
     say(!r[1].length && r[0] > 0, "نوافذ الأثاث تُفتح وتُغلق", r[0] + " نافذة" + (r[1].length ? "\n        " + few(r[1]) : "")); await g.end();
+  },
+  // كل الشخصيات بكل ألبستها وأوضاعها: رسم بلا خطأ، وجسد مستور، ولا بكسل شارد
+  async people() {
+    const g = await play("people"), bad = []; let n = 0, c = 0; await g.page.evaluate(() => SMK.hold());
+    for (const N = await g.page.evaluate(() => Object.keys(CHI.who).length); c < N; c += 4) { const r = await g.page.evaluate(([a, z]) => SMK.people(a, z), [c, c + 4]); n += r[0]; bad.push(...r[1]); }
+    say(!bad.length && n > 0, "ملابس الشخصيات وأوضاعها", n + " رسمة" + (bad.length ? "\n        " + few(bad, 20) : "")); await g.end();
   },
   // لعب قليل، ثم حفظ بلمسة على الزر، ثم تشغيل جديد من الملف المكتوب
   async save() {

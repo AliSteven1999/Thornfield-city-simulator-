@@ -29,6 +29,28 @@ var SMK = {
     else if (!b.img[f] || b.img[f].width < 2) return nm + ": لا صورة للطابق";
     var n = SMK.colors(); return n < 12 ? nm + ": الشاشة شبه فارغة (" + n + " لون)" : "";
   },
+  // كل شخص بكل ألبسته في الجهات الثلاث، واقفًا وفي وضعين آخرين بالتناوب: يُرسم بلا خطأ، ووركه مستور دائمًا، ولا بكسل شارد ولا ثقب
+  people: function (a, z) {
+    var PS_ = [{ act: "walk", dist: 1.7 }, { act: "run", dist: 3.1 }, { act: "walk", dist: 4.3 }, { pose: "sit" }, { pose: "sitf" }, { act: "run", dist: 1.2 }, { pose: "sujud" }, { pose: "ruku" }, { pose: "toilet" }, { pz: "x_warm", ft: 0.7 }, { pose: "yoga", ft: 2.2 }, { pose: "crawl", ft: 3 }], bad = [], n = 0, r = 0, W = CHP.W, NB = [-1, 1, -W, W];
+    Object.keys(CHI.who).slice(a, z).forEach(function (nm) {
+      var L = NPC_LOOK[nm], w = NPC_WR[nm], o = L && L.o, sets = !L ? [0] : [o].concat(w ? [{ d: w.h }, { d: w.n }, { d: w.s }, Object.assign({}, o, { x: w.x })] : []);
+      sets.forEach(function (q, k) {
+        if (q) L.o = q;
+        ["S", "W", "N"].forEach(function (d) {
+          [{}, PS_[r++ % PS_.length], PS_[r++ % PS_.length]].forEach(function (ps) {
+            var e = Object.assign({ name: nm, dir: d, act: "idle" }, ps), t = nm + "، لباس " + k + "، " + d + " " + (ps.pose || ps.pz || ps.act || "واقف"), Q, P, D, J, sk = 0, st = 0, i, x, y, g, c, m;
+            try { D = bdPose(e, chSide(e)).d || chSide(e); P = bdPose(e, chSide(e)); Q = bdBuild(bdSet(nm, D), P); } catch (er) { bad.push(t + ": " + er.message); return; }
+            n++; J = bdJoints(nm, D);
+            ["R", "L"].forEach(function (h) { var H = P.legs && P.legs[h] ? P.legs[h].H : { x: J[h + "leg"][0].x, y: J[h + "leg"][0].y + (P.oy || 0) }; for (y = -4; y < 7; y++) for (x = -4; x < 5; x++) { i = Math.round(H.y + y) * W + Math.round(H.x + x); if ((BD_I[i] == 1 || BD_I[i] == 4 || BD_I[i] == 5) && !(BD_L[i] & 127)) sk++; } });
+            if (sk > 6) bad.push(t + ": ورك مكشوف (" + sk + ")");
+            c = Q.getContext("2d").getImageData(0, 0, Q.width, Q.height).data; g = Q.width;
+            for (y = 1; y < Q.height - 1; y++) for (x = 1; x < g - 1; x++) { i = y * g + x; m = 0; [-1, 1, -g, g].forEach(function (v) { if (c[(i + v) * 4 + 3]) m++; }); if (!c[i * 4 + 3]) { if (m == 4) st++; } else if (!m && !c[(i - g - 1) * 4 + 3] && !c[(i - g + 1) * 4 + 3] && !c[(i + g - 1) * 4 + 3] && !c[(i + g + 1) * 4 + 3]) st++; }
+            if (st > 2) bad.push(t + ": " + st + " بكسلات شاردة أو ثقوب"); Q.width = 0;
+          });
+        });
+      }); if (L) L.o = o;
+    }); return [n, bad];
+  },
   // صور لم يُفكّ ترميزها: التحميل يتجاوزها بصمت. ما لا مصدر له صورة اختيارية بلا ملف (INTERIOR)، والمطلوبة الناقصة في MISSING
   broken: function () { var o = []; [["شجرة", TATL], ["أرضية", GIMG], ["موضوعة", PIMG], ["داخل", IIMG], ["أثاث", PXS_IM]].forEach(function (q) { Object.keys(q[1]).forEach(function (k) { var im = q[1][k]; if (im && im.tagName == "IMG" && im.getAttribute("src") && !im.naturalWidth) o.push("صورة لا تُقرأ: " + q[0] + " " + k); }); }); return o; },
   bad: function () { return SMK.broken().concat(Object.keys(DG.bad).map(function (k) { return k + " ×" + DG.bad[k].n; }), Object.keys(FRERR).map(function (k) { return "إطار: " + k + " ×" + FRERR[k]; }), MISSING.map(function (f) { return "ملف ناقص: " + f; })); }

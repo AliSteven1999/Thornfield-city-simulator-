@@ -5,14 +5,14 @@
 
 people.json: لكل شخص الاسم كما في PEOPLE، ومجلده (العائلة/الشخص)، والطول بالسنتيمتر، والعمر، ورقم الجسد الأساسي، والبشرة.
 لكل شخص south.png من bases، وwest.png (إلى يسار الشاشة) من side.py، وeast.png معكوسها، وnorth.png (الظهر) من back.py. كلها على الصفوف نفسها، فتبقى الركبة والورك واليد على ارتفاع واحد في كل اتجاه.
-من له "bones": 1 تُقطّع صوره أجزاءً ومفاصل في مجلده bones (انظر bones.py).
+من له "bones": 1 تُقطّع صوره أجزاءً ومفاصل في مجلده bones (انظر bones.py)، وتُفصَّل عليه ملابسه، ويُرسم شعره ووجهه (clothes.py).
 الرأس واحد عند الجميع: الطول يُؤخذ من الجذع والساقين وحدهما. 180 سم = 215 بكسلًا.
 """
 import json, pathlib
 import numpy as np
 from PIL import Image
 from scipy import ndimage as ndi
-import back, bones, side
+import back, bones, clothes, side
 
 HERE = pathlib.Path(__file__).parent
 OUT = HERE.parent.parent / "Thornfield" / "characters"
@@ -133,7 +133,7 @@ def save(a, skin, f):
 
 def main():
     base = {int(p.name.split("_")[0]): load(p) for p in (HERE / "bases").glob("*.png")}
-    lay = {k: {} for k in side.B}; sides = {k: side.make(k, lay[k]) for k in side.B}; backs = {k: back.make(k, base[k]) for k in base}; J = bones.joints(base, {k: v["near"] >= 0 for k, v in lay.items()}, backs); index = {}
+    lay = {k: {} for k in side.B}; sides = {k: side.make(k, lay[k]) for k in side.B}; backs = {k: back.make(k, base[k]) for k in base}; J = bones.joints(base, {k: v["near"] >= 0 for k, v in lay.items()}, backs); index = {}; worn = []
     for q in json.loads((HERE / "people.json").read_text("utf8")):
         T = round(q["cm"] * PX_CM); rows = pick_rows(base[q["body"]], T, q["age"]); top = BOT + 1 - T
         sw = (T * 1.0 / 215) ** 0.85 * (0.97 if q["age"] <= 13 else 1)
@@ -147,10 +147,14 @@ def main():
             def put(d, s, body):
                 n = {"S": "south", "W": "west", "N": "north"}[d] + ".png"; save(s, q["skin"], q["dir"] + "/bones/" + n); return q["dir"] + "/bones/" + n
             v = bones.make({"S": a, "W": west, "N": north}, lay[q["body"]], rows, sw, lambda z: narrow(take_rows(z, rows), sw, top), put, J[q["body"]])
+            B = bones.Body(rows, sw, J[q["body"]]); L = {k: narrow(take_rows((np.where(z, 0, -1) if z.dtype == bool else z).astype(np.int8), rows), sw, top) for k, z in lay[q["body"]].items()}
+            worn.append({"name": q["name"], "dir": q["dir"], "skin": SKIN[q["skin"]], "rows": rows, "sw": sw, "fr": J[q["body"]], "V": {"S": bones.front(a, B, False) + (a,), "W": bones.west(west, B, L) + (west,), "N": bones.front(north, B, True) + (north,)}})
             v["c"] = [[int(x) for x in np.clip(np.round(np.array(SKIN[q["skin"]]) * np.array(PAL[i]) / np.array(PAL[0], float)), 0, 255)] for i in (6, 4)]; index[q["name"]]["b"] = v
+    dressed = clothes.everyone(worn)
+    for n, o in dressed.items(): index[n].update({k: o[k] for k in ("w", "hs", "fc") if k in o})  # w الملابس، وhs الشعر، وfc الوجه
     js = lambda o: json.dumps(o, ensure_ascii=False, separators=(",", ":"))
     hair, face = (json.loads((HERE / (n + ".json")).read_text("utf8")) for n in ("hair", "face"))  # يكتبهما hair.py وface.py
-    text = '{"files":' + js(sorted([f for v in hair.values() for f in v["f"].values()] + [q[0] for v in face.values() for q in v.values()] + [v[k] for v in index.values() for k in ("f", "fw", "fe", "fn")] + [v["b"][d]["f"] for v in index.values() if "b" in v for d in "SWN"])) + ',\n"w":%d,"hh":%d,"ax":67,"ay":%d,"k":%.4f,\n"who":{\n' % (W, H, BOT + 1, PX_CM)
+    text = '{"files":' + js(sorted([f for v in hair.values() for f in v["f"].values()] + [q[0] for v in face.values() for q in v.values()] + [v[k] for v in index.values() for k in ("f", "fw", "fe", "fn")] + [v["b"][d]["f"] for v in index.values() if "b" in v for d in "SWN"] + [f for o in dressed.values() for f in o["f"]])) + ',\n"w":%d,"hh":%d,"ax":67,"ay":%d,"k":%.4f,\n"who":{\n' % (W, H, BOT + 1, PX_CM)
     (OUT / "characters.json").write_text(text + ",\n".join(js(k) + ":" + js(v) for k, v in index.items()) + "\n},\n\"hair\":" + js(hair) + ",\n\"face\":" + js(face) + "}\n", "utf8")
     print(len(index), "شخصية")
 

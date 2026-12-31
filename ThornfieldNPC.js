@@ -670,42 +670,18 @@ function nvOff(S, id, dirtyTo) {
   return true;
 }
 function nvWornK(S, k) { return nvWornL(S).filter(function (z) { return nvClKind(z) == k; })[0] || null; }
-// الشكل: من الطبقات الملبوسة (الأعلى يغطي ما تحته)
+// الشكل: من القطع الملبوسة نفسها (woOf). وخارج البيت من غير ثياب مسجّلة: لباسه المعتاد
 function nvLookSync(S) {
-  var Lk = typeof NPC_LOOK != "undefined" && NPC_LOOK[S.name]; if (!Lk) return;
-  if (!S.look0) S.look0 = JSON.parse(JSON.stringify(Lk.o || {}));
-  var W = nvWornL(S), by = {}, o = {}, base = S.look0;
-  W.forEach(function (id) { by[nvClKind(id)] = id; });
-  var top = by.pajama || by.thobe || by.dress || by.pinafore || by.blouse || by.shirt || by.tee || by.vest;
-  var tk = top ? nvClKind(top) : "";
-  if (tk == "pajama") { o.top = { k: "long", c: nvCol(top, "#c8d0e8") }; o.bot = { k: "joggers", c: nvCol(top, "#c8d0e8") }; }
-  else if (tk == "thobe") o.top = { k: "dress", c: nvCol(top, "#f2f0ea"), len: "ankle", col: 1 };
-  else if (tk == "dress") o.top = { k: "dress", c: nvCol(top, "#3e5c6a"), len: S.P.age < 16 ? "knee" : "ankle", trim: S.name == "ليلى نجيم" ? "#d8b050" : undefined, col: S.P.age < 16 ? "#ffffff" : undefined };
-  else if (tk == "pinafore") o.top = { k: "dress", c: nvCol(top, "#3a4a6a"), len: "knee", under: by.shirt ? nvCol(by.shirt, "#f4f4f0") : "#f4f4f0" };
-  else if (tk == "shirt") o.top = { k: "shirt", c: nvCol(top, "#d8c8a0"), sl: S.P.voice == "karim" ? "roll" : undefined };
-  else if (tk == "blouse") o.top = { k: "blouse", c: nvCol(top, "#e8d8c8") };
-  else if (tk == "tee") o.top = { k: "tee", c: nvCol(top, "#e8e8e8") };
-  else if (tk == "vest") o.top = { k: "tee", c: nvCol(top, "#f0ece4"), sl: "short" };
-  else o.top = base.top || { k: "tee", c: "#e8e2d8" };
-  var low = o.top.k == "dress" || tk == "pajama";
-  if (!low) { var pa = by.pants; o.bot = pa ? { k: /jeans/.test(pa) ? "jeans" : "trousers", c: nvCol(pa, "#3a3c44") } : (base.bot || { k: "trousers", c: "#3a3c44" }); }
-  if (by.abaya && tk != "pajama") o.top = { k: "dress", c: nvCol(by.abaya, "#1c1c22"), len: "ankle", col: undefined };
-  var ou = by.coat || by.jacket || by.blazer || by.apron || by.sweater || by.cardigan || by.hoodie;
-  if (ou && !by.abaya && tk != "pajama") { var ok = nvClKind(ou); o.out = { k: ok == "coat" ? "coat" : ok == "jacket" || ok == "hoodie" ? "jacket" : ok == "blazer" ? "blazer" : ok == "apron" ? "apron" : ok == "cardigan" ? "cardigan" : "sweater", c: nvCol(ou, "#8a8c90"), v: ok == "sweater" ? 1 : undefined }; }
-  if (by.tie && !by.abaya) o.tie = nvCol(by.tie, "#2a3450");
-  if (by.socks) o.socks = nvCol(by.socks, "#f4f2ea");
-  var sh = by.shoe || by.sneaker || by.sandal;
-  o.sh = sh ? { k: nvClKind(sh) == "sneaker" ? "sneaker" : (S.P.sx == "f" ? "flat" : "shoe"), c: nvCol(sh, "#2a2020") } : (S.away || !nvHomeE(S.e) ? (base.sh || { k: "shoe", c: "#2a2020" }) : { k: "shoe", c: by.socks ? nvCol(by.socks, "#f4f2ea") : "#c8a888" });
-  if (by.scarf && !by.hijab) o.scarf = nvCol(by.scarf, "#a8606e");
-  // الشعر: من تضع الحجاب (ليلى) يظهر شعرها الأسود معقوصًا حين لا يكون على رأسها حجاب ولا إسدال
-  if (Lk.hr && !S.hr0) S.hr0 = JSON.parse(JSON.stringify(Lk.hr));
+  var Lk = typeof NPC_LOOK != "undefined" && NPC_LOOK[S.name], W, by = {}, hj, home; if (!Lk) return;
+  if (!S.look0) S.look0 = Lk.o || {}; if (Lk.hr && !S.hr0) S.hr0 = Object.assign({}, Lk.hr);
+  W = nvWornL(S); W.forEach(function (id) { by[nvClKind(id)] = id; }); home = !S.away && nvHomeE(S.e);
+  // من تضع الحجاب (ليلى) يظهر شعرها الأسود معقوصًا حين لا يكون على رأسها حجاب ولا إسدال
   if (S.hr0 && S.hr0.st == "hijab") {
-    var hj = by.hijab || by.isdal || (by.scarf && S.away ? by.scarf : null);
-    Lk.hr = hj ? { st: "hijab", c: S.hr0.c, hij: nvCol(hj, S.hr0.hij) } : { st: "bun", c: S.hr0.c || "black" };
-  } else if (Lk.hr && Lk.hr.st == "hijab") { var hj2 = by.hijab || by.scarf; if (hj2) Lk.hr.hij = nvCol(hj2, Lk.hr.hij); }
-  var sig = JSON.stringify(o) + "|" + (Lk.hr ? JSON.stringify(Lk.hr) : "");
-  if (S.lookSig == sig) return; S.lookSig = sig;
-  Lk.o = o;
+    hj = by.hijab || by.isdal || (by.scarf && S.away ? by.scarf : null); var h = hj ? { st: "hijab", c: S.hr0.c, hij: nvCol(hj, S.hr0.hij) } : { st: "bun", c: S.hr0.c || "black" };
+    if (Lk.hr.st != h.st || Lk.hr.hij != h.hij) Lk.hr = h; if (hj) W = W.filter(function (z) { return z != by.scarf; });
+  }
+  if (!home && !W.some(function (z) { return NV_COVERK.test(nvClKind(z)); })) { woSet(Lk, S.look0); return; }
+  woSet(Lk, { it: W, bot: S.look0.bot, towel: home && S.towel || "", sh: home ? null : S.look0.sh });
 }
 function nvHomeE(e) { return !e.away && bAt(e.x, e.y) === BID.s4; }
 // الدفء الحقيقي مما يلبسه (نفس جدول ستيفن)
@@ -1619,8 +1595,8 @@ function nvMatChoose(S) {
 var NV_RAKM = 1.25;
 function nvPrayPose(S, el, rk) {
   var e = S.e, tot = rk * NV_RAKM;
-  if (el >= tot) { if (e.pose != "sitf") e.pose = "sitf"; e.dir = "N"; return el >= tot + 0.9; }
-  var p = (el % NV_RAKM) / NV_RAKM, sit = p >= 0.58;
+  var p = (el % NV_RAKM) / NV_RAKM, sit = p >= 0.58; bdPz(e, bdRak(el, tot, p));
+  if (el >= tot) { if (e.pose != "sitf") e.pose = "sitf"; e.dir = "N"; if (el < tot + 0.9) return false; e.pz = null; return true; }
   if (sit && e.pose != "sitf") { e.pose = "sitf"; e.ft = 0; } else if (!sit && e.pose) { e.pose = null; e.act = "idle"; }
   e.dir = "N"; return false;
 }
@@ -2958,7 +2934,7 @@ function nvBrain(S, dt) {
   nvUrgent(S); nvRemind(S);
   if (!S.job) S.job = nvChoose(S);
   for (var n = 0; n < 6 && S.job; n++) if (!nvStep(S)) break;
-  if (S.lookSig == null || NV_PER) nvLookSync(S);
+  if (!S.look0 || NV_PER) nvLookSync(S);
 }
 
 
@@ -10301,32 +10277,9 @@ nvInit = function () {
 };
 
 // =====================================================================
-// 65) الجسد بلا ملابس فوقية: يظهر بالداخلية وحدها (أو ملفوفًا بالمنشفة بعد الدش) حافي القدمين،
-//     بدل أن يعود الرسم إلى ملابسه الافتراضية وكأنه لم يخلع شيئًا
+// 65) ما يستر الجسد: من لم يلبس شيئًا منه يُرسم بقميصه الداخلي وسرواله، أو برداء الحمام بعد الدش (woOf)
 // =====================================================================
 var NV_COVERK = /^(pajama|thobe|dress|pinafore|blouse|shirt|tee|vest|abaya|sweater|hoodie|cardigan|coat|jacket|blazer|isdal)$/;
-function nvBareLook(S) {
-  if (S.away || !nvHomeE(S.e)) return null;
-  var W = nvWornL(S), top = false, bot = null, under = null;
-  W.forEach(function (z) { var k = nvClKind(z); if (NV_COVERK.test(k)) top = true; else if (k == "pants" || k == "skirt" || k == "shorts") bot = z; else if (k == "under") under = z; });
-  if (top) return null;
-  var o = { bare: under ? "under" : "nude" };
-  if (under) o.uc = nvCol(under, S.P.sx == "f" ? "#e8e2d8" : "#d8dce4");
-  if (bot) o.bot = { k: /jeans/.test(bot) ? "jeans" : nvClKind(bot) == "skirt" ? "skirt" : "trousers", c: nvCol(bot, "#3a3c44") };
-  if (S.towel) o.towel = S.towel;
-  return o;
-}
-var _nvLookSyncUse = nvLookSync;
-nvLookSync = function (S) {
-  var Lk = typeof NPC_LOOK != "undefined" && NPC_LOOK[S.name], o = Lk ? nvBareLook(S) : null;
-  if (!o) return _nvLookSyncUse.apply(this, arguments);
-  if (!S.look0) S.look0 = JSON.parse(JSON.stringify(Lk.o || {}));
-  if (Lk.hr && !S.hr0) S.hr0 = JSON.parse(JSON.stringify(Lk.hr));
-  if (S.hr0 && S.hr0.st == "hijab") Lk.hr = { st: "bun", c: S.hr0.c || "black" };
-  var sig = "bare|" + JSON.stringify(o) + "|" + (Lk.hr ? JSON.stringify(Lk.hr) : "");
-  if (S.lookSig == sig) return; S.lookSig = sig;
-  Lk.o = o;
-};
 // =====================================================================
 // 66) الحديث العائلي: في أغلب الأحاديث يتوقف المتحاوران عن المشي وينظر كل منهما إلى الآخر حتى ينتهيا،
 //     وأحيانًا يكملان طريقهما وهما يتكلمان (ليس شرطًا). ومن يسمع ينظر إلى من يتكلم.
@@ -11075,7 +11028,7 @@ var NV_BUBEL = document.getElementById("nvBub");
 // فقاعات الكلام: لكل متكلم حتى أربع رسائل فوق رأسه، الأحدث في الأسفل والأقدم تصعد وتبهت ثم تتلاشى
 var NV_BUBMAX = 4, NV_BUBA = [1, 0.8, 0.6, 0.42];
 function nvBubble(e, txt, o) {
-  o = o || {}; if (!e || !NV_BUBEL) return;
+  o = o || {}; if (!e || !NV_BUBEL) return; if (!o.th && String(txt).length > 1) bdSay(e, txt); // الفم يتحرك مع الكلام
   var now = performance.now(), mine = NV_BUB.filter(function (B) { return B.e === e && !B.gone; });
   if (o.th) { if (mine.length) return; }   // يتكلم الآن: لا فقاعة تفكير فوق كلامه
   else { mine.filter(function (B) { return B.th; }).forEach(function (B) { B.until = Math.min(B.until, now + 250); B.gone = 1; }); mine = mine.filter(function (B) { return !B.th; }); }

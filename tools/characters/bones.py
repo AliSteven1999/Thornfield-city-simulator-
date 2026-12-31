@@ -48,13 +48,6 @@ def fill(a):
     e = (a >= 6) & ~ndi.binary_erosion(a >= 0, structure=C4); iy, ix = ndi.distance_transform_edt((a < 0) | (a >= 6), return_indices=True)[1]; return np.where(e, np.minimum(a[iy, ix], 2), a)
 
 
-def plain(img, B):
-    """يسوّي أسفل الجذع في الواجهة والظهر بلون الجلد: خطوطه تقع على مفصل الورك فتتقطع مع المشي."""
-    z = (YY >= B.y(108)) & (YY <= B.y(147)) & (np.abs(XX - CX) <= 18 * B.sw); base = np.bincount(img[img >= 0]).argmax()
-    m = (img >= 0) | (z & ndi.binary_closing(img >= 0, np.ones((1, 4)))); inn = ndi.binary_erosion(m, structure=C4); deep = ndi.binary_erosion(m, structure=C4, iterations=2)  # الشق الضيق بين الفخذين يُملأ
-    out = np.where(z & inn & ((img < 0) | (img >= 3) | (deep & (img >= 1))), base, img); return np.where(z & m & ~inn, 6, out)
-
-
 def limb(P, J, side, kind, mask, val, js):
     for n, m in chain(mask, js, ("upper", "fore", "hand") if kind == "arm" else ("thigh", "shin", "foot")).items(): P[side + n] = np.where(m, val, -1)
     J[side + kind] = js
@@ -81,6 +74,8 @@ def front(img, B, north):
         limb(P, J, s, "leg", LM[s + "l"][1] & ~arms, f, LM[s + "l"][0]); torso &= ~(legs & ~disc(LM[s + "l"][0][0])) | ~legs
     for s in "RL": torso |= legs & disc(LM[s + "l"][0][0])
     rest = legs & ~(P["Rthigh"] >= 0) & ~(P["Rshin"] >= 0) & ~(P["Rfoot"] >= 0) & ~(P["Lthigh"] >= 0) & ~(P["Lshin"] >= 0) & ~(P["Lfoot"] >= 0); torso |= rest
+    pel = sil & ~arms & (YY <= B.y(147 if north else 141)); torso |= pel  # الحوض بخطوطه كلها من الجذع، والفخذ تحته بلا خطوط: تتحرك الساق ولا يتقطع خط
+    for s in "RL": h = P[s + "thigh"]; P[s + "thigh"] = np.where(pel & (h >= 3), 1, h)
     t = f.copy()
     for s in "RL": t[shade[s]] = 1; P[s + "shade"] = np.where(shade[s], f, -1)
     n = B.at(*FRONT["neck"]); head = sil & (YY <= B.y(50)); torso &= ~head | disc(n); P["torso"] = np.where(torso, t, -1); P["head"] = np.where(head | (sil & disc(n) & (YY <= n[1])), f, -1); J["neck"] = [n]

@@ -149,9 +149,9 @@ def main():
             v = bones.make({"S": a, "W": west, "N": north}, lay[q["body"]], rows, sw, lambda z: narrow(take_rows(z, rows), sw, top), put, J[q["body"]])
             v["c"] = [[int(x) for x in np.clip(np.round(np.array(SKIN[q["skin"]]) * np.array(PAL[i]) / np.array(PAL[0], float)), 0, 255)] for i in (6, 4)]; index[q["name"]]["b"] = v
     js = lambda o: json.dumps(o, ensure_ascii=False, separators=(",", ":"))
-    hp = HERE / "hair.json"; hair = json.loads(hp.read_text("utf8")) if hp.exists() else {}  # يكتبه hair.py
-    text = '{"files":' + js(sorted([f for v in hair.values() for f in v["f"].values()] + [v[k] for v in index.values() for k in ("f", "fw", "fe", "fn")] + [v["b"][d]["f"] for v in index.values() if "b" in v for d in "SWN"])) + ',\n"w":%d,"hh":%d,"ax":67,"ay":%d,"k":%.4f,\n"who":{\n' % (W, H, BOT + 1, PX_CM)
-    (OUT / "characters.json").write_text(text + ",\n".join(js(k) + ":" + js(v) for k, v in index.items()) + "\n},\n\"hair\":" + js(hair) + "}\n", "utf8")
+    hair, face = (json.loads((HERE / (n + ".json")).read_text("utf8")) for n in ("hair", "face"))  # يكتبهما hair.py وface.py
+    text = '{"files":' + js(sorted([f for v in hair.values() for f in v["f"].values()] + [q[0] for v in face.values() for q in v.values()] + [v[k] for v in index.values() for k in ("f", "fw", "fe", "fn")] + [v["b"][d]["f"] for v in index.values() if "b" in v for d in "SWN"])) + ',\n"w":%d,"hh":%d,"ax":67,"ay":%d,"k":%.4f,\n"who":{\n' % (W, H, BOT + 1, PX_CM)
+    (OUT / "characters.json").write_text(text + ",\n".join(js(k) + ":" + js(v) for k, v in index.items()) + "\n},\n\"hair\":" + js(hair) + ",\n\"face\":" + js(face) + "}\n", "utf8")
     print(len(index), "شخصية")
 
 

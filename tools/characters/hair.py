@@ -15,11 +15,14 @@ W, H, K = 133, 237, 1.1944  # K بكسل لكل سنتيمتر
 STEP, SS = 0.6, 3  # طول خطوة الخصلة بالبكسل، وتكبير الرسم قبل التصغير
 CM = 1.25  # النمو في الشهر، وفرق الطول بين صورة والتي تليها
 LENS = [round(1 + CM * i, 2) for i in range(48)]  # من 1 سم إلى نحو 60
-STYLES = ["side", "back", "fringe", "middle", "messy"]  # بترتيب SB_STYLES في اللعبة، ثم المنكوش
+STYLES = ["side", "back", "fringe", "middle", "quiff", "messy"]  # بترتيب SB_STYLES في اللعبة، ثم المنكوش
+# القصّات: لكل شعرة فرق ثابت بالسنتيمتر عن أطول الشعر (shape). فإذا طال الشعر طال كله وبقي الفرق، فتذوب القصّة شهرًا بعد شهر كما في الواقع
+CUTS = ["even", "taper", "two", "wolf", "layers", "bob"]
+SPAN = {"even": (0, 48), "taper": (3, 19), "two": (6, 21), "wolf": (9, 33), "layers": (14, 48), "bob": (10, 25)}  # الأطوال (أرقامها في LENS) التي تُرسم لها القصّة. وبعدها تكون قد ذابت في طول واحد
 DIRS = {"south": (67, 1, 0), "north": (66, -1, 0), "west": (67, 0, -1), "east": (66, 0, 1)}  # x في الصورة = أصل + X·a + Z·b
 CRAN = (np.array([0, 38.2, -0.6]), np.array([13.0, 14.6, 14.2]))
 FACE = (np.array([0, 45, 3.5]), np.array([10.2, 12.6, 11.5]))
-BLACK = [(16, 13, 20), (33, 29, 38), (52, 47, 60), (84, 82, 104), (134, 138, 164)]  # حد، أساس، وسط، لمعة، بريق
+BLACK = [(16, 13, 20), (33, 29, 38), (52, 47, 60), (84, 82, 104), (134, 138, 164), (74, 56, 56), (128, 98, 82)]  # حد، أساس، وسط، لمعة، بريق، ثم حلاقة قصيرة وأقصر
 
 
 def norm(v): return v / np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-6)
@@ -59,6 +62,7 @@ def flow(st, p, u, root):
         part = -6 if st == "side" else 0; s = np.where(rx > part, 1, -1); big = s > 0 if st == "side" else np.zeros(n, bool)
         f[:, 0] = s; f[:, 1] = np.where(big, 0.05, 0.35); f[:, 2] = np.where(big, 0.42, 0.15) if st == "side" else 0.4
     elif st == "back": f[:, 0] = np.sign(rx) * 0.12; f[:, 1] = -0.25; f[:, 2] = -1
+    elif st == "quiff": q = np.clip((rz - 1) / 6, 0, 1) * np.clip((31 - Y) / 6, 0, 1); f[:, 0] = np.sign(rx) * 0.1 + 0.2; f[:, 1] = -0.3 - 1.8 * q; f[:, 2] = -1 + 0.8 * q
     elif st == "fringe": f[:, 0] = 0.55; f[:, 1] = np.where(rz > 5, 0.8, 0.25); f[:, 2] = 0.95
     else:
         f[:, 0] = 1.1 * smooth_noise(root, 5, 0.22) + 0.3 * np.sign(rx); f[:, 1] = -0.35 + 0.5 * smooth_noise(root, 6, 0.25); f[:, 2] = 0.35 + 0.9 * smooth_noise(root, 7, 0.22)
@@ -67,10 +71,21 @@ def flow(st, p, u, root):
     k = np.maximum(side, back * (0.35 if st == "back" else 0.9))[:, None]; return norm(norm(f) * (1 - k) + dn * k)
 
 
+def shape(cut, root):
+    """كم سنتيمترًا تنقص كل شعرة عن الطول العام."""
+    X, Y, Z = root.T; sm = lambda a, b, v: (lambda t: t * t * (3 - 2 * t))(np.clip((v - a) / (b - a), 0, 1)); ax = np.abs(X); front = sm(4, 8, Z)
+    if cut == "taper": return 9.5 * sm(28.5, 37.5, Y) * (1 - front * (Y < 34)) + 1.5 * (Y > 42)
+    if cut == "two": return 11.5 * (Y > np.where(Z < -8, 37, 34.5)) * (Z < 9) + 2.5 * front
+    if cut == "wolf": return np.maximum(8.5 * (1 - sm(33, 43, Y)), 9.5 * sm(-7, 1, Z))
+    if cut == "layers": return 9 * (1 - sm(28, 42, Y)) * (1 - front) + 10.5 * sm(-3, 9, Z)
+    if cut == "bob": return (Y - 24) / K * 0.6
+    ear = (Y > 33) & (Z > -9) & (Z < 5); return np.clip((Y - 30) / 8, 0, 1) * 2.6 + ear * 1.3 - 1.6 * np.clip((33 - Y) / 3, 0, 1)  # الجانبان والقفا أقصر قليلًا
+
+
 def grow(st):
     """مسارات الخصل: P (خصلة، خطوة، 3)، والعمودي، وطول كل خصلة ناقص الطول العام."""
     root, u = roots(); n = len(root); root = push(root, np.zeros(n))[0]; r = np.random.default_rng(11); messy = st == "messy"; steps = int(LENS[-1] * K / STEP) + 2
-    top = np.clip((40 - root[:, 1]) / 14, 0, 1); lift = 0.5 + 1.5 * top + r.uniform(-0.2, 0.2, n) + (1.6 * top + 0.6 if messy else 0) + (0.5 * top if st in ("side", "back") else 0)
+    top = np.clip((40 - root[:, 1]) / 14, 0, 1); lift = 0.5 + 1.5 * top + r.uniform(-0.2, 0.2, n) + (1.6 * top + 0.6 if messy else 0) + (0.5 * top if st in ("side", "back") else 0) + (5.5 * top * np.clip((root[:, 2] + 1) / 8, 0, 1) if st == "quiff" else 0)
     ph = smooth_noise(root, 3, 0.16) * 2.4; wl = 11.5
 
     kb = []  # مراكز الخصل العريضة، وكل شعرة تتبع أقربها
@@ -78,24 +93,23 @@ def grow(st):
         if all(((root[i] - root[j]) ** 2).sum() > 27 for j in kb): kb.append(i)
     kb = np.array(kb); C = ((root[:, None] - root[kb][None]) ** 2).sum(2).argmin(1); m = len(kb)
     wild = (r.normal(size=(m, 3)) * [0.8, 0.4, 0.8])[C] if messy else 0; lift = lift + (r.uniform(-0.3, 0.5, m) * (2 if messy else 1))[C]
+    fr0 = np.clip((root[:, 2] - 1) / 6, 0, 1) * top if st == 'quiff' else np.zeros(n)
     def fl(p): return norm(flow(st, p, u, root) + wild)
-    d = norm(fl(root) + u * (1.1 if messy else 0.55)); p = root.copy(); P = np.zeros((n, steps, 3)); N = np.zeros_like(P)
-    was = np.zeros(n, bool)
+    d = norm(fl(root) + u * (1.1 if messy else 0.55) + np.stack([np.zeros(n), -2.2 * fr0, 0.2 * fr0], 1)); p = root.copy(); P = np.zeros((n, steps, 3)); N = np.zeros_like(P)
+    was = np.zeros(n, bool); qf = lambda s: 1 - fr0 * np.clip(1.5 - s / 11, 0, 1)  # مقدمة الرفعة تقف قبل أن تنثني إلى الخلف
     for i in range(steps):
-        s = i * STEP; P[:, i] = p; pad = np.minimum(lift, 0.25 + s * 0.45)
-        hold = np.exp(-(s / (7.5 if st != "back" else 10)) ** 2); g = np.array([0, 1.0, 0]) * (1 - hold) * (0.3 if messy else 0.42)
+        s = i * STEP; P[:, i] = p; pad = np.minimum(lift, 0.25 + s * (0.45 + 0.5 * fr0))
+        hold = np.exp(-(s / (7.5 if st not in ("back", "quiff") else 10)) ** 2); g = np.array([0, 1.0, 0]) * (1 - hold) * (0.3 if messy else 0.42)
         d = norm(d * 0.85 + fl(p) * 0.42 * hold + g)
-        c = (p - CRAN[0]) / CRAN[1]; d = d - norm(c / CRAN[1]) * (np.clip((np.linalg.norm(c, axis=1) - 1) * 9, 0, 1) * np.where(p[:, 1] < 47, 0.06 if messy else 0.34, 0))[:, None]  # ينسدل على الرأس ولا ينتفخ
+        c = (p - CRAN[0]) / CRAN[1]; d = d - norm(c / CRAN[1]) * (np.clip((np.linalg.norm(c, axis=1) - 1) * 9, 0, 1) * np.where(p[:, 1] < 47, 0.06 if messy else 0.34, 0) * qf(s))[:, None]  # ينسدل على الرأس ولا ينتفخ
         # الشعر الطويل لا يستر الوجه: يميل إلى الجانبين
-        X, Y, Z = p.T; face = (Z > 5) & (Y > (39 if st in ("fringe", "messy") else 35)) & (Y < 60) & (np.abs(X) < 11.5); way = np.where(np.abs(X) < 1, 1 if st in ("side", "fringe") else np.sign(root[:, 0] + 0.01), np.sign(X)); d[:, 0] += face * way * 0.55; d = norm(d)
+        X, Y, Z = p.T; face = (Z > 5) & (Y > (39 if messy else 37 if st == "fringe" else 35)) & (Y < 60) & (np.abs(X) < 11.5); way = np.where(np.abs(X) < 1, 1 if st in ("side", "fringe") else np.sign(root[:, 0] + 0.01), np.sign(X)); d[:, 0] += face * way * (1.0 if st == 'fringe' else 0.55); d = norm(d)
         low = (Y > 60) & was; d[:, 2] += low * np.where(Z > -1, 0.3, -0.3); d[:, 0] *= np.where(low, 0.35, 1); d = norm(d)  # على الكتف يميل إلى الصدر أو الظهر
         q, nn, hit = push(p + d * STEP, pad); was = hit; d = np.where(hit[:, None], norm(norm(q - p) * 0.8 + d * 0.2), d); p = q; N[:, i] = np.where(hit[:, None], nn, N[:, i - 1] if i else u)
     # بين المستقيم والمموّج: موجة هادئة تظهر كلما طال
     s = np.arange(steps) * STEP; T = norm(np.gradient(P, axis=1)); S = np.cross(T, N); A = 1.55 * np.clip((s - 5) / 16, 0, 1); P = P + S * (A[None] * np.sin(6.283 * s[None] / wl + ph[:, None]))[..., None]
     Q = P[kb][C]; side = np.cross(T[kb], N[kb])[C]; u = np.clip(((P - Q) * side).sum(2)[:, :6].mean(1) / 2.9, -1.4, 1.4)  # موضع الشعرة في عرض خصلتها
-    k = 0.45 * np.clip(s / 14, 0, 1)[None, :, None]; near = np.linalg.norm(P - Q, axis=2, keepdims=True) < 9; P = P + (Q - P) * k * near  # تلتقي شعرات الخصلة عند طرفها
-    ear = (root[:, 1] > 33) & (root[:, 2] > -9) & (root[:, 2] < 5); cut = np.clip((root[:, 1] - 30) / 8, 0, 1) * 2.6 + ear * 1.3  # الجانبان والقفا أقصر بفرق ثابت، كما قصّهما الحلاق
-    return P, N, T, cut - 1.6 * np.clip((33 - root[:, 1]) / 3, 0, 1) + r.uniform(0, 1.3, m)[C] + 1.5 * u * u + r.uniform(0, 0.4, n), u, C, np.clip(r.normal(size=m), -1.6, 1.6)[C]
+    return P, N, T, r.uniform(0, 1.6, m)[C] + 1.1 * u * u + r.uniform(0, 0.4, n), u, C, np.clip(r.normal(size=m), -1.6, 1.6)[C], Q, root
 
 
 def depth_map(d):
@@ -107,29 +121,42 @@ def depth_map(d):
     q = 1 - ((h * hs - (-2 if ax == 2 else 0)) / 6) ** 2; m = (q > 0) & (y > 46) & (y < 70); out[m] = np.maximum(out[m], (-2 * sgn if dz == 2 else 0) + 6 * np.sqrt(q[m])); return out
 
 
-def render(G, L, d, body):
+def render(G, L, d, body, cut="even"):
     """طبقتا الطول L في الجهة d: درجات 0..4، و-1 فراغ."""
-    P, N, T, cut, u, C, rnd = G; ox, a, b = DIRS[d]; sgn = {"south": 1, "north": -1, "west": 1, "east": -1}[d]; dz = 2 if a else 0
-    Ln = np.maximum(L * 0.32 + 0.3, L - cut) * K; steps = P.shape[1]; s = np.arange(steps) * STEP; on = s[None] <= Ln[:, None]
-    li, si = np.where(on); p = P[li, si]; n = N[li, si]; t = T[li, si]; frac = s[si] / np.maximum(Ln[li], 0.5)
+    P, N, T, jag, u, C, rnd, Q, root = G; ox, a, b = DIRS[d]; sgn = {"south": 1, "north": -1, "west": 1, "east": -1}[d]; dz = 2 if a else 0
+    lo = np.interp(root[:, 1], [32, 35.5, 39, 42.5, 45], [2.6, 1.7, 1.05, 0.7, 0.3]) if cut == "taper" else 0.62 if cut == "two" else L * 0.3 + 0.3  # أقصر ما تتركه الماكينة
+    Ln = np.maximum(np.minimum(lo, L), L - shape(cut, root) * (min(1, L / 5) if cut == 'even' else 1) - jag * min({'wolf': 2.6, 'layers': 2.6, 'bob': 0.4}.get(cut, 1), L / 5)) * K; short = np.clip((2.2 * K - Ln) / (1.9 * K), 0, 1)
+    Lk = np.zeros(C.max() + 1); np.maximum.at(Lk, C, Ln); steps = P.shape[1]; s = np.arange(steps) * STEP; on = s[None] <= Ln[:, None]
+    li, si = np.where(on); p = P[li, si]
+    q = Q[li, si]; fr = np.clip(s[si] / Lk[C[li]], 0, 1); k = 0.75 * fr ** 2.2 * np.clip(Lk[C[li]] / 5 - 0.3, 0, 1) * (np.linalg.norm(p - q, axis=1) < 9); p = p + (q - p) * k[:, None]  # تلتقي شعرات الخصلة عند طرفها فتدقّ
+    n = N[li, si]; t = T[li, si]; frac = s[si] / np.maximum(Ln[li], 0.5)
     hor = p[:, 0] * a if a else p[:, 2] * b; dep = p[:, dz] * sgn; th = t[:, 0] * a if a else t[:, 2] * b; nh = n[:, 0] * a if a else n[:, 2] * b; nd = n[:, dz] * sgn; td = t[:, dz] * sgn
     up = np.clip((62 - p[:, 1]) / 12, 0, 1); lit = np.clip(-0.38 * nh - 0.72 * n[:, 1] * up + 0.58 * nd, 0, 1); hx, hy, hd = -0.22, -0.52, 0.83
     spec = np.clip(1 - (th * hx + t[:, 1] * hy + td * hd) ** 2, 0, 1) ** 9 * np.clip(-0.3 * nh - 0.55 * n[:, 1] + 0.75 * nd, 0, 1) ** 3 * up
-    uu = u[li]; base = 0.135 + 0.24 * lit + 0.42 * spec * (1 - 0.5 * np.abs(uu)) + 0.05 * rnd[li] - 0.20 * np.clip((uu - 0.35) * 2.2, 0, 1) + 0.06 * (uu < 0.1) + 0.07 * np.sin(np.pi * np.clip(frac, 0, 1)) - 0.10 * (frac < 0.12)
-    pl = np.hypot(th, t[:, 1]) + 1e-6; px, py = -t[:, 1] / pl, th / pl; acc = []; lift = 0.7 * rnd[li] + 0.03 * (40 - P[li, 0, 1])
-    for k in np.linspace(-1, 1, 5): acc.append((hor + px * 0.8 * k, p[:, 1] + py * 0.8 * k, dep + lift, base, C[li], dep))
-    X, Y, D, V, I, R = (np.concatenate(z) for z in zip(*acc)); ix = np.floor((X + ox + 0.5) * SS).astype(int); iy = np.floor((Y + 0.5) * SS).astype(int); ok = (ix >= 0) & (ix < W * SS) & (iy >= 0) & (iy < H * SS); ix, iy, D, V, I, R = ix[ok], iy[ok], D[ok], V[ok], I[ok], R[ok]
+    uu = u[li]; base = 0.135 + 0.24 * lit + 0.42 * spec * (1 - 0.5 * np.abs(uu)) + 0.05 * rnd[li] - 0.24 * np.clip((uu - 0.25) * 2.2, 0, 1) + 0.05 * (uu < 0.1) + 0.07 * np.sin(np.pi * np.clip(frac, 0, 1)) - 0.10 * (frac < 0.12)
+    pl = np.hypot(th, t[:, 1]) + 1e-6; px, py = -t[:, 1] / pl, th / pl; acc = []; lift = 1.3 * rnd[li] + 0.03 * (40 - P[li, 0, 1]) - 4 * (Ln[li] < 1.3 * K)
+    for k in np.linspace(-1, 1, 5): acc.append((hor + px * 0.8 * k, p[:, 1] + py * 0.8 * k, dep + lift, base, C[li], dep, Ln[li] / K))
+    j = np.where(si < 2)[0]  # منبت الشعرة يغطي ما حوله، فلا يظهر الجلد بين الشعر المحلوق
+    for ex, ey in ((1, 0), (-1, 0), (0, 1), (0, -1), (0.7, 0.7), (-0.7, -0.7), (0.7, -0.7), (-0.7, 0.7)): acc.append((hor[j] + ex * 0.9, p[j, 1] + ey * 0.9, dep[j] - 0.3, base[j], C[li[j]], dep[j], Ln[li[j]] / K))
+    X, Y, D, V, I, R, LL = (np.concatenate(z) for z in zip(*acc)); ix = np.floor((X + ox + 0.5) * SS).astype(int); iy = np.floor((Y + 0.5) * SS).astype(int); ok = (ix >= 0) & (ix < W * SS) & (iy >= 0) & (iy < H * SS); ix, iy, D, V, I, R, LL = ix[ok], iy[ok], D[ok], V[ok], I[ok], R[ok], LL[ok]
     front = R > body[iy // SS, ix // SS] - 0.6; res = {}
     def cells(v): return v.reshape(H, SS, W, SS).transpose(0, 2, 1, 3).reshape(H, W, -1)
     for lay, m in (("f", front), ("b", ~front)):
-        j = np.where(m)[0]; j = j[np.argsort(D[j], kind="stable")]; v = np.zeros((H * SS, W * SS)); w = np.full((H * SS, W * SS), -2); z = np.full((H * SS, W * SS), -99.); v[iy[j], ix[j]] = V[j]; w[iy[j], ix[j]] = I[j]; z[iy[j], ix[j]] = D[j]; v, w, z = cells(v), cells(w), cells(z)
-        c = (w[..., None] == w[:, :, None, :]).sum(3) * (w > -2); k = c.argmax(2)[..., None]; idm = np.take_along_axis(w, k, 2); same = w == idm; cnt = np.maximum(same.sum(2), 1); tone = (v * same).sum(2) / cnt; dz_ = (z * same).sum(2) / cnt; idm = idm[..., 0]; full = (w > -2).sum(2) >= SS * SS * 0.5
+        j = np.where(m)[0]; j = j[np.argsort(D[j], kind="stable")]; v = np.zeros((H * SS, W * SS)); w = np.full((H * SS, W * SS), -2); z = np.full((H * SS, W * SS), -99.); v[iy[j], ix[j]] = V[j]; w[iy[j], ix[j]] = I[j]; z[iy[j], ix[j]] = LL[j]; v, w, z = cells(v), cells(w), cells(z)
+        c = (w[..., None] == w[:, :, None, :]).sum(3) * (w > -2); k = c.argmax(2)[..., None]; idm = np.take_along_axis(w, k, 2); same = w == idm; cnt = np.maximum(same.sum(2), 1); tone = (v * same).sum(2) / cnt; ln = (z * same).sum(2) / cnt; idm = idm[..., 0]; full = (w > -2).sum(2) >= SS * SS * 0.5
         q = np.where(full, np.digitize(tone - (0.12 if lay == "b" else 0), [0.10, 0.30, 0.50, 0.70]), -1)
-        res[lay] = tidy(q)
+        q = np.where((q >= 0) & (ln < 1.25), np.where(ln < 0.85, 6, 5), q); res[lay] = tidy(q, SIL[d])  # المحلوق يظهر الجلد من تحته
     return res
 
 
-def tidy(q):
+def _sil(d):
+    a = np.array(Image.open(OUT / "najim/steven" / (d + ".png")).convert("RGBA"))[..., 3] > 0; return ~a | (ndi.convolve(a.astype(int), np.array([[0, 1, 0], [1, 0, 1], [0, 1, 0]]), mode="constant") < 4)
+
+
+SIL = {d: _sil(d) for d in DIRS}  # حدّ الرأس وما خارجه
+
+
+def tidy(q, sil):
     """لا بكسل شارد ولا ثقب، ودرجة وحيدة تأخذ درجة جيرانها، ثم حد غامق على الحافة."""
     m = q >= 0; C4 = np.array([[0, 1, 0], [1, 0, 1], [0, 1, 0]])
     for _ in range(3): n = ndi.convolve(m.astype(int), C4, mode="constant"); m = (m & (n >= 2)) | (~m & (n >= 3))
@@ -143,11 +170,11 @@ def tidy(q):
         for y, x in zip(*np.where(m & ~e)):
             w = [q[y + dy, x + dx] for dy in (-1, 0, 1) for dx in (-1, 0, 1) if (dy or dx) and q[y + dy, x + dx] >= 0]
             if q[y, x] not in w and w: q[y, x] = max(set(w), key=w.count)
-    q[e] = 0; return q
+    b = q >= 5; q[e & ~b] = 0; q[b & e & sil] = 5; return q
 
 
 def job(z):
-    st, d = z; G = grow(st); body = depth_map(d); return st, d, [render(G, L, d, body) for L in (JL or LENS)]
+    st, cut, d = z; G = grow(st); body = depth_map(d); return st, cut, d, [render(G, L, d, body, cut) for L in (JL or LENS[slice(*SPAN[cut])])]
 
 
 JL = None
@@ -175,13 +202,12 @@ def rgba(q, pal=BLACK):
 
 
 def main():
-    dest = "najim/steven/hair"; meta = {"cm": CM, "min": LENS[0], "n": len(LENS), "top": 23, "st": STYLES, "pal": BLACK, "f": {}, "r": {}}
-    (OUT / dest).mkdir(parents=True, exist_ok=True)
+    dest = "najim/steven/hair"; meta = {"cm": CM, "min": LENS[0], "n": len(LENS), "top": 23, "st": STYLES, "cut": CUTS, "span": [SPAN[c] for c in CUTS], "pal": BLACK, "f": {}, "r": {}}
     with mp.Pool() as po:
-        for st, d, cells in po.imap_unordered(job, [(s, d) for s in STYLES for d in DIRS]):
-            q, R = sheet(cells); f = "%s/%s_%s.png" % (dest, st, d); Image.fromarray(rgba(q)).convert("RGBA").save(OUT / f, optimize=True); k = st + "|" + d[0].upper(); meta["f"][k] = f; meta["r"][k] = R
+        for st, cut, d, cells in po.imap_unordered(job, [(s, c, d) for c in CUTS for s in STYLES for d in DIRS]):
+            q, R = sheet(cells); f = "%s/%s/%s_%s.png" % (dest, cut, st, d); (OUT / f).parent.mkdir(parents=True, exist_ok=True); Image.fromarray(rgba(q)).convert("RGBA").save(OUT / f, optimize=True); k = cut + "|" + st + "|" + d[0].upper(); meta["f"][k] = f; meta["r"][k] = R
     for k in ("f", "r"): meta[k] = dict(sorted(meta[k].items()))
-    (HERE / "hair.json").write_text(json.dumps({"ستيفن نجيم": meta}, ensure_ascii=False, separators=(",", ":")), "utf8"); print("شعر:", len(meta["f"]), "ورقة ·", len(LENS), "طولًا")
+    (HERE / "hair.json").write_text(json.dumps({"ستيفن نجيم": meta}, ensure_ascii=False, separators=(",", ":")), "utf8"); print("شعر:", len(meta["f"]), "ورقة")
 
 
 if __name__ == "__main__": main()

@@ -5972,21 +5972,24 @@ var CHF = { S: "f", W: "fw", E: "fe", N: "fn" }; // ملف كل جهة في char
 function chSide(e) { return CHF[e.dir] ? e.dir : "S"; }
 // ---------- الشعر: طبقتان فوق الجسد وخلفه، من tools/characters/hair.py ----------
 //   CHI.hair[الاسم]: لكل تسريحة وجهة ورقة فيها كل الأطوال، شهرًا بعد شهر. hrOf يعيد حال شعر الشخص الآن: { L سم, st رقم التسريحة, messy, wet }
-var HRC = {}, HR_LAST = {}, HR_WET = [[8, 8, 14], [18, 17, 26], [31, 30, 43], [74, 88, 114], [150, 172, 200]];
+var HRC = {}, HR_LAST = {}, HR_WET = [[8, 8, 14], [18, 17, 26], [31, 30, 43], [74, 88, 114], [150, 172, 200], [52, 40, 42], [106, 82, 70]];
 function hrOf(n) { return null; }
-function hrSt(n) { var M = CHI.hair && CHI.hair[n], h = M && hrOf(n); return h ? { M: M, st: h.messy ? 4 : h.st, i: Math.max(0, Math.min(M.n - 1, Math.floor((h.L - M.min) / M.cm + 0.02))), wet: h.wet ? 1 : 0 } : null; }
-function hrKey(n) { // مفتاح الشعر في اللوحات المحفوظة. وإن تغيّر تُرمى اللوحات القديمة
-  var h = hrSt(n), k = h ? "h" + h.st + "_" + h.i + (h.wet ? "w" : "") : ""; if (h && HR_LAST[n] != k) { HR_LAST[n] = k; Object.keys(CHC).forEach(function (q) { if (q.split("|").indexOf(n) >= 0) delete CHC[q]; }); } return k;
+function hrSt(n, o) { // o يبدّل بعض حاله (لمعاينة شعر آخر). القصّة لا تُرسم إلا في الأطوال التي هي فيها، وبعدها الشعر متساوٍ
+  var M = CHI.hair && CHI.hair[n], h = M && hrOf(n), i, c, s; if (!h) return null; if (o) h = Object.assign({}, h, o); i = Math.max(0, Math.min(M.n - 1, Math.floor((h.L - M.min) / M.cm + 0.02))); c = h.cut || 0; s = M.span[c]; if (i < s[0] || i >= s[1]) { c = 0; s = M.span[0]; }
+  return { M: M, c: c, i: i, j: i - s[0], k: M.cut[c] + "|" + M.st[h.messy ? M.st.length - 1 : h.st], st: h.messy ? "m" : h.st, wet: h.wet ? 1 : 0 };
 }
-function hrEach(n, d, fn) { // fn(x, y, اللون، فوق الجسد، على الجسد وحده) ببكسلات لوحة الجسد
-  var h = hrSt(n), f = h && h.M.f[h.M.st[h.st] + "|" + d], R = h && h.M.r[h.M.st[h.st] + "|" + d][h.i], C, im, i, a, P, top = {}; if (!f) return; C = HRC[f];
+function hrKey(n) { // مفتاح الشعر في اللوحات المحفوظة. وإن تغيّر تُرمى اللوحات القديمة
+  var h = hrSt(n), k = h ? "h" + h.c + "_" + h.st + "_" + h.i + (h.wet ? "w" : "") : ""; if (h && HR_LAST[n] != k) { HR_LAST[n] = k; Object.keys(CHC).forEach(function (q) { if (q.split("|").indexOf(n) >= 0) delete CHC[q]; }); } return k;
+}
+function hrEach(n, d, fn, o) { // fn(x, y, اللون، فوق الجسد، على الجسد وحده) ببكسلات لوحة الجسد. لون فارغ: ظل الشعر على الجبين
+  var h = hrSt(n, o), f = h && h.M.f[h.k + "|" + d], R = h && h.M.r[h.k + "|" + d][h.j], C, im, i, a, P, top = {}; if (!f) return; C = HRC[f];
   if (!C) { if (Object.keys(HRC).length > 7) HRC = {}; im = ixImg(f); a = new Uint8Array(im.width * im.height); for (i = 0; i < a.length; i++) if (im.data[i * 4 + 3]) a[i] = 1 + h.M.pal.findIndex(function (c) { return c[0] == im.data[i * 4]; }); C = HRC[f] = { w: im.width, a: a }; }
   P = h.wet ? HR_WET : h.M.pal; ["b", "f"].forEach(function (l) { var r = R[l], x, y, c; if (r) { for (y = 0; y < r[3]; y++) for (x = 0; x < r[2]; x++) if ((c = C.a[(r[1] + y) * C.w + r[0] + x])) { fn(r[4] + x, r[5] + y, P[c - 1], l == "f"); if (l == "f" && r[5] + y < 45 && !(top[x] >= 0)) top[x] = r[5] + y; }
-    if (l == "f") for (x = 0; x < r[2]; x++) if (top[x] >= 0) for (y = 1; y < 4; y++) fn(r[4] + x, top[x] - y, P[0], true, true); } }); // حدّ الرأس فوق الشعر يأخذ لون حدّه
+    if (l == "f") for (x = 0; x < r[2]; x++) { if (top[x] >= 0) for (y = 1; y < 4; y++) fn(r[4] + x, top[x] - y, P[c0(x, top[x])], true, true); for (y = r[3] - 1; y >= 0; y--) if ((c = C.a[(r[1] + y) * C.w + r[0] + x]) && c < 6 && r[5] + y < 47 && (y == r[3] - 1 || !C.a[(r[1] + y + 1) * C.w + r[0] + x])) fn(r[4] + x, r[5] + y + 1, null, true, true); } } function c0(x, t) { return C.a[(r[1] + t - r[5]) * C.w + r[0] + x] > 5 ? 5 : 0; } }); // حدّ الرأس فوق الشعر يأخذ لون حدّه
 }
 function hrDraw(U, W, H, n, d, oy, w) { // يضع الشعر على لوحة CHP. w: طور المشي، فيتمايل الطويل مع الخطوة ويتأخر عن الراكض
   var I = chInfo(n), dy = CHI.ay - I.h - (CHI.hair && CHI.hair[n] ? CHI.hair[n].top : 0) + CHP.AY - CHI.ay + oy, dx = CHP.AX - CHI.ax, s = w ? Math.sin(2 * Math.PI * w.t * (d == "S" || d == "N" ? 1 : 2)) : 0, A = !w ? 0 : d == "S" || d == "N" ? s * (w.run ? 2.4 : 1.4) : (d == "W" ? 1 : -1) * (w.run ? 5 + s : 1.6 + 0.6 * s);
-  hrEach(n, d, function (x, y, c, f, on) { var X = x + dx + (y > 56 ? Math.round(A * Math.min(1, (y - 56) / 40)) : 0), i = (y + dy) * W + X; if (X >= 0 && X < W && i >= 0 && i < W * H && (on ? U[i] : f || !U[i])) U[i] = (255 << 24 | c[2] << 16 | c[1] << 8 | c[0]) >>> 0; });
+  hrEach(n, d, function (x, y, c, f, on) { var X = x + dx + (y > 56 ? Math.round(A * Math.min(1, (y - 56) / 40)) : 0), i = (y + dy) * W + X; if (X >= 0 && X < W && i >= 0 && i < W * H && (on ? U[i] : f || !U[i])) U[i] = !c ? (255 << 24 | (U[i] >> 16 & 255) * 0.8 << 16 | (U[i] >> 8 & 255) * 0.8 << 8 | (U[i] & 255) * 0.84) >>> 0 : (255 << 24 | c[2] << 16 | c[1] << 8 | c[0]) >>> 0; });
 }
 function chFrame(pal, act, d) { // لوحة الشخص: واقفًا نحو d (S وW وE وN)، أو مستلقيًا ورأسه إلى الغرب
   var lie = act == "lie" || act == "bed", hk = hrKey(pal.n), key = pal.n + (lie ? "|lie" : d && d != "S" ? "|" + d : ""), c = CHC[key], g; if (c) return c;

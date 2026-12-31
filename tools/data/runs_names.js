@@ -25,7 +25,7 @@ const R = [
   [/^(?:prHcPaint|prCkPaint|kaCkP)$/, "close_ups/clocks", null],
   [/^(?:prPaintSocket|HDP\.socket|HDP\.hxout|hxPaintPanel|hxPaintExt|hxPanelPaint|elMeterPaint)$/, "close_ups/electric", null],
   [/^(?:elPolePaint)$/, "street/poles", "pole_details"],
-  [/^(?:sbMirPaint|sbFace128|hm8MouthPx)$/, "close_ups/mirror", null],
+  [/^(?:sbMirPaint|hm8MouthPx)$/, "close_ups/mirror", null],
   [/^(?:vtPull|vtLamp|lvFgVit|lvPaintCab)$/, "close_ups/living_room", null],
   [/^(?:hmPaintWasher|hmPaintRail|hm7TopItems)$/, "furniture/homes/najim_home/bathroom", null],
   [/^(?:hm10BgPeg|hm10FgPeg|hm10BgBasket|hm10FgBasket|hm7BgSink|hm7CabIn|hm7Cab|hmBgShower|hmBgRail)$/, "close_ups/bathroom", null],

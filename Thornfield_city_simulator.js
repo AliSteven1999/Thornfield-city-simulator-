@@ -6034,8 +6034,14 @@ function bdCut(b, solo) { // يقصّ ما رُسم في اللوح المؤقت
   for (y = 0; y < h; y++) for (x = 0; x < w; x++) { i = (y0 + y) * 133 + x0 + x; c = T[i]; if (!c) continue; j = y * w + x; a[j] = c; n[j] = BD_TN[i]; if (!solo) continue; i = 0; for (v = Math.max(0, y - 1); v <= y + 1 && v < h; v++) for (u = Math.max(0, x - 1); u <= x + 1 && u < w; u++) if (T[(y0 + v) * 133 + x0 + u] == c) i++; if (i < 2) n[j] |= 128; }
   for (y = y0; y <= b[3]; y++) T.fill(0, y * 133 + x0, y * 133 + b[2] + 1); return { x: RG_X + x0, y: RG_Y + y0, w: w, h: h, a: a, n: n };
 }
+function bdSafe(n, W) { // قطعة لا ملف لها على هذا الجسد (رداء لم يُرسم له) تسقط. وإن لم يبق ما يستر الجذع والوركين عاد القميص الداخلي والسروال القصير، فلا يُرسم أحد بلا ستر
+  var I = chInfo(n), L = W.L.filter(function (g) { return bdFit(I, g); }), has = function (T) { return L.some(function (g) { return T[g.k]; }); }, f = (NPC_LOOK[n] || {}).sx == "f", t = has(WR_FULL), a = L.length != W.L.length;
+  if (!has(WR_TOP) && !t) { L.push(woG("tank", {}, "#ece8de")); a = 1; }
+  if (!has({ trousers: 1, skirt: 1, boxers: 1, tights: 1 }) && !t) { L.push(woG("boxers", {}, f ? "#b8a0a0" : "#8a92a4", f ? "#e4d8d4" : "#d4d8e0")); a = 1; }
+  if (!a) return W; L.sort(function (x, y) { return x.z - y.z; }); return Object.assign({}, W, { L: L });
+}
 function bdMake(n, d, W) {
-  var I = chInfo(n), V = I.b[d], di = "SWN".indexOf(d), at = I.f.slice(0, I.f.lastIndexOf("/") + 1), im = ixImg(V.f), px = new Uint32Array(im.data.buffer, im.data.byteOffset, im.width * im.height), J = bdJoints(n, d), S = { n: n, d: d, j: J, near: J.near, ln: I.b.c.map(bdU), rp: [0, 0], arm: {}, leg: {}, tr: [] }, B, G = [], T = BD_T, TN = BD_TN, side = d == "W", dy = 234 - I.h - 23;
+  W = bdSafe(n, W); var I = chInfo(n), V = I.b[d], di = "SWN".indexOf(d), at = I.f.slice(0, I.f.lastIndexOf("/") + 1), im = ixImg(V.f), px = new Uint32Array(im.data.buffer, im.data.byteOffset, im.width * im.height), J = bdJoints(n, d), S = { n: n, d: d, j: J, near: J.near, ln: I.b.c.map(bdU), rp: [0, 0], arm: {}, leg: {}, tr: [] }, B, G = [], T = BD_T, TN = BD_TN, side = d == "W", dy = 234 - I.h - 23;
   function box() { B = [999, 999, -1, -1]; } function grow(x, y) { if (x < B[0]) B[0] = x; if (x > B[2]) B[2] = x; if (y < B[1]) B[1] = y; if (y > B[3]) B[3] = y; } box();
   function skin(q) { var r = V.p[q], x, y, c, i; if (!r) return; for (y = 0; y < r[3]; y++) for (x = 0; x < r[2]; x++) if ((c = px[(r[1] + y) * im.width + r[0] + x])) { i = (r[5] + y) * 133 + r[4] + x; T[i] = c; TN[i] = 0; grow(r[4] + x, r[5] + y); } }
   function each(g, l, fn) { var r = g.L[l], s = g.s, x, y, t; if (r) for (y = 0; y < r[4]; y++) for (x = 0; x < r[3]; x++) if ((t = s.a[(r[2] + y) * s.w + r[1] + x])) fn(r[5] + x, r[6] + y, t - 1); }

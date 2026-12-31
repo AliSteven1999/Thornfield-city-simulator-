@@ -7357,7 +7357,7 @@ function woOf(o, q) {
   var L = [], f = q && q.sx == "f", add = function (p, t) { if (p) L = L.concat(woOne(p, t)); }, has = function (T) { return L.some(function (g) { return T[g.k]; }); }, t, skirt;
   if (o.it) {
     o.it.forEach(function (id, i) { var z = woTint(id); woItem(id).forEach(function (g) { g.z += i * 0.001; if (z) g.c = g.c.map(function (c) { return c && z(c); }); L.push(g); }); });
-    if (o.und && !has({ shirt: 1, blouse: 1, sweater: 1, hoodie: 1, pjtop: 1, dress: 1, thobe: 1 })) add({ k: "tee", c: o.und, sl: "long" }); if (o.bot && has(WR_TOP) && !has({ trousers: 1, skirt: 1, thobe: 1, dress: 1 })) add(o.bot); if (o.sh && !has({ shoe: 1 })) add(o.sh);
+    if (o.und && !has({ shirt: 1, blouse: 1, sweater: 1, hoodie: 1, pjtop: 1, dress: 1, thobe: 1 })) add({ k: "tee", c: o.und, sl: "long" }); if (o.bot && L.some(function (g) { return WR_TOP[g.k] && g.k != "tank"; }) && !has({ trousers: 1, skirt: 1, thobe: 1, dress: 1 })) add(o.bot); if (o.sh && !has({ shoe: 1 })) add(o.sh);
   }
   else if (o.d) { t = woTxt(o.d); skirt = t.some(function (p) { return /skirt/.test(p.k); }); t.forEach(function (p) { add(p, p.tuck || p.k == "blouse" && skirt || t.some(function (z) { return z.k == "tie"; })); }); }
   else {

@@ -32,9 +32,12 @@ var SMK = {
   // كل شخص بكل ألبسته في الجهات الثلاث، واقفًا وفي وضعين آخرين بالتناوب: يُرسم بلا خطأ، ووركه مستور دائمًا، ولا بكسل شارد ولا ثقب
   people: function (a, z) {
     var PS_ = [{ act: "walk", dist: 1.7 }, { act: "run", dist: 3.1 }, { act: "walk", dist: 4.3 }, { pose: "sit" }, { pose: "sitf" }, { act: "run", dist: 1.2 }, { pose: "sujud" }, { pose: "ruku" }, { pose: "toilet" }, { pz: "x_warm", ft: 0.7 }, { pose: "yoga", ft: 2.2 }, { pose: "crawl", ft: 3 }], bad = [], n = 0, r = 0, W = CHP.W, NB = [-1, 1, -W, W];
+    if (!a) { var eq0 = PS.eq, SN = "ستيفن نجيم", pass = function (E, t) { PS.eq = E; delete WR_NOW[SN]; var kk = woNow(SN).L.map(function (g) { return g.k; }); if (kk.some(function (q) { return q != "tank" && q != "boxers"; })) bad.push("ستيفن، " + t + ": يظهر " + kk.join("+")); }; // ستيفن إن خلع كل شيء (قبل الدش): جسده الأساسي وحده
+      try { pass({ hat: null, neck: null, top: [], bot: [], socks: null, shoes: null }, "بلا ملابس"); pass({ hat: null, neck: null, top: ["st_vest"], bot: ["st_u_w"], socks: null, shoes: null }, "قميص داخلي وسروال داخلي"); } finally { PS.eq = eq0; delete WR_NOW[SN]; } }
     Object.keys(CHI.who).slice(a, z).forEach(function (nm) {
-      var L = NPC_LOOK[nm], w = NPC_WR[nm], o = L && L.o, sets = !L ? [0] : [o].concat(w ? [{ d: w.h }, { d: w.n }, { d: w.s }, Object.assign({}, o, { x: w.x })] : []);
-      sets.forEach(function (q, k) {
+      var L = NPC_LOOK[nm], w = NPC_WR[nm], o = L && L.o, B0 = { tank: 1, boxers: 1 }, sets = !L ? [0] : [o].concat(w ? [{ d: w.h }, { d: w.n }, { d: w.s }, Object.assign({}, o, { x: w.x })] : [], [{ it: [], bot: o && o.bot, bare: 1 }, { it: ["st_vest", "st_u_w"], bot: o && o.bot, bare: 1 }, { it: [], towel: "#e8d8bc", bare: 1 }]);
+      sets.forEach(function (q, k) {   // من خلع كل شيء (الدش، الحمام) يظهر جسده الأساسي فقط: قميص داخلي وسروال، أو منشفة ملفوفة. لا سروال ولا لباس قديم يعود إليه
+        if (q && q.bare) { var kk = woOf(q, L).map(function (g) { return g.k; }); if (q.towel ? kk.join() != "robe" : kk.some(function (z) { return !B0[z]; })) bad.push(nm + "، بلا ملابس: يظهر " + kk.join("+")); }
         if (q) L.o = q;
         ["S", "W", "N"].forEach(function (d) {
           [{}, PS_[r++ % PS_.length], PS_[r++ % PS_.length]].forEach(function (ps) {
@@ -42,7 +45,8 @@ var SMK = {
             try { D = bdPose(e, chSide(e)).d || chSide(e); P = bdPose(e, chSide(e)); Q = bdBuild(bdSet(nm, D), P); } catch (er) { bad.push(t + ": " + er.message); return; }
             n++; J = bdJoints(nm, D);
             ["R", "L"].forEach(function (h) { var H = P.legs && P.legs[h] ? P.legs[h].H : { x: J[h + "leg"][0].x, y: J[h + "leg"][0].y + (P.oy || 0) }; for (y = -4; y < 7; y++) for (x = -4; x < 5; x++) { i = Math.round(H.y + y) * W + Math.round(H.x + x); if ((BD_I[i] == 1 || BD_I[i] == 4 || BD_I[i] == 5) && !(BD_L[i] & 127)) sk++; } });
-            if (sk > 6) bad.push(t + ": ورك مكشوف (" + sk + ")");
+            if (q && q.bare) { sk = 0; var hx = (J.Rleg[0].x + J.Lleg[0].x) / 2, hy = (J.Rleg[0].y + J.Lleg[0].y) / 2 + (P.oy || 0); for (y = -2; y < 5; y++) for (x = -3; x < 4; x++) { i = Math.round(hy + y) * W + Math.round(hx + x); if ((BD_I[i] == 1 || BD_I[i] == 4 || BD_I[i] == 5) && !(BD_L[i] & 127)) sk++; } if (sk > 2) bad.push(t + ": جسد بلا ستر (" + sk + ")"); }   // خلع كل شيء: الحوض يبقى مستورًا بالسروال القصير أو الرداء
+            else if (sk > 6) bad.push(t + ": ورك مكشوف (" + sk + ")");
             c = Q.getContext("2d").getImageData(0, 0, Q.width, Q.height).data; g = Q.width;
             for (y = 1; y < Q.height - 1; y++) for (x = 1; x < g - 1; x++) { i = y * g + x; m = 0; [-1, 1, -g, g].forEach(function (v) { if (c[(i + v) * 4 + 3]) m++; }); if (!c[i * 4 + 3]) { if (m == 4) st++; } else if (!m && !c[(i - g - 1) * 4 + 3] && !c[(i - g + 1) * 4 + 3] && !c[(i + g - 1) * 4 + 3] && !c[(i + g + 1) * 4 + 3]) st++; }
             if (st > 2) bad.push(t + ": " + st + " بكسلات شاردة أو ثقوب"); Q.width = 0;

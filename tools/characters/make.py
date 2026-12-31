@@ -145,8 +145,10 @@ def main():
         index[q["name"]] = {"f": f, "fw": fw, "fe": fe, "fn": fn, "cm": q["cm"], "h": T, "hand": hand(a, T), "handW": [round(0.5 + 3 * sw), T - min(range(T), key=lambda i: abs(rows[i] - (135 - TOP)))]}
         if q.get("bones"):
             def put(d, s, body):
-                n = {"S": "south", "W": "west", "N": "north"}[d] + ".png"; save(s, q["skin"], q["dir"] + "/bones/" + n); return q["dir"] + "/bones/" + n
-            v = bones.make({"S": a, "W": west, "N": north}, lay[q["body"]], rows, sw, lambda z: narrow(take_rows(z, rows), sw, top), put)
+                n = {"S": "south", "W": "west", "N": "north"}[d] + ".png"; save(s, q["skin"], q["dir"] + "/bones/" + n); save(body, q["skin"], q["dir"] + "/" + n)
+                if d == "W": save(np.roll(body[:, ::-1], 1, 1), q["skin"], fe)
+                return q["dir"] + "/bones/" + n
+            B = bones.Body(rows, sw); v = bones.make({"S": bones.plain(a, B), "W": west, "N": bones.plain(north, B)}, lay[q["body"]], rows, sw, lambda z: narrow(take_rows(z, rows), sw, top), put)
             v["c"] = [[int(x) for x in np.clip(np.round(np.array(SKIN[q["skin"]]) * np.array(PAL[i]) / np.array(PAL[0], float)), 0, 255)] for i in (6, 4)]; index[q["name"]]["b"] = v
     js = lambda o: json.dumps(o, ensure_ascii=False, separators=(",", ":"))
     text = '{"files":' + js(sorted([v[k] for v in index.values() for k in ("f", "fw", "fe", "fn")] + [v["b"][d]["f"] for v in index.values() if "b" in v for d in "SWN"])) + ',\n"w":%d,"hh":%d,"ax":67,"ay":%d,"k":%.4f,\n"who":{\n' % (W, H, BOT + 1, PX_CM)

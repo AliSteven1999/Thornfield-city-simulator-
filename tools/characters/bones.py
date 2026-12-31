@@ -48,6 +48,13 @@ def fill(a):
     e = (a >= 6) & ~ndi.binary_erosion(a >= 0, structure=C4); iy, ix = ndi.distance_transform_edt((a < 0) | (a >= 6), return_indices=True)[1]; return np.where(e, np.minimum(a[iy, ix], 2), a)
 
 
+def plain(img, B):
+    """يسوّي أسفل الجذع في الواجهة والظهر بلون الجلد: خطوطه تقع على مفصل الورك فتتقطع مع المشي."""
+    z = (YY >= B.y(108)) & (YY <= B.y(147)) & (np.abs(XX - CX) <= 18 * B.sw); base = np.bincount(img[img >= 0]).argmax()
+    m = (img >= 0) | (z & ndi.binary_closing(img >= 0, np.ones((1, 4)))); inn = ndi.binary_erosion(m, structure=C4); deep = ndi.binary_erosion(m, structure=C4, iterations=2)  # الشق الضيق بين الفخذين يُملأ
+    out = np.where(z & inn & ((img < 0) | (img >= 3) | (deep & (img >= 1))), base, img); return np.where(z & m & ~inn, 6, out)
+
+
 def limb(P, J, side, kind, mask, val, js):
     for n, m in chain(mask, js, ("upper", "fore", "hand") if kind == "arm" else ("thigh", "shin", "foot")).items(): P[side + n] = np.where(m, val, -1)
     J[side + kind] = js
@@ -64,7 +71,8 @@ def front(img, B, north):
         bx = np.interp(np.arange(H), ys, [B.at(g(q[1]), q[0])[0] for q in CUT]); bx = np.floor(bx + 0.5)[:, None]
         reg = sil & ((XX <= bx) if left else (XX >= bx)) & (YY >= B.y(62)) & (YY <= B.y(146)); cap = sil & disc(js[0])
         LM[s] = (js, reg | cap); arms |= reg; torso &= ~reg | cap
-        z = sil & ~reg & (img >= 3) & (img < 6) & (np.abs(XX - bx) <= 5) & (YY >= B.y(72)) & (YY <= B.y(93)); shade[s] = z
+        z = sil & ~reg & (img >= 3) & (img < 6) & (np.abs(XX - bx) <= 5) & (YY >= B.y(72)) & (YY <= B.y(93))
+        dark = sil & ~reg & (img >= 3) & (img < 6) & (np.abs(XX - CX) > 5) & (YY >= B.y(66)) & (YY <= B.y(100)); lb = ndi.label(dark, np.ones((3, 3)))[0]; shade[s] = z | np.isin(lb, np.setdiff1d(lb[z], [0]))  # الخط كله مع ظل الإبط، فلا يبقى منه بكسل شارد
         lj = [B.at(g(x), y, r) for x, y, r in FRONT["leg"]]; a, b = B.at(g(47), 126), B.at(g(67), 137)
         half = (XX < CX) if left else (XX > CX) if not north else (XX >= CX)
         lr = sil & ~arms & half & (YY > a[1] + (XX - a[0]) * (b[1] - a[1]) / (b[0] - a[0])) & (YY > B.y(126)); LM[s + "l"] = (lj, lr | (sil & disc(lj[0]) & ~arms & half)); legs |= lr
@@ -85,7 +93,7 @@ def west(img, B, L):
     P, J, f = {}, {}, fill(img); arm = (L["arm"] >= 0) & (img >= 0); nude = fill(L["bare"]); arm |= ndi.binary_dilation(arm, iterations=2) & (img >= 2) & (img < 6) & (nude >= 0) & (nude < img) & (YY > B.y(66)); bare = np.where(img >= 0, np.where(arm, nude, f), -1); near = (L["near"] >= 0) & (img >= 0)
     js = [B.at(*q) for q in SIDE["arm"]]; lj = [B.at(*q) for q in SIDE["leg"]]; n = B.at(*SIDE["neck"])
     limb(P, J, "F", "arm", arm, np.where(f >= 0, np.minimum(f + (f < 2), 4), -1), js)
-    far = L["far"].copy(); vis = (img >= 0) & ~near & (YY > B.y(128)); far = np.where(vis, f, np.where(far >= 0, np.clip(far, 1, 2), -1)); far[YY < B.y(128)] = -1
+    far = L["far"].copy(); vis = (img >= 0) & ~near & (YY > B.y(128)); far = np.where(vis, np.minimum(f, 2), np.where(far >= 0, np.clip(far, 1, 2), -1)); far[YY < B.y(128)] = -1
     limb(P, J, "F", "leg", far >= 0, far, [(x - 4 * B.sw, y, r) for x, y, r in lj])
     leg = near & (YY > lj[0][1]); limb(P, J, "N", "leg", leg | (near & disc(lj[0])), bare, lj)
     head = (L["head"] >= 0) & (img >= 0); torso = (img >= 0) & ~vis & (~leg | disc(lj[0])) & (~head | disc(n)); P["torso"] = np.where(torso, bare, -1); P["head"] = np.where(head, bare, -1); J["neck"] = [n]
@@ -120,6 +128,6 @@ def make(imgs, lay, rows, sw, fit, put):
     B = Body(rows, sw); L = {k: fit((np.where(v, 0, -1) if v.dtype == bool else v).astype(np.int8)) for k, v in lay.items()}; out = {}
     for d, img in imgs.items():
         P, J = west(img, B, L) if d == "W" else front(img, B, d == "N"); order = ORDER["side" if d == "W" else "front"]
-        assert (check(P, img, order) == img).all(), "تركيب الأجزاء لا يعيد الصورة " + d
-        s, R = sheet(P, order); out[d] = {"f": put(d, s, check(P, img, order)), "o": [n for n in order if n in R], "p": R, "j": {k: [[round(float(x), 1) for x in q] for q in v] for k, v in J.items()}}
+        r = check(P, img, order); assert ((r >= 0) == (img >= 0)).all() and (d == "W" or (r == img).all()), "تركيب الأجزاء لا يعيد الصورة " + d
+        s, R = sheet(P, order); out[d] = {"f": put(d, s, r), "o": [n for n in order if n in R], "p": R, "j": {k: [[round(float(x), 1) for x in q] for q in v] for k, v in J.items()}}
     return out

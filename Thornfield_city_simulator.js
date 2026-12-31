@@ -6029,8 +6029,9 @@ function rgLeg(S, d, w, h, tt) { // ساق واحدة في الطور tt: الر
   th = al - be; L1 = Math.hypot(j[1].x - j[0].x, j[1].y - j[0].y); L2 = Math.hypot(j[2].x - j[1].x, j[2].y - j[1].y); r = { x: j[3].x - j[2].x, y: j[3].y - j[2].y };
   K = { x: j[0].x + (j[1].x - j[0].x) + L1 * Math.sin(al) * f[0], y: j[0].y + L1 * Math.cos(al) + L1 * Math.sin(al) * f[1] };
   Aa = { x: K.x + (j[2].x - j[1].x) + L2 * Math.sin(th) * f[0], y: K.y + L2 * Math.cos(th) + L2 * Math.sin(th) * f[1] };
+  if (!side) Aa.y = Math.max(Aa.y, K.y + L2 * 0.35); // لا ينطوي الساق على نفسه في العمق
   if (side) { f3 = r.x * f[0]; d3 = r.y; fv = { x: (f3 * Math.cos(pi) + d3 * Math.sin(pi)) * f[0], y: d3 * Math.cos(pi) - f3 * Math.sin(pi) }; dh = d3 * Math.cos(pi) + 5 * Math.sin(pi); z = L1 * Math.sin(al) + L2 * Math.sin(th); return { K: K, A: Aa, F: fv, sole: Aa.y + Math.max(fv.y, dh), v: Aa.y + Math.max(fv.y, dh) - f[1] * z, st: tp < sf }; }
-  z = L1 * Math.sin(al) + L2 * Math.sin(th); fv = { x: r.x, y: r.y * Math.cos(pi) }; return { K: K, A: Aa, F: fv, sole: Aa.y + fv.y, v: Aa.y + fv.y - f[1] * z, st: tp < sf };
+  z = L1 * Math.sin(al) + L2 * Math.sin(th); fv = { x: r.x, y: r.y * Math.cos(pi) }; return { K: K, A: Aa, F: fv, bk: d == "S" && th < -0.45, sole: Aa.y + fv.y, v: Aa.y + fv.y - f[1] * z, st: tp < sf };
 }
 function rgOy(S, d, w, tt) { // نزول الجسد: القدم المرتكزة على الأرض. وفي الركض يرتفع بين الارتكازين
   var rest = S.j.Rleg[3].y, a = rgLeg(S, d, w, "R", tt), b = rgLeg(S, d, w, "L", tt), m = -1e9, e, n, k, z, y0, y1;
@@ -6039,27 +6040,36 @@ function rgOy(S, d, w, tt) { // نزول الجسد: القدم المرتكزة
   return y0 + (y1 - y0) * k - Math.sin(Math.PI * k) * (w.run ? 4 : 0);
 }
 function rgLegs(S, d, w) { var o = { R: rgLeg(S, d, w, "R", w.t), L: rgLeg(S, d, w, "L", w.t) }; o.oy = Math.round(w.run ? 4 * Math.cos(2 * Math.PI * ((w.t * 2) % 1 - 0.4)) : rgOy(S, d, w, w.t)); return o; } // الركض: أخفض ما يكون في منتصف الارتكاز وأعلاه في الطيران
-function rgLine(j, k) { // ذراع مستقيمة تقصر نحو الكتف دون أن تنثني: لما يتقدّم الذراع أو يتأخر وهو مواجه الناظر
-  var S = j[0], f = function (z) { return { x: S.x + (z.x - S.x) * k, y: S.y + (z.y - S.y) * k }; }; return { E: f(j[1]), W: f(j[2]), T: f(j[3]) };
+function rgArmF(j, d, th, run) { // ذراع المشي من الأمام والخلف: زاويتا العضد والساعد في العمق تُسقطان على الشاشة، والساعد المتقدّم يميل إلى الداخل
+  var f = RG_F[d][1], a = th * (run ? 0.55 : 0.4), b = a + (run ? 0.95 : 0.12 + 0.22 * Math.max(0, th)), s = j[0].x < CHP.AX ? 1 : -1, n = s * (run ? 9 : 4) * Math.max(0, Math.sin(b)), P = [{ x: j[0].x, y: j[0].y }];
+  [[a, 0.6, 0], [b, 0.4, 0.7], [b, 0.7, 0.3]].forEach(function (q, i) { var vx = j[i + 1].x - j[i].x, vy = j[i + 1].y - j[i].y; P.push({ x: P[i].x + vx + n * q[2], y: P[i].y + vy * Math.max(q[1], Math.cos(q[0]) + f * Math.sin(q[0])) }); });
+  return { E: P[1], W: P[2], T: P[3], back: d == "N" && b > 0.45 }; // من الخلف: الساعد المتقدّم وراء الجسد
+}
+function rgClean(U, I, W, H) { // قبل رسم الحد: لا نتوء ولا ثقب بعرض بكسل أو اثنين، ولا بكسل شارد على طرف دار
+  var x, y, i, k, n, q, c, m, D = [-1, 1, -W, W, -W - 1, -W + 1, W - 1, W + 1], C = [];
+  for (k = 0; k < 2; k++) { for (y = 3; y < H - 3; y++) for (x = 3; x < W - 3; x++) { i = y * W + x; if (I[i]) continue; if ((I[i - 1] || I[i - 2]) && (I[i + 1] || I[i + 2]) && (I[i - W] || I[i - 2 * W]) && (I[i + W] || I[i + 2 * W])) { q = [i - 1, i + 1, i - W, i + W].filter(function (z) { return I[z]; })[0]; if (q) { U[i] = U[q]; I[i] = I[q]; } } }
+    C.length = 0; for (y = 3; y < H - 3; y++) for (x = 3; x < W - 3; x++) { i = y * W + x; if (!I[i]) continue; if ((I[i - 1] ? 1 : 0) + (I[i + 1] ? 1 : 0) + (I[i - W] ? 1 : 0) + (I[i + W] ? 1 : 0) < 2) C.push(i); } C.forEach(function (z) { U[z] = 0; I[z] = 0; }); }
+  C.length = 0; for (y = 3; y < H - 3; y++) for (x = 3; x < W - 3; x++) { i = y * W + x; if (I[i] < 2) continue; c = U[i]; n = 0; for (k = 0; k < 8; k++) if (U[i + D[k]] == c) n++; if (n) continue; m = 0; q = 0; for (k = 0; k < 4; k++) { if (!I[i + D[k]]) continue; n = 0; for (var h = 0; h < 4; h++) if (U[i + D[h]] == U[i + D[k]]) n++; if (n > m) { m = n; q = U[i + D[k]]; } } if (q) C.push([i, q]); } C.forEach(function (z) { U[z[0]] = z[1]; });
 }
 function rgFrame(e) { // لوحة الجسد بمفاصله، أو لا شيء إن كان في راحته
   var R = e.rg, d = chSide(e), S = rgSide(e.name, d), w, G, Aa = {}, key = "", Q, c, U, I, W = CHP.W, H = CHP.H, x, y, i, q, a, oy = 0; if (!S) return null;
   if (R && R.d == d) ["R", "L"].forEach(function (h) { var a = R.A[h]; if (a) { Aa[h] = a; key += h + Math.round(a.x) + "," + Math.round(a.y) + (a.back ? "b" : ""); } });
   w = rgWalk(e, d, S); if (w) { G = rgLegs(S, d, w); oy = G.oy; ["R", "L"].forEach(function (h) { var q, A0, v, n, g, th, f, fl; if (Aa[h] || rgBusy(e, h)) return; A0 = rgArm(e.name, d, h); f = RG_F[d][0]; th = -Math.sin(Math.PI / 2 * rgX(w.t + (h == "L" ? 0.5 : 0), w.sf));
-      if (!f) { Aa[h] = { x: A0.p.x, y: A0.p.y + oy, sc: 1 - (w.run ? 0.1 : 0.05) * (0.5 + 0.5 * th * (RG_F[d][1] > 0 ? 1 : -1)) }; return; } // أمامًا وخلفًا: تبقى مستقيمة وتقصر وتطول فقط
+      if (!f) { Aa[h] = { x: A0.p.x, y: A0.p.y + oy, f3: th }; return; } // أمامًا وخلفًا
       v = { x: (A0.p.x - A0.s.x) * f, y: A0.p.y - A0.s.y }; n = Math.hypot(v.x, v.y); g = Math.atan2(v.x, v.y) + th * (w.run ? 0.62 : 0.38); fl = th > 0 ? 1 - (w.run ? 0.2 : 0.08) * th : 1; // تدور الذراع حول الكتف، ويتثنّى المرفق مع الأمام
       if (w.run) fl *= 0.88; Aa[h] = { x: A0.s.x + f * n * fl * Math.sin(g), y: A0.s.y + n * fl * Math.cos(g) + oy }; });
     key += "w" + w.q + (w.run ? "r" : ""); }
   if (!key) return null; key = d + key; Q = RG_CV[e.name]; if (Q && Q._rk == key) return Q;
   if (!Q) { Q = RG_CV[e.name] = mk(W, H); Q._im = Q.getContext("2d").createImageData(W, H); Q._u = new Uint32Array(Q._im.data.buffer); } U = Q._u; U.fill(0); if (!RGB_) RGB_ = new Uint8Array(W * H); I = RGB_; I.fill(0);
   function body(z) { var p = S.p[z], x, y, c; for (y = 0; y < p.h; y++) for (x = 0; x < p.w; x++) if ((c = p.a[y * p.w + x])) { i = (p.y + y + oy) * W + p.x + x; if (i >= 0 && i < W * H) { U[i] = c; I[i] = 1; } } }
-  function leg(z) { var h = z.charAt(0), j = S.j[h + "leg"], g = G[h], n = z.slice(1), H0 = { x: j[0].x, y: j[0].y + oy }, K = { x: g.K.x, y: g.K.y + oy }, Ak = { x: g.A.x, y: g.A.y + oy }; if (n == "thigh") rgPut(U, I, S.p[z], j[0], j[1], H0, K, 1); else if (n == "shin") rgPut(U, I, S.p[z], j[1], j[2], K, Ak, 1); else rgPut(U, I, S.p[z], j[2], j[3], Ak, { x: Ak.x + g.F.x, y: Ak.y + g.F.y }, 1); }
-  function limb(h) { var a = Aa[h], j = S.j[h + "arm"], jj = j.map(function (z) { return { x: z.x, y: z.y + oy, r: z.r }; }), b = a.sc ? rgLine(jj, a.sc) : rgBend(jj, { x: CHP.AX - 0.5 + Math.round(a.x), y: CHP.AY - 0.5 + Math.round(a.y) }, d), id = h == "R" ? 2 : 3; rgPut(U, I, S.p[h + "upper"], j[0], j[1], jj[0], b.E, id); rgPut(U, I, S.p[h + "fore"], j[1], j[2], b.E, b.W, id); rgPut(U, I, S.p[h + "hand"], j[2], j[3], b.W, b.T, id); }
-  ["R", "L"].forEach(function (h) { if (Aa[h] && Aa[h].back) limb(h); });
-  S.o.forEach(function (z) { var h = z.charAt(0), a = (h == "R" || h == "L") && Aa[h], m = a && /upper|fore|hand|shade/.test(z); if (G && (h == "R" || h == "L") && /thigh|shin|foot/.test(z)) leg(z); else if (!m) body(z); else if (/upper/.test(z) && !a.back) limb(h); });
+  function leg(z) { var h = z.charAt(0), j = S.j[h + "leg"], g = G[h], n = z.slice(1), id = h == "R" ? 4 : 5, H0 = { x: j[0].x, y: j[0].y + oy }, K = { x: g.K.x, y: g.K.y + oy }, Ak = { x: g.A.x, y: g.A.y + oy }; if (n == "thigh") rgPut(U, I, S.p[z], j[0], j[1], H0, K, id); else if (n == "shin") rgPut(U, I, S.p[z], j[1], j[2], K, Ak, id); else rgPut(U, I, S.p[z], j[2], j[3], Ak, { x: Ak.x + g.F.x, y: Ak.y + g.F.y }, id); }
+  function limb(h, part) { var a = Aa[h], j = S.j[h + "arm"], jj = j.map(function (z) { return { x: z.x, y: z.y + oy, r: z.r }; }), b = a.f3 != null ? rgArmF(jj, d, a.f3, w.run) : rgBend(jj, { x: CHP.AX - 0.5 + Math.round(a.x), y: CHP.AY - 0.5 + Math.round(a.y) }, d), id = h == "R" ? 2 : 3; if (part == 1 && !b.back) return; if (part != 1) rgPut(U, I, S.p[h + "upper"], j[0], j[1], jj[0], b.E, id); if (part == 2 && b.back) return; rgPut(U, I, S.p[h + "fore"], j[1], j[2], b.E, b.W, id); rgPut(U, I, S.p[h + "hand"], j[2], j[3], b.W, b.T, id); }
+  ["R", "L"].forEach(function (h) { if (Aa[h] && Aa[h].back) limb(h); else if (Aa[h] && Aa[h].f3 != null) limb(h, 1); });
+  S.o.forEach(function (z) { var h = z.charAt(0), a = (h == "R" || h == "L") && Aa[h], m = a && (a.f3 != null ? /upper|fore|hand/ : /upper|fore|hand|shade/).test(z); if (G && (h == "R" || h == "L") && /thigh|shin|foot/.test(z)) { if (!G[h].bk) leg(z); else if (/thigh/.test(z)) { leg(h + "shin"); leg(h + "foot"); leg(z); } } else if (!m) body(z); else if (/upper/.test(z) && !a.back) limb(h, 2); });
+  rgClean(U, I, W, H);
   for (y = 1; y < H - 1; y++) for (x = 1; x < W - 1; x++) { i = y * W + x; q = (U[i - 1] ? 1 : 0) + (U[i + 1] ? 1 : 0) + (U[i - W] ? 1 : 0) + (U[i + W] ? 1 : 0); if (!U[i] && q > 2) { q = U[i - 1] ? i - 1 : i + 1; U[i] = U[q]; I[i] = I[q]; } else if (I[i] > 1 && q < 2) { U[i] = 0; I[i] = 0; } }
   for (y = 1; y < H - 1; y++) for (x = 1; x < W - 1; x++) { i = y * W + x; a = I[i]; if (!a) continue; if (!I[i - 1] || !I[i + 1] || !I[i - W] || !I[i + W]) { U[i] = S.c[0]; continue; }
-    if (a > 1 && (I[i - 1] == 1 || I[i + 1] == 1 || I[i - W] == 1 || I[i + W] == 1)) { q = S.j[(a == 2 ? "R" : "L") + "arm"][0]; if (Math.hypot(x - q.x, y - q.y - oy) > q.r + 1.2) U[i] = S.c[1]; } } // خط بين الذراع والجسد، إلا عند الكتف
+    if ((a == 2 || a == 3) && [I[i - 1], I[i + 1], I[i - W], I[i + W]].some(function (z) { return z != a; })) { q = S.j[(a == 2 ? "R" : "L") + "arm"][0]; if (Math.hypot(x - q.x, y - q.y - oy) > q.r + 1.2) U[i] = S.c[1]; } } // خط بين الذراع والجسد، إلا عند الكتف
   Q.getContext("2d").putImageData(Q._im, 0, 0); Q._rk = key; for (c = Q; c._half; c = c._half) { a = c._half.getContext("2d"); a.clearRect(0, 0, c._half.width, c._half.height); a.imageSmoothingEnabled = true; a.drawImage(c, 0, 0, c._half.width, c._half.height); } return Q;
 }
 // نصف الصورة ثم ربعها حين تصغر على الشاشة، فلا تتقطع خطوطها. px: ارتفاعها المطلوب ببكسلات الشاشة

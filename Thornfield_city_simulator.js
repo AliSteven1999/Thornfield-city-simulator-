@@ -6033,11 +6033,14 @@ function rgLegs(S, d, w) { // مفاصل الساقين في هذا الطور: 
   });
   out.oy = Math.round(rest - low); return out;
 }
+function rgLine(j, k) { // ذراع مستقيمة تقصر نحو الكتف دون أن تنثني: لما يتقدّم الذراع أو يتأخر وهو مواجه الناظر
+  var S = j[0], f = function (z) { return { x: S.x + (z.x - S.x) * k, y: S.y + (z.y - S.y) * k }; }; return { E: f(j[1]), W: f(j[2]), T: f(j[3]) };
+}
 function rgFrame(e) { // لوحة الجسد بمفاصله، أو لا شيء إن كان في راحته
   var R = e.rg, d = chSide(e), S = rgSide(e.name, d), w, G, Aa = {}, key = "", Q, c, U, I, W = CHP.W, H = CHP.H, x, y, i, q, a, oy = 0; if (!S) return null;
   if (R && R.d == d) ["R", "L"].forEach(function (h) { var a = R.A[h]; if (a) { Aa[h] = a; key += h + Math.round(a.x) + "," + Math.round(a.y) + (a.back ? "b" : ""); } });
   w = rgWalk(e, d, S); if (w) { G = rgLegs(S, d, w); oy = G.oy; ["R", "L"].forEach(function (h) { var q, A0, v, n, g, th, f, fl; if (Aa[h] || rgBusy(e, h)) return; A0 = rgArm(e.name, d, h); f = RG_F[d][0]; th = (h == "R" ? -1 : 1) * Math.cos(2 * Math.PI * w.t);
-      if (!f) { Aa[h] = { x: A0.p.x, y: A0.p.y + oy - th * (RG_F[d][1] > 0 ? 1 : -1) * (w.run ? 4 : 1.5) }; return; } // أمامًا وخلفًا: الذراع تقصر وتطول فقط
+      if (!f) { Aa[h] = { x: A0.p.x, y: A0.p.y + oy, sc: 1 - (w.run ? 0.1 : 0.05) * (0.5 + 0.5 * th * (RG_F[d][1] > 0 ? 1 : -1)) }; return; } // أمامًا وخلفًا: تبقى مستقيمة وتقصر وتطول فقط
       v = { x: (A0.p.x - A0.s.x) * f, y: A0.p.y - A0.s.y }; n = Math.hypot(v.x, v.y); g = Math.atan2(v.x, v.y) + th * (w.run ? 0.62 : 0.38); fl = th > 0 ? 1 - (w.run ? 0.2 : 0.08) * th : 1; // تدور الذراع حول الكتف، ويتثنّى المرفق مع الأمام
       if (w.run) fl *= 0.88; Aa[h] = { x: A0.s.x + f * n * fl * Math.sin(g), y: A0.s.y + n * fl * Math.cos(g) + oy }; });
     key += "w" + w.q + (w.run ? "r" : ""); }
@@ -6045,7 +6048,7 @@ function rgFrame(e) { // لوحة الجسد بمفاصله، أو لا شيء �
   if (!Q) { Q = RG_CV[e.name] = mk(W, H); Q._im = Q.getContext("2d").createImageData(W, H); Q._u = new Uint32Array(Q._im.data.buffer); } U = Q._u; U.fill(0); if (!RGB_) RGB_ = new Uint8Array(W * H); I = RGB_; I.fill(0);
   function body(z) { var p = S.p[z], x, y, c; for (y = 0; y < p.h; y++) for (x = 0; x < p.w; x++) if ((c = p.a[y * p.w + x])) { i = (p.y + y + oy) * W + p.x + x; if (i >= 0 && i < W * H) { U[i] = c; I[i] = 1; } } }
   function leg(z) { var h = z.charAt(0), j = S.j[h + "leg"], g = G[h], n = z.slice(1), H0 = { x: j[0].x, y: j[0].y + oy }, K = { x: g.K.x, y: g.K.y + oy }, Ak = { x: g.A.x, y: g.A.y + oy }; if (n == "thigh") rgPut(U, I, S.p[z], j[0], j[1], H0, K, 1); else if (n == "shin") rgPut(U, I, S.p[z], j[1], j[2], K, Ak, 1); else rgPut(U, I, S.p[z], j[2], j[3], Ak, { x: Ak.x + g.F.x, y: Ak.y + g.F.y }, 1); }
-  function limb(h) { var a = Aa[h], j = S.j[h + "arm"], jj = j.map(function (z) { return { x: z.x, y: z.y + oy, r: z.r }; }), b = rgBend(jj, { x: CHP.AX - 0.5 + Math.round(a.x), y: CHP.AY - 0.5 + Math.round(a.y) }, d), id = h == "R" ? 2 : 3; rgPut(U, I, S.p[h + "upper"], j[0], j[1], jj[0], b.E, id); rgPut(U, I, S.p[h + "fore"], j[1], j[2], b.E, b.W, id); rgPut(U, I, S.p[h + "hand"], j[2], j[3], b.W, b.T, id); }
+  function limb(h) { var a = Aa[h], j = S.j[h + "arm"], jj = j.map(function (z) { return { x: z.x, y: z.y + oy, r: z.r }; }), b = a.sc ? rgLine(jj, a.sc) : rgBend(jj, { x: CHP.AX - 0.5 + Math.round(a.x), y: CHP.AY - 0.5 + Math.round(a.y) }, d), id = h == "R" ? 2 : 3; rgPut(U, I, S.p[h + "upper"], j[0], j[1], jj[0], b.E, id); rgPut(U, I, S.p[h + "fore"], j[1], j[2], b.E, b.W, id); rgPut(U, I, S.p[h + "hand"], j[2], j[3], b.W, b.T, id); }
   ["R", "L"].forEach(function (h) { if (Aa[h] && Aa[h].back) limb(h); });
   S.o.forEach(function (z) { var h = z.charAt(0), a = (h == "R" || h == "L") && Aa[h], m = a && /upper|fore|hand|shade/.test(z); if (G && (h == "R" || h == "L") && /thigh|shin|foot/.test(z)) leg(z); else if (!m) body(z); else if (/upper/.test(z) && !a.back) limb(h); });
   for (y = 1; y < H - 1; y++) for (x = 1; x < W - 1; x++) { i = y * W + x; q = (U[i - 1] ? 1 : 0) + (U[i + 1] ? 1 : 0) + (U[i - W] ? 1 : 0) + (U[i + W] ? 1 : 0); if (!U[i] && q > 2) { q = U[i - 1] ? i - 1 : i + 1; U[i] = U[q]; I[i] = I[q]; } else if (I[i] > 1 && q < 2) { U[i] = 0; I[i] = 0; } }

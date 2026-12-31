@@ -681,7 +681,7 @@ function nvLookSync(S) {
     if (Lk.hr.st != h.st || Lk.hr.hij != h.hij) Lk.hr = h; if (hj) W = W.filter(function (z) { return z != by.scarf; });
   }
   if (!home && !W.some(function (z) { return NV_COVERK.test(nvClKind(z)); })) { woSet(Lk, S.look0); return; }
-  woSet(Lk, { it: W, bot: S.look0.bot, towel: home && S.towel || "", sh: home ? null : S.look0.sh });
+  woSet(Lk, { it: W, bot: S.look0.bot, towel: home && S.towel || "", nude: home && !W.length && !S.towel ? 1 : 0, sh: home ? null : S.look0.sh });   // لا يلبس شيئًا أبدًا (تحت الدش) = عارٍ، بلا فانيلة ولا بوكسر
 }
 function nvHomeE(e) { return !e.away && bAt(e.x, e.y) === BID.s4; }
 // الدفء الحقيقي مما يلبسه (نفس جدول ستيفن)

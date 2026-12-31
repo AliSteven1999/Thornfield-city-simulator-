@@ -7370,7 +7370,7 @@ function woOf(o, q) {
   if (o.x) woTxt(o.x).forEach(function (p) { if (/^(coat|jacket)$/.test(p.k) ? !has({ coat: 1, jacket: 1, labcoat: 1 }) : /^(scarf|shawl)$/.test(p.k) ? !has({ scarf: 1, shawl: 1, hijab: 1 }) : !(q && q.hr && q.hr.hij) && !has({ hat: 1, beanie: 1, cap: 1, hijab: 1 })) add(p); }); // للبرد فوق ما يلبسه
   if (q && q.hr && q.hr.st == "hijab" && !has({ hijab: 1 })) L.push(woG("hijab", {}, woHex(q.hr.hij, "#a8606e"), woShade(woHex(q.hr.hij, "#a8606e"), -0.35)));
   if (!has(WR_TOP) && o.towel) L.push(woG("robe", {}, woHex(o.towel, "#e8d8bc"), woShade(woHex(o.towel, "#e8d8bc"), -0.22)));
-  t = has(WR_FULL); if (!has(WR_TOP) && !t) L.push(woG("tank", {}, "#ece8de")); if (!has({ trousers: 1, skirt: 1, boxers: 1, tights: 1 }) && !t) L.push(woG("boxers", {}, f ? "#b8a0a0" : "#8a92a4", f ? "#e4d8d4" : "#d4d8e0"));
+  t = has(WR_FULL); if (!o.nude && !has(WR_TOP) && !t) L.push(woG("tank", {}, "#ece8de")); if (!o.nude && !has({ trousers: 1, skirt: 1, boxers: 1, tights: 1 }) && !t) L.push(woG("boxers", {}, f ? "#b8a0a0" : "#8a92a4", f ? "#e4d8d4" : "#d4d8e0"));
   if (L.some(function (g) { return g.a.tuck && g.z == 3; }) && has({ trousers: 1 }) && !has({ belt: 1, braces: 1 })) L.push(woG("belt", {}, "#3e2a1c"));
   var open = L.some(function (g) { return g.a.open; }), top = L.filter(function (g) { return WR_TOP[g.k] && g.k != "tank"; }).length; // ما لا يظهر منه شيء لا يُرسم
   L = L.filter(function (g) { return !(g.k == "tank" && top && !(open && top == 1)) && !(g.k == "boxers" && (has({ trousers: 1, skirt: 1, tights: 1 }) || t)); });
@@ -7450,11 +7450,11 @@ var NPC_WR = {
 var WR_OWN = { "كريم نجيم": /^(pk_|nv_k_|lv_(coatK|jackK|kshoe)$|ln_(k_vest|apron)$|am_tie|pr_kglass)/, "ليلى نجيم": /^(pl_|nv_l_|pr_isdal$|lv_(scarfL|lsand)$|ln_apron$|nd_slip$)/, "أمير نجيم": /^(am_|ln_a_sock$|st_(coat|scarf|hat|sandal)$)/, "نادين نجيم": /^(nd_|nv_n_|lv_nshoe$|ln_apron$)/, "لوكا كوفاك": /^(ko_l_|ko_(coatL|shL)$|hch_)/, "ديميتري كوفاك": /^(ko_d_|ko_(coatD|shD|slD|hatD|specsD)$)/, "إيلينا كوفاك": /^(ko_e_|ko_(coatE|shE|slE|scarf[EFW])$)/, "روزاليند بينهيل": /^rk_r_/, "بيب": /^(rk_p_|hch_)/, "ستيفن نجيم": /./ };
 // ---- ما يلبسه كل شخص الآن: { k بصمة الطقم, L القطع, hij شعره مغطى }. ستيفن من PS.eq، وغيره من NPC_LOOK (ومن له خزانة حقيقية تُكتب فيه أغراضه) ----
 var WR_NOW = {};
-function woSet(Lk, o) { var p = Lk.o; if (o === p || o.it && p.it && o.it.join() == p.it.join() && o.und == p.und && o.towel == p.towel && !o.sh == !p.sh) return; Lk.o = o; } // يبدّل الوصف متى تبدّل الملبوس
+function woSet(Lk, o) { var p = Lk.o; if (o === p || o.it && p.it && o.it.join() == p.it.join() && o.und == p.und && o.towel == p.towel && !o.nude == !p.nude && !o.sh == !p.sh) return; Lk.o = o; } // يبدّل الوصف متى تبدّل الملبوس
 woNow = function (n) {
   var W = WR_NOW[n] || (WR_NOW[n] = {}), Lk = NPC_LOOK[n] || {}, st = n == "ستيفن نجيم", o, h = Lk.hr, E, k, t = performance.now(); if (W.w && t - W.t < 120 && W.o === Lk.o) return W.w; W.t = t;
-  if (st) { E = PS.eq; o = { it: [E.socks, E.shoes].concat(E.bot.slice().reverse(), E.top.slice().reverse(), [E.neck, E.eyes, E.hat]).filter(function (z) { return z && PKDEF[z]; }) }; } else o = Lk.o || {};
-  k = (o.it ? woSig(o.it) + (o.towel || "") + (o.und || "") + (o.sh ? "s" : "") : "") + (h ? h.st + (h.hij || "") : ""); if (W.w && W.o === Lk.o && W.sg === k) return W.w; W.o = Lk.o; W.sg = k; W.L = woOf(o, st ? null : Lk);
+  if (st) { E = PS.eq; o = { it: [E.socks, E.shoes].concat(E.bot.slice().reverse(), E.top.slice().reverse(), [E.neck, E.eyes, E.hat]).filter(function (z) { return z && PKDEF[z]; }) }; o.nude = !o.it.length; } else o = Lk.o || {};
+  k = (o.it ? woSig(o.it) + (o.towel || "") + (o.und || "") + (o.sh ? "s" : "") + (o.nude ? "n" : "") : "") + (h ? h.st + (h.hij || "") : ""); if (W.w && W.o === Lk.o && W.sg === k) return W.w; W.o = Lk.o; W.sg = k; W.L = woOf(o, st ? null : Lk);
   return (W.w = { k: W.L.map(function (g) { return g.f + g.c.join(""); }).join("+"), L: W.L, hij: W.L.some(function (g) { return g.k == "hijab"; }) });
 };
 function woAll(keys) { // للأدوات: كل ما قد يلبسه كل شخص. keys: أسماء أغراض الملابس مع أصنافها [الاسم، fu.k، c، c2]

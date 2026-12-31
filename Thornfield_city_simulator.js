@@ -6036,6 +6036,7 @@ function bdCut(b, solo) { // يقصّ ما رُسم في اللوح المؤقت
 }
 function bdSafe(n, W) { // قطعة لا ملف لها على هذا الجسد (رداء لم يُرسم له) تسقط. وإن لم يبق ما يستر الجذع والوركين عاد القميص الداخلي والسروال القصير، فلا يُرسم أحد بلا ستر
   var I = chInfo(n), L = W.L.filter(function (g) { return bdFit(I, g); }), has = function (T) { return L.some(function (g) { return T[g.k]; }); }, f = (NPC_LOOK[n] || {}).sx == "f", t = has(WR_FULL), a = L.length != W.L.length;
+  if (W.nude) return W;   // العري المقصود (الاستحمام): لا فانيلة ولا سروال قصير
   if (!has(WR_TOP) && !t) { L.push(woG("tank", {}, "#ece8de")); a = 1; }
   if (!has({ trousers: 1, skirt: 1, boxers: 1, tights: 1 }) && !t) { L.push(woG("boxers", {}, f ? "#b8a0a0" : "#8a92a4", f ? "#e4d8d4" : "#d4d8e0")); a = 1; }
   if (!a) return W; L.sort(function (x, y) { return x.z - y.z; }); return Object.assign({}, W, { L: L });

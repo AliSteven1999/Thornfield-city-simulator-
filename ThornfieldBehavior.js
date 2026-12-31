@@ -7455,7 +7455,7 @@ woNow = function (n) {
   var W = WR_NOW[n] || (WR_NOW[n] = {}), Lk = NPC_LOOK[n] || {}, st = n == "ستيفن نجيم", o, h = Lk.hr, E, k, t = performance.now(); if (W.w && t - W.t < 120 && W.o === Lk.o) return W.w; W.t = t;
   if (st) { E = PS.eq; o = { it: [E.socks, E.shoes].concat(E.bot.slice().reverse(), E.top.slice().reverse(), [E.neck, E.eyes, E.hat]).filter(function (z) { return z && PKDEF[z]; }) }; o.nude = !o.it.length; } else o = Lk.o || {};
   k = (o.it ? woSig(o.it) + (o.towel || "") + (o.und || "") + (o.sh ? "s" : "") + (o.nude ? "n" : "") : "") + (h ? h.st + (h.hij || "") : ""); if (W.w && W.o === Lk.o && W.sg === k) return W.w; W.o = Lk.o; W.sg = k; W.L = woOf(o, st ? null : Lk);
-  return (W.w = { k: W.L.map(function (g) { return g.f + g.c.join(""); }).join("+"), L: W.L, hij: W.L.some(function (g) { return g.k == "hijab"; }) });
+  return (W.w = { k: W.L.map(function (g) { return g.f + g.c.join(""); }).join("+") + (o.nude ? "~nude" : ""), nude: !!o.nude, L: W.L, hij: W.L.some(function (g) { return g.k == "hijab"; }) });
 };
 function woAll(keys) { // للأدوات: كل ما قد يلبسه كل شخص. keys: أسماء أغراض الملابس مع أصنافها [الاسم، fu.k، c، c2]
   var o = {}, put = function (n, L) { var R = o[n] = o[n] || {}; L.forEach(function (g) { R[g.f] = { k: g.k, a: g.a }; }); };

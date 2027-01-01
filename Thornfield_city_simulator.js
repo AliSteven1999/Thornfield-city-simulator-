@@ -663,7 +663,7 @@ var KL = {
   lola: "الغرفة الحمراء (لولا)", keeper: "غرفة المراقب", pearl: "غرفة بيرل", odette: "غرفة أوديت", kit: "كوخ كيت",
   principal: "مكتب المدير", nurse: "غرفة الممرضة", gym: "صالة الرياضة", cafeteria: "الكافتيريا", teachers: "غرفة المعلمين",
   g7: "الصف السابع (مغلق)", g8: "الصف الثامن", g9: "الصف التاسع (مغلق)", g10: "الصف العاشر", g11: "الصف الحادي عشر", g12: "الصف الثاني عشر", art: "غرفة الفنون والموسيقى",
-  secretary: "غرفة المعلمين", boys: "دورة مياه الأولاد", girls: "دورة مياه البنات", roofstairs: "غرفة درج السطح", dot: "غرفة دوت", sut: "غرفة برنارد", bed: "غرفة نوم", store: "المتجر", pubbath: "الحمام العام", fambath: "حمام العائلة"
+  secretary: "غرفة المعلمين", hs_wc: "دورة المياه", hs_doc: "مكتب الطبيبة", hs_ster: "غرفة التعقيم والمستودع", boys: "دورة مياه الأولاد", girls: "دورة مياه البنات", roofstairs: "غرفة درج السطح", dot: "غرفة دوت", sut: "غرفة برنارد", bed: "غرفة نوم", store: "المتجر", pubbath: "الحمام العام", fambath: "حمام العائلة"
 };
 
 // ---------- المباني (من اللوربوك) ----------
@@ -689,9 +689,9 @@ var BD = [
     yd: [["birdcage", 3, 1], ["flowers", -3, 1]],
     inf: ["بيت من طابقين [غ5]", "شارع الخبز — زاوية الفحم الشمالية الغربية", "أزرق باهت، ستائر دانتيل، قفص عصافير فارغ، باب بنفسجي. صالة مليئة بالتحف والخزف."] },
   { id: "s1", n: "مستشفى «الرحمة الأهلي الصغير»", k: "hospital", c: 88, r: 12, w: 18, h: 12, fl: 2, tp: "hosp2", dr: 0.4, dw: 2,
-    st: { wc: "#ece8cf", wp: "p", rc: "#c9cdb5", rt: "f", tc: "#ffffff", dc: "#4a9a6a", band: "#4a9a6a", cross: 1, shop: 1 },
+    st: { wc: "#ece8cf", wp: "p", rc: "#c9cdb5", rt: "f", tc: "#ffffff", dc: "#4a9a6a", band: "#4a9a6a", cross: 1, shop: 1, hutW: "#ece8cf" },
     yd: [["bench", -4, 1]],
-    inf: ["مستشفى صغير [ش1]", "يعمل 24 ساعة بنوبات متبدلة", "شارع الخبز — الجانب الشرقي، أول مبنى", "استقبال، غرفة كشف، طوارئ بسريرين، صيدلية صغيرة، عنبر بأربعة أسرّة. الحالات الخطرة تنقل إلى كاليدور."] },
+    inf: ["مستشفى صغير [ش1]", "يعمل 24 ساعة بنوبات متبدلة", "شارع الخبز — الجانب الشرقي، أول مبنى", "استقبال، وصيدلية، وغرفة كشف، ومكتب الطبيبة، وعنبر بأربعة أسرّة، وغرفة تعقيم ومستودع. الحالات الخطرة تُنقل فورًا إلى كاليدور."] },
   { id: "s2", n: "مخبز «الدفء»", k: "bakery", c: 88, r: 28, w: 14, h: 9, fl: 1, tp: "bakery1", dr: 0.3, dw: 2,
     st: { wc: "#d9a66b", wp: "b", rc: "#8a4a30", tc: "#f4e9c9", dc: "#7a4a2a", aw: ["#d9a63b", "#f4e9c9"], sg: ["مخبز الدفء", "#8a4a30", "#f4e9c9"], ch: 1, shop: 1 },
     yd: [["crates", 4, 1], ["bench", -4, 1]],
@@ -806,9 +806,15 @@ var TP = {
   g4: { W: 22, H: 20, dx: 12, dw: 2, f: [
     VV(6, HH(12, "kitchen", "stairs"), HH(4, "storage", "cafe")),
     VV(6, HH(12, "bath", "stairs"), HH(9, VV(6, "bed:samira", "bed:yusuf"), "living")) ] },
-  s1: { W: 26, H: 22, dx: 7, dw: 2, f: [
-    HH(11, VV(7, "ward", VV(6, "emergency", VV(5, "clinic", "pharmacy"))), HH(2, "corridor", VV(15, "reception", "stairs"))),
-    HH(11, VV(7, "bed:ingrid", VV(6, "bed:bao", VV(5, "bath", "room"))), HH(2, "corridor", VV(15, "living", "stairs"))) ] },
+  // مستشفى الرحمة حسب مخطط ستيفن (v252). الباب الرئيسي ثابت مكانه، والممر ستة أمتار منها متر لشريط المقاعد. y = 21 هي واجهة الشارع (الغرب)، وx = 25 هي الواجهة الجنوبية
+  //   own: كل الأبواب والنوافذ بالقائمة وحدها. gap: فتحة بلا باب. roofW: السطح بإحداثيات المبنى بعد تدويره، last آخر صف يُمشى عليه، وhut غرفة الدرج [x، y، عرض، عمق، باب x، باب y]
+  s1: { W: 26, H: 22, dx: 7, dw: 2, own: 1, gap: [[[10, 14, 4, 1]], []],
+    doors: [[[3, 14], [4, 14], [6, 17], [6, 18], [16, 17], [16, 18], [22, 14], [4, 10], [5, 10], [11, 10], [15, 10], [22, 10], [9, 7]], [[4, 10], [13, 10], [21, 10], [5, 14], [6, 14], [16, 14], [17, 14], [22, 14], [12, 17], [12, 18]]],
+    wins: [[[2, 0, 2, 1], [6, 0, 2, 1], [11, 0, 1, 1], [16, 0, 2, 1], [22, 0, 2, 1], [2, 21, 2, 1], [11, 21, 3, 1], [18, 21, 2, 1], [0, 3, 1, 2], [0, 17, 1, 2], [25, 6, 1, 2], [25, 18, 1, 2]],
+      [[3, 0, 2, 1], [12, 0, 2, 1], [21, 0, 1, 1], [3, 21, 2, 1], [7, 21, 2, 1], [15, 21, 2, 1], [0, 3, 1, 2], [0, 17, 1, 2], [25, 6, 1, 2], [25, 18, 1, 2]]],
+    roofW: { last: 19, hut: [1, 16, 6, 3, 7, 18] }, f: [
+    HH(9, VV(8, "ward", VV(3, "bath:hs_wc", VV(6, "clinic", "office:hs_doc"))), HH(3, "corridor", VV(5, "pharmacy", VV(9, "reception", VV(4, "storage:hs_ster", "stairs"))))),
+    HH(9, VV(8, "bed:ingrid", VV(8, "bed:bao", "bath")), HH(3, "corridor", VV(11, "living", VV(8, "kitchen", "stairs")))) ] },
   s2: { W: 20, H: 16, dx: 8, dw: 2, f: [HH(6, VV(5, "storage", VV(6, "kitchen", "bath")), "shop")] },
   s5: { W: 22, H: 18, dx: 12, dw: 2, f: [
     VV(6, HH(9, "storage", "stairs"), "shop"),
@@ -1332,6 +1338,17 @@ function finishBuilding(b, rows, ris, lvs, mainCells) {
   b.sp = null;
   for (r = 0; r < b.h && !b.sp; r++) for (c = 0; c < b.w; c++) if (rows[0][r].charAt(c) == "S") { b.sp = { x: (b.c + c) * CS + CS / 2, y: (b.r + r) * CS + CS / 2 }; break; }
 }
+// سطح مبنى مُدار: يُكتب بإحداثيات المبنى النهائية لأن حافته المرسومة في الجنوب دائمًا مهما كان اتجاه الباب
+function roofWorld(W, H, Z) {
+  var g = [], ri = new Int16Array(W * H).fill(-1), T = Z.hut, r, c, e, q;
+  for (r = 0; r < H; r++) { g.push([]); for (c = 0; c < W; c++) {
+    e = r == 0 || c == 0 || c == W - 1 || r > Z.last; q = e ? -1 : 0;
+    if (r >= T[1] - 1 && r <= T[1] + T[3] && c >= T[0] - 1 && c <= T[0] + T[2]) q = r >= T[1] && r < T[1] + T[3] && c >= T[0] && c < T[0] + T[2] ? 1 : -1;
+    g[r].push(r > Z.last + (c < T[0] - 1 || c > T[0] + T[2] ? 1 : 0) ? " " : q < 0 ? "#" : "."); ri[r * W + c] = q;
+  } }
+  g[T[5]][T[4]] = "d";
+  return { rows: g.map(function (x) { return x.join(""); }), ri: ri, lv: [{ x: 1, y: 1, w: W - 2, h: Z.last, t: "roof", k: "" }, { x: T[0], y: T[1], w: T[2], h: T[3], t: "stairs", k: "roofstairs" }] };
+}
 function genBuilding(b) {
   if (b.cm) {
     var cm = CM[b.cm];
@@ -1368,17 +1385,19 @@ function genBuilding(b) {
     if (tp.shut && f == 0) tp.shut.forEach(function (z) { for (var y = z[1]; y < z[1] + z[3]; y++) for (var x = z[0]; x < z[0] + z[2]; x++) F.m[y][x] = "#"; });
     // الطابق الأول: الأبواب كلها محددة باليد حسب رسمة ستيفن
     if (tp.doors && f == 1) for (var yy = 1; yy < Hh - 1; yy++) for (var xx = 1; xx < W - 1; xx++) if (F.m[yy][xx] == "d") F.m[yy][xx] = "#";
+    if (tp.own) for (var oy = 1; oy < Hh - 1; oy++) for (var ox = 1; ox < W - 1; ox++) if (F.m[oy][ox] == "d") F.m[oy][ox] = "#";
     if (tp.moved && f == 0) tp.moved.forEach(function (d) { F.m[d[1]][d[0]] = "#"; }); // باب نقله ستيفن من مكانه التلقائي
     if (tp.doors) tp.doors[f].forEach(function (d) { F.m[d[1]][d[0]] = "d"; });
     (tp.open ? (f ? [tp.open[0]] : tp.open) : []).forEach(function (z) {
       var cr = -1; F.leaves.forEach(function (q, li) { if (q.t == "corridor" && cr < 0) cr = li; });
       for (var y = z[1]; y < z[1] + z[3]; y++) for (var x = z[0]; x < z[0] + z[2]; x++) { F.m[y][x] = "."; F.ri[y * W + x] = cr; }
     });
+    if (tp.gap) tp.gap[f].forEach(function (z) { var cr = -1; F.leaves.forEach(function (q, li) { if (q.t == "corridor" && cr < 0) cr = li; }); for (var y = z[1]; y < z[1] + z[3]; y++) for (var x = z[0]; x < z[0] + z[2]; x++) { F.m[y][x] = "."; F.ri[y * W + x] = cr; } });
     if (f == 0) {
       for (var i = 0; i < tp.dw; i++) F.m[Hh - 1][tp.dx + i] = "D";
       (tp.ext || []).forEach(function (p) { F.m[p[1]][p[0]] = "D"; });
     }
-    addWindows(F, W, Hh);
+    if (tp.wins) tp.wins[f].forEach(function (z) { for (var y = z[1]; y < z[1] + z[3]; y++) for (var x = z[0]; x < z[0] + z[2]; x++) F.m[y][x] = "w"; }); else addWindows(F, W, Hh);
     if (tp.winN && tp.winN[f]) F.m[0] = F.m[0].map(function (q, x) { return q == "w" || q == "#" ? tp.winN[f].indexOf(x) >= 0 ? "w" : "#" : q; }); // نوافذ الشمال محددة باليد
     markStairs(F);
     F.leaves.forEach(function (q) { if (q.t == "stairs") stairsLeaf = q; });
@@ -1407,6 +1426,7 @@ function genBuilding(b) {
     rot = rotateFloor(floors[f], W, Hh, b.face);
     rows.push(rot.rows); ris.push(rot.ri); lvs.push(rot.lv);
   }
+  if (tp.roofW) { var RW = roofWorld(rot.W2, rot.H2, tp.roofW); rows.push(RW.rows); ris.push(RW.ri); lvs.push(RW.lv); b.roofAccess = 1; }
   b.w = rot.W2; b.h = rot.H2;
   var mainCells = [];
   for (var j = 0; j < tp.dw; j++) { var q = rot.mp(tp.dx + j, Hh - 1); mainCells.push({ x: q[0], y: q[1] }); }
@@ -2296,7 +2316,7 @@ function bakeFloor(b, f) {
   function innerAt(c2, r2) {
     if (!inn(c2, r2)) return innerC;
     var pt = roomPat(leafK(c2, r2), "wall"); if (pt) return pt;
-    var li = b.ri[f][r2 * b.w + c2], ty = leafT(c2, r2) || "room", base = WTINT[ty] || innerC; // كل غرفة بلون جدار خاص فيها
+    var li = b.ri[f][r2 * b.w + c2], ty = leafT(c2, r2) || "room", base = ty == "roof" && b.st.hutW || WTINT[ty] || innerC; // كل غرفة بلون جدار خاص فيها
     return shade(base, (((li * 37) % 5) - 2) * 0.035);
   }
   function quadC(dx, dy) { // لون ربع الجدار الفاصل حسب الغرفة اللي جهته
@@ -5560,13 +5580,15 @@ function placePeople(saved) {
     if (!(saved.mp >= 2)) saved.p.forEach(function (s, i) { if (s[0] == 1 && bAt(s[1], s[2]) === g1b) saved.p[i] = ents[i].home === g1b ? [ents[i].floor, ents[i].x, ents[i].y] : [1, g1b.x + 95, g1b.y + 155]; });
     var g2b = BID.g2; // حفظ قبل v127: مخطط محل الزهور تغيّر، فيعود أهله إلى غرفهم، ومن كان فيه غيرهم يقف في المحل
     if (!(saved.mp >= 3)) saved.p.forEach(function (s, i) { if (bAt(s[1], s[2]) === g2b) saved.p[i] = ents[i].home === g2b ? [ents[i].floor, ents[i].x, ents[i].y] : [0, g2b.x + 125, g2b.y + 95]; });
+    var s1b = BID.s1; // حفظ قبل v252: مخطط المستشفى تغيّر، فيعود أهله إلى غرفهم، ومن كان فيه غيرهم يقف في الاستقبال
+    if (!(saved.mp >= 4)) saved.p.forEach(function (s, i) { if (bAt(s[1], s[2]) === s1b) saved.p[i] = ents[i].home === s1b ? [ents[i].floor, ents[i].x, ents[i].y] : [0, s1b.x + 25 + i % 4 * 10, s1b.y + 105 + (i >> 2) % 5 * 10]; });
     saved.p.forEach(function (s, i) { if (spotOK({ x: s[1], y: s[2], floor: s[0] })) { ents[i].floor = s[0]; ents[i].x = s[1]; ents[i].y = s[2]; } });
   }
 }
 
 // ---------- الحفظ ----------
 function saveState() {
-  var st = { v: 4, mp: 3, t: clockMin, d: dayN, w: WKOFF, z: zoom, cx: cam.x, cy: cam.y, p: ents.map(function (e) { return [e.floor, Math.round(e.x * 10) / 10, Math.round(e.y * 10) / 10]; }) };
+  var st = { v: 4, mp: 4, t: clockMin, d: dayN, w: WKOFF, z: zoom, cx: cam.x, cy: cam.y, p: ents.map(function (e) { return [e.floor, Math.round(e.x * 10) / 10, Math.round(e.y * 10) / 10]; }) };
   var s = JSON.stringify(st);
   try { localStorage.setItem("thornfield_save", s); } catch (e) {}
   try { window.location.href = "thornsave://" + encodeURIComponent(s); } catch (e2) {}
@@ -5830,7 +5852,7 @@ function treeInfo(t) {
 function leafLabel(l) { return (l.k && KL[l.k]) || (RM[l.t] || RM.room)[0]; }
 function bHit(b, m, wx, wy) {
   var rf = onOpenRoof(b), rr0 = rf ? Math.floor((wy - b.y) / CS) : 0;
-  if (rf && b.maps[b.fl - 1][rr0] && b.maps[b.fl - 1][rr0].charAt(Math.floor((wx - b.x) / CS)) == "#") rf = false;
+  if (rf && b.maps[b.fl - 1][rr0] && b.maps[b.fl - 1][rr0].charAt(Math.floor((wx - b.x) / CS)).trim().replace("#", "") == "") rf = false;
   if (!inView(b) && !rf) return { t: b.n, l: b.inf, x: b.x + b.pw / 2, y: b.y + b.ph / 2, r: b.pw / 2 };
   var f = shownFloor(b, m), c = Math.floor((wx - b.x) / CS), r = Math.floor((wy - b.y) / CS);
   var ch = (b.maps[f][r] && c >= 0 && c < b.w) ? b.maps[f][r].charAt(c) : "#";

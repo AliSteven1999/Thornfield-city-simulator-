@@ -44644,6 +44644,378 @@ koHook = (function (prev) { return function () { prev.apply(this, arguments); ch
   go(0); p.apply(this, arguments); go(1);
 }; })(chDraw); }; })(koHook);
 // @@V248_END
+// @@KIT_BEGIN
+// ======================================================================
+// ---------- v250: بيت كيت، كوخ الخردة ----------
+//   لا كهرباء ولا ماء واصل. الدفء من مدفأة حطب، والضوء من فانوس وشموع، والماء من جالون يُملأ من المقهى.
+//   المدفأة: حطب وعود كبريت. كل قطعة تحترق 50 دقيقة وتترك رمادًا، والرماد الكثير يخنق النار.
+//   السقف يسرّب في زاوية واحدة وقت المطر. الدلو يمتلئ ثم يفيض، والرقعة توقف التسريب أيامًا.
+//   ما ينقص يُكتب على لوح الملاحظات، وكيت يعيده معه من مشواره الصباحي.
+//   الحالة كلها في KIT_ST. الرسوم صور في furniture/homes/kit_home وitems/kit_home (tools/gen_kit_home.py).
+// ======================================================================
+var KIT_ST0 = '{"t":-1,"ev":-1,"w":13,"g":1.2,"lk":0.6,"pd":0,"fire":0,"bn":0,"em":0,"ash":3,"ht":0,"cu":0,"rg":0,"pt":0,"tr":3,"hi":-1,"lap":72,"sd":0,"ho":0,"kT":15,"br":0,"wr":0}', KIT_ST = JSON.parse(KIT_ST0), KIT_FIX = 0, KITF = [], KIT_X = 10, KIT_BURN = 50, KIT_ASH = 12, KIT_JUG = 20, KIT_BAS = 8, KIT_BKT = 6;
+FUS.kitSD = 0; FUS.kitHo = 0;
+// ---------- 1) الأغراض ----------
+Object.assign(FUVOL, { kitlan: 1.6, kitker: 1, kitlog: 1.6, kitket: 1.6, kitlap: 1.4, kitham: 0.8, kitscr: 0.3, kitwire: 0.5, kitled: 0.3, kitph: 0.1 });
+Object.assign(HM_AMT, { kit_lan: [250, 170, "مل"], kit_ker: [1000, 760, "مل"], kit_wire: [12, 11, "م"] });
+(function () {
+  kh("kitlan", [5.6, 9.4, 4], [5, 3], null); kh("kitker", [4.6, 8.6, 4], [4, 3], null); kh("kitlog", [11, 4, 4], [10, 3], null); kh("kitket", [9.4, 8.4, 6], [8, 4], null); kh("kitlap", [11.8, 9.2, 6], [11, 5], null);
+  kh("kitham", [11, 4, 2], [10, 2], null); kh("kitscr", [9, 2.4, 2], [8, 1.6], null); kh("kitwire", [5.8, 4.8, 4], [5, 3], null); kh("kitled", [7.4, 5.2, 3], [6.6, 3], null); kh("kitph", [6, 6.4, 1], [5, 1], null);
+})();
+["kitlan", "kitker", "kitlog", "kitket", "kitlap", "kitham", "kitscr", "kitwire", "kitled", "kitph"].forEach(function (k) { KT_PENK[k] = 1; });
+WL_CONT.kitket = ["الغلاية", 1200];
+var KIT_IT = (function () { var L = {}; function I(k, kd, n, c, o, q) { L[k] = fuIt("kit_" + k, kd, n, c, q || 1, o || {}); }
+  I("lan", "kitlan", "فانوس كاز", "#b43c28", { info: "يشتعل نحو عشرين ساعة بخزان ممتلئ. يُشعل بعود كبريت ويُحمل باليد.", c2: "#ffe7a0" }); I("ker", "kitker", "زجاجة كاز", "#6e9fd0", { info: "وقود الفانوس. لا تُقرّب من النار." }); I("log", "kitlog", "قطعة حطب", "#6e4a2e", { info: "غصن جاف مقطوع بالمنشار. يحترق في المدفأة خمسين دقيقة." }, 22); I("ket", "kitket", "غلاية مينا", "#2f5a84", { info: "تُملأ ماءً وتوضع على سطح المدفأة. قعرها أسود من النار." });
+  I("lap", "kitlap", "حاسوب محمول قديم", "#4a4c54", { info: "في زاوية شاشته شرخ، وملصقات ظهره متقشّرة. يُشحن في المقهى لأن الكوخ بلا كهرباء." }); I("ham", "kitham", "مطرقة", "#7a828c", { info: "مقبضها ملفوف بشريط أحمر." }); I("scr", "kitscr", "مفك", "#d8a02c", { info: "يفتح غطاء بطاريات الراديو ولوح الإضاءة." }); I("wire", "kitwire", "لفّة سلك نحاس", "#c8743a", { info: "سلك رفيع يُربط به أو يُلحم." }); I("brd", "kitled", "لوح إضاءة", "#2c6a48", { info: "لوح صغير فيه مصباح أبيض، لُحم باليد. يعمل ببطارية واحدة." }); I("ph", "kitph", "صورة كلب", "#efe8d4", { info: "صورة قديمة لكلب يجلس على العشب. لا اسم خلفها ولا تاريخ." });
+  I("rad", "radio", "راديو أخضر", "#3a6a62", { c2: "#c8a050", info: "راديو ببطاريتين، أُصلح أكثر من مرة. غطاء بطارياته مثبّت ببرغي." }); I("hp", "phones", "سماعات حمراء", "#7a3a34"); I("nb", "notebook", "دفتر أسود", "#34383e", { c2: "#f0ece0", info: "حسابات قصيرة ورسوم نجوم. لا اسم على الغلاف." });
+  I("coat", "coat", "معطف زيتي", "#515a36", { info: "ثقيل وواسع. أُصلحت بطانته بخيط من لون آخر.", cloth: { type: "coat", col: "#515a36" } }); I("jack", "jacket", "سترة رمادية", "#4c5660", { c2: "#33393f" }); I("hood", "hoodie", "هودي أخضر", "#54705e", { c2: "#3f5548" }); I("teeA", "tee", "قميص رمادي فاتح", "#9aa0a4", { cloth: { type: "shirt", col: "#9aa0a4" } }); I("teeB", "tee", "قميص أزرق غامق", "#4a5668", { cloth: { type: "shirt", col: "#4a5668" } }); I("jean", "jeans", "جينز رمادي", "#62666e"); I("pant", "pants", "بنطال أسود", "#3f4348", { cloth: { type: "pants", col: "#3f4348" } });
+  I("sock", "socks", "جوارب رمادية", "#8a8a84", {}, 2); I("hat", "hat", "قبعة صوف رمادية", "#5f666e", { c2: "#f2e8e0" }); I("scarf", "scarf", "وشاح أحمر", "#8a4434", { cloth: { type: "scarf", col: "#8a4434" } }); I("sneak", "sneaker", "حذاء رياضي باهت", "#a09a86", { c2: "#5a5c64" });
+  I("pil", "pillow", "وسادة زرقاء", "#a9bccb", { c2: "#8aa0b2" }); I("quilt", "duvet", "لحاف مرقّع", "#35617a", { c2: "#d8cba6", info: "قطع من قمصان وستائر قديمة، خِيطت على مهل." }); I("tow", "ftowel", "منشفة زرقاء", "#e4ecf4", { c2: "#3a6ac8" }); I("tin", "tin", "علبة بسكويت", "#c8a24a", { c2: "#8a4434", info: "علبة معدنية قديمة. يُسمع فيها شيء خفيف إن هُزّت." });
+  [["bk1", "كتاب: أطلس سماء الشمال", "#24386e"], ["bk2", "كتاب: إصلاح الراديو خطوة خطوة", "#a8562c"], ["bk3", "كتاب: البرمجة من الصفر", "#6a8a3a"], ["bk4", "كتاب: الشيفرات وتاريخها", "#5a3a6e"], ["bk5", "رواية: المرصد المهجور", "#2f7a84"], ["bk6", "رواية: محطة لا يقف عندها القطار", "#3a3a42"], ["bk7", "كتاب: طعام بلا براد", "#b88a2c"]].forEach(function (q) { I(q[0], "book", q[1], q[2], { c2: "#f0e6cc", kind: "book" }); });
+  return L; })();
+function kitMk(key, n) { var a = [], i, id; for (i = 1; i <= (n || 1); i++) { id = key + "#kt" + i; fuDynMake(id, key); a.push(id); } return a; }
+var KIT_R = { mug: kitMk("kt_mug", 2), plate: kitMk("kt_plate"), spoon: kitMk("kt_spoon", 2), can: kitMk("kt_canop"), tuna: kitMk("kt_tuna", 5), bread: kitMk("ig_dbread", 3), app: kitMk("ig_apple", 5), tea: kitMk("kt_teabox", 2), sug: kitMk("kt_sugarJ", 2), cnd: kitMk("lv_candle", 4), mat: kitMk("lv_match", 3), aa: kitMk("lv_aa", 6), soap: kitMk("gb_bar", 2), pen: kitMk("kt_pencil") }, KIT_RAD = KIT_IT.rad[0], KIT_LAN = KIT_IT.lan[0], KIT_LAP = KIT_IT.lap[0], KIT_KET = KIT_IT.ket[0], KIT_LED = KIT_IT.brd[0];
+KIT_R.cnd.forEach(function (id) { LV2.cand.push(id); });
+function kitInit() { // أول ما في البيت: أشياء استُعملت، لا جديدة كلها. والبدائل والحطب الزائد خارج البيت حتى يأتي بها كيت
+  Object.keys(KIT_SP).concat(KIT_IT.log.slice(9)).forEach(function (id) { kitUn(id); FUGONE[id] = 1; });
+  var A = {}; A[KIT_R.tea[0]] = 96; A[KIT_R.sug[0]] = 210; A[KIT_R.mat[0]] = 24; A[KIT_R.soap[0]] = 62; A[KIT_R.cnd[0]] = Math.round(hmAmt(KIT_R.cnd[0]) * 0.45); Object.keys(A).forEach(function (id) { fuSt(id).amt = A[id]; });
+  var s = fuSt(KIT_RAD); s.bt = 64; s.on = 0; s = fuSt(KIT_KET); s.fill = 420; s.liq = "water"; fuSt(KIT_LED).bt = 55; fuSt(KIT_LED).on = 0; fuSt(KIT_LAN).lit = 0;
+}
+Object.assign(FUBOOKTXT, {
+  kitstar: ["الدبّ الأكبر يدور حول القطب ولا يغيب.", "امدد الخط بين نجمي المغرفة خمس مرات تصل إلى نجم الشمال.", "في الشتاء يطلع الجبّار من الشرق بعد الغروب.", "انتظر ثلث ساعة في الظلام قبل أن تعدّ النجوم."],
+  kitrad: ["افصل البطارية قبل أن تفتح الغطاء.", "إن خشخش الصوت فنظّف مقبض الموجة أولًا.", "سلك طويل مرفوع خير من مكبّر غالٍ.", "اللحام الجيد يلمع. الباهت سيخذلك."],
+  kitcode: ["ابدأ ببرنامج يعمل، ثم حسّنه.", "اكتب ما تريد بالكلام قبل أن تكتبه بالشيفرة.", "اقرأ رسالة الخطأ كاملة قبل أن تغيّر شيئًا.", "احفظ نسخة أخرى دائمًا."],
+  kitciph: ["أقدم الشيفرات إزاحة حرف بحرف.", "الحرف الأكثر تكرارًا يفضح الرسالة.", "مفتاح يُستعمل مرة واحدة لا يُكسر."],
+  kitnov: ["كان في القبة كرسي واحد، ولا أحد يعرف لمن.", "مرّ القطار دون أن يبطئ، فلوّح له.", "عدّ الدرجات في الظلام: أربعون، ثم واحدة ناقصة.", "قال الحارس: من يأتِ إلى هنا ليلًا فقد تاه أو وجد ما يريد."],
+  kitfood: ["الخبز في قماش جاف يعيش أربعة أيام.", "التفاح في الظل بعيدًا عن الحائط الدافئ.", "العلبة المنتفخة تُرمى ولا تُذاق.", "اغسل السكين قبل أن يجف ما عليه."]
+});
+fuBookCat = (function (prev) { return function (n) { return /أطلس سماء/.test(n) ? "kitstar" : /إصلاح الراديو/.test(n) ? "kitrad" : /البرمجة من/.test(n) ? "kitcode" : /الشيفرات/.test(n) ? "kitciph" : /المرصد المهجور|محطة لا يقف/.test(n) ? "kitnov" : /طعام بلا/.test(n) ? "kitfood" : prev(n); }; })(fuBookCat);
+FUICT.kit_tin = { scene: "box", cap: 3, def: [KIT_IT.ph[0], KIT_R.cnd[2]] };
+// ---------- 2) القطع ----------
+function kitAdd(o) { o.b = "hut"; o.f = 0; o.hsq = 1; o.kit = o.kit || "x"; o.kind = o.kind || "kitfur"; o.sd = 900 + KITF.length * 3; if (!o.c) o.c = [o.x + o.w / 2, o.y + o.d]; if (o.ct === 1) o.ct = o.id; var F = fuAdd(o); if (!F.flat && !F.wall) GW_OCCK[F.kind] = 1; KITF.push(F); return F; }
+["kitfur", "kitwall", "kitflat"].forEach(function (k) { if (k == "kitfur") GW_OCCK[k] = 1; });
+kitAdd({ id: "kit_bd", kind: "bed", kit: "bd", spr: "bed", n: "فراش كيت", x: 10.8, y: 10.6, w: 18, d: 9, H: 6, head: "W", wood: 1, mh: 6, cap: 1, ct: 1 });
+hscKm("kit_bd", "الفراش", [["الوسادة", function (z) { return PK[PKDEF[z].item].kind == "pillow"; }, [KIT_IT.pil[0]], 1], ["الغطاء", function (z) { return /^(duvet|blanket)$/.test(PK[PKDEF[z].item].kind); }, [KIT_IT.quilt[0]], 1], ["عند القدمين", function (z) { return /^(duvet|blanket|throw)$/.test(PK[PKDEF[z].item].kind); }, [], 1], ["على الفراش", null, [], 0]], [hamSpots({ si: 0, r: [2, 3, 17, 28] }, [[10.4, 27]]), { si: 1, keep: 1, r: [20, 2, 46, 34] }, hamSpots({ si: 2, r: [52, 3, 19, 28] }, [[61, 27]]), { si: 3, r: [22, 4, 29, 28] }]);
+kitAdd({ id: "kit_ns", kit: "ns", spr: "night", n: "صندوق جانب الفراش", x: 29.8, y: 10.4, w: 6, d: 5, H: 6, ct: 1 });
+hscKm("kit_ns", "صندوق جانب الفراش", [["السطح", null, [KIT_R.cnd[0], KIT_R.mat[0]], 0], ["داخل الصندوق", null, [KIT_IT.bk5[0], KIT_IT.hp[0]], 0]], [hamSpots(hscTopSec(6, 5), [[7, 13], [17, 14]]), hamSpots({ si: 1, r: [2.6, 23, 18.8, 16.6] }, [[7.4, 38.6], [16, 38.6]])]);
+kitAdd({ id: "kit_dk", kit: "dk", spr: "desk", n: "مكتب من باب قديم", x: 37.4, y: 10.6, w: 22, d: 7, H: 7.6, ct: 1 });
+hscKm("kit_dk", "المكتب", [["سطح المكتب", null, [KIT_LAP, KIT_IT.nb[0], KIT_R.pen[0], KIT_LAN], 0]], [hamSpots(hscTopSec(22, 7), [[44, 24], [22, 23], [30, 24], [76, 23]])]);
+kitAdd({ id: "kit_pn", kind: "chair", kit: "pn", spr: "paint", n: "دلو طلاء للجلوس", x: 45.2, y: 19, w: 6.4, d: 4.6, H: 5.2, face: "N", seat: 1, col: "#c8ccd0" });
+kitAdd({ id: "kit_bk", kit: "bk", spr: "books", n: "رفوف من صناديق التفاح", x: 60.6, y: 10.4, w: 13, d: 5, H: 14, ct: 1 });
+hscKm("kit_bk", "رفوف الصناديق", [["فوق الرفوف", null, [KIT_LED], 0], ["الصندوق العلوي الأيسر", null, [KIT_IT.bk1[0], KIT_IT.bk2[0]], 0], ["الصندوق العلوي الأيمن", null, [KIT_IT.bk3[0]], 0], ["الصندوق السفلي الأيسر", null, [KIT_IT.bk4[0], KIT_IT.bk6[0]], 0], ["الصندوق السفلي الأيمن", null, [KIT_IT.bk7[0]], 0]],
+  [hamSpots(hscTopSec(13, 5), [[40, 14]])].concat([[2.6, 23], [27, 23], [2.6, 52], [27, 52]].map(function (p, i) { return hamSpots({ si: i + 1, r: [p[0], p[1], 21.6, 20.6] }, [[p[0] + 10.8, p[1] + 19.6], [p[0] + 11.6, p[1] + 13.4]]); })));
+kitAdd({ id: "kit_st", kit: "st", n: "مدفأة حطب من برميل", x: 75.4, y: 10.6, w: 9.5, d: 7, H: 10, ct: 1 });
+hscKm("kit_st", "المدفأة", [["سطح المدفأة", function (z) { return /^(kitket|pot|pan|mug)$/.test(fuIK(z)); }, [KIT_KET], 1], ["بيت النار", function (z) { return fuIK(z) == "kitlog" || hscTrash(z); }, [], 3]], [hamSpots({ si: 0, r: [6, 2, 26, 22] }, [[19, 19]]), { si: 1, keep: 1, door: "kitSD", r: [10, 39, 19, 14] }],
+  [{ r: [9, 37, 21, 17], ro: [1, 37, 8, 20], k: "kitSD", act: "kitSD" }, { r: [7, 56, 25, 12], act: "kitAsh" }]);
+kitAdd({ id: "kit_wd", kit: "wd", n: "صندوق الحطب", x: 80.6, y: 24.4, w: 9, d: 6, H: 6, ct: 1 });
+hscKm("kit_wd", "صندوق الحطب", [["الحطب", function (z) { return fuIK(z) == "kitlog"; }, KIT_IT.log.slice(0, 9), 0]], [{ si: 0, keep: 1, r: [2, 2, 32, 21] }]);
+kitAdd({ id: "kit_rl", kit: "rl", spr: "rail", n: "عمود الثياب", x: 10.8, y: 31, w: 14, d: 5, H: 15, ct: 1 });
+hscKm("kit_rl", "عمود الثياب", [["معلّق", function (z) { return !!PCI.fn.wdHung[PKDEF[z].item + "|00"]; }, [KIT_IT.coat[0], KIT_IT.jack[0], KIT_IT.hood[0], KIT_IT.teeA[0], KIT_IT.teeB[0], KIT_IT.jean[0], KIT_IT.pant[0]], 9], ["اللوح السفلي", "wear", [KIT_IT.sneak[0], KIT_IT.scarf[0], KIT_IT.hat[0], KIT_IT.sock[0], KIT_IT.sock[1]], 0]], [{ si: 0, hang: 1, r: [4, 9, 48, 55] }, hamSpots({ si: 1, r: [3.5, 62, 49, 16] }, [[12, 77], [28, 77], [43, 77], [22, 69], [34, 69]])]);
+kitAdd({ id: "kit_pa", kit: "pa", spr: "pantry", n: "رفوف المؤونة", x: 10.8, y: 48.4, w: 13, d: 5, H: 13, ct: 1 });
+hscKm("kit_pa", "رفوف المؤونة", [["فوق الرفوف", null, [KIT_R.bread[0], KIT_R.app[0], KIT_R.app[1], KIT_R.app[2]], 0], ["الرف العلوي", null, [KIT_R.tea[0], KIT_R.sug[0], KIT_R.mug[1], KIT_R.can[0]], 0], ["الرف السفلي", null, [KIT_R.tuna[0], KIT_R.tuna[1], KIT_R.tuna[2], KIT_IT.ker[0], KIT_R.spoon[1]], 0]], [hamSpots(hscTopSec(13, 5), [[14, 15], [28, 14], [35, 15.6], [42, 14]]), hamSpots({ si: 1, r: [8.5, 23.4, 35, 18] }, [[13, 40], [22, 40], [31, 40], [38, 41]]), hamSpots({ si: 2, r: [8.5, 47.6, 35, 20] }, [[12.6, 66], [20, 66], [16, 61], [28, 65], [38, 65]])]);
+kitAdd({ id: "kit_wt", kit: "wt", n: "طاولة الماء", x: 76.6, y: 47.6, w: 13, d: 6, H: 7, ct: 1 });
+hscKm("kit_wt", "طاولة الماء", [["سطح الطاولة", null, [KIT_R.soap[0]], 0], ["الرف السفلي", null, [KIT_IT.tow[0], KIT_R.mug[0]], 0]], [hamSpots({ si: 0, r: [1, 15, 20, 8] }, [[8, 21.4]]), hamSpots({ si: 1, r: [5, 31, 42, 16] }, [[17, 46], [36, 46]])], [{ r: [19, 2, 7, 13], act: "kitTap" }, { r: [4, -20, 16, 33], act: "kitJug" }, { r: [26, 6, 24, 17], act: "kitBas" }]);
+kitAdd({ id: "kit_lk", kit: "lk", n: "دلو تحت التسريب", x: 66.2, y: 27.4, w: 7, d: 5, H: 5 });
+kitAdd({ id: "kit_sp", kit: "sp", spr: "spool", n: "طاولة من بكرة كابلات", x: 34, y: 31.4, w: 10, d: 7, H: 7, ct: 1 });
+hscKm("kit_sp", "الطاولة المستديرة", [["سطح الطاولة", null, [KIT_R.plate[0], KIT_R.spoon[0], KIT_R.cnd[1]], 0]], [hamSpots({ si: 0, r: [5, 4, 30, 20] }, [[19, 20], [29, 21], [11, 12]])]);
+kitAdd({ id: "kit_bn", kind: "kitfur", kit: "bn", n: "سلة القمامة", x: 51.4, y: 64.4, w: 5.4, d: 4, H: 6, ct: 1 });
+hscKm("kit_bn", "سلة القمامة", [["داخل السلة", function (z) { return hscTrash(z); }, [], 0]], [{ si: 0, keep: 1, r: [2, 2, 17, 13] }], [{ r: [0, 16, 21, 24], act: "kitBin" }]);
+kitAdd({ id: "kit_wk", kit: "wk", spr: "bench", n: "طاولة التصليح", x: 13.4, y: 63, w: 20, d: 6, H: 7, ct: 1 });
+hscKm("kit_wk", "طاولة التصليح", [["سطح الطاولة", null, [KIT_RAD, KIT_IT.ham[0], KIT_IT.scr[0]], 0], ["الصندوق الأيسر", null, [KIT_IT.wire[0], KIT_R.aa[0]], 0], ["الوسط", null, [], 0], ["الصندوق الأيمن", null, [KIT_R.aa[1], KIT_R.aa[2], KIT_R.aa[3]], 0]], [hamSpots(hscTopSec(20, 6), [[15, 22], [39, 21], [54, 9]]), hamSpots({ si: 1, r: [3.4, 31, 22, 17] }, [[9, 46], [19, 46]]), { si: 2, r: [28, 28, 24, 19] }, hamSpots({ si: 3, r: [54.6, 31, 22, 17] }, [[59, 46], [65, 46], [71, 46], [66, 39]])]);
+var KIT_CH = kitAdd({ id: "kit_ch", kind: "chair", kit: "ch", n: "مقعد سيارة قديم", x: 60.2, y: 60.6, w: 20, d: 8, H: 6.5, face: "N", seat: 1, col: "#7c3026", hofk: "kit", hofn: 1 });
+// على الجدار الشمالي
+kitAdd({ id: "kit_cu", kind: "kitwall", kit: "cu", n: "ستارة من خيش", x: 38.5, y: -16, w: 23, d: 20, H: 0, wall: "N", sy: 10.05, near: [38, 10, 23, 14] });
+kitAdd({ id: "kit_bo", kind: "kitwall", kit: "bo", spr: "board", n: "لوح الملاحظات", x: 62.4, y: -16.4, w: 9, d: 9, H: 0, wall: "N", sy: 10.05, near: [60, 10, 14, 14] });
+kitAdd({ id: "kit_sm", kind: "kitwall", kit: "sm", spr: "star", n: "خريطة النجوم", x: 13, y: -6.8, w: 9, d: 7, H: 0, wall: "N", sy: 10.05, near: [11, 10, 20, 16] });
+// على الأرض
+kitAdd({ id: "kit_ho", kind: "kitflat", kit: "ho", n: "لوح أرضية مرتخٍ", x: 51, y: 38, w: 10, d: 5, H: 0, flat: 1, ct: 1, c: [56, 43.2] });
+hscKm("kit_ho", "تحت لوح الأرضية", [["الفجوة", null, [KIT_IT.tin[0]], 0]], [{ si: 0, door: "kitHo", r: [3, 6, 34, 12] }], [{ r: [0, 0, 40, 20], ro: [0, 19, 40, 6], k: "kitHo", act: "kitHo" }]); FUC.kit_ho.cap = 6;
+kitAdd({ id: "kit_rg", kind: "kitflat", kit: "rg", n: "سجادة قديمة", x: 31.6, y: 30.4, w: 30, d: 18, H: 0, flat: 1 });
+kitAdd({ id: "kit_pu", kind: "kitflat", kit: "pu", n: "ماء على الأرض", x: 58.6, y: 26.6, w: 22, d: 10, H: 0, flat: 1, hit: false, deco: 1 });
+var KIT_SP = {};
+fuCt("kitPk", "حقيبة كيت", [["الحقيبة", null, [], 0]]); // ما يحمله كيت معه إلى المقهى
+Object.keys(FUC).forEach(function (k) { if (/^kit_/.test(k)) FUC[k].s.forEach(function (s, si) { s.slots.forEach(function (id) { if (id && !FUDEFLOC[id]) FUDEFLOC[id] = [k, si]; }); }); });
+Object.keys(KIT_R).forEach(function (k) { KIT_R[k].forEach(function (id) { if (!FUDEFLOC[id]) { FUDEFLOC[id] = FUDEFLOC[KIT_R[k][0]]; KIT_SP[id] = 1; } }); }); // بدائل لما يُؤخذ أو ينفد، يأتي بها كيت عند الحاجة
+kmOid = (function (prev) { return function (ct) { return /^kit_/.test(ct) ? KM[ct] ? ct : null : prev(ct); }; })(kmOid);
+["kit_ns", "kit_dk", "kit_bk", "kit_pa", "kit_wt", "kit_sp", "kit_wk"].forEach(function (k) { LV_SURF[k] = 1; });
+// ---------- 3) الرسم ----------
+function kitLogs() { return FUC.kit_wd.s[0].slots.filter(Boolean); }
+function kitFuel() { return FUC.kit_st.s[1].slots.filter(Boolean); }
+function kitBinN() { return KIT_ST.tr + FUC.kit_bn.s[0].slots.filter(Boolean).length; }
+function kitFl() { var S = KIT_ST, n = kitFuel().filter(function (z) { return fuIK(z) == "kitlog"; }).length; return S.fire ? n > 1 || S.bn > 25 ? 3 : 2 : S.em > 0 ? 1 : 0; }
+function kitKey(o) {
+  var S = KIT_ST, n; switch (o.kit) {
+    case "st": return "stove" + kitFl() + (FUS.kitSD ? 1 : 0); case "wd": n = kitLogs().length; return "wood" + (n > 8 ? 12 : n > 3 ? 7 : n ? 3 : 0); case "wt": return "water" + Math.min(4, Math.ceil(S.w / 5 - 0.02)) + (S.g < 0.15 ? 0 : S.g < 3 ? 1 : 2); case "lk": return "leak" + (S.lk < 0.1 ? 0 : S.lk < 2 ? 1 : S.lk < 5 ? 2 : 3);
+    case "bn": n = kitBinN(); return "bin" + (n > 11 ? 3 : n > 5 ? 2 : n ? 1 : 0); case "cu": return "curt" + (S.cu ? 0 : 1); case "ho": return "hole" + (FUS.kitHo ? 1 : 0); case "rg": return "rug" + (S.rg ? 1 : 0); case "pu": return "pud" + Math.max(1, Math.min(3, Math.ceil(S.pd))); case "ch": return "seat_c";
+  } return o.spr;
+}
+function kitSpr(o, key) { key = key || kitKey(o); var E = PCI.fn.kitF[key], x = -E[5] / 8, y = -E[6] / 8; if (typeof E == "string") E = PCI.fn.kitF[E]; return hofK(o.id, key, E[3] / 8 + 0.5, E[4] / 8 + 0.5, x, y, function (P) { PXB(P.g, "kitF", key, P.ox, P.oy); }); }
+hscSpr = (function (prev) { return function (o) { return o.kit ? kitSpr(o, o.kit == "wk" && !KM_CAP ? "bench_b" : "") : prev(o); }; })(hscSpr);
+hofChairSpr = (function (prev) { return function (o, part) { return o.kit ? kitSpr(o, "seat_" + part) : prev(o, part); }; })(hofChairSpr);
+fuChairSeat = (function (prev) { return function (o) { var s = prev(o), b; if (!o.kit) return s; b = BID.hut; s.x = b.x + o.x + o.w / 2 + (o.kit == "ch" ? -5 : 0); s.y = b.y + o.y + o.d - (o.kit == "ch" ? 3.2 : 1); return s; }; })(fuChairSeat);
+function kitHang(o, q) { // الثياب على العمود: كل قطعة صورتها المعلّقة، والأقرب إلى اليمين أمام ما قبله
+  var L = FUC.kit_rl.s[0].slots.filter(Boolean), n = L.length, W = q.r[2], k = 0.5, w = L.map(function (id) { return wdGW(id)[0] * k; }), st = n > 1 ? Math.min(11, (W - w[n - 1]) / (n - 1)) : 0;
+  return L.map(function (id, i) { var c = KIT_HC[id] || (KIT_HC[id] = PXF("wdHung", PKDEF[id].item + "|00")), h = c.height * k, ww = c.width * k; return { id: id, ic: c, w: ww, h: h, u: q.r[0] + i * st + ww / 2, v: q.r[1] + h / 2 }; });
+}
+var KIT_HC = {};
+// الكتب واقفة على الرف بكعوبها، والوسادة على طول رأس الفراش
+hlbSpine = (function (prev) { return function (id) { var k = PKDEF[id] && PKDEF[id].item, m = k && k.indexOf("kit_bk") == 0 ? k.slice(6) : ""; if (!m) return PCI.fn.hlbSpine[id] || HLB_SP[id] ? prev(id) : null; if (HLB_SP[id]) return HLB_SP[id]; var n = PXF("kitF", "sp" + m), c; if (!n || !n.width) return null; c = mk(n.width, n.height); c.getContext("2d").drawImage(n, 0, 0); c._nw = n.width; c._nh = n.height; return (HLB_SP[id] = c); }; })(hlbSpine);
+hlbShelf = (function (prev) { return function (o, q) { return prev(o, q) || !!o && o.kit == "bk" && q.si > 0; }; })(hlbShelf);
+function kitPil(L) { return L.map(function (z) { var c = z.ic._r; if (!c) { c = z.ic._r = mk(z.ic.height, z.ic.width); var g = c.getContext("2d"); g.translate(0, z.ic.width); g.rotate(-Math.PI / 2); g.drawImage(z.ic, 0, 0); } return { id: z.id, ic: c, w: 11, h: 25, u: 9.5, v: 16 }; }); }
+kmPos = (function (prev) { return function (o, q) { if (o && o.kit && q.keep) return []; return o && o.id == "kit_bd" && q.si == 0 ? kitPil(prev.apply(this, arguments)) : o && o.id == "kit_rl" && q.hang ? kitHang(o, q) : prev.apply(this, arguments); }; })(kmPos);
+function kitLyK(u) { return u && u.kit && u.flat && !u.hofB ? u.kit == "ho" ? 1 : u.kit == "rg" ? 2 : 3 : 0; }
+FU_DL = (function (prev) { return function (dl) { prev(dl); for (var i = 0, k; i < dl.length; i++) { k = kitLyK(dl[i].u); if (k) dl[i].y = -5.1e8 + k; } }; })(FU_DL);
+var KIT_DR = { t: 0 };
+fuDrawRaw0 = (function (prev) { return function (o) {
+  if (!o || !o.kit) return prev.apply(this, arguments); if (o.kit == "pu" && KIT_ST.pd < 0.05) return; if (o.kit == "rl" && !KM_CAP) { /* المعلّق لا يُقصّ */ } prev.apply(this, arguments);
+  var X = fuBX(o) + o.c[0], Y = fuBY(o) + o.c[1], t = performance.now(), q, e, sc, sm, i, y, L;
+  if (o.kit == "bd") { q = fuOcc(o)[0]; sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false; if (q) { e = q.e; if (!e.pal) e.pal = chPal(e.name); sc = fuSleeper(e.pal, q.how, e.asleep, false); ctx.drawImage(sc, fuBX(o) + fuSleepX(o) + (sc.uX || 0), fuBY(o) + fuSpotY(o, 0, 1) - 3.5 + (sc.uY || 0), sc.uW || 13, sc.uH || 7); } ctx.imageSmoothingEnabled = sm; if (FUC.kit_bd.s[1].slots[0] && (!q || q.cov)) kitCov(X, Y, q ? 0 : 1); }
+  else if (o.kit == "lk" && !KM_CAP && kitDrip()) { i = (t / 1500) % 1; if (i < 0.5) { y = Y - 30 + i * 2 * 24; fR2(X + 0.2, y, 0.5, 1.1, "#c4e4f8"); fR2(X + 0.2, y + 0.7, 0.5, 0.4, "#ffffff"); } else if (i < 0.62) { fR2(X - 1, Y - 6.8, 2.6, 0.35, "#e4f6ff"); } }
+  else if (o.kit == "st") { if (FUS.kitSD && !KIT_ST.fire) { L = kitFuel(); kitLogIn(L, X, Y); } if (!KM_CAP && KIT_ST.kT > 88 && hmWhere(KIT_KET) == "kit_st" && hofFill(KIT_KET) > 5) for (i = 0; i < 3; i++) { y = (t / 420 + i * 1.7) % 5; fR2(X - 3.4 + Math.sin(y * 2 + i) * 0.7, Y - 15.5 - y, 0.7, 0.7, "rgba(236,242,248," + (0.6 - y * 0.11).toFixed(2) + ")"); } }
+}; })(fuDrawRaw0);
+function kitLogIn(L, X, Y) { var sm = ctx.imageSmoothingEnabled, p = [[-2.1, -5.3], [0.15, -5.3], [-1, -6.15]]; ctx.imageSmoothingEnabled = false; L.slice(0, 3).forEach(function (id, i) { var c = kmIco(id), w, h; if (!c) return; w = Math.min(2.2, c.width * KM_F / 4); h = c.height / c.width * w; ctx.drawImage(c, X + p[i][0], Y + p[i][1] + 1.5 - h, w, h); }); ctx.imageSmoothingEnabled = sm; } // الحطب في بيت النار قبل إشعاله
+function kitCov(X, Y, flat) { var id = FUC.kit_bd.s[1].slots[0], E, c; if (PKDEF[id].item != "kit_quilt") { c = KIT_HC[id] || (KIT_HC[id] = kmIco(id)); if (c) ctx.drawImage(c, X - 2, Y - 13, 9.5, 8); return; } E = flat ? "quilt" : "quiltF"; c = hofK("kit_cov", E, 12, 11, 0, 0, function (P) { PXB(P.g, "kitF", E, 0, 0); }); kwPut(c, X - 2.6, Y - 14.6); }
+fuOpaqueAt = (function (prev) { return function (o, x, y, r) {
+  if (!o || !o.kit) return prev.apply(this, arguments); var b = BID.hut, c = kitSpr(o), z = KW_S, px = Math.floor((x - b.x - o.c[0] + c._o[0]) * z), py = Math.floor((y - b.y - o.c[1] + c._o[1]) * z);
+  if (!c._px) c._px = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; return px >= 0 && py >= 0 && px < c.width && py < c.height && c._px[(py * c.width + px) * 4 + 3] > 60 || o.kit == "rl" && x > b.x + o.x && x < b.x + o.x + o.w && y > b.y + o.y - 12 && y < b.y + o.y + o.d;
+}; })(fuOpaqueAt);
+fuTapAt = (function (prev) { return function () { // ما يلاصق الجدار الجنوبي لا يُلمس وهو مخفي خلفه، واللوح المرتخي لا يُلمس تحت السجادة
+  if (!kitIn()) return prev.apply(this, arguments); FUID.kit_ho.deco = KIT_ST.rg ? 0 : 1; if (player.y - BID.hut.y >= 50) return prev.apply(this, arguments); var L = ["kit_wk", "kit_ch", "kit_bn"].map(function (z) { return FUID[z]; }); L.forEach(function (o) { o.deco = 1; }); try { return prev.apply(this, arguments); } finally { L.forEach(function (o) { delete o.deco; }); }
+}; })(fuTapAt);
+FUID.kit_ho.deco = 1;
+// خلفية الصورة أرض الكوخ وجداره، لا أعلى الجدار الجنوبي. وطاولة التصليح يُرى ظهرها في العالم ووجهها في الصورة
+HSN_F.kit_wk = [0, 0, 0, 0, 13.4, 10.2];
+var KIT_EY = { kit_pa: 30, kit_wt: 29, kit_bn: 27, kit_ho: 31 };
+kmEnv = (function (prev) { return function (o, g, G, q) { var y = KIT_EY[o.id]; if (!y) return prev.apply(this, arguments); HNR_PX = 1; try { return prev(Object.assign({}, o, { y: y, c: [o.c[0], o.c[1] - o.y + y] }), g, G, q); } finally { HNR_PX = 0; } }; })(kmEnv);
+// الستارة المسدلة تغطي الزجاج وتحجب النظر من خلاله
+gzOn = (function (prev) { return function (P) { return P.b && P.b.id == "hut" && P.inn && !P.d && KIT_ST.cu ? false : prev(P); }; })(gzOn);
+gzCurtAt = (function (prev) { return function (b, f, c, r) { return b.id == "hut" && r == 0 && KIT_ST.cu ? true : prev.apply(this, arguments); }; })(gzCurtAt);
+// الأرض والجدار: ألواح غير متساوية بدقة أعلى
+bakeFloor = (function (prev) { return function (b, f) {
+  if (!b || b.id != "hut") return prev.apply(this, arguments); var fn = "kitwall", r0 = INTR.res, c, q = AP * 8, th = WALLH * 8, g, s, x, y, i, hw;
+  if (!IIMG[fn]) { c = mk(16, 16); c.getContext("2d").fillStyle = "#8a6a48"; c.getContext("2d").fillRect(0, 0, 16, 16); c.complete = true; c.naturalWidth = 16; IIMG[fn] = c; } if (!INTR.rooms) INTR.rooms = {}; INTR.rooms["hut/kit"] = { wall: fn, skirt: "#4e3826" };
+  INTR.res = 8; try { prev(b, f); } finally { INTR.res = r0; }
+  try { g = b.img[f].getContext("2d"); g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false; s = PXF("kitF", "floor"); g.drawImage(s, q, th + q, 8 * q, 6 * q); g.restore();
+    if (b.wimg && b.wimg[f]) { g = b.wimg[f].getContext("2d"); g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false; s = PXF("kitF", "wall"); y = q; for (i = 0; i < 8; i++) { if (i == 3 || i == 4) continue; g.drawImage(s, i * 40, 0, 40, 116, (i + 1) * q, y, q, th); } kitWinWall(g, s, q, th, y); g.restore(); } } catch (e) { console.log("KIT " + e); }
+}; })(bakeFloor);
+function kitWinWall(g, s, q, th, y) { // حول النافذة: فوقها وتحتها فقط، فيبقى الزجاج والإطار
+  var a = Math.round(4 / 29 * th), d = Math.round(24 / 29 * th), x = 4 * q; g.drawImage(s, 120, 0, 80, 16, x, y, 2 * q, a); g.drawImage(s, 120, 96, 80, 20, x, y + d, 2 * q, th - d);
+}
+(function () { var b = BID.hut; if (b) { b.img = []; b.wimg = {}; b.wpc = null; } })();
+// ---------- 4) المكان ومن فيه ----------
+function kitWho() { return ents.filter(function (e) { return e.name == "كيت"; })[0] || null; }
+function kitIn(e) { e = e || player; return !!e && !!BID.hut && bAt(e.x, e.y) === BID.hut; }
+function kitSees() { var e = kitWho(); return !!e && !e.away && !e.asleep && kitIn(e) && kitIn(); }
+function kitSay(t, d) { setTimeout(function () { var e = kitWho(); if (!e || e.away || e.asleep) return; nvSpeak(e, t); }, d == null ? 450 : d); }
+function kitOnce(k, mins) { var n = absMin(); if (n - (KIT_SAID[k] == null ? -1e9 : KIT_SAID[k]) < mins) return 0; KIT_SAID[k] = n; return 1; }
+var KIT_SAID = {};
+function kitNear(id, r) { var o = FUID[id]; return fuHere(o) && fuDist(o, player.x, player.y) <= (r || 7); }
+function kitBy(id, r) { return !FUGONE[id] && hltBy(id, r || 12); }
+function kitMatch() { var L = Object.keys(PKDEF).filter(function (z) { return fuIK(z) == "matchbox" && hmAmt(z) >= 1 && kitBy(z, 22); }); return L[0] || ktHand(function (z, k) { return k == "lighter"; }) && "lighter" || null; }
+function kitStrike() { // عود كبريت من اليد أو من قطعة قريبة، أو قدّاحة في اليد
+  var m = kitMatch(); if (!m) { gameLog("لا كبريت في متناول ستيفن. العلبة على الصندوق جانب الفراش عادةً."); return 0; } if (m != "lighter") hmUse(m, 1); fuSnd("click"); return 1;
+}
+function kitDirty() { FUICO2 = {}; plHudT = 0; plActT = 0; }
+// ---------- 5) المدفأة ----------
+function kitLight() {
+  var S = KIT_ST; if (S.fire) { gameLog("النار مشتعلة."); return 0; } if (!kitFuel().some(function (z) { return fuIK(z) == "kitlog"; })) { gameLog("بيت النار فارغ. ضع فيه قطعة حطب أولًا."); return 0; } if (S.ash >= KIT_ASH) { gameLog("الرماد يملأ بيت النار ويخنق الهواء. أفرغه أولًا."); return 0; }
+  if (S.em > 0) { S.fire = 1; S.em = 0; fuSnd("cloth"); plAdvance(1); gameLog("نفخ ستيفن على الجمر، فأمسكت النار بالحطب الجديد."); kitDirty(); return 1; }
+  if (!kitStrike()) return 0; var p = kitFuel().filter(function (z) { return hscTrash(z); })[0]; plAdvance(p ? 1 : 3); if (p) kitLose(p, "kit_st", 1); S.fire = 1; HX.dirty = 1; kitDirty(); gameLog(p ? "اشتعلت الورقة أولًا ثم أمسك الحطب." : "أشعل ستيفن طرف الحطب بصبر حتى أمسكت فيه النار."); return 1;
+}
+function kitLose(id, ct, si) { if (ct) { var s = FUC[ct].s[si]; s.slots = s.slots.map(function (z) { return z == id ? null : z; }); } delete FUPOS[id]; if (FUDYN[id]) fuDynKill(id); else { FUGONE[id] = 1; delete FUST[id]; } }
+function kitAshOut() { var S = KIT_ST; if (S.ash < 0.5) { gameLog("لا رماد يُذكر."); return; } if (S.fire) { gameLog("النار مشتعلة. يُفرغ الرماد حين تنطفئ."); return; } if (S.em > 0) { gameLog("في الرماد جمر ما زال حيًّا. انتظر حتى يبرد."); return; } S.ash = 0; S.tr = Math.min(16, S.tr + 1); FUS.hDirty = 1; plAdvance(3); fuSnd("paper"); gameLog("جرف ستيفن الرماد إلى سلة القمامة، واسودّت يداه."); }
+function kitFireStep(m) { // كل قطعة تحترق خمسين دقيقة، ثم التي بعدها، ثم الجمر
+  var S = KIT_ST, d, L; while (m > 0 && S.fire) { if (S.bn <= 0) { L = kitFuel().filter(function (z) { return fuIK(z) == "kitlog"; }); if (!L.length || S.ash >= KIT_ASH + 2) { S.fire = 0; S.em = 45; HX.dirty = 1; if (kitIn()) gameLog(L.length ? "خنق الرماد النار فانطفأت." : "احترق آخر الحطب، ولم يبقَ إلا الجمر."); break; } kitLose(L[0], "kit_st", 1); S.bn = KIT_BURN; S.ash += 0.5; } d = Math.min(m, S.bn); S.bn -= d; m -= d; kitWarm(d, FUS.kitSD ? 11 : 15); }
+  if (m > 0) { if (S.em > 0) { d = Math.min(S.em, m); S.em -= d; m -= d; kitWarm(d, 4); } kitWarm(m, 0); }
+}
+function kitWarm(m, tg) { if (m <= 0) return; var S = KIT_ST, tau = tg > S.ht ? 30 : S.cu ? 75 : 50; S.ht = tg + (S.ht - tg) * Math.exp(-m / tau); if (S.ht < 0.02) S.ht = 0;
+  var on = FUC.kit_st.s[0].slots[0] == KIT_KET, s = FUST[KIT_KET], v = s && s.fill || 0, a = on && tg > 3 ? tg > 8 ? 112 : 62 : kitT0(), k = a > S.kT ? Math.max(5, v / 55) : 38; S.kT = a + (S.kT - a) * Math.exp(-m / k); if (S.kT > 99.5) { S.kT = 99.5; if (v > 0) { v = Math.max(0, v - m * 9); s.fill = Math.round(v); if (!v) { delete s.liq; if (kitIn()) gameLog("جفّ الماء في الغلاية على النار."); } } } }
+function kitT0() { return tempIn() + KIT_ST.ht * 0.8; }
+tempAt = (function (prev) { return function (x, y) { var t = prev.apply(this, arguments), b = BID.hut, d; if (!b || !(KIT_ST.ht > 0.01 || KIT_ST.cu) || bAt(x, y) !== b) return t; d = Math.hypot(x - b.x - 80, y - b.y - 17); return t + KIT_ST.ht * (0.7 + Math.max(0, 1 - d / 34) * 0.5) + (KIT_ST.cu && t < 12 ? 1 : 0); }; })(tempAt);
+// ---------- 6) الضوء: النار والفانوس والشموع ولوح الإضاءة ----------
+function kitLanOn() { var s = FUST[KIT_LAN]; return !!(s && s.lit && hmAmt(KIT_LAN) > 0 && !FUGONE[KIT_LAN]); }
+function kitLedOn() { var s = FUST[KIT_LED]; return !!(s && s.on && s.bt > 0 && !FUGONE[KIT_LED]); }
+function kitLapSt() { var s = FUST[KIT_LAP] || {}; return s.on && KIT_ST.lap > 0 ? s.on : 0; }
+A_SIG.kitlan = function () { return kitLanOn() ? 1 : 0; }; A_SIG.kitlap = function () { return kitLapSt(); };
+function kitSh(id) { var p = prItemPos(id), b; if (!p) return null; b = bAt(p.x, p.y); if (b && (!inView(b) || shownFloor(b, mode()) != p.f)) return null; ["R", "L"].forEach(function (h) { var z = PS.hands[h], q; if (z && z.id == id) { q = plHandTop(h); p.x = q.x; p.y = q.y + 2; } }); p.cl = b ? [b.x, b.y - 20, b.w * CS, b.h * CS + 20] : [p.x - 50, p.y - 50, 100, 100]; return p; }
+INDOOR_LIGHTS = (function (prev) { return function () {
+  var out = prev(), b = BID.hut, t = performance.now(), k, p, cl; if (b && inView(b)) { cl = [b.x, b.y - 20, b.w * CS, b.h * CS + 20]; k = kitFl(); if (k) out.push({ x: b.x + 80, y: b.y + 17, r: k == 1 ? 10 : (FUS.kitSD ? 46 : 30) + Math.sin(t / 130) * 1.5, lv: (k == 1 ? 0.35 : FUS.kitSD ? 0.95 : 0.7) * (0.95 + Math.sin(t / 77) * 0.05), col: "255,150,70", fire: 1, clip: cl }); }
+  if (kitLanOn() && (p = kitSh(KIT_LAN))) out.push({ x: p.x, y: p.y - 3, r: 46, lv: 0.95, col: "255,212,140", fire: 1, clip: p.cl }); if (kitLedOn() && (p = kitSh(KIT_LED))) out.push({ x: p.x, y: p.y - 2, r: 22, lv: 0.8, col: "214,232,255", bat: 1, clip: p.cl }); if (kitLapSt() && (p = kitSh(KIT_LAP))) out.push({ x: p.x, y: p.y - 2, r: 15, lv: 0.6, col: "150,200,240", bat: 1, clip: p.cl });
+  return out;
+}; })(INDOOR_LIGHTS);
+function kitLit() { var b = BID.hut; return kitFl() > 1 || [KIT_LAN, KIT_LED].some(function (id) { return (id == KIT_LAN ? kitLanOn() : kitLedOn()) && kitAtHome(id); }) || KIT_R.cnd.some(function (id) { return (FUST[id] || {}).lit && kitAtHome(id); }); }
+function kitAtHome(id) { var w = hmWhere(id), p; if (/^kit_/.test(w || "")) return 1; p = prItemPos(id); return p && bAt(p.x, p.y) === BID.hut ? 1 : 0; }
+function kitLanGo() { var s = fuSt(KIT_LAN); if (s.lit) { s.lit = 0; fuSnd("click"); kitDirty(); gameLog("أنزل ستيفن الفتيل فانطفأ الفانوس."); return; } if (hmAmt(KIT_LAN) <= 0) { gameLog("خزان الفانوس فارغ. املأه من زجاجة الكاز."); return; } if (!kitStrike()) return; s.lit = 1; plAdvance(0.4); kitDirty(); gameLog("رفع ستيفن الزجاجة وأشعل الفتيل، فامتلأ المكان بضوء أصفر."); }
+function kitLanFill() { var k = KIT_IT.ker[0], v = Math.min(250 - hmAmt(KIT_LAN), hmAmt(k)); if (fuSt(KIT_LAN).lit) { gameLog("الفانوس مشتعل. أطفئه قبل أن تصبّ الكاز."); return; } if (v < 1) { gameLog(hmAmt(k) < 1 ? "زجاجة الكاز فارغة." : "خزان الفانوس ممتلئ."); return; } fuSt(KIT_LAN).amt = Math.round(hmAmt(KIT_LAN) + v); hmUse(k, v); plAdvance(1); fuSnd("pour"); FUS.hDirty = 1; kitDirty(); gameLog("صبّ ستيفن " + Math.round(v) + " مل من الكاز في الفانوس، وبقيت رائحته على يديه."); }
+function kitBat(id, n) { // غطاء البطاريات يُفتح بالمفك. n: عدد ما يلزم
+  var s = fuSt(id), L, z; if ((s.bt || 0) > 60) { gameLog("البطارية ما زالت جيدة (" + Math.round(s.bt) + "%)."); return; } if (!kitBy(KIT_IT.scr[0], 14) && !hltHand(function (q) { return fuIK(q) == "kitscr"; })[0]) { gameLog("غطاء البطاريات مثبّت ببرغي. يلزم المفك."); return; }
+  L = Object.keys(PKDEF).filter(function (q) { return fuIK(q) == "battery" && !FUGONE[q] && kitBy(q, 16); }); if (L.length < n) { gameLog(n > 1 ? "يلزم بطاريتان، والموجود " + (L.length ? "واحدة." : "لا شيء.") : "لا بطارية في متناول ستيفن."); return; }
+  z = 0; L.slice(0, n).forEach(function (q) { z += FUST[q] && FUST[q].ch != null ? FUST[q].ch : 100; var w = hmWhere(q); if (w == "hand") ["R", "L"].forEach(function (h) { var it = PS.hands[h], c; if (!it) return; if (it.id == q) { c = fuStk(q).slice(); PS.hands[h] = c.length ? { id: c[0], key: PKDEF[c[0]].item } : null; if (c.length) { delete fuSt(q).stk; fuSt(c[0]).stk = c.slice(1); } } else if (fuStk(it.id).indexOf(q) >= 0) fuSt(it.id).stk = fuStk(it.id).filter(function (y) { return y != q; }); }); else if (FUC[w]) FUC[w].s.forEach(function (sec) { sec.slots = sec.slots.filter(function (y) { return y != q; }); }); delete FUPOS[q]; FUGONE[q] = 1; delete FUST[q]; }); s.bt = Math.min(100, z / n); KIT_ST.tr = Math.min(16, KIT_ST.tr + 1); plAdvance(2); fuSnd("click"); kitDirty(); gameLog("فكّ ستيفن الغطاء بالمفك وبدّل " + (n > 1 ? "البطاريتين." : "البطارية."));
+}
+// ---------- 7) الراديو ----------
+function kitRadOn() { var s = FUST[KIT_RAD]; return s && s.on && s.bt > 0 && !FUGONE[KIT_RAD] ? 1 : 0; }
+function kitRadGo() { var s = fuSt(KIT_RAD); s.on = s.on ? 0 : 1; fuSnd("click"); kitDirty(); gameLog(!s.on ? "أطفأ ستيفن الراديو." : s.bt > 0 ? "خشخش الراديو ثم استقر على موسيقى بعيدة." + (s.bt < 15 ? " الصوت ضعيف، فالبطاريات توشك أن تنفد." : "") : "لا صوت. البطاريات فارغة."); }
+A_SIG.radio = (function (prev) { return function (id) { return PKDEF[id] && PKDEF[id].item == "kit_rad" ? kitRadOn() : prev.apply(this, arguments); }; })(A_SIG.radio);
+prRadTick = (function (prev) { return function () {
+  if (!kitRadOn()) return prev.apply(this, arguments); var q = prItemPos(KIT_RAD), b = q && bAt(q.x, q.y); if (!q || bAt(player.x, player.y) !== b || q.f != player.floor || Math.hypot(q.x - player.x, q.y - player.y) > 90) return prev.apply(this, arguments);
+  var r = FUS.prRad, ch = FUS.prRadCh, hx = hxOn, pos = prRadPos, low = FUST[KIT_RAD].bt < 8 && Math.random() < 0.3, k = b && hltHand(function (z) { return z == KIT_RAD; })[0] ? 1 : 0.6; FUS.prRad = 1; FUS.prRadCh = 2; hxOn = function (z) { return z == "radio" ? !low : hx(z); }; prRadPos = function () { return { x: q.x, y: q.y, f: q.f, b: b, muf: (q.muf == null ? 1 : q.muf) * k }; };
+  try { prev.apply(this, arguments); } finally { FUS.prRad = r; FUS.prRadCh = ch; hxOn = hx; prRadPos = pos; }
+}; })(prRadTick);
+// ---------- 8) الماء ----------
+function kitDrip() { return wlRaining() && !(KIT_ST.pt > absMin()); }
+function kitFill() { // ما في اليد من الصنبور
+  var S = KIT_ST, C = wlHands().filter(function (c) { return !wlBlock(c) && c.cur < c.cap - 5; })[0], v, s; if (!C) return 0; v = Math.min(C.cap - C.cur, S.w * 1000); if (v < 10) { gameLog("الجالون فارغ."); return 1; }
+  s = fuSt(C.id); if (C.amt) s.amt = Math.round(C.cur + v); else s.fill = Math.round(C.cur + v); s.liq = "water"; s.milk = 0; if (C.id == KIT_KET) KIT_ST.kT = (KIT_ST.kT * C.cur + 14 * v) / (C.cur + v); else { s.tT = 16; s.tM = absMin(); } S.w = Math.max(0, S.w - v / 1000); plAdvance(0.5); fuSnd("pour"); kitDirty(); gameLog("فتح ستيفن الصنبور الصغير وملأ " + C.nm + " (" + Math.round(v) + " مل). بقي في الجالون " + Math.round(S.w * 10) / 10 + " لتر."); return 1;
+}
+function kitPour() { // من وعاء في اليد إلى الجالون
+  var S = KIT_ST, C = wlHands().filter(function (c) { return c.water && c.cur > 20; })[0], v, s; if (!C) { gameLog("في الجالون " + Math.round(S.w * 10) / 10 + " لتر من " + KIT_JUG + ". يُصبّ فيه من أي وعاء ماء، ويملؤه كيت بقوارير من المقهى."); return; } v = Math.min(C.cur / 1000, KIT_JUG - S.w); if (v < 0.02) { gameLog("الجالون ممتلئ."); return; } s = fuSt(C.id); if (C.amt) s.amt = Math.round(C.cur - v * 1000); else s.fill = Math.round(C.cur - v * 1000); S.w += v; plAdvance(0.5); fuSnd("pour"); kitDirty(); gameLog("صبّ ستيفن الماء من " + C.nm + " في الجالون."); if (kitSees() && kitOnce("pour", 600)) kitSay("…شكرًا. الطريق من المقهى طويل، والقوارير ثقيلة.");
+}
+function kitWash() { var S = KIT_ST, sp = Object.keys(PKDEF).filter(function (z) { return fuIK(z) == "barsoap" && hmAmt(z) > 1 && kitBy(z, 10); })[0]; if (S.w < 0.5) { gameLog("لا ماء يكفي في الجالون."); return; } if (S.g > KIT_BAS - 0.6) { gameLog("الحوض ممتلئ بماء مستعمل. أفرغه أولًا."); return; } S.w -= 0.5; S.g += 0.5; if (sp) hmUse(sp, 1); FUS.hDirty = sp ? 0 : Math.min(FUS.hDirty, 0.5); FUS.hwcWet = absMin(); plAdvance(1); fuSnd("tap"); gameLog("غسل ستيفن يديه في الحوض " + (sp ? "بالصابون." : "بالماء وحده.")); }
+function kitBasOut() { var S = KIT_ST; if (S.g < 0.15) { gameLog("الحوض فارغ وجاف."); return; } if (PS.hands.R || PS.hands.L) { gameLog("يحتاج حمل الحوض إلى يدين فارغتين."); return; } plAdvance(2); fuSnd("pour"); gameLog("حمل ستيفن الحوض إلى الباب وصبّ " + Math.round(S.g * 10) / 10 + " لتر خارجه، ثم أعاده."); S.g = 0; }
+function kitBktOut() { var S = KIT_ST; if (S.lk < 0.1) { gameLog(S.pt > absMin() ? "الدلو جاف. الرقعة في السقف ما زالت ثابتة." : "الدلو فارغ. فوقه شق صغير بين لوحين في السقف."); return; } if (PS.hands.R || PS.hands.L) { gameLog("يحتاج حمل الدلو إلى يدين فارغتين."); return; } plAdvance(2); fuSnd("pour"); gameLog("حمل ستيفن الدلو وأفرغه خارج الباب (" + Math.round(S.lk * 10) / 10 + " لتر)، ثم أعاده تحت الشق."); S.lk = 0; if (kitSees() && kitOnce("bkt", 300)) kitSay("كنت سأفعل ذلك. شكرًا."); }
+function kitPatch() { var S = KIT_ST, w = KIT_IT.wire[0]; if (S.pt > absMin() + 1440) { gameLog("الرقعة ثابتة. لا حاجة إلى غيرها الآن."); return; } if (S.tr < 1) { gameLog("لا علبة معدنية فارغة في السلة ليصنع منها رقعة."); return; } if (!kitBy(w, 40) || hmAmt(w) < 1) { gameLog("يلزم متر من السلك ليثبّت الرقعة."); return; } hmUse(w, 1); S.tr--; S.pt = absMin() + 9 * 1440; plAdvance(18); fuSnd("drum"); FUS.hDirty = 1; gameLog("فرد ستيفن علبة فارغة بالمطرقة، ووقف على دلو الطلاء وثبّتها فوق الشق بالسلك. ستصمد أيامًا."); if (kitSees()) kitSay("لم أتوقع أن تصمد. …شكرًا، حقًا."); }
+function kitMop() { KIT_ST.pd = Math.max(0, KIT_ST.pd - 1.2); var t = hltHand(function (z) { return /towel|^rag$/.test(fuIK(z)); })[0]; fuSt(t).wet = 1; fuSt(t).dirt = Math.min(1, (fuSt(t).dirt || 0) + 0.3); plAdvance(3); fuSnd("cloth"); gameLog("نشّف ستيفن الماء عن الأرض" + (KIT_ST.pd > 0.05 ? "، وبقي بعضه." : ".")); }
+// الشاي: من الغلاية الساخنة وعلبة الشاي
+function kitCup() { return Object.keys(PKDEF).filter(function (z) { return fuIK(z) == "mug" && hofFill(z) < 20 && !(FUST[z] || {}).dirty && kitBy(z, 9); }).sort(function (a, b) { return (hltHand(function (z) { return z == b; })[0] ? 1 : 0) - (hltHand(function (z) { return z == a; })[0] ? 1 : 0); })[0] || null; }
+function kitTea() { var S = KIT_ST, m = hltHand(function (z) { return fuIK(z) == "mug"; })[0] || kitCup(), b = Object.keys(PKDEF).filter(function (z) { return PKDEF[z].item == "kt_teabox" && hmAmt(z) >= 3 && kitBy(z, 70); })[0], s, k = fuSt(KIT_KET), g; if (!m) { gameLog("لا مج نظيف في متناول ستيفن."); return; } s = fuSt(m); if (s.dirty || (s.fill || 0) > 20) { gameLog(s.dirty ? "المج متسخ. اشطفه عند طاولة الماء." : "في المج شراب."); return; } if ((k.fill || 0) < 200) { gameLog("في الغلاية ماء قليل. املأها من الجالون."); return; } if (S.kT < 80) { gameLog("الماء فاتر (" + Math.round(S.kT) + "°). ضع الغلاية على المدفأة وهي مشتعلة."); return; } if (!b) { gameLog("لا شاي. علبته على رف المؤونة."); return; }
+  hmUse(b, 3); g = Object.keys(PKDEF).filter(function (z) { return PKDEF[z].item == "kt_sugarJ" && hmAmt(z) >= 8 && kitBy(z, 70); })[0]; if (g) hmUse(g, 8); k.fill -= 220; s.fill = 220; s.liq = "tea"; s.tT = S.kT - 6; s.tM = absMin(); plAdvance(2); fuSnd("pour"); kitDirty(); gameLog("صبّ ستيفن الماء على الشاي" + (g ? " وأذاب فيه ملعقة سكر." : "، بلا سكر.")); }
+// ---------- 9) الحاسوب: يُفتح، لكن الحساب مقفل ----------
+function kitLaptop() {
+  if (FU_UI) closeMenu(); var s = fuSt(KIT_LAP), W = 420, H = 300, code = "", bad = 0, lock = 0, sky = 0; function on() { return kitLapSt(); }
+  hsuLive({ W: W, H: H, near: function () { return hltBy(KIT_LAP, 12); }, paint: function (g) { var i, j, h = [], x, y, q = on(), a; fR(g, 0, 0, W, H, "#33475a"); for (i = 0; i < 40; i++) fR(g, Math.floor(txH(i, 1, 5) * 52) * 8, Math.floor(txH(i, 2, 5) * 37) * 8, 24 + i % 3 * 16, 2, i % 2 ? "#2c3e50" : "#3b5166"); fR(g, 26, 10, 368, 236, "#1c1e24"); fR(g, 30, 14, 360, 228, "#4a4c54"); fR(g, 30, 14, 360, 4, "#70727c"); fR(g, 46, 30, 328, 196, q ? sky ? "#0a1026" : "#1f3c5a" : "#11151c"); fR(g, 16, 250, 388, 34, "#5a5c64"); fR(g, 16, 250, 388, 4, "#82848c"); fR(g, 16, 280, 388, 4, "#3a3c44"); for (j = 0; j < 3; j++) for (i = 0; i < 28; i++) fR(g, 34 + i * 12.6, 257 + j * 7, 10, 5, "#24262c");
+      if (!q) { for (i = 0; i < 70; i++) fR(g, 60 + i, 30 + (70 - i) * 1.6, 26, 2, "#171c25"); return h; }
+      if (sky) { a = absMin() / 1440 * 6.283 * 2; for (i = 0; i < 90; i++) { x = txH(i, 3, 8) * 6.283 + a * 0.5; y = 16 + txH(i, 4, 8) * 150; var px = 210 + Math.cos(x) * y, py = 128 + Math.sin(x) * y * 0.62; if (px > 48 && px < 370 && py > 32 && py < 222) fR(g, Math.round(px / 2) * 2, Math.round(py / 2) * 2, i % 9 ? 2 : 4, i % 9 ? 2 : 4, i % 4 ? "#dce8ff" : "#ffe8b0"); } fR(g, 208, 126, 4, 4, "#ffffff"); fR(g, 204, 127, 12, 2, "#8ab0e8"); fR(g, 209, 122, 2, 12, "#8ab0e8"); }
+      else { for (i = 0; i < 24; i++) for (j = 0; j < 24; j++) { x = i - 11.5; y = j - 11.5; if (x * x + (y + 6) * (y + 6) < 22 || (x * x / 2.4 + (y - 8) * (y - 8) < 44 && y > 2)) fR(g, 186 + i * 2, 44 + j * 2, 2, 2, "#c8d8e8"); } fR(g, 130, 104, 160, 20, "#f0f4f8"); for (i = 0; i < code.length; i++) fR(g, 142 + i * 16, 111, 8, 8, "#2a3a4a"); for (i = 0; i < 10; i++) { x = 96 + (i % 5) * 46; y = 134 + Math.floor(i / 5) * 38; fR(g, x, y, 40, 32, "#2f5878"); fR(g, x, y, 40, 3, "#5a88a8"); g.save(); g.translate(x + 15, y + 8); g.scale(3, 3); pxNum(g, 0, 0, i, "#ffffff"); g.restore(); h.push([x - 2, y - 2, 44, 36, i]); } }
+      fR(g, 344, 36, 22, 10, "#c8d8e8"); fR(g, 366, 39, 2, 4, "#c8d8e8"); fR(g, 346, 38, Math.round(18 * KIT_ST.lap / 100), 6, KIT_ST.lap < 20 ? "#d84a3a" : "#4ab06a"); g.fillStyle = "#c8d8e8"; i = Math.floor(wtTm()); g.save(); g.translate(56, 38); g.scale(2, 2); pxNum(g, 0, 0, ("0" + Math.floor(i / 60)).slice(-2), "#e8f0f8"); fR(g, 9, 1, 1, 1, "#e8f0f8"); fR(g, 9, 3, 1, 1, "#e8f0f8"); pxNum(g, 11, 0, ("0" + i % 60).slice(-2), "#e8f0f8"); g.restore(); return h; },
+    tap: function (i) { if (!on() || sky) return; if (absMin() < lock) return; if (code.length < 6) code += i; fuSnd("click"); if (code.length == 6) { code = ""; bad++; plAdvance(0.2); if (bad > 2) { bad = 0; lock = absMin() + 10; } if (kitSees() && kitOnce("lap", 60)) kitSay("أبعد يدك عن الحاسوب. من فضلك."); } },
+    btns: function () { if (!on()) return [["شغّل الحاسوب", function () { if (KIT_ST.lap <= 0) { fuSnd("click"); gameLog("لا يستجيب. بطاريته فارغة، ولا كهرباء في الكوخ."); return; } s.on = 1; fuSnd("click"); kitDirty(); plAdvance(0.5); }]]; return [[sky ? "شاشة الدخول" : "خريطة السماء", function () { sky = sky ? 0 : 1; s.on = 1; }], ["أطفئ الحاسوب", function () { s.on = 0; sky = 0; code = ""; fuSnd("click"); kitDirty(); }]]; },
+    text: function () { return !on() ? "الشاشة سوداء." : sky ? "سماء ثورنفيلد الآن، ونجم الشمال في الوسط. هذا ما يُفتح دون كلمة مرور. البطارية " + Math.round(KIT_ST.lap) + "%." : absMin() < lock ? "محاولات كثيرة. الشاشة مقفلة عشر دقائق." : bad ? "رقم خاطئ. المحاولات " + bad + " من 3." : "حساب واحد بلا اسم، وقفل من ستة أرقام. البطارية " + Math.round(KIT_ST.lap) + "%."; } });
+}
+// ---------- 10) لوح الملاحظات وخريطة النجوم ----------
+var KIT_NEED = [["ig_dbread", "خبز", "bread", 0], ["kt_tuna", "تونة", "tuna", 0], ["ig_apple", "تفاح", "app", 0], ["kt_teabox", "شاي", "tea", 24], ["kt_sugarJ", "سكر", "sug", 40], ["lv_match", "كبريت", "mat", 5], ["gb_bar", "صابون", "soap", 12], ["lv_aa", "بطاريات", "aa", 0], ["lv_candle", "شمع", "cnd", 0]];
+function kitHave(q) { return KIT_R[q[2]].filter(function (id) { return !FUGONE[id] && kitAtHome(id) && (q[3] ? hmAmt(id) == null || hmAmt(id) > q[3] : true); }); }
+function kitLack() { var L = KIT_NEED.filter(function (q) { var n = kitHave(q).length; return q[2] == "app" || q[2] == "tuna" || q[2] == "aa" ? n < 2 : n < 1; }).map(function (q) { return q[1]; }); if (hmAmt(KIT_IT.ker[0]) < 150) L.push("كاز"); if (KIT_ST.w < 6) L.push("ماء"); if (kitLogs().length < 4) L.push("حطب"); return L; }
+function kitBoard() {
+  var W = 360, H = 360, k = -1, T; hsuLive({ W: W, H: H, near: function () { return fuHere(FUID.kit_bo) && fuDist(FUID.kit_bo, player.x, player.y) < 14; }, paint: function (g) { g.imageSmoothingEnabled = false; for (var i = 0; i < 12; i++) { fR(g, 0, i * 30, W, 30, i % 2 ? "#8a6a48" : "#927050"); fR(g, 0, i * 30, W, 2, "#6a4e34"); } g.drawImage(kitSpr(FUID.kit_bo), 0, 0, 72, 72, 18, 18, 324, 324); return [[20, 30, 156, 160, 0], [180, 24, 158, 136, 1], [20, 192, 150, 148, 2], [172, 164, 166, 168, 3]]; },
+    tap: function (i) { k = i; fuSnd("paper"); }, text: function () { var L; if (k == 0) { L = kitLack(); return L.length ? "قائمة بخط صغير: " + L.join("، ") + "." : "قائمة شُطب كل ما فيها."; } if (k == 1) { T = KIT_ST.pt > absMin(); return "ورقة صفراء: " + (T ? "«السقف: مُرقّع. راقب الرقعة بعد المطر.»" : "«السقف: أفرغ الدلو قبل النوم.»"); } if (k == 2) return "وجه مرسوم بقلم سميك. لا يبتسم ولا يعبس."; if (k == 3) return "رسم بياني بلا عنوان. الخط يصعد على مهل ثم يقفز."; return "لوح فيه أربع ورقات. المس واحدة لتقرأها."; } });
+}
+function kitStars() { var W = 420, H = 330, k = -1; hsuLive({ W: W, H: H, near: function () { return fuHere(FUID.kit_sm) && fuDist(FUID.kit_sm, player.x, player.y) < 16; }, paint: function (g) { g.imageSmoothingEnabled = false; for (var i = 0; i < 11; i++) { fR(g, 0, i * 30, W, 30, i % 2 ? "#8a6a48" : "#927050"); fR(g, 0, i * 30, W, 2, "#6a4e34"); } g.drawImage(kitSpr(FUID.kit_sm), 0, 0, 72, 56, 20, 20, 378, 294); return [[60, 64, 220, 116, 0], [60, 198, 150, 64, 1], [272, 188, 90, 90, 2], [288, 46, 74, 76, 3]]; }, tap: function (i) { k = i; fuSnd("paper"); }, text: function () { return k < 0 ? "نجوم موصولة بخطوط رُسمت باليد. المس شكلًا منها." : k == 0 ? "المغرفة الكبرى. كُتب بجانبها: «طرفها يدلّ على الشمال من أي مكان»." : k == 1 ? "ذات الكرسي: خمسة نجوم متعرجة تقابل المغرفة من الجهة الأخرى للقطب." : k == 2 ? "ممسك الأعنّة، عالٍ في ليل الشتاء." + (season == 3 ? " كُتب تحته بخط أصغر: «الشيء الجيد الوحيد في البرد»." : " كُتب تحته: «يُنتظر إلى الشتاء».") : "هلال. كُتب بجانبه: «أفضل ليالي الرصد حين يغيب»."; } }); }
+// ---------- 11) اللمس ----------
+fuTouch = (function (prev) { return function (o) {
+  if (!o || !o.kit || player.fuBed) return prev.apply(this, arguments); var k = o.kit, S = KIT_ST;
+  if (k == "cu") { S.cu = S.cu ? 0 : 1; fuSnd("cloth"); plAdvance(0.1); gameLog(S.cu ? "أسدل ستيفن الستارة، فخفّ البرد الداخل من النافذة." : "أزاح ستيفن الستارة ودخل الضوء."); return; }
+  if (k == "bo") return kitBoard(); if (k == "sm") return kitStars();
+  if (k == "lk") { if (S.pd > 0.05 && hltHand(function (z) { return /towel|^rag$/.test(fuIK(z)); })[0]) return kitMop(); if (hltHand(function (z) { return fuIK(z) == "kitham"; })[0]) return kitPatch(); return kitBktOut(); }
+  if (k == "rg") { if (S.rg) FUS.kitHo = 0; S.rg = S.rg ? 0 : 1; fuSnd("cloth"); plAdvance(0.3); gameLog(S.rg ? "لفّ ستيفن طرف السجادة، فظهر لوح أرضية أقصر من غيره." : "أعاد ستيفن السجادة إلى مكانها."); if (S.rg && kitSees() && kitOnce("rug", 120)) kitSay("…اترك السجادة. البرد يدخل من تحتها."); return; }
+  return prev.apply(this, arguments);
+}; })(fuTouch);
+fuSceneAct = (function (prev) { return function (C, a) {
+  if (!/^kit(SD|Ash|Tap|Jug|Bas|Bin|Ho)$/.test(a)) return prev.apply(this, arguments); var S = KIT_ST;
+  if (a == "kitSD") { FUS.kitSD = FUS.kitSD ? 0 : 1; fuSnd("drawer"); gameLog(FUS.kitSD ? S.fire ? "فتح ستيفن باب المدفأة، فاندفع الدفء والضوء." : "فتح ستيفن باب المدفأة." : "أغلق ستيفن باب المدفأة."); }
+  else if (a == "kitHo") { FUS.kitHo = FUS.kitHo ? 0 : 1; fuSnd("drawer"); plAdvance(0.2); gameLog(FUS.kitHo ? "رفع ستيفن اللوح بإصبعه." : "أعاد ستيفن اللوح فوق الفجوة."); if (FUS.kitHo && kitSees()) { kitSay("لا. هذا ليس لك."); } }
+  else if (a == "kitAsh") kitAshOut(); else if (a == "kitTap") { if (!kitFill()) kitWash(); } else if (a == "kitJug") kitPour(); else if (a == "kitBas") kitRinseOr(); else if (a == "kitBin") kitBinOut();
+  kitDirty(); if (FU_UI) buildMenu("fu");
+}; })(fuSceneAct);
+function kitRinseOr() { var m = hltHand(function (z) { return /^(mug|plate|spoon|bowl|glass|cup)$/.test(fuIK(z)) && (FUST[z] || {}).dirty; })[0]; if (!m) return kitBasOut(); if (KIT_ST.w < 0.3) { gameLog("لا ماء يكفي في الجالون."); return; } if (KIT_ST.g > KIT_BAS - 0.4) { gameLog("الحوض ممتلئ بماء مستعمل. أفرغه أولًا."); return; } KIT_ST.w -= 0.3; KIT_ST.g += 0.3; var s = fuSt(m); delete s.dirty; s.fill = 0; delete s.liq; plAdvance(1); fuSnd("pour"); gameLog("شطف ستيفن " + fuItName(m).split(" · ")[0] + " في الحوض."); }
+function kitBinOut() { var n = kitBinN(); if (!n) { gameLog("السلة فارغة."); return; } if (PS.hands.R || PS.hands.L) { gameLog("يحتاج حمل السلة إلى يدين فارغتين."); return; } KIT_ST.tr = 0; FUC.kit_bn.s[0].slots.slice().forEach(function (z) { if (z) kitLose(z, "kit_bn", 0); }); FUC.kit_bn.s[0].slots = []; plAdvance(4); fuSnd("paper"); gameLog("حمل ستيفن السلة إلى حاوية الزقاق وأفرغها، ثم أعادها."); }
+fuPutAt = (function (prev) { return function (ct, si, hh, x, y) { // الحطب والورق في أماكنهما المرسومة، والثياب على العمود: بلا مكان حر على السطح
+  var K = /^kit_/.test(ct) && KM[ct] && KM[ct].secs[si], it = PS.hands[hh], r; if (!K || !it || !(K.keep || K.hang)) return prev.apply(this, arguments); var s = FUC[ct].s[si], cap = ct == "kit_wd" ? 12 : ct == "kit_st" ? 3 : ct == "kit_rl" ? 9 : ct == "kit_bd" ? 1 : 12;
+  if (s.slots.filter(Boolean).length >= cap) { gameLog(ct == "kit_st" ? "بيت النار ممتلئ." : ct == "kit_wd" ? "صندوق الحطب ممتلئ." : ct == "kit_rl" ? "العمود ممتلئ." : ct == "kit_bd" ? "على الفراش غطاء." : "السلة ممتلئة."); return false; } s.slots = s.slots.filter(Boolean); r = fuPut(ct, si, hh); if (r && ct == "kit_st" && KIT_ST.em > 0) kitLight(); kitDirty(); return r;
+}; })(fuPutAt);
+function kitUse(id) { var k = fuIK(id), s = FUST[id] || {}; return k == "kitlap" ? ["افتح الحاسوب", kitLaptop] : id == KIT_RAD ? [s.on ? "أطفئ الراديو" : "شغّل الراديو", kitRadGo] : k == "kitlan" ? [s.lit ? "أطفئ الفانوس" : "أشعل الفانوس", kitLanGo] : k == "kitled" ? [s.on ? "أطفئ لوح الإضاءة" : "أضئ لوح الإضاءة", kitLedGo] : k == "candle" ? [s.lit ? "أطفئ الشمعة" : "أشعل الشمعة", function () { kitCand(id); }] : null; }
+function kitLedGo() { var s = fuSt(KIT_LED); s.on = s.on ? 0 : 1; fuSnd("click"); kitDirty(); gameLog(!s.on ? "أطفأ ستيفن لوح الإضاءة." : s.bt > 0 ? "أضاء المصباح الأبيض الصغير." : "لا يضيء. بطاريته فارغة."); }
+function kitCand(id) { var s = fuSt(id); if (s.lit) { s.lit = 0; fuSnd("cloth"); gameLog("نفخ ستيفن على الشمعة فانطفأت."); } else { if (hmAmt(id) <= 0) { gameLog("انتهت الشمعة. لم يبقَ فيها فتيل."); return; } if (!kitStrike()) return; s.lit = 1; s.used = 1; s.lt = absMin(); plAdvance(0.3); gameLog("أشعل ستيفن الشمعة."); } kitDirty(); }
+function kitShUse(C) { // ما يزيد على زر الأخذ: الغلاية والمدفأة من الصورة نفسها
+  var L = []; if (C.id == "kit_st" && !KIT_ST.fire && kitFuel().length) L.push(["أشعل النار", kitLight]); return L; }
+fuSceneTap = (function (prev) { return function (C, x, y) {
+  if (!C || !/^kit_/.test(C.id)) return prev.apply(this, arguments); var i, h = null, U, O, self = this, ar = arguments, id; for (i = FU_HITS.length - 1; i >= 0; i--) { h = FU_HITS[i]; if (!(x < h.x || y < h.y || x > h.x + h.w || y > h.y + h.h)) break; h = null; }
+  id = h && !h.act && h.id; O = []; if (id) { U = kitUse(id); if (U) O.push([U[0], function () { U[1](); if (FU_UI) buildMenu("fu"); }, id]); if (id == KIT_KET) O.push(["صُبّ شايًا", function () { kitTea(); if (FU_UI) buildMenu("fu"); }, id]); if (C.id == "kit_st" && h.si == 1 && !KIT_ST.fire) O.push(["أشعل النار", function () { kitLight(); if (FU_UI) buildMenu("fu"); }, id]); }
+  if (C.id == "kit_st" && h && h.si == 1 && (KIT_ST.fire || KIT_ST.em > 0) && !["R", "L"].some(function (q) { return PS.hands[q]; })) { gameLog("الحطب يحترق. لا يُؤخذ باليد."); return; }
+  if (!O.length) return prev.apply(this, arguments); prSheet(fuItName(id).split(" · ")[0], O.concat([["خذ " + fuItName(id).split(" · ")[0], function () { prev.apply(self, ar); }, id]]));
+}; })(fuSceneTap);
+hmAmtTxt = (function (prev) { return function (id) { var k = PKDEF[id] && PKDEF[id].item, s = FUST[id] || {}; return k == "kit_rad" ? "البطاريتان " + Math.round(s.bt || 0) + "%" : k == "kit_brd" ? "البطارية " + Math.round(s.bt || 0) + "%" : k == "kit_lap" ? "البطارية " + Math.round(KIT_ST.lap) + "%" : prev(id); }; })(hmAmtTxt);
+sjGrams = (function (prev) { return function (id) { var k = PKDEF[id] && PKDEF[id].item; if (!k || k.indexOf("kit_") != 0) return prev.apply(this, arguments); return { kit_lan: 900 + (hmAmt(id) || 0) * 0.8, kit_ker: 380 + (hmAmt(id) || 0) * 0.8, kit_log: 900, kit_ket: 720 + hofFill(id), kit_lap: 2300, kit_ham: 610, kit_scr: 90, kit_wire: 160, kit_brd: 45, kit_ph: 6, kit_rad: 980, kit_coat: 1500, kit_quilt: 2100, kit_pil: 600, kit_tin: 240 }[k] || prev.apply(this, arguments) || 300; }; })(sjGrams);
+plActions = (function (prev) { return function () {
+  var a = prev.apply(this, arguments), H = hltHand(function () { return true; }), S = KIT_ST, mine = H.indexOf(KIT_RAD) >= 0, m; function A(l, f, k) { a.unshift([l, f, false, k || "hand"]); } function held(k) { return H.filter(function (z) { return fuIK(z) == k; })[0]; }
+  if (mine && H.indexOf("pr_radio#1") < 0) a = a.filter(function (q) { return ["أطفئ الراديو", "شغّل الراديو القديم", "غيّر الموجة"].indexOf(q[0]) < 0; });
+  H.forEach(function (id) { var U = fuIK(id) != "candle" && kitUse(id); if (U) A(U[0], U[1], /lan|led/.test(fuIK(id)) ? "light" : "tv"); }); if (mine && (FUST[KIT_RAD].bt || 0) <= 60) A("بدّل بطاريتي الراديو", function () { kitBat(KIT_RAD, 2); }); if (held("kitled") && (FUST[KIT_LED].bt || 0) <= 60) A("بدّل بطارية اللوح", function () { kitBat(KIT_LED, 1); });
+  if (held("kitker") && kitBy(KIT_LAN, 12)) A("املأ الفانوس بالكاز", kitLanFill, "light");
+  if (!kitIn()) return a; m = H.filter(function (z) { return /#kt[0-9]/.test(z) && fuIK(z) == "mug" && hofFill(z) > 0; })[0]; if (m && !a.some(function (q) { return /^(اشرب|ارشف)/.test(q[0]); })) A("ارشف من المج", function () { hofSip(m); }, "thirst");
+  if (held("kitham") && kitNear("kit_lk", 9)) A("رقّع شق السقف", kitPatch); if (S.pd > 0.05 && kitNear("kit_lk", 12) && H.some(function (z) { return /towel|^rag$/.test(fuIK(z)); })) A("نشّف الأرض", kitMop, "wash"); if (kitNear("kit_st", 7) && !S.fire && FUC.kit_st.s[1].slots.some(Boolean)) A("أشعل المدفأة", kitLight, "light"); if (S.kT >= 80 && hofFill(KIT_KET) >= 200 && kitBy(KIT_KET, 8) && kitCup()) A("صُبّ شايًا", kitTea, "thirst");
+  if (kitNear("kit_wt", 6)) { a = a.filter(function (q) { return !/^اغسل يديك/.test(q[0]); }); A("اغسل يديك في الحوض", kitWash, "wash"); } return a;
+}; })(plActions);
+// ---------- 12) يوم كيت: يستهلك ما في البيت، ويعيد ما نقص من مشواره الصباحي ----------
+var KIT_MY = 0, KIT_JP = {
+  bed: { sp: [0, 2, 2], bed: "kit_bd", how: "side" }, readB: { sp: [0, 2, 2], bed: "kit_bd", how: "back", up: 1 }, wash: { sp: [0, 7, 5], dir: "N" }, pant: { sp: [0, 2, 5], dir: "N" }, fire: { sp: [0, 7, 2], dir: "N" }, desk: { sp: [0, 4, 2], sit: "kit_pn", on: kitLapOn, off: kitLapOff }, book: { sp: [0, 6, 2], dir: "N" }, seat: { sp: [0, 6, 5], sit: "kit_ch" }, music: { sp: [0, 6, 5], sit: "kit_ch", on: kitMusOn, off: kitMusOff }, fix: { sp: [0, 2, 5], dir: "S" }, cloth: { sp: [0, 2, 4], dir: "N" }, cafe: { go: "g4" } };
+function kitCold() { return tempOut() < 13; }
+function kitPlan(t) {
+  if (t < 445 || t >= 1400) return "bed"; if (t < 460) return "wash"; if (t < 468) return "cloth"; if (t < 474) return "pant"; if (t < 496) return "seat"; if (t < 585) return dayN % 2 ? "desk" : "seat"; if (t < 780) return "cafe"; if (t < 790) return "pant"; if (t < 810) return "seat"; if (t < 890) return dayN % 2 ? "book" : "desk"; if (t < 980) return "fix"; if (t < 1080) return "desk"; if (t < 1100) return "fire"; if (t < 1180) return "seat"; if (t < 1190) return "pant"; if (t < 1215) return "seat"; if (t < 1310) return dayN % 3 ? "music" : "desk"; return t < 1325 ? "wash" : "readB";
+}
+function kitAt(e, s) { var b = BID.hut; return kitIn(e) && Math.hypot(e.x - bhWx(b, s[1]), e.y - bhWy(b, s[2])) < 7; }
+function kitPl(e, s) { var b = BID.hut; e.x = bhWx(b, s[1]); e.y = bhWy(b, s[2]); e.floor = 0; e.path = null; }
+function kitGo(e, k, s) {
+  if (kitAt(e, s)) { e.path = null; return 1; } if (e.path && e.wtGo == k) return 0; e.wtGo = k; var b = BID.hut, cb = bAt(e.x, e.y), l, p = [], cx = e.x, cy = e.y, m, fv = FV[b.face], f2;
+  if (cb === b) { l = bhLoc(b, e); if (bhWalkIn(b, 0, l.x, l.y, 0, s[1], s[2], p) && p.length) { e.path = p; return 0; } kitPl(e, s); return 1; }
+  if (cb) { l = bhLoc(cb, e); m = bhDoorFrom(cb, cb.c + l.x, cb.r + l.y); f2 = FV[cb.face]; if (!bhWalkIn(cb, e.floor >= cb.fl ? 0 : e.floor, l.x, l.y, 0, m.x, m.y, p)) { kitPl(e, s); return 1; } cx = bhWx(cb, m.x + f2[0]); cy = bhWy(cb, m.y + f2[1]); p.push({ x: cx, y: cy, f: 0 }); }
+  m = bhDoorFrom(b, Math.floor(cx / CS), Math.floor(cy / CS)); if (!bhOutLeg(cx, cy, b.c + m.x + fv[0], b.r + m.y + fv[1], p)) { kitPl(e, s); return 1; } p.push({ x: bhWx(b, m.x), y: bhWy(b, m.y), f: 0 }); if (!bhWalkIn(b, 0, m.x, m.y, 0, s[1], s[2], p)) { kitPl(e, s); return 1; } e.path = p; return 0;
+}
+function kitEnd(e) { var P = KIT_JP[e.kitJ]; if (e.kitA && P && P.off) P.off(e); if (e.fuBed) { fuLeave(e); if (P && P.sp && e.kitA) kitPl(e, P.sp); } else if (e.seat || e.pose == "sit") nvStand(e); e.kitA = 0; e.kitJ = null; e.wtGo = ""; e.path = null; e.asleep = false; }
+function kitAct(e, k, skip) {
+  var P = KIT_JP[k], T, o; if (e.kitJ != k) { kitEnd(e); e.kitJ = k; } if (e.kitA && (P.bed ? !e.fuBed : P.sit ? !e.seat : P.sp ? !kitAt(e, P.sp) : bAt(e.x, e.y) !== BID[P.go])) { e.kitA = 0; e.wtGo = ""; } if (e.kitA) { if (P.bed) e.asleep = !P.up; return; }
+  if (P.go) { if (!skip && !e.path && e.wtGo != k) { KIT_MY = 1; T = bhStartGo(e, { place: P.go }); KIT_MY = 0; e.wtGo = k; if (T) return; skip = 1; } if (skip) { T = bhTarget({ place: P.go }); if (T && T.b) { e.x = bhWx(T.b, T.x); e.y = bhWy(T.b, T.y); e.floor = T.f; e.path = null; } } if (!e.path) e.kitA = 1; return; }
+  if (skip) kitPl(e, P.sp); else if (!kitGo(e, k, P.sp)) return;
+  if (P.bed) { o = FUID[P.bed]; if (fuOcc(o).some(function (q) { return q.e !== e; })) { e.dir = "N"; if (kitIn() && kitOnce("bed", 30)) kitSay("هذا… مكاني الوحيد للنوم."); return; } if (!fuBedLie(e, o, P.how, true)) return; e.asleep = !P.up; } else if (P.sit) { if (!nvSit(e, P.sit)) { e.dir = "S"; return; } } else { e.dir = P.dir; e.lx = e.x; e.ly = e.y; }
+  e.kitA = 1; if (P.on) P.on(e, skip);
+}
+bhStartGo = (function (prev) { return function (e, go) { if (!KIT_MY && e && e.name == "كيت") { if (e.kitJ) kitEnd(e); e.kitFree = absMin() + 90; } return prev.apply(this, arguments); }; })(bhStartGo);
+function kitLapOn() { if (KIT_ST.lap > 3 && hmWhere(KIT_LAP) == "kit_dk") { fuSt(KIT_LAP).on = 2; kitDirty(); } }
+function kitLapOff() { if ((FUST[KIT_LAP] || {}).on == 2) { FUST[KIT_LAP].on = 0; kitDirty(); } }
+function kitMusOn() { var s = fuSt(KIT_RAD), L; if (!/^kit_/.test(hmWhere(KIT_RAD) || "")) return; if (!(s.bt > 1)) { L = kitHave(KIT_NEED[7]); if (L.length < 2) return; L.slice(0, 2).forEach(kitTake); s.bt = 100; } s.on = 1; s.kon = 1; kitDirty(); }
+function kitMusOff() { var s = FUST[KIT_RAD]; if (s && s.kon) { s.on = 0; s.kon = 0; kitDirty(); } }
+// الأغراض: يبحث كيت في بيته هو، ولا يأخذ ما في يد ستيفن
+function kitCt(id) { var w = hmWhere(id); return w && /^kit_/.test(w) && FUC[w] ? w : null; }
+function kitTake(id) { var w = kitCt(id); if (w) FUC[w].s.forEach(function (s) { var i = s.slots.indexOf(id); if (i >= 0) s.slots.splice(i, 1); }); delete FUPOS[id]; FUGONE[id] = 1; delete FUST[id]; fuIcoSoft(); }
+function kitEat(k, n) { var q = KIT_NEED.filter(function (z) { return z[2] == k; })[0], L = KIT_R[k].filter(function (id) { return !FUGONE[id] && kitCt(id); }), id = L[0]; if (!id) return 0; if (k == "tuna" || k == "app") { kitTake(id); KIT_ST.tr = Math.min(16, KIT_ST.tr + 1); return 1; } if (k == "bread") { KIT_ST.br += n; if (KIT_ST.br >= 420) { KIT_ST.br = 0; kitTake(id); KIT_ST.tr = Math.min(16, KIT_ST.tr + 1); } return 1; } if (hmAmt(id) == null) return 1; if (hmAmt(id) < n) { fuSt(id).amt = 0; return 0; } fuSt(id).amt = Math.max(0, Math.round(hmAmt(id) - n)); fuIcoSoft(); return 1; }
+function kitBack(id, amt, all) { var d = FUDEFLOC[id], s; if (!FUGONE[id] && !kitCt(id) && (hmWhere(id) || prItemPos(id))) return 0; if (!FUGONE[id] && kitCt(id)) { if (amt != null) fuSt(id).amt = Math.max(hmAmt(id) || 0, amt); return 1; } if (!d) return 0; delete FUGONE[id]; delete FUPOS[id]; frRemove(id); delete FUST[id]; if (amt != null) fuSt(id).amt = amt; s = FUC[d[0]].s[d[1]]; s.slots = s.slots.filter(Boolean).concat([id]); return 1; }
+function kitShop() { // ما يعود به من مشواره: ما كان على القائمة فقط، وما سُرق له بديل
+  var S = KIT_ST; KIT_NEED.forEach(function (q) { var k = q[2], min = k == "app" || k == "tuna" || k == "aa" ? 2 : 1, max = k == "app" || k == "tuna" ? 3 : k == "aa" ? 4 : k == "cnd" ? 2 : 1, L = KIT_R[k], c = HM_AMT[q[0]], n = kitHave(q).length; if (n >= min) return; if (k == "cnd" || k == "bread") L.forEach(function (id) { if (kitCt(id) && hmAmt(id) != null && hmAmt(id) <= (q[3] || 1)) kitTake(id); });
+    L.slice().sort(function (a, b) { return (kitCt(b) ? 1 : 0) - (kitCt(a) ? 1 : 0); }).forEach(function (id) { if (n >= max || kitCt(id) && !(q[3] && hmAmt(id) <= q[3])) return; n += kitBack(id, c ? c[0] : null); }); });
+  if (hmAmt(KIT_IT.ker[0]) < 150 && kitCt(KIT_IT.ker[0])) fuSt(KIT_IT.ker[0]).amt = 1000; S.w = Math.min(KIT_JUG, Math.max(S.w, S.w + 11)); if (FUC.kitPk.s[0].slots[0]) S.lap = 100;
+  kitWood(tempOut() < 6 ? 12 : kitCold() ? 9 : 5); if (dayN % 3 == 0 || kitBinN() > 9) { S.tr = 0; FUC.kit_bn.s[0].slots.slice().forEach(function (z) { if (z) kitLose(z, "kit_bn", 0); }); FUC.kit_bn.s[0].slots = []; } fuIcoSoft();
+}
+function kitWood(n) { var i, L = KIT_IT.log, B = FUC.kit_wd.s[0]; for (i = 0; i < L.length && n > 0 && B.slots.filter(Boolean).length < 12; i++) if (FUGONE[L[i]]) { delete FUGONE[L[i]]; delete FUPOS[L[i]]; B.slots = B.slots.filter(Boolean).concat([L[i]]); n--; } }
+function kitFireUp() { // يشعل المدفأة حين يبرد البيت: من حطبه وكبريته
+  var S = KIT_ST, F = FUC.kit_st.s[1], L = kitLogs(), n; if (S.fire && F.slots.filter(Boolean).length > 1) return; if (S.ash >= KIT_ASH - 2 && !S.fire) { S.ash = 0; S.tr = Math.min(16, S.tr + 1); } n = Math.max(0, Math.min((tempOut() < 4 ? 3 : 2) - F.slots.filter(Boolean).length, L.length)); if (!n && !F.slots.some(function (z) { return z && fuIK(z) == "kitlog"; })) return; L.slice(-n).forEach(function (id) { if (!n) return; var B = FUC.kit_wd.s[0]; B.slots = B.slots.filter(function (z) { return z != id; }); delete FUPOS[id]; F.slots = F.slots.filter(Boolean).concat([id]); }); if (!S.fire && (S.em > 0 || kitEat("mat", 1))) { S.fire = 1; S.em = 0; HX.dirty = 1; } FUS.kitSD = 0; fuIcoSoft();
+}
+function kitKettle() { var s = fuSt(KIT_KET), v; if (!KIT_ST.fire || !kitCt(KIT_KET)) return 0; v = Math.min(900 - (s.fill || 0), KIT_ST.w * 1000); if (v > 100) { s.fill = Math.round((s.fill || 0) + v); s.liq = "water"; KIT_ST.w -= v / 1000; KIT_ST.kT = Math.min(KIT_ST.kT, 30); } if (kitCt(KIT_KET) != "kit_st" && !FUC.kit_st.s[0].slots[0]) { kitUn(KIT_KET); FUC.kit_st.s[0].slots = [KIT_KET]; } return 1; }
+function kitUn(id) { var w = kitCt(id); if (w) FUC[w].s.forEach(function (s) { s.slots = s.slots.filter(function (z) { return z != id; }); }); delete FUPOS[id]; }
+function kitTeaK() { var s = FUST[KIT_KET], m = KIT_R.mug.filter(kitCt)[0]; if (KIT_ST.fire && s && s.fill > 230 && m && kitEat("tea", 3)) { kitEat("sug", 8); s.fill -= 220; fuSt(m).dirty = 1; fuSt(m).fill = 0; } if (kitCt(KIT_KET) == "kit_st" && FUC.kit_sp.s[0].slots.filter(Boolean).length < 6) { kitUn(KIT_KET); FUC.kit_sp.s[0].slots = FUC.kit_sp.s[0].slots.filter(Boolean).concat([KIT_KET]); kitDirty(); } } // ينزل الغلاية عن النار كي لا تجف
+function kitDishes() { KIT_R.mug.concat(KIT_R.plate, KIT_R.spoon).forEach(function (id) { var s = FUST[id]; if (s && s.dirty && kitCt(id) && KIT_ST.w > 0.4) { delete s.dirty; s.fill = 0; delete s.liq; KIT_ST.w -= 0.25; KIT_ST.g = Math.min(KIT_BAS, KIT_ST.g + 0.25); } }); }
+function kitWashUp(l) { var S = KIT_ST; if (S.g > KIT_BAS - l) S.g = 0; if (S.w < l) return; S.w -= l; S.g += l; kitEat("soap", 1); }
+function kitTidy() { // قبل النوم: يفرغ الدلو والحوض، ويعيد السجادة واللوح، ويطفئ ما ترك مضاءً
+  var S = KIT_ST; S.g = 0; if (S.lk > 0.3) S.lk = 0; S.pd = Math.max(0, S.pd - 2); S.rg = 0; FUS.kitHo = 0; S.cu = 1; kitLightsOff(); if (S.pt && S.pt < absMin() + 1440 && S.tr && hmAmt(KIT_IT.wire[0]) >= 1 && kitCt(KIT_IT.ham[0]) && dayN % 11 == 5) { hmUse(KIT_IT.wire[0], 1); S.pt = absMin() + 9 * 1440; S.tr--; } }
+function kitLightsOff() { [KIT_LAN].concat(KIT_R.cnd).forEach(function (id) { var s = FUST[id]; if (s && s.lit && kitCt(id)) s.lit = 0; }); if ((FUST[KIT_LED] || {}).on && kitCt(KIT_LED)) FUST[KIT_LED].on = 0; kitDirty(); }
+function kitDusk() { var s, c; if (kitLit() && kitFl() < 2 || nightAmt() < 0.35) return; s = kitCt(KIT_LAN) && fuSt(KIT_LAN); if (s && !s.lit) { if (hmAmt(KIT_LAN) < 30 && kitCt(KIT_IT.ker[0]) && hmAmt(KIT_IT.ker[0]) > 60) { c = Math.min(250 - hmAmt(KIT_LAN), hmAmt(KIT_IT.ker[0])); s.amt = Math.round(hmAmt(KIT_LAN) + c); hmUse(KIT_IT.ker[0], c); } if (hmAmt(KIT_LAN) > 0 && kitEat("mat", 1)) { s.lit = 1; kitDirty(); return; } } c = KIT_R.cnd.filter(function (z) { return kitCt(z) && hmAmt(z) > 0 && lvCandleOK(z); })[0]; if (c && !(FUST[c] || {}).lit && kitEat("mat", 1)) { s = fuSt(c); s.lit = 1; s.lt = absMin(); kitDirty(); } }
+var KIT_EV = [[444, function () { kitMorn(); }], [452, function () { kitWashUp(1.2); }], [474, function () { kitEat("bread", 110); kitEat("app", 1); if (kitCold()) { kitFireUp(); kitKettle(); } }], [492, kitTeaK], [584, function () { if (kitCt(KIT_LAP)) { kitUn(KIT_LAP); FUC.kitPk.s[0].slots = [KIT_LAP]; fuSt(KIT_LAP).on = 0; kitDirty(); } }], [779, function () { kitShop(); if (FUC.kitPk.s[0].slots[0]) { FUC.kitPk.s[0].slots = []; FUC.kit_dk.s[0].slots = FUC.kit_dk.s[0].slots.filter(Boolean).concat([KIT_LAP]); delete FUPOS[KIT_LAP]; kitDirty(); } }], [788, function () { if (!kitEat("tuna", 1)) kitEat("bread", 60); kitEat("bread", 90); }], [1085, function () { if (kitCold()) kitFireUp(); kitKettle(); }], [1110, kitTeaK], [1186, function () { kitEat("bread", 120); kitEat("app", 1); kitDishes(); }], [1230, function () { if (kitCold()) kitFireUp(); }], [1315, function () { kitWashUp(1.2); kitDishes(); }], [1399, function () { if (kitCold()) kitFireUp(); kitTidy(); }]];
+function kitMorn() { KIT_ST.cu = 0; }
+function kitEvs(now) { var S = KIT_ST, a = S.ev, d, i, t, g = 0; if (a < 0 || a > now || now - a > 4320) { S.ev = now; return; } for (d = Math.floor(a / 1440); d <= Math.floor(now / 1440); d++) for (i = 0; i < KIT_EV.length; i++) { t = d * 1440 + KIT_EV[i][0]; if (t > a && t <= now && g++ < 60) try { KIT_EV[i][1](); } catch (e) { console.log("kitEv " + KIT_EV[i][0] + " " + e); } } S.ev = now; }
+function kitMeet(e) { var t = wtTm(), L; if (!kitSees() || player.asleep || e.chatting || e.path) return; if (KIT_ST.hi != dayN && Math.hypot(e.x - player.x, e.y - player.y) < 60) { KIT_ST.hi = dayN; L = t < 300 || t >= 1380 ? ["الوقت متأخر. حدث شيء؟"] : t < 720 ? ["صباح الخير. لا تلمس الصنبور بقوة، فهو مكسور نصف كسر.", "أهلًا. أغلق الباب، البرد يدخل."] : ["أهلًا. المقعد الأحمر أريح من الدلو.", "أنت؟ ادخل. لا كرسي جيد هنا، لكن فيه شاي."]; kitSay(season == 3 && t >= 300 && t < 1380 ? "ادخل بسرعة وأغلق الباب. الشتاء لا يُحتمل." : L[dayN % L.length], 900); } }
+// ---------- 13) النبض ----------
+function kitStep() {
+  var S = KIT_ST, now = absMin(), m, e, t = wtTm(), k, skip, s; if (!BID.hut) return; if (KIT_FIX) { KIT_FIX = 0; kitMoveOut(); } if (S.t < 0 || S.t > now) S.t = now; m = now - S.t; S.t = now; skip = m > 12; kitEvs(now);
+  if (m > 0) { m = Math.min(m, 4320); kitFireStep(m); if (kitDrip()) { S.lk += m * 0.02; if (S.lk > KIT_BKT) { S.pd = Math.min(3, S.pd + (S.lk - KIT_BKT) * 0.9); S.lk = KIT_BKT; if (kitIn() && kitOnce("ovf", 120)) gameLog("امتلأ الدلو وفاض الماء على الأرض."); } } if (S.pd > 0) S.pd = Math.max(0, S.pd - m * (0.0012 + S.ht * 0.0004));
+    if (kitLanOn()) { hmUse(KIT_LAN, m * 0.2); if (hmAmt(KIT_LAN) < 0.5) { fuSt(KIT_LAN).amt = 0; fuSt(KIT_LAN).lit = 0; kitDirty(); if (kitAtHome(KIT_LAN) && kitIn() || hmWhere(KIT_LAN) == "hand") gameLog("خفتت شعلة الفانوس وانطفأت. نفد الكاز."); } }
+    s = FUST[KIT_RAD]; if (kitRadOn()) { s.bt = Math.max(0, s.bt - m * 100 / 1440); if (!s.bt) { kitDirty(); if (kitIn()) gameLog("خفت صوت الراديو ثم سكت. نفدت بطارياته."); } } s = FUST[KIT_LED]; if (kitLedOn()) { s.bt = Math.max(0, s.bt - m * 100 / 900); if (!s.bt) kitDirty(); } if (kitLapSt()) { S.lap = Math.max(0, S.lap - m * 100 / 260); if (!S.lap) { fuSt(KIT_LAP).on = 0; kitDirty(); } } }
+  e = kitWho(); if (!e || e.away || e === player) return; if (e.kitFree && e.kitFree > now && !skip || e.chatting) return; e.kitFree = 0; k = kitPlan(t); kitAct(e, k, skip); if (kitIn(e) && !e.asleep) { kitMeet(e); if (!e.path && t > 960) kitDusk(); }
+}
+fuTick = (function (prev) { return function (dt) { prev.apply(this, arguments); if (fuTickT == 0.5) kitStep(); }; })(fuTick);
+// ---------- 14) الحفظ ----------
+function kitMoveOut() { var b = BID.hut; if (kitIn() && !player.seat && !player.fuBed && fuBlockAt(player.x, player.y, 0)) { player.x = b.x + 48; player.y = b.y + 54; }
+  OBJS.forEach(function (p, i) { if (!p.drop || p.b !== b) return; var x = p.x - b.x, y = p.y - b.y; if (KITF.some(function (o) { return !o.wall && !o.flat && x > o.x - 1 && x < o.x + o.w + 1 && y > o.y - 1 && y < o.y + o.d + 1; })) { p.x = b.x + 42 + txH(i, 7, 3) * 12; p.y = b.y + 51 + txH(i, 8, 4) * 6; } }); }
+fuSave = (function (prev) { return function () { var s = prev.apply(this, arguments); KIT_ST.sd = FUS.kitSD; KIT_ST.ho = FUS.kitHo; s.kit = JSON.parse(JSON.stringify(KIT_ST)); return s; }; })(fuSave);
+fuLoad = (function (prev) { return function (d) { var r = prev.apply(this, arguments); if (d) { KIT_ST = Object.assign(JSON.parse(KIT_ST0), JSON.parse(JSON.stringify(d.kit || {}))); FUS.kitSD = KIT_ST.sd; FUS.kitHo = KIT_ST.ho; KIT_SAID = {}; ents.forEach(function (e) { if (e.name == "كيت") { e.kitJ = null; e.kitA = 0; e.wtGo = ""; } }); if (!d.kit) { fuReconcile(); kitInit(); KIT_FIX = 1; } HX.dirty = 1; FUICO2 = {}; } return r; }; })(fuLoad);
+kitInit();
+// @@KIT_END
 `;
 
 const PAGE_CSS = `#joy{position:fixed;left:18px;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);width:104px;height:104px;border-radius:50%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.3);z-index:15;touch-action:none}

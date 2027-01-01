@@ -44210,11 +44210,12 @@ function gzDoorRects(sty, W, H) {
   return null;
 }
 function gzDoorOv(P) { // (spr الصورة، sr الجزء المطلوب منها) قطعة الضلفة نفسها: الزجاج الأزرق يشف، والقواطع والمقبض والملصق تبقى
-  var s = P.spr, q = P.sr, cv = mk(q[2], q[3]), g = cv.getContext("2d"), im, D, i, hx = P.sty == "glass" ? s.width - Math.max(4, Math.round(Math.max(5, Math.round(s.width * 0.13)) * 0.8)) - 8 : 1e9;
+  var s = P.spr, q = P.sr, cv = mk(q[2], q[3]), g = cv.getContext("2d"), im, D, i, R = gzDoorRects(P.sty, s.width, s.height) || [], hx = P.sty == "glass" ? s.width - Math.max(4, Math.round(Math.max(5, Math.round(s.width * 0.13)) * 0.8)) - 8 : 1e9;
   if (P.flip) { g.translate(q[2], 0); g.scale(-1, 1); } g.drawImage(s, q[0], q[1], q[2], q[3], 0, 0, q[2], q[3]); im = g.getImageData(0, 0, q[2], q[3]); D = im.data;
   for (i = 0; i < D.length; i += 4) {
     var px = (i >> 2) % q[2], py = Math.floor((i >> 2) / q[2]) + q[1]; if (P.flip) px = q[2] - 1 - px; px += q[0];
     if (px >= hx && px < hx + 5 && py > s.height * 0.295 && py < s.height * 0.705) continue;
+    if (!R.some(function (z) { return px >= z[0] && px < z[0] + z[2] && py >= z[1] && py < z[1] + z[3]; })) continue; // خارج الزجاج لا يشف شيء، ولو كان الطلاء أبيض مزرقًّا
     var r = D[i], b = D[i + 2]; if (b < r || b < 150 || r < 95) continue;
     D[i + 3] = r > 226 ? 120 : P.sty == "hosp" && r < 176 ? 105 : 62;
   }

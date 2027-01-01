@@ -836,6 +836,7 @@ function nvAbort(S) { var J = S.job; if (!J) return; S.job = null; S.e.path = nu
 function nvJobClean(S, ab) {
   var e = S.e;
   if (NV_BATH == S.name) { NV_BATH = ""; if (PR_BATHD && FUS.bLt && (!hm9In() || nvInRoom(e, "gbath"))) { FUS.bLt = 0; try { sndDoor("unlock", PR_BATHD); } catch (er) {} } }
+  if (S.tlOffs) nvTlDress(S);   // انقطع وهي بلا ملابسها: تلبسها
   if (S.tap) { FUS[S.tap] = 0; fuClearCache(S.tap == "bTap" ? "gbSink" : "ktSinkC"); S.tap = ""; }
   if (S.shw) { FUS.shw = 0; fuClearCache("gbShCur"); fuClearCache("gbShower"); S.shw = 0; }
   if (ab && S.mat != null) nvMatFold(S, true);
@@ -1018,13 +1019,29 @@ function nvShowerUse(S, sim) {
   var tw = nvItem("gb_btowel"); if (tw) { var ts = fuSt(tw); if ((ts.wet || 0) > 0.6 && !sim) S.wetTowel = 1; ts.wet = 1; ts.wetT = absMin(); ts.dirt = Math.min(1, (ts.dirt || 0) + 0.12); }
   return hot;
 }
+// المرحاض: تنزع ملابسها (عدا الحجاب والإسدال والوشاح والقبعة والنظارة) وتعلّقها على علّاقة الحمام، ثم تلبسها بعد السيفون
+var NV_KEEPK = /^(hijab|isdal|scarf|shawl|hat|specs)$/;
+function nvTlUndress(S) {
+  var R = FUC.gbRail && FUC.gbRail.s[1], W = FUC[NV_CTK[S.P.voice].w].s[0].slots; S.tlOffs = S.tlOffs || [];
+  nvWornL(S).slice().sort(function (a, b) { return nvShOrd(a) - nvShOrd(b); }).forEach(function (z) {
+    if (NV_KEEPK.test(nvClKind(z)) || !R || R.slots.filter(function (q) { return q; }).length >= (R.cap || 8)) return;
+    var i = W.indexOf(z); if (i < 0) return; W[i] = null; nvPut(z, "gbRail", 1); S.tlOffs.push(z);
+  });
+  fuClearCache(NV_CTK[S.P.voice].w); nvSnd("cloth", S.e); nvLookSync(S);
+}
+function nvTlDress(S) {
+  var L = (S.tlOffs || []).slice().reverse(); S.tlOffs = null;
+  L.forEach(function (z) { var w = nvFind(z); if (!FUGONE[z] && !nvHeldByPl(z) && w && w.k == "gbRail") nvWear(S, z); });
+  nvSnd("cloth", S.e); nvLookSync(S);
+}
 function nvToiletInner(S, priv) {
   return [
     nvG("wc", priv ? "في الحمام" : "يستعمل المرحاض"),
+    nvD(function (S2) { nvTlUndress(S2); return true; }, "يعلّق ملابسه على العلّاقة"),
     nvD(function (S2, J) { if (FUS.tFl) J.unfl = 1; var b = BID.s4; nvSitAt(S2.e, b.x + NV_SP.wcSeat.x, b.y + NV_SP.wcSeat.y, "S"); FUS.tLid = 0; fuClearCache("gbToilet"); return true; }),
     nvD(function (S2, J) { if (J.unfl) { S2.unfl = (S2.unfl || 0) + 1; nvSay(S2, nvLine2(S2, S2.unfl > 1 ? "unflushed2" : "unflushed"), 0); nvRelAdd(S2, NV_ST, 0, 0, -1, 4, "وجدتُ المرحاض دون سحب السيفون."); } return true; }),
     nvW(priv ? 12 : 3, priv ? "في الحمام" : "يستعمل المرحاض"),
-    nvD(function (S2, J) { var r = nvUseToilet(S2, priv); nvStand(S2.e); nvSnd("flush", S2.e); if (r.noPaper && !S2.day.nopap) { S2.day.nopap = 1; nvSay(S2, nvLine2(S2, "noPaper"), 1); nvWantBuy(S2, "gb_roll", "ورق حمام"); } return true; }, "يسحب السيفون"),
+    nvD(function (S2, J) { var r = nvUseToilet(S2, priv); nvStand(S2.e); nvSnd("flush", S2.e); nvTlDress(S2); if (r.noPaper && !S2.day.nopap) { S2.day.nopap = 1; nvSay(S2, nvLine2(S2, "noPaper"), 1); nvWantBuy(S2, "gb_roll", "ورق حمام"); } return true; }, "يسحب السيفون"),
     nvG("sink", "يغسل يديه"),
     nvD(function (S2) { nvTap(S2, "bTap", 1); nvWashHands(S2); return true; }),
     nvW(1, "يغسل يديه بالصابون"),

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""صور مستشفى الرحمة: درج غرفة الدرج، وغرفة الدرج على السطح (v252).
+"""صور مستشفى الرحمة: درج غرفة الدرج، وغرفة الدرج على السطح (v252، والقلبتان متراكبتان منذ v254).
    python3 tools/gen_hospital.py ثم node tools/pack_sprites.js
    الدرج بمقياس 8 بكسل للوحدة، وموضع كل قطعة محسوب من ركن المبنى. أرقام الهندسة هي نفسها أرقام S1S في ThornfieldBehavior.js"""
 import json, os, random
@@ -8,7 +8,7 @@ from PIL import Image, ImageDraw
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Thornfield")
 DIR, K = "furniture/stairs/", 8
 X0, X1, N, RISE, D = 20, 60, 10, 29.0, 10   # من الغرب إلى الشرق، عشر درجات، ارتفاع الطابق، وعرض القلبة
-SW = (X1 - X0) / N
+SW, Y0 = (X1 - X0) / N, 240   # القلبتان والفتحتان في المسار نفسه y 240–250: واحدة فوق الأخرى
 OUT = {}
 
 
@@ -18,7 +18,7 @@ def mul(c, f): return tuple(max(0, min(255, int(round(v * f)))) for v in c[:3]) 
 
 TREAD, NOSE, RISER = hexc("#cfcdbf"), hexc("#f3f1e4"), hexc("#74736a")
 SPECK = [hexc("#b4b2a4"), hexc("#9c9a8e"), hexc("#e2e0d3"), hexc("#a9b8a8")]
-WALL, DADO, BAND, SKIRT = hexc("#e4dfca"), hexc("#a9c6b0"), hexc("#4a9a6a"), hexc("#5d6a60")
+WALL, DADO, BAND = hexc("#e4dfca"), hexc("#a9c6b0"), hexc("#4a9a6a")
 ST1, ST2, ST3, ST4 = hexc("#eef2f3"), hexc("#a8b0b5"), hexc("#737b81"), hexc("#4c5358")
 
 
@@ -70,9 +70,9 @@ def rail(p, x0, y0, x1, y1, h=9.0, cut=None, dark=1.0, ends=(1, 1)):
         y = fy(min(b - 1, x + 2)); col(x, 5, y - H + 5, y + 1, [ST3, ST1, ST2, ST2, ST4])
 
 
-def flight(key, y, seed, door=False):
-    """قلبة صاعدة من الشرق إلى الغرب حافتها الأمامية عند y + D. أسفلها مغلق بجدار مطلي كجدران المستشفى"""
-    p = Pic(8, y - RISE - 14, 60, RISE + D + 16)
+def flight():
+    """قلبة صاعدة من الشرق إلى الغرب حافتها الأمامية عند y + D، وصورتها واحدة للأرضي والأول. ما تحتها مكشوف: لا جدار ولا ألواح"""
+    y, seed = Y0, 11; p = Pic(8, y - RISE - 14, 60, RISE + D + 16)
     rail(p, X0, y - RISE, X1, y - RISE / N * 0.5)                       # الدرابزين الخلفي خلف الدرجات
     f0 = y + D                                                          # الوجه الأمامي
     for i in range(N):
@@ -80,29 +80,27 @@ def flight(key, y, seed, door=False):
         terrazzo(p, x, y - z, SW, D, f, seed + i)
         if i < N - 1: p.rect(x, y - z, 1.25, D, mul(RISER, f))          # ظل القائم التالي
         p.rect(x + SW - 0.5, y - z, 0.5, D, mul(NOSE, f)); p.rect(x, y - z + D - 0.25, SW, 0.25, mul(NOSE, f))
-        p.rect(x, f0 - z, SW, z, mul(WALL, 0.93))                       # الجدار أسفل الدرجة
-    R = random.Random(seed + 50)
     a, _ = p.px(X0, 0); b, _ = p.px(X1, 0)
-    for q in range(a, b):
-        ux = p.x0 + (q + 0.5) / K; i = int((X1 - ux) / SW); z = (i + 1) * RISE / N; top = p.px(0, f0 - z)[1]; bot = p.px(0, f0)[1]
-        st = p.px(0, f0 - hz(ux) + 3.1)[1]
-        for r in range(top, bot):
-            h = (bot - r) / K
-            if r < st: c = mul(TREAD, 0.9 if r < st - 4 else 0.62)      # حزام الدرج
-            elif h < 0.9: c = SKIRT
-            elif h < 9: c = mul(DADO, 0.94 + 0.05 * ((q * 7 + r * 3) % 5 == 0))
-            elif h < 10: c = BAND
-            else: c = mul(WALL, 0.93 + 0.03 * ((q * 5 + r * 11) % 7 == 0))
-            if r < st + 7 and r >= st: c = mul(c, 0.8)
-            p.im.putpixel((q, r), c)
+    for q in range(a, b):                                               # الحزام الجانبي وحده: يتبع أسنان الدرجات من أعلاه ومستقيم من أسفله
+        ux = p.x0 + (q + 0.5) / K; z = (int((X1 - ux) / SW) + 1) * RISE / N
+        top, st, bot = p.px(0, f0 - z)[1], p.px(0, f0 - hz(ux) + 3.4)[1], p.px(0, f0)[1]
+        for r in range(top, min(st, bot)):
+            d = st - r; p.im.putpixel((q, r), mul(TREAD, 0.5 if d <= 2 else 0.66 if d <= 6 else 1.04 if r < top + 1 else 0.9 - 0.02 * ((q * 7 + r * 5) % 4 == 0)))
     terrazzo(p, X0 - 3, y - RISE, 3, D, 1.01, seed + 30); p.rect(X0 - 3, y - RISE + D, 3, 2.4, mul(TREAD, 0.7)); p.rect(X0 - 3, y - RISE + D - 0.25, 3, 0.25, NOSE)   # طرف بلاطة الطابق الأعلى
-    p.save(key)
-    q = Pic(8, y - RISE - 14, 60, RISE + D + 16); rail(q, X0, f0 - RISE, X1, f0 - RISE / N * 0.5); q.save(key + "r")
+    p.save("F")
+    q = Pic(8, y - RISE - 14, 60, RISE + D + 16); rail(q, X0, f0 - RISE, X1, f0 - RISE / N * 0.5); q.save("Fr")
+    g = Pic(X0, y, X1 - X0, D)                                          # ظل القلبة على أرض الطابق الأرضي: أغمق حيث تقترب منها
+    for c in range(g.im.width):
+        t = c / g.im.width
+        for r in range(g.im.height):
+            e = min(r, g.im.height - 1 - r) / 12
+            g.im.putpixel((c, r), (40, 34, 30, int((26 + 64 * t) * min(1, 0.35 + e))))
+    g.save("S")
 
 
-def well(key, y, seed, east=True):
+def well():
     """الفتحة كما تُرى من فوق: الدرجات تنزل شرقًا وتظلم بالعمق، وفوقها جدار البئر"""
-    p = Pic(X0, y, X1 - X0 + 1, D + 1); a, t = p.px(X0, y); b, e = p.px(X1, y + D)
+    y, seed = Y0, 41; p = Pic(X0, y, X1 - X0 + 1, D + 1); a, t = p.px(X0, y); b, e = p.px(X1, y + D)
     for q in range(a, b):
         for r in range(t, e):
             h = (r - t) / K; f = max(0.05, 0.62 - h * 0.062 - (q - a) / (b - a) * 0.28)
@@ -112,33 +110,32 @@ def well(key, y, seed, east=True):
         if d >= D: break
         terrazzo(p, x, y + d, SW, D, f, seed + i, y + D); p.rect(x, y + d, 1.1 if i else 0, D - d, mul(RISER, f * 0.8)); p.rect(x + SW - 0.5, y + d, 0.5, D - d, mul(NOSE, f))
     p.rect(X0, y + D, X1 - X0 + 0.6, 0.6, NOSE); p.rect(X0, y + D + 0.6, X1 - X0 + 0.6, 0.25, mul(TREAD, 0.6))
-    if east: p.rect(X1, y, 0.6, D + 0.6, NOSE)
+    p.rect(X1, y, 0.6, D + 0.6, NOSE)
     p.rect(X0, y - 0, X1 - X0, 0.3, mul(NOSE, 0.95))
-    p.save(key)
-    q = Pic(X0, y - 12, X1 - X0, D + 14); rail(q, X0, y, X1, y + RISE, cut=y + D, dark=0.8, ends=(1, 0)); q.save(key + "d")   # درابزين النزول على جدار البئر
+    p.save("W")
+    q = Pic(X0, y - 12, X1 - X0, D + 14); rail(q, X0, y, X1, y + RISE, cut=y + D, dark=0.8, ends=(1, 0)); q.save("Wd")   # درابزين النزول على جدار البئر
 
 
-def edge(key, x, y):
-    """حاجز الطرف الشرقي: يُرى من طرفه، فهو قضيب واحد من أعلاه وقائمان"""
-    p = Pic(x - 1, y - 11, 3, D + 12)
+def edge():
+    """حاجز الطرف الشرقي للفتحة على السطح: يُرى من طرفه، فهو قضيب واحد من أعلاه وقائمان"""
+    x, y = X1 + 0.2, Y0; p = Pic(x - 1, y - 11, 3, D + 12)
     for i, c in enumerate([ST3, ST1, ST1, ST2, ST2, ST3, ST4]): p.rect(x + i / K, y - 9, 1 / K, D, c)
     for i, c in enumerate([ST3, ST1, ST2, ST4]): p.rect(x + 0.2 + i / K, y + D - 9, 1 / K, 9, c)
-    p.save(key)
+    p.save("E")
 
 
-def straight(key, y):
-    p = Pic(X0, y - 11, X1 - X0 + 1, 12); rail(p, X0, y, X1 + 0.6, y); p.save(key)
+def straight():
+    """حاجز الفتحة من جهة الممشى"""
+    p = Pic(X0, Y0 - 11, X1 - X0 + 1, 12); rail(p, X0, Y0, X1 + 0.6, Y0); p.save("N")
 
 
-def stairs():
-    flight("0F", 240, 11); well("1H", 240, 41); edge("1E", X1 + 0.2, 240); flight("1B", 230, 71)
-    well("2H", 170, 91); edge("2E", X1 + 0.2, 170); straight("2N", 170); straight("2S", 180)
+def stairs(): flight(); well(); edge(); straight()
 
 
 # ---------- السطح وغرفة درجه (20 بكسل للخانة في الواجهة) ----------
 BLD = "buildings/mercy_hospital/"
-#   ما أُزيل من صورة السطح لأن له الآن قطعة حقيقية: الخزان، وفتحة السقف، وعدّاد الواجهة المرسوم. [x، y، عرض، عمق، إزاحة مصدر الحصى]
-GONE = [(91, 18, 34, 32, 60, 20), (340, 318, 30, 28, -60, 10), (217, 543, 13, 29, 40, 0)]
+#   ما أُزيل من صورة السطح لأن له الآن قطعة حقيقية: الخزان، وفتحة السقف، وعدّاد الواجهة المرسوم. ثم أنابيب التهوية الثلاثة: لا عمل لها. [x، y، عرض، عمق، إزاحة مصدر الحصى]
+GONE = [(91, 18, 34, 32, 60, 20), (340, 318, 30, 28, -60, 10), (217, 543, 13, 29, 40, 0), (105, 402, 10, 10, 20, 4), (225, 383, 10, 10, 20, 4), (344, 365, 10, 10, 20, 4)]
 
 
 def patch(name, off):
@@ -187,8 +184,7 @@ def meta(P, ix):
 
 def write():
     J = os.path.join(ROOT, "pics.json"); P = json.load(open(J, encoding="utf8")); ix = {f: i for i, f in enumerate(P["files"])}
-    F = {"0F": "hospital_ground_flight", "0Fr": "hospital_ground_rail", "1H": "hospital_first_well", "1Hd": "hospital_first_descent_rail", "1E": "hospital_first_edge", "1B": "hospital_first_flight", "1Br": "hospital_first_rail",
-         "2H": "hospital_roof_well", "2Hd": "hospital_roof_descent_rail", "2E": "hospital_roof_edge", "2N": "hospital_roof_rail_north", "2S": "hospital_roof_rail_south"}
+    F = {"F": "hospital_flight", "Fr": "hospital_flight_rail", "S": "hospital_flight_shadow", "W": "hospital_well", "Wd": "hospital_well_descent_rail", "N": "hospital_well_rail", "E": "hospital_well_edge"}
     fn = {}
     for k, (im, x, y) in OUT.items():
         f = DIR + F[k] + ".png"; im.save(os.path.join(ROOT, f), optimize=True)

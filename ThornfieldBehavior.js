@@ -16520,32 +16520,22 @@ FU_DRAW = (function (prev) { return function (o) { if (o && o.whT) { whDraw(); r
 var _propBlockWH = propBlock;
 propBlock = function (x, y) { var r = _propBlockWH(x, y); if (r) return r; if (!BID.s4) return null; var P = whPos(); return x > P.x - 2.8 && x < P.x + 4.8 && y > P.y - 2.2 && y < P.y + 0.9 ? { wh: 1 } : null; };
 // المنظّم: يفصل عند الدرجة المضبوطة، ويعيد التسخين إذا نزلت 5 درجات تحتها
-function whPaint(g, q) {
-  var T = q ? q.T : whT(), ts = q ? q.tset : whTset(), heat = q ? q.heat : whHeating(), iso = q ? q.iso : FUS.whIso, t = performance.now() / 1000;
-  PXB(g, "whPaint", "0");
-  var ns = Math.round(Math.min(1, Math.max(0, T / 90)) * 24); PXB(g, "whW", "m|" + ns, 0, 0); PXB(g, "whPaint", "1|" + (heat ? 1 : 0) + "|" + (Math.floor(t * 2) % 7 ? 1 : 0)); [40, 50, 60, 70].forEach(function (v) { PXB(g, "whPaint~2", "0|" + v + "|" + (v == ts ? 1 : 0)); });
-   PXB(g, "whW", "k|" + ts, 0, 0);
-  // الكابل ومفتاح العزل
-  PXB(g, "whPaint", "2|" + (iso ? 1 : 0) + "|" + (heat && T > ts - 0.8 && Math.floor(t * 1.5) % 3 == 0 ? 1 : 0));
-  return [[42, 54, 16, 16, "knob"], [86, 38, 24, 28, "iso"]];
-}
-function whText() {
-  var T = whT(), heat = whHeating();
-  return "سخان ماء كهربائي سعته 80 لترًا، مثبّت على الجدار الخارجي خلف الحمّام. مؤشر الحرارة عند نحو " + Math.round(T) + " درجة مئوية. المصباح الأحمر " + (heat ? "مضيء، أي أن عنصر التسخين يعمل الآن." : "مطفأ.") + " منظّم الحرارة مضبوط على " + whTset() + " درجة." + (FUS.whIso ? " مفتاح العزل الأصفر بجانبه على وضع الإيقاف." : " مفتاح العزل الأصفر بجانبه على وضع التشغيل.");
-}
+// السخانات والخزانات والعدّادات: لمسها يُظهر نافذة المعلومات السفلية (نافذة الأشجار)، والصمامات والمفاتيح تُدار باللمس نفسه، بلا صور واجهة (v254)
+function dvInfo(t, l, x, y) { return { t: t, l: l, x: x, y: y, r: 4 }; }
+function dvL(n) { var m = n % 100; return n + (m > 2 && m < 11 ? " لترات" : m > 10 ? " لترًا" : " لتر"); }
+function whSpot(X, Y, x, y) { return x > X - 3.6 && x < X + 5.6 && y > Y - 17 && y < Y + 0.5 ? x > X + 2.6 && y > Y - 13 && y < Y - 8 ? "iso" : "wh" : ""; } // صندوق العزل الأصفر عن يمينه جزء مستقل
+function whLines(T, ts, heat, iso, pow) { return ["حرارة الماء: نحو " + Math.round(T) + "°", "المنظّم على " + ts + "°، والسعة 80 لترًا", iso ? "مفتاح العزل مطفأ، فلا يسخن." : heat ? "يسخّن الآن." : !pow ? "لا كهرباء فيه." : "المصباح مطفأ: بلغ الماء حرارته."]; }
+function whNext(v) { var L = [40, 50, 60, 70]; return L[(L.indexOf(v) + 1) % 4]; }
 function whSet(v) { FUS.elTset = v; fuSnd("click"); gameLog("أدار ستيفن مقبض منظّم السخان إلى " + v + " درجة." + (v >= 70 ? " الماء سيخرج حارقًا من الدش إن لم يُخلط بالبارد." : v <= 40 ? " الماء سيكون فاترًا، ويكفي لحمّام قصير فقط." : "")); }
 function whIsoToggle() { FUS.whIso = FUS.whIso ? 0 : 1; fuSnd("click"); gameLog(FUS.whIso ? "أدار ستيفن مفتاح العزل بجانب السخان إلى الإيقاف. لن يسخن الماء مهما كان قاطعه في اللوحة." : "أعاد ستيفن مفتاح العزل بجانب السخان إلى التشغيل."); }
 function whNear(d) { if (!BID.s4) return false; var P = whPos(); return !bAt(player.x, player.y) && Math.hypot(player.x - P.x, player.y - (P.y - 2)) < (d || 16); }
-function whPic() {
-  hxPicOpen({ W: 128, H: 96, paint: whPaint, text: whText, near: function () { return whNear(20); },
-    tap: function (h) { if (h == "knob") { var L = [40, 50, 60, 70], i = L.indexOf(whTset()); whSet(L[(i + 1) % 4]); } if (h == "iso") whIsoToggle(); },
-    btns: function () { return [40, 50, 60, 70].map(function (v) { return ["المنظّم على " + v, function () { whSet(v); }, v == whTset()]; }).concat([[FUS.whIso ? "شغّل مفتاح العزل" : "أوقف مفتاح العزل", whIsoToggle, false]]); } });
-}
 var _plActionsWH = plActions;
-plActions = function () { var a = _plActionsWH(); if (whNear(16)) a.push(["افحص سخان الماء", whPic, false, "light"]); return a; };
+plActions = function () { var a = _plActionsWH(); if (whNear(16)) a.push(["أدر منظّم السخان إلى " + whNext(whTset()) + "°", function () { whSet(whNext(whTset())); }, false, "light"], [FUS.whIso ? "شغّل مفتاح عزل السخان" : "أوقف مفتاح عزل السخان", whIsoToggle, false, "light"]); return a; };
 var _htWH = hitTest;
 hitTest = function (x, y) {
-  if (BID.s4 && !bAt(player.x, player.y)) { var P = whPos(); if (x > P.x - 3 && x < P.x + 5 && y > P.y - 17 && y < P.y + 0.5) { if (!whNear(20)) return { t: "سخان الماء", l: ["بعيد. اقترب منه بستيفن."], x: P.x, y: P.y - 10, r: 4 }; whPic(); return null; } }
+  if (BID.s4 && !bAt(player.x, player.y)) { var P = whPos(), k = whSpot(P.x, P.y, x, y); if (k) {
+    if (!whNear(20)) return dvInfo("سخان الماء", ["سعته 80 لترًا.", "اقترب منه لتقرأ حرارته."], P.x, P.y - 10); if (k == "iso") { whIsoToggle(); return null; }
+    return dvInfo("سخان الماء", whLines(whT(), whTset(), whHeating(), FUS.whIso, hxOn("wheater")).concat(!WT.vH ? ["صمامه مغلق."] : WT.tank <= 0.2 ? ["الخزان الأرضي فارغ، فلا يصله ماء."] : []), P.x, P.y - 10); } }
   return _htWH(x, y);
 };
 if (FUS.elTset == null) FUS.elTset = 60; if (FUS.whIso == null) FUS.whIso = 0;
@@ -25967,7 +25957,7 @@ hmWStart = function () {
 
 // ------------------------- 6) المعدّات خلف البيت -------------------------
 // إحداثيات محلية في بيت نجيم: الخزان بين حبل الغسيل والجدار الشمالي
-var WT_TK = { x: 36, y: 68 }, WT_MT = { x: 46.5, y: 68 }, WT_PM = { x: 53.5, y: 68 }, WT_VM = { x: 61, y: 68 }, WT_VH = { x: 36.5, y: 80 }, WT_VO = { x: 44, y: 82 };
+var WT_TK = { x: 36, y: 68 }, WT_MT = { x: 46.5, y: 68 }, WT_PM = { x: 53.5, y: 68 }, WT_VM = { x: 61, y: 68 }, WT_VH = { x: 36.5, y: 74 }, WT_VO = { x: 44, y: 82 };
 function wtW(q) { var b = BID.s4; return { x: b.x + q.x, y: b.y + q.y }; }
 function wtNear(q, d) { if (!BID.s4) return false; var P = wtW(q); return !bAt(player.x, player.y) && Math.hypot(player.x - P.x, player.y - P.y) < (d || 11); }
 function wtR(x, y, w, h, c) { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); }
@@ -26031,38 +26021,17 @@ propBlock = function (x, y) {
 // ------------------------- 7) واجهات المعلومات السفلية -------------------------
 (function () { var st = document.createElement("style"); st.textContent = "#hxPic.wtbot{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);max-height:72vh;overflow:auto}#hxPic.wtbot canvas{max-height:34vh;object-fit:contain}"; document.head.appendChild(st); })();
 function wtPop(o) { hxPicOpen(o); var d = document.getElementById("hxPic"); if (d) d.classList.add("wtbot"); }
-function wtTankPaint(g) {
-  var L = WT.tank; PXB(g, "wtTankPaint", "0"); var h = Math.round(56 * L / WT_CAP); if (h > 0) fR(g, 104, 74 - h, 4, h, "#3a8ad8");
-  pxNum(g, 8, 20, Math.round(L), "#1a2a3a"); PXB(g, "wtTankPaint", "1");
-  var T = Math.round(WT.tT); PXB(g, "wtTankPaint", "2"); var th = Math.max(2, Math.min(32, Math.round((T + 10) / 60 * 32))); fR(g, 117, 64 - th, 3, th, "#c02020");
-  if (WT.ov > 0) for (var k = 0; k < 14; k++) fR(g, 26 + (k % 2) * 3, 16 + ((performance.now() / 14 + k * 17) % 66), 2, 4, "#8ac4f0");
-  if (WT.ice > 0.5) PXB(g, "wtW", "z", 0, 0);
-  return [];
+function wtTankInfo() {
+  var T = Math.round(WT.tT), l = ["الماء: " + dvL(Math.round(WT.tank)) + " من " + WT_CAP, "حرارته " + T + "° (الجو " + Math.round(wtOut()) + "°)" + (T >= 38 ? ": حار ولو فُتح البارد." : T <= 6 ? ": قارس." : "")];
+  if (WT.ov > 0) l.push("يفيض من فوقه والمضخة ما زالت تضخ!"); else if (wtPumpRun()) l.push("المضخة تضخ الآن."); if (WT.ice >= 1) l.push("أنابيبه متجمّدة."); return l;
 }
-function wtTankText() {
-  var L = Math.round(WT.tank), T = Math.round(WT.tT);
-  return "خزان المياه الأرضي · درجة حرارة الماء " + T + " مئوية (الجو " + Math.round(wtOut()) + ") · المتبقي " + L + "L/" + WT_CAP + "L." + (T >= 38 ? " ماؤه حار ولو فُتح البارد." : T <= 6 ? " ماؤه قارس." : "") + (WT.ov > 0 ? " يفيض من فوقه والمضخة ما زالت تضخ!" : "") + (WT.ice >= 1 ? " أنابيبه متجمّدة." : "") + (wtPumpRun() ? " المضخة تضخ الآن." : "");
-}
-function wtTankOpen() { wtPop({ W: 128, H: 96, paint: wtTankPaint, text: wtTankText, near: function () { return wtNear(WT_TK, 18); } }); }
-function wtMeterPaint(g) {
-  PXB(g, "wtW", "d", 0, 0);
-  var n = ("000000" + Math.floor(WT.meter)).slice(-6); for (var i = 0; i < 6; i++) pxNum(g, 51 + i * 5 - 1, 29, n.charAt(i), "#ffffff");
-  var an = (WT.meter % 1) * 6.283; if (wtPumpRun() && wtPumpFed()) an = performance.now() / 110; var ns = (Math.round(an / 0.1309) % 48 + 48) % 48; an = ns * 0.1309;
-  PXB(g, "wtMeterPaint", "1"); PXB(g, "wtW", "q|" + ns, 0, 0);
-  return [];
-}
-function wtMeterOpen() {
-  wtPop({ W: 128, H: 80, paint: wtMeterPaint, near: function () { return wtNear(WT_MT, 18); },
-    text: function () { var used = Math.max(0, WT.meter - WT.mR); return "عدّاد المياه · دخل الخزان منذ تركيبه " + Math.floor(WT.meter) + " لترًا · منذ آخر فاتورة " + Math.round(used) + " لترًا (" + prFmt(Math.round(used * WT_PRICE)) + " بسعر 0.10$ للتر)" + (wtPumpRun() && wtPumpFed() ? " · العقرب يدور: الماء يمر الآن." : "."); } });
+function wtMeterInfo() {
+  var used = Math.max(0, WT.meter - WT.mR); return ["دخل الخزان منذ تركيبه: " + dvL(Math.floor(WT.meter)), "منذ آخر فاتورة: " + dvL(Math.round(used)) + " (" + prFmt(Math.round(used * WT_PRICE)) + ")", wtPumpRun() && wtPumpFed() ? "العقرب يدور: الماء يمر الآن." : "العقرب ساكن."];
 }
 var WT_VN = { vM: ["الصمام الرئيسي", "يمنع الماء القادم من تحت الأرض من الوصول إلى المضخة"], vH: ["صمام السخان", "بين الخزان الأرضي وسخان الماء"], vO: ["صمام المنزل", "يغلق الماء البارد الذاهب من الخزان إلى البيت"] };
 function wtValveTurn(k) { WT[k] = WT[k] ? 0 : 1; fuSnd("click"); plAdvance(0.2); wtSay("أدار ستيفن مقبض " + WT_VN[k][0] + " ربع دورة، فصار " + (WT[k] ? "مفتوحًا (المقبض مع اتجاه الأنبوب)." : "مغلقًا (المقبض متعامد على الأنبوب).")); wtNoWaterFx(); }
-function wtValveOpen(k) {
-  var q = k == "vM" ? WT_VM : k == "vH" ? WT_VH : WT_VO;
-  prSheet(WT_VN[k][0] + " · " + (WT[k] ? "مفتوح" : "مغلق") + " · " + WT_VN[k][1], [[WT[k] ? "أغلقه" : "افتحه", function () { if (!wtNear(q, 14)) { wtSay("ابتعدتَ عن المحبس."); return; } wtValveTurn(k); }]]);
-}
-function wtPumpText() {
-  return "مضخة الماء (550 واط): " + (WT.pB ? "معطوبة، جلدتها محترقة." : wtPumpRun() ? (wtPumpFed() ? "تدور وتضخ " + WT_QP + " لترًا في الدقيقة." : "تدور بلا ماء! صوتها حادّ وجسمها يسخن.") : "متوقفة.") + " قاطعها في لوحة تحت الدرج " + (HX.brk.c_pump.on && !HX.brk.c_pump.tripped ? "مرفوع." : "منزّل.");
+function wtPumpInfo() {
+  return ["550 واط.", WT.pB ? "معطوبة، جلدتها محترقة." : wtPumpRun() ? (wtPumpFed() ? "تدور وتضخ " + WT_QP + " لترًا في الدقيقة." : "تدور بلا ماء! صوتها حادّ وجسمها يسخن.") : "متوقفة.", "قاطعها في لوحة تحت الدرج " + (HX.brk.c_pump.on && !HX.brk.c_pump.tripped ? "مرفوع." : "منزّل.")];
 }
 function wtKitHand() { return ["R", "L"].filter(function (h) { var it = PS.hands[h]; return it && /^wt_pkit/.test(it.id); })[0]; }
 function wtRepair() {
@@ -26072,24 +26041,16 @@ function wtRepair() {
   var id = PS.hands[h].id; PS.hands[h] = null; if (FUDYN[id]) fuDynKill(id); else FUGONE[id] = 1; plAdvance(25); WT.pB = 0; WT.pH = 0; plHudT = 0; fuSnd("click");
   wtSay("فكّ ستيفن غطاء المضخة وبدّل الجلدة والكباس. عاد المحرّك يدور بسلاسة.");
 }
-function wtPumpOpen() {
-  var ops = [["افحص المضخة", function () { wtSay(wtPumpText()); }]];
-  if (WT.pB) ops.push(["أصلح المضخة", wtRepair]);
-  prSheet(wtPumpText(), ops);
-}
-var _whPicWT = whPic;
-whPic = function () { _whPicWT(); var d = document.getElementById("hxPic"); if (d) d.classList.add("wtbot"); };
-var _whTextWT = whText;
-whText = function () { return "درجة حرارة السخان " + Math.round(whT()) + " مئوية · صمامه " + (WT.vH ? "مفتوح" : "مغلق") + (WT.tank <= 0.2 ? " · الخزان الأرضي فارغ فلا يصله ماء" : "") + ". " + _whTextWT(); };
-var WT_SPOTS = [["tank", WT_TK, 7, 14, wtTankOpen, "افحص خزان المياه"], ["meter", WT_MT, 2.6, 6, wtMeterOpen, "اقرأ عدّاد المياه"], ["pump", WT_PM, 3.4, 6, wtPumpOpen, "افحص المضخة"],
-  ["vM", WT_VM, 3, 5, function () { wtValveOpen("vM"); }, "الصمام الرئيسي"], ["vH", WT_VH, 3, 5, function () { wtValveOpen("vH"); }, "صمام السخان"], ["vO", WT_VO, 3, 5, function () { wtValveOpen("vO"); }, "صمام المنزل"]];
+// [معرّف، موضع، نصف العرض، الارتفاع، الاسم، ما يُقرأ منه (أو null)، ما يفعله اللمس (أو null)]
+var WT_SPOTS = [["tank", WT_TK, 7, 14, "خزان المياه", wtTankInfo], ["meter", WT_MT, 2.6, 6, "عدّاد المياه", wtMeterInfo], ["pump", WT_PM, 3.4, 6, "مضخة الماء", wtPumpInfo, function () { if (!WT.pB) return 0; wtRepair(); return 1; }],
+  ["vM", WT_VM, 3, 5, "الصمام الرئيسي", null, function () { wtValveTurn("vM"); return 1; }], ["vH", WT_VH, 3, 5, "صمام السخان", null, function () { wtValveTurn("vH"); return 1; }], ["vO", WT_VO, 3, 5, "صمام المنزل", null, function () { wtValveTurn("vO"); return 1; }]];
 var _htWT = hitTest;
 hitTest = function (x, y) {
   if (BID.s4 && !bAt(player.x, player.y)) for (var i = 0; i < WT_SPOTS.length; i++) {
     var s = WT_SPOTS[i], P = wtW(s[1]);
     if (x > P.x - s[2] && x < P.x + s[2] && y > P.y - s[3] && y < P.y + 1) {
-      if (!wtNear(s[1], 17)) return { t: s[5], l: ["بعيد. اقترب منه بستيفن."], x: P.x, y: P.y - s[3] + 2, r: 3 };
-      s[4](); return null;
+      if (!wtNear(s[1], 17)) return dvInfo(s[4], [s[0] == "tank" ? "سعته " + WT_CAP + " لتر. اقترب منه لتقرأ منسوبه." : "بعيد. اقترب منه بستيفن."], P.x, P.y - s[3] + 2);
+      return s[6] && s[6]() ? null : dvInfo(s[4], s[5](), P.x, P.y - s[3] + 2);
     }
   }
   return _htWT(x, y);
@@ -26097,7 +26058,7 @@ hitTest = function (x, y) {
 var _plActionsWT = plActions;
 plActions = function () {
   var a = _plActionsWT();
-  WT_SPOTS.forEach(function (s) { if (wtNear(s[1], s[0] == "tank" ? 13 : 6)) a.push([s[5], s[4], false, "light"]); });
+  WT_SPOTS.forEach(function (s) { if (!wtNear(s[1], 6)) return; if (WT_VN[s[0]]) a.push([(WT[s[0]] ? "أغلق " : "افتح ") + s[4], s[6], false, "light"]); else if (s[0] == "pump" && WT.pB) a.push(["أصلح المضخة", wtRepair, false, "light"]); });
   var h = ["R", "L"].filter(function (z) { var it = PS.hands[z]; return it && /^wt_bill/.test(it.id); })[0];
   if (h) a.push(["اقرأ فاتورة المياه", function () { wtBillRead(PS.hands[h] ? PS.hands[h].id : null); }, false, "light"]);
   return a;
@@ -27406,11 +27367,7 @@ function sjPanPaint(g) {
   PXB(g, "sjPanPaint", "2"); return hits; // بطاقة الأسماء بخط ديميتري
 }
 function sjPanel() { hxPicOpen({ W: 112, H: 74, paint: sjPanPaint, near: function () { return sjIn() && fuDist(FUID.sj_pan, player.x, player.y) < 12; }, tap: function (k) { hxBrkToggle(k); sjBumpAll(); }, text: function () { var o = SJ_BR.filter(function (k) { var B = HX.brk[k]; return !B.on || B.tripped; }); return "لوحة المبنى: رئيسي ثم إنارة، ثلاجات، مجمّدتان، طاولة الحساب، المخزن. " + (o.length ? "النازل: " + o.map(function (k) { return HX.brk[k].n; }).join("، ") + "." : "كلها مرفوعة."); } }); }
-function sjMetPaint(g) {
-  var S = HX.svc.g1; PXB(g, "sjMetPaint", "0"); var n = String(Math.floor(SJ.kwh)); while (n.length < 5) n = "0" + n; fR(g, 22, 13, 28, 9, "#18181c"); pxNum(g, 26, 15, n, "#f0f0e8");
-  fR(g, 16, 32, 40, 5, "#a8b0b4"); var ph = Math.floor((SJ.kwh * 600) % 1 * 36 + performance.now() / 1000 * S.wNow / 400) % 40; fR(g, 16, 33, 40, 3, "#d8dcde"); if (S.vH > 60) fR(g, 16 + ph, 33, 3, 3, "#c83028"); PXB(g, "sjMetPaint", "2"); return [];
-}
-function sjMeter() { hxPicOpen({ W: 72, H: 72, paint: sjMetPaint, near: function () { return sjIn() && fuDist(FUID.sj_met, player.x, player.y) < 12; }, text: function () { hxEnsure(); return "عدّاد كهرباء المبنى: " + SJ.kwh.toFixed(1) + " كيلوواط ساعة." + (HX.svc.g1.vH > 60 ? " القرص يدور" + (HX.svc.g1.wNow > 1500 ? " بسرعة." : " على مهل.") : " القرص واقف."); } }); }
+function sjMeter() { hxEnsure(); var S = HX.svc.g1; showInfo("عدّاد كهرباء المبنى", ["القراءة: " + SJ.kwh.toFixed(1) + " كيلوواط ساعة", S.vH > 60 ? "الحمل الآن: " + Math.round(S.wNow) + " واط" : "لا كهرباء: القرص واقف."]); }
 
 // ------------------------- 13) الماء: خط البلدية ← محبس ← عدّاد ← تفرعات بمحابسها -------------------------
               // الضغط بعد المحبس الرئيسي
@@ -27430,10 +27387,7 @@ function sjUtil(d) { // كل ما يجري دقيقة بدقيقة
   if (!sjPow("sjradio")) return; if (SJ.rad && sjIn() && Math.random() < 0.004) nvBubble(wtDim() && !wtDim().away ? wtDim() : player, "♪");
 }
 var SJ_PWS = "", SJ_BRT = {};
-function sjValPic(k, n) { // محبس كروي: المقبض مع الأنبوب = مفتوح، ومعترض عليه = مغلق
-  hxPicOpen({ W: 96, H: 60, near: function () { return sjIn(); }, paint: function (g) { var v = SJ.w[k]; PXB(g, "sjValPic", "0|" + (v ? 1 : 0)); return [[30, 0, 54, 46, "v"]]; },
-    tap: function () { SJ.w[k] = SJ.w[k] ? 0 : 1; fuSnd("click"); plAdvance(0.1); sjBump("sj_vt"); sjBump("sj_bm"); sjBump("sj_mop"); }, text: function () { return n + ": " + (SJ.w[k] ? "مفتوح، المقبض مع الأنبوب." : "مغلق، المقبض معترض."); } });
-}
+function sjValTurn(k, n) { SJ.w[k] = SJ.w[k] ? 0 : 1; fuSnd("click"); plAdvance(0.1); sjBump("sj_vt"); sjBump("sj_bm"); sjBump("sj_mop"); wtSay(SJ.w[k] ? "أدار ستيفن مقبض " + n + " مع الأنبوب: مفتوح." : "أدار ستيفن مقبض " + n + " عكس الأنبوب: مغلق."); } // محبس كروي
 function sjDry(v) { return !SJ.w.vM ? "المحبس الرئيسي في المخزن مغلق" : v != "vU" && !SJ.w.vB ? "محبس الحمام عند العدّاد مغلق" : !SJ.w[v] ? "محبسه مغلق" : ""; }
 SJ_TC.swi = function (o) { FUS[o.lk] = FUS[o.lk] ? 0 : 1; HX.dirty = 1; fuSnd("click"); sjBump(o.id); wtSay(sjLitK(o.lk) ? "أضاء ستيفن " + o.rn + "." : FUS[o.lk] ? "ضغط ستيفن المفتاح ولم يضئ شيء: " + sjWhy(HX_KEYFIX[o.lk]) + "." : "أطفأ ستيفن " + o.rn + "."); };
 SJ_TC.pan = sjPanel; SJ_TC.met = sjMeter;
@@ -27793,7 +27747,7 @@ SJ_PB.can = function (g, W, D, H) {
   var T = D + H, L = FUC.kbCan.s[0].slots.filter(function (z) { return z; }), r = mul(L.length + 3); PXB(g, "SJ_PB.can", "0|" + W + "|" + T);
   L.slice(-5).forEach(function (id, i) { var c = fuCol(id), x = W / 2 - 6 + (i % 3) * 4 + r() * 2, y = 6 - Math.min(3, L.length * 0.6) + (i > 2 ? -2 : 0); fR(g, x, y, 5, 4, hdS(c, -0.15)); fR(g, x, y, 5, 1, hdS(c, 0.2)); });
 };
-SJ_TC.vt = function () { sjValPic("vT", "محبس خزان السيفون"); };
+SJ_TC.vt = function () { sjValTurn("vT", "محبس خزان السيفون"); };
 SJ_TC.bm = function () { kbMeter(); };
 // ---- العدّاد: أرقام سوداء للأمتار المكعبة وحمراء للّترات، وعقرب يدور ما دام الماء يجري ----
 function kbUse(l) { SJ.w.bm += l; sjUse(l); }
@@ -30389,14 +30343,11 @@ function kwPen(g, s, ox, oy) {
   function L(x0, y0, x1, y1, w, c) { var n = Math.max(1, Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) * s)), z = Math.max(1, Math.round(w * s)); for (var i = 0; i <= n; i++) fR(g, Math.round(ox + (x0 + (x1 - x0) * i / n) * s - z / 2), Math.round(oy + (y0 + (y1 - y0) * i / n) * s - z / 2), z, z, c); }
   return { g: g, s: s, k: s, ox: ox, oy: oy, f: 1 / s, R: R, L: L, E: function (x, y, a, b, c) { fEl(g, ox + x * s, oy + y * s, a * s, b * s, c); }, O: function (x, y, r, w, c, a0, a1) { a0 = a0 || 0; a1 = a1 == null ? 6.284 : a1; var n = Math.ceil(r * s * 7), z = Math.max(1, Math.round(w * s)); for (var i = 0; i <= n; i++) { var a = a0 + (a1 - a0) * i / n; fR(g, Math.round(ox + (x + Math.cos(a) * r) * s - z / 2), Math.round(oy + (y + Math.sin(a) * r) * s - z / 2), z, z, c); } } };
 }
-function kwPipeH(P, x0, x1, y, c) { P.R(x0, y - 0.55, x1 - x0, 1.1, hdS(c, -0.45)); P.R(x0, y - 0.5, x1 - x0, 0.9, c); P.R(x0, y - 0.35, x1 - x0, 0.25, hdS(c, 0.45)); }
-function kwPipeV(P, x, y0, y1, c) { P.R(x - 0.55, y0, 1.1, y1 - y0, hdS(c, -0.45)); P.R(x - 0.5, y0, 0.9, y1 - y0, c); P.R(x - 0.35, y0, 0.25, y1 - y0, hdS(c, 0.45)); }
 // صمام بعجلة: كلما فُتح طلع ساقه من العنق، فتُعرف حاله بالنظر
 function kwValve(P, x, y, c, pos, ang) {
   var u = Math.round((2.5 + pos * 0.42) * 4) / 4, ns = (Math.round(ang / 0.2618) % 24 + 24) % 24; ang = ns * 0.2618; PXB(P.g, "vlW", "s|" + pos + "|" + P.k, P.ox + x * P.k, P.oy + y * P.k); // الساق
   var cy = y - u - 0.4; PXT(P.g, "vlW", "w|" + ns + "|" + P.k, P.ox + x * P.k, P.oy + cy * P.k, c);
 }
-var KW_PC = "#8d98a4"; // أنابيب مجلفنة
 function kwAng(k) { return (KW()[k] || 0) * 1.35 + (KW_AN[k] || 0); }
 var KW_AN = {};
 // الأنابيب على الجدار: الأصل (0، 180) وارتفاع كل شيء بالسالب
@@ -30460,45 +30411,32 @@ update = (function (prev) { return function (dt) { prev(dt); if (frozen || !KO_R
 function kwAt(x, d) { var b = BID.g1; return !!b && !bAt(player.x, player.y) && Math.hypot((player.x - b.x - x) * 0.9, player.y - b.y - 191) < (d || 15); }
 function kwBg(g, W, H, gd) { { PXB(g, "kwN", ["a", W, H, gd || 0].join("|"), 0, 0); } }
 function kwPop(o) { wtPop(o); var d = document.getElementById("hxPic"); if (d) d.classList.remove("wtbot"); }
-function kwTankPic() {
-  kwPop({ W: 240, H: 324, near: function () { return kwAt(KW_TX, 26); }, paint: function (g) { kwBg(g, 240, 324, 22); var w = KW(), P = kwPen(g, 6, 126, 306); kwTankP(P); if (w.ov > 0) for (var i = 0; i < 12; i++) fR(g, 18 + (i % 2) * 3, 284 + ((performance.now() / 16 + i * 9) % 30), 2, 5, "#a8d8f8"); return []; },
-    text: function () { var w = KW(), L = Math.round(w.tank), T = Math.round(w.tT); return "خزان عائلة كوفاك: " + L + " لترًا من " + KW_CAP + "، وحرارة الماء " + T + "°. السهم الأحمر معلّق بعوّامة في الداخل: ينزل حين يمتلئ الخزان ويصعد حين يفرغ." + (w.ov > 0 ? " الفائض يسيل على الأرض والمضخة ما زالت تضخ!" : "") + (w.ice >= 1 ? " الأنابيب تحته متجمّدة." : ""); } });
-}
-function kwMeterPic() {
-  kwPop({ W: 200, H: 170, near: function () { return kwAt(KW_MX, 17); }, paint: function (g) { kwBg(g, 200, 170); var P = kwPen(g, 26, 100, 98), m; kwPipeH(P, -4, 4, 0, KW_PC); m = kwMeterP(P, 0, 0, 1); var s = ("00000" + m).slice(-5); PXB(g, "hsW", "e", 0, 0); for (var i = 0; i < 5; i++) { var D = PX_DIG[+s.charAt(i)]; for (var k = 0; k < 15; k++) if (D.charAt(k) == "1") fR(g, 77 + i * 10 + (k % 3) * 2, 82 + Math.floor(k / 3) * 2, 2, 2, "#ffffff"); } return []; },
-    text: function () { var q = kwFlow(); return "العدّاد الفرعي للشقة: " + KO_WM.toFixed(3) + " م³. الأرقام الحمراء لترات. " + (q > 0 ? "العقرب يدور: يمرّ الآن " + q.toFixed(1) + " لترًا في الدقيقة إلى الخزان." : "العقرب ساكن."); } });
-}
-function kwValTurn(k, d) {
-  var w = KW(), v = KW_VS[k], a = w[k], b = Math.max(0, Math.min(4, a + d)); if (a == b) { fuSnd("click"); gameLog(b ? "بلغت العجلة آخرها: الصمام مفتوح كله." : "العجلة لا تدور أكثر: الصمام مغلق بإحكام."); return; }
-  w[k] = b; plAdvance(0.05); fuSnd("click"); HX.dirty = 1; var n = 0, iv = setInterval(function () { KW_AN[k] = -d * 1.35 * (1 - ++n / 7); if (n >= 7) { clearInterval(iv); KW_AN = {}; } if (HXP) hxPicDraw(); }, 35); koDo(1, wtNoWaterFx);
-  if (!b) gameLog("أغلق ستيفن " + v.n + " حتى آخره."); else if (!a) gameLog("لفّ ستيفن عجلة " + v.n + " لفّة، فبدأ الماء يمرّ."); else if (b == 4) gameLog("فتح ستيفن " + v.n + " كله.");
-}
-function kwValPic(k) {
-  var v = KW_VS[k]; kwPop({ W: 220, H: 190, near: function () { return kwAt(v.x, 16); }, paint: function (g) { kwBg(g, 220, 190); var P = kwPen(g, 20, 110, 150); kwPipeH(P, -6, 6, 0, KW_PC); kwValve(P, 0, 0, v.c, KW()[k], kwAng(k)); var i; for (i = 0; i < 4; i++) fR(g, 88 + i * 12, 178, 9, 6, i < KW()[k] ? v.c : "#5a2a1c"); PXB(g, "kwValPic", "0"); return [[110, 0, 110, 190, "o"], [0, 0, 110, 190, "c"]]; },
-    tap: function (a) { kwValTurn(k, a == "o" ? 1 : -1); }, text: function () { var p = KW()[k]; return v.n + ": " + ["مغلق، والساق غاطسة في العنق", "مفتوح لفّة واحدة، والماء يمرّ خيطًا", "مفتوح لفّتين", "مفتوح ثلاث لفّات", "مفتوح كله، والساق طالعة"][p] + ". " + v.w + ". المس يمين العجلة لتفتح لفّة، ويسارها لتغلق لفّة."; } });
+function kwTankInfo() { var w = KW(), l = ["الماء: " + dvL(Math.round(w.tank)) + " من " + KW_CAP, "حرارته " + Math.round(w.tT) + "°", "السهم الأحمر معلّق بعوّامة: ينزل حين يمتلئ الخزان."]; if (w.ov > 0) l.push("الفائض يسيل على الأرض والمضخة ما زالت تضخ!"); if (w.ice >= 1) l.push("الأنابيب تحته متجمّدة."); return l; }
+function kwMeterInfo() { var q = kwFlow(); return ["القراءة: " + KO_WM.toFixed(3) + " م³", q > 0 ? "العقرب يدور: يمرّ الآن " + q.toFixed(1) + " لترًا في الدقيقة إلى الخزان." : "العقرب ساكن."]; }
+function kwValTurn(k) { // العجلة كلها بلمسة: مغلق أو مفتوح حتى آخره
+  var w = KW(), v = KW_VS[k], a = w[k], b = a ? 0 : 4, d = b - a; w[k] = b; plAdvance(0.05); fuSnd("click"); HX.dirty = 1; var n = 0, iv = setInterval(function () { KW_AN[k] = -d * 1.35 * (1 - ++n / 9); if (n >= 9) { clearInterval(iv); delete KW_AN[k]; } }, 40); koDo(1, wtNoWaterFx);
+  gameLog(b ? "لفّ ستيفن عجلة " + v.n + " حتى آخرها، فصار مفتوحًا." : "لفّ ستيفن عجلة " + v.n + " عكسها، فصار مغلقًا.");
 }
 function kwSwitch(on) {
   var w = KW(); if (!!w.sw == !!on) { fuSnd("click"); return; } w.sw = on ? 1 : 0; w.fam = 0; w.offAt = 0; w.job = null; HX.dirty = 1; koDo(0, function () { hxSolve(0); }); fuSnd("thunk"); plAdvance(0.05);
   if (!on) { gameLog("ضغط ستيفن الزر الأحمر، فتباطأ الدولاب حتى وقف."); return; } gameLog(w.pB ? "ضغط ستيفن الزر الأخضر. طنّ المحرّك ولم يتحرك الدولاب: السير مقطوع." : !kwPow() ? "ضغط ستيفن الزر الأخضر ولم يحدث شيء: " + koDo(1, hxWhy, null, ["wpump"]) + "." : kwDry() ? "دارت المضخة بزعيق حادّ: لا ماء يصلها. " + kwDry() + "." : "دار الدولاب الأخضر وبدأ الماء يصعد إلى الخزان."); if (w.pB) w.sw = 0;
 }
-function kwPumpPic() {
-  kwPop({ W: 260, H: 190, near: function () { return kwAt(54, 17); }, paint: function (g) { kwBg(g, 260, 190, 26); var P = kwPen(g, 13, 98, 174), Q = kwPen(g, 16, 222, 116); PXB(g, "hsW", "c", 0, 0); kwPumpP(P, kwRun() ? performance.now() / 90 : 0.3); kwBoxP(Q, 0, 0); return [[198, 42, 48, 38, "on"], [198, 80, 48, 38, "off"]]; },
-    tap: function (a) { kwSwitch(a == "on"); }, btns: function () { return KW().pB || KW().belt >= 1 ? [[KW().pB ? "أصلح المضخة" : "بدّل السير المرتخي", kwRepair]] : []; },
-    text: function () { var w = KW(); return "مضخة بسير جلد (370 واطًا): " + (w.pB ? "معطوبة. السير مقطوع والجلدة محترقة." : kwRun() ? (kwDry() ? "تدور بلا ماء وجسمها يسخن! " + kwDry() + "." : "تضخ " + kwFlow().toFixed(1) + " لترًا في الدقيقة.") + (w.belt >= 1 ? " السير مرتخٍ وينزلق على الدولاب." : "") : w.sw ? "الزر مضغوط ولا كهرباء تصله: " + koDo(1, hxWhy, null, ["wpump"]) + "." : "متوقفة.") + " المس الزر الأخضر لتدور، والأحمر لتقف."; } });
-  if (HXP) { clearInterval(HXP.t); HXP.t = setInterval(function () { if (!HXP || !document.getElementById("hxPic") || !HXP.o.near()) { hxPicClose(); return; } hxPicDraw(); }, 60); }
-}
+function kwPumpInfo() { var w = KW(); return ["مضخة بسير جلد (370 واطًا).", w.pB ? "معطوبة. السير مقطوع والجلدة محترقة." : kwRun() ? (kwDry() ? "تدور بلا ماء وجسمها يسخن! " + kwDry() + "." : "تضخ " + kwFlow().toFixed(1) + " لترًا في الدقيقة.") : w.sw ? "الزر مضغوط ولا كهرباء تصلها." : "متوقفة. يشغّلها الزر الأخضر في الصندوق فوقها."].concat(w.belt >= 1 && !w.pB ? ["السير مرتخٍ وينزلق على الدولاب."] : []); }
 function kwRepair() {
   var w = KW(); if (w.sw) { gameLog("أوقف المضخة من الزر الأحمر أولًا. لا تقترب من سير قد يدور."); return; } var h = wtKitHand(); if (!h) { gameLog("يلزمك طقم إصلاح المضخة في يدك (جلدة وسير وكباس). يبيعه ديميتري في «سلة الجيران»."); return; }
   var id = PS.hands[h].id; PS.hands[h] = null; if (FUDYN[id]) fuDynKill(id); else FUGONE[id] = 1; plAdvance(25); w.pB = 0; w.pH = 0; w.belt = 0; w.repAt = 0; plHudT = 0; fuSnd("click"); gameLog("بدّل ستيفن الجلدة ومدّ سيرًا جديدًا حول الدولاب، ثم أداره بيده دورة كاملة: يدور بخفّة."); if (typeof kvRel == "function") { kvRel("D", 4); }
 }
 
 // ------------------------- 6) اللمس والأزرار -------------------------
-var KW_SPOTS = [["vO", 14.5, 3, 7, 17, function () { kwValPic("vO"); }, "صمام البيت الأزرق"], ["vH", 29.5, 3, 7, 17, function () { kwValPic("vH"); }, "صمام السخّان البرتقالي"], ["met", KW_MX, 3.2, 3, 11, kwMeterPic, "اقرأ عدّاد الشقة"], ["vM", 68, 3, 3, 14, function () { kwValPic("vM"); }, "صمام الشقة الرئيسي"], ["pump", 51, 9, -9, 21, kwPumpPic, "المضخة وزرّاها"], ["tank", KW_TX, 17, -9, 50, kwTankPic, "الخزان الأزرق"], ["dish", KW_DX, 5, -4, 66, function () { kdPic(); }, "سارية الصحن وذراعها"]]; // [معرّف، x، نصف العرض، أسفل، أعلى (ارتفاع عن الجدار)]
+var KW_SPOTS = [["vO", 14.5, 3, 7, 17, null, "صمام البيت الأزرق"], ["vH", 29.5, 3, 7, 17, null, "صمام السخّان البرتقالي"], ["met", KW_MX, 3.2, 3, 11, kwMeterInfo, "عدّاد مياه الشقة"], ["vM", 68, 3, 3, 14, null, "صمام الشقة الرئيسي"], ["box", 57, 3.4, 10, 20, null, "زرّا المضخة"], ["pump", 51, 9, -9, 21, kwPumpInfo, "المضخة"], ["tank", KW_TX, 17, -9, 50, kwTankInfo, "خزان المياه"], ["dish", KW_DX, 5, -4, 66, null, "سارية الصحن وذراعها"]]; // [معرّف، x، نصف العرض، أسفل، أعلى (ارتفاع عن الجدار)، ما يُقرأ منه، الاسم]
+function kwUse(k) { // ما يفعله اللمس، و0 إن كان للقراءة وحدها
+  var w = KW(); if (KW_VS[k]) kwValTurn(k); else if (k == "box") kwSwitch(!w.sw); else if (k == "pump" && (w.pB || w.belt >= 1)) kwRepair(); else if (k == "dish") kdPic(); else return 0; return 1;
+}
 hitTest = (function (prev) { return function (x, y) {
-  var b = BID.g1; if (b && KO_READY && !bAt(player.x, player.y) && !kwHide()) for (var i = 0; i < KW_SPOTS.length; i++) { var s = KW_SPOTS[i], lx = x - b.x - s[1], h = b.y + 180 - y; if (lx > -s[2] && lx < s[2] && h > s[3] && h < s[4]) { if (!kwAt(s[1], s[0] == "tank" ? 24 : 16)) return { t: s[6], l: ["بعيد. اقترب منه بستيفن."], x: b.x + s[1], y: b.y + 180 - s[4] + 2, r: 4 }; s[5](); return null; } }
+  var b = BID.g1; if (b && KO_READY && !bAt(player.x, player.y) && !kwHide()) for (var i = 0; i < KW_SPOTS.length; i++) { var s = KW_SPOTS[i], lx = x - b.x - s[1], h = b.y + 180 - y; if (lx > -s[2] && lx < s[2] && h > s[3] && h < s[4]) { if (!kwAt(s[1], s[0] == "tank" ? 24 : 16)) return dvInfo(s[6], [s[0] == "tank" ? "سعته " + dvL(KW_CAP) + ". اقترب منه لتقرأ منسوبه." : "بعيد. اقترب منه بستيفن."], b.x + s[1], b.y + 182 - s[4]); return kwUse(s[0]) ? null : dvInfo(s[6], s[5](), b.x + s[1], b.y + 182 - s[4]); } }
   return prev(x, y);
 }; })(hitTest);
-plActions = (function (prev) { return function () { var a = prev.apply(this, arguments); if (!KO_READY || bAt(player.x, player.y)) return a; KW_SPOTS.forEach(function (s) { if (kwAt(s[1], s[0] == "tank" ? 17 : 8)) a.push([s[6], s[5], false, "light"]); }); return a; }; })(plActions);
+plActions = (function (prev) { return function () { var a = prev.apply(this, arguments); if (!KO_READY || bAt(player.x, player.y)) return a; var w = KW(); KW_SPOTS.forEach(function (s) { var k = s[0], t = KW_VS[k] ? (w[k] ? "أغلق " : "افتح ") + s[6] : k == "box" ? (w.sw ? "أوقف المضخة" : "شغّل المضخة") : k == "pump" ? (w.pB ? "أصلح المضخة" : w.belt >= 1 ? "بدّل السير المرتخي" : "") : k == "dish" ? s[6] : ""; if (t && kwAt(s[1], 8)) a.push([t, function () { kwUse(k); }, false, "light"]); }); return a; }; })(plActions);
 
 // ------------------------- 7) العائلة: من يلاحظ، ومن ينزل إلى الزقاق -------------------------
 //   حين يهبط الماء ينزل لوكا أو أمه، فيفتح ما وجده مغلقًا ويضغط الزر الأخضر، ثم يعود ليطفئه. وديميتري يصلح ما احترق.
@@ -34954,31 +34892,34 @@ function wrTapPic() {
     tap: wrTapSet, text: function () { return "حنفية المحل: المقبض الأزرق للبارد والأحمر للحار. في الخزان " + Math.round(WRW.tank) + " لترًا، وماء السخان " + Math.round(WRW.T) + "°."; } });
   if (HXP) { clearInterval(HXP.t); HXP.t = setInterval(function () { if (!HXP || !document.getElementById("hxPic") || !HXP.o.near()) { hxPicClose(); return; } hxPicDraw(); }, 70); }
 }
-function wrValTurn(k, d) { var w = WRW, a = w[k], b = Math.max(0, Math.min(4, a + d)); fuSnd("click"); if (a == b) { gameLog(b ? "بلغت العجلة آخرها: الصمام مفتوح كله." : "العجلة لا تدور أكثر: الصمام مغلق."); return; } w[k] = b; plAdvance(0.05); gameLog(!b ? "أغلق ستيفن " + WR_VN[k][0] + "." : "أدار ستيفن عجلة " + WR_VN[k][0] + " فصارت مفتوحة " + b + " من 4."); }
+function wrValTurn(k) { var w = WRW; w[k] = w[k] ? 0 : 4; fuSnd("click"); plAdvance(0.05); gameLog(w[k] ? "لفّ ستيفن عجلة " + WR_VN[k][0] + " حتى آخرها، فصار مفتوحًا." : "لفّ ستيفن عجلة " + WR_VN[k][0] + " عكسها، فصار مغلقًا."); }
 function wrSwitch(on) { var w = WRW; fuSnd("click"); if (!!w.sw == !!on) return; w.sw = on ? 1 : 0; HX.dirty = 1; plAdvance(0.05); gameLog(!on ? "ضغط ستيفن الزر الأحمر، فتوقّف الدولاب." : w.pB ? "ضغط ستيفن الزر الأخضر. طنّ المحرّك ولم يتحرك شيء." : wrPow() ? (wrDry() ? "دارت المضخة بلا ماء: " + wrDry() + "." : "دارت المضخة تضخّ الماء إلى الخزان.") : "ضغط ستيفن الزر الأخضر ولم يحدث شيء: " + wrHx(hxWhy, null, ["wr_wpump"]) + "."); }
 function wrFix() { if (WRW.sw) { gameLog("أوقف المضخة من الزر الأحمر أولًا."); return; } var h = wtKitHand(); if (!h) { gameLog("يلزم طقم إصلاح المضخة من المتجر."); return; } var id = PS.hands[h].id; PS.hands[h] = null; if (FUDYN[id]) fuDynKill(id); else FUGONE[id] = 1; plAdvance(25); WRW.pB = 0; WRW.pH = 0; WRW.belt = 0; plHudT = 0; gameLog("بدّل ستيفن السير وأصلح المضخة."); }
-function wrPic(k) {
-  var w = WRW, near = function () { return wrNear(k, 18); }, o = { near: near, W: 220, H: 190 };
-  if (WR_VN[k]) { o.paint = function (g) { wrShare(function () { kwBg(g, 220, 190); var P = kwPen(g, 20, 110, 150); kwPipeH(P, -6, 6, 0, KW_PC); kwValve(P, 0, 0, WR_VN[k][1], w[k], w[k] * 1.35); }); return [[0, 0, 110, 190, "c"], [110, 0, 110, 190, "o"]]; }; o.tap = function (a) { wrValTurn(k, a == "o" ? 1 : -1); }; o.text = function () { return WR_VN[k][0] + " (" + WR_VN[k][2] + "): " + (w[k] ? "مفتوح " + w[k] + " من 4" : "مغلق") + ". المس يمين العجلة لتفتح ويسارها لتغلق."; }; }
-  else if (k == "tank") { o = { near: near, W: 240, H: 324, paint: function (g) { wrShare(function () { kwBg(g, 240, 324, 22); kwTankP(kwPen(g, 6, 126, 306)); }); return []; }, text: function () { return "خزان «ورد الرصيف»: " + Math.round(w.tank) + " لترًا من " + KW_CAP + ". السهم ينزل على اللوح كلما ارتفع الماء."; } }; }
-  else if (k == "met") { o.paint = function (g) { wrShare(function () { kwBg(g, 220, 190); var P = kwPen(g, 26, 110, 110); kwPipeH(P, -4, 4, 0, KW_PC); kwMeterP(P, 0, 0, 1); var s = ("00000" + Math.floor(w.m3)).slice(-5); fR(g, 80, 83, 60, 14, "#16181c"); pxNum(g, 100, 87, s, "#f4f4f0"); }); return []; }; o.text = function () { return "عدّاد الماء: " + w.m3.toFixed(3) + " م³" + (wrFlow() > 0 ? "، والعقرب يدور." : "."); }; }
-  else if (k == "pump" || k == "box") { o = { near: near, W: 260, H: 190, paint: function (g) { wrShare(function () { kwBg(g, 260, 190, 26); var fr = wrRun() ? Math.floor(performance.now() / 45) % 8 : 0; kwPumpP(kwPen(g, 13, 98, 174), fr * 0.157); kwBoxP(kwPen(g, 16, 222, 116), 0, 0); }); return [[196, 40, 52, 46, "on"], [196, 88, 52, 40, "off"]]; }, tap: function (a) { wrSwitch(a == "on"); }, btns: function () { return [["شغّل المضخة", function () { wrSwitch(1); }, !!w.sw], ["أوقفها", function () { wrSwitch(0); }, !w.sw]].concat(w.pB || w.belt >= 1 ? [["أصلح المضخة", wrFix]] : []); }, text: function () { return "مضخة بسير جلد (370 واطًا): " + (w.pB ? "معطوبة." : wrRun() ? (wrDry() ? "تدور بلا ماء: " + wrDry() + "." : "تضخّ الآن.") : "واقفة."); } }; }
-  else if (k == "wh") {  o = { near: near, W: 128, H: 96, paint: function (g) { return whPaint(g, { T: w.T, tset: w.tset, heat: !!w.on && hxOn("wr_wheater"), iso: w.iso }); }, tap: function (h) { if (h == "knob") { var L = [40, 50, 60, 70]; w.tset = L[(L.indexOf(w.tset) + 1) % 4]; fuSnd("click"); gameLog("أدار ستيفن منظّم السخان إلى " + w.tset + " درجة."); } if (h == "iso") { w.iso = w.iso ? 0 : 1; fuSnd("click"); gameLog(w.iso ? "أوقف ستيفن مفتاح عزل السخان." : "أعاد ستيفن مفتاح عزل السخان."); } }, text: function () { return "سخان ماء 80 لترًا: الحرارة نحو " + Math.round(w.T) + "°، والمنظّم على " + w.tset + "°." + (w.iso ? " مفتاح العزل مطفأ." : w.on && hxOn("wr_wheater") ? " يسخّن الآن." : ""); } }; }
-  else if (k == "dish") { o = { near: near, W: 230, H: 330, paint: function (g) { kwBg(g, 230, 330, 20); fR(g, 0, 0, 230, 96, "#7ec4f0"); kdMastP(kwPen(g, 5, 105, 318), FUS.wr_daz, FUS.wr_dsn, 0); return [[0, 90, 104, 240, "l"], [104, 90, 126, 240, "r"]]; }, tap: function (a) { wrDishTurn(a == "r" ? 1 : -1); }, text: function () { return "صحن على سارية، موجّه نحو " + KD_AZN[FUS.wr_daz] + ". الإشارة " + wrSig() + "%." + (FUS.wr_dsn > 0.3 ? " الثلج يغطي وجهه." : "") + " المس يمين السارية أو يسارها لتديرها."; } }; }
-  else if (k == "emet") { o.paint = function (g) { PXB(g, "wrPic", "0"); var s = ("000000" + Math.floor(wrKwh() * 10)).slice(-6); PXB(g, "wrEmP", "r", 0, 0); pxNum(g, 98, 70, s.slice(0, 5), "#f4f4f0"); pxNum(g, 143, 70, s.slice(5), "#ffffff"); PXB(g, "wrEmP", HX.svc.g2.wNow > 5 && Math.floor(performance.now() / 300) % 2 ? "1" : "0", 0, 0); return []; }; o.text = function () { return "عدّاد كهرباء المبنى: " + wrKwh().toFixed(1) + " كيلوواط ساعة، والحمل الآن " + Math.round(HX.svc.g2.wNow) + " واط."; }; }
-  else if (k == "yard") { w.yard = w.yard ? 0 : 1; fuSnd("click"); gameLog(!w.yard ? "أغلق ستيفن حنفية الفناء." : wrHouse() > 0 ? "انساب الماء من حنفية الفناء." : "فتح ستيفن حنفية الفناء فلم ينزل شيء."); return; }
-  else return;
-  kwPop(o); if (HXP) { clearInterval(HXP.t); HXP.t = setInterval(function () { if (!HXP || !document.getElementById("hxPic") || !HXP.o.near()) { hxPicClose(); return; } hxPicDraw(); }, 90); }
+function wrWh(k) { var w = WRW; if (k == "iso") { w.iso = w.iso ? 0 : 1; gameLog(w.iso ? "أوقف ستيفن مفتاح عزل السخان." : "أعاد ستيفن مفتاح عزل السخان."); } else { w.tset = whNext(w.tset); gameLog("أدار ستيفن منظّم السخان إلى " + w.tset + " درجة."); } HX.dirty = 1; fuSnd("click"); }
+function wrUse(k) { // ما يفعله اللمس، و0 إن كان للقراءة وحدها
+  var w = WRW; if (WR_VN[k]) wrValTurn(k); else if (k == "box") wrSwitch(!w.sw); else if (k == "pump" && (w.pB || w.belt >= 1)) wrFix(); else if (k == "dish") wrDishPic();
+  else if (k == "yard") { w.yard = w.yard ? 0 : 1; fuSnd("click"); gameLog(!w.yard ? "أغلق ستيفن حنفية الفناء." : wrHouse() > 0 ? "انساب الماء من حنفية الفناء." : "فتح ستيفن حنفية الفناء فلم ينزل شيء."); } else return 0; return 1;
 }
-var WR_SPOTS = [["vM", 2.6, 9, "محبس الخط"], ["met", 3, 7, "عدّاد الماء"], ["pump", 7, 12, "المضخة"], ["box", 3, 15, "زرّا المضخة"], ["vH", 2.8, 9, "محبس البيت"], ["vW", 2.8, 9, "محبس السخّان"], ["wh", 4, 16, "سخان الماء"], ["yard", 3, 11, "حنفية الفناء"], ["emet", 4, 15, "عدّاد الكهرباء"], ["dish", 8, 66, "الصحن"], ["tank", 16, 50, "الخزان"]];
+function wrInfo(k) {
+  var w = WRW; if (k == "tank") return ["الماء: " + dvL(Math.round(w.tank)) + " من " + KW_CAP, "السهم ينزل على اللوح كلما ارتفع الماء."].concat(w.ov ? ["يفيض من فمه!"] : [], w.ice >= 1 ? ["أنابيبه متجمّدة."] : []);
+  if (k == "met") return ["القراءة: " + w.m3.toFixed(3) + " م³", wrFlow() > 0 ? "العقرب يدور: الماء يمر الآن." : "العقرب ساكن."]; if (k == "emet") return ["القراءة: " + wrKwh().toFixed(1) + " كيلوواط ساعة", "الحمل الآن: " + Math.round(HX.svc.g2.wNow) + " واط"];
+  if (k == "wh") return whLines(w.T, w.tset, !!w.on && hxOn("wr_wheater"), w.iso, hxOn("wr_wheater")); return ["مضخة بسير جلد (370 واطًا).", w.pB ? "معطوبة." : wrRun() ? (wrDry() ? "تدور بلا ماء: " + wrDry() + "." : "تضخّ الآن.") : "واقفة. يشغّلها الزر الأخضر في الصندوق المجاور."];
+}
+function wrDishPic() {
+  kwPop({ near: function () { return wrNear("dish", 18); }, W: 230, H: 330, paint: function (g) { kwBg(g, 230, 330, 20); fR(g, 0, 0, 230, 96, "#7ec4f0"); kdMastP(kwPen(g, 5, 105, 318), FUS.wr_daz, FUS.wr_dsn, 0); return [[0, 90, 104, 240, "l"], [104, 90, 126, 240, "r"]]; }, tap: function (a) { wrDishTurn(a == "r" ? 1 : -1); }, text: function () { return "صحن على سارية، موجّه نحو " + KD_AZN[FUS.wr_daz] + ". الإشارة " + wrSig() + "%." + (FUS.wr_dsn > 0.3 ? " الثلج يغطي وجهه." : "") + " المس يمين السارية أو يسارها لتديرها."; } });
+  if (HXP) { clearInterval(HXP.t); HXP.t = setInterval(function () { if (!HXP || !document.getElementById("hxPic") || !HXP.o.near()) { hxPicClose(); return; } hxPicDraw(); }, 90); }
+}
+var WR_SPOTS = [["vM", 2.6, 9, "محبس الخط"], ["met", 3, 7, "عدّاد الماء"], ["pump", 7, 12, "المضخة"], ["box", 3, 15, "زرّا المضخة"], ["vH", 2.8, 9, "محبس البيت"], ["vW", 2.8, 9, "محبس السخّان"], ["wh", 5.6, 17, "سخان الماء"], ["yard", 3, 11, "حنفية الفناء"], ["emet", 4, 15, "عدّاد الكهرباء"], ["dish", 8, 66, "الصحن"], ["tank", 16, 50, "الخزان"]];
 hitTest = (function (prev) { return function (x, y) {
-  var b = BID.g2; if (b && !bAt(player.x, player.y) && !bAt(x, y)) for (var i = 0; i < WR_SPOTS.length; i++) { var s = WR_SPOTS[i], q = WR_Y[s[0]], lx = x - b.x - q[0], h = b.y + q[1] - y; if (Math.abs(lx) < s[1] && h > -1 && h < s[2]) { if (!wrNear(s[0], s[0] == "tank" || s[0] == "dish" ? 22 : 14)) return { t: s[3], l: ["بعيد. اقترب منه بستيفن."], x: x, y: y - 3, r: 4 }; wrPic(s[0]); return null; } }
+  var b = BID.g2; if (b && !bAt(player.x, player.y) && !bAt(x, y)) for (var i = 0; i < WR_SPOTS.length; i++) { var s = WR_SPOTS[i], q = WR_Y[s[0]], lx = x - b.x - q[0], h = b.y + q[1] - y; if (Math.abs(lx) < s[1] && h > -1 && h < s[2]) { if (!wrNear(s[0], s[0] == "tank" || s[0] == "dish" ? 22 : 14)) return dvInfo(s[3], [s[0] == "tank" ? "سعته " + dvL(KW_CAP) + ". اقترب منه لتقرأ منسوبه." : "بعيد. اقترب منه بستيفن."], x, y - 3);
+    if (s[0] == "wh" && whSpot(b.x + q[0], b.y + q[1], x, y) == "iso") { wrWh("iso"); return null; } return wrUse(s[0]) ? null : dvInfo(s[3], wrInfo(s[0]), x, y - 3); } }
   return prev(x, y);
 }; })(hitTest);
 plActions = (function (prev) { return function () {
   var a = prev.apply(this, arguments), b = BID.g2; if (!b || bAt(player.x, player.y)) return a; var best = null, bd = 11;
-  WR_SPOTS.forEach(function (s) { var q = WR_Y[s[0]], d = Math.hypot(player.x - b.x - q[0], player.y - b.y - q[1] - 4); if (d < bd) { bd = d; best = s; } });
-  if (best) a.push([best[3], function () { wrPic(best[0]); }, false, "light"]); return a;
+  WR_SPOTS.forEach(function (s) { if (/^(tank|e?met)$/.test(s[0]) || s[0] == "pump" && !WRW.pB && WRW.belt < 1) return; var q = WR_Y[s[0]], d = Math.hypot(player.x - b.x - q[0], player.y - b.y - q[1] - 4); if (d < bd) { bd = d; best = s; } });
+  if (!best) return a; var k = best[0], w = WRW; if (k == "wh") a.push(["أدر منظّم السخان إلى " + whNext(w.tset) + "°", function () { wrWh("set"); }, false, "light"], [w.iso ? "شغّل مفتاح عزل السخان" : "أوقف مفتاح عزل السخان", function () { wrWh("iso"); }, false, "light"]);
+  else a.push([WR_VN[k] || k == "yard" ? (w[k] ? "أغلق " : "افتح ") + best[3] : k == "box" ? (w.sw ? "أوقف المضخة" : "شغّل المضخة") : k == "pump" ? "أصلح المضخة" : best[3], function () { wrUse(k); }, false, "light"]); return a;
 }; })(plActions);
 // ------------------------- 5) الحفظ -------------------------
 var WRW0 = JSON.stringify(WRW);
@@ -40210,35 +40151,31 @@ fuDrawRaw0 = (function (prev) { return function (o) {
 // @@S1ST_BEGIN
 // ======================================================================
 // ---------- v252: درج مستشفى الرحمة: قلبة مستقيمة في كل طابق، والصعود من الشرق إلى الغرب ----------
-//   غرفة الدرج: x من 10 إلى 70، وy من 220 إلى 250. بين الدرج والجدار الغربي خانة واحدة (x من 10 إلى 20)، والممشى شماله.
-//   القلبة الأولى (أرضي ← أول) في المسار الأمامي y 240–250، والثانية (أول ← سطح) في المسار الخلفي y 230–240، فلا تغطي إحداهما فتحة الأخرى.
+//   غرفة الدرج: x من 10 إلى 70، وy من 220 إلى 250. بين الدرج والجدار الغربي خانة واحدة (x من 10 إلى 20)، والممشى شماله (y 220–240).
+//   القلبتان والفتحتان كلها في المسار نفسه (y 240–250، x 20–60)، واحدة فوق الأخرى (v254): من وصل الأول من طرفها الغربي يعود شرقًا بالممشى ليصعد التي فوقها.
+//   ما تحت القلبة مكشوف: في الأرضي أرض يُدخل إليها من الغرب حتى حيث يتسع الارتفاع (S1S.u1)، وفي الأول الفتحة النازلة.
 //   السطح مرسوم أعلى من موضعه بطابقين، فغرفة درجه في خريطته فوق مكانها بـ60 وحدة (S1S.up)، ويُزاح الصاعد معها لحظة تبدّل الطابق.
 //   الصور من tools/gen_hospital.py، وأرقام الهندسة فيه هي نفسها.
 // ======================================================================
-var S1S = { x0: 20, x1: 60, sw: 40, f0: 240, f1: 250, b0: 230, n: 10, rise: WALLH * AR, up: 60 }, S1S_F = null;
+var S1S = { x0: 20, x1: 60, sw: 40, u1: 34, n: 10, rise: WALLH * AR, up: 60 }, S1S_F = null;
 (function () { var b = BID.s1; if (!b) return; b.maps = b.maps.map(function (m) { return m.map(function (row) { return row.replace(/S/g, "."); }); }); b.img = []; b.wimg = {}; })();
 function s1sZ(x) { return Math.max(0, Math.min(S1S.n, Math.ceil((S1S.x1 - x) / 4))) * S1S.rise / S1S.n; } // ارتفاع القلبة عند x
-// المناطق: A صاعدة من الأرضي، H نازلة من الأول، B صاعدة من الأول، K نازلة من السطح، X ممنوع، F أرض عادية
+// المناطق: A صاعدة من الأرضي، U تحتها، H نازلة من الأول وفوقها B صاعدة منه، K نازلة من السطح، X ممنوع، F أرض عادية
 function s1sZone(f, x, y) {
-  var S = S1S; if (x < S.x0 || x >= S.x1) return "F";
-  if (f == 2) { y += S.up; return y < 229 || y >= 241.5 ? "F" : y < 231.5 || y > 239 ? "X" : x < S.sw ? "K" : "X"; }
-  if (y >= 248.8) return "X";
-  if (y >= 241.5) return f ? x < S.sw ? "H" : "X" : x >= S.sw ? "A" : "X";
-  if (f == 1 && y >= 231.5 && y <= 238.5) return x >= S.sw ? "B" : "X";
-  return y >= (f ? 228.5 : 238.5) ? "X" : "F";
+  var S = S1S; if (x < S.x0 || x >= S.x1) return "F"; if (f == 2) y += S.up; if (y >= 248.8) return "X"; if (y < 241.5) return y >= 238.5 ? "X" : "F";
+  return f == 1 ? x < S.sw ? "H" : "B" : f ? x < S.sw ? "K" : "X" : x >= S.sw ? "A" : x < S.u1 ? "U" : "X";
 }
 function s1sAt(e) { var b = BID.s1; return b && bAt(e.x, e.y) === b ? s1sZone(e.floor || 0, e.x - b.x, e.y - b.y) : "F"; }
 function s1sOff(e) { var z = s1sAt(e), lx = z != "F" && e.x - BID.s1.x; return z == "A" || z == "B" ? -s1sZ(lx) : z == "H" || z == "K" ? S1S.rise - s1sZ(lx) : 0; }
 FU_DL = (function (prev) { return function (dl) {
   prev(dl); var b = BID.s1; if (!b) return; var rf = inRoofHut(b); if (!rf && !inView(b)) return; var f = rf ? 2 : shownFloor(b, mode()); if (f == 2 && !rf) return;
   var lx = player.x - b.x, ly = player.y - b.y, in1 = viewB() === b && lx > 8 && lx < 70;
-  function P(y, k, a) { dl.push({ y: rf ? roofY(b, b.y + y) : b.y + y, u: { s1St: k, a: a == null ? 1 : a } }); }
-  if (!f) { var a0 = seeA("s1sA", in1 && ly > 219 && ly < 239 && lx < 56); P(240.2, "0F", a0); P(250.1, "0Fr", a0); return; }
-  if (f == 1) { var a1 = seeA("s1sB", in1 && ly > 219 && ly < 230 && lx < 56); P(230.2, "1B", a1); P(240.1, "1Br", a1); P(240.15, "1H"); P(240.2, "1Hd"); P(250.1, "1E"); return; }
-  P(160.1, "2H"); P(169.9, "2N"); P(170.1, "2Hd"); P(180.1, "2S", seeA("s1sS", false)); P(180.2, "2E");
+  function P(y, k, a) { dl.push({ y: rf ? roofY(b, b.y + y - S1S.up) : b.y + y, u: { s1St: k, a: a == null ? 1 : a } }); }
+  if (f < 2) { var un = !f && in1 && s1sAt(player) == "U", a0 = seeA("s1s" + f, un || in1 && ly > 219 && ly < 239 && lx > 16 && lx < 56); P(un ? 250.05 : 240.2, "F", a0); P(250.1, "Fr", a0); if (!f) { P(220.05, "S", a0); return; } } // من وقف تحتها تُرسم فوقه
+  P(220.1, "W"); P(239.9, "N"); P(240.1, "Wd"); if (rf) P(250.2, "E");
 }; })(FU_DL);
 FU_DRAW = (function (prev) { return function (o) {
-  if (!o || !o.s1St) return prev.apply(this, arguments); var b = BID.s1, ga = ctx.globalAlpha; ctx.globalAlpha = ga * o.a; PXW("s1St", o.s1St, b.x, b.y); ctx.globalAlpha = ga;
+  if (!o || !o.s1St) return prev.apply(this, arguments); var b = BID.s1, ga = ctx.globalAlpha; ctx.globalAlpha = ga * o.a; PXW("s1St", o.s1St, b.x, b.y - (inRoofHut(b) ? S1S.up : 0)); ctx.globalAlpha = ga;
 }; })(FU_DRAW);
 // ---------- المشي: لا زر صعود، ومنتصف القلبة هو حدّ الطابقين ----------
 function s1sMove(e, f0) { // تبدّل الطابق بين الأول والسطح: يُزاح موضعه إلى غرفة الدرج في خريطة السطح أو منها
@@ -40251,8 +40188,8 @@ bhStepTo = (function (prev) { return function (e, x, y) {
   var f = e.floor || 0, z0 = s1sZone(f, e.x - b.x, e.y - b.y), lx = x - b.x, ly = y - b.y, z1 = s1sZone(f, lx, ly), nf = f, r;
   if (z0 == "X") return prev.apply(this, arguments); // وقف هنا من حفظ قديم: يخرج بلا مانع
   if (z0 != z1) {
-    if ((z0 == "A" || z0 == "B") && z1 == "X" && lx < S1S.sw && Math.abs(y - e.y) < 0.01) nf = f + 1;
-    else if ((z0 == "H" || z0 == "K") && z1 == "X" && lx >= S1S.sw && Math.abs(y - e.y) < 0.01) nf = f - 1;
+    if ((z0 == "A" || z0 == "B") && z1 != "F" && lx < S1S.sw && Math.abs(y - e.y) < 0.01) nf = f + 1;
+    else if ((z0 == "H" || z0 == "K") && z1 != "F" && lx >= S1S.sw && Math.abs(y - e.y) < 0.01) nf = f - 1;
     else if (z1 == "X") return -1;
     else if (z0 != "F" && z1 != "F") return -1;
     else if (Math.abs(y - e.y) > 0.01) return -1; // المدخل من طرف القلبة وحده
@@ -40267,7 +40204,7 @@ stCheck = (function (prev) { return function () {
 stOff = (function (prev) { return function (e) { return s1sAt(e) != "F" ? s1sOff(e) : prev(e); }; })(stOff);
 chDraw = (function (prev) { return function (e) {
   var z = s1sAt(e), b = BID.s1, lim; if (z == "F" || z == "X") return prev.apply(this, arguments); var dn = z == "H" || z == "K";
-  ctx.save(); if (dn) { lim = b.y + (z == "K" ? 180 : 250); ctx.beginPath(); ctx.rect(e.x - 30, lim - 70, 60, 70); ctx.clip(); } // من في الفتحة تخفي حافة الأرضية ما نزل منه
+  ctx.save(); if (dn) { lim = b.y + (z == "K" ? 190 : 250); ctx.beginPath(); ctx.rect(e.x - 30, lim - 70, 60, 70); ctx.clip(); } // من في الفتحة تخفي حافة الأرضية ما نزل منه
   try { prev.apply(this, arguments); } finally { ctx.restore(); }
 }; })(chDraw);
 NAME_DY = (function (prev) { return function (e) { return s1sAt(e) != "F" ? s1sOff(e) : prev(e); }; })(NAME_DY);
@@ -40275,7 +40212,7 @@ bhStairBtn = (function (prev) { return function () { prev(); if (bAt(player.x, p
 // ---------- السكان: يصعدون القلبة نفسها بين الأرضي والأول، ولا عمل لهم على السطح ----------
 bhInLeg = (function (prev) { return function (b, f, x0, y0, x1, y1, pts) {
   if (!b || b.id != "s1" || f > 1) return prev(b, f, x0, y0, x1, y1, pts);
-  var M = b.maps[f], ok; b.maps[f] = M.map(function (q, i) { return i == 24 || i == 23 && f ? q.slice(0, 2) + "####" + q.slice(6) : q; });
+  var M = b.maps[f], ok; b.maps[f] = M.map(function (q, i) { return i == 24 ? q.slice(0, 2) + "####" + q.slice(6) : q; });
   try { ok = prev(b, f, x0, y0, x1, y1, pts); } finally { b.maps[f] = M; } return ok;
 }; })(bhInLeg);
 bhWalkIn = (function (prev) { return function (b, f0, x0, y0, f1, x1, y1, pts) {
@@ -40579,7 +40516,6 @@ FU_DRAW = (function (prev) { return function (o) {
 }; })(FU_DRAW);
 // ------------------------- 4) اللمس والصور -------------------------
 function hsuNear(k, d) { var b = BID[HSB], q = HSU_P[k], r = q[0] == "r"; if (r ? !onOpenRoof(b) || inRoofHut(b) : bAt(player.x, player.y)) return false; return Math.hypot(player.x - b.x - q[1], player.y - b.y - q[2] - 4) < d; }
-function hsuBg(g, W, H, rf) {  if (!rf) { kwBg(g, W, H, 26); return; } { PXB(g, "hsW", "b|" + W + "|" + H, 0, 0); } }
 function hsuTurn(k, v) { var w = HSUW, N = HSU_VN[k][0]; if (!!w[k] == !!v) { gameLog(N + (v ? " مفتوح أصلًا." : " مغلق أصلًا.")); return; } w[k] = v ? 1 : 0; HX.dirty = 1; fuSnd("click"); plAdvance(0.1); gameLog("أدار ستيفن مقبض " + N + " ربع دورة، فصار " + (v ? "مع الأنبوب: مفتوح." : "عكس الأنبوب: مغلق.")); }
 function hsuKnob(n) { var w = HSUW; if (w.kn == n) return; w.kn = n; if (n != 2) w.lk = 0; HX.dirty = 1; hxSolve(0); fuSnd("click"); plAdvance(0.05); gameLog(!n ? "أدار ستيفن المفتاح إلى «إيقاف»." : hsuRun() ? "أدار ستيفن المفتاح إلى «" + (n == 1 ? "يدوي" : "آلي") + "»، فدارت المضخة" + (hsuDry() ? " بصوت حادّ." : ".") : n == 1 ? "أدار ستيفن المفتاح إلى «يدوي»، ولم تدُر المضخة: " + (w.pB ? "محرّكها معطوب." : hsuHx(hxWhy, null, [HSQ + "wpump"]) + ".") : "أدار ستيفن المفتاح إلى «آلي». المضخة ساكنة."); }
 function hsuFix() {
@@ -40588,19 +40524,15 @@ function hsuFix() {
   id = PS.hands[h].id; PS.hands[h] = null; if (FUDYN[id]) fuDynKill(id); else FUGONE[id] = 1; plAdvance(25); HSUW.pB = 0; HSUW.pH = 0; plHudT = 0; fuSnd("click"); gameLog("فكّ ستيفن غطاء المضخة وبدّل الجلدة والكباس، فصار محورها يدور بسلاسة.");
 }
 function hsuLive(o) { if (HSB != "hs") { Object.keys(o).forEach(function (k) { if (typeof o[k] == "function") o[k] = hsuCtx(o[k]); }); var bt = o.btns, id = HSB; if (bt) o.btns = function () { return bt().map(function (q) { q[1] = hsuCtx(q[1], id); return q; }); }; } kwPop(o); if (HXP) { clearInterval(HXP.t); HXP.t = setInterval(function () { if (!HXP || !document.getElementById("hxPic") || !HXP.o.near()) { hxPicClose(); return; } hxPicDraw(); }, 90); } }
-function hsuPic(k) {
-  var w = HSUW, rf = HSU_P[k] && HSU_P[k][0] == "r", near = function () { return hsuNear(k, 20); }, o = { near: near, W: 200, H: 180, text: null };
-  function sc(s, x, y) { return function (g) { hsuBg(g, o.W, o.H, rf); var P = kwPen(g, s, x, y); if (HSU_VN[k]) { if (k == "vO") kwPipeV(P, 0, -9, 9, "#4f7fc0"); else kwPipeH(P, -9, 9, 0, KW_PC); } hsuPaint(k)[0](P); return o.hit || []; }; }
-  if (HSU_VN[k]) { o.paint = sc(16, 100, 110); o.hit = [[0, 0, 200, 180, "t"]]; o.tap = function () { hsuTurn(k, !w[k]); }; o.btns = function () { return [["افتحه", function () { hsuTurn(k, 1); }, !!w[k]], ["أغلقه", function () { hsuTurn(k, 0); }, !w[k]]]; }; o.text = function () { return HSU_VN[k][0] + " (" + HSU_VN[k][2] + "): " + (w[k] ? "مفتوح، ومقبضه مع اتجاه الأنبوب." : "مغلق، ومقبضه متعامد على الأنبوب."); }; }
-  else if (k == "tank") { o.W = 220; o.H = 260; o.paint = function (g) { sc(10, 110, 240)(g); if (w.ov) for (var i = 0; i < 16; i++) fR(g, 40 + (i % 3) * 3, 50 + ((performance.now() / 9 + i * 23) % 180), 3, 9, i % 2 ? "#a8d8f8" : "#d8f0ff"); return []; }; o.text = function () { return "خزان مياه " + HSN + "، يسع " + HSU_CAP + " لتر. الماء في الأنبوب الزجاجي عند نحو " + Math.round(w.tank / 50) * 50 + " لتر، وحرارته نحو " + Math.round(w.tT) + "°." + (w.ov ? " يفيض من فمه!" : "") + (w.ice >= 1 ? " أنابيبه متجمّدة." : ""); }; }
-  else if (k == "pump") { o.W = 230; o.paint = sc(17, 112, 158); o.btns = function () { return w.pB ? [["أصلح المضخة", hsuFix]] : []; }; o.text = function () { return "مضخة الماء (550 واط): " + (w.pB ? "معطوبة، ورائحة جلد محترق تفوح منها." : hsuRun() ? (hsuDry() ? "تدور بلا ماء وجسمها يسخن!" : "تدور وتدفع الماء إلى السطح.") : "ساكنة.") + " يشغّلها الصندوق المجاور."; }; }
-  else if (k == "met") { o.paint = function (g) { sc(26, 100, 206)(g); var s = ("00000" + Math.floor(w.m3)).slice(-5); PXB(g, "hsW", "m", 0, 0); for (var i = 0; i < 5; i++) { var D = PX_DIG[+s.charAt(i)]; for (var z = 0; z < 15; z++) if (D.charAt(z) == "1") fR(g, 69 + i * 13 + (z % 3) * 3, 64 + Math.floor(z / 3) * 3, 3, 3, "#ffffff"); } return []; }; o.text = function () { return "عدّاد مياه " + HSN + ": " + w.m3.toFixed(2) + " م³" + (hsuFlow() > 0 ? "، والعقرب يدور." : "، والعقرب ساكن."); }; }
-  else if (k == "box") { o.H = 200; o.paint = sc(20, 100, 312); o.hit = [[30, 80, 48, 60, "1"], [78, 60, 44, 90, "0"], [122, 80, 48, 60, "2"]]; o.tap = function (a) { hsuKnob(+a); }; o.btns = function () { return [["يدوي", function () { hsuKnob(1); }, w.kn == 1], ["إيقاف", function () { hsuKnob(0); }, !w.kn], ["آلي", function () { hsuKnob(2); }, w.kn == 2]]; }; o.text = function () { return "صندوق المضخة. يدوي: تدور حتى توقفها. آلي: تدور حين ينقص ماء خزان السطح وتقف حين يمتلئ." + (w.lk > 0 && w.kn == 2 ? " المصباح الأحمر مضاء: أوقفها الصندوق لأنها دارت بلا ماء، وسيجرّب ثانية بعد قليل." : ""); }; }
-  else if (k == "wh") { o = { near: near, W: 128, H: 96, paint: function (g) { return whPaint(g, { T: w.T, tset: w.tset, heat: !!w.on && hxOn(HSQ + "wheater"), iso: w.iso }); }, tap: function (h) { var L = [40, 50, 60, 70]; if (h == "knob") { w.tset = L[(L.indexOf(w.tset) + 1) % 4]; fuSnd("click"); gameLog("أدار ستيفن منظّم السخان إلى " + w.tset + " درجة."); } if (h == "iso") { w.iso = w.iso ? 0 : 1; fuSnd("click"); gameLog(w.iso ? "أوقف ستيفن مفتاح عزل السخان." : "أعاد ستيفن مفتاح عزل السخان."); } HX.dirty = 1; }, text: function () { return "سخان ماء " + HSN + " (80 لترًا): الحرارة نحو " + Math.round(w.T) + "°، والمنظّم على " + w.tset + "°." + (w.iso ? " مفتاح العزل مطفأ." : w.on && hxOn(HSQ + "wheater") ? " يسخّن الآن." : !hxOn(HSQ + "wheater") ? " لا كهرباء فيه." : ""); } }; }
-  hsuLive(o);
+function hsuWh(k) { var w = HSUW; if (k == "iso") { w.iso = w.iso ? 0 : 1; gameLog(w.iso ? "أوقف ستيفن مفتاح عزل السخان." : "أعاد ستيفن مفتاح عزل السخان."); } else { w.tset = whNext(w.tset); gameLog("أدار ستيفن منظّم السخان إلى " + w.tset + " درجة."); } HX.dirty = 1; fuSnd("click"); }
+var HSU_KN = ["إيقاف", "يدوي", "آلي"];
+function hsuUse(k) { // ما يفعله اللمس، و0 إن كان للقراءة وحدها. مفتاح الصندوق يدور: آلي ← إيقاف ← يدوي ← آلي
+  var w = HSUW; if (HSU_VN[k]) hsuTurn(k, !w[k]); else if (k == "box") hsuKnob([1, 2, 0][w.kn]); else if (k == "pump" && w.pB) hsuFix(); else return 0; return 1;
 }
-function hsuMetPic() {
-  hsuLive({ W: 220, H: 190, near: function () { var m = EL.B[HSB]; return !!m && !bAt(player.x, player.y) && Math.hypot(player.x - m.ax, player.y - m.ay) < 20; }, paint: function (g) { PXB(g, "hsW", "d", 0, 0); var s = ("000000" + Math.floor(hsuKwh() * 10)).slice(-6); pxNum(g, 98, 70, s.slice(0, 5), "#f4f4f0"); pxNum(g, 143, 70, s.slice(5), "#ffffff"); var bl = HX.svc[HSB].wNow > 5 && Math.floor(performance.now() / 300) % 2 ? 1 : 0; PXB(g, "hsW", "l|" + bl, 0, 0); return []; }, text: function () { return "عدّاد كهرباء " + HSN + ": " + hsuKwh().toFixed(1) + " كيلوواط ساعة، والحمل الآن " + Math.round(HX.svc[HSB].wNow) + " واط."; } });
+function hsuInfo(k) {
+  var w = HSUW; if (k == "tank") return ["الماء: نحو " + Math.round(w.tank / 50) * 50 + " لتر من " + HSU_CAP, "حرارته نحو " + Math.round(w.tT) + "°"].concat(w.ov ? ["يفيض من فمه!"] : hsuFlow() > 0 ? ["المضخة تملؤه الآن."] : [], w.ice >= 1 ? ["أنابيبه متجمّدة."] : []);
+  if (k == "met") return ["القراءة: " + w.m3.toFixed(2) + " م³", hsuFlow() > 0 ? "العقرب يدور: الماء يمر الآن." : "العقرب ساكن."]; if (k == "wh") return whLines(w.T, w.tset, !!w.on && hxOn(HSQ + "wheater"), w.iso, hxOn(HSQ + "wheater"));
+  return ["550 واط.", hsuRun() ? (hsuDry() ? "تدور بلا ماء وجسمها يسخن!" : "تدور وتدفع الماء إلى السطح.") : "ساكنة.", "مفتاحها في الصندوق المجاور على «" + HSU_KN[w.kn] + "»." + (w.lk > 0 && w.kn == 2 ? " أوقفها الصندوق لأنها دارت بلا ماء." : "")];
 }
 function hsuTapSet(id, m) { var s = HSUW.tp[id] || 0, on; s ^= m; HSUW.tp[id] = s; on = s & m; fuSnd("click"); plAdvance(0.05); var ok = m == 1 ? hsuCold() : hsuHot(); if (on && ok) fuSnd("pour"); gameLog(!on ? "أغلق ستيفن المقبض." : !ok ? "أدار ستيفن المقبض، فخرجت شهقة هواء ولم ينزل ماء." : m == 1 ? "انساب الماء البارد." : "انساب ماء السخان، وحرارته نحو " + Math.round(HSUW.T) + " درجة."); }
 function hsuTapPic(o) {
@@ -40611,14 +40543,15 @@ fuTouch = (function (prev) { return function (o) {
   if (!o || !o.hsu) return prev.apply(this, arguments); if (o.kind == "hsupanel") { hsuPanelOpen(); return; } if (o.kind == "hsutap") { hsuTapPic(o); return; }
   var self = this, a = arguments; return hsuHx(function () { return prev.apply(self, a); });
 }; })(fuTouch);
-var HSU_SP = [["vM", 2.8, 6, "الصمام الرئيسي"], ["pump", 5, 8, "مضخة المدرسة"], ["met", 3, 8, "عدّاد المياه"], ["box", 3, 15, "صندوق المضخة"], ["vO", 2.8, 6, "صمام المدرسة"], ["vH", 2.8, 6, "صمام السخان"], ["wh", 4, 17, "سخان الماء"], ["tank", 7, 21, "خزان مياه المدرسة"]];
+var HSU_SP = [["vM", 2.8, 6, "الصمام الرئيسي"], ["pump", 5, 8, "مضخة المدرسة"], ["met", 3, 8, "عدّاد المياه"], ["box", 3, 15, "صندوق المضخة"], ["vO", 2.8, 6, "صمام المدرسة"], ["vH", 2.8, 6, "صمام السخان"], ["wh", 5.6, 17, "سخان الماء"], ["tank", 7, 21, "خزان مياه المدرسة"]];
 hitTest = (function (prev) { return function (x, y) {
   var r = hsuAt("hs", hsuHit, null, [x, y]); if (r === undefined) r = hsuAt("s1", hsuHit, null, [x, y]); return r === undefined ? prev(x, y) : r;
 }; })(hitTest);
 function hsuHit(x, y) {
   var b = BID[HSB], i, s, q, h, m, rf = b && onOpenRoof(b) && !inRoofHut(b), gr = !bAt(player.x, player.y); if (b && (rf || gr)) {
-    for (i = 0; i < HSU_SP.length; i++) { s = HSU_SP[i]; q = HSU_P[s[0]]; if (q[0] == "g" ? !gr : !rf && s[0] != "tank") continue; h = b.y + q[2] - y; if (Math.abs(x - b.x - q[1]) < s[1] && h > -2 && h < s[2]) { if (!hsuNear(s[0], 17)) return { t: s[3], l: [q[0] == "r" && gr ? "على سطح " + HSN + ". يُصعد إليه من الدرج." : "بعيد. اقترب منه بستيفن."], x: x, y: y - 3, r: 4 }; hsuPic(s[0]); return null; } }
-    m = EL.B[HSB]; if (gr && m && Math.abs(x - m.ax) < 3 && y < m.ay && y > m.ay - 13) { if (Math.hypot(player.x - m.ax, player.y - m.ay) > 20) return { t: "عدّاد كهرباء " + HSN, l: ["بعيد. اقترب منه بستيفن."], x: x, y: y - 3, r: 3 }; hsuMetPic(); return null; }
+    for (i = 0; i < HSU_SP.length; i++) { s = HSU_SP[i]; q = HSU_P[s[0]]; if (q[0] == "g" ? !gr : !rf && s[0] != "tank") continue; h = b.y + q[2] - y; if (Math.abs(x - b.x - q[1]) < s[1] && h > -2 && h < s[2]) { if (!hsuNear(s[0], 17)) return dvInfo(s[3], [s[0] == "tank" ? "سعته " + HSU_CAP + " لتر." : s[0] == "wh" ? "سعته 80 لترًا." : "", q[0] == "r" && gr ? "على سطح " + HSN + ". يُصعد إليه من الدرج." : "بعيد. اقترب منه بستيفن."], x, y - 3);
+      if (s[0] == "wh" && whSpot(b.x + q[1], b.y + q[2], x, y) == "iso") { hsuWh("iso"); return null; } return hsuUse(s[0]) ? null : dvInfo(s[3], hsuInfo(s[0]), x, y - 3); } }
+    m = EL.B[HSB]; if (gr && m && Math.abs(x - m.ax) < 3 && y < m.ay && y > m.ay - 13) { if (Math.hypot(player.x - m.ax, player.y - m.ay) > 20) return dvInfo("عدّاد كهرباء " + HSN, ["بعيد. اقترب منه بستيفن."], x, y - 3); return dvInfo("عدّاد كهرباء " + HSN, ["القراءة: " + hsuKwh().toFixed(1) + " كيلوواط ساعة", "الحمل الآن: " + Math.round(HX.svc[HSB].wNow) + " واط"], x, y - 3); }
   }
 }
 plActions = (function (prev) { return function () {
@@ -40626,7 +40559,7 @@ plActions = (function (prev) { return function () {
   z.forEach(function (q) { if (old.indexOf(q) < 0) q[1] = hsuCtx(q[1], "s1"); }); return z;
 }; })(plActions);
 function hsuActs(a) {
-  var b = BID[HSB], m, best = null, bd = 11, o; if (!b) return a;
+  var b = BID[HSB], best = null, bd = 11, o; if (!b) return a;
   if (hsuIn()) {
     a = a.filter(function (x) { return x[0] != "اشرب ماء"; }); if (onOpenRoof(b)) HSU_SP.forEach(near); // لا شرب في المدرسة إلا من حنفية حقيقية
     o = FU.filter(function (z) { return z.kind == "hsutap" && fuHere(z) && fuDist(z, player.x, player.y) < 7; })[0];
@@ -40636,9 +40569,11 @@ function hsuActs(a) {
       a.push(["اشرب من الحنفية", function () { if (none(0.2)) return; PS.thirst = pClamp(PS.thirst + 10); PS.bladder = pClamp(PS.bladder - 1.25); plAdvance(0.5); fuSnd("pour"); gameLog("شرب ستيفن بكفّه من الحنفية" + (HSUW.tT < 6 ? "، والماء قارس." : HSUW.tT > 32 ? "، والماء فاتر من شمس السطح." : ".")); }, PS.thirst > 95, "thirst"]);
       wlHands().forEach(function (C) { if (C.cap - C.cur < 5 || C.k == "rose") return; a.push(["املأ " + C.lb + " من الحنفية", function () { var why = wlBlock(C); if (why) { gameLog(why); return; } if (none((C.cap - C.cur) / 1000)) return; wlAdd(C); plAdvance(0.3); fuSnd("pour"); gameLog("ملأ ستيفن " + C.lb + " (" + wlVol(C.cap) + ")."); }, false, null]); });
     }
-  } else if (!bAt(player.x, player.y)) { HSU_SP.forEach(near); m = EL.B[HSB]; if (m && Math.hypot(player.x - m.ax, player.y - m.ay) < 14) a.push(["اقرأ عدّاد الكهرباء", hsuMetPic, false, "light"]); }
-  function near(s) { var q = HSU_P[s[0]], d = Math.hypot(player.x - b.x - q[1], player.y - b.y - q[2] - 4); if (hsuNear(s[0], bd)) { bd = d; best = s; } }
-  if (best) a.push([best[3], function () { hsuPic(best[0]); }, false, "light"]); return a;
+  } else if (!bAt(player.x, player.y)) HSU_SP.forEach(near);
+  function near(s) { if (/^(tank|met)$/.test(s[0]) || s[0] == "pump" && !HSUW.pB) return; var q = HSU_P[s[0]], d = Math.hypot(player.x - b.x - q[1], player.y - b.y - q[2] - 4); if (hsuNear(s[0], bd)) { bd = d; best = s; } }
+  if (!best) return a; var k = best[0], w = HSUW; if (k == "wh") a.push(["أدر منظّم السخان إلى " + whNext(w.tset) + "°", function () { hsuWh("set"); }, false, "light"], [w.iso ? "شغّل مفتاح عزل السخان" : "أوقف مفتاح عزل السخان", function () { hsuWh("iso"); }, false, "light"]);
+  else if (k == "box") [2, 0, 1].forEach(function (n) { if (n != w.kn) a.push(["مفتاح المضخة على «" + HSU_KN[n] + "»", function () { hsuKnob(n); }, false, "light"]); });
+  else a.push([k == "pump" ? "أصلح المضخة" : (w[k] ? "أغلق " : "افتح ") + best[3], function () { hsuUse(k); }, false, "light"]); return a;
 }
 // ------------------------- 5) الحفظ -------------------------
 fuSave = (function (prev) { return function () { var s = prev.apply(this, arguments); s.hsu = { w: HSUW, kwh: HX.svc.hs.kWh, lt: HSU_RM.map(function (q) { return FUS[q[0]] ? 1 : 0; }).join("") }; return s; }; })(fuSave);
@@ -40705,11 +40640,11 @@ var S1U_W0 = "{}", S1U_RM = [
   hxDev("s1u_wheater", { n: "سخان الماء (80 لترًا)", b: "s1", f: 2, hard: "s1u_n_wh", w: hsuCtx(function (V) { return hsuHeat() ? 2000 * Math.pow(V / 230, 2) : 0; }, "s1") });
   hxDev("s1u_wpump", { n: "مضخة الماء (550 واط)", b: "s1", f: 0, hard: "s1u_n_pm", w: hsuCtx(function (V) { return hsuWant() && !HSUW.pB ? (hsuDry() ? 640 : 550) * Math.pow(V / 230, 2) : 0; }, "s1") });
   (function () { var n = JSON.parse(JSON.stringify(hxSave())); ["brk", "out", "dev"].forEach(function (k) { Object.keys(n[k]).forEach(function (id) { if (/^s1u_|^s1_main$/.test(id) && !HX_DEF[k][id]) HX_DEF[k][id] = n[k][id]; }); }); })();
-  // ---- الحنفيات، وما لا يُمشى عليه فوق السطح: الخزان والسخان، ثم مناور الواجهة ومكيّفاها وفتحات تهويتها والبرج ----
+  // ---- الحنفيات، وما لا يُمشى عليه فوق السطح: الخزان والسخان، ثم مناور الواجهة ومكيّفاها والبرج ----
   [["s1u_t_war", 0, 156, 10, "العنبر"], ["s1u_t_wc1", 0, 172, 100, "دورة المياه الأولى"], ["s1u_t_wc2", 0, 194, 100, "دورة المياه الثانية"], ["s1u_t_cli", 0, 166, 140, "غرفة الكشف"], ["s1u_t_ste", 0, 42, 170, "غرفة التعقيم"], ["s1u_t_ktc", 1, 64, 130, "المطبخ"], ["s1u_t_bth", 1, 160, 190, "الحمام"]].forEach(function (q) {
     fuAdd({ id: q[0], kind: "hsutap", n: "حنفية " + q[4], b: "s1", f: q[1], x: q[2] - 4.2, y: q[3] - 9, w: 8.4, d: 9, H: 0, wall: "N", sy: q[3] + 0.1, hsu: 1, near: [q[2] - 5, q[3], 10, 11] });
   });
-  [[185, 50, 14, 4], [153, 53, 6.4, 2], [30.5, 94, 17, 13.5], [52.5, 94, 17, 13.5], [121, 69, 13, 8], [135.5, 72, 13, 8], [162, 155, 3, 2], [103, 164, 3, 2], [43, 73, 11, 4.4]].forEach(function (q, i) { fuAdd({ id: "s1u_bk" + i, kind: "hsubk", n: "", b: "s1", f: 2, x: q[0], y: q[1], w: q[2], d: q[3], H: 0, deco: 1, hit: true, hsu: 1 }); });
+  [[185, 50, 14, 4], [153, 53, 6.4, 2], [30.5, 94, 17, 13.5], [52.5, 94, 17, 13.5], [121, 69, 13, 8], [135.5, 72, 13, 8], [43, 73, 11, 4.4]].forEach(function (q, i) { fuAdd({ id: "s1u_bk" + i, kind: "hsubk", n: "", b: "s1", f: 2, x: q[0], y: q[1], w: q[2], d: q[3], H: 0, deco: 1, hit: true, hsu: 1 }); });
 })();
 // ---- لمس قطع المستشفى ورسمها في سياقه ----
 function s1uIs(o) { return !!o && o.hsu && o.b == "s1" || !!o && o.hb == "s1"; }

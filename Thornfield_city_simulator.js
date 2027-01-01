@@ -6952,6 +6952,7 @@ function draw() {
   // يبان قدام الجزء اللي وراه بدل ما يختفي البيت كله
   vb.forEach(function (b) {
     var G = exLayout(b).groups;
+    if (inView(b) || onOpenRoof(b)) SEE_F["xb" + b.id] = 1; // لا يبقى ما على السطح شفافًا بقيمة وقفت عندها يوم كان ستيفن خلف المبنى
     if (inView(b)) {
       dl.push({ y: -1e9, b: b }); dl.push({ y: b.y + b.ph + 0.01, b: b, rest: OD ? 2 : 1 });
       if (!OD && exFenced(b)) dl.push({ y: -1e9 + 1, b: b, rest: 4 }); // السور نفسه كما هو من برا

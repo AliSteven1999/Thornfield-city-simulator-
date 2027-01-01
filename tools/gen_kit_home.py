@@ -391,7 +391,7 @@ def bed():
     mt = 20  # سماكة المرتبة
     # الطبليات
     y0 = Y + T + mt
-    g.r(X, y0, W, F - mt, "#1a1018")
+    g.r(X, y0, W, F - mt, "#1a1018", 120)  # ظل تحت السرير، والأرض تظهر من خلاله
     for bx in (0, 0.235, 0.43, 0.5, 0.735, 0.93):
         plank(g, X + 2 + bx * (W - 14), y0 + 4, 10, F - mt - 8, "#8a5a30", int(bx * 100) + 3, knots=0, k0=-0.1)
     for k in (0, 1):
@@ -889,7 +889,7 @@ def bench(back=0):  # طاولة التصليح: لوح سميك على صندو
         x, y = X + R.randint(6, W - 20), Y + R.randint(4, T - 6); g.line(x, y, x + R.randint(3, 9), y + R.randint(-2, 2), sh("#a87440", -0.34))
     for (x, y, c) in ((40, 12, "#3f7486"), (96, 30, "#b8432e"), (120, 14, "#d8a834"), (70, 36, "#e8e0cc")): g.ell(X + x, Y + y, 4, 2.6, c); g.px(X + x + 5, Y + y + 2, c)
     y = Y + T
-    g.r(X + 50, y, W - 100, F - 3, "#191118"); plank(g, X + 50, y + F - 10, W - 100, 6, "#8a5a30", 909)
+    plank(g, X + 50, y + F - 10, W - 100, 6, "#8a5a30", 909)
     if back:  # ظهر الصندوقين ولوح الظهر: كل شيء مغلق من هذه الجهة
         for (bx, c, s) in ((X + 2, "#a4683a", 920), (X + W - 54, "#b87c40", 940)):
             for i in range(3): plank(g, bx, y + 7 + i * 16, 52, 15, c, s + i, knots=1, k0=0.05); g.r(bx, y + 22 + i * 16, 52, 1, "#2a1a14")
@@ -1001,51 +1001,6 @@ def under(g):  # ظل الورقة على الخشب
     o.im.alpha_composite(g.im); return o
 
 
-def papers():
-    INK, RED, BLU = "#3a3a58", "#a8342a", "#2c4c8c"
-    g = sheet(34, 46, "#efe4c4", 3)  # قائمة النواقص
-    scrawl(g, 14, 8, 20, INK, 1, 1)
-    for k in range(6): g.box(31, 13 + k * 6, 3, 3, INK); scrawl(g, 9 + (k * 5) % 9, 15 + k * 6, 20 - (k * 5) % 9, INK, 20 + k)
-    g.line(12, 21, 29, 20, RED); g.line(10, 33, 29, 32, RED)
-    tape(g, 12, 0, 15, 6); save("pap_list", under(g))
-    g = sheet(36, 30, "#ecd070", 5, fold=0)  # ملاحظة السقف
-    scrawl(g, 8, 9, 28, "#5c3f18", 2, 1); scrawl(g, 11, 15, 25, "#5c3f18", 3); scrawl(g, 9, 21, 27, "#5c3f18", 4); scrawl(g, 20, 27, 16, "#5c3f18", 5)
-    tape(g, 0, 3, 11, 4, -1); tape(g, 31, 0, 11, 4, 1); save("pap_roof", under(g))
-    g = sheet(36, 40, "#dfe6e2", 7)  # رسم بياني
-    scrawl(g, 12, 7, 24, BLU, 6, 1)
-    for k in range(4): g.r(9, 13 + k * 6, 27, 1, "#b4c4c8")
-    g.r(8, 11, 1, 23, INK); g.r(8, 34, 29, 1, INK); pts = [(9, 31), (14, 30), (18, 27), (23, 26), (27, 18), (31, 13), (35, 12)]
-    for a, b in zip(pts, pts[1:]): g.line(a[0], a[1], b[0], b[1], RED, t=2)
-    scrawl(g, 16, 39, 19, INK, 9); tape(g, 13, 0, 15, 6); save("pap_graph", under(g))
-    g = sheet(28, 30, "#eab69c", 9, tear=1, fold=0)  # الوجه
-    g.ell(17, 15, 8, 8, lambda i, j, e: "#6e3a30" if e > 0.72 else None)
-    for (i, j) in ((14, 13), (19, 13), (14, 14), (19, 14)): g.px(i, j, "#6e3a30")
-    g.r(14, 18, 7, 1, "#6e3a30"); scrawl(g, 9, 28, 17, "#6e3a30", 11); tape(g, 10, 1, 13, 5); save("pap_face", under(g))
-    g = sheet(74, 56, "#2c3c6c", 8)  # السماء: حبر أبيض على ورق أزرق
-    R = random.Random(12)
-    for _ in range(60): g.px(R.randint(6, 73), R.randint(6, 55), R.choice(["#8a9ac8", "#c8d4f0", "#6a7ab0"]))
-    for P in ([(12, 16), (20, 13), (27, 17), (35, 20), (36, 29), (46, 30), (48, 21)], [(52, 42), (58, 36), (64, 40), (62, 48), (54, 49)], [(12, 42), (20, 38), (26, 46), (34, 43), (40, 48)]):
-        for a, b in zip(P, P[1:]): g.line(a[0], a[1], b[0], b[1], "#7a92d0")
-        for a in P: g.r(a[0] - 1, a[1], 3, 1, "#fff4c0"); g.r(a[0], a[1] - 1, 1, 3, "#fff4c0")
-    g.ell(62, 15, 6, 6, lambda i, j, e: "#f2e6b0" if (i - 65) ** 2 + (j - 13) ** 2 > 22 else None)
-    scrawl(g, 14, 25, 18, "#e8ecf8", 13); scrawl(g, 50, 55, 20, "#e8ecf8", 14); scrawl(g, 12, 54, 20, "#e8ecf8", 15); scrawl(g, 44, 9, 12, "#e8ecf8", 16)
-    tape(g, 1, 4, 13, 5, -1); tape(g, 66, 0, 13, 5, 1); tape(g, 1, 52, 13, 5); tape(g, 66, 52, 13, 5); save("pap_sky", under(g))
-    g = sheet(46, 54, "#cdc3a4", 15, tear=1)  # قصاصة جريدة عليها خط أحمر وحاشية
-    g.r(7, 7, 38, 4, "#3e3a36"); g.r(7, 13, 38, 1, "#3e3a36")
-    for c in range(2):
-        for k in range(11):
-            if c == 1 and k < 5: continue
-            for i in range(17):
-                if txH(i // 2, k, 31 + c) > 0.2: g.px(7 + c * 21 + i, 17 + k * 3, "#7c7464")
-    g.r(28, 16, 17, 13, "#8c8474"); g.r(28, 24, 17, 5, "#5c564c"); g.r(32, 19, 5, 6, "#48433c"); g.r(39, 21, 4, 4, "#48433c")
-    for k in (2, 3): g.r(7, 19 + k * 3, 17, 1, RED)
-    scrawl(g, 9, 53, 30, RED, 17); tape(g, 18, 0, 16, 6); save("pap_news", under(g))
-    g = sheet(50, 34, "#b98a54", 21, tear=1, fold=0)  # كرتون يسدّ الشق كُتبت عليه مواعيد الضوء
-    for j in range(5, 34, 5): g.r(5, j + 2, 46, 1, sh("#b98a54", Lv(3)))
-    scrawl(g, 14, 10, 36, "#3a2418", 18, 1); scrawl(g, 10, 19, 40, "#3a2418", 19, 1); scrawl(g, 22, 28, 28, "#3a2418", 20, 1)
-    tape(g, 0, 2, 13, 6, -1); tape(g, 44, 0, 13, 6, 1); tape(g, 2, 32, 12, 5); tape(g, 42, 32, 12, 5); save("pap_card", under(g))
-
-
 def big(w, h, c, seed, tear=0, fold=1):  # الورقة من قرب
     g = sheet(w, h, c, seed, tear, fold); rm = ramp(c); rm = rm[:3] + [lit(hexc(c), 0.9)] + rm[4:]
     for j in range(h):
@@ -1057,57 +1012,6 @@ def big(w, h, c, seed, tear=0, fold=1):  # الورقة من قرب
                 elif fold and abs(i - w // 2) < 1: g.px(g.X + i, g.Y + j, rm[3])
                 elif fold and i == w // 2 + 1: g.px(g.X + i, g.Y + j, rm[6])
     return g
-
-
-def zooms():
-    INK, RED, BLU = "#3a3a58", "#a8342a", "#2c4c8c"; R = random.Random(5)
-    g = C(260, 230, 0, 0); x = 0
-    while x < 260:  # الجدار خلفها بالمقياس نفسه
-        w = R.randint(46, 70); t = Wood(230, w - 1, R, 0, 1)
-        c = hexc(R.choice(["#8f7a62", "#9a8468", "#86705a", "#a0825c"]))
-        for i in range(w):
-            for j in range(230):
-                if x + i < 260: g.p[x + i, j] = lit(c, 0.42 if i == w - 1 else t.f(j, i) * 0.86, t.hu) + (255,)
-        x += w
-    save("z_wall", g, "papers")
-    def done(k, g): save("z_" + k, under(g), "papers")
-    g = big(122, 176, "#efe4c4", 3)
-    for j in range(40, 172, 14): g.r(8, j, 112, 1, "#c4c8c0")
-    tape(g, 40, 0, 46, 15); done("list", g)
-    g = big(128, 104, "#ecd070", 5, fold=0); tape(g, 2, 8, 30, 11, -1); tape(g, 100, 0, 30, 11, 1); done("roof", g)
-    g = big(150, 184, "#dfe6e2", 7)
-    for k in range(5): g.r(20, 52 + k * 22, 122, 1, "#b4c4c8")
-    g.r(18, 44, 2, 112, INK); g.r(18, 154, 126, 2, INK); pts = [(20, 148), (38, 146), (56, 136), (74, 133), (90, 106), (106, 84), (122, 66), (138, 60)]
-    for a, b in zip(pts, pts[1:]): g.line(a[0], a[1], b[0], b[1], RED, t=2)
-    for a in pts[1:]: g.r(a[0] - 1, a[1] - 1, 4, 4, RED)
-    for k in range(8): g.r(36 + k * 15, 156, 1, 4, INK)
-    tape(g, 54, 0, 46, 14); done("graph", g)
-    g = big(124, 150, "#eab69c", 9, tear=1, fold=0)
-    for (rx, k) in ((40, 0),): g.ell(65, 70, 42, 42, lambda i, j, e: "#6e3a30" if e > 0.86 + 0.03 * math.sin(i / 5.0) else None)
-    for x in (50, 78): g.ell(x, 60, 4, 5, "#6e3a30")
-    g.line(48, 88, 84, 87, "#6e3a30", t=3); tape(g, 38, 0, 46, 14); done("face", g)
-    g = big(212, 164, "#2c3c6c", 8)
-    for _ in range(220): g.px(R.randint(6, 208), R.randint(6, 160), R.choice(["#8a9ac8", "#c8d4f0", "#6a7ab0"]))
-    for P in ([(22, 34), (44, 26), (62, 36), (82, 44), (86, 62), (114, 66), (120, 44)], [(146, 118), (162, 100), (180, 108), (176, 130), (152, 134)], [(20, 118), (42, 104), (56, 126), (78, 116), (96, 132)]):
-        for a, b in zip(P, P[1:]): g.line(a[0], a[1], b[0], b[1], "#7a92d0")
-        for a in P: g.r(a[0] - 3, a[1], 7, 1, "#fff4c0"); g.r(a[0], a[1] - 3, 1, 7, "#fff4c0"); g.r(a[0] - 1, a[1] - 1, 3, 3, "#ffffff")
-    g.ell(182, 52, 15, 15, lambda i, j, e: "#f2e6b0" if (i - 189) ** 2 + (j - 47) ** 2 > 150 else None)
-    tape(g, 2, 14, 34, 12, -1); tape(g, 182, 0, 34, 12, 1); tape(g, 0, 154, 32, 12); tape(g, 184, 154, 32, 12); done("sky", g)
-    g = big(150, 194, "#cdc3a4", 15, tear=1); g.r(10, 32, 138, 2, "#3e3a36")
-    for c in range(2):
-        for k in range(17):
-            if c == 1 and k < 9: continue
-            for i in range(64):
-                if txH(i // 4, k, 31 + c) > 0.18 and not (k % 6 == 5 and i < 26): g.r(12 + c * 70 + i, 40 + k * 6, 1, 2, "#7c7464")
-    for j in range(50):
-        for i in range(64):
-            v = nz(i * 0.09, j * 0.12, 77) + j * 0.006; s = txH(i // 2, j // 2, 9) > 0.97 and j < 34
-            g.px(82 + i, 40 + j, "#e8e0c8" if s or 0 <= i - 2 * (j - 4) < 3 and j < 26 else "#3c3832" if j > 38 - 6 * math.sin(i / 9.0) else "#6c6458" if v > 0.55 else "#58524a")
-    for k in (3, 4): g.r(12, 47 + k * 6, 64, 1, RED)
-    tape(g, 52, 0, 46, 13); done("news", g)
-    g = big(190, 112, "#b98a54", 21, tear=1, fold=0)
-    for j in range(10, 110, 9): g.r(4, j, 188, 1, sh("#b98a54", Lv(3)))
-    tape(g, 2, 10, 34, 13, -1); tape(g, 160, 0, 34, 13, 1); tape(g, 2, 104, 32, 12); tape(g, 160, 104, 32, 12); done("card", g)
 
 
 def facade(P):
@@ -1431,32 +1335,6 @@ def photo():  # صورة كلب عتيقة: لا تدل على أحد
     g.r(4, 4, 22, 19, "#8fb0b8"); g.r(4, 16, 22, 7, "#7a9a58"); g.ell(14, 15, 5, 5, "#a8743e"); g.ell(13, 10, 4, 3.6, "#b8844a"); g.r(9, 8, 3, 5, "#6a4426"); g.px(13, 9, "#1a1418"); g.r(15, 11, 2, 1, "#1a1418"); g.r(19, 11, 2, 6, "#a8743e"); g.line(5, 27, 20, 27, "#5a5a78"); g.out(); return g
 
 
-BOOKS = (("#24386e", "stars", 9, 34), ("#a8562c", "radio", 10, 31), ("#6a8a3a", "code", 8, 30), ("#5a3a6e", "key", 9, 33), ("#2f7a84", "dome", 7, 27), ("#3a3a42", "rail", 7, 28), ("#b88a2c", "apple", 8, 29))
-
-
-def cover(c, k):  # غلاف كتاب من فوق، ورسمه من موضوعه
-    g = C(28, 38, 14, 37); g.r(1, 1, 26, 36, c); g.r(1, 1, 26, 1, sh(c, 0.32)); g.r(1, 1, 3, 33, sh(c, -0.36)); g.r(4, 1, 1, 33, sh(c, 0.18)); g.r(1, 34, 26, 3, "#efe4c8"); g.r(1, 35, 26, 1, "#cdbb94"); g.r(1, 33, 26, 1, sh(c, -0.48))
-    lt = "#f4ead0"; g.r(8, 4, 15, 6, lt); g.r(10, 6, 11, 1, "#4a3a34"); g.r(12, 8, 7, 1, "#8a7a6a")
-    if k == "stars":
-        P = [(8, 15), (12, 18), (16, 17), (20, 21), (17, 27), (11, 27)]
-        for a, b in zip(P, P[1:]): g.line(a[0], a[1], b[0], b[1], "#6a86c8")
-        for a in P: g.r(a[0], a[1], 2, 2, "#ffe8a0")
-    elif k == "radio": g.r(8, 17, 16, 11, "#3a2a22"); g.r(9, 18, 14, 9, "#e8d0a0"); g.ell(12, 22, 3, 3, "#5a3a2a"); g.r(17, 19, 5, 3, "#c84a32"); g.r(17, 24, 2, 2, "#3a2a22"); g.r(20, 24, 2, 2, "#3a2a22"); g.line(21, 17, 24, 12, "#3a2a22")
-    elif k == "code": g.r(8, 15, 16, 14, "#20301a"); g.r(10, 17, 7, 1, "#a8e070"); g.r(12, 19, 9, 1, "#e8f0c0"); g.r(12, 21, 6, 1, "#a8e070"); g.r(12, 23, 8, 1, "#e8f0c0"); g.r(10, 25, 4, 1, "#a8e070")
-    elif k == "key": g.ell(12, 20, 4, 4, "#e8c050"); g.ell(12, 20, 1.6, 1.6, c); g.r(16, 19, 8, 2, "#e8c050"); g.r(20, 21, 2, 3, "#e8c050"); g.r(23, 21, 1, 2, "#e8c050")
-    elif k == "dome": g.ell(16, 23, 7, 7, "#d8e0dc"); g.r(8, 23, 17, 8, c); g.r(9, 23, 15, 5, "#a8b4b0"); g.r(15, 16, 3, 7, "#1a2a34"); g.r(8, 28, 17, 1, "#123a40"); g.px(8, 14, "#fff4c0"); g.px(23, 13, "#fff4c0")
-    elif k == "rail": g.line(8, 30, 15, 14, "#c8c8d0"); g.line(24, 30, 17, 14, "#c8c8d0"); [g.r(10 + i, 28 - i * 3, 13 - 2 * i, 1, "#8a6a4a") for i in range(5)]; g.ell(20, 14, 2, 2, "#f0e0a0")
-    else: g.ell(16, 23, 6, 5, "#c83a32"); g.ell(14, 21, 1.5, 1.5, "#f09080"); g.r(16, 15, 1, 4, "#4a3018"); g.r(17, 15, 4, 2, "#5a8a3a")
-    g.out(); return g
-
-
-def spine(i, c, w, h):  # كعب الكتاب واقفًا، والورق فوقه
-    g = C(w + 2, h + 2, 0, 0); g.r(1, 1, w, h, c); g.r(1, 1, w, 2, "#e8dcc0"); g.r(1, 3, 1, h - 2, sh(c, 0.32)); g.r(2, 3, 1, h - 2, sh(c, 0.13)); g.r(w, 3, 1, h - 2, sh(c, -0.46)); g.r(w - 1, 3, 1, h - 2, sh(c, -0.22))
-    b = "#e8c868" if i % 2 else "#f0e6cc"
-    for y in (6, 8, h - 4): g.r(2, y, w - 2, 1, b)
-    g.r(w // 2, 11, 2, h - 20, b); [g.r(w // 2, y, 2, 1, c) for y in range(13, h - 8, 3 + i % 2)]; g.out(); save("sp%d" % (i + 1), g)
-
-
 def socks():  # جوربان ملفوفان معًا
     g = C(24, 17, 12, 16); c = "#8a8a84"; g.ell(8, 9, 7, 6, c); g.r(8, 3, 11, 12, c); g.ell(18, 9, 4.5, 6, c); g.r(5, 4, 12, 1, sh(c, 0.20)); g.r(5, 13, 13, 1, sh(c, -0.34))
     for x in (15, 17, 19): g.r(x, 4, 1, 10, sh(c, -0.19))
@@ -1481,7 +1359,6 @@ def items():
     icon("kit_lan", lantern(0), axes=[["sig", 1, [0, 1]]], more=[lantern(1)]); icon("kit_lap", laptop(0), axes=[["sig", 1, [0, 1, 2]]], more=[laptop(1), laptop(2)])
     icon("kit_ker", kerosene(0), axes=[["amt", 0, [20, 180, 450, 800]]], more=[kerosene(0.25), kerosene(0.5), kerosene(0.75), kerosene(1)]); icon("kit_log", logitem()); icon("kit_ket", kettle(0))
     icon("kit_quilt", quiltitem()); icon("kit_ham", hammer()); icon("kit_scr", driver()); icon("kit_wire", coil()); icon("kit_brd", circuit()); icon("kit_ph", photo()); icon("kit_sock", socks()); icon("kit_tin", tinbox())
-    for i, (c, k, w, h) in enumerate(BOOKS): icon("kit_bk%d" % (i + 1), cover(c, k)); spine(i, c, w, h)
 
 
 def figures(ix, files):  # ورقة واحدة لصور الأغراض في الخزائن
@@ -1523,7 +1400,7 @@ def main():
     rail(); carseat("c"); carseat("b"); spool(); rug("rug0", 0); rug("rug1", 1); floorhole(0); floorhole(1)
     bench(); bench(1)
     for n in range(4): bin_(n)
-    curtain(0); curtain(1); curtain_s(0); curtain_s(1); papers(); zooms(); side_rail(); side_pantry()
+    curtain(0); curtain(1); curtain_s(0); curtain_s(1); side_rail(); side_pantry()
     for n in (0, 3, 7, 12): side_wood(n)
     for l in range(5):
         for wt in range(3): side_water("water%d%d" % (l, wt), l / 4.0, wt)

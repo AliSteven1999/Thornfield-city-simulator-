@@ -45619,6 +45619,172 @@ tpAdd("kit_nu", "hut", 0, "أوراق فوق طاولة الراديو", [11.6, 
 TPW.kit_nt.take = TPW.kit_nu.take = function () { if (kitSees() && kitOnce("wall", 90)) kitSay("أعدها حيث كانت. أنظر إليها كل صباح."); };
 sjGrams = (function (prev) { return function (id) { var k = PKDEF[id] && PKDEF[id].item; return k && /^kit_w[0-6]$/.test(k) ? 5 : prev.apply(this, arguments); }; })(sjGrams);
 // @@TPW_END
+// @@RDB_BEGIN
+// ======================================================================
+// ---------- v260: كل كتاب وورقة بشاشة واحدة: صفحتان مفتوحتان، والورقة تنقلب مع الإصبع ----------
+//   لا عنوان ولا أزرار ولا شرح: الكتاب وحده والعالم خلفه معتم. يُغلق بلمس ما حوله، أو بسحب غلافه حتى ينطبق.
+//   الكتاب عربي: كعبه عن اليمين وهو مغلق، واليسرى تُسحب إلى اليمين فتأتي الصفحة التالية.
+//   الفتحة s: اليمنى صفحة 2s-1 واليسرى 2s. يمين الفتحة الأولى بطانة الغلاف، فلا صفحة بيضاء زائدة.
+//   القياس بوحدة بكسل الصفحة (150×212)، واللوحة بكسلان لكل وحدة (RDBK). الأغلفة صور: tools/gen_open_books.py
+//   كتاب بغلاف غير غلاف نوعه: RDB_CV[اسم الغرض] = النوع
+// ======================================================================
+var RDB = null, RDBK = 2, RDBW = 324, RDBH = 316, RDBX = 162, RDBY = 52, RDB_BW = 157, RDB_BH = 222;
+var RDB_CV = { pr_bk_album: "album", pr_bk_sew: "sew", ko_guide: "tvg", hdo_bil: "folder" };
+var RDB_KIND = { book: "hard", notebk: "note", notebook: "note", quran: "quran", magz: "mag", newsp: "news", xword: "news", hoffolder: "folder" }, RDB_TH = { hard: 4, quran: 4, album: 3, note: 2, mag: 1, sew: 1, tvg: 1, news: 0, folder: 0 };
+function rdbCover(id) { var k = fuIK(id), d = PKDEF[id] && PKDEF[id].item; if (RDB_CV[d]) return RDB_CV[d]; if (k == "newsp" && fuPages(id) < 2) return ""; return RDB_KIND[k] || (fuPages(id) > 1 ? "note" : ""); } // "" ورقة مفردة
+function rdbCol(id) { var d = PKDEF[id], p = d && PK[d.item], f = p && p.fu || {}; return [f.c || "#8a7a5a", f.c2 && f.c2 != f.c ? f.c2 : "#e8dcc0"]; }
+function rdbPx(cv) { var d = cv.getContext("2d").getImageData(0, 0, cv.width, cv.height).data; return new Uint32Array(d.buffer); }
+// ------------------------- الصفحة: الخلفية والكتابة والتجاعيد والشقوق -------------------------
+function rdbLayer(p) { // طبقتا القلم والرصاص لكل صفحة تبقيان ما دام الكتاب مفتوحًا
+  var P = RDB.P, o = P.p, l = P.L, L = RDB.L[p]; if (L) return L; P.p = p; P.L = null; L = RDB.L[p] = fuPaperLayers(); P.p = o; P.L = l; return L;
+}
+function rdbPage(p) {
+  var P = RDB.P, st = FUST[P.id] || {}, c = RDB.pg[p], b = RDB.bg[p], g, i, L; if (c) return c; if (p < 0 || p >= RDB.np) return null; L = rdbLayer(p);
+  if (!b) { b = RDB.bg[p] = mk(FUPW * RDBK, FUPH * RDBK); g = b.getContext("2d"); g.scale(RDBK, RDBK); g.imageSmoothingEnabled = false; fuPaperBg(g, P.id, p); }
+  c = mk(FUPW * RDBK, FUPH * RDBK); g = c.getContext("2d", { willReadFrequently: true }); g.imageSmoothingEnabled = false; g.drawImage(b, 0, 0); g.drawImage(L.pc, 0, 0, c.width, c.height); g.drawImage(L.ink, 0, 0, c.width, c.height); g.scale(RDBK, RDBK);
+  if (st.cr == 2) fuCreases(g, P.id);
+  g.globalCompositeOperation = "destination-out"; g.fillStyle = "#000"; (st.holes || []).forEach(function (h) { var r = mul(h[1] * 7 + h[2]), a, q; if (h[0] != p) return; g.beginPath(); for (a = 0; a < 6.3; a += 0.5) { q = h[3] * (0.7 + r() * 0.5); g.lineTo(h[1] + Math.cos(a) * q, h[2] + Math.sin(a) * q); } g.fill(); });
+  if (RDB.cv) { // تحت الشق ورقة أخرى لا فراغ، وظل الكعب على الصفحتين
+    g.globalCompositeOperation = "destination-over"; fR(g, 0, 0, FUPW, FUPH, "#c9bd9f"); g.globalCompositeOperation = "source-over"; [[1, 0.3], [2, 0.2], [4, 0.12], [7, 0.07], [12, 0.04]].forEach(function (q) { fR(g, p % 2 ? 0 : FUPW - q[0], 0, q[0], FUPH, "rgba(48,32,18," + q[1] + ")"); });
+    fR(g, p % 2 ? FUPW - 1 : 0, 0, 1, FUPH, "rgba(48,32,18,0.16)"); fR(g, 0, FUPH - 1, FUPW, 1, "rgba(48,32,18,0.16)");
+  } else { if (st.crop) { g.beginPath(); g.rect(-4, -4, FUPW + 8, FUPH + 8); fuPiecePoly(st, 0, 0, FUPW, FUPH).forEach(function (q, j) { if (j) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]); }); g.closePath(); g.fill("evenodd"); }
+    if (RDB.rc) { g.globalCompositeOperation = "destination-in"; PXB(g, "ppr", "r", 0, 0); } g.globalCompositeOperation = "source-over"; }
+  g.setTransform(1, 0, 0, 1, 0, 0); RDB.pg[p] = c; for (i in RDB.pg) if (Math.abs(i - p) > 5) { delete RDB.pg[i]; delete RDB.bg[i]; delete RDB.px[i]; } return c;
+}
+function rdbTex(p) { var c; if (RDB.px[p]) return RDB.px[p]; c = rdbPage(p); return (RDB.px[p] = c ? rdbPx(c) : RDB.blank || (RDB.blank = new Uint32Array(FUPW * FUPH * RDBK * RDBK).fill(0xffd2e4ee))); }
+function rdbBoard(s) { var c = RDB.bd[s], q, g, t; if (c) return c; q = mk(RDB_BW, RDB_BH); PXT(q.getContext("2d"), "bkCover", RDB.cv + "|" + s, 0, 0, RDB.co[0], RDB.co[1]); c = mk(RDB_BW * RDBK, RDB_BH * RDBK); g = c.getContext("2d"); g.imageSmoothingEnabled = false; g.drawImage(q, 0, 0, c.width, c.height); return (RDB.bd[s] = c); }
+// الكتاب وهو ساكن: اللوحان، ثم سماكة الورق على كل جهة، ثم الصفحتان
+function rdbBase(l, r, s, cov) {
+  var c = RDB.bs, g = c.getContext("2d", { willReadFrequently: true }), T = RDB_TH[RDB.cv] || 0, n, i, b = rdbBoard("i"), e = RDB.cv == "news" ? ["#cfc7b2", "#e2dccb"] : ["#cbbd9a", "#eee4cb"]; g.setTransform(RDBK, 0, 0, RDBK, 0, 0); g.imageSmoothingEnabled = false; g.clearRect(0, 0, RDBW, RDBH);
+  g.save(); g.translate(RDBX, RDBY - 5); g.scale(-1, 1); g.drawImage(b, 0, 0, RDB_BW, RDB_BH); g.restore(); if (cov) g.drawImage(b, RDBX, RDBY - 5, RDB_BW, RDB_BH);
+  function pile(x, d, m) { for (i = m; i > 0; i--) { fR(g, d < 0 ? x - FUPW - i : x, RDBY + i, FUPW + i, FUPH, e[i % 2]); } }
+  n = RDB.max ? s / RDB.max : 0; if (l != null) pile(RDBX, -1, Math.round(T * (1 - n))); if (r != null) pile(RDBX, 1, Math.round(T * n)); g.setTransform(1, 0, 0, 1, 0, 0);
+  if (l != null) g.drawImage(rdbPage(l), (RDBX - FUPW) * RDBK, RDBY * RDBK); if (r != null) g.drawImage(rdbPage(r), RDBX * RDBK, RDBY * RDBK); RDB.base = null; return c;
+}
+function rdbP(p) { return p >= 0 && p < RDB.np ? p : null; }
+function rdbRest() { rdbBase(rdbP(2 * RDB.s), rdbP(2 * RDB.s - 1), RDB.s, 1); RDB.g.clearRect(0, 0, RDB.el.width, RDB.el.height); RDB.g.drawImage(RDB.bs, 0, 0); }
+function rdbDraw() { if (!RDB) return; if (!RDB.cv) { RDB.g.clearRect(0, 0, RDB.el.width, RDB.el.height); RDB.g.drawImage(rdbPage(0), -RDB.ox * RDBK, -RDB.oy * RDBK); } else if (RDB.f) rdbFlip(); else rdbRest(); }
+// ------------------------- الورقة وهي تنقلب -------------------------
+//   أسطوانة تتدحرج على الصفحة: n اتجاه السحب، و c خط التماس، و R نصف القطر. ما جاوز الخط يلتف ويظهر ظهره.
+//   النقطة الممسوكة p تبقى تحت الإصبع f تمامًا، والخط لا يقطع الكعب فالورقة لا تنخلع.
+function rdbCurl(p, f) {
+  var W = FUPW * RDBK, H = FUPH * RDBK, u = Math.max(-p[0], Math.min(p[0], f[0])), dx = p[0] - u, a = dx < 1 ? 0 : Math.atan2(p[1] - f[1], dx) * Math.min(1, dx / 60), lo = 0, hi = 1, i, m, r; a = Math.max(-0.42, Math.min(0.42, a));
+  function at(k) { var t = a * k, ca = Math.cos(t), sa = Math.sin(t), L = dx / ca, R = Math.max(0, Math.min(30, L / Math.PI, (2 * p[0] - L) / Math.PI)), c = p[0] * ca + p[1] * sa - (L + Math.PI * R) / 2; return { ca: ca, sa: sa, R: R, c: c, ok: 2 * p[0] - L >= -0.01 && c >= -0.01 && c - H * sa >= -0.01 }; }
+  r = at(1); if (r.ok) return r; for (i = 0; i < 9; i++) { m = (lo + hi) / 2; if (at(m).ok) lo = m; else hi = m; } return at(lo);
+}
+function rdbMul(c, l) { return ((c & 255) * l >> 4 | ((c >> 8 & 255) * l >> 4) << 8 | ((c >> 16 & 255) * l >> 4) << 16 | c & 0xff000000) >>> 0; }
+function rdbFlip() {
+  var F = RDB.f, W = FUPW * RDBK, H = FUPH * RDBK, cw = RDBW * RDBK, ch = RDBH * RDBK, out = RDB.out, sx = RDBX * RDBK, sy = RDBY * RDBK, x, y, u, v, d, i, k, t, s, uu, vv, q, l, e, B; if (!RDB.base) RDB.base = rdbPx(RDB.bs); B = RDB.base; out.set(B);
+  if (F.cov) { rdbSwing(F, out, B, cw, ch, sx); RDB.g.putImageData(RDB.im, 0, 0); return; }
+  q = rdbCurl(F.p, F.at); var g = F.d, ca = q.ca, sa = q.sa, R = q.R, c = q.c, P = Math.PI, fr = rdbTex(F.fr), bk = rdbTex(F.bk), sh = Math.min(26, R * 1.2), sR = [], far = R + sh;
+  for (i = 0; i <= Math.ceil(R * 4) + 1; i++) sR[i] = R * Math.asin(Math.min(1, i / 4 / (R || 1)));
+  function over(u, v) { var d = u * ca + v * sa - c, s, uu, vv; if (d > R) return 0; s = d < 0 ? P * R - d : P * R - sR[d * 4 | 0]; uu = u + (s - d) * ca; if (uu < 0 || uu >= W) return 0; vv = v + (s - d) * sa; return vv >= 0 && vv < H; }
+  for (y = 0; y < ch; y++) { v = y - sy; for (x = 0; x < cw; x++) {
+    u = g < 0 ? sx - 1 - x : x - sx; if (u >= W + 12 || u < -W - 12) continue; d = u * ca + v * sa - c; i = y * cw + x;
+    if (d <= R) { s = d < 0 ? P * R - d : P * R - sR[d * 4 | 0]; uu = Math.floor(u + (s - d) * ca); vv = Math.floor(v + (s - d) * sa);
+      if (uu >= 0 && uu < W && vv >= 0 && vv < H) { k = bk[vv * W + (g < 0 ? uu : W - 1 - uu)]; if (d > 0) { t = d / R; l = t < 0.35 ? 16 : t < 0.62 ? 15 : t < 0.82 ? 14 : t < 0.94 ? 12 : 10; } else l = d > -R * 0.5 ? 16 : d > -R * 1.3 ? 15 : 16; out[i] = l < 16 ? rdbMul(k, l) : k; continue; }
+      if (d >= 0) { s = sR[d * 4 | 0]; uu = Math.floor(u + (s - d) * ca); vv = Math.floor(v + (s - d) * sa); t = d / R; l = t < 0.4 ? 15 : t < 0.75 ? 13 : 11; } else { uu = u; vv = v; l = 16; }
+      if (uu >= 0 && uu < W && vv >= 0 && vv < H) { k = fr[vv * W + (g < 0 ? W - 1 - uu : uu)]; if (l == 16) { e = R > 1 && over(u + 4 * g, v - 4) ? 12 : R > 1 && over(u + 8 * g, v - 8) ? 14 : 16; l = e; } out[i] = l < 16 ? rdbMul(k, l) : k; continue; }
+    }
+    k = B[i]; if (k >>> 24 != 255) continue; l = 16; if (d > R && d < far && u >= 0 && u < W && v >= 0 && v < H) l = d < R + sh * 0.3 ? 11 : d < R + sh * 0.65 ? 13 : 15; else if (R > 1 && u < 0) l = over(u + 5, v - 4) || over(u + 5, v) ? 12 : over(u + 10, v - 8) ? 14 : 16;
+    if (l < 16) out[i] = rdbMul(k, l);
+  } } RDB.g.putImageData(RDB.im, 0, 0);
+}
+// الغلاف لوح صلب يدور على مفصله: t من 0 (مطبق) إلى π (مفتوح)
+function rdbSwing(F, out, B, cw, ch, sx) {
+  var bw = RDB_BW * RDBK, bh = RDB_BH * RDBK, D = 3400, co = Math.cos(F.t), si = Math.sin(F.t), y0 = (RDBY - 5) * RDBK, cy = y0 + bh / 2, o = RDB.ot || (RDB.ot = rdbPx(rdbBoard("o"))), n = RDB.it || (RDB.it = rdbPx(rdbBoard("i"))), x, X, m, u, p, y, v, k, a = Math.abs(co), l = a > 0.97 ? 16 : a > 0.8 ? 15 : a > 0.5 ? 14 : a > 0.25 ? 12 : 11, w = Math.round(22 * si), lo = Math.cos(F.t) * bw / (1 - bw * si / D);
+  for (x = 0; x < cw; x++) { X = sx - x - 0.5; m = co + X * si / D; u = m ? X / m : -1;
+    if (u >= 0 && u < bw) { p = 1 / (1 - u * si / D); u = u | 0; for (y = 0; y < ch; y++) { v = Math.floor((y + 0.5 - cy) / p + bh / 2); if (v < 0 || v >= bh) continue; k = m > 0 ? o[v * bw + bw - 1 - u] : n[v * bw + u]; if (k >>> 24) out[y * cw + x] = l < 16 ? rdbMul(k, l) : k; } }
+    else if (X > 0 && X > lo && X < Math.max(0, lo) + w) for (y = 0; y < ch; y++) { k = B[y * cw + x]; if (k >>> 24 == 255) out[y * cw + x] = rdbMul(k, X < Math.max(0, lo) + w / 2 ? 12 : 14); }
+  }
+}
+function rdbSwAt(u0, X) { var a = 0, b = Math.PI, i, m, z; for (i = 0; i < 18; i++) { m = (a + b) / 2; z = u0 * Math.cos(m) / (1 - u0 * Math.sin(m) / 3400); if (z > X) a = m; else b = m; } return (a + b) / 2; }
+// ------------------------- الحركة -------------------------
+function rdbAnim(ms, step, end) { var A = RDB.an = { t: performance.now(), ms: ms, step: step, end: end }, me = RDB; function go() { if (RDB !== me || me.an !== A) return; var t = Math.min(1, (performance.now() - A.t) / ms); if (t < 1) { step(1 - (1 - t) * (1 - t)); rdbDraw(); requestAnimationFrame(go); } else rdbSettle(); } requestAnimationFrame(go); }
+function rdbSettle() { var A = RDB && RDB.an; if (!A) return; RDB.an = null; A.step(1); A.end(); } // تنتهي الحركة الجارية فورًا إن بدأت لمسة جديدة
+function rdbStart(d) { // d = -1 الورقة اليسرى (إلى الأمام)، و1 اليمنى (إلى الخلف)
+  var s = RDB.s, F = null; if (d < 0) { if (rdbP(2 * s) == null) return null; F = { d: -1, fr: 2 * s, bk: 2 * s + 1, go: s + 1, lim: s >= RDB.max }; rdbBase(rdbP(2 * s + 2), rdbP(2 * s - 1), s, 1); }
+  else if (s > 0) { F = { d: 1, fr: 2 * s - 1, bk: 2 * s - 2, go: s - 1 }; rdbBase(rdbP(2 * s), rdbP(2 * s - 3), s, 1); } else { F = { cov: 1, t: Math.PI, d: 1 }; rdbBase(rdbP(0), null, 0, 0); }
+  return (RDB.f = F);
+}
+function rdbEnd(ok) {
+  var F = RDB.f, p, a, b, t0; if (!F) return; if (F.cov) { t0 = F.t; rdbAnim(140 + 260 * Math.abs((ok ? 0 : Math.PI) - t0) / Math.PI, function (t) { F.t = t0 + ((ok ? 0 : Math.PI) - t0) * t; }, function () { RDB.f = null; if (ok) { fuSnd("paper"); closeMenu(); } else rdbRest(); }); return; }
+  p = F.p; a = F.at.slice(); b = ok && !F.lim ? [-p[0], p[1]] : p; if (ok && !F.lim) fuSnd("paper");
+  rdbAnim(130 + 260 * Math.abs(b[0] - a[0]) / (2 * p[0]), function (t) { F.at = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - (F.tap ? Math.sin(t * Math.PI) * 70 : 0)]; }, function () { RDB.f = null; if (ok && !F.lim) RDB.s = F.go; rdbRest(); rdbWarm(); });
+}
+function rdbWarm() { var me = RDB; setTimeout(function () { if (RDB !== me || me.f) return; [2 * me.s + 1, 2 * me.s + 2, 2 * me.s - 2, 2 * me.s - 3].forEach(function (p) { if (rdbP(p) != null) rdbTex(p); }); }, 30); } // الصفحات المجاورة جاهزة قبل السحب
+function rdbFit() { // عدد صحيح من بكسلات الشاشة لكل وحدة
+  if (!RDB) return; var w = RDB.el.width / RDBK, h = RDB.el.height / RDBK, r = window.devicePixelRatio || 1, k = Math.min(window.innerWidth / w, window.innerHeight * 0.92 / (RDB.cv ? 244 : h)); if (!RDB.cv) k = Math.min(k * 0.9, 3); k = Math.max(1, Math.floor(k * r + 0.01)) / r; RDB.k = k; RDB.el.style.width = w * k + "px"; RDB.el.style.height = h * k + "px";
+}
+window.addEventListener("resize", rdbFit);
+// ------------------------- اللمس -------------------------
+function rdbTouch(el) {
+  var D = null;
+  function at(ev) { var r = el.getBoundingClientRect(); return [(ev.clientX - r.left) / r.width * el.width / RDBK, (ev.clientY - r.top) / r.height * el.height / RDBK]; }
+  function loc(q, p) { return RDB.cv ? [q[0] - (p % 2 ? RDBX : RDBX - FUPW), q[1] - RDBY] : [q[0] + RDB.ox, q[1] + RDB.oy]; }
+  function inPg(q) { return q[0] >= 0 && q[1] >= 0 && q[0] < FUPW && q[1] < FUPH; }
+  el.addEventListener("pointerdown", function (ev) {
+    if (!RDB || D) return; ev.preventDefault(); rdbSettle(); if (!RDB) return; var q = at(ev), T = fuTool(RDB.P.h), d = q[0] < RDBX ? -1 : 1, u = Math.abs(q[0] - RDBX), p; RDB.moved = 0;
+    if (RDB.cv && q[1] > RDBY - 12 && q[1] < RDBY + FUPH + 12 && u > (T ? 135 : 70)) D = { m: "f", d: d, x: q, id: ev.pointerId, h: [[ev.timeStamp, q[0]]] };
+    else if (T) { p = RDB.cv ? d < 0 ? 2 * RDB.s : 2 * RDB.s - 1 : 0; if (rdbP(p) != null && inPg(loc(q, p))) { D = { m: "w", p: p, l: loc(q, p), id: ev.pointerId }; RDB.P.p = p; RDB.P.L = rdbLayer(p); } }
+    if (D) try { el.setPointerCapture(ev.pointerId); } catch (e) {}
+  });
+  el.addEventListener("pointermove", function (ev) {
+    if (!D || !RDB || ev.pointerId != D.id) return; ev.preventDefault(); var q = at(ev), F, l;
+    if (D.m == "w") { l = loc(q, D.p); RDB.moved = 1; fuPaperStroke(D.l[0], D.l[1], l[0], l[1]); D.l = l; fuPaperDraw(); return; }
+    D.h.push([ev.timeStamp, q[0]]); if (D.h.length > 6) D.h.shift();
+    if (!D.F) { if (Math.hypot(q[0] - D.x[0], q[1] - D.x[1]) * RDB.k < 5) return; RDB.moved = 1; F = D.F = rdbStart(D.d); if (!F) { D = null; return; } F.p = [Math.min(FUPW - 0.5, Math.abs(D.x[0] - RDBX)) * RDBK, Math.max(0, Math.min(FUPH, D.x[1] - RDBY)) * RDBK]; F.at = F.p.slice(); }
+    F = D.F; u = (q[0] - RDBX) * F.d * RDBK; if (F.cov) F.t = rdbSwAt(F.p[0], -u); else { if (F.lim) u = F.p[0] - Math.min(70, Math.max(0, F.p[0] - u) * 0.3); F.at = [u, (q[1] - RDBY) * RDBK]; }
+    if (!RDB.rq) { RDB.rq = 1; requestAnimationFrame(function () { if (!RDB) return; RDB.rq = 0; if (RDB.f && !RDB.an) rdbDraw(); }); }
+  });
+  var u;
+  function up(ev) {
+    if (!D || ev.pointerId != D.id) return; var E = D, F = E.F, h = E.h, v, a; D = null; if (!RDB) return; if (E.m == "w") { fuPaperSave(); return; }
+    if (!F) { if (ev.type != "pointerup" || Math.abs(E.x[0] - RDBX) < 118 || Math.abs(E.x[0] - RDBX) > RDB_BW || E.d > 0 && !RDB.s) return; F = rdbStart(E.d); RDB.moved = 1; if (!F) return; F.tap = 1; F.p = [(FUPW - 1) * RDBK, FUPH * RDBK * 0.8]; F.at = F.p.slice(); if (F.lim) { RDB.f = null; rdbRest(); return; } rdbEnd(1); return; } // لمسة على الطرف تقلب الورقة وحدها
+    a = h[0]; v = -(h[h.length - 1][1] - a[1]) * E.d / Math.max(16, ev.timeStamp - a[0]) * RDB.k; // سرعة الإصبع نحو الجهة الأخرى
+    rdbEnd(ev.type == "pointerup" && (v > 0.35 || v > -0.35 && (F.cov ? F.t < Math.PI / 2 : F.at[0] < F.p[0] * 0.1)));
+  }
+  el.addEventListener("pointerup", up); el.addEventListener("pointercancel", up);
+  el.addEventListener("click", function (ev) { if (!RDB || RDB.moved || performance.now() - RDB.t0 < 350) return; var q = at(ev); if (RDB.cv ? Math.abs(q[0] - RDBX) > RDB_BW || q[1] < RDBY - 5 || q[1] > RDBY + FUPH + 5 || q[0] > RDBX && RDB.f && RDB.f.cov : !inPg(loc(q, 0))) closeMenu(); });
+  el.style.touchAction = "none";
+}
+ov.addEventListener("click", function (ev) { if (RDB && performance.now() - RDB.t0 < 350) { ev.stopImmediatePropagation(); ev.preventDefault(); } }, true); // لمسة الفتح نفسها تصل متأخرة على الآيباد
+document.getElementById("card").addEventListener("click", function (ev) { if (RDB && (ev.target.id == "card" || ev.target.id == "items")) closeMenu(); });
+// ------------------------- الفتح والإغلاق -------------------------
+fuPaperUI = function () {
+  var P = FU_PAPER, el, st, b, x; if (!P || !P.wall && (!PS.hands[P.h] || PS.hands[P.h].id != P.id)) { closeMenu(); return; }
+  setTitle(""); items.innerHTML = ""; st = fuSt(P.id); el = document.createElement("canvas"); el.id = "fupc"; el.className = "bkc";
+  RDB = { P: P, el: el, np: fuPages(P.id), cv: rdbCover(P.id), co: rdbCol(P.id), s: 0, L: {}, pg: {}, bg: {}, px: {}, bd: {}, ox: 0, oy: 0, t0: performance.now(), moved: 0 }; RDB.max = Math.floor(RDB.np / 2); P.p = 0; P.L = null;
+  if (RDB.cv) { el.width = RDBW * RDBK; el.height = RDBH * RDBK; RDB.bs = mk(el.width, el.height); }
+  else { b = [0, 0, FUPW, FUPH]; if (fuIK(P.id) == "receipt") { RDB.rc = 1; b = [27, 6, 123, 206]; } if (st.crop) { x = fuPiecePoly(st, 0, 0, FUPW, FUPH); b = [0, 1].map(function (i) { return Math.max(0, Math.floor(Math.min.apply(null, x.map(function (q) { return q[i]; })))); }).concat([0, 1].map(function (i) { return Math.min(i ? FUPH : FUPW, Math.ceil(Math.max.apply(null, x.map(function (q) { return q[i]; })))); })); } RDB.ox = b[0]; RDB.oy = b[1]; el.width = Math.max(1, b[2] - b[0]) * RDBK; el.height = Math.max(1, b[3] - b[1]) * RDBK; el.classList.add("bks"); }
+  RDB.g = el.getContext("2d"); RDB.g.imageSmoothingEnabled = false; if (RDB.cv) { RDB.im = RDB.g.createImageData(el.width, el.height); RDB.out = new Uint32Array(RDB.im.data.buffer); } items.appendChild(el); rdbFit(); rdbTouch(el);
+  if (!RDB.cv) { rdbDraw(); return; } var F = RDB.f = { cov: 1, t: 0, d: 1 }, k = RDB.k; rdbBase(rdbP(0), null, 0, 0); el.style.transform = "translateX(" + 78 * k + "px)"; rdbDraw(); // يبدأ مغلقًا في الوسط، ثم ينفتح غلافه
+  rdbAnim(620, function (t) { t = Math.max(0, (t - 0.2) / 0.8); t = t * t * (3 - 2 * t); F.t = Math.PI * t; el.style.transform = t < 1 ? "translateX(" + Math.round(78 * k * (1 - t)) + "px)" : ""; }, function () { RDB.f = null; rdbRest(); rdbWarm(); });
+};
+// العالم المعتم لا يُعاد رسمه ما دامت ورقة تتحرك، فتبقى الحركة ناعمة على الآيباد. الوقت والشخصيات تمضي كما هي
+draw = (function (prev) { return function () { if (RDB && RDB.f && FU_PAPER) return; return prev.apply(this, arguments); }; })(draw);
+// بعد كل خط قلم، وحين تصل كتابة محفوظة: تُعاد الصفحات المتأثرة وحدها
+fuPaperDraw = function () { var i; if (!RDB || !FU_PAPER) return; for (i in RDB.pg) if (!RDB.L[i] || RDB.an || RDB.f || +i == FU_PAPER.p || !FU_PAPER.L) { delete RDB.pg[i]; delete RDB.px[i]; } if (!RDB.f) rdbDraw(); };
+buildMenu = (function (prev) { return function (m) { var r, c = document.getElementById("card"); if (m != "paper") RDB = null; r = prev.apply(this, arguments); c.classList.toggle("bk", m == "paper" && !!RDB); if (m == "paper" && RDB) { c.style.maxWidth = ""; document.body.classList.add("uxb"); } return r; }; })(buildMenu);
+closeMenu = (function (prev) { return function () { RDB = null; document.getElementById("card").classList.remove("bk"); return prev.apply(this, arguments); }; })(closeMenu);
+// ---------- ما كان له شاشة خاصة: فاتورة المياه وسجل الزيارات ورسوم الأطفال ----------
+["wt_billK", "wt_redK"].forEach(function (k) { PR_TXT[k] = { bg: "lined", ink: k == "wt_redK" ? "#a8342a" : "#2a3a5a", p: [[]] }; TP_DYN[k] = function () {
+  var id = FU_PAPER && FU_PAPER.id, q = WT.bills.filter(function (b) { return b.id == id || b.red == id; })[0]; if (!q) return [["ورقة قديمة", "بهت حبرها فلا يُقرأ منها شيء."]];
+  return [(q.red == id ? ["إشعار أخير", "سيُقطع الماء إن لم تُسدَّد هذه الفاتورة."] : ["فاتورة المياه"]).concat(["بيت نجيم، ثورنفيلد", "", "الاستهلاك: " + Math.round(q.L) + " لترًا", "المبلغ: " + prFmt(q.amt), "", q.paid ? "مسدَّدة." : q.due < dayN ? "فات موعد السداد." : q.due == dayN ? "آخر موعد: اليوم." : "آخر موعد: بعد " + mzNum(q.due - dayN, "يوم واحد", "يومين", "أيام", "يومًا") + ".", "", "تُدفع من تطبيق البنك، أو عند ديميتري في «سلة الجيران»."])];
+}; });
+wtBillRead = function (id) { var h = ["R", "L"].filter(function (z) { return PS.hands[z] && PS.hands[z].id == id; })[0]; if (h) fuOpenPaper(h); else if (id) srfRead(id); };
+PR_TXT.hnr_log = { bg: "lined", ink: "#28407a", p: [[]] }; TP_DYN.hnr_log = function () {
+  var L = HNR_ST.log.slice().reverse(), d = Math.floor(absMin() / 1440), o = [], i; for (i = 0; i < L.length; i += 6) o.push([i ? "" : "سجل الزيارات"].concat(L.slice(i, i + 6).map(function (q) { return (q[0] == d ? "اليوم" : d - q[0] == 1 ? "أمس" : "قبل " + mzNum(d - q[0], "يوم واحد", "يومين", "أيام", "يومًا")) + " " + ("0" + Math.floor(q[1] / 60)).slice(-2) + ":" + ("0" + q[1] % 60).slice(-2) + " — " + q[2]; }))); return o.length ? o : [["سجل الزيارات", "لا زيارات بعد."]];
+}; RDB_CV.hnr_log = "hard";
+// جريدة عائلة كوفاك ودليلهم: كانت صفحاتهما بيضاء
+PR_TXT.ko_news = { bg: "book", t: "صحيفة الصباح", a: "طبعة قديمة من البلد القديم", p: [
+  ["الميناء", "تغادر السفينة الأخيرة هذا الشهر صباح السبت. على المسافرين أن يحضروا قبل الموعد بثلاث ساعات، ومعهم أوراقهم."], ["السوق", "ارتفع ثمن الطحين للأسبوع الثالث. يقول الخبازون إن الرغيف سيصغر قبل أن يغلو."],
+  ["إعلانات", "بيت للبيع بأثاثه، لأن أهله مسافرون.", "دكان بقالة للإيجار، رفوفه وميزانه فيه."], ["الطقس", "ريح من جهة البحر، ومطر خفيف في المساء."]], notes: { 2: "خط قلم تحت إعلان الدكان." } };
+PR_TXT.ko_guide = { bg: "book", t: "دليل برامج التلفاز", a: "احتفظ به قرب التلفاز", p: [
+  ["القنوات"].concat(V9_CHN.slice(1, 7).map(function (n, i) { return (i + 1) + " — " + n; })), ["القنوات"].concat(V9_CHN.slice(7).map(function (n, i) { return (i + 7) + " — " + n; })), ["إن تشوشت الصورة", "1) أدر الهوائي قليلًا، ثم انتظر.", "2) تأكد من السلك خلف الجهاز.", "3) في المطر والريح يضعف الإرسال."]], notes: { 1: "دوائر بقلم إيلينا حول موعد مسلسلها." } };
+hnrBook = function () { srfRead(HNR_IT.log[0]); };
+srfRead = (function (prev) { return function (id) { if (fuIK(id) != "drawing" || !(PCI.fn.ppr || {})["d|" + id + "|0"]) return prev.apply(this, arguments); var U = FU_UI, B = U && U.o ? { o: U.o, sub: U.sub || null } : null; FU_PAPER = { id: id, h: "W", p: 0, L: null, wall: 6, back: B }; paused = true; buildMenu("paper"); ov.className = "show"; fuSnd("paper"); }; })(srfRead);
+// @@RDB_END
 `;
 
 const PAGE_CSS = `#joy{position:fixed;left:18px;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);width:104px;height:104px;border-radius:50%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.3);z-index:15;touch-action:none}
@@ -45714,6 +45880,11 @@ const PAGE_CSS = `#joy{position:fixed;left:18px;bottom:calc(env(safe-area-inset-
 .slot .it{padding:9px;font-size:14px}
 .body{font-size:14px;line-height:1.9;padding:4px 2px}
 .body b{color:#A9D6B4}
+/*v260*/#card.bk{background:none!important;box-shadow:none!important;border:0!important;padding:0!important;max-width:none!important;max-height:none!important;width:auto;flex:none;overflow:visible}
+#card.bk #ctitle{display:none}
+#card.bk .bkc{display:block;position:static;background:none;border:0;image-rendering:pixelated;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#card.bk .bks{animation:bksIn .22s ease-out}
+@keyframes bksIn{from{transform:translateY(36px) scale(.9);opacity:.3}to{transform:none;opacity:1}}
 /*v126*/#card.ux{background:none!important;box-shadow:none!important;border:0!important;padding:0!important;max-width:100vw!important;width:100vw;max-height:100%!important;overflow-y:auto}
 #card.ux #ctitle{display:none}
 #ov.show{cursor:pointer}

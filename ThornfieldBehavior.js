@@ -40148,6 +40148,40 @@ fuDrawRaw0 = (function (prev) { return function (o) {
   if (k) { var b = BID[o.b], y0 = b.y + Math.floor(o.sy) - WALLH * AR, x = b.x + o.x + k[2], h = b.y + o.y - y0; if (h > 0) { ctx.fillStyle = k[0]; ctx.fillRect(x, y0, k[3], h + 0.1); ctx.fillStyle = k[1]; ctx.fillRect(x, y0, 0.25, h + 0.1); } }
   return prev.apply(this, arguments);
 }; })(fuDrawRaw0);
+// @@S1FL_BEGIN
+// ---------- v256: أرضيات مستشفى الرحمة ----------
+//   لكل غرفة مادة (m_) متصلة الحواف، وفوقها طبقة بمقاسها (d_): الحزام وظل الجدار والتآكل والشقوق. الصور من tools/gen_hospital_floors.py (Thornfield/decorate/hospital_floors).
+//   مفتاح الغرفة "الطابق:عمود بدايتها:صفها". القيمة: [المادة، الطبقة، الأولوية عند الباب]: خانة الباب من أرضية الغرفة الأعلى أولوية، وبين المادتين شريط نحاس
+var S1FL = {
+  "0:12:1": ["linoleum_sage", "ward", 2], "0:12:10": ["antislip_slate", "ward_toilet", 3], "0:12:14": ["octagon_mint", "examination", 3], "0:12:21": ["basket_oak", "doctor_office", 3], "0:8:1": ["terrazzo", "corridor", 0],
+  "0:1:1": ["hexagon_flowers", "pharmacy", 3], "0:1:7": ["terrazzo", "reception", 1], "0:1:17": ["quarry_red", "sterile_store", 3], "0:1:22": ["terrazzo", "stairs", 1],
+  "1:12:1": ["pine_planks", "ingrid", 3], "1:12:10": ["bamboo", "bao", 3], "1:12:19": ["octagon_black", "home_bath", 3], "1:8:1": ["walnut_planks", "home_corridor", 0], "1:1:1": ["herringbone_honey", "living", 2],
+  "1:1:13": ["checker_teal", "home_kitchen", 3], "1:1:22": ["terrazzo", "home_stairs", 1], "2:1:16": ["concrete", "roof_stairs", 3]
+};
+function s1fLeaf(b, f, c, r) { var i = c < 0 || r < 0 || c >= b.w || r >= b.h ? -1 : b.ri[f][r * b.w + c], l = i >= 0 ? b.lv[f][i] : null; return l && S1FL[f + ":" + l.x + ":" + l.y] || null; }
+function s1fMats() { // المادة بدقة 8 بكسل للوحدة، مسجلة بين مواد الغرف كبقية البيوت
+  Object.keys(S1FL).forEach(function (k) { var m = S1FL[k][0], fn = "s1f/" + m, c; if (!IIMG[fn]) { c = PXF("s1Fl", "m_" + m); if (c.width < 9) return; c.naturalWidth = c.width; c.naturalHeight = c.height; c.complete = true; c.txK = 8; IIMG[fn] = c; } INTR.rooms["s1/" + k] = { floor: fn, tiles: IIMG[fn].width / 80 }; });
+}
+function s1fDoors(b, f, g, T) { // خانة الباب، ثم شريط النحاس عند حدّها مع الغرفة الأخرى
+  var Q = 80, rows = b.maps[f], r, c, v, A, B, hi, x, y, m;
+  for (r = 1; r < b.h - 1; r++) for (c = 1; c < b.w; c++) {
+    if (rows[r].charAt(c) != "d") continue; v = /[dw#]/.test(rows[r - 1].charAt(c)) && /[dw#]/.test(rows[r + 1].charAt(c)) && !/[w#d]/.test(rows[r].charAt(c - 1)); A = v ? s1fLeaf(b, f, c - 1, r) : s1fLeaf(b, f, c, r - 1); B = v ? s1fLeaf(b, f, c + 1, r) : s1fLeaf(b, f, c, r + 1);
+    hi = !B || A && A[2] > B[2] ? A : B; m = hi && IIMG["s1f/" + hi[0]]; if (!m) continue; x = c * Q; y = T + r * Q; g.fillStyle = g.createPattern(m, "repeat"); g.fillRect(x, y, Q, Q);
+    if (A && B && A[0] == B[0]) continue; if (v) PXB(g, "s1Fl", "strip_v", hi === A ? x + Q - 6 : x, y); else PXB(g, "s1Fl", "strip_h", x, hi === A ? y + Q - 6 : y);
+  }
+}
+bakeFloor = (function (prev) { return function (b, f) {
+  if (!b || b.id != "s1") return prev.apply(this, arguments); try { s1fMats(); } catch (e) { console.log("S1FL " + e); return prev.apply(this, arguments); }
+  var r0 = INTR.res, L = b.lv[f] || [], K = L.map(function (l) { return l.k; }), T = WALLH * 16, g; INTR.res = 16; L.forEach(function (l) { var k = f + ":" + l.x + ":" + l.y; if (S1FL[k]) l.k = k; }); // المفتاح أثناء الخبز وحده
+  try { prev.apply(this, arguments); } finally { INTR.res = r0; L.forEach(function (l, i) { l.k = K[i]; }); }
+  try { g = b.img[f].getContext("2d"); g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false; s1fDoors(b, f, g, T); L.forEach(function (l) { var z = S1FL[f + ":" + l.x + ":" + l.y]; if (z) PXB(g, "s1Fl", "d_" + z[1], l.x * 80, T + l.y * 80); }); g.restore(); } catch (e2) { console.log("S1FL " + e2); }
+}; })(bakeFloor);
+(function () { var b = BID.s1; if (b) { b.img = []; b.wimg = {}; b.wpc = null; } })();
+setInterval(function () { // ثلاث لوحات معًا نحو 96 ميجابايت: ما يبعد طابقين عن ستيفن يُفرَّغ، ويُرسم من جديد في نحو عُشر ثانية
+  var b = BID.s1, p = player, f, d; if (!b || !p || bAt(p.x, p.y) !== b) return; d = p.floor || 0; if (d == 1) return; f = 2 - d;
+  if (b.img[f]) { cvFree(b.img[f]); b.img[f] = null; if (b.wimg && b.wimg[f]) { cvFree(b.wimg[f]); b.wimg[f] = null; } }
+}, 4000);
+// @@S1FL_END
 // @@S1ST_BEGIN
 // ======================================================================
 // ---------- v252: درج مستشفى الرحمة: قلبة مستقيمة في كل طابق، والصعود من الشرق إلى الغرب ----------

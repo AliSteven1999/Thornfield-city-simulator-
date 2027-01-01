@@ -40181,7 +40181,11 @@ FU_DRAW = (function (prev) { return function (o) {
 function s1sMove(e, f0) { // تبدّل الطابق بين الأول والسطح: يُزاح موضعه إلى غرفة الدرج في خريطة السطح أو منها
   var b = BID.s1, f = e.floor || 0; if (!b || f === f0 || bAt(e.x, e.y) !== b) return; var ly = e.y - b.y;
   if (f == 2 && f0 == 1 && ly > 210) e.y -= S1S.up; else if (f == 1 && f0 == 2 && ly < 200) e.y += S1S.up; else return;
-  if (e === player) { cam.x = e.x; cam.y = e.y; clampCam(); }
+  e.y = Math.max(b.y + 241.6 - (f == 2 ? S1S.up : 0), Math.min(b.y + 248.7 - (f == 2 ? S1S.up : 0), e.y)); if (e === player) { cam.x = e.x; cam.y = e.y; clampCam(); }
+}
+function s1sFix(p) { // من وُجد على حافة القلبة أو بين الفتحة والممشى يُعاد إلى أقرب موضع يُوقف فيه
+  if (s1sAt(p) != "X") return; var b = BID.s1, f = p.floor || 0, u = f == 2 ? S1S.up : 0, lx = p.x - b.x; if (p.y - b.y + u < 241.5) { p.y = b.y + 238 - u; return; }
+  p.y = b.y + 245 - u; if (s1sAt(p) == "X") p.x = b.x + (f == 2 ? 39 : lx < 37 ? 33 : 40.5);
 }
 bhStepTo = (function (prev) { return function (e, x, y) {
   var b = BID.s1; if (!b || bAt(x, y) !== b || bAt(e.x, e.y) !== b) return prev.apply(this, arguments);
@@ -40196,10 +40200,15 @@ bhStepTo = (function (prev) { return function (e, x, y) {
   }
   r = prev.apply(this, arguments); return r < 0 ? r : nf;
 }; })(bhStepTo);
-bhJoyMove = (function (prev) { return function () { var f0 = player.floor || 0, r = prev.apply(this, arguments); s1sMove(player, f0); return r; }; })(bhJoyMove);
+bhJoyMove = (function (prev) { return function () { // على القلبة لا انحراف: العصا المائلة تصعد وتنزل وحدها، وستيفن ينساب إلى وسط الدرجات
+  var p = player, f0 = p.floor || 0, z = s1sAt(p), on = /[ABHK]/.test(z), x0 = p.x, jy = joyV.y, r, c; if (on) joyV.y = 0;
+  try { r = prev.apply(this, arguments); } finally { joyV.y = jy; } s1sMove(p, f0); if (!on) return r;
+  if (Math.abs(joyV.x) <= Math.abs(jy) * 0.8) p.dir = jy > 0 ? "S" : "N";
+  if (/[ABHK]/.test(s1sAt(p))) { c = BID.s1.y + (p.floor == 2 ? 185 : 245); p.y += (c - p.y) * Math.min(1, Math.abs(p.x - x0) / 5); cam.y = p.y; clampCam(); } return r;
+}; })(bhJoyMove);
 stCheck = (function (prev) { return function () {
   prev(); var b = BID.s1, p = player; if (!b || bAt(p.x, p.y) !== b) { S1S_F = null; return; }
-  var f = p.floor || 0; if (S1S_F != null && S1S_F != f) { s1sMove(p, S1S_F); if (s1sAt(p) != "F") stSnap(); } S1S_F = f;
+  var f = p.floor || 0; if (S1S_F != null && S1S_F != f) { s1sMove(p, S1S_F); if (s1sAt(p) != "F") stSnap(); } s1sFix(p); S1S_F = f;
 }; })(stCheck);
 stOff = (function (prev) { return function (e) { return s1sAt(e) != "F" ? s1sOff(e) : prev(e); }; })(stOff);
 chDraw = (function (prev) { return function (e) {

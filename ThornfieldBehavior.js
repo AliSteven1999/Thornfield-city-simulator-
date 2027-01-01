@@ -1901,7 +1901,7 @@ function fuChairSeat(o) {
 function fuSitOn(st, e) {
   e = e || player;
   if (e === player) plStandQuiet(); else fuLeave(e);
-  if (st.who && st.who !== e) { if (e === player) gameLog(st.who.name + " جالس هنا."); return false; }
+  if (st.who && st.who !== e) { if (e === player) gameLog("المقعد مشغول. هنا " + st.who.name + "."); return false; }
   e.preSit = { x: e.x, y: e.y }; e.seat = st; st.who = e; e.x = st.x; e.y = st.y; e.dir = st.face; e.pose = "sit"; e.ft = 0; if (e !== player) e.path = null;
   if (e === player) { gameLog("جلس ستيفن على " + (st.pr.sitN || st.pr.n) + "."); plActT = 0; }
   return true;
@@ -40643,7 +40643,7 @@ var S1U_W0 = "{}", S1U_RM = [
   ["s1u_war", 0, "العنبر", [[124, 10]], [[145, 56], [185, 56]], [120, -19, 90, 109]],
   ["s1u_wc", 0, "دورة المياه", [[124, 100]], [[165, 124]], [120, 71, 90, 59]],
   ["s1u_cli", 0, "غرفة الكشف", [[124, 140]], [[145, 176], [185, 176]], [120, 111, 90, 89]],
-  ["s1u_off", 0, "مكتب الطبيبة", [[124, 210]], [[145, 238], [185, 238]], [120, 181, 90, 69]],
+  ["s1u_off", 0, "مكتب الطبيبة", [[124, 210]], [[131, 238], [185, 238]], [120, 181, 90, 69]],
   ["s1u_cor", 0, "الممر الأرضي", [[84, 10], [66, 70], [57, 220]], [[95, 42], [95, 84], [95, 128, 0, 0, [40, 71, 40, 69]], [95, 176], [95, 224]], [80, -19, 30, 269]],
   ["s1u_pha", 0, "الصيدلية", [[66, 10]], [[40, 42]], [10, -19, 60, 79]],
   ["s1u_rec", 0, "الاستقبال", [[14, 70]], [[40, 106, 0, 0, [70, 71, 40, 69]], [40, 146, 0, 0, [70, 71, 40, 69]]], [10, 41, 60, 119]],
@@ -42542,7 +42542,7 @@ function hltMicro(id) {
     fR(g, 338, 24, 58, 292, "#23272f"); fR(g, 338, 24, 58, 2, "#6a7486"); for (r = 0; r < 11; r++) { fR(g, 346, 52 + r * 24, r % 5 ? 10 : 18, 2, "#c8d0da"); } a = 52 + S.fc * 24; fR(g, 366, a - 8, 24, 18, "#5a3e0c"); fR(g, 367, a - 7, 22, 15, "#d2a03c"); fR(g, 367, a - 7, 22, 3, "#fbe6a0"); for (r = 0; r < 4; r++) fR(g, 370 + r * 5, a - 3, 2, 9, "#8a6414"); return [[338, 24, 58, 292, "f"]]; },
     tap: function () {}, btns: function () { var h = hltHand(function (z) { return fuIK(z) == "hlt_sl"; })[0], L = [["التكبير: " + HLT_MZ[S.z] + " مرة", function () { S.z = (S.z + 1) % 3; fuSnd("click"); }], ["قرّب العدسة", function () { S.fc = Math.min(10, S.fc + 1); }, S.fc >= 10], ["أبعد العدسة", function () { S.fc = Math.max(0, S.fc - 1); }, S.fc <= 0]];
       if (S.sl) L.push(["انزع الشريحة", function () { var f = plFreeHand(), z = S.sl; if (!f) { gameLog("يدا ستيفن مشغولتان."); return; } delete S.sl; delete FUGONE[z]; PS.hands[f] = { key: PKDEF[z].item, id: z }; plHudT = 0; plActT = 0; FUICO2 = {}; fuSnd("click"); }]); else if (h) L.push(["ضع الشريحة", function () { ["R", "L"].forEach(function (q) { if (PS.hands[q] && PS.hands[q].id == h) PS.hands[q] = null; }); S.sl = h; FUGONE[h] = 1; S.fx = 0; S.fy = 0; plHudT = 0; plActT = 0; FUICO2 = {}; fuSnd("click"); plAdvance(0.1); }]); return L; },
-    text: function () { if (hltLight() < 0.5) return "الضوء لا يكفي، فمرآة المجهر معتمة. أضئ نور المختبر."; if (!S.sl) return "لا شريحة على المسرح، ولا يرى ستيفن إلا دائرة مضيئة. أمسك شريحة لتضعها."; var i = +PKDEF[S.sl].item.charAt(6), e = Math.abs(S.fc - tg()); return HLT_SLN[i] + ": " + (e ? e > 2 ? "صورة ضبابية. حرّك العدسة حتى تتضح." : "تكاد الصورة تتضح." : HLT_SLT[i][S.z] + (S.z ? " اسحب الصورة لتنظر حولها." : "")); } });
+    text: function () { if (hltLight() < 0.5) return "الضوء لا يكفي، فمرآة المجهر معتمة. أضئ نور الغرفة."; if (!S.sl) return "لا شريحة على المسرح، ولا يرى ستيفن إلا دائرة مضيئة. أمسك شريحة لتضعها."; var i = +PKDEF[S.sl].item.charAt(6), e = Math.abs(S.fc - tg()); return HLT_SLN[i] + ": " + (e ? e > 2 ? "صورة ضبابية. حرّك العدسة حتى تتضح." : "تكاد الصورة تتضح." : HLT_SLT[i][S.z] + (S.z ? " اسحب الصورة لتنظر حولها." : "")); } });
   if (!HXP) return; var cv = HXP.cv; cv.style.touchAction = "none"; function at(ev) { var r = cv.getBoundingClientRect(); return [(ev.clientX - r.left) / r.width * W, (ev.clientY - r.top) / r.height * H]; }
   function foc(p) { var v = Math.max(0, Math.min(10, Math.round((p[1] - 52) / 24))); if (v != S.fc) { S.fc = v; hxPicDraw(); } }
   cv.addEventListener("pointerdown", function (ev) { var p = at(ev); D = p[0] > 330 ? ["f"] : ["m", p, S.fx, S.fy]; if (D[0] == "f") foc(p); }); cv.addEventListener("pointermove", function (ev) { if (!D) return; var p = at(ev); if (D[0] == "f") return foc(p); S.fx = Math.max(-1, Math.min(1, D[2] - (p[0] - D[1][0]) / 120)); S.fy = Math.max(-1, Math.min(1, D[3] - (p[1] - D[1][1]) / 120)); hxPicDraw(); }); ["pointerup", "pointercancel", "pointerleave"].forEach(function (e) { cv.addEventListener(e, function () { D = 0; }); });
@@ -45240,6 +45240,324 @@ fuLoad = (function (prev) { return function (d) { var r = prev.apply(this, argum
 SJ_KB.push(["kit_ker", 310]); SJ_FC.back.keys.push("kit_ker"); SJ_HOME.kit_ker = "back"; SJ_KEYS.push("kit_ker"); SJ_PR = null; delete SJ_GP.back;
 kitInit();
 // @@KIT_END
+// @@HDO_BEGIN
+// ======================================================================
+// ---------- v258: مكتب الطبيبة في مستشفى الرحمة ----------
+//   الغرفة لها شخص: د. إنغريد سولهايم. تعالج كثيرين مجانًا وتخفي ذلك، وتترك قهوتها حتى تبرد، وتزرع أعشابًا، وتدرّب كيمي على المجهر.
+//   الكهرباء: لوح الأشعة ومصباح المكتب بقابسين في مقبس الغرفة نفسه. الأعشاب تحتاج ماءً. والقهوة تبرد في الحافظة ثم في المج.
+//   الحالة كلها في HDO_ST. الرسوم صور في furniture/hospital/doctor_office وitems/doctor_office (tools/gen_mercy_room.py).
+//   القطع محلية للمبنى s1، الطابق الأرضي: س 120–210 وص 210–250.
+// ======================================================================
+var HDO_ST0 = '{"t":-1,"ev":-1,"wt":[0.62,0.34,0.8,0.5],"hp":[0.9,0.6,0.95,0.7],"lf":[6,7,5,8],"xr":0,"lp":0,"tr":4,"hi":-1,"ex":-1,"exd":-1,"rd":0,"vis":[],"rx":null,"cof":1e9,"d":[0,0,0,0,0],"v":1}', HDO_ST = JSON.parse(HDO_ST0), HDOF = [], HDO_SAID = {}, HDO_FIX = 0, HDO_SP = {};
+var HDO_DK = ["hdoD0", "hdoD1", "hdoF0", "hdoF1", "hdoF2"]; HDO_DK.forEach(function (k) { FUS[k] = 0; });
+// ---------- 1) الأغراض ----------
+Object.assign(FUVOL, { hdofile: 0.5, hdobil: 0.4, hdopad: 0.15, hdorx: 0.05, hdofls: 1.2, hdocan: 1.8, hdoham: 0.3, hdobox: 0.6, hdonb: 0.5, hdofx: 0.1, hdohb: 0.05 });
+Object.assign(HM_AMT, { hdo_fls: [600, 420, "مل"], hdo_pad: [50, 36, "ورقة"] });
+WL_CONT.hdocan = ["المرشّة", 800];
+kh("hdofile", [7, 9, 1], [6, 2], null); kh("hdobil", [8, 6, 3], [7.4, 4], null); kh("hdopad", [5.6, 7.6, 1], [5, 3], null); kh("hdorx", [5.6, 7.6, 0.5], [5, 3], null); kh("hdofls", [4.2, 9.6, 4], [3.6, 3], null); kh("hdocan", [9.4, 6.4, 5], [6, 3], null);
+kh("hdoham", [9, 3.4, 2], [8, 1.6], null); kh("hdobox", [7.2, 5, 4], [6.6, 3], null); kh("hdonb", [6, 7.4, 1], [5.4, 2.4], null); kh("hdofx", [5.2, 6.8, 0.3], [5, 1.4], null); kh("hdohb", [4.6, 5, 1], [4, 1.4], null);
+["hdofile", "hdobil", "hdopad", "hdorx", "hdofls", "hdocan", "hdoham", "hdobox", "hdonb", "hdofx", "hdohb"].forEach(function (k) { KT_PENK[k] = 1; }); ["hdofile", "hdobil", "hdopad", "hdorx", "hdonb"].forEach(function (k) { FUPAPERK[k] = 1; ELM_K[k] = k == "hdonb" ? "book" : "paper"; });
+Object.assign(ELM_K, { hdofls: "metal", hdocan: "metal", hdoham: "metal", hdobox: "wood", hdofx: "plastic", hdohb: "plant" });
+Object.assign(HNR_BX, { hdo_st: HNR_BX.hnr_st, hdo_bp: HNR_BX.hnr_bp, hdo_the: HNR_BX.hnr_the });
+var HDO_IT = (function () {
+  var L = {}; function I(k, kd, n, c, o, q) { L[k] = fuIt("hdo_" + k, kd, n, c, q || 1, o || {}); } function P(k, kd, n, c, pg, ink, info) { PR_TXT["hdo_" + k] = { bg: "lined", ink: ink, hand: 1, p: pg }; I(k, kd, n, c, { info: info }); }
+  I("coat", "coat", "معطف أبيض طبي", "#eef0ec", { info: "معطف د. إنغريد. على جيبه بقعة حبر لم تخرج بالغسيل.", cloth: { type: "coat", col: "#eef0ec" } }); I("scf", "scarf", "وشاح أزرق رمادي", "#4a6a8a", { info: "وشاح د. إنغريد.", cloth: { type: "scarf", col: "#4a6a8a" } });
+  I("mug", "mug", "مج الطبيبة", "#e8e4d8", { info: "مج خزف أبيض. في قاعه حلقة قهوة قديمة." }); I("fls", "hdofls", "حافظة قهوة", "#8a949c", { info: "حافظة فولاذية بشريط أحمر. تحفظ القهوة ساخنة ساعات، ثم تبرد على مهل." });
+  I("blk", "blanket", "بطانية زرقاء", "#6a7c94", { kind: "blanket", info: "مطوية دائمًا. تغطي بها الطبيبة من ينتظر، أو نفسها بعد نوبة طويلة." });
+  I("st", "hnr_it", "سماعة طبية", "#23304a", { info: "تُسمع بها دقات القلب والتنفس، ومعها يُقاس الضغط." }); I("bp", "hnr_it", "جهاز قياس الضغط", "#2c4a78", { info: "كُم يُنفخ حول الذراع، وعداد يبيّن الضغط." }); I("the", "hnr_it", "ميزان حرارة طبي", "#d8f0f4", { info: "يوضع تحت اللسان ثلاث دقائق. يبقى الزئبق على آخر قراءة حتى يُنفض." });
+  I("mic", "hlt_mic", "مجهر", "#cfa03a", { c2: "#2e323e", info: "مجهر نحاسي بثلاث عدسات: 40 و100 و400 مرة. يحتاج إلى ضوء وشريحة." }); I("lp", "hoflamp", "مصباح المكتب", "#2a6a4a", { c2: "#d8a83a", info: "مصباح نحاسي بغطاء أخضر. سلكه إلى مقبس الجدار." });
+  I("ham", "hdoham", "مطرقة المنعكسات", "#a83a32", { info: "رأس مطاطي على مقبض معدني. نقرة خفيفة تحت الركبة تكفي." }); I("can", "hdocan", "مرشّة نحاس", "#b87434", { info: "تسع 800 مل. تُملأ من أي حنفية، وتُسقى بها أصص النافذة." }); I("box", "hdobox", "علبة شرائح", "#a8743e", { info: "علبة خشب بحزوز، كل شريحة زجاج في مكانها." });
+  [["fx0", "صورة أشعة: يد"], ["fx1", "صورة أشعة: صدر"], ["fx2", "صورة أشعة: ركبة"]].forEach(function (q) { I(q[0], "hdofx", q[1], "#182430", { info: "لا تُقرأ إلا وخلفها ضوء." }); });
+  P("f1", "hdofile", "ملف المريض 14", "#d8b878", [["ملف رقم 14", "ذكر، 58 سنة. سعال منذ شهر.", "الصدر سليم في الصورة. السبب غبار العمل لا الرئة.", "طلبتُ منه كمامة. ضحك. عاد بعد أسبوع يلبسها.", "السعال خفّ إلى النصف."]], "#2c3c6c", "ملف مقوّى بلا اسم. رقم فقط.");
+  P("f2", "hdofile", "ملف المريضة 27", "#c8a468", [["ملف رقم 27", "أنثى، 71 سنة. ألم في الركبة عند الدرج.", "خشونة في المفصل من جهة واحدة.", "تمارين كل صباح، وكمادة دافئة في المساء.", "لا تحب العصا. أعطيتُها مظلة بدلًا منها، فقبلت."]], "#2c3c6c", "ملف مقوّى بلا اسم. رقم فقط.");
+  P("f3", "hdofile", "ملف الطفل 33", "#9ab0a0", [["ملف رقم 33", "9 سنوات. سقط من شجرة.", "كسر في أسفل الكعبرة، ولم يتحرك العظم من مكانه.", "جبيرة ستة أسابيع. رسم عليها باو ديناصورًا.", "الأسبوع الرابع: العظم الجديد ظاهر حول الخط."]], "#2c3c6c", "ملف مقوّى بلا اسم. رقم فقط.");
+  P("f4", "hdofile", "ملف المريض 41", "#c89a80", [["ملف رقم 41", "ذكر، 34 سنة. لا ينام.", "لا مرض في التحاليل. المرض في جدول عمله.", "وصفتُ له ثماني ساعات بلا هاتف. لم يصرفها بعد."]], "#2c3c6c", "ملف مقوّى بلا اسم. رقم فقط.");
+  P("f5", "hdofile", "ملف تجارب الأعشاب", "#b0a8c0", [["تجارب الأعشاب", "الألوة على الحروق الصغيرة: تهدّئ خلال دقائق.", "النعناع: يريح المعدة عند أربعة من خمسة.", "البابونج: ينام المريض أبكر. وأنا لا."], ["الزعتر", "منقوعه يليّن السعال الجاف.", "لا يُغني أيٌّ منها عن الدواء. يُضاف إليه."]], "#3a5a3a", "أوراق بخط د. إنغريد عن أعشاب النافذة.");
+  P("bil", "hdobil", "حزمة فواتير مربوطة", "#efe6cc", [["فواتير المستشفى"]], "#3a3a4a", "فواتير قديمة مربوطة بخيط، على كل واحدة ختم أحمر."); P("pad", "hdopad", "دفتر الوصفات", "#2f5a48", [["مستشفى الرحمة", "د. إنغريد سولهايم", "الاسم:", "الوصفة:"]], "#2f5a48", "خمسون ورقة بترويسة خضراء."); P("rx", "hdorx", "وصفة طبية", "#f6f2e4", [["وصفة"]], "#2f5a48", "بخط د. إنغريد، ويُقرأ بصعوبة.");
+  P("nb", "hdonb", "دفتر المجهر", "#d8a63a", [["دفتر كيمي", "اليوم الأول: لم أرَ إلا رموشي.", "اليوم الثاني: قشرة البصل طوب متراص!", "القاعدة: ابدئي بأصغر تكبير دائمًا."], ["قطرة البركة", "شيء يتحرك. رسمتُه ثلاث مرات ولم يثبت لي.", "قالت الدكتورة: الكائن الحي لا يجلس للصور."], ["بخط آخر، أزرق", "رسمك أدق من رسمي في سنّك. — إ. س."]], "#6a3a7a", "دفتر أصفر بحلقات وعلامات ملونة. على غلافه خلية مرسومة.");
+  [["bk1", "كتاب: القلب وما حوله", "#7a2c2c"], ["bk2", "كتاب: الأعصاب", "#2a4a6a"], ["bk3", "كتاب: نباتات تداوي", "#3a6a4a"], ["bk4", "كتاب: العظام والمفاصل", "#8a6a2c"], ["bk5", "كتاب: طب الريف", "#5a3a5e"], ["bk6", "كتاب: المجهر للمبتدئين", "#2f7278"], ["bk7", "كتاب: جرعات الأدوية", "#a85a34"]].forEach(function (q) { I(q[0], "book", q[1], q[2], { c2: "#f0e6cc", kind: "book" }); });
+  return L;
+})();
+var HDO_HN = ["بابونج", "نعناع", "ألوة", "زعتر"], HDO_HD = [0.30, 0.42, 0.07, 0.20]; // ما تفقده التربة كل يوم: النعناع أعطشها والألوة أصبرها
+HDO_HN.forEach(function (n, i) { PK["hdo_h" + i] = { name: ["زهرات بابونج", "ورق نعناع", "ورقة ألوة", "غصن زعتر"][i], info: ["تُنقع في ماء ساخن قبل النوم.", "يُمضغ طازجًا فيريح المعدة.", "في داخلها هلام بارد يهدّئ الحرق الصغير.", "رائحته قوية. يليّن السعال."][i], fu: { k: "hdohb", c: ["#f8f4ea", "#5aa048", "#4e9a6a", "#86a868"][i] }, cloth: null, kind: "hdohb" }; });
+function hdoMk(key, n) { var a = [], i, id; for (i = 1; i <= (n || 1); i++) { id = key + "#do" + i; fuDynMake(id, key); a.push(id); } return a; }
+var HDO_R = { mug: hdoMk("kt_mug"), sug: hdoMk("kt_sugarJ"), sl: [hdoMk("hlt_sl0")[0], hdoMk("hlt_sl2")[0], hdoMk("hlt_sl5")[0]], sl1: hdoMk("hlt_sl1"), pen: hdoMk("pr_penK") }, HDO_LP = HDO_IT.lp[0], HDO_FLS = HDO_IT.fls[0], HDO_MUG = HDO_IT.mug[0], HDO_CAN = HDO_IT.can[0], HDO_BIL = HDO_IT.bil[0], HDO_RX = HDO_IT.rx[0];
+FUICT.hdo_box = { scene: "box", cap: 3, def: HDO_R.sl.slice() };
+Object.assign(FUBOOKTXT, {
+  hdohrt: ["يضخ القلب نحو خمسة لترات في الدقيقة.", "أصغِ قبل أن تسأل، ثم اسأل قبل أن تكتب.", "النبض السريع شكوى، لا مرض."], hdonrv: ["النقرة تحت الركبة تصل إلى الحبل الشوكي وتعود قبل أن تفكر.", "الخدر الذي ينتقل أخطر من الذي يثبت."],
+  hdohrb: ["البابونج يُقطف صباحًا بعد جفاف الندى.", "هلام الألوة يُستعمل طازجًا، ولا يُحفظ.", "النعناع يعطش قبل غيره. انظر إلى ورقه."], hdobon: ["الكسر الذي لم يتحرك نصف علاجه الصبر.", "خشونة المفصل تبدأ من جهة واحدة."],
+  hdorur: ["أقرب مستشفى كبير قد يكون بعيدًا. تعلّم أن تقرر.", "من لا يملك أجرة العلاج يأتي متأخرًا. لا تجعله يندم أنه أتى."], hdomic: ["ابدأ بالعدسة الصغرى دائمًا.", "الضوء قبل التكبير.", "اللطخة السميكة لا يُرى فيها شيء."], hdodos: ["الجرعة بالوزن، لا بالعمر وحده.", "اقرأ الملصق مرتين."]
+});
+fuBookCat = (function (prev) { return function (n) { var q = [[/القلب وما حوله/, "hdohrt"], [/الأعصاب/, "hdonrv"], [/نباتات تداوي/, "hdohrb"], [/العظام والمفاصل/, "hdobon"], [/طب الريف/, "hdorur"], [/المجهر للمبتدئين/, "hdomic"], [/جرعات الأدوية/, "hdodos"]].filter(function (z) { return z[0].test(n); })[0]; return q ? q[1] : prev(n); }; })(fuBookCat);
+function hdoBills() { // ما عفت عنه قبل أن يأتي ستيفن، ثم زياراته هو
+  var L = [[112, "كسر في ذراع طفل، وجبيرة", 340], [126, "غرز وتعقيم", 95], [131, "أدوية شهر", 78], [140, "سيارة الإسعاف ليلًا", 260], [158, "صورة أشعة", 120]].map(function (q) { return ["فاتورة رقم " + q[0], q[1], "المبلغ: " + q[2], "ختم أحمر: دُفع", "بقلم أزرق صغير: «من راتبي. — إ. س.»"]; });
+  HDO_ST.vis.forEach(function (q) { L.push(["فاتورة رقم " + q[0], "ستيفن نجيم: كشف في المكتب", "المبلغ: " + q[1], "ختم أحمر: دُفع", "بقلم أزرق صغير: «لا يُخبَر. — إ. س.»"]); }); PR_TXT.hdo_bil.p = L; if (HDO_ST.rx) PR_TXT.hdo_rx.p = [HDO_ST.rx];
+}
+function hdoInit() { // غرفة في منتصف يوم عمل: قهوة بردت، ونعناع بدأ يعطش
+  var s = fuSt(HDO_FLS); s.amt = 420; s.hT = 74; s.hM = absMin(); s = fuSt(HDO_MUG); s.fill = 140; s.liq = "coffee"; s.tT = 21; s.tM = absMin(); s = fuSt(HDO_CAN); s.fill = 300; s.liq = "water"; fuSt(HDO_IT.pad[0]).amt = 36; HDO_ST.cof = absMin(); hdoUn(HDO_RX); FUGONE[HDO_RX] = 1; fuSt(HDO_R.sug[0]).amt = 160;
+}
+// ---------- 2) القطع ----------
+function hdoAdd(o) { o.b = "s1"; o.f = 0; o.hsq = 1; o.hdo = o.hdo || "x"; o.kind = o.kind || "hdofur"; o.sd = 1300 + HDOF.length * 3; if (!o.c) o.c = [o.x + o.w / 2, o.y + o.d]; if (o.ct === 1) o.ct = o.id; var F = fuAdd(o); if (!F.flat && !F.wall) GW_OCCK[F.kind] = 1; HDOF.push(F); return F; }
+hdoAdd({ id: "hdo_hk", kind: "hdowall", hdo: "hk", spr: "hooks", n: "مشجب الجدار", x: 130, y: 190.2, w: 13, d: 17, H: 0, wall: "N", sy: 210.05, near: [128, 210, 16, 12], ct: 1, c: [136.5, 194.2] });
+hscKm("hdo_hk", "مشجب الجدار", [["معلّق", function (z) { return !!PCI.fn.wdHung[PKDEF[z].item + "|00"] || /_st$/.test(PKDEF[z].item); }, [HDO_IT.coat[0], HDO_IT.scf[0], HDO_IT.st[0]], 3]], [{ si: 0, fix: [[10.5, 11], [26.5, 11], [42.5, 11]], r: [2, 2, 48, 64] }]);
+hdoAdd({ id: "hdo_xr", kind: "hdowall", hdo: "xr", n: "لوح قراءة الأشعة", x: 146, y: 187.2, w: 14, d: 10.4, H: 0, wall: "N", sy: 210.05, near: [143, 210, 20, 14], ct: 1 });
+hscKm("hdo_xr", "لوح قراءة الأشعة", [["على اللوح", function (z) { return fuIK(z) == "hdofx"; }, [HDO_IT.fx0[0], HDO_IT.fx1[0]], 2]], [{ si: 0, fix: [[15.6, 19.6], [40.6, 19.6]], r: [3, 5, 50, 29] }], [{ r: [41, 35, 14, 7], act: "hdoX" }]);
+hdoAdd({ id: "hdo_dk", hdo: "dk", n: "مكتب الطبيبة", x: 144, y: 221.6, w: 22, d: 6.6, H: 7.6, ct: 1 }); HSN_F.hdo_dk = [0, 0, 0, 0, 144, 211];
+hscKm("hdo_dk", "مكتب الطبيبة", [["سطح المكتب", null, [HDO_LP, HDO_IT.f1[0], HDO_IT.pad[0], HDO_R.pen[0], HDO_MUG, HDO_FLS], 0], ["الدرج الأيسر", null, [HDO_IT.the[0], HDO_IT.ham[0]], 0], ["الدرج الأيمن", null, [HDO_IT.fx2[0]], 0], ["الرف الأيسر", null, [HDO_IT.bk7[0]], 0], ["الرف الأيمن", null, [HDO_IT.f4[0]], 0]],
+  [hamSpots(hscTopSec(22, 6.6), [[11, 17], [30, 22], [44, 21], [53, 22], [66, 22], [77, 17]]), hamSpots({ si: 1, door: "hdoD0", r: [2.6, 29, 23.6, 12.6] }, [[9, 36], [14, 41]]), hamSpots({ si: 2, door: "hdoD1", r: [61.6, 29, 23.6, 12.6] }, [[69, 41]]), hamSpots({ si: 3, nd: "hdoD0", r: [3, 36.6, 23, 16.4] }, [[10, 52.4]]), hamSpots({ si: 4, nd: "hdoD1", r: [62, 36.6, 23, 16.4] }, [[72, 52.4]])],
+  [{ r: [2, 27, 26, 8.6], ro: [1, 42, 27.5, 6], k: "hdoD0", act: "hdoD0" }, { r: [60, 27, 26, 8.6], ro: [60, 42, 27.5, 6], k: "hdoD1", act: "hdoD1" }]);
+var HDO_DC = hdoAdd({ id: "hdo_dc", kind: "chair", hdo: "chD", n: "كرسي الطبيبة", x: 151.4, y: 214.4, w: 7.4, d: 4.6, H: 5, face: "S", seat: 1, col: "#2f5a48", hofk: "hdo" });
+hdoAdd({ id: "hdo_bk", hdo: "bk", spr: "books", n: "مكتبة الطبيبة", x: 167, y: 210.4, w: 14, d: 5, H: 17, ct: 1 });
+hscKm("hdo_bk", "مكتبة الطبيبة", [["فوق المكتبة", null, [HDO_IT.f2[0]], 0], ["الرف العلوي", null, [HDO_IT.bk1[0], HDO_IT.bk2[0], HDO_IT.bk4[0]], 0], ["الرف الأوسط", null, [HDO_IT.bk5[0], HDO_IT.bk3[0]], 0], ["الرف السفلي", null, [HDO_IT.bk6[0]], 0]], [hamSpots(hscTopSec(14, 5), [[42, 17]])].concat([0, 1, 2].map(function (i) { return { si: i + 1, r: [4, 23 + i * 21, 48, 18.4] }; })));
+hdoAdd({ id: "hdo_fc", hdo: "fc", n: "خزانة ملفات المرضى", x: 181.4, y: 210.4, w: 9, d: 6, H: 13, ct: 1 });
+hscKm("hdo_fc", "خزانة ملفات المرضى", [["فوق الخزانة", null, [], 0], ["الدرج العلوي", null, [HDO_IT.f3[0]], 0], ["الدرج الأوسط", null, [], 0], ["الدرج السفلي", null, [HDO_BIL], 0]], [hscTopSec(9, 6)].concat([0, 1, 2].map(function (i) { return hamSpots({ si: i + 1, door: "hdoF" + i, r: [2.4, 27.4 + i * 16, 31, 11.8] }, [[18, 38.6 + i * 16]]); })), [0, 1, 2].map(function (i) { return { r: [2, 26 + i * 16, 32, 15], ro: [1, 39 + i * 16, 34, 6], k: "hdoF" + i, act: "hdoF" + i }; }));
+hdoAdd({ id: "hdo_bn", hdo: "bn", spr: "bench", n: "طاولة المجهر", x: 191, y: 210.4, w: 18.6, d: 6, H: 7.6, ct: 1 });
+hscKm("hdo_bn", "طاولة المجهر", [["سطح الطاولة", null, [HDO_IT.nb[0], HDO_IT.box[0], HDO_R.sl1[0], HDO_IT.mic[0]], 0], ["الرف السفلي", null, [HDO_IT.f5[0]], 0]], [hamSpots(hscTopSec(18.6, 6), [[10, 19], [25, 19], [26, 10], [42, 21]]), hamSpots({ si: 1, r: [4, 34, 66, 16] }, [[14, 49]])]);
+var HDO_STL = hdoAdd({ id: "hdo_stl", kind: "chair", hdo: "stool", n: "مقعد المجهر", x: 197.4, y: 217.8, w: 6, d: 4.2, H: 5.4, face: "N", seat: 1, col: "#8e4a26", hofk: "hdo" });
+hdoAdd({ id: "hdo_hb", hdo: "hb", n: "أعشاب الطبيبة", x: 204.8, y: 223, w: 5, d: 18, H: 7, ct: 1, sdW: 1 });
+hscKm("hdo_hb", "حامل الأعشاب", [["الرف السفلي", null, [HDO_CAN], 0]], [hamSpots({ si: 0, r: [5, 25, 62, 20] }, [[36, 43]])], [0, 1, 2, 3].map(function (i) { return { r: [i * 18 + 2, -22, 14, 36], act: "hdoP" + i }; }));
+var HDO_PC = [[146.2, "كرسي المريض"], [157.4, "كرسي المرافق"]].map(function (q, i) { return hdoAdd({ id: "hdo_p" + i, kind: "chair", hdo: "chP", n: q[1], x: q[0], y: 231.2, w: 7, d: 4.8, H: 5, face: "N", seat: 1, col: "#4a6a8a", hofk: "hdo", hofn: 1 }); });
+hdoAdd({ id: "hdo_bs", hdo: "bs", n: "سلة المهملات", x: 138.6, y: 223.4, w: 4.6, d: 3.4, H: 5, ct: 1 });
+hscKm("hdo_bs", "سلة المهملات", [["داخل السلة", function (z) { return hscTrash(z); }, [], 0]], [{ si: 0, keep: 1, r: [1.4, 1, 15.6, 12] }], [{ r: [0, 13, 18, 20], act: "hdoB" }]);
+hdoAdd({ id: "hdo_lc", hdo: "lc", spr: "low", n: "خزانة أدوات الكشف", x: 122.6, y: 244.8, w: 15, d: 5, H: 8, ct: 1 }); HSN_F.hdo_lc = [0, 0, 0, 0, 167, 210.2];
+hscKm("hdo_lc", "خزانة أدوات الكشف", [["سطح الخزانة", null, [HDO_IT.bp[0], HDO_R.mug[0], HDO_R.sug[0]], 0], ["الرف الأيسر", null, [HDO_IT.blk[0]], 0], ["الرف الأيمن", null, [], 0]], [hamSpots(hscTopSec(15, 5), [[14, 15], [38, 16], [48, 16]]), hamSpots({ si: 1, r: [3, 25, 25, 22.6] }, [[15, 47]]), { si: 2, r: [32, 25, 25, 22.6] }]);
+var HDO_SF = hdoAdd({ id: "hdo_sf", kind: "chair", hdo: "sofa", n: "كنبة الجلد", x: 166.4, y: 242.8, w: 20, d: 7, H: 5.6, face: "N", seat: 1, col: "#8e4a26", hofk: "hdo", hofn: 1 });
+// أوراق وشهادة على الجدار: [المعرّف، الصورة، الاسم، س وسطها، ص أسفلها، العرض، الارتفاع، مكان الوقوف]
+var HDO_PP = [["dp", "dip", "شهادة الطب", 163.6, 190.6, 6.5, 5.8, [158, 210, 12, 14]], ["pd", "day", "مواعيد اليوم", 163.4, 200.8, 5.6, 7.4, [158, 210, 12, 14]], ["pb", "bill", "ورقة صفراء", 186, 192, 4.8, 4.2, [180, 216, 12, 10]], ["pc", "cell", "رسم خلية", 196, 193.2, 7, 7, [190, 216, 18, 10]], ["ph", "herb", "جدول السقي", 205, 193, 6.4, 5.6, [196, 216, 14, 14]]];
+HDO_PP.forEach(function (q) { hdoAdd({ id: "hdo_" + q[0], kind: "hdowall", hdo: "pp", pp: q[1], spr: q[1] == "dip" ? "dip" : "pap_" + q[1], n: q[2], x: q[3] - q[5] / 2, y: q[4] - q[6], w: q[5], d: q[6], H: 0, wall: "N", sy: 210.05, near: q[7] }); });
+fuAdd({ id: "hdo_k", kind: "wclock", n: "ساعة المكتب", b: "s1", f: 0, x: 171.8, y: 184, w: 4.5, d: 4.5, H: 0, wall: "N", sy: 210.1, near: [165, 215, 18, 12] }).gx = "hdo_k";
+hdoAdd({ id: "hdo_rg", kind: "hdoflat", hdo: "rg", spr: "rug", n: "سجادة صوف", x: 140, y: 226, w: 32, d: 17, H: 0, flat: 1, hit: false, deco: 1 });
+// القطعة على الجدار الشرقي: في العالم سطحها وجنبها، وفي الصورة واجهتها. hdoFUR القطعة في العالم، وما في FUID توأمها بقياس الواجهة
+var hdoFUR = {}; (function () { var k = "hdo_hb", o = FUID[k]; hdoFUR[k] = o; FUID[k] = Object.assign({}, o, { x: o.x + o.w / 2 - o.d / 2, y: o.y + o.d / 2 - o.w / 2, w: o.d, d: o.w, tw: 1, near: [o.x, o.y, o.w, o.d], c: [o.x + o.w / 2, o.y + o.d / 2 + o.w / 2] }); })();
+Object.keys(FUC).forEach(function (k) { if (/^hdo_/.test(k)) FUC[k].s.forEach(function (s, si) { s.slots.forEach(function (id) { if (id && !FUDEFLOC[id]) FUDEFLOC[id] = [k, si]; }); }); }); FUDEFLOC[HDO_RX] = ["hdo_dk", 0];
+kmOid = (function (prev) { return function (ct) { return /^hdo_/.test(ct) ? KM[ct] ? ct : null : prev(ct); }; })(kmOid);
+["hdo_dk", "hdo_bk", "hdo_fc", "hdo_bn", "hdo_lc"].forEach(function (k) { LV_SURF[k] = 1; });
+// ---------- 3) الرسم ----------
+function hdoPw(k) { return !!hsuAt("s1", function () { return hsuHx(hxOn, null, ["s1u_" + k]); }); }
+function hdoWhy(k) { return hsuAt("s1", function () { return hsuHx(hxWhy, null, ["s1u_" + k]); }); }
+function hdoLpHome() { return hmWhere(HDO_LP) == "hdo_dk" && !FUGONE[HDO_LP]; }
+function hdoLpOn() { return HDO_ST.lp && hdoLpHome() && hdoPw("of_lp") ? 1 : 0; }
+function hdoXrOn() { return HDO_ST.xr && hdoPw("of_xr") ? 1 : 0; }
+function hdoBinN() { return HDO_ST.tr + FUC.hdo_bs.s[0].slots.filter(Boolean).length; }
+function hdoPot(i) { var S = HDO_ST; return S.hp[i] < 0.3 ? 0 : S.lf[i] >= 6 && S.hp[i] > 0.7 ? 2 : 1; }
+function hdoKey(o) {
+  var n; switch (o.hdo) {
+    case "xr": return "xray" + hdoXrOn(); case "dk": return KM_CAP ? "desk" + ((FUS.hdoD0 ? 1 : 0) + (FUS.hdoD1 ? 2 : 0)) : "desk_b"; case "lc": return KM_CAP ? "low" : "low_b"; case "fc": return "file" + [0, 1, 2].reduce(function (a, i) { return a + (FUS["hdoF" + i] ? 1 << i : 0); }, 0);
+    case "bs": n = hdoBinN(); return "bin" + (n > 11 ? 3 : n > 6 ? 2 : n ? 1 : 0); case "chD": case "stool": return o.hdo; case "chP": case "sofa": return o.hdo + "_c";
+  } return o.spr;
+}
+function hdoSpr(o, key) {
+  var E, x, y, sd, k; if (o.hdo == "hb") { sd = o.sdW && !o.tw; k = [0, 1, 2, 3].map(hdoPot).join(""); return hofK(o.id + (sd ? "" : "F"), "h" + k, sd ? 9 : 21, sd ? 36 : 23, sd ? 4.5 : 10.5, sd ? 35 : 22, function (P) { var i, q; PXB(P.g, "hdoF", sd ? "herb_s" : "herb", P.ox, P.oy); for (i = 0; i < 4; i++) { q = "pot" + i + hdoPot(i); if (sd) PXB(P.g, "hdoF", q, P.ox, P.oy - 200 + Math.round((i + 0.5) * 36) + 12); else PXB(P.g, "hdoF", q, P.ox - 72 + Math.round((i + 0.5) * 36), P.oy - 68); } }); }
+  key = key || hdoKey(o); E = PCI.fn.hdoF[key]; x = -E[5] / 8; y = -E[6] / 8; return hofK(o.id, key, E[3] / 8 + 0.5, E[4] / 8 + 0.5, x, y, function (P) { PXB(P.g, "hdoF", key, P.ox, P.oy); });
+}
+hscSpr = (function (prev) { return function (o) { return o.hdo ? hdoSpr(o) : prev(o); }; })(hscSpr);
+hofChairSpr = (function (prev) { return function (o, part) { return o.hdo ? hdoSpr(o, part == "b" ? o.hdo + "_b" : "") : prev(o, part); }; })(hofChairSpr);
+fuChairSeat = (function (prev) { return function (o) { var s = prev(o), b; if (!o.hdo) return s; b = BID.s1; s.x = b.x + o.x + o.w / 2 + (o.hdo == "sofa" ? 4.6 : 0); s.y = b.y + o.y + o.d + (o.hdo == "sofa" ? -3.2 : o.hofn ? -1.4 : o.hdo == "chD" ? 0.1 : -0.4); return s; }; })(fuChairSeat);
+var HDO_HC = {};
+function hdoFixAt(o, q) { // الخطّافات ومشبكا اللوح: لكل غرض مكانه، ولا يقفز حين يُؤخذ جاره
+  var L = FUC[o.ct].s[q.si].slots.filter(Boolean), U = {}; L.forEach(function (id) { var s = FUST[id], k = s && s.hk; if (k != null && k < q.fix.length && U[k] == null) U[k] = id; else if (s) delete s.hk; });
+  L.forEach(function (id) { var k = 0; if (fuSt(id).hk != null) return; while (U[k] != null) k++; U[k] = id; fuSt(id).hk = k; });
+  return L.map(function (id) { var c, w, h, p = q.fix[Math.min(q.fix.length - 1, fuSt(id).hk)], it = PKDEF[id].item; if (o.hdo == "xr") { c = HDO_HC[id] || (HDO_HC[id] = PXF("hdoF", "fx" + it.slice(6))); w = 21; h = w / c.width * c.height; return { id: id, ic: c, w: w, h: h, u: p[0], v: p[1] }; } if (PCI.fn.wdHung[it + "|00"]) { c = HDO_HC[id] || (HDO_HC[id] = PXF("wdHung", it + "|00")); w = c.width * 0.5; h = c.height * 0.5; } else { c = kmIco(id); w = c.width * KM_F * 1.3; h = c.height * KM_F * 1.3; } return { id: id, ic: c, w: w, h: h, u: p[0], v: p[1] + h / 2 }; });
+}
+kmPos = (function (prev) { return function (o, q) { return o && o.hdo && q.keep ? [] : o && o.hdo && q.fix ? hdoFixAt(o, q) : prev.apply(this, arguments); }; })(kmPos);
+kmShown = (function (prev) { return function (q) { return prev.apply(this, arguments) && !(q.nd && FUS[q.nd]); }; })(kmShown); // الدرج المفتوح يغطي الرف الذي تحته
+// الكتب واقفة بكعوبها على رفوف المكتبة
+hlbSpine = (function (prev) { return function (id) { var k = PKDEF[id] && PKDEF[id].item, m = k && k.indexOf("hdo_bk") == 0 ? k.slice(6) : "", n, c; if (!m) return prev(id); if (HLB_SP[id]) return HLB_SP[id]; n = PXF("hdoF", "sp" + m); if (!n || !n.width) return null; c = mk(n.width, n.height); c.getContext("2d").drawImage(n, 0, 0); c._nw = n.width; c._nh = n.height; return (HLB_SP[id] = c); }; })(hlbSpine);
+hlbShelf = (function (prev) { return function (o, q) { return prev(o, q) || !!o && o.hdo == "bk" && q.si > 0; }; })(hlbShelf);
+FU_DL = (function (prev) { return function (dl) { prev(dl); for (var i = 0, u; i < dl.length; i++) { u = dl[i].u; if (u && u.hdo == "rg" && !u.hofB) dl[i].y = -5.1e8; } }; })(FU_DL);
+fuDrawRaw0 = (function (prev) { return function (o) {
+  if (!o || !o.hdo) return prev.apply(this, arguments); if (o.hdo == "hb" && !o.tw && !KM_CAP) { kwPut(hdoSpr(o), fuBX(o) + o.c[0], fuBY(o) + o.c[1]); return; } prev.apply(this, arguments);
+  if (o.hdo == "xr" && !KM_CAP && hdoXrOn()) { ctx.save(); ctx.globalCompositeOperation = "screen"; fR2(fuBX(o) + o.x + 0.8, fuBY(o) + o.y + 1.2, 12.4, 7.3, "rgba(150,190,220,0.16)"); ctx.restore(); }
+}; })(fuDrawRaw0);
+fuOpaqueAt = (function (prev) { return function (o, x, y, r) {
+  if (!o || !o.hdo) return prev.apply(this, arguments); var b = BID.s1, c = hdoSpr(o), z = KW_S, px = Math.floor((x - b.x - o.c[0] + c._o[0]) * z), py = Math.floor((y - b.y - o.c[1] + c._o[1]) * z);
+  if (!c._px) c._px = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; return px >= 0 && py >= 0 && px < c.width && py < c.height && c._px[(py * c.width + px) * 4 + 3] > 60 || o.hdo == "hk" && x > b.x + o.x && x < b.x + o.x + o.w && y > b.y + o.y && y < b.y + o.y + o.d;
+}; })(fuOpaqueAt);
+var HDO_EY = { hdo_hb: [186, 210.2], hdo_bs: [172, 212] };
+kmEnv = (function (prev) { return function (o, g, G, q) { var s = HDO_EY[o.id]; if (!s) return prev.apply(this, arguments); HNR_PX = 1; try { return prev(Object.assign({}, o, { x: s[0], y: s[1], c: [s[0] + o.w / 2, s[1] + o.d] }), g, G, q); } finally { HNR_PX = 0; } }; })(kmEnv);
+var HDO_BK = null; // ما خلف القطعة في الصورة: أرض الغرفة كلها، بلا الجدار الجنوبي الذي يغطي نصفها
+uxBake = (function (prev) { return function (o) { var B = prev(o), c, g; if (!B || !o.hdo || !B.S) return B; if (!HDO_BK || HDO_BK.src !== B.S) { c = mk(B.S.width, B.S.height); g = c.getContext("2d"); g.drawImage(B.S, 0, 0); g.clearRect(120 * B.I, (220.9 + B.T) * B.I, 90 * B.I, 29.2 * B.I); HDO_BK = { src: B.S, cv: c }; } return { b: B.b, F: B.F, S: HDO_BK.cv, I: B.I, T: B.T }; }; })(uxBake);
+A_SIG.hoflamp = (function (prev) { return function (id) { return PKDEF[id] && PKDEF[id].item == "hdo_lp" ? hdoLpOn() : prev.apply(this, arguments); }; })(A_SIG.hoflamp);
+INDOOR_LIGHTS = (function (prev) { return function () {
+  var out = prev(), b = BID.s1, p, cl; if (!b || !inView(b) || shownFloor(b, mode()) != 0) return out; cl = [b.x + 120, b.y + 180, 90, 70];
+  if (hdoLpOn() && (p = prItemPos(HDO_LP))) out.push({ x: p.x, y: p.y - 2, r: 30, lv: 0.9, col: "255,214,140", clip: cl }); if (hdoXrOn()) out.push({ x: b.x + 153, y: b.y + 212, r: 26, lv: 0.7, col: "190,222,255", clip: cl }); return out;
+}; })(INDOOR_LIGHTS);
+// الجدار الشمالي: لياسة كريمية وكسوة خشب، فوق جدار المستشفى العام
+bakeFloor = (function (prev) { return function (b, f) {
+  prev.apply(this, arguments); if (!b || b.id != "s1" || f != 0 || !b.wimg || !b.wimg[0]) return; var c = b.wimg[0], q = c.width / b.w, g = c.getContext("2d"); g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false; g.drawImage(PXF("hdoF", "wall"), 12 * q, 21 * q, 9 * q, Math.round(WALLH / CS * q)); g.restore();
+}; })(bakeFloor);
+(function () { var b = BID.s1; if (b) { b.img = []; b.wimg = {}; b.wpc = null; } })();
+// ---------- 4) الكهرباء: قابسان في مقبس المكتب ----------
+hxDev("s1u_of_xr", { n: "لوح الأشعة (36 واط)", b: "s1", f: 0, at: function () { return [152.4, 210.7]; }, hAt: 2.5, cordLen: 3, home: ["s1u_o_off", 0], draw: 1, w: function () { return HDO_ST.xr ? 36 : 0; } });
+hxDev("s1u_of_lp", { n: "مصباح مكتب الطبيبة (40 واط)", b: "s1", f: 0, at: function () { return [163.4, 223]; }, hAt: 1.5, cordLen: 6, home: ["s1u_o_off", 1], draw: 1, w: function () { return HDO_ST.lp && hdoLpHome() ? 40 : 0; } });
+[["s1u_of_xr", 0, "#b8bcc0"], ["s1u_of_lp", 1, "#3a3430"]].forEach(function (q) { HX.dev[q[0]].plug = { in: 1, tgt: "s1u_o_off", slot: q[1] }; HX.dev[q[0]].cord.col = q[2]; });
+hxPath = (function (prev) { return function (T) { var L = T === HX.dev.s1u_of_lp, p, a, e; if (L && !hdoLpHome()) return null; p = prev(T); if (!p || !(L || T === HX.dev.s1u_of_xr) || !T.conn || T.conn[0] != "s1u_o_off") return p; a = p[0]; e = p[p.length - 1]; return L ? [a, [a[0], 212.4], [e[0], 212], e] : [a, [e[0] + 1.4, 210.6], e]; }; })(hxPath);
+(function () { var n = JSON.parse(JSON.stringify(hxSave())); ["s1u_of_xr", "s1u_of_lp"].forEach(function (k) { HX_DEF.dev[k] = n.dev[k]; }); n = n.out && n.out.s1u_o_off; if (n) HX_DEF.out.s1u_o_off = n; })(); HX.dirty = 1;
+// ---------- 5) المكان ومن فيه ----------
+function hdoWho() { return ents.filter(function (e) { return e.name == "د. إنغريد سولهايم"; })[0] || null; }
+function hdoIn(e) { var b = BID.s1, x, y; e = e || player; if (!b || !e || bAt(e.x, e.y) !== b || e.floor != 0) return false; x = e.x - b.x; y = e.y - b.y; return x > 119 && x < 211 && y > 209 && y < 251; }
+function hdoSees() { var e = hdoWho(); return !!e && !e.away && !e.asleep && hdoIn(e) && hdoIn(); }
+function hdoSay(t, d) { setTimeout(function () { var e = hdoWho(); if (e && !e.away && !e.asleep) nvSpeak(e, t); }, d == null ? 500 : d); }
+function hdoOnce(k, m) { var n = absMin(); if (n - (HDO_SAID[k] == null ? -1e9 : HDO_SAID[k]) < m) return 0; HDO_SAID[k] = n; return 1; }
+function hdoDirty() { FUICO2 = {}; plHudT = 0; plActT = 0; }
+function hdoNear(id, r) { var o = hdoFUR[id] || FUID[id]; return fuHere(o) && fuDist(o, player.x, player.y) <= (r || 7); }
+function hdoCt(id) { var w = hmWhere(id); return w && /^hdo_/.test(w) && FUC[w] ? w : null; }
+function hdoUn(id) { var w = hdoCt(id); if (w) FUC[w].s.forEach(function (s) { s.slots = s.slots.filter(function (z) { return z != id; }); }); delete FUPOS[id]; }
+function hdoDay() { var t = absMin() % 1440; return t > 400 && t < 1090; }
+function hdoLamp() { return !!FUS.s1u_off && !!hsuAt("s1", function () { return hsuHx(hxKeyOn, null, ["s1u_off"]); }); }
+hltLight = (function (prev) { return function () { return hdoIn() ? hdoLamp() ? 1 : hdoLpOn() ? 0.7 : hdoDay() ? 0.8 : 0.12 : prev.apply(this, arguments); }; })(hltLight);
+hnrGet = (function (prev) { return function (k, n) { return prev.apply(this, arguments) || (k == "st" && hltBy(HDO_IT.st[0], 16) && !FUGONE[HDO_IT.st[0]] ? HDO_IT.st[0] : null); }; })(hnrGet);
+hnrUse = (function (prev) { return function (id) { var k = PKDEF[id] && PKDEF[id].item; return k == "hdo_the" ? ["قِس الحرارة", function () { hnrTherm(id); }] : k == "hdo_bp" ? ["قِس الضغط", function () { hnrCuff(id); }] : k == "hdo_st" ? ["استمع إلى القلب", hnrHeart] : prev.apply(this, arguments); }; })(hnrUse);
+// ---------- 6) صور الأشعة: لا تُقرأ إلا وخلفها ضوء ----------
+var HDO_FXT = ["يد طفل. في أسفل الكعبرة خط كسر رفيع، وعلى جانبيه عظم جديد يلتف حوله. يلتئم كما ينبغي.", "صدر سليم. الرئتان صافيتان، وظل القلب بحجمه المعتاد، والأضلاع كلها متصلة.", "ركبة. الفراغ بين العظمين أضيق من جهة واحدة، وعند الحافة نتوءان صغيران. هذه خشونة في المفصل."];
+function hdoFxL(id) { var w = hmWhere(id); return w == "hdo_xr" ? hdoXrOn() ? 1 : 0.1 : hdoIn() && hdoDay() && w == "hand" ? 0.62 : hdoIn() && hdoLamp() ? 0.34 : hdoDay() ? 0.3 : 0.08; }
+function hdoFilm(id) {
+  if (FU_UI) closeMenu(); var k = +PKDEF[id].item.slice(6), W = 356, H = 420, P = null, im = PXF("hdoF", "fx" + k), X = 28, Y = 20, ok = 0;
+  hsuLive({ W: W, H: H, near: function () { return hltBy(id, 16); }, paint: function (g) {
+    var l = hdoFxL(id), on = l == 1, r, a, c, q; g.imageSmoothingEnabled = false; if (on) { fR(g, 0, 0, W, H, "#dcebf5"); for (r = 0; r < H; r += 70) fR(g, 0, r + 20, W, 26, "#f4fafe"); fR(g, 0, 0, W, 10, "#8a969c"); fR(g, 0, 10, W, 3, "#2a3036"); } else { fR(g, 0, 0, W, H, l > 0.5 ? "#b9cad2" : "#3a3c40"); for (r = 0; r < 5 && l > 0.5; r++) fR(g, 20 + r * 76, 0, 30, H, "#c9d8de"); } fR(g, X + 5, Y + 6, 300, 380, "rgba(8,12,20,0.4)"); g.drawImage(im, X, Y, 300, 380);
+    if (P && l > 0.3) { q = mk(56, 56); c = q.getContext("2d"); c.imageSmoothingEnabled = false; c.drawImage(im, Math.round(P[0] - 14), Math.round(P[1] - 14), 28, 28, 0, 0, 56, 56); for (r = -28; r < 28; r++) { a = Math.floor(Math.sqrt(784 - r * r)); if (a > 0) g.drawImage(q, 28 - a, r + 28, a * 2, 1, X + P[0] * 2 - a * 2, Y + P[1] * 2 + r * 2, a * 4, 2); if (a > 0) { fR(g, X + P[0] * 2 - a * 2 - 4, Y + P[1] * 2 + r * 2, 6, 2, "#c89a3c"); fR(g, X + P[0] * 2 + a * 2 - 2, Y + P[1] * 2 + r * 2, 6, 2, "#8a6420"); } } }
+    if (l < 1) fR(g, X, Y, 300, 380, "rgba(6,8,14," + (0.86 * (1 - l)).toFixed(2) + ")"); if (on) { fR(g, X + 40, 4, 80, 16, "#5a646c"); fR(g, X + 180, 4, 80, 16, "#5a646c"); fR(g, X + 40, 4, 80, 3, "#d8e2e8"); fR(g, X + 180, 4, 80, 3, "#d8e2e8"); } return [];
+  }, tap: function () {}, text: function () { var l = hdoFxL(id); if (l > 0.5) { if (!ok) ok = 1; return HDO_FXT[k] + (P ? "" : " المس الصورة لترى بالعدسة."); } return hmWhere(id) == "hdo_xr" ? HDO_ST.xr ? "لوح الأشعة لا يضيء: " + hdoWhy("of_xr") + "." : "ظلال داكنة لا تُقرأ. أضئ اللوح." : l > 0.2 ? "يظهر شكل العظم، ولا تظهر تفاصيله. ضعها على اللوح المضيء أو ارفعها نحو نافذة المكتب في النهار." : "ورقة سوداء. لا ضوء خلفها."; } });
+  if (!HXP) return; var cv = HXP.cv, D = 0; cv.style.touchAction = "none"; function at(ev) { var r = cv.getBoundingClientRect(), x = ((ev.clientX - r.left) / r.width * W - X) / 2, y = ((ev.clientY - r.top) / r.height * H - Y) / 2; P = x > 2 && x < 148 && y > 2 && y < 188 ? [x, y] : null; hxPicDraw(); }
+  cv.addEventListener("pointerdown", function (ev) { D = 1; at(ev); }); cv.addEventListener("pointermove", function (ev) { if (D) at(ev); }); ["pointerup", "pointercancel", "pointerleave"].forEach(function (e) { cv.addEventListener(e, function () { D = 0; }); });
+}
+function hdoXr() { HDO_ST.xr = HDO_ST.xr ? 0 : 1; HX.dirty = 1; hxSolve(0); fuSnd("switch"); hdoDirty(); if (HDO_ST.xr && !hdoXrOn()) gameLog("ضغط ستيفن مفتاح اللوح ولم يضئ: " + hdoWhy("of_xr") + "."); else gameLog(HDO_ST.xr ? "رمش اللوح مرتين ثم ثبت ضوؤه الأبيض." : "أطفأ ستيفن لوح الأشعة."); }
+function hdoLpGo() { if (!hdoLpHome()) { gameLog("المصباح بعيد عن مقبسه. أعده إلى المكتب أولًا."); return; } HDO_ST.lp = HDO_ST.lp ? 0 : 1; HX.dirty = 1; hxSolve(0); fuSnd("switch"); hdoDirty(); if (HDO_ST.lp && !hdoLpOn()) gameLog("ضغط ستيفن الزر ولم يضئ المصباح: " + hdoWhy("of_lp") + "."); }
+// ---------- 7) القهوة: تبرد في الحافظة على مهل، وفي المج بسرعة ----------
+function hdoFlsT() { var s = FUST[HDO_FLS] || {}; return s.hT == null ? 20 : 20 + (s.hT - 20) * Math.exp(-Math.max(0, absMin() - s.hM) / 620); }
+function hdoCup() { return hltHand(function (z) { return /^(mug|cup)$/.test(fuIK(z)); })[0] || [HDO_MUG, HDO_R.mug[0]].filter(function (z) { return !FUGONE[z] && hltBy(z, 8); })[0] || null; }
+function hdoPour() {
+  var c = hdoCup(), s, v, T; if (hmAmt(HDO_FLS) < 20) { gameLog("الحافظة فارغة. تملؤها د. إنغريد كل صباح."); return; } if (!c) { gameLog("لا مج في متناول ستيفن."); return; } s = fuSt(c); if ((s.fill || 0) > 120) { gameLog("في المج قهوة بعد."); return; } if (s.fill > 5 && s.liq && s.liq != "coffee") { gameLog("في المج شيء آخر. أفرغه أولًا."); return; }
+  v = Math.min(180, hmAmt(HDO_FLS)); T = hdoFlsT(); hmUse(HDO_FLS, v); s.fill = Math.round((s.fill || 0) + v); s.liq = "coffee"; s.milk = 0; s.tT = T; s.tM = absMin(); plAdvance(0.5); fuSnd("pour"); hdoDirty(); gameLog("صبّ ستيفن قهوة " + (T > 60 ? "يتصاعد بخارها" : T > 38 ? "دافئة" : "باردة") + " في " + fuItName(c).split(" · ")[0] + "."); if (hdoSees() && hdoOnce("pour", 200)) hdoSay(T > 45 ? "انتظر حتى تبرد. هكذا أشربها أنا." : "باردة. وهذا عيبها الوحيد عند غيري.");
+}
+function hdoSip(id) { hofSip(id); if (hdoSees() && id == HDO_MUG && hdoOnce("mug", 240)) hdoSay("هذا مجي. في الخزانة مج آخر للضيوف.", 700); }
+// ---------- 8) الأعشاب: تربة تجف، وورق يذبل ثم يعود ----------
+function hdoWater(i) {
+  var id = hltHand(function (z) { return WL_CONT[fuIK(z)] && hofFill(z) > 30 && ((FUST[z] || {}).liq || "water") == "water"; })[0], s, v; if (!id && hdoCt(HDO_CAN) == "hdo_hb" && hofFill(HDO_CAN) > 30) id = HDO_CAN; if (!id) { gameLog("لا ماء في متناول ستيفن. المرشّة تُملأ من أي حنفية، وتملؤها الطبيبة كل صباح."); return; }
+  if (HDO_ST.wt[i] > 0.85) { gameLog("تربة ال" + HDO_HN[i] + " مشبعة. الزيادة تُعفن الجذور."); return; } s = fuSt(id); v = Math.min(s.fill, 120); s.fill = Math.round(s.fill - v); if (s.fill < 1) delete s.liq; HDO_ST.wt[i] = Math.min(1, HDO_ST.wt[i] + v / 180); plAdvance(0.3); fuSnd("pour"); hdoDirty(); gameLog("سقى ستيفن ال" + HDO_HN[i] + "، فشربت التربة الماء" + (HDO_ST.hp[i] < 0.3 ? ". سيحتاج الورق إلى يوم ليقف من جديد." : ".")); if (hdoSees() && hdoOnce("wat", 300)) hdoSay("برفق. الجذور لا تحب المفاجآت.");
+}
+function hdoPick(i) { var f = plFreeHand(), id; if (HDO_ST.hp[i] < 0.3) { gameLog("ال" + HDO_HN[i] + " ذابل. لا يُقطف منه شيء."); return; } if (HDO_ST.lf[i] < 2) { gameLog("لم يبقَ إلا ما تحتاج إليه النبتة لتنمو. انتظر أيامًا."); return; } if (!f) { gameLog("يدا ستيفن مشغولتان."); return; } HDO_ST.lf[i]--; id = fuDynNew("hdo_h" + i); PS.hands[f] = { key: "hdo_h" + i, id: id }; plAdvance(0.3); fuSnd("cloth"); hdoDirty(); gameLog("قطف ستيفن " + PK["hdo_h" + i].name + "."); if (hdoSees() && hdoOnce("pick", 240)) hdoSay("من أسفل الساق، لا من أعلاها."); }
+function hdoSoil(i) { var w = HDO_ST.wt[i], h = HDO_ST.hp[i]; fuSnd("click"); gameLog("غرس ستيفن إصبعه في تربة ال" + HDO_HN[i] + ": " + (w > 0.6 ? "رطبة." : w > 0.25 ? "بدأت تجف." : "جافة تمامًا.") + (h < 0.3 ? " والورق ذابل." : HDO_ST.lf[i] >= 6 && h > 0.7 ? " والنبتة في أحسن حالها." : "")); }
+function hdoHerbs(m) { var S = HDO_ST, i, d = m / 1440; for (i = 0; i < 4; i++) { S.wt[i] = Math.max(0, S.wt[i] - d * HDO_HD[i]); S.hp[i] = Math.max(0, Math.min(1, S.hp[i] + d * (S.wt[i] > 0.08 ? 0.45 : -0.4))); if (S.hp[i] > 0.5) S.lf[i] = Math.min(9, S.lf[i] + d * 0.7); } }
+function hdoHbUse(id) { // ما تفعله العشبة في الجسم: قليل، وبلا مبالغة
+  var i = +PKDEF[id].item.slice(5), j, r = ""; function eat() { ["R", "L"].forEach(function (h) { if (PS.hands[h] && PS.hands[h].id == id) PS.hands[h] = null; }); fuDynKill(id); hdoDirty(); }
+  if (i == 2) { j = PS.injuries.filter(function (q) { return hnrTreat(q) == "burn"; })[0]; if (!j) { gameLog("لا حرق في جلد ستيفن، فلا حاجة إلى هلام الألوة."); return; } j.sev = Math.max(1, Math.round(j.sev * 0.8)); j.cd = Math.floor(absMin()); plAdvance(1); fuSnd("cloth"); eat(); gameLog("شقّ ستيفن ورقة الألوة ومسح هلامها البارد على الحرق، فهدأت حرارته."); return; }
+  if (i == 0) { var c = hltHand(function (z) { return /^(mug|cup)$/.test(fuIK(z)) && hofFill(z) > 80 && (FUST[z].liq || "water") == "water"; })[0], T; if (!c) { gameLog("يُنقع البابونج في مج ماء ساخن، ولا مج ماء في يد ستيفن الأخرى."); return; } j = FUST[c]; T = j.tM == null ? 20 : 20 + (j.tT - 20) * Math.exp(-(absMin() - j.tM) / 14); if (T < 55) { gameLog("الماء في المج ليس ساخنًا. لن يخرج من الزهر شيء."); return; } j.liq = "tea"; plAdvance(5); eat(); fuSnd("pour"); gameLog("نقع ستيفن الزهرات خمس دقائق، فاصفرّ الماء وفاحت رائحة تفاح."); return; }
+  plAdvance(0.6); eat(); if (i == 1) { PS.energy = pClamp(PS.energy + 2); gameLog("مضغ ستيفن ورق النعناع، فبرد فمه وارتاحت معدته."); } else { PS.thirst = pClamp(PS.thirst - 0.5); gameLog("مضغ ستيفن طرف الزعتر. طعمه حاد، لكن حلقه لان."); }
+}
+function hdoPotAt(i) { prSheet(HDO_HN[i], [["اسقِ ال" + HDO_HN[i], function () { hdoWater(i); if (FU_UI) buildMenu("fu"); }], ["اقطف منه", function () { hdoPick(i); if (FU_UI) buildMenu("fu"); }], ["المس التربة", function () { hdoSoil(i); }]]); }
+// ---------- 9) المنعكس ----------
+function hdoKnee() { if (!player.seat) { gameLog("تُختبر الركبة والساق مدلّاة. اجلس أولًا."); return; } plAdvance(0.3); fuSnd("click"); gameLog("نقر ستيفن تحت ركبته نقرة خفيفة، فقفزت ساقه " + (PS.sleep < 20 || PS.energy < 15 ? "ببطء. الجسم متعب." : "قبل أن يقرر ذلك.")); if (hdoSees() && hdoOnce("knee", 200)) hdoSay("جميل. أعصابك أسرع منك."); }
+// ---------- 10) الأوراق على الجدار ----------
+var HDO_NM = ["ملف 14", "ملف 27", "ملف 33", "ملف 41", "ملف 52", "ملف 60", "ملف 8", "ملف 19"];
+var HDO_PT = {
+  day: ["#2c3c6c", function () { var t = absMin() % 1440, T = [480, 570, 660, 810, 930], L = [{ t: "مواعيد اليوم", z: 16, y: 13 }]; T.forEach(function (m, i) { L.push({ t: (Math.floor(m / 60) < 10 ? "0" : "") + Math.floor(m / 60) + ":" + ("0" + m % 60).slice(-2) + "   " + (i == 2 ? "شرائح كيمي" : HDO_NM[(dayN * 3 + i) % HDO_NM.length]), y: 50 + i * 24 - 12, z: 13, s: t > m + 60 ? 1 : 0, c: i == 2 ? "#a8342a" : null }); }); return L; }],
+  cell: ["#2c3c6c", function () { return [{ t: "النواة", x: 184, y: 26 }, { t: "الجدار", x: 48, y: 30 }, { t: "بلاستيدة", x: 62, y: 140 }, { t: "قشرة البصل، 400 مرة. — كيمي", x: 184, y: 157, z: 12 }]; }],
+  herb: ["#3a5a3a", function () { var W = ["كل ثلاثة أيام", "كل يومين. يعطش أولًا", "كل أسبوعين، لا أكثر", "كل أربعة أيام"]; return [{ t: "سقي النافذة", z: 16, y: 13 }].concat(HDO_HN.map(function (n, i) { return { t: n + ": " + W[i], x: 144, y: 44 + i * 22, z: 12 }; })); }],
+  bill: ["#7a2c1c", function () { return [{ t: "إلى الاستقبال", z: 15, y: 15 }, { t: "لا تُرسَل أي فاتورة", y: 46 }, { t: "قبل أن أراها أنا.", y: 66 }, { t: "إ. س.", x: 50, y: 92 }]; }],
+  dip: ["#2a2430", function () { return [{ t: "شهادة", z: 17, x: 128, y: 28 }, { t: "تشهد كلية الطب بأن", x: 156, y: 56, z: 12 }, { t: "إنغريد سولهايم", x: 152, y: 74, z: 16 }, { t: "طبيبة مرخّصة", x: 138, y: 100, z: 12 }]; }]
+};
+function hdoZ(k) { var E = PCI.fn.hdoF[k], c = mk(E[3], E[4]); PXB(c.getContext("2d"), "hdoF", k, -E[5], -E[6]); return c; }
+function hdoPaper(o) {
+  var P = HDO_PT[o.pp], fr = o.pp == "dip", im = hdoZ("z_" + o.pp), wl = PXF("hdoF", "z_wall"), L = P[1](), W = im.width * 2 + 56, H = im.height * 2 + 56, cv = mk(W, H), g = cv.getContext("2d"); g.imageSmoothingEnabled = false; if (FU_UI) closeMenu();
+  g.drawImage(wl, 0, 0, W / 2, H / 2, 0, 0, W, H); if (fr) fR(g, 34, 38, im.width * 2, im.height * 2, "rgba(30,20,16,0.3)"); g.drawImage(im, 28, 28, im.width * 2, im.height * 2); L.forEach(function (q, i) { kitInk(g, q, 14 + (q.x || im.width - 16), 14 + q.y, q.c || P[0], i * 2.1); });
+  fuSnd(fr ? "click" : "paper"); hsuLive({ W: W, H: H, near: function () { return fuHere(o) && fuDist(o, player.x, player.y) < 34; }, paint: function (c) { c.imageSmoothingEnabled = false; c.drawImage(cv, 0, 0); return []; }, text: null });
+}
+// ---------- 11) اللمس ----------
+fuTouch = (function (prev) { return function (o) { return o && o.hdo == "pp" && !player.fuBed ? hdoPaper(o) : prev.apply(this, arguments); }; })(fuTouch);
+fuSceneAct = (function (prev) { return function (C, a) {
+  if (!/^hdo[XBDFP][0-9]?$/.test(a)) return prev.apply(this, arguments); var k = a.charAt(3), i = +a.charAt(4); if (k == "P") return hdoPotAt(i);
+  if (k == "X") hdoXr(); else if (k == "B") hdoBinOut(); else { if (k == "F" && !FUS[a]) [0, 1, 2].forEach(function (z) { FUS["hdoF" + z] = 0; }); FUS[a] = FUS[a] ? 0 : 1; fuSnd("drawer"); plAdvance(0.05); gameLog((FUS[a] ? "فتح" : "أغلق") + " ستيفن " + (k == "D" ? i ? "الدرج الأيمن." : "الدرج الأيسر." : "الدرج " + ["العلوي.", "الأوسط.", "السفلي."][i])); if (FUS[a] && hdoSees()) { if (a == "hdoF2") { if (hdoOnce("f2", 60)) hdoSay("ليس هذا الدرج."); } else if (k == "F") { if (hdoOnce("f0", 120)) hdoSay("هذه ملفات مرضى. أغلقه من فضلك."); } else if (hdoOnce("d0", 120)) hdoSay("عمّ تبحث في أدراجي؟"); } }
+  hdoDirty(); if (FU_UI) buildMenu("fu");
+}; })(fuSceneAct);
+function hdoBinOut() { var n = hdoBinN(); if (!n) { gameLog("السلة فارغة."); return; } if (PS.hands.R || PS.hands.L) { gameLog("يحتاج حمل السلة إلى يدين فارغتين."); return; } hdoBinEmpty(); plAdvance(4); fuSnd("paper"); gameLog("حمل ستيفن السلة إلى الحاوية خلف المستشفى وأفرغها، ثم أعادها."); }
+function hdoBinEmpty() { HDO_ST.tr = 0; FUC.hdo_bs.s[0].slots.forEach(function (z) { if (!z) return; delete FUPOS[z]; if (FUDYN[z]) fuDynKill(z); else FUGONE[z] = 1; }); FUC.hdo_bs.s[0].slots = []; }
+fuPutAt = (function (prev) { return function (ct, si, hh, x, y) { // المشجب واللوح: أماكن محددة لا سطح
+  var K = /^hdo_/.test(ct) && KM[ct] && KM[ct].secs[si], it = PS.hands[hh], id = it && it.id, r, s, b, k; if (!K || !id || !(K.keep || K.fix)) return prev.apply(this, arguments); s = FUC[ct].s[si]; if (s.slots.filter(Boolean).length >= (K.fix ? K.fix.length : 12)) { gameLog(ct == "hdo_hk" ? "الخطّافات الثلاثة مشغولة." : ct == "hdo_xr" ? "على اللوح صورتان. لا مكان لثالثة." : "السلة ممتلئة."); return false; }
+  s.slots = s.slots.filter(Boolean); r = fuPut(ct, si, hh); if (r && K.fix) { b = 0; k = 1e9; K.fix.forEach(function (p, i) { if (s.slots.some(function (z) { return z && z != id && (FUST[z] || {}).hk == i; })) return; var G = x == null ? [p[0], 0] : kmGeo(FUID[ct]).inv(x, y), d = Math.abs(G[0] - p[0]); if (d < k) { k = d; b = i; } }); fuSt(id).hk = b; } hdoDirty(); return r;
+}; })(fuPutAt);
+function hdoRead(id) { FU_PAPER = { id: id, h: "W", p: 0, L: null, wall: 1 }; paused = true; buildMenu("paper"); ov.className = "show"; fuSnd("paper"); }
+buildMenu = (function (prev) { return function (m) { if (m == "paper" && FU_PAPER && /^hdo_/.test(FU_PAPER.id)) hdoOpened(FU_PAPER.id); return prev.apply(this, arguments); }; })(buildMenu);
+fuPaperUI = (function (prev) { return function () { prev(); var P = FU_PAPER, e = document.getElementById("fupinfo"); if (P && P.wall == 1 && /^hdo_/.test(P.id) && e && !fuTool("W")) e.textContent = "يقرؤها ستيفن في مكانها. خذ قلمًا أو ممحاة بأي يد لتكتب عليها أو تمسح منها."; }; })(fuPaperUI);
+fuBgBox = (function (prev) { return function (g, S, C) { if (C && C.item == HDO_IT.box[0]) { PXB(g, "hdoF", "box", 0, 0); return; } prev.apply(this, arguments); }; })(fuBgBox);
+function hdoOpened(id) { if (id == HDO_BIL || id == HDO_RX) hdoBills(); if (id == HDO_BIL) { HDO_ST.rd = 1; if (hdoSees() && hdoOnce("bil", 120)) hdoSay("أعدها إلى مكانها… ولا تذكرها لأحد.", 900); } else if (/^hdo_f[1-4]/.test(id) && hdoSees() && hdoOnce("fil", 120)) hdoSay("الملف ليس رواية. أغلقه.", 900); }
+function hdoUses(id) { // ما يُفعل بالغرض وهو في مكانه
+  var k = fuIK(id), s = FUST[id] || {}, L = [], U; if (id == HDO_LP) L.push([HDO_ST.lp ? "أطفئ المصباح" : "أضئ المصباح", hdoLpGo]); else if (id == HDO_FLS) L.push(["صُبّ قهوة", hdoPour]); else if (k == "hdofx") L.push(["افحص الصورة", function () { hdoFilm(id); }]); else if (k == "hlt_mic") L.push(["انظر في المجهر", function () { hltMicro(id); }]);
+  else if (FUPAPERK[k] && /^hdo/.test(k)) L.push(["اقرأ", function () { hdoRead(id); }]); else if (k == "mug" && hofFill(id) > 5) L.push([s.liq == "coffee" ? "ارشف من القهوة" : "ارشف من المج", function () { hdoSip(id); }]); else if (id == HDO_IT.ham[0]) L.push(["اختبر ركبتك", hdoKnee]); else if (U = hnrUse(id)) L.push(U); return L;
+}
+fuSceneTap = (function (prev) { return function (C, x, y) {
+  var i, h = null, id, O, go; if (!C || !/^hdo_/.test(C.id)) return prev.apply(this, arguments); for (i = FU_HITS.length - 1; i >= 0; i--) { h = FU_HITS[i]; if (!(x < h.x || y < h.y || x > h.x + h.w || y > h.y + h.h)) break; h = null; }
+  id = h && !h.act && h.id; O = id ? hdoUses(id) : []; if (!O.length || y > h.y + h.h * 0.55) return prev.apply(this, arguments); go = function (f) { return function () { f(); if (FU_UI && ov.className && !HXP && !FU_PAPER) buildMenu("fu"); }; }; O = O.map(function (q) { return [q[0], go(q[1]), id]; }); if (O.length == 1) return O[0][1](); prSheet(fuItName(id).split(" · ")[0], O);
+}; })(fuSceneTap);
+plActions = (function (prev) { return function () {
+  var a = prev.apply(this, arguments); function A(l, f, k) { a.unshift([l, f, false, k || "hand"]); }
+  hltHand(function (z) { return /^hdo_/.test(PKDEF[z].item); }).forEach(function (id) { var k = PKDEF[id].item, U; if (/^hdo_(the|bp|st)$/.test(k)) { if (!a.some(function (q) { return q[0] == hnrUse(id)[0]; })) A(hnrUse(id)[0], hnrUse(id)[1]); } else if (/^hdo_h[0-3]$/.test(k)) A(["انقع البابونج", "امضغ النعناع", "ادهن الحرق بالألوة", "امضغ الزعتر"][+k.slice(5)], function () { hdoHbUse(id); }, "food"); else if (!FUPAPERK[fuIK(id)] && id != HDO_LP && (U = hdoUses(id)[0]) && !a.some(function (q) { return q[0] == U[0]; })) A(U[0], U[1], id == HDO_FLS || fuIK(id) == "mug" ? "thirst" : "hand"); });
+  if (hdoIn() && hltHand(function (z) { return WL_CONT[fuIK(z)] && hofFill(z) > 30 && ((FUST[z] || {}).liq || "water") == "water"; })[0] && hdoNear("hdo_hb", 6)) { var d = HDO_ST.wt.reduce(function (m, v, i, L) { return v < L[m] ? i : m; }, 0); A("اسقِ ال" + HDO_HN[d], function () { hdoWater(d); }); } return a;
+}; })(plActions);
+hmAmtTxt = (function (prev) { return function (id) { var T; if (id != HDO_FLS) return prev.apply(this, arguments); T = hdoFlsT(); return Math.round(hmAmt(id)) + " مل، " + (T > 60 ? "ساخنة" : T > 38 ? "دافئة" : "باردة"); }; })(hmAmtTxt);
+sjGrams = (function (prev) { return function (id) { var k = PKDEF[id] && PKDEF[id].item; if (!k || k.indexOf("hdo_") != 0) return prev.apply(this, arguments); return { hdo_coat: 720, hdo_scf: 140, hdo_mug: 330 + hofFill(id), hdo_fls: 410 + (hmAmt(id) || 0), hdo_blk: 1400, hdo_st: 160, hdo_bp: 430, hdo_the: 14, hdo_mic: 3400, hdo_lp: 1900, hdo_ham: 130, hdo_can: 380 + hofFill(id), hdo_box: 240, hdo_fx0: 12, hdo_fx1: 14, hdo_fx2: 12, hdo_bil: 90, hdo_pad: 40 + (hmAmt(id) || 0) * 2, hdo_rx: 2, hdo_nb: 210 }[k] || (/_h[0-3]$/.test(k) ? 4 : /_f[1-5]$/.test(k) ? 120 : /_bk/.test(k) ? 620 : prev.apply(this, arguments) || 200); }; })(sjGrams);
+// ---------- 12) الكلام والكشف ----------
+function hdoTalk(k) {
+  var S = HDO_ST, t = absMin() % 1440; nvSpeak(player, { hi: "السلام عليكم يا دكتورة.", ex: "هل يمكنك أن تفحصيني؟", bl: "لماذا خُتمت الفواتير بكلمة «دُفع»؟", hb: "لمن هذه الأعشاب؟" }[k], 0);
+  if (k == "hi") hdoSay(t < 720 ? "وعليكم السلام. الكرسي أمامك، والقهوة باردة." : t < 1050 ? "وعليكم السلام. هل يؤلمك شيء، أم هي زيارة؟" : "وعليكم السلام. انتهى الدوام، فاجلس بصمت إن شئت.", 1500);
+  else if (k == "bl") hdoSay("لأن أصحابها تحسّنوا. هذا ثمن كافٍ. …ولم ترَ شيئًا.", 1700); else if (k == "hb") hdoSay("لمن يجرّب قبل أن يشتري دواءً لا يحتاج إليه. اقطف إن احتجت، واسقِ إن قطفت.", 1600);
+  else { if (S.exd == dayN && !hnrList().some(function (j) { return !j.cv; })) { hdoSay("رأيتك اليوم. إن ساء الأمر فعُد غدًا.", 1500); return; } S.ex = absMin() + 40; hdoSay(hdoSat() ? "ابقَ جالسًا. دعني أرَ." : "اجلس على كرسي المريض أولًا.", 1500); }
+}
+function hdoSat() { return player.seat && player.seat.fu && /^hdo_p[01]$/.test(player.seat.fu.id) ? 1 : 0; }
+function hdoExam() { // من حال ستيفن الحقيقية: نبضه وضغطه وجروحه وما ينقص جسمه
+  var S = HDO_ST, V = hnrBP(), h = Math.round(PS.hr || 72), T = Math.round(FUS.core * 10) / 10, L = hnrList().filter(function (j) { return !j.cv; }), A = [], B = [["thirst", PS.thirst, "جسمك يطلب الماء قبل أي دواء.", "ماء: كوبان الآن، ثم كوب كل ساعتين"], ["hunger", PS.hunger, "لم تأكل كما ينبغي. لا دواء لهذا عندي.", "وجبة كاملة اليوم"], ["sleep", PS.sleep, "هاتان العينان لم تناما. أعرفهما، أراهما في المرآة.", "ثماني ساعات نوم"]].filter(function (q) { return q[1] < 30; }).sort(function (a, b) { return a[1] - b[1]; })[0], n, f, p, D = FUC.hdo_dk.s[0];
+  S.ex = -1; S.exd = dayN; plAdvance(9); hdoSay("النبض " + h + "، والضغط " + V[0] + " على " + V[1] + (V[0] < 90 ? ". منخفض." : V[0] < 130 ? ". جيد." : ". مرتفع قليلًا."), 600);
+  L.forEach(function (j) { var k = hnrTreat(j); j.cl = 1; j.an = 1; j.inf = 0; j.dt = 0; if (j.bleed) j.bleed = 0; if (k == "burn" || k == "spark") j.oi = 1; if (k == "thorn") { j.tn = 0; j.pl = 1; } j.cv = j.sev <= 12 && k == "cut" ? "p" : "b"; j.ct = Math.floor(absMin()); j.od = 0; A.push(hnrNm(j)); });
+  hdoSay(A.length ? "نظّفتُ الجرح وغطّيته. بدّل الغطاء غدًا، ولا تبلّله." : T > 38 ? "حرارتك " + T + ". سائل وراحة، وعُد إليّ إن زادت." : B ? B[2] : plPain() > 20 ? "الألم حقيقي، لكنه يزول بالراحة." : "لا شيء يقلقني. وهذا خبر جيد، فلا تبدُ خائبًا.", 4600); hdoSay("الحساب؟ لاحقًا. لا تشغل نفسك به.", 9200);
+  n = 171 + S.vis.length * 7 + dayN % 5; S.vis.push([n, 60 + A.length * 35]); if (S.vis.length > 8) S.vis.shift(); S.rx = ["وصفة — د. إنغريد سولهايم", "ستيفن نجيم", "النبض " + h + "، الضغط " + V[0] + " على " + V[1] + "، الحرارة " + T].concat(A.map(function (z) { return z + ": ضمادة جديدة كل يوم"; }), B ? [B[3]] : A.length ? [] : ["لا دواء. امشِ قليلًا كل يوم"]); hdoBills(); hmUse(HDO_IT.pad[0], 1);
+  p = hmWhere(HDO_RX) == "hand"; if (!p) { hdoUn(HDO_RX); p = hmWhere(HDO_RX); if (FUC[p]) FUC[p].s.forEach(function (s) { s.slots = s.slots.filter(function (z) { return z != HDO_RX; }); }); frRemove(HDO_RX); delete FUGONE[HDO_RX]; f = plFreeHand(); if (f) PS.hands[f] = { key: "hdo_rx", id: HDO_RX }; else D.slots = D.slots.filter(Boolean).concat([HDO_RX]); } gameLog("فحصت د. إنغريد ستيفن تسع دقائق" + (A.length ? " وعالجت ما وجدته" : "") + "، ثم كتبت وصفة و" + (p || f ? "ناولته إياها." : "تركتها على المكتب.")); plHudT = 0; hdoDirty();
+}
+koHook = (function (prev) { return function () { prev.apply(this, arguments); nvTalkMain = (function (p) { return function () {
+  p.apply(this, arguments); if (!hdoSees() || Math.hypot(hdoWho().x - player.x, hdoWho().y - player.y) > 60) return; var box = nvEl("div", ""); nvEl("div", "nvsub", "تسمعك د. إنغريد:", box);
+  [["السلام عليكم يا دكتورة", "hi"], ["هل يمكنك أن تفحصيني؟", "ex"], ["لمن هذه الأعشاب؟", "hb"]].concat(HDO_ST.rd ? [["لماذا خُتمت الفواتير بكلمة «دُفع»؟", "bl"]] : []).forEach(function (q) { nvEl("button", "it", q[0], box).onclick = function () { nvTalkClose(); hdoTalk(q[1]); }; }); items.insertBefore(box, items.firstChild);
+}; })(nvTalkMain); }; })(koHook);
+// ---------- 13) يوم د. إنغريد ----------
+//   تمشي في الغرفة على نقاط ثابتة بين الأثاث: W عند الباب، وS1 وS2 جنوب الكراسي، وE شرق المكتب.
+var HDO_N = { W: [132, 226], S1: [140, 239.6], S2: [174, 239.6], E: [176, 227] }, HDO_NO = ["W", "S1", "S2", "E"], HDO_MY = 0;
+var HDO_JP = { room: { up: 1 }, hook: { n: "W", p: [136, 214.6], dir: "N" }, desk: { n: "W", p: [146.6, 215.6], sit: "hdo_dc", on: function () { if (!hdoLamp() && !hdoDay() && hdoLpHome()) { HDO_ST.lp = 1; HX.dirty = 1; hdoDirty(); } } }, read: { n: "W", p: [148.8, 214.4], dir: "N", on: function () { if (!HDO_ST.xr) { HDO_ST.xr = 1; HX.dirty = 1; hdoDirty(); } }, off: function () { HDO_ST.xr = 0; HX.dirty = 1; hdoDirty(); } }, file: { n: "E", p: [185.8, 220.4], dir: "N" }, mic: { n: "E", p: [194.6, 224.4], sit: "hdo_stl" }, herb: { n: "E", p: [201.8, 232], dir: "E" }, couch: { n: "S2", p: [178, 240.4], sit: "hdo_sf" } };
+function hdoPlan(t) { if (HDO_ST.ex > absMin() && hdoIn() && t >= 455 && t < 1225) return "desk"; if (t < 455 || t >= 1230) return "room"; if (t < 462) return "hook"; if (t < 560) return "desk"; if (t < 572) return "read"; if (t < 590) return "file"; if (t < 655) return "desk"; if (t < 720) return "mic"; if (t < 765) return "couch"; if (t < 778) return "herb"; if (t < 900) return "desk"; if (t < 915) return "read"; if (t < 990) return "mic"; if (t < 1000) return "file"; if (t < 1110) return "desk"; return t < 1222 ? "couch" : "hook"; }
+function hdoXY(p) { return [BID.s1.x + p[0], BID.s1.y + p[1]]; }
+function hdoAt(e, P) { var q; if (P.up) { q = [BID.s1.x + 195, BID.s1.y + 15]; return e.floor == 1 && Math.hypot(e.x - q[0], e.y - q[1]) < 4; } q = hdoXY(P.p); return hdoIn(e) && Math.hypot(e.x - q[0], e.y - q[1]) < 3; }
+function hdoPl(e, P) { var q = P.up ? [BID.s1.x + 195, BID.s1.y + 15] : hdoXY(P.p); e.x = q[0]; e.y = q[1]; e.floor = P.up ? 1 : 0; e.path = null; e.lx = e.x; e.ly = e.y; }
+function hdoPt(a, n) { var q = hdoXY(n); a.push({ x: q[0], y: q[1], f: 0 }); }
+function hdoGo(e, k, P) { // مسار من حيث هي: من داخل الغرفة بالنقاط، ومن خارجها إلى الباب أولًا
+  if (hdoAt(e, P)) { e.path = null; return 1; } if (e.path && e.wtGo == k) return 0; e.wtGo = k; var b = BID.s1, p = [], n, i, j, l, s, x, y; if (bAt(e.x, e.y) !== b) { hdoPl(e, P); return 1; }
+  if (hdoIn(e)) { x = e.x - b.x; y = e.y - b.y; n = e.hdoN || HDO_NO.slice().sort(function (u, v) { return Math.hypot(HDO_N[u][0] - x, HDO_N[u][1] - y) - Math.hypot(HDO_N[v][0] - x, HDO_N[v][1] - y); })[0]; if (P.up) { j = 0; } else j = HDO_NO.indexOf(P.n); i = HDO_NO.indexOf(n); for (s = i < j ? 1 : -1; i != j; i += s) hdoPt(p, HDO_N[HDO_NO[i]]); hdoPt(p, HDO_N[HDO_NO[j]]); if (!P.up) { hdoPt(p, P.p); e.hdoN = P.n; e.path = p; return 0; } hdoPt(p, [125, 225]); e.hdoN = null; if (!bhWalkIn(b, 0, 12, 22, 1, 19, 1, p)) { hdoPl(e, P); return 1; } e.path = p; return 0; }
+  l = bhLoc(b, e); if (P.up) { if (!bhWalkIn(b, e.floor, l.x, l.y, 1, 19, 1, p) || !p.length) { hdoPl(e, P); return 1; } e.path = p; return 0; } if (!bhWalkIn(b, e.floor, l.x, l.y, 0, 12, 22, p)) { hdoPl(e, P); return 1; }
+  for (i = 0, j = HDO_NO.indexOf(P.n); i <= j; i++) hdoPt(p, HDO_N[HDO_NO[i]]); hdoPt(p, P.p); e.hdoN = P.n; e.path = p; return 0;
+}
+function hdoEnd(e) { var P = HDO_JP[e.hdoJ]; if (e.hdoA && P && P.off) P.off(e); if (e.seat || e.pose == "sit") nvStand(e); if (e.hdoA && P && P.sit) hdoPl(e, P); e.hdoA = 0; e.hdoJ = null; e.wtGo = ""; e.path = null; }
+function hdoAct(e, k, skip) {
+  var P = HDO_JP[k]; if (e.hdoJ != k) { hdoEnd(e); e.hdoJ = k; } if (e.hdoA && (P.sit ? !e.seat : !hdoAt(e, P))) { e.hdoA = 0; e.wtGo = ""; } if (e.hdoA) return; if (skip) { hdoPl(e, P); e.hdoN = P.n || null; } else if (!hdoGo(e, k, P)) return;
+  if (P.sit) { if (!nvSit(e, P.sit)) { e.dir = "S"; if (hdoSees() && player.seat && hdoOnce("seat", 20)) hdoSay(k == "desk" ? "هذا كرسيي. كرسي المريض في الجهة الأخرى." : "أحتاج إلى هذا المقعد."); return; } } else { e.dir = P.dir || "S"; e.lx = e.x; e.ly = e.y; } e.hdoA = 1; if (P.on) P.on(e);
+}
+bhStartGo = (function (prev) { return function (e) { if (!HDO_MY && e && e.name == "د. إنغريد سولهايم") { if (e.hdoJ) hdoEnd(e); e.hdoN = null; e.hdoFree = absMin() + 90; } return prev.apply(this, arguments); }; })(bhStartGo);
+function hdoBack(id, all) { var d = FUDEFLOC[id], s; if (hdoCt(id) || !FUGONE[id] && !all) return; if (!d || !FUGONE[id]) return; delete FUGONE[id]; delete FUPOS[id]; delete FUST[id]; s = FUC[d[0]].s[d[1]]; s.slots = s.slots.filter(Boolean).concat([id]); } // ما رُمي أو ضاع تأتي ببديله
+function hdoDrink(v) { var s = FUST[HDO_MUG], f; if (!s || hdoCt(HDO_MUG) != "hdo_dk") return; f = s.fill || 0; if (f > v) s.fill = Math.round(f - v); else { s.fill = 0; s.dirty = 1; } hdoDirty(); }
+var HDO_EV = [
+  [456, function () { var s = fuSt(HDO_FLS), c = fuSt(HDO_CAN); s.amt = 600; s.hT = 84; s.hM = absMin(); [HDO_MUG, HDO_R.mug[0]].forEach(function (z) { var q = FUST[z]; if (q && hdoCt(z)) { delete q.dirty; q.fill = 0; delete q.liq; } }); if (hdoCt(HDO_CAN)) { c.fill = 800; c.liq = "water"; } if (hmAmt(HDO_IT.pad[0]) < 8) fuSt(HDO_IT.pad[0]).amt = 50; Object.keys(HDO_IT).forEach(function (k) { if (k != "rx") hdoBack(HDO_IT[k][0]); }); FUS.s1u_off = 1; HX.dirty = 1; hdoDirty(); }],
+  [470, function () { var s, v; if (hdoCt(HDO_MUG) != "hdo_dk" || !hdoCt(HDO_FLS)) return; s = fuSt(HDO_MUG); v = Math.min(200, hmAmt(HDO_FLS)); hmUse(HDO_FLS, v); s.fill = v; s.liq = "coffee"; s.milk = 0; s.tT = hdoFlsT(); s.tM = absMin(); delete s.dirty; hdoDirty(); }],
+  [650, function () { hdoDrink(70); HDO_ST.tr = Math.min(14, HDO_ST.tr + 1); }], [776, function () { var c = FUST[HDO_CAN]; if (hdoCt(HDO_CAN) != "hdo_hb") return; HDO_ST.wt = HDO_ST.wt.map(function (w, i) { var need = [0.55, 0.6, 0.2, 0.45][i], v; if (w > need || !c || (c.fill || 0) < 40) return w; v = Math.min(c.fill, 130); c.fill -= v; return Math.min(1, w + v / 180); }); hdoDirty(); }], [890, function () { hdoDrink(60); hmUse(HDO_IT.pad[0], 2); HDO_ST.tr = Math.min(14, HDO_ST.tr + 1); }],
+  [1108, function () { hdoDrink(200); }], [1221, function () { HDO_DK.forEach(function (k) { FUS[k] = 0; }); HDO_ST.xr = 0; HDO_ST.lp = 0; HX.dirty = 1; if (!hdoIn()) FUS.s1u_off = 0; if (dayN % 2 || hdoBinN() > 8) hdoBinEmpty(); hdoDirty(); }]
+];
+function hdoEvs(now) { var S = HDO_ST, a = S.ev, d, i, t, g = 0; if (a < 0 || a > now || now - a > 4320) { S.ev = now; return; } for (d = Math.floor(a / 1440); d <= Math.floor(now / 1440); d++) for (i = 0; i < HDO_EV.length; i++) { t = d * 1440 + HDO_EV[i][0]; if (t > a && t <= now && g++ < 40) try { HDO_EV[i][1](); } catch (e) { console.log("hdoEv " + HDO_EV[i][0] + " " + e); } } S.ev = now; }
+function hdoMeet(e) { var S = HDO_ST, t = absMin() % 1440, L; if (!hdoSees() || player.asleep || e.chatting || e.path || S.hi == dayN || Math.hypot(e.x - player.x, e.y - player.y) > 55) return; S.hi = dayN; L = t >= 1110 ? ["اجلس إن شئت، لكن بلا كلام. هذه ساعتي الهادئة."] : ["أغلق الباب خلفك. هل يؤلمك شيء؟", "ادخل. لا تنظر إلى القهوة، أعرف أنها باردة.", "إن كنت مريضًا فاجلس. وإن لم تكن، فاجلس أيضًا، لكن بهدوء."]; hdoSay(L[dayN % L.length], 900); }
+function hdoStep() {
+  var S = HDO_ST, now = absMin(), m, e, t = now % 1440, skip; if (!BID.s1) return; if (HDO_FIX) { HDO_FIX = 0; hdoMoveOut(); } if (S.t < 0 || S.t > now) S.t = now; m = now - S.t; S.t = now; skip = m > 12; hdoEvs(now); if (m > 0) hdoHerbs(Math.min(m, 7200));
+  e = hdoWho(); if (!e || e.away || e === player || e.chatting) return; if (e.hdoFree && e.hdoFree > now && !skip) return; e.hdoFree = 0; hdoAct(e, hdoPlan(t), skip); hdoMeet(e); if (S.ex > now && e.hdoA && e.hdoJ == "desk" && hdoSat()) hdoExam(); else if (S.ex > 0 && S.ex < now) S.ex = -1;
+}
+fuTick = (function (prev) { return function (dt) { prev.apply(this, arguments); if (fuTickT == 0.5) hdoStep(); }; })(fuTick);
+// ---------- 14) الحفظ ----------
+function hdoMoveOut() { var b = BID.s1, x, y; if (hdoIn() && !player.seat && !player.fuBed && fuBlockAt(player.x, player.y, 0)) { player.x = b.x + 132; player.y = b.y + 234; } OBJS.forEach(function (p, i) { if (!p.drop || p.b !== b || (p.f || 0) != 0) return; x = p.x - b.x; y = p.y - b.y; if (HDOF.some(function (o) { return !o.wall && !o.flat && x > o.x - 1 && x < o.x + o.w + 1 && y > o.y - 1 && y < o.y + o.d + 1; })) { p.x = b.x + 126 + txH(i, 7, 3) * 10; p.y = b.y + 232 + txH(i, 8, 4) * 8; } }); }
+fuSave = (function (prev) { return function () { var s = prev.apply(this, arguments); HDO_ST.d = HDO_DK.map(function (k) { return FUS[k] ? 1 : 0; }); s.hdo = JSON.parse(JSON.stringify(HDO_ST)); return s; }; })(fuSave);
+fuLoad = (function (prev) { return function (d) { var r = prev.apply(this, arguments); if (d) { HDO_ST = Object.assign(JSON.parse(HDO_ST0), JSON.parse(JSON.stringify(d.hdo || {}))); HDO_DK.forEach(function (k, i) { FUS[k] = HDO_ST.d[i]; }); HDO_SAID = {}; ents.forEach(function (e) { if (e.name == "د. إنغريد سولهايم") { e.hdoJ = null; e.hdoA = 0; e.hdoN = null; e.hdoFree = 0; e.wtGo = ""; } }); if (!d.hdo) { fuReconcile(); hdoInit(); HDO_FIX = 1; } hdoBills(); HX.dirty = 1; FUICO2 = {}; } return r; }; })(fuLoad);
+hdoInit(); hdoBills();
+// @@HDO_END
 `;
 
 const PAGE_CSS = `#joy{position:fixed;left:18px;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);width:104px;height:104px;border-radius:50%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.3);z-index:15;touch-action:none}

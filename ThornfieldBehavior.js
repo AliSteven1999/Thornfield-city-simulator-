@@ -46033,6 +46033,25 @@ fuLoad = (function (prev) { return function (d) { var r = prev.apply(this, argum
 function hrcInit() { FUGONE[HRC_IT.tk] = 1; }
 hrcInit();
 // @@HRC_END
+// @@FTB_BEGIN
+// ---------- v262: ما يقف على سطح يشغل قاعدته وحدها ----------
+//   أوراق النبتة ورقبة الإبريق فوق السطح لا عليه. إن ضاق المكان بالحساب الكامل يُعاد بقاعدة الواقف، على الأسطح العليا المكشوفة فقط.
+function ftBase(id, w, h) { // [عرض القاعدة، عمقها]. الكتاب والورقة وما ينام على السطح: كله
+  var s = FUST[id], k = fuIK(id), pl = s && (s.pl || s.so); if (pl) return [w * 0.56, Math.min(h * 0.4, w * 0.4)];
+  return h > w * 0.9 && (WL_CONT[k] || /lamp$/.test(k)) ? [w * 0.85, Math.min(h * 0.55, w * 0.6)] : [w, h];
+}
+function ftTop(o, q) { return !!q && q.r && typeof q.r != "function" && q.si == 0 && !q.hk && !q.keep && !q.rows && !q.door && !q.avoid && !(o.wall) && q.r[1] <= 1.01 && o.H >= 2 && !hlbShelf(o, q); }
+hsdFree = (function (prev) { return function (o, id, u, v, q) {
+  q = q || KM[o.id].secs[0]; var f = prev(o, id, u, v, q), r = q.r, ic, w, h, B, L, x, y, d, bd = 1e9, best = null, me; if (f || !ftTop(o, q) || !(ic = kmIco(id))) return f;
+  w = ic.width * KM_F * (q.sc || 1); h = ic.height * KM_F * (q.sc || 1); B = ftBase(id, w, h); if (B[0] > r[2] + 0.5 || B[1] > r[3] + 0.5) return null;
+  L = kmPos(o, q).filter(function (z) { return z.id != id; }).map(function (z) { var b = ftBase(z.id, z.w, z.h); return { a: [z.u - z.w / 2, z.v - z.h / 2, z.w, z.h], b: [z.u - b[0] / 2, z.v + z.h / 2 - b[1], b[0], b[1]] }; });
+  for (y = r[1] + B[1]; y <= r[1] + r[3] + 0.51; y += 0.5) for (x = r[0] + B[0] / 2; x <= r[0] + r[2] - B[0] / 2 + 0.01; x += 0.5) { // (x، y) وسط الحافة الأمامية للقاعدة
+    d = (x - u) * (x - u) + (y - h / 2 - v) * (y - h / 2 - v); if (d >= bd) continue; me = [x - w / 2, y - h, w, h];
+    if (L.some(function (z) { return uxOver([x - B[0] / 2, y - B[1], B[0], B[1]], z.b) > 0.12 * Math.min(B[0] * B[1], z.b[2] * z.b[3]) || uxOver(me, z.a) > 0.5 * Math.min(w * h, z.a[2] * z.a[3]); })) continue; bd = d; best = [x, y - h / 2]; }
+  return best;
+}; })(hsdFree);
+kmPos = (function (prev) { return function (o, q) { var L = prev(o, q); return o.hsq && ftTop(o, q) ? L.slice().sort(function (a, b) { return a.v + a.h / 2 - b.v - b.h / 2; }) : L; }; })(kmPos); // الأقرب إلى الناظر يُرسم أخيرًا
+// @@FTB_END
 `;
 
 const PAGE_CSS = `#joy{position:fixed;left:18px;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);width:104px;height:104px;border-radius:50%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.3);z-index:15;touch-action:none}

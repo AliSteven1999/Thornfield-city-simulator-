@@ -7355,6 +7355,7 @@ function woOne(p, tuck) {
 function woTxt(s) { return s.split(" / ").map(function (t) { var P = t.split("+"), h = P[0].split("#"), o = { k: h[0], c: "#" + h[1] }; P.slice(1).forEach(function (q) { var e = q.split("="); o[e[0]] = !e[1] ? 1 : /^\d+$/.test(e[1]) ? +e[1] : e[1]; }); return o; }); }
 // اللباس كله من وصف o (سجل المظهر NPC_LOOK أو طقم من NPC_WR أو قطع ملبوسة o.it)، مرتبًا من الداخل إلى الخارج
 function woOf(o, q) {
+  o = o || {};
   var L = [], f = q && q.sx == "f", add = function (p, t) { if (p) L = L.concat(woOne(p, t)); }, has = function (T) { return L.some(function (g) { return T[g.k]; }); }, t, skirt;
   if (o.it) {
     o.it.forEach(function (id, i) { var z = woTint(id); woItem(id).forEach(function (g) { g.z += i * 0.001; if (z) g.c = g.c.map(function (c) { return c && z(c); }); L.push(g); }); });
@@ -7451,7 +7452,7 @@ var NPC_WR = {
 var WR_OWN = { "كريم نجيم": /^(pk_|nv_k_|lv_(coatK|jackK|kshoe)$|ln_(k_vest|apron)$|am_tie|pr_kglass)/, "ليلى نجيم": /^(pl_|nv_l_|pr_isdal$|lv_(scarfL|lsand)$|ln_apron$|nd_slip$)/, "أمير نجيم": /^(am_|ln_a_sock$|st_(coat|scarf|hat|sandal)$)/, "نادين نجيم": /^(nd_|nv_n_|lv_nshoe$|ln_apron$)/, "لوكا كوفاك": /^(ko_l_|ko_(coatL|shL)$|hch_)/, "ديميتري كوفاك": /^(ko_d_|ko_(coatD|shD|slD|hatD|specsD)$)/, "إيلينا كوفاك": /^(ko_e_|ko_(coatE|shE|slE|scarf[EFW])$)/, "روزاليند بينهيل": /^rk_r_/, "بيب": /^(rk_p_|hch_)/, "ستيفن نجيم": /./ };
 // ---- ما يلبسه كل شخص الآن: { k بصمة الطقم, L القطع, hij شعره مغطى }. ستيفن من PS.eq، وغيره من NPC_LOOK (ومن له خزانة حقيقية تُكتب فيه أغراضه) ----
 var WR_NOW = {};
-function woSet(Lk, o) { var p = Lk.o; if (o === p || o.it && p.it && o.it.join() == p.it.join() && o.und == p.und && o.towel == p.towel && !o.nude == !p.nude && !o.sh == !p.sh) return; Lk.o = o; } // يبدّل الوصف متى تبدّل الملبوس
+function woSet(Lk, o) { var p = Lk.o; o = o || {}; if (o === p || o.it && p && p.it && o.it.join() == p.it.join() && o.und == p.und && o.towel == p.towel && !o.nude == !p.nude && !o.sh == !p.sh) return; Lk.o = o; } // يبدّل الوصف متى تبدّل الملبوس
 woNow = function (n) {
   var W = WR_NOW[n] || (WR_NOW[n] = {}), Lk = NPC_LOOK[n] || {}, st = n == "ستيفن نجيم", o, h = Lk.hr, E, k, t = performance.now(); if (W.w && t - W.t < 120 && W.o === Lk.o) return W.w; W.t = t;
   if (st) { E = PS.eq; o = { it: [E.socks, E.sock2, E.shoes, E.shoe2].concat(E.bot.slice().reverse(), E.top.slice().reverse(), [E.neck, E.eyes, E.hat, E.phones]).filter(function (z) { return z && PKDEF[z]; }) }; o.nude = 1; }   // ستيفن حرفي: يُرسم ما يلبسه فقط، فلا فانيلة ولا بوكسر إلا إن لبسهما   // حذاء أو جوارب أو قبعة فقط = عارٍ لا فانيلة ولا بوكسر else o = Lk.o || {};

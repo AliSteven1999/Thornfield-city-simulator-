@@ -41,9 +41,23 @@ def sky(g):  # ثلاث كوكبات بالقلم الأزرق، والنجم ن
     g.ell(128, 62, 11, 11, lambda i, j, e: None if math.hypot(i - 123, j - 58) < 10 else "#5a6a9a")
 
 
+def dino(g):  # ديناصور باو بذراع مجبّرة
+    G0, G1 = "#4a8a4a", "#7ab868"; f = lambda i, j, e: G0 if e > 0.9 else G1 if (i + j) % 7 else "#5aa050"
+    for k in range(46): r = 15 - k * 0.3; g.ell(56 - k, 138 + k * 0.5 - (k / 46.0) ** 2 * 26, r * 0.7, r * 0.6, f)  # الذيل
+    g.ell(76, 120, 30, 27, f); g.ell(96, 88, 13, 26, f); g.ell(106, 66, 22, 14, f); g.ell(80, 126, 17, 15, lambda i, j, e: "#d8e8a8")
+    for x in (60, 88): g.ell(x, 150, 9, 11, f); g.r(x - 9, 158, 20, 4, G0)
+    for x, y in ((84, 62), (80, 76), (76, 90), (62, 96), (48, 106)): g.ell(x, y, 5, 6, lambda i, j, e: "#d8703a")  # الشوك
+    g.ell(110, 60, 4, 4, "#ffffff"); g.r(110, 59, 3, 4, INK)
+    for i in range(16): g.r(108 + i, 72 + (i - 8) ** 2 // 22 * -1 + 3, 1, 2, INK)
+    g.r(100, 108, 30, 11, "#f4f0e2"); g.r(100, 108, 30, 1, "#8a8a98"); g.r(100, 118, 30, 1, "#8a8a98")  # الجبيرة
+    for x in (106, 113, 120): g.r(x, 109, 1, 9, "#c8c4b4")
+    g.ell(131, 113, 5, 5, f); g.line(98, 100, 112, 108, BLU); g.line(98, 101, 112, 109, BLU)
+    for i in range(20, 134): g.r(i, 164 + (i * 7) % 3, 1, 2, "#7a5a3a")
+
+
 def main():
     J = os.path.join(ROOT, "pics.json"); P = json.load(open(J, encoding="utf8")); fn = {}
-    for k, f in (("cell", cell), ("graph", graph), ("face", face), ("sky", sky)):
+    for k, f in (("cell", cell), ("graph", graph), ("face", face), ("sky", sky), ("dino", dino)):
         g = K.C(W, H, 0, 0); f(g); p = REL + "drawn_%s.png" % k; bb = g.im.getbbox(); im = g.im.crop(bb); im.save(os.path.join(ROOT, p), optimize=True)
         if p not in P["files"]: P["files"].append(p)
         fn[k] = [P["files"].index(p), 0, 0, im.width, im.height, bb[0], bb[1], W, H]

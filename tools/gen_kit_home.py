@@ -1367,11 +1367,12 @@ def figures(ix, files):  # ورقة واحدة لصور الأغراض في ال
         if im is None: pos.append(None); continue
         if x + im.width > W: x = 0; y += rh + 1; rh = 0
         pos.append((x, y)); x += im.width + 1; rh = max(rh, im.height)
-    o = Image.new("RGBA", (W, y + rh))
-    for (fn, k, v, im), p in zip(FIG, pos):
-        if p: o.paste(im, p)
-    o.save(os.path.join(OUT, "stored_things.png"), optimize=True); f = REL + "stored_things.png"
-    if f not in ix: ix[f] = len(files); files.append(f)
+    if y + rh:
+        o = Image.new("RGBA", (W, y + rh))
+        for (fn, k, v, im), p in zip(FIG, pos):
+            if p: o.paste(im, p)
+        o.save(os.path.join(OUT, "stored_things.png"), optimize=True); f = REL + "stored_things.png"
+        if f not in ix: ix[f] = len(files); files.append(f)
     for (fn, k, v, im), p in zip(FIG, pos):
         PICS["fn"][fn][k] = v if p is None else [ix[f], p[0], p[1]] + v[3:]
 

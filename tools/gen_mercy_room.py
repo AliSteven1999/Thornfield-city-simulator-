@@ -473,13 +473,13 @@ def variant(key, src, c0, c1):  # كما في مولّد كيت، بمجلد ه�
             K.FIG.append([fn, "|".join(key if y == src else y for y in z), v, pic])
 
 
-def write(P, I):
+def write(P, I, G="hdoF", REL=REL):
     ix = {f: i for i, f in enumerate(P["files"])}; fn = {}
     for k, (f, w, h, x, y) in K.SPR.items():
         p = REL + f.replace(os.sep, "/")
         if p not in ix: ix[p] = len(P["files"]); P["files"].append(p)
         fn[k] = [ix[p], 0, 0, w, h, int(x), int(y), w, h]
-    P["fn"]["hdoF"] = fn; K.figures(ix, P["files"])
+    P["fn"][G] = fn; K.figures(ix, P["files"])
     for k, e in ITM.items():
         if e["f"] not in I["files"]: I["files"].append(e["f"])
         e["f"] = I["files"].index(e["f"]); I["it"][k] = e

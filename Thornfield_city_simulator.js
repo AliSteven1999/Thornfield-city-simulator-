@@ -6048,7 +6048,7 @@ function bdJoints(n, d) { // مفاصل الشخص في لوحة CHP. أسماء
 }
 function bdSet(n, d) {
   var w = woNow(n), k = n + "|" + d + "|" + w.k + hrKey(n), S = BDS.get(k), q; if (S) { BDS.delete(k); BDS.set(k, S); return S; }
-  S = d == "E" ? bdFlip(bdSet(n, "W"), n) : bdMake(n, d, w); S.k = k; BDS.set(k, S); while (BDS.size > 64) { q = BDS.keys().next().value; BDS.delete(q); } return S;
+  S = d == "E" ? bdFlip(w.L.some(function (g) { return g.hf; }) ? bdMake(n, "W", Object.assign({}, w, { L: w.L.map(function (g) { return g.hf ? Object.assign({}, g, { hf: g.hf == "R" ? "L" : "R" }) : g; }) })) : bdSet(n, "W"), n) : bdMake(n, d, w); S.k = k; BDS.set(k, S); while (BDS.size > 64) { q = BDS.keys().next().value; BDS.delete(q); } return S;
 }
 function bdHas(n, d) { return BDS.has(n + "|" + d + "|" + woNow(n).k + hrKey(n)); }
 function bdCut(b, solo) { // يقصّ ما رُسم في اللوح المؤقت، ويفرغه
@@ -6070,7 +6070,7 @@ function bdMake(n, d, W) {
   function each(g, l, fn) { var r = g.L[l], s = g.s, x, y, t; if (r) for (y = 0; y < r[4]; y++) for (x = 0; x < r[3]; x++) if ((t = s.a[(r[2] + y) * s.w + r[1] + x])) fn(r[5] + x, r[6] + y, t - 1); }
   function stamp(g, l, ok) { each(g, l, function (x, y, t) { if (ok && !ok(x, y)) return; var i = y * 133 + x; T[i] = g.c[t]; TN[i] = g.n + (t > 17 ? 0 : (t / 6) | 0); grow(x, y); }); }
   function wide(g, l, q) { var a = 999, b = -1, Y = Math.round(q.y - RG_Y); each(g, l, function (x, y) { if (y == Y) { a = Math.min(a, x); b = Math.max(b, x); } }); return Math.max(q.r, b >= a ? (b - a + 1) / 2 + 0.4 : 0); } // نصف عرض القماش عند المفصل: قرص بحجمه، فلا فراغ عند الثني
-  W.L.forEach(function (g) { var f = bdFit(I, g), c, o; if (!f) return; c = [].concat(bdRamp(g.c[0]), bdRamp(g.c[1] || g.c[0]), bdRamp(g.c[2] || "#f2efe8"), BD_FXC); o = { k: g.k, z: g.z, s: bdSheet(at + "clothes/" + f + ".png"), c: c, L: {}, n: S.ln.length }; S.ln.push(c[5], c[11], c[17]); S.rp.push([c[3], c[4]], [c[9], c[10]], [c[15], c[16]]); bdTxt(I.w[f], di).forEach(function (r) { o.L[BD_LY[r[0]]] = r; }); G.push(o); });
+  W.L.forEach(function (g) { var f = bdFit(I, g), c, o; if (!f) return; c = [].concat(bdRamp(g.c[0]), bdRamp(g.c[1] || g.c[0]), bdRamp(g.c[2] || "#f2efe8"), BD_FXC); o = { k: g.k, z: g.z, s: bdSheet(at + "clothes/" + f + ".png"), c: c, L: {}, n: S.ln.length }; S.ln.push(c[5], c[11], c[17]); S.rp.push([c[3], c[4]], [c[9], c[10]], [c[15], c[16]]); bdTxt(I.w[f], di).forEach(function (r) { o.L[BD_LY[r[0]]] = r; }); if (g.hf) delete o.L[(side ? g.hf == J.near ? "F" : "N" : g.hf == "R" ? "L" : "R") + "L"]; G.push(o); });
   ["R", "L"].forEach(function (h) {
     var p = side ? (h == J.near ? "N" : "F") : h, a = J[h + "arm"].map(loc), l = J[h + "leg"].map(loc), b = mid(a), k = mid(l), nA = p + "A", nL = p + "L", nS = p + "S"; function loc(z) { return { x: z.x - RG_X, y: z.y - RG_Y, r: z.r }; }
     function mid(j) { var x1 = j[1].x - j[0].x, y1 = j[1].y - j[0].y, x2 = j[2].x - j[1].x, y2 = j[2].y - j[1].y, m = Math.hypot(x1, y1), n = Math.hypot(x2, y2); return { x: x1 / m + x2 / n, y: y1 / m + y2 / n }; }

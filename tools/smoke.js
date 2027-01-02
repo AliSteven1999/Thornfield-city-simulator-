@@ -1,7 +1,7 @@
 // الفحص التلقائي للعبة: يشغّلها كما يشغّلها الآيباد، ويخرج برمز 1 إن وجد عطلًا.  نحو ثلاث دقائق
 //   node tools/smoke.js                  الفحص الكامل، وهو المطلوب قبل كل رفع
 //   node tools/smoke.js --quick          أثناء العمل فقط: 20 ثانية من الوقت بدل دقيقتين. لا يكفي للرفع
-//   node tools/smoke.js --only save,old  أقسام محددة: files time rooms1 rooms2 seasons windows people save old
+//   node tools/smoke.js --only save,old  أقسام محددة: files time rooms1 rooms2 seasons windows people save inv old
 //   node tools/smoke.js --shots <مجلد>   لقطات من كل قسم
 //   node tools/smoke.js --root <مجلد>    نسخة أخرى من اللعبة
 //   node tools/smoke.js --seed 7         عشوائية أخرى (نفسها كل مرة ما لم تُغيَّر)
@@ -54,7 +54,7 @@ function inventory(js) {
   const pl = JSON.parse(js).pl, F = pl.fu, o = {}, add = (id, w) => { if (id) (o[id] = o[id] || []).push(w); };
   Object.keys(F.c).forEach(k => F.c[k].forEach((s, i) => String(s).split(",").forEach(id => add(id, "حاوية " + k + "/" + i))));
   ["R", "L"].forEach(h => { if (pl.h[h]) add(pl.h[h].id, "يد " + h); });
-  const E = F.eq || {}; ["eyes", "hat", "neck", "socks", "shoes"].forEach(k => add(E[k], "لباس")); (E.top || []).concat(E.bot || []).forEach(id => add(id, "لباس"));
+  const E = F.eq || {}; Object.keys(E).filter(k => typeof E[k] == "string").forEach(k => add(E[k], "لباس " + k)); (E.top || []).concat(E.bot || []).forEach(id => add(id, "لباس"));
   Object.keys(F.st || {}).forEach(k => (F.st[k].stk || []).forEach(id => add(id, "فوق " + k)));
   pl.g.forEach(g => add(g[0], g[3] ? "أرض " + g[1] + "," + g[2] + "," + g[5] : "طبيعة " + g[1] + "," + g[2]));
   return o;
@@ -121,6 +121,18 @@ const JOBS = {
     const N = s => JSON.parse(s || "{}").npc || {}, S = JSON.stringify, na = N(B.npc), nz = N(L[2]), nl = [];
     Object.keys(na).forEach(k => { if (!nz[k]) return nl.push(k + ": غائب"); Object.keys(na[k].rel).forEach(w => { const r = na[k].rel[w], q = nz[k].rel[w]; if (!q || Object.keys(r).some(f => !(Math.abs(r[f] - q[f]) < 0.05))) nl.push(k + ": علاقته بـ" + w + " " + S(r) + " صارت " + S(q)); }); na[k].mem.forEach(x => { if (!nz[k].mem.some(y => S(x) === S(y))) nl.push(k + ": ضاعت ذكرى " + S(x)); }); });
     say(Object.keys(na).length > 0 && !nl.length, "ذاكرة الشخصيات وعلاقاتها كما حُفظت", nl.length ? "\n        " + few(nl) : Object.keys(na).length + " شخصيات"); await h.end();
+  },
+  // نافذة أغراض ستيفن: الجيوب، وكل قدم وحدها، وما يُلبس على إصبع، ثم حفظ وتحميل
+  async inv() {
+    const g = await play("inv"), r = await g.page.evaluate(() => {
+      SMK.hold(); var o = [], T = (n, c) => { if (!c) o.push(n); }, E = () => PS.eq, take = (h, k) => { var z = Object.keys(PKDEF).filter(i => PKDEF[i].item == k && nvFind(i) && !fuEqAll().includes(i))[0]; fuTakeOut(z); PS.hands[h] = { key: k, id: z }; return z; };
+      PS.hands.R = PS.hands.L = null; buildMenu("inv"); ov.className = "show"; var p = pkOn(), W = fuWarmth(), sh = E().shoes, z; T("لا بنطال بجيوب", p && FUC["i:" + p].s.length == 4);
+      z = take("R", "pencil"); T("القلم لم يدخل الجيب", pkPut("R", 2) && !PS.hands.R && FUC["i:" + p].s[2].slots.includes(z)); take("R", "pillow_w"); T("الوسادة دخلت الجيب", !pkPut("R", 0) && PS.hands.R); nvPut(PS.hands.R.id, "ward", 0); PS.hands.R = null;
+      ivDo(() => ivFtOff("shoes", "R")); T("فردة الحذاء", !ftOn("shoes", "R") && ftOn("shoes", "L") && PS.hands.R); ivDo(() => ivFtOff("socks", "L")); T("الجورب الأيسر", ftOn("socks", "R") && !ftOn("socks", "L") && PS.hands.L); T("الدفء لم ينقص", fuWarmth() < W);
+      ivDo(() => ivWear("R", "L")); T("اليمنى لُبست في اليسرى", PS.hands.R); var js = saveStr(), st = () => JSON.stringify(["socks", "shoes"].map(k => ["R", "L"].map(d => ftOn(k, d)))), a = st(); fuLoad(JSON.parse(js).pl.fu); T("القدمان بعد التحميل", st() == a);
+      ivDo(() => ivWear("R", "R")); ivDo(() => ivWear("L", "L")); T("لم يعد الزوجان", E().shoes == sh && !E().shoe2 && !E().sock2 && ftSide(sh) == "B" && ftSide(E().socks) == "B" && Math.abs(fuWarmth() - W) < 1e-6);
+      ["clothes", "R", "L"].forEach(t => { IV.tab = t; buildMenu("inv"); T("تبويب " + t + " فارغ", document.querySelectorAll(".ivC").length > 4); }); return o;
+    }); await g.shot("inv"); say(!r.length, "نافذة أغراض ستيفن: الجيوب واليدان والقدمان", r.join("، ")); await g.end();
   },
   // حفظ لاعب من v195 يُحمَّل في النسخة الحالية
   async old() {

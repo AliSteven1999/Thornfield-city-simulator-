@@ -742,6 +742,20 @@ def specs(v, k="round", dark=0):
     return g
 
 
+def phones(v):
+    """سماعات رأس: طوق فوق الشعر، وكوب على كل أذن بوسادة أغمق."""
+    g = Gar(v); g.t = {}; g.q["H"] = np.full((H, W), -1, np.int8); top = v.top; ye = top + 20; m = _dome(v, top + 24, 2.4, 3); xl, xr = edges(m); a, b = np.nanmin(xl), np.nanmax(xr); c = (a + b) / 2; R = (b - a) / 2 - 1.6
+    if v.side:
+        x = c + 2.5; bd = (np.abs(XX - x) <= 1.5) & (YY >= top - 4) & (YY <= ye - 4); g.add("H", bd, 1.6 * np.sqrt(np.clip(1 - ((XX - x) / 2.4) ** 2, 0, 1))); g.ink("H", pts(bd & (XX - x < -0.9)), HI); g.ink("H", pts(bd & (XX - x > 0.9)), DP); g.ink("H", pts(bd & (YY == top - 4)), LN)
+        d2 = ((XX - x) / 5.0) ** 2 + ((YY - ye) / 6.6) ** 2; cu = d2 <= 1; g.add("H", cu, 5 * np.sqrt(np.clip(1 - d2, 0, 1))); g.ramp("H", cu & (d2 > 0.52), R2); g.ink("H", pts(cu & ~(np.roll(cu, 1, 0) & np.roll(cu, -1, 0) & np.roll(cu, 1, 1) & np.roll(cu, -1, 1))), LN); g.ink("H", [(_at(x) - 1, ye - 2), (_at(x), ye - 2), (_at(x) - 1, ye - 1)], HI)
+    else:
+        ry = ye - 2 - (top - 4); d = np.sqrt(((XX - c) / (R + 2.4)) ** 2 + ((YY - ye + 2) / (ry + 0.2)) ** 2); d1 = np.sqrt(((XX - c) / (R - 0.6)) ** 2 + ((YY - ye + 2) / (ry - 3.0)) ** 2); bd = (d <= 1) & (d1 >= 1) & (YY <= ye - 2)
+        g.add("H", bd, 2.4 * np.clip(1 - np.abs(d + d1 - 2) * 4, 0, 1) + 0.15 * (c - XX)); q = g.q["H"]; o = bd & ~np.roll(bd, 1, 0); i = bd & ~np.roll(bd, -1, 0); g.ink("H", pts(i), DP); g.ink("H", pts(o), LN); g.ink("H", pts(bd & np.roll(o, 1, 0) & (XX < c + 4) & (XX > c - 10)), HI)
+        for s in (-1, 1):
+            x = c + s * (R + 1.2); cu = (np.abs(XX - x) <= 2.6) & (np.abs(YY - ye) <= 6.4) & ~((np.abs(XX - x) > 1.6) & (np.abs(YY - ye) > 5.4)); g.add("H", cu, 3.2 * np.sqrt(np.clip(1 - ((XX - x) / 4) ** 2, 0, 1)) + 0.1 * (ye - YY)); inn = cu & (s * (XX - x) < -0.6); g.ramp("H", inn, R2); g.ink("H", pts(cu & ~(np.roll(cu, 1, 0) & np.roll(cu, -1, 0) & np.roll(cu, 1, 1) & np.roll(cu, -1, 1))), LN); g.ink("H", [(_at(x + (0.9 if s > 0 else -0.9)), y) for y in (ye - 4, ye - 3, ye - 2)], HI)
+    return g
+
+
 # ---------------------------------------------------------------- الطبقة الأساسية وما بعد الاستحمام ----------------------------------------------------------------
 def boxers(v, k="short"):
     """شورت داخلي قصير بحزام مطاط."""
@@ -781,4 +795,4 @@ def lap(v, g, side_only=False):
     return g
 
 
-KIND = {"tee": tee, "thobe": thobe, "shirt": shirt, "polo": polo, "blouse": blouse, "sweater": sweater, "hoodie": hoodie, "scrubs": scrubs, "track": track, "pjtop": pjtop, "tunic": tunic, "tank": tank, "dress": dress, "skirt": skirt, "blazer": blazer, "jacket": jacket, "coat": coat, "cardigan": cardigan, "vest": vest, "apron": apron, "shawl": shawl, "belt": belt, "socks": socks, "tights": tights, "tie": tie, "scarf": scarf, "steth": steth, "tape": tape, "braces": braces, "neck": necklace, "trousers": trousers, "shoe": shoe, "hijab": hijab, "beanie": beanie, "hat": brimhat, "specs": specs, "boxers": boxers, "robe": robe}
+KIND = {"tee": tee, "thobe": thobe, "shirt": shirt, "polo": polo, "blouse": blouse, "sweater": sweater, "hoodie": hoodie, "scrubs": scrubs, "track": track, "pjtop": pjtop, "tunic": tunic, "tank": tank, "dress": dress, "skirt": skirt, "blazer": blazer, "jacket": jacket, "coat": coat, "cardigan": cardigan, "vest": vest, "apron": apron, "shawl": shawl, "belt": belt, "socks": socks, "tights": tights, "tie": tie, "scarf": scarf, "steth": steth, "tape": tape, "braces": braces, "neck": necklace, "trousers": trousers, "shoe": shoe, "hijab": hijab, "beanie": beanie, "hat": brimhat, "specs": specs, "phones": phones, "boxers": boxers, "robe": robe}

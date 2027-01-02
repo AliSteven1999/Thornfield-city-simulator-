@@ -2872,7 +2872,7 @@ fuLoad = function (d) {
   if (!d) return;
   _fuLoadF(d);
   if (d.st) FUST = d.st; if (d.pos) FUPOS = d.pos;
-  if (d.eq && d.eq.top) PS.eq = { eyes: d.eq.eyes && PKDEF[d.eq.eyes] ? d.eq.eyes : null, hat: d.eq.hat || null, neck: d.eq.neck || null, top: d.eq.top.filter(function (z) { return PKDEF[z]; }), bot: (d.eq.bot || []).filter(function (z) { return PKDEF[z]; }), socks: d.eq.socks || null, shoes: d.eq.shoes || null };
+  if (d.eq && d.eq.top) PS.eq = { eyes: d.eq.eyes && PKDEF[d.eq.eyes] ? d.eq.eyes : null, hat: d.eq.hat || null, neck: d.eq.neck || null, top: d.eq.top.filter(function (z) { return PKDEF[z]; }), bot: (d.eq.bot || []).filter(function (z) { return PKDEF[z]; }), socks: d.eq.socks || null, shoes: d.eq.shoes || null }, acLoad(d.eq);
   else fuEqDefault(PS.wear == "winter");
   fuReconcile(); fuEqChanged(); FUICO2 = {};
   fuDropKitchenCups(); FU_KITCHEN_ONLY.forEach(function (z) { delete FUDEFLOC[z]; });
@@ -4128,7 +4128,7 @@ function hmSitToilet() {
 }
 function hmEnterShower() {
   var o = FUID.gbShower, b = BID[o.b];
-  if (!hmNaked()) { var n = fuEqAll().length; gameLog("يلبس ستيفن " + mzNum(n, "قطعة واحدة", "قطعتين", "قطع", "قطعة") + ". اخلع ملابسك أولًا وعلّقها (زر «اخلع ملابسك»)."); return; }
+  if (!hmNaked()) { var n = fuEqAll().length; gameLog("يلبس ستيفن " + mzNum(n, "قطعة واحدة", "قطعتين", "قطع", "قطعة") + ". اخلع ملابسك أولًا وعلّقها (زر «اخلع ملابسك»)."); return; } if (PS.eq.phones) { gameLog("السماعات على رأس ستيفن، والماء يتلفها. اخلعها من «الأغراض» أولًا."); return; }
   if (player.fuBed) fuLeave(player); if (player.seat) plStandQuiet();
   player.preSit = { x: player.x, y: player.y }; player.x = b.x + o.x + o.w / 2; player.y = b.y + o.y + o.d - 2.5; player.pose = "shower"; player.dir = "S";
   plActT = 0; plHudT = 0; gameLog("دخل ستيفن الدش." + (FUS.shCur ? "" : " (الستارة مفتوحة، وسيتناثر الماء على الأرض)"));
@@ -6859,10 +6859,10 @@ function sbDrawBottom(I, G, B, id) {
   for (var x6 = CX - 40; x6 < CX + 40; x6++) if (M[(hemY) * 256 + x6]) sbPut(I, x6, hemY - 1, R[1]);
 }
 // الجوارب والأحذية: ألوان على قدمي الجسد نفسه، بدرجات ظله
-function sbDrawFeet(D, socks, shoes) {
+function sbDrawFeet(D, socks, shoes, sd) { // sd: قدم واحدة. يمينه يسار الشاشة
   var y, x, i, l, t, R, k = shoes && fuIK(shoes), C = shoes && sbGarCols(shoes), Rs = shoes && sbRamp(C.c), c2 = C && sbHex(C.c2 || "#8fc8ec"), Rk = socks && sbRamp(fuCol(socks));
   function put(c) { D[i] = c[0]; D[i + 1] = c[1]; D[i + 2] = c[2]; }
-  for (y = 198; y < 226; y++) { var run = -1; for (x = 90; x < 170; x++) { i = (y * 256 + x) * 4; if (!D[i + 3]) { run = -1; continue; } run++; l = D[i]; t = l < 130 ? 0 : l < 180 ? 1 : l < 210 ? 2 : 3; if (t == 3 && run < 4) t = 4;
+  for (y = 198; y < 226; y++) { var run = -1; for (x = 90; x < 170; x++) { i = (y * 256 + x) * 4; if (!D[i + 3]) { run = -1; continue; } run++; l = D[i]; t = l < 130 ? 0 : l < 180 ? 1 : l < 210 ? 2 : 3; if (t == 3 && run < 4) t = 4; if (sd && (x < 130) != (sd == "R")) continue;
     var on = shoes && y >= 211 && (k != "sandal" || y == 214 || y == 215 || y == 219 || y >= 223);
     if (on) { if (k == "sneaker" && y >= 222) put(y == 224 || !t ? sbSh(Rs[3], -0.45) : sbSh(Rs[3], -0.1)); else if (k != "sneaker" && y >= 223) put([40, 30, 26]); else if (k == "sneaker" && y == 220 && t) put(c2); else if (k == "sneaker" && (y == 213 || y == 215 || y == 217) && run > 3 && run < 8) put([150, 150, 158]); else put(Rs[t || 0]); }
     else if (socks) put(Rk[t]); } }
@@ -6890,11 +6890,11 @@ function sbFaceFx(I, L) {
 // ---------- التجميع: ستيفن من الأمام في المرآة (256×256): الجسد الذي في المدينة نفسه، ثم الملابس، والملامح، والشعر، والقبعة ----------
 //   L = sbLook(): الوزن، الشعر، الحواجب، الملابس، السيروم، الماسك، المرطب
 function sbFrontKey(L) { return [L.kg, L.hr ? JSON.stringify(L.hr) : hrKey("ستيفن نجيم"), Math.round((L.browR == null ? 1 : L.browR) * 50), Math.round((L.browL == null ? 1 : L.browL) * 50), Math.round((L.lip || 0) * 4), Math.round((L.serum || 0) * 4), Math.round((L.glow || 0) * 3), L.mask ? (L.mask.col + (L.mask.v || 0)) : "", sbEqKey(L)].join("|"); }
-function sbEqKey(L) { var e = L.eq || {}; return L.eqKey || [(e.top || []).join("+"), (e.bot || []).join("+"), e.socks, e.shoes, e.hat, e.neck].join("/"); }
+function sbEqKey(L) { var e = L.eq || {}; return L.eqKey || [(e.top || []).join("+"), (e.bot || []).join("+"), e.socks, e.sock2, e.shoes, e.shoe2, ["R", "L"].map(function (d) { return e === PS.eq ? ftOn("socks", d) + "," + ftOn("shoes", d) : ""; }).join("|"), e.hat, e.neck].join("/"); }
 function sbFront(L) {
   var G = sbFrontGeo(), I = sbImg(256, 256), Q = sbImg(256, 256), eq = L.eq || {}, im = ixImg(chInfo("ستيفن نجيم").f), x, y, i, j, bot = (eq.bot || []).slice().reverse(), top = (eq.top || []).slice().reverse();
   for (y = 0; y < im.height; y++) for (x = 0; x < im.width; x++) { i = (y * im.width + x) * 4; if (im.data[i + 3]) { j = ((y + SB_HY) * 256 + x + SB_HX) * 4; I.d[j] = im.data[i]; I.d[j + 1] = im.data[i + 1]; I.d[j + 2] = im.data[i + 2]; I.d[j + 3] = 255; } }
-  sbDrawFeet(I.d, eq.socks, eq.shoes);
+  if (eq === PS.eq) ["R", "L"].forEach(function (d) { sbDrawFeet(I.d, ftOn("socks", d), ftOn("shoes", d), d); }); else sbDrawFeet(I.d, eq.socks, eq.shoes);
   var B = sbFrontBody(G), pj = top.filter(function (id) { return fuIK(id) == "pajama"; })[0], pants = bot.filter(function (id) { return fuIK(id) == "pants"; })[0], tie = eq.neck && fuIK(eq.neck) == "tie" ? eq.neck : null;
   function on(fn, id, b) { sbFit(I.d, G, function (q, g) { b ? fn(q, g, B, id) : fn(q, g, id); }, b); }
   bot.filter(function (id) { return fuIK(id) == "under"; }).forEach(function (id) { on(sbDrawBottom, id, 1); });
@@ -6916,7 +6916,7 @@ var sbFaceOn = function (I, L, only) { // طبقات الوجه: الأنف، ث
   fcPx("lips").forEach(function (p) { var c = p[2]; if (p[1] == 44) { sbPut(I, p[0], p[1], c); return; } if (L.lips) c = sbMix(c, [122, 22, 48], 0.62); if (L.lip > 0) { c = sbMix(c, [226, 120, 132], 0.24 * L.lip); if (p[1] == 43 && p[0] > 125 && p[0] < 129) c = sbMix(c, [255, 236, 236], 0.6 * L.lip); } sbPut(I, p[0], p[1], c); });
 };
 /* --- sb_world: مفاتيح شكل ستيفن في المرآة --- */
-function sbWorldKey(L) { var e = L.eq || {}; return [L.eqKey || [(e.top || []).join("+"), (e.bot || []).join("+"), e.socks, e.shoes, e.hat, e.neck].join("/"), L.kg, (L.browR || 0) > 0.12 ? 1 : 0, sbWM(L) ? sbWM(L).col : "", L.eqKey || ""].join(","); }
+function sbWorldKey(L) { var e = L.eq || {}; return [L.eqKey || [(e.top || []).join("+"), (e.bot || []).join("+"), e.socks, e.sock2, e.shoes, e.shoe2, ["R", "L"].map(function (d) { return e === PS.eq ? ftOn("socks", d) + "," + ftOn("shoes", d) : ""; }).join("|"), e.hat, e.neck].join("/"), L.kg, (L.browR || 0) > 0.12 ? 1 : 0, sbWM(L) ? sbWM(L).col : "", L.eqKey || ""].join(","); }
 function sbWM(L) { return L.mask && (L.mask.cov == null || L.mask.cov > 0.35) ? L.mask : null; } // الماسك يبين بالعالم لو غطّى أغلب الوجه
 // ---------- تصغير ناعم لما الزوم بعيد (عشان البكسلات ما تتقطع) ----------
 function sbMip(c, tgtH) {
@@ -7327,7 +7327,7 @@ var NPC_LOOK = {
 //   القطعة: { k الصنف, a شكلها, c ألوانها الثلاثة, f اسم ملفها في characters/<الشخص>/clothes, z ترتيبها من الجسد إلى الخارج }.
 //   الصور تفصّلها tools/characters/clothes.py على جسد كل شخص، وتأخذ قائمتها من هنا (woAll). اللون من الغرض نفسه، فالقطعة الواحدة بلون واحد أينما كانت.
 //   نص الطقم: "shirt#a83a32+plaid=#2a1a1a+sl=roll / jeans#3c4c6c". ما بعد + شكل القطعة، وما بعد = قيمته أو لونه الثاني.
-var WR_Z = { tank: 1, boxers: 1.2, tights: 1.5, socks: 1.6, shoe: 2, top: 5, trousers: 4, skirt: 4, belt: 4.5, rain: 4.6, braces: 5.3, tie: 5.4, vest: 6, sweater: 6, cardigan: 6.2, hoodie: 6, blazer: 7, jacket: 7, apron: 7.4, coat: 8, robe: 8, shawl: 8.2, steth: 8.4, tape: 8.4, neck: 8.4, scarf: 8.5, hijab: 8.6, specs: 9, beanie: 9.2, hat: 9.2 };
+var WR_Z = { tank: 1, boxers: 1.2, tights: 1.5, socks: 1.6, shoe: 2, top: 5, trousers: 4, skirt: 4, belt: 4.5, rain: 4.6, braces: 5.3, tie: 5.4, vest: 6, sweater: 6, cardigan: 6.2, hoodie: 6, blazer: 7, jacket: 7, apron: 7.4, coat: 8, robe: 8, shawl: 8.2, steth: 8.4, tape: 8.4, neck: 8.4, scarf: 8.5, hijab: 8.6, specs: 9, beanie: 9.2, hat: 9.2, phones: 9.4 };
 var WR_TOP = { tee: 1, shirt: 1, polo: 1, blouse: 1, sweater: 1, hoodie: 1, scrubs: 1, track: 1, pjtop: 1, tunic: 1, dress: 1, thobe: 1, tank: 1 }, WR_FULL = { dress: 1, thobe: 1, robe: 1 };
 var WR_C2 = { plaid: 1, pat: 1, stripes: 1, stripe: 1, flor: 1, dots: 1, trim: 1, kente: 1 }; // معه اللون الثاني
 function woShade(h, k) { var n = parseInt(h.slice(1), 16), f = function (v) { return Math.max(0, Math.min(255, Math.round(k < 0 ? v * (1 + k) : v + (255 - v) * k))); }; return "#" + (0x1000000 + (f(n >> 16) << 16) + (f(n >> 8 & 255) << 8) + f(n & 255)).toString(16).slice(1); }
@@ -7379,7 +7379,7 @@ function woOf(o, q) {
 }
 // كل غرض ملابس في اللعبة: صنفه المرسوم وشكله. اللون من الغرض نفسه (PK.fu.c وc2)
 var WR_IT = {
-  shirt: ["shirt"], sweater: ["sweater"], hoodie: ["hoodie"], jacket: ["jacket"], tee: ["tee"], pants: ["trousers"], blazer: ["blazer"], tie: ["tie"], scarf: ["scarf"], sneaker: ["sneaker"], shoe: ["shoe"], sandal: ["sandal"], socks: ["socks"], vest: ["tank"], under: ["boxers"], coat: ["coat"], dress: ["dress", { len: "calf" }], pinafore: ["dress", { pina: 1, len: "knee" }], abaya: ["thobe", { ab: 1 }], thobe: ["thobe"], hijab: ["hijab"], hat: ["beanie", { pom: 1 }], specs: ["specs"], apron: ["apron"], pajama: ["pj"],
+  shirt: ["shirt"], sweater: ["sweater"], hoodie: ["hoodie"], jacket: ["jacket"], tee: ["tee"], pants: ["trousers"], blazer: ["blazer"], tie: ["tie"], scarf: ["scarf"], sneaker: ["sneaker"], shoe: ["shoe"], sandal: ["sandal"], socks: ["socks"], vest: ["tank"], under: ["boxers"], coat: ["coat"], dress: ["dress", { len: "calf" }], pinafore: ["dress", { pina: 1, len: "knee" }], abaya: ["thobe", { ab: 1 }], thobe: ["thobe"], hijab: ["hijab"], hat: ["beanie", { pom: 1 }], specs: ["specs"], phones: ["phones"], apron: ["apron"], pajama: ["pj"],
   st_cardigan: ["cardigan"], st_leather: ["jacket", { kind: "leather" }], am_uni: ["jacket", { kind: "bomber" }], lv_jackK: ["jacket", { kind: "leather" }], am_sweater: ["sweater", { vee: 1 }], nd_cardi: ["cardigan"], nd_sw_lilac: ["sweater", { pr: "heart" }], ko_e_card: ["cardigan"], ko_d_card: ["cardigan"], ko_l_sswt: ["sweater", { vee: 1 }], rk_p_w3: ["sweater", { vee: 1 }], rk_p_w1: ["sweater", { big: 1 }], rk_p_w2: ["sweater", { big: 1, stripes: 1 }],
   pk_shirt: ["shirt", { pat: "pins" }], pk_wshirt: ["shirt", { sl: "roll" }], ko_d_shirt: ["shirt", { sl: "roll", pat: "pins" }], ko_d_shirtw: ["shirt", { sl: "roll" }], ko_d_shirtg: ["shirt", { sl: "roll" }], rk_r_s1: ["shirt", { sl: "roll" }], rk_r_s2: ["shirt", { sl: "roll" }], rk_r_s3: ["blouse"], rk_p_s2: ["blouse"], ko_e_blouse: ["blouse"], ko_l_flan: ["shirt", { plaid: 1, open: 1 }],
   ko_l_teeT: ["tee", { pr: "band" }], ko_l_teeN: ["tee", { pr: "wave" }], ko_l_teeW: ["tee", { pr: "bolt" }], ko_l_teeG: ["tee", { pr: "sun" }], ko_l_strp: ["tee", { stripes: 1 }], nd_tee_pink: ["tee", { pr: "heart" }], nd_tee_yel: ["tee", { pr: "star" }], nd_tee_mint: ["tee", { pr: "sun" }], rk_p_t1: ["tee", { pr: "fly" }], st_sleeptee: ["tee", { big: 1 }],
@@ -7393,7 +7393,7 @@ function woShape(k, a, c, c2, o) { // الأصناف المركّبة من قط�
   if (k == "gown") return [woG("thobe", { gown: 1 }, c, c2 || woShade(c, 0.5))];
   if (k == "swim") return [woG("tee", {}, c, c2), woG("trousers", { k: "shorts" }, c, c2, c2 || "#ece8d6")];
   if (k == "isdal") return [woG("thobe", { ab: 1 }, c, c2 || woShade(c, -0.3)), woG("hijab", {}, c, woShade(c, -0.3))];
-  if (k == "boxers") return [woG("boxers", {}, c, woShade(c, 0.45))]; if (k == "hijab") return [woG(k, {}, c, woShade(c, -0.35))];
+  if (k == "boxers") return [woG("boxers", {}, c, woShade(c, 0.45))]; if (k == "hijab") return [woG(k, {}, c, woShade(c, -0.35))]; if (k == "phones") return [woG(k, {}, c, woShade(c2 || c, c2 ? 0 : -0.5))];
   return woOne(Object.assign({ k: k, c: c, c2: c2, c3: a.pina || a.col ? c2 || "#f4f2ea" : null }, a), 0);
 }
 function woTint(id) { // القماش المبلول أغمق، والوسخ يكمد لونه
@@ -7454,9 +7454,9 @@ var WR_NOW = {};
 function woSet(Lk, o) { var p = Lk.o; if (o === p || o.it && p.it && o.it.join() == p.it.join() && o.und == p.und && o.towel == p.towel && !o.nude == !p.nude && !o.sh == !p.sh) return; Lk.o = o; } // يبدّل الوصف متى تبدّل الملبوس
 woNow = function (n) {
   var W = WR_NOW[n] || (WR_NOW[n] = {}), Lk = NPC_LOOK[n] || {}, st = n == "ستيفن نجيم", o, h = Lk.hr, E, k, t = performance.now(); if (W.w && t - W.t < 120 && W.o === Lk.o) return W.w; W.t = t;
-  if (st) { E = PS.eq; o = { it: [E.socks, E.shoes].concat(E.bot.slice().reverse(), E.top.slice().reverse(), [E.neck, E.eyes, E.hat]).filter(function (z) { return z && PKDEF[z]; }) }; o.nude = !o.it.length; } else o = Lk.o || {};
+  if (st) { E = PS.eq; o = { it: [E.socks, E.sock2, E.shoes, E.shoe2].concat(E.bot.slice().reverse(), E.top.slice().reverse(), [E.neck, E.eyes, E.hat, E.phones]).filter(function (z) { return z && PKDEF[z]; }) }; o.nude = !o.it.length; } else o = Lk.o || {};
   k = (o.it ? woSig(o.it) + (o.towel || "") + (o.und || "") + (o.sh ? "s" : "") + (o.nude ? "n" : "") : "") + (h ? h.st + (h.hij || "") : ""); if (W.w && W.o === Lk.o && W.sg === k) return W.w; W.o = Lk.o; W.sg = k; W.L = woOf(o, st ? null : Lk);
-  return (W.w = { k: W.L.map(function (g) { return g.f + g.c.join(""); }).join("+") + (o.nude ? "~nude" : ""), nude: !!o.nude, L: W.L, hij: W.L.some(function (g) { return g.k == "hijab"; }) });
+  return (W.w = { k: W.L.map(function (g) { return g.f + (g.hf || "") + g.c.join(""); }).join("+") + (o.nude ? "~nude" : ""), nude: !!o.nude, L: W.L, hij: W.L.some(function (g) { return g.k == "hijab"; }) });
 };
 function woAll(keys) { // للأدوات: كل ما قد يلبسه كل شخص. keys: أسماء أغراض الملابس مع أصنافها [الاسم، fu.k، c، c2]
   var o = {}, put = function (n, L) { var R = o[n] = o[n] || {}; L.forEach(function (g) { R[g.f] = { k: g.k, a: g.a }; }); };
@@ -26333,7 +26333,7 @@ function wtAskDue() {
   wtDimSays("على بيت نجيم " + prFmt(d) + " عن " + Math.round(wtDueL()) + " لترًا. " + (WT.cut ? "والماء مقطوع حتى تُدفع." : (q.due <= dayN ? "اليوم آخر يوم قبل القطع." : "أمامكم " + mzNum(q.due - dayN, "يوم واحد", "يومان", "أيام", "يومًا") + " قبل القطع.")));
 }
 function wtDeposit() {
-  if (!["R", "L"].some(function (h) { var it = PS.hands[h]; return it && it.id == "wt_card#1"; }) && !wtMoneyIds().some(function (id) { var C = fuItemCt(id); return C && C.s[0].slots.indexOf("wt_card#1") >= 0; })) { wtDimSays("أين البطاقة؟ لا أودع مالًا في هواء."); return; }
+  if (!nvHeldByPl("wt_card#1") && !wtMoneyIds().some(function (id) { var C = fuItemCt(id); return C && C.s[0].slots.indexOf("wt_card#1") >= 0; })) { wtDimSays("أين البطاقة؟ لا أودع مالًا في هواء."); return; }
   var have = wtCash(); if (have < 100) { wtDimSays("الإيداع من دولار فصاعدًا، وفي يدك " + prFmt(have) + "."); return; }
   var ops = [1000, 2000, 5000].filter(function (v) { return v <= have; }); ops.push(Math.floor(have / 100) * 100);
   prSheet("إيداع في بطاقة كريم · رصيدها " + prFmt(WT.card), ops.filter(function (v, i) { return ops.indexOf(v) == i; }).map(function (v) { return ["أودِع " + prFmt(v), function () { if (!wtCashPay(v)) return; WT.card += v; plAdvance(2); fuSnd("paper"); wtDimSays("أودعتُ " + prFmt(v) + " في البطاقة. احفظ الإيصال في رأسك."); }]; }));
@@ -27181,7 +27181,7 @@ function sjPayCash() {
   if (!wtCashPay(c.sum)) return; plAdvance(1.5); fuSnd("drawer"); wtDimSays("وصلت " + prFmt(c.sum) + ". شكرًا يا بنيّ."); sjBagUp();
 }
 function sjPayCard() {
-  var c = SJ.cs; if (!c || c.st != "ask") return; var held = ["R", "L"].some(function (h) { return PS.hands[h] && PS.hands[h].id == "wt_card#1"; }) || wtMoneyIds().some(function (id) { var C = fuItemCt(id); return C && C.s[0].slots.indexOf("wt_card#1") >= 0; });
+  var c = SJ.cs; if (!c || c.st != "ask") return; var held = nvHeldByPl("wt_card#1") || wtMoneyIds().some(function (id) { var C = fuItemCt(id); return C && C.s[0].slots.indexOf("wt_card#1") >= 0; });
   if (!held) { wtDimSays(["بطاقة؟ يا ستيفن، أعرفك منذ كنتَ بطول هذه الطاولة. ليس عندك بطاقة. حساب أم نقد؟", "وأين هذه البطاقة؟ لا تملك واحدة، وكلانا يعرف. نقدًا أم على الحساب؟"][wtRnd(2)]); return; }
   if (WT.card < c.sum) { wtDimSays("هذه بطاقة أبيك، ورصيدها لا يكفي."); return; }
   WT.card -= c.sum; plAdvance(1.5); fuSnd("key"); wtDimSays("هذه بطاقة أبيك لا بطاقتك. سأمرّرها هذه المرة، وسأخبره. " + prFmt(c.sum) + "."); sjBagUp();
@@ -30276,7 +30276,7 @@ function kvTasb(id) {
     text: function () { var n = S.tsb || 0; return n ? "مرّت " + mzNum(n, "حبة واحدة", "حبتان", "حبات", "حبة") + " من ثلاث وثلاثين." : "المس المسبحة لتمرّر حبة بين إبهامك وسبابتك."; },
     tap: function () { S.tsb = (S.tsb || 0) + 1; plAdvance(0.04); if (SND.ctx && SND.on) try { sTone(SND.ctx.currentTime + 0.01, 0.05, 1500, 900, 0.03, "triangle", 0.001); } catch (e) {} if (S.tsb >= 33) { S.tsb = 0; PS.energy = pClamp(PS.energy + 1); gameLog("وصلت أصابع ستيفن إلى الشاهد: ثلاث وثلاثون. هدأ نَفَسه."); } } }); }
 update = (function (prev) { return function (dt) { prev(dt); if (frozen || paused || !player) return; if (KV_PR) kvPrUp();
-  if (FUS.mus) { if (!koHandK(function (z) { return fuIK(z) == "phones"; })) kvMusOff("نزع ستيفن السماعات، فعاد صوت البيت."); else if (!FUS.pc || !hxOn("pc")) kvMusOff("انطفأ الحاسوب فسكتت السماعات."); else if (!kvPcNear()) kvMusOff("انشدّ السلك وانخلع القابس، فسكتت السماعات."); else { KV_MT -= dt; if (KV_MT <= 0) { KV_MT = 0.24; kvMusBeat(); } } } }; })(update);
+  if (FUS.mus) { if (fuIK(PS.eq.phones) != "phones") kvMusOff("نزع ستيفن السماعات، فعاد صوت البيت."); else if (!FUS.pc || !hxOn("pc")) kvMusOff("انطفأ الحاسوب فسكتت السماعات."); else if (!kvPcNear()) kvMusOff("انشدّ السلك وانخلع القابس، فسكتت السماعات."); else { KV_MT -= dt; if (KV_MT <= 0) { KV_MT = 0.24; kvMusBeat(); } } } }; })(update);
 koHook = (function (prev) { return function () { prev.apply(this, arguments); nvNoise = (function (pn) { return function (e) { var n = pn(e); return e === player && (FUS.mus || KV_SH) ? Math.max(n, 0.5) : n; }; })(nvNoise); // السماعات تحجب الكلام
   nvGrab = (function (pg) { return function (S, id) { return KV_PR && prSpItem(KV_PR.sp) == id ? false : pg.apply(this, arguments); }; })(nvGrab); }; })(koHook); // لا أحد يسحب السجادة من تحت مصلٍّ
 // ---- الحفظ: الألفة، والمقاطع المتقنة، وما دار من كلام اليوم ----
@@ -35758,7 +35758,7 @@ function rzSteps() {
 }
 plActions = (function (prev) { return function () {
   var a = prev.apply(this, arguments), s = PS.eq.shoes && FUST[PS.eq.shoes], fd = rzHandK("rzfood"), hv = rzHandK("rzvase");
-  if (rzOnMat()) { if (s && s.mud > 0.05 || RZ.ws > 0.05) a.push(["امسح حذاءك بالسجادة", function () { var k = RZ.mat > 0.8 ? 0.7 : 0.15; if (s) { RZ.mat = Math.min(1, RZ.mat + (s.mud || 0) * 0.4); s.mud = (s.mud || 0) * k; if (s.mud < 0.05) s.mud = 0; } RZ.ws = 0; FUICO2 = {}; plAdvance(0.3); fuSnd("cloth"); gameLog(k > 0.5 ? "السجادة نفسها مثقلة بالطين، فلم تمسح إلا قليلًا. انفضها أولًا." : "مسح ستيفن نعليه بليف السجادة حتى نظفا."); }, false, null]); if (RZ.mat > 0.25) a.push(["انفض السجادة خارج الباب", function () { RZ.mat = 0.04; plAdvance(1.5); fuSnd("cloth"); gameLog("رفع ستيفن السجادة ونفضها خارج الباب، فتساقط الطين اليابس."); if (rzAtC(rzRos())) rzSay("شكرًا لك. ظهري لا ينحني لها كما كان.", 300); }, !!(PS.hands.R && PS.hands.L), null]); }
+  if (rzOnMat()) { if (s && s.mud > 0.05 || RZ.ws > 0.05) a.push(["امسح حذاءك بالسجادة", function () { var k = RZ.mat > 0.8 ? 0.7 : 0.15; if (s) { RZ.mat = Math.min(1, RZ.mat + (s.mud || 0) * 0.4); s.mud = (s.mud || 0) * k; if (s.mud < 0.05) s.mud = 0; if (PS.eq.shoe2) fuSt(PS.eq.shoe2).mud = s.mud; } RZ.ws = 0; FUICO2 = {}; plAdvance(0.3); fuSnd("cloth"); gameLog(k > 0.5 ? "السجادة نفسها مثقلة بالطين، فلم تمسح إلا قليلًا. انفضها أولًا." : "مسح ستيفن نعليه بليف السجادة حتى نظفا."); }, false, null]); if (RZ.mat > 0.25) a.push(["انفض السجادة خارج الباب", function () { RZ.mat = 0.04; plAdvance(1.5); fuSnd("cloth"); gameLog("رفع ستيفن السجادة ونفضها خارج الباب، فتساقط الطين اليابس."); if (rzAtC(rzRos())) rzSay("شكرًا لك. ظهري لا ينحني لها كما كان.", 300); }, !!(PS.hands.R && PS.hands.L), null]); }
   if (rzBskH()) a.push(["انظر في السلة", function () { fuOpenItem(PS.hands[rzBskH()].id); }, false, null]);
   if (fd && hv) { var v = PS.hands[hv].id, q = fuSt(v), z = PS.hands[fd].id; if (q.fill > 5 && !q.fd) a.push(["أذب ظرف التغذية في المزهرية", function () { if (!rzPaid(z)) return; PS.hands[fd] = null; rzKill(z); q.fd = 1; plAdvance(0.2); fuSnd("paper"); sjDirty(); gameLog("ذاب المسحوق في الماء. ستعيش الأزهار فيه أطول."); }, false, null]); }
   if (rzIn() && RZ.lit > 8 && fuDist(RZ_T, player.x, player.y) < 9 && RZ.scr < 3000) a.push(["اجمع ما على الأرض في سلة البقايا", function () { RZ.scr = Math.min(3000, RZ.scr + RZ.lit * 4); RZ.lit = 0; plAdvance(4); fuSnd("cloth"); sjDirty(); rzBump("rz_cut"); gameLog("جمع ستيفن البتلات والقصاصات عن الأرض وألقاها في السلة."); if (rzAtC(rzRos())) rzSay("يد نظيفة ومحل نظيف. بارك الله فيك.", 300); }, !!(PS.hands.R && PS.hands.L), null]);
@@ -38127,7 +38127,7 @@ function vgWhy(q) { return q.mud ? "عليه طين. اغسله أولًا، ف�
 function vgSay(q) { // السعر وسببه
   var t = q.g[2] && !q.g[0] ? "متعب. أعطيك فيه القليل: " : q.g[1] && !q.g[0] ? "آخذه، لكنه لن ينتظر: " : "", o = []; t += prFmt(q.sum) + " في " + vgCnG(q.ok.length, vgKs(q.ok.map(function (z) { return z[0]; }))) + "."; if (q.ok.some(function (z) { return FUST[z[0]].wd; })) o.push("والقاسي لا يشتريه أحد إلا رخيصًا"); else if (q.g[0] && (q.g[1] || q.g[2])) o.push("بعضها أقل طزاجة فنقص سعره"); if (q.ex) o.push("وبعد عشرة في اليوم أدفع نصف السعر"); if (q.mud) o.push("والمطين يُغسل أولًا"); if (q.bad) o.push("والفاسد مكانه السماد"); if (q.room) o.push("ولا تسع ثلاجاتي أكثر"); if (q.cash) o.push("ولا يكفي مالي للباقي"); return t + (o.length ? " " + o.join("، ") + "." : "");
 }
-function vgWal() { return wtMoneyIds().filter(function (z) { return !/cpurse/.test(z); })[0] || null; }
+function vgWal() { return wtMoneyIds().filter(function (z) { return /^pr_(env|wallet)#/.test(z); })[0] || null; }
 function vgCoins(id, c) { // أوراق وعملات حقيقية تدخل المحفظة
   var S = fuItemCt(id).s[0].slots; ["usd50", "usd20", "usd10", "usd5", "usd1", "c25", "c10", "c5", "c1"].forEach(function (k) { while (c >= PR_CENTS[k]) { c -= PR_CENTS[k]; S.push(fuDynNew(k)); } }); FUICO2 = {}; fuAfter("i:" + id); plHudT = 0; plActT = 0; plActKey = null;
 }
@@ -43022,7 +43022,7 @@ fuSceneAct = (function (prev) { return function (C, a) {
 }; })(fuSceneAct);
 function hchLock(i, key) {
   var S = HCH_ST, id = HCH_IT.key[i], h = hchHand(function (z) { return z == id; }), d = "hchL" + i, N = "الخزانة رقم " + (i + 1); if (key && FUS[d]) key = 0;
-  if (!S.k[i]) { if (!h) { fuSnd("click"); gameLog(N + " مقفلة، ومفتاحها ليس في يد ستيفن."); return; } PS.hands[h] = null; FUGONE[id] = 1; S.k[i] = 1; FUS[d] = 1; plHudT = 0; plActT = 0; fuSnd("key"); plAdvance(0.05); gameLog("أدار ستيفن المفتاح، ففُتحت " + N + "."); return; }
+  if (!S.k[i]) { if (!h && !acAt(id)) { fuSnd("click"); gameLog(N + " مقفلة، ومفتاحها ليس في يد ستيفن ولا على معصمه."); return; } if (h) PS.hands[h] = null; else fuUnwear(id); FUGONE[id] = 1; S.k[i] = 1; FUS[d] = 1; plHudT = 0; plActT = 0; fuSnd("key"); plAdvance(0.05); gameLog("أدار ستيفن المفتاح، ففُتحت " + N + "."); return; }
   if (key) { if (!hchGive(id)) { gameLog("يدا ستيفن مشغولتان."); return; } S.k[i] = 0; fuSnd("key"); plAdvance(0.05); gameLog("أقفل ستيفن " + N + " وأخذ مفتاحها."); return; }
   FUS[d] = FUS[d] ? 0 : 1; fuSnd("ward"); plAdvance(0.05); gameLog(FUS[d] ? "فتح ستيفن " + N + "." : "أغلق ستيفن " + N + ". الباب بلا قفل ما دام المفتاح فيه.");
 }
@@ -43540,7 +43540,7 @@ function pwAir(dt) {
 function pwSlip(ch) { var t = performance.now(), p = player, b = BID.hs; if (!pwRoom() || PWS.on || pwWetOf(p.x - b.x, p.y - b.y) < 0.35 || t < HCH_T.f || PS.eq.shoes && PKDEF[PS.eq.shoes].item == "hch_sl" || Math.random() > ch) return; HCH_T.f = t + 20000; PS.run = false; plRunBtn(); p.path = null; plAddInjury("الركبة", "كشط", 9, 0); fuSnd("cloth"); plAdvance(0.3); gameLog("انزلق ستيفن على رصيف المسبح المبلل وسقط، فكُشطت ركبته."); }
 // ------------------------- 9) في الماء -------------------------
 function pwWetMe(all) { // يبتل كل ما عليه وما في يديه
-  FUS.bWet = 1; if (all) { FUS.sbWet = 1; FUS.hFoam = 0; FUS.hShmp = 0; } FUS.bDust = 0; FUS.bFoam = 0; FUS.bDirt = Math.max(0, FUS.bDirt - 0.05); FUS.hDirty = Math.max(0, FUS.hDirty - 0.3); fuEqAll().forEach(function (id) { if (id == PS.eq.hat && !all) return; elSoak(id, 1); if (fuIK(id)) fuSt(id).wet = 1; }); if (all) ["R", "L"].forEach(function (h) { var it = PS.hands[h], s; if (!it) return; s = fuSt(it.id); if (s.pwt == null) s.pwt = absMin(); elSoak(it.id, Math.max(0.1, absMin() - s.pwt)); }); FUICO2 = {}; plHudT = 0;
+  FUS.bWet = 1; if (all) { FUS.sbWet = 1; FUS.hFoam = 0; FUS.hShmp = 0; } FUS.bDust = 0; FUS.bFoam = 0; FUS.bDirt = Math.max(0, FUS.bDirt - 0.05); FUS.hDirty = Math.max(0, FUS.hDirty - 0.3); fuEqAll().forEach(function (id) { if (id == PS.eq.hat && !all) return; elSoak(id, 1); if (fuIK(id)) fuSt(id).wet = 1; }); if (all) acAll().forEach(function (id) { elSoak(id, 1); }); if (all) ["R", "L"].forEach(function (h) { var it = PS.hands[h], s; if (!it) return; s = fuSt(it.id); if (s.pwt == null) s.pwt = absMin(); elSoak(it.id, Math.max(0.1, absMin() - s.pwt)); }); FUICO2 = {}; plHudT = 0;
 }
 function pwEnter(a) {
   var p = player, b = BID.hs, v = -a.vz, k, h = Math.hypot(a.vx, a.vy), pw = Math.min(1.25, 0.25 + v / 75 + h / 90 + pwLoad() * 0.01); PWS.on = 1; PWS.m = "plunge"; PWS.t = 0; PWS.cap = 0; PWS.d = 1; PWS.a0 = Math.min(1, v / 34); PWS.vx = a.vx * 0.35; PWS.vy = a.vy * 0.35; PWS.want = 0; PWS.vz = 0; if (h > 1) { PWS.hx = a.vx / h; PWS.hy = a.vy / h; }
@@ -46052,6 +46052,207 @@ hsdFree = (function (prev) { return function (o, id, u, v, q) {
 }; })(hsdFree);
 kmPos = (function (prev) { return function (o, q) { var L = prev(o, q); return o.hsq && ftTop(o, q) ? L.slice().sort(function (a, b) { return a.v + a.h / 2 - b.v - b.h / 2; }) : L; }; })(kmPos); // الأقرب إلى الناظر يُرسم أخيرًا
 // @@FTB_END
+// @@INV_BEGIN
+// ---------- v263: أغراض ستيفن: اليدان، وجيوب البنطال الأربعة، وخانات الزينة، ونافذتها ----------
+//   الجيوب: لكل بنطال حاويته "i:" + id بأربعة أقسام، فما في الجيب يبقى في البنطال نفسه أينما ذهب: على العلّاقة، وفي الغسالة، وفي الخزانة.
+//   الزينة: خانات في PS.eq خارج fuEqAll (فليست كساءً ولا دفئًا). لإضافة خاتم أو ساعة يكفي صنفه (fu.k) في AC_KIND.
+var PK_N = ["الجيب الأمامي الأيمن", "الجيب الأمامي الأيسر", "الجيب الخلفي الأيمن", "الجيب الخلفي الأيسر"], PK_CAP = [0.9, 0.9, 0.6, 0.6];
+var PK_V = { pen: 0.12, pencil: 0.12, sheet: 0.1, drawing: 0.1, photo: 0.15, calc: 0.5, crumple: 0.25, ring: 0.03, earring: 0.02, necklace: 0.05, watch: 0.1, bracelet: 0.08 }, PK_OK = {}; // حجمه في الجيب حيث يختلف عن FUVOL: القلم طويل لكنه نحيل، والورقة تُطوى
+("bill coin idcard receipt kohl browpen tweezers pills lipstick lipbalm bscis hrctk oud rkey needle miswak tasbih hpins hoflet hofslip hchkey leaf tissue tissuef ribbon stickers peg tspoon bclip cable cpurse battery ko_pick rkpf rkart hscchk kitph phone envel mask thread cotton matchbox rknail hofmoney hlt_the hpsgog wallet ig_minicake sharpener lighter garlic remote comb pins notebk hip pmir ham_brs kitscr eraser sachet dropper lemon candle sunscr wrapper ko_str ptis hnr_it ig_dchoc " + Object.keys(PK_V).join(" ")).split(" ").forEach(function (k) { PK_OK[k] = 1; });
+function pkIs(id) { var d = PKDEF[id], w; if (!d || fuIK(id) != "pants") return false; w = WR_IT[d.item] || []; return w[0] != "skirt" && w[0] != "leggings"; } // للتنورة والضيّق القطني لا جيوب
+function pkCt(id) { var k = "i:" + id, C = FUC[k]; if (C || !pkIs(id)) return C || null; C = fuCt(k, "جيوب " + PK[PKDEF[id].item].name, PK_N.map(function (n) { return [n, pkFits, [], 0]; })); C.cap = 3; C.item = id; C.pk = 1; return C; }
+function pkFits(id) { var d = PKDEF[id]; return !!d && (!!PK_OK[fuIK(id)] || /^wt_bill/.test(d.item)); }
+function pkVol(id) { var k = fuIK(id), v = PK_V[k]; if (/^wt_bill/.test((PKDEF[id] || {}).item)) v = 0.1; return v == null ? fuVol(id) : v * (1 + fuStk(id).length); }
+function pkOn() { return PS.eq.bot.filter(pkIs)[0] || null; } // البنطال الظاهر
+function pkUsed(s) { return s.slots.reduce(function (a, z) { return a + (z ? pkVol(z) : 0); }, 0); }
+function pkAll(pid) { var C = FUC["i:" + pid], L = []; if (C && C.pk) C.s.forEach(function (s, i) { s.slots.forEach(function (z) { if (z) L.push([z, i]); }); }); return L; }
+function pkRoom(id, si, pid) { // كم قطعة من هذه الكومة يسع الجيب
+  var C = pkCt(pid), n = fuStk(id).length + 1, one = pkVol(id) / n, r; if (!C || !pkFits(id)) return 0; r = Math.floor((PK_CAP[si] - pkUsed(C.s[si]) + 0.0001) / one); return (FUST[id] || {}).stp && r < n ? 0 : Math.max(0, Math.min(n, r));
+}
+function pkPut(h, si) {
+  var it = PS.hands[h], pid = pkOn(), C, n, all, S, L, nm; if (!it) return false; if (!pid) { gameLog("لا يلبس ستيفن بنطالًا له جيوب."); return false; } nm = fuItName(it.id).split(" · ")[0];
+  if (!pkFits(it.id)) { gameLog(nm + ": لا يصلح للجيب."); return false; } n = pkRoom(it.id, si, pid); all = fuStk(it.id).length + 1; C = pkCt(pid); if (!n) { gameLog("لا متسع في " + PK_N[si] + "."); return false; }
+  S = fuSt(it.id); if (S.stp) L = [it.id]; else if (n < all) L = S.stk.splice(S.stk.length - n, n); else { L = [it.id].concat(S.stk || []); S.stk = []; }
+  L.forEach(function (z) { C.s[si].slots.push(z); delete FUPOS[z]; }); if (n == all) PS.hands[h] = null; fuAfter("i:" + pid); fuSnd("cloth"); gameLog("وضع ستيفن " + nm + (L.length > 1 ? " ×" + L.length : "") + " في " + PK_N[si] + "." + (n < all ? " لم يتسع لغيره." : "")); return true;
+}
+function pkTake(pid, si, id, all) { // إلى اليد: واحد، أو كل ما في الجيب من صنفه
+  var ct = "i:" + pid, sec = FUC[ct].s[si], key = PKDEF[id].item, L = all ? sec.slots.filter(function (z) { return z && PKDEF[z].item == key; }) : [id], n = 0; L.every(function (z) { return fuTakeId(ct, si, z) && ++n; }); return n;
+}
+function pkToHand(id) { // ما في جيبه يخرج إلى يده قبل أن يناوله
+  ["R", "L"].map(function (h) { return PS.hands[h] && PS.hands[h].id; }).concat(PS.eq.bot).some(function (p) { return p && pkAll(p).some(function (q) { if (q[0] != id) return false; fuTakeId("i:" + p, q[1], id); return true; }); });
+}
+Object.keys(PKDEF).forEach(function (id) { if (pkIs(id)) pkCt(id); });
+fuDynCts = (function (prev) { return function (d) { var r = prev.apply(this, arguments); Object.keys(d.dyn || {}).forEach(function (id) { if (pkIs(id)) pkCt(id); }); return r; }; })(fuDynCts);
+fuHandActs = (function (prev) { return function (h) { // بنطال في اليد وفي جيوبه شيء
+  var a = prev.apply(this, arguments), it = PS.hands[h], L = it ? pkAll(it.id) : []; if (L.length) a.unshift(["أخرج من جيبه " + fuItName(L[0][0]).split(" · ")[0], function () { pkTake(it.id, L[0][1], L[0][0]); }]); return a;
+}; })(fuHandActs);
+hmWashFinish = (function (prev) { return function () { var L = []; FUC.washer.s[0].slots.forEach(function (z) { if (z) L = L.concat(pkAll(z)); }); L.forEach(function (q) { elSoak(q[0], 30); }); return prev.apply(this, arguments); }; })(hmWashFinish);
+// المال في جيبه يُدفع منه: المحفظة والظرف، ثم النقود المفردة
+wtMoneyIds = (function (prev) { return function () { var a = prev.apply(this, arguments); PS.eq.bot.forEach(function (p) { var L = pkAll(p).map(function (q) { return q[0]; }); L.forEach(function (z) { if (/^pr_(env|wallet|cpurse)#/.test(z)) a.push(z); }); if (L.some(function (z) { return PR_CENTS[PKDEF[z].item] != null; })) a.push(p); }); return a; }; })(wtMoneyIds);
+koHook = (function (prev) { return function () { prev.apply(this, arguments);
+  nvHeldByPl = (function (p) { return function (id) { return p.apply(this, arguments) || acAll().indexOf(id) >= 0 || ["R", "L"].map(function (h) { return PS.hands[h] && PS.hands[h].id; }).concat(PS.eq.bot).some(function (z) { return z && pkIs(z) && sjIdsIn(z).indexOf(id) > 0; }); }; })(nvHeldByPl);
+  nvSkipCt = (function (p) { return function (k) { return p.apply(this, arguments) || !!(FUC[k] || {}).pk; }; })(nvSkipCt); // لا أحد يفتش جيوب غيره
+}; })(koHook);
+
+// ---------- خانات الزينة ----------
+var AC_F = ["الإبهام", "السبابة", "الوسطى", "البنصر", "الخنصر"], AC_N = { phones: "السماعات", nkl: "القلادة", earR: "الأذن اليمنى", earL: "الأذن اليسرى", wtR: "ساعة اليمنى", wtL: "ساعة اليسرى", brR: "سوار اليمنى", brL: "سوار اليسرى" };
+["R", "L"].forEach(function (h) { AC_F.forEach(function (n, i) { AC_N["r" + h + i] = n + (h == "R" ? " الأيمن" : " الأيسر"); }); });
+var AC_K = Object.keys(AC_N), AC_KIND = { phones: ["phones"], ko_hp: ["phones"], necklace: ["nkl"], earring: ["earR", "earL"], watch: ["wtL", "wtR"], bracelet: ["brR", "brL"], hchkey: ["brR", "brL"], ring: ["rR3", "rL3", "rR2", "rL2", "rR1", "rL1", "rR4", "rL4", "rR0", "rL0"] };
+function acAll() { return AC_K.map(function (k) { return PS.eq[k]; }).filter(Boolean); }
+function acAt(id) { return AC_K.filter(function (k) { return PS.eq[k] && PS.eq[k] == id; })[0] || null; }
+function acLoad(e) { ["sock2", "shoe2"].forEach(function (k) { if (e[k] && PKDEF[e[k]]) PS.eq[k] = e[k]; }); AC_K.forEach(function (k) { var z = e[k]; if (z && PKDEF[z] && (AC_KIND[fuIK(z)] || []).indexOf(k) >= 0) PS.eq[k] = z; }); }
+function acWith(f, only) { return function () { var o = fuEqAll; fuEqAll = function () { return o().concat(only ? [PS.eq[only]].filter(Boolean) : acAll()); }; try { return f.apply(this, arguments); } finally { fuEqAll = o; } }; } // دالة ترى الزينة مع الملابس
+Object.assign(FUEQN, { phones: "السماعات", nkl: "قلادة", earR: "قرطًا", wtL: "ساعة يد", brR: "سوارًا", rR3: "خاتمًا", eyes: "نظارة", hat: "قبعة", neck: "وشاحًا أو ربطة عنق", top: "قطعة علوية", bot: "بنطالًا أو سروالًا", socks: "جوارب", shoes: "حذاء" });
+fuSlotOfKind = (function (prev) { return function (k) { if (AC_KIND[k]) return AC_KIND[k][0]; return k == "hpsgog" ? "eyes" : prev(k); }; })(fuSlotOfKind);
+fuWear = (function (prev) { return function (id, at) { // at: خانة بعينها، كإصبع يختاره
+  var A = AC_KIND[fuIK(id)], E = PS.eq, k, o; if (!A) return prev.apply(this, arguments); k = at && A.indexOf(at) >= 0 ? at : A.filter(function (z) { return !E[z]; })[0] || A[0]; if (acAt(id)) return { ok: false }; o = E[k]; E[k] = id; fuEqChanged(); return { ok: true, out: o || null, outs: o ? [o] : [] };
+}; })(fuWear);
+fuUnwear = (function (prev) { return function (id) { var k = acAt(id); if (k) PS.eq[k] = null; return prev.apply(this, arguments); }; })(fuUnwear);
+fuWorn = (function (prev) { return function (id) { return prev(id) || !!acAt(id); }; })(fuWorn);
+fuReconcile = acWith(fuReconcile); sjHeldNp = acWith(sjHeldNp); nbHid = acWith(nbHid); rzHeld = acWith(rzHeld); hmUndress = acWith(hmUndress, "phones"); hchSwim = acWith(hchSwim, "phones"); // من يخلع ثيابه للماء يخلع سماعاته، ويبقى سواره
+kvMus = (function (prev) { return function () { var r = prev.apply(this, arguments), h; if (FUS.mus && !(PS.eq.phones && fuIK(PS.eq.phones) == "phones")) { h = hchHand(function (z) { return fuIK(z) == "phones"; }); if (h) { r = fuWear(PS.hands[h].id); PS.hands[h] = null; fuOutsToHands(h, r.outs || []); } } return r; }; })(kvMus); // السماعات على رأسه لا في يده
+plActions = (function (prev) { return function () { var a = prev.apply(this, arguments), z = PS.eq.phones; if (z && fuIK(z) == "phones" && (FUS.mus || FUS.pc && kvPcNear())) a.unshift([FUS.mus ? "أوقف الموسيقى" : "اسمع موسيقى", kvMus, false, "play"]); return a; }; })(plActions);
+
+fuWideCard = (function (prev) { return function () { var c = document.getElementById("card"); if (c) c.style.maxHeight = ""; return prev.apply(this, arguments); }; })(fuWideCard);
+// ---------- القدمان: لكل قدم جوربها وفردة حذائها ----------
+//   الزوج الكامل غرض واحد في E.socks أو E.shoes. فإن خُلعت فردة انفصلت غرضًا وحدها (s.hf جهتها، وs.pr زوجها)، فإن اجتمعتا عادتا زوجًا.
+//   والجورب المنفرد يعرف قدمه من s.ft. وما يخالف الأول في صنفه على القدم الأخرى: E.sock2 أو E.shoe2.
+var FT_K = { socks: "sock2", shoes: "shoe2" }, FT_D = { R: "اليمنى", L: "اليسرى" };
+function ftSide(id) { var s = FUST[id] || {}; return fuIK(id) == "socks" ? fuStk(id).length ? "B" : s.ft || "" : s.hf || "B"; }
+function ftOn(k, d) { return [PS.eq[k], PS.eq[FT_K[k]]].filter(function (z) { return z && (ftSide(z) == "B" || (ftSide(z) || "R") == d); })[0] || null; }
+function ftRoot(id) { return (FUST[id] || {}).pr || id; }
+function ftSplit(id, d) { // يفصل فردة الجهة d عن زوجها، ويعيد [المنفصلة، الباقية]
+  var s = fuSt(id), o = d == "R" ? "L" : "R", z, q; if (fuIK(id) == "socks") { z = s.stk[0]; s.stk = []; q = fuSt(z); } else { z = fuDynNew(PKDEF[id].item); q = fuSt(z); q.pr = id; q.hf = "L"; s.hf = "R"; }
+  ["dirt", "wet", "dust", "mud", "mudW"].forEach(function (k) { if (s[k] != null) q[k] = s[k]; }); if (fuIK(id) == "socks") { s.ft = "R"; q.ft = "L"; } return d == "R" ? [id, z] : [z, id];
+}
+function ftJoin(a, b) { // فردتان من زوج واحد، أو جوربان من صنف واحد
+  var x = ftSide(a), y = ftSide(b), p, q; if (x == "B" || y == "B" || x == y || PKDEF[a].item != PKDEF[b].item) return null; p = x == "R" ? a : b; q = p == a ? b : a;
+  if (fuIK(a) == "socks") { fuSt(p).stk = [q]; delete FUST[p].ft; delete fuSt(q).ft; return p; } if (ftRoot(a) != ftRoot(b)) return null; p = ftRoot(a); q = p == a ? b : a;
+  ["dirt", "wet", "dust", "mud", "mudW"].forEach(function (k) { var v = Math.max((FUST[p] || {})[k] || 0, (FUST[q] || {})[k] || 0); if (v) fuSt(p)[k] = v; }); delete fuSt(p).hf; fuDynKill(q); return p;
+}
+function ftNorm() { var E = PS.eq; Object.keys(FT_K).forEach(function (k) { var o = FT_K[k], j; if (!E[k] && E[o]) { E[k] = E[o]; E[o] = null; } if (E[k] && E[o] && (j = ftJoin(E[k], E[o]))) { E[k] = j; E[o] = null; } if (k == "socks" && E[k] && !ftSide(E[k])) fuSt(E[k]).ft = "R"; }); }
+function ftOff(k, d) { var z = ftOn(k, d), p; if (!z) return null; if (ftSide(z) == "B") { p = ftSplit(z, d); PS.eq[k] = p[1]; z = p[0]; } else { if (PS.eq[k] == z) PS.eq[k] = null; else PS.eq[FT_K[k]] = null; } ftNorm(); return z; }
+function ftImg(id, d) { // صورة الفردة وحدها: القريبة في صورة الزوج، وهي بكسلات تتكرر خلفها مزاحة
+  var sk = fuIK(id) == "socks", im = fuIco(sk && fuStk(id).length ? fuStk(id)[0] : id, 1), K = "_ft" + d, c, g, D, o, W, H, x, y, i, j, F; if (!im || !im.getContext) return im; if (im[K]) return im[K]; W = im.width; H = im.height; c = mk(W, H); g = c.getContext("2d"); if (d == "L") { g.translate(W, 0); g.scale(-1, 1); } 
+  if (sk) { g.drawImage(im, 0, 0); return (im[K] = c); } o = PKDEF[id].item == "hch_sl" ? [5, 9] : fuIK(id) == "sandal" ? [4, 8] : [5, 8]; F = mk(W, H); D = im.getContext("2d").getImageData(0, 0, W, H); var src = new Uint8ClampedArray(D.data);
+  for (y = 0; y < H; y++) for (x = 0; x < W; x++) { i = (y * W + x) * 4; j = ((y - o[1]) * W + x + o[0]) * 4; if (src[i + 3] < 200 || y < o[1] || x + o[0] >= W || src[j + 3] < 200) D.data[i + 3] = 0; } F.getContext("2d").putImageData(D, 0, 0); g.drawImage(F, 0, 0); return (im[K] = c);
+}
+fuEqAll = (function (prev) { return function () { return prev().concat([PS.eq.sock2, PS.eq.shoe2].filter(Boolean)); }; })(fuEqAll);
+fuUnwear = (function (prev) { return function (id) { ["sock2", "shoe2"].forEach(function (k) { if (PS.eq[k] == id) PS.eq[k] = null; }); var r = prev.apply(this, arguments); ftNorm(); return r; }; })(fuUnwear);
+fuWear = (function (prev) { return function (id, at) { // at: "R" أو "L"
+  var k = fuSlotOfKind(fuIK(id)), o = FT_K[k], E = PS.eq, A, r, d, outs = [], z; if (!o || E[k] == id || E[o] == id) return prev.apply(this, arguments); A = [E[k], E[o]]; E[k] = E[o] = null; r = prev(id); E[k] = A[0]; E[o] = A[1]; if (!r.ok) return r; d = ftSide(id);
+  if (d == "B") { outs = A.filter(Boolean); E[k] = id; E[o] = null; }
+  else {
+    if (k == "shoes") { if (FT_D[at] && at != d) return { ok: false, why: "هذه فردة القدم " + FT_D[d] + "." }; } else { d = FT_D[at] ? at : d && !ftOn(k, d) ? d : !ftOn(k, "R") ? "R" : !ftOn(k, "L") ? "L" : "R"; fuSt(id).ft = d; }
+    z = ftOff(k, d); if (z) outs.push(z); if (!E[k]) E[k] = id; else E[o] = id; ftNorm();
+  }
+  fuEqChanged(); return { ok: true, out: outs[0] || null, outs: outs, pair: k == "socks" && d != "B" && !outs.length && fuStk(E.socks).length ? 1 : 0 };
+}; })(fuWear);
+fuWarmth = (function (prev) { return function () { var w = prev(); if (PS.eq.sock2) w -= FUWARM.socks / 2; [PS.eq.shoes, PS.eq.shoe2].forEach(function (z) { if (z && ftSide(z) != "B") w -= (FUWARM[fuIK(z)] || 0) / 2; }); return w; }; })(fuWarmth);
+fuVol = (function (prev) { return function (id) { var v = prev.apply(this, arguments); return (FUST[id] || {}).hf ? v / 2 : v; }; })(fuVol);
+fuItName = (function (prev) { return function (id) { var n = prev.apply(this, arguments), s = FUST[id]; return s && s.hf ? "الفردة " + FT_D[s.hf] + " من " + n : n; }; })(fuItName);
+fuIco = (function (prev) { return function (id, pair) { return !pair && (FUST[id] || {}).hf ? ftImg(id, FUST[id].hf) : prev.apply(this, arguments); }; })(fuIco);
+fuHandActs = (function (prev) { return function (h) { // الفردتان في اليدين
+  var a = prev.apply(this, arguments), o = h == "R" ? "L" : "R", x = PS.hands[h], y = PS.hands[o]; if (x && y && (FUST[x.id] || {}).hf && (FUST[y.id] || {}).hf && ftRoot(x.id) == ftRoot(y.id)) a.unshift(["ضمّ الفردتين", function () { var id = ftJoin(x.id, y.id); if (!id) return; PS.hands[h] = { key: PKDEF[id].item, id: id }; PS.hands[o] = null; fuSnd("cloth"); plHudT = 0; gameLog("ضمّ ستيفن الفردتين."); }]); return a;
+}; })(fuHandActs);
+// ما يصيب القدم الأولى من طين أو بلل أو غسل يصيب الثانية، وإن كانت حافية اتسخت
+function ftMate(f) { return function () {
+  var E = PS.eq, a = E.shoes, b = E.shoe2, c = E.socks, e = E.sock2, one = a && !b && ftSide(a) != "B", m = a && fuSt(a).mud || 0, k = c && [fuSt(c).dirt || 0, fuSt(c).wet || 0], r = f.apply(this, arguments), n, q;
+  if (a && E.shoes == a) { n = fuSt(a).mud || 0; if (b && n != m) { q = fuSt(b); q.mud = n > m ? Math.min(1, (q.mud || 0) + n - m) : (q.mud || 0) * n / m; q.mudW = fuSt(a).mudW; FUICO2 = {}; } if (one && n > m && !ftOn("socks", ftSide(a) == "R" ? "L" : "R")) FUS.ftMud = Math.min(1, (FUS.ftMud || 0) + n - m); }
+  if (e && E.socks == c) ["dirt", "wet"].forEach(function (z, i) { var v = (fuSt(c)[z] || 0) - k[i]; if (v > 0) fuSt(e)[z] = Math.min(1, (fuSt(e)[z] || 0) + v); }); return r;
+}; }
+gpTick = ftMate(gpTick); gpWipe = ftMate(gpWipe); gsWashShoe = ftMate(gsWashShoe); gsSnowRub = ftMate(gsSnowRub);
+woItem = (function (prev) { return function (id) { var L = prev.apply(this, arguments), d; if (PKDEF[id] && fuSlotOfKind(fuIK(id)) in FT_K && (d = ftSide(id)) && d != "B") L.forEach(function (g) { g.hf = d; }); return L; }; })(woItem);
+woSig = (function (prev) { return function (L) { return prev(L) + L.map(function (z) { var s = FUST[z]; return s ? (s.hf || "") + (s.ft && !(s.stk || []).length ? s.ft : "") : ""; }).join(""); }; })(woSig);
+
+// ---------- النافذة ----------
+//   ما تلمسه يُحدَّد، وما يصلح له يضيء: جيب يسعه، أو خانة تلبسه. والأيمن على يمين الشاشة دائمًا.
+var IV = { tab: "cl", sel: null, msg: "", on: 0 }, IV_GH = {}, IV_FG = { R: [[34, 54], [45.5, 50], [57.8, 52], [68, 60]], th: [18.5, 65.5], wt: [50, 113], br: [50, 106] };
+gameLog = (function (prev) { return function (m) { if (IV.on) IV.msg = String(m); return prev.apply(this, arguments); }; })(gameLog);
+function ivEl(tag, cls, par, html) { var d = document.createElement(tag); if (cls) d.className = cls; if (html != null) d.innerHTML = html; if (par) par.appendChild(d); return d; }
+function ivNm(id) { return fuItName(id).split(" · ")[0].replace(/ \\([^)]*\\)$/, ""); }
+function ivImg(id) { var im = plItemImg(id); return im ? '<img src="' + plCrop(im).url + '">' : ""; }
+function ivGhost(k) { // شكل الخانة الفارغة: رسم للزينة، وظل القطعة نفسها للملابس
+  if (IV_GH[k]) return IV_GH[k]; var P = { nkl: "necklace", earR: "earring", earL: "earring", wtR: "watch", wtL: "watch", brR: "bracelet", brL: "bracelet", hat: "hat", neck: "scarf" }[k] || (/^r[RL]\\d$/.test(k) ? "ring" : ""), C = { eyes: "pr_kglass", phones: "st_phones", top: "st_shirt_w", bot: "st_jeans_blue", socks: "st_sock_w", shoes: "st_sneak" }[k], c, s, g, D, i, v;
+  if (P) c = PXF("ivUi", "empty_" + P); else { s = fuIcon(C); if (!s) return ""; c = mk(s.width, s.height); g = c.getContext("2d"); g.drawImage(s, 0, 0); D = g.getImageData(0, 0, c.width, c.height); for (i = 0; i < D.data.length; i += 4) { v = (D.data[i] + D.data[i + 1] + D.data[i + 2]) / 765; D.data[i] = 52 + v * 62; D.data[i + 1] = 60 + v * 64; D.data[i + 2] = 88 + v * 72; } g.putImageData(D, 0, 0); } return (IV_GH[k] = plCrop(c).url);
+}
+function ivDo(f) { var ok; IV.msg = ""; IV.on = 1; try { ok = f(); } finally { IV.on = 0; } plHudT = 0; plActT = 0; if (ov.className == "show" && document.getElementById("ctitle").textContent == "أغراض ستيفن") buildMenu("inv"); return ok; }
+function ivSel() { // التحديد ما زال صحيحًا؟ وإلا فأول يد فيها شيء
+  var s = IV.sel, h; if (s && (s.t == "h" ? PS.hands[s.h] && PS.hands[s.h].id == s.id : s.t == "w" ? fuWorn(s.id) : pkOn() && pkAll(pkOn()).some(function (q) { return q[0] == s.id && q[1] == s.si; }))) return s;
+  h = ["R", "L"].filter(function (q) { return PS.hands[q]; })[0]; return (IV.sel = h ? { t: "h", h: h, id: PS.hands[h].id } : null);
+}
+function ivPick(s) { IV.sel = s; IV.msg = ""; buildMenu("inv"); }
+function ivTakes(k, id) { var q = fuIK(id), A = AC_KIND[q]; return A ? A.indexOf(k) >= 0 : fuSlotOfKind(q) == k; }
+function ivHandFor(f) { var s = IV.sel, L = ["R", "L"].filter(function (h) { return PS.hands[h] && f(PS.hands[h].id); }); return s && s.t == "h" && L.indexOf(s.h) >= 0 ? s.h : L[0] || null; } // المحدد أولًا
+function ivWear(h, k) { var id = PS.hands[h].id, nm = ivNm(id), r = fuWear(id, k); if (!r.ok) { if (r.why) gameLog(r.why); return; } PS.hands[h] = null; fuOutsToHands(h, r.outs || []); fuSnd("cloth"); plAdvance(AC_KIND[fuIK(id)] ? 0.1 : 1); IV.sel = { t: "w", id: id }; if (fuSlotOfKind(fuIK(id)) in FT_K) IV.sel = null; gameLog(r.pair ? "لبس ستيفن الجورب الثاني، فصار الزوج كاملًا." : "لبس ستيفن " + nm + (/^r[RL]\\d$/.test(k) ? " في " + AC_N[k] : "") + (r.outs && r.outs.length ? "، وخلع " + r.outs.map(ivNm).join(" و") : "") + "."); }
+function ivOff(id) { var h = plFreeHand(); if (!h) { gameLog("يدا ستيفن ممتلئتان."); return; } fuUnwear(id); PS.hands[h] = { key: PKDEF[id].item, id: id }; IV.sel = { t: "h", h: h, id: id }; fuSnd("cloth"); gameLog("خلع ستيفن " + ivNm(id) + "."); }
+function ivCell(par, k, id, lab) { // خانة لبس واحدة
+  var s = IV.sel, hid = s && s.t == "h" ? s.id : null, go = hid && ivTakes(k, hid) && !(id && (k == "top" || k == "bot")), b = ivEl("button", "ivC" + (id ? "" : " e") + (go ? " go" : "") + (s && s.t == "w" && id == s.id ? " on" : ""), par, "<i>" + (id ? ivImg(id) : '<img src="' + ivGhost(k) + '">') + "</i><span>" + (id ? ivNm(id) : lab) + "</span>"); b.title = lab;
+  b.onclick = function () { if (id && !go) { ivPick({ t: "w", id: id }); return; } var h = ivHandFor(function (z) { return ivTakes(k, z); }); ivDo(function () { if (h) ivWear(h, k); else { var n = AC_K.indexOf(k) < 0 || k == "phones" || k == "nkl" ? FUEQN[k] : FUEQN[{ e: "earR", w: "wtL", b: "brR", r: "rR3" }[k.charAt(0)]]; gameLog("خذ " + n + " بيدك أولًا، ثم المس الخانة."); } }); }; return b;
+}
+function ivFoot(par, k, d, lab) { // جورب أو حذاء لقدم واحدة
+  var s = IV.sel, id = ftOn(k, d), f = function (z) { var q = fuSlotOfKind(fuIK(z)) == k && ftSide(z); return q !== false && (k == "socks" || q == "B" || q == d); }, go = s && s.t == "h" && f(s.id), b = ivEl("button", "ivC" + (id ? "" : " e") + (go ? " go" : "") + (s && s.t == "w" && s.id == id && s.d == d ? " on" : ""), par, "<i>" + (id ? '<img src="' + plCrop(ftImg(id, d)).url + '">' : '<img src="' + ivGhost(k) + '">') + "</i><span>" + lab + "</span>");
+  b.onclick = function () { if (id && !go) { ivPick({ t: "w", id: id, k: k, d: d }); return; } var h = ivHandFor(f); ivDo(function () { if (h) ivWear(h, d); else gameLog("خذ " + (k == "socks" ? "جوربًا" : "حذاءً أو فردة القدم " + FT_D[d]) + " بيدك أولًا، ثم المس الخانة."); }); };
+}
+function ivFtOff(k, d) { var h = plFreeHand(), z; if (!h) { gameLog("يدا ستيفن ممتلئتان."); return; } z = ftOff(k, d); fuEqChanged(); PS.hands[h] = { key: PKDEF[z].item, id: z }; IV.sel = { t: "h", h: h, id: z }; fuSnd("cloth"); gameLog("خلع ستيفن " + (k == "socks" ? "الجورب " + (d == "R" ? "الأيمن" : "الأيسر") : "فردة حذائه " + FT_D[d]) + "."); }
+function ivHands(par) {
+  var row = ivEl("div", "ivH", par); ["R", "L"].forEach(function (h, i) {
+    var it = PS.hands[h], s = IV.sel, b = ivEl("button", "ivHs" + (s && s.t == "h" && s.h == h ? " on" : "") + (it ? "" : " e"), row, "<i>" + (it ? ivImg(it.id) : PXI(h == "R" ? "handR" : "handL", 3)) + "</i><div><small>" + (h == "R" ? "اليد اليمنى" : "اليد اليسرى") + "</small><b>" + (it ? plItemName(it).split(" · ")[0] : "فارغة") + "</b></div>");
+    b.onclick = function () { if (it) ivPick({ t: "h", h: h, id: it.id }); };
+    if (!i) { b = ivEl("button", "ivSw", row, "بدّل"); b.disabled = !PS.hands.R && !PS.hands.L; b.onclick = function () { ivDo(function () { var t = PS.hands.R, s = IV.sel; PS.hands.R = PS.hands.L; PS.hands.L = t; if (s && s.t == "h") s.h = s.h == "R" ? "L" : "R"; }); }; }
+  });
+}
+function ivPanel(par) { // المحدد: صورته واسمه ووصفه، وما يُفعل به
+  var s = IV.sel, p = ivEl("div", "ivP", par), id = s && s.id, d, c, t = "", L = [], pid = pkOn(), n; function A(l, f, cls) { L.push([l, f, cls]); }
+  if (!s) { ivEl("div", "ivT", p, "<p>" + (IV.msg || "يدا ستيفن فارغتان. المس ما في الجيوب أو ما يلبسه لترى ما يمكن فعله به.") + "</p>"); return; }
+  if (s.t == "h") {
+    d = plSlot(s.h).querySelector(".sd"); t = d ? d.textContent : ""; fuHandActs(s.h).forEach(function (q) { A(q[0].indexOf("البس ") == 0 ? "ارتداء" : q[0], q[1], q[0].indexOf("البس ") == 0 ? "g" : ""); });
+    if (!PS.hands[s.h == "R" ? "L" : "R"]) A("نقل إلى اليد الأخرى", function () { var o = s.h == "R" ? "L" : "R"; PS.hands[o] = PS.hands[s.h]; PS.hands[s.h] = null; s.h = o; }); A("إسقاط", function () { plDrop(s.h); }, "r");
+  } else if (s.t == "p") {
+    t = (PK[PKDEF[id].item] || {}).info || ""; n = pkAll(pid).filter(function (q) { return q[1] == s.si && PKDEF[q[0]].item == PKDEF[id].item; }).length; A(n > 1 ? "أخذ واحد باليد" : "أخذ باليد", function () { ivTaken(pkTake(pid, s.si, id), id); }, "g"); if (n > 1) A("أخذ ما تسعه اليد", function () { ivTaken(pkTake(pid, s.si, id, 1), id); });
+  } else {
+    t = (PK[PKDEF[id].item] || {}).info || ""; if (s.k) { if (ftSide(id) == "B") { A(s.k == "socks" ? "خلع هذا الجورب" : "خلع هذه الفردة", function () { ivFtOff(s.k, s.d); }, "g"); A("خلع الزوج كله", function () { ivOff(id); }); } else A("خلع إلى اليد", function () { ivFtOff(s.k, s.d); }, "g"); } else A("خلع إلى اليد", function () { ivOff(id); }, "g"); if (fuIK(id) == "phones" && PS.eq.phones == id) A(FUS.mus ? "أوقف الموسيقى" : "اسمع موسيقى", kvMus);
+  }
+  ivEl("i", "", p, s.k ? '<img src="' + plCrop(ftImg(id, s.d)).url + '">' : ivImg(id)); d = ivEl("div", "ivT", p, "<b>" + (s.t == "h" ? plItemName(PS.hands[s.h]) : fuItName(id)) + "</b><p>" + (IV.msg || t) + "</p>"); if (IV.msg) d.className += " m"; c = ivEl("div", "ivA", p); L.forEach(function (q) { var b = ivEl("button", q[2] || "", c); b.textContent = q[0]; b.onclick = function () { ivDo(q[1]); }; });
+}
+function ivTaken(n, id) { var h = hchHand(function (z) { return z == id || fuStk(z).indexOf(id) >= 0; }); if (n && h) IV.sel = { t: "h", h: h, id: PS.hands[h].id }; }
+function ivPockets(par) {
+  var pid = pkOn(), s = IV.sel, C = pid && pkCt(pid), row, col; ivEl("div", "ivTt", par, "جيوب البنطال"); if (!pid) { ivEl("div", "ivNo", par, "لا يلبس ستيفن بنطالًا له جيوب."); return; } row = ivEl("div", "ivK", par); col = woHex(PK[PKDEF[pid].item].fu.c, "#888888");
+  [0, 2, 3, 1].forEach(function (si) {
+    var go = s && s.t == "h" && pkRoom(s.id, si, pid) > 0, w = ivEl("div", "ivKw" + (go ? " go" : ""), row), b = ivEl("div", "ivKc", w), art = si > 1 ? "pocket_back" : si ? "pocket_front_left" : "pocket_front_right", a = PXF("ivUi", art), c = mk(a.width, a.height), g = c.getContext("2d"), G = {}, in_;
+    g.drawImage(a, 0, 0); g.globalCompositeOperation = "multiply"; g.fillStyle = woShade(col, 0.16); g.fillRect(0, 0, c.width, c.height); g.globalCompositeOperation = "source-over"; g.drawImage(PXF("ivUi", art + "_stitch"), 0, 0); b.style.backgroundImage = "url(" + c.toDataURL() + ")"; ivEl("span", "", w, PK_N[si].replace("الجيب ", ""));
+    in_ = ivEl("div", "ivKi", b); C.s[si].slots.forEach(function (z) { if (z) { var k = PKDEF[z].item; (G[k] = G[k] || []).push(z); } });
+    Object.keys(G).forEach(function (k) { var z = G[k][0], n = G[k].reduce(function (m, q) { return m + 1 + fuStk(q).length; }, 0), on = s && s.t == "p" && s.si == si && G[k].indexOf(s.id) >= 0, q = ivEl("button", on ? "on" : "", in_, ivImg(z) + (n > 1 ? "<u>" + n + "</u>" : "")); q.title = ivNm(z); q.onclick = function (ev) { if (go) return; ev.stopPropagation(); ivPick({ t: "p", si: si, id: z }); }; }); // وما في يده يسبق: اللمس حينها وضع
+    w.onclick = function () { var h = ivHandFor(function (z) { return pkRoom(z, si, pid) > 0; }) || ivHandFor(function () { return true; }); ivDo(function () { if (h) pkPut(h, si); else gameLog(C.s[si].slots.length ? "المس غرضًا في الجيب لتأخذه." : PK_N[si] + " فارغ. خذ شيئًا صغيرًا بيدك ثم المسه."); }); };
+  });
+}
+function ivClothes(par) {
+  var E = PS.eq, w = ivEl("div", "ivW", par), a = ivEl("div", "ivWa", w), m = ivEl("div", "ivWm", w), z = ivEl("div", "ivWb", w), W = fuWarmth(), cv = ivEl("canvas", "", m), g = cv.getContext("2d"), n = 0, i; cv.width = 78; cv.height = 218;
+  function G(p, t) { ivEl("div", "ivTt", p, t); return ivEl("div", "ivG", p); } function row(q, k, max, lab) { for (i = 0; i < Math.min(max, E[k].length + 1); i++) ivCell(q, k, E[k][i] || null, lab); }
+  i = G(a, "الرأس والرقبة"); ivCell(i, "hat", E.hat, "قبعة"); ivCell(i, "eyes", E.eyes || null, "نظارة"); ivCell(i, "earR", E.earR, "الأذن اليمنى"); ivCell(i, "earL", E.earL, "الأذن اليسرى"); ivCell(i, "phones", E.phones, "سماعات"); ivCell(i, "nkl", E.nkl, "قلادة"); ivCell(i, "neck", E.neck, "وشاح أو ربطة");
+  row(G(z, "الجزء العلوي، من الظاهر إلى الداخل"), "top", 4, "طبقة أخرى"); row(G(z, "الجزء السفلي"), "bot", 3, "طبقة أخرى"); i = G(z, "القدمان"); ivFoot(i, "socks", "R", "جورب أيمن"); ivFoot(i, "socks", "L", "جورب أيسر"); ivFoot(i, "shoes", "R", "حذاء أيمن"); ivFoot(i, "shoes", "L", "حذاء أيسر");
+  ivEl("div", "ivHt", m, "<b>الدفء " + W.toFixed(1) + "</b><br>" + (W < 4 ? "يشعر بالبرد" : W < 8 ? "خفيف" : W < 13 ? "عادي" : W < 18 ? "دافئ" : "شتوي"));
+  (function paint() { if (!cv.isConnected || n++ > 8) return; var f = null; try { f = chFrame(chPal("ستيفن نجيم"), "idle", "S"); } catch (e) {} g.clearRect(0, 0, 78, 218); if (f) g.drawImage(f, Math.round(f.width / 2) - 39, f.height - 241, 78, 218, 0, 0, 78, 218); setTimeout(paint, 260); })(); // صور ما لبسه توًّا قد تتأخر لحظة
+}
+function ivFing(h, i) { var p = i ? IV_FG.R[i - 1] : IV_FG.th; return [h == "R" ? p[0] : 95 - p[0], p[1]]; }
+function ivHand(par, h) { // ظهر اليد كما يراها هو: إبهام اليمنى عن يساره
+  var S = ivEl("div", "ivS", par), cv = ivEl("canvas", "", S), g, E = PS.eq, R = h == "R", OX = 90, OY = 37, X = function (x) { return R ? x : 276 - x; }, P = [[44, 78], [88, 16], [122, 16], [156, 16], [190, 16]], k; cv.width = 276; cv.height = 160; g = cv.getContext("2d"); g.drawImage(PXF("ivUi", R ? "hand_right" : "hand_left"), OX, OY);
+  function band(x, y, w, t, id, tilt) { var c = woHex(fuCol(id), "#d8b04a"), j, q; for (j = -w; j <= w; j++) for (q = 0; q < t; q++) { g.fillStyle = Math.abs(j) == w ? woShade(c, -0.5) : q == t - 1 ? woShade(c, -0.25) : j < -w / 3 && !q ? woShade(c, 0.45) : c; g.fillRect(Math.round(OX + x + j), Math.round(OY + y + q + j * tilt), 1, 1); } }
+  function link(x0, y0, x1, y1) { var n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)), j; g.fillStyle = "#6d7aa4"; for (j = 0; j <= n; j += 1) if (j % 4 < 2) g.fillRect(Math.round(x0 + (x1 - x0) * j / n), Math.round(y0 + (y1 - y0) * j / n), 1, 1); g.fillStyle = "#A9D6B4"; g.fillRect(Math.round(x1) - 1, Math.round(y1) - 1, 3, 3); }
+  function put(k, x, y, lab) { var c = ivCell(S, k, E[k] || null, lab); c.style.left = (X(x) * 2.5 - 41) + "px"; c.style.top = (y * 2.5 - 40) + "px"; }
+  P.forEach(function (p, i) { var q = ivFing(h, i), tl = (R ? 1 : -1) * [-0.55, -0.12, 0, 0.08, 0.3][i]; k = "r" + h + i; if (E[k]) band(q[0], q[1], i == 4 ? 4 : 5, 3, E[k], -tl); else { var tp = [[9, 50], [29, 15], [45, 5], [61, 11], [77, 29]][i]; link(X(p[0]), p[1] + 16, OX + (R ? tp[0] : 95 - tp[0]), OY + tp[1]); g.fillRect(Math.round(OX + q[0]) - 1, Math.round(OY + q[1]) - 1, 3, 3); } put(k, p[0], p[1], AC_F[i]); });
+  k = "wt" + h; if (E[k]) { band(R ? 50 : 45, 111, 14, 4, E[k], 0); g.fillStyle = "#2a3040"; g.fillRect(OX + (R ? 46 : 41), OY + 108, 9, 9); g.fillStyle = "#e8ecf4"; g.fillRect(OX + (R ? 47 : 42), OY + 109, 7, 7); } else link(X(200), 143, OX + (R ? 62 : 33), OY + 114); put(k, 216, 143, "ساعة يد");
+  k = "br" + h; if (E[k]) band(R ? 50 : 45, 104, 14, 3, E[k], 0); else link(X(200), 104, OX + (R ? 62 : 33), OY + 105); put(k, 216, 104, "سوار");
+  ivEl("div", "ivSn", S, "لكل إصبع خاتم، وللمعصم ساعة وسوار.<br>المس الإصبع الذي تريده وفي يدك ما يُلبس فيه.").style[R ? "left" : "right"] = "8px";
+}
+fuInvUI = function () {
+  var cd = document.getElementById("card"), y = cd.scrollTop, W, t, was = document.getElementById("ctitle").textContent == "أغراض ستيفن" && items.querySelector(".iv"); if (!was) { IV.msg = ""; if (!IV.keep) IV.tab = "cl"; } IV.keep = 0; fuWideCard(true); cd.style.maxWidth = "740px"; cd.style.maxHeight = "96%"; items.innerHTML = ""; setTitle("أغراض ستيفن"); ivSel(); W = ivEl("div", "iv", items);
+  ivHands(W); ivPanel(W); ivPockets(W); t = ivEl("div", "ivB", W); [["cl", "الملابس"], ["R", "اليد اليمنى"], ["L", "اليد اليسرى"]].forEach(function (q) { var b = ivEl("button", IV.tab == q[0] ? "on" : "", t, q[1]); b.onclick = function () { IV.tab = q[0]; buildMenu("inv"); }; });
+  t = ivEl("div", "ivTb", W); if (IV.tab == "cl") ivClothes(t); else ivHand(t, IV.tab); fuMkBtn(W, "رجوع", function () { buildMenu(); }, "cancel"); cd.scrollTop = was ? y : 0;
+};
+fuHandTap = (function (prev) { return function (h) { var it = PS.hands[h]; if (it) IV.sel = { t: "h", h: h, id: it.id }; return prev.apply(this, arguments); }; })(fuHandTap);
+fuLoad = (function (prev) { return function (d) { if (d) Object.keys(FUC).forEach(function (k) { if (FUC[k].pk) FUC[k].s.forEach(function (s) { s.slots = []; }); }); IV.sel = null; var r = prev.apply(this, arguments); if (d) { ftNorm(); fuEqChanged(); } return r; }; })(fuLoad); // حفظ قبل الجيوب: جيوبه فارغة
+// @@INV_END
 `;
 
 const PAGE_CSS = `#joy{position:fixed;left:18px;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);width:104px;height:104px;border-radius:50%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.3);z-index:15;touch-action:none}
@@ -46170,7 +46371,35 @@ body.uxb #acts,body.uxb #joy,body.uxb #runbtn{visibility:hidden}
 #card.ux .btns>button,#card.ux .btns .cg button{width:auto;margin:0;border:0;border-radius:10px;background:#A9D6B4;color:#111;font-weight:bold;font-size:13px;padding:9px 13px;text-align:center}
 #card.ux .btns .futabs{margin:0;display:flex;gap:6px;flex-basis:100%;justify-content:center}
 #card.ux .btns .futabs button{flex:none;padding:9px 13px;font-size:13px;border-radius:10px;background:#444a60;font-weight:bold}
-#card.ux .btns .futabs button.on{background:#f0d080}/*v126e*/`;
+#card.ux .btns .futabs button.on{background:#f0d080}/*v126e*/
+#card .iv{display:flex;flex-direction:column;gap:10px;direction:rtl;color:#fff}
+.iv button{font-family:inherit;color:inherit;touch-action:manipulation}
+.iv img{image-rendering:pixelated;object-fit:contain}
+.ivH{display:flex;gap:8px;align-items:stretch}
+.ivHs{flex:1;display:flex;align-items:center;gap:10px;min-width:0;background:#343a50;border:2px solid #454d6b;border-radius:12px;padding:8px 10px;text-align:right}
+.ivHs.e{background:#2b3044;border-color:#383f58}.ivHs.on,.ivC.on{border-color:#f0d080;background:#434a66}
+.ivHs i{flex:0 0 58px;height:58px;border-radius:9px;background:#22263a;display:flex;align-items:center;justify-content:center}.ivHs i img{max-width:48px;max-height:48px}.ivHs i img:not(.pxi){width:48px;height:48px}
+.ivHs div{min-width:0;flex:1}.ivHs small{display:block;font-size:12px;color:#A9D6B4;margin-bottom:3px}.ivHs b{display:block;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ivHs.e b{color:#8e95ae;font-weight:400}
+.ivSw{flex:0 0 58px;border:0;border-radius:12px;background:#343a50;font-size:13px}.ivSw:disabled{opacity:.4}
+.ivP{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;background:#1f2334;border-radius:12px;padding:10px 12px;min-height:62px}
+.ivP>i{flex:0 0 46px;height:46px;display:flex}.ivP>i img{width:46px;height:46px}
+.ivT{flex:1 1 240px;min-width:0}.ivT b{font-size:15px}.ivT p{margin:2px 0 0;font-size:12.5px;line-height:1.6;color:#b9bfd2}.ivT.m p{color:#f0d080}
+.ivA{display:flex;flex-wrap:wrap;gap:6px;flex:1 0 100%}.ivA button{border:0;border-radius:10px;background:#3c4460;font-size:13.5px;padding:10px 14px}.ivA .g{background:#A9D6B4;color:#14201a;font-weight:bold}.ivA .r{background:#4a2f35}
+.ivTt{font-size:12.5px;font-weight:bold;color:#A9D6B4;margin:0 2px 5px}.iv>.ivTt{margin-bottom:-5px}.ivNo{background:#2b3044;border-radius:12px;padding:16px;text-align:center;color:#8e95ae;font-size:13px}
+.ivK{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.ivKw{text-align:center;cursor:pointer}.ivKw>span{display:block;font-size:12px;color:#cdd2e2;margin-top:4px}
+.ivKc{position:relative;aspect-ratio:78/58;border-radius:9px;background-size:100% 100%;image-rendering:pixelated;box-shadow:0 0 0 2px #454d6b;overflow:hidden}.ivKw.go .ivKc,.ivC.go{box-shadow:0 0 0 3px #A9D6B4}.ivKw.go>span{color:#A9D6B4;font-weight:bold}
+.ivKi{position:absolute;left:4%;right:4%;top:20%;bottom:3%;display:flex;flex-wrap:wrap;gap:3px;align-items:center;justify-content:center;align-content:center}
+.ivKi button{position:relative;width:44px;height:44px;padding:3px;border:2px solid transparent;border-radius:9px;background:rgba(20,23,36,.62)}.ivKi button.on{border-color:#f0d080}.ivKi img{width:100%;height:100%;display:block}.ivKi u{position:absolute;left:-3px;bottom:-3px;min-width:17px;height:17px;line-height:17px;border-radius:9px;background:#A9D6B4;color:#14201a;font-size:11px;font-weight:bold;text-decoration:none}
+.ivKi:has(button:nth-child(5)) button{width:34px;height:34px;padding:1px}
+.ivB{display:flex;gap:6px;background:#1f2334;border-radius:12px;padding:5px}.ivB button{flex:1;border:0;border-radius:9px;background:none;color:#b9bfd2;font-size:14px;padding:10px 4px}.ivB button.on{background:#A9D6B4;color:#14201a;font-weight:bold}
+.ivTb{min-height:372px}
+.ivW{display:flex;gap:12px;align-items:flex-start}.ivWa{flex:0 0 182px}.ivWb{flex:1;min-width:0}.ivWm{flex:0 0 124px;text-align:center}.ivWm canvas{position:static;width:117px;height:327px;image-rendering:pixelated;background:#1f2334;border-radius:12px;display:block;margin:0 auto}
+.ivHt{font-size:12px;color:#b9bfd2;margin-top:6px;line-height:1.5}.ivHt b{color:#A9D6B4}
+.ivG{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.ivC{width:82px;height:82px;box-sizing:border-box;border:2px solid #454d6b;border-radius:11px;background:#343a50;padding:4px 3px 3px;display:flex;flex-direction:column;align-items:center;justify-content:space-between}.ivC.e{background:#2b3044;border-color:#383f58}
+.ivC i{flex:1;display:flex;align-items:center;min-height:0}.ivC i img{width:46px;height:46px}.ivC.e i img{width:38px;height:38px;opacity:.75}.ivC span{font-size:11px;line-height:1.25;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.ivC.e span{color:#8e95ae}
+.ivS{position:relative;width:690px;height:400px;margin:0 auto;direction:ltr}.ivS canvas{position:absolute;left:0;top:0;width:690px;height:400px;image-rendering:pixelated}.ivS .ivC{position:absolute}.ivSn{position:absolute;bottom:22px;width:176px;font-size:12px;line-height:1.7;color:#9aa1b8;direction:rtl;text-align:right}
+@media (max-width:760px){.ivK{grid-template-columns:repeat(2,1fr)}.ivS{zoom:.47}.ivTb{min-height:0}.ivW{flex-wrap:wrap}.ivWa,.ivWb{flex:1 1 100%}.ivWm{order:-1;flex:1 1 100%}}`;
 
 const PAGE_HTML = `<div id="joy"><div id="knob"></div></div><button id="stbtn"></button><button id="runbtn">Run</button>
 <div id="pst"></div><div id="acts"></div>`;

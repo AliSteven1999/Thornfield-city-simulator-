@@ -9387,7 +9387,7 @@ function nvMissed(S, id, L) {
 NV_ASKR.missQ = function (S, v, ask) {
   var id = ask && ask.id, nm = id ? nvItNm(id) : "", c = { it: nm };
   if (v == "give") {
-    var h = PS.hands.R && PS.hands.R.id == id ? "R" : PS.hands.L && PS.hands.L.id == id ? "L" : null;
+    pkToHand(id); var h = PS.hands.R && PS.hands.R.id == id ? "R" : PS.hands.L && PS.hands.L.id == id ? "L" : null;
     if (h && nvFreeHands(S) >= 1) { nvGiveTake(S, h, id, 1); S.odd.hold = S.odd.hold || {}; S.odd.hold[id] = 1; if (S.odd.miss) delete S.odd.miss[id]; return nvLine2(S, "r_missGive", c); }
     return nvLine2(S, "gift_handsFull", c);
   }

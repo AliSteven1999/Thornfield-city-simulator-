@@ -7454,7 +7454,7 @@ var WR_NOW = {};
 function woSet(Lk, o) { var p = Lk.o; if (o === p || o.it && p.it && o.it.join() == p.it.join() && o.und == p.und && o.towel == p.towel && !o.nude == !p.nude && !o.sh == !p.sh) return; Lk.o = o; } // يبدّل الوصف متى تبدّل الملبوس
 woNow = function (n) {
   var W = WR_NOW[n] || (WR_NOW[n] = {}), Lk = NPC_LOOK[n] || {}, st = n == "ستيفن نجيم", o, h = Lk.hr, E, k, t = performance.now(); if (W.w && t - W.t < 120 && W.o === Lk.o) return W.w; W.t = t;
-  if (st) { E = PS.eq; o = { it: [E.socks, E.sock2, E.shoes, E.shoe2].concat(E.bot.slice().reverse(), E.top.slice().reverse(), [E.neck, E.eyes, E.hat, E.phones]).filter(function (z) { return z && PKDEF[z]; }) }; o.nude = !E.top.length && !E.bot.length; }   // حذاء أو جوارب أو قبعة فقط = عارٍ لا فانيلة ولا بوكسر else o = Lk.o || {};
+  if (st) { E = PS.eq; o = { it: [E.socks, E.sock2, E.shoes, E.shoe2].concat(E.bot.slice().reverse(), E.top.slice().reverse(), [E.neck, E.eyes, E.hat, E.phones]).filter(function (z) { return z && PKDEF[z]; }) }; o.nude = 1; }   // ستيفن حرفي: يُرسم ما يلبسه فقط، فلا فانيلة ولا بوكسر إلا إن لبسهما   // حذاء أو جوارب أو قبعة فقط = عارٍ لا فانيلة ولا بوكسر else o = Lk.o || {};
   k = (o.it ? woSig(o.it) + (o.towel || "") + (o.und || "") + (o.sh ? "s" : "") + (o.nude ? "n" : "") : "") + (h ? h.st + (h.hij || "") : ""); if (W.w && W.o === Lk.o && W.sg === k) return W.w; W.o = Lk.o; W.sg = k; W.L = woOf(o, st ? null : Lk);
   return (W.w = { k: W.L.map(function (g) { return g.f + (g.hf || "") + g.c.join(""); }).join("+") + (o.nude ? "~nude" : ""), nude: !!o.nude, L: W.L, hij: W.L.some(function (g) { return g.k == "hijab"; }) });
 };
